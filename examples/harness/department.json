@@ -1,0 +1,22 @@
+{
+  "format": 1,
+  "id": "department",
+  "publisher": "Example Operations",
+  "version": "1.0.0",
+  "controls": [
+    {
+      "id": "release-budget",
+      "citation": "Example data sharing standard, section 2",
+      "url": "https://example.org/policy/data-sharing#section-2",
+      "statement": "Limit the released page to 1024 bytes on the department channel.",
+      "rules": [
+        {
+          "id": "page-limit",
+          "kind": "output",
+          "outcome": "released-record",
+          "check": { "op": "maxBytes", "path": "page", "value": 1024 }
+        }
+      ]
+    }
+  ]
+}

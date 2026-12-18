@@ -1,0 +1,23 @@
+# Hashish · Technical architecture
+
+## Build and operator checks
+
+The mise manifest pins [[technology:vlang]]. A C compiler links the executable against the host's SQLite library with FTS5. The build embeds schemas, built-in security packs and the optional database adapter. See [platform setup](platforms.md) and [[rule:native-toolchain]] for toolchain requirements.
+
+The CLI in `cmd/hashish` supports offline catalog checks, policy review and ruleset inspection. Operators run `hashish check` to detect catalog drift and `hashish review` to inspect the registry before pinning the approved digest. For example, `hashish rules inspect result` shows the checks for the output node of the bundled workflow.
+
+## Policy and execution
+
+1. `validation.v` checks the catalog schemas. `graph.v` resolves local documents, decisions, pins, interface links and explicit references. The graph retains the deterministic identifiers described in [[ddr:0003-keep-catalog-hashes-stable]].
+2. `broker.v` validates the registry, compiles directives and enforces agent grants. `skills.v` generates contracts for registered operations. `workflow_plan.v` checks the graph, dependencies and skill bindings. The security agent uses the selected packs and each node's declared outcome to generate [rules](security.md).
+3. The CLI and stdio MCP server share the dispatcher. `oauth.v` uses device authorization and live UserInfo verification over HTTPS. `access.v` checks the user's agent grants and scopes activity reports. The MCP server binds its initial subject and rechecks identity and policy on subsequent tool calls.
+4. `workflow.v` delegates read-only operations in dependency order. Each node must satisfy its generated rules before its result is available. The dedicated security gate checks context and directive requirements independently of the prompt budget. Output types and exit conditions also constrain release. See [[adr:0005-authenticated-workflows]].
+5. `telemetry.v` records structured events in a separate SQLite log with a trace ID for each request. Activity reports exclude request and response bodies. See [[document:docs/observability.md]] for investigation and log retention.
+
+## Storage and integrations
+
+`catalog.v` builds a temporary SQLite index and replaces the old snapshot after the transaction commits. It writes changed catalog metadata through a separate rename. A failure between renames requires another sync. Use one catalog writer per product. See [[adr:0001-local-memory]] for the original storage decision.
+
+`harness.v` assembles a request-specific graph from verified files, active controls, permitted history and source evidence. `context.v` ranks evidence and pages large values by hash. `cases.v` serializes transitions in a separate SQLite log. These updates leave the catalog digest intact. See [[adr:0004-broker-harness-skills]].
+
+`reconcile.v` compares catalog fields and emits stable work item IDs. Only authorized remote skills use `connectors.v` and the embedded Node.js driver program. Publication of the full catalog and stakeholder updates requires separate operator approval. See [[document:docs/connectors.md]] for the database schema and recovery steps.

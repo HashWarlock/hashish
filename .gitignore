@@ -1,0 +1,10 @@
+node_modules/
+.hashstack/
+*.tgz
+mise.local.toml
+.env
+.env.*
+!.env.example
+
+/bin/hashish
+/bin/hashish.exe

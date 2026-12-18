@@ -1,0 +1,156 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Hashstack product",
+  "type": "object", "additionalProperties": false,
+  "required": ["meta","identity","classification","people","components","documents","apis","mcps","integrations","decisions","approver","stack","traits","technology","hosting","dataObjects","quality"],
+  "properties": {
+    "meta": {
+      "type": "object", "additionalProperties": false,
+      "required": ["id","status","lastGenerated","sources","digest"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$", "maxLength": 128 },
+        "status": { "$ref": "#/definitions/text" },
+        "lastGenerated": { "type": "string", "pattern": "^$|^[0-9]{4}-[0-9]{2}-[0-9]{2}T.*Z$" },
+        "sources": { "$ref": "#/definitions/list" },
+        "digest": { "type": "string", "pattern": "^$|^sha256:[a-f0-9]{64}$" }
+      }
+    },
+    "identity": {
+      "type": "object", "additionalProperties": false,
+      "required": ["name","aliases","description","source"],
+      "properties": {
+        "name": { "$ref": "#/definitions/text" }, "aliases": { "$ref": "#/definitions/list" },
+        "description": { "type": "string" }, "source": { "$ref": "#/definitions/text" }
+      }
+    },
+    "classification": {
+      "type": "object", "additionalProperties": false,
+      "required": ["portfolio","productFamily","productTopic","tier","lifecycle","sourcing","vendor"],
+      "properties": {
+        "portfolio": { "type": "string" }, "productFamily": { "type": "string" },
+        "productTopic": { "type": "string" }, "tier": { "type": "string" },
+        "lifecycle": { "type": "string" }, "sourcing": { "type": "string" }, "vendor": { "type": "string" }
+      }
+    },
+    "people": {
+      "type": "object", "additionalProperties": false,
+      "required": ["productOwner","technicalOwner","supportTeam"],
+      "properties": {
+        "productOwner": { "$ref": "#/definitions/person" },
+        "technicalOwner": { "$ref": "#/definitions/person" },
+        "supportTeam": { "$ref": "#/definitions/person" }
+      }
+    },
+    "components": {
+      "type": "array",
+      "items": {
+        "type": "object", "additionalProperties": false,
+        "required": ["name","kind","repoUrl","description","language","visibility","lastPush","archived","matchedBy"],
+        "properties": {
+          "name": { "$ref": "#/definitions/text" }, "kind": { "$ref": "#/definitions/text" },
+          "repoUrl": { "type": "string" }, "description": { "type": "string" },
+          "language": { "type": "string" }, "visibility": { "type": "string" },
+          "lastPush": { "type": ["string","null"] }, "archived": { "type": "boolean" },
+          "matchedBy": { "type": "string" }
+        }
+      }
+    },
+    "documents": {
+      "type": "object", "additionalProperties": false,
+      "required": ["sad","tad","networkDiagram","other"],
+      "properties": {
+        "sad": { "type": "string" }, "tad": { "type": "string" },
+        "networkDiagram": { "type": "string" }, "other": { "$ref": "#/definitions/list" }
+      }
+    },
+    "apis": { "$ref": "#/definitions/interfaces" },
+    "mcps": { "$ref": "#/definitions/interfaces" },
+    "integrations": {
+      "type": "array",
+      "items": {
+        "type": "object", "additionalProperties": false,
+        "required": ["target","targetId","via","direction","purpose","source"],
+        "properties": {
+          "target": { "$ref": "#/definitions/text" }, "targetId": { "$ref": "#/definitions/text" },
+          "via": { "$ref": "#/definitions/text" }, "direction": { "enum": ["inbound","outbound","bidirectional"] },
+          "purpose": { "$ref": "#/definitions/text" }, "source": { "$ref": "#/definitions/text" }
+        }
+      }
+    },
+    "decisions": {
+      "type": "object", "additionalProperties": false,
+      "required": ["location","count","examples"],
+      "properties": {
+        "location": { "$ref": "#/definitions/text" }, "count": { "type": "integer", "minimum": 0 },
+        "examples": { "$ref": "#/definitions/list" }
+      }
+    },
+    "approver": { "$ref": "#/definitions/person" },
+    "stack": { "enum": ["catalog","node-cli","node-http","v-cli"] },
+    "traits": { "$ref": "#/definitions/list" },
+    "technology": {
+      "type": "array",
+      "items": {
+        "type": "object", "additionalProperties": false,
+        "required": ["name","version","pinHash"],
+        "properties": {
+          "name": { "$ref": "#/definitions/text" }, "version": { "$ref": "#/definitions/text" },
+          "pinFile": { "$ref": "#/definitions/text" }, "pinHash": { "type": "string", "pattern": "^sha256:[a-f0-9]{64}$" }
+        }
+      }
+    },
+    "hosting": {
+      "type": "object", "additionalProperties": false,
+      "required": ["type","environments"],
+      "properties": { "type": { "type": "string" }, "environments": { "$ref": "#/definitions/list" } }
+    },
+    "dataObjects": {
+      "type": "array",
+      "items": {
+        "type": "object", "additionalProperties": false,
+        "required": ["name","description"],
+        "properties": {
+          "name": { "$ref": "#/definitions/text" }, "description": { "type": "string" },
+          "classification": { "type": "string" }, "retention": { "type": "string" }
+        }
+      }
+    },
+    "quality": {
+      "type": "object", "additionalProperties": false,
+      "required": ["missingMustFields","warnings"],
+      "properties": {
+        "missingMustFields": { "$ref": "#/definitions/list" },
+        "warnings": { "$ref": "#/definitions/list" }
+      }
+    }
+  },
+  "definitions": {
+    "text": { "type": "string", "pattern": "\\S" },
+    "list": { "type": "array", "uniqueItems": true, "items": { "$ref": "#/definitions/text" } },
+    "person": {
+      "type": "object", "additionalProperties": false,
+      "required": ["id","name","source"],
+      "properties": {
+        "id": { "type": "string" }, "name": { "type": "string" }, "source": { "$ref": "#/definitions/text" }
+      }
+    },
+    "interfaces": {
+      "type": "object", "additionalProperties": false,
+      "required": ["exposes","consumes"],
+      "properties": {
+        "exposes": { "$ref": "#/definitions/endpoints" }, "consumes": { "$ref": "#/definitions/endpoints" }
+      }
+    },
+    "endpoints": {
+      "type": "array",
+      "items": {
+        "type": "object", "additionalProperties": false,
+        "required": ["name","protocol","contract","description"],
+        "properties": {
+          "name": { "$ref": "#/definitions/text" }, "protocol": { "$ref": "#/definitions/text" },
+          "contract": { "type": "string" }, "description": { "type": "string" }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,206 @@
+{
+  "meta": {
+    "id": "hashish",
+    "status": "draft",
+    "lastGenerated": "2026-12-18T19:45:49.609Z",
+    "sources": [
+      "https://github.com/HashWarlock/hashstack"
+    ],
+    "digest": "sha256:c1b90debf607f16da7dbd9fc79e96a9e913f0443c4754ccd8f6586787bc2d0d3"
+  },
+  "identity": {
+    "name": "hashish",
+    "aliases": [],
+    "description": "Coordinate authenticated agents, evaluate security rules on workflow results, and record evidence for product decisions.",
+    "source": "Standalone V harness extracted from HashWarlock/hashstack"
+  },
+  "classification": {
+    "portfolio": "Developer tools",
+    "productFamily": "Hashstack",
+    "productTopic": "Agent orchestration and security policy",
+    "tier": "Local tooling",
+    "lifecycle": "Development",
+    "sourcing": "In-house",
+    "vendor": ""
+  },
+  "people": {
+    "productOwner": {
+      "id": "64296537",
+      "name": "HashWarlock",
+      "source": "Proposed from GitHub repository ownership"
+    },
+    "technicalOwner": {
+      "id": "64296537",
+      "name": "HashWarlock",
+      "source": "Proposed from GitHub repository ownership"
+    },
+    "supportTeam": {
+      "id": "64296537",
+      "name": "HashWarlock",
+      "source": "Proposed from GitHub repository ownership"
+    }
+  },
+  "components": [
+    {
+      "name": "hashstack",
+      "kind": "upstream source",
+      "repoUrl": "https://github.com/HashWarlock/hashstack",
+      "description": "Original V catalog, graph and SQLite runtime included in this standalone harness.",
+      "language": "V",
+      "visibility": "private",
+      "lastPush": "2026-12-17T03:51:55Z",
+      "archived": false,
+      "matchedBy": "Source provenance from HashWarlock/hashstack"
+    }
+  ],
+  "documents": {
+    "sad": "docs/SAD.md",
+    "tad": "docs/TAD.md",
+    "networkDiagram": "docs/network.mmd",
+    "other": [
+      "docs/harness.md",
+      "docs/connectors.md",
+      "docs/platforms.md",
+      "docs/workflows.md",
+      "docs/authentication.md",
+      "docs/observability.md",
+      "docs/security.md"
+    ]
+  },
+  "apis": {
+    "exposes": [],
+    "consumes": [
+      {
+        "name": "MongoDB driver",
+        "protocol": "TLS",
+        "contract": "https://www.mongodb.com/docs/drivers/node/current/",
+        "description": "Optional product review and stakeholder queue publication."
+      },
+      {
+        "name": "Neo4j driver",
+        "protocol": "TLS",
+        "contract": "https://neo4j.com/docs/javascript-manual/current/",
+        "description": "Optional product review and stakeholder queue publication."
+      },
+      {
+        "name": "OpenID Connect",
+        "protocol": "HTTPS",
+        "contract": "https://openid.net/specs/openid-connect-core-1_0.html",
+        "description": "Discover OAuth device endpoints and verify the signed-in subject."
+      }
+    ]
+  },
+  "mcps": {
+    "exposes": [
+      {
+        "name": "hashish",
+        "protocol": "MCP stdio",
+        "contract": "docs/harness.md",
+        "description": "Discover and invoke approved skills and workflows as a signed-in user."
+      }
+    ],
+    "consumes": []
+  },
+  "integrations": [
+    {
+      "source": "hashish",
+      "target": "MongoDB",
+      "targetId": "mongodb",
+      "via": "MongoDB driver",
+      "direction": "bidirectional",
+      "purpose": "Read source evidence and publish approved catalog updates."
+    },
+    {
+      "source": "hashish",
+      "target": "Neo4j",
+      "targetId": "neo4j",
+      "via": "Neo4j driver",
+      "direction": "bidirectional",
+      "purpose": "Read source evidence and publish approved catalog updates."
+    },
+    {
+      "source": "hashish",
+      "target": "SSO identity provider",
+      "targetId": "identity-provider",
+      "via": "OpenID Connect",
+      "direction": "outbound",
+      "purpose": "Sign in and verify users for brokered harness activity."
+    }
+  ],
+  "decisions": {
+    "location": "docs/decisions",
+    "count": 6,
+    "examples": [
+      "docs/decisions/ADR-0001-local-memory.md",
+      "docs/decisions/ADR-0002-run-hashstack-in-native-v.md",
+      "docs/decisions/ADR-0004-broker-harness-skills.md"
+    ]
+  },
+  "approver": {
+    "id": "64296537",
+    "name": "HashWarlock",
+    "source": "Proposed from GitHub repository ownership"
+  },
+  "stack": "v-cli",
+  "traits": [
+    "mcp",
+    "persistent"
+  ],
+  "technology": [
+    {
+      "name": "vlang",
+      "version": "0.5.3",
+      "pinFile": "mise.toml",
+      "pinHash": "sha256:2d082ce62c44d564171c732ae99f811a966da43509e196997893deb2230ffeef"
+    }
+  ],
+  "hosting": {
+    "type": "Local process",
+    "environments": [
+      "developer workstation",
+      "CI"
+    ]
+  },
+  "dataObjects": [
+    {
+      "name": "Catalog",
+      "description": "Product ownership, components, standards and design references in Git.",
+      "classification": "Internal",
+      "retention": "Managed by the repository owner under Git history policy."
+    },
+    {
+      "name": "Security packs",
+      "description": "Publisher references, control mappings and executable checks for declared node outcomes.",
+      "classification": "Internal",
+      "retention": "Keep reviewed pack versions with the corresponding registry and approval history."
+    },
+    {
+      "name": "Memory index",
+      "description": "Rebuildable SQLite snapshot with node hashes, document text and graph edges.",
+      "classification": "Internal",
+      "retention": "Current snapshot only. Replaced on sync, removable at any time."
+    },
+    {
+      "name": "Lifecycle history",
+      "description": "Case messages, decisions, rationale and evidence linked to the product.",
+      "classification": "Internal",
+      "retention": "Durable local SQLite log. The operator manages backups and retention."
+    },
+    {
+      "name": "Audit events",
+      "description": "Pseudonymous user and agent, activity, trace, status and timing.",
+      "classification": "Personal",
+      "retention": "Local SQLite history until rotated by the operator under organization policy."
+    },
+    {
+      "name": "User session",
+      "description": "Issuer, public client ID, subject, expiry and bearer token stored in the OS user profile.",
+      "classification": "Confidential",
+      "retention": "Usable until expiry, at most 24 hours. Removed on logout or replaced at next login."
+    }
+  ],
+  "quality": {
+    "missingMustFields": [],
+    "warnings": []
+  }
+}

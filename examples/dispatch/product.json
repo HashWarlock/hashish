@@ -1,0 +1,144 @@
+{
+  "meta": {
+    "id": "dispatch",
+    "status": "draft",
+    "lastGenerated": "2026-12-13T04:14:00.383Z",
+    "sources": [
+      "Fictional dispatch example"
+    ],
+    "digest": "sha256:8f5ba88a474dbc5bbf483a825cb6f31e7253dab860b05d1ebfbf52a6c3367161"
+  },
+  "identity": {
+    "name": "Dispatch",
+    "aliases": [
+      "Parcel desk"
+    ],
+    "description": "Help support staff find the last confirmed handoff for a parcel.",
+    "source": "manual"
+  },
+  "classification": {
+    "portfolio": "Operations",
+    "productFamily": "Fulfillment",
+    "productTopic": "Parcel tracking",
+    "tier": "2",
+    "lifecycle": "Prototype",
+    "sourcing": "In-house",
+    "vendor": ""
+  },
+  "people": {
+    "productOwner": {
+      "id": "demo-alex",
+      "name": "Alex Rivera",
+      "source": "example"
+    },
+    "technicalOwner": {
+      "id": "demo-sam",
+      "name": "Sam Lee",
+      "source": "example"
+    },
+    "supportTeam": {
+      "id": "demo-ops",
+      "name": "Parcel Support",
+      "source": "example"
+    }
+  },
+  "components": [],
+  "documents": {
+    "sad": "docs/SAD.md",
+    "tad": "docs/TAD.md",
+    "networkDiagram": "docs/network.mmd",
+    "other": []
+  },
+  "apis": {
+    "exposes": [
+      {
+        "name": "GET /health",
+        "protocol": "HTTP",
+        "contract": "docs/openapi.json",
+        "description": "Service liveness check"
+      }
+    ],
+    "consumes": [
+      {
+        "name": "Carrier events",
+        "protocol": "HTTPS",
+        "contract": "https://example.org/carrier/openapi.json",
+        "description": "Retrieve parcel handoffs."
+      }
+    ]
+  },
+  "mcps": {
+    "exposes": [],
+    "consumes": [
+      {
+        "name": "Depot directory",
+        "protocol": "MCP stdio",
+        "contract": "https://example.org/depot/tools.json",
+        "description": "Resolve depot identifiers."
+      }
+    ]
+  },
+  "integrations": [
+    {
+      "source": "dispatch",
+      "target": "Carrier",
+      "targetId": "carrier",
+      "via": "Carrier events",
+      "direction": "outbound",
+      "purpose": "Fetch the last confirmed handoff."
+    },
+    {
+      "source": "dispatch",
+      "target": "Depot",
+      "targetId": "depot",
+      "via": "Depot directory",
+      "direction": "outbound",
+      "purpose": "Show the depot name."
+    }
+  ],
+  "decisions": {
+    "location": "docs/decisions",
+    "count": 2,
+    "examples": [
+      "docs/decisions/ADR-0001-retain-confirmed-scans.md",
+      "docs/decisions/DDR-0002-show-scan-time.md"
+    ]
+  },
+  "approver": {
+    "id": "demo-jo",
+    "name": "Jo Perez",
+    "source": "example"
+  },
+  "stack": "node-http",
+  "traits": [
+    "hosted",
+    "api",
+    "persistent"
+  ],
+  "technology": [
+    {
+      "name": "Node.js",
+      "version": "24.22.3",
+      "pinFile": "mise.toml",
+      "pinHash": "sha256:e1e01f0333f55973d148ebf972380b2942a0feaa0596ca3f9447a0cad59272cb"
+    }
+  ],
+  "hosting": {
+    "type": "Local process",
+    "environments": [
+      "development"
+    ]
+  },
+  "dataObjects": [
+    {
+      "name": "Handoff",
+      "description": "Parcel ID, timestamp and depot identifier.",
+      "classification": "Internal",
+      "retention": "30 days"
+    }
+  ],
+  "quality": {
+    "missingMustFields": [],
+    "warnings": []
+  }
+}

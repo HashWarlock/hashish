@@ -1,0 +1,35 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Hashstack standards",
+  "type": "object", "additionalProperties": false,
+  "required": ["philosophy", "apply", "rules", "traits"],
+  "properties": {
+    "philosophy": { "$ref": "#/definitions/list" },
+    "apply": { "$ref": "#/definitions/list" },
+    "rules": {
+      "type": "object", "propertyNames": { "pattern": "^[a-z][a-z0-9-]*$" },
+      "additionalProperties": {
+        "type": "object", "additionalProperties": false,
+        "required": ["statement", "requires"],
+        "properties": {
+          "statement": { "type": "string", "pattern": "\\S" },
+          "requires": { "$ref": "#/definitions/list" }
+        }
+      }
+    },
+    "traits": {
+      "type": "object", "propertyNames": { "pattern": "^[a-z][a-z0-9-]*$" },
+      "additionalProperties": {
+        "type": "object", "additionalProperties": false,
+        "required": ["description", "rules"],
+        "properties": {
+          "description": { "type": "string", "pattern": "\\S" },
+          "rules": { "$ref": "#/definitions/list" }
+        }
+      }
+    }
+  },
+  "definitions": {
+    "list": { "type": "array", "uniqueItems": true, "items": { "type": "string", "pattern": "\\S" } }
+  }
+}

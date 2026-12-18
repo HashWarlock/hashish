@@ -1,0 +1,78 @@
+{
+  "format": 1,
+  "id": "ietf",
+  "publisher": "IETF",
+  "version": "1.0.0",
+  "controls": [
+    {
+      "id": "rfc8259",
+      "citation": "RFC 8259 §§8.1, 9, 10 · Character Encoding, Parsers and Generators",
+      "url": "https://www.rfc-editor.org/rfc/rfc8259.html#section-8.1",
+      "statement": "Require valid UTF-8 in JSON and bound the encoded context to 65536 bytes.",
+      "rules": [
+        {
+          "id": "query-encoding",
+          "kind": "input",
+          "outcome": "validated-query",
+          "check": {
+            "op": "utf8",
+            "path": "$"
+          }
+        },
+        {
+          "id": "context-size",
+          "kind": "context",
+          "outcome": "sourced-context",
+          "check": {
+            "op": "maxBytes",
+            "path": "$",
+            "value": 65536
+          }
+        },
+        {
+          "id": "release-encoding",
+          "kind": "output",
+          "outcome": "released-record",
+          "check": {
+            "op": "utf8",
+            "path": "$"
+          }
+        }
+      ]
+    },
+    {
+      "id": "rfc6750",
+      "citation": "RFC 6750 §5.3 · Summary of Recommendations",
+      "url": "https://www.rfc-editor.org/rfc/rfc6750.html#section-5.3",
+      "statement": "Block exposure of likely bearer credentials in the selected page before projecting it into another node.",
+      "rules": [
+        {
+          "id": "protected-page",
+          "kind": "agent",
+          "outcome": "verified-record",
+          "check": {
+            "op": "noCredentials",
+            "path": "chunk"
+          }
+        }
+      ]
+    },
+    {
+      "id": "rfc9700",
+      "citation": "RFC 9700 (BCP 240) §4.3.2 · Countermeasures",
+      "url": "https://www.rfc-editor.org/rfc/rfc9700.html#section-4.3.2",
+      "statement": "Extend the prohibition on access tokens in URI query parameters to credential markers in incoming inspection queries.",
+      "rules": [
+        {
+          "id": "protected-query",
+          "kind": "input",
+          "outcome": "validated-query",
+          "check": {
+            "op": "noCredentials",
+            "path": "query"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "skill": "decide",
+  "args": {
+    "id": "delivery-31",
+    "message": "Ask the service directory steward to verify and replace the retired owner.",
+    "reason": "The service directory and reviewed product catalog disagree.",
+    "why": "Delivery exceptions must reach the accountable team."
+  }
+}

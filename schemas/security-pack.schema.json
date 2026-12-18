@@ -1,0 +1,50 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Hashish security pack v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["format", "id", "publisher", "version", "controls"],
+  "properties": {
+    "format": { "type": "integer", "minimum": 1, "maximum": 1 },
+    "id": { "$ref": "#/definitions/id" },
+    "publisher": { "$ref": "#/definitions/text" },
+    "version": { "type": "string", "pattern": "\\S", "maxLength": 64 },
+    "controls": { "type": "array", "minItems": 1, "maxItems": 128, "items": { "$ref": "#/definitions/control" } }
+  },
+  "definitions": {
+    "id": { "type": "string", "pattern": "^[a-z][a-z0-9_-]*$", "maxLength": 48 },
+    "text": { "type": "string", "pattern": "\\S", "maxLength": 512 },
+    "control": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "citation", "url", "statement", "rules"],
+      "properties": {
+        "id": { "$ref": "#/definitions/id" },
+        "citation": { "$ref": "#/definitions/text" },
+        "url": { "type": "string", "maxLength": 2048 },
+        "statement": { "$ref": "#/definitions/text" },
+        "rules": { "type": "array", "minItems": 1, "maxItems": 256, "items": { "$ref": "#/definitions/rule" } }
+      }
+    },
+    "rule": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "kind", "outcome", "check"],
+      "properties": {
+        "id": { "$ref": "#/definitions/id" },
+        "kind": { "type": "string", "enum": ["input", "context", "security", "agent", "output", "exit"] },
+        "outcome": { "$ref": "#/definitions/id" },
+        "check": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["op", "path"],
+          "properties": {
+            "op": { "type": "string", "enum": ["nonempty", "sha256", "utf8", "noCredentials", "noControls", "maxBytes", "minItems", "equals", "allowedFields", "evidenceMatch", "pageMatch", "recordedSteps"] },
+            "path": { "type": "string", "maxLength": 2079 },
+            "value": {}
+          }
+        }
+      }
+    }
+  }
+}

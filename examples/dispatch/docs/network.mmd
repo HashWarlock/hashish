@@ -1,0 +1,8 @@
+flowchart LR
+    subgraph local[Development host]
+        Probe -->|GET /health| Dispatch
+    end
+    Console[Support console] -. proposed HTTPS .-> Dispatch
+    Dispatch -. proposed HTTPS .-> Carrier
+    Dispatch -. proposed MCP stdio .-> Depot[Depot directory]
+    Dispatch -. proposed local access .-> Cache[(Confirmed scans)]

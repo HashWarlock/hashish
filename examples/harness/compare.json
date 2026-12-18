@@ -1,0 +1,12 @@
+{
+  "skill": "compare",
+  "args": {
+    "records": [{
+      "productId": "dispatch",
+      "system": "service-directory",
+      "recordId": "svc-31",
+      "outcome": "Route delivery exceptions to the current owner",
+      "fields": { "people.productOwner.id": "retired-owner", "identity.name": "Dispatch" }
+    }]
+  }
+}

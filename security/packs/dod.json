@@ -1,0 +1,66 @@
+{
+  "format": 1,
+  "id": "dod",
+  "publisher": "DoD",
+  "version": "1.0.0",
+  "controls": [
+    {
+      "id": "zt-1-7-1",
+      "citation": "Defense Zero Trust Framework · Activity 1.7.1 Deny User by Default Policy · Expected Outcomes, reproduced in NSA ZIG",
+      "url": "https://www.nsa.gov/Cybersecurity/ZIG/Capabilities/User/#section-1-7-1",
+      "statement": "Withhold a record unless the released projection carries an explicit positive access decision.",
+      "rules": [
+        {
+          "id": "default-deny",
+          "kind": "output",
+          "outcome": "released-record",
+          "check": {
+            "op": "equals",
+            "path": "approved",
+            "value": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "zt-6-1-2",
+      "citation": "Defense Zero Trust Framework · Activity 6.1.2 Organization Access Profile · Expected Outcomes, reproduced in NSA ZIG",
+      "url": "https://www.nsa.gov/Cybersecurity/ZIG/Capabilities/Automation-and-Orchestration/#section-6-1-2",
+      "statement": "Restrict this inspection task to a query and the first page of an authorized record, at most 4096 bytes.",
+      "rules": [
+        {
+          "id": "request-scope",
+          "kind": "input",
+          "outcome": "validated-query",
+          "check": {
+            "op": "allowedFields",
+            "path": "$",
+            "value": [
+              "query"
+            ]
+          }
+        },
+        {
+          "id": "first-page",
+          "kind": "agent",
+          "outcome": "verified-record",
+          "check": {
+            "op": "equals",
+            "path": "offset",
+            "value": 0
+          }
+        },
+        {
+          "id": "page-size",
+          "kind": "agent",
+          "outcome": "verified-record",
+          "check": {
+            "op": "maxBytes",
+            "path": "chunk",
+            "value": 4096
+          }
+        }
+      ]
+    }
+  ]
+}

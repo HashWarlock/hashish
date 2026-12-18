@@ -1,0 +1,10 @@
+{
+  "name": "hashstack-catalog-drivers",
+  "private": true,
+  "version": "1.0.0",
+  "engines": { "node": ">=24" },
+  "dependencies": {
+    "mongodb": "7.10.1",
+    "neo4j-driver": "6.3.2"
+  }
+}

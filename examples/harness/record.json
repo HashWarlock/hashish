@@ -1,0 +1,10 @@
+{
+  "skill": "record",
+  "args": {
+    "id": "routing-verified",
+    "stage": "operations",
+    "description": "Verified delivery exception routing after the ownership change.",
+    "evidence": "Test delivery D-44 reached the current owner.",
+    "links": ["case:delivery-31", "person:productOwner"]
+  }
+}

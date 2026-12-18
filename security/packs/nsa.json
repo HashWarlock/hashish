@@ -1,0 +1,60 @@
+{
+  "format": 1,
+  "id": "nsa",
+  "publisher": "NSA",
+  "version": "1.0.0",
+  "controls": [
+    {
+      "id": "zig-6-7-2",
+      "citation": "Zero Trust Implementation Guidelines · 6.7.2 Workflow Enrichment Part 2 · Implementation Tasks",
+      "url": "https://www.nsa.gov/Cybersecurity/ZIG/Capabilities/Automation-and-Orchestration/#section-6-7-2",
+      "statement": "Apply the enrichment guidance to product context by requiring traceable source labels and evidence identifiers.",
+      "rules": [
+        {
+          "id": "source-attribution",
+          "kind": "context",
+          "outcome": "sourced-context",
+          "check": {
+            "op": "nonempty",
+            "path": "evidence.*.source"
+          }
+        },
+        {
+          "id": "source-identity",
+          "kind": "context",
+          "outcome": "sourced-context",
+          "check": {
+            "op": "nonempty",
+            "path": "evidence.*.id"
+          }
+        }
+      ]
+    },
+    {
+      "id": "zig-4-6-1",
+      "citation": "Zero Trust Implementation Guidelines · 4.6.1 Implement Enforcement Points · Implementation Tasks",
+      "url": "https://www.nsa.gov/Cybersecurity/ZIG/Capabilities/Data/#section-4-6-1",
+      "statement": "Check the release boundary for likely credentials and ensure every record can be traced to its approved source.",
+      "rules": [
+        {
+          "id": "release-screen",
+          "kind": "output",
+          "outcome": "released-record",
+          "check": {
+            "op": "noCredentials",
+            "path": "$"
+          }
+        },
+        {
+          "id": "release-origin",
+          "kind": "output",
+          "outcome": "released-record",
+          "check": {
+            "op": "evidenceMatch",
+            "path": "$"
+          }
+        }
+      ]
+    }
+  ]
+}

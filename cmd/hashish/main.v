@@ -1,0 +1,142 @@
+module main
+
+import hashish
+import json2
+import os
+import strconv
+
+const usage = 'Hashish · governed workflows and security rules
+
+Operator commands
+  hashish check
+  hashish sync
+  hashish pin
+  hashish review [--policy harness.json]
+  hashish rules <workflow> <node> [--policy harness.json]
+
+User commands
+  hashish login | whoami | logout
+  hashish skills [--policy harness.json]
+  hashish run <request.json> [--policy harness.json]
+  hashish harness-mcp [--policy harness.json]
+  hashish activity [--user sha256:...] [--trace uuid] [--limit 50] [--policy harness.json]
+
+All commands accept --root <product-directory> (default current directory).
+Review mise.toml before pin. Run sync after edits. check exits 1 for gaps or drift.'
+
+struct Arguments {
+	command string
+	root    string
+	values  map[string]string
+	args    []string
+}
+
+fn parse(args []string) !Arguments {
+	if args.len == 0 { return error(usage) }
+	command := args[0]
+	arity := match command {
+		'run' { 1 }
+		'rules' { 2 }
+		'login', 'logout', 'whoami', 'activity', 'review', 'skills', 'harness-mcp', 'pin', 'sync',
+		'check' {
+			0
+		}
+		else { return error(usage) }
+	}
+	allowed := match command {
+		'activity' { ['root', 'policy', 'user', 'trace', 'limit'] }
+		'review', 'rules', 'run', 'skills', 'harness-mcp' { ['root', 'policy'] }
+		else { ['root'] }
+	}
+	mut positional := []string{}
+	mut options := map[string]string{}
+	mut literal := false
+	for i := 1; i < args.len; i++ {
+		arg := args[i]
+		if !literal && arg == '--' {
+			literal = true
+		} else if !literal && arg.starts_with('-') {
+			key := arg.all_before('=')[2..] or { return error('Unknown option: ' + arg) }
+			if !arg.starts_with('--') || key !in allowed || key in options {
+				return error('Unknown or duplicate option: ' + arg)
+			}
+			if arg.contains('=') {
+				options[key] = arg.all_after_first('=')
+			} else {
+				i++
+				if i >= args.len || args[i].starts_with('--') {
+					return error('Missing value for ' + arg)
+				}
+				options[key] = args[i]
+			}
+			if options[key].trim_space() == '' { return error('Missing value for --' + key) }
+		} else {
+			if arg.trim_space() == '' { return error(usage) }
+			positional << arg
+		}
+	}
+	if positional.len != arity { return error(usage) }
+	return Arguments{
+		command: command
+		root:    os.abs_path(options['root'] or { '.' })
+		values:  options
+		args:    positional
+	}
+}
+
+fn number(text string) !int {
+	if text == '' || !text.bytes().all(it.is_digit()) {
+		return error('Expected a positive integer: ' + text)
+	}
+	n := strconv.parse_int(text, 10, 64) or { return error('Expected a positive integer: ' + text) }
+	if n < 1 || n > 2147483647 { return error('Expected a positive integer: ' + text) }
+	return int(n)
+}
+
+fn execute(cmd Arguments) !json2.Any {
+	root := cmd.root
+	opts := cmd.values.clone()
+	first := cmd.args[0] or { '' }
+	match cmd.command {
+		'login', 'whoami', 'logout' { return hashish.authentication(root, cmd.command)! }
+		'activity' {
+			return hashish.activity(root, opts['policy'], opts['user'], opts['trace'], number(opts['limit'] or { '50' })!)!
+		}
+		'review' { return hashish.review_policy(root, opts['policy'])! }
+		'skills' { return hashish.list_skills(root, opts['policy'])! }
+		'run' { return hashish.run_request(root, opts['policy'], first)! }
+		'rules' { return hashish.review_rules(root, opts['policy'], first, cmd.args[1])! }
+		'pin' { return hashish.pin(root)! }
+		'sync' { return hashish.sync(root)! }
+		'check' { return hashish.check(root)! }
+		else { return error(usage) }
+	}
+}
+
+fn run(args []string) !int {
+	if args.len == 0 || args[0] in ['-h', '--help', 'help'] {
+		println(usage)
+		return 0
+	}
+	if args == ['--version'] {
+		println(hashish.version)
+		return 0
+	}
+	cmd := parse(args)!
+	if cmd.command == 'harness-mcp' {
+		hashish.serve_harness(cmd.root, cmd.values['policy'])!
+		return 0
+	}
+	result := execute(cmd)!
+	print(hashish.pretty(result))
+	if cmd.command == 'check' && !result.as_map()['ok']!.bool() { return 1 }
+	return 0
+}
+
+fn main() {
+	status := run(os.args[1..]) or {
+		eprintln('hashish: ' + err.msg())
+		exit(1)
+	}
+	if status != 0 { exit(status) }
+}

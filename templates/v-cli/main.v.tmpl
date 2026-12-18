@@ -1,0 +1,23 @@
+module main
+
+import os
+
+const usage = 'Usage: {{id}} [--help | --version]'
+
+fn run(args []string) !string {
+	if args.len == 0 || args == ['--help'] {
+		return usage
+	}
+	if args == ['--version'] {
+		return '0.1.0'
+	}
+	return error(usage)
+}
+
+fn main() {
+	output := run(os.args[1..]) or {
+		eprintln(err)
+		exit(1)
+	}
+	println(output)
+}

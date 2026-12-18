@@ -1,0 +1,4 @@
+{
+  "workflow": "inspect",
+  "args": { "query": "product:dispatch" }
+}

@@ -1,0 +1,42 @@
+{
+  "format": 1,
+  "id": "cisa",
+  "publisher": "CISA",
+  "version": "1.0.0",
+  "controls": [
+    {
+      "id": "cpg-2-l",
+      "citation": "Cross-Sector Cybersecurity Performance Goals v1.0.1, March 2023 · 2.L Secure Sensitive Data, p. 14",
+      "url": "https://raw.githubusercontent.com/cisagov/cset/7f9df390da40e872704e590fc12aee2991dfd027/CSETWebApi/CSETWeb_Api/CSETWeb_ApiCore/Documents/CISA_CPG_REPORT_v1.0.1_FINAL.pdf#page=15",
+      "statement": "Keep likely credentials out of context before it reaches the security decision or any worker.",
+      "rules": [
+        {
+          "id": "sensitive-context",
+          "kind": "context",
+          "outcome": "sourced-context",
+          "check": {
+            "op": "noCredentials",
+            "path": "$"
+          }
+        }
+      ]
+    },
+    {
+      "id": "cpg-2-t",
+      "citation": "Cross-Sector Cybersecurity Performance Goals v1.0.1, March 2023 · 2.T Log Collection, p. 16",
+      "url": "https://raw.githubusercontent.com/cisagov/cset/7f9df390da40e872704e590fc12aee2991dfd027/CSETWebApi/CSETWeb_Api/CSETWeb_ApiCore/Documents/CISA_CPG_REPORT_v1.0.1_FINAL.pdf#page=17",
+      "statement": "Verify a success event for each prior node under the current principal and trace before completing the run.",
+      "rules": [
+        {
+          "id": "recorded-steps",
+          "kind": "exit",
+          "outcome": "completed-run",
+          "check": {
+            "op": "recordedSteps",
+            "path": "$"
+          }
+        }
+      ]
+    }
+  ]
+}

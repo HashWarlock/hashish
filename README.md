@@ -1,0 +1,45 @@
+# hashish
+
+A native V harness for running approved agent workflows against Hashstack product catalogs. A master orchestrator delegates read-only skills. A dedicated security agent checks each node’s result before the next node can consume it. A signed-in user can trace a decision back to the evidence, rule and policy version involved.
+
+## Inspect a workflow offline
+
+From the repository root, with [V 0.5.3, a C compiler and SQLite with FTS5](docs/platforms.md) installed, run the following commands on Linux. macOS can use `-cc clang`. Windows builds an executable with the `.exe` suffix.
+
+```sh
+v -cc gcc -o bin/hashish cmd/hashish
+./bin/hashish check
+./bin/hashish rules inspect result
+./bin/hashish review
+```
+
+The [sample policy](harness.json) defines an `inspect` workflow. The `result` node releases a record only when its fields are permitted, the identity matches approved evidence, its page matches a completed read, the access decision is positive, and encoding and credential checks pass. The report shows the exact checks, source citations and digests. No identity provider, database server or model is needed for policy review.
+
+## Run a workflow
+
+1. [Register an OAuth device client](docs/authentication.md) with a compatible OpenID Connect provider and sign in using `hashish login`. The example registries initially grant access to nobody.
+2. Have an operator bind the verified user to `coordinator` with `workflowOnly` set to true. Review the policy and configure the trusted launcher with the approved digest. Give the agent only the brokered connection.
+3. Run `hashish run examples/harness/hashish.json`. Use the returned trace ID with `hashish activity --trace '<trace-id>'`. For MCP, start `hashish harness-mcp` and call `workflow.inspect`.
+
+For an external product, [try Dispatch](docs/harness.md). Authorized direct skills can also manage cases, record lifecycle observations and [reconcile source records](docs/connectors.md) with MongoDB or Neo4j. Direct skills have separate grants and do not run through the workflow graph.
+
+## Change the security profile
+
+The [security guide](docs/security.md) describes how to add organization-specific JSON packs without rebuilding. The five [built-in mappings](security/packs) cover selected NIST, NSA, CISA, DoD and IETF guidance. Thresholds, field names and enforcement decisions are local policy. Passing the checks does not certify compliance.
+
+## Repository boundaries
+
+This independent repository includes the native catalog, graph and SQLite code it needs from [Hashstack](https://github.com/HashWarlock/hashstack). It requires no sibling checkout. The source extraction started from local commit `551cdc3` on the upstream harness development branch. Historical design records are retained for provenance. Use Hashstack for product scaffolding and catalog administration. The hashish CLI exposes only operator checks, sync and pin operations, sign-in, activity, and the governed agent interfaces.
+
+Existing integrations retain their `HASHSTACK_*` settings, `hashstack.harness` transport grant, `.hashstack/` data directory and `.hashstack-auth/` credential cache. Existing workflow policies need an outcome on every node and an explicit pack selection. Review and pin the new digest before execution. Keep the original product ID when migrating a product with lifecycle history.
+
+## Test
+
+```sh
+v -cc gcc test hashish cmd/hashish
+node --test test/integration/oauth.test.mjs
+```
+
+The optional Linux integration test uses Node.js 24, curl, OpenSSL and a disposable loopback HTTPS provider. It exercises the built binary, both transports, audit events and active session revocation. The [CI matrix](.github/workflows/native.yml) covers native builds and V tests on Linux, macOS and Windows.
+
+See the [solution architecture](docs/SAD.md), [technical architecture](docs/TAD.md), [workflow authoring guide](docs/workflows.md) and [activity analysis guide](docs/observability.md).

@@ -1,0 +1,132 @@
+{
+  "format": 1,
+  "id": "nist",
+  "publisher": "NIST",
+  "version": "1.0.0",
+  "controls": [
+    {
+      "id": "si-10",
+      "citation": "SP 800-53 Rev. 5, release 5.2.0 · SI-10 Information Input Validation",
+      "url": "https://csrc.nist.gov/pubs/sp/800/53/r5/upd1/final",
+      "statement": "Require a nonblank query of at most 512 UTF-8 bytes without ASCII control characters.",
+      "rules": [
+        {
+          "id": "query-present",
+          "kind": "input",
+          "outcome": "validated-query",
+          "check": {
+            "op": "nonempty",
+            "path": "query"
+          }
+        },
+        {
+          "id": "query-size",
+          "kind": "input",
+          "outcome": "validated-query",
+          "check": {
+            "op": "maxBytes",
+            "path": "query",
+            "value": 512
+          }
+        },
+        {
+          "id": "query-controls",
+          "kind": "input",
+          "outcome": "validated-query",
+          "check": {
+            "op": "noControls",
+            "path": "query"
+          }
+        }
+      ]
+    },
+    {
+      "id": "si-7",
+      "citation": "SP 800-53 Rev. 5, release 5.2.0 · SI-7 Software, Firmware, and Information Integrity",
+      "url": "https://csrc.nist.gov/pubs/sp/800/53/r5/upd1/final",
+      "statement": "Require evidence hashes and bind the selected record to the first item in the approved context.",
+      "rules": [
+        {
+          "id": "hashed-evidence",
+          "kind": "context",
+          "outcome": "sourced-context",
+          "check": {
+            "op": "sha256",
+            "path": "evidence.*.hash"
+          }
+        },
+        {
+          "id": "bound-record",
+          "kind": "agent",
+          "outcome": "verified-record",
+          "check": {
+            "op": "evidenceMatch",
+            "path": "$"
+          }
+        }
+      ]
+    },
+    {
+      "id": "ac-3",
+      "citation": "SP 800-53 Rev. 5, release 5.2.0 · AC-3 Access Enforcement",
+      "url": "https://csrc.nist.gov/pubs/sp/800/53/r5/upd1/final",
+      "statement": "Require an affirmative access decision and a successful exit before returning a result.",
+      "rules": [
+        {
+          "id": "access-granted",
+          "kind": "security",
+          "outcome": "access-decision",
+          "check": {
+            "op": "equals",
+            "path": "approved",
+            "value": true
+          }
+        },
+        {
+          "id": "run-complete",
+          "kind": "exit",
+          "outcome": "completed-run",
+          "check": {
+            "op": "equals",
+            "path": "$",
+            "value": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "si-15",
+      "citation": "SP 800-53 Rev. 5, release 5.2.0 · SI-15 Information Output Filtering",
+      "url": "https://csrc.nist.gov/pubs/sp/800/53/r5/upd1/final",
+      "statement": "Release only the reviewed record fields and the exact page produced by a completed context reader.",
+      "rules": [
+        {
+          "id": "release-fields",
+          "kind": "output",
+          "outcome": "released-record",
+          "check": {
+            "op": "allowedFields",
+            "path": "$",
+            "value": [
+              "id",
+              "source",
+              "hash",
+              "page",
+              "bytes",
+              "approved"
+            ]
+          }
+        },
+        {
+          "id": "release-page",
+          "kind": "output",
+          "outcome": "released-record",
+          "check": {
+            "op": "pageMatch",
+            "path": "$"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,129 @@
+{
+  "philosophy": [
+    "Start with the user outcome and the smallest independently testable change.",
+    "Keep business logic separate from transport and storage. Add a dependency only for a present requirement.",
+    "Own each interface and pin each build input. Test contracts at the boundary.",
+    "Record consequential trade-offs close to the code. Keep proposals distinct from accepted decisions."
+  ],
+  "apply": [
+    "identity",
+    "ownership",
+    "architecture",
+    "native-toolchain"
+  ],
+  "rules": {
+    "identity": {
+      "statement": "Make the product discoverable by purpose and portfolio.",
+      "requires": [
+        "identity.name",
+        "identity.description",
+        "classification.portfolio",
+        "classification.productFamily",
+        "classification.productTopic",
+        "classification.tier",
+        "classification.lifecycle",
+        "classification.sourcing"
+      ]
+    },
+    "ownership": {
+      "statement": "Name accountable owners, support and the approver.",
+      "requires": [
+        "people.productOwner.id",
+        "people.productOwner.name",
+        "people.technicalOwner.id",
+        "people.technicalOwner.name",
+        "people.supportTeam.id",
+        "people.supportTeam.name",
+        "approver.id",
+        "approver.name"
+      ]
+    },
+    "architecture": {
+      "statement": "Keep solution and technical design discoverable.",
+      "requires": [
+        "documents.sad",
+        "documents.tad"
+      ]
+    },
+    "deployment": {
+      "statement": "Describe deployment boundaries and the runtime.",
+      "requires": [
+        "hosting.type",
+        "hosting.environments",
+        "documents.networkDiagram",
+        "technology"
+      ]
+    },
+    "api-contract": {
+      "statement": "Publish an API contract for consumers.",
+      "requires": [
+        "apis.exposes",
+        "apis.exposes.*.contract"
+      ]
+    },
+    "tool-contract": {
+      "statement": "Publish an MCP tool contract.",
+      "requires": [
+        "mcps.exposes",
+        "mcps.exposes.*.contract"
+      ]
+    },
+    "data-classification": {
+      "statement": "Classify stored data and specify retention.",
+      "requires": [
+        "dataObjects",
+        "dataObjects.*.classification",
+        "dataObjects.*.retention"
+      ]
+    },
+    "supplier": {
+      "statement": "Identify the vendor responsible for the supplied product.",
+      "requires": [
+        "classification.vendor"
+      ]
+    },
+    "native-toolchain": {
+      "statement": "A native tool must declare its source repository, language and reviewed compiler pin.",
+      "requires": [
+        "components",
+        "components.*.repoUrl",
+        "components.*.language",
+        "technology",
+        "technology.*.pinFile",
+        "technology.*.pinHash"
+      ]
+    }
+  },
+  "traits": {
+    "hosted": {
+      "description": "Runs in managed environments",
+      "rules": [
+        "deployment"
+      ]
+    },
+    "api": {
+      "description": "Serves an API",
+      "rules": [
+        "api-contract"
+      ]
+    },
+    "mcp": {
+      "description": "Serves tools to MCP clients",
+      "rules": [
+        "tool-contract"
+      ]
+    },
+    "persistent": {
+      "description": "Stores product data",
+      "rules": [
+        "data-classification"
+      ]
+    },
+    "purchased": {
+      "description": "Provided by a third party",
+      "rules": [
+        "supplier"
+      ]
+    }
+  }
+}

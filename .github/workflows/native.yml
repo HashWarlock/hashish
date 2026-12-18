@@ -1,0 +1,98 @@
+name: Native harness
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  native:
+    name: ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            cc: gcc
+            archive: v_linux.zip
+            sha256: e4af4b5a14bba7c070e1a0fdf504b28e96ed9a040a7c6ffdbe7d4c9fed7501e7
+          - os: ubuntu-24.04-arm
+            cc: gcc
+            archive: v_linux_arm64.zip
+            sha256: 049c967fbac0e8e350480453cda380f1ef2ae43ace96a9c5fbb80f4509e96f5d
+          - os: macos-15-intel
+            cc: clang
+            archive: v_macos_x86_64.zip
+            sha256: 22b8c87942dd16db86e8fe6a57b88772ec1b23448fe13f06c02f81ea8d1464db
+          - os: macos-15
+            cc: clang
+            archive: v_macos_arm64.zip
+            sha256: ba779ccacf2badc0299147b12e0e69feb7d483264999be2fc9fec9b6f852ae58
+          - os: windows-2025
+            cc: gcc
+            archive: v_windows.zip
+            sha256: a77196c097ca6a720c4d03bb46fc398429afc2dc05a25bf597972f9ff41d7274
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Install Linux SQLite
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libsqlite3-dev
+      - name: Install Windows UCRT compiler and SQLite
+        if: runner.os == 'Windows'
+        uses: msys2/setup-msys2@v2
+        id: msys2
+        with:
+          msystem: UCRT64
+          install: mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-sqlite3
+      - name: Verify and install V 0.5.3
+        shell: pwsh
+        run: |
+          Set-Location $env:RUNNER_TEMP
+          Invoke-WebRequest 'https://github.com/vlang/v/releases/download/0.5.3/${{ matrix.archive }}' -OutFile v.zip
+          if ((Get-FileHash v.zip -Algorithm SHA256).Hash -ne '${{ matrix.sha256 }}') {
+            throw 'Unexpected V archive digest'
+          }
+          if ($IsWindows) {
+            Expand-Archive v.zip -DestinationPath .
+          } else {
+            unzip -q v.zip
+            if ($LASTEXITCODE) { throw 'Failed to extract V' }
+          }
+          Join-Path $env:RUNNER_TEMP v >> $env:GITHUB_PATH
+          if ($IsWindows) {
+            Join-Path '${{ steps.msys2.outputs.msys2-location }}' 'ucrt64\bin' >> $env:GITHUB_PATH
+          }
+      - name: Build, test and verify a fresh index
+        shell: bash
+        run: |
+          v version
+          v -cc ${{ matrix.cc }} -o bin/hashish cmd/hashish
+          v -cc ${{ matrix.cc }} test hashish cmd/hashish
+          ./bin/hashish check
+          ./bin/hashish check --root examples/dispatch
+          ./bin/hashish sync --root examples/dispatch
+          ./bin/hashish sync --root examples/dispatch
+          ./bin/hashish check --root examples/dispatch
+
+      - name: Verify plans and reject unauthenticated execution
+        shell: bash
+        run: |
+          ./bin/hashish review > /dev/null
+          ./bin/hashish rules inspect result
+          ./bin/hashish rules inspect result --root examples/dispatch --policy examples/harness/dispatch.json > /dev/null
+          if ./bin/hashish rules inspect nonexistent; then
+            exit 1
+          fi
+          if ./bin/hashish run examples/harness/inspect.json --root examples/dispatch --policy examples/harness/dispatch.json; then
+            exit 1
+          fi
+      - name: Test sign-in, workflow traces and live MCP revocation over HTTPS
+        if: runner.os == 'Linux'
+        run: node --test test/integration/oauth.test.mjs

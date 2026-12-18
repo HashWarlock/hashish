@@ -1,0 +1,15 @@
+module main
+
+fn test_help_and_version() ! {
+	assert run([]string{})! == usage
+	assert run(['--help'])! == usage
+	assert run(['--version'])! == '0.1.0'
+}
+
+fn test_unknown_option() {
+	run(['--unknown']) or {
+		assert err.msg() == usage
+		return
+	}
+	assert false
+}

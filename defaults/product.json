@@ -1,0 +1,26 @@
+{
+  "meta": { "id": "", "status": "draft", "lastGenerated": "", "sources": [], "digest": "" },
+  "identity": { "name": "", "aliases": [], "description": "", "source": "manual" },
+  "classification": {
+    "portfolio": "", "productFamily": "", "productTopic": "", "tier": "",
+    "lifecycle": "", "sourcing": "", "vendor": ""
+  },
+  "people": {
+    "productOwner": { "id": "", "name": "", "source": "GitHub" },
+    "technicalOwner": { "id": "", "name": "", "source": "GitHub" },
+    "supportTeam": { "id": "", "name": "", "source": "GitHub" }
+  },
+  "components": [],
+  "documents": { "sad": "docs/SAD.md", "tad": "docs/TAD.md", "networkDiagram": "docs/network.mmd", "other": [] },
+  "apis": { "exposes": [], "consumes": [] },
+  "mcps": { "exposes": [], "consumes": [] },
+  "integrations": [],
+  "decisions": { "location": "docs/decisions", "count": 0, "examples": [] },
+  "approver": { "id": "", "name": "", "source": "GitHub" },
+  "stack": "catalog",
+  "traits": [],
+  "technology": [],
+  "hosting": { "type": "", "environments": [] },
+  "dataObjects": [],
+  "quality": { "missingMustFields": [], "warnings": [] }
+}

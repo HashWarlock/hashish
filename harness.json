@@ -1,0 +1,84 @@
+{
+  "productId": "hashish",
+  "master": "coordinator",
+  "principals": {},
+  "securityAgent": "guard",
+  "securityPacks": ["builtin:nist", "builtin:nsa", "builtin:cisa", "builtin:dod", "builtin:ietf"],
+  "agents": {
+    "guard": [],
+    "coordinator": [],
+    "reviewer": ["find", "read", "brief"]
+  },
+  "skills": {
+    "find": { "description": "Find catalog nodes, standards and decisions.", "steps": ["context.query"] },
+    "read": { "description": "Read a page of evidence by node ID or hash.", "steps": ["context.get"] },
+    "brief": { "description": "Build a bounded brief with linked evidence.", "steps": ["context.build"] },
+    "review_case": { "description": "Retrieve a product case and its decision log.", "steps": ["case.get"] },
+    "open_case": { "description": "Open a case linked to reviewed catalog nodes.", "steps": ["case.open"] },
+    "comment": { "description": "Append a case message.", "steps": ["case.message"] },
+    "decide": { "description": "Record a product decision and rationale.", "steps": ["case.decide"] },
+    "close": { "description": "Close a decided case.", "steps": ["case.close"] },
+    "observe": { "description": "Record evidence from a product lifecycle stage.", "steps": ["memory.record"] }
+  },
+  "tools": ["context.query", "context.get", "context.build", "case.get", "case.open", "case.message", "case.decide", "case.close", "memory.record"],
+  "toolchains": ["v-native"],
+  "mcps": ["hashstack.harness"],
+  "productManagement": ["case.open", "case.message", "case.decide", "case.close", "memory.record"],
+  "workflows": {
+    "inspect": {
+      "description": "Find and validate a product record or decision, then return the first verified page.",
+      "nodes": [
+        { "id": "request", "kind": "input", "outcome": "validated-query", "needs": [], "fields": { "query": "string" } },
+        {
+          "id": "briefing", "kind": "context", "outcome": "sourced-context", "needs": ["request"],
+          "agent": "reviewer", "skill": "brief", "args": { "query": "request.query" }
+        },
+        {
+          "id": "check", "kind": "security", "outcome": "access-decision", "needs": ["briefing"],
+          "agent": "guard", "minEvidence": 1, "requireClean": true
+        },
+        {
+          "id": "fetch", "kind": "agent", "outcome": "verified-record", "needs": ["check"],
+          "agent": "reviewer", "skill": "read", "args": { "id": "briefing.evidence.0.hash" }
+        },
+        {
+          "id": "result", "kind": "output", "outcome": "released-record", "needs": ["fetch"],
+          "fields": {
+            "id": { "path": "fetch.id", "type": "string" },
+            "source": { "path": "fetch.source", "type": "string" },
+            "hash": { "path": "fetch.hash", "type": "string" },
+            "page": { "path": "fetch.chunk", "type": "string" },
+            "bytes": { "path": "fetch.totalBytes", "type": "integer" },
+            "approved": { "path": "check.approved", "type": "boolean" }
+          }
+        },
+        {
+          "id": "finish", "kind": "exit", "outcome": "completed-run", "needs": ["result"],
+          "criteria": [
+            { "field": "approved", "op": "equals", "value": true },
+            { "field": "bytes", "op": "atLeast", "value": 1 },
+            { "field": "page", "op": "nonempty" }
+          ]
+        }
+      ]
+    }
+  },
+  "directives": [
+    {
+      "id": "accountability",
+      "standard": "Hashish ownership and data classification",
+      "statement": "Identify the accountable owner, approver and data handling requirements before a decision.",
+      "requires": ["people.productOwner.id", "approver.id", "dataObjects.*.classification", "dataObjects.*.retention"],
+      "deny": [],
+      "denyIfMissing": ["case.decide", "catalog.publish"]
+    },
+    {
+      "id": "local",
+      "standard": "Hashish local processing",
+      "statement": "Keep agent work local to this checkout.",
+      "requires": [],
+      "deny": ["catalog.review", "catalog.publish"],
+      "denyIfMissing": []
+    }
+  ]
+}

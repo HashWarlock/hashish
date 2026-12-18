@@ -1,0 +1,11 @@
+[tools]
+vlang = "0.5.3"
+
+[tasks.build]
+run = "mkdir -p bin && v -o bin/{{id}} cmd/{{id}}"
+
+[tasks.test]
+run = "v test ."
+
+[tasks.start]
+run = "v run cmd/{{id}}"

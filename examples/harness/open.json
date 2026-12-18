@@ -1,0 +1,9 @@
+{
+  "skill": "case_open",
+  "args": {
+    "id": "delivery-31",
+    "stage": "operations",
+    "description": "Resolve the stale owner on service-directory record svc-31",
+    "links": ["person:productOwner", "product:dispatch"]
+  }
+}

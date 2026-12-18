@@ -1,0 +1,87 @@
+{
+  "productId": "dispatch",
+  "master": "orchestrator",
+  "principals": {},
+  "securityAgent": "guard",
+  "securityPacks": ["builtin:nist", "builtin:nsa", "builtin:cisa", "builtin:dod", "builtin:ietf"],
+  "agents": {
+    "guard": [],
+    "orchestrator": [],
+    "analyst": ["find", "read", "brief", "compare", "outcome"],
+    "steward": ["find", "brief", "case_get", "case_open", "comment", "record"]
+  },
+  "skills": {
+    "find": { "description": "Search context by literal terms, node ID or content hash.", "steps": ["context.query"] },
+    "read": { "description": "Read one page of a node by ID or hash.", "steps": ["context.get"] },
+    "brief": { "description": "Assemble active rules and relevant evidence within a byte budget.", "steps": ["context.build"] },
+    "compare": { "description": "Compare supplied records and draft stakeholder updates locally.", "steps": ["catalog.compare"] },
+    "outcome": { "description": "Build context from the catalog and supplied business outcome records.", "steps": ["catalog.compare", "context.build"] },
+    "case_get": { "description": "Read a case and its message history.", "steps": ["case.get"] },
+    "case_open": { "description": "Open a case with links to evidence.", "steps": ["case.open"] },
+    "comment": { "description": "Append a message to an open or decided case.", "steps": ["case.message"] },
+    "decide": { "description": "Record the decision and its rationale.", "steps": ["case.decide"] },
+    "close": { "description": "Close a decided case.", "steps": ["case.close"] },
+    "record": { "description": "Record a product lifecycle observation and supporting evidence.", "steps": ["memory.record"] }
+  },
+  "tools": ["context.query", "context.get", "context.build", "catalog.compare", "case.get", "case.open", "case.message", "case.decide", "case.close", "memory.record"],
+  "toolchains": ["v-native"],
+  "mcps": ["hashstack.harness"],
+  "productManagement": ["case.open", "case.message", "case.decide", "case.close", "memory.record"],
+  "workflows": {
+    "inspect": {
+      "description": "Find and validate a product record or decision, then return the first verified page.",
+      "nodes": [
+        { "id": "request", "kind": "input", "outcome": "validated-query", "needs": [], "fields": { "query": "string" } },
+        {
+          "id": "briefing", "kind": "context", "outcome": "sourced-context", "needs": ["request"],
+          "agent": "analyst", "skill": "brief", "args": { "query": "request.query" }
+        },
+        {
+          "id": "check", "kind": "security", "outcome": "access-decision", "needs": ["briefing"],
+          "agent": "guard", "minEvidence": 1, "requireClean": true
+        },
+        {
+          "id": "fetch", "kind": "agent", "outcome": "verified-record", "needs": ["check"],
+          "agent": "analyst", "skill": "read", "args": { "id": "briefing.evidence.0.hash" }
+        },
+        {
+          "id": "result", "kind": "output", "outcome": "released-record", "needs": ["fetch"],
+          "fields": {
+            "id": { "path": "fetch.id", "type": "string" },
+            "source": { "path": "fetch.source", "type": "string" },
+            "hash": { "path": "fetch.hash", "type": "string" },
+            "page": { "path": "fetch.chunk", "type": "string" },
+            "bytes": { "path": "fetch.totalBytes", "type": "integer" },
+            "approved": { "path": "check.approved", "type": "boolean" }
+          }
+        },
+        {
+          "id": "finish", "kind": "exit", "outcome": "completed-run", "needs": ["result"],
+          "criteria": [
+            { "field": "approved", "op": "equals", "value": true },
+            { "field": "bytes", "op": "atLeast", "value": 1 },
+            { "field": "page", "op": "nonempty" }
+          ]
+        }
+      ]
+    }
+  },
+  "directives": [
+    {
+      "id": "ownership",
+      "standard": "Dispatch security policy §2 · Accountability",
+      "statement": "Require an accountable product owner and approver before deciding a case.",
+      "requires": ["people.productOwner.id", "approver.id"],
+      "deny": [],
+      "denyIfMissing": ["case.decide", "catalog.publish"]
+    },
+    {
+      "id": "local",
+      "standard": "Dispatch security policy §5 · Local evaluation",
+      "statement": "Keep evaluation data on the workstation.",
+      "requires": [],
+      "deny": ["catalog.review", "catalog.publish"],
+      "denyIfMissing": []
+    }
+  ]
+}

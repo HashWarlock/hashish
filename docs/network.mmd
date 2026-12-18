@@ -1,0 +1,23 @@
+flowchart LR
+    subgraph local["Trusted host"]
+        operator["Operator"] -->|review and rules| cli["V CLI"]
+        registry["Registry and security packs"] --> cli
+        registry --> broker["Capability broker"]
+        cli -->|protected operations| broker
+        broker <-->|verify user| auth["OAuth client"]
+        broker -->|approved workflow| master["Master orchestrator"]
+        master <-->|check each node outcome| guard["Security agent"]
+        registry --> guard
+        master -->|delegated skills| tools["V tools"]
+        broker -->|direct skills if granted| tools
+        tools -->|read| files["Product, standards and docs in Git"]
+        cli -->|sync| index[("SQLite index")]
+        files --> cli
+        tools <-->|append and replay| memory[("SQLite lifecycle history")]
+        tools <-->|approved remote skills| drivers["Fixed Node.js driver adapter"]
+        broker --> audit[("SQLite audit events")]
+        master --> audit
+    end
+    agent["Agent via trusted launcher"] <-->|harness-mcp over stdio| broker
+    drivers <-->|TLS| records[("MongoDB or Neo4j")]
+    auth <-->|HTTPS discovery, device grant and UserInfo| idp["SSO identity provider"]
