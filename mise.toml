@@ -3,7 +3,7 @@ vlang = "0.5.3"
 
 [tasks.build]
 description = "Compile the native harness CLI and brokered MCP server"
-sources = ["v.mod", "cmd/hashish/*.v", "hashish/*.v", "schemas/*.json", "security/packs/*.json", "defaults/*.json", "connectors/bridge.cjs", "templates/**/*.tmpl", "templates/**/*.md"]
+sources = ["v.mod", "cmd/hashish/*.v", "hashish/*.v", "hashish/internal/dpapi/*.v", "schemas/*.json", "security/packs/*.json", "defaults/*.json", "connectors/bridge.cjs", "templates/**/*.tmpl", "templates/**/*.md"]
 outputs = ["bin/hashish"]
 run = "mkdir -p bin && v -cc gcc -o bin/hashish cmd/hashish"
 
