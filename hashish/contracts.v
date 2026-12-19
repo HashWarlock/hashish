@@ -17,7 +17,8 @@ fn context_page_end(start int, total int, limit int) int
 		0 <= start && start <= total
 		limit >= 0
 	ensures
-		start <= result && result <= total
+		start <= result
+		result <= total
 		result - start <= limit
 		result == total || result - start == limit
 {
