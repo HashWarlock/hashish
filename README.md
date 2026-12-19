@@ -4,10 +4,11 @@ A native V harness for running approved agent workflows against Hashstack produc
 
 ## Inspect a workflow offline
 
-From the repository root, with [V 0.5.3, a C compiler and SQLite with FTS5](docs/platforms.md) installed, run the following commands on Linux. macOS can use `-cc clang`. Windows builds an executable with the `.exe` suffix.
+Hashish uses a [pinned V revision](mise.toml) with support for contracts and `v verify`. Install the [bootstrap compiler, Git, a C compiler and SQLite with FTS5](docs/platforms.md). On Linux, run the following commands from the repository root. The first step builds V in `.tools/v` and reuses it on subsequent runs.
 
 ```sh
-v -cc gcc -o bin/hashish cmd/hashish
+bash scripts/bootstrap-v.sh
+.tools/v/v -cc gcc -o bin/hashish cmd/hashish
 ./bin/hashish check
 ./bin/hashish rules inspect result
 ./bin/hashish review
@@ -33,12 +34,15 @@ This independent repository includes the native catalog, graph and SQLite code i
 
 Existing integrations retain their `HASHSTACK_*` settings, `hashstack.harness` transport grant, `.hashstack/` data directory and `.hashstack-auth/` credential cache. Existing workflow policies need an outcome on every node and an explicit pack selection. Review and pin the new digest before execution. Keep the original product ID when migrating a product with lifecycle history.
 
-## Test
+## Test and verify
 
 ```sh
-v -cc gcc test hashish cmd/hashish
+.tools/v/v -cc gcc test hashish cmd/hashish
+.tools/v/v verify hashish/contracts.v
 node --test test/integration/oauth.test.mjs
 ```
+
+With [Z3 installed](docs/platforms.md#formal-verification), the verifier checks the broker's agent grant decision and the byte bounds used to build context pages and snippets. The proof covers the two functions in [contracts.v](hashish/contracts.v). Run `mise run verify` for the same check with mise.
 
 The optional Linux integration test uses Node.js 24, curl, OpenSSL and a disposable loopback HTTPS provider. It exercises the built binary, both transports, audit events and active session revocation. The [CI matrix](.github/workflows/native.yml) covers native builds and V tests on Linux, macOS and Windows.
 

@@ -41,6 +41,9 @@ fn test_broker_denies_drift_bad_identity_and_malformed_registry() ! {
 	assert approval.starts_with('sha256:')
 	h := approved_harness(root, '', 'orchestrator', approval, true)!
 	for name, _ in h.broker.skills { h.broker.authorize('orchestrator', name)! }
+	if _ := h.broker.authorize('unknown', 'decide') {
+		assert false
+	}
 	if _ := approved_harness(root, '', 'orchestrator', '', false) {
 		assert false
 	}

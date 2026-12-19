@@ -45,7 +45,7 @@ fn context_page(graph Graph, args map[string]json2.Any) !json2.Any {
 		if context_boundary(data, start) != start {
 			return error('offset must be a UTF-8 boundary')
 		}
-		end := context_boundary(data, start + int_min(limit, data.len - start))
+		end := context_boundary(data, context_page_end(start, data.len, limit))
 		mut page := context_label(node)
 		page['offset'] = start
 		page['totalBytes'] = data.len
@@ -159,7 +159,7 @@ fn context_summary(node Node, terms []string) map[string]json2.Any {
 		at = body.runes()[..lower[..at].runes().len].string().len
 	}
 	start := context_boundary(body, int_max(0, at - 64))
-	end := context_boundary(body, start + int_min(256, body.len - start))
+	end := context_boundary(body, context_page_end(start, body.len, 256))
 	summary['snippet'] = body[start..end]
 	return summary
 }

@@ -2,6 +2,15 @@ module hashish
 
 import json2
 
+fn test_context_page_end_avoids_overflow() {
+	assert context_page_end(0, 0, 4) == 0
+	assert context_page_end(1, 3, 0) == 1
+	assert context_page_end(1, 3, 2) == 3
+	assert context_page_end(max_int - 2, max_int, 1) == max_int - 1
+	assert context_page_end(max_int - 2, max_int, 256) == max_int
+	assert context_page_end(max_int, max_int, max_int) == max_int
+}
+
 fn context_fixture() !Graph {
 	mut b := GraphBuilder{ main_id: 'product:p' }
 	b.add('rule', 'ownership', 'Ownership', {

@@ -1,11 +1,20 @@
 [tools]
+# Bootstrap compiler only. The release predates contracts and v verify.
 vlang = "0.5.3"
+
+[vars]
+v_revision = "396bde5bf02b30ab3c3e5e7f01fbcc5078f25e92"
+
+[tasks.compiler]
+description = "Build the pinned V compiler with contract support"
+run = "bash scripts/bootstrap-v.sh"
 
 [tasks.build]
 description = "Compile the native harness CLI and brokered MCP server"
-sources = ["v.mod", "cmd/hashish/*.v", "hashish/*.v", "hashish/internal/dpapi/*.v", "schemas/*.json", "security/packs/*.json", "defaults/*.json", "connectors/bridge.cjs", "templates/**/*.tmpl", "templates/**/*.md"]
+depends = ["compiler"]
+sources = ["mise.toml", "scripts/bootstrap-v.sh", "v.mod", "cmd/hashish/*.v", "hashish/*.v", "hashish/internal/dpapi/*.v", "schemas/*.json", "security/packs/*.json", "defaults/*.json", "connectors/bridge.cjs", "templates/**/*.tmpl", "templates/**/*.md"]
 outputs = ["bin/hashish"]
-run = "mkdir -p bin && v -cc gcc -o bin/hashish cmd/hashish"
+run = "mkdir -p bin && .tools/v/v -cc gcc -o bin/hashish cmd/hashish"
 
 [tasks.setup]
 description = "Build the harness and index its product catalog"
@@ -13,7 +22,13 @@ depends = ["build"]
 run = "bin/hashish sync"
 
 [tasks.test]
-run = "v -cc gcc test hashish cmd/hashish"
+depends = ["compiler"]
+run = ".tools/v/v -cc gcc test hashish cmd/hashish"
+
+[tasks.verify]
+description = "Prove the broker and context contracts using Z3"
+depends = ["compiler"]
+run = ".tools/v/v verify hashish/contracts.v"
 
 [tasks.start]
 depends = ["build"]
@@ -37,4 +52,5 @@ run = "bin/hashish rules inspect result"
 
 [tasks.release]
 description = "Compile an optimized native executable"
-run = "mkdir -p bin && v -cc gcc -prod -o bin/hashish cmd/hashish"
+depends = ["compiler", "verify"]
+run = "mkdir -p bin && .tools/v/v -cc gcc -prod -o bin/hashish cmd/hashish"

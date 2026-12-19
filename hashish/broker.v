@@ -179,7 +179,7 @@ fn new_broker(c Catalog, policy map[string]json2.Any) !Broker {
 }
 
 fn (b Broker) authorize(actor string, name string) !Skill {
-	if actor !in b.agents || (actor != b.master && name !in b.agents[actor]) {
+	if !agent_has_grant(actor in b.agents, actor == b.master, name in b.agents[actor]) {
 		return error('Skill not granted to this agent')
 	}
 	skill := b.skills[name] or { return error('Unregistered skill') }

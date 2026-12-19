@@ -41,9 +41,9 @@ jobs:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
-      - name: Install Linux SQLite
+      - name: Install Linux SQLite and Z3
         if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y libsqlite3-dev
+        run: sudo apt-get update && sudo apt-get install -y libsqlite3-dev z3
       - name: Install Windows UCRT compiler and SQLite
         if: runner.os == 'Windows'
         uses: msys2/setup-msys2@v2
@@ -51,7 +51,7 @@ jobs:
         with:
           msystem: UCRT64
           install: mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-sqlite3
-      - name: Verify and install V 0.5.3
+      - name: Verify and install the V 0.5.3 bootstrap compiler
         shell: pwsh
         run: |
           Set-Location $env:RUNNER_TEMP
@@ -69,12 +69,20 @@ jobs:
           if ($IsWindows) {
             Join-Path '${{ steps.msys2.outputs.msys2-location }}' 'ucrt64\bin' >> $env:GITHUB_PATH
           }
+      - name: Build the pinned V revision with contract support
+        shell: bash
+        run: bash scripts/bootstrap-v.sh
+      - name: Prove broker grants and context byte bounds
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          z3 --version
+          .tools/v/v verify hashish/contracts.v
       - name: Build, test and verify a fresh index
         shell: bash
         run: |
-          v version
-          v -cc ${{ matrix.cc }} -o bin/hashish cmd/hashish
-          v -cc ${{ matrix.cc }} test hashish cmd/hashish
+          .tools/v/v -cc ${{ matrix.cc }} -o bin/hashish cmd/hashish
+          .tools/v/v -cc ${{ matrix.cc }} test hashish cmd/hashish
           ./bin/hashish check
           ./bin/hashish check --root examples/dispatch
           ./bin/hashish sync --root examples/dispatch
