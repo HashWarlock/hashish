@@ -41,17 +41,23 @@ const oauth_sign_in = 'Session unavailable or expired. Sign in with hashish logi
 // Keep the origin comparison literal to avoid parser differences between V,
 // the user's browser and curl. The trusted launcher owns the allowlist.
 fn oauth_origin(url string) !string {
-	if !url.starts_with('https://') || url.len > 2048 || url.contains_any('#\\')
-		|| url.bytes().any(it < 33 || it > 126) {
+	return oauth_checked_origin(url, none)!
+}
+
+fn oauth_checked_origin(url string, approved ?[]string) !string {
+	if !contracts.oauth_url_safe(url.starts_with('https://'), url.len,
+		url.bytes().all(it >= 33 && it <= 126), url.contains_any('#\\')) {
 		return error('OAuth requires an HTTPS URL')
 	}
 	host := url[8..].all_before('/').all_before('?')
-	if host.len == 0 || !host.bytes().all(it.is_alnum() || it in [`-`, `.`, `:`]) {
-		return error('Invalid OAuth authority')
-	}
 	parsed := urllib.parse(url) or { return error('Invalid OAuth URL') }
-	if parsed.host != host { return error('Invalid OAuth authority') }
-	return 'https://' + host
+	origin := 'https://' + host
+	listed := if origins := approved { origin in origins } else { false }
+	valid, allowed := contracts.oauth_authority(host.len, host.bytes().all(it.is_alnum() || it in [
+		`-`, `.`, `:`]), parsed.host == host, approved != none, listed)
+	if !valid { return error('Invalid OAuth authority') }
+	if !allowed { return error('OAuth origin is outside the approved issuer configuration') }
+	return origin
 }
 
 fn new_oauth_client(issuer string, client_id string, extra string) !OAuthClient {
@@ -77,9 +83,7 @@ fn oauth_client() !OAuthClient {
 }
 
 fn (c OAuthClient) endpoint(url string) !string {
-	if oauth_origin(url)! !in c.origins {
-		return error('OAuth origin is outside the approved issuer configuration')
-	}
+	oauth_checked_origin(url, c.origins)!
 	return url
 }
 
@@ -114,8 +118,8 @@ fn (c OAuthClient) userinfo(url string, token string) !string {
 	if !oauth_bearer(token) { return error(oauth_invalid) }
 	profile := c.request(OAuthRequest{ url: url, bearer: token })!
 	sub := str_field(profile.data, 'sub')
-	if profile.code != 200 || sub.len == 0 || sub.len > 255 || sub.bytes().any(it < 33 || it > 126)
-		|| ('iss' in profile.data && str_field(profile.data, 'iss') != c.issuer) {
+	if !contracts.oauth_profile(profile.code, sub.len, sub.bytes().all(it >= 33 && it <= 126),
+		'iss' in profile.data, str_field(profile.data, 'iss') == c.issuer) {
 		return error(oauth_sign_in)
 	}
 	return sub
@@ -148,24 +152,21 @@ fn (c OAuthClient) sign_in() !OAuthSession {
 	eprintln('Open ${verification} and enter ${user} to sign in.')
 	form := client + '&grant_type=urn%3Aietf%3Aparams%3Aoauth%3Agrant-type%3Adevice_code&device_code=' +
 		urllib.query_escape(code)
-	for start.elapsed() + interval * time.second < ttl * time.second {
+	for contracts.oauth_poll_in_time(start.elapsed() / time.second, interval, ttl) {
 		c.wait(interval * time.second)
-		if start.elapsed() >= ttl * time.second { break }
+		if !contracts.oauth_poll_in_time(start.elapsed() / time.second, 0, ttl) { break }
 		issued := time.now().unix()
 		token := c.request(OAuthRequest{ url: endpoints.token, form: form })!
-		if token.code == 400 {
-			match str_field(token.data, 'error') {
-				'authorization_pending' { continue }
-				'slow_down' {
-					interval += 5
-					continue
-				}
-				'access_denied' { return error('Device authorization was denied') }
-				'expired_token' { break }
-				else { return error('Device authorization failed') }
-			}
+		action, delay := contracts.oauth_token_step(token.code, 'error' in token.data,
+			str_field(token.data, 'error'), str_field(token.data, 'token_type').to_lower(), interval)
+		if action == contracts.oauth_retry {
+			interval = delay
+			continue
 		}
-		if token.code != 200 || str_field(token.data, 'token_type').to_lower() != 'bearer' {
+		if action == contracts.oauth_denied { return error('Device authorization was denied') }
+		if action == contracts.oauth_expired { break }
+		if action != contracts.oauth_granted {
+			if token.code == 400 { return error('Device authorization failed') }
 			return error('Device token request failed')
 		}
 		access := str_field(token.data, 'access_token')

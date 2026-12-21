@@ -1,10 +1,20 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+# Check every platform's source, including adapters excluded on this host.
+sources=()
+while IFS= read -r -d '' source; do
+    sources+=("$source")
+done < <(find hashish cmd -name '*.v' ! -name '*_test.v' -print0)
+LC_ALL=C awk -f scripts/check-boundaries.awk "${sources[@]}"
+
+# Select files explicitly. V rejects a platform-specific input which would
+# otherwise be silently omitted from a directory on a different OS.
+shopt -s dotglob
 # V can check a function without generating a single obligation. Require a
 # proved postcondition for each checked function, in addition to V's strict
 # exit status for skips, counterexamples, unknowns and solver failures.
-.tools/v/v verify hashish/internal/contracts | awk '
+.tools/v/v verify hashish/internal/contracts/*.v | awk '
     { print }
     /: proved postcondition of / {
         split($0, fields, "`")

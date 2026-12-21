@@ -1,5 +1,6 @@
 module hashish
 
+import hashish.internal.contracts
 import json2
 
 // Publish the shape to MCP clients. Driver results bypass the request schema,
@@ -66,13 +67,12 @@ fn catalog_text(schema CatalogSchema, product map[string]json2.Any, path string)
 // Route by the reviewed catalog only. Source values never select recipients.
 fn update_owner(product map[string]json2.Any, path string) (string, string) {
 	people := field(product, 'people').as_map()
-	owner := match path.all_before('.') {
-		'people' { path.split('.')[1] }
-		'approver' { 'approver' }
-		'components', 'apis', 'mcps', 'integrations', 'hosting', 'technology', 'dataObjects' {
-			'technicalOwner'
-		}
-		else { 'productOwner' }
+	owner := match contracts.source_owner(path.all_before('.')) {
+		contracts.owner_person { path.split('.')[1] or { '' } }
+		contracts.owner_approver { 'approver' }
+		contracts.owner_technical { 'technicalOwner' }
+		contracts.owner_product { 'productOwner' }
+		else { return 'unassigned', '' }
 	}
 	for role in [owner, 'productOwner', 'approver'] {
 		person := if role == 'approver' { field(product, role) } else { field(people, role) }
@@ -94,32 +94,37 @@ fn source_text(record map[string]json2.Any, key string, limit int) !string {
 // Return a graph delta and one current finding per (product, system, record,
 // field). Keeping observed values out of IDs makes repeat publications upserts.
 fn reconcile(product map[string]json2.Any, records []json2.Any) !(Graph, []json2.Any) {
-	if records.len > 100 || encode(records).len > 1024 * 1024 {
+	if records.len > contracts.max_source_records
+		|| !contracts.source_batch_allowed(records.len, encode(records).len) {
 		return error('Expected at most 100 source records within 1 MiB')
 	}
 	product_id := str_field(field(product, 'meta').as_map(), 'id')
 	if catalog_blank(product_id) { return error('Missing catalog product ID') }
 	schema := catalog_schema($embed_file('@VMODROOT/schemas/product.schema.json').to_string())!
 	mut graph := GraphBuilder{ main_id: 'product:' + product_id }
-	mut update_bytes := 2
+	mut update_budget := 3 * 1024 * 1024 - 2
 	for record in records {
 		if record !is map[string]json2.Any || record.as_map().len != 5 {
 			return error('Invalid source record')
 		}
 		row := record.as_map()
-		if str_field(row, 'productId') != product_id { return error('Source product ID mismatch') }
+		if !contracts.connector_product(product_id, str_field(row, 'productId') == product_id) {
+			return error('Source product ID mismatch')
+		}
 		system := source_text(row, 'system', 128)!
 		record_id := source_text(row, 'recordId', 256)!
 		outcome := source_text(row, 'outcome', 512)!
 		values := field(row, 'fields')
-		if values !is map[string]json2.Any || values.as_map().len !in 1 .. 65 {
+		count := if values is map[string]json2.Any { values.len } else { 0 }
+		if !contracts.source_fields_allowed(values is map[string]json2.Any, count) {
 			return error('Expected 1 to 64 source fields')
 		}
 		fields := values.as_map()
 		mut sorted := map[string]json2.Any{}
 		for key in sorted_keys(fields.keys()) {
 			item := field(fields, key)
-			if key.len > 256 || item !is string || item.str().len > 8192 || item.str().contains('\x00') {
+			text := if item is string { item } else { '' }
+			if !contracts.source_value_allowed(key.len, item is string, text.len, text.contains('\x00')) {
 				return error('Invalid source field or value')
 			}
 			sorted[key] = item
@@ -144,14 +149,12 @@ fn reconcile(product map[string]json2.Any, records []json2.Any) !(Graph, []json2
 		for path, entry in sorted {
 			expected := catalog_text(schema, product, path)!
 			observed := entry.str()
-			issue := if catalog_blank(expected) {
-				'missing_catalog'
-			} else if catalog_blank(observed) {
-				'missing_source'
-			} else if expected != observed {
-				'mismatch'
-			} else {
-				continue
+			issue := match contracts.source_issue(catalog_blank(expected), catalog_blank(observed),
+				expected == observed) {
+				contracts.missing_catalog { 'missing_catalog' }
+				contracts.missing_source { 'missing_source' }
+				contracts.source_mismatch { 'mismatch' }
+				else { continue }
 			}
 			stakeholder, person := update_owner(product, path)
 			id := digest(strings_any([source, path]))
@@ -167,8 +170,8 @@ fn reconcile(product map[string]json2.Any, records []json2.Any) !(Graph, []json2
 				'expected':    expected
 				'observed':    observed
 			}
-			update_bytes += encode(update).len + 1
-			if update_bytes > 3 * 1024 * 1024 { return error('Stakeholder updates exceed 3 MiB') }
+			update_budget = contracts.context_reserve(update_budget, encode(update).len, true)
+			if update_budget < 0 { return error('Stakeholder updates exceed 3 MiB') }
 			node := graph.add('update', id, '${issue} ${path}', update, evidence)!
 			graph.link(node, 'corrects', source)
 			graph.link(node, 'affects', target)

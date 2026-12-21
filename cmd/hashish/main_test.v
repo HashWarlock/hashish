@@ -65,3 +65,20 @@ fn test_sign_in_and_audit_flags() ! {
 		assert false
 	}
 }
+
+fn test_cli_command_option_scopes_and_limit_boundaries() ! {
+	assert number('0001')! == 1
+	assert number('2147483647')! == 2147483647
+	for invalid in ['', '9223372036854775807', '9223372036854775808', '000', '1_0', '+2'] {
+		if _ := number(invalid) {
+			assert false, 'Unexpected number: ' + invalid
+		}
+	}
+	for invalid in [['check', '--policy=x'], ['login', '--policy=x'], ['skills', '--limit=5'],
+		['harness-mcp', '--trace=x'], ['activity', '--approve=x'], ['activity', '--agent=x'],
+		['review', '-xroot=other'], ['rules', 'a', 'b', '--policy=x', '--policy', 'y']] {
+		if _ := parse(invalid) {
+			assert false, 'Unexpected arguments: ${invalid}'
+		}
+	}
+}

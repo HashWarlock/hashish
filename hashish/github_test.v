@@ -1,8 +1,22 @@
 module hashish
 
+import hashish.internal.contracts
 import json2
 import os
 import rand
+
+fn test_github_credentials_do_not_fall_back_on_invalid_tokens() {
+	for signed_in in [false, true] {
+		for public_access in [false, true] {
+			assert contracts.github_route(4000, true, signed_in, public_access) == contracts.github_bearer
+			assert contracts.github_route(4001, true, signed_in, public_access) == contracts.github_deny
+			assert contracts.github_route(1, false, signed_in, public_access) == contracts.github_deny
+		}
+	}
+	assert contracts.github_route(0, true, false, false) == contracts.github_deny
+	assert contracts.github_route(0, true, false, true) == contracts.github_public
+	assert contracts.github_route(0, true, true, true) == contracts.github_keychain
+}
 
 fn test_github_validates_before_transport() {
 	for repo in ['', 'org', '/r', '-org/r', 'org-/r', 'https://github.com/a/b', 'a/b/c', 'a/..',
@@ -63,6 +77,8 @@ case "$*" in
     [ "$header" = "Authorization: Bearer fixture-fallback" ]
     echo "[{\"full_name\":\"octocat/app\",\"visibility\":\"private\",\"extra\":\"secret\"}]" ;;
   *https://api.github.com/repos/org/denied*) echo "secret"; printf 404; exit 0 ;;
+  *https://api.github.com/repos/org/unframed*) printf 200; exit 0 ;;
+  *https://api.github.com/repos/org/redirect*) echo "{\"name\":\"secret\"}"; printf 302; exit 0 ;;
   *https://api.github.com/repos/org/malformed*) echo "secret" ;;
   *https://api.github.com/user*) echo "{\"login\":\"octocat\",\"id\":999,\"email\":\"secret\"}" ;;
   *) echo "secret" >&2; exit 1 ;;
@@ -96,6 +112,16 @@ printf 200
 	} else {
 		assert err.msg() == 'GitHub returned invalid JSON.'
 	}
+	if _ := github_seed('org/unframed') {
+		assert false
+	} else {
+		assert err.msg() == github_unreachable
+	}
+	if _ := github_seed('org/redirect') {
+		assert false
+	} else {
+		assert err.msg() == 'GitHub request failed (HTTP 302). Check your account and repository access.'
+	}
 	if _ := github_seed('org/transport') {
 		assert false
 	} else {
@@ -125,6 +151,13 @@ esac
 ')!
 	os.chmod(gh, 0o700)!
 	assert str_field(github_status()!.as_map(), 'login') == 'keychain'
+	os.setenv('GH_TOKEN', 'bad\nheader', true)
+	if _ := github_status() {
+		assert false
+	} else {
+		assert err.msg() == 'Invalid GitHub token.'
+	}
+	os.unsetenv('GH_TOKEN')
 	if _ := github_repos(1) {
 		assert false
 	} else {

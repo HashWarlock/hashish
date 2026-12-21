@@ -1,5 +1,7 @@
 module hashish
 
+import hashish.internal.contracts
+import hashish.internal.nativefs
 import json2
 import os
 import rand
@@ -59,13 +61,11 @@ fn read_object(path string) !map[string]json2.Any {
 	return object_from(os.read_file(path)!, path)!
 }
 
-// V's open_file ignores the exclusive flag. Use the C11 'x' mode so a
-// competing initializer cannot cause an existing source file to be truncated.
 fn write_new(path string, body string) ! {
-	fp := os.vfopen(path, 'wbx') or { return error('Cannot create ${path}: ${err}') }
-	written := C.fwrite(body.str, 1, u32(body.len), fp)
-	closed := C.fclose(fp)
-	if int(written) != body.len || closed != 0 {
+	written, closed := nativefs.write_new(path, body) or {
+		return error('Cannot create ${path}: ${err}')
+	}
+	if !contracts.write_complete(body.len, written, closed) {
 		os.rm(path) or {}
 		return error('Could not finish writing ${path}')
 	}
@@ -78,7 +78,7 @@ fn replace_file(temp string, path string) ! {
 		return error('Cannot replace a directory: ' + path)
 	}
 	$if windows {
-		windows_replace_file(temp, path)!
+		nativefs.replace_file(temp, path)!
 	} $else {
 		os.rename(temp, path)!
 	}

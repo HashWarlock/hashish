@@ -68,3 +68,34 @@ fn test_oauth_cache_refuses_symlinks() ! {
 		assert os.read_file(target)! == 'untouched'
 	}
 }
+
+fn test_private_cache_rejects_oversized_writes_and_hard_links() ! {
+	home := os.join_path(os.temp_dir(), 'hs-home-' + rand.uuid_v4())
+	os.mkdir(home, mode: 0o700)!
+	defer { os.rmdir_all(home) or {} }
+	save_oauth_cache_at(home, 'saved')!
+	for invalid in ['', 'x'.repeat(65537)] {
+		if _ := save_oauth_cache_at(home, invalid) {
+			assert false
+		}
+		assert read_oauth_cache_at(home)! == 'saved'
+	}
+	path := os.join_path(home, '.hashstack-auth', 'session')
+	other := os.join_path(home, 'linked')
+	os.link(path, other)!
+	if _ := read_oauth_cache_at(home) {
+		assert false
+	}
+	if _ := save_oauth_cache_at(home, 'replacement') {
+		assert false
+	}
+	if _ := clear_oauth_cache_at(home) {
+		assert false
+	}
+	os.rm(other)!
+	assert read_oauth_cache_at(home)! == 'saved'
+	os.write_file(path, 'x'.repeat(131073))!
+	if _ := read_oauth_cache_at(home) {
+		assert false
+	}
+}

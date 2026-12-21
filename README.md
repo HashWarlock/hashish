@@ -42,7 +42,7 @@ bash scripts/verify.sh
 node --test test/integration/oauth.test.mjs
 ```
 
-With [Z3 installed](docs/platforms.md#formal-verification), run `mise run verify` or the script above to prove the [decision functions](hashish/internal/contracts) used by the broker, security agent and orchestrator. The same module covers authenticated access, context budgets and lifecycle transitions. The [coverage table](docs/platforms.md#formal-verification) separates these proofs from the integration tests that exercise their callers.
+With [Z3 installed](docs/platforms.md#formal-verification), run `mise run verify` or the script above to prove the [decision functions](hashish/internal/contracts) used by the broker, security agent, orchestrator and their adapters. The proofs cover access, context budgets, case transitions, persistence, JSON validation, connector approval and transport routing. The [coverage table](docs/platforms.md#formal-verification) describes which facts the callers supply and which operations need integration tests.
 
 The optional Linux integration test uses Node.js 24, curl, OpenSSL and a disposable loopback HTTPS provider. It exercises the built binary, both transports, audit events and active session revocation. The [CI matrix](.github/workflows/native.yml) covers native builds and V tests on Linux, macOS and Windows.
 

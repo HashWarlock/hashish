@@ -1,5 +1,7 @@
 module hashish
 
+import hashish.internal.contracts
+import hashish.internal.sqlite
 import json2
 import strings
 
@@ -54,7 +56,7 @@ fn write_index(path string, graph Graph) ! {
 	db.exec(index_schema)!
 	meta := db.prepare('INSERT INTO metadata VALUES (?)')!
 	defer { meta.close() }
-	meta.run([graph.digest])!
+	meta.insert_one([graph.digest], 'Index metadata was not recorded')!
 	node := db.prepare('INSERT INTO nodes (rowid, id, kind, title, hash, source, data)
 		VALUES (?, ?, ?, ?, ?, ?, ?)')!
 	defer { node.close() }
@@ -62,20 +64,22 @@ fn write_index(path string, graph Graph) ! {
 	defer { terms.close() }
 	for i, n in graph.nodes {
 		rowid := (i + 1).str()
-		node.run([rowid, n.id, n.kind, n.title, n.hash, n.source, encode(n.data)])!
-		terms.run([rowid, n.id, n.title, n.kind, index_body(n.data)])!
+		node.insert_one([rowid, n.id, n.kind, n.title, n.hash, n.source, encode(n.data)],
+			'Index node was not recorded')!
+		terms.insert_one([rowid, n.id, n.title, n.kind, index_body(n.data)],
+			'Index term was not recorded')!
 	}
 	edge := db.prepare('INSERT INTO edges VALUES (?, ?, ?)')!
 	defer { edge.close() }
 	for e in graph.edges {
-		edge.run([e.from, e.relation, e.to])!
+		edge.insert_one([e.from, e.relation, e.to], 'Index edge was not recorded')!
 	}
-	db.exec('COMMIT')!
+	db.commit()!
 }
 
 // Index is an open, read-only snapshot. Reopen it after sync.
 pub struct Index {
-	db &SqlConnection
+	db &sqlite.Connection
 pub:
 	digest string
 }
@@ -142,11 +146,12 @@ pub fn (idx Index) get(id string) !json2.Any {
 	args << id
 	rows := idx.db.query('SELECT ${index_labels}, n.data FROM nodes n
 		WHERE ${selector} ORDER BY n.id = ? DESC LIMIT 2', args)!
-	if rows.len == 0 {
-		return json2.null
-	}
-	if rows.len > 1 && rows[0][0] != id {
+	found, ambiguous := contracts.index_lookup(rows.len, rows.len > 0 && rows[0][0] == id)
+	if ambiguous {
 		return error('Ambiguous hash. Specify a node ID.')
+	}
+	if !found {
+		return json2.null
 	}
 	mut data := index_node(rows[0])
 	data['data'] = parse_json(rows[0][5])!
@@ -186,7 +191,7 @@ fn index_terms(query string) string {
 
 // search prioritizes exact matches before ranking prefix matches by BM25.
 pub fn (idx Index) search(query string, kind string, limit int) !json2.Any {
-	if limit < 1 || limit > 100 {
+	if contracts.index_remaining(limit, 0, false) < 0 {
 		return error('limit must be an integer from 1 to 100')
 	}
 	text := query.trim_space()
@@ -196,7 +201,11 @@ pub fn (idx Index) search(query string, kind string, limit int) !json2.Any {
 		WHERE ${selector} AND (? = '' OR n.kind = ?)
 		ORDER BY n.id = ? DESC, n.id LIMIT ?", args)!
 	mut hits := rows.map(index_hit(it))
-	if hits.len == limit || (by_hash && hits.len > 0) {
+	remaining := contracts.index_remaining(limit, hits.len, by_hash)
+	if remaining < 0 {
+		return error('Invalid memory index result count.')
+	}
+	if remaining == 0 {
 		return hits
 	}
 	terms := index_terms(text)
@@ -204,7 +213,7 @@ pub fn (idx Index) search(query string, kind string, limit int) !json2.Any {
 		matches := idx.db.query("SELECT ${index_labels}, snippet(terms, 3, '', '', ' … ', 28)
 			FROM ${index_tables} WHERE terms MATCH ? AND n.id != ? AND (? = '' OR n.kind = ?)
 			ORDER BY bm25(terms, 5, 8, 3, 1), n.id LIMIT ?",
-			[terms, text, kind, kind, (limit - hits.len).str()])!
+			[terms, text, kind, kind, remaining.str()])!
 		for row in matches {
 			hits << index_hit(row)
 		}

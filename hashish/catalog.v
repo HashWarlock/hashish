@@ -1,5 +1,6 @@
 module hashish
 
+import hashish.internal.contracts
 import json2
 import os
 import rand
@@ -26,26 +27,29 @@ fn load_catalog(root string) !Catalog {
 	}
 }
 
-fn (mut c Catalog) prepare() !(Graph, bool) {
+fn (mut c Catalog) prepare() !(Graph, bool, bool) {
 	graph := build_graph(c.root, mut c.product, c.standards)!
 	mut meta := field(c.product, 'meta').as_map()
 	meta['digest'] = graph.digest
 	c.product['meta'] = meta
-	return graph, str_field(meta, 'lastGenerated') == '' || c.before != digest(c.product)
+	quality := field(c.product, 'quality').as_map()
+	changed, complete := contracts.catalog_status(str_field(meta, 'lastGenerated') != '',
+		c.before == digest(c.product), field(quality, 'missingMustFields').as_array().len)
+	return graph, changed, complete
 }
 
 pub fn check(root string) !json2.Any {
 	mut c := load_catalog(root)!
-	graph, changed := c.prepare()!
+	graph, changed, complete := c.prepare()!
 	mut result := field(c.product, 'quality').as_map()
-	result['ok'] = !changed && field(result, 'missingMustFields').as_array().len == 0
+	result['ok'] = complete
 	result['needsSync'] = changed
 	result['digest'] = graph.digest
 	return result
 }
 
 fn (mut c Catalog) save() !map[string]json2.Any {
-	graph, changed := c.prepare()!
+	graph, changed, _ := c.prepare()!
 	path := local(c.root, database)!
 	os.mkdir_all(os.dir(path), mode: 0o700)!
 	ignore := local(c.root, '.hashstack/.gitignore')!
@@ -106,9 +110,9 @@ pub fn open_graph(root string) !Index {
 		return error('Missing memory index. Run hashish sync.')
 	}
 	mut c := load_catalog(root)!
-	graph, changed := c.prepare()!
+	graph, changed, _ := c.prepare()!
 	db := read_index(path)!
-	if changed || graph.digest != db.digest {
+	if !contracts.snapshot_readable(changed, db.digest.len, graph.digest == db.digest) {
 		db.close()
 		return error('Catalog and memory index differ. Run hashish sync.')
 	}

@@ -1,6 +1,7 @@
 module main
 
 import hashish
+import hashish.internal.contracts
 import json2
 import os
 import strconv
@@ -34,20 +35,8 @@ struct Arguments {
 fn parse(args []string) !Arguments {
 	if args.len == 0 { return error(usage) }
 	command := args[0]
-	arity := match command {
-		'run' { 1 }
-		'rules' { 2 }
-		'login', 'logout', 'whoami', 'activity', 'review', 'skills', 'harness-mcp', 'pin', 'sync',
-		'check' {
-			0
-		}
-		else { return error(usage) }
-	}
-	allowed := match command {
-		'activity' { ['root', 'policy', 'user', 'trace', 'limit'] }
-		'review', 'rules', 'run', 'skills', 'harness-mcp' { ['root', 'policy'] }
-		else { ['root'] }
-	}
+	arity, scope := contracts.cli_command(command)
+	if arity < 0 { return error(usage) }
 	mut positional := []string{}
 	mut options := map[string]string{}
 	mut literal := false
@@ -57,7 +46,7 @@ fn parse(args []string) !Arguments {
 			literal = true
 		} else if !literal && arg.starts_with('-') {
 			key := arg.all_before('=')[2..] or { return error('Unknown option: ' + arg) }
-			if !arg.starts_with('--') || key !in allowed || key in options {
+			if !contracts.cli_option(scope, key, arg.starts_with('--'), key in options) {
 				return error('Unknown or duplicate option: ' + arg)
 			}
 			if arg.contains('=') {
@@ -89,8 +78,9 @@ fn number(text string) !int {
 		return error('Expected a positive integer: ' + text)
 	}
 	n := strconv.parse_int(text, 10, 64) or { return error('Expected a positive integer: ' + text) }
-	if n < 1 || n > 2147483647 { return error('Expected a positive integer: ' + text) }
-	return int(n)
+	value := contracts.cli_number(n)
+	if value == 0 { return error('Expected a positive integer: ' + text) }
+	return value
 }
 
 fn execute(cmd Arguments) !json2.Any {

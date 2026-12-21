@@ -79,6 +79,20 @@ fn test_detached_snapshot_keeps_fts_and_releases_the_source_file() ! {
 	assert false
 }
 
+fn test_store_exact_id_wins_over_ambiguous_hash_prefix() ! {
+	path := store_path()
+	defer { os.rm(path) or {} }
+	mut graph := store_fixture()!
+	graph.nodes << Node{ ...graph.nodes[0], id: 'abcdef01' }
+	write_index(path, graph)!
+	db := read_index(path)!
+	defer { db.close() }
+	assert str_field(db.get('abcdef01')!.as_map(), 'id') == 'abcdef01'
+	hits := db.search('abcdef01', '', 2)!.as_array()
+	assert hits.len == 2
+	assert str_field(hits[0].as_map(), 'id') == 'abcdef01'
+}
+
 fn test_store_fts_ranking_and_literal_bound_parameters() ! {
 	path := store_path()
 	defer { os.rm(path) or {} }

@@ -115,6 +115,36 @@ fn test_pin_reviews_toolchain_changes_explicitly() ! {
 	assert false
 }
 
+fn test_snapshot_rejects_mismatched_and_stale_catalogs() ! {
+	root := fresh_catalog_path()
+	defer { os.rmdir_all(root) or {} }
+	init_catalog(root, { 'seed': sample_seed() })!
+	path := local(root, database)!
+	mut db := connect_sqlite(path, sqlite_read_write_create)!
+	db.exec("UPDATE metadata SET digest = 'sha256:' || lower(hex(zeroblob(32)))")!
+	db.close()
+	if idx := open_graph(root) {
+		idx.close()
+		assert false, 'Accepted a snapshot with the wrong digest'
+	}
+	sync(root)!
+	idx := open_graph(root)!
+	idx.close()
+	// Clearing the generation timestamp does not change the graph digest.
+	mut catalog := load_catalog(root)!
+	mut meta := field(catalog.product, 'meta').as_map()
+	meta['lastGenerated'] = ''
+	catalog.product['meta'] = meta
+	replace_text(local(root, 'product.json')!, pretty(catalog.product))!
+	result := check(root)!.as_map()
+	assert field(result, 'needsSync').bool() && !field(result, 'ok').bool()
+	assert str_field(result, 'digest') == idx.digest
+	if stale := open_graph(root) {
+		stale.close()
+		assert false, 'Accepted a stale catalog with a matching snapshot'
+	}
+}
+
 fn test_init_rollback_and_existing_files() ! {
 	root := fresh_catalog_path()
 	defer { os.rmdir_all(root) or {} }

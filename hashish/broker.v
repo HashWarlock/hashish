@@ -214,7 +214,7 @@ struct Harness {
 
 fn load_harness(root string, path string) !Harness {
 	mut c := load_catalog(root)!
-	graph, changed := c.prepare()!
+	graph, changed, _ := c.prepare()!
 	if changed { return error('Catalog changed. Run hashish sync before using the harness.') }
 	file := if path == '' { local(root, 'harness.json')! } else { path }
 	registry := read_object(file)!

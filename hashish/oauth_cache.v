@@ -1,5 +1,7 @@
 module hashish
 
+import hashish.internal.contracts
+import hashish.internal.nativefs
 import os
 import rand
 
@@ -20,32 +22,32 @@ fn clear_oauth_cache() ! {
 	clear_oauth_cache_at(os.user_home_dir()!)!
 }
 
-fn oauth_cache_entry(path string, directory bool, home bool) !bool {
-	$if windows {
-		// Windows lstat follows symbolic links. Reject junctions as well.
-		wide := path.to_wide()
-		attr := C.GetFileAttributesW(wide)
-		unsafe { free(wide) }
-		if attr != u32(C.INVALID_FILE_ATTRIBUTES) && attr & u32(C.FILE_ATTRIBUTE_REPARSE_POINT) != 0 {
-			return error(oauth_cache_error)
-		}
+fn oauth_cache_metadata(path string) !contracts.CacheEntry {
+	// On Windows lstat follows links. is_link checks the reparse attribute
+	// separately, including junctions and dangling links.
+	windows := $if windows { true } $else { false }
+	if windows && os.is_link(path) {
+		return contracts.CacheEntry{ reparse: true }
 	}
 	st := os.lstat(path) or {
-		if err.code() == C.ENOENT { return false }
-		return error(oauth_cache_error)
+		if err.code() != os.error_code_noent { return error(oauth_cache_error) }
+		return contracts.CacheEntry{ missing: true }
 	}
-	if directory {
-		if st.get_filetype() != .directory { return error(oauth_cache_error) }
-	} else if st.get_filetype() != .regular || st.nlink != 1 {
-		return error(oauth_cache_error)
+	kind := st.get_filetype()
+	return contracts.CacheEntry{
+		directory: kind == .directory
+		regular:   kind == .regular
+		links:     st.nlink
+		windows:   windows
+		owner:     st.uid == u32(os.geteuid())
+		mode:      st.mode
 	}
-	$if !windows {
-		// The parent may be readable but must not permit another user to
-		// replace the directory. The cache itself must be owner-only.
-		unsafe_mode := if home { st.mode & 0o022 != 0 } else { st.mode & 0o077 != 0 }
-		if st.uid != u32(os.geteuid()) || unsafe_mode { return error(oauth_cache_error) }
-	}
-	return true
+}
+
+fn oauth_cache_entry(path string, directory bool, home bool) !bool {
+	entry := oauth_cache_metadata(path)!
+	if !contracts.cache_entry_allowed(entry, directory, home) { return error(oauth_cache_error) }
+	return !entry.missing
 }
 
 fn oauth_cache_path(home string, create bool) !string {
@@ -64,18 +66,14 @@ fn oauth_cache_path(home string, create bool) !string {
 }
 
 fn save_oauth_cache_at(home string, data string) ! {
-	if data.len == 0 || data.len > 65536 { return error(oauth_cache_error) }
+	if !contracts.session_size_allowed(u64(data.len), false) { return error(oauth_cache_error) }
 	path := oauth_cache_path(home, true)!
 	$if windows {
 		replace_text(path, oauth_dpapi(data, false)!) or { return error(oauth_cache_error) }
 	} $else {
-		// Create with private permissions from the first byte, independent of umask.
 		tmp := path + '.' + rand.uuid_v4()
-		fd := C.open(&char(tmp.str), C.O_WRONLY | C.O_CREAT | C.O_EXCL | C.O_CLOEXEC, 0o600)
-		if fd < 0 { return error(oauth_cache_error) }
-		written := C.write(fd, data.str, uint(data.len))
-		closed := C.close(fd)
-		if int(written) != data.len || closed != 0 {
+		written, closed := nativefs.write_private(tmp, data) or { return error(oauth_cache_error) }
+		if !contracts.write_complete(data.len, written, closed) {
 			os.rm(tmp) or {}
 			return error(oauth_cache_error)
 		}
@@ -89,9 +87,9 @@ fn save_oauth_cache_at(home string, data string) ! {
 fn read_oauth_cache_at(home string) !string {
 	path := oauth_cache_path(home, false)!
 	if path == '' { return error(oauth_missing) }
-	if os.file_size(path) > 131072 { return error(oauth_cache_error) }
+	if !contracts.session_size_allowed(os.file_size(path), true) { return error(oauth_cache_error) }
 	data := os.read_file(path) or { return error(oauth_cache_error) }
-	if data.len == 0 { return error(oauth_cache_error) }
+	if !contracts.session_size_allowed(u64(data.len), true) { return error(oauth_cache_error) }
 	$if windows {
 		return oauth_dpapi(data, true)!
 	}

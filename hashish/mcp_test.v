@@ -164,3 +164,26 @@ fn test_mcp_requires_sign_in_and_binds_principal() ! {
 		assert err.msg().contains('Signed-in user changed')
 	}
 }
+
+fn test_mcp_only_valid_requests_change_state_or_reach_the_host() ! {
+	mut session := mcp_fixture()!
+	defer { os.rmdir_all(session.root) or {} }
+	before := audit_report(session.root, '', '', 10)!
+	assert session.respond('{"jsonrpc":"2.0","method":"initialize","params":{"protocolVersion":"2025-11-25"}}') == none
+	for invalid in ['{"jsonrpc":"2.0","id":true,"method":"initialize"}',
+		'{"jsonrpc":"2.0","id":0,"method":false}',
+		'{"jsonrpc":"1.0","id":"x","method":"initialize"}'] {
+		msg := mcp_reply(mut session, invalid)!
+		assert mcp_code(msg) == -32600
+		assert field(msg, 'id') is json2.Null
+	}
+	assert mcp_code(mcp_request(mut session, 'initialize', '{"protocolVersion":1}')!) == -32602
+	assert mcp_code(mcp_request(mut session, 'tools/call', '{}')!) == -32002
+	assert !session.initialized
+	assert mcp_init(mut session, '2025-06-18-extra')! == '2025-11-25'
+	assert session.respond('{"jsonrpc":"2.0","method":"tools/call","params":{"name":"read"}}') == none
+	assert mcp_code(mcp_request(mut session, 'initialize', 'null')!) == -32602
+	assert mcp_code(mcp_request(mut session, 'tools/call/extra', '{}')!) == -32601
+	assert session.initialized
+	assert encode(audit_report(session.root, '', '', 10)!) == encode(before)
+}

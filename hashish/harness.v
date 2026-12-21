@@ -1,5 +1,6 @@
 module hashish
 
+import hashish.internal.contracts
 import json2
 import os
 
@@ -85,7 +86,7 @@ fn (h Harness) invoke(host Host, name string, args map[string]json2.Any) !json2.
 		delta, updates := reconcile(h.product, records)!
 		fingerprint := h.review_digest(skill.backend, delta)
 		if last == 'catalog.publish' {
-			if host.publish != fingerprint {
+			if !contracts.publication_allowed(first, skill.backend, host.publish, host.publish == fingerprint) {
 				return error('Review digest mismatch. Review current catalog and source records.')
 			}
 			return connector_publish(skill.backend, h.broker.product_id, h.product, updates)!

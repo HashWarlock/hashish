@@ -1,5 +1,6 @@
 module hashish
 
+import hashish.internal.contracts
 import json2
 import os
 import strings
@@ -17,6 +18,9 @@ struct OAuthResponse {
 }
 
 const oauth_network = 'OAuth service unavailable. Check TLS, network and provider configuration.'
+const oauth_body_limit = 262144
+const oauth_frame_limit = oauth_body_limit + 4
+const oauth_transfer_timeout = 20 * time.second
 
 // System curl supplies native CA verification across platforms. Disable curlrc,
 // redirects and URL globbing. Never include a grant or token in command arguments.
@@ -24,7 +28,7 @@ fn oauth_https(request OAuthRequest) !OAuthResponse {
 	oauth_origin(request.url)!
 	exe := os.find_abs_path_of_executable('curl') or { return error('Install curl to sign in') }
 	mut args := ['--disable', '--silent', '--globoff', '--proto', '=https', '--max-time', '15',
-		'--max-filesize', '262144', '--header', 'Accept: application/json', '--write-out',
+		'--max-filesize', oauth_body_limit.str(), '--header', 'Accept: application/json', '--write-out',
 		'\n%{http_code}', '--url', request.url]
 	mut env := {
 		'LC_ALL': 'C'
@@ -67,7 +71,8 @@ fn oauth_https(request OAuthRequest) !OAuthResponse {
 	timer := time.new_stopwatch()
 	mut body := strings.new_builder(2048)
 	for p.is_alive() {
-		if timer.elapsed() > 20 * time.second || body.len > 262148 {
+		if !contracts.transfer_within_limits(timer.elapsed(), body.len, oauth_transfer_timeout,
+			oauth_frame_limit) {
 			p.signal_kill()
 			p.wait()
 			return error(oauth_network)
@@ -81,14 +86,20 @@ fn oauth_https(request OAuthRequest) !OAuthResponse {
 		}
 	}
 	p.wait()
-	if p.code != 0 { return error(oauth_network) }
-	body.write_string(p.stdout_slurp())
-	if body.len > 262148 { return error(oauth_network) }
-	response := body.str()
-	status := response.all_after_last('\n')
-	if status !in ['200', '400', '401', '403'] { return error(oauth_network) }
-	if status in ['401', '403'] { return error(oauth_sign_in) }
+	if p.code == 0 { body.write_string(p.stdout_slurp()) }
+	return oauth_decode_response(p.code, timer.elapsed(), body.str())!
+}
+
+fn oauth_decode_response(exit_code int, elapsed time.Duration, response string) !OAuthResponse {
+	if !contracts.transfer_within_limits(elapsed, response.len, oauth_transfer_timeout,
+		oauth_frame_limit) {
+		return error(oauth_network)
+	}
+	status := contracts.http_status(response.all_after_last('\n'))
+	decode, rejected := contracts.oauth_http_response(exit_code, response.contains('\n'), status)
+	if rejected { return error(oauth_sign_in) }
+	if !decode { return error(oauth_network) }
 	data := parse_json(response.all_before_last('\n')) or { return error(oauth_invalid) }
 	if data !is map[string]json2.Any { return error(oauth_invalid) }
-	return OAuthResponse{status.int(), data.as_map()}
+	return OAuthResponse{status, data.as_map()}
 }

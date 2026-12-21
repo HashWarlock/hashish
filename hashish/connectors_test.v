@@ -1,7 +1,10 @@
 module hashish
 
+import hashish.internal.contracts
+import json2
 import os
 import rand
+import time
 
 fn test_connectors_reject_invalid_scope_before_launch() ! {
 	if _ := connector_pull('sql', 'orders') {
@@ -60,12 +63,16 @@ exports.MongoClient = class {
   *[Symbol.iterator]() {
     if (this.productId === "wrong") return yield {productId:"foreign"}
     if (this.productId === "large") return yield* Array(101).fill({productId:"large"})
+    if (this.productId === "reviewed") return yield {
+      productId:"reviewed", system:"CRM", recordId:"1", outcome:"Routing",
+      fields:{"identity.name":"stale"}
+    }
     yield {productId:this.productId}
   }
   replaceOne({_id}, {catalog,updates}, {upsert}) {
     assert.equal(this.name, "hashstack_catalog")
     assert.equal(_id,catalog.meta.id)
-    assert.equal(updates[0].observed,"😀")
+    assert.equal(updates[0].observed, _id === "reviewed" ? "stale" : "😀")
     return {acknowledged:upsert}
   }
   close() {}
@@ -93,6 +100,7 @@ exports.run = (query,params) => {
 		result := connector_publish(backend, 'orders', catalog, [update])!.as_map()
 		assert field(result, 'published').int() == 1
 	}
+	check_publication_review()!
 	for id in ['wrong', 'large'] {
 		if _ := connector_pull('mongodb', id) {
 			assert false
@@ -102,5 +110,96 @@ exports.run = (query,params) => {
 		assert false
 	} else {
 		assert err.msg() == connector_failure
+	}
+}
+
+// Exercise the real review and publish path against the local driver above.
+fn check_publication_review() ! {
+	h := Harness{
+		broker:  Broker{
+			product_id: 'reviewed'
+			pin:        sha('policy')
+			master:     'operator'
+			agents:     {
+				'operator': []string{}
+			}
+			skills:     {
+				'review': Skill{ steps: ['catalog.review'], backend: 'mongodb' }
+				'write':  Skill{ steps: ['catalog.review', 'catalog.publish'], backend: 'mongodb' }
+			}
+		}
+		product: parse_json('{"meta":{"id":"reviewed"},"identity":{"name":"Fresh"}}')!.as_map()
+	}
+	args := map[string]json2.Any{}
+	host := Host{ actor: 'operator' }
+	review := h.invoke(host, 'review', args)!
+	pin := str_field(review.as_map(), 'reviewDigest')
+	assert valid_principal(pin)
+	if _ := h.invoke(host, 'write', args) {
+		assert false, 'Missing operator approval allowed publication'
+	} else {
+		assert err.msg().contains('HASHSTACK_PUBLISH_SHA256')
+	}
+	approved := Host{ ...host, publish: pin }
+	changed := Harness{ ...h, broker: Broker{ ...h.broker, pin: sha('changed policy') } }
+	if _ := changed.invoke(approved, 'write', args) {
+		assert false, 'A stale review allowed publication'
+	} else {
+		assert err.msg().contains('Review digest mismatch')
+	}
+	result := h.invoke(approved, 'write', args)!
+	assert field(result.as_map(), 'published').int() == 1
+}
+
+fn test_connector_routing_and_approval_boundaries() {
+	pin := sha('review')
+	for backend in ['mongodb', 'neo4j', 'sql', ''] {
+		known := backend in ['mongodb', 'neo4j']
+		for action in ['pull', 'publish', 'replace', ''] {
+			driver := contracts.connector_driver(backend, action, 'orders', 4194304)
+			assert (driver != 0) == (known && action in ['pull', 'publish'])
+		}
+		assert contracts.connector_driver(backend, 'pull', '', 1) == 0
+		assert contracts.connector_driver(backend, 'publish', 'orders', 4194305) == 0
+		assert contracts.publication_allowed('catalog.review', backend, pin, true) == known
+		assert !contracts.publication_allowed('catalog.compare', backend, pin, true)
+		assert !contracts.publication_allowed('catalog.review', backend, '', true)
+		assert !contracts.publication_allowed('catalog.review', backend, pin, false)
+	}
+}
+
+fn test_connector_response_and_reconciliation_limits() {
+	assert contracts.connector_in_budget(20 * time.second, 1398104)
+	assert !contracts.connector_in_budget(20 * time.second + 1, 0)
+	assert !contracts.connector_in_budget(1, 1398105)
+	assert contracts.connector_payload_allowed(0, 1048576)
+	assert !contracts.connector_payload_allowed(0, 1048577)
+	assert !contracts.connector_payload_allowed(0, 0)
+	assert !contracts.connector_payload_allowed(1, 100)
+	assert !contracts.publication_acknowledged('', true, true)
+	assert !contracts.publication_acknowledged('orders', false, true)
+	assert !contracts.publication_acknowledged('orders', true, false)
+	assert contracts.source_batch_allowed(100, 1048576)
+	assert !contracts.source_batch_allowed(100, 1048577)
+	assert !contracts.source_fields_allowed(false, 1)
+	assert contracts.source_fields_allowed(true, 64)
+	assert !contracts.source_fields_allowed(true, 65)
+	assert contracts.source_value_allowed(256, true, 8192, false)
+	assert !contracts.source_value_allowed(257, true, 0, false)
+	assert !contracts.source_value_allowed(1, true, 1, true)
+	assert contracts.source_issue(true, true, true) == contracts.missing_catalog
+}
+
+fn test_connector_frames_require_canonical_base64_and_success() ! {
+	assert connector_reply(0, 'e30=')! is map[string]json2.Any
+	for invalid in ['', 'e30', 'e31=', 'e30=\n', '!!!!', 'bm90IGpzb24='] {
+		if _ := connector_reply(0, invalid) {
+			assert false, invalid
+		} else {
+			assert err.msg() == connector_failure
+		}
+	}
+	if _ := connector_reply(1, 'e30=') {
+		assert false
 	}
 }

@@ -6,6 +6,12 @@ The mise manifest pins [[technology:vlang]]. A C compiler links the executable a
 
 The CLI in `cmd/hashish` supports offline catalog checks, policy review and ruleset inspection. Operators run `hashish check` to detect catalog drift and `hashish review` to inspect the registry before pinning the approved digest. For example, `hashish rules inspect result` shows the checks for the output node of the bundled workflow.
 
+## Verification boundary
+
+The CLI, harness and native adapters call the same [pure V decisions](../hashish/internal/contracts) that run under `v verify`. Each caller extracts facts from its inputs and performs the permitted action. For example, a prepared write supplies the number of bound values and SQLite's transaction state before executing. It then checks the step and reset results, affected rows and commit status before reporting success.
+
+Only [SQLite](../hashish/internal/sqlite), [file operations](../hashish/internal/nativefs) and [Windows session protection](../hashish/internal/dpapi) use direct C bindings. Their handles, buffers and platform calls stay inside those modules. JSON traversal, process management, TLS and driver execution remain integration boundaries. The [coverage table](platforms.md#formal-verification) lists the assumptions for each set of decisions.
+
 ## Policy and execution
 
 1. `validation.v` checks the catalog schemas. `graph.v` resolves local documents, decisions, pins, interface links and explicit references. The graph retains the deterministic identifiers described in [[ddr:0003-keep-catalog-hashes-stable]].

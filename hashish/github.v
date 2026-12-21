@@ -1,11 +1,14 @@
 module hashish
 
+import hashish.internal.contracts
 import json2
 import os
 import strings
 import time
 
 const github_unreachable = 'Could not reach GitHub. Check the repository name and network connection.'
+const github_timeout = 15 * time.second
+const github_max_bytes = 2 * 1024 * 1024
 
 fn github_repository_name(repo string) bool {
 	parts := repo.split('/')
@@ -31,9 +34,6 @@ fn github_command(tool string, args []string, token string) !string {
 	env['GH_PROMPT_DISABLED'] = '1'
 	mut argv := args.clone()
 	if token != '' {
-		if token.len > 4000 || token.bytes().any(it <= 32 || it >= 127) {
-			return error('Invalid GitHub token.')
-		}
 		$if windows {
 			// curl 8.3+ can expand a variable without exposing its value in argv.
 			env['GH_TOKEN'] = token
@@ -61,7 +61,7 @@ fn github_command(tool string, args []string, token string) !string {
 	timer := time.new_stopwatch()
 	mut output := strings.new_builder(1024)
 	for p.is_alive() {
-		if timer.elapsed() > 15 * time.second || output.len > 2 * 1024 * 1024 {
+		if !contracts.transfer_within_limits(timer.elapsed(), output.len, github_timeout, github_max_bytes) {
 			p.signal_kill()
 			p.wait()
 			return error(github_unreachable)
@@ -79,7 +79,7 @@ fn github_command(tool string, args []string, token string) !string {
 		return error(github_unreachable)
 	}
 	output.write_string(p.stdout_slurp())
-	if output.len > 2 * 1024 * 1024 {
+	if !contracts.transfer_within_limits(timer.elapsed(), output.len, github_timeout, github_max_bytes) {
 		return error(github_unreachable)
 	}
 	return output.str()
@@ -88,14 +88,26 @@ fn github_command(tool string, args []string, token string) !string {
 fn github_read(path string, anonymous bool) !json2.Any {
 	primary := os.getenv('GITHUB_TOKEN')
 	token := if primary != '' { primary } else { os.getenv('GH_TOKEN') }
+	mut signed_in := false
 	if token == '' {
 		if _ := github_command('gh', ['auth', 'status', '--hostname', 'github.com'], '') {
+			signed_in = true
+		}
+	}
+	route := contracts.github_route(token.len, token.bytes().all(it > 32 && it < 127), signed_in,
+		anonymous)
+	match route {
+		contracts.github_keychain {
 			// gh manages its own keychain. Never request or print a stored token.
 			body := github_command('gh', ['api', '--hostname', 'github.com', '--method', 'GET',
 				'/${path}'], '')!
 			return parse_json(body) or { return error('GitHub returned invalid JSON.') }
 		}
-		if !anonymous {
+		contracts.github_bearer, contracts.github_public {}
+		else {
+			if token != '' {
+				return error('Invalid GitHub token.')
+			}
 			return error('Sign in with gh auth login --hostname github.com or configure GH_TOKEN.')
 		}
 	}
@@ -103,11 +115,11 @@ fn github_read(path string, anonymous bool) !json2.Any {
 	reply := github_command('curl', ['--disable', '--silent', '--max-time', '15', '--proto', '=https',
 		'--header', 'Accept: application/vnd.github+json', '--write-out', '\n%{http_code}',
 		'https://api.github.com/${path}'], token)!
-	code := reply.all_after_last('\n')
-	if code.len != 3 || !code.bytes().all(it.is_digit()) {
+	code := contracts.http_status(reply.all_after_last('\n'))
+	if !reply.contains('\n') || code == 0 {
 		return error(github_unreachable)
 	}
-	if code[0] != `2` {
+	if !contracts.http_success(code) {
 		return error('GitHub request failed (HTTP ${code}). Check your account and repository access.')
 	}
 	return parse_json(reply.all_before_last('\n')) or { return error('GitHub returned invalid JSON.') }

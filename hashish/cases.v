@@ -188,8 +188,9 @@ fn memory_tool(root string, product_id string, actor string, tool string, args m
 		VALUES (?, ?, ?, ?, ?, ?)')!
 	defer { insert.close() }
 	at := time.utc().format_ss_milli().replace(' ', 'T') + 'Z'
-	insert.run([product_id, entity, tool, actor, at, encode(args)])!
-	db.exec('COMMIT')!
+	insert.insert_one([product_id, entity, tool, actor, at, encode(args)],
+		'Lifecycle event was not recorded')!
+	db.commit()!
 	// A grant to append a message does not confer access to prior messages.
 	mut receipt := {
 		'id': field(args, 'id')

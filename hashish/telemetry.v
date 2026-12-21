@@ -85,13 +85,9 @@ fn audit_event(root string, event AuditEvent) ! {
 		VALUES (?,?,?,?,?,?,?,?)')!
 	defer { insert.close() }
 	at := time.utc().format_ss_milli().replace(' ', 'T') + 'Z'
-	insert.run([at, event.trace, event.user, event.agent, event.action, event.node, event.outcome,
-		event.duration_ms.str()])!
-	// A trigger may ignore an INSERT without returning a SQLite error.
-	if db.query('SELECT changes()', [])![0][0] != '1' {
-		return error('Audit event was not recorded')
-	}
-	db.exec('COMMIT')!
+	insert.insert_one([at, event.trace, event.user, event.agent, event.action, event.node, event.outcome,
+		event.duration_ms.str()], 'Audit event was not recorded')!
+	db.commit()!
 }
 
 // Starts and completions are independent log entries. Count only completed

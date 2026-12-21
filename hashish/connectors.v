@@ -1,22 +1,25 @@
 module hashish
 
 import encoding.base64
+import hashish.internal.contracts
 import json2
 import os
 import strings
 import time
 
 const connector_failure = 'Catalog driver failed. Check the driver installation, endpoint, permissions and data limits.'
-const connector_max_reply = ((1024 * 1024 + 2) / 3) * 4
 
 // The operator supplies absolute paths outside the product and independent
 // database credentials. Never pass through NODE_OPTIONS, NODE_PATH or unrelated
 // secrets. No executable, URI or query can be supplied by an agent or record.
-fn connector_environment(backend string) !map[string]string {
-	mut required := match backend {
-		'mongodb' { ['HASHSTACK_MONGODB_URI'] }
-		'neo4j' { ['HASHSTACK_NEO4J_URI', 'HASHSTACK_NEO4J_USER', 'HASHSTACK_NEO4J_PASSWORD'] }
-		else { return error('Unknown catalog backend') }
+fn connector_environment(request map[string]json2.Any, size int) !map[string]string {
+	backend := str_field(request, 'backend')
+	driver := contracts.connector_driver(backend, str_field(request, 'operation'),
+		str_field(request, 'productId'), size)
+	mut required := match driver {
+		contracts.driver_mongodb { ['HASHSTACK_MONGODB_URI'] }
+		contracts.driver_neo4j { ['HASHSTACK_NEO4J_URI', 'HASHSTACK_NEO4J_USER', 'HASHSTACK_NEO4J_PASSWORD'] }
+		else { return error('Invalid catalog request, unknown backend or request exceeds 4 MiB') }
 	}
 	required << 'HASHSTACK_DRIVERS'
 	mut env := map[string]string{}
@@ -29,7 +32,7 @@ fn connector_environment(backend string) !map[string]string {
 		if value := os.getenv_opt(key) { env[key] = value }
 	}
 	dir := env['HASHSTACK_DRIVERS']
-	package := if backend == 'mongodb' { 'mongodb' } else { 'neo4j-driver' }
+	package := if driver == contracts.driver_mongodb { 'mongodb' } else { 'neo4j-driver' }
 	if !os.is_abs_path(dir) || !os.is_dir(os.join_path(dir, 'node_modules', package)) {
 		return error('Set HASHSTACK_DRIVERS to the absolute path of the trusted drivers installation')
 	}
@@ -38,8 +41,7 @@ fn connector_environment(backend string) !map[string]string {
 
 fn connector_call(request map[string]json2.Any) !json2.Any {
 	body := encode(request)
-	if body.len > 4 * 1024 * 1024 { return error('Catalog request exceeds 4 MiB') }
-	env := connector_environment(str_field(request, 'backend'))!
+	env := connector_environment(request, body.len)!
 	node := os.getenv('HASHSTACK_NODE')
 	if !os.is_abs_path(node) || !os.is_file(node) {
 		return error('Set HASHSTACK_NODE to the absolute path of the trusted Node executable')
@@ -58,7 +60,7 @@ fn connector_call(request map[string]json2.Any) !json2.Any {
 	mut output := strings.new_builder(1024)
 	// Never echo a connection string, server error or raw database response.
 	for p.is_alive() {
-		if timer.elapsed() > 20 * time.second || output.len > connector_max_reply {
+		if !contracts.connector_in_budget(timer.elapsed().nanoseconds(), output.len) {
 			p.signal_kill()
 			p.wait()
 			return error(connector_failure)
@@ -72,13 +74,17 @@ fn connector_call(request map[string]json2.Any) !json2.Any {
 		}
 	}
 	p.wait()
-	if p.code != 0 { return error(connector_failure) }
-	output.write_string(p.stdout_slurp())
-	if output.len > connector_max_reply { return error(connector_failure) }
-	payload := output.str()
-	decoded := base64.decode_str(payload)
-	if base64.encode_str(decoded) != payload { return error(connector_failure) }
-	return parse_json(decoded) or { return error(connector_failure) }
+	if p.code == 0 { output.write_string(p.stdout_slurp()) }
+	if !contracts.connector_in_budget(timer.elapsed().nanoseconds(), output.len) {
+		return error(connector_failure)
+	}
+	return connector_reply(p.code, output.str())!
+}
+
+fn connector_reply(status int, payload string) !json2.Any {
+	decoded := base64.decode_strict(payload) or { return error(connector_failure) }
+	if !contracts.connector_payload_allowed(status, decoded.len) { return error(connector_failure) }
+	return parse_json(decoded.bytestr()) or { return error(connector_failure) }
 }
 
 // The caller runs reconcile on all records before building or publishing a graph.
@@ -88,11 +94,12 @@ fn connector_pull(backend string, product_id string) ![]json2.Any {
 		'operation': 'pull'
 		'productId': product_id
 	})!
-	if result !is []json2.Any || result.as_array().len > 100 {
+	if result !is []json2.Any || result.as_array().len > contracts.max_source_records {
 		return error('Expected at most 100 source records')
 	}
 	for record in result.as_array() {
-		if record !is map[string]json2.Any || str_field(record.as_map(), 'productId') != product_id {
+		if record !is map[string]json2.Any
+			|| !contracts.connector_product(product_id, str_field(record.as_map(), 'productId') == product_id) {
 			return error('Invalid catalog response or source product mismatch')
 		}
 	}
@@ -100,11 +107,12 @@ fn connector_pull(backend string, product_id string) ![]json2.Any {
 }
 
 fn connector_publish(backend string, product_id string, catalog map[string]json2.Any, updates []json2.Any) !json2.Any {
-	if product_id == '' || str_field(field(catalog, 'meta').as_map(), 'id') != product_id {
+	if !contracts.connector_product(product_id, str_field(field(catalog, 'meta').as_map(), 'id') == product_id) {
 		return error('Catalog product ID mismatch')
 	}
 	for item in updates {
-		if str_field(item.as_map(), 'productId') != product_id || str_field(item.as_map(), 'id') == '' {
+		if !contracts.connector_product(product_id, str_field(item.as_map(), 'productId') == product_id)
+			|| str_field(item.as_map(), 'id') == '' {
 			return error('Invalid update or product ID mismatch')
 		}
 	}
@@ -115,8 +123,9 @@ fn connector_publish(backend string, product_id string, catalog map[string]json2
 		'catalog':   catalog
 		'updates':   updates
 	})!
-	if result !is map[string]json2.Any || str_field(result.as_map(), 'productId') != product_id
-		|| encode(field(result.as_map(), 'published')) != updates.len.str() {
+	if result !is map[string]json2.Any || !contracts.publication_acknowledged(product_id,
+		str_field(result.as_map(), 'productId') == product_id,
+		encode(field(result.as_map(), 'published')) == updates.len.str()) {
 		return error(connector_failure)
 	}
 	return json2.Any({

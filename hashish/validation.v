@@ -1,12 +1,13 @@
 module hashish
 
 import encoding.utf8
+import hashish.internal.contracts
 import json2
 import math
 import regex
 
-// Both validation and requirement paths use the same bundled draft-07 definitions.
-// Only the keywords and local references used by these two schemas are supported.
+// Support the draft-07 subset used by bundled and generated Hashish schemas.
+// Decoding, traversal, regex matching and diagnostic paths stay in this adapter.
 struct CatalogSchema {
 	root        json2.Any
 	definitions map[string]json2.Any
@@ -28,21 +29,66 @@ fn (schema CatalogSchema) resolve(spec json2.Any) !map[string]json2.Any {
 }
 
 fn schema_type(value json2.Any, wanted string) bool {
-	return match wanted {
-		'string' { value is string }
-		'object' { value is map[string]json2.Any }
-		'array' { value is []json2.Any }
-		'null' { value is json2.Null }
-		'boolean' { value is bool }
-		'integer' {
-			match value {
-				f32, f64 { math.is_finite(value.f64()) && math.trunc(value.f64()) == value.f64() }
-				i8, i16, i32, int, i64, u8, u16, u32, u64 { true }
-				else { false }
-			}
+	kind := match value {
+		string { 'string' }
+		map[string]json2.Any { 'object' }
+		[]json2.Any { 'array' }
+		json2.Null { 'null' }
+		bool { 'boolean' }
+		i8, i16, i32, int, i64, u8, u16, u32, u64 { 'integer' }
+		f32, f64 {
+			n := value.f64()
+			return contracts.schema_type_matches(wanted, 'float', contracts.schema_float_range(n,
+				math.trunc(n)))
 		}
-		else { false }
+		else { '' }
 	}
+	return contracts.schema_type_matches(wanted, kind, 0)
+}
+
+// All bounded numbers in Hashish schemas are integers with signed i64 bounds.
+// Avoid rounding integer inputs through f64 or casting an out-of-range float.
+fn schema_integer(value json2.Any) (i64, int) {
+	match value {
+		u64 { return contracts.schema_unsigned(value) }
+		f32, f64 {
+			n := value.f64()
+			outside := contracts.schema_float_range(n, math.trunc(n))
+			if outside != 0 { return 0, outside }
+			return i64(n), 0
+		}
+		i8, i16, i32, int, i64, u8, u16, u32 { return value.i64(), 0 }
+		else { return 0, contracts.schema_non_integer }
+	}
+}
+
+fn schema_count(rule map[string]json2.Any, count int, unit string, distinct int, path string,
+	mut issues []string) bool {
+	minimum := field(rule, 'min' + unit).i64()
+	maximum := if limit := rule['max' + unit] { limit.i64() } else { max_i64 }
+	unique := unit == 'Items' && field(rule, 'uniqueItems').bool()
+	short, long, duplicates := contracts.schema_size(count, minimum, maximum, unique, distinct)
+	if short || long {
+		limit := if short { minimum } else { maximum }
+		comparison := if short { 'fewer' } else { 'more' }
+		label := match unit {
+			'Length' { if limit == 1 { 'character' } else { 'characters' } }
+			'Items' { if limit == 1 { 'item' } else { 'items' } }
+			else { if limit == 1 { 'property' } else { 'properties' } }
+		}
+		issues << '${path} must NOT have ${comparison} than ${limit} ${label}'
+		return false
+	}
+	if duplicates { issues << '${path} must NOT have duplicate items' }
+	return true
+}
+
+fn schema_distinct(items []json2.Any) int {
+	mut seen := map[string]bool{}
+	for item in items {
+		seen[render(item, .canonical)] = true
+	}
+	return seen.len
 }
 
 // ECMAScript trim and \S count the byte-order mark, but exclude Next Line.
@@ -89,19 +135,24 @@ fn (schema CatalogSchema) verify(spec json2.Any, value json2.Any, path string, m
 			issues << '${path} must be one of ${choices.as_array().map(it.str()).join(', ')}'
 		}
 	}
-	if minimum := rule['minimum'] {
-		if value.f64() < minimum.f64() { issues << '${path} must be >= ${minimum}' }
-	}
-	if maximum := rule['maximum'] {
-		if value.f64() > maximum.f64() { issues << '${path} must be <= ${maximum}' }
+	if 'minimum' in rule || 'maximum' in rule {
+		actual, outside := schema_integer(value)
+		if minimum := rule['minimum'] {
+			if !contracts.schema_integer_bound(actual, outside, minimum.i64(), true) {
+				issues << '${path} must be >= ${minimum}'
+			}
+		}
+		if maximum := rule['maximum'] {
+			if !contracts.schema_integer_bound(actual, outside, maximum.i64(), false) {
+				issues << '${path} must be <= ${maximum}'
+			}
+		}
 	}
 	match value {
 		string {
-			if limit := rule['maxLength'] {
-				if value.runes().len > limit.int() {
-					issues << '${path} must NOT have more than ${limit} characters'
-					return
-				}
+			if ('maxLength' in rule || 'minLength' in rule)
+				&& !schema_count(rule, value.runes().len, 'Length', 0, path, mut issues) {
+				return
 			}
 			if pattern := rule['pattern'] {
 				if !schema_pattern(value, pattern.str())! {
@@ -110,21 +161,17 @@ fn (schema CatalogSchema) verify(spec json2.Any, value json2.Any, path string, m
 			}
 		}
 		[]json2.Any {
-			mut seen := map[string]bool{}
-			unique := field(rule, 'uniqueItems').bool()
+			distinct := if field(rule, 'uniqueItems').bool() { schema_distinct(value) } else { 0 }
+			if !schema_count(rule, value.len, 'Items', distinct, path, mut issues) { return }
 			for i, item in value {
-				if unique {
-					key := encode(item)
-					if key in seen { issues << '${path} must NOT have duplicate items' }
-					seen[key] = true
-				}
 				schema.verify(field(rule, 'items'), item, '${path}/${i}', mut issues)!
 			}
 		}
 		map[string]json2.Any {
+			if !schema_count(rule, value.len, 'Properties', 0, path, mut issues) { return }
 			if required := rule['required'] {
 				for key in required.as_array() {
-					if key.str() !in value {
+					if !contracts.schema_requirement(key.str() in value, false, false, false, false) {
 						issues << "${path} must have required property '${key}'"
 					}
 				}
@@ -140,12 +187,14 @@ fn (schema CatalogSchema) verify(spec json2.Any, value json2.Any, path string, m
 				if names := rule['propertyNames'] {
 					schema.verify(names, name, subpath, mut issues)!
 				}
-				if child := properties[name] {
-					schema.verify(child, item, subpath, mut issues)!
-				} else if extra is map[string]json2.Any {
-					schema.verify(extra, item, subpath, mut issues)!
-				} else if extra is bool && !extra {
-					issues << '${path} must NOT have additional properties ${name}'
+				match contracts.schema_property(name in properties, extra is map[string]json2.Any,
+					extra is bool && !extra) {
+					contracts.property_declared {
+						schema.verify(field(properties, name), item, subpath, mut issues)!
+					}
+					contracts.property_additional { schema.verify(extra, item, subpath, mut issues)! }
+					contracts.property_unrestricted {}
+					else { issues << '${path} must NOT have additional properties ${name}' }
 				}
 			}
 		}
@@ -160,8 +209,7 @@ fn (schema CatalogSchema) validate(data map[string]json2.Any, file string) ! {
 }
 
 fn (schema CatalogSchema) check_path(path string) ! {
-	if path == 'quality' || path.starts_with('quality.') || path in ['meta.digest', 'meta.lastGenerated',
-		'decisions.count', 'decisions.examples'] {
+	if !contracts.schema_path_allowed(path.all_before('.'), path) {
 		return error('Cannot require generated field: ${path}')
 	}
 	mut spec := schema.root
@@ -179,8 +227,8 @@ fn (schema CatalogSchema) check_path(path string) ! {
 
 fn missing_fields(value json2.Any, keys []string, path string, mut missing map[string]bool) {
 	if keys.len == 0 {
-		if value is json2.Null || (value is string && catalog_blank(value))
-			|| (value is []json2.Any && value.len == 0) {
+		if !contracts.schema_requirement(true, true, value is json2.Null,
+			value is string && catalog_blank(value), value is []json2.Any && value.len == 0) {
 			missing[path] = true
 		}
 		return

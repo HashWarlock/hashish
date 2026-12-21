@@ -1,7 +1,6 @@
 module dpapi
 
-// Keep Windows SDK prototypes in their own module. A C include in the
-// parent module would also suppress V's headerless SQLite declarations.
+// Keep the Windows SDK prototypes and raw allocations inside this adapter.
 #include <windows.h>
 
 // User-scoped Windows Data Protection API. Restrict loading to System32.

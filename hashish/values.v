@@ -1,6 +1,7 @@
 module hashish
 
 import crypto.sha256
+import hashish.internal.contracts
 import json2
 import strings
 
@@ -73,16 +74,10 @@ fn sha(text string) string {
 	return 'sha256:' + sha256.hexhash(text)
 }
 
-// JavaScript sorts UTF-16 code units. Supplementary characters sort between
-// U+D7FF and U+E000. Other scalar values already sort correctly by UTF-8 bytes.
-fn order_byte(c u8) int {
-	return if c >= 0xee && c <= 0xef { int(c) + 8 } else { int(c) }
-}
-
 fn key_order(a &string, b &string) int {
 	for i in 0 .. int_min(a.len, b.len) {
 		if (*a)[i] != (*b)[i] {
-			return order_byte((*a)[i]) - order_byte((*b)[i])
+			return contracts.json_key_delta((*a)[i], (*b)[i])
 		}
 	}
 	return a.len - b.len

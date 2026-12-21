@@ -1,5 +1,6 @@
 module hashish
 
+import hashish.internal.contracts
 import json2
 import os
 
@@ -54,50 +55,52 @@ fn mcp_content(id json2.Any, text string, failed bool) string {
 
 fn (mut session McpSession) respond(line string) ?string {
 	request := parse_json(line) or { return rpc_error(json2.null, -32700, 'Parse error') }
-	msg := request.as_map()
-	method := field(msg, 'method')
-	if str_field(msg, 'jsonrpc') != '2.0' || method !is string {
-		return rpc_error(json2.null, -32600, 'Invalid request')
-	}
-	id := msg['id'] or { return none } // Notifications receive no reply.
-	if id !is string && !schema_type(id, 'integer') {
-		return rpc_error(json2.null, -32600, 'Invalid request')
-	}
-	params := msg['params'] or { json2.Any(map[string]json2.Any{}) }
-	if params !is map[string]json2.Any {
-		return rpc_error(id, -32602, 'Expected an object for params')
-	}
-	if method == 'ping' {
-		return rpc_result(id, map[string]json2.Any{})
-	}
-	if method == 'initialize' {
-		requested := field(params, 'protocolVersion')
-		if requested !is string {
-			return rpc_error(id, -32602, 'Missing protocolVersion')
+	msg := if request is map[string]json2.Any { request.as_map() } else { map[string]json2.Any{} }
+	id := field(msg, 'id')
+	raw := msg['params'] or { json2.Any(map[string]json2.Any{}) }
+	params := if raw is map[string]json2.Any { raw.as_map() } else { map[string]json2.Any{} }
+	route, ready := contracts.mcp_route(session.initialized, str_field(msg, 'jsonrpc'),
+		str_field(msg, 'method'), contracts.McpEnvelope{
+		method_text:   field(msg, 'method') is string
+		has_id:        'id' in msg
+		id_text:       id is string
+		id_integer:    schema_type(id, 'integer')
+		params_object: raw is map[string]json2.Any
+		protocol_text: field(params, 'protocolVersion') is string
+	})
+	session.initialized = ready
+	match route {
+		contracts.mcp_ignore { return none }
+		-32602 {
+			message := if raw is map[string]json2.Any { 'Missing protocolVersion' } else { 'Expected an object for params' }
+			return rpc_error(id, route, message)
 		}
-		protocol := if requested in mcp_versions { requested } else { mcp_versions[0] }
-		session.initialized = true
-		return rpc_result(id, {
-			'protocolVersion': json2.Any(protocol)
-			'capabilities':    json2.Any({
-				'tools': json2.Any(map[string]json2.Any{})
+		-32002 { return rpc_error(id, route, 'Initialize the server first') }
+		-32601 { return rpc_error(id, route, 'Method not found') }
+		contracts.mcp_ping { return rpc_result(id, map[string]json2.Any{}) }
+		contracts.mcp_initialize {
+			protocol := mcp_versions[contracts.mcp_protocol_index(str_field(params, 'protocolVersion'))]
+			return rpc_result(id, {
+				'protocolVersion': json2.Any(protocol)
+				'capabilities':    json2.Any({
+					'tools': json2.Any(map[string]json2.Any{})
+				})
+				'serverInfo':      json2.Any({
+					'name':    json2.Any('hashish')
+					'version': json2.Any(version)
+				})
 			})
-			'serverInfo':      json2.Any({
-				'name':    json2.Any('hashish')
-				'version': json2.Any(version)
-			})
-		})
+		}
+		contracts.mcp_list {
+			tools := session.host.call(session.root, Operation{ action: 'mcp.list' }) or { return rpc_error(id, -32001, err.msg()) }
+			return rpc_result(id, tools)
+		}
+		contracts.mcp_call { return session.call_tool(id, params) }
+		else { return rpc_error(json2.null, -32600, 'Invalid request') }
 	}
-	if !session.initialized {
-		return rpc_error(id, -32002, 'Initialize the server first')
-	}
-	if method !in ['tools/list', 'tools/call'] {
-		return rpc_error(id, -32601, 'Method not found')
-	}
-	if method == 'tools/list' {
-		tools := session.host.call(session.root, Operation{ action: 'mcp.list' }) or { return rpc_error(id, -32001, err.msg()) }
-		return rpc_result(id, tools)
-	}
+}
+
+fn (session McpSession) call_tool(id json2.Any, params map[string]json2.Any) string {
 	name := str_field(params, 'name')
 	mut selection := {
 		'args': params['arguments'] or { json2.Any(map[string]json2.Any{}) }
