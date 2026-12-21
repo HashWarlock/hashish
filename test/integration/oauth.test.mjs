@@ -15,7 +15,7 @@ const cli = resolve('bin/hashish');
 const read = name => JSON.parse(readFileSync(name, 'utf8'));
 const secrets = /fixture-token|fixture-device|fixture-subject/;
 
-test('signed-in workflow, scoped MCP access, trace, revocation and logout', {
+test('signed-in workflow, scoped MCP access, telemetry, revocation and logout', {
   timeout: 60000, skip: process.platform !== 'linux',
 }, async t => {
   const home = mkdtempSync(join(tmpdir(), 'hashstack-login-'));
@@ -69,10 +69,13 @@ test('signed-in workflow, scoped MCP access, trace, revocation and logout', {
   const env = { HOME: home, PATH: process.env.PATH, CURL_CA_BUNDLE: cert,
     HASHSTACK_ISSUER: issuer, HASHSTACK_CLIENT_ID: 'test+client', HASHSTACK_AGENT: 'orchestrator' };
   cpSync('examples/dispatch', root, { recursive: true, filter: p => basename(p) !== '.hashstack' });
-  async function command(...args) {
+  async function output(...args) {
     const { stdout, stderr } = await run(cli, [...args, '--root', root], { env, timeout: 15000 });
     assert.doesNotMatch(stdout + stderr, secrets);
-    return JSON.parse(stdout);
+    return stdout;
+  }
+  async function command(...args) {
+    return JSON.parse(await output(...args));
   }
   const { user } = await command('login');
   assert.match(user, /^sha256:[0-9a-f]{64}$/);
@@ -123,12 +126,38 @@ test('signed-in workflow, scoped MCP access, trace, revocation and logout', {
       arguments: { query: 'product:dispatch' } });
     const result = JSON.parse(workflow.result.content[0].text);
     assert.deepEqual(result.output, report.output);
-    const log = await command('activity', '--trace', result.traceId);
+    const log = await command('activity', '--trace', result.traceId, '--limit', '500');
     assert.equal(log.summary.traces, 1);
+    assert.equal(log.truncated, false);
     assert.ok(log.events.every(e => e.user === user && e.trace === result.traceId));
     assert.ok(log.events.some(e => e.action === 'rule.cisa.recorded-steps' && e.agent === 'guard'));
-    assert.deepEqual(log.events.filter(e => e.node && e.outcome === 'success' && !e.action.startsWith('rule.'))
+    assert.deepEqual(log.events.filter(e => e.node && e.outcome === 'success' && /^(node|skill)\./.test(e.action))
       .map(e => e.node).reverse(), policy.workflows.inspect.nodes.map(n => n.id));
+
+    // A historical trace is stable as the queries themselves receive new trace IDs.
+    const filters = ['--trace', result.traceId];
+    const metrics = await command('telemetry', ...filters);
+    assert.deepEqual(metrics, await command('telemetry', ...filters, '--user', user, '--format=json'));
+    assert.equal(metrics.summary.traces, 1);
+    assert.equal(metrics.summary.events, log.events.length);
+    assert.equal(metrics.summary.completed, log.events.filter(e => e.outcome !== 'started').length);
+    assert.equal(metrics.summary.durationSumMs, log.events.reduce((sum, e) => sum + e.durationMs, 0));
+    assert.ok(metrics.categories.some(c => c.category === 'rule' && c.success > 0));
+    const tools = metrics.categories.find(c => c.category === 'tool');
+    assert.ok(tools?.success >= 2);
+    const text = await output('telemetry', ...filters, '--format', 'prometheus');
+    assert.match(text, /^hashish_traces_total 1$/m);
+    assert.match(text, /^hashish_actions_total\{category="rule",outcome="success"\} [1-9]\d*$/m);
+    assert.ok(text.includes(`hashish_action_duration_seconds_bucket{category="tool",le="+Inf"} ${tools.completed}\n`));
+    assert.ok(text.endsWith('\n'));
+    for (const body of [text, JSON.stringify(metrics)]) {
+      assert.ok(!body.includes(user) && !body.includes(result.traceId));
+      assert.doesNotMatch(body, /orchestrator|analyst|guard|product:dispatch|rule\.cisa/);
+    }
+    await assert.rejects(output('telemetry', '--format', 'xml'),
+      e => e.code === 1 && !e.stdout && /--format/.test(e.stderr));
+    await assert.rejects(output('telemetry', '--user', 'anonymous', '--format', 'prometheus'),
+      e => e.code === 1 && !e.stdout && /Audit permission/.test(e.stderr));
     revoked = true;
     assert.equal((await call('tools/list')).error.code, -32001);
   } finally {
@@ -136,6 +165,7 @@ test('signed-in workflow, scoped MCP access, trace, revocation and logout', {
     await finished;
   }
   const denied = e => e.code === 1 && /Sign in/.test(e.stderr) && !secrets.test(e.stdout + e.stderr);
+  await assert.rejects(output('telemetry', '--format=prometheus'), e => denied(e) && !e.stdout);
   await assert.rejects(command('whoami'), denied);
   assert.deepEqual(await command('logout'), { signedOut: true });
   revoked = false;

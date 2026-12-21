@@ -21,15 +21,18 @@ User commands
   hashish run <request.json> [--policy harness.json]
   hashish harness-mcp [--policy harness.json]
   hashish activity [--user sha256:...] [--trace uuid] [--limit 50] [--policy harness.json]
+  hashish telemetry [--user sha256:...] [--trace uuid] [--format json|prometheus] [--policy harness.json]
 
 All commands accept --root <product-directory> (default current directory).
+Telemetry prints JSON by default. Choose --format prometheus for a text snapshot.
 Review mise.toml before pin. Run sync after edits. check exits 1 for gaps or drift.'
 
 struct Arguments {
-	command string
-	root    string
-	values  map[string]string
-	args    []string
+	command    string
+	root       string
+	values     map[string]string
+	args       []string
+	prometheus bool
 }
 
 fn parse(args []string) !Arguments {
@@ -65,11 +68,14 @@ fn parse(args []string) !Arguments {
 		}
 	}
 	if positional.len != arity { return error(usage) }
+	valid, prometheus := contracts.cli_format(options['format'] or { 'json' })
+	if !valid { return error('Expected --format json or prometheus') }
 	return Arguments{
-		command: command
-		root:    os.abs_path(options['root'] or { '.' })
-		values:  options
-		args:    positional
+		command:    command
+		root:       os.abs_path(options['root'] or { '.' })
+		values:     options
+		args:       positional
+		prometheus: prometheus
 	}
 }
 
@@ -91,6 +97,9 @@ fn execute(cmd Arguments) !json2.Any {
 		'login', 'whoami', 'logout' { return hashish.authentication(root, cmd.command)! }
 		'activity' {
 			return hashish.activity(root, opts['policy'], opts['user'], opts['trace'], number(opts['limit'] or { '50' })!)!
+		}
+		'telemetry' {
+			return hashish.telemetry(root, opts['policy'], opts['user'], opts['trace'])!
 		}
 		'review' { return hashish.review_policy(root, opts['policy'])! }
 		'skills' { return hashish.list_skills(root, opts['policy'])! }
@@ -118,7 +127,11 @@ fn run(args []string) !int {
 		return 0
 	}
 	result := execute(cmd)!
-	print(hashish.pretty(result))
+	if cmd.prometheus {
+		print(hashish.prometheus(result)!)
+	} else {
+		print(hashish.pretty(result))
+	}
 	if cmd.command == 'check' && !result.as_map()['ok']!.bool() { return 1 }
 	return 0
 }

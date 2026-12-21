@@ -1,6 +1,42 @@
-# Investigate harness activity
+# Investigate harness activity and telemetry
 
 Use `hashish activity` from the product directory after [signing in](authentication.md) and selecting an approved agent. Each protected request receives a trace ID. Follow that ID across the request, skills and workflow nodes to find which step took time or rejected the work.
+
+## Read telemetry
+
+```sh
+hashish telemetry
+hashish telemetry --trace 8b47b223-b39c-44be-ab5d-6675167fe82e
+hashish telemetry --format prometheus
+```
+
+Use the trace ID from a workflow result or from `hashish activity`. The default JSON snapshot has a `summary` and a `categories` array. Each entry includes event, trace and outcome counts, `completed`, `meanDurationMs`, `maxDurationMs`, `durationSumMs` and `durationBucketsMs`. For example, the `50` bucket counts terminal actions that took at most 50 milliseconds. The final `+Inf` bucket equals `completed`. Started events never add a duration sample.
+
+Both commands authenticate the current user and recheck the approved policy. They accept the same `--root`, `--policy`, `--trace` and `--user` filters. A trace ID alone grants no additional access. Telemetry covers all matching activity, including records from earlier versions, and has no detail limit. An unfiltered snapshot includes its own broker admission and start. Polling adds events even on an otherwise idle system. For a stable comparison use a completed trace.
+
+| Category | What contributes to the counters |
+| --- | --- |
+| `auth`, `broker` | Authentication commands and admission decisions for signed-in requests |
+| `cli`, `mcp` | Protected CLI operations and authenticated MCP connections, listings and calls |
+| `workflow`, `node`, `skill` | Workflow execution, structural nodes and skill calls including delegated workers |
+| `tool`, `connector` | Authorized tool steps, denied publications and nested driver pulls or publications |
+| `policy`, `rule` | The policy applied to a workflow and the security agent's individual checks |
+| `other` | Historical or unrecognized action prefixes |
+
+Each event belongs to one category. Several categories can share a trace, so use the summary for distinct trace counts. A failed driver call can also fail its containing tool, skill and request. These counters measure operations at each layer. Use the activity log for the exact sequence and individual names. Offline catalog checks and policy inspection remain independent of sign-in and the activity database.
+
+## Export a Prometheus snapshot
+
+`hashish telemetry --format prometheus` writes Prometheus text to standard output. It opens no port and sends no data to an external service. A trusted operator can feed a successful snapshot to a collector. Keep each series tied to the same product and user scope. Rotate the snapshot only after a successful command so a provider outage cannot replace a valid report with an empty file.
+
+| Metric | Meaning |
+| --- | --- |
+| `hashish_events_total`, `hashish_traces_total` | Recorded events and distinct traces for this scope |
+| `hashish_action_starts_total` | Start events by category |
+| `hashish_actions_total` | Terminal events by category and outcome |
+| `hashish_action_duration_seconds` | Cumulative histogram with `_bucket`, `_sum` and `_count` series per category, in seconds |
+
+Labels use the fixed category, outcome and histogram bounds. Metrics exclude principal IDs, agent and policy names, trace IDs, node names, inputs, returned records and credential values. Aggregates can still reveal usage patterns. Protect exported snapshots and account for counter resets when the activity database rotates.
 
 ## Read a trace
 

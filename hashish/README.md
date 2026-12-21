@@ -1,0 +1,40 @@
+# Working on Hashish
+
+[api.v](api.v) is the public V entry point. Import `hashish` from applications. Implementation code lives in [internal](internal) with its tests. Each directory is a V module. Keep exported names inside those modules limited to what other domains need.
+
+## Find the owning module
+
+| Change | Start here |
+| --- | --- |
+| Authentication, OAuth device flow, private session cache | [auth](internal/auth) |
+| Capability grants, skill definitions and directive compilation | [broker](internal/broker) |
+| Product files, graph construction, scaffolding and toolchain pins | [catalog](internal/catalog) |
+| MongoDB and Neo4j driver requests, reconciliation and stakeholder routing | [connectors](internal/connectors) |
+| Context queries, paging, evidence selection and packet budgets | [context](internal/context) |
+| Sign-in and request handling, tool dispatch, workflow execution and approval | [engine](internal/engine) |
+| GitHub API, CLI credentials and repository seeding | [github](internal/github) |
+| JSON-RPC, protocol negotiation and stdio framing | [mcp](internal/mcp) |
+| Case history, messages, decisions and observations | [memory](internal/memory) |
+| Graph types, canonical JSON, identifiers and digest helpers | [model](internal/model) |
+| Schema validation and required field evaluation | [schema](internal/schema) |
+| Security packs, outcome checks and node rulesets | [security](internal/security) |
+| Local paths, file publication, index rebuilds and full-text search | [storage](internal/storage) |
+| Audit events, request traces, metrics and Prometheus rendering | [telemetry](internal/telemetry) |
+| Workflow planning, value selection and exit criteria | [workflow](internal/workflow) |
+| Pure decisions proved with V and Z3, grouped by domain | [contracts](internal/contracts) |
+| C bindings for SQLite, files and Windows session protection | [sqlite](internal/sqlite), [nativefs](internal/nativefs), [dpapi](internal/dpapi) |
+
+## Make a change
+
+1. Start at the public function in [api.v](api.v) or the argument parser in [cmd/hashish](../cmd/hashish). The [engine](internal/engine) coordinates requests that touch multiple domains. For example, `engine/access.v` authenticates and scopes a telemetry request before `telemetry/metrics.v` reads a snapshot.
+2. Keep domain logic in its owning module. Put verifiable decisions in the matching [contracts](internal/contracts) file and exercise them from production. Keep raw I/O and interpretation of external data at the boundary. A new dependency between domains requires an explicit entry in [the import check](../scripts/check-boundaries.awk).
+3. Put focused `*_test.v` files beside the implementation. Use engine tests for multi-domain behavior and [the loopback test](../test/integration/oauth.test.mjs) for the signed-in CLI and MCP server.
+4. Run the relevant checks from the repository root after [compiler setup](../docs/platforms.md). For a telemetry change, start with the first command.
+
+```sh
+.tools/v/v -cc gcc test hashish/internal/telemetry
+.tools/v/v -cc gcc test hashish cmd/hashish
+bash scripts/verify.sh
+```
+
+Use the compiler for your [platform](../docs/platforms.md). The verification script checks source boundaries and runs the entire proof module. After editing indexed documentation, rebuild the catalog with `bin/hashish sync` and check the resulting diff.

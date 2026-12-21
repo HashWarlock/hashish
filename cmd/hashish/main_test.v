@@ -82,3 +82,23 @@ fn test_cli_command_option_scopes_and_limit_boundaries() ! {
 		}
 	}
 }
+
+fn test_telemetry_scopes_and_formats() ! {
+	assert !parse(['telemetry'])!.prometheus
+	assert !parse(['telemetry', '--format=json'])!.prometheus
+	cmd := parse(['telemetry', '--trace', 'abc', '--user=anonymous', '--policy', 'harness.json',
+		'--format', 'prometheus', '--root=examples/dispatch'])!
+	assert cmd.prometheus
+	assert cmd.root.ends_with('dispatch')
+	assert cmd.values['policy'] == 'harness.json'
+	assert cmd.values['trace'] == 'abc'
+	assert cmd.values['user'] == 'anonymous'
+	for invalid in [['telemetry', 'extra'], ['telemetry', '--limit=10'], ['telemetry', '--token=x'],
+		['telemetry', '--format='], ['telemetry', '--format=json', '--format=prometheus'],
+		['telemetry', '--format', 'csv'], ['telemetry', '--format', 'Prometheus'],
+		['activity', '--format=prometheus'], ['harness-mcp', '--format=prometheus']] {
+		if _ := parse(invalid) {
+			assert false, 'Unexpected arguments: ${invalid}'
+		}
+	}
+}

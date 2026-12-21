@@ -1,3 +1,54 @@
+# Each row names the internal modules a domain may depend on. Cross-domain
+# coordination belongs in engine. Tests may compose modules for integration.
+BEGIN {
+    imports["api"]        = "catalog engine github model storage telemetry"
+    imports["auth"]       = "contracts dpapi model nativefs schema storage"
+    imports["broker"]     = "catalog connectors contracts memory model schema security"
+    imports["catalog"]    = "contracts github model schema storage"
+    imports["connectors"] = "catalog contracts model schema"
+    imports["context"]    = "contracts model schema storage"
+    imports["contracts"]  = ""
+    imports["dpapi"]      = ""
+    imports["engine"]     = "auth broker catalog connectors context contracts mcp memory model schema security storage telemetry workflow"
+    imports["github"]     = "contracts model"
+    imports["mcp"]        = "contracts model schema"
+    imports["memory"]     = "catalog contracts model schema storage"
+    imports["model"]      = "contracts"
+    imports["nativefs"]   = ""
+    imports["schema"]     = "contracts model"
+    imports["security"]   = "catalog contracts model schema storage telemetry"
+    imports["sqlite"]     = "contracts"
+    imports["storage"]    = "contracts model nativefs sqlite"
+    imports["telemetry"]  = "contracts model schema sqlite storage"
+    imports["workflow"]   = "broker contracts model schema security"
+}
+
+FNR == 1 {
+    domain = ""
+    if (FILENAME == "hashish/api.v") {
+        domain = "api"
+    } else if (FILENAME ~ /^hashish\//) {
+        depth = split(FILENAME, path, "/")
+        domain = path[3]
+        if (depth != 4 || path[2] != "internal" || !(domain in imports) || domain == "api")
+            fail("Place production code in a registered hashish/internal domain")
+    }
+}
+
+domain != "" && $1 == "module" && $2 != (domain == "api" ? "hashish" : domain) {
+    fail("Module name does not match its domain")
+}
+
+$1 == "import" && $2 ~ /^hashish(\.|$)/ {
+    dependency = $2
+    sub(/^hashish\.internal\./, "", dependency)
+    if (domain == "") {
+        if ($2 != "hashish" && $2 != "hashish.internal.contracts")
+            fail("The CLI uses the public API and verified argument contracts")
+    } else if (!index(" " imports[domain] " ", " " dependency " ")) {
+        fail("Unexpected dependency from " domain " to " $2)
+    }
+}
 # Source conventions checked before running V. This catches accidental
 # boundary changes. The compiler and integration tests check the actual calls.
 function fail(reason) {

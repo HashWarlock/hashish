@@ -14,11 +14,13 @@ Only [SQLite](../hashish/internal/sqlite), [file operations](../hashish/internal
 
 ## Policy and execution
 
+[The domain guide](../hashish/README.md) maps the public V API to the modules and tests that implement it.
+
 1. `validation.v` checks the catalog schemas. `graph.v` resolves local documents, decisions, pins, interface links and explicit references. The graph retains the deterministic identifiers described in [[ddr:0003-keep-catalog-hashes-stable]].
 2. `broker.v` validates the registry, compiles directives and enforces agent grants. `skills.v` generates contracts for registered operations. `workflow_plan.v` checks the graph, dependencies and skill bindings. The security agent uses the selected packs and each node's declared outcome to generate [rules](security.md).
 3. The CLI and stdio MCP server share the dispatcher. `oauth.v` uses device authorization and live UserInfo verification over HTTPS. `access.v` checks the user's agent grants and scopes activity reports. The MCP server binds its initial subject and rechecks identity and policy on subsequent tool calls.
 4. `workflow.v` delegates read-only operations in dependency order. Each node must satisfy its generated rules before its result is available. The dedicated security gate checks context and directive requirements independently of the prompt budget. Output types and exit conditions also constrain release. See [[adr:0005-authenticated-workflows]].
-5. `telemetry.v` records structured events in a separate SQLite log with a trace ID for each request. Activity reports exclude request and response bodies. See [[document:docs/observability.md]] for investigation and log retention.
+5. `telemetry.v` records structured events in a separate SQLite log with a trace ID for each request. The engine propagates that trace through broker admission, workflow nodes, tool steps and connector calls. Scoped reports and Prometheus snapshots read the same history. Activity reports exclude request and response bodies. See [[document:docs/observability.md]] for investigation and log retention.
 
 ## Storage and integrations
 

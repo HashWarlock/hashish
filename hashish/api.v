@@ -1,0 +1,101 @@
+module hashish
+
+import hashish.internal.catalog
+import hashish.internal.engine
+import hashish.internal.github
+import hashish.internal.model
+import hashish.internal.storage
+import hashish.internal.telemetry as observations
+import json2
+
+pub const version = model.version
+
+pub fn pretty(value json2.Any) string {
+	return model.pretty(value)
+}
+
+// Product catalog and local graph.
+pub type Index = storage.Index
+
+pub fn open_graph(root string) !Index {
+	return Index(catalog.open_graph(root)!)
+}
+
+pub fn check(root string) !json2.Any {
+	return catalog.check(root)
+}
+
+pub fn sync(root string) !json2.Any {
+	return catalog.sync(root)
+}
+
+pub fn pin(root string) !json2.Any {
+	return catalog.pin(root)
+}
+
+pub fn init_catalog(root string, options map[string]string) !json2.Any {
+	return catalog.init_catalog(root, options)
+}
+
+pub fn bootstrap(root string, stack string) !json2.Any {
+	return catalog.bootstrap(root, stack)
+}
+
+pub fn decision(root string, kind string, title string) !json2.Any {
+	return catalog.decision(root, kind, title)
+}
+
+pub fn github_status() !json2.Any {
+	return github.github_status()
+}
+
+pub fn github_repos(page int) !json2.Any {
+	return github.github_repos(page)
+}
+
+pub fn github_seed(repo string) !map[string]json2.Any {
+	return github.github_seed(repo)
+}
+
+// Policy inspection and authenticated operations.
+pub fn review_policy(root string, path string) !json2.Any {
+	return engine.review_policy(root, path)
+}
+
+pub fn review_rules(root string, path string, workflow string, node string) !json2.Any {
+	return engine.review_rules(root, path, workflow, node)
+}
+
+pub fn authentication(root string, command string) !json2.Any {
+	return engine.authentication(root, command)
+}
+
+pub fn run_skill(root string, policy string, request map[string]json2.Any) !json2.Any {
+	return engine.run_skill(root, policy, request)
+}
+
+pub fn run_request(root string, policy string, path string) !json2.Any {
+	return engine.run_request(root, policy, path)
+}
+
+pub fn list_skills(root string, policy string) !json2.Any {
+	return engine.list_skills(root, policy)
+}
+
+pub fn serve_harness(root string, policy string) ! {
+	engine.serve_harness(root, policy)!
+}
+
+pub fn activity(root string, policy string, user string, trace string, limit int) !json2.Any {
+	return engine.activity(root, policy, user, trace, limit)
+}
+
+// telemetry returns aggregate metrics with the same identity and scope as activity.
+pub fn telemetry(root string, policy string, user string, trace string) !json2.Any {
+	return engine.telemetry_report(root, policy, user, trace)
+}
+
+// prometheus renders an authorized telemetry snapshot for a text collector.
+pub fn prometheus(report json2.Any) !string {
+	return observations.prometheus(report)
+}

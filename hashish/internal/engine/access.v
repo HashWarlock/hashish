@@ -1,0 +1,163 @@
+module engine
+
+import hashish.internal.auth { oauth_identity, oauth_login, oauth_logout }
+import hashish.internal.contracts
+import hashish.internal.model { field, registry_entries, str_field, string_list }
+import hashish.internal.storage { read_object }
+import hashish.internal.telemetry { RunTrace, audit_report, metrics }
+import json2
+import rand
+import time
+
+struct UserAccess {
+	audit         bool
+	workflow_only bool
+}
+
+fn (h Harness) grants(user string, actor string) !UserAccess {
+	binding := registry_entries(h.registry, 'principals')[user] or {
+		return error('Authenticated user is not assigned to this product')
+	}
+	if actor !in string_list(binding.as_map(), 'agents') {
+		return error('Agent not granted to this user')
+	}
+	return UserAccess{field(binding.as_map(), 'audit').bool(), field(binding.as_map(), 'workflowOnly').bool()}
+}
+
+pub fn authentication(root string, command string) !json2.Any {
+	if command !in ['login', 'whoami', 'logout'] { return error('Unknown authentication command') }
+	timer := time.new_stopwatch()
+	trace := RunTrace{root, rand.uuid_v4(), 'anonymous'}
+	action := 'auth.' + command
+	if command == 'logout' {
+		// A revoked session or unavailable identity service must never block local deletion.
+		user := if identity := oauth_identity() {
+			identity.principal() or { 'anonymous' }
+		} else {
+			'anonymous'
+		}
+		t := RunTrace{ ...trace, user: user }
+		oauth_logout() or {
+			t.event('', action, '', 'failure', timer)!
+			return err
+		}
+		t.event('', action, '', 'success', timer)!
+		return {
+			'signedOut': json2.Any(true)
+		}
+	}
+	trace.event('', action, '', 'started', timer)!
+	identify := if command == 'login' { oauth_login } else { oauth_identity }
+	identity := identify() or {
+		trace.event('', action, '', 'failure', timer)!
+		return err
+	}
+	user := identity.principal()!
+	t := RunTrace{ ...trace, user: user }
+	t.event('', action, '', 'success', timer)!
+	return {
+		'user': json2.Any(user)
+	}
+}
+
+struct Operation {
+	action       string
+	request      map[string]json2.Any
+	path         string
+	filter_user  string
+	filter_trace string
+	limit        int
+}
+
+// The authenticated subject and the agent have independent trust sources.
+// Recheck both on every request, even on a long-lived stdio connection.
+fn (host Host) call(root string, op Operation) !json2.Any {
+	timer := time.new_stopwatch()
+	anon := RunTrace{root, rand.uuid_v4(), 'anonymous'}
+	identity := host.identify() or {
+		anon.event('', op.action, '', 'denied', timer)!
+		return err
+	}
+	user := identity.principal() or {
+		anon.event('', op.action, '', 'denied', timer)!
+		return err
+	}
+	t := RunTrace{ ...anon, user: user }
+	if host.user != '' && user != host.user {
+		t.event('', op.action, '', 'denied', timer)!
+		return error('Signed-in user changed. Restart the harness session.')
+	}
+	admission := time.new_stopwatch()
+	h := host.open(root, op.action.starts_with('mcp.')) or {
+		t.event('', 'broker.admission', '', 'denied', admission)!
+		t.event('', op.action, '', 'denied', timer)!
+		return err
+	}
+	access := h.grants(user, host.actor) or {
+		t.event(host.actor, 'broker.admission', '', 'denied', admission)!
+		t.event(host.actor, op.action, '', 'denied', timer)!
+		return err
+	}
+	t.event(host.actor, 'broker.admission', '', 'success', admission)!
+	mut scoped := op
+	if op.action in ['cli.activity', 'cli.telemetry'] {
+		allowed, use_filter := contracts.activity_scope(access.audit, op.filter_user, op.filter_user == user)
+		if !allowed {
+			t.event(host.actor, op.action, '', 'denied', timer)!
+			return error('Audit permission required to read another user’s events')
+		}
+		if !use_filter {
+			scoped = Operation{ ...op, filter_user: user }
+		}
+	}
+	t.event(host.actor, op.action, '', 'started', timer)!
+	session := Host{ ...host, user: user, trace: t }
+	result := h.dispatch(session, scoped, access) or {
+		t.event(host.actor, op.action, '', 'failure', timer)!
+		return error('${err.msg()} (trace ${t.id})')
+	}
+	t.event(host.actor, op.action, '', 'success', timer)!
+	return result
+}
+
+fn (h Harness) dispatch(host Host, op Operation, access UserAccess) !json2.Any {
+	trace := host.trace
+	match op.action {
+		'mcp.connect' { return json2.Any(host.user) }
+		'cli.telemetry' { return metrics(h.root, op.filter_user, op.filter_trace)! }
+		'cli.activity' {
+			return audit_report(h.root, op.filter_user, op.filter_trace, op.limit)!
+		}
+		'mcp.list', 'cli.skills' { return h.discovery(host.actor, access.workflow_only) }
+		'mcp.call', 'cli.run' {}
+		else { return error('Unknown operation') }
+	}
+	request := if op.path != '' { read_object(op.path)! } else { op.request }
+	valid, workflow, direct := contracts.execution_routes(request.len, field(request, 'args') is map[string]json2.Any,
+		str_field(request, 'workflow') != '', str_field(request, 'skill') != '', access.workflow_only)
+	if !valid {
+		return error('Expected a registered skill or workflow and an args object')
+	}
+	args := field(request, 'args').as_map()
+	if workflow {
+		return h.run_workflow(host, str_field(request, 'workflow'), args)!
+	}
+	name := str_field(request, 'skill')
+	timer := time.new_stopwatch()
+	action := if name in h.broker.skills { 'skill.' + name } else { 'skill.unknown' }
+	if !direct {
+		trace.event(host.actor, action, '', 'denied', timer)!
+		return error('This user can only run approved workflows')
+	}
+	h.broker.authorize(host.actor, name) or {
+		trace.event(host.actor, action, '', 'denied', timer)!
+		return err
+	}
+	trace.event(host.actor, action, '', 'started', timer)!
+	result := h.invoke(host, name, args) or {
+		trace.event(host.actor, action, '', 'failure', timer)!
+		return err
+	}
+	trace.event(host.actor, action, '', 'success', timer)!
+	return result
+}
