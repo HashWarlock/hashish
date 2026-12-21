@@ -80,6 +80,10 @@ Bindings read only ancestor results. In the example, `briefing.evidence.0.hash` 
 - `equals` compares the result with a typed `value`.
 - `atLeast` compares an integer result with a minimum integer `value`.
 
+Direct integer comparisons with `equals` or `atLeast` require both operands to be in the exact JSON integer range from −9,007,199,254,740,991 through 9,007,199,254,740,991. Review rejects unsafe thresholds. Execution rejects unsafe results before comparison. This prevents distinct large integers from satisfying a criterion through floating-point rounding.
+
+At runtime, a node can use only completed dependencies. Every node must pass its reviewed rules before the orchestrator records its result. The final exit has its own rules, which can withhold output even after all criteria pass. See the [proof coverage and assumptions](platforms.md#formal-verification).
+
 ## Security and execution limits
 
 Select 1–16 packs for a policy with workflows. Omit packs when no workflows are defined. The `securityPacks` list can include `builtin:nist`, `builtin:nsa`, `builtin:cisa`, `builtin:dod`, `builtin:ietf` and organization mappings selected as `local:<id>`. Review these [mappings](security.md) before granting access. A user with separate direct skill grants can call those skills outside the graph. Set `workflowOnly` when all work must go through node checks.

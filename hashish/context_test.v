@@ -1,14 +1,28 @@
 module hashish
 
+import hashish.internal.contracts
 import json2
 
 fn test_context_page_end_avoids_overflow() {
-	assert context_page_end(0, 0, 4) == 0
-	assert context_page_end(1, 3, 0) == 1
-	assert context_page_end(1, 3, 2) == 3
-	assert context_page_end(max_int - 2, max_int, 1) == max_int - 1
-	assert context_page_end(max_int - 2, max_int, 256) == max_int
-	assert context_page_end(max_int, max_int, max_int) == max_int
+	assert contracts.context_page_end(0, 0, 4) == 0
+	assert contracts.context_page_end(1, 3, 0) == 1
+	assert contracts.context_page_end(1, 3, 2) == 3
+	assert contracts.context_page_end(max_int - 2, max_int, 1) == max_int - 1
+	assert contracts.context_page_end(max_int - 2, max_int, 256) == max_int
+	assert contracts.context_page_end(max_int, max_int, max_int) == max_int
+}
+
+fn test_context_reservation_covers_exact_fit_and_separator_overflow() {
+	assert contracts.context_reserve(0, 0, false) == 0
+	assert contracts.context_reserve(0, 0, true) == -1
+	assert contracts.context_reserve(8, 8, false) == 0
+	assert contracts.context_reserve(8, 9, false) == -1
+	assert contracts.context_reserve(8, 7, true) == 0
+	assert contracts.context_reserve(8, 8, true) == -1
+	assert contracts.context_reserve(8, 3, true) == 4
+	assert contracts.context_reserve(max_int, max_int, true) == -1
+	assert contracts.context_reserve(max_int, max_int, false) == 0
+	assert contracts.context_reserve(0, max_int, true) == -1
 }
 
 fn context_fixture() !Graph {
@@ -112,6 +126,11 @@ fn test_context_packet_counts_escaped_bytes_and_reports_omissions() ! {
 		})!
 		assert encode(packet).len <= budget
 		m := packet.as_map()
+		mut rule_bytes := 0
+		for rule in field(m, 'rules').as_array() {
+			rule_bytes += encode(rule).len + 1
+		}
+		assert rule_bytes <= budget / 3
 		assert field(m, 'evidence').as_array().len + field(m, 'omitted').int() == 20
 		assert field(m, 'rules').as_array().len + field(m, 'omittedRules').int() == 20
 		if budget == 1024 {
@@ -119,6 +138,23 @@ fn test_context_packet_counts_escaped_bytes_and_reports_omissions() ! {
 			assert field(m, 'evidence').as_array().len > 0
 		}
 	}
+}
+
+fn test_context_packet_reserves_separator_after_fallbacks() ! {
+	mut b := GraphBuilder{}
+	id := b.add('case', 'c', 'x'.repeat(1024), json2.Any('detail'), 'test')!
+	empty := context_packet(b.nodes, [], id, [], 1, 4096)!
+	label := context_label(b.nodes[id])
+	// With one hit, both possible omission counts occupy exactly one byte.
+	budget := encode(empty).len + encode(label).len + 1
+	hits := [ContextHit{ id: id }]
+	exact := context_packet(b.nodes, hits, id, [], 1, budget)!
+	items := field(exact.as_map(), 'evidence').as_array()
+	assert items.len == 1
+	assert encode(items[0]) == encode(label)
+	short := context_packet(b.nodes, hits, id, [], 1, budget - 1)!
+	assert field(short.as_map(), 'evidence').as_array().len == 0
+	assert field(short.as_map(), 'omitted').int() == 1
 }
 
 fn test_context_get_utf8_paging_and_bounds() ! {

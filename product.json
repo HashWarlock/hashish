@@ -2,11 +2,11 @@
   "meta": {
     "id": "hashish",
     "status": "draft",
-    "lastGenerated": "2026-12-19T02:01:08.030Z",
+    "lastGenerated": "2026-12-21T18:04:10.389Z",
     "sources": [
       "https://github.com/HashWarlock/hashstack"
     ],
-    "digest": "sha256:3528fa1c46cb82e68086465a464782fca4ceecebf601b4d1480ce422d044d1a7"
+    "digest": "sha256:725dc86483e25c6952822b69229f6b33875511033b218fcda467d2b927c5535d"
   },
   "identity": {
     "name": "hashish",
@@ -151,7 +151,7 @@
       "name": "vlang",
       "version": "0.5.3",
       "pinFile": "mise.toml",
-      "pinHash": "sha256:06919169c9967fe03acaf4144625724d5be6d944d0f293cc4f231435626360e3"
+      "pinHash": "sha256:b55c7027d80c8e25869ffd68761ac63f28ca4d21f200cb74de8a0c3e5451e327"
     }
   ],
   "hosting": {

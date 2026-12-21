@@ -1,5 +1,6 @@
 module hashish
 
+import hashish.internal.contracts
 import json2
 import time
 
@@ -79,7 +80,7 @@ fn compile_security(b Broker, plans map[string][]map[string]json2.Any) !Security
 				rule := graph.add('rule', 'outcome/' + rid, str_field(control, 'statement'), detail, url)!
 				graph.link(clause, 'activates', rule)
 				for name in matches {
-					if rules[name].len >= 128 { return error('Too many rules for ' + name) }
+					if rules[name].len >= contracts.max_rules_for_node { return error('Too many rules for ' + name) }
 					graph.link(rule, 'checks', 'outcome:' + name)
 					rules[name] << SecurityRule{rid, detail, predicate}
 					active++
@@ -167,11 +168,33 @@ fn recorded_steps(trace RunTrace, completed []string) !bool {
 	return rows.map(it[0]) == sorted_keys(completed)
 }
 
-fn (security SecurityAgent) enforce(name string, node string, result json2.Any, context json2.Any,
+fn (security SecurityAgent) enforce(workflow string, planned map[string]json2.Any, result json2.Any, context json2.Any,
 	records []json2.Any, completed []string, trace RunTrace) ! {
+	node := str_field(planned, 'id')
+	name := workflow + '/' + node
 	rules := security.rules[name] or { return error('No approved ruleset') }
 	if rules.len == 0 { return error('Empty ruleset') }
-	for rule in rules {
+	manifest := security.manifests[name] or { return error('No approved ruleset') }
+	spec := manifest.as_map()
+	entries := field(spec, 'rules')
+	if entries !is []json2.Any { return error('Invalid ruleset manifest') }
+	reviewed := entries.as_array()
+	same_agent := security.id != '' && security.id == str_field(spec, 'securityAgent')
+	same_target := node == str_field(spec, 'node') && workflow == str_field(spec, 'workflow')
+	same_outcome := str_field(planned, 'kind') == str_field(spec, 'kind')
+		&& str_field(planned, 'outcome') == str_field(spec, 'outcome')
+	if !contracts.ruleset_bound(reviewed.len, rules.len, same_agent, same_target, same_outcome) {
+		return error('Ruleset does not match the approved manifest')
+	}
+	mut approved := 0
+	mut complete := false
+	for index, rule in rules {
+		// A same-length substitution or reordering must not bypass a reviewed check.
+		expected := reviewed[index].as_map()
+		if rule.id != str_field(expected, 'id')
+			|| render(rule.check, .canonical) != render(field(expected, 'check'), .canonical) {
+			return error('Rule does not match the approved manifest')
+		}
 		timer := time.new_stopwatch()
 		allow := match str_field(rule.check, 'op') {
 			'evidenceMatch' { evidence_matches(result, context) }
@@ -179,7 +202,9 @@ fn (security SecurityAgent) enforce(name string, node string, result json2.Any, 
 			'recordedSteps' { recorded_steps(trace, completed) or { false } }
 			else { outcome_passes(rule.check, result) }
 		}
-		trace.event(security.id, 'rule.' + rule.id, node, if allow { 'success' } else { 'denied' }, timer)!
-		if !allow { return error('Security rule ' + rule.id + ' denied the outcome') }
+		approved, complete = contracts.checks_advance(reviewed.len, approved, index, allow)
+		trace.event(security.id, 'rule.' + rule.id, node, if approved < 0 { 'denied' } else { 'success' }, timer)!
+		if approved < 0 { return error('Security rule ' + rule.id + ' denied the outcome') }
 	}
+	if !complete { return error('Incomplete ruleset') }
 }

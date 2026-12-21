@@ -1,5 +1,6 @@
 module hashish
 
+import hashish.internal.contracts
 import json2
 import rand
 import time
@@ -15,7 +16,7 @@ struct UserAccess {
 }
 
 fn (h Harness) grants(user string, actor string) !UserAccess {
-	binding := field(h.registry, 'principals').as_map()[user] or {
+	binding := registry_entries(h.registry, 'principals')[user] or {
 		return error('Authenticated user is not assigned to this product')
 	}
 	if actor !in string_list(binding.as_map(), 'agents') {
@@ -124,13 +125,20 @@ fn (host Host) call(root string, op Operation) !json2.Any {
 		t.event(host.actor, op.action, '', 'denied', timer)!
 		return err
 	}
-	if op.action == 'cli.activity' && !access.audit && op.filter_user !in ['', user] {
-		t.event(host.actor, op.action, '', 'denied', timer)!
-		return error('Audit permission required to read another user’s events')
+	mut scoped := op
+	if op.action == 'cli.activity' {
+		allowed, use_filter := contracts.activity_scope(access.audit, op.filter_user, op.filter_user == user)
+		if !allowed {
+			t.event(host.actor, op.action, '', 'denied', timer)!
+			return error('Audit permission required to read another user’s events')
+		}
+		if !use_filter {
+			scoped = Operation{ ...op, filter_user: user }
+		}
 	}
 	t.event(host.actor, op.action, '', 'started', timer)!
 	session := Host{ ...host, user: user }
-	result := h.dispatch(session, op, t, access) or {
+	result := h.dispatch(session, scoped, t, access) or {
 		t.event(host.actor, op.action, '', 'failure', timer)!
 		return error('${err.msg()} (trace ${t.id})')
 	}
@@ -142,25 +150,26 @@ fn (h Harness) dispatch(host Host, op Operation, trace RunTrace, access UserAcce
 	match op.action {
 		'mcp.connect' { return json2.Any(host.user) }
 		'cli.activity' {
-			user := if access.audit { op.filter_user } else { host.user }
-			return audit_report(h.root, user, op.filter_trace, op.limit)!
+			return audit_report(h.root, op.filter_user, op.filter_trace, op.limit)!
 		}
 		'mcp.list', 'cli.skills' { return h.discovery(host.actor, access.workflow_only) }
 		'mcp.call', 'cli.run' {}
 		else { return error('Unknown operation') }
 	}
 	request := if op.path != '' { read_object(op.path)! } else { op.request }
-	if request.len != 2 || field(request, 'args') !is map[string]json2.Any {
+	valid, workflow, direct := contracts.execution_routes(request.len, field(request, 'args') is map[string]json2.Any,
+		str_field(request, 'workflow') != '', str_field(request, 'skill') != '', access.workflow_only)
+	if !valid {
 		return error('Expected a registered skill or workflow and an args object')
 	}
 	args := field(request, 'args').as_map()
-	if 'workflow' in request {
+	if workflow {
 		return h.run_workflow(host, str_field(request, 'workflow'), args, trace)!
 	}
 	name := str_field(request, 'skill')
 	timer := time.new_stopwatch()
 	action := if name in h.broker.skills { 'skill.' + name } else { 'skill.unknown' }
-	if access.workflow_only {
+	if !direct {
 		trace.event(host.actor, action, '', 'denied', timer)!
 		return error('This user can only run approved workflows')
 	}

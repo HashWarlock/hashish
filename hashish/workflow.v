@@ -1,5 +1,6 @@
 module hashish
 
+import hashish.internal.contracts
 import json2
 import time
 
@@ -20,7 +21,14 @@ fn workflow_input_schema(node map[string]json2.Any) map[string]json2.Any {
 	}
 }
 
-fn (h Harness) available(plan []map[string]json2.Any) ! {
+fn (h Harness) available(actor string, plan []map[string]json2.Any) ! {
+	b := h.broker
+	guard := b.security_agent
+	dedicated := guard != '' && guard == h.security.id
+		&& contracts.dedicated_security_agent(guard in b.agents, guard == b.master, b.agents[guard].len)
+	if !contracts.workflow_admission(actor in b.agents, actor == b.master, dedicated, plan.len) {
+		return error('Invalid workflow plan or agent assignment')
+	}
 	for node in plan {
 		if 'skill' in node {
 			h.broker.authorize(str_field(node, 'agent'), str_field(node, 'skill'))!
@@ -33,10 +41,10 @@ fn (h Harness) discovery(actor string, workflow_only bool) json2.Any {
 	if actor != h.broker.master { return contract }
 	mut tools := field(contract.as_map(), 'tools').as_array().clone()
 	if workflow_only { tools.clear() }
-	workflows := field(h.registry, 'workflows').as_map()
+	workflows := registry_entries(h.registry, 'workflows')
 	for name in sorted_keys(h.plans.keys()) {
 		plan := h.plans[name]
-		h.available(plan) or { continue }
+		h.available(actor, plan) or { continue }
 		tools << json2.Any({
 			'name':        json2.Any('workflow.' + name)
 			'description': field(field(workflows, name).as_map(), 'description')
@@ -66,43 +74,72 @@ fn workflow_value(results map[string]json2.Any, path string) !json2.Any {
 	return current
 }
 
+fn exit_operand_matches(value json2.Any, kind string) bool {
+	return if kind == 'integer' { outcome_integer(value) } else { schema_type(value, kind) }
+}
+
 fn workflow_passes(criterion map[string]json2.Any, value json2.Any) bool {
-	expected := field(criterion, 'value')
-	return match str_field(criterion, 'op') {
-		'nonempty' {
-			match value {
-				string { !catalog_blank(value) }
-				[]json2.Any { value.len > 0 }
-				map[string]json2.Any { value.len > 0 }
-				else { false }
-			}
+	op := str_field(criterion, 'op')
+	kind := match value {
+		string { 'string' }
+		[]json2.Any { 'array' }
+		map[string]json2.Any { 'object' }
+		bool { 'boolean' }
+		else {
+			if !outcome_integer(value) { return false }
+			'integer'
 		}
-		'equals' { render(value, .canonical) == render(expected, .canonical) }
-		'atLeast' { value.f64() >= expected.f64() }
-		else { false }
 	}
+	expected := field(criterion, 'value')
+	if !contracts.exit_type_allowed(op, kind, exit_operand_matches(expected, kind)) { return false }
+	if op == 'nonempty' { return outcome_matches(op, expected, value) }
+	if kind == 'integer' { return contracts.exit_integer_passes(op, value.i64(), expected.i64()) }
+	return render(value, .canonical) == render(expected, .canonical)
+}
+
+fn workflow_exit(criteria json2.Any, output json2.Any) !bool {
+	if criteria !is []json2.Any || output !is map[string]json2.Any {
+		return error('Invalid exit criteria or output')
+	}
+	fields := output.as_map()
+	checks := criteria.as_array()
+	mut approved := 0
+	for i, test in checks {
+		key := str_field(test.as_map(), 'field')
+		passed := key in fields && workflow_passes(test.as_map(), field(fields, key))
+		next, complete := contracts.checks_advance(checks.len, approved, i, passed)
+		if next < 0 { return error('Exit criterion failed for ' + key) }
+		if complete { return true }
+		approved = next
+	}
+	return error('Workflow requires exit criteria')
 }
 
 // The dedicated security agent evaluates complete policy state independently
 // of which rules fit in the prompt. The broker always checks each actual call.
 fn (h Harness) security_gate(node map[string]json2.Any, context json2.Any) !json2.Any {
-	if str_field(node, 'agent') != h.broker.security_agent {
-		return error('Invalid security agent')
-	}
+	agent := str_field(node, 'agent')
+	assigned := agent != '' && agent == h.broker.security_agent && agent == h.security.id
 	evidence := field(context.as_map(), 'evidence')
-	if evidence !is []json2.Any || evidence.as_array().len < field(node, 'minEvidence').int() {
-		return error('Security agent requires more context evidence')
+	count := if evidence is []json2.Any { evidence.len } else { -1 }
+	clean := field(node, 'requireClean').bool()
+	minimum := field(node, 'minEvidence')
+	if field(node, 'requireClean') !is bool || !outcome_integer(minimum) || minimum.f64() < 0 || minimum.f64() > 50 {
+		return error('Invalid security checks')
 	}
-	if field(node, 'requireClean').bool() {
-		quality := field(h.product, 'quality').as_map()
-		if string_list(quality, 'missingMustFields').len > 0
-			|| h.broker.controls.nodes.any(it.kind == 'rule' && string_list(it.data.as_map(), 'missing').len > 0) {
-			return error('Security agent found unmet requirements')
-		}
+	quality := field(h.product, 'quality').as_map()
+	dirty_catalog := clean && string_list(quality, 'missingMustFields').len > 0
+	missing_controls := clean && h.broker.controls.nodes.any(it.kind == 'rule'
+		&& string_list(it.data.as_map(), 'missing').len > 0)
+	match contracts.security_decision(assigned, count, minimum.int(), clean, dirty_catalog, missing_controls) {
+		contracts.gate_approved {}
+		contracts.gate_agent { return error('Invalid security agent') }
+		contracts.gate_evidence { return error('Security agent requires more context evidence') }
+		else { return error('Security agent found unmet requirements') }
 	}
 	return {
 		'approved':      json2.Any(true)
-		'evidenceCount': json2.Any(evidence.as_array().len)
+		'evidenceCount': json2.Any(count)
 	}
 }
 
@@ -135,15 +172,7 @@ fn (h Harness) evaluate_node(host Host, node map[string]json2.Any, input map[str
 			}
 			return projected
 		}
-		'exit' {
-			for test in field(node, 'criteria').as_array() {
-				key := str_field(test.as_map(), 'field')
-				if !workflow_passes(test.as_map(), field(output.as_map(), key)) {
-					return error('Exit criterion failed for ' + key)
-				}
-			}
-			return json2.Any(true)
-		}
+		'exit' { return json2.Any(workflow_exit(field(node, 'criteria'), output)!) }
 		else { return error('Unknown workflow node') }
 	}
 }
@@ -156,7 +185,7 @@ fn (h Harness) run_workflow(host Host, name string, input map[string]json2.Any, 
 	}
 	plan := h.plans[name]
 	action := 'workflow.' + name
-	h.available(plan) or {
+	h.available(host.actor, plan) or {
 		trace.event(host.actor, action, '', 'denied', timer)!
 		return err
 	}
@@ -166,9 +195,15 @@ fn (h Harness) run_workflow(host Host, name string, input map[string]json2.Any, 
 	mut records := []json2.Any{}
 	mut context := json2.Any(json2.null)
 	mut output := json2.Any(json2.null)
+	mut exit_approved := false
 	for node in plan {
 		id := str_field(node, 'id')
 		kind := str_field(node, 'kind')
+		if !contracts.workflow_slot(kind, results.len, plan.len) || id in results
+			|| string_list(node, 'needs').any(it !in results) {
+			trace.event(host.actor, action, '', 'denied', timer)!
+			return error('Invalid workflow execution order')
+		}
 		agent := if 'agent' in node { str_field(node, 'agent') } else { host.actor }
 		label := if 'skill' in node { 'skill.' + str_field(node, 'skill') } else { 'node.' + kind }
 		clock := time.new_stopwatch()
@@ -179,7 +214,7 @@ fn (h Harness) run_workflow(host Host, name string, input map[string]json2.Any, 
 			trace.event(host.actor, action, '', outcome, timer)!
 			return error('Workflow stopped at ${id}: ${err.msg()}')
 		}
-		h.security.enforce(name + '/' + id, id, data, context, records, results.keys(), trace) or {
+		h.security.enforce(name, node, data, context, records, results.keys(), trace) or {
 			trace.event(agent, label, id, 'denied', clock)!
 			trace.event(host.actor, action, '', 'denied', timer)!
 			return error('Workflow stopped at ${id}: ${err.msg()}')
@@ -191,8 +226,13 @@ fn (h Harness) run_workflow(host Host, name string, input map[string]json2.Any, 
 		results[id] = data
 		if kind == 'context' { context = data }
 		if kind == 'output' { output = data }
+		if kind == 'exit' { exit_approved = data is bool && data.bool() }
 	}
-	// Structural validation guarantees a single terminal exit and no orphan work.
+	fields := if output is map[string]json2.Any { output.len } else { 0 }
+	if !contracts.workflow_can_release(plan.len, results.len, fields, exit_approved) {
+		trace.event(host.actor, action, '', 'denied', timer)!
+		return error('Workflow did not complete an approved exit')
+	}
 	trace.event(host.actor, action, '', 'success', timer)!
 	return {
 		'workflow': json2.Any(name)

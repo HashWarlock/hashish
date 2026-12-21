@@ -1,5 +1,6 @@
 module hashish
 
+import hashish.internal.contracts
 import json2
 
 const harness_tools = ['context.query', 'context.get', 'context.build', 'case.get', 'case.open',
@@ -31,6 +32,13 @@ struct Broker {
 fn string_list(obj map[string]json2.Any, name string) []string {
 	if name !in obj { return []string{} }
 	return field(obj, name).as_array().map(it.str())
+}
+
+// Optional registry objects have no entries when absent. Converting json2.null
+// with as_map() would synthesize a single entry named "0".
+fn registry_entries(registry map[string]json2.Any, key string) map[string]json2.Any {
+	entries := field(registry, key)
+	return if entries is map[string]json2.Any { entries } else { map[string]json2.Any{} }
 }
 
 fn subset(values []string, permitted []string, group string) ! {
@@ -95,10 +103,7 @@ fn compile_controls(product map[string]json2.Any, directives []json2.Any) !(Grap
 }
 
 fn supported_steps(steps []string) bool {
-	if steps.len == 1 { return steps[0] != 'catalog.publish' }
-	if steps == ['catalog.review', 'catalog.publish'] { return true }
-	return steps.len == 2 && steps[0] in ['catalog.review', 'catalog.compare']
-		&& steps[1] in ['context.build', 'context.query', 'context.get']
+	return contracts.skill_composition(steps.len, steps[0] or { '' }, steps[1] or { '' })
 }
 
 // Reject an inconsistent registry before starting any tool. In particular a
@@ -130,11 +135,10 @@ fn new_broker(c Catalog, policy map[string]json2.Any) !Broker {
 		if !supported_steps(steps) {
 			return error('Unsupported skill composition: ' + name)
 		}
-		if steps[0] == 'catalog.review' {
+		if !contracts.skill_backend_allowed(steps[0], backend, 'node-drivers' in chains) {
 			if backend == '' { return error('Missing backend: ' + name) }
-			subset(['node-drivers'], chains, 'toolchain')!
-		} else if backend != '' {
-			return error('Unexpected backend: ' + name)
+			if steps[0] != 'catalog.review' { return error('Unexpected backend: ' + name) }
+			return error('Unapproved or unknown toolchain: node-drivers')
 		}
 		skills[name] = Skill{str_field(def, 'description'), steps, backend}
 	}
@@ -159,19 +163,23 @@ fn new_broker(c Catalog, policy map[string]json2.Any) !Broker {
 		'traits':    field(c.product, 'traits')
 	}))
 	security_agent := str_field(policy, 'securityAgent')
-	if security_agent != '' && (security_agent == master || security_agent !in agents
-		|| agents[security_agent].len != 0) {
+	if security_agent != '' && !contracts.dedicated_security_agent(security_agent in agents,
+		security_agent == master, agents[security_agent].len) {
 		return error('Security agent must be a dedicated registered agent without skills')
 	}
-	for user, bindings in field(policy, 'principals').as_map() {
+	has_workflows := registry_entries(policy, 'workflows').len > 0
+	for user, bindings in registry_entries(policy, 'principals') {
 		if !valid_principal(user) { return error('Invalid principal digest') }
 		grants := bindings.as_map()
-		subset(string_list(grants, 'agents'), agents.keys(), 'agent')!
-		if field(grants, 'workflowOnly').bool() && (string_list(grants, 'agents') != [master]
-			|| field(policy, 'workflows').as_map().len == 0) {
-			return error('Workflow-only access requires the master agent and a registered workflow')
-		}
-		if security_agent in string_list(grants, 'agents') {
+		bound := string_list(grants, 'agents')
+		subset(bound, agents.keys(), 'agent')!
+		workflow_only := field(grants, 'workflowOnly').bool()
+		sole_master := bound == [master]
+		if !contracts.principal_assignment_allowed(workflow_only, sole_master, has_workflows,
+			security_agent in bound) {
+			if workflow_only && (!sole_master || !has_workflows) {
+				return error('Workflow-only access requires the master agent and a registered workflow')
+			}
 			return error('The security agent cannot be assigned to a user')
 		}
 	}
@@ -179,16 +187,19 @@ fn new_broker(c Catalog, policy map[string]json2.Any) !Broker {
 }
 
 fn (b Broker) authorize(actor string, name string) !Skill {
-	if !agent_has_grant(actor in b.agents, actor == b.master, name in b.agents[actor]) {
-		return error('Skill not granted to this agent')
-	}
-	skill := b.skills[name] or { return error('Unregistered skill') }
-	for tool in skill.steps {
-		if control := b.denied[tool] {
-			return error('${tool} denied by ${control}')
+	skill := b.skills[name] or { Skill{} }
+	verdict := contracts.skill_decision(actor in b.agents, actor == b.master, name in b.agents[actor],
+		name in b.skills, skill.steps.map(it in b.denied))
+	match verdict {
+		0 { return skill }
+		contracts.skill_not_granted { return error('Skill not granted to this agent') }
+		contracts.skill_not_registered { return error('Unregistered skill') }
+		contracts.skill_invalid_steps { return error('Unsupported skill composition: ' + name) }
+		else {
+			tool := skill.steps[verdict - 1]
+			return error('${tool} denied by ${b.denied[tool]}')
 		}
 	}
-	return skill
 }
 
 struct Harness {
@@ -209,7 +220,7 @@ fn load_harness(root string, path string) !Harness {
 	registry := read_object(file)!
 	b := new_broker(c, registry)!
 	mut plans := map[string][]map[string]json2.Any{}
-	for name, definition in field(registry, 'workflows').as_map() {
+	for name, definition in registry_entries(registry, 'workflows') {
 		plans[name] = workflow_plan(b, name, definition)!
 	}
 	return Harness{root, b, c.product, graph, registry, plans, compile_security(b, plans)!}
@@ -236,10 +247,12 @@ pub fn review_policy(root string, path string) !json2.Any {
 
 fn approved_harness(root string, path string, actor string, approval string, mcp bool) !Harness {
 	h := load_harness(root, path)!
-	if approval != h.broker.pin {
-		return error('Unapproved policy or standards. Review HASHSTACK_POLICY_SHA256.')
+	approved := approval == h.broker.pin
+	registered := actor in h.broker.agents
+	if !contracts.broker_admission(approved, registered, mcp, 'hashstack.harness' in h.broker.mcps) {
+		if !approved { return error('Unapproved policy or standards. Review HASHSTACK_POLICY_SHA256.') }
+		if !registered { return error('Unknown HASHSTACK_AGENT') }
+		return error('Harness MCP is not approved')
 	}
-	if actor !in h.broker.agents { return error('Unknown HASHSTACK_AGENT') }
-	if mcp && 'hashstack.harness' !in h.broker.mcps { return error('Harness MCP is not approved') }
 	return h
 }

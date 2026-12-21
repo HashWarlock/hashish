@@ -38,11 +38,11 @@ Existing integrations retain their `HASHSTACK_*` settings, `hashstack.harness` t
 
 ```sh
 .tools/v/v -cc gcc test hashish cmd/hashish
-.tools/v/v verify hashish/contracts.v
+bash scripts/verify.sh
 node --test test/integration/oauth.test.mjs
 ```
 
-With [Z3 installed](docs/platforms.md#formal-verification), the verifier checks the broker's agent grant decision and the byte bounds used to build context pages and snippets. The proof covers the two functions in [contracts.v](hashish/contracts.v). Run `mise run verify` for the same check with mise.
+With [Z3 installed](docs/platforms.md#formal-verification), run `mise run verify` or the script above to prove the [decision functions](hashish/internal/contracts) used by the broker, security agent and orchestrator. The same module covers authenticated access, context budgets and lifecycle transitions. The [coverage table](docs/platforms.md#formal-verification) separates these proofs from the integration tests that exercise their callers.
 
 The optional Linux integration test uses Node.js 24, curl, OpenSSL and a disposable loopback HTTPS provider. It exercises the built binary, both transports, audit events and active session revocation. The [CI matrix](.github/workflows/native.yml) covers native builds and V tests on Linux, macOS and Windows.
 

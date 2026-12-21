@@ -12,7 +12,7 @@ run = "bash scripts/bootstrap-v.sh"
 [tasks.build]
 description = "Compile the native harness CLI and brokered MCP server"
 depends = ["compiler"]
-sources = ["mise.toml", "scripts/bootstrap-v.sh", "v.mod", "cmd/hashish/*.v", "hashish/*.v", "hashish/internal/dpapi/*.v", "schemas/*.json", "security/packs/*.json", "defaults/*.json", "connectors/bridge.cjs", "templates/**/*.tmpl", "templates/**/*.md"]
+sources = ["mise.toml", "scripts/bootstrap-v.sh", "v.mod", "cmd/hashish/*.v", "hashish/*.v", "hashish/internal/contracts/*.v", "hashish/internal/dpapi/*.v", "schemas/*.json", "security/packs/*.json", "defaults/*.json", "connectors/bridge.cjs", "templates/**/*.tmpl", "templates/**/*.md"]
 outputs = ["bin/hashish"]
 run = "mkdir -p bin && .tools/v/v -cc gcc -o bin/hashish cmd/hashish"
 
@@ -26,9 +26,9 @@ depends = ["compiler"]
 run = ".tools/v/v -cc gcc test hashish cmd/hashish"
 
 [tasks.verify]
-description = "Prove the broker and context contracts using Z3"
+description = "Prove every function in the harness contracts module with Z3"
 depends = ["compiler"]
-run = ".tools/v/v verify hashish/contracts.v"
+run = "bash scripts/verify.sh"
 
 [tasks.start]
 depends = ["build"]

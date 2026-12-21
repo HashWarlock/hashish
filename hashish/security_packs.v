@@ -1,5 +1,6 @@
 module hashish
 
+import hashish.internal.contracts
 import json2
 import net.urllib
 import os
@@ -69,14 +70,13 @@ fn validate_pack(id string, pack map[string]json2.Any) ! {
 			seen_rules[rid] = true
 			if !plan_id(str_field(rule, 'outcome')) { return error('Invalid rule outcome') }
 			predicate := field(rule, 'check').as_map()
-			if str_field(predicate, 'op') == 'recordedSteps' {
-				if predicate.len != 2 || str_field(predicate, 'path') != '$' || str_field(rule, 'kind') != 'exit' {
-					return error('Prior step verification requires an exit node')
-				}
-			} else if str_field(predicate, 'op') in ['evidenceMatch', 'pageMatch'] {
-				if predicate.len != 2 || str_field(predicate, 'path') != '$'
-					|| str_field(rule, 'kind') !in ['agent', 'output']
-					|| (str_field(predicate, 'op') == 'pageMatch' && str_field(rule, 'kind') != 'output') {
+			op := str_field(predicate, 'op')
+			if op in ['recordedSteps', 'evidenceMatch', 'pageMatch'] {
+				if !contracts.contextual_check_allowed(op, str_field(rule, 'kind'), str_field(predicate, 'path'),
+					predicate.len) {
+					if op == 'recordedSteps' {
+						return error('Prior step verification requires an exit node')
+					}
 					return error('Evidence checks require an agent or output record')
 				}
 			} else {
@@ -88,8 +88,8 @@ fn validate_pack(id string, pack map[string]json2.Any) ! {
 
 fn load_packs(root string, registry map[string]json2.Any) !map[string]json2.Any {
 	keys := string_list(registry, 'securityPacks')
-	active := field(registry, 'workflows').as_map().len > 0
-	if keys.len > 16 || (active && keys.len == 0) || (!active && keys.len > 0) {
+	active := registry_entries(registry, 'workflows').len > 0
+	if !contracts.security_pack_count_valid(active, keys.len) {
 		return error('Workflows require 1 to 16 security packs. Omit packs when no workflows are defined.')
 	}
 	mut packs := map[string]json2.Any{}

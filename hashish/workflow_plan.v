@@ -1,5 +1,6 @@
 module hashish
 
+import hashish.internal.contracts
 import json2
 
 const plan_types = ['string', 'integer', 'boolean', 'object', 'array']
@@ -31,40 +32,50 @@ fn plan_fields(node map[string]json2.Any) !map[string]json2.Any {
 	return fields.as_map()
 }
 
+struct PlanSources {
+	bits   map[string]u32
+	input  string
+	fields map[string]json2.Any
+}
+
 // Paths can only read upstream results. Check known input types at review
 // time and leave selectors into dynamic results to runtime validation.
-fn plan_binding(path string, ancestors map[string]bool, input string, inputs map[string]json2.Any, wanted string) ! {
+fn plan_binding(path string, ancestors u32, sources PlanSources, wanted string) ! {
 	if path == '' { return error('Missing workflow binding') }
 	keys := path.split('.')
-	if keys[0] !in ancestors {
-		return error('Binding must reference an ancestor node')
-	}
+	kind := if keys.len == 1 { 'object' } else { str_field(sources.fields, keys[1]) }
+	upstream, allowed := contracts.graph_binding(ancestors, sources.bits[keys[0]],
+		sources.bits[sources.input], keys.len, kind, kind == wanted)
+	if !upstream { return error('Binding must reference an ancestor node') }
+	if !allowed { return error('Unknown or incompatible workflow input binding') }
 	for key in keys[1..] {
 		if !plan_field(key) && !(key.len in 1 .. 10 && key.bytes().all(it.is_digit())
 			&& key.int().str() == key) {
 			return error('Invalid workflow selector')
 		}
 	}
-	if keys[0] != input { return }
-	kind := if keys.len == 1 { 'object' } else { str_field(inputs, keys[1]) }
-	if kind == '' || (keys.len > 2 && kind !in ['object', 'array'])
-		|| (keys.len <= 2 && kind != wanted) {
-		return error('Unknown or incompatible workflow input binding')
-	}
 }
 
-fn plan_skill(b Broker, node map[string]json2.Any, ancestors map[string]bool, input string, inputs map[string]json2.Any) ! {
+fn plan_skill(b Broker, node map[string]json2.Any, ancestors u32, sources PlanSources) ! {
 	actor := str_field(node, 'agent')
 	name := str_field(node, 'skill')
-	if actor in [b.master, b.security_agent] || actor !in b.agents || name !in b.agents[actor] {
-		return error('Workflow worker or grant unavailable')
+	skill := b.skills[name] or { Skill{} }
+	worker := contracts.PlanWorker{
+		registered: actor in b.agents
+		master:     actor == b.master
+		security:   actor == b.security_agent
+		granted:    name in b.agents[actor]
+		known:      name in b.skills
+		steps:      skill.steps.len
+		writes:     skill.steps.any(it in management_tools)
 	}
-	skill := b.skills[name] or { return error('Unknown workflow skill') }
-	if skill.steps.len == 0 || skill.steps.any(it in management_tools) {
-		return error('Workflow skills must be read-only')
-	}
-	if str_field(node, 'kind') == 'context' && skill.steps != ['context.build'] {
-		return error('Context node requires the context.build tool')
+	first := skill.steps[0] or { '' }
+	match contracts.graph_worker_decision(worker, str_field(node, 'kind'), first) {
+		contracts.worker_allowed {}
+		contracts.worker_unknown_skill { return error('Unknown workflow skill') }
+		contracts.worker_invalid_steps { return error('Workflow skills must be read-only') }
+		contracts.worker_invalid_context { return error('Context node requires the context.build tool') }
+		else { return error('Workflow worker or grant unavailable') }
 	}
 	schema := skill.input_schema()
 	args := field(node, 'args')
@@ -74,7 +85,7 @@ fn plan_skill(b Broker, node map[string]json2.Any, ancestors map[string]bool, in
 	properties := field(schema, 'properties').as_map()
 	for key, _ in args.as_map() {
 		prop := properties[key] or { return error('Unknown workflow argument') }
-		plan_binding(str_field(args.as_map(), key), ancestors, input, inputs,
+		plan_binding(str_field(args.as_map(), key), ancestors, sources,
 			str_field(prop.as_map(), 'type'))!
 	}
 }
@@ -94,13 +105,9 @@ fn plan_exit(node map[string]json2.Any, outputs map[string]json2.Any) ! {
 		key := str_field(criterion, 'field')
 		spec := outputs[key] or { return error('Unknown exit field') }
 		kind := str_field(spec.as_map(), 'type')
-		valid := match op {
-			'nonempty' { kind in ['string', 'array', 'object'] }
-			'equals' { schema_type(field(criterion, 'value'), kind) }
-			'atLeast' { kind == 'integer' && schema_type(field(criterion, 'value'), 'integer') }
-			else { false }
+		if !contracts.exit_type_allowed(op, kind, exit_operand_matches(field(criterion, 'value'), kind)) {
+			return error('Invalid exit criterion for ' + key)
 		}
-		if !valid { return error('Invalid exit criterion for ' + key) }
 	}
 }
 
@@ -115,8 +122,9 @@ fn workflow_plan(b Broker, name string, definition json2.Any) ![]map[string]json
 	}
 	mut nodes := map[string]map[string]json2.Any{}
 	mut gates := map[string]string{}
-	mut workers := []string{}
-	for value in list.as_array() {
+	mut bits := map[string]u32{}
+	mut workers := u32(0)
+	for index, value in list.as_array() {
 		kind := str_field(value.as_map(), 'kind')
 		extra := match kind {
 			'input', 'output' { ['fields'] }
@@ -148,9 +156,10 @@ fn workflow_plan(b Broker, name string, definition json2.Any) ![]map[string]json
 			seen[dep.str()] = true
 		}
 		nodes[id] = node
-		if kind == 'agent' { workers << id } else { gates[kind] = id }
+		bits[id] = contracts.graph_node_bit(index)
+		if kind == 'agent' { workers |= bits[id] } else { gates[kind] = id }
 	}
-	if gates.len != 5 || workers.len == 0 {
+	if gates.len != 5 || workers == 0 {
 		return error('Missing required workflow node kind')
 	}
 	input := gates['input']
@@ -161,59 +170,71 @@ fn workflow_plan(b Broker, name string, definition json2.Any) ![]map[string]json
 		}
 	}
 	outputs := plan_fields(nodes[gates['output']])!
-	requires := {
-		'context':  'input'
-		'security': 'context'
-		'agent':    'security'
-		'exit':     'output'
+	sources := PlanSources{bits, input, inputs}
+	required := contracts.PlanGates{
+		input:    bits[input]
+		context:  bits[gates['context']]
+		security: bits[gates['security']]
+		workers:  workers
+		output:   bits[gates['output']]
 	}
 	order := sorted_keys(nodes.keys())
-	mut reach := map[string]map[string]bool{}
+	mut reach := map[string]u32{}
+	mut placed := u32(0)
 	mut result := []map[string]json2.Any{}
 	for result.len < nodes.len {
-		before := result.len
+		before := placed
 		for id in order {
 			if id in reach { continue }
 			node := nodes[id]
-			deps := string_list(node, 'needs')
-			if deps.any(it !in reach) { continue }
-			mut ancestors := map[string]bool{}
-			for dep in deps {
-				ancestors[dep] = true
-				for key, _ in reach[dep] { ancestors[key] = true }
+			mut ancestors := u32(0)
+			for dep in string_list(node, 'needs') {
+				bit := bits[dep] or { return error('Cycle or unknown dependency in workflow') }
+				// Pending nodes have no closure yet. Their own bit blocks placement.
+				ancestors = contracts.graph_join(ancestors, bit, reach[dep])
 			}
 			kind := str_field(node, 'kind')
-			if required := requires[kind] {
-				if gates[required] !in ancestors { return error('Workflow bypasses ' + required) }
+			next, bypass := contracts.graph_advance(required, kind, placed, bits[id], ancestors)
+			if bypass {
+				if kind == 'output' { return error('Unreachable workflow worker') }
+				gate := match kind {
+					'context' { 'input' }
+					'security' { 'context' }
+					'agent' { 'security' }
+					'exit' { 'output' }
+					else { return error('Invalid workflow dependencies') }
+				}
+				return error('Workflow bypasses ' + gate)
 			}
+			if next == placed { continue }
 			match kind {
-				'context', 'agent' { plan_skill(b, node, ancestors, input, inputs)! }
+				'context', 'agent' { plan_skill(b, node, ancestors, sources)! }
 				'security' {
 					guard := str_field(node, 'agent')
 					minimum := field(node, 'minEvidence')
-					if guard == '' || guard != b.security_agent || guard == b.master
-						|| guard !in b.agents || b.agents[guard].len != 0
+					if guard == '' || guard != b.security_agent
+						|| !contracts.dedicated_security_agent(guard in b.agents, guard == b.master, b.agents[guard].len)
 						|| !schema_type(minimum, 'integer') || minimum.f64() < 0 || minimum.f64() > 50
 						|| field(node, 'requireClean') !is bool {
 						return error('Invalid security agent or checks')
 					}
 				}
 				'output' {
-					if workers.any(it !in ancestors) { return error('Unreachable workflow worker') }
 					for _, v in outputs {
 						item := plan_object(v, ['path', 'type'])!
 						wanted := str_field(item, 'type')
 						if wanted !in plan_types { return error('Invalid workflow output type') }
-						plan_binding(str_field(item, 'path'), ancestors, input, inputs, wanted)!
+						plan_binding(str_field(item, 'path'), ancestors, sources, wanted)!
 					}
 				}
 				'exit' { plan_exit(node, outputs)! }
 				else {}
 			}
 			reach[id] = ancestors
+			placed = next
 			result << node
 		}
-		if result.len == before { return error('Cycle or unknown dependency in workflow') }
+		if placed == before { return error('Cycle or unknown dependency in workflow') }
 	}
 	return result
 }

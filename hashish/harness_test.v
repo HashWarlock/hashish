@@ -555,3 +555,94 @@ fn test_changing_declared_outcome_selects_only_the_matching_rules() ! {
 	assert rules.len == 1
 	assert str_field(rules.first().as_map(), 'id') == 'department.page-limit'
 }
+
+fn test_security_gate_requires_assigned_agent_and_real_evidence_array() ! {
+	root := harness_fixture()!
+	defer { os.rmdir_all(root) or {} }
+	h := load_harness(root, '')!
+	mut gate := h.plans['inspect'][2].clone()
+	gate['minEvidence'] = 0
+	empty := parse_json('{"evidence":[]}')!
+	assert field(h.security_gate(gate, empty)!.as_map(), 'approved').bool()
+	for raw in ['null', '{}', '{"evidence":{}}', '{"evidence":false}'] {
+		if _ := h.security_gate(gate, parse_json(raw)!) {
+			assert false, raw
+		}
+	}
+	gate['minEvidence'] = 1
+	if _ := h.security_gate(gate, empty) {
+		assert false
+	}
+	gate['minEvidence'] = 0
+	gate['agent'] = h.broker.master
+	if _ := h.security_gate(gate, empty) {
+		assert false
+	}
+}
+
+fn test_runtime_refuses_incomplete_or_reordered_plans() ! {
+	root := harness_fixture()!
+	defer { os.rmdir_all(root) or {} }
+	h := load_harness(root, '')!
+	host := workflow_host(root, 'orchestrator')!
+	user := sample_identity()!.principal()!
+	plan := h.plans['inspect']
+	mut swapped := plan.clone()
+	swapped[2], swapped[3] = swapped[3], swapped[2]
+	for i, broken in [plan[..0], plan[..5], swapped] {
+		invalid := Harness{ ...h, plans: {
+			'inspect': broken
+		} }
+		trace := RunTrace{root, 'incomplete-${i}', user}
+		if _ := invalid.run_workflow(host, 'inspect', {
+			'query': json2.Any('product:dispatch')
+		}, trace) {
+			assert false, 'Incomplete plan released output'
+		}
+		events := field(audit_report(root, user, trace.id, 50)!.as_map(), 'events').as_array()
+		assert str_field(events.first().as_map(), 'action') == 'workflow.inspect'
+		assert str_field(events.first().as_map(), 'outcome') == 'denied'
+	}
+}
+
+fn test_security_role_drift_blocks_discovery_and_execution() ! {
+	root := harness_fixture()!
+	defer { os.rmdir_all(root) or {} }
+	h := load_harness(root, '')!
+	host := workflow_host(root, 'orchestrator')!
+	mismatched := Harness{ ...h, security: SecurityAgent{ ...h.security, id: host.actor } }
+	assert !encode(mismatched.discovery(host.actor, true)).contains('workflow.inspect')
+	trace := RunTrace{root, 'drift', sample_identity()!.principal()!}
+	if _ := mismatched.run_workflow(host, 'inspect', {'query': json2.Any('product:dispatch')}, trace) {
+		assert false
+	} else {
+		assert err.msg().contains('agent assignment')
+	}
+}
+
+// Passing the caller-visible exit criteria still requires the exit's own rules.
+fn test_terminal_rule_denial_withholds_output_and_workflow_success() ! {
+	root := harness_fixture()!
+	defer { os.rmdir_all(root) or {} }
+	path := local(root, 'harness.json')!
+	file := local(root, 'security/packs/department.json')!
+	os.mkdir_all(os.dir(file))!
+	mut pack := harness_example('department')!
+	mut control := field(pack, 'controls').as_array()[0].as_map().clone()
+	control['rules'] = parse_json('[{"id":"stop","kind":"exit","outcome":"completed-run",
+		"check":{"op":"equals","path":"$","value":false}}]')!
+	pack['controls'] = [json2.Any(control)]
+	write_new(file, pretty(pack))!
+	replace_text(path, encode(read_object(path)!).replace('"builtin:ietf"', '"builtin:ietf","local:department"'))!
+	master := workflow_host(root, 'orchestrator')!
+	if _ := master.call(root, inspection('product:dispatch')) {
+		assert false, 'Exit rule was bypassed'
+	} else {
+		assert err.msg().contains('department.stop denied')
+		assert !err.msg().contains('product:dispatch')
+	}
+	events := field(audit_report(root, '', '', 100)!.as_map(), 'events').as_array()
+	assert events.any(str_field(it.as_map(), 'node') == 'result' && str_field(it.as_map(), 'outcome') == 'success')
+	assert events.any(str_field(it.as_map(), 'action') == 'rule.department.stop' && str_field(it.as_map(), 'outcome') == 'denied')
+	assert !events.any(str_field(it.as_map(), 'action') == 'workflow.inspect' && str_field(it.as_map(), 'outcome') == 'success')
+}

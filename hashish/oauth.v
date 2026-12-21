@@ -1,5 +1,6 @@
 module hashish
 
+import hashish.internal.contracts
 import json2
 import net.urllib
 import os
@@ -168,7 +169,8 @@ fn (c OAuthClient) sign_in() !OAuthSession {
 			return error('Device token request failed')
 		}
 		access := str_field(token.data, 'access_token')
-		expires := issued + int_min(oauth_seconds(field(token.data, 'expires_in'))!, 86400)
+		expires := contracts.oauth_expiry(issued, oauth_seconds(field(token.data, 'expires_in'))!)
+		if expires == 0 { return error(oauth_sign_in) }
 		sub := c.userinfo(endpoints.userinfo, access)!
 		if expires <= time.now().unix() { return error(oauth_sign_in) }
 		return OAuthSession{c.issuer, c.client_id, sub, expires, access}

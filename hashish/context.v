@@ -1,5 +1,6 @@
 module hashish
 
+import hashish.internal.contracts
 import json2
 
 fn context_int(args map[string]json2.Any, key string, min int, max int, fallback int) !int {
@@ -45,7 +46,7 @@ fn context_page(graph Graph, args map[string]json2.Any) !json2.Any {
 		if context_boundary(data, start) != start {
 			return error('offset must be a UTF-8 boundary')
 		}
-		end := context_boundary(data, context_page_end(start, data.len, limit))
+		end := context_boundary(data, contracts.context_page_end(start, data.len, limit))
 		mut page := context_label(node)
 		page['offset'] = start
 		page['totalBytes'] = data.len
@@ -159,7 +160,7 @@ fn context_summary(node Node, terms []string) map[string]json2.Any {
 		at = body.runes()[..lower[..at].runes().len].string().len
 	}
 	start := context_boundary(body, int_max(0, at - 64))
-	end := context_boundary(body, context_page_end(start, body.len, 256))
+	end := context_boundary(body, contracts.context_page_end(start, body.len, 256))
 	summary['snippet'] = body[start..end]
 	return summary
 }
@@ -177,10 +178,10 @@ fn context_packet(nodes map[string]Node, hits []ContextHit, query string, terms 
 		}
 		rule_count++
 		entry := node_value(node)
-		cost := encode(entry).len + 1
-		if cost <= left {
+		remaining := contracts.context_reserve(left, encode(entry).len, true)
+		if remaining >= 0 {
 			rules << entry
-			left -= cost
+			left = remaining
 		}
 	}
 	mut evidence := []json2.Any{}
@@ -192,7 +193,7 @@ fn context_packet(nodes map[string]Node, hits []ContextHit, query string, terms 
 		'omitted':      json2.Any(hits.len)
 	}
 	// Include JSON escaping, separators and the largest possible omission count.
-	left = budget - encode(packet).len
+	left = contracts.context_reserve(budget, encode(packet).len, false)
 	if left < 0 {
 		return error('Query exceeds the context budget')
 	}
@@ -202,19 +203,24 @@ fn context_packet(nodes map[string]Node, hits []ContextHit, query string, terms 
 		if hit.via.relation != '' {
 			item['via'] = edge_value(hit.via)
 		}
+		// Try full data, a snippet, then the label alone. Commit one charge
+		// only after a representation fits.
+		mut remaining := -1
 		if encode(node.data).len <= 1024 {
 			item['data'] = node.data
+			remaining = contracts.context_reserve(left, encode(item).len, true)
 		}
-		if 'data' !in item || encode(item).len + 1 > left {
+		if remaining < 0 {
 			item.delete('data')
 			item['snippet'] = field(context_summary(node, terms), 'snippet')
+			remaining = contracts.context_reserve(left, encode(item).len, true)
 		}
-		if encode(item).len + 1 > left {
+		if remaining < 0 {
 			item.delete('snippet')
+			remaining = contracts.context_reserve(left, encode(item).len, true)
 		}
-		cost := encode(item).len + 1
-		if cost <= left {
-			left -= cost
+		if remaining >= 0 {
+			left = remaining
 			evidence << json2.Any(item)
 		}
 	}

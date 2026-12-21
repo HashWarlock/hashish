@@ -1,5 +1,6 @@
 module hashish
 
+import hashish.internal.contracts
 import json2
 import os
 import time
@@ -78,28 +79,28 @@ fn lifecycle_args(tool string, args map[string]json2.Any) !string {
 	return tool.all_before('.') + ':' + id
 }
 
-// Messages preserve the preceding transition. Apply the same rules to new writes
-// and to stored history, rejecting malformed sequences during replay.
+// Both writes and replay use the same transition. Only the verified decision
+// can grant a transition. The remaining branches explain a rejection.
 fn lifecycle_transition(last string, tool string) !string {
+	match contracts.lifecycle_next(last, tool) {
+		contracts.lifecycle_open { return 'open' }
+		contracts.lifecycle_decided { return 'decided' }
+		contracts.lifecycle_closed { return 'closed' }
+		contracts.lifecycle_observation { return '' }
+		else {}
+	}
 	if tool in ['memory.record', 'case.open'] {
-		if last != '' { return error('Lifecycle ID already exists') }
+		return error('Lifecycle ID already exists')
 	} else if last == '' {
 		return error('Case not found')
 	} else if last == 'case.close' {
 		return error('Case is closed')
-	} else if tool == 'case.decide' && last != 'case.open' {
+	} else if tool == 'case.decide' {
 		return error('Only an open case can be decided')
-	} else if tool == 'case.close' && last != 'case.decide' {
+	} else if tool == 'case.close' {
 		return error('Only a decided case can be closed')
 	}
-	transition := if tool == 'case.message' { last } else { tool }
-	return match transition {
-		'case.open' { 'open' }
-		'case.decide' { 'decided' }
-		'case.close' { 'closed' }
-		'memory.record' { '' }
-		else { return error('Invalid lifecycle transition') }
-	}
+	return error('Invalid lifecycle transition')
 }
 
 // Replaying a given stream yields the same projection for case.get and for

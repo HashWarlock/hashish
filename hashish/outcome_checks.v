@@ -1,5 +1,6 @@
 module hashish
 
+import hashish.internal.contracts
 import encoding.utf8
 import json2
 
@@ -38,8 +39,7 @@ fn validate_outcome_check(check map[string]json2.Any) ! {
 	if check.len != 3 { return error('Unexpected outcome check property') }
 	match op {
 		'maxBytes', 'minItems' {
-			limit := if op == 'maxBytes' { 16777216 } else { 65536 }
-			if !outcome_integer(expected) || expected.f64() < 1 || expected.f64() > limit {
+			if !outcome_integer(expected) || !contracts.outcome_limit_valid(op, expected.i64()) {
 				return error('Invalid outcome check limit')
 			}
 		}
@@ -167,9 +167,11 @@ fn outcome_matches(op string, expected json2.Any, value json2.Any) bool {
 		'maxBytes' {
 			if !outcome_scan(value, false, 0) { return false }
 			size := if value is string { value.len } else { render(value, .canonical).len }
-			size <= expected.int()
+			contracts.measured_outcome_matches(op, expected.i64(), size)
 		}
-		'minItems' { value is []json2.Any && value.as_array().len >= expected.int() }
+		'minItems' {
+			value is []json2.Any && contracts.measured_outcome_matches(op, expected.i64(), value.as_array().len)
+		}
 		'equals' {
 			match expected {
 				string { value is string && value.str() == expected }

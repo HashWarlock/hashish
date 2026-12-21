@@ -72,12 +72,12 @@ jobs:
       - name: Build the pinned V revision with contract support
         shell: bash
         run: bash scripts/bootstrap-v.sh
-      - name: Prove broker grants and context byte bounds
+      - name: Prove harness contracts and require complete coverage of the module
         if: runner.os == 'Linux'
         shell: bash
         run: |
           z3 --version
-          .tools/v/v verify hashish/contracts.v
+          bash scripts/verify.sh
       - name: Build, test and verify a fresh index
         shell: bash
         run: |

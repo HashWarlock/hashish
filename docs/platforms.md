@@ -63,15 +63,26 @@ Windows normally prevents replacing a SQLite file held by a reader. Hashish copi
 Install [Z3](https://github.com/Z3Prover/z3) with `apt install z3` on Ubuntu or `brew install z3` on macOS. On Windows, add the solver's `bin` directory to `PATH`. You can also set `Z3_EXE` to its absolute path. Ordinary builds and tests need no solver.
 
 ```sh
-.tools/v/v verify hashish/contracts.v
+bash scripts/verify.sh
 ```
 
-Both Linux CI jobs and `mise run release` require this check to pass. A skipped function, a counterexample, an unknown result or a solver error fails verification. V checks contracts at runtime in ordinary builds and removes those checks in `-prod` builds.
+Both Linux CI jobs and `mise run release` run the same check as `mise run verify`. The [script](../scripts/verify.sh) runs `.tools/v/v verify hashish/internal/contracts` on the entire directory. A skipped function, counterexample, unknown result or solver error fails verification. The script also requires a proved postcondition for every checked function. V evaluates contracts at runtime in ordinary builds and removes those checks in `-prod` builds. The decision functions themselves run in both builds.
 
-* `agent_has_grant` accepts exactly registered agents who are the master or have the requested grant. Registry lookups and tool denials remain separate broker checks.
-* `context_page_end` assumes a valid start offset and a nonnegative budget. It proves that the endpoint stays within the input, consumes the available budget unless the input ends first, and avoids integer overflow. UTF-8 boundary adjustment happens afterward.
+The harness passes typed facts to a [pure V module](../hashish/internal/contracts). The proofs apply to the decision functions for all inputs satisfying their stated preconditions. For example, the graph planner assigns one bit to each validated node index from 0 through 31. The verifier checks that placement adds exactly one fresh bit with all ancestors present and that an output joins every worker. Tests exercise the translation of node names and dependencies into those bits.
 
-These are [experimental V proofs](https://github.com/vlang/v/blob/396bde5bf02b30ab3c3e5e7f01fbcc5078f25e92/doc/formal_verification.md) of the selected functions. Caller behavior, the rest of the harness and compiled binaries remain outside the proof.
+| Production decisions | What V and Z3 check | What callers and tests establish |
+| --- | --- | --- |
+| [Capability broker](../hashish/internal/contracts/broker.v) | Approval and MCP admission, security role separation, principal assignment, skill composition, backend eligibility and denial of either tool even for the master | Registry membership, tool allowlists, directive compilation and approval digest comparison |
+| [Security rules](../hashish/internal/contracts/rules.v) | Pack and rule counts, required agent and target matches, special rule scopes, byte and item limits, and sequential acceptance of every check | Parsing packs, selecting node outcomes, matching rule IDs and predicates, inspecting JSON, reading the trace and logging |
+| [Node graph](../hashish/internal/contracts/graph.v) | Node bit bounds, transitive union, binding to a single ancestor, dependency and gate requirements, worker eligibility and the output join | Resolving IDs, detecting a pass with no progress, validating selector syntax and dispatching workers |
+| [Workflow](../hashish/internal/contracts/workflow.v) | Master eligibility, runtime node positions, evidence and cleanliness requirements, exit operand types, integer comparisons and final release conditions | Validating inputs, collecting evidence, projecting typed fields, comparing canonical JSON and reporting results |
+| [Access](../hashish/internal/contracts/access.v) | Audit scope, exclusive routing, workflow-only restrictions and bounded token expiry without overflow | Provider responses, identity binding, clock readings and session storage |
+| [Context](../hashish/internal/contracts/context.v) | Page endpoints and packet budget reservations including separators | UTF-8 boundaries, encoded lengths, evidence selection and final serialization |
+| [Lifecycle](../hashish/internal/contracts/lifecycle.v) | Legal case transitions, state preservation by messages and single-use observations | SQLite locking, persistence, event ordering and replay |
+
+Rules and exit criteria share `checks_advance`. Starting at zero, only a successful check at the next expected index advances the count. A skipped, repeated or failed check puts the count in a permanent rejection state. Completion requires a positive count equal to the required total. The runtime checks every node's rules, including those on the terminal exit, before returning output.
+
+V's [experimental verifier](https://github.com/vlang/v/blob/396bde5bf02b30ab3c3e5e7f01fbcc5078f25e92/doc/formal_verification.md) excludes modules with C directives, including the harness's SQLite bindings. The proof assumes correct caller facts, V semantics and solver results. It does not cover the entire executable, storage or external services. Keep new decision logic in the contracts module, call it from production, and add tests at the boundary where the harness obtains the facts.
 
 ## Moving a catalog between machines
 
