@@ -96,8 +96,9 @@ The V library exposes `authentication`, `review_policy`, `review_rules`, `list_s
 | `securityPacks` | The security agent generates checks for each declared node outcome from the selected [security packs](security.md). Every matching check must pass. |
 | `agents`, `master` | Only registered agents run. Each has a skill list. The designated master can dispatch all registered skills subject to every tool restriction. |
 | `skills`, `tools` | Each skill names a fixed sequence of allowlisted V operations. Unknown names, arguments and compositions fail. No agent-controlled executable, URL or query language is accepted. |
+| `extensions` | Each [independent worker](extensions.md) needs a manifest, binary digest, `extension-v1` toolchain and named tool grant. Connectors also require an allowed `catalog.review` step. |
 | `productManagement` | Every write must also be granted by name here. This covers case actions, observations and catalog publication. |
-| `toolchains` | `v-native` is required. Remote skills additionally need `node-drivers` and an explicit backend. The operator verifies the installed runtime and drivers. |
+| `toolchains` | `v-native` is required. The built-in remote database skills additionally need `node-drivers` and an explicit backend. The operator verifies the installed runtime and drivers. |
 | `mcps` | The brokered server requires `hashstack.harness`. An empty array disables that transport. Arbitrary external MCP servers cannot be registered as executable code. |
 | `directives` | A denial at any step blocks the whole skill before dispatch. The master has no override. |
 
@@ -139,7 +140,7 @@ Directives enforce field presence and tool restrictions. They cannot establish w
 | `catalog.compare`, `catalog.review` | Compare supplied `records` locally or pull a product's records from the configured backend. Return a review digest and current stakeholder updates. |
 | `catalog.publish` | Only allowed immediately after `catalog.review` in the same skill. Requires a separate operator pin of the reviewed output. See [database setup](connectors.md). |
 
-A skill can call a single tool except standalone publish. It can also run compare or review followed by a context tool. For example, change the sample compare request to use skill `outcome` and add `"query":"delivery exceptions","kind":"outcome"` to its args. The orchestrator validates the source records, compares fields, builds source → outcome and update → stakeholder relationships, then returns a bounded brief. Remote and supplied records live only for that call. A CLI pretty print and MCP framing add bytes outside the packet budget.
+A built-in skill can call a single tool except standalone publish. It can also run compare or review followed by a context tool. For example, change the sample compare request to use skill `outcome` and add `"query":"delivery exceptions","kind":"outcome"` to its args. The orchestrator validates the source records, compares fields, builds source → outcome and update → stakeholder relationships, then returns a bounded brief. Remote and supplied records live only for that call. A CLI pretty print and MCP framing add bytes outside the packet budget.
 
 **Read scope.** Context access includes all catalog and observation content, including references in observations. Access to a permitted `case.get` skill also enables case nodes in the context graph. Keep confidential case details out of shared observations. The query and brief tools both expose evidence. Restrict both when evidence must remain unavailable.
 

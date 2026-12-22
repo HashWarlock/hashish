@@ -5,7 +5,7 @@ set -euo pipefail
 sources=()
 while IFS= read -r -d '' source; do
     sources+=("$source")
-done < <(find hashish cmd -name '*.v' ! -name '*_test.v' -print0)
+done < <(find hashish cmd sdk examples/extensions -name '*.v' ! -name '*_test.v' -print0)
 LC_ALL=C awk -f scripts/check-boundaries.awk "${sources[@]}"
 
 # Select files explicitly. V rejects a platform-specific input which would
@@ -14,7 +14,8 @@ shopt -s dotglob
 # V can check a function without generating a single obligation. Require a
 # proved postcondition for each checked function, in addition to V's strict
 # exit status for skips, counterexamples, unknowns and solver failures.
-.tools/v/v verify hashish/internal/contracts/*.v | awk '
+verify_module() {
+    .tools/v/v verify "$@" | awk '
     { print }
     /: proved postcondition of / {
         split($0, fields, "`")
@@ -33,3 +34,7 @@ shopt -s dotglob
         }
     }
 '
+}
+
+verify_module hashish/internal/contracts/*.v
+verify_module examples/extensions/new-domain/routing/routing.v

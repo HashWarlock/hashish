@@ -48,7 +48,7 @@ fn audit_snapshot(root string, user string, trace string) !(&sqlite.Connection, 
 // Keep the series count bounded even when a registry has many agents, skills,
 // policies and rule versions. Only these fixed prefixes leave SQLite.
 const categories = ['auth', 'cli', 'mcp', 'workflow', 'skill', 'tool', 'connector', 'node', 'rule',
-	'policy', 'broker', 'other']
+	'policy', 'broker', 'extension', 'other']
 const outcomes = ['success', 'failure', 'denied']
 const bucket_bounds_ms = [5, 10, 25, 50, 100, 250, 500, 1000, 2500, 5000, 10000]
 

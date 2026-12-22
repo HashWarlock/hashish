@@ -46,10 +46,23 @@ fn (h Harness) review(host Host, tool string, backend string, args map[string]js
 	return delta, updates, records.len
 }
 
+fn (h Harness) review_report(backend string, fingerprint string, count int, updates []json2.Any) json2.Any {
+	return {
+		'reviewDigest': json2.Any(fingerprint)
+		'productId':    h.broker.product_id
+		'backend':      backend
+		'recordCount':  count
+		'updates':      json2.Any(updates)
+	}
+}
+
 fn (h Harness) invoke(host Host, name string, args map[string]json2.Any) !json2.Any {
 	skill := h.broker.authorize(host.actor, name)!
 	skill.validate_args(args)!
 	first := skill.steps.first()
+	if skill.worker.name != '' {
+		return h.invoke_extension(host, first, skill.worker, args)!
+	}
 	last := skill.steps.last()
 	mut input := args.clone()
 	mut evidence := Graph{}
@@ -80,13 +93,7 @@ fn (h Harness) invoke(host Host, name string, args map[string]json2.Any) !json2.
 			return receipt
 		}
 		if first == last {
-			return {
-				'reviewDigest': json2.Any(fingerprint)
-				'productId':    h.broker.product_id
-				'backend':      skill.backend
-				'recordCount':  count
-				'updates':      json2.Any(updates)
-			}
+			return h.review_report(skill.backend, fingerprint, count, updates)
 		}
 		evidence = delta
 	}

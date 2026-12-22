@@ -82,7 +82,7 @@ jobs:
         shell: bash
         run: |
           .tools/v/v -cc ${{ matrix.cc }} -o bin/hashish cmd/hashish
-          .tools/v/v -cc ${{ matrix.cc }} test hashish cmd/hashish
+          .tools/v/v -cc ${{ matrix.cc }} test hashish cmd/hashish sdk/extension examples/extensions
           ./bin/hashish check
           ./bin/hashish check --root examples/dispatch
           ./bin/hashish sync --root examples/dispatch

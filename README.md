@@ -24,6 +24,12 @@ The [sample policy](harness.json) defines an `inspect` workflow. The `result` no
 
 For an external product, [try Dispatch](docs/harness.md). Authorized direct skills can also manage cases, record lifecycle observations and [reconcile source records](docs/connectors.md) with MongoDB or Neo4j. Direct skills have separate grants and do not run through the workflow graph.
 
+## Extend a domain
+
+[Build and run the Dispatch extensions](examples/extensions/README.md) to see a custom agent call two independent V workers. The security agent stops ordinary requests before routing. The same example includes a read-only catalog connector and a telemetry exporter.
+
+The [extension interface](docs/extensions.md) covers typed inputs and outputs, deployment and approval. Use the [standalone V SDK](sdk/extension) to ship a worker without rebuilding Hashish. Install only trusted programs. Workers have the OS privileges of the launcher.
+
 ## Change the security profile
 
 The [security guide](docs/security.md) describes how to add organization-specific JSON packs without rebuilding. The five [built-in mappings](security/packs) cover selected NIST, NSA, CISA, DoD and IETF guidance. Thresholds, field names and enforcement decisions are local policy. Passing the checks does not certify compliance.
@@ -43,13 +49,13 @@ After signing in, run `hashish telemetry` for outcome counts and latency histogr
 Use the [domain guide](hashish/README.md) to locate code and tests for a change.
 
 ```sh
-.tools/v/v -cc gcc test hashish cmd/hashish
+.tools/v/v -cc gcc test hashish cmd/hashish sdk/extension examples/extensions
 bash scripts/verify.sh
 node --test test/integration/oauth.test.mjs
 ```
 
 With [Z3 installed](docs/platforms.md#formal-verification), run `mise run verify` or the script above to prove the [decision functions](hashish/internal/contracts) used by the broker, security agent, orchestrator and their adapters. The proofs cover access, context budgets, case transitions, persistence, JSON validation, connector approval and transport routing. The [coverage table](docs/platforms.md#formal-verification) describes which facts the callers supply and which operations need integration tests.
 
-The optional Linux integration test uses Node.js 24, curl, OpenSSL and a disposable loopback HTTPS provider. It exercises the built binary, both transports, audit events and active session revocation. The [CI matrix](.github/workflows/native.yml) covers native builds and V tests on Linux, macOS and Windows.
+The optional Linux integration test uses Node.js 24, curl, OpenSSL and a disposable loopback HTTPS provider. It exercises the built binary, the four example workers, both transports, audit events, live binary replacement and active session revocation. The [CI matrix](.github/workflows/native.yml) covers native builds and V tests on Linux, macOS and Windows.
 
 See the [solution architecture](docs/SAD.md), [technical architecture](docs/TAD.md), [workflow authoring guide](docs/workflows.md) and [activity analysis guide](docs/observability.md).

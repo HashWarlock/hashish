@@ -16,6 +16,8 @@ flowchart LR
 
 The diagram shows the dependency order. The security agent also checks the outcome of **every node**, including the input and output nodes. A failed rule stops the graph before any dependent node can consume the result.
 
+[Dispatch triage](../examples/extensions/README.md) demonstrates two independently built worker nodes in sequence. Review checks each binding against the known top-level types of workflow inputs and extension outputs. A source connector exposes the host-generated review fields. Dynamic nested selections are checked during execution.
+
 ## Inspect the generated rules
 
 From the repository root, an operator can inspect the release checks before signing in.

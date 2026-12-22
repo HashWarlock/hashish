@@ -14,6 +14,8 @@ flowchart LR
         cli -->|sync| index[("SQLite index")]
         files --> cli
         tools <-->|append and replay| memory[("SQLite lifecycle history")]
+        tools <-->|typed request and validated reply| workers["Approved extension workers"]
+        tools -->|worker activity| audit
         tools <-->|approved remote skills| drivers["Fixed Node.js driver adapter"]
         broker --> audit[("SQLite audit events")]
         master --> audit

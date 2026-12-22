@@ -1,0 +1,60 @@
+module engine
+
+import hashish.internal.connectors { reconcile }
+import hashish.internal.contracts
+import hashish.internal.extensions { Manifest }
+import hashish.internal.model { field, valid_principal }
+import hashish.internal.telemetry { metrics }
+import json2
+
+// Workers cannot ask the broker for more data. The only implicit inputs
+// are the product ID for pulls and the caller's own aggregate for exports.
+fn (h Harness) worker_input(host Host, kind string, args map[string]json2.Any) !map[string]json2.Any {
+	match kind {
+		'tool' { return args }
+		'connector' { return {
+			'productId': json2.Any(h.broker.product_id)
+		} }
+		'exporter' { return {
+			'metrics': metrics(h.root, host.user, '')!
+		} }
+		else { return error('Unknown extension kind') }
+	}
+}
+
+fn (h Harness) invoke_worker(host Host, worker Manifest, args map[string]json2.Any) !json2.Any {
+	input := h.worker_input(host, worker.kind, args)!
+	action := if worker.kind == 'connector' {
+		'connector.' + worker.name + '.pull'
+	} else {
+		'extension.' + worker.name
+	}
+	span := host.trace.start(host.actor, action, host.node)!
+	output := worker.invoke(input) or {
+		span.finish('failure')!
+		return err
+	}
+	span.finish('success')!
+	if worker.kind != 'connector' {
+		return output
+	}
+	// No worker-provided graph, routing or approval is accepted. Apply the
+	// same product, schema, size and ownership checks as native connectors.
+	records := field(output.as_map(), 'records').as_array()
+	delta, updates := reconcile(h.product, records) or { return error('Invalid extension source records') }
+	return h.review_report(worker.name, h.review_digest(worker.name, delta), records.len, updates)
+}
+
+fn (h Harness) invoke_extension(host Host, operation string, worker Manifest, args map[string]json2.Any) !json2.Any {
+	if !contracts.extension_scope(valid_principal(host.user), host.user == host.trace.user, operation, operation == worker.name) {
+		return error('Missing approved extension identity')
+	}
+	tool := if worker.kind == 'connector' { 'catalog.review' } else { operation }
+	span := host.trace.start(host.actor, 'tool.' + tool, host.node)!
+	result := h.invoke_worker(host, worker, args) or {
+		span.finish('failure')!
+		return err
+	}
+	span.finish('success')!
+	return result
+}

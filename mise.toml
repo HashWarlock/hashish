@@ -23,7 +23,7 @@ run = "bin/hashish sync"
 
 [tasks.test]
 depends = ["compiler"]
-run = ".tools/v/v -cc gcc test hashish cmd/hashish"
+run = ".tools/v/v -cc gcc test hashish cmd/hashish sdk/extension examples/extensions"
 
 [tasks.verify]
 description = "Prove every function in the harness contracts module with Z3"

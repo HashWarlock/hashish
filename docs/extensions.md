@@ -1,0 +1,98 @@
+# Extend Hashish with a V worker
+
+Teams can ship a tool, a source connector or a telemetry formatter as an independent executable. The [V SDK](../sdk/extension) uses the V standard library. Hashish can run new workers without a rebuild. Agent assignments, skills, workflow nodes and security controls remain reviewed policy. Start with the [runnable Dispatch example](../examples/extensions/README.md).
+
+## Choose the boundary
+
+| Change | Implementation | Authority |
+| --- | --- | --- |
+| Tool | A typed V handler receives exactly the skill arguments. | One step named `ext.<id>`. |
+| Source connector | A worker receives `{"productId":"dispatch"}` and returns an object containing a `records` array in the [source record format](connectors.md). | Two steps, the worker followed by `catalog.review`. Both tools must be permitted. The engine validates and reconciles up to 100 records and returns its own review with the worker name as backend. No publication or database credentials. |
+| Telemetry exporter | A worker receives `{"metrics": ...}` with the signed-in user's [aggregate snapshot](observability.md), even for an auditor. It returns a typed report. | A single approved skill with empty arguments. No choice of user, raw events or collector address. |
+| Agent and skill | Add an agent with its skill grants and register the skill's fixed steps. | A user needs an agent assignment. The master may invoke any registered skill subject to directives and workflow-only access. |
+| Workflow step | Bind a worker skill to an `agent` node, select upstream fields, define its outcome and add matching controls. | The orchestrator enforces the context and security gates, typed outputs, outcome rules and exit criteria. Workers cannot define a new gate or change the graph. |
+| Domain | Keep domain decisions in a V module and call them from a thin worker. | The module runs inside the reviewed executable. The [routing decision](../examples/extensions/new-domain/routing/routing.v) has its own V proof. |
+
+## Write the implementation
+
+Use the [score tool](../examples/extensions/custom-tool/main.v) as a minimal starting point. In a separate V project, copy the SDK under `sdk/extension`, keep its revision under review and define required input fields, the result type and a handler. Validate business constraints inside the handler. The SDK checks the request envelope and calls the handler once.
+
+```v
+module main
+
+import sdk.extension
+
+struct Ticket {
+    priority i64 @[required]
+}
+
+struct Score {
+    urgent bool
+}
+
+fn score(ticket Ticket) !Score {
+    if ticket.priority < 1 || ticket.priority > 5 {
+        return error('Expected priority from 1 to 5')
+    }
+    return Score{ urgent: ticket.priority >= 4 }
+}
+
+fn main() {
+    extension.serve[Ticket, Score](.tool, 'ext.score', score) or { exit(1) }
+}
+```
+
+Build for the target OS and CPU, test the standalone executable and review its dependencies. Install it under its exact registry name in a trusted directory outside the product. On Windows append `.exe` to the filename only. Compute the SHA-256 digest of the installed bytes with `sha256sum`, `shasum -a 256` or PowerShell `Get-FileHash`.
+
+## Register and approve
+
+Merge these entries into a [registry](../schemas/harness.schema.json), preserving existing grants and controls. Replace the digest placeholder with `sha256:` and the 64 lowercase hex digits. The [example registry fragment](../examples/extensions/custom-skill/registry.json) shows all three kinds.
+
+```json
+{
+  "extensions": {
+    "ext.score": {
+      "protocol": 1,
+      "kind": "tool",
+      "digest": "sha256:<reviewed binary digest>",
+      "input": { "priority": "integer" },
+      "output": { "urgent": "boolean" }
+    }
+  },
+  "tools": ["ext.score"],
+  "toolchains": ["v-native", "extension-v1"],
+  "skills": {
+    "score": { "description": "Classify a delivery exception.", "steps": ["ext.score"] }
+  },
+  "agents": { "dispatcher": ["score"] }
+}
+```
+
+- Register at most 64 workers. Each name starts with `ext.` followed by a lowercase letter and up to 47 lowercase letters, digits, underscores or hyphens. A manifest accepts no path, executable arguments, environment overrides or backend.
+- Declare up to 32 required inputs and 1–32 required outputs. Names start with an ASCII letter and may contain letters, numbers, underscores and hyphens up to 64 characters. The types are `string`, `boolean`, `integer`, `array` and `object`. Integers must be within ±9,007,199,254,740,991. Additional top-level fields fail validation. Validate nested content in the handler and apply workflow checks to sensitive results.
+- A connector must declare `"input": {}` and `"output": {"records":"array"}`. An exporter also declares empty input. Their runtime inputs come from the engine. No worker can be composed with a write, a backend override or a second worker in one skill. Use separate nodes in a workflow to chain operations.
+- Apply directives to names such as `ext.score`. A directive denial overrides every grant. Assign `workflowOnly: true` to users who must traverse the security and exit checks. Direct skill grants allow calling the worker outside the graph.
+- Set `HASHISH_EXTENSIONS_DIR` to the absolute installation directory in the trusted launcher. Inspect `hashish review` and `hashish rules <workflow> <node>`. Review is offline and never executes a worker or verifies installed bytes. Verify the artifact against your independent build or release record before setting `HASHSTACK_POLICY_SHA256` to the reviewed approval digest.
+- Every protected call checks identity and policy. Immediately before launch the host checks the worker file and its digest. A replacement binary requires a new manifest digest and approval. A changed policy invalidates old launcher pins, including live MCP sessions. Remove revoked files from service and restart affected launchers.
+
+## Protocol 1
+
+One process handles one request. Hashish supplies a compact UTF-8 JSON object, LF and EOF on standard input. The worker returns one UTF-8 JSON object on standard output, exits with status zero and writes no other stdout text. Use unique keys. This pair illustrates a call and its response.
+
+```json
+{"protocol":1,"kind":"tool","name":"ext.score","input":{"priority":5}}
+```
+
+```json
+{"protocol":1,"name":"ext.score","output":{"urgent":true}}
+```
+
+Each request body, stdout and stderr is independently limited to 65,536 bytes. The launch and exchange budget is five seconds. Hashish rejects mismatched names, versions, fields or types, nonzero exits and oversized responses. Diagnostics stay out of public errors. Agent results are subject to [node rules](security.md) before they can feed downstream steps. Check `hashish activity --trace <id>` for the delegated actor and step. Metrics use fixed categories such as `extension` and `connector`.
+
+## Installation and trust
+
+**Install trusted code only.** A worker has the launcher's OS privileges. The broker restricts dispatch and data supplied by the harness. It cannot prevent native code from reading accessible files, writing to services or using the network. Review workers for read-only behavior, use a dedicated low-privilege account, restrict filesystem and network access, and do not launch descendants. Use a separate sandbox when stronger isolation is required.
+
+Keep the installation, its ancestors, libraries and temporary directory under operator control. The digest covers only the worker file. Keep deployments stable between checking and launching it. Use regular, single-link executables up to 64 MiB. Symlinks for the worker or its directory are refused. On Unix the directory and file must belong to root or the effective user with no group or world write access. Privileged executable bits are forbidden. On Windows restrict access with ACLs.
+
+The host uses the worker directory as its working directory, supplies no command arguments and passes a minimal environment without OAuth tokens, policy pins or connection strings. It stages stdin in an exclusively created temporary file and removes it after the call. Protect the OS temporary directory and account for leftover files after a crash. Never put credentials in skill arguments or worker results.

@@ -20,6 +20,7 @@ Both commands authenticate the current user and recheck the approved policy. The
 | `cli`, `mcp` | Protected CLI operations and authenticated MCP connections, listings and calls |
 | `workflow`, `node`, `skill` | Workflow execution, structural nodes and skill calls including delegated workers |
 | `tool`, `connector` | Authorized tool steps, denied publications and nested driver pulls or publications |
+| `extension` | Independent tool and exporter workers. A worker pull is counted under `connector`. The enclosing tool has its own event. |
 | `policy`, `rule` | The policy applied to a workflow and the security agent's individual checks |
 | `other` | Historical or unrecognized action prefixes |
 

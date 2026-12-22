@@ -12,6 +12,7 @@
 | MongoDB and Neo4j driver requests, reconciliation and stakeholder routing | [connectors](internal/connectors) |
 | Context queries, paging, evidence selection and packet budgets | [context](internal/context) |
 | Sign-in and request handling, tool dispatch, workflow execution and approval | [engine](internal/engine) |
+| Worker declarations, request and reply validation, digest checks and execution limits | [extensions](internal/extensions) |
 | GitHub API, CLI credentials and repository seeding | [github](internal/github) |
 | JSON-RPC, protocol negotiation and stdio framing | [mcp](internal/mcp) |
 | Case history, messages, decisions and observations | [memory](internal/memory) |
@@ -22,7 +23,9 @@
 | Audit events, request traces, metrics and Prometheus rendering | [telemetry](internal/telemetry) |
 | Workflow planning, value selection and exit criteria | [workflow](internal/workflow) |
 | Pure decisions proved with V and Z3, grouped by domain | [contracts](internal/contracts) |
-| C bindings for SQLite, files and Windows session protection | [sqlite](internal/sqlite), [nativefs](internal/nativefs), [dpapi](internal/dpapi) |
+| Native adapters for [worker processes](internal/nativeprocess), SQLite, files and Windows session protection | [sqlite](internal/sqlite), [nativefs](internal/nativefs), [dpapi](internal/dpapi) |
+
+For a new operation that can run as an independent executable, start with the [worker SDK](../sdk/extension) and [extension examples](../examples/extensions). Keep application-specific business logic in the worker. Use the internal modules for changes to Hashish itself.
 
 ## Make a change
 
@@ -33,7 +36,7 @@
 
 ```sh
 .tools/v/v -cc gcc test hashish/internal/telemetry
-.tools/v/v -cc gcc test hashish cmd/hashish
+.tools/v/v -cc gcc test hashish cmd/hashish sdk/extension examples/extensions
 bash scripts/verify.sh
 ```
 

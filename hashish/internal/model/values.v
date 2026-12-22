@@ -158,6 +158,10 @@ pub fn registry_entries(registry map[string]json2.Any, key string) map[string]js
 }
 
 pub fn valid_principal(user string) bool {
-	return user.len == 71 && user.starts_with('sha256:') && user[7..].bytes().all(it.is_hex_digit())
-		&& user == user.to_lower()
+	return valid_digest(user)
+}
+
+pub fn valid_digest(value string) bool {
+	return value.len == 71 && value.starts_with('sha256:') && value[7..].bytes().all(it.is_hex_digit())
+		&& value == value.to_lower()
 }

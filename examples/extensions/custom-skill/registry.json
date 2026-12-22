@@ -1,0 +1,42 @@
+{
+  "extensions": {
+    "ext.score": {
+      "protocol": 1, "kind": "tool",
+      "input": { "priority": "integer" },
+      "output": { "urgent": "boolean" }
+    },
+    "ext.routing": {
+      "protocol": 1, "kind": "tool",
+      "input": { "urgent": "boolean" },
+      "output": { "queue": "string" }
+    },
+    "ext.feed": {
+      "protocol": 1, "kind": "connector",
+      "input": {},
+      "output": { "records": "array" }
+    },
+    "ext.summary": {
+      "protocol": 1, "kind": "exporter",
+      "input": {},
+      "output": { "text": "string" }
+    }
+  },
+  "skills": {
+    "score": {
+      "description": "Classify a delivery exception with priority from 1 to 5. Priorities 4 and 5 are urgent.",
+      "steps": ["ext.score"]
+    },
+    "route": {
+      "description": "Select a queue for an urgent or standard delivery exception.",
+      "steps": ["ext.routing"]
+    },
+    "feed": {
+      "description": "Reconcile the local service directory sample against the Dispatch catalog.",
+      "steps": ["ext.feed", "catalog.review"]
+    },
+    "summary": {
+      "description": "Summarize the signed-in user's activity counts.",
+      "steps": ["ext.summary"]
+    }
+  }
+}

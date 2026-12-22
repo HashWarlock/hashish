@@ -1,6 +1,7 @@
 module broker
 
 import hashish.internal.connectors { source_schema }
+import hashish.internal.extensions
 import hashish.internal.memory { lifecycle_required }
 import hashish.internal.model { sorted_keys, strings_any }
 import hashish.internal.schema { CatalogSchema }
@@ -9,6 +10,9 @@ import json2
 // One contract drives discovery and validation on both transports. Catalog
 // pipelines consume 'records' internally and pass only query arguments onward.
 pub fn (s Skill) input_schema() map[string]json2.Any {
+	if s.worker.name != '' {
+		return extensions.fields_schema(s.worker.input)
+	}
 	mut required := []string{}
 	mut properties := map[string]json2.Any{}
 	for tool in s.steps {
@@ -89,7 +93,7 @@ pub fn (b Broker) contract(actor string) json2.Any {
 			'inputSchema': json2.Any(s.input_schema())
 			'annotations': json2.Any({
 				'readOnlyHint':  json2.Any(s.steps.last() !in management_tools)
-				'openWorldHint': json2.Any(s.backend != '')
+				'openWorldHint': json2.Any(s.backend != '' || s.worker.name != '')
 			})
 		})
 	}

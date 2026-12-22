@@ -1,0 +1,60 @@
+{
+  "format": 1,
+  "id": "triage",
+  "publisher": "Example Dispatch Operations",
+  "version": "1.0.0",
+  "controls": [
+    {
+      "id": "request",
+      "citation": "Dispatch triage standard §1",
+      "url": "https://example.org/dispatch/triage#request",
+      "statement": "Accept only the Dispatch product identifier and a priority for this queue.",
+      "rules": [
+        {
+          "id": "request-fields", "kind": "input", "outcome": "triage-request",
+          "check": { "op": "allowedFields", "path": "$", "value": ["query", "priority"] }
+        },
+        {
+          "id": "dispatch-only", "kind": "input", "outcome": "triage-request",
+          "check": { "op": "equals", "path": "query", "value": "product:dispatch" }
+        }
+      ]
+    },
+    {
+      "id": "expedited-routing",
+      "citation": "Dispatch triage standard §2",
+      "url": "https://example.org/dispatch/triage#expedited-routing",
+      "statement": "Stop ordinary work before calling the router. Accept only the expedited queue.",
+      "rules": [
+        {
+          "id": "urgent-only", "kind": "agent", "outcome": "scored-priority",
+          "check": { "op": "equals", "path": "urgent", "value": true }
+        },
+        {
+          "id": "queue", "kind": "agent", "outcome": "assigned-queue",
+          "check": { "op": "equals", "path": "queue", "value": "expedite" }
+        }
+      ]
+    },
+    {
+      "id": "release",
+      "citation": "Dispatch triage standard §3",
+      "url": "https://example.org/dispatch/triage#release",
+      "statement": "Release only the queue and the positive security decision. Screen the result for credentials.",
+      "rules": [
+        {
+          "id": "release-fields", "kind": "output", "outcome": "released-queue",
+          "check": { "op": "allowedFields", "path": "$", "value": ["queue", "approved"] }
+        },
+        {
+          "id": "release-approved", "kind": "output", "outcome": "released-queue",
+          "check": { "op": "equals", "path": "approved", "value": true }
+        },
+        {
+          "id": "release-screen", "kind": "output", "outcome": "released-queue",
+          "check": { "op": "noCredentials", "path": "$" }
+        }
+      ]
+    }
+  ]
+}

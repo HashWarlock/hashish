@@ -26,21 +26,22 @@ fn plan_fields(node map[string]json2.Any) !map[string]json2.Any {
 }
 
 struct PlanSources {
-	bits   map[string]u32
-	input  string
-	fields map[string]json2.Any
+	bits  map[string]u32
+	typed map[string]map[string]json2.Any
 }
 
-// Paths can only read upstream results. Check known input types at review
+// Paths can only read upstream results. Check input and extension output types at review
 // time and leave selectors into dynamic results to runtime validation.
 fn plan_binding(path string, ancestors u32, sources PlanSources, wanted string) ! {
 	if path == '' { return error('Missing workflow binding') }
 	keys := path.split('.')
-	kind := if keys.len == 1 { 'object' } else { str_field(sources.fields, keys[1]) }
+	fields := sources.typed[keys[0]]
+	typed := keys[0] in sources.typed
+	kind := if keys.len == 1 { 'object' } else { str_field(fields, keys[1]) }
 	upstream, allowed := contracts.graph_binding(ancestors, sources.bits[keys[0]],
-		sources.bits[sources.input], keys.len, kind, kind == wanted)
+		typed, keys.len, kind, kind == wanted)
 	if !upstream { return error('Binding must reference an ancestor node') }
-	if !allowed { return error('Unknown or incompatible workflow input binding') }
+	if !allowed { return error('Unknown or incompatible workflow binding') }
 	for key in keys[1..] {
 		if !plan_field(key) && !(key.len in 1 .. 10 && key.bytes().all(it.is_digit())
 			&& key.int().str() == key) {
@@ -163,7 +164,24 @@ pub fn workflow_plan(b Broker, name string, definition json2.Any) ![]map[string]
 		}
 	}
 	outputs := plan_fields(nodes[gates['output']])!
-	sources := PlanSources{bits, input, inputs}
+	mut typed := {input: inputs}
+	for id, node in nodes {
+		if str_field(node, 'kind') != 'agent' { continue }
+		skill := b.skills[str_field(node, 'skill')] or { continue }
+		if skill.worker.kind in ['tool', 'exporter'] {
+			typed[id] = skill.worker.output
+		} else if skill.worker.kind == 'connector' {
+			// The engine returns its review, never the raw worker records.
+			typed[id] = {
+				'reviewDigest': json2.Any('string')
+				'productId':    json2.Any('string')
+				'backend':      json2.Any('string')
+				'recordCount':  json2.Any('integer')
+				'updates':      json2.Any('array')
+			}
+		}
+	}
+	sources := PlanSources{bits, typed}
 	required := contracts.PlanGates{
 		input:    bits[input]
 		context:  bits[gates['context']]

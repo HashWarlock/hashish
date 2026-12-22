@@ -3,18 +3,20 @@
 BEGIN {
     imports["api"]        = "catalog engine github model storage telemetry"
     imports["auth"]       = "contracts dpapi model nativefs schema storage"
-    imports["broker"]     = "catalog connectors contracts memory model schema security"
+    imports["broker"]     = "catalog connectors contracts extensions memory model schema security"
     imports["catalog"]    = "contracts github model schema storage"
     imports["connectors"] = "catalog contracts model schema"
     imports["context"]    = "contracts model schema storage"
     imports["contracts"]  = ""
     imports["dpapi"]      = ""
-    imports["engine"]     = "auth broker catalog connectors context contracts mcp memory model schema security storage telemetry workflow"
+    imports["engine"]     = "auth broker catalog connectors context contracts extensions mcp memory model schema security storage telemetry workflow"
+    imports["extensions"] = "contracts model nativefs nativeprocess schema"
     imports["github"]     = "contracts model"
     imports["mcp"]        = "contracts model schema"
     imports["memory"]     = "catalog contracts model schema storage"
     imports["model"]      = "contracts"
     imports["nativefs"]   = ""
+    imports["nativeprocess"] = ""
     imports["schema"]     = "contracts model"
     imports["security"]   = "catalog contracts model schema storage telemetry"
     imports["sqlite"]     = "contracts"
@@ -42,7 +44,9 @@ domain != "" && $1 == "module" && $2 != (domain == "api" ? "hashish" : domain) {
 $1 == "import" && $2 ~ /^hashish(\.|$)/ {
     dependency = $2
     sub(/^hashish\.internal\./, "", dependency)
-    if (domain == "") {
+    if (FILENAME ~ /^(sdk|examples)\//) {
+        fail("Standalone workers cannot import the harness")
+    } else if (domain == "") {
         if ($2 != "hashish" && $2 != "hashish.internal.contracts")
             fail("The CLI uses the public API and verified argument contracts")
     } else if (!index(" " imports[domain] " ", " " dependency " ")) {
@@ -57,12 +61,12 @@ function fail(reason) {
 }
 
 FNR == 1 {
-    native = FILENAME ~ /^hashish\/internal\/(sqlite|nativefs|dpapi)\/[^/]+\.c\.v$/
+    native = FILENAME ~ /^hashish\/internal\/(sqlite|nativefs|nativeprocess|dpapi)\/[^/]+\.c\.v$/
     proof = FILENAME ~ /^hashish\/internal\/contracts\//
     if (proof && FILENAME !~ /^hashish\/internal\/contracts\/[^/]+\.v$/)
         fail("Place each contract file directly in hashish/internal/contracts")
     if (!native && FILENAME ~ /\.c\.v$/)
-        fail("Native files belong in internal/sqlite, internal/nativefs or internal/dpapi")
+        fail("Native files belong in internal/sqlite, internal/nativefs, internal/nativeprocess or internal/dpapi")
 }
 
 /^[[:space:]]*\/\// { next }

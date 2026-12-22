@@ -2,11 +2,11 @@
   "meta": {
     "id": "hashish",
     "status": "draft",
-    "lastGenerated": "2026-12-21T20:08:20.147Z",
+    "lastGenerated": "2026-12-22T05:24:48.008Z",
     "sources": [
       "https://github.com/HashWarlock/hashstack"
     ],
-    "digest": "sha256:f859651a3206692e60b7d9b02f36a4b5e1905978a1a56057af5705f475da6165"
+    "digest": "sha256:9b12aae410bbee695b4be01a0f981db9950c63f9b9026b2ec77d5c2c171f1515"
   },
   "identity": {
     "name": "hashish",
@@ -64,7 +64,8 @@
       "docs/workflows.md",
       "docs/authentication.md",
       "docs/observability.md",
-      "docs/security.md"
+      "docs/security.md",
+      "docs/extensions.md"
     ]
   },
   "apis": {
@@ -129,7 +130,7 @@
   ],
   "decisions": {
     "location": "docs/decisions",
-    "count": 6,
+    "count": 7,
     "examples": [
       "docs/decisions/ADR-0001-local-memory.md",
       "docs/decisions/ADR-0002-run-hashstack-in-native-v.md",
@@ -151,7 +152,7 @@
       "name": "vlang",
       "version": "0.5.3",
       "pinFile": "mise.toml",
-      "pinHash": "sha256:7edd4be930fcf7aff92ea9e2dd9f8bdf333a819f125185da66a49bedeefd7e09"
+      "pinHash": "sha256:be0653c52575bf9cf9daa4db46325c1fe448e12b84eb7741d6f309926c2103ce"
     }
   ],
   "hosting": {

@@ -1,0 +1,39 @@
+{
+  "description": "Recommend an expedited queue only for urgent Dispatch exceptions. Stop ordinary requests before routing.",
+  "nodes": [
+    {
+      "id": "request", "kind": "input", "outcome": "triage-request", "needs": [],
+      "fields": { "query": "string", "priority": "integer" }
+    },
+    {
+      "id": "briefing", "kind": "context", "outcome": "sourced-context", "needs": ["request"],
+      "agent": "analyst", "skill": "brief", "args": { "query": "request.query" }
+    },
+    {
+      "id": "check", "kind": "security", "outcome": "access-decision", "needs": ["briefing"],
+      "agent": "guard", "minEvidence": 1, "requireClean": true
+    },
+    {
+      "id": "score", "kind": "agent", "outcome": "scored-priority", "needs": ["check"],
+      "agent": "dispatcher", "skill": "score", "args": { "priority": "request.priority" }
+    },
+    {
+      "id": "route", "kind": "agent", "outcome": "assigned-queue", "needs": ["score"],
+      "agent": "dispatcher", "skill": "route", "args": { "urgent": "score.urgent" }
+    },
+    {
+      "id": "result", "kind": "output", "outcome": "released-queue", "needs": ["route"],
+      "fields": {
+        "queue": { "path": "route.queue", "type": "string" },
+        "approved": { "path": "check.approved", "type": "boolean" }
+      }
+    },
+    {
+      "id": "finish", "kind": "exit", "outcome": "completed-run", "needs": ["result"],
+      "criteria": [
+        { "field": "approved", "op": "equals", "value": true },
+        { "field": "queue", "op": "equals", "value": "expedite" }
+      ]
+    }
+  ]
+}

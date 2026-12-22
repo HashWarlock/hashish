@@ -1,0 +1,4 @@
+{
+  "dispatcher": ["score", "route"],
+  "observer": ["feed", "summary"]
+}

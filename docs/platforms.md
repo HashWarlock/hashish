@@ -15,7 +15,7 @@ On Debian or Ubuntu install `build-essential libsqlite3-dev pkg-config`. With GN
 ```sh
 bash scripts/bootstrap-v.sh
 .tools/v/v -cc gcc -o bin/hashish cmd/hashish
-.tools/v/v -cc gcc test hashish cmd/hashish
+.tools/v/v -cc gcc test hashish cmd/hashish sdk/extension examples/extensions
 ./bin/hashish check
 ./bin/hashish sync --root examples/dispatch
 ./bin/hashish rules inspect result
@@ -30,7 +30,7 @@ Install the Xcode command line tools with `xcode-select --install`. The system S
 ```sh
 bash scripts/bootstrap-v.sh
 .tools/v/v -cc clang -o bin/hashish cmd/hashish
-.tools/v/v -cc clang test hashish cmd/hashish
+.tools/v/v -cc clang test hashish cmd/hashish sdk/extension examples/extensions
 ./bin/hashish check
 ./bin/hashish sync --root examples/dispatch
 ./bin/hashish rules inspect result
@@ -50,7 +50,7 @@ Use PowerShell with Git for Windows installed. Adjust the MSYS2 and Git location
 $env:Path = "C:\msys64\ucrt64\bin;$env:Path"
 & "C:\Program Files\Git\bin\bash.exe" scripts/bootstrap-v.sh
 .\.tools\v\v.exe -cc gcc -o bin/hashish.exe cmd/hashish
-.\.tools\v\v.exe -cc gcc test hashish cmd/hashish
+.\.tools\v\v.exe -cc gcc test hashish cmd/hashish sdk/extension examples/extensions
 .\bin\hashish.exe check
 .\bin\hashish.exe sync --root examples/dispatch
 .\bin\hashish.exe rules inspect result
@@ -68,6 +68,8 @@ bash scripts/verify.sh
 
 Both Linux CI jobs and `mise run release` run the same check as `mise run verify`. The [script](../scripts/verify.sh) passes every file in `hashish/internal/contracts` explicitly to `v verify` so the verifier rejects files excluded on the current platform. A skipped function, missing proved postcondition, counterexample, unknown result or solver error fails verification. V evaluates contracts at runtime in ordinary builds and removes those checks in `-prod` builds. The decision functions themselves run in both builds.
 
+The script also verifies the [standalone routing decision](../examples/extensions/new-domain/routing/routing.v) separately. Other workers need their own review, tests and any applicable proofs. The SDK and example V tests are included in each native CI job. The Linux integration test builds the example workers and exercises their authenticated CLI and MCP paths.
+
 A [source check](../scripts/check-boundaries.awk) scans production V files for all platforms before the proof run. It checks [domain dependencies](../hashish/README.md) and flags direct C calls, compiler directives and unsafe blocks outside the native adapters. Keep contracts free of imports and target selection. Call each exported function directly as `contracts.name(...)` from production. The check looks for that spelling and cannot establish that the call is reachable or receives correct facts.
 
 The harness passes typed facts to a [pure V module](../hashish/internal/contracts). The proofs apply to the decision functions for all inputs satisfying their stated preconditions. For example, the graph planner assigns one bit to each validated node index from 0 through 31. The verifier checks that placement adds exactly one fresh bit with all ancestors present and that an output joins every worker. Tests exercise the translation of node names and dependencies into those bits.
@@ -75,6 +77,7 @@ The harness passes typed facts to a [pure V module](../hashish/internal/contract
 | Production decisions | What V and Z3 check | What callers and tests establish |
 | --- | --- | --- |
 | [Capability broker](../hashish/internal/contracts/broker.v) | Approval and MCP admission, security role separation, principal assignment, skill composition, backend eligibility and denial of either tool even for the master | Registry membership, tool allowlists, directive compilation and approval digest comparison |
+| [Extensions](../hashish/internal/contracts/extensions.v) and [process limits](../hashish/internal/contracts/process.v) | Tool and toolchain approval, isolated worker composition, caller scope, reply shape, file permissions, byte and time limits | Parsing registries and JSON, computing and comparing SHA-256 digests, process I/O, OS privileges and worker behavior |
 | [Security rules](../hashish/internal/contracts/rules.v) | Pack and rule counts, required agent and target matches, special rule scopes, byte and item limits, and sequential acceptance of every check | Parsing packs, selecting node outcomes, matching rule IDs and predicates, inspecting JSON, reading the trace and logging |
 | [Node graph](../hashish/internal/contracts/graph.v) | Node bit bounds, transitive union, binding to a single ancestor, dependency and gate requirements, worker eligibility and the output join | Resolving IDs, detecting a pass with no progress, validating selector syntax and dispatching workers |
 | [Workflow](../hashish/internal/contracts/workflow.v) | Master eligibility, runtime node positions, evidence and cleanliness requirements, exit operand types, integer comparisons and final release conditions | Validating inputs, collecting evidence, projecting typed fields, comparing canonical JSON and reporting results |

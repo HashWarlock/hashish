@@ -24,13 +24,13 @@ pub fn graph_join(ancestors u32, dependency u32, inherited u32) u32
 	return ancestors | dependency | inherited
 }
 
-// A binding must point to exactly one ancestor. Input fields have known
-// types. Traversal beyond an input field requires a container.
-pub fn graph_binding(ancestors u32, source u32, input u32, depth int, kind string,
+// A binding must point to exactly one ancestor. Workflow inputs and
+// extension results declare their fields. Only containers may be traversed.
+pub fn graph_binding(ancestors u32, source u32, typed bool, depth int, kind string,
 	type_matches bool) (upstream bool, allowed bool)
 	ensures
 		upstream == (source != 0 && (source & (source - 1)) == 0 && (ancestors & source) == source)
-		allowed == (upstream && depth > 0 && (source != input
+		allowed == (upstream && depth > 0 && (!typed
 			|| (depth <= 2 && kind != '' && type_matches)
 			|| (depth > 2 && (kind == 'object' || kind == 'array'))))
 {
@@ -40,7 +40,7 @@ pub fn graph_binding(ancestors u32, source u32, input u32, depth int, kind strin
 	if depth < 1 {
 		return true, false
 	}
-	if source != input {
+	if !typed {
 		return true, true
 	}
 	if depth > 2 {

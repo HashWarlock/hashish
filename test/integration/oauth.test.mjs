@@ -9,6 +9,7 @@ import { basename, join, resolve } from 'node:path';
 import { createInterface } from 'node:readline';
 import test from 'node:test';
 import { promisify } from 'node:util';
+import { exerciseExtensions } from './extensions.mjs';
 
 const run = promisify(execFile);
 const cli = resolve('bin/hashish');
@@ -16,7 +17,7 @@ const read = name => JSON.parse(readFileSync(name, 'utf8'));
 const secrets = /fixture-token|fixture-device|fixture-subject/;
 
 test('signed-in workflow, scoped MCP access, telemetry, revocation and logout', {
-  timeout: 60000, skip: process.platform !== 'linux',
+  timeout: 180000, skip: process.platform !== 'linux',
 }, async t => {
   const home = mkdtempSync(join(tmpdir(), 'hashstack-login-'));
   const root = join(home, 'dispatch');
@@ -102,6 +103,8 @@ test('signed-in workflow, scoped MCP access, telemetry, revocation and logout', 
   const inspected = await run(cli, ['run', 'examples/harness/hashish.json', '--root', native],
     { env: localEnv, timeout: 15000 });
   assert.equal(JSON.parse(inspected.stdout).output.id, 'product:hashish');
+
+  await exerciseExtensions(cli, home, env, user);
 
   const child = spawn(cli, ['harness-mcp', '--root', root], { env, timeout: 30000 });
   const finished = once(child, 'close');

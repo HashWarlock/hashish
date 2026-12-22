@@ -10,7 +10,7 @@ The CLI in `cmd/hashish` supports offline catalog checks, policy review and rule
 
 The CLI, harness and native adapters call the same [pure V decisions](../hashish/internal/contracts) that run under `v verify`. Each caller extracts facts from its inputs and performs the permitted action. For example, a prepared write supplies the number of bound values and SQLite's transaction state before executing. It then checks the step and reset results, affected rows and commit status before reporting success.
 
-Only [SQLite](../hashish/internal/sqlite), [file operations](../hashish/internal/nativefs) and [Windows session protection](../hashish/internal/dpapi) use direct C bindings. Their handles, buffers and platform calls stay inside those modules. JSON traversal, process management, TLS and driver execution remain integration boundaries. The [coverage table](platforms.md#formal-verification) lists the assumptions for each set of decisions.
+Only [SQLite](../hashish/internal/sqlite), [file operations](../hashish/internal/nativefs), [Windows worker launch](../hashish/internal/nativeprocess) and [Windows session protection](../hashish/internal/dpapi) use direct C bindings. Their handles, buffers and platform calls stay inside those modules. JSON traversal, process management, TLS and driver execution remain integration boundaries. The [coverage table](platforms.md#formal-verification) lists the assumptions for each set of decisions.
 
 ## Policy and execution
 
@@ -21,6 +21,10 @@ Only [SQLite](../hashish/internal/sqlite), [file operations](../hashish/internal
 3. The CLI and stdio MCP server share the dispatcher. `oauth.v` uses device authorization and live UserInfo verification over HTTPS. `access.v` checks the user's agent grants and scopes activity reports. The MCP server binds its initial subject and rechecks identity and policy on subsequent tool calls.
 4. `workflow.v` delegates read-only operations in dependency order. Each node must satisfy its generated rules before its result is available. The dedicated security gate checks context and directive requirements independently of the prompt budget. Output types and exit conditions also constrain release. See [[adr:0005-authenticated-workflows]].
 5. `telemetry.v` records structured events in a separate SQLite log with a trace ID for each request. The engine propagates that trace through broker admission, workflow nodes, tool steps and connector calls. Scoped reports and Prometheus snapshots read the same history. Activity reports exclude request and response bodies. See [[document:docs/observability.md]] for investigation and log retention.
+
+### Extension execution
+
+The broker compiles reviewed manifests into skill contracts. The engine checks identity and injects only the product ID for a connector or the caller’s aggregate metrics for an exporter. The extension module verifies executable identity, bounds worker I/O and validates replies. The process adapter owns pipes, OS handles and cleanup. A connector must pass normal catalog reconciliation. Workflow checks apply before downstream nodes receive any result. See [[adr:0007-broker-extension-workers]] and [[document:docs/extensions.md]].
 
 ## Storage and integrations
 
