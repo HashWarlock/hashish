@@ -44,7 +44,7 @@ fn graph_fixture_order(policy string) ![]string {
 		}
 	}
 	plan := workflow_plan(b, 'parallel', parse_json(policy)!)!
-	return plan.map(str_field(it, 'id'))
+	return plan.nodes.map(str_field(it, 'id'))
 }
 
 fn test_graph_full_width_join_and_orphan() ! {

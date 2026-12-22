@@ -2,11 +2,11 @@
   "meta": {
     "id": "hashish",
     "status": "draft",
-    "lastGenerated": "2026-12-22T05:24:48.008Z",
+    "lastGenerated": "2026-12-22T06:21:48.944Z",
     "sources": [
       "https://github.com/HashWarlock/hashstack"
     ],
-    "digest": "sha256:9b12aae410bbee695b4be01a0f981db9950c63f9b9026b2ec77d5c2c171f1515"
+    "digest": "sha256:8826c4bc4e811af0b938dd576ff6e3594d13113a28050ffbabab59956799ccf8"
   },
   "identity": {
     "name": "hashish",
@@ -130,7 +130,7 @@
   ],
   "decisions": {
     "location": "docs/decisions",
-    "count": 7,
+    "count": 8,
     "examples": [
       "docs/decisions/ADR-0001-local-memory.md",
       "docs/decisions/ADR-0002-run-hashstack-in-native-v.md",

@@ -78,3 +78,16 @@ pub fn workflow_exit(criteria json2.Any, output json2.Any) !bool {
 	}
 	return error('Workflow requires exit criteria')
 }
+
+// Pick by completed worker identity, never by whether its value looks usable.
+pub fn output_value(results map[string]json2.Any, spec map[string]json2.Any) !json2.Any {
+	if 'paths' !in spec { return workflow_value(results, str_field(spec, 'path'))! }
+	mut selected := ''
+	for path in field(spec, 'paths').as_array() {
+		if path.str().all_before('.') !in results { continue }
+		if selected != '' { return error('Multiple completed branches for output') }
+		selected = path.str()
+	}
+	if selected == '' { return error('Missing completed branch for output') }
+	return workflow_value(results, selected)!
+}

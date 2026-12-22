@@ -1,0 +1,64 @@
+{
+  "format": 1,
+  "id": "dispatch",
+  "publisher": "Example Dispatch Operations",
+  "version": "1.0.0",
+  "controls": [
+    {
+      "id": "request",
+      "citation": "Dispatch queue policy §1",
+      "url": "https://example.org/dispatch/queues#request",
+      "statement": "Accept only a Dispatch query and a priority.",
+      "rules": [
+        {
+          "id": "request-fields", "kind": "input", "outcome": "dispatch-request",
+          "check": { "op": "allowedFields", "path": "$", "value": ["query", "priority"] }
+        },
+        {
+          "id": "dispatch-only", "kind": "input", "outcome": "dispatch-request",
+          "check": { "op": "equals", "path": "query", "value": "product:dispatch" }
+        }
+      ]
+    },
+    {
+      "id": "routing",
+      "citation": "Dispatch queue policy §2",
+      "url": "https://example.org/dispatch/queues#routing",
+      "statement": "Send only urgency to the selected worker. Verify that the returned queue matches the selected branch.",
+      "rules": [
+        {
+          "id": "score-fields", "kind": "agent", "outcome": "dispatch-score",
+          "check": { "op": "allowedFields", "path": "$", "value": ["urgent"] }
+        },
+        {
+          "id": "expedite", "kind": "agent", "outcome": "expedited-queue",
+          "check": { "op": "equals", "path": "queue", "value": "expedite" }
+        },
+        {
+          "id": "standard", "kind": "agent", "outcome": "standard-queue",
+          "check": { "op": "equals", "path": "queue", "value": "standard" }
+        }
+      ]
+    },
+    {
+      "id": "release",
+      "citation": "Dispatch queue policy §3",
+      "url": "https://example.org/dispatch/queues#release",
+      "statement": "Release only the selected queue and the positive security decision. Screen the result for credentials.",
+      "rules": [
+        {
+          "id": "release-fields", "kind": "output", "outcome": "dispatch-release",
+          "check": { "op": "allowedFields", "path": "$", "value": ["queue", "approved"] }
+        },
+        {
+          "id": "release-approved", "kind": "output", "outcome": "dispatch-release",
+          "check": { "op": "equals", "path": "approved", "value": true }
+        },
+        {
+          "id": "release-screen", "kind": "output", "outcome": "dispatch-release",
+          "check": { "op": "noCredentials", "path": "$" }
+        }
+      ]
+    }
+  ]
+}

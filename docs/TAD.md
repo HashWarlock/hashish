@@ -22,6 +22,10 @@ Only [SQLite](../hashish/internal/sqlite), [file operations](../hashish/internal
 4. `workflow.v` delegates read-only operations in dependency order. Each node must satisfy its generated rules before its result is available. The dedicated security gate checks context and directive requirements independently of the prompt budget. Output types and exit conditions also constrain release. See [[adr:0005-authenticated-workflows]].
 5. `telemetry.v` records structured events in a separate SQLite log with a trace ID for each request. The engine propagates that trace through broker admission, workflow nodes, tool steps and connector calls. Scoped reports and Prometheus snapshots read the same history. Activity reports exclude request and response bodies. See [[document:docs/observability.md]] for investigation and log retention.
 
+### Workflow messages
+
+The [routing module](../hashish/internal/routing) groups edges by source and keeps selected, inactive, delivered and completed nodes separate. [Messaging](../hashish/internal/messaging) creates an immutable JSON snapshot after source approval. The engine holds it in a per-run inbox, checks the receiving agent and skill, and removes it on delivery. The output can join alternatives only when one selected worker has succeeded in each group. See [[adr:0008-route-typed-workflow-messages]] and [[document:docs/workflows.md]].
+
 ### Extension execution
 
 The broker compiles reviewed manifests into skill contracts. The engine checks identity and injects only the product ID for a connector or the caller’s aggregate metrics for an exporter. The extension module verifies executable identity, bounds worker I/O and validates replies. The process adapter owns pipes, OS handles and cleanup. A connector must pass normal catalog reconciliation. Workflow checks apply before downstream nodes receive any result. See [[adr:0007-broker-extension-workers]] and [[document:docs/extensions.md]].

@@ -3,6 +3,7 @@ module workflow
 import hashish.internal.broker { Broker, Skill }
 import hashish.internal.contracts
 import hashish.internal.model { field, plan_field, plan_id, sorted_keys, str_field, string_list }
+import hashish.internal.routing
 import hashish.internal.schema { catalog_blank, schema_type }
 import json2
 
@@ -105,10 +106,45 @@ fn plan_exit(node map[string]json2.Any, outputs map[string]json2.Any) ! {
 	}
 }
 
+pub struct Plan {
+pub:
+	nodes  []map[string]json2.Any
+	routes routing.Table
+}
+
+fn plan_output(value json2.Any, ancestors u32, sources PlanSources, routes routing.Table) ! {
+	multiple := 'paths' in value.as_map()
+	item := plan_object(value, if multiple { ['paths', 'type'] } else { ['path', 'type'] })!
+	wanted := str_field(item, 'type')
+	if wanted !in plan_types { return error('Invalid workflow output type') }
+	mut paths := [str_field(item, 'path')]
+	if multiple {
+		list := field(item, 'paths')
+		if list !is []json2.Any || list.as_array().len !in 2 .. 33 || list.as_array().any(it !is string) {
+			return error('Expected output paths for each alternative')
+		}
+		paths = string_list(item, 'paths')
+	}
+	for path in paths {
+		plan_binding(path, ancestors, sources, wanted)!
+	}
+	routes.check_projection(paths)!
+}
+
 // Compile a bounded DAG in deterministic dependency order. A source appearing
 // earlier in the array conveys no authority. Each gate must be an ancestor.
-pub fn workflow_plan(b Broker, name string, definition json2.Any) ![]map[string]json2.Any {
-	spec := plan_object(definition, ['description', 'nodes'])!
+pub fn workflow_plan(b Broker, name string, definition json2.Any) !Plan {
+	mut properties := ['description', 'nodes']
+	mut edges := []json2.Any{}
+	if 'edges' in definition.as_map() {
+		properties << 'edges'
+		raw := field(definition.as_map(), 'edges')
+		if raw !is []json2.Any || raw.as_array().len !in 1 .. 28 {
+			return error('Expected 1 to 27 workflow edges')
+		}
+		edges = raw.as_array()
+	}
+	spec := plan_object(definition, properties)!
 	list := field(spec, 'nodes')
 	if !plan_id(name) || catalog_blank(str_field(spec, 'description')) || list !is []json2.Any
 		|| list.as_array().len !in 6 .. 33 {
@@ -182,6 +218,7 @@ pub fn workflow_plan(b Broker, name string, definition json2.Any) ![]map[string]
 		}
 	}
 	sources := PlanSources{bits, typed}
+	routes := routing.compile(b, edges, nodes, typed, bits, workers)!
 	required := contracts.PlanGates{
 		input:    bits[input]
 		context:  bits[gates['context']]
@@ -232,10 +269,7 @@ pub fn workflow_plan(b Broker, name string, definition json2.Any) ![]map[string]
 				}
 				'output' {
 					for _, v in outputs {
-						item := plan_object(v, ['path', 'type'])!
-						wanted := str_field(item, 'type')
-						if wanted !in plan_types { return error('Invalid workflow output type') }
-						plan_binding(str_field(item, 'path'), ancestors, sources, wanted)!
+						plan_output(v, ancestors, sources, routes)!
 					}
 				}
 				'exit' { plan_exit(node, outputs)! }
@@ -247,5 +281,5 @@ pub fn workflow_plan(b Broker, name string, definition json2.Any) ![]map[string]
 		}
 		if placed == before { return error('Cycle or unknown dependency in workflow') }
 	}
-	return result
+	return Plan{result, routes}
 }

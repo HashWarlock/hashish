@@ -1,0 +1,1 @@
+{ "workflow": "dispatch", "args": { "query": "product:dispatch", "priority": 5 } }

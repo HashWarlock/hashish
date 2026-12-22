@@ -10,8 +10,8 @@ This example builds four independent V executables and assembles a separate Disp
 | [New domain](new-domain/routing/routing.v) | Choose a queue in a separate V module with a proved postcondition. |
 | [Custom connector](custom-connector/main.v) | Return a stale directory record for the current product. The host generates the stakeholder update. |
 | [Telemetry exporter](custom-telemetry-exporter/main.v) | Render aggregate completions and denials as text. |
-| [Workflow nodes](custom-workflow-node/triage.json) | Route the typed score into the queue worker after the security gate. |
-| [Security standard](custom-security-standard/triage.json) | Stop ordinary work before routing and check which fields may leave the workflow. |
+| [Workflow nodes](custom-workflow-node/triage.json) and [conditional edges](custom-workflow-node/dispatch.json) | Pass the urgency score to a queue worker or choose between two nodes that use the same worker. |
+| [Triage policy](custom-security-standard/triage.json) and [Dispatch policy](custom-security-standard/dispatch.json) | Block ordinary work in triage. In Dispatch, check each branch’s queue before release. |
 
 ## Build and inspect offline
 
@@ -25,6 +25,8 @@ node examples/extensions/build.mjs
 node examples/extensions/prepare.mjs "$product"
 ./bin/hashish review --root "$product"
 ./bin/hashish rules triage score --root "$product"
+./bin/hashish rules dispatch score --root "$product"
+./bin/hashish rules dispatch standard --root "$product"
 ```
 
 On Windows use PowerShell after setting up the compiler and runtime DLLs.
@@ -37,11 +39,13 @@ node examples/extensions/build.mjs
 node examples/extensions/prepare.mjs $product
 .\bin\hashish.exe review --root $product
 .\bin\hashish.exe rules triage score --root $product
+.\bin\hashish.exe rules dispatch score --root $product
+.\bin\hashish.exe rules dispatch standard --root $product
 ```
 
-The generated `harness.json` contains the local binary digests and an empty principal map. The setup explicitly permits local feed review. It grants no remote driver, backend or publication. Inspect the generated `triage.urgent-only` rule. No sign-in is needed for review.
+The generated `harness.json` contains the local binary digests and an empty principal map. The setup explicitly permits local feed review. It grants no remote driver, backend or publication. Compare `triage.urgent-only` with `dispatch.score-fields`. Each workflow uses a distinct score outcome so operators can approve different behavior for the same worker. No sign-in is needed for review.
 
-## Run the approved graph
+## Run the approved workflows
 
 After [configuring OAuth](../../docs/authentication.md), use `./bin/hashish login --root "$product"` and `./bin/hashish whoami --root "$product"`. The operator should assign the returned user digest in the generated product's `harness.json`.
 
@@ -59,15 +63,28 @@ Review the policy again with `./bin/hashish review --root "$product"`. Check the
 export HASHSTACK_AGENT=orchestrator
 export HASHSTACK_POLICY_SHA256='<reviewed approvalDigest>'
 ./bin/hashish run examples/extensions/custom-workflow-node/run.json --root "$product"
+./bin/hashish run examples/extensions/custom-workflow-node/expedite.json --root "$product"
+./bin/hashish run examples/extensions/custom-workflow-node/standard.json --root "$product"
 ./bin/hashish run examples/extensions/custom-workflow-node/denied.json --root "$product"
 ```
 
-The first request returns `{"queue":"expedite","approved":true}` under `output`. The second **should fail** at `triage.urgent-only` before the router runs. Use the trace ID from a result or error to inspect either run.
+| Request | Workflow | Priority | Expected output or denial |
+| --- | --- | --- | --- |
+| `run.json` | `triage` | 5 | `{"queue":"expedite","approved":true}` |
+| `expedite.json` | `dispatch` | 5 | `{"queue":"expedite","approved":true}` |
+| `standard.json` | `dispatch` | 2 | `{"queue":"standard","approved":true}` |
+| `denied.json` | `triage` | 2 | `triage.urgent-only` denies the score before routing. |
+
+Dispatch sends only `score.urgent` to the selected node. A true value selects `urgent-route` and a false value takes the default `standard-route`. The security agent checks the returned queue against the selected branch. Any denial ends the run. The output reads the selected queue through `paths`, and exit requires a nonempty queue and approval.
+
+Use the trace ID from a result or error to inspect that run.
 
 ```sh
 ./bin/hashish activity --trace '<trace-id>' --root "$product"
 ./bin/hashish telemetry --trace '<trace-id>' --root "$product"
 ```
+
+In a successful Dispatch trace, look for `edge.delivered` with the selected edge ID in `node`. Only the selected queue node should have a `skill.route` success. The telemetry report groups message events under `edge` without exposing the payload.
 
 ## Try direct skills separately
 
@@ -92,4 +109,4 @@ bash scripts/verify.sh
 node --test test/integration/oauth.test.mjs
 ```
 
-Use `clang` on macOS. The last command uses the compiled CLI and a Linux-only loopback OAuth provider. It builds temporary worker binaries, runs both graph fixtures, exercises CLI and MCP grants and checks that a modified binary stops working in an active session.
+Use `clang` on macOS. The last command uses the compiled CLI and a Linux-only loopback OAuth provider. It builds temporary worker binaries, exercises both Dispatch branches and the triage denial, checks CLI and MCP grants and confirms that a modified binary stops working in an active session.

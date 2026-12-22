@@ -19,6 +19,7 @@ Both commands authenticate the current user and recheck the approved policy. The
 | `auth`, `broker` | Authentication commands and admission decisions for signed-in requests |
 | `cli`, `mcp` | Protected CLI operations and authenticated MCP connections, listings and calls |
 | `workflow`, `node`, `skill` | Workflow execution, structural nodes and skill calls including delegated workers |
+| `edge` | Message creation, validation, authorization, routing and delivery, including failures and denials |
 | `tool`, `connector` | Authorized tool steps, denied publications and nested driver pulls or publications |
 | `extension` | Independent tool and exporter workers. A worker pull is counted under `connector`. The enclosing tool has its own event. |
 | `policy`, `rule` | The policy applied to a workflow and the security agent's individual checks |
@@ -51,6 +52,10 @@ Replace the example ID with an event’s `trace` value. Use `--root` and `--poli
 By default, an assigned user sees only their own activity. A principal with `audit` set to `true` can inspect all activity under this product root. That includes denied requests and authentication failures. An auditor can add `--user` with the pseudonymous ID returned by `hashish whoami`, or use `--user anonymous` for events without a verified identity. Both filters can be used together. When a sign-in starts with an unknown identity and ends with a verified one, an auditor can use just the trace filter to see both events.
 
 When a trace stops at a security check, identify the workflow and node, then inspect the [generated rules](security.md) using the same reviewed policy and pack versions. For example, `hashish rules inspect result` shows the checks for the `result` node. A node’s declared `outcome` identifies its intended result. An audit event’s `outcome` records whether execution started, succeeded, failed or was denied.
+
+For a [routed workflow](workflows.md#route-a-message-to-one-worker), look for `edge.created`, `edge.validated`, `edge.authorized`, `edge.routed` and `edge.delivered` in sequence. One delivered message contributes five successful stage events. Count `edge.delivered` in activity to measure deliveries. Use the destination skill and rule events to check whether that worker succeeded.
+
+The event's `node` field identifies the approved edge. If selection fails before an edge is chosen, `edge.failed` carries the source node ID. An invalid envelope or argument also produces `edge.failed`. A rejected delivery produces `edge.denied`. A broker or source rule denial can stop the run before any message exists. Branch names can reveal the decision, so give them non-sensitive IDs.
 
 ## Interpret the report
 

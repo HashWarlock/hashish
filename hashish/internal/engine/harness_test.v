@@ -9,6 +9,7 @@ import hashish.internal.model { Graph, digest, encode, field, parse_json, pretty
 import hashish.internal.security { SecurityAgent }
 import hashish.internal.storage { connect_sqlite, local, object_from, read_object, replace_text, write_new }
 import hashish.internal.telemetry { RunTrace, audit_report }
+import hashish.internal.workflow { Plan }
 import json2
 import os
 import rand
@@ -407,7 +408,7 @@ fn test_security_agent_builds_scoped_rules_and_linked_standards() ! {
 	assert graph.edges.any(it.from == 'rule:outcome/nist.release-page' && it.to == 'outcome:inspect/result')
 	assert graph.edges.all(it.from != 'rule:outcome/nist.release-page' || it.to != 'outcome:inspect/request')
 	assert h.security.manifests.len == 6
-	for node in h.plans['inspect'] {
+	for node in h.plans['inspect'].nodes {
 		key := str_field(node, 'id')
 		report := review_rules(root, '', 'inspect', key)!.as_map()
 		assert str_field(report, 'securityAgent') == 'guard'
@@ -575,7 +576,7 @@ fn test_security_gate_requires_assigned_agent_and_real_evidence_array() ! {
 	root := harness_fixture()!
 	defer { os.rmdir_all(root) or {} }
 	h := load_harness(root, '')!
-	mut gate := h.plans['inspect'][2].clone()
+	mut gate := h.plans['inspect'].nodes[2].clone()
 	gate['minEvidence'] = 0
 	empty := parse_json('{"evidence":[]}')!
 	assert field(h.security_gate(gate, empty)!.as_map(), 'approved').bool()
@@ -601,12 +602,12 @@ fn test_runtime_refuses_incomplete_or_reordered_plans() ! {
 	h := load_harness(root, '')!
 	host := workflow_host(root, 'orchestrator')!
 	user := sample_identity()!.principal()!
-	plan := h.plans['inspect']
+	plan := h.plans['inspect'].nodes
 	mut swapped := plan.clone()
 	swapped[2], swapped[3] = swapped[3], swapped[2]
 	for i, broken in [plan[..0], plan[..5], swapped] {
 		invalid := Harness{ ...h, plans: {
-			'inspect': broken
+			'inspect': Plan{ ...h.plans['inspect'], nodes: broken }
 		} }
 		trace := RunTrace{root, 'incomplete-${i}', user}
 		if _ := invalid.run_workflow(Host{ ...host, trace: trace }, 'inspect', {

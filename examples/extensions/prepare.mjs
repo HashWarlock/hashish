@@ -32,8 +32,11 @@ policy.tools.push(...Object.keys(extensions), 'catalog.review');
 policy.toolchains.push('extension-v1');
 Object.assign(policy.agents, read('custom-agent/agents.json'));
 Object.assign(policy.skills, skills);
-policy.workflows.triage = read('custom-workflow-node/triage.json');
-policy.securityPacks.push('local:triage');
+const workflows = ['triage', 'dispatch'];
+for (const name of workflows) {
+  policy.workflows[name] = read('custom-workflow-node/' + name + '.json');
+  policy.securityPacks.push('local:' + name);
+}
 
 // Only the local feed can request reconciliation here. There is no database
 // backend, Node driver grant or publication skill in this policy.
@@ -49,9 +52,11 @@ cpSync(source('../dispatch'), root, {
 });
 const packs = join(root, 'security', 'packs');
 mkdirSync(packs, { recursive: true });
-cpSync(source('custom-security-standard/triage.json'), join(packs, 'triage.json'), {
-  force: false, errorOnExist: true,
-});
+for (const name of workflows) {
+  cpSync(source('custom-security-standard/' + name + '.json'), join(packs, name + '.json'), {
+    force: false, errorOnExist: true,
+  });
+}
 writeFileSync(join(root, 'harness.json'), JSON.stringify(policy, null, 2) + '\n', {
   flag: 'wx', mode: 0o600,
 });

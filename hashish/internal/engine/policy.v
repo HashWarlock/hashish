@@ -6,7 +6,7 @@ import hashish.internal.contracts
 import hashish.internal.model { Graph, node_value, registry_entries, strings_any }
 import hashish.internal.security { SecurityAgent, compile_security }
 import hashish.internal.storage { local, read_object }
-import hashish.internal.workflow { workflow_plan }
+import hashish.internal.workflow { Plan, workflow_plan }
 import json2
 
 struct Harness {
@@ -15,7 +15,7 @@ struct Harness {
 	product  map[string]json2.Any
 	graph    Graph
 	registry map[string]json2.Any
-	plans    map[string][]map[string]json2.Any
+	plans    map[string]Plan
 	security SecurityAgent
 }
 
@@ -26,11 +26,13 @@ fn load_harness(root string, path string) !Harness {
 	file := if path == '' { local(root, 'harness.json')! } else { path }
 	registry := read_object(file)!
 	b := new_broker(c, registry)!
-	mut plans := map[string][]map[string]json2.Any{}
+	mut plans := map[string]Plan{}
+	mut nodes := map[string][]map[string]json2.Any{}
 	for name, definition in registry_entries(registry, 'workflows') {
 		plans[name] = workflow_plan(b, name, definition)!
+		nodes[name] = plans[name].nodes
 	}
-	return Harness{root, b, c.product, graph, registry, plans, compile_security(b.product_id, b.security_agent, b.packs, plans)!}
+	return Harness{root, b, c.product, graph, registry, plans, compile_security(b.product_id, b.security_agent, b.packs, nodes)!}
 }
 
 // review_policy validates and fingerprints a candidate configuration without

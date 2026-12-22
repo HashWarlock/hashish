@@ -44,12 +44,12 @@ fn plan_broker() Broker {
 fn test_workflow_plan_dag_order_and_join() ! {
 	b := plan_broker()
 	plan := workflow_plan(b, 'fetch_evidence', parse_json(plan_definition)!)!
-	assert plan.map(str_field(it, 'id')) == ['request', 'brief', 'check', 'lookup', 'read', 'report',
+	assert plan.nodes.map(str_field(it, 'id')) == ['request', 'brief', 'check', 'lookup', 'read', 'report',
 		'end']
 	chain := plan_definition.replace('"needs":["read","lookup"]', '"needs":["read"]')
 		.replace('"needs":["check"],"agent":"staff","skill":"fetch"', '"needs":["lookup"],"agent":"staff","skill":"fetch"')
 		.replace('brief.evidence.0.hash', 'lookup.0.hash')
-	assert workflow_plan(b, 'chain', parse_json(chain)!)!.len == 7
+	assert workflow_plan(b, 'chain', parse_json(chain)!)!.nodes.len == 7
 }
 
 fn test_workflow_plan_rejects_invalid_definitions_at_review() ! {

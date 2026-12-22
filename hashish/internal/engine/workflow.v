@@ -4,7 +4,7 @@ import hashish.internal.contracts
 import hashish.internal.model { field, registry_entries, sorted_keys, str_field, string_list }
 import hashish.internal.schema { CatalogSchema, schema_type }
 import hashish.internal.security { outcome_integer }
-import hashish.internal.workflow { workflow_exit, workflow_input_schema, workflow_value }
+import hashish.internal.workflow { output_value, workflow_exit, workflow_input_schema }
 import json2
 import time
 
@@ -30,7 +30,7 @@ fn (h Harness) discovery(actor string, workflow_only bool) json2.Any {
 	if workflow_only { tools.clear() }
 	workflows := registry_entries(h.registry, 'workflows')
 	for name in sorted_keys(h.plans.keys()) {
-		plan := h.plans[name]
+		plan := h.plans[name].nodes
 		h.available(actor, plan) or { continue }
 		tools << json2.Any({
 			'name':        json2.Any('workflow.' + name)
@@ -75,7 +75,7 @@ fn (h Harness) security_gate(node map[string]json2.Any, context json2.Any) !json
 }
 
 fn (h Harness) evaluate_node(host Host, node map[string]json2.Any, input map[string]json2.Any,
-	results map[string]json2.Any, context json2.Any, output json2.Any) !json2.Any {
+	results map[string]json2.Any, context json2.Any, output json2.Any, mut run WorkflowRun) !json2.Any {
 	kind := str_field(node, 'kind')
 	match kind {
 		'input' {
@@ -84,10 +84,7 @@ fn (h Harness) evaluate_node(host Host, node map[string]json2.Any, input map[str
 			return input
 		}
 		'context', 'agent' {
-			mut args := map[string]json2.Any{}
-			for key, path in field(node, 'args').as_map() {
-				args[key] = workflow_value(results, path.str())!
-			}
+			args := h.worker_arguments(host, node, results, mut run)!
 			worker := Host{ ...host, actor: str_field(node, 'agent'), node: str_field(node, 'id') }
 			return h.invoke(worker, str_field(node, 'skill'), args)!
 		}
@@ -95,7 +92,7 @@ fn (h Harness) evaluate_node(host Host, node map[string]json2.Any, input map[str
 		'output' {
 			mut projected := map[string]json2.Any{}
 			for key, spec in field(node, 'fields').as_map() {
-				value := workflow_value(results, str_field(spec.as_map(), 'path'))!
+				value := output_value(results, spec.as_map())!
 				if !schema_type(value, str_field(spec.as_map(), 'type')) {
 					return error('Workflow output type mismatch for ' + key)
 				}
@@ -115,7 +112,7 @@ fn (h Harness) run_workflow(host Host, name string, input map[string]json2.Any) 
 		trace.event(host.actor, 'workflow.unknown', '', 'denied', timer)!
 		return error('A registered workflow and master identity are required')
 	}
-	plan := h.plans[name]
+	plan := h.plans[name].nodes
 	action := 'workflow.' + name
 	h.available(host.actor, plan) or {
 		trace.event(host.actor, action, '', 'denied', timer)!
@@ -128,11 +125,14 @@ fn (h Harness) run_workflow(host Host, name string, input map[string]json2.Any) 
 	mut context := json2.Any(json2.null)
 	mut output := json2.Any(json2.null)
 	mut exit_approved := false
+	table := h.plans[name].routes
+	mut run := WorkflowRun{ name: name, routes: table.start() }
 	for node in plan {
 		id := str_field(node, 'id')
 		kind := str_field(node, 'kind')
-		if !contracts.workflow_slot(kind, results.len, plan.len) || id in results
-			|| string_list(node, 'needs').any(it !in results) {
+		if run.routes.skipped(id) { continue }
+		if !contracts.workflow_slot(kind, results.len, table.active) || id in results
+			|| !run.routes.ready(id, string_list(node, 'needs'), kind == 'output') {
 			trace.event(host.actor, action, '', 'denied', timer)!
 			return error('Invalid workflow execution order')
 		}
@@ -140,7 +140,7 @@ fn (h Harness) run_workflow(host Host, name string, input map[string]json2.Any) 
 		label := if 'skill' in node { 'skill.' + str_field(node, 'skill') } else { 'node.' + kind }
 		clock := time.new_stopwatch()
 		trace.event(agent, label, id, 'started', clock)!
-		data := h.evaluate_node(host, node, input, results, context, output) or {
+		data := h.evaluate_node(host, node, input, results, context, output, mut run) or {
 			outcome := if kind == 'security' { 'denied' } else { 'failure' }
 			trace.event(agent, label, id, outcome, clock)!
 			trace.event(host.actor, action, '', outcome, timer)!
@@ -155,13 +155,17 @@ fn (h Harness) run_workflow(host Host, name string, input map[string]json2.Any) 
 			records << data
 		}
 		trace.event(agent, label, id, 'success', clock)!
+		run.record(host, h.broker.pin, id, data) or {
+			trace.event(host.actor, action, '', 'failure', timer)!
+			return error('Workflow stopped at ${id}: ${err.msg()}')
+		}
 		results[id] = data
 		if kind == 'context' { context = data }
 		if kind == 'output' { output = data }
 		if kind == 'exit' { exit_approved = data is bool && data.bool() }
 	}
 	fields := if output is map[string]json2.Any { output.len } else { 0 }
-	if !contracts.workflow_can_release(plan.len, results.len, fields, exit_approved) {
+	if run.inbox.len != 0 || !run.routes.complete() || !contracts.workflow_can_release(table.active, results.len, fields, exit_approved) {
 		trace.event(host.actor, action, '', 'denied', timer)!
 		return error('Workflow did not complete an approved exit')
 	}

@@ -16,6 +16,8 @@
 | GitHub API, CLI credentials and repository seeding | [github](internal/github) |
 | JSON-RPC, protocol negotiation and stdio framing | [mcp](internal/mcp) |
 | Case history, messages, decisions and observations | [memory](internal/memory) |
+| Typed workflow messages, immutable payloads and envelope validation | [messaging](internal/messaging) |
+| Ordered edge selection, delivery tracking and branch completion | [routing](internal/routing) |
 | Graph types, canonical JSON, identifiers and digest helpers | [model](internal/model) |
 | Schema validation and required field evaluation | [schema](internal/schema) |
 | Security packs, outcome checks and node rulesets | [security](internal/security) |

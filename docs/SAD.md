@@ -9,7 +9,8 @@ The standalone harness includes the V catalog and graph runtime from [HashWarloc
 1. A product owner maintains [[data:Catalog]] and its standards in Git. A security owner selects [[data:Security packs]] and defines outcomes for the workflow nodes. An operator reviews the generated checks and configures a policy digest in the launcher.
 2. A user signs in through the [[external:identity-provider]]. The capability broker combines that user's grants with the selected agent's approved operations. A trusted host can run [[mcp:exposes:hashish]] for one signed-in user and one product.
 3. The master validates the input, builds a bounded brief and requires the security agent to check the evidence before delegating work. The security agent applies the [generated rules](security.md) to each node's actual result. A failed rule stops the workflow before a downstream node can use the result.
-4. Only the projected fields can reach the caller, and only after the exit criteria pass. [[data:Audit events]] connect the request to the initiating user, delegated agents and timing. Operators need a separate auditor grant to inspect other users' activity.
+4. An approved [switch](workflows.md#route-a-message-to-one-worker) can send a typed message to one of several workers. The master records which route ran and checks that the selected worker completed.
+5. Only the projected fields can reach the caller, and only after the exit criteria pass. [[data:Audit events]] connect the request to the initiating user, delegated agents and timing. Operators need a separate auditor grant to inspect other users' activity.
 
 ## Product lifecycle and integrations
 

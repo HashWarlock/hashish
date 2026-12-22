@@ -28,7 +28,18 @@ export async function exerciseExtensions(cli, home, session, user) {
     return JSON.parse(result.stdout);
   };
   const direct = name => command('run', examples + '/custom-skill/' + name + '.json');
-  const triage = name => command('run', examples + '/custom-workflow-node/' + name + '.json');
+  const workflow = name => command('run', examples + '/custom-workflow-node/' + name + '.json');
+  const deniedEvents = async (request, rule) => {
+    await assert.rejects(workflow(request), error => {
+      assert.ok(error.stderr.includes(rule + ' denied'), error.stderr);
+      assert.equal(error.stdout, '');
+      return true;
+    });
+    const denied = (await command('activity', '--limit', '500')).events
+      .find(e => e.action === 'rule.' + rule && e.outcome === 'denied');
+    assert.ok(denied);
+    return (await command('activity', '--trace', denied.trace, '--limit', '500')).events;
+  };
   const approve = async () => {
     write();
     const review = await command('review');
@@ -38,14 +49,14 @@ export async function exerciseExtensions(cli, home, session, user) {
   // A manifest's declared outputs participate in graph compilation.
   policy.extensions['ext.score'].output.urgent = 'string';
   write();
-  await assert.rejects(command('review'), /incompatible workflow/);
+  await assert.rejects(command('review'), /incompatible workflow|Edge must map declared source fields/);
   policy.extensions['ext.score'].output.urgent = 'boolean';
   await approve();
   await assert.rejects(direct('score'), /not assigned/);
   policy.principals[user] = { agents: ['orchestrator'], workflowOnly: true, audit: false };
   await approve();
   await assert.rejects(direct('score'), /only run approved workflows/);
-  const result = await triage('run');
+  const result = await workflow('run');
   assert.deepEqual(result.output, { queue: 'expedite', approved: true });
   const trace = await command('activity', '--trace', result.traceId, '--limit', '500');
   assert.ok(trace.events.some(e => e.node === 'route' && e.agent === 'dispatcher'
@@ -53,16 +64,53 @@ export async function exerciseExtensions(cli, home, session, user) {
   const metrics = await command('telemetry', '--trace', result.traceId);
   assert.equal(metrics.categories.find(c => c.category === 'extension').success, 2);
   assert.ok(!JSON.stringify(metrics).includes('ext.routing'));
-  await assert.rejects(triage('denied'), asyncError => {
-    assert.match(asyncError.stderr, /triage.urgent-only denied/);
-    assert.equal(asyncError.stdout, '');
-    return true;
-  });
-  const denied = (await command('activity', '--limit', '500')).events
-    .find(e => e.action === 'rule.triage.urgent-only' && e.outcome === 'denied');
-  assert.ok(denied);
-  const stopped = await command('activity', '--trace', denied.trace);
-  assert.ok(!stopped.events.some(e => e.node === 'route'));
+  const stopped = await deniedEvents('denied', 'triage.urgent-only');
+  assert.ok(!stopped.some(e => e.node === 'route'));
+
+  for (const [queue, edge, inactive, otherEdge] of [
+    ['expedite', 'urgent-route', 'standard', 'standard-route'],
+    ['standard', 'standard-route', 'expedite', 'urgent-route'],
+  ]) {
+    const routed = await workflow(queue);
+    assert.equal(routed.status, 'completed');
+    assert.deepEqual(routed.output, { queue, approved: true });
+    const events = (await command('activity', '--trace', routed.traceId, '--limit', '500')).events.reverse();
+    assert.ok(events.every(e => e.user === user && e.node !== inactive && e.node !== otherEdge));
+    assert.deepEqual(events.filter(e => e.node === edge).map(e => e.action), [
+      'edge.created', 'edge.validated', 'edge.authorized', 'edge.routed', 'edge.delivered',
+    ]);
+    const success = events.filter(e => e.outcome === 'success');
+    assert.deepEqual(success.filter(e => /^(node|skill)\./.test(e.action)).map(e => e.node),
+      ['request', 'briefing', 'check', 'score', queue, 'result', 'finish']);
+    assert.ok(success.some(e => e.action === 'rule.dispatch.' + queue && e.node === queue));
+    assert.ok(success.some(e => e.action === 'rule.cisa.recorded-steps'));
+    const report = await command('telemetry', '--trace', routed.traceId);
+    assert.ok(report.categories.some(c => c.category === 'edge' && c.success > 0));
+    assert.doesNotMatch(JSON.stringify(report), /urgent-route|standard-route|product:dispatch/);
+  }
+
+  // A changed predicate invalidates approval. Even with a new test pin,
+  // the branch rule must reject a mismatched queue without trying the default.
+  const condition = policy.workflows.dispatch.edges[0].when;
+  condition.value = false;
+  write();
+  await assert.rejects(workflow('standard'), /Unapproved policy/);
+  await approve();
+  const failed = await deniedEvents('standard', 'dispatch.expedite');
+  assert.ok(!failed.some(e => ['standard-route', 'standard', 'result', 'finish'].includes(e.node)));
+  condition.value = true;
+
+  // Denying the source must stop the workflow before either branch receives a message.
+  const packPath = join(root, 'security', 'packs', 'dispatch.json');
+  const original = readFileSync(packPath, 'utf8');
+  const pack = JSON.parse(original);
+  const scoreRule = pack.controls.flatMap(c => c.rules).find(r => r.id === 'score-fields');
+  scoreRule.check = { op: 'equals', path: 'urgent', value: true };
+  writeFileSync(packPath, JSON.stringify(pack));
+  await approve();
+  const blocked = await deniedEvents('standard', 'dispatch.score-fields');
+  assert.ok(!blocked.some(e => ['urgent-route', 'standard-route'].includes(e.node) || e.action === 'skill.route'));
+  writeFileSync(packPath, original);
 
   policy.principals[user] = { agents: ['observer', 'dispatcher'], audit: false };
   await approve();

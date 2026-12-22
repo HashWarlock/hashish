@@ -1,0 +1,55 @@
+{
+  "description": "Route Dispatch exceptions to one queue using an approved urgency score.",
+  "nodes": [
+    {
+      "id": "request", "kind": "input", "outcome": "dispatch-request", "needs": [],
+      "fields": { "query": "string", "priority": "integer" }
+    },
+    {
+      "id": "briefing", "kind": "context", "outcome": "sourced-context", "needs": ["request"],
+      "agent": "analyst", "skill": "brief", "args": { "query": "request.query" }
+    },
+    {
+      "id": "check", "kind": "security", "outcome": "access-decision", "needs": ["briefing"],
+      "agent": "guard", "minEvidence": 1, "requireClean": true
+    },
+    {
+      "id": "score", "kind": "agent", "outcome": "dispatch-score", "needs": ["check"],
+      "agent": "dispatcher", "skill": "score", "args": { "priority": "request.priority" }
+    },
+    {
+      "id": "expedite", "kind": "agent", "outcome": "expedited-queue", "needs": ["score"],
+      "agent": "dispatcher", "skill": "route", "args": { "urgent": "score.urgent" }
+    },
+    {
+      "id": "standard", "kind": "agent", "outcome": "standard-queue", "needs": ["score"],
+      "agent": "dispatcher", "skill": "route", "args": { "urgent": "score.urgent" }
+    },
+    {
+      "id": "result", "kind": "output", "outcome": "dispatch-release", "needs": ["expedite", "standard"],
+      "fields": {
+        "queue": { "paths": ["expedite.queue", "standard.queue"], "type": "string" },
+        "approved": { "path": "check.approved", "type": "boolean" }
+      }
+    },
+    {
+      "id": "finish", "kind": "exit", "outcome": "completed-run", "needs": ["result"],
+      "criteria": [
+        { "field": "approved", "op": "equals", "value": true },
+        { "field": "queue", "op": "nonempty" }
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "id": "urgent-route", "from": "score", "to": "expedite",
+      "when": { "field": "urgent", "op": "equals", "value": true },
+      "message": { "urgent": "score.urgent" }
+    },
+    {
+      "id": "standard-route", "from": "score", "to": "standard",
+      "default": true,
+      "message": { "urgent": "score.urgent" }
+    }
+  ]
+}
