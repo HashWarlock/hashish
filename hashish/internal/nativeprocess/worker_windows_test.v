@@ -28,15 +28,29 @@ fn test_worker_releases_all_process_and_stream_handles() ! {
 	os.cp(os.executable(), exe)!
 	os.write_file(invalid, 'invalid executable')!
 	os.write_file(input, '{}\n')!
-	mut warm := launch(exe, input)!
-	warm.close()
-	before := handle_count()
-	for _ in 0 .. 8 {
-		mut child := launch(exe, input)!
-		child.close()
+	// GetProcessHandleCount measures the whole test process, including the
+	// runtime. Exercise both OS paths and initialize GC before the baseline,
+	// as in V's os/exec_handles_windows_test.c.v.
+	for _ in 0 .. 3 {
+		mut warm := launch(exe, input)!
+		warm.close()
 		if _ := launch(invalid, input) {
 			assert false
 		}
 	}
-	assert handle_count() <= before + 1
+	gc_collect()
+	before := handle_count()
+	for _ in 0 .. 24 {
+		mut child := launch(exe, input)!
+		child.close()
+	}
+	after_launch := handle_count()
+	assert after_launch <= before, 'Successful worker launches grew handle count from ${before} to ${after_launch}'
+	for _ in 0 .. 24 {
+		if _ := launch(invalid, input) {
+			assert false
+		}
+	}
+	after_error := handle_count()
+	assert after_error <= after_launch, 'Failed worker launches grew handle count from ${after_launch} to ${after_error}'
 }
