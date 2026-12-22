@@ -2,9 +2,10 @@
 
 Use a clean, private copy of the Dispatch sample. Follow [My Map setup](../../docs/map.md) to bind two different signed-in users to `mapper` and `curator` and pin the reviewed policy. Run the commands below from the repository with `PRODUCT` pointing to that private copy. The browser equivalent is `hashish map --root "$PRODUCT"` in each approved session.
 
-The mapper views the catalog and posts a comment that is pinned to the bundled Dispatch product revision.
+The mapper places Dispatch at (120, −60), checks the layout and posts a comment pinned to the bundled product revision. The CLI operates on the single-product board. Use a [multi-product canvas](../../docs/map.md#add-products-to-the-canvas) to draw connections.
 
 ```sh
+bin/hashish run examples/map/move.json --root "$PRODUCT"
 bin/hashish run examples/map/view.json --root "$PRODUCT"
 bin/hashish run examples/map/comment.json --root "$PRODUCT"
 bin/hashish run examples/map/context.json --root "$PRODUCT"
@@ -25,4 +26,4 @@ bin/hashish run examples/map/case.json --root "$PRODUCT"
 bin/hashish run examples/map/index.json --root "$PRODUCT"
 ```
 
-The new path is `v1/operations/ownership/route-exceptions/dispatch/handoff-22`. Reusing the same comment request is safe. The review and case opening are single-use. For a different record, copy its `id` and `hash` from `view.json` output and use a new UUID for the comment and review. The [integration fixture](../../test/integration/map.mjs) exercises all six requests and verifies exclusion after a catalog revision.
+The new path is `v1/operations/ownership/route-exceptions/dispatch/handoff-22`. Reusing the same comment request is safe. The review and case opening are single-use. For a different record, copy its `id` and `hash` from `view.json` output and use a new UUID for the comment and review. The [integration fixture](../../test/integration/map.mjs) exercises all seven requests and verifies exclusion after a catalog revision.

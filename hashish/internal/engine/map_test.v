@@ -4,6 +4,7 @@ import hashish.internal.auth { Identity }
 import hashish.internal.catalog { init_catalog }
 import hashish.internal.model { encode, field, parse_json, pretty, str_field, string_list, strings_any }
 import hashish.internal.storage { local, read_object, write_new }
+import hashish.internal.telemetry { audit_report }
 import json2
 import os
 import rand
@@ -146,11 +147,17 @@ fn test_map_access_filters_cases_and_rejects_untrusted_fields() ! {
 	assert view['index']!.as_map()['total']!.int() == 0
 	assert !encode(view).contains('delivery-31')
 	assert string_list(view['products']!.as_array()[0].as_map(), 'permissions') == ['map.view']
+	assert !view['layout']!.as_map()['editable']!.bool()
+	map_denied(viewer, '{"tool":"map.layout","args":{"action":"move","id":"dispatch","x":0,"y":0}}')!
 	map_denied(viewer, '{"tool":"case.message","product":"dispatch","args":{"id":"delivery-31","message":"Unauthorized"}}')!
 	for raw in [
 		'{"tool":"map.view","args":{},"actor":"curator"}',
 		'{"tool":"map.view","args":{"root":"/"}}',
 		'{"tool":"map.view","args":[]}',
+		'{"tool":"map.layout","product":"dispatch","args":{"action":"move","id":"dispatch","x":0,"y":0}}',
+		'{"tool":"map.layout","args":{"action":"move","id":"dispatch","x":0,"y":0,"products":["dispatch"]}}',
+		'{"tool":"map.layout","args":{"action":"move","id":"dispatch","x":0.5,"y":0}}',
+		'{"tool":"map.layout","args":{"action":"connect","from":"dispatch","to":"other"}}',
 		'{"tool":"case.get","product":"dispatch","args":{"id":"delivery-31"}}',
 		'{"tool":"case.message","product":"other","args":{"id":"delivery-31","message":"Wrong product"}}',
 		'{"tool":"case.message","product":"dispatch","user":"other","args":{"id":"delivery-31","message":"Impersonate"}}',
@@ -168,6 +175,66 @@ fn test_map_access_filters_cases_and_rejects_untrusted_fields() ! {
 	for text in ['Unauthorized', 'Wrong product', 'Impersonate', 'Changed session'] {
 		assert !encode(after).contains(text)
 	}
+}
+
+fn test_map_layout_is_shared_only_within_the_checked_portfolio() ! {
+	base := os.join_path(os.temp_dir(), 'hs-map-layout-' + rand.uuid_v4())
+	defer { os.rmdir_all(base) or {} }
+	first := os.join_path(base, 'dispatch')
+	second := os.join_path(base, 'returns')
+	host := map_fixture(first, 'dispatch')!
+	other := map_fixture(second, 'returns')!
+	main := map_source(first, host)!
+	peer := map_source(second, other)!
+	session := MapSession{[main, peer]}
+	before := map_read(session, '{}')!
+	assert before['layout']!.as_map()['editable']!.bool()
+	move := '{"tool":"map.layout","args":{"action":"move","id":"returns","x":-12,"y":46}}'
+	link := '{"tool":"map.layout","args":{"action":"connect","from":"dispatch","to":"returns"}}'
+	session.handle(parse_json(move)!.as_map())!
+	board := session.handle(parse_json(link)!.as_map())!
+	assert board.as_map()['editable']!.bool()
+	assert board.as_map()['positions']!.as_array().len == 1
+	assert board.as_map()['connections']!.as_array().len == 1
+	teammate := MapSession{[
+		map_source(first, Host{ ...host, identify: teammate_identity })!,
+		map_source(second, Host{ ...other, identify: teammate_identity })!,
+	]}
+	after := map_read(teammate, '{"product":"dispatch"}')!
+	assert after['layout']! == board
+	assert after['index']! == before['index']!
+	assert after['products']!.as_array()[0].as_map()['catalogDigest']! ==
+		before['products']!.as_array()[0].as_map()['catalogDigest']!
+	// View access to the second product alone must not authorize an edit
+	// anywhere on this shared board, including to the primary's position.
+	viewer := map_source(second, Host{ ...other, actor: 'viewer' })!
+	limited := MapSession{[main, viewer]}
+	assert !map_read(limited, '{}')!['layout']!.as_map()['editable']!.bool()
+	map_denied(limited, move.replace('returns', 'dispatch'))!
+	mismatched := MapSession{[main, MapSource{ ...peer, host: Host{ ...peer.host, approval: '' } }]}
+	map_denied(mismatched, move)!
+	map_denied(mismatched, '{"tool":"map.view","args":{}}')!
+	assert map_read(session, '{}')!['layout']! == board
+	// A direct skill call knows only the single local product. It must
+	// neither return nor modify the portfolio layout stored at the same root.
+	direct := host.call(first, Operation{
+		action: 'cli.run'
+		request: parse_json('{"skill":"map_view","args":{}}')!.as_map()
+	})!
+	assert direct.as_map()['layout']! == before['layout']!
+	if _ := host.call(first, Operation{
+		action: 'cli.run'
+		request: parse_json(link.replace('"tool":"map.layout"', '"skill":"map_layout"'))!.as_map()
+	}) {
+		assert false, 'Cross-product connection without a checked portfolio'
+	}
+	unlinked := teammate.handle(parse_json(link.replace('connect', 'disconnect'))!.as_map())!
+	assert unlinked.as_map()['connections']!.as_array().len == 0
+	assert map_read(session, '{}')!['layout']! == unlinked
+	events := audit_report(first, teammate_identity()!.principal()!, '', 100)!.as_map()['events']!.as_array()
+	assert events.any(str_field(it.as_map(), 'action') == 'tool.map.layout'
+		&& str_field(it.as_map(), 'outcome') == 'success')
+	assert !encode(events).contains('returns')
 }
 
 fn test_map_comments_need_a_second_principal_before_becoming_context() ! {

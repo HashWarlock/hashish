@@ -2,9 +2,8 @@ module telemetry
 
 import hashish.internal.contracts
 import hashish.internal.model { field, valid_principal }
-import hashish.internal.storage { connect_sqlite, local, write_new }
+import hashish.internal.storage { private_sqlite_path, private_sqlite_writer }
 import json2
-import os
 import time
 
 // Keep user activity out of the searchable catalog and the agent's context.
@@ -42,24 +41,7 @@ fn audit_label(value string) bool {
 }
 
 fn audit_path(root string) !string {
-	path := local(root, audit_database)!
-	$if !windows {
-		dir := os.dir(path)
-		if os.exists(dir) && os.lstat(dir)!.mode & 0o022 != 0 {
-			return error('Audit directory writable by other users')
-		}
-	}
-	for suffix in ['', '-journal', '-wal', '-shm'] {
-		file := local(root, audit_database + suffix)!
-		info := os.lstat(file) or {
-			if os.is_not_exist(err) { continue }
-			return err
-		}
-		if info.get_filetype() != .regular || info.nlink > 1 {
-			return error('Unsafe audit file')
-		}
-	}
-	return path
+	return private_sqlite_path(root, audit_database)!
 }
 
 fn audit_event(root string, event AuditEvent) ! {
@@ -69,19 +51,8 @@ fn audit_event(root string, event AuditEvent) ! {
 		event.action, event.outcome, event.duration_ms) {
 		return error('Invalid audit event')
 	}
-	path := audit_path(root)!
-	os.mkdir_all(os.dir(path), mode: 0o700)!
-	ignore := local(root, '.hashstack/.gitignore')!
-	if !os.exists(ignore) {
-		write_new(ignore, '*\n') or {
-			if !os.is_file(ignore) { return err }
-		}
-	}
-	mut db := connect_sqlite(path, storage.sqlite_read_write_create)!
+	mut db := private_sqlite_writer(root, audit_database)!
 	defer { db.close() }
-	$if !windows {
-		os.chmod(path, 0o600)!
-	}
 	db.exec(audit_pragmas + 'PRAGMA synchronous = FULL; BEGIN IMMEDIATE;')!
 	db.exec(audit_schema)!
 	insert := db.prepare('INSERT INTO activity (at,trace,principal,agent,action,node,outcome,duration_ms)

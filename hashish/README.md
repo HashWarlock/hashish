@@ -9,6 +9,7 @@
 | Authentication, OAuth device flow, private session cache | [auth](internal/auth) |
 | Capability grants, skill definitions and directive compilation | [broker](internal/broker) |
 | Embedded browser canvas and loopback HTTP admission | [canvas](internal/canvas) |
+| Shared product positions and undirected connections | [layout](internal/layout) |
 | Revision-bound comments, replies, reviews and context projection | [discussion](internal/discussion) |
 | Semantic paths, compressed tree, revision digests and facet filters | [knowledge](internal/knowledge) |
 | Product map snapshots and portfolio assembly | [productmap](internal/productmap) |

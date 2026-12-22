@@ -26,6 +26,8 @@ Only [SQLite](../hashish/internal/sqlite), [file operations](../hashish/internal
 
 The [canvas server](../hashish/internal/canvas) serves embedded assets on loopback. The engine rechecks each selected product through the authenticated dispatcher. The [discussion store](../hashish/internal/discussion) projects current, independently reviewed comments into context. The [product map](../hashish/internal/productmap) supplies authorized case records to the [knowledge index](../hashish/internal/knowledge). Prefix and facet filters run before the result limit. See [[adr:0009-review-product-discussion]].
 
+The [layout store](../hashish/internal/layout) saves product positions and undirected connections in a separate SQLite database at the primary root. The engine derives the board key from the sorted, authorized product IDs. Each move or link edit changes one row. The board has no effect on evidence selection, workflow routes or decision digests.
+
 ### Workflow messages
 
 The [routing module](../hashish/internal/routing) groups edges by source and keeps selected, inactive, delivered and completed nodes separate. [Messaging](../hashish/internal/messaging) creates an immutable JSON snapshot after source approval. The engine holds it in a per-run inbox, checks the receiving agent and skill, and removes it on delivery. The output can join alternatives only when one selected worker has succeeded in each group. See [[adr:0008-route-typed-workflow-messages]] and [[document:docs/workflows.md]].

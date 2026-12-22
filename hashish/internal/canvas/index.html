@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>My Map · Hashish</title>
   <link rel="stylesheet" href="/app.css">
+  <script defer src="/freeform.js"></script>
   <script defer src="/app.js"></script>
 </head>
 <body>
@@ -12,8 +13,12 @@
     <div class="brand"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15M15 6v15"/></svg>
       <div><h1>My Map</h1><span id="scope">Hashish · Product catalog</span></div>
     </div>
-    <nav aria-label="Map view"><button id="canvas" aria-pressed="true">Canvas</button><button id="index" aria-pressed="false">Knowledge index</button></nav>
-    <div class="session"><span id="identity"></span><button id="refresh"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6v5h-5M4 18v-5h5M20 11a8 8 0 0 0-15-3M4 13a8 8 0 0 0 15 3"/></svg> Refresh</button></div>
+    <nav aria-label="Map view">
+      <button id="canvas" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="11" height="11" rx="2"/><path d="M17 10h2a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2h-7a2 2 0 0 1-2-2v-2"/></svg>Canvas</button>
+      <button id="decisions" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><path d="M6 10v5q0 3 3 3h5M10 6h5q3 0 3 3v5"/></svg>Decisions</button>
+      <button id="index" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 10 5-10 5L2 8zM2 12l10 5 10-5M2 16l10 5 10-5"/></svg>Knowledge index</button>
+    </nav>
+    <div class="session"><span id="identity"></span><button id="refresh" aria-label="Refresh" title="Refresh"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6v5h-5M4 18v-5h5M20 11a8 8 0 0 0-15-3M4 13a8 8 0 0 0 15 3"/></svg></button></div>
   </header>
   <form id="filters" hidden>
     <select name="product" aria-label="Product"></select>
@@ -36,6 +41,7 @@
   <main hidden>
     <section id="board" aria-label="Product map"></section>
     <aside aria-label="Inspector">
+      <button id="close-panel" aria-label="Close panel" title="Close panel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M6 18 18 6"/></svg></button>
       <div id="summary"></div>
       <div id="panes">
         <button id="discussion" aria-pressed="true">Discussion</button>

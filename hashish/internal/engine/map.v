@@ -3,8 +3,9 @@ module engine
 import hashish.internal.canvas
 import hashish.internal.contracts
 import hashish.internal.discussion
+import hashish.internal.layout
 import hashish.internal.memory { memory_graph }
-import hashish.internal.model { Graph, field, sorted_keys, str_field, valid_digest }
+import hashish.internal.model { Graph, field, sorted_keys, str_field, string_list, valid_digest }
 import hashish.internal.productmap
 import hashish.internal.storage { read_object }
 import json2
@@ -20,7 +21,7 @@ fn (h Harness) map_skills(actor string, workflow_only bool) map[string]string {
 		skill := h.broker.skills[name]
 		if skill.steps.len != 1 || skill.worker.name != '' { continue }
 		tool := skill.steps[0]
-		if tool !in ['map.view', 'case.get'] && contracts.map_operation(tool, 3, true, true) == 0 {
+		if tool !in ['map.view', 'map.layout', 'case.get'] && contracts.map_operation(tool, 3, true, true) == 0 {
 			continue
 		}
 		granted := if _ := h.broker.authorize(actor, name) { true } else { false }
@@ -39,15 +40,39 @@ fn (h Harness) map_snapshot(host Host, skills map[string]string) !json2.Any {
 	return productmap.snapshot(h.product, h.graph, history, comments, host.user, sorted_keys(skills.keys()))
 }
 
+fn board_state(value json2.Any, editable bool) json2.Any {
+	mut board := value.as_map().clone()
+	board['editable'] = editable
+	return board
+}
+
+// Authorize every product before reading a shared board. Search filters only
+// affect the case projection, never the saved scope or the decision digest.
+fn map_portfolio(root string, snapshots []json2.Any, filters map[string]json2.Any) !json2.Any {
+	mut view := productmap.portfolio(snapshots, filters)!.as_map().clone()
+	products := field(view, 'products').as_array()
+	ids := products.map(str_field(it.as_map(), 'id'))
+	editable := products.all('map.layout' in string_list(it.as_map(), 'permissions'))
+	view['layout'] = board_state(layout.read(root, ids)!, editable)
+	return view
+}
+
 // The same skills can be granted explicitly for authenticated CLI and MCP
 // calls. A write alone never conveys visibility into a private discussion.
 fn (h Harness) map_tool(host Host, tool string, args map[string]json2.Any) !json2.Any {
 	skills := h.map_skills(host.actor, false)
 	if tool !in skills || host.user == '' { return error('Map access denied') }
 	if tool == 'map.view' {
-		return productmap.portfolio([h.map_snapshot(host, skills)!], args)!
+		return map_portfolio(h.root, [h.map_snapshot(host, skills)!], args)!
 	}
-	return discussion.append(h.root, h.broker.product_id, host.actor + '@' + host.user, tool, args, h.graph)!
+	actor := host.actor + '@' + host.user
+	if tool == 'map.layout' {
+		// CLI and MCP have no launcher portfolio. They can only edit the
+		// single-product board, even if other boards share the same root.
+		ids := if host.map_products.len == 0 { [h.broker.product_id] } else { host.map_products }
+		return board_state(layout.apply(h.root, ids, actor, args)!, true)
+	}
+	return discussion.append(h.root, h.broker.product_id, actor, tool, args, h.graph)!
 }
 
 fn (h Harness) map_request(host Host, op Operation, access UserAccess) !json2.Any {
@@ -73,6 +98,10 @@ fn (h Harness) map_request(host Host, op Operation, access UserAccess) !json2.An
 		return error('Product changed')
 	}
 	name := skills[tool] or { return error('Map operation denied') }
+	if op.action == 'map.layout.check' {
+		if tool != 'map.layout' { return error('Expected layout permission check') }
+		return json2.Any(true)
+	}
 	return h.invoke(host, name, field(op.request, 'args').as_map())!
 }
 
@@ -127,7 +156,32 @@ fn map_session(root string, host Host, path string) !MapSession {
 	return MapSession{sources}
 }
 
+// Each secondary authorizes the edit with its current policy and identity.
+// Only the primary runs the write skill and owns the SQLite transaction.
+fn (session MapSession) edit_layout(args json2.Any) !json2.Any {
+	for source in session.sources[1..] {
+		source.host.call(source.root, Operation{
+			action:  'map.layout.check'
+			request: {
+				'tool':    json2.Any('map.layout')
+				'product': source.product
+			}
+		})!
+	}
+	first := session.sources[0]
+	host := Host{ ...first.host, map_products: session.sources.map(it.product) }
+	return host.call(first.root, Operation{
+		action:  'map.write'
+		request: {
+			'tool':    json2.Any('map.layout')
+			'product': first.product
+			'args':    args
+		}
+	})!
+}
+
 fn (session MapSession) handle(request map[string]json2.Any) !json2.Any {
+	if session.sources.len == 0 { return error('Empty map portfolio') }
 	tool := str_field(request, 'tool')
 	product := str_field(request, 'product')
 	args := field(request, 'args')
@@ -143,8 +197,13 @@ fn (session MapSession) handle(request map[string]json2.Any) !json2.Any {
 			}
 			snapshots << part
 		}
-		return productmap.portfolio(snapshots, args.as_map()) or {
-			return error('Invalid map filters or decision records')
+		return map_portfolio(session.sources[0].root, snapshots, args.as_map()) or {
+			return error('Cannot load map filters, decisions or layout')
+		}
+	}
+	if route == 4 {
+		return session.edit_layout(args) or {
+			return error('Layout edit declined. Check all product permissions and refresh the map.')
 		}
 	}
 	if route in [2, 3] {

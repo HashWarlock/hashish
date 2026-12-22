@@ -120,6 +120,9 @@ fn (s LocalCanvas) dispatch(request http.Request) http.Response {
 		4 {
 			return s.api(request)
 		}
+		5 {
+			return response(.ok, 'text/javascript; charset=utf-8', $embed_file('@VMODROOT/hashish/internal/canvas/freeform.js').to_string())
+		}
 		else {
 			return rejected(.not_found, 'Unknown map endpoint')
 		}

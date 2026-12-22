@@ -132,7 +132,8 @@ Directives enforce field presence and tool restrictions. They cannot establish w
 | `context.query` | Literal `query` or exact ID/hash, optional `kind` and `limit` from 1 to 50. Returns ranked references, hashes and snippets. |
 | `context.build` | Same inputs plus `depth` from 0 to 3 and `budgetBytes` from 1024 to 65536. Default depth 1 and 8192 compact JSON bytes. |
 | `context.get` | Exact `id` or full hash in the id field, optional UTF-8 byte `offset` and page `limit` from 4 to 16384. Concatenate chunks of canonical JSON and use the returned hash with `nextOffset` to avoid mixing versions. |
-| `map.view` | [My Map](map.md) labels, discussion and authorized cases. Optional filters include `product`, `owner`, `stage`, `topic`, `intent`, `outcome`, `status`, `prefix` and `query`. |
+| `map.view` | [My Map](map.md) layout, labels, discussion and authorized cases. Optional case filters include `product`, `owner`, `stage`, `topic`, `intent`, `outcome`, `status`, `prefix` and `query`. |
+| `map.layout` | Requires direct view and edit grants across the portfolio. Use action `move` with product `id` and integer `x`, `y` from −100000 through 100000. Actions `connect` and `disconnect` take distinct `from` and `to` product IDs. Only the browser launcher supplies a multi-product scope. CLI and MCP calls can move the local product on its single-product board. |
 | `map.comment` | Requires `map.view`, a catalog `target` ID, full node `hash` and `message`. Optional UUID fields `id` and `replyTo` support retries and replies. |
 | `map.review` | Requires `map.view`, comment `id` and `verdict` of `accept` or `reject` from another signed-in user. |
 | `case.open` | Unique `id`, `stage`, `description`, optional array of exact node IDs in `links`. Supply `topic` and `intent` together as lowercase slugs. Optional `outcome`, `alternative` and `check` describe the decision. |

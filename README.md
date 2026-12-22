@@ -28,7 +28,7 @@ For an external product, [try Dispatch](docs/harness.md). Authorized direct skil
 
 ## Collaborate on a product map
 
-Run `hashish map` with a signed-in, approved `mapper` or `curator` agent. [My Map](docs/map.md) connects products to cases and business outcomes. Discuss a catalog revision, have a teammate review a comment for context, then compare decisions by stage, topic and intent. The [Dispatch walkthrough](examples/map) exercises the same capabilities from the CLI.
+Run `hashish map` with a signed-in, approved `mapper` or `curator` agent. On the [shared canvas](docs/map.md), drag products into place, pull a connector between them and open a discussion from any product. Use **Decisions** to follow cases to business outcomes and **Knowledge index** to compare decisions by stage, topic and intent. The [Dispatch walkthrough](examples/map) covers layout and comment review from the CLI.
 
 ## Extend a domain
 

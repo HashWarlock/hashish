@@ -7,6 +7,7 @@ const $ = selector => document.querySelector(selector);
 const filters = $('#filters'), dialog = $('dialog'), board = $('#board');
 let data, product, selected, target, mode = 'canvas', pane = 'discussion', busy = false;
 let active = {}, signature = '', facets = {}, draft = new Map(), generation = 0;
+let studio, panel = '';
 const allow = name => product.permissions.includes(name);
 const productFor = id => data.products.find(p => p.id === id);
 const label = value => value.replaceAll('-', ' ');
@@ -45,7 +46,7 @@ function tell(message = '', error = false) {
   $('#notice').textContent = message;
 }
 async function request(tool, args) {
-  const payload = tool === 'map.view' ? {tool,args} : {tool,args,product:product.id};
+  const payload = ['map.view','map.layout'].includes(tool) ? {tool,args} : {tool,args,product:product.id};
   const res = await fetch('/api', {method:'POST', credentials:'omit', cache:'no-store',
     headers:{'Content-Type':'application/json', 'X-Hashish-Map':key}, body:JSON.stringify(payload)});
   const value = await res.json();
@@ -60,6 +61,9 @@ function lock(value) {
 }
 function clearData() {
   if (dialog.open) dialog.close();
+  studio?.destroy();
+  studio = null;
+  panel = '';
   $('main').hidden = filters.hidden = true;
   for (const s of ['#summary','#inspector','#identity','#board','footer','#content','#count']) $(s).replaceChildren();
   for (const select of filters.querySelectorAll('select')) select.replaceChildren();
@@ -90,6 +94,10 @@ function updateFilters() {
   const {matched,total,truncated} = data.index;
   $('#count').textContent = (truncated ? 'First 500 · ' : '') + matched + ' of ' + total + (total === 1 ? ' case' : ' cases');
 }
+function snapshotToken(result,next) {
+  return JSON.stringify([next,result.index.root,result.layout,...result.products.map(p =>
+    [p.id,p.catalogDigest,p.discussionDigest,p.permissions,p.user])]);
+}
 async function refresh(next = active, quiet = false, pick = null) {
   if (busy || (dialog.open && !quiet)) return;
   // Background reads must never steal focus from a draft or win a race
@@ -99,9 +107,8 @@ async function refresh(next = active, quiet = false, pick = null) {
   try {
     const result = await request('map.view', next);
     if (ticket !== generation) return;
-    const token = JSON.stringify([next,result.index.root,...result.products.map(p =>
-      [p.id,p.catalogDigest,p.discussionDigest,p.permissions,p.user])]);
-    if (quiet && (token === signature || dialog.open)) return;
+    const token = snapshotToken(result,next);
+    if (quiet && (token === signature || dialog.open || studio?.gesture)) return;
     const prior = selected, previous = product?.id;
     data = result;
     active = next;
@@ -109,7 +116,10 @@ async function refresh(next = active, quiet = false, pick = null) {
     const id = next.product || product?.id;
     product = productFor(id) || data.products[0];
     selected = data.index.items.find(row => row.product === product.id && row.id === (pick || (previous === product.id && prior?.id)));
-    if (pick && selected) pane = 'decision';
+    if (pick && selected) {
+      pane = 'decision';
+      if (mode === 'canvas') panel = 'details';
+    }
     if (!selected && pane === 'decision' && !allow('case.get')) pane = 'discussion';
     target = product.nodes.find(n => previous === product.id && n.id === target?.id) || defaultTarget();
     $('main').hidden = filters.hidden = false;
@@ -117,7 +127,7 @@ async function refresh(next = active, quiet = false, pick = null) {
     $('#identity').textContent = 'Signed in · ' + short(product.user);
     updateFilters();
     paint();
-    tell(quiet ? 'Updated with the latest changes.' : '');
+    tell();
   } catch (err) {
     if (ticket !== generation) return;
     // On an authorization or transport failure, leave no previous scope on screen.
@@ -135,25 +145,84 @@ function choose(p, row, tab) {
   pane = tab;
   paint();
   $('aside').scrollTop = 0;
-  if (matchMedia('(max-width: 980px)').matches) $('aside').scrollIntoView({block:'start'});
+  if (mode !== 'canvas' && matchMedia('(max-width: 980px)').matches) $('aside').scrollIntoView({block:'start'});
+}
+function openProduct(id, kind) {
+  const p = productFor(id);
+  panel = kind;
+  choose(p, null, kind === 'cases' && p.permissions.includes('case.get') ? 'decision' : 'discussion');
+  if (kind === 'thread') $('#message')?.focus({preventScroll:true});
+}
+function closePanel() {
+  if (!panel) return;
+  panel = '';
+  $('aside').hidden = true;
+  studio.highlight(null);
+}
+$('#close-panel').onclick = () => {
+  closePanel();
+  studio.focusProduct(product.id);
+};
+async function applyLayout(args) {
+  if (busy || !data.layout?.editable) return;
+  lock(true);
+  studio.status('Saving…');
+  try {
+    data.layout = await request('map.layout',args);
+    signature = snapshotToken(data,active);
+    studio.update(data, panel && product.id);
+    tell();
+  } catch (err) {
+    // Restore the authorized snapshot even when the response to a committed write was lost.
+    lock(false);
+    await refresh();
+    if (data) tell('Layout could not be confirmed. ' + err.message,true);
+    return;
+  } finally { lock(false) }
+  if (args.id && data) studio.focusProduct(args.id);
 }
 function paint() {
-  for (const id of ['canvas','index','discussion','decision']) {
+  for (const id of ['canvas','decisions','index','discussion','decision']) {
     $('#' + id).setAttribute('aria-pressed',String(id === mode || id === pane));
   }
   const items = data.index.items;
   const visible = data.products.filter(p => !active.product || active.product === p.id);
-  const position = board.scrollTop;
-  board.replaceChildren(mode === 'canvas' ? canvas(visible,items) : indexList(items));
-  board.scrollTop = position;
+  const free = mode === 'canvas', inline = free && panel === 'thread';
+  $('main').classList.toggle('freeform',free);
+  filters.hidden = $('footer').hidden = free;
+  $('aside').hidden = free && !panel;
+  $('aside').classList.toggle('floating-thread',inline);
+  $('#panes').hidden = inline;
+  if (free) {
+    studio ||= new Freeform(openProduct, closePanel, applyLayout);
+    if (!studio.element.isConnected) {
+      board.replaceChildren(studio.element);
+      board.scrollTo(0,0);
+    }
+    studio.update(data, panel && product.id);
+  } else {
+    const position = board.scrollTop;
+    board.replaceChildren(mode === 'decisions' ? decisionGraph(visible,items) : indexList(items));
+    board.scrollTop = position;
+  }
+  if ($('aside').hidden) {
+    $('#summary').replaceChildren();
+    $('#inspector').replaceChildren();
+    return;
+  }
   $('#summary').replaceChildren(node('div','eyebrow','Product catalog'),node('h2','',product.name),
     muted('Owner · ' + (product.owner || 'Unassigned')),node('p','body',product.description));
   $('#decision').hidden = !allow('case.get');
   $('#discussion').textContent = 'Discussion · ' + product.comments.length;
+  if (inline) {
+    $('#summary').replaceChildren(node('div','eyebrow','Comments'),node('h2','',product.name),
+      button('View product',() => openProduct(product.id,'details'),'link'));
+  }
   $('#decision').textContent = selected ? 'Decision' : 'Cases';
   const inspector = $('#inspector'), focus = document.activeElement;
   const range = focus.tagName === 'TEXTAREA' ? [focus.selectionStart,focus.selectionEnd] : null;
-  inspector.replaceChildren(pane === 'discussion' ? discussion() : decision());
+  inspector.replaceChildren(pane === 'discussion' ? discussion(inline) : decision());
+  if (free) studio.placePanel();
   if (range && focus.id === 'message' && $('#message')) {
     $('#message').focus({preventScroll:true});
     $('#message').setSelectionRange(...range);
@@ -174,7 +243,7 @@ function noCases() {
   if (allow('case.open')) empty.append(button('Open case', newCase, 'primary'));
   return empty;
 }
-function canvas(products, rows) {
+function decisionGraph(products, rows) {
   const headings = node('div','headings',...['Products','Cases','Outcomes'].map(t => node('span','',t)));
   const [left,mid,right] = [1,2,3].map(() => node('div','lane'));
   const wires = document.createElementNS('http://www.w3.org/2000/svg','svg');
@@ -370,7 +439,7 @@ function comment(row) {
   if (actions.childElementCount) block.append(actions);
   return block;
 }
-function discussion() {
+function discussion(inline = false) {
   const select = node('select');
   const counts = new Map();
   for (const c of product.comments) counts.set(c.target,(counts.get(c.target) || 0) + 1);
@@ -386,7 +455,8 @@ function discussion() {
   if (allow('context.build')) actions.append(button('Build context',() =>
     inspect('context.build',{query:target.hash,depth:1,budgetBytes:32768,limit:50}),'primary'));
   if (allow('case.open')) actions.append(button('Open case',newCase));
-  const view = node('div','stack',node('label','','Catalog record',select),details,actions);
+  const view = node('div','stack');
+  if (!inline) view.append(node('label','','Catalog record',select),details,actions);
   if (allow('map.comment')) {
     const input = node('textarea');
     input.id = 'message';
@@ -397,7 +467,7 @@ function discussion() {
     const prior = draft.get(draftKey);
     input.value = prior?.message || '';
     input.oninput = () => draft.set(draftKey,{id:crypto.randomUUID(),message:input.value});
-    const form = node('form','stack',node('label','','Comment on this revision',input),
+    const form = node('form','stack',node('label','',inline ? 'Comment on ' + product.name : 'Comment on this revision',input),
       node('div','row',muted('4,096 bytes max'),node('button','primary','Post comment')));
     form.onsubmit = e => {
       e.preventDefault();
@@ -424,7 +494,7 @@ function discussion() {
   if (!rows.length) view.append(node('div','empty','No comments on this record yet.'));
   const currentIds = new Set(product.nodes.map(n => n.id));
   const missing = product.comments.filter(c => !currentIds.has(c.target));
-  if (missing.length) {
+  if (!inline && missing.length) {
     const archive = node('details','',node('summary','','Removed records · ' + missing.length));
     for (const row of missing) archive.append(muted(row.target),comment(row));
     view.append(archive);
@@ -488,7 +558,16 @@ $('#more').onclick = () => {
 $('#refresh').onclick = () => refresh();
 $('#dismiss').onclick = () => dialog.close();
 dialog.onclose = () => { if (!dialog.open) $('#content').replaceChildren() };
-for (const id of ['canvas','index']) $('#' + id).onclick = () => { if (data && !busy) { mode = id; paint() } };
+for (const id of ['canvas','decisions','index']) $('#' + id).onclick = () => {
+  if (!data || busy || id === mode) return;
+  studio?.cancel();
+  panel = '';
+  mode = id;
+  if (id === 'canvas' && Object.keys(active).length) {
+    filters.reset();
+    refresh({});
+  } else paint();
+};
 for (const id of ['discussion','decision']) $('#' + id).onclick = () => { pane = id; paint() };
 if (/^[0-9a-f]{64}$/.test(key)) refresh();
 else tell('Open the full private link from your hashish map command.',true);

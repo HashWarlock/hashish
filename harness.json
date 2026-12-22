@@ -6,13 +6,14 @@
   "securityPacks": ["builtin:nist", "builtin:nsa", "builtin:cisa", "builtin:dod", "builtin:ietf"],
   "agents": {
     "guard": [],
-    "mapper": ["map_view", "map_comment", "find", "read", "brief", "review_case", "open_case", "comment"],
-    "curator": ["map_view", "map_comment", "find", "read", "brief", "review_case", "open_case", "comment", "map_review", "decide", "close", "observe"],
+    "mapper": ["map_view", "map_layout", "map_comment", "find", "read", "brief", "review_case", "open_case", "comment"],
+    "curator": ["map_view", "map_layout", "map_comment", "find", "read", "brief", "review_case", "open_case", "comment", "map_review", "decide", "close", "observe"],
     "coordinator": [],
     "reviewer": ["find", "read", "brief"]
   },
   "skills": {
     "map_view": { "description": "Inspect the product map, discussion and filtered decision index.", "steps": ["map.view"] },
+    "map_layout": { "description": "Move a product or connect and disconnect products on the authorized canvas.", "steps": ["map.layout"] },
     "map_comment": { "description": "Comment or reply on a current catalog revision.", "steps": ["map.comment"] },
     "map_review": { "description": "Review a teammate’s comment for use in product context.", "steps": ["map.review"] },
     "find": { "description": "Find catalog nodes, standards and decisions.", "steps": ["context.query"] },
@@ -25,10 +26,10 @@
     "close": { "description": "Close a decided case.", "steps": ["case.close"] },
     "observe": { "description": "Record evidence from a product lifecycle stage.", "steps": ["memory.record"] }
   },
-  "tools": ["map.view", "map.comment", "map.review", "context.query", "context.get", "context.build", "case.get", "case.open", "case.message", "case.decide", "case.close", "memory.record"],
+  "tools": ["map.view", "map.comment", "map.review", "map.layout", "context.query", "context.get", "context.build", "case.get", "case.open", "case.message", "case.decide", "case.close", "memory.record"],
   "toolchains": ["v-native"],
   "mcps": ["hashstack.harness"],
-  "productManagement": ["map.comment", "map.review", "case.open", "case.message", "case.decide", "case.close", "memory.record"],
+  "productManagement": ["map.comment", "map.review", "map.layout", "case.open", "case.message", "case.decide", "case.close", "memory.record"],
   "workflows": {
     "inspect": {
       "description": "Find and validate a product record or decision, then return the first verified page.",

@@ -123,7 +123,7 @@ fn (host Host) call(root string, op Operation) !json2.Any {
 fn (h Harness) dispatch(host Host, op Operation, access UserAccess) !json2.Any {
 	trace := host.trace
 	match op.action {
-		'map.connect', 'map.read', 'map.write', 'map.context' {
+		'map.connect', 'map.read', 'map.write', 'map.context', 'map.layout.check' {
 			return h.map_request(host, op, access)!
 		}
 		'mcp.connect' { return json2.Any(host.user) }

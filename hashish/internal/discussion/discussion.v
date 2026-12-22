@@ -5,7 +5,7 @@ import hashish.internal.model { Graph, str_field, valid_digest, valid_principal 
 import hashish.internal.schema { catalog_blank }
 import hashish.internal.security { outcome_matches }
 import hashish.internal.sqlite
-import hashish.internal.storage { connect_sqlite, local, write_new }
+import hashish.internal.storage { private_sqlite_path, private_sqlite_writer }
 import json2
 import os
 import rand
@@ -31,24 +31,7 @@ CREATE TABLE IF NOT EXISTS reviews (
 );"
 
 fn db_path(root string) !string {
-	path := local(root, database)!
-	$if !windows {
-		dir := os.dir(path)
-		if os.exists(dir) && os.lstat(dir)!.mode & 0o022 != 0 {
-			return error('Discussion directory writable by other users')
-		}
-	}
-	for suffix in ['', '-journal', '-wal', '-shm'] {
-		file := local(root, database + suffix)!
-		info := os.lstat(file) or {
-			if os.is_not_exist(err) { continue }
-			return err
-		}
-		if info.get_filetype() != .regular || info.nlink > 1 {
-			return error('Unsafe discussion file')
-		}
-	}
-	return path
+	return private_sqlite_path(root, database)!
 }
 
 fn principal(actor string) !string {
@@ -190,22 +173,11 @@ pub fn append(root string, product string, actor string, tool string, args map[s
 	} else {
 		return error('Unknown discussion tool')
 	}
-	path := db_path(root)!
-	if (tool == 'map.review' || entry.parent != '') && !os.exists(path) {
+	if (tool == 'map.review' || entry.parent != '') && !os.exists(db_path(root)!) {
 		return error('Unknown comment')
 	}
-	os.mkdir_all(os.dir(path), mode: 0o700)!
-	ignore := local(root, '.hashstack/.gitignore')!
-	if !os.exists(ignore) {
-		write_new(ignore, '*\n') or {
-			if !os.is_file(ignore) { return err }
-		}
-	}
-	mut db := connect_sqlite(path, storage.sqlite_read_write_create)!
+	mut db := private_sqlite_writer(root, database)!
 	defer { db.close() }
-	$if !windows {
-		os.chmod(path, 0o600)!
-	}
 	db.exec(pragmas + 'PRAGMA synchronous = FULL; BEGIN IMMEDIATE;')!
 	db.exec(discussion_schema)!
 	at := time.utc().format_ss_milli().replace(' ', 'T') + 'Z'

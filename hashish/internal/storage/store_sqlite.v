@@ -1,12 +1,56 @@
 module storage
 
 import hashish.internal.sqlite
+import os
 
 pub const sqlite_read_only = 1
 pub const sqlite_read_write_create = 2 | 4
 
 pub fn connect_sqlite(path string, mode int) !&sqlite.Connection {
 	return sqlite.open(path, mode)
+}
+
+// SQLite can open its sidecars even on reads. Apply the same protections to
+// every file of a durable private store before handing its path to SQLite.
+pub fn private_sqlite_path(root string, database string) !string {
+	path := local(root, database)!
+	name := os.file_name(database).all_before('.')
+	$if !windows {
+		dir := os.dir(path)
+		if os.exists(dir) && os.lstat(dir)!.mode & 0o022 != 0 {
+			return error(name.capitalize() + ' directory writable by other users')
+		}
+	}
+	for suffix in ['', '-journal', '-wal', '-shm'] {
+		file := local(root, database + suffix)!
+		info := os.lstat(file) or {
+			if os.is_not_exist(err) { continue }
+			return err
+		}
+		if info.get_filetype() != .regular || info.nlink > 1 {
+			return error('Unsafe ' + name + ' file')
+		}
+	}
+	return path
+}
+
+pub fn private_sqlite_writer(root string, database string) !&sqlite.Connection {
+	path := private_sqlite_path(root, database)!
+	os.mkdir_all(os.dir(path), mode: 0o700)!
+	ignore := local(root, '.hashstack/.gitignore')!
+	if !os.exists(ignore) {
+		write_new(ignore, '*\n') or {
+			if !os.is_file(ignore) { return err }
+		}
+	}
+	mut db := connect_sqlite(path, sqlite_read_write_create)!
+	$if !windows {
+		os.chmod(path, 0o600) or {
+			db.close()
+			return err
+		}
+	}
+	return db
 }
 
 // Windows SQLite handles prevent replacing an open index. Release the file

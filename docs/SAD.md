@@ -16,7 +16,7 @@ The standalone harness includes the V catalog and graph runtime from [HashWarloc
 
 The [Dispatch walkthrough](harness.md) illustrates a stale owner in a service directory. The master can inspect a record through an approved workflow. Separate direct skills let an authorized user record a case, its decision and the follow-up observation. A product operator can enable a review against [[external:mongodb]] or [[external:neo4j]] and authorize publication of a stakeholder queue. Source owners remain responsible for corrections.
 
-[My Map](map.md) lets signed-in teammates review discussion attached to a catalog revision. Authorized cases and observations appear on a shared canvas. Each product controls which people can inspect cases, comment, review or record decisions.
+[My Map](map.md) lets signed-in teammates arrange products on a shared canvas, connect them and review discussions attached to catalog revisions. Each product controls who can inspect cases, comment, review or record decisions. Editing the shared layout requires a grant from every product on the board.
 
 ## Boundaries and recovery
 

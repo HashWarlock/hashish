@@ -1,11 +1,13 @@
 module contracts
 
-// The browser can ask for a portfolio read or a fixed operation on exactly
-// one source. Paths, principals, policy digests and skill names stay host-side.
+// A portfolio read or layout edit never accepts a browser-selected scope.
+// Other operations target exactly one source. Paths, principals, policy
+// digests and skill names stay host-side.
 pub fn map_operation(tool string, fields int, has_args bool, has_product bool) int
 	ensures
-		result >= 0 && result <= 3
+		result >= 0 && result <= 4
 		(result == 1) == (has_args && fields == 2 && tool == 'map.view')
+		(result == 4) == (has_args && fields == 2 && tool == 'map.layout')
 		(result == 2) == (has_args && fields == 3 && has_product
 			&& (tool == 'context.build' || tool == 'context.get'))
 		(result == 3) == (has_args && fields == 3 && has_product
@@ -15,6 +17,7 @@ pub fn map_operation(tool string, fields int, has_args bool, has_product bool) i
 {
 	if !has_args { return 0 }
 	if fields == 2 && tool == 'map.view' { return 1 }
+	if fields == 2 && tool == 'map.layout' { return 4 }
 	if fields != 3 || !has_product { return 0 }
 	if tool == 'context.build' || tool == 'context.get' { return 2 }
 	if tool == 'map.comment' || tool == 'map.review' || tool == 'case.open'

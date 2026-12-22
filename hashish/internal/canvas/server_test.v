@@ -40,6 +40,7 @@ fn test_only_embedded_assets_are_served() {
 	for path, mime in {
 		'/':        'text/html'
 		'/app.js':  'text/javascript'
+		'/freeform.js': 'text/javascript'
 		'/app.css': 'text/css'
 	} {
 		reply := send('GET ' + path + ' HTTP/1.1\r\nHost: ' + test_address + '\r\n\r\n')

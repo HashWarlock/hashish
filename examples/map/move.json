@@ -1,0 +1,4 @@
+{
+  "skill": "map_layout",
+  "args": { "action": "move", "id": "dispatch", "x": 120, "y": -60 }
+}

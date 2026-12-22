@@ -22,6 +22,7 @@ pub fn (s Skill) input_schema() map[string]json2.Any {
 			}
 			'map.comment' { required << ['target', 'hash', 'message'] }
 			'map.review' { required << ['id', 'verdict'] }
+			'map.layout' { required << 'action' }
 			'context.get' { required << 'id' }
 			'context.build', 'context.query' { required << 'query' }
 			'catalog.compare' {
@@ -62,6 +63,14 @@ pub fn (s Skill) input_schema() map[string]json2.Any {
 	if last == 'map.comment' {
 		properties['replyTo'] = text
 		properties['id'] = text
+	}
+	if last == 'map.layout' {
+		properties['action'] = json2.Any({
+			'type': json2.Any('string')
+			'enum': json2.Any(strings_any(['move', 'connect', 'disconnect']))
+		})
+		for key in ['id', 'from', 'to'] { properties[key] = text }
+		for key in ['x', 'y'] { properties[key] = integer_schema(-100000, 100000) }
 	}
 	if last == 'map.review' {
 		properties['verdict'] = json2.Any({

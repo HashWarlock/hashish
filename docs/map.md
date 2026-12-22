@@ -1,6 +1,16 @@
 # My Map
 
-Use `hashish map` to discuss a catalog record, open a case about it and compare the result with decisions in other products. The browser uses the same approved V skills as the CLI. A product with no cases is ready for discussion immediately.
+Use `hashish map` to arrange products on a shared canvas, connect related products and discuss a catalog record. The browser uses the same approved V skills as the CLI. Every authorized product appears even if it has no cases.
+
+## Work on the canvas
+
+- Drag a card to move it, or open **Products** and drag a product to its new location. Selecting a product in that list centers the view on it. Each product has one card.
+- Drag a dot on a card onto another card. You can also choose **Connect** and select two products. Select a line or its link symbol and choose **Remove connection** to disconnect them. Connections are undirected. They carry no workflow messages, grant no access and leave the catalog and knowledge index unchanged.
+- Select the speech bubble on a card to read and post comments on the product itself. Select the card body for the full catalog, including discussions on individual records and **Build context**. The case count opens the product's cases.
+- Drag the background to pan. Scroll, pinch or use the zoom buttons to change scale. **Fit all products** returns to the whole map. The camera is local to your tab.
+- Press **V** to select, **H** to pan, **L** to connect, **C** to comment or **F** to fit. Move a focused product with the arrow keys, holding Shift for larger steps. Press Escape to cancel a gesture or dismiss a panel.
+
+The launcher defines which products appear. [Add a second product](#add-products-to-the-canvas) to draw a connection. A shared layout belongs to the primary product directory and the exact set of product IDs. Changing that set opens a separate layout. Returning to the same set restores the prior one. Each drop or connection edit saves automatically. Different products and connections can change independently. For concurrent edits to the same card or pair, the last committed edit wins. Use **Refresh** to see a teammate's edits immediately or wait for the next 20-second refresh.
 
 ## Start a shared map
 
@@ -14,6 +24,8 @@ hashish whoami
 hashish skills
 hashish map
 ```
+
+**Upgrading an existing policy.** Viewing needs `map.view` for every product. To edit the layout, grant the direct `map_layout` skill to an editor for every product and include `map.layout` in the tools and product management registries as shown in the [example policy](../examples/harness/dispatch.json). Review and pin each updated policy. A missing layout grant leaves the board viewable. Each product's `map.comment` and `map.review` permissions continue to govern its own discussions.
 
 Use `--root` and `--policy` to select another product and policy. For the [Dispatch example](../examples/harness/dispatch.json), copy `examples/dispatch` to a private working directory and place your enrolled copy of the policy there as `harness.json`. Keep identity bindings and approval settings out of public source control.
 
@@ -33,7 +45,7 @@ Approval never edits `product.json`, sends an update or changes a system of reco
 
 ## Follow a decision
 
-Choose **Open case** on a record. Enter a question, a stable local ID, lifecycle stage, topic, intent, outcome, alternative and verification plan. The case links to the selected node ID. A case link follows the current record. Comments retain the exact revision they were written against.
+Choose **Open case** on a record. Enter a question, a stable local ID, lifecycle stage, topic, intent, outcome, alternative and verification plan. The case links to the selected node ID. A case link follows the current record. Comments retain the exact revision they were written against. **Decisions** shows the product, case and outcome columns. Case filters apply there and in **Knowledge index**. Returning to **Canvas** clears them.
 
 The **Decision** tab shows rationale, related cases, observations and the event log. **Add case note** writes to the case history immediately, outside discussion review. Authorized curators can **Decide**, **Close case** and **Record result**. A new result can arrive after closure. A closed case without an observation still has no measured result.
 
@@ -58,12 +70,14 @@ The launcher's optional `HASHISH_MAP_PORTFOLIO` points to an absolute JSON file 
 }
 ```
 
-Each product authorizes the same signed-in person independently. If a source fails authorization, the portfolio read fails. A write targets one approved product. Each product has its own trace and transaction. A portfolio refresh combines sequential reads, so changes across products are not atomic.
+Each product authorizes the same signed-in person independently. If a source fails authorization, the portfolio read fails. A comment targets one approved product. A layout edit requires a fresh permission check for every product and writes one transaction at the primary root. A portfolio refresh combines sequential reads, so changes across products are not atomic.
 
 ## Automation and recovery
 
 The [example requests](../examples/map) use the same skills through `hashish run` or the harness MCP server. `map_view` returns one product's catalog labels, permissions, discussion and filtered case index. The browser combines products locally. For a retryable `map_comment` include a unique lowercase UUID in `id` and reuse it only for the identical submission.
 
-Back up `.hashstack/discussion.sqlite`, `.hashstack/lifecycle.sqlite` and `.hashstack/audit.sqlite` using SQLite backup tools or while all writers are stopped. Protect backups as personal and business data. The catalog text index is disposable. The map rebuilds its compressed decision index from authorized history on each read. It uses no external search service.
+Back up `.hashstack/layout.sqlite`, `.hashstack/discussion.sqlite`, `.hashstack/lifecycle.sqlite` and `.hashstack/audit.sqlite` using SQLite backup tools or while all writers are stopped. Protect backups as personal and business data. The catalog text index is disposable. The map rebuilds its compressed decision index from authorized history on each read. It uses no external search service.
 
 Run `node --test test/integration/oauth.test.mjs` on Linux with the compiled CLI, Node, curl and OpenSSL. The [two-user test](../test/integration/map.mjs) creates separate synthetic identities and a disposable shared catalog, exercises approval and context visibility and checks revocation.
+
+With Playwright and Chromium installed, run `node --test test/integration/canvas-ui.mjs` to exercise pointer gestures, mobile commenting and permission changes against a disposable browser fixture. Set `CHROMIUM_PATH` to use an existing browser executable.

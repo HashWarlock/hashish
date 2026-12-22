@@ -2,7 +2,7 @@ module broker
 
 import hashish.internal.catalog { load_catalog }
 import hashish.internal.contracts
-import hashish.internal.model { field, strings_any }
+import hashish.internal.model { field, str_field, string_list, strings_any }
 import hashish.internal.storage { read_object }
 import json2
 import os
@@ -83,6 +83,24 @@ fn test_broker_tool_chain_and_backend_matrix() {
 				assert contracts.skill_backend_allowed(first, backend, drivers) == valid
 			}
 		}
+	}
+}
+
+fn test_layout_is_a_separately_approved_write() ! {
+	example := load_catalog(os.join_path(@VMODROOT, 'examples', 'dispatch'))!
+	mut policy := read_object(os.join_path(@VMODROOT, 'examples', 'harness', 'dispatch.json'))!
+	b := new_broker(example, policy)!
+	for agent in ['mapper', 'curator'] {
+		tools := field(b.contract(agent).as_map(), 'tools').as_array()
+		edit := tools.filter(str_field(it.as_map(), 'name') == 'map_layout')
+		assert edit.len == 1
+		assert !edit[0].as_map()['annotations']!.as_map()['readOnlyHint']!.bool()
+	}
+	policy['productManagement'] = strings_any(string_list(policy, 'productManagement').filter(it != 'map.layout'))
+	if _ := new_broker(example, policy) {
+		assert false, 'A layout skill requires explicit approval for management writes'
+	} else {
+		assert err.msg().contains('product management action: map.layout')
 	}
 }
 
