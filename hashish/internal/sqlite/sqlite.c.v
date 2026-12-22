@@ -6,6 +6,9 @@ import hashish.internal.contracts
 // Linux installations with only the versioned runtime library need GNU ld.
 $if $pkgconfig('sqlite3') {
 	#pkgconfig sqlite3
+	// V needs an explicit link directive to emit the headerless C prototypes
+	// when other modules use system headers. Keep pkg-config's search paths.
+	#flag -lsqlite3
 } $else $if linux {
 	#flag -l:libsqlite3.so.0
 } $else {
