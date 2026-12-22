@@ -16,6 +16,8 @@ The standalone harness includes the V catalog and graph runtime from [HashWarloc
 
 The [Dispatch walkthrough](harness.md) illustrates a stale owner in a service directory. The master can inspect a record through an approved workflow. Separate direct skills let an authorized user record a case, its decision and the follow-up observation. A product operator can enable a review against [[external:mongodb]] or [[external:neo4j]] and authorize publication of a stakeholder queue. Source owners remain responsible for corrections.
 
+[My Map](map.md) lets signed-in teammates review discussion attached to a catalog revision. Authorized cases and observations appear on a shared canvas. Each product controls which people can inspect cases, comment, review or record decisions.
+
 ## Boundaries and recovery
 
 Give agents only the brokered interface. Operating system access to the launcher, files or databases can bypass application permissions. Protect the [[data:User session]], approvals and backups. A provider outage or an unavailable audit writer blocks protected operations. Local checks and policy review remain available.

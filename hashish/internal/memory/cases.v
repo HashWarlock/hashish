@@ -2,6 +2,7 @@ module memory
 
 import hashish.internal.catalog { GraphBuilder }
 import hashish.internal.contracts
+import hashish.internal.knowledge
 import hashish.internal.model { Graph, encode, field, str_field }
 import hashish.internal.schema { catalog_blank }
 import hashish.internal.storage { connect_sqlite, local, object_from, write_new }
@@ -51,6 +52,11 @@ fn lifecycle_args(tool string, args map[string]json2.Any) !string {
 			return error('Missing ${key} for ${tool}')
 		}
 	}
+	if tool == 'case.open' && ('topic' in args || 'intent' in args) {
+		if !knowledge.slug(str_field(args, 'topic')) || !knowledge.slug(str_field(args, 'intent')) {
+			return error('Expected both topic and intent as lowercase slugs')
+		}
+	}
 	for key, value in args {
 		if key == 'links' && tool in ['case.open', 'memory.record'] {
 			if value !is []json2.Any || value.as_array().len > 64 {
@@ -68,7 +74,8 @@ fn lifecycle_args(tool string, args map[string]json2.Any) !string {
 			}
 			continue
 		}
-		if key !in required && !(tool == 'case.close' && key == 'message') {
+		if key !in required && !(tool == 'case.close' && key == 'message')
+			&& !(tool == 'case.open' && key in ['topic', 'intent', 'outcome', 'check', 'alternative']) {
 			return error('Unknown argument for ${tool}: ${key}')
 		}
 		if value !is string || catalog_blank(value.str()) || value.str().contains('\x00')

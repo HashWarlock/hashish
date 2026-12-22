@@ -82,6 +82,10 @@ pub fn list_skills(root string, policy string) !json2.Any {
 	return engine.list_skills(root, policy)
 }
 
+pub fn serve_map(root string, policy string) ! {
+	engine.serve_map(root, policy)!
+}
+
 pub fn serve_harness(root string, policy string) ! {
 	engine.serve_harness(root, policy)!
 }

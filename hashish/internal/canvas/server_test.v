@@ -1,0 +1,107 @@
+module canvas
+
+import io
+import json2
+import net.http
+
+const test_address = '127.0.0.1:12345'
+const test_key = 'session-test-key'
+const post_headers = 'POST /api HTTP/1.1\r\nHost: ' + test_address + '\r\nOrigin: http://' + test_address + '\r\nContent-Type: application/json\r\nX-Hashish-Map: ' + test_key + '\r\n'
+
+struct Echo {}
+
+fn (_ Echo) handle(request map[string]json2.Any) !json2.Any {
+	if 'deny' in request {
+		return error('Session expired')
+	}
+	return request
+}
+
+fn send(raw string) http.Response {
+	server := LocalCanvas{ address: test_address, secret: test_key, handler: Echo{} }
+	mut reader := io.new_buffered_reader(reader: io.new_string_reader(raw))
+	defer {
+		reader.free()
+	}
+	reply := server.read_response(mut reader)
+	assert reply.header.values(.cache_control) == ['no-store']
+	assert reply.header.custom_values('Referrer-Policy') == ['no-referrer']
+	assert reply.header.custom_values('Cross-Origin-Resource-Policy') == ['same-origin']
+	assert reply.header.custom_values('X-Content-Type-Options') == ['nosniff']
+	assert !reply.header.contains_custom('Access-Control-Allow-Origin')
+	return reply
+}
+
+fn send_body(headers string, body string) http.Response {
+	return send(headers + 'Content-Length: ' + body.len.str() + '\r\n\r\n' + body)
+}
+
+fn test_only_embedded_assets_are_served() {
+	for path, mime in {
+		'/':        'text/html'
+		'/app.js':  'text/javascript'
+		'/app.css': 'text/css'
+	} {
+		reply := send('GET ' + path + ' HTTP/1.1\r\nHost: ' + test_address + '\r\n\r\n')
+		assert reply.status_code == 200
+		assert reply.header.values(.content_type) == [mime + '; charset=utf-8']
+		assert !reply.body.contains(test_key)
+		policy := reply.header.get_custom('Content-Security-Policy') or { '' }
+		for directive in ["default-src 'none'", "script-src 'self'", "style-src 'self'",
+			"connect-src 'self'", "frame-ancestors 'none'"] {
+			assert policy.contains(directive)
+		}
+		assert !policy.contains('unsafe-')
+	}
+	for path in ['/../server.v', '/index.html', '/api', '/app.js?key=value'] {
+		assert send('GET ' + path + ' HTTP/1.1\r\nHost: ' + test_address + '\r\n\r\n').status_code == 404
+	}
+	assert send('GET / HTTP/1.1\r\nHost: localhost:12345\r\n\r\n').status_code == 404
+	assert send('UNKNOWN / HTTP/1.1\r\nHost: ' + test_address + '\r\n\r\n').status_code == 400
+	assert send('get / HTTP/1.1\r\nHost: ' + test_address + '\r\n\r\n').status_code == 400
+}
+
+fn test_only_authenticated_same_origin_json_reaches_the_handler() {
+	body := '{"comment":"preview"}'
+	reply := send_body(post_headers, body)
+	assert reply.status_code == 200
+	assert reply.header.values(.content_type) == ['application/json']
+	assert reply.body == body
+	for headers in [
+		post_headers.replace('Host: ' + test_address, 'Host: example.com'),
+		post_headers.replace('http://' + test_address, 'https://example.com'),
+		post_headers.replace('Origin: http://' + test_address + '\r\n', ''),
+		post_headers.replace('application/json', 'text/plain'),
+		post_headers.replace(test_key, 'wrong-secret-key'),
+		post_headers.replace('X-Hashish-Map: ' + test_key + '\r\n', ''),
+		post_headers + 'x-hashish-map: ' + test_key + '\r\n',
+		post_headers + 'origin: http://' + test_address + '\r\n',
+		post_headers + 'HOST: ' + test_address + '\r\n',
+		post_headers + 'Content-Type: application/json\r\n',
+		post_headers.replace('/api', '/api?key=' + test_key),
+		post_headers.replace('POST', 'OPTIONS'),
+		post_headers.replace('POST', 'GET'),
+	] {
+		denied := send_body(headers, body)
+		assert denied.status_code in [403, 404]
+		assert denied.body.starts_with('{"error":')
+		assert !denied.body.contains('preview')
+		assert !denied.body.contains(test_key)
+	}
+	expired := send_body(post_headers, '{"deny":true}')
+	assert expired.status_code == 403
+	assert expired.body == '{"error":"Session expired"}'
+}
+
+fn test_body_and_framing_limits_and_private_errors() {
+	for bad in ['null', '[]', '{"private":', '{"private":"\xff"}', '{}\x00'] {
+		reply := send_body(post_headers, bad)
+		assert reply.status_code == 400
+		assert !reply.body.contains('private')
+	}
+	assert send_body(post_headers, '{}' + ' '.repeat(65534)).status_code == 200
+	assert send(post_headers + 'Content-Length: 65537\r\n\r\n').status_code == 413
+	assert send(post_headers + 'Transfer-Encoding: chunked\r\n\r\n10001\r\n').status_code == 413
+	assert send(post_headers + 'Content-Length: 4\r\n\r\n{}').status_code == 400
+	assert send_body(post_headers + 'Transfer-Encoding: chunked\r\n', '{}').status_code == 400
+}

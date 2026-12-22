@@ -156,3 +156,14 @@ fn test_workflow_plan_rejects_wrong_json_shapes() ! {
 		}
 	}
 }
+
+fn test_raw_map_discussion_is_not_a_workflow_source() ! {
+	b := plan_broker()
+	mut skills := b.skills.clone()
+	skills['find'] = Skill{ steps: ['map.view'] }
+	if _ := workflow_plan(Broker{ ...b, skills: skills }, 'fetch_evidence', parse_json(plan_definition)!) {
+		assert false, 'Raw discussion must stay out of delegated workflow results'
+	} else {
+		assert err.msg().contains('Raw map discussion')
+	}
+}

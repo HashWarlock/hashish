@@ -20,6 +20,8 @@ pub fn (s Skill) input_schema() map[string]json2.Any {
 			'case.open', 'case.message', 'case.decide', 'case.get', 'case.close', 'memory.record' {
 				required << lifecycle_required(tool)
 			}
+			'map.comment' { required << ['target', 'hash', 'message'] }
+			'map.review' { required << ['id', 'verdict'] }
 			'context.get' { required << 'id' }
 			'context.build', 'context.query' { required << 'query' }
 			'catalog.compare' {
@@ -45,6 +47,26 @@ pub fn (s Skill) input_schema() map[string]json2.Any {
 		properties['links'] = json2.Any({
 			'type':  json2.Any('array')
 			'items': text
+		})
+	}
+	if last == 'case.open' {
+		for key in ['topic', 'intent', 'outcome', 'check', 'alternative'] {
+			properties[key] = text
+		}
+	}
+	if last == 'map.view' {
+		for key in ['prefix', 'stage', 'topic', 'intent', 'product', 'status', 'owner', 'outcome', 'query'] {
+			properties[key] = text
+		}
+	}
+	if last == 'map.comment' {
+		properties['replyTo'] = text
+		properties['id'] = text
+	}
+	if last == 'map.review' {
+		properties['verdict'] = json2.Any({
+			'type': json2.Any('string')
+			'enum': json2.Any(strings_any(['accept', 'reject']))
 		})
 	}
 	if last == 'case.close' { properties['message'] = text }

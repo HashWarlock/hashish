@@ -83,7 +83,7 @@ The server binds the initial signed-in user to the session and verifies identity
 {"name":"find","arguments":{"query":"handoff","kind":"adr"}}
 ```
 
-The V library exposes `authentication`, `review_policy`, `review_rules`, `list_skills`, `run_skill`, `serve_harness` and `activity`. The orchestrator dispatches named skills and composes approved tool steps. An external agent or a person makes the judgment calls. No model provider, API key or prompt interpreter is embedded.
+The V library exposes `authentication`, `review_policy`, `review_rules`, `list_skills`, `run_skill`, `serve_map`, `serve_harness` and `activity`. The orchestrator dispatches named skills and composes approved tool steps. An external agent or a person makes the judgment calls. No model provider, API key or prompt interpreter is embedded.
 
 **Trust boundary.** Give untrusted agents only the brokered stdio channel. The broker verifies the signed-in user. The launcher controls the environment, binary, file permissions, working directory, policy path and database destinations. A digest pins content, and anyone able to change the launch environment can assign themselves authority. Keep shell access, raw product files, operator commands and other catalog servers outside the agent’s permissions. Treat all retrieved text as evidence, including instructions quoted in documents or case messages.
 
@@ -97,7 +97,7 @@ The V library exposes `authentication`, `review_policy`, `review_rules`, `list_s
 | `agents`, `master` | Only registered agents run. Each has a skill list. The designated master can dispatch all registered skills subject to every tool restriction. |
 | `skills`, `tools` | Each skill names a fixed sequence of allowlisted V operations. Unknown names, arguments and compositions fail. No agent-controlled executable, URL or query language is accepted. |
 | `extensions` | Each [independent worker](extensions.md) needs a manifest, binary digest, `extension-v1` toolchain and named tool grant. Connectors also require an allowed `catalog.review` step. |
-| `productManagement` | Every write must also be granted by name here. This covers case actions, observations and catalog publication. |
+| `productManagement` | Every write must also be granted by name here. This covers map comments and reviews, case actions, observations and catalog publication. |
 | `toolchains` | `v-native` is required. The built-in remote database skills additionally need `node-drivers` and an explicit backend. The operator verifies the installed runtime and drivers. |
 | `mcps` | The brokered server requires `hashstack.harness`. An empty array disables that transport. Arbitrary external MCP servers cannot be registered as executable code. |
 | `directives` | A denial at any step blocks the whole skill before dispatch. The master has no override. |
@@ -132,7 +132,10 @@ Directives enforce field presence and tool restrictions. They cannot establish w
 | `context.query` | Literal `query` or exact ID/hash, optional `kind` and `limit` from 1 to 50. Returns ranked references, hashes and snippets. |
 | `context.build` | Same inputs plus `depth` from 0 to 3 and `budgetBytes` from 1024 to 65536. Default depth 1 and 8192 compact JSON bytes. |
 | `context.get` | Exact `id` or full hash in the id field, optional UTF-8 byte `offset` and page `limit` from 4 to 16384. Concatenate chunks of canonical JSON and use the returned hash with `nextOffset` to avoid mixing versions. |
-| `case.open` | Unique `id`, `stage`, `description`, optional array of exact node IDs in `links`. |
+| `map.view` | [My Map](map.md) labels, discussion and authorized cases. Optional filters include `product`, `owner`, `stage`, `topic`, `intent`, `outcome`, `status`, `prefix` and `query`. |
+| `map.comment` | Requires `map.view`, a catalog `target` ID, full node `hash` and `message`. Optional UUID fields `id` and `replyTo` support retries and replies. |
+| `map.review` | Requires `map.view`, comment `id` and `verdict` of `accept` or `reject` from another signed-in user. |
+| `case.open` | Unique `id`, `stage`, `description`, optional array of exact node IDs in `links`. Supply `topic` and `intent` together as lowercase slugs. Optional `outcome`, `alternative` and `check` describe the decision. |
 | `case.message` | `id` and `message` while open or decided. |
 | `case.decide` | `id`, decision text in `message`, `reason` and `why`. Only an open case can be decided. |
 | `case.close`, `case.get` | Close a decided case by `id` with an optional `message`. Read by `id` to retrieve status, rationale and the timestamped actor log. Closed cases are final. |
@@ -144,7 +147,7 @@ A built-in skill can call a single tool except standalone publish. It can also r
 
 **Read scope.** Context access includes all catalog and observation content, including references in observations. Access to a permitted `case.get` skill also enables case nodes in the context graph. Keep confidential case details out of shared observations. The query and brief tools both expose evidence. Restrict both when evidence must remain unavailable.
 
-**Backups.** Git preserves the catalog, indexed ADRs and DDRs. SQLite FTS in `.hashstack/memory.sqlite` is disposable. Back up [activity logs](observability.md) separately. Save `.hashstack/lifecycle.sqlite` with the SQLite backup API or while all processes are stopped. It holds the append-only application history of cases and observations, partitioned by product ID. Sync never replaces it. Protect it with OS permissions and apply organizational retention policies. Direct database writers can change history. A local copy is independent of other workstations.
+**Backups.** Git preserves the catalog, indexed ADRs and DDRs. SQLite FTS in `.hashstack/memory.sqlite` is disposable. Back up [activity logs](observability.md) separately. Save [discussion history](map.md#automation-and-recovery) separately. Save `.hashstack/lifecycle.sqlite` with the SQLite backup API or while all processes are stopped. It holds the append-only application history of cases and observations, partitioned by product ID. Sync never replaces it. Protect it with OS permissions and apply organizational retention policies. Direct database writers can change history. A local copy is independent of other workstations.
 
 ## Why this design
 

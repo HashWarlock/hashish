@@ -1,0 +1,16 @@
+{
+  "skill": "case_open",
+  "args": {
+    "id": "handoff-22",
+    "stage": "operations",
+    "topic": "ownership",
+    "intent": "route-exceptions",
+    "description": "Who handles failed deliveries at the weekend?",
+    "alternative": "Leave the parcel in the depot queue until Monday.",
+    "outcome": "Reach the right owner",
+    "check": "Verify that Parcel Support acknowledges a test delivery on Saturday.",
+    "links": [
+      "product:dispatch"
+    ]
+  }
+}

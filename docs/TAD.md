@@ -22,6 +22,10 @@ Only [SQLite](../hashish/internal/sqlite), [file operations](../hashish/internal
 4. `workflow.v` delegates read-only operations in dependency order. Each node must satisfy its generated rules before its result is available. The dedicated security gate checks context and directive requirements independently of the prompt budget. Output types and exit conditions also constrain release. See [[adr:0005-authenticated-workflows]].
 5. `telemetry.v` records structured events in a separate SQLite log with a trace ID for each request. The engine propagates that trace through broker admission, workflow nodes, tool steps and connector calls. Scoped reports and Prometheus snapshots read the same history. Activity reports exclude request and response bodies. See [[document:docs/observability.md]] for investigation and log retention.
 
+### Product maps
+
+The [canvas server](../hashish/internal/canvas) serves embedded assets on loopback. The engine rechecks each selected product through the authenticated dispatcher. The [discussion store](../hashish/internal/discussion) projects current, independently reviewed comments into context. The [product map](../hashish/internal/productmap) supplies authorized case records to the [knowledge index](../hashish/internal/knowledge). Prefix and facet filters run before the result limit. See [[adr:0009-review-product-discussion]].
+
 ### Workflow messages
 
 The [routing module](../hashish/internal/routing) groups edges by source and keeps selected, inactive, delivered and completed nodes separate. [Messaging](../hashish/internal/messaging) creates an immutable JSON snapshot after source approval. The engine holds it in a per-run inbox, checks the receiving agent and skill, and removes it on delivery. The output can join alternatives only when one selected worker has succeeded in each group. See [[adr:0008-route-typed-workflow-messages]] and [[document:docs/workflows.md]].

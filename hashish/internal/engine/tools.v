@@ -110,10 +110,13 @@ fn (h Harness) local_tool(host Host, tool string, input map[string]json2.Any, ev
 	if tool.starts_with('context.') {
 		return context_tool(h.view(host.actor, evidence)!, tool, input)!
 	}
+	if tool.starts_with('map.') {
+		return h.map_tool(host, tool, input)!
+	}
 	if 'links' in input {
 		graph := h.view(host.actor, Graph{})!
 		for link in string_list(input, 'links') {
-			if !graph.nodes.any(it.id == link) { return error('Unknown link: ' + link) }
+			if !graph.nodes.any(it.id == link && it.kind != 'comment') { return error('Unknown link: ' + link) }
 		}
 	}
 	actor := if host.user == '' { host.actor } else { host.actor + '@' + host.user }

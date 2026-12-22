@@ -1,6 +1,7 @@
 module engine
 
 import hashish.internal.auth { Identity, oauth_identity }
+import hashish.internal.discussion
 import hashish.internal.memory { memory_graph }
 import hashish.internal.model { Graph }
 import hashish.internal.telemetry { RunTrace }
@@ -38,9 +39,14 @@ fn (host Host) open(root string, mcp bool) !Harness {
 fn (h Harness) view(actor string, evidence Graph) !Graph {
 	history := memory_graph(h.root, h.broker.product_id)!
 	include_cases := h.broker.permits(actor, 'case.get')
+	mut comments := Graph{}
+	if h.broker.permits(actor, 'map.view') {
+		rows := discussion.list(h.root, h.broker.product_id, h.graph)!
+		comments = discussion.context(h.broker.product_id, rows)!
+	}
 	mut graph := Graph{}
 	mut ids := map[string]bool{}
-	for part in [h.graph, h.broker.controls, h.security.graph, history, evidence] {
+	for part in [h.graph, h.broker.controls, h.security.graph, history, comments, evidence] {
 		for node in part.nodes {
 			if !include_cases && node.kind == 'case' { continue }
 			if node.id in ids { return error('Ambiguous graph node: ' + node.id) }
@@ -48,7 +54,7 @@ fn (h Harness) view(actor string, evidence Graph) !Graph {
 			graph.nodes << node
 		}
 	}
-	for part in [h.graph, h.broker.controls, h.security.graph, history, evidence] {
+	for part in [h.graph, h.broker.controls, h.security.graph, history, comments, evidence] {
 		for edge in part.edges {
 			if edge.from in ids && edge.to in ids { graph.edges << edge }
 		}

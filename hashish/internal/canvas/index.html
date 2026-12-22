@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>My Map · Hashish</title>
+  <link rel="stylesheet" href="/app.css">
+  <script defer src="/app.js"></script>
+</head>
+<body>
+  <header>
+    <div class="brand"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15M15 6v15"/></svg>
+      <div><h1>My Map</h1><span id="scope">Hashish · Product catalog</span></div>
+    </div>
+    <nav aria-label="Map view"><button id="canvas" aria-pressed="true">Canvas</button><button id="index" aria-pressed="false">Knowledge index</button></nav>
+    <div class="session"><span id="identity"></span><button id="refresh"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6v5h-5M4 18v-5h5M20 11a8 8 0 0 0-15-3M4 13a8 8 0 0 0 15 3"/></svg> Refresh</button></div>
+  </header>
+  <form id="filters" hidden>
+    <select name="product" aria-label="Product"></select>
+    <select name="topic" aria-label="Topic"></select>
+    <select name="status" aria-label="Status"></select>
+    <button type="button" id="more" aria-expanded="false" aria-controls="advanced">More filters</button>
+    <input type="search" name="query" maxlength="256" placeholder="Search decisions" aria-label="Search decisions">
+    <button type="submit">Search</button>
+    <button type="button" id="clear" class="link">Clear</button>
+    <span id="count"></span>
+    <div id="advanced" hidden>
+      <select name="stage" aria-label="Stage"></select>
+      <select name="intent" aria-label="Intent"></select>
+      <select name="owner" aria-label="Owner"></select>
+      <select name="outcome" aria-label="Outcome"></select>
+      <input name="prefix" aria-label="Fingerprint prefix" placeholder="v1/stage/topic/intent">
+    </div>
+  </form>
+  <div id="notice" role="status" aria-live="polite">Opening the product catalog…</div>
+  <main hidden>
+    <section id="board" aria-label="Product map"></section>
+    <aside aria-label="Inspector">
+      <div id="summary"></div>
+      <div id="panes">
+        <button id="discussion" aria-pressed="true">Discussion</button>
+        <button id="decision" aria-pressed="false">Decision</button>
+      </div>
+      <div id="inspector"></div>
+    </aside>
+  </main>
+  <footer></footer>
+  <dialog aria-labelledby="heading">
+    <div class="row"><h2 id="heading"></h2><button id="dismiss" aria-label="Close dialog">Close</button></div>
+    <div id="content"></div>
+    <p role="alert" id="problem"></p>
+  </dialog>
+</body>
+</html>

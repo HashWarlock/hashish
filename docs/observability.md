@@ -18,6 +18,7 @@ Both commands authenticate the current user and recheck the approved policy. The
 | --- | --- |
 | `auth`, `broker` | Authentication commands and admission decisions for signed-in requests |
 | `cli`, `mcp` | Protected CLI operations and authenticated MCP connections, listings and calls |
+| `map` | One trace per product connection, read, write or context request from [My Map](map.md). Automatic refresh adds reads every 20 seconds while the tab is visible. The nested skills use the `tool` category. |
 | `workflow`, `node`, `skill` | Workflow execution, structural nodes and skill calls including delegated workers |
 | `edge` | Message creation, validation, authorization, routing and delivery, including failures and denials |
 | `tool`, `connector` | Authorized tool steps, denied publications and nested driver pulls or publications |

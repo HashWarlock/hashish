@@ -26,6 +26,10 @@ The [Dispatch routing example](examples/extensions/README.md) shows how to send 
 
 For an external product, [try Dispatch](docs/harness.md). Authorized direct skills can also manage cases, record lifecycle observations and [reconcile source records](docs/connectors.md) with MongoDB or Neo4j. Direct skills have separate grants and do not run through the workflow graph.
 
+## Collaborate on a product map
+
+Run `hashish map` with a signed-in, approved `mapper` or `curator` agent. [My Map](docs/map.md) connects products to cases and business outcomes. Discuss a catalog revision, have a teammate review a comment for context, then compare decisions by stage, topic and intent. The [Dispatch walkthrough](examples/map) exercises the same capabilities from the CLI.
+
 ## Extend a domain
 
 [Build and run the Dispatch extensions](examples/extensions/README.md) to see a custom agent call two independent V workers. The security agent stops ordinary requests before routing. The same example includes a read-only catalog connector and a telemetry exporter.
@@ -38,7 +42,7 @@ The [security guide](docs/security.md) describes how to add organization-specifi
 
 ## Repository boundaries
 
-This independent repository includes the native catalog, graph and SQLite code it needs from [Hashstack](https://github.com/HashWarlock/hashstack). It requires no sibling checkout. The source extraction started from local commit `551cdc3` on the upstream harness development branch. Historical design records are retained for provenance. Use Hashstack for product scaffolding and catalog administration. The hashish CLI exposes only operator checks, sync and pin operations, sign-in, activity, telemetry and the governed agent interfaces.
+This independent repository includes the native catalog, graph and SQLite code it needs from [Hashstack](https://github.com/HashWarlock/hashstack). It requires no sibling checkout. The source extraction started from local commit `551cdc3` on the upstream harness development branch. Historical design records are retained for provenance. Use Hashstack for product scaffolding and catalog administration. The hashish CLI exposes only operator checks, sync and pin operations, sign-in, activity, telemetry, My Map and the governed agent interfaces.
 
 Existing integrations retain their `HASHSTACK_*` settings, `hashstack.harness` transport grant, `.hashstack/` data directory and `.hashstack-auth/` credential cache. Existing workflow policies need an outcome on every node and an explicit pack selection. Review and pin the new digest before execution. Keep the original product ID when migrating a product with lifecycle history.
 

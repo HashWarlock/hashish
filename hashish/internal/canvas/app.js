@@ -1,0 +1,496 @@
+'use strict';
+
+// Keep the single-process key in this tab's memory only.
+const key = location.hash.slice(1);
+history.replaceState(null, '', '/');
+const $ = selector => document.querySelector(selector);
+const filters = $('#filters'), dialog = $('dialog'), board = $('#board');
+let data, product, selected, target, mode = 'canvas', pane = 'discussion', busy = false;
+let active = {}, signature = '', facets = {}, draft = new Map(), generation = 0;
+const allow = name => product.permissions.includes(name);
+const productFor = id => data.products.find(p => p.id === id);
+const label = value => value.replaceAll('-', ' ');
+const short = digest => digest.replace(/^sha256:/, '').slice(0, 9);
+const sameIntent = row => selected && row.topic !== 'unclassified' && row.fingerprint === selected.fingerprint;
+const stamp = date => new Date(date).toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
+
+function node(tag, cls, ...children) {
+  const el = document.createElement(tag);
+  if (cls) el.className = cls;
+  el.append(...children);
+  return el;
+}
+function button(text, onClick, cls = '') {
+  const el = node('button', cls, text);
+  el.type = 'button';
+  el.onclick = onClick;
+  return el;
+}
+function icon(d) {
+  const el = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  const path = document.createElementNS(el.namespaceURI, 'path');
+  el.setAttribute('viewBox','0 0 24 24');
+  el.setAttribute('aria-hidden','true');
+  path.setAttribute('d', d);
+  el.append(path);
+  return el;
+}
+const box = 'M12 2 3 7v10l9 5 9-5V7ZM3 7l9 5 9-5M12 12v10M7.5 4.5l9 5';
+const bullseye = 'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M18 12a6 6 0 1 1-12 0 6 6 0 1 1 12 0M14 12a2 2 0 1 1-4 0 2 2 0 1 1 4 0';
+const badge = status => node('span','badge ' + status,status);
+const muted = text => node('p','muted',text);
+const fact = (title, text) => node('div','fact',node('span','caption',title),text);
+function tell(message = '', error = false) {
+  $('#notice').className = error ? 'error' : '';
+  $('#notice').textContent = message;
+}
+async function request(tool, args) {
+  const payload = tool === 'map.view' ? {tool,args} : {tool,args,product:product.id};
+  const res = await fetch('/api', {method:'POST', credentials:'omit', cache:'no-store',
+    headers:{'Content-Type':'application/json', 'X-Hashish-Map':key}, body:JSON.stringify(payload)});
+  const value = await res.json();
+  if (!res.ok) throw new Error(value.error || 'Map request failed');
+  return value;
+}
+function lock(value) {
+  if (value) generation++;
+  busy = value;
+  $('main').inert = filters.inert = dialog.inert = value;
+  $('#refresh').disabled = value;
+}
+function clearData() {
+  if (dialog.open) dialog.close();
+  $('main').hidden = filters.hidden = true;
+  for (const s of ['#summary','#inspector','#identity','#board','footer','#content','#count']) $(s).replaceChildren();
+  for (const select of filters.querySelectorAll('select')) select.replaceChildren();
+  filters.reset();
+  $('#scope').textContent = 'Hashish · Product catalog';
+  draft.clear();
+  data = product = selected = target = null;
+  signature = '';
+  facets = {};
+  active = {};
+}
+function updateFilters() {
+  const lists = {product:'All products',topic:'All topics',status:'Any status',stage:'All stages',
+    intent:'All intents',owner:'All owners',outcome:'All outcomes'};
+  for (const [name, title] of Object.entries(lists)) {
+    const select = filters.elements[name];
+    const values = name === 'product' ? data.products.map(p => p.id) : name === 'status' ?
+      ['open','decided','closed'] : data.index.items.map(c => c[name]).filter(Boolean);
+    if (Object.keys(active).length === 0) facets[name] = [];
+    facets[name] = [...new Set([...(facets[name] || []), ...values])].sort();
+    select.replaceChildren(new Option(title,''));
+    for (const value of facets[name]) {
+      const text = name === 'product' ? productFor(value).name : ['topic','intent'].includes(name) ? label(value) : value;
+      select.add(new Option(text,value));
+    }
+    select.value = active[name] || '';
+  }
+  const {matched,total,truncated} = data.index;
+  $('#count').textContent = (truncated ? 'First 500 · ' : '') + matched + ' of ' + total + (total === 1 ? ' case' : ' cases');
+}
+async function refresh(next = active, quiet = false, pick = null) {
+  if (busy || (dialog.open && !quiet)) return;
+  // Background reads must never steal focus from a draft or win a race
+  // against a newer filter or a write. Recheck access even inside a dialog.
+  if (!quiet) lock(true);
+  const ticket = ++generation;
+  try {
+    const result = await request('map.view', next);
+    if (ticket !== generation) return;
+    const token = JSON.stringify([next,result.index.root,...result.products.map(p =>
+      [p.id,p.catalogDigest,p.discussionDigest,p.permissions,p.user])]);
+    if (quiet && (token === signature || dialog.open)) return;
+    const prior = selected, previous = product?.id;
+    data = result;
+    active = next;
+    signature = token;
+    const id = next.product || product?.id;
+    product = productFor(id) || data.products[0];
+    selected = data.index.items.find(row => row.product === product.id && row.id === (pick || (previous === product.id && prior?.id)));
+    if (pick && selected) pane = 'decision';
+    if (!selected && pane === 'decision' && !allow('case.get')) pane = 'discussion';
+    target = product.nodes.find(n => previous === product.id && n.id === target?.id) || defaultTarget();
+    $('main').hidden = filters.hidden = false;
+    $('#scope').textContent = data.products.length === 1 ? 'Product catalog · ' + product.name : 'Portfolio · ' + data.products.length + ' products';
+    $('#identity').textContent = 'Signed in · ' + short(product.user);
+    updateFilters();
+    paint();
+    tell(quiet ? 'Updated with the latest changes.' : '');
+  } catch (err) {
+    if (ticket !== generation) return;
+    // On an authorization or transport failure, leave no previous scope on screen.
+    clearData();
+    tell(err.message + ' Use Refresh to reconnect.', true);
+  } finally { if (!quiet) lock(false) }
+}
+function defaultTarget() {
+  return product.nodes.find(n => n.id === 'product:' + product.id) || product.nodes[0];
+}
+function choose(p, row, tab) {
+  product = p;
+  selected = row;
+  target = product.nodes.find(n => row?.links.includes(n.id)) || defaultTarget();
+  pane = tab;
+  paint();
+  $('aside').scrollTop = 0;
+  if (matchMedia('(max-width: 980px)').matches) $('aside').scrollIntoView({block:'start'});
+}
+function paint() {
+  for (const id of ['canvas','index','discussion','decision']) {
+    $('#' + id).setAttribute('aria-pressed',String(id === mode || id === pane));
+  }
+  const items = data.index.items;
+  const visible = data.products.filter(p => !active.product || active.product === p.id);
+  const position = board.scrollTop;
+  board.replaceChildren(mode === 'canvas' ? canvas(visible,items) : indexList(items));
+  board.scrollTop = position;
+  $('#summary').replaceChildren(node('div','eyebrow','Product catalog'),node('h2','',product.name),
+    muted('Owner · ' + (product.owner || 'Unassigned')),node('p','body',product.description));
+  $('#decision').hidden = !allow('case.get');
+  $('#discussion').textContent = 'Discussion · ' + product.comments.length;
+  $('#decision').textContent = selected ? 'Decision' : 'Cases';
+  const inspector = $('#inspector'), focus = document.activeElement;
+  const range = focus.tagName === 'TEXTAREA' ? [focus.selectionStart,focus.selectionEnd] : null;
+  inspector.replaceChildren(pane === 'discussion' ? discussion() : decision());
+  if (range && focus.id === 'message' && $('#message')) {
+    $('#message').focus({preventScroll:true});
+    $('#message').setSelectionRange(...range);
+  }
+  $('footer').replaceChildren(document.createTextNode(selected ? 'Semantic fingerprint' : 'Catalog revision'),
+    node('code','',selected?.fingerprint || short(product.catalogDigest)),
+    node('span','','Index root · ' + short(data.index.root)));
+  $('footer span').title = data.index.root;
+}
+function card(title, detail, action, cls, symbol) {
+  const el = button(node('strong','',title), action, 'card ' + cls);
+  if (symbol) el.prepend(symbol);
+  if (detail) el.append(detail);
+  return el;
+}
+function noCases() {
+  const empty = node('div','empty',data.index.total ? 'No matching cases' : 'No cases to show');
+  if (allow('case.open')) empty.append(button('Open case', newCase, 'primary'));
+  return empty;
+}
+function canvas(products, rows) {
+  const headings = node('div','headings',...['Products','Cases','Outcomes'].map(t => node('span','',t)));
+  const [left,mid,right] = [1,2,3].map(() => node('div','lane'));
+  const wires = document.createElementNS('http://www.w3.org/2000/svg','svg');
+  wires.setAttribute('class','wires');
+  wires.setAttribute('aria-hidden','true');
+  const start = new Map(), end = new Map(), edges = [];
+  for (const p of products) {
+    const cases = rows.filter(c => c.product === p.id);
+    const count = cases.length + (cases.length === 1 ? ' case' : ' cases');
+    const detail = p.permissions.includes('case.get') ? [count] : [];
+    detail.push(p.comments.length + (p.comments.length === 1 ? ' comment' : ' comments'));
+    const item = card(p.name,node('small','',detail.join(' · ')),() => choose(p,null,'discussion'),
+      p === product ? 'selected' : '',node('span','tile',icon(box)));
+    start.set(p.id,item);
+    left.append(item);
+    for (const row of cases) {
+      const entry = card(row.title,badge(row.status),() => choose(p,row,'decision'),
+        'case' + (selected === row ? ' selected' : ''));
+      mid.append(entry);
+      if (row.outcome && !end.has(row.outcome)) {
+        const group = rows.filter(r => r.outcome === row.outcome);
+        const el = card(row.outcome,node('small','',group.length + (group.length === 1 ? ' case' : ' cases')),
+          () => {
+            $('#advanced').hidden = false;
+            $('#more').setAttribute('aria-expanded','true');
+            filters.elements.outcome.value = row.outcome;
+            applyFilters();
+          },
+          selected?.outcome === row.outcome ? 'selected' : '',icon(bullseye));
+        end.set(row.outcome,el);
+        right.append(el);
+      }
+      const cls = row === selected ? 'active' : sameIntent(row) ? 'related' : '';
+      edges.push([item,entry,cls]);
+      if (row.outcome) edges.push([entry,end.get(row.outcome),cls]);
+    }
+  }
+  if (!rows.length) mid.append(noCases());
+  if (!end.size) right.append(node('div','empty','No outcome linked'));
+  const lanes = node('div','lanes',wires,left,mid,right);
+  const observer = new ResizeObserver(() => {
+    if (!lanes.isConnected) { observer.disconnect(); return }
+    const origin = lanes.getBoundingClientRect();
+    wires.replaceChildren();
+    for (const [from,to,cls] of edges) {
+      const a = from.getBoundingClientRect(), b = to.getBoundingClientRect();
+      const x = a.right-origin.left, y = a.top+a.height/2-origin.top;
+      const u = b.left-origin.left, v = b.top+b.height/2-origin.top, k = (x+u)/2;
+      const path = document.createElementNS(wires.namespaceURI,'path');
+      path.setAttribute('d',['M',x,y,'C',k,y,k,v,u,v].join(' '));
+      path.setAttribute('class',cls);
+      wires.append(path);
+    }
+  });
+  observer.observe(lanes);
+  return node('div','canvas',headings,lanes);
+}
+function indexList(rows) {
+  const list = node('div','list',node('h3','','Decision paths'),muted('Stage / Topic / Intent / Product / Case'));
+  if (!rows.length) list.append(noCases());
+  for (const row of rows) {
+    const el = card(row.title,node('code','',row.path),() => choose(productFor(row.product),row,'decision'),
+      selected === row ? 'selected' : '',badge(row.status));
+    el.append(node('small','',productFor(row.product).name + ' · Revision ' + short(row.revision)));
+    list.append(el);
+  }
+  return list;
+}
+function modal(title, content) {
+  $('#problem').textContent = '';
+  $('#heading').textContent = title;
+  $('#content').replaceChildren(content);
+  dialog.showModal();
+}
+async function save(tool, args, onSuccess) {
+  if (busy) return;
+  lock(true);
+  try {
+    await request(tool,args);
+  } catch (err) {
+    if (dialog.open) $('#problem').textContent = err.message;
+    else tell(err.message,true);
+    queueMicrotask(() => refresh(active,true));
+    return;
+  } finally { lock(false) }
+  if (dialog.open) dialog.close();
+  if (onSuccess) onSuccess();
+  const pick = tool === 'case.open' ? args.id : null;
+  if (pick) {
+    filters.reset();
+    for (const s of filters.querySelectorAll('select')) s.value = '';
+  }
+  await refresh(pick ? {} : active,false,pick);
+}
+function byline(actor, at) {
+  const [role,user] = actor.split('@');
+  const who = user === product.user ? 'You · ' + role : role + (user ? ' · ' + short(user) : '');
+  const line = node('div','byline',node('strong','',who),stamp(at));
+  line.title = actor + ' · ' + at;
+  return line;
+}
+function formDialog(title, fields, submit, action, lead) {
+  const form = node('form','form');
+  if (lead) form.append(lead);
+  for (const [name,caption,type,placeholder] of fields) {
+    const el = node(type === 'text' ? 'textarea' : 'input');
+    el.name = name;
+    el.required = true;
+    el.maxLength = type === 'slug' ? 64 : type === 'id' ? 128 : 4096;
+    el.placeholder = placeholder || '';
+    if (type === 'id') el.pattern = '[a-zA-Z0-9_.\\-]+';
+    if (type === 'slug') {
+      el.pattern = '[a-z0-9]([a-z0-9\\-]*[a-z0-9])?';
+      el.title = 'Use lowercase letters, digits and internal hyphens';
+    }
+    form.append(node('label','',caption,el));
+  }
+  form.append(node('button','primary',submit));
+  form.onsubmit = e => {
+    e.preventDefault();
+    const values = Object.fromEntries(new FormData(form));
+    for (const k of Object.keys(values)) values[k] = values[k].trim();
+    action(values);
+  };
+  modal(title,form);
+}
+function newCase() {
+  const link = target.id;
+  formDialog('Open a case',[
+    ['id','Case ID','id','delivery-31'],['description','Decision question','text','Who should receive failed deliveries?'],
+    ['stage','Lifecycle stage','slug','operations'],['topic','Topic','slug','ownership'],
+    ['intent','Intent','slug','route-exceptions'],['outcome','Business outcome','','Reach the right owner'],
+    ['alternative','Alternative','text'],['check','How will you check the result?','text']
+  ],'Open case',args => save('case.open',{...args,links:[link]}),muted(product.name + ' · Linked to ' + link));
+}
+async function inspect(tool, args) {
+  lock(true);
+  try {
+    const result = await request(tool,args);
+    const content = node('div','stack');
+    if (tool === 'context.get') {
+      content.append(muted(result.id + ' · ' + short(result.hash)),node('pre','',result.chunk));
+      if (result.nextOffset > 0 && result.nextOffset < result.totalBytes) {
+        content.append(button('Next page', () => {
+          dialog.close();
+          inspect(tool,{id:result.hash,offset:result.nextOffset});
+        }));
+      }
+    } else {
+      content.append(muted(result.evidence.length + ' evidence records · ' + result.omitted +
+        ' omitted · ' + result.rules.length + ' rules included'));
+      for (const record of result.evidence) {
+        const title = record.kind === 'comment' ? 'Reviewed comment · untrusted' : record.title;
+        content.append(fact(title,record.data?.message || record.snippet || record.id));
+      }
+      const raw = node('pre','',JSON.stringify(result,null,2));
+      const details = node('details','',node('summary','','Full context packet'),raw);
+      content.append(details);
+    }
+    modal(tool === 'context.get' ? 'Catalog evidence' : 'Product context',content);
+  } catch (err) { tell(err.message,true) }
+  finally { lock(false) }
+}
+function comment(row) {
+  const line = byline(row.actor,row.at);
+  line.append(badge(row.status));
+  if (row.stale) line.append(badge('stale'));
+  const block = node('article',row.replyTo ? 'entry reply' : 'entry',line,node('p','body',row.message));
+  if (row.reviewer) block.append(node('div','byline','Reviewed by',byline(row.reviewer,row.reviewedAt)));
+  if (row.stale) {
+    block.append(muted('Earlier catalog revision · ' + short(row.hash)));
+    return block;
+  }
+  const actions = node('div','actions');
+  if (allow('map.comment') && !row.replyTo) {
+    actions.append(button('Reply',() => {
+      const id = crypto.randomUUID();
+      formDialog('Reply to comment',[['message','Reply','text']],'Post reply',args =>
+        save('map.comment',{...args,id,target:row.target,hash:row.hash,replyTo:row.id}),muted(row.message));
+    },'link'));
+  }
+  if (allow('map.review') && row.status === 'pending' && !row.actor.endsWith('@' + product.user)) {
+    for (const verdict of ['accept','reject']) {
+      const title = verdict === 'accept' ? 'Accept for context' : 'Reject';
+      actions.append(button(title,() => {
+        const body = node('div','stack',byline(row.actor,row.at),node('p','body',row.message),
+          muted('The review is final for this comment. Replies are reviewed separately.'),
+          button('Confirm ' + verdict,() => save('map.review',{id:row.id,verdict}),'primary'));
+        modal(title,body);
+      }));
+    }
+  }
+  if (actions.childElementCount) block.append(actions);
+  return block;
+}
+function discussion() {
+  const select = node('select');
+  const counts = new Map();
+  for (const c of product.comments) counts.set(c.target,(counts.get(c.target) || 0) + 1);
+  for (const n of product.nodes) {
+    select.add(new Option(n.kind + ' · ' + n.title + (counts.has(n.id) ? ' (' + counts.get(n.id) + ')' : ''),n.id));
+  }
+  select.value = target.id;
+  select.onchange = () => { target = product.nodes.find(n => n.id === select.value); paint() };
+  const details = muted(target.id + ' · ' + short(target.hash));
+  details.title = target.source + ' · ' + target.hash;
+  const actions = node('div','actions');
+  if (allow('context.get')) actions.append(button('View record',() => inspect('context.get',{id:target.hash})));
+  if (allow('context.build')) actions.append(button('Build context',() =>
+    inspect('context.build',{query:target.hash,depth:1,budgetBytes:32768,limit:50}),'primary'));
+  if (allow('case.open')) actions.append(button('Open case',newCase));
+  const view = node('div','stack',node('label','','Catalog record',select),details,actions);
+  if (allow('map.comment')) {
+    const input = node('textarea');
+    input.id = 'message';
+    input.required = true;
+    input.maxLength = 4096;
+    input.placeholder = 'Share evidence or ask a question…';
+    const draftKey = JSON.stringify([product.id,target.id,target.hash]);
+    const prior = draft.get(draftKey);
+    input.value = prior?.message || '';
+    input.oninput = () => draft.set(draftKey,{id:crypto.randomUUID(),message:input.value});
+    const form = node('form','stack',node('label','','Comment on this revision',input),
+      node('div','row',muted('4,096 bytes max'),node('button','primary','Post comment')));
+    form.onsubmit = e => {
+      e.preventDefault();
+      const message = input.value.trim();
+      if (!message || new TextEncoder().encode(message).length > 4096) {
+        tell('Enter a comment of 1 to 4,096 bytes.',true);
+        return;
+      }
+      save('map.comment',{target:target.id,hash:target.hash,message,id:draft.get(draftKey)?.id || crypto.randomUUID()},
+        () => draft.delete(draftKey));
+    };
+    view.append(form);
+  }
+  const rows = product.comments.filter(c => c.target === target.id);
+  view.append(muted('Only comments accepted by another person on this revision can enter context.'));
+  const replies = new Map();
+  for (const row of rows) {
+    if (!replies.has(row.replyTo)) replies.set(row.replyTo,[]);
+    replies.get(row.replyTo).push(row);
+  }
+  for (const row of (replies.get('') || []).reverse()) {
+    view.append(node('div','thread',comment(row),...(replies.get(row.id) || []).map(comment)));
+  }
+  if (!rows.length) view.append(node('div','empty','No comments on this record yet.'));
+  const currentIds = new Set(product.nodes.map(n => n.id));
+  const missing = product.comments.filter(c => !currentIds.has(c.target));
+  if (missing.length) {
+    const archive = node('details','',node('summary','','Removed records · ' + missing.length));
+    for (const row of missing) archive.append(muted(row.target),comment(row));
+    view.append(archive);
+  }
+  return view;
+}
+function decision() {
+  const view = node('div','stack');
+  const row = selected;
+  if (!row) {
+    if (allow('case.open')) view.append(button('Open case',newCase,'primary'));
+    const rows = data.index.items.filter(c => c.product === product.id);
+    if (!rows.length) view.append(muted('No matching cases for this product.'));
+    for (const c of rows) view.append(card(c.title,badge(c.status),() => choose(product,c,'decision'),'case'));
+    return view;
+  }
+  view.append(node('div','byline',badge(row.status),row.id,' · ',short(row.revision)),node('h3','',row.title));
+  for (const [key,heading] of Object.entries({outcome:'Business outcome',alternative:'Alternative',
+    decision:'Decision',reason:'Reason',why:'Business rationale',check:'Verification plan'})) {
+    if (row[key]) view.append(fact(heading,row[key]));
+  }
+  for (const id of row.links) {
+    const n = product.nodes.find(n => n.id === id);
+    if (n) view.append(button('Discuss · ' + n.title,() => { target = n; pane = 'discussion'; paint() }));
+    else view.append(muted('Reference · ' + id));
+  }
+  const controls = node('div','actions');
+  function action(tool,title,fields,primary = false) {
+    if (!allow(tool)) return;
+    controls.append(button(title,() => formDialog(title,fields,title,
+      values => save(tool,tool === 'memory.record' ? {...values,stage:row.stage,links:['case:' + row.id]} :
+        {...values,id:row.id}),muted(row.title)),primary ? 'primary' : ''));
+  }
+  if (row.status !== 'closed') action('case.message','Add case note',[['message','Case log entry','text']]);
+  if (row.status === 'open') action('case.decide','Decide',[['message','Decision','text'],['reason','Reason','text'],['why','Business rationale','text']],true);
+  if (row.status === 'decided') action('case.close','Close case',[['message','Closing note','text']]);
+  action('memory.record','Record result',[['id','Observation ID','id'],['description','Observed result','text'],['evidence','Evidence','text']]);
+  view.append(controls,node('div','eyebrow','Observations'));
+  if (!row.observations.length) view.append(muted('No result recorded.'));
+  for (const item of row.observations) view.append(fact(item.description,item.evidence),byline(item.actor,item.at));
+  const related = data.index.items.filter(c => c !== row && sameIntent(c));
+  if (related.length) view.append(node('div','eyebrow','Same intent · ' + related.length));
+  for (const c of related) {
+    view.append(button(productFor(c.product).name + ' · ' + c.id,() => choose(productFor(c.product),c,'decision')));
+  }
+  view.append(node('div','eyebrow','Case log'));
+  for (const item of row.messageLog) view.append(node('div','entry',byline(item.actor,item.at),fact(item.event,item.message)));
+  return view;
+}
+function applyFilters() {
+  const next = Object.fromEntries([...new FormData(filters)].filter(([,v]) => v.trim()));
+  refresh(next);
+}
+filters.onsubmit = event => { event.preventDefault(); applyFilters() };
+filters.onchange = event => { if (event.target.tagName === 'SELECT') applyFilters() };
+$('#clear').onclick = () => { filters.reset(); refresh({}) };
+$('#more').onclick = () => {
+  $('#advanced').hidden = !$('#advanced').hidden;
+  $('#more').setAttribute('aria-expanded',String(!$('#advanced').hidden));
+};
+$('#refresh').onclick = () => refresh();
+$('#dismiss').onclick = () => dialog.close();
+dialog.onclose = () => { if (!dialog.open) $('#content').replaceChildren() };
+for (const id of ['canvas','index']) $('#' + id).onclick = () => { if (data && !busy) { mode = id; paint() } };
+for (const id of ['discussion','decision']) $('#' + id).onclick = () => { pane = id; paint() };
+if (/^[0-9a-f]{64}$/.test(key)) refresh();
+else tell('Open the full private link from your hashish map command.',true);
+setInterval(() => { if (data && !document.hidden) refresh(active,true) },20000);
+document.addEventListener('visibilitychange',() => { if (data && !document.hidden) refresh(active,true) });

@@ -10,6 +10,7 @@ import { createInterface } from 'node:readline';
 import test from 'node:test';
 import { promisify } from 'node:util';
 import { exerciseExtensions } from './extensions.mjs';
+import { exerciseMap } from './map.mjs';
 
 const run = promisify(execFile);
 const cli = resolve('bin/hashish');
@@ -35,10 +36,11 @@ test('signed-in workflow, scoped MCP access, telemetry, revocation and logout', 
         res.end(JSON.stringify(data));
       }
       if (req.method === 'GET' && req.url === '/user') {
-        if (revoked || req.headers.authorization !== 'Bearer fixture-token') {
+        const peer = req.headers.authorization === 'Bearer fixture-token-peer';
+        if (revoked || (!peer && req.headers.authorization !== 'Bearer fixture-token')) {
           return reply({ error: 'fixture-token' }, 401);
         }
-        return reply({ sub: 'fixture-subject', iss: issuer });
+        return reply({ sub: peer ? 'fixture-subject-peer' : 'fixture-subject', iss: issuer });
       }
       if (req.headers.authorization) return reply({}, 400);
       if (req.method === 'GET' && req.url === '/.well-known/openid-configuration') {
@@ -49,14 +51,17 @@ test('signed-in workflow, scoped MCP access, telemetry, revocation and logout', 
       let body = '';
       for await (const chunk of req) body += chunk;
       const params = new URLSearchParams(body);
-      if (params.get('client_id') !== 'test+client') return reply({}, 400);
+      const peer = params.get('client_id') === 'peer+client';
+      if (!peer && params.get('client_id') !== 'test+client') return reply({}, 400);
+      const device = peer ? 'fixture-device+2' : 'fixture-device+1';
       if (req.url === '/device' && params.get('scope') === 'openid') {
         return reply({ verification_uri: issuer + '/verify', user_code: 'EXAMPLE',
-          device_code: 'fixture-device+1', expires_in: 60, interval: 1 });
+          device_code: device, expires_in: 60, interval: 1 });
       }
-      if (req.url === '/token' && params.get('device_code') === 'fixture-device+1'
+      if (req.url === '/token' && params.get('device_code') === device
           && params.get('grant_type') === 'urn:ietf:params:oauth:grant-type:device_code') {
-        return reply({ token_type: 'Bearer', access_token: 'fixture-token', expires_in: 300 });
+        return reply({ token_type: 'Bearer',
+          access_token: peer ? 'fixture-token-peer' : 'fixture-token', expires_in: 300 });
       }
       reply({}, 400);
     });
@@ -104,6 +109,7 @@ test('signed-in workflow, scoped MCP access, telemetry, revocation and logout', 
     { env: localEnv, timeout: 15000 });
   assert.equal(JSON.parse(inspected.stdout).output.id, 'product:hashish');
 
+  await exerciseMap(cli, home, env, user, secrets);
   await exerciseExtensions(cli, home, env, user);
 
   const child = spawn(cli, ['harness-mcp', '--root', root], { env, timeout: 30000 });

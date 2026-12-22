@@ -19,6 +19,7 @@ User commands
   hashish login | whoami | logout
   hashish skills [--policy harness.json]
   hashish run <request.json> [--policy harness.json]
+  hashish map [--policy harness.json]
   hashish harness-mcp [--policy harness.json]
   hashish activity [--user sha256:...] [--trace uuid] [--limit 50] [--policy harness.json]
   hashish telemetry [--user sha256:...] [--trace uuid] [--format json|prometheus] [--policy harness.json]
@@ -122,6 +123,10 @@ fn run(args []string) !int {
 		return 0
 	}
 	cmd := parse(args)!
+	if cmd.command == 'map' {
+		hashish.serve_map(cmd.root, cmd.values['policy'])!
+		return 0
+	}
 	if cmd.command == 'harness-mcp' {
 		hashish.serve_harness(cmd.root, cmd.values['policy'])!
 		return 0

@@ -1,0 +1,173 @@
+module canvas
+
+import crypto.rand
+import crypto.subtle
+import encoding.utf8
+import hashish.internal.contracts
+import hashish.internal.model
+import io
+import json2
+import net
+import net.http
+import sync
+import time
+
+const body_limit = 64 * 1024
+const json_type = 'application/json'
+const content_policy = "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+
+// Handler owns session verification and product authorization. Its errors
+// are user-facing and must be safe to display to the signed-in user.
+pub interface Handler {
+	handle(request map[string]json2.Any) !json2.Any
+}
+
+struct LocalCanvas {
+	address string
+	secret  string
+	handler Handler
+	gate    &sync.Mutex = sync.new_mutex()
+}
+
+// serve starts a new, process-local browser session. The fragment never
+// travels in the HTTP request target. Only the person launching the command
+// receives the link, which expires when the listener exits.
+pub fn serve(handler Handler) ! {
+	secret := rand.bytes(32)!.hex()
+	mut listener := net.listen_tcp(.ip, '127.0.0.1:0')!
+	defer {
+		listener.close() or {}
+	}
+	address := listener.addr()!.str()
+	if !address.starts_with('127.0.0.1:') {
+		return error('Could not bind the product map to loopback')
+	}
+	server := LocalCanvas{ address: address, secret: secret, handler: handler }
+	// Browsers open speculative connections. Bound concurrency so idle
+	// preconnections cannot consume an unlimited number of threads.
+	connections := chan &net.TcpConn{cap: 8}
+	defer {
+		connections.close()
+	}
+	for _ in 0 .. 4 {
+		spawn server.worker(connections)
+	}
+	println('http://' + address + '/#' + secret)
+	flush_stdout()
+	for {
+		connections <- listener.accept()!
+	}
+}
+
+fn (s LocalCanvas) worker(connections chan &net.TcpConn) {
+	for {
+		mut conn := <-connections or { break }
+		s.exchange(mut conn)
+		conn.close() or {}
+	}
+}
+
+fn (s LocalCanvas) exchange(mut conn net.TcpConn) {
+	// One request per connection, with a single absolute deadline for
+	// both headers and body. Never return HTTP parser diagnostics.
+	conn.set_read_deadline(time.now().add(5 * time.second))
+	mut reader := io.new_buffered_reader(reader: &conn)
+	defer {
+		reader.free()
+	}
+	reply := s.read_response(mut reader)
+	// A blocking send can outlive the timeout if a tab stops reading.
+	net.set_blocking(conn.handle, false) or { return }
+	conn.set_write_deadline(time.now().add(10 * time.second))
+	conn.write(reply.bytes()) or {}
+}
+
+fn (s LocalCanvas) read_response(mut reader io.BufferedReader) http.Response {
+	// net.http maps unknown methods to GET and parses the URL. Preserve the
+	// request line so only a literal method and path can pass the allowlist.
+	line := reader.read_line(max_len: 256) or { return rejected(.bad_request, 'Invalid HTTP request') }
+	mut replay := io.new_buffered_reader(
+		reader: io.multi_reader([
+			io.Reader(io.new_string_reader(line + '\r\n')),
+			io.Reader(&reader),
+		])
+	)
+	defer { replay.free() }
+	request := http.parse_request_with_body_limit(mut replay, body_limit) or {
+		if err is http.RequestBodyLimitError {
+			return rejected(.request_entity_too_large, 'Request too large')
+		}
+		return rejected(.bad_request, 'Invalid HTTP request')
+	}
+	if !line.starts_with(request.method.str() + ' ' + request.url + ' ') {
+		return rejected(.bad_request, 'Invalid HTTP request')
+	}
+	return s.dispatch(request)
+}
+
+fn (s LocalCanvas) dispatch(request http.Request) http.Response {
+	host_ok := request.header.values(.host) == [s.address]
+	match contracts.canvas_route(host_ok, request.method.str(), request.url) {
+		1 {
+			return response(.ok, 'text/html; charset=utf-8', $embed_file('@VMODROOT/hashish/internal/canvas/index.html').to_string())
+		}
+		2 {
+			return response(.ok, 'text/javascript; charset=utf-8', $embed_file('@VMODROOT/hashish/internal/canvas/app.js').to_string())
+		}
+		3 {
+			return response(.ok, 'text/css; charset=utf-8', $embed_file('@VMODROOT/hashish/internal/canvas/app.css').to_string())
+		}
+		4 {
+			return s.api(request)
+		}
+		else {
+			return rejected(.not_found, 'Unknown map endpoint')
+		}
+	}
+}
+
+fn (s LocalCanvas) api(request http.Request) http.Response {
+	origin_ok := request.header.values(.origin) == ['http://' + s.address]
+	secrets := request.header.custom_values('X-Hashish-Map')
+	secret_ok := secrets.len == 1 && subtle.constant_time_compare(secrets[0].bytes(), s.secret.bytes()) == 1
+	types := request.header.values(.content_type)
+	json_body := types.len == 1 && types[0].to_lower() in [json_type, 'application/json; charset=utf-8']
+	if !contracts.canvas_authorized(origin_ok, secret_ok, json_body, request.data.len) {
+		return rejected(.forbidden, 'Map request denied')
+	}
+	if !utf8.validate_str(request.data) || request.data.contains('\x00') {
+		return rejected(.bad_request, 'Invalid JSON')
+	}
+	value := model.parse_json(request.data) or { return rejected(.bad_request, 'Invalid JSON') }
+	if value !is map[string]json2.Any {
+		return rejected(.bad_request, 'Expected a JSON object')
+	}
+	// Serialize session checks and mutations even across multiple tabs.
+	mut gate := s.gate
+	gate.lock()
+	defer {
+		gate.unlock()
+	}
+	result := s.handler.handle(value) or { return rejected(.forbidden, err.msg()) }
+	return response(.ok, json_type, model.encode(result))
+}
+
+fn rejected(status http.Status, message string) http.Response {
+	return response(status, json_type, json2.encode({
+		'error': message
+	}))
+}
+
+fn response(status http.Status, mime string, body string) http.Response {
+	headers := http.new_custom_header_from_map({
+		'Content-Type':                 mime
+		'Content-Security-Policy':      content_policy
+		'Cache-Control':                'no-store'
+		'Referrer-Policy':              'no-referrer'
+		'X-Content-Type-Options':       'nosniff'
+		'X-Frame-Options':              'DENY'
+		'Cross-Origin-Resource-Policy': 'same-origin'
+		'Connection':                   'close'
+	}) or { panic('Invalid static map response headers') }
+	return http.new_response(status: status, header: headers, body: body)
+}

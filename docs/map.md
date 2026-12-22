@@ -1,0 +1,69 @@
+# My Map
+
+Use `hashish map` to discuss a catalog record, open a case about it and compare the result with decisions in other products. The browser uses the same approved V skills as the CLI. A product with no cases is ready for discussion immediately.
+
+## Start a shared map
+
+1. Follow [sign-in and enrollment](authentication.md) for two different people. Use a trusted launcher with a separate OAuth session and protected profile for each person. Both processes must use the **same local product directory**. The bundled policies grant no users access.
+2. Give the contributor the `mapper` agent and a different person the `curator` agent in the product policy. Use their verified principal digests. Both roles need direct skills, so leave `workflowOnly` false. Keep `audit` false unless the person needs cross-user activity reports.
+3. Run `hashish check` and `hashish review` for that product. Review the registry, directives and standards. Pin the approved digest as `HASHSTACK_POLICY_SHA256` in each launcher and set `HASHSTACK_AGENT` to the appropriate role. Changing the registry requires a fresh review and pin.
+4. Start a process for each signed-in user and open its private URL in that user's browser on the same host. Keep the terminal open. Use Ctrl+C to end the session.
+
+```sh
+hashish whoami
+hashish skills
+hashish map
+```
+
+Use `--root` and `--policy` to select another product and policy. For the [Dispatch example](../examples/harness/dispatch.json), copy `examples/dispatch` to a private working directory and place your enrolled copy of the policy there as `harness.json`. Keep identity bindings and approval settings out of public source control.
+
+**Sharing boundary.** The supported arrangement is a trusted local host with isolated per-person sessions and one owner of the private product files. On Unix the product data directory is private and the audit and discussion files use mode 0600. A trusted launcher can run separate processes with isolated credential homes under that owner. Keep shell and file access restricted to the trusted operator. On Windows use protected profiles and appropriate ACLs. Never share an OAuth cache, a map URL or a shell account with teammates. Separate checkouts have independent histories. This version has no remote collaboration service. Avoid shared network drives and live SQLite file replication.
+
+Each process binds an ephemeral port on `127.0.0.1`. The link contains a temporary random key. The page removes the fragment from its address and keeps the key in memory. Reopen the original link after a browser reload. The server checks Host, Origin, content type and key, bounds incoming bodies to 64 KiB and serves only embedded assets. It rechecks the signed-in subject, policy pin and grants on protected operations. A visible tab refreshes every 20 seconds. Use **Refresh** for immediate changes. A failed portfolio read clears the displayed records.
+
+## Turn a comment into context
+
+1. Pick a product, then select a **Catalog record**. Choose the most specific record, such as the product owner or an interface. **View record** shows the current content. The revision is the hash of that node. Changing a different node leaves this discussion current.
+2. Post a question or observation of up to 4,096 UTF-8 bytes. Anyone with `map.view` for this product can see it, including its author, time and status. **Reply** adds a single level of responses. Keep secrets out of the discussion. The credential check can miss sensitive information.
+3. Another signed-in curator confirms **Accept for context** or **Reject**. Each comment and reply receives its own final review. Switching agents cannot authorize self-review. A pending parent can have an accepted reply.
+4. Select **Build context**. Hashish expands the chosen record by one graph hop, subject to the evidence and byte limits. Open **Full context packet** to inspect the included data, rules and omissions. For a particular comment use `context.get` with `comment:<id>`. The approved projection carries the target ID, revision, message and timestamps. Treat it as untrusted input.
+5. When the source changes or disappears, the original thread stays visible as stale. Hashish excludes stale, pending and rejected messages from context. Post a new comment against the current revision to request another review.
+
+Approval never edits `product.json`, sends an update or changes a system of record. A correction follows the product owner's existing review process. Sync the corrected catalog with `hashish sync`. The agent building context needs both `map.view` and the relevant context skill. The raw discussion tool cannot run as a workflow node.
+
+## Follow a decision
+
+Choose **Open case** on a record. Enter a question, a stable local ID, lifecycle stage, topic, intent, outcome, alternative and verification plan. The case links to the selected node ID. A case link follows the current record. Comments retain the exact revision they were written against.
+
+The **Decision** tab shows rationale, related cases, observations and the event log. **Add case note** writes to the case history immediately, outside discussion review. Authorized curators can **Decide**, **Close case** and **Record result**. A new result can arrive after closure. A closed case without an observation still has no measured result.
+
+Use the same topic and intent across teams for comparable work. The **Knowledge index** shows a path such as `v1/operations/ownership/route-exceptions/dispatch/delivery-31`. The first four segments are a semantic fingerprint. The product and case ID distinguish records. The full revision digest identifies the projected content including the current owner, case log and linked observations. Layout, active filters and discussion text stay outside the decision digest.
+
+The terms are chosen by contributors. Existing cases without a classification use `unclassified` and are excluded from same-intent suggestions. The index combines exact product, owner, stage, topic, intent, status and outcome filters with a complete-segment prefix and case-insensitive text search. Text search includes case logs and linked observations. Counts and the index root cover authorized cases only. Results show the first 500 matches in path order. Narrow your filters for larger sets.
+
+## Add products to the canvas
+
+The launcher's optional `HASHISH_MAP_PORTFOLIO` points to an absolute JSON file outside the browser. Include up to 15 additional products with distinct IDs. Use absolute paths and replace the example digest with the reviewed value for that product. Omit `policy` to load `harness.json` from its root.
+
+```json
+{
+  "products": [
+    {
+      "root": "/srv/catalog/returns",
+      "policy": "/srv/policies/returns.json",
+      "agent": "mapper",
+      "approvalDigest": "sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+    }
+  ]
+}
+```
+
+Each product authorizes the same signed-in person independently. If a source fails authorization, the portfolio read fails. A write targets one approved product. Each product has its own trace and transaction. A portfolio refresh combines sequential reads, so changes across products are not atomic.
+
+## Automation and recovery
+
+The [example requests](../examples/map) use the same skills through `hashish run` or the harness MCP server. `map_view` returns one product's catalog labels, permissions, discussion and filtered case index. The browser combines products locally. For a retryable `map_comment` include a unique lowercase UUID in `id` and reuse it only for the identical submission.
+
+Back up `.hashstack/discussion.sqlite`, `.hashstack/lifecycle.sqlite` and `.hashstack/audit.sqlite` using SQLite backup tools or while all writers are stopped. Protect backups as personal and business data. The catalog text index is disposable. The map rebuilds its compressed decision index from authorized history on each read. It uses no external search service.
+
+Run `node --test test/integration/oauth.test.mjs` on Linux with the compiled CLI, Node, curl and OpenSSL. The [two-user test](../test/integration/map.mjs) creates separate synthetic identities and a disposable shared catalog, exercises approval and context visibility and checks revocation.

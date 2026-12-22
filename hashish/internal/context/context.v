@@ -25,13 +25,15 @@ fn context_boundary(text string, offset int) int {
 }
 
 fn context_label(node Node) map[string]json2.Any {
-	return {
+	mut label := {
 		'id':     json2.Any(node.id)
 		'kind':   node.kind
 		'title':  node.title
 		'source': node.source
 		'hash':   node.hash
 	}
+	if node.kind == 'comment' { label['trust'] = 'untrusted' }
+	return label
 }
 
 fn context_page(graph Graph, args map[string]json2.Any) !json2.Any {

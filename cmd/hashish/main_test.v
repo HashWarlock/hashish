@@ -7,7 +7,7 @@ fn test_help_and_version() ! {
 }
 
 fn test_operator_commands() ! {
-	for action in ['check', 'sync', 'pin', 'review'] {
+	for action in ['check', 'sync', 'pin', 'review', 'map'] {
 		assert parse([action, '--root', 'examples/dispatch'])!.root.ends_with('dispatch')
 	}
 	cmd := parse(['rules', '--policy=policy.json', 'inspect', 'result', '--root', 'examples/dispatch'])!

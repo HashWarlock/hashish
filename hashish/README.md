@@ -8,6 +8,10 @@
 | --- | --- |
 | Authentication, OAuth device flow, private session cache | [auth](internal/auth) |
 | Capability grants, skill definitions and directive compilation | [broker](internal/broker) |
+| Embedded browser canvas and loopback HTTP admission | [canvas](internal/canvas) |
+| Revision-bound comments, replies, reviews and context projection | [discussion](internal/discussion) |
+| Semantic paths, compressed tree, revision digests and facet filters | [knowledge](internal/knowledge) |
+| Product map snapshots and portfolio assembly | [productmap](internal/productmap) |
 | Product files, graph construction, scaffolding and toolchain pins | [catalog](internal/catalog) |
 | MongoDB and Neo4j driver requests, reconciliation and stakeholder routing | [connectors](internal/connectors) |
 | Context queries, paging, evidence selection and packet budgets | [context](internal/context) |

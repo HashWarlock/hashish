@@ -12,7 +12,7 @@ pub fn cli_command(command string) (arity int, scope int)
 		(scope == 1) == (command == 'login' || command == 'logout' || command == 'whoami'
 			|| command == 'pin' || command == 'sync' || command == 'check')
 		(scope == 2) == (command == 'review' || command == 'rules' || command == 'run'
-			|| command == 'skills' || command == 'harness-mcp')
+			|| command == 'skills' || command == 'harness-mcp' || command == 'map')
 		(scope == 3) == (command == 'activity')
 		(scope == 4) == (command == 'telemetry')
 {
@@ -27,7 +27,7 @@ pub fn cli_command(command string) (arity int, scope int)
 	} else if command == 'rules' {
 		count = 2
 		options = 2
-	} else if command == 'review' || command == 'skills' || command == 'harness-mcp' {
+	} else if command == 'review' || command == 'skills' || command == 'harness-mcp' || command == 'map' {
 		options = 2
 	} else if command == 'activity' {
 		options = 3

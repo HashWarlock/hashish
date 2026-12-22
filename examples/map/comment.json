@@ -1,0 +1,9 @@
+{
+  "skill": "map_comment",
+  "args": {
+    "id": "3bef773a-f654-4027-990b-8fa4db67e224",
+    "target": "product:dispatch",
+    "hash": "sha256:3c23ca800d80f36df9f0456ac7be30e6b1dcc46e1d875707fd6cb2ea9e6193cd",
+    "message": "Parcel Support confirmed that it monitors the exception queue on weekends."
+  }
+}

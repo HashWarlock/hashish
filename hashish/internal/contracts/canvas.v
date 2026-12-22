@@ -1,0 +1,41 @@
+module contracts
+
+// No endpoint accepts a foreign Host. Static resources are read-only and
+// only a POST to the exact API path can reach the session checks.
+pub fn canvas_route(host_ok bool, method string, path string) int
+	ensures
+		result >= 0 && result <= 4
+		(result == 1) == (host_ok && method == 'GET' && path == '/')
+		(result == 2) == (host_ok && method == 'GET' && path == '/app.js')
+		(result == 3) == (host_ok && method == 'GET' && path == '/app.css')
+		(result == 4) == (host_ok && method == 'POST' && path == '/api')
+{
+	if !host_ok {
+		return 0
+	}
+	if method == 'GET' {
+		if path == '/' {
+			return 1
+		}
+		if path == '/app.js' {
+			return 2
+		}
+		if path == '/app.css' {
+			return 3
+		}
+	}
+	if method == 'POST' && path == '/api' {
+		return 4
+	}
+	return 0
+}
+
+pub fn canvas_authorized(origin_ok bool, secret_ok bool, json_body bool, size int) bool
+	ensures
+		result == (origin_ok && secret_ok && json_body && size > 0 && size <= 65536)
+{
+	if !origin_ok || !secret_ok || !json_body {
+		return false
+	}
+	return size > 0 && size <= 65536
+}

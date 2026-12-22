@@ -123,6 +123,9 @@ fn (host Host) call(root string, op Operation) !json2.Any {
 fn (h Harness) dispatch(host Host, op Operation, access UserAccess) !json2.Any {
 	trace := host.trace
 	match op.action {
+		'map.connect', 'map.read', 'map.write', 'map.context' {
+			return h.map_request(host, op, access)!
+		}
 		'mcp.connect' { return json2.Any(host.user) }
 		'cli.telemetry' { return metrics(h.root, op.filter_user, op.filter_trace)! }
 		'cli.activity' {

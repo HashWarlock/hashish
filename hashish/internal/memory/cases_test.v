@@ -132,3 +132,15 @@ fn test_concurrent_case_decisions_are_serialized() ! {
 	assert str_field(log[1].as_map(), 'actor') == winner
 	assert str_field(record, 'decision') == winner
 }
+
+fn test_case_requires_a_complete_classification_when_provided() ! {
+	root := os.join_path(os.temp_dir(), 'hs-classify-' + rand.uuid_v4())
+	defer { os.rmdir_all(root) or {} }
+	init_catalog(root, { 'id': 'shop' })!
+	for suffix in ['"topic":"privacy"', '"intent":"limit-retention"',
+		'"topic":"privacy","intent":"limit/retention"', '"topic":"Privacy","intent":"limit-retention"'] {
+		reject_lifecycle(root, 'case.open',
+			'{"id":"A1","description":"Choose a retention period","stage":"design",' + suffix + '}')!
+	}
+	assert !os.exists(lifecycle_path(root)!)
+}

@@ -55,6 +55,8 @@ fn plan_skill(b Broker, node map[string]json2.Any, ancestors u32, sources PlanSo
 	actor := str_field(node, 'agent')
 	name := str_field(node, 'skill')
 	skill := b.skills[name] or { Skill{} }
+	// Direct map discovery includes pending, rejected and stale discussion.
+	if 'map.view' in skill.steps { return error('Raw map discussion cannot enter a workflow') }
 	worker := contracts.PlanWorker{
 		registered: actor in b.agents
 		master:     actor == b.master
