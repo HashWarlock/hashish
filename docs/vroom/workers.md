@@ -32,7 +32,7 @@ A successful first hold reports `starting`, followed by `running` once the child
 | Request kind | Effect |
 | --- | --- |
 | `hold` | Add a reference for an open view. A second view shares the process. Holding a failed or suspended address preserves its state. |
-| `release` | Remove one reference. The last release clears suspension. Once unheld and idle, the worker can stop after the specified interval. |
+| `release` | Remove one reference. The last release clears suspension. Once unheld and idle, the worker can stop after the specified interval. At that deadline the supervisor rechecks the room queue. Eligible work extends the interval until the worker can claim it. |
 | `status` | Read a known address after rechecking access. |
 | `stop` | Ask the room to exit. A held address remains suspended until retry or the last release. |
 | `retry` | Clear suspension or failure. A new process starts only if the room is held and passes admission. |
@@ -42,7 +42,7 @@ Each command except `shutdown` takes exactly one `id` alongside `kind`. Rejected
 
 The parent binds the product, user, agent, policy digest and room at launch. The child independently verifies the OS session and the binding. It rechecks access on each scan and claim. Control messages cannot select an executable, environment, provider or credential. `vroom stats` reports `vroom.supervise` lifetime separately from `vroom.worker`. A fatal error or crash requires explicit retry. An unexpected clean exit from a running worker permits one recovery per minute while held, subject to fresh authorization.
 
-On shutdown the parent closes child input. A running claim has five seconds of grace before forced termination. Normal lease and retry rules apply to interrupted work. The controller checks deadlines between synchronous operations, so a slow credential check can delay a timer. Windows uses a job object. Linux and macOS use dedicated process groups. Linux requires readable `/proc/self/fd` to isolate file descriptors. On Unix, cleanup covers descendants that stay in the group. Install only trusted extensions.
+On shutdown the parent closes child input. A running claim has five seconds of grace before forced termination. Normal lease and retry rules apply to interrupted work. The supervisor cleans up the room’s private temporary model input after it reaps the worker. A crash of the supervisor itself can still leave a staging directory in the OS temporary folder. The controller checks deadlines between synchronous operations, so a slow credential check can delay a timer. Windows uses a job object. Linux and macOS use dedicated process groups. Linux requires readable `/proc/self/fd` to isolate file descriptors. On Unix, cleanup covers descendants that stay in the group. Install only trusted extensions.
 
 ## Launch from a local application
 

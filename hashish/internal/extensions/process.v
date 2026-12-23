@@ -1,6 +1,7 @@
 module extensions
 
 import crypto.sha256
+import crypto.rand as cryptorand
 import encoding.utf8
 import hashish.internal.contracts
 import hashish.internal.model { plan_id, valid_digest }
@@ -62,10 +63,79 @@ fn worker_path(name string, digest string) !string {
 	return path
 }
 
+// Each supervised process runs one exchange at a time. Give its parent
+// one known file to remove after a forced stop, even when the worker's
+// deferred cleanup cannot run. Never accept a pathname over the control pipe.
+@[noinit]
+pub struct RoomInput {
+pub:
+	id   string
+	path string
+	info os.Stat
+}
+
+fn room_input_path(id string) !string {
+	if id.len != 32 || id.bytes().any(!it.is_digit() && (it < `a` || it > `f`)) {
+		return error(worker_error)
+	}
+	// V always selects /tmp on macOS. Resolve the same platform temp
+	// directory in each process, including Windows short path aliases.
+	temp := os.temp_dir()
+	if !os.is_abs_path(temp) { return error(worker_error) }
+	return os.join_path(os.real_path(temp), 'hashish-room-' + id, 'hashish-in')
+}
+
+fn room_input_directory(dir string) !os.Stat {
+	info := os.lstat(dir)!
+	if os.is_link(dir) || info.get_filetype() != .directory { return error(worker_error) }
+	$if !windows {
+		if info.uid != u32(os.geteuid()) || info.mode & 0o077 != 0 { return error(worker_error) }
+	}
+	return info
+}
+
+pub fn new_room_input() !RoomInput {
+	id := cryptorand.bytes(16)!.hex()
+	path := room_input_path(id)!
+	dir := os.dir(path)
+	os.mkdir(dir, mode: 0o700)!
+	info := room_input_directory(dir) or {
+		os.rmdir(dir) or {}
+		return error(worker_error)
+	}
+	return RoomInput{id, path, info}
+}
+
+// The parent calls this after closing the process group or job. Windows
+// may briefly retain a read handle while an extension exits. Leave any
+// unexpected contents in place and never recurse or follow a directory link.
+pub fn (stage RoomInput) cleanup() ! {
+	dir := os.dir(stage.path)
+	attempts := $if windows { 21 } $else { 1 }
+	for attempt in 0 .. attempts {
+		if attempt > 0 { time.sleep(10 * time.millisecond) }
+		info := room_input_directory(dir)!
+		if info.dev != stage.info.dev || info.inode != stage.info.inode { return error(worker_error) }
+		if os.exists(stage.path) {
+			if os.is_link(stage.path) || !os.is_file(stage.path) { return error(worker_error) }
+			os.rm(stage.path) or { continue }
+		}
+		os.rmdir(dir) or { continue }
+		return
+	}
+	return error(worker_error)
+}
+
 // Inherit an open file as stdin so EOF follows the single request even if
 // a worker never reads. A blocking write to a full pipe could evade timeout.
 fn worker_input(body string) !string {
-	path := os.join_path(os.temp_dir(), 'hashish-in-' + rand.uuid_v4())
+	path := if os.getenv('HASHISH_ROOM_BINDING') != '' {
+		staged := room_input_path(os.getenv('HASHISH_ROOM_INPUT_ID'))!
+		room_input_directory(os.dir(staged)) or { return error(worker_error) }
+		staged
+	} else {
+		os.join_path(os.temp_dir(), 'hashish-in-' + rand.uuid_v4())
+	}
 	if !os.is_absolute(path) { return error(worker_error) }
 	create := $if windows { nativefs.write_new } $else { nativefs.write_private }
 	written, closed := create(path, body) or { return error(worker_error) }

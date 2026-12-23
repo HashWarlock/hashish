@@ -84,7 +84,16 @@ fn (mut s RoomSupervisor) poll() !bool {
 		}
 		index++
 		if room.process == none { continue }
-		room.pump(s.now())!
+		// A release can set a deadline shorter than the child's scan
+		// backoff. Recheck before polling its final reports. A task
+		// claimed during this check will also have sent a busy report.
+		now := s.now()
+		if room.route.idle_due(now) {
+			if pending := scan_turns(s.source, room.id) {
+				if pending.len > 0 { room.route.defer_idle(now)! }
+			}
+		}
+		room.pump(now)!
 		if room.process == none { room.publish()! }
 		// Start a replacement only once the old owner settled and only
 		// for a held address. A crash remains failed until explicit retry.

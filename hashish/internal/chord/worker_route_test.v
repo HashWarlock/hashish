@@ -21,6 +21,34 @@ fn route_activate(mut route WorkerRoute, generation u64, now i64, idle bool) ! {
 	assert !route.wants_worker() && route.reserved()
 }
 
+fn test_worker_route_rechecks_before_idle_exit_without_claiming_or_extending_stop() ! {
+	mut route := worker_route(1000)
+	route.request('hold', 0)!
+	route_activate(mut route, 1, 0, true)!
+	assert !route.idle_due(3000)
+	route.request('release', 3000)!
+	assert !route.idle_due(3999)
+	before := route.view()
+	// The worker is in a five-second backoff. A turn discovered at
+	// the idle boundary keeps it running until the next scan.
+	for now in [4000, 5000, 6000, 7000] {
+		assert route.idle_due(now)
+		route.defer_idle(now)!
+		assert route.view() == before
+		assert !route.idle_due(now)
+		assert route.tick(now)! == .none
+	}
+	route.report(1, .idle, false, 8000)!
+	assert !route.idle_due(9000)
+	route.report(1, .idle, true, 9000)!
+	assert route.tick(9999)! == .none
+	assert route.idle_due(10000)
+	assert route.request('stop', 10000)! == .shutdown
+	assert !route.idle_due(10001)
+	if _ := route.defer_idle(10001) { assert false }
+	assert route.tick(15000)! == .kill
+}
+
 fn test_worker_route_capacity_hold_and_launch_gates() ! {
 	// Eight reserved addresses and 64 retained addresses are distinct limits.
 	assert contracts.worker_capacity(7, 63, false, false)

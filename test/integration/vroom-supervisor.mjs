@@ -109,12 +109,17 @@ export async function exerciseRoomSupervisor(cli,root,command,first,mapper,model
 
     // A competing child fails to acquire the first room. The owner's last
     // release starts its idle deadline. The other held room survives it.
+    let lastTurn;
     await supervise(options,async contender => {
       const failed = await contender('hold',id,'failed',1);
+      // The worker may be in its five-second poll backoff. A one-second
+      // idle timeout must not strand a task queued before the last release.
+      lastTurn = await enqueue(id,'Review the final handoff.');
       const released = performance.now();
       await state('release',id,'running',0,true);
       await state(null,id,'stopped',0);
       assert.ok(performance.now() - released >= 900,'Room stopped before its idle deadline');
+      assert.deepEqual((await read(id)).tasks.map(t=>t.status),['completed','completed']);
       assert.equal((await state('status',other,'running',1,true)).generation,resumed.generation);
       assert.equal((await contender('status',id,'failed',1)).generation,failed.generation);
       assert.ok((await contender('retry',id,'running',1,true)).generation > failed.generation);
@@ -130,6 +135,6 @@ export async function exerciseRoomSupervisor(cli,root,command,first,mapper,model
     await state('retry',other,'running',1,true);
     // Reacquire the lock released by the other supervisor on EOF.
     await state('hold',id,'running',1,true);
-    assert.deepEqual(model.calls.slice(before).map(c=>c.key),[active.taskId,waiting.taskId]);
+    assert.deepEqual(model.calls.slice(before).map(c=>c.key),[active.taskId,waiting.taskId,lastTurn.taskId]);
   });
 }

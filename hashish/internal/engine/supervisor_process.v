@@ -1,6 +1,7 @@
 module engine
 
 import hashish.internal.chord
+import hashish.internal.extensions
 import hashish.internal.model { digest }
 import hashish.internal.nativeprocess
 import json2
@@ -43,6 +44,7 @@ struct SupervisedRoom {
 mut:
 	route       chord.WorkerRoute
 	process     ?&nativeprocess.RoomProcess
+	input       ?extensions.RoomInput
 	output      ChildOutput
 	terminating bool
 }
@@ -56,7 +58,15 @@ fn (mut room SupervisedRoom) launch(source MapSource, admitted bool, closing boo
 	room.route.begin(admitted, closing, now)!
 	room.output = ChildOutput{}
 	room.terminating = false
-	room.process = nativeprocess.launch_room(supervisor_args(source, room.id), supervisor_env(source, room.id)) or {
+	stage := extensions.new_room_input() or {
+		room.route.reaped(room.route.view().generation, 1, now)!
+		return
+	}
+	room.input = stage
+	mut env := supervisor_env(source, room.id)
+	env['HASHISH_ROOM_INPUT_ID'] = stage.id
+	room.process = nativeprocess.launch_room(supervisor_args(source, room.id), env) or {
+		room.dispose()
 		room.route.reaped(room.route.view().generation, 1, now)!
 		return
 	}
@@ -75,9 +85,14 @@ fn (mut room SupervisedRoom) apply_action(action chord.WorkerAction) {
 }
 
 fn (mut room SupervisedRoom) dispose() {
-	mut child := room.process or { return }
-	child.close()
-	room.process = none
+	if mut child := room.process {
+		child.close()
+		room.process = none
+	}
+	if stage := room.input {
+		stage.cleanup() or { eprintln('Vroom worker temporary input cleanup failed') }
+		room.input = none
+	}
 }
 
 // Pump one bounded read per address per turn. Never report an exited

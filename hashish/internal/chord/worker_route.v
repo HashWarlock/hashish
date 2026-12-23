@@ -122,6 +122,20 @@ pub fn (mut r WorkerRoute) report(generation u64, kind WorkerEventKind, idle boo
 	return action
 }
 
+// Ask the owner to check for newly queued work before committing to an
+// idle stop. A held, busy, or explicitly stopped route never needs a scan.
+pub fn (r &WorkerRoute) idle_due(now i64) bool {
+	return !r.slot.killed && !r.slot.link_down && r.slot.idle_due(now)
+}
+
+// A queued turn is not yet a claim. Give the child another polling window
+// without publishing a false busy transition or changing the hold count.
+pub fn (mut r WorkerRoute) defer_idle(now i64) ! {
+	if now < r.slot.now_ms || !r.idle_due(now) { return error('Unexpected idle deferral') }
+	r.slot.advance(WorkerEvent{ incarnation: r.generation, kind: .idle, at_ms: now })!
+	r.deliver(.idle, now)!
+}
+
 pub fn (mut r WorkerRoute) tick(now i64) !WorkerAction {
 	return r.deliver(.tick, now)!
 }

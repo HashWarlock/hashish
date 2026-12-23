@@ -64,6 +64,44 @@ fn test_worker_checks_budget_edges_and_trust() {
 	assert !contracts.worker_frame_allowed(0, 65537)
 }
 
+fn test_worker_input_is_private_exclusive_and_confined_to_the_generation() ! {
+	env := os.environ()
+	defer {
+		for key in ['HASHISH_ROOM_BINDING', 'HASHISH_ROOM_INPUT_ID'] {
+			if key in env { os.setenv(key, env[key], true) } else { os.unsetenv(key) }
+		}
+	}
+	stage := new_room_input()!
+	dir := os.dir(stage.path)
+	other := os.join_path(dir, 'preserve')
+	defer {
+		os.rm(other) or {}
+		stage.cleanup() or {}
+	}
+	os.unsetenv('HASHISH_ROOM_BINDING')
+	os.setenv('HASHISH_ROOM_INPUT_ID', stage.id, true)
+	ordinary := worker_input('standalone')!
+	assert ordinary != stage.path && os.read_file(ordinary)! == 'standalone'
+	os.rm(ordinary)!
+	os.setenv('HASHISH_ROOM_BINDING', 'active', true)
+	for invalid in ['', '../', 'a'.repeat(31) + '/', '0'.repeat(31) + '\\', 'X'.repeat(32)] {
+		os.setenv('HASHISH_ROOM_INPUT_ID', invalid, true)
+		if _ := worker_input('bad') { assert false }
+	}
+	os.setenv('HASHISH_ROOM_INPUT_ID', stage.id, true)
+	assert worker_input('one')! == stage.path
+	if _ := worker_input('two') { assert false }
+	assert os.read_file(stage.path)! == 'one'
+	os.rm(stage.path)!
+	assert worker_input('three')! == stage.path
+	os.write_file(other, 'untouched')!
+	if _ := stage.cleanup() { assert false }
+	assert !os.exists(stage.path) && os.read_file(other)! == 'untouched'
+	os.rm(other)!
+	stage.cleanup()!
+	assert !os.exists(dir)
+}
+
 fn test_worker_executes_only_pinned_programs_with_bounded_io() ! {
 	dir := os.join_path(os.real_path(os.temp_dir()), 'hashish worker-' + rand.uuid_v4())
 	os.mkdir(dir, mode: 0o700)!
