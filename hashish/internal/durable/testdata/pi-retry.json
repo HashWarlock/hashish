@@ -1,0 +1,1645 @@
+{
+  "revision": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "defaults": {
+    "enabled": true,
+    "maxRetries": 3,
+    "baseDelayMs": 2000,
+    "maxAgentDelayMs": 60000
+  },
+  "http": [
+    {
+      "status": 400,
+      "retryable": false
+    },
+    {
+      "status": 401,
+      "retryable": false
+    },
+    {
+      "status": 402,
+      "retryable": false
+    },
+    {
+      "status": 403,
+      "retryable": false
+    },
+    {
+      "status": 404,
+      "retryable": false
+    },
+    {
+      "status": 405,
+      "retryable": false
+    },
+    {
+      "status": 406,
+      "retryable": false
+    },
+    {
+      "status": 407,
+      "retryable": false
+    },
+    {
+      "status": 408,
+      "retryable": false
+    },
+    {
+      "status": 409,
+      "retryable": false
+    },
+    {
+      "status": 410,
+      "retryable": false
+    },
+    {
+      "status": 411,
+      "retryable": false
+    },
+    {
+      "status": 412,
+      "retryable": false
+    },
+    {
+      "status": 413,
+      "retryable": false
+    },
+    {
+      "status": 414,
+      "retryable": false
+    },
+    {
+      "status": 415,
+      "retryable": false
+    },
+    {
+      "status": 416,
+      "retryable": false
+    },
+    {
+      "status": 417,
+      "retryable": false
+    },
+    {
+      "status": 418,
+      "retryable": false
+    },
+    {
+      "status": 419,
+      "retryable": false
+    },
+    {
+      "status": 420,
+      "retryable": false
+    },
+    {
+      "status": 421,
+      "retryable": false
+    },
+    {
+      "status": 422,
+      "retryable": false
+    },
+    {
+      "status": 423,
+      "retryable": false
+    },
+    {
+      "status": 424,
+      "retryable": false
+    },
+    {
+      "status": 425,
+      "retryable": false
+    },
+    {
+      "status": 426,
+      "retryable": false
+    },
+    {
+      "status": 427,
+      "retryable": false
+    },
+    {
+      "status": 428,
+      "retryable": false
+    },
+    {
+      "status": 429,
+      "retryable": true
+    },
+    {
+      "status": 430,
+      "retryable": false
+    },
+    {
+      "status": 431,
+      "retryable": false
+    },
+    {
+      "status": 432,
+      "retryable": false
+    },
+    {
+      "status": 433,
+      "retryable": false
+    },
+    {
+      "status": 434,
+      "retryable": false
+    },
+    {
+      "status": 435,
+      "retryable": false
+    },
+    {
+      "status": 436,
+      "retryable": false
+    },
+    {
+      "status": 437,
+      "retryable": false
+    },
+    {
+      "status": 438,
+      "retryable": false
+    },
+    {
+      "status": 439,
+      "retryable": false
+    },
+    {
+      "status": 440,
+      "retryable": false
+    },
+    {
+      "status": 441,
+      "retryable": false
+    },
+    {
+      "status": 442,
+      "retryable": false
+    },
+    {
+      "status": 443,
+      "retryable": false
+    },
+    {
+      "status": 444,
+      "retryable": false
+    },
+    {
+      "status": 445,
+      "retryable": false
+    },
+    {
+      "status": 446,
+      "retryable": false
+    },
+    {
+      "status": 447,
+      "retryable": false
+    },
+    {
+      "status": 448,
+      "retryable": false
+    },
+    {
+      "status": 449,
+      "retryable": false
+    },
+    {
+      "status": 450,
+      "retryable": false
+    },
+    {
+      "status": 451,
+      "retryable": false
+    },
+    {
+      "status": 452,
+      "retryable": false
+    },
+    {
+      "status": 453,
+      "retryable": false
+    },
+    {
+      "status": 454,
+      "retryable": false
+    },
+    {
+      "status": 455,
+      "retryable": false
+    },
+    {
+      "status": 456,
+      "retryable": false
+    },
+    {
+      "status": 457,
+      "retryable": false
+    },
+    {
+      "status": 458,
+      "retryable": false
+    },
+    {
+      "status": 459,
+      "retryable": false
+    },
+    {
+      "status": 460,
+      "retryable": false
+    },
+    {
+      "status": 461,
+      "retryable": false
+    },
+    {
+      "status": 462,
+      "retryable": false
+    },
+    {
+      "status": 463,
+      "retryable": false
+    },
+    {
+      "status": 464,
+      "retryable": false
+    },
+    {
+      "status": 465,
+      "retryable": false
+    },
+    {
+      "status": 466,
+      "retryable": false
+    },
+    {
+      "status": 467,
+      "retryable": false
+    },
+    {
+      "status": 468,
+      "retryable": false
+    },
+    {
+      "status": 469,
+      "retryable": false
+    },
+    {
+      "status": 470,
+      "retryable": false
+    },
+    {
+      "status": 471,
+      "retryable": false
+    },
+    {
+      "status": 472,
+      "retryable": false
+    },
+    {
+      "status": 473,
+      "retryable": false
+    },
+    {
+      "status": 474,
+      "retryable": false
+    },
+    {
+      "status": 475,
+      "retryable": false
+    },
+    {
+      "status": 476,
+      "retryable": false
+    },
+    {
+      "status": 477,
+      "retryable": false
+    },
+    {
+      "status": 478,
+      "retryable": false
+    },
+    {
+      "status": 479,
+      "retryable": false
+    },
+    {
+      "status": 480,
+      "retryable": false
+    },
+    {
+      "status": 481,
+      "retryable": false
+    },
+    {
+      "status": 482,
+      "retryable": false
+    },
+    {
+      "status": 483,
+      "retryable": false
+    },
+    {
+      "status": 484,
+      "retryable": false
+    },
+    {
+      "status": 485,
+      "retryable": false
+    },
+    {
+      "status": 486,
+      "retryable": false
+    },
+    {
+      "status": 487,
+      "retryable": false
+    },
+    {
+      "status": 488,
+      "retryable": false
+    },
+    {
+      "status": 489,
+      "retryable": false
+    },
+    {
+      "status": 490,
+      "retryable": false
+    },
+    {
+      "status": 491,
+      "retryable": false
+    },
+    {
+      "status": 492,
+      "retryable": false
+    },
+    {
+      "status": 493,
+      "retryable": false
+    },
+    {
+      "status": 494,
+      "retryable": false
+    },
+    {
+      "status": 495,
+      "retryable": false
+    },
+    {
+      "status": 496,
+      "retryable": false
+    },
+    {
+      "status": 497,
+      "retryable": false
+    },
+    {
+      "status": 498,
+      "retryable": false
+    },
+    {
+      "status": 499,
+      "retryable": false
+    },
+    {
+      "status": 500,
+      "retryable": true
+    },
+    {
+      "status": 501,
+      "retryable": false
+    },
+    {
+      "status": 502,
+      "retryable": true
+    },
+    {
+      "status": 503,
+      "retryable": true
+    },
+    {
+      "status": 504,
+      "retryable": true
+    },
+    {
+      "status": 505,
+      "retryable": false
+    },
+    {
+      "status": 506,
+      "retryable": false
+    },
+    {
+      "status": 507,
+      "retryable": false
+    },
+    {
+      "status": 508,
+      "retryable": false
+    },
+    {
+      "status": 509,
+      "retryable": false
+    },
+    {
+      "status": 510,
+      "retryable": false
+    },
+    {
+      "status": 511,
+      "retryable": false
+    },
+    {
+      "status": 512,
+      "retryable": false
+    },
+    {
+      "status": 513,
+      "retryable": false
+    },
+    {
+      "status": 514,
+      "retryable": false
+    },
+    {
+      "status": 515,
+      "retryable": false
+    },
+    {
+      "status": 516,
+      "retryable": false
+    },
+    {
+      "status": 517,
+      "retryable": false
+    },
+    {
+      "status": 518,
+      "retryable": false
+    },
+    {
+      "status": 519,
+      "retryable": false
+    },
+    {
+      "status": 520,
+      "retryable": true
+    },
+    {
+      "status": 521,
+      "retryable": false
+    },
+    {
+      "status": 522,
+      "retryable": false
+    },
+    {
+      "status": 523,
+      "retryable": false
+    },
+    {
+      "status": 524,
+      "retryable": true
+    },
+    {
+      "status": 525,
+      "retryable": true
+    },
+    {
+      "status": 526,
+      "retryable": false
+    },
+    {
+      "status": 527,
+      "retryable": false
+    },
+    {
+      "status": 528,
+      "retryable": false
+    },
+    {
+      "status": 529,
+      "retryable": false
+    },
+    {
+      "status": 530,
+      "retryable": false
+    },
+    {
+      "status": 531,
+      "retryable": false
+    },
+    {
+      "status": 532,
+      "retryable": false
+    },
+    {
+      "status": 533,
+      "retryable": false
+    },
+    {
+      "status": 534,
+      "retryable": false
+    },
+    {
+      "status": 535,
+      "retryable": false
+    },
+    {
+      "status": 536,
+      "retryable": false
+    },
+    {
+      "status": 537,
+      "retryable": false
+    },
+    {
+      "status": 538,
+      "retryable": false
+    },
+    {
+      "status": 539,
+      "retryable": false
+    },
+    {
+      "status": 540,
+      "retryable": false
+    },
+    {
+      "status": 541,
+      "retryable": false
+    },
+    {
+      "status": 542,
+      "retryable": false
+    },
+    {
+      "status": 543,
+      "retryable": false
+    },
+    {
+      "status": 544,
+      "retryable": false
+    },
+    {
+      "status": 545,
+      "retryable": false
+    },
+    {
+      "status": 546,
+      "retryable": false
+    },
+    {
+      "status": 547,
+      "retryable": false
+    },
+    {
+      "status": 548,
+      "retryable": false
+    },
+    {
+      "status": 549,
+      "retryable": false
+    },
+    {
+      "status": 550,
+      "retryable": false
+    },
+    {
+      "status": 551,
+      "retryable": false
+    },
+    {
+      "status": 552,
+      "retryable": false
+    },
+    {
+      "status": 553,
+      "retryable": false
+    },
+    {
+      "status": 554,
+      "retryable": false
+    },
+    {
+      "status": 555,
+      "retryable": false
+    },
+    {
+      "status": 556,
+      "retryable": false
+    },
+    {
+      "status": 557,
+      "retryable": false
+    },
+    {
+      "status": 558,
+      "retryable": false
+    },
+    {
+      "status": 559,
+      "retryable": false
+    },
+    {
+      "status": 560,
+      "retryable": false
+    },
+    {
+      "status": 561,
+      "retryable": false
+    },
+    {
+      "status": 562,
+      "retryable": false
+    },
+    {
+      "status": 563,
+      "retryable": false
+    },
+    {
+      "status": 564,
+      "retryable": false
+    },
+    {
+      "status": 565,
+      "retryable": false
+    },
+    {
+      "status": 566,
+      "retryable": false
+    },
+    {
+      "status": 567,
+      "retryable": false
+    },
+    {
+      "status": 568,
+      "retryable": false
+    },
+    {
+      "status": 569,
+      "retryable": false
+    },
+    {
+      "status": 570,
+      "retryable": false
+    },
+    {
+      "status": 571,
+      "retryable": false
+    },
+    {
+      "status": 572,
+      "retryable": false
+    },
+    {
+      "status": 573,
+      "retryable": false
+    },
+    {
+      "status": 574,
+      "retryable": false
+    },
+    {
+      "status": 575,
+      "retryable": false
+    },
+    {
+      "status": 576,
+      "retryable": false
+    },
+    {
+      "status": 577,
+      "retryable": false
+    },
+    {
+      "status": 578,
+      "retryable": false
+    },
+    {
+      "status": 579,
+      "retryable": false
+    },
+    {
+      "status": 580,
+      "retryable": false
+    },
+    {
+      "status": 581,
+      "retryable": false
+    },
+    {
+      "status": 582,
+      "retryable": false
+    },
+    {
+      "status": 583,
+      "retryable": false
+    },
+    {
+      "status": 584,
+      "retryable": false
+    },
+    {
+      "status": 585,
+      "retryable": false
+    },
+    {
+      "status": 586,
+      "retryable": false
+    },
+    {
+      "status": 587,
+      "retryable": false
+    },
+    {
+      "status": 588,
+      "retryable": false
+    },
+    {
+      "status": 589,
+      "retryable": false
+    },
+    {
+      "status": 590,
+      "retryable": false
+    },
+    {
+      "status": 591,
+      "retryable": false
+    },
+    {
+      "status": 592,
+      "retryable": false
+    },
+    {
+      "status": 593,
+      "retryable": false
+    },
+    {
+      "status": 594,
+      "retryable": false
+    },
+    {
+      "status": 595,
+      "retryable": false
+    },
+    {
+      "status": 596,
+      "retryable": false
+    },
+    {
+      "status": 597,
+      "retryable": false
+    },
+    {
+      "status": 598,
+      "retryable": false
+    },
+    {
+      "status": 599,
+      "retryable": false
+    }
+  ],
+  "cases": [
+    {
+      "kind": "interrupted",
+      "status": 0,
+      "policy": {
+        "enabled": true,
+        "maxRetries": 3,
+        "baseDelayMs": 2000,
+        "maxAgentDelayMs": 60000
+      },
+      "attempt": 1,
+      "from": 1700000000123,
+      "delayMs": 2000,
+      "until": 1700000002123,
+      "nextAttempt": 2,
+      "reason": ""
+    },
+    {
+      "kind": "interrupted",
+      "status": 0,
+      "policy": {
+        "enabled": true,
+        "maxRetries": 3,
+        "baseDelayMs": 2000,
+        "maxAgentDelayMs": 60000
+      },
+      "attempt": 2,
+      "from": 1700000000123,
+      "delayMs": 4000,
+      "until": 1700000004123,
+      "nextAttempt": 3,
+      "reason": ""
+    },
+    {
+      "kind": "interrupted",
+      "status": 0,
+      "policy": {
+        "enabled": true,
+        "maxRetries": 3,
+        "baseDelayMs": 2000,
+        "maxAgentDelayMs": 60000
+      },
+      "attempt": 3,
+      "from": 1700000000123,
+      "delayMs": 8000,
+      "until": 1700000008123,
+      "nextAttempt": 4,
+      "reason": ""
+    },
+    {
+      "kind": "interrupted",
+      "status": 0,
+      "policy": {
+        "enabled": true,
+        "maxRetries": 3,
+        "baseDelayMs": 2000,
+        "maxAgentDelayMs": 60000
+      },
+      "attempt": 4,
+      "from": 1700000000123,
+      "delayMs": 0,
+      "until": 0,
+      "nextAttempt": 0,
+      "reason": "interrupted"
+    },
+    {
+      "kind": "interrupted",
+      "status": 0,
+      "policy": {
+        "enabled": false,
+        "maxRetries": 3,
+        "baseDelayMs": 2000,
+        "maxAgentDelayMs": 60000
+      },
+      "attempt": 1,
+      "from": 1700000000123,
+      "delayMs": 0,
+      "until": 0,
+      "nextAttempt": 0,
+      "reason": "interrupted"
+    },
+    {
+      "kind": "interrupted",
+      "status": 0,
+      "policy": {
+        "enabled": true,
+        "maxRetries": 0,
+        "baseDelayMs": 2000,
+        "maxAgentDelayMs": 60000
+      },
+      "attempt": 1,
+      "from": 1700000000123,
+      "delayMs": 0,
+      "until": 0,
+      "nextAttempt": 0,
+      "reason": "interrupted"
+    },
+    {
+      "kind": "interrupted",
+      "status": 0,
+      "policy": {
+        "enabled": true,
+        "maxRetries": 3,
+        "baseDelayMs": 125,
+        "maxAgentDelayMs": 300
+      },
+      "attempt": 1,
+      "from": 1,
+      "delayMs": 125,
+      "until": 126,
+      "nextAttempt": 2,
+      "reason": ""
+    },
+    {
+      "kind": "interrupted",
+      "status": 0,
+      "policy": {
+        "enabled": true,
+        "maxRetries": 3,
+        "baseDelayMs": 125,
+        "maxAgentDelayMs": 300
+      },
+      "attempt": 2,
+      "from": 1,
+      "delayMs": 250,
+      "until": 251,
+      "nextAttempt": 3,
+      "reason": ""
+    },
+    {
+      "kind": "interrupted",
+      "status": 0,
+      "policy": {
+        "enabled": true,
+        "maxRetries": 3,
+        "baseDelayMs": 125,
+        "maxAgentDelayMs": 300
+      },
+      "attempt": 3,
+      "from": 1,
+      "delayMs": 300,
+      "until": 301,
+      "nextAttempt": 4,
+      "reason": ""
+    },
+    {
+      "kind": "interrupted",
+      "status": 0,
+      "policy": {
+        "enabled": true,
+        "maxRetries": 3,
+        "baseDelayMs": 125,
+        "maxAgentDelayMs": 300
+      },
+      "attempt": 4,
+      "from": 1,
+      "delayMs": 0,
+      "until": 0,
+      "nextAttempt": 0,
+      "reason": "interrupted"
+    },
+    {
+      "kind": "interrupted",
+      "status": 0,
+      "policy": {
+        "enabled": true,
+        "maxRetries": 3,
+        "baseDelayMs": 600000,
+        "maxAgentDelayMs": 1
+      },
+      "attempt": 1,
+      "from": 1700000000123,
+      "delayMs": 1,
+      "until": 1700000000124,
+      "nextAttempt": 2,
+      "reason": ""
+    },
+    {
+      "kind": "interrupted",
+      "status": 0,
+      "policy": {
+        "enabled": true,
+        "maxRetries": 8,
+        "baseDelayMs": 600000,
+        "maxAgentDelayMs": 600000
+      },
+      "attempt": 8,
+      "from": 9007199254140991,
+      "delayMs": 600000,
+      "until": 9007199254740991,
+      "nextAttempt": 9,
+      "reason": ""
+    },
+    {
+      "kind": "http",
+      "status": 503,
+      "policy": {
+        "enabled": true,
+        "maxRetries": 3,
+        "baseDelayMs": 2000,
+        "maxAgentDelayMs": 60000
+      },
+      "attempt": 1,
+      "from": 1700000000123,
+      "delayMs": 2000,
+      "until": 1700000002123,
+      "nextAttempt": 2,
+      "reason": ""
+    },
+    {
+      "kind": "http",
+      "status": 503,
+      "policy": {
+        "enabled": true,
+        "maxRetries": 3,
+        "baseDelayMs": 2000,
+        "maxAgentDelayMs": 60000
+      },
+      "attempt": 2,
+      "from": 1700000000123,
+      "delayMs": 4000,
+      "until": 1700000004123,
+      "nextAttempt": 3,
+      "reason": ""
+    },
+    {
+      "kind": "http",
+      "status": 503,
+      "policy": {
+        "enabled": true,
+        "maxRetries": 3,
+        "baseDelayMs": 2000,
+        "maxAgentDelayMs": 60000
+      },
+      "attempt": 3,
+      "from": 1700000000123,
+      "delayMs": 8000,
+      "until": 1700000008123,
+      "nextAttempt": 4,
+      "reason": ""
+    },
+    {
+      "kind": "http",
+      "status": 503,
+      "policy": {
+        "enabled": true,
+        "maxRetries": 3,
+        "baseDelayMs": 2000,
+        "maxAgentDelayMs": 60000
+      },
+      "attempt": 4,
+      "from": 1700000000123,
+      "delayMs": 0,
+      "until": 0,
+      "nextAttempt": 0,
+      "reason": "model_error"
+    },
+    {
+      "kind": "http",
+      "status": 503,
+      "policy": {
+        "enabled": false,
+        "maxRetries": 3,
+        "baseDelayMs": 2000,
+        "maxAgentDelayMs": 60000
+      },
+      "attempt": 1,
+      "from": 1700000000123,
+      "delayMs": 0,
+      "until": 0,
+      "nextAttempt": 0,
+      "reason": "model_error"
+    },
+    {
+      "kind": "http",
+      "status": 503,
+      "policy": {
+        "enabled": true,
+        "maxRetries": 0,
+        "baseDelayMs": 2000,
+        "maxAgentDelayMs": 60000
+      },
+      "attempt": 1,
+      "from": 1700000000123,
+      "delayMs": 0,
+      "until": 0,
+      "nextAttempt": 0,
+      "reason": "model_error"
+    },
+    {
+      "kind": "http",
+      "status": 503,
+      "policy": {
+        "enabled": true,
+        "maxRetries": 3,
+        "baseDelayMs": 125,
+        "maxAgentDelayMs": 300
+      },
+      "attempt": 1,
+      "from": 1,
+      "delayMs": 125,
+      "until": 126,
+      "nextAttempt": 2,
+      "reason": ""
+    },
+    {
+      "kind": "http",
+      "status": 503,
+      "policy": {
+        "enabled": true,
+        "maxRetries": 3,
+        "baseDelayMs": 125,
+        "maxAgentDelayMs": 300
+      },
+      "attempt": 2,
+      "from": 1,
+      "delayMs": 250,
+      "until": 251,
+      "nextAttempt": 3,
+      "reason": ""
+    },
+    {
+      "kind": "http",
+      "status": 503,
+      "policy": {
+        "enabled": true,
+        "maxRetries": 3,
+        "baseDelayMs": 125,
+        "maxAgentDelayMs": 300
+      },
+      "attempt": 3,
+      "from": 1,
+      "delayMs": 300,
+      "until": 301,
+      "nextAttempt": 4,
+      "reason": ""
+    },
+    {
+      "kind": "http",
+      "status": 503,
+      "policy": {
+        "enabled": true,
+        "maxRetries": 3,
+        "baseDelayMs": 125,
+        "maxAgentDelayMs": 300
+      },
+      "attempt": 4,
+      "from": 1,
+      "delayMs": 0,
+      "until": 0,
+      "nextAttempt": 0,
+      "reason": "model_error"
+    },
+    {
+      "kind": "http",
+      "status": 503,
+      "policy": {
+        "enabled": true,
+        "maxRetries": 3,
+        "baseDelayMs": 600000,
+        "maxAgentDelayMs": 1
+      },
+      "attempt": 1,
+      "from": 1700000000123,
+      "delayMs": 1,
+      "until": 1700000000124,
+      "nextAttempt": 2,
+      "reason": ""
+    },
+    {
+      "kind": "http",
+      "status": 503,
+      "policy": {
+        "enabled": true,
+        "maxRetries": 8,
+        "baseDelayMs": 600000,
+        "maxAgentDelayMs": 600000
+      },
+      "attempt": 8,
+      "from": 9007199254140991,
+      "delayMs": 600000,
+      "until": 9007199254740991,
+      "nextAttempt": 9,
+      "reason": ""
+    },
+    {
+      "kind": "http",
+      "status": 429,
+      "policy": {
+        "enabled": true,
+        "maxRetries": 8,
+        "baseDelayMs": 2000,
+        "maxAgentDelayMs": 60000
+      },
+      "attempt": 1,
+      "from": 1700000000123,
+      "delayMs": 2000,
+      "until": 1700000002123,
+      "nextAttempt": 2,
+      "reason": ""
+    },
+    {
+      "kind": "interrupted",
+      "status": 0,
+      "policy": {
+        "enabled": true,
+        "maxRetries": 8,
+        "baseDelayMs": 1,
+        "maxAgentDelayMs": 65
+      },
+      "attempt": 1,
+      "from": 1700000000123,
+      "delayMs": 1,
+      "until": 1700000000124,
+      "nextAttempt": 2,
+      "reason": ""
+    },
+    {
+      "kind": "http",
+      "status": 429,
+      "policy": {
+        "enabled": true,
+        "maxRetries": 8,
+        "baseDelayMs": 2000,
+        "maxAgentDelayMs": 60000
+      },
+      "attempt": 2,
+      "from": 1700000000123,
+      "delayMs": 4000,
+      "until": 1700000004123,
+      "nextAttempt": 3,
+      "reason": ""
+    },
+    {
+      "kind": "interrupted",
+      "status": 0,
+      "policy": {
+        "enabled": true,
+        "maxRetries": 8,
+        "baseDelayMs": 1,
+        "maxAgentDelayMs": 65
+      },
+      "attempt": 2,
+      "from": 1700000000123,
+      "delayMs": 2,
+      "until": 1700000000125,
+      "nextAttempt": 3,
+      "reason": ""
+    },
+    {
+      "kind": "http",
+      "status": 429,
+      "policy": {
+        "enabled": true,
+        "maxRetries": 8,
+        "baseDelayMs": 2000,
+        "maxAgentDelayMs": 60000
+      },
+      "attempt": 3,
+      "from": 1700000000123,
+      "delayMs": 8000,
+      "until": 1700000008123,
+      "nextAttempt": 4,
+      "reason": ""
+    },
+    {
+      "kind": "interrupted",
+      "status": 0,
+      "policy": {
+        "enabled": true,
+        "maxRetries": 8,
+        "baseDelayMs": 1,
+        "maxAgentDelayMs": 65
+      },
+      "attempt": 3,
+      "from": 1700000000123,
+      "delayMs": 4,
+      "until": 1700000000127,
+      "nextAttempt": 4,
+      "reason": ""
+    },
+    {
+      "kind": "http",
+      "status": 429,
+      "policy": {
+        "enabled": true,
+        "maxRetries": 8,
+        "baseDelayMs": 2000,
+        "maxAgentDelayMs": 60000
+      },
+      "attempt": 4,
+      "from": 1700000000123,
+      "delayMs": 16000,
+      "until": 1700000016123,
+      "nextAttempt": 5,
+      "reason": ""
+    },
+    {
+      "kind": "interrupted",
+      "status": 0,
+      "policy": {
+        "enabled": true,
+        "maxRetries": 8,
+        "baseDelayMs": 1,
+        "maxAgentDelayMs": 65
+      },
+      "attempt": 4,
+      "from": 1700000000123,
+      "delayMs": 8,
+      "until": 1700000000131,
+      "nextAttempt": 5,
+      "reason": ""
+    },
+    {
+      "kind": "http",
+      "status": 429,
+      "policy": {
+        "enabled": true,
+        "maxRetries": 8,
+        "baseDelayMs": 2000,
+        "maxAgentDelayMs": 60000
+      },
+      "attempt": 5,
+      "from": 1700000000123,
+      "delayMs": 32000,
+      "until": 1700000032123,
+      "nextAttempt": 6,
+      "reason": ""
+    },
+    {
+      "kind": "interrupted",
+      "status": 0,
+      "policy": {
+        "enabled": true,
+        "maxRetries": 8,
+        "baseDelayMs": 1,
+        "maxAgentDelayMs": 65
+      },
+      "attempt": 5,
+      "from": 1700000000123,
+      "delayMs": 16,
+      "until": 1700000000139,
+      "nextAttempt": 6,
+      "reason": ""
+    },
+    {
+      "kind": "http",
+      "status": 429,
+      "policy": {
+        "enabled": true,
+        "maxRetries": 8,
+        "baseDelayMs": 2000,
+        "maxAgentDelayMs": 60000
+      },
+      "attempt": 6,
+      "from": 1700000000123,
+      "delayMs": 60000,
+      "until": 1700000060123,
+      "nextAttempt": 7,
+      "reason": ""
+    },
+    {
+      "kind": "interrupted",
+      "status": 0,
+      "policy": {
+        "enabled": true,
+        "maxRetries": 8,
+        "baseDelayMs": 1,
+        "maxAgentDelayMs": 65
+      },
+      "attempt": 6,
+      "from": 1700000000123,
+      "delayMs": 32,
+      "until": 1700000000155,
+      "nextAttempt": 7,
+      "reason": ""
+    },
+    {
+      "kind": "http",
+      "status": 429,
+      "policy": {
+        "enabled": true,
+        "maxRetries": 8,
+        "baseDelayMs": 2000,
+        "maxAgentDelayMs": 60000
+      },
+      "attempt": 7,
+      "from": 1700000000123,
+      "delayMs": 60000,
+      "until": 1700000060123,
+      "nextAttempt": 8,
+      "reason": ""
+    },
+    {
+      "kind": "interrupted",
+      "status": 0,
+      "policy": {
+        "enabled": true,
+        "maxRetries": 8,
+        "baseDelayMs": 1,
+        "maxAgentDelayMs": 65
+      },
+      "attempt": 7,
+      "from": 1700000000123,
+      "delayMs": 64,
+      "until": 1700000000187,
+      "nextAttempt": 8,
+      "reason": ""
+    },
+    {
+      "kind": "http",
+      "status": 429,
+      "policy": {
+        "enabled": true,
+        "maxRetries": 8,
+        "baseDelayMs": 2000,
+        "maxAgentDelayMs": 60000
+      },
+      "attempt": 8,
+      "from": 1700000000123,
+      "delayMs": 60000,
+      "until": 1700000060123,
+      "nextAttempt": 9,
+      "reason": ""
+    },
+    {
+      "kind": "interrupted",
+      "status": 0,
+      "policy": {
+        "enabled": true,
+        "maxRetries": 8,
+        "baseDelayMs": 1,
+        "maxAgentDelayMs": 65
+      },
+      "attempt": 8,
+      "from": 1700000000123,
+      "delayMs": 65,
+      "until": 1700000000188,
+      "nextAttempt": 9,
+      "reason": ""
+    },
+    {
+      "kind": "http",
+      "status": 429,
+      "policy": {
+        "enabled": true,
+        "maxRetries": 8,
+        "baseDelayMs": 2000,
+        "maxAgentDelayMs": 60000
+      },
+      "attempt": 9,
+      "from": 1700000000123,
+      "delayMs": 0,
+      "until": 0,
+      "nextAttempt": 0,
+      "reason": "model_error"
+    },
+    {
+      "kind": "interrupted",
+      "status": 0,
+      "policy": {
+        "enabled": true,
+        "maxRetries": 8,
+        "baseDelayMs": 1,
+        "maxAgentDelayMs": 65
+      },
+      "attempt": 9,
+      "from": 1700000000123,
+      "delayMs": 0,
+      "until": 0,
+      "nextAttempt": 0,
+      "reason": "interrupted"
+    },
+    {
+      "kind": "http",
+      "status": 400,
+      "policy": {
+        "enabled": true,
+        "maxRetries": 3,
+        "baseDelayMs": 2000,
+        "maxAgentDelayMs": 60000
+      },
+      "attempt": 1,
+      "from": 1700000000123,
+      "delayMs": 0,
+      "until": 0,
+      "nextAttempt": 0,
+      "reason": "model_error"
+    },
+    {
+      "kind": "http",
+      "status": 401,
+      "policy": {
+        "enabled": true,
+        "maxRetries": 3,
+        "baseDelayMs": 2000,
+        "maxAgentDelayMs": 60000
+      },
+      "attempt": 1,
+      "from": 1700000000123,
+      "delayMs": 0,
+      "until": 0,
+      "nextAttempt": 0,
+      "reason": "model_error"
+    },
+    {
+      "kind": "http",
+      "status": 403,
+      "policy": {
+        "enabled": true,
+        "maxRetries": 3,
+        "baseDelayMs": 2000,
+        "maxAgentDelayMs": 60000
+      },
+      "attempt": 1,
+      "from": 1700000000123,
+      "delayMs": 0,
+      "until": 0,
+      "nextAttempt": 0,
+      "reason": "model_error"
+    },
+    {
+      "kind": "http",
+      "status": 404,
+      "policy": {
+        "enabled": true,
+        "maxRetries": 3,
+        "baseDelayMs": 2000,
+        "maxAgentDelayMs": 60000
+      },
+      "attempt": 1,
+      "from": 1700000000123,
+      "delayMs": 0,
+      "until": 0,
+      "nextAttempt": 0,
+      "reason": "model_error"
+    },
+    {
+      "kind": "http",
+      "status": 408,
+      "policy": {
+        "enabled": true,
+        "maxRetries": 3,
+        "baseDelayMs": 2000,
+        "maxAgentDelayMs": 60000
+      },
+      "attempt": 1,
+      "from": 1700000000123,
+      "delayMs": 0,
+      "until": 0,
+      "nextAttempt": 0,
+      "reason": "model_error"
+    },
+    {
+      "kind": "http",
+      "status": 413,
+      "policy": {
+        "enabled": true,
+        "maxRetries": 3,
+        "baseDelayMs": 2000,
+        "maxAgentDelayMs": 60000
+      },
+      "attempt": 1,
+      "from": 1700000000123,
+      "delayMs": 0,
+      "until": 0,
+      "nextAttempt": 0,
+      "reason": "model_error"
+    },
+    {
+      "kind": "http",
+      "status": 422,
+      "policy": {
+        "enabled": true,
+        "maxRetries": 3,
+        "baseDelayMs": 2000,
+        "maxAgentDelayMs": 60000
+      },
+      "attempt": 1,
+      "from": 1700000000123,
+      "delayMs": 0,
+      "until": 0,
+      "nextAttempt": 0,
+      "reason": "model_error"
+    },
+    {
+      "kind": "http",
+      "status": 501,
+      "policy": {
+        "enabled": true,
+        "maxRetries": 3,
+        "baseDelayMs": 2000,
+        "maxAgentDelayMs": 60000
+      },
+      "attempt": 1,
+      "from": 1700000000123,
+      "delayMs": 0,
+      "until": 0,
+      "nextAttempt": 0,
+      "reason": "model_error"
+    },
+    {
+      "kind": "http",
+      "status": 505,
+      "policy": {
+        "enabled": true,
+        "maxRetries": 3,
+        "baseDelayMs": 2000,
+        "maxAgentDelayMs": 60000
+      },
+      "attempt": 1,
+      "from": 1700000000123,
+      "delayMs": 0,
+      "until": 0,
+      "nextAttempt": 0,
+      "reason": "model_error"
+    },
+    {
+      "kind": "http",
+      "status": 529,
+      "policy": {
+        "enabled": true,
+        "maxRetries": 3,
+        "baseDelayMs": 2000,
+        "maxAgentDelayMs": 60000
+      },
+      "attempt": 1,
+      "from": 1700000000123,
+      "delayMs": 0,
+      "until": 0,
+      "nextAttempt": 0,
+      "reason": "model_error"
+    }
+  ]
+}

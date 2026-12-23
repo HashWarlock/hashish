@@ -1,7 +1,6 @@
 module durable
 
 import hashish.internal.chord
-import hashish.internal.contracts
 import hashish.internal.model { field, str_field, strings_any }
 import json2
 import time
@@ -125,14 +124,12 @@ fn discover(root string, product string, actor string, limit int, restrict_provi
 		tasks := chord.select_at(root, product, snapshot.id, snapshot.revision, ids.map('task-' + it))!
 		for id in ids {
 			task := stored_task(tasks, id)!
-			expired := now >= field(task, 'leaseUntil').i64()
-			owner := str_field(task, 'actor') == actor
-			decision := contracts.durable_claim(str_field(task, 'status'), owner, expired, field(task, 'attempt').int())
-			if decision !in [1, 2] { continue }
+			if str_field(task, 'actor') != actor { continue }
 			kind := if str_field(task, 'kind') == 'generation' { 'generation' } else { 'check' }
 			if kind == 'generation' && restrict_providers && str_field(task, 'provider') !in allowed_providers {
 				continue
 			}
+			if claim_decision(task, true, now)! !in [1, 2] { continue }
 			item := Candidate{str_field(task, 'createdAt'), snapshot.id, id, kind}
 			mut pos := queue.len
 			for pos > 0 && queue[pos - 1].created > item.created { pos-- }

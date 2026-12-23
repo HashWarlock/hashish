@@ -17,41 +17,6 @@ mut:
 	workspaces   map[string]WorkspaceRuleSet
 }
 
-// json2 retains only the last duplicate key. Comparing object member
-// counts rejects even escaped aliases that could hide an exclusion.
-fn package_members(value json2.Any) int {
-	mut total := 0
-	match value {
-		map[string]json2.Any {
-			total += value.len
-			for _, child in value { total += package_members(child) }
-		}
-		[]json2.Any {
-			for child in value { total += package_members(child) }
-		}
-		else {}
-	}
-	return total
-}
-
-fn package_unique(text string, value json2.Any) bool {
-	mut count := 0
-	mut quoted := false
-	mut escaped := false
-	for c in text {
-		if escaped {
-			escaped = false
-		} else if c == `"` {
-			quoted = !quoted
-		} else if quoted {
-			escaped = c == `\\`
-		} else if c == `:` {
-			count++
-		}
-	}
-	return count == package_members(value)
-}
-
 // A package may carry both a folder listing and workspace membership rules.
 // A valid chord.plugins list controls discovery, irrespective of workspaces.
 fn plugin_listing(fields map[string]json2.Any) ![]string {

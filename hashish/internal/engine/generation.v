@@ -4,6 +4,7 @@ import hashish.internal.contracts
 import hashish.internal.durable
 import hashish.internal.extensions
 import hashish.internal.model { Graph, field, sorted_keys, str_field }
+import hashish.internal.schema
 import hashish.internal.vroom
 import json2
 
@@ -37,7 +38,8 @@ fn (h Harness) model_context(actor string, id string, revision int) !json2.Any {
 }
 
 fn (h Harness) queue_generation(host Host, args map[string]json2.Any) !json2.Any {
-	if !h.model_allowed(host.actor, str_field(args, 'provider')) {
+	provider := str_field(args, 'provider')
+	if 'retryPolicy' in args || !h.model_allowed(host.actor, provider) {
 		return error('Model provider not approved')
 	}
 	packet := h.model_context(host.actor, str_field(args, 'id'), field(args, 'revision').int())!
@@ -45,6 +47,8 @@ fn (h Harness) queue_generation(host Host, args map[string]json2.Any) !json2.Any
 	submission['action'] = 'generate'
 	submission['contextDigest'] = field(packet.as_map(), 'digest')
 	submission['policyDigest'] = h.broker.pin
+	retry := h.broker.skills[provider].worker.retry
+	if retry.len > 0 { submission['retryPolicy'] = retry }
 	return durable.generate(h.root, h.broker.product_id, host.actor + '@' + host.user, submission)!
 }
 
@@ -67,6 +71,15 @@ fn (h Harness) verify_release(host Host, id string, task map[string]json2.Any) !
 	}
 }
 
+// The registry pin protects the original approval. Independently compare
+// the task snapshot with the approved budget before spending an attempt.
+fn same_retry_policy(task map[string]json2.Any, approved map[string]json2.Any) bool {
+	if approved.len == 0 { return 'retryPolicy' !in task }
+	expected := schema.retry_policy(approved) or { return false }
+	actual := schema.retry_policy(field(task, 'retryPolicy')) or { return false }
+	return actual == expected
+}
+
 fn (h Harness) run_generation(host Host, id string, task_id string, info map[string]json2.Any) !json2.Any {
 	product := h.broker.product_id
 	actor := host.actor + '@' + host.user
@@ -82,6 +95,7 @@ fn (h Harness) run_generation(host Host, id string, task_id string, info map[str
 			return error('Generation context unavailable')
 		}
 		if str_field(task, 'kind') != 'generation' || str_field(task, 'provider') != provider
+			|| !same_retry_policy(task, h.broker.skills[provider].worker.retry)
 			|| str_field(task, 'policyDigest') != h.broker.pin
 			|| str_field(task, 'contextDigest') != str_field(packet.as_map(), 'digest') {
 			durable.fail(h.root, product, actor, id, task_id, lease, false)!
@@ -118,7 +132,16 @@ fn (h Harness) run_generation(host Host, id string, task_id string, info map[str
 				return error('Generation response withheld')
 			}
 			span.finish('failure')!
-			durable.fail(h.root, product, actor, id, task_id, lease, true)!
+			if err is extensions.ModelFailure {
+				durable.model_failed(h.root, product, actor, id, task_id, lease, err.http_status,
+					err.interrupted)!
+			} else if 'retryPolicy' in task {
+				// An invalid output, failed digest check or unknown worker
+				// failure is not a provider signal to spend another attempt.
+				durable.model_failed(h.root, product, actor, id, task_id, lease, 0, false)!
+			} else {
+				durable.fail(h.root, product, actor, id, task_id, lease, true)!
+			}
 			return error('Generation worker did not return a valid response')
 		}
 		h.verify_release(host, id, task) or {

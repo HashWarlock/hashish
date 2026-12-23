@@ -93,3 +93,41 @@ fn test_preview_frame_preserves_text_with_no_embedded_record_breaks() ! {
 	}
 	if _ := preview_frame('ext.other', 'local', 'text') { assert false }
 }
+
+fn unavailable(request Request) !Result {
+	if request.count == 0 { return model_interrupted() }
+	if request.count == 1 { return error_with_code('Diagnostic text from a provider', 503) }
+	if request.count == 2 { return ModelFailure{status: 503, interrupted: true} }
+	return model_http_error(int(request.count))
+}
+
+fn test_only_typed_model_errors_can_return_a_closed_failure_frame() ! {
+	name := 'ext.model-local'
+	frame := request_body.replace('ext.repeat', name)
+	for status in [400, 401, 408, 429, 500, 503, 599] {
+		reply := respond[Request, Result](frame.replace('3', status.str()), .tool, name, unavailable)!
+		assert reply == '{"protocol":1,"name":"ext.model-local","failure":{"httpStatus":' + status.str() + '}}'
+	}
+	interrupted := respond[Request, Result](frame.replace('3', '0'), .tool, name, unavailable)!
+	assert interrupted == '{"protocol":1,"name":"ext.model-local","failure":{"interrupted":true}}'
+	for invalid in ['1', '2', '-1', '200', '307', '399', '600', '700', '"503"', 'null', 'true', '400.5', '501,"bad":1'] {
+		if _ := respond[Request, Result](frame.replace('3', invalid), .tool, name, unavailable) {
+			assert false, 'A malformed request or generic handler error returned a reply'
+		}
+	}
+	failing := frame.replace('3', '503')
+	for malformed in [failing.replace(':1,', ':2,'), failing.replace('tool', 'connector'), failing + '{}',
+		failing.replace('"name":', '"name":"ext.other","name":'),
+		failing.replace('"count":', '"count":1,"co\\u0075nt":')] {
+		if _ := respond[Request, Result](malformed, .tool, name, unavailable) { assert false }
+	}
+	for kind in [Kind.connector, Kind.exporter] {
+		input := frame.replace('tool', kind.str()).replace('3', '503')
+		if _ := respond[Request, Result](input, kind, name, unavailable) { assert false }
+	}
+	for other in ['ext.repeat', 'ext.model-', 'ext.model-/bad', 'ext.model-A', 'ext.model-' + 'a'.repeat(43)] {
+		input := request_body.replace('ext.repeat', other).replace('3', '503')
+		if _ := respond[Request, Result](input, .tool, other, unavailable) { assert false }
+	}
+	assert respond[Request, Result](frame, .tool, name, repeat_label)! == '{"protocol":1,"name":"ext.model-local","output":{"label":"xxx"}}'
+}

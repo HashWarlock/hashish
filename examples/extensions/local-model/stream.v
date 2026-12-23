@@ -3,51 +3,16 @@ module main
 import encoding.utf8
 import json2
 import net.http
+import sdk.extension
 import time
 
 type Preview = fn (string, string, string) !
-
-// net.http delivers the raw HTTP bytes before each decoded body fragment.
-// Check the headers before allowing any text to reach the host, even when
-// the first event arrives in the same read as the response status.
-fn stream_headers(head string) !int {
-	lines := head.split('\r\n')
-	if lines[0].contains_any('\r\n') || (!lines[0].starts_with('HTTP/1.1 200 ')
-		&& !lines[0].starts_with('HTTP/1.0 200 ')) {
-		return error('Invalid stream status')
-	}
-	mut headers := map[string]string{}
-	for line in lines[1..] {
-		name := line.all_before(':').to_lower()
-		if name == '' || !line.contains(':') || name.bytes().any(!it.is_alnum() && it != `-`)
-			|| name in headers || line.contains_any('\r\n') {
-			return error('Invalid stream headers')
-		}
-		headers[name] = line.all_after(':').trim(' \t').to_lower()
-	}
-	media := headers['content-type']!.split(';').map(it.trim(' \t'))
-	if media[0] != 'text/event-stream' || media.len > 2
-		|| (media.len == 2 && media[1] !in ['charset=utf-8', 'charset="utf-8"'])
-		|| ('content-encoding' in headers && headers['content-encoding'] != 'identity')
-		|| ('transfer-encoding' in headers && (headers['transfer-encoding'] != 'chunked'
-		|| 'content-length' in headers)) {
-		return error('Unsupported stream headers')
-	}
-	if 'content-length' !in headers { return -1 }
-	length := headers['content-length']
-	if length == '' || length.len > 5 || length.bytes().any(!it.is_digit()) || length.int() > body_limit {
-		return error('Invalid stream length')
-	}
-	return length.int()
-}
 
 struct CompletionStream {
 	forward Preview @[required]
 	clock   time.StopWatch = time.new_stopwatch()
 mut:
-	head      []u8
-	ready     bool
-	expected  int
+	response  ProviderHead
 	received  int
 	line      []u8
 	data      string
@@ -61,21 +26,8 @@ mut:
 }
 
 fn (mut s CompletionStream) wire(raw []u8, received u64) ! {
-	if received > wire_limit || s.clock.elapsed() > 55 * time.second {
-		return error('Local stream exceeded its limits')
-	}
-	if s.ready { return }
-	for b in raw {
-		if s.head.len >= 16 * 1024 || (b < 32 && b !in [`\t`, `\n`, `\r`]) || b >= 127 {
-			return error('Invalid stream header')
-		}
-		s.head << b
-		if s.head.len >= 4 && b == `\n` && s.head[s.head.len - 4..] == '\r\n\r\n'.bytes() {
-			s.expected = stream_headers(s.head[..s.head.len - 4].bytestr())!
-			s.ready = true
-			return
-		}
-	}
+	if s.clock.elapsed() > 55 * time.second { return extension.model_interrupted() }
+	s.response.accept(raw, received, true)!
 }
 
 // A single data line followed by a blank line is one local chat event.
@@ -84,7 +36,7 @@ fn (mut s CompletionStream) wire(raw []u8, received u64) ! {
 fn (mut s CompletionStream) body(raw []u8, status int) ! {
 	if raw.len == 0 { return }
 	s.received += raw.len
-	if !s.ready || status != 200 || s.received > body_limit || (s.expected >= 0 && s.received > s.expected) {
+	if !s.response.ready || status != 200 || s.received > body_limit || (s.response.expected >= 0 && s.received > s.response.expected) {
 		return error('Invalid stream body')
 	}
 	for b in raw {
@@ -218,9 +170,15 @@ fn (mut s CompletionStream) event(raw string) ! {
 }
 
 fn (s CompletionStream) finish() !Answer {
-	if !s.done || s.line.len != 0 || s.data != '' || (s.expected >= 0 && s.received != s.expected)
+	// A clean EOF at a verified event boundary can still cut short a stream.
+	// Broken, unvalidated event data is a protocol failure instead.
+	if s.line.len != 0 || s.data != '' || !s.response.ready {
+		return error('Invalid model stream')
+	}
+	if !s.done && s.deltas == 0 { return error('Empty model stream') }
+	if !s.done || (s.response.expected >= 0 && s.received != s.response.expected)
 		|| s.clock.elapsed() > 55 * time.second {
-		return error('Incomplete model stream')
+		return extension.model_interrupted()
 	}
 	return s.result
 }
@@ -234,7 +192,7 @@ fn stream_chat(input Prompt, forward Preview) !Answer {
 	request.on_progress_body = fn [mut stream] (_ &http.Request, raw []u8, _ u64, _ u64, status int) ! {
 		stream.body(raw, status)!
 	}
-	response := request.do()!
+	response := request.do() or { return provider_transport_error(err) }
 	if response.status_code != 200 || response.body.len != stream.received {
 		return error('Invalid stream response')
 	}

@@ -81,7 +81,14 @@ fn validate(args map[string]json2.Any, operation string) !int {
 		'unpin' { ['target'] }
 		'archive', 'restore', 'reset' { []string{} }
 		'submit' { ['skill', 'target', 'hash'] }
-		'generate' { ['provider', 'prompt', 'contextDigest', 'policyDigest'] }
+		'generate' {
+			mut names := ['provider', 'prompt', 'contextDigest', 'policyDigest']
+			if 'retryPolicy' in args {
+				schema.retry_policy(field(args, 'retryPolicy'))!
+				names << 'retryPolicy'
+			}
+			names
+		}
 		'abort' { ['taskId'] }
 		else { return error('Unknown Vroom operation') }
 	}

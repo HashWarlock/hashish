@@ -185,9 +185,9 @@ The [persistence benchmark](../../hashish/internal/durable/bench_test.v) alterna
 
 | Linux x64 with V 0.5.3 and GCC | Samples | Median ms | p95 ms | p99 ms |
 | --- | ---: | ---: | ---: | ---: |
-| Save one prefix | 200 | 6.16 | 14.06 | 19.12 |
-| Submit, claim and settle | 50 | 22.07 | 33.91 | 143.48 |
-| Same turn with four saved prefixes | 50 | 49.04 | 82.06 | 94.19 |
+| Save one prefix | 200 | 4.42 | 8.82 | 11.33 |
+| Submit, claim and settle | 50 | 14.10 | 28.86 | 73.92 |
+| Same turn with four saved prefixes | 50 | 35.38 | 49.39 | 51.10 |
 
 In this [local run](preview-measurements.json) the room with no previews used 372,121 logical bytes across 166 commits. Saving four prefixes used 896,027 bytes across 386 commits. Both rooms retained 110 messages and charged 55 responses. The counts include warmup. Actual SQLite files include additional data and page overhead.
 
@@ -195,6 +195,20 @@ In this [local run](preview-measurements.json) the room with no previews used 37
 node scripts/vroom-partial-conformance.mjs /path/to/pi --check
 HASHISH_PREVIEW_BENCH=1 .tools/v/v -cc gcc hashish/internal/durable/bench_test.v
 ```
+
+## Scheduled model retries
+
+The [pinned comparison](../../scripts/vroom-retry-conformance.mjs) executes Pi’s Durable request, interruption and retry phases with a simulated clock. It covers every HTTP status from 400 through 599 and 52 timing cases. Of those, 32 schedule another attempt and 20 finish. Run `node scripts/vroom-retry-conformance.mjs /path/to/pi --check` with Node 24. The [V tests](../../hashish/internal/durable/retry_test.v) compare the classifier, timestamps, terminal reasons and next attempt against the [fixture](../../hashish/internal/durable/testdata/pi-retry.json). These results cover bare status codes and interrupted requests. Provider error text, delay headers and context overflow recovery remain outside this comparison.
+
+The signed-in fixture verifies a 503 followed by successful manual and foreground recovery, single-attempt 403 rejection, an incomplete stream and cancellation during a delay. It checks the provider call count, request ID and usage meter. The [browser suite](../../test/integration/canvas-ui.mjs) checks early and due controls, manual and supervised mode, focus retention and repeat failures.
+
+The same `HASHISH_PREVIEW_BENCH` command also runs 110 delayed turns in a separate SQLite room, dropping the first ten samples. A test clock advances directly to one millisecond before the deadline and then to the deadline. The benchmark measures real elapsed time for each database operation. It excludes the delay itself, scan intervals, identity checks and provider time. The [local run](preview-measurements.json) recorded 551 commits and 110 replies. An early attempt made no write.
+
+| Linux x64 with V 0.5.3 and GCC | Samples | Median ms | p95 ms | p99 ms |
+| --- | ---: | ---: | ---: | ---: |
+| Record failure and deadline | 100 | 4.23 | 6.68 | 12.57 |
+| Reject early claim | 100 | 0.58 | 1.75 | 4.09 |
+| Claim at the deadline | 100 | 4.29 | 8.83 | 15.79 |
 
 ## Local turn measurements
 

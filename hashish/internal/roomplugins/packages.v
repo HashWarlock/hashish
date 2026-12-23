@@ -1,7 +1,7 @@
 module roomplugins
 
 import crypto.sha256
-import hashish.internal.model { field, parse_json }
+import hashish.internal.model { field, parse_json, unique_json_keys }
 import json2
 
 // Keep package data local to this scan. Neither dependency names nor the
@@ -65,7 +65,7 @@ fn (mut r FolderReader) package_at(dir string) !PackageInput {
 		return error(folder_listing_error)
 	}
 	value := parse_json(text) or { return error(folder_listing_error) }
-	if value !is map[string]json2.Any || !package_unique(text, value) {
+	if value !is map[string]json2.Any || !unique_json_keys(text, value) {
 		return error(folder_listing_error)
 	}
 	fields := value.as_map()

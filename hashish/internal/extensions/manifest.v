@@ -2,6 +2,7 @@ module extensions
 
 import hashish.internal.contracts
 import hashish.internal.model { field, plan_id, registry_entries, sorted_keys, str_field, strings_any, valid_digest }
+import hashish.internal.schema
 import json2
 
 // Only reviewed registry data enters this descriptor. A worker is addressed
@@ -13,6 +14,7 @@ pub:
 	input  map[string]json2.Any
 	output map[string]json2.Any
 	digest string
+	retry map[string]json2.Any
 }
 
 // The harness schema validates the protocol number, types and closed shape.
@@ -30,7 +32,13 @@ pub fn registry(policy map[string]json2.Any, tools []string, chains []string) !m
 			input.len, output.len, str_field(output, 'records') == 'array') {
 			return error('Invalid or unapproved extension: ' + name)
 		}
-		workers[name] = Manifest{name, kind, input, output, digest}
+		retry := if 'retry' in data { field(data, 'retry').as_map() } else { map[string]json2.Any{} }
+		worker := Manifest{name, kind, input, output, digest, retry}
+		if 'retry' in data {
+			if !worker.model_interface() { return error('Only a model worker can declare retries') }
+			schema.retry_policy(field(data, 'retry'))!
+		}
+		workers[name] = worker
 	}
 	return workers
 }

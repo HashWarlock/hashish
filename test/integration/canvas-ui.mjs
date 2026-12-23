@@ -1041,6 +1041,131 @@ test('Vroom model prompts use a selected worker and leave ordinary messages inde
   assert.equal(calls.find(c => c.args.action === 'message').tool,'vroom.write');
 });
 
+function scheduleRetry({product,room,add},from,delay,reason='transient') {
+  const task = {id:'task-' + room.tasks.length,actor:'mapper@' + product.user,
+    kind:'generation',provider:product.providers[0].name,prompt:'Check the queue.',attempt:1,
+    status:'pending',retry:{from,at:from + delay,reason}};
+  room.tasks.push(task);
+  add(room,{action:'generate',provider:task.provider,message:task.prompt,taskId:task.id});
+  add(room,{action:'claim',taskId:task.id,attempt:1});
+  add(room,{action:'fail',status:'pending',taskId:task.id,attempt:1,retry:task.retry});
+  return task;
+}
+
+test('scheduled generation retries enable manual resume at each deadline without submitting or losing focus', async t => {
+  const fixture = await openVroom(t,false,[modelProviders[0]]);
+  const {page,btn,calls,room} = fixture;
+  const from = Date.parse('2026-01-20T14:00:00Z');
+  await page.clock.install({time:new Date(from - 60000)});
+  await page.clock.pauseAt(new Date(from));
+  const first = scheduleRetry(fixture,from,2000);
+  const second = scheduleRetry(fixture,from,4000,'interrupted');
+  await btn('Refresh').click();
+  const earlier = page.locator('.room-task').filter({hasText:'Temporary error'});
+  const later = page.locator('.room-task').filter({hasText:'Generation interrupted'});
+  const resume = row => row.getByRole('button',{name:'Resume generation'});
+  await earlier.locator('.room-retry[role=status]').filter({hasText:'Retry at'}).waitFor();
+  assert.equal(await page.locator('.room-event').filter({hasText:'Retry scheduled for'}).count(),2);
+  assert.equal(await page.locator('.room-event').filter({hasText:'Generation failed'}).count(),0);
+  const stamp = await page.evaluate(at => new Date(at).toLocaleString([],{
+    month:'short',day:'numeric',hour:'numeric',minute:'2-digit',second:'2-digit',
+  }),first.retry.at);
+  assert.equal(await earlier.locator('.room-retry').textContent(),'Retry at ' + stamp);
+  const input = page.locator('#vroom-message');
+  await input.fill('Keep this draft');
+  await input.evaluate(el => el.setSelectionRange(2,8));
+  const before = calls.length;
+  await page.clock.runFor(1999);
+  assert.ok(await resume(earlier).isDisabled());
+  assert.ok(await earlier.getByRole('button',{name:'Abort generation'}).isEnabled());
+  await page.clock.runFor(1);
+  assert.ok(await resume(earlier).isEnabled());
+  assert.ok(await resume(later).isDisabled());
+  await page.clock.runFor(2000);
+  assert.ok(await resume(later).isEnabled());
+  assert.equal(await page.locator('.room-retry').filter({hasText:'Retry due'}).count(),2);
+  assert.equal(calls.length,before);
+  assert.deepEqual(await input.evaluate(el => [el.value,el === document.activeElement,
+    el.selectionStart,el.selectionEnd]),['Keep this draft',true,2,8]);
+  await resume(earlier).click();
+  await page.locator('.room-response').waitFor();
+  assert.deepEqual(calls.filter(c => c.tool === 'vroom.run').map(c => c.args),[{id:room.id,taskId:first.id}]);
+  assert.equal(await page.locator('.room-retry').count(),1);
+  // A failed run can still have committed the next delay. Reconcile it
+  // before showing a transport error or enabling another manual attempt.
+  await page.route(origin + '/api',route => {
+    const {tool,args} = route.request().postDataJSON();
+    if (tool !== 'vroom.run' || args.taskId !== second.id) return route.fallback();
+    second.attempt++;
+    second.retry = {from:from+4000,at:from+8000,reason:'transient'};
+    fixture.add(room,{action:'fail',status:'pending',taskId:second.id,attempt:2,retry:second.retry});
+    return route.fulfill({status:403,json:{error:'Generation worker did not return a valid response'}});
+  });
+  await resume(later).click();
+  await page.getByText('Retry scheduled. See Vroom tasks for details.').waitFor();
+  assert.ok(await btn('Resume generation').isDisabled());
+  assert.equal(await page.locator('#notice.error').count(),0);
+});
+
+test('mobile scheduled retries keep Abort available and leave no active controls after navigation', async t => {
+  const fixture = await openVroom(t,true,[modelProviders[0]]);
+  const {page,btn,calls} = fixture;
+  await page.setViewportSize({width:320,height:810});
+  await page.clock.install();
+  const from = await page.evaluate(() => Date.now());
+  const first = scheduleRetry(fixture,from,60000);
+  scheduleRetry(fixture,from,60000,'interrupted');
+  await btn('Refresh').tap();
+  await page.locator('.room-retry').first().waitFor();
+  assert.ok(await page.locator('#board').evaluate(el => el.scrollWidth <= el.clientWidth));
+  const earlier = page.locator('.room-task').filter({hasText:'Temporary error'});
+  await earlier.getByRole('button',{name:'Abort generation'}).tap();
+  await page.getByText('Aborted generation',{exact:true}).waitFor();
+  assert.equal(first.status,'aborted');
+  assert.equal(await page.locator('.room-retry').count(),1);
+  const remaining = await btn('Resume generation').elementHandle();
+  assert.ok(await remaining.isDisabled());
+  await btn('Back to map').tap();
+  await page.locator('.vroom-workspace').waitFor({state:'detached'});
+  await page.clock.fastForward(61000);
+  assert.ok(await remaining.evaluate(el => !el.isConnected && el.disabled));
+  assert.equal(await page.locator('.room-retry').count(),0);
+  assert.ok(!calls.some(c => c.tool === 'vroom.run' || c.tool === 'vroom.generate'));
+});
+
+test('supervised scheduled retries wait for the worker and display final generation outcomes', async t => {
+  const fixture = await openWorkerRoom(t);
+  const {page,room,btn,add,calls,status,requests} = fixture;
+  await status('running');
+  const from = await page.evaluate(() => Date.now());
+  const tasks = ['model_error','declined','interrupted'].map(() => scheduleRetry(fixture,from,30000));
+  await btn('Refresh').click();
+  await page.locator('.room-retry').first().waitFor();
+  assert.equal(await btn('Resume generation').count(),0);
+  assert.equal(await btn('Abort generation').count(),3);
+  const input = page.locator('#vroom-message');
+  await input.fill('Draft during retry');
+  await page.clock.fastForward(31000);
+  assert.equal(await page.locator('.room-retry').filter({hasText:'Retry due'}).count(),3);
+  assert.equal(await btn('Resume generation').count(),0);
+  for (const [i,reason] of ['model_error','declined','interrupted'].entries()) {
+    const task = tasks[i];
+    delete task.retry;
+    Object.assign(task,{status:'failed',reason});
+    add(room,{action:'fail',taskId:task.id,status:'failed',reason});
+  }
+  await page.evaluate(() => refresh(active,true));
+  assert.equal(await page.locator('.room-retry').count(),0);
+  for (const outcome of ['Model request failed','Generation declined','Generation interrupted']) {
+    assert.equal(await page.locator('.room-task').filter({hasText:outcome}).count(),1);
+    assert.equal(await page.locator('.room-event').filter({hasText:outcome}).count(),1);
+  }
+  assert.equal(await input.inputValue(),'Draft during retry');
+  assert.ok(await input.evaluate(el => el === document.activeElement));
+  assert.ok(!calls.some(c => c.tool === 'vroom.run' || c.tool === 'vroom.generate'));
+  assert.equal(requests().filter(r => r.args.action === 'attach').length,1);
+});
+
 test('Vroom model retries preserve rejected drafts and reconcile lost task receipts', async t => {
   const {page,product,room,add,btn,calls} = await openVroom(t,false,[modelProviders[0]]);
   const prompt = page.locator('#vroom-prompt');

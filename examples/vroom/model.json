@@ -4,6 +4,7 @@
       "protocol": 1,
       "kind": "tool",
       "digest": "sha256:REPLACE_WITH_REVIEWED_BINARY_DIGEST",
+      "retry": { "enabled": true, "maxRetries": 3, "baseDelayMs": 2000, "maxAgentDelayMs": 60000 },
       "input": { "requestId": "string", "prompt": "string", "context": "object" },
       "output": { "text": "string", "model": "string", "inputTokens": "integer", "outputTokens": "integer" }
     }

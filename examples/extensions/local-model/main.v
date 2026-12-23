@@ -96,12 +96,13 @@ fn messages(input Prompt) ![]Message {
 	return turns
 }
 
-fn check_size(_ &http.Request, _ []u8, received u64) ! {
-	if received > wire_limit { return error('Oversized local response') }
-}
-
 fn chat_request(input Prompt) !http.Request {
-	return model_request(input, false)!
+	mut request := model_request(input, false)!
+	mut response := &ProviderHead{}
+	request.on_progress = fn [mut response] (_ &http.Request, raw []u8, received u64) ! {
+		response.accept(raw, received, false)!
+	}
+	return request
 }
 
 fn model_request(input Prompt, streaming bool) !http.Request {
@@ -128,7 +129,6 @@ fn model_request(input Prompt, streaming bool) !http.Request {
 		disable_connection_reuse:     true
 		write_timeout:                time.second
 		read_timeout:                 55 * time.second
-		on_progress:                  check_size
 		stop_receiving_limit:         wire_limit
 		stop_copying_limit:           body_limit + 1
 		max_total_decompressed_bytes: body_limit
@@ -144,13 +144,15 @@ fn count(value json2.Any) !i64 {
 }
 
 fn answer(response http.Response) !Answer {
+	if response.status_code != 200 { return extension.model_http_error(response.status_code) }
 	media := response.header.get(.content_type) or { '' }
-	if response.status_code != 200 || media.all_before(';').trim_space().to_lower() != 'application/json'
+	if media.all_before(';').trim_space().to_lower() != 'application/json'
 		|| response.body.len > body_limit || !utf8.validate_str(response.body) {
 		return error('Invalid local response')
 	}
 	data := json2.decode[map[string]json2.Any](response.body, strict: true)!
-	if 'error' in data || data['model']! != json2.Any(model) || data['choices']! !is []json2.Any
+	if member_count(response.body) != decoded_members(data, 0)! || 'error' in data
+		|| data['model']! != json2.Any(model) || data['choices']! !is []json2.Any
 		|| data['usage']! !is map[string]json2.Any {
 		return error('Invalid completion')
 	}
@@ -191,7 +193,8 @@ fn generate(input Prompt) !Answer {
 		return stream_chat(input, extension.preview)!
 	}
 	request := chat_request(input)!
-	return answer(request.do()!)!
+	response := request.do() or { return provider_transport_error(err) }
+	return answer(response)!
 }
 
 fn main() {

@@ -1,7 +1,7 @@
 module extensions
 
 import encoding.utf8
-import hashish.internal.model { encode, field, parse_json, str_field }
+import hashish.internal.model { encode, field, json_member_count, parse_json, str_field }
 import json2
 import time
 
@@ -28,29 +28,8 @@ pub struct PreviewDenied {
 	Error
 }
 
-// Both model frame schemas have fixed member counts, including nested
-// keys. Count the raw separators too, since a decoder can collapse duplicate
-// fields, including different escapes of the same key.
-fn model_members(raw string) int {
-	mut fields := 0
-	mut quoted := false
-	mut escaped := false
-	for c in raw {
-		if escaped {
-			escaped = false
-		} else if c == `"` {
-			quoted = !quoted
-		} else if quoted {
-			escaped = c == `\\`
-		} else if c == `:` {
-			fields++
-		}
-	}
-	return fields
-}
-
 fn (mut s ModelStream) append(raw string, now time.Duration) ! {
-	if s.count >= 300 || !utf8.validate_str(raw) || model_members(raw) != 4 { return error(invalid_response) }
+	if s.count >= 300 || !utf8.validate_str(raw) || json_member_count(raw, false) != 4 { return error(invalid_response) }
 	value := parse_json(raw) or { return error(invalid_response) }
 	if value !is map[string]json2.Any { return error(invalid_response) }
 	item := value.as_map()

@@ -1,6 +1,8 @@
 module main
 
 import json2
+import net
+import sdk.extension
 import time
 
 const stream_head = 'HTTP/1.1 200 OK\r\nContent-Type: text/event-stream; charset=utf-8\r\nTransfer-Encoding: chunked\r\n\r\n'
@@ -157,4 +159,61 @@ fn test_preview_failure_stops_consuming_stream() ! {
 		return
 	}
 	assert false, 'Expected preview failure'
+}
+
+const worker_request = '{"protocol":1,"kind":"tool","name":"ext.model-local","input":{"requestId":"d7f72a44-a6f0-4c0b-a7e8-ac25c182d0c6","prompt":"Fixture","context":{}}}'
+const interrupted_reply = '{"protocol":1,"name":"ext.model-local","failure":{"interrupted":true}}'
+
+fn test_status_is_verified_across_any_header_split_before_streaming() ! {
+	for status in ['400', '429', '503', '599'] {
+		raw := 'HTTP/1.1 ' + status + ' fixture\r\nX-Trace: secret\r\nContent-Type: text/event-stream\r\n\r\n' + first_event
+		for split in 0 .. (raw.index('\r\n\r\n') or { return error('Missing separator') }) + 5 {
+			run := fn [raw, split] (_ Prompt) !Answer {
+				mut stream := CompletionStream{
+					forward: fn (_ string, _ string, _ string) ! { assert false, 'Previewed an error body' }
+				}
+				stream.wire(raw[..split].bytes(),u64(split))!
+				stream.wire(raw[split..].bytes(),u64(raw.len))!
+				stream.body(first_event.bytes(),200)!
+				return stream.finish()!
+			}
+			reply := extension.respond[Prompt, Answer](worker_request, .tool, provider, run)!
+			assert reply == '{"protocol":1,"name":"ext.model-local","failure":{"httpStatus":' + status + '}}'
+		}
+	}
+	for invalid in ['401x', '40.', '4000', '39x', '300', '600', '503\nBody: fake'] {
+		run := fn [invalid] (_ Prompt) !Answer {
+			return read_stream(stream_head.replace('200', invalid), 200, complete_stream)!
+		}
+		if _ := extension.respond[Prompt, Answer](worker_request, .tool, provider, run) {
+			assert false, 'Invalid HTTP status made it through to the host'
+		}
+	}
+}
+
+fn test_known_interruptions_are_distinct_from_broken_frames() ! {
+	for code in [net.err_connect_failed.code(), net.err_timed_out_code, net.err_connect_timed_out.code(),
+		net.err_connection_refused.code()] {
+		run := fn [code] (_ Prompt) !Answer {
+			return provider_transport_error(error_with_code('fixture details', code))
+		}
+		assert extension.respond[Prompt, Answer](worker_request, .tool, provider, run)! == interrupted_reply
+	}
+	for cutoff in [first_event, first_event + next_event, complete_stream.replace(end_event, '')] {
+		run := fn [cutoff] (_ Prompt) !Answer {
+			return read_stream(stream_head, 200, cutoff)!
+		}
+		assert extension.respond[Prompt, Answer](worker_request, .tool, provider, run)! == interrupted_reply
+	}
+	for invalid in ['', first_event + 'data: bad', first_event + 'data: {}\n\n',
+		first_event + 'data: {"httpStatus":503}\n\n', first_event + end_event,
+		complete_stream.replace('"stop"', '"length"'), complete_stream.replace(usage_event, ''),
+		complete_stream.replace('11', '-1'), complete_stream + 'garbage'] {
+		run := fn [invalid] (_ Prompt) !Answer {
+			return read_stream(stream_head, 200, invalid) or { return provider_transport_error(err) }
+		}
+		if _ := extension.respond[Prompt, Answer](worker_request, .tool, provider, run) {
+			assert false, 'A content error became a transport interruption'
+		}
+	}
 }

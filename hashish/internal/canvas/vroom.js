@@ -13,6 +13,30 @@ const turn = entry => ['message','generate','respond'].includes(entry.action);
 const timelineEntries = room => room.entries.filter(entry => entry.action !== 'preview');
 const canReadRooms = p => p?.permissions.includes('map.view') && p.permissions.includes('vroom.read');
 
+function retryAt(task) {
+  const at = task.retry?.at;
+  return Number.isSafeInteger(at) && at > 0 && Number.isFinite(new Date(at).getTime()) ? at : 0;
+}
+
+const retryTime = at => new Date(at).toLocaleString([],{
+  month:'short',day:'numeric',hour:'numeric',minute:'2-digit',second:'2-digit',
+});
+
+function generationIssue(task) {
+  if (task.status === 'pending') {
+    const at = retryAt(task);
+    return at ? 'Retry scheduled for ' + retryTime(at) : 'Retry pending';
+  }
+  switch (task.reason) {
+    case 'model_error': return 'Model request failed';
+    case 'interrupted': return 'Generation interrupted';
+    case 'declined': return 'Generation declined';
+    case 'retry_limit': return 'Retry limit reached';
+    case 'restart_limit': return 'Restart limit reached';
+    default: return 'Generation failed';
+  }
+}
+
 // A switch is a private display preference. Product permissions still gate
 // each action. Older maps omit preferences and retain their original UI.
 const roomPlugins = [
@@ -1426,6 +1450,7 @@ class RoomWorkerView {
 class Vrooms {
   current = null;
   worker = null;
+  retryTimer = null;
   pageHidden = false;
   files = null;
   drafts = new Map();
@@ -1441,20 +1466,47 @@ class Vrooms {
   }
 
   detachWorker() {
+    clearTimeout(this.retryTimer);
+    this.retryTimer = null;
     this.worker?.close();
     this.worker = null;
   }
 
   syncWorker() {
     const heading = board.querySelector('.room-heading');
-    if (!heading || document.hidden || this.pageHidden || !this.supervised()) return this.detachWorker();
+    if (!heading || document.hidden || this.pageHidden) return this.detachWorker();
     const room = this.current;
-    if (!this.worker || this.worker.id !== room.id || this.worker.product !== room.product || this.worker.user !== product.user) {
+    if (!this.supervised()) {
+      this.detachWorker();
+    } else if (!this.worker || this.worker.id !== room.id || this.worker.product !== room.product || this.worker.user !== product.user) {
       this.detachWorker();
       this.worker = new RoomWorkerView(room,product.user);
       this.worker.start();
     }
-    if (this.worker.element.parentNode !== heading) heading.append(this.worker.element);
+    if (this.worker && this.worker.element.parentNode !== heading) heading.append(this.worker.element);
+    this.syncRetries();
+  }
+
+  // One timer for the visible room. A deadline only changes the local
+  // controls. A worker or an explicit Resume still has to claim the task.
+  syncRetries() {
+    clearTimeout(this.retryTimer);
+    this.retryTimer = null;
+    if (!this.current || mode !== 'vroom' || document.hidden || this.pageHidden) return;
+    const now = Date.now();
+    let next = Infinity;
+    for (const status of board.querySelectorAll('.room-retry')) {
+      const at = Number(status.dataset.at);
+      const ready = at > 0 && now >= at;
+      const message = ready ? 'Retry due' : at ? 'Retry at ' + retryTime(at) : 'Retry pending';
+      if (status.textContent !== message) status.textContent = message;
+      const resume = status.closest('.room-task').querySelector('.room-resume');
+      if (resume) resume.disabled = !ready;
+      if (at > now) next = Math.min(next,at);
+    }
+    if (Number.isFinite(next)) {
+      this.retryTimer = setTimeout(() => this.syncRetries(),Math.min(next - now,2147483647));
+    }
   }
 
   clear() {
@@ -1592,7 +1644,7 @@ class Vrooms {
         this.drafts.delete(this.draftKey(room,'generate'));
         this.scrollToEnd();
         if (problem && !this.current?.entries.some(e => e.action === 'respond' && e.taskId === args.requestId)) {
-          tell('Prompt queued. Review the task status before resuming.',true);
+          this.taskProblem(args.requestId,'Prompt queued. Review the task status before resuming.');
         }
       } else if (this.current?.id === room.id && !this.current.archived && this.providers().length &&
           this.drafts.get(this.draftKey(room,'generate'))?.requestId === args.requestId) {
@@ -1610,8 +1662,22 @@ class Vrooms {
     }
   }
 
+  // The worker request can fail after the host saved a retry or final
+  // outcome. Prefer the refreshed task over the transport error.
+  taskProblem(id,fallback) {
+    const task = this.current?.tasks?.find(t => t.id === id && t.kind === 'generation');
+    if (task?.status === 'completed') return;
+    if (task?.status === 'pending' && task.retry) return tell('Retry scheduled. See Vroom tasks for details.');
+    if (task?.status === 'failed') return tell(generationIssue(task) + '.',true);
+    tell(fallback,true);
+  }
+
   async run(task) {
-    if (busy || this.supervised()) return;
+    if (busy || this.supervised() || !this.current?.tasks?.includes(task)) return;
+    if (task.kind === 'generation' && task.status === 'pending' && task.retry) {
+      const at = retryAt(task);
+      if (!at || Date.now() < at) return;
+    }
     let problem;
     lock(true);
     try {
@@ -1619,7 +1685,7 @@ class Vrooms {
     } catch (err) { problem = err.message }
     finally { lock(false) }
     await refresh();
-    if (data && problem) tell(problem,true);
+    if (data && problem) this.taskProblem(task.id,problem);
   }
 
   async report(tool,args,title,render) {
@@ -1956,8 +2022,8 @@ class Vrooms {
       } else {
         const interrupted = entry.interrupted && ['abort','fail','claim'].includes(entry.action);
         if (interrupted) transcript.append(this.partial(entry.interrupted,false));
-        const title = (interrupted || generations.has(entry.taskId) ? {
-          claim:'Started generation',fail:'Generation failed',abort:'Aborted generation',
+        const title = (interrupted || entry.retry || generations.has(entry.taskId) ? {
+          claim:'Started generation',fail:generationIssue(entry),abort:'Aborted generation',
         } : {
           create:'Created the Vroom',fork:'Forked the conversation',rename:'Renamed the Vroom',
           archive:'Archived the Vroom',restore:'Restored the Vroom',reset:'Started a new context',
@@ -2142,8 +2208,17 @@ class Vrooms {
     const actor = product.capabilities?.agents?.[0]?.name + '@' + product.user;
     for (const task of [...room.tasks].reverse()) {
       const generation = task.kind === 'generation';
+      const retry = generation && task.status === 'pending' && task.retry;
+      const state = retry ? (retry.reason === 'interrupted' ? 'Generation interrupted' : 'Temporary error') :
+        generation && task.status === 'failed' ? generationIssue(task) : task.status;
       const item = node('div','room-task',node('strong','',generation ? 'Model · ' + task.provider : task.target),
-        muted(task.status + ' · Attempt ' + task.attempt));
+        muted(state + ' · Attempt ' + task.attempt));
+      if (retry) {
+        const status = node('p','room-retry');
+        status.dataset.at = retryAt(task);
+        status.setAttribute('role','status');
+        item.append(status);
+      }
       if (generation && task.prompt && ['pending','running'].includes(task.status)) {
         item.append(node('details','',node('summary','','Review prompt'),node('p','body',task.prompt)));
       }
@@ -2158,7 +2233,9 @@ class Vrooms {
         const actions = node('div','actions');
         const approved = generation ? this.providers().some(p => p.name === task.provider) : allow('vroom.run');
         if (!this.supervised() && approved && (task.status === 'pending' || Date.now() >= task.leaseUntil)) {
-          actions.append(button(generation ? 'Resume generation' : 'Resume check',() => this.run(task)));
+          const resume = button(generation ? 'Resume generation' : 'Resume check',() => this.run(task),'room-resume');
+          resume.disabled = !!retry;
+          actions.append(resume);
         }
         actions.append(button(generation ? 'Abort generation' : 'Abort check',() => this.write(product,'abort',{taskId:task.id})));
         item.append(actions);

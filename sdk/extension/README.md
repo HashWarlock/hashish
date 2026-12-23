@@ -10,3 +10,19 @@ The worker SDK uses only V standard library modules. To build outside the harnes
 See the [score worker](../../examples/extensions/custom-tool/main.v) for a complete program. Its [tests](../../examples/extensions/custom-tool/main_test.v) cover the priority limits and the boolean wire type. The [routing example](../../examples/extensions/new-domain/main.v) keeps its [verified decisions](../../examples/extensions/new-domain/routing/routing.v) separate from the transport.
 
 Hashish supplies the product ID to a connector and the scoped metrics snapshot to an exporter. A tool receives its validated arguments. The broker and host enforce registration, approval and schema checks. Workers run with the host account's OS permissions. Only install reviewed code.
+
+## Reporting model failures
+
+An approved `ext.model-*` tool can return `extension.model_http_error(status)` after observing HTTP 400 through 599, or `extension.model_interrupted()` after a transport interruption. Never infer either result from provider text. Use an ordinary error for malformed data, unsupported content, redirects or failed validation.
+
+For a valid request, the SDK converts either typed error into one final protocol 1 frame. The process exits successfully when the frame is written. The host determines what happens to the task. A failure carries exactly one field and no answer, diagnostics, response body or headers.
+
+```json
+{"protocol":1,"name":"ext.model-local","failure":{"httpStatus":503}}
+```
+
+```json
+{"protocol":1,"name":"ext.model-local","failure":{"interrupted":true}}
+```
+
+Send no previews for error responses. An interrupted stream may already have sent provisional text before losing its connection. Ordinary errors, unsupported worker types and invalid requests continue to propagate as SDK errors.

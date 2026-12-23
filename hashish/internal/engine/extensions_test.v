@@ -63,3 +63,28 @@ fn test_credential_in_model_evidence_is_blocked_before_transport() {
 		}
 	}
 }
+
+fn retry_budget() map[string]json2.Any {
+	return {
+		'enabled': json2.Any(true)
+		'maxRetries': json2.Any(3)
+		'baseDelayMs': json2.Any(2000)
+		'maxAgentDelayMs': json2.Any(60000)
+	}
+}
+
+fn test_generation_retry_budget_must_match_approval() {
+	policy := retry_budget()
+	task := {'retryPolicy': json2.Any(policy)}
+	assert same_retry_policy(task, policy)
+	assert same_retry_policy({}, {})
+	assert !same_retry_policy(task, {})
+	assert !same_retry_policy({}, policy)
+	assert !same_retry_policy({'retryPolicy': json2.Any('')}, {})
+	mut changed := retry_budget()
+	changed['maxRetries'] = 8
+	assert !same_retry_policy({'retryPolicy': json2.Any(changed)}, policy)
+	changed = retry_budget()
+	changed['baseDelayMs'] = 1
+	assert !same_retry_policy({'retryPolicy': json2.Any(changed)}, policy)
+}

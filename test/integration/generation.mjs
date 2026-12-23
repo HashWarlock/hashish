@@ -31,7 +31,8 @@ export async function modelFixture(home, policy, first, streaming = false) {
     const content = prompt === 'Decline this response' ? 'Bearer abcdefghijklmnopqrstuvwxyz0123456789' : answer;
     const model = 'qwen3:0.6b', usage = {prompt_tokens:103,completion_tokens:17};
     const attempt = calls.filter(c => c.key === req.headers['idempotency-key']).length;
-    const status = prompt === 'Retry a model turn' && attempt === 1 ? 503 : 200;
+    const unavailable = ['Retry a model turn','Continue after the client closes'].includes(prompt);
+    const status = prompt === 'Do not retry access failure' ? 403 : unavailable && attempt === 1 ? 503 : 200;
     if (streaming && status === 200) {
       const hold = afterPrefix;
       afterPrefix = undefined;
@@ -46,6 +47,11 @@ export async function modelFixture(home, policy, first, streaming = false) {
         try { await hold(content.slice(0,cut)); }
         catch (e) { fixtureError = e; res.end(); return; }
       }
+      if (prompt === 'Interrupted stream') {
+        await delay(500);
+        res.end();
+        return;
+      }
       if (['Revoke during inference','Decline this response'].includes(prompt)) await delay(450);
       res.write(part({content:content.slice(cut)}));
       if (prompt.startsWith('Cancel during ')) await delay(450);
@@ -53,7 +59,7 @@ export async function modelFixture(home, policy, first, streaming = false) {
         event({choices:[],usage}) + 'data: [DONE]\n\n');
       return;
     }
-    const payload = JSON.stringify({ model, choices:[{finish_reason:'stop',message:{role:'assistant',content}}], usage });
+    const payload = JSON.stringify(status !== 200 ? {error:'provider-private-detail'} : { model, choices:[{finish_reason:'stop',message:{role:'assistant',content}}], usage });
     res.writeHead(status,
       {'content-type':'application/json','content-length':Buffer.byteLength(payload)});
     res.end(payload);
@@ -96,7 +102,7 @@ export async function exerciseGeneration(cli, root, command, first, peer, mapper
   await curator.post('vroom.generate',input,403);
   for (const bad of [{provider:'brief'},{provider:'unapproved'},{model:'other'},{role:'assistant'},
       {prompt:'  '},{prompt:'GH_TOKEN=synthetic'},{prompt:'mongodb://demo:example@db.invalid'},
-      {context:{}},{revision:0},{actor:'mapper'}]) {
+      {context:{}},{retry:{enabled:false}},{retryPolicy:{enabled:false}},{revision:0},{actor:'mapper'}]) {
     await mapper.post('vroom.generate',{...input,...bad},403);
   }
   const path = join(root,'generation.json');
@@ -142,10 +148,21 @@ export async function exerciseGeneration(cli, root, command, first, peer, mapper
   assert.ok(packet.entries.every(e=>e.trust==='untrusted'));
   const retry = await submit(turn(room.revision,'Retry a model turn'));
   await execute(retry.taskId,403);
-  assert.equal((await read()).tasks.at(-1).status,'pending');
+  const pending = (await read()).tasks.at(-1);
+  assert.equal(pending.status,'pending');
+  assert.equal(pending.attempt,1);
+  assert.equal(pending.lease,undefined);
+  assert.equal(pending.retry.reason,'transient');
+  assert.equal(pending.retry.at-pending.retry.from,2000);
+  // The durable suite exercises the precise one-millisecond boundary.
+  // Leave ample time for the extra HTTPS round trip on busy CI machines.
+  if (pending.retry.at-Date.now()>1300) await execute(retry.taskId,403);
+  assert.equal(calls.filter(c=>c.key===retry.taskId).length,1);
+  await delay(Math.max(0,pending.retry.at-Date.now()+25));
   const resumed = await execute(retry.taskId);
   assert.equal(resumed.tasks.at(-1).attempt,2);
   assert.equal(resumed.tasks.at(-1).status,'completed');
+  assert.equal(resumed.tasks.at(-1).retry,undefined);
   assert.deepEqual(calls.slice(-2).map(c=>c.key),[retry.taskId,retry.taskId]);
   assert.ok(calls.at(-1).body.messages.some(m=>m.role==='assistant'&&m.content.includes(answer)));
   // Real foreground scheduler picks up new work with its own identity checks.
@@ -153,12 +170,15 @@ export async function exerciseGeneration(cli, root, command, first, peer, mapper
   const worker = spawn(cli,['vroom','worker','--root',root],{env:first,timeout:20000});
   const finished = once(worker,'close');
   try {
-    for (let i=0;i<20;i++) {
+    const limit = performance.now()+15000;
+    while (performance.now()<limit) {
       if ((await read()).tasks.at(-1).status==='completed') break;
       await new Promise(done=>setTimeout(done,150));
     }
-    assert.equal((await read()).tasks.at(-1).status,'completed');
-    assert.equal(calls.at(-1).key,scheduled.taskId);
+    const recovered = (await read()).tasks.at(-1);
+    assert.equal(recovered.status,'completed');
+    assert.equal(recovered.attempt,2);
+    assert.equal(calls.filter(c=>c.key===scheduled.taskId).length,2);
   } finally { worker.kill(); await finished; }
 
   // Cancel while the provider holds the response. A stale completion must
@@ -231,6 +251,35 @@ export async function exerciseGeneration(cli, root, command, first, peer, mapper
     assert.ok(progress.p99Ms>=progress.p50Ms);
     assert.ok(!(await command(peer,'vroom','stats')).operations.some(op=>op.action==='vroom.preview'));
   }
+  const denied = await submit(turn(withheld.revision,'Do not retry access failure'));
+  await execute(denied.taskId,403);
+  const terminal = await execute(denied.taskId);
+  assert.equal(terminal.tasks.at(-1).status,'failed');
+  assert.equal(terminal.tasks.at(-1).reason,'model_error');
+  assert.equal(terminal.tasks.at(-1).retry,undefined);
+  assert.equal(calls.filter(c=>c.key===denied.taskId).length,1);
+  assert.ok(!JSON.stringify(terminal).includes('provider-private-detail'));
+  if (fixture.streaming) {
+    const cut = await submit(turn(terminal.revision,'Interrupted stream'));
+    await execute(cut.taskId,403);
+    const paused = await read();
+    const task = paused.tasks.at(-1);
+    assert.equal(task.status,'pending');
+    assert.equal(task.retry.reason,'interrupted');
+    assert.equal(task.retry.at-task.retry.from,2000);
+    assert.equal(task.preview,undefined);
+    const markers = paused.entries.filter(e=>e.taskId===cut.taskId && e.interrupted);
+    assert.equal(markers.length,1);
+    assert.equal(markers[0].interrupted.text,'Parcel Support');
+    assert.deepEqual(markers[0].retry,task.retry);
+    await mapper.post('vroom.write',{id,action:'abort',taskId:cut.taskId,revision:paused.revision,requestId:randomUUID()});
+    const stopped = (await execute(cut.taskId)).tasks.at(-1);
+    assert.equal(stopped.status,'aborted');
+    assert.equal(stopped.retry,undefined);
+    assert.equal(calls.filter(c=>c.key===cut.taskId).length,1);
+  }
+  assert.deepEqual((await command(first,'vroom','stats')).usage,stats.usage);
   const audit = readFileSync(join(root,'.hashstack/audit.sqlite'),'latin1');
+  assert.ok(!audit.includes('provider-private-detail'));
   assert.ok(!audit.includes(input.prompt) && !audit.includes(answer));
 }

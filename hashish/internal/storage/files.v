@@ -1,7 +1,7 @@
 module storage
 
 import hashish.internal.contracts
-import hashish.internal.model { parse_json }
+import hashish.internal.model { parse_json, unique_json_keys }
 import hashish.internal.nativefs
 import json2
 import os
@@ -56,6 +56,14 @@ pub fn object_from(text string, source string) !map[string]json2.Any {
 	value := parse_json(text) or { return error('Cannot read ${source}: ${err}') }
 	if value !is map[string]json2.Any { return error('${source} must be an object') }
 	return value.as_map()
+}
+
+// Read once so approval and duplicate-key detection see the same bytes.
+pub fn read_policy_object(path string) !map[string]json2.Any {
+	text := os.read_file(path)!
+	registry := object_from(text, path)!
+	if !unique_json_keys(text, registry) { return error('Duplicate policy field') }
+	return registry
 }
 
 pub fn read_object(path string) !map[string]json2.Any {

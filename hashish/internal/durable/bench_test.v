@@ -308,5 +308,58 @@ fn test_preview_benchmark() ! {
 		assert field(room, 'messageCount').int() == 110
 		result[product + 'Storage'] = stats
 	}
+	measure_retries(root, actor, reply, mut result)!
 	println(encode(json2.Any(result)))
+}
+
+// Use wall time for SQLite costs and an injected clock for eligibility.
+// Both the early rejection and the successful claim reopen the task.
+fn measure_retries(root string, actor string, reply map[string]json2.Any,
+	mut result map[string]json2.Any) ! {
+	id := rand.uuid_v4()
+	mut start := bench_edit(id, 0, 'create')
+	start['title'] = 'Delayed recovery'
+	apply(root, 'delays', actor, start)!
+	mut schedule := []i64{}
+	mut early := []i64{}
+	mut resume := []i64{}
+	mut timer := time.new_stopwatch()
+	for i in 0 .. 110 {
+		mut args := bench_turn(id, 1 + i * 5, 'model.local')
+		args['retryPolicy'] = {
+			'enabled': json2.Any(true)
+			'maxRetries': json2.Any(3)
+			'baseDelayMs': json2.Any(2000)
+			'maxAgentDelayMs': json2.Any(60000)
+		}
+		job := str_field(generate(root, 'delays', actor, args)!.as_map(), 'taskId')
+		first := checkpoint(root, 'delays', actor, id, job, .claim, '', {}, false, 1000)!.as_map()
+		lease := str_field(first, 'lease')
+		timer.restart()
+		wait := checkpoint(root, 'delays', actor, id, job, .provider_error, lease, {}, true, 1001)!
+		schedule_ns := timer.elapsed().nanoseconds()
+		assert field(field(wait.as_map(), 'retry').as_map(), 'at').i64() == 3001
+		timer.restart()
+		if _ := checkpoint(root, 'delays', actor, id, job, .claim, '', {}, false, 3000) {
+			assert false
+		} else {
+			assert err.msg() == 'Vroom task unavailable'
+		}
+		early_ns := timer.elapsed().nanoseconds()
+		timer.restart()
+		next := checkpoint(root, 'delays', actor, id, job, .claim, '', {}, false, 3001)!.as_map()
+		resume_ns := timer.elapsed().nanoseconds()
+		assert field(next, 'attempt').int() == 2 && 'retry' !in next
+		checkpoint(root, 'delays', actor, id, job, .respond, str_field(next, 'lease'), reply,
+			false, 3002)!
+		if i < 10 { continue }
+		schedule << schedule_ns
+		early << early_ns
+		resume << resume_ns
+	}
+	assert field(usage(root, 'delays', sha('demo'))!.as_map(), 'responses').i64() == 110
+	assert field(chord.metrics(root, 'delays')!.as_map(), 'commits').int() == 551
+	result['scheduleRetry'] = sample_stats(schedule)
+	result['rejectEarly'] = sample_stats(early)
+	result['resumeDue'] = sample_stats(resume)
 }

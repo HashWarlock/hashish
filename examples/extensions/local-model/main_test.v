@@ -32,9 +32,9 @@ fn fixture(input Prompt) !Answer {
 	assert request.stop_receiving_limit == wire_limit
 	assert request.stop_copying_limit == body_limit + 1
 	assert request.max_total_decompressed_bytes == body_limit
-	check_size(request, [], wire_limit)!
+	request.on_progress(request, [], wire_limit)!
 	mut rejected := false
-	check_size(request, [], wire_limit + 1) or { rejected = true }
+	request.on_progress(request, [], wire_limit + 1) or { rejected = true }
 	assert rejected
 
 	body := json2.decode[map[string]json2.Any](request.data, strict: true)!
@@ -137,6 +137,7 @@ fn test_reject_invalid_response_or_metadata() ! {
 		completion.replace('"role":', '"function_call":{},"role":'),
 		completion.replace('"role":', '"refusal":"denied","role":'),
 		completion.replace(model, 'other-model'),
+		completion.replace('"model":', '"model":"wrong","model":'),
 		completion.replace('"id":', '"error":{},"id":'),
 		completion.replace('"usage":', '"other":'),
 		completion.replace('"choices":', '"other":'),
@@ -161,5 +162,31 @@ fn test_reject_invalid_response_or_metadata() ! {
 	assert answer(synthetic(oversized))!.text == 'Answer'
 	if _ := answer(synthetic(oversized + ' ')) {
 		assert false
+	}
+}
+
+fn test_plain_model_reports_only_valid_http_status_without_provider_diagnostics() ! {
+	for code in [400, 403, 429, 500, 599] {
+		run := fn [code] (_ Prompt) !Answer {
+			request := chat_request(Prompt{request_id, question, {}})!
+			response := 'HTTP/1.1 ' + code.str() + ' secret\r\nX-Debug: sensitive\r\nContent-Type: text/html\r\n\r\n' +
+				'{"httpStatus":418,"token":"must stay private"}'
+			request.on_progress(request, response.bytes(), u64(response.len))!
+			return error('Unrecognized HTTP failure')
+		}
+		reply := extension.respond[Prompt, Answer](request_frame, .tool, provider, run)!
+		assert reply == '{"protocol":1,"name":"ext.model-local","failure":{"httpStatus":' + code.str() + '}}'
+	}
+	for code in [200, 307, 399, 600] {
+		run := fn [code] (_ Prompt) !Answer {
+			return answer(http.Response{
+				status_code: code
+				header: http.new_header(key: .content_type, value: 'application/json')
+				body: '{"error":{"code":503,"message":"net: socket error: 1"}}'
+			})!
+		}
+		if _ := extension.respond[Prompt, Answer](request_frame, .tool, provider, run) {
+			assert false, 'A provider body or redirect produced a retry signal'
+		}
 	}
 }

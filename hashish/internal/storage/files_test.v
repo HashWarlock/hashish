@@ -61,3 +61,21 @@ fn test_login_and_storage_have_distinct_size_limits() {
 		assert contracts.session_size_allowed(size, true) == (size >= 1 && size <= 131072)
 	}
 }
+
+fn test_policy_rejects_collapsed_fields_before_broker_review() ! {
+	path := os.join_path(os.temp_dir(), 'hs-policy-' + rand.uuid_v4())
+	defer { os.rm(path) or {} }
+	for body in ['{"extensions":{},"extensions":{}}',
+		'{"worker":{"retry":{"maxRetries":8,"maxRetries":2}}}',
+		'{"worker":{"retry":{"maxRetries":8,"max\\u0052etries":2}}}',
+		'{"steps":[{"role":{"value":1},"role":{}}]}'] {
+		os.write_file(path, body)!
+		if _ := read_policy_object(path) {
+			assert false
+		} else {
+			assert err.msg() == 'Duplicate policy field'
+		}
+	}
+	os.write_file(path, '{"description":"a:b \\"ok\\"","steps":[{"role":"a"},{"role":"b"}]}')!
+	assert read_policy_object(path)!.len == 2
+}

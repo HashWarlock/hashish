@@ -54,7 +54,7 @@ A fork inherits active pins and the source transcript from after its latest rese
 
 A context check is committed as `pending` before work starts. Run `hashish vroom run <id> <taskId>` as the submitting actor, or use the map. A claim records the running attempt and a 30-second lease. The host rechecks the grant, skill and catalog revision before invoking the deterministic read. A completion stores a digest, encoded byte count, evidence count and omission count. Raw context stays out of the task result.
 
-Reopen the product and run the task again to recover pending work or an expired claim. A stale worker cannot publish after a replacement claim or an abort. The third interrupted or retryable attempt exhausts the budget. A permanent denial fails immediately. Repeating a terminal task returns its stored status. Running work is limited to 32 unfinished tasks per room. Settle or abort unfinished tasks before resetting or archiving. Revoking the submitter's access leaves their pending tasks in place. A separately authorized reader with write access can fork at a known revision to keep working. Only the original actor can settle the pending task after an operator restores the required grants. Use the app, CLI or foreground worker for recovery. An external read can repeat after a crash. The transaction guarantees one accepted result.
+Reopen the product and run the task again to recover pending work or an expired claim. A stale worker cannot publish after a replacement claim or an abort. The third interrupted or retryable attempt exhausts the context check budget. A permanent denial fails immediately. Repeating a terminal task returns its stored status. Running work is limited to 32 unfinished tasks per room. Settle or abort unfinished tasks before resetting or archiving. Revoking the submitter's access leaves their pending tasks in place. A separately authorized reader with write access can fork at a known revision to keep working. Only the original actor can settle the pending task after an operator restores the required grants. Use the app, CLI or foreground worker for recovery. An external read can repeat after a crash. The transaction guarantees one accepted result.
 
 ## Compatibility and verification
 
@@ -97,7 +97,17 @@ Run `vroom drain` to discover up to eight of the signed-in actor's oldest eligib
 
 For one room, use [`vroom worker <id> [idle-seconds]`](vroom/workers.md) with redirected pipes. This process checks only that room, stops on a shutdown message or input closure and exits after five idle minutes by default. A caller can launch another process after the first exits. The existing task leases and attempt limits still apply.
 
-### Streaming text
+#### Model retry policy
+
+The [local model example](../examples/vroom/model.json) opts into three retries after the initial call. A transient failure on attempts one, two and three makes the next attempt eligible after 2, 4 and 8 seconds respectively. A fourth failure ends the turn. An operator can [approve a different budget](extensions.md#model-failures) per worker. A policy with `enabled` set to false or `maxRetries` set to zero permits one call. Existing workers without this policy retain the original three-attempt limit and immediate recovery for retryable failures.
+
+The host schedules another attempt for HTTP 429, 500, 502, 503, 504, 520, 524 and 525, interrupted model transports and expired generation leases. It uses the time an expired lease is discovered as the start of the delay. Other status codes and malformed worker replies end the turn under the new policy. Authorization, digest and content checks still apply. The broker checks the approved policy and the saved budget before another call. Policy changes require a fresh submission.
+
+The failure event and task record share a `retry` object with `from` and `at` in Unix milliseconds and a `reason` of `transient` or `interrupted`. A new claim clears that object from the task. The event remains in history. Queue discovery skips delayed tasks before applying its limit. A direct claim checks the same deadline inside the transaction. These deadlines depend on the host clock.
+
+Use **Abort** to cancel while waiting. In manual mode, **Resume generation** becomes available at the deadline. A running worker picks up eligible work on its next scan. A one-shot drain or a room worker that reaches its idle timeout can exit before that time. Run another drain or reopen the supervised room to continue. The browser timer only refreshes the controls.
+
+## Streaming text
 
 Build the [local example](../examples/extensions/local-model/README.md) with `-d local_model_stream` and approve that executable's digest. Start the dashboard with `HASHISH_VROOM_WORKERS=1` to see progress while it works. A synchronous `vroom run` waits for the final result. A second authorized reader can use `vroom show <id>` while the worker runs.
 

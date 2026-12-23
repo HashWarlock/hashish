@@ -111,3 +111,77 @@ fn test_discovery_inputs_and_directives_use_the_same_grant() ! {
 		}
 	}
 }
+
+const retry_settings = '{"enabled":true,"maxRetries":3,"baseDelayMs":2000,"maxAgentDelayMs":60000}'
+const model_candidate = '{
+  "productId":"dispatch","master":"master","agents":{"master":[],"worker":["ask"],"other":[]},
+  "extensions":{"ext.model-local":{"protocol":1,"kind":"tool","digest":"DIGEST","retry":RETRY,
+    "input":{"requestId":"string","prompt":"string","context":"object"},
+    "output":{"text":"string","model":"string","inputTokens":"integer","outputTokens":"integer"}}},
+  "tools":["ext.model-local"],"skills":{"ask":{"description":"Ask","steps":["ext.model-local"]}},
+  "toolchains":["v-native","extension-v1"],"mcps":[],"productManagement":[],"directives":[]
+}'
+
+fn test_retry_policy_is_reviewed_with_the_model_and_never_an_argument() ! {
+	c := load_catalog(os.join_path(@VMODROOT, 'examples', 'dispatch'))!
+	source := model_candidate.replace('RETRY', retry_settings)
+	b := new_broker(c, extension_policy(source)!)!
+	ask := b.authorize('worker', 'ask')!
+	assert ask.worker.model_interface()
+	assert ask.worker.retry == parse_json(retry_settings)!.as_map()
+	assert !encode(b.contract('worker')).contains('maxRetries')
+	if _ := b.authorize('other', 'ask') { assert false }
+	mut input := parse_json('{"requestId":"id","prompt":"Hello","context":{}}')!.as_map()
+	ask.validate_args(input)!
+	for key in ['retry', 'retryPolicy', 'maxRetries'] {
+		input[key] = parse_json(retry_settings)!
+		if _ := ask.validate_args(input) { assert false, key }
+		input.delete(key)
+	}
+	// An unchanged executable still requires fresh approval for a policy change.
+	for settings in [retry_settings.replace('true', 'false'), retry_settings.replace(':3', ':0'),
+		retry_settings.replace(':3', ':8'), retry_settings.replace(':2000', ':1'),
+		retry_settings.replace(':60000', ':600000'), retry_settings.replace(':60000', ':1')] {
+		reviewed := new_broker(c, extension_policy(model_candidate.replace('RETRY', settings))!)!
+		assert reviewed.pin != b.pin
+		worker := reviewed.authorize('worker', 'ask')!.worker
+		assert worker.digest == ask.worker.digest
+		assert worker.retry == parse_json(settings)!.as_map()
+	}
+	legacy := new_broker(c, extension_policy(model_candidate.replace(',"retry":RETRY', ''))!)!
+	assert legacy.pin != b.pin
+	assert legacy.authorize('worker', 'ask')!.worker.retry.len == 0
+}
+
+fn test_retry_registry_requires_approved_model_signature_and_closed_policy() ! {
+	c := load_catalog(os.join_path(@VMODROOT, 'examples', 'dispatch'))!
+	source := model_candidate.replace('RETRY', retry_settings)
+	for mutation in [['"tools":["ext.model-local"]', '"tools":[]'], [',"extension-v1"', ''],
+		['ext.model-local', 'ext.local'], ['"context":"object"', '"context":"string"'],
+		['"outputTokens":"integer"', '"count":"integer"'], ['"text":"string",', ''],
+		['"prompt":"string"', '"prompt":"string","option":"string"']] {
+		bad := source.replace(mutation[0], mutation[1])
+		assert bad != source
+		if _ := new_broker(c, extension_policy(bad)!) { assert false, mutation[0] }
+	}
+	for kind in ['tool', 'connector', 'exporter'] {
+		field := '"kind":"' + kind + '"'
+		bad := candidate.replace(field, field + ',"retry":' + retry_settings)
+		assert bad != candidate
+		if _ := new_broker(c, extension_policy(bad)!) { assert false, kind }
+	}
+	for bad in ['null', '[]', 'true', '{}', '{"enabled":false}',
+		retry_settings.replace('true', '"true"'), retry_settings.replace('true', '1'),
+		retry_settings.replace('"enabled":true,', ''), retry_settings.replace('"maxRetries":3,', ''),
+		retry_settings.replace('"baseDelayMs":2000,', ''), retry_settings.replace(',"maxAgentDelayMs":60000', ''),
+		retry_settings.replace(':3', ':-1'), retry_settings.replace(':3', ':9'),
+		retry_settings.replace(':3', ':1.5'), retry_settings.replace(':3', ':"3"'),
+		retry_settings.replace(':3', ':4294967297'), retry_settings.replace(':2000', ':0'),
+		retry_settings.replace(':2000', ':600001'), retry_settings.replace(':60000', ':0'),
+		retry_settings.replace(':60000', ':600001'), retry_settings.replace('}', ',"extra":0}')] {
+		assert bad != retry_settings
+		if _ := new_broker(c, extension_policy(model_candidate.replace('RETRY', bad))!) {
+			assert false, 'Unexpected retry policy ' + bad
+		}
+	}
+}

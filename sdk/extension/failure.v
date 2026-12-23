@@ -1,0 +1,72 @@
+module extension
+
+import json2
+
+// Keep provider diagnostics out of the protocol. Only the two constructors
+// below create model failures, and only a model tool may serialize one.
+struct ModelFailure {
+	Error
+	status      int
+	interrupted bool
+}
+
+fn (_ ModelFailure) msg() string {
+	return 'Model request failed'
+}
+
+// model_http_error reports an observed HTTP error status without its body.
+pub fn model_http_error(status int) IError {
+	if status < 400 || status > 599 { return error('Invalid model error status') }
+	return ModelFailure{status: status}
+}
+
+// model_interrupted reports a transport interruption, never a schema error.
+pub fn model_interrupted() IError {
+	return ModelFailure{interrupted: true}
+}
+
+fn model_name(name string) bool {
+	return name.starts_with('ext.model-') && name.len > 10 && name.len <= 52
+		&& name[10..].bytes().all((it >= `a` && it <= `z`) || it.is_digit() || it in [`_`, `-`])
+}
+
+// A decoded map hides duplicate members. Check the already parsed request
+// before calling the provider so no ambiguous input can elicit a retry.
+fn check_model_members(body string) ! {
+	mut scanner := json2.new_scanner(body)
+	mut objects := []map[string]bool{}
+	mut previous := json2.Token{}
+	for {
+		token := scanner.next()!
+		match token.kind {
+			.eof { break }
+			.lcbr { objects << map[string]bool{} }
+			.rcbr { objects.pop() }
+			.colon {
+				key := previous.literal()
+				if key in objects.last() { return error('Ambiguous model request') }
+				objects[objects.len - 1][key] = true
+			}
+			else {}
+		}
+		previous = token
+	}
+}
+
+struct FailureReply {
+	protocol int = 1
+	name     string
+	failure  map[string]json2.Any
+}
+
+fn failure_frame(name string, failure ModelFailure) !string {
+	mut fields := map[string]json2.Any{}
+	if failure.interrupted && failure.status == 0 {
+		fields['interrupted'] = true
+	} else if !failure.interrupted && failure.status >= 400 && failure.status <= 599 {
+		fields['httpStatus'] = failure.status
+	} else {
+		return error('Invalid model failure')
+	}
+	return json2.encode(FailureReply{name: name, failure: fields})
+}

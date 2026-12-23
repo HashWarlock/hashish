@@ -6,7 +6,7 @@ import hashish.internal.contracts
 import hashish.internal.guidance
 import hashish.internal.model { Graph, node_value, registry_entries, strings_any }
 import hashish.internal.security { SecurityAgent, compile_security }
-import hashish.internal.storage { local, read_object }
+import hashish.internal.storage { local, read_policy_object }
 import hashish.internal.workflow { Plan, workflow_plan }
 import json2
 
@@ -25,7 +25,7 @@ fn load_harness(root string, path string) !Harness {
 	graph, changed, _ := c.prepare()!
 	if changed { return error('Catalog changed. Run hashish sync before using the harness.') }
 	file := if path == '' { local(root, 'harness.json')! } else { path }
-	registry := read_object(file)!
+	registry := read_policy_object(file)!
 	b := new_broker(c, registry)!
 	mut plans := map[string]Plan{}
 	mut nodes := map[string][]map[string]json2.Any{}

@@ -2,20 +2,57 @@ module extensions
 
 import encoding.utf8
 import hashish.internal.contracts
-import hashish.internal.model { encode, field, parse_json, str_field }
+import hashish.internal.model { encode, field, json_member_count, parse_json, str_field }
 import hashish.internal.schema { CatalogSchema }
 import json2
 
 const invalid_response = 'Invalid extension response'
 
+// A model can report a bounded HTTP status or an interrupted transport.
+// The host owns the retry decision. Discard all other failure shapes.
+pub struct ModelFailure {
+	Error
+pub:
+	http_status int
+	interrupted bool
+}
+
+pub fn (e ModelFailure) msg() string {
+	return 'Model provider failed'
+}
+
+fn model_failure(raw string, name string, reply map[string]json2.Any) IError {
+	failure := field(reply, 'failure')
+	if json_member_count(raw, true) != 4 || !contracts.extension_reply(reply.len,
+		encode(field(reply, 'protocol')) == '1', str_field(reply, 'name') == name,
+		failure is map[string]json2.Any) {
+		return error(invalid_response)
+	}
+	detail := failure.as_map()
+	if detail.len != 1 { return error(invalid_response) }
+	if field(detail, 'interrupted') == json2.Any(true) {
+		return ModelFailure{interrupted: true}
+	}
+	status := field(detail, 'httpStatus')
+	code, invalid := schema.schema_integer(status)
+	if invalid == 0 && code >= 400 && code <= 599 {
+		return ModelFailure{http_status: int(code)}
+	}
+	return error(invalid_response)
+}
+
 // Keep worker diagnostics and unvalidated output out of CLI and MCP errors.
 fn (worker Manifest) response(raw string) !json2.Any {
-	if !utf8.validate_str(raw) || (worker.model_interface() && model_members(raw) != 7) {
+	if !utf8.validate_str(raw) {
 		return error(invalid_response)
 	}
 	value := parse_json(raw) or { return error(invalid_response) }
 	if value !is map[string]json2.Any { return error(invalid_response) }
 	reply := value.as_map()
+	if worker.model_interface() {
+		if 'failure' in reply { return model_failure(raw, worker.name, reply) }
+		if json_member_count(raw, false) != 7 { return error(invalid_response) }
+	}
 	output := field(reply, 'output')
 	if !contracts.extension_reply(reply.len, encode(field(reply, 'protocol')) == '1',
 		str_field(reply, 'name') == worker.name, output is map[string]json2.Any) {
@@ -49,7 +86,19 @@ fn (worker Manifest) execute(input map[string]json2.Any, inference bool, publish
 		publish: publish
 	}
 	raw := exchange_bounded(worker.name, worker.digest, request, inference, mut stream)!
-	output := worker.response(raw)!
+	return worker.finish_response(raw, stream)!
+}
+
+fn (worker Manifest) finish_response(raw string, stream ModelStream) !json2.Any {
+	if stream.fragment.len > 0 { return error(invalid_response) }
+	output := worker.response(raw) or {
+		// A provider status precedes the body. Once a delta is accepted
+		// only interruption can describe an unfinished response.
+		if err is ModelFailure && stream.count > 0 && !err.interrupted {
+			return error(invalid_response)
+		}
+		return err
+	}
 	stream.check_final(output.as_map())!
 	return output
 }

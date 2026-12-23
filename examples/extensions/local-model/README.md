@@ -82,3 +82,9 @@ The default build requires HTTP 200 with JSON, the configured model, one complet
 ```
 
 Prompt, history message and reply text each have a 4,096 UTF-8 byte limit. Token counts have a maximum of 10,000,000 each. A failure exits without printing the prompt, raw response or other diagnostics.
+
+## Provider errors
+
+Both builds check the HTTP status before processing the body. A verified HTTP 400 through 599 ends the exchange with an [SDK failure frame](../../../sdk/extension/README.md#reporting-model-failures) containing only the status. No provider headers, reason phrase, error body or preview is forwarded.
+
+Connection refusal, recognized socket errors, timeouts and early termination of a declared response length report an interruption. A stream that ends cleanly between validated events after text has arrived also reports an interruption if it lacks the final marker. Earlier previews remain provisional. A malformed event, unsupported media type, redirect or invalid completion fails without a final frame. A provider cannot request a retry through a message in its response body.

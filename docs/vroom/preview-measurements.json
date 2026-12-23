@@ -1,19 +1,19 @@
 {
   "checkpoint": {
     "samples": 200,
-    "p50Us": 6160.128,
-    "p95Us": 14058.515,
-    "p99Us": 19124.409,
-    "maxUs": 21801.137,
-    "opsPerSecond": 137.63111587389704
+    "p50Us": 4421.604,
+    "p95Us": 8818.468,
+    "p99Us": 11334.061,
+    "maxUs": 15776.138,
+    "opsPerSecond": 197.96223730562056
   },
   "plain": {
     "samples": 50,
-    "p50Us": 22071.586,
-    "p95Us": 33914.892,
-    "p99Us": 143478.725,
-    "maxUs": 143478.725,
-    "opsPerSecond": 41.48376898131437
+    "p50Us": 14102.952,
+    "p95Us": 28857.428,
+    "p99Us": 73918.875,
+    "maxUs": 73918.875,
+    "opsPerSecond": 58.672645180778424
   },
   "plainStorage": {
     "objects": 1,
@@ -26,11 +26,11 @@
   },
   "streamed": {
     "samples": 50,
-    "p50Us": 49039.612,
-    "p95Us": 82062.388,
-    "p99Us": 94191.831,
-    "maxUs": 94191.831,
-    "opsPerSecond": 18.656635386852276
+    "p50Us": 35384.912,
+    "p95Us": 49385.712,
+    "p99Us": 51096.126,
+    "maxUs": 51096.126,
+    "opsPerSecond": 28.477010699204193
   },
   "streamedStorage": {
     "objects": 1,
@@ -40,5 +40,29 @@
     "liveDocuments": 554,
     "liveBytes": 253593,
     "retiredDocuments": 0
+  },
+  "scheduleRetry": {
+    "samples": 100,
+    "p50Us": 4232.209,
+    "p95Us": 6676.231,
+    "p99Us": 12565.046,
+    "maxUs": 14193.452,
+    "opsPerSecond": 211.87895999127736
+  },
+  "rejectEarly": {
+    "samples": 100,
+    "p50Us": 575.538,
+    "p95Us": 1751.646,
+    "p99Us": 4086.439,
+    "maxUs": 4477.287,
+    "opsPerSecond": 1221.013878397836
+  },
+  "resumeDue": {
+    "samples": 100,
+    "p50Us": 4290.062,
+    "p95Us": 8827.494,
+    "p99Us": 15793.384,
+    "maxUs": 18615.208,
+    "opsPerSecond": 202.423747050395
   }
 }

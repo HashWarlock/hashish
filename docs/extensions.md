@@ -99,6 +99,22 @@ An approved `ext.model-*` tool with the exact Vroom model interface can use [`ex
 
 Send each new piece once. The launcher accepts up to 300 nonempty UTF-8 increments, a combined 4,096 text bytes and one stable model name. All increments and the final reply together must fit the original 65,536-byte stdout limit. The final text must start with all the increments in order. Only a leased [Vroom turn](durable.md#streaming-text) can publish a prefix. Direct calls validate the same frames and return only the final result. Existing single-response workers need no changes.
 
+## Model failures
+
+An operator can add `"retry":{"enabled":true,"maxRetries":3,"baseDelayMs":2000,"maxAgentDelayMs":60000}` to the registered model extension. All four fields are required together. The retry count must be 0–8. Both delays must be whole milliseconds from 1 to 600,000. Each consecutive delay doubles up to `maxAgentDelayMs`. The manifest requires the exact model tool interface. Policy review covers changes to this budget and rejects duplicate keys anywhere in the registry. Users cannot override it in a prompt or task submission.
+
+A worker that cannot return a reply can end its output with one of these protocol records. Send one record, with no other fields or diagnostic text.
+
+```json
+{"protocol":1,"name":"ext.model-local","failure":{"httpStatus":503}}
+```
+
+```json
+{"protocol":1,"name":"ext.model-local","failure":{"interrupted":true}}
+```
+
+Report a status from 400 through 599 only before sending any increments. An interrupted stream can follow increments. The [V SDK](../sdk/extension/README.md) constructs these records. The [host](durable.md#model-retry-policy) classifies failures, schedules eligible attempts and stores only a bounded reason. Provider error bodies, response headers and suggested delays stay outside the protocol.
+
 ## Installation and trust
 
 **Install trusted code only.** A worker has the launcher's OS privileges. The broker restricts dispatch and data supplied by the harness. It cannot prevent native code from reading accessible files, writing to services or using the network. Review workers for read-only behavior, use a dedicated low-privilege account, restrict filesystem and network access, and do not launch descendants. Use a separate sandbox when stronger isolation is required.

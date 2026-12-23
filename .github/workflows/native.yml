@@ -162,7 +162,7 @@ jobs:
       - name: Check the Vroom link client over pipes
         shell: bash
         run: node --test test/integration/vroom-follow.test.mjs
-      - name: Compile streaming model worker and measure preview persistence
+      - name: Compile streaming model worker and measure preview and retry persistence
         shell: bash
         env:
           HASHISH_PREVIEW_BENCH: '1'
@@ -172,7 +172,7 @@ jobs:
           node - "$RUNNER_TEMP/preview-timing.json" <<'NODE'
           const assert = require('node:assert/strict');
           const batch = require(process.argv[2]);
-          for (const [key,samples] of [['plain',50],['streamed',50],['checkpoint',200]]) {
+          for (const [key,samples] of [['plain',50],['streamed',50],['checkpoint',200],['scheduleRetry',100],['rejectEarly',100],['resumeDue',100]]) {
             const run = batch[key];
             assert.equal(run.samples,samples);
             assert.ok(run.p50Us > 0 && run.p50Us <= run.p95Us && run.p95Us <= run.p99Us && run.p99Us <= run.maxUs);

@@ -41,6 +41,10 @@ fn edit_task(root string, product string, snapshot chord.Snapshot, mut summary m
 		}
 		if action == 'generate' {
 			task['kind'] = 'generation'
+			if 'retryPolicy' in entry {
+				task['retryPolicy'] = field(entry, 'retryPolicy')
+				entry.delete('retryPolicy')
+			}
 			task['inputRevision'] = snapshot.revision
 			for key in ['provider', 'prompt', 'contextDigest', 'policyDigest'] {
 				task[key] = field(entry, key)
@@ -68,6 +72,7 @@ fn edit_task(root string, product string, snapshot chord.Snapshot, mut summary m
 		task.delete('preview')
 	}
 	task.delete('lease')
+	task.delete('retry')
 	task['status'] = 'aborted'
 	task['updatedAt'] = field(entry, 'at')
 	task['leaseUntil'] = i64(0)
@@ -103,11 +108,13 @@ enum Operation {
 	preview
 	respond
 	fail
+	provider_error
+	interrupt
 }
 
 // Claim and settlement can race unrelated appends. Retry only the metadata
 // transaction, never execute a skill inside this loop. A fresh lease fences
-// every previous worker. A process crash costs one of the three attempts.
+// every previous worker. A crash consumes one approved attempt.
 fn checkpoint(root string, product string, actor string, id string, task_id string, operation Operation,
 	lease string, result map[string]json2.Any, retryable bool, clock_ms i64) !json2.Any {
 	validate_scope(product)!
@@ -129,16 +136,21 @@ fn checkpoint(root string, product string, actor string, id string, task_id stri
 		expired := now >= field(task, 'leaseUntil').i64()
 		mut action := operation.str()
 		if operation == .claim {
-			match contracts.durable_claim(status, owner, expired, attempt) {
+			match claim_decision(task, owner, now)! {
 				1 {
+					task.delete('retry')
 					task['status'] = 'running'
 					task['lease'] = rand.uuid_v4()
 					task['leaseUntil'] = now + contracts.durable_lease(str_field(task, 'kind') == 'generation')
 					task['attempt'] = attempt + 1
 				}
 				2 {
-					task['status'] = 'failed'
-					task['reason'] = 'restart_limit'
+					if 'retryPolicy' in task {
+						schedule_generation(mut task, now, true, true)!
+					} else {
+						task['status'] = 'failed'
+						task['reason'] = 'restart_limit'
+					}
 					action = 'fail'
 				}
 				3 { return task }
@@ -148,6 +160,12 @@ fn checkpoint(root string, product string, actor string, id string, task_id stri
 			matches := lease != '' && lease == str_field(task, 'lease')
 			if !contracts.durable_settle(owner, status == 'running', matches, !expired) {
 				return error('Vroom task lease lost')
+			}
+			if operation in [.provider_error, .interrupt] {
+				if str_field(task, 'kind') != 'generation' {
+					return error('Wrong failure type for Vroom task')
+				}
+				action = 'fail'
 			}
 			if operation in [.preview, .respond] && !progress_matches(task, result, operation == .respond) {
 				return error('Invalid Vroom generation progress')
@@ -163,6 +181,8 @@ fn checkpoint(root string, product string, actor string, id string, task_id stri
 				// Keep the final text on the immutable response entry.
 				if operation == .respond { metadata.delete('text') }
 				task['result'] = metadata
+			} else if 'retryPolicy' in task && (operation != .fail || retryable) {
+				schedule_generation(mut task, now, retryable, operation == .interrupt)!
 			} else if contracts.durable_retry(retryable, attempt) {
 				task['status'] = 'pending'
 			} else {
@@ -189,7 +209,7 @@ fn checkpoint(root string, product string, actor string, id string, task_id stri
 		if operation != .preview && 'preview' in task {
 			// Preserve only a previously released prefix. Revocation and
 			// rejected results clear the live view without an extra copy.
-			if operation == .claim || (operation == .fail && retryable) {
+			if operation == .claim || (action == 'fail' && retryable) {
 				entry['interrupted'] = field(task, 'preview')
 			}
 			task.delete('preview')
@@ -202,6 +222,7 @@ fn checkpoint(root string, product string, actor string, id string, task_id stri
 		}
 		if 'result' in task { entry['result'] = field(task, 'result') }
 		if 'reason' in task { entry['reason'] = field(task, 'reason') }
+		if 'retry' in task { entry['retry'] = field(task, 'retry') }
 		mut put := {key: json2.Any(task)}
 		// Retry a raced meter update against the same snapshot as the task.
 		if operation == .respond { put[meter] = updated_usage(snapshot, meter, result)! }
