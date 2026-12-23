@@ -87,7 +87,7 @@ One process handles one request. Hashish supplies a compact UTF-8 JSON object, L
 {"protocol":1,"name":"ext.score","output":{"urgent":true}}
 ```
 
-Each request body, stdout and stderr is independently limited to 65,536 bytes. The launch and exchange budget is five seconds. Hashish rejects mismatched names, versions, fields or types, nonzero exits and oversized responses. Diagnostics stay out of public errors. Agent results are subject to [node rules](security.md) before they can feed downstream steps. Check `hashish activity --trace <id>` for the delegated actor and step. Metrics use fixed categories such as `extension` and `connector`.
+Each request body, stdout and stderr is independently limited to 65,536 bytes. The launch and exchange budget is five seconds for direct calls. An approved [Vroom generation](../examples/vroom/README.md) with an active task lease has a 60-second budget for its model worker. The frame limits still apply. Hashish rejects mismatched names, versions, fields or types, nonzero exits and oversized responses. Diagnostics stay out of public errors. Agent results are subject to [node rules](security.md) before they can feed downstream steps. Check `hashish activity --trace <id>` for the delegated actor and step. Metrics use fixed categories such as `extension` and `connector`.
 
 ## Installation and trust
 

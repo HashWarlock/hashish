@@ -6,11 +6,13 @@ The release compiler predates `v verify`. [Setup](../scripts/bootstrap-v.sh) fet
 
 [Native CI](../.github/workflows/native.yml) targets Linux and macOS on x64 and Arm64, plus Windows x64. It verifies the V bootstrap archive against a pinned SHA-256 digest, builds the pinned compiler, builds and tests the library and CLI, checks the catalogs and tests repeated sync, policy review and rule generation. A passing job applies to its specific runner. Other V targets, including BSD, need a native build and the same checks before deployment. Mobile, browser and embedded targets have no packaging or runtime support here.
 
-For signed-in operations, [configure the identity provider](authentication.md) and install curl 7.55 or newer on Unix or curl 8.3 or newer on Windows. Local catalog checks and policy review work without a provider.
+For signed-in operations, [configure the identity provider](authentication.md), unlock the user's OS credential store and install curl 7.55 or newer on Unix or curl 8.3 or newer on Windows. Local catalog checks and policy review work without a provider or an unlocked store.
 
 ## Linux
 
-On Debian or Ubuntu install `build-essential libsqlite3-dev pkg-config`. With GNU ld, the versioned runtime library `libsqlite3.so.0` also works without the development package.
+On Debian or Ubuntu install `build-essential libsqlite3-dev pkg-config libsecret-1-0`. The executable links to `libsecret-1.so.0` and `libglib-2.0.so.0` even for offline commands. With GNU ld, the versioned runtime library `libsqlite3.so.0` also works without the development package.
+
+For sign-in, use an unlocked Secret Service provider such as GNOME Keyring on the user's D-Bus session. On Debian or Ubuntu, `gnome-keyring` and `dbus-user-session` supply these services. An MCP launcher or headless process needs access to the same bus and collection. Check the launcher's `DBUS_SESSION_BUS_ADDRESS` if the CLI works and MCP cannot access the credential. There is no file fallback.
 
 ```sh
 bash scripts/bootstrap-v.sh
@@ -21,11 +23,11 @@ bash scripts/bootstrap-v.sh
 ./bin/hashish rules inspect result
 ```
 
-After building, run `node --test test/integration/oauth.test.mjs` with Node.js 24, OpenSSL and curl to test the signed-in CLI and MCP server. This Linux test starts a loopback HTTPS provider, creates an isolated home and product, verifies the user’s workflow trace, then revokes the session while MCP is running. It needs no company account or npm packages.
+After building, run `node --test test/integration/oauth.test.mjs` with Node.js 24, OpenSSL, curl, `dbus-daemon` and `gnome-keyring`. This Linux test starts an isolated D-Bus session, keyring and loopback HTTPS provider, verifies the user's workflow trace, then revokes the session while MCP is running. It needs no company account or npm packages.
 
 ## macOS
 
-Install the Xcode command line tools with `xcode-select --install`. The system SQLite library on current macOS includes FTS5.
+Install the Xcode command line tools with `xcode-select --install`. The system SQLite library on current macOS includes FTS5. The Keychain adapter uses the built-in Security and CoreFoundation frameworks. Unlock the user's login keychain and review any Keychain access prompts for the executable.
 
 ```sh
 bash scripts/bootstrap-v.sh
@@ -44,7 +46,7 @@ Install [MSYS2](https://www.msys2.org/) and use its UCRT64 terminal to install t
 pacman -S --needed mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-sqlite3
 ```
 
-Use PowerShell with Git for Windows installed. Adjust the MSYS2 and Git locations if needed. Keep the UCRT64 directory on the runtime path for the SQLite DLL and its dependencies, including when launching from an MCP client.
+Use PowerShell with Git for Windows installed. Adjust the MSYS2 and Git locations if needed. Keep the UCRT64 directory on the runtime path for the SQLite DLL and its dependencies, including when launching from an MCP client. Windows Credential Manager is built in. Run the launcher under the signed-in Windows account and allow storage of local generic credentials.
 
 ```powershell
 $env:Path = "C:\msys64\ucrt64\bin;$env:Path"
@@ -57,6 +59,10 @@ $env:Path = "C:\msys64\ucrt64\bin;$env:Path"
 ```
 
 Windows normally prevents replacing a SQLite file held by a reader. Hashish copies the committed snapshot into a read-only in-memory database before returning an index handle. Allow one index's worth of RAM per open handle. Close handles promptly. A separate program holding the original database open can still block sync.
+
+## Testing the credential store
+
+Set `HASHISH_TEST_KEYSTORE=1` in the test process environment and run the platform's V test command above with `hashish/internal/keystore` as the test directory. The opt-in test writes, replaces and deletes a disposable credential under a random account. It requires a working user credential store and may prompt for access. Changing `HOME` alone does not isolate a system keyring.
 
 ## Formal verification
 
@@ -92,7 +98,8 @@ The harness passes typed facts to a [pure V module](../hashish/internal/contract
 | [Lifecycle](../hashish/internal/contracts/lifecycle.v) | Legal case transitions, state preservation by messages and single-use observations | SQLite locking, persistence, event ordering and replay |
 | [SQLite](../hashish/internal/contracts/persistence.v) | Open modes, signed byte counts and binding positions, complete bindings, read and write separation, row and backup completion, one-row inserts and commit state | Native handles, SQL statements, SQLite return codes, rollback, FTS5 and durability |
 | [Catalog index](../hashish/internal/contracts/index.v) | Generation and completeness, freshness, exact ID precedence, ambiguous prefixes and remaining search capacity | Building and comparing digests, metadata reads, SQL ordering and indexing |
-| [Files and sessions](../hashish/internal/contracts/files.v) | Full write and successful close, session size limits, file type, links, reparse points, ownership and permission masks | OS metadata, exclusive creation, replacement, directory permissions and Windows DPAPI |
+| [Credentials](../hashish/internal/contracts/credentials.v) | Operator action and service allowlist, distinct account names and OAuth isolation | Platform credential APIs, session migration, secrets in process memory |
+| [Files and sessions](../hashish/internal/contracts/files.v) | Full write and successful close, session size limits, legacy file type, links, reparse points, ownership and permission masks | OS metadata, exclusive creation, replacement, directory permissions, system credential stores and legacy Windows DPAPI decryption |
 | [JSON validation](../hashish/internal/contracts/validation.v) | Type compatibility, integer range classification and bounds, lengths, cardinality, uniqueness, required and additional fields, generated paths and ordering at a differing key byte | Strict decoding, traversal, truncation, schema references, regex and enum matching, encoding distinct values and comparing key prefixes |
 | [Connectors](../hashish/internal/contracts/connectors.v) | Backend and operation selection, byte and time limits, product scope, update classification, stakeholder role, fresh review approval and acknowledgement | Comparing IDs and digests, base64 decoding, trusted driver configuration, process I/O, transactions and service responses |
 | [Telemetry](../hashish/internal/contracts/telemetry.v) | Admissible event metadata, terminal count, outcome partition, nondecreasing cumulative buckets and the final count | Reading SQLite snapshots, filtering users and traces, timing, grouping by category and rendering Prometheus text |
@@ -101,7 +108,7 @@ The harness passes typed facts to a [pure V module](../hashish/internal/contract
 
 Rules and exit criteria share `checks_advance`. Starting at zero, only a successful check at the next expected index advances the count. A skipped, repeated or failed check puts the count in a permanent rejection state. Completion requires a positive count equal to the required total. The runtime checks every node's rules, including those on the terminal exit, before returning output.
 
-V's [experimental verifier](https://github.com/vlang/v/blob/396bde5bf02b30ab3c3e5e7f01fbcc5078f25e92/doc/formal_verification.md) excludes modules containing C directives. Hashish confines direct bindings to [SQLite](../hashish/internal/sqlite), [file operations](../hashish/internal/nativefs) and [Windows DPAPI](../hashish/internal/dpapi). The proof assumes correct caller facts, V semantics and solver results for the host target. The outer harness uses dynamic JSON and other types the verifier cannot model. Test each adapter on its target OS and exercise both acceptance and rejection paths when adding a contract.
+V's [experimental verifier](https://github.com/vlang/v/blob/396bde5bf02b30ab3c3e5e7f01fbcc5078f25e92/doc/formal_verification.md) excludes modules containing C directives. Hashish confines direct bindings to [SQLite](../hashish/internal/sqlite), [file operations](../hashish/internal/nativefs), [worker processes](../hashish/internal/nativeprocess), [OS credential stores](../hashish/internal/keystore) and [legacy Windows DPAPI](../hashish/internal/dpapi). The proof assumes correct caller facts, V semantics and solver results for the host target. The outer harness uses dynamic JSON and other types the verifier cannot model. Test each adapter on its target OS and exercise both acceptance and rejection paths when adding a contract.
 
 ## Moving a catalog between machines
 

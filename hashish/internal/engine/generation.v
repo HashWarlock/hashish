@@ -1,0 +1,112 @@
+module engine
+
+import hashish.internal.contracts
+import hashish.internal.durable
+import hashish.internal.model { Graph, field, sorted_keys, str_field }
+import hashish.internal.vroom
+import json2
+
+// Provider names resolve only to approved single-step workers. Never accept
+// executable paths, model URLs, identities, digests, or packets from clients.
+fn (h Harness) model_allowed(actor string, provider string) bool {
+	skill := h.broker.skills[provider] or { return false }
+	authorized := if _ := h.broker.authorize(actor, provider) { true } else { false }
+	return contracts.vroom_provider(authorized, skill.steps.len == 1 && skill.steps[0] == skill.worker.name,
+		skill.worker.kind, skill.worker.name.starts_with('ext.model-'), skill.worker.model_interface())
+}
+
+fn (h Harness) model_providers(actor string) []json2.Any {
+	mut providers := []json2.Any{}
+	for name in sorted_keys(h.broker.skills.keys()) {
+		if !h.model_allowed(actor, name) { continue }
+		providers << json2.Any({
+			'name':        json2.Any(name)
+			'description': json2.Any(h.broker.skills[name].description)
+		})
+	}
+	return providers
+}
+
+// A turn is a snapshot of the conversation *before* its prompt. Replaying
+// that exact revision avoids duplicating the prompt or including later edits.
+// Catalog facts and reviewed discussion always come from the live product.
+fn (h Harness) model_context(actor string, id string, revision int) !json2.Any {
+	room := durable.read_context_at(h.root, h.broker.product_id, id, revision, 32768)!
+	return vroom.packet(h.view(actor, Graph{})!, room.as_map(), 32768)!
+}
+
+fn (h Harness) queue_generation(host Host, args map[string]json2.Any) !json2.Any {
+	if !h.model_allowed(host.actor, str_field(args, 'provider')) {
+		return error('Model provider not approved')
+	}
+	packet := h.model_context(host.actor, str_field(args, 'id'), field(args, 'revision').int())!
+	mut submission := args.clone()
+	submission['action'] = 'generate'
+	submission['contextDigest'] = field(packet.as_map(), 'digest')
+	submission['policyDigest'] = h.broker.pin
+	return durable.generate(h.root, h.broker.product_id, host.actor + '@' + host.user, submission)!
+}
+
+fn (h Harness) verify_release(host Host, id string, task map[string]json2.Any) ! {
+	// Inference can outlast a sign-out or an operator revocation. Verify
+	// authority again before the reply becomes part of shared history.
+	identity := host.identify()!
+	user := identity.principal()!
+	current := host.open(h.root, false)!
+	access := current.grants(user, host.actor)!
+	skills := current.map_skills(host.actor, access.workflow_only)
+	provider := str_field(task, 'provider')
+	allowed := 'vroom.generate' in skills && current.model_allowed(host.actor, provider)
+	packet := current.model_context(host.actor, id, field(task, 'inputRevision').int())!
+	if !contracts.vroom_publish(user == host.user, host.actor + '@' + user == str_field(task, 'actor'),
+		allowed, current.broker.pin == str_field(task, 'policyDigest'),
+		str_field(packet.as_map(), 'digest') == str_field(task, 'contextDigest'),
+		current.broker.product_id == h.broker.product_id) {
+		return error('Model response authorization changed')
+	}
+}
+
+fn (h Harness) run_generation(host Host, id string, task_id string, info map[string]json2.Any) !json2.Any {
+	product := h.broker.product_id
+	actor := host.actor + '@' + host.user
+	provider := str_field(info, 'provider')
+	if str_field(info, 'actor') != actor || !h.model_allowed(host.actor, provider) {
+		return error('Generation unavailable')
+	}
+	task := durable.claim(h.root, product, actor, id, task_id)!.as_map()
+	lease := str_field(task, 'lease')
+	if str_field(task, 'status') == 'running' && lease != '' {
+		packet := h.model_context(host.actor, id, field(task, 'inputRevision').int()) or {
+			durable.fail(h.root, product, actor, id, task_id, lease, false)!
+			return error('Generation context unavailable')
+		}
+		if str_field(task, 'kind') != 'generation' || str_field(task, 'provider') != provider
+			|| str_field(task, 'policyDigest') != h.broker.pin
+			|| str_field(task, 'contextDigest') != str_field(packet.as_map(), 'digest') {
+			durable.fail(h.root, product, actor, id, task_id, lease, false)!
+			return error('Generation context or policy changed')
+		}
+		span := host.trace.start(host.actor, 'vroom.inference', '')!
+		reply := h.invoke(Host{ ...host, model_turn: true }, provider, {
+			'requestId': json2.Any(task_id)
+			'prompt':    field(task, 'prompt')
+			'context':   packet
+		}) or {
+			span.finish('failure')!
+			durable.fail(h.root, product, actor, id, task_id, lease, true)!
+			return error('Generation worker did not return a valid response')
+		}
+		h.verify_release(host, id, task) or {
+			span.finish('denied')!
+			durable.fail(h.root, product, actor, id, task_id, lease, false)!
+			return error('Generation response withheld')
+		}
+		durable.respond(h.root, product, actor, id, task_id, lease, reply.as_map()) or {
+			span.finish('failure')!
+			durable.fail(h.root, product, actor, id, task_id, lease, false)!
+			return error('Generation response rejected')
+		}
+		span.finish('success')!
+	}
+	return durable.read(h.root, product, id)!
+}

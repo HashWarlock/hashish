@@ -62,10 +62,11 @@ fn validate(args map[string]json2.Any, operation string) !int {
 		'unpin' { ['target'] }
 		'archive', 'restore', 'reset' { []string{} }
 		'submit' { ['skill', 'target', 'hash'] }
+		'generate' { ['provider', 'prompt', 'contextDigest', 'policyDigest'] }
 		'abort' { ['taskId'] }
 		else { return error('Unknown Vroom operation') }
 	}
-	expected := if action in ['submit', 'abort'] { action } else { 'apply' }
+	expected := if action in ['submit', 'generate', 'abort'] { action } else { 'apply' }
 	if operation != expected || args.len != 4 + fields.len || fields.any(it !in args) {
 		return error('Unexpected Vroom request fields')
 	}
@@ -90,6 +91,16 @@ fn validate(args map[string]json2.Any, operation string) !int {
 	}
 	if action == 'submit' && !valid_name(str_field(args, 'skill')) {
 		return error('Expected an authorized skill name')
+	}
+	if action == 'generate' {
+		if !valid_name(str_field(args, 'provider'))
+			|| !valid_digest(str_field(args, 'contextDigest'))
+			|| !valid_digest(str_field(args, 'policyDigest')) {
+			return error('Expected an authorized provider and context and policy digests')
+		}
+		if !text_ok(str_field(args, 'prompt'), 4096, true) {
+			return error('Expected a nonblank prompt up to 4096 UTF-8 bytes without credentials')
+		}
 	}
 	if action == 'abort' { validate_id(str_field(args, 'taskId'))! }
 	return revision

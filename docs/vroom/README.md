@@ -25,7 +25,10 @@ hashish vroom show <id>
 hashish vroom write request.json
 hashish vroom watch <id> <after-revision>
 hashish vroom context <id> <current-revision>
+hashish vroom generate request.json
 hashish vroom run <id> <task-id>
+hashish vroom drain
+hashish vroom worker
 hashish vroom stats
 ```
 
@@ -34,17 +37,22 @@ See [request examples, retry semantics and task recovery](../durable.md). The CL
 | Skill | Required steps beyond its own | Behavior |
 | --- | --- | --- |
 | `vroom_read` | None | List summaries, read one transcript or watch up to 100 local revisions after a cursor |
-| `vroom_stats` | `vroom.read` | Show product storage counts and the current user's action metrics |
+| `vroom_stats` | `vroom.read` | Show product storage counts and the current user's action metrics and accepted response and token counts |
 | `vroom_write` | `vroom.read` | Change a room at a known revision. Submitting a check also requires execution access |
 | `vroom_context` | `vroom.read`, `context.build` | Resolve an exact room revision against the current authorized product view |
-| `vroom_run` | `vroom.read`, `vroom.write`, `vroom.context`, `context.build` | Claim or resume the requesting actor's check |
+| `vroom_run` | `vroom.read`, `vroom.write`, `vroom.context`, `context.build` | Claim or resume the requesting actor's check or authorized generation |
+| `vroom_generate` (optional) | `vroom.run` and its prerequisites, plus a direct model provider grant | Record a prompt and queue one response |
 
 Register the dotted tool names in `tools` and both `vroom.write` and `vroom.run` in `productManagement` when enabling writes and execution. Workflow-only principals cannot open the app. The broker disallows Vroom operations as workflow steps. A map-only reader receives no room summaries.
+
+## Model replies
+
+Follow the [local model example](../../examples/vroom/README.md) to enable **Ask model**. Generation is disabled in the bundled policies. The provider is an approved V extension with a fixed local endpoint. The host supplies the authorized context and prompt. The worker receives no OAuth credential. All participants with read access can see accepted answers. Generated text has no authority to call tools or change product facts.
 
 ## Data boundaries
 
 - [Chord](../chord.md) stores documents, history and retry receipts in the product's private `.hashstack/vroom.sqlite`. Use SQLite backups, protect file access and back up the lifecycle, discussion and audit stores with it. Room content is readable to anyone with direct database access.
 - The [context builder](../../hashish/internal/vroom/context.v) defaults to 32,768 encoded JSON bytes. The broker accepts `budgetBytes` from 2,048 to 65,536. It prioritizes rules and evidence, keeps a contiguous suffix of messages and reports omitted items. Room messages and reviewed comments retain their untrusted designation. A stale pin cannot silently select replacement evidence.
 - The packet digest covers canonical content before adding `bytes` and `digest`. Rebuilding at the same room revision may produce a different digest after the catalog or approved discussion changes.
-- A task stores the result digest and counts. Its lease stays internal. Reopen a room and resume an interrupted check as the same user and agent. There is no automatic background worker or model-generated reply in this version.
+- A task stores the result digest and counts. Its lease stays internal. Reopen a room and resume an interrupted check as the same user and agent. For unattended recovery while signed in, run the foreground worker as that user and agent. It exits if a scan loses authorization.
 - [Quality and performance](quality.md) explains timing scope, regression checks and how to reproduce the measurements.

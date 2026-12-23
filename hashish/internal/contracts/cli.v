@@ -6,10 +6,10 @@ pub fn cli_command(command string) (arity int, scope int)
 	ensures
 		arity >= -1 && arity <= 2
 		(arity == 1) == (command == 'run')
-		(arity == 2) == (command == 'rules')
+		(arity == 2) == (command == 'rules' || command == 'credential')
 		(arity == -1) == (scope == 0)
 		scope >= 0 && scope <= 4
-		(scope == 1) == (command == 'login' || command == 'logout' || command == 'whoami'
+		(scope == 1) == (command == 'credential' || command == 'login' || command == 'logout' || command == 'whoami'
 			|| command == 'pin' || command == 'sync' || command == 'check')
 		(scope == 2) == (command == 'review' || command == 'rules' || command == 'run'
 			|| command == 'skills' || command == 'harness-mcp' || command == 'map' || command == 'vroom')
@@ -20,6 +20,9 @@ pub fn cli_command(command string) (arity int, scope int)
 	mut options := 0
 	if command == 'login' || command == 'logout' || command == 'whoami' || command == 'pin'
 		|| command == 'sync' || command == 'check' {
+		options = 1
+	} else if command == 'credential' {
+		count = 2
 		options = 1
 	} else if command == 'run' {
 		count = 1

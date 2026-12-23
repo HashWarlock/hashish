@@ -384,3 +384,331 @@ fn test_context_compacts_only_active_messages_across_pages_and_forks() ! {
 	assert field(small, 'pins').as_array().len == 0
 	assert field(read_context(root, 'shop', child, 65536)!.as_map(), 'entries').as_array().len == 1
 }
+
+fn inference(id string, revision int) map[string]json2.Any {
+	mut args := edit(id, revision, 'generate')
+	args['provider'] = 'model.local'
+	args['prompt'] = 'Explain the cutoff 📦'
+	args['contextDigest'] = sha('context')
+	args['policyDigest'] = sha('policy')
+	return args
+}
+
+fn response() map[string]json2.Any {
+	return {
+		'text': json2.Any('A second pickup needs approval.')
+		'model': json2.Any('local/assistant:1.3')
+		'inputTokens': json2.Any(123)
+		'outputTokens': json2.Any(7)
+	}
+}
+
+fn test_generation_preserves_the_input_revision_and_replays_one_fenced_reply() ! {
+	root := sample_root()
+	defer { os.rmdir_all(root) or {} }
+	id := create(root)!
+	a := person('a')
+	b := person('b')
+	apply(root, 'shop', a, edit(id, 1, 'pin'))!
+	apply(root, 'shop', a, edit(id, 2, 'message'))!
+	original := read_context(root, 'shop', id, 32768)!
+	args := inference(id, 3)
+	deny(root, args)
+	ack := generate(root, 'shop', a, args)!
+	task_id := str_field(ack.as_map(), 'taskId')
+	assert task_id == str_field(args, 'requestId')
+	assert field(ack.as_map(), 'revision').int() == 4
+	assert generate(root, 'shop', a, args)! == ack
+	if _ := generate(root, 'shop', b, args) { assert false }
+	mut altered := args.clone()
+	altered['policyDigest'] = sha('changed')
+	if _ := generate(root, 'shop', a, altered) { assert false }
+	first := checkpoint(root, 'shop', a, id, task_id, .claim, '', {}, false, 1000)!.as_map()
+	assert field(first, 'leaseUntil').i64() == 91000
+	lease := str_field(first, 'lease')
+	task := task_info(root, 'shop', id, task_id)!.as_map()
+	assert 'lease' !in task && str_field(task, 'kind') == 'generation'
+	assert field(task, 'inputRevision').int() == 3
+	for key in ['provider','prompt','contextDigest','policyDigest'] {
+		assert field(task, key) == field(args, key)
+	}
+	assert pending(root, 'shop', b, 1)!.len == 0
+	assert pending(root, 'shop', a, 1)!.len == 1
+	if _ := checkpoint(root, 'shop', a, id, task_id, .claim, '', {}, false, 90999) { assert false }
+	second := claim(root, 'shop', a, id, task_id)!.as_map()
+	assert field(second, 'attempt').int() == 2
+	current := str_field(second, 'lease')
+	assert current != lease && pending(root, 'shop', a, 1)!.len == 0
+	if _ := respond(root, 'shop', a, id, task_id, lease, response()) { assert false }
+	if _ := respond(root, 'shop', b, id, task_id, current, response()) { assert false }
+	if _ := complete(root, 'shop', a, id, task_id, current, outcome()) { assert false }
+	apply(root, 'shop', b, edit(id, 6, 'unpin'))!
+	apply(root, 'shop', b, edit(id, 7, 'message'))!
+	assert read_context_at(root, 'shop', id, 3, 32768)! == original
+	for invalid in [-1, 0, 9] {
+		if _ := read_context_at(root, 'shop', id, invalid, 32768) { assert false }
+	}
+	terminal := respond(root, 'shop', a, id, task_id, current, response())!.as_map()
+	assert str_field(terminal, 'status') == 'completed'
+	assert 'lease' !in terminal && 'text' !in field(terminal, 'result').as_map()
+	assert field(field(terminal, 'result').as_map(), 'inputTokens').int() == 123
+	assert encode(claim(root, 'shop', a, id, task_id)!) == encode(terminal)
+	if _ := respond(root, 'shop', a, id, task_id, current, response()) { assert false }
+	assert generate(root, 'shop', a, args)! == ack
+	full := read(root, 'shop', id)!.as_map()
+	assert field(full, 'activeTasks').int() == 0 && field(full, 'messageCount').int() == 4
+	assert encode(field(full, 'tasks').as_array()[0]) == encode(terminal)
+	assert !encode(full).contains(current)
+	updates := watch(root, 'shop', id, 3, 100)!
+	assert updates.map(str_field(it.as_map(), 'action')) == ['generate','claim','claim','unpin','message','respond']
+	assert str_field(updates[0].as_map(), 'message') == str_field(args, 'prompt')
+	assert str_field(updates[0].as_map(), 'role') == 'user'
+	assert 'prompt' !in updates[0].as_map()
+	final_entry := updates.last().as_map()
+	assert str_field(final_entry, 'provider') == 'model.local'
+	assert str_field(final_entry, 'model') == 'local/assistant:1.3'
+	assert str_field(final_entry, 'role') == 'assistant'
+	assert str_field(final_entry, 'message') == str_field(response(), 'text')
+	assert str_field(final_entry, 'taskId') == task_id
+	assert !encode(updates).contains(current)
+	apply(root, 'shop', a, edit(id, 9, 'reset'))!
+	assert field(read_context(root, 'shop', id, 32768)!.as_map(), 'entries').as_array().len == 0
+	assert read_context_at(root, 'shop', id, 3, 32768)! == original
+	child := rand.uuid_v4()
+	mut branch := edit(child, 0, 'fork')
+	branch['sourceId'] = id
+	branch['sourceRevision'] = 9
+	apply(root, 'shop', a, branch)!
+	inherited_view := read_context(root, 'shop', child, 32768)!.as_map()
+	messages := field(inherited_view, 'entries').as_array()
+	assert messages.map(str_field(it.as_map(), 'action')) == ['message','generate','message','respond']
+	assert messages.all(str_field(it.as_map(), 'sourceId') == id)
+	assert field(read(root, 'shop', child)!.as_map(), 'tasks').as_array().len == 0
+	if _ := task_info(root, 'shop', child, task_id) { assert false }
+}
+
+fn test_generation_rejects_provider_envelopes_and_cross_settlement() ! {
+	root := sample_root()
+	defer { os.rmdir_all(root) or {} }
+	a := person('a')
+	id := create(root)!
+	for key, value in {
+		'prompt': 'Bearer aaa.bbb.ccc'
+		'provider': '../arbitrary'
+		'contextDigest': 'unbound'
+		'policyDigest': ''
+		'actor': a
+		'inputRevision': '2'
+	} {
+		mut invalid := inference(id, 1)
+		invalid[key] = value
+		if _ := generate(root, 'shop', a, invalid) { assert false, key }
+	}
+	queued := generate(root, 'shop', a, inference(id, 1))!
+	task_id := str_field(queued.as_map(), 'taskId')
+	lease := str_field(claim(root, 'shop', a, id, task_id)!.as_map(), 'lease')
+	for key in ['text','model','inputTokens','outputTokens','debug'] {
+		mut bad := response()
+		bad[key] = ' '
+		if _ := respond(root, 'shop', a, id, task_id, lease, bad) { assert false, key }
+	}
+	for key in ['inputTokens','outputTokens'] {
+		for value in ['-1', '2.5', 'true', 'null', '10000001', '"3"', '4294967296'] {
+			mut bad := response()
+			bad[key] = parse_json(value)!
+			if _ := respond(root, 'shop', a, id, task_id, lease, bad) { assert false, value }
+		}
+	}
+	for text in ['Bearer aaa.bbb.ccc','x'.repeat(4097)] {
+		mut bad := response()
+		bad['text'] = text
+		if _ := respond(root, 'shop', a, id, task_id, lease, bad) { assert false }
+	}
+	for model in ['bad id','./file','model\nname','x'.repeat(129)] {
+		mut bad := response()
+		bad['model'] = model
+		if _ := respond(root, 'shop', a, id, task_id, lease, bad) { assert false }
+	}
+	assert field(read(root, 'shop', id)!.as_map(), 'revision').int() == 3
+	mut cancel := edit(id, 3, 'abort')
+	cancel['taskId'] = task_id
+	abort(root, 'shop', a, cancel)!
+	if _ := respond(root, 'shop', a, id, task_id, lease, response()) { assert false }
+	check := submit(root, 'shop', a, edit(id, 4, 'submit'))!
+	check_id := str_field(check.as_map(), 'taskId')
+	check_lease := str_field(claim(root, 'shop', a, id, check_id)!.as_map(), 'lease')
+	if _ := respond(root, 'shop', a, id, check_id, check_lease, response()) { assert false }
+	complete(root, 'shop', a, id, check_id, check_lease, outcome())!
+	assert pending(root, 'shop', a, 100)!.len == 0
+}
+
+fn test_pending_discovery_is_owner_scoped_bounded_ordered_and_revalidated() ! {
+	root := sample_root()
+	defer { os.rmdir_all(root) or {} }
+	a := person('a')
+	b := person('b')
+	// SQLite orders room IDs lexically when two timestamps have the same millisecond.
+	mut rooms := [create(root)!, create(root)!]
+	rooms.sort()
+	first, second := rooms[0], rooms[1]
+	for limit in [0,101] {
+		if _ := pending(root, 'shop', a, limit) { assert false }
+	}
+	old := str_field(generate(root, 'shop', a, inference(first, 1))!.as_map(), 'taskId')
+	other := str_field(submit(root, 'shop', b, edit(first, 2, 'submit'))!.as_map(), 'taskId')
+	newer := str_field(submit(root, 'shop', a, edit(second, 1, 'submit'))!.as_map(), 'taskId')
+	results := pending(root, 'shop', a, 100)!
+	assert results.len == 2 && results.all(it.as_map().len == 3)
+	assert results.map(str_field(it.as_map(), 'taskId')) == [old,newer]
+	assert results.map(str_field(it.as_map(), 'kind')) == ['generation','check']
+	assert results.map(str_field(it.as_map(), 'id')) == [first,second]
+	assert pending(root, 'shop', a, 1)! == results[..1]
+	assert pending_for(root, 'shop', a, 1, [])! == results[1..]
+	assert pending_for(root, 'shop', a, 1, ['model.other'])! == results[1..]
+	assert pending_for(root, 'shop', a, 1, ['model.local'])! == results[..1]
+	assert pending_for(root, 'shop', a, 100, ['model.local'])! == results
+	assert pending(root, 'other', a, 100)!.len == 0
+	assert pending(root, 'shop', b, 100)!.map(str_field(it.as_map(), 'taskId')) == [other]
+	assert !encode(list(root, 'shop')!).contains('activeTaskIds')
+	assert 'activeTaskIds' !in read(root, 'shop', first)!.as_map()
+	assert 'activeTaskIds' !in read_context(root, 'shop', first, 32768)!.as_map()
+	lease := str_field(claim(root, 'shop', a, first, old)!.as_map(), 'lease')
+	assert pending(root, 'shop', a, 100)! == results[1..]
+	fail(root, 'shop', a, first, old, lease, true)!
+	assert pending(root, 'shop', a, 100)! == results
+	for attempt in 2 .. 4 {
+		worker := checkpoint(root, 'shop', a, first, old, .claim, '', {}, false, i64(attempt) * 90000)!
+		assert field(worker.as_map(), 'attempt').int() == attempt
+	}
+	assert pending(root, 'shop', a, 100)! == results
+	assert str_field(claim(root, 'shop', a, first, old)!.as_map(), 'reason') == 'restart_limit'
+	assert pending(root, 'shop', a, 100)! == results[1..]
+}
+
+fn test_legacy_outstanding_checks_are_discoverable_before_and_after_queue_upgrade() ! {
+	root := sample_root()
+	defer { os.rmdir_all(root) or {} }
+	id := create(root)!
+	a := person('a')
+	check := submit(root, 'shop', a, edit(id, 1, 'submit'))!
+	task_id := str_field(check.as_map(), 'taskId')
+	// Reproduce the older summary layout without a private queue.
+	mut legacy := list(root, 'shop')![0].as_map().clone()
+	assert 'activeTaskIds' !in legacy && field(legacy, 'activeTasks').int() == 1
+	mut entry := edit(id, 2, 'rename')
+	entry['at'] = timestamp()
+	entry['actor'] = a
+	legacy['title'] = field(entry, 'title')
+	mut put := map[string]json2.Any{}
+	commit_entry(root, 'shop', sha('legacy'), 2, mut legacy, mut entry, mut put)!
+	assert pending(root, 'shop', a, 100)!.map(str_field(it.as_map(), 'taskId')) == [task_id]
+	queued := generate(root, 'shop', a, inference(id, 3))!
+	gen_id := str_field(queued.as_map(), 'taskId')
+	assert pending(root, 'shop', a, 100)!.map(str_field(it.as_map(), 'taskId')) == [task_id,gen_id]
+	current := claim(root, 'shop', a, id, task_id)!.as_map()
+	complete(root, 'shop', a, id, task_id, str_field(current, 'lease'), outcome())!
+	assert pending(root, 'shop', a, 100)!.map(str_field(it.as_map(), 'taskId')) == [gen_id]
+}
+
+fn test_discovery_skips_revoked_generations_before_applying_limit() ! {
+	root := sample_root()
+	defer { os.rmdir_all(root) or {} }
+	id := create(root)!
+	a := person('a')
+	for i in 1 .. 9 {
+		generate(root, 'shop', a, inference(id, i))!
+	}
+	mut approved := inference(id, 9)
+	approved['provider'] = 'model.approved'
+	generate(root, 'shop', a, approved)!
+	assert pending_for(root, 'shop', a, 1, [])!.len == 0
+	assert pending_for(root, 'shop', person('b'), 1, ['model.approved'])!.len == 0
+	results := pending_for(root, 'shop', a, 1, ['model.approved'])!
+	assert results.len == 1
+	assert str_field(results[0].as_map(), 'taskId') == str_field(approved, 'requestId')
+	assert str_field(results[0].as_map(), 'kind') == 'generation'
+}
+
+fn publish_metered(root string, actor string, id string, task_id string, lease string) bool {
+	respond(root, 'shop', actor, id, task_id, lease, response()) or { return false }
+	return true
+}
+
+fn assert_meter(root string, user string, count i64) ! {
+	record := usage(root, 'shop', user)!.as_map()
+	assert record.len == 3
+	assert field(record, 'responses').i64() == count
+	assert field(record, 'inputTokens').i64() == count * 123
+	assert field(record, 'outputTokens').i64() == count * 7
+}
+
+fn test_usage_is_subject_scoped_and_counts_only_accepted_room_local_responses() ! {
+	root := sample_root()
+	defer { os.rmdir_all(root) or {} }
+	user := sha('a')
+	one := person('a')
+	two := 'analyst@' + user
+	other := person('b')
+	assert_meter(root, user, 0)!
+	if _ := usage(root, 'shop', one) { assert false }
+	assert !os.exists(root)
+	id := create(root)!
+	x := str_field(generate(root, 'shop', one, inference(id, 1))!.as_map(), 'taskId')
+	y := str_field(generate(root, 'shop', two, inference(id, 2))!.as_map(), 'taskId')
+	lease_x := str_field(claim(root, 'shop', one, id, x)!.as_map(), 'lease')
+	lease_y := str_field(claim(root, 'shop', two, id, y)!.as_map(), 'lease')
+	assert_meter(root, user, 0)!
+	// Two agents of one subject may settle concurrently. CAS retries must
+	// read the updated meter, and a duplicate cannot charge the user twice.
+	a := spawn publish_metered(root, one, id, x, lease_x)
+	b := spawn publish_metered(root, two, id, y, lease_y)
+	ok_a, ok_b := a.wait(), b.wait()
+	assert ok_a && ok_b
+	assert !publish_metered(root, one, id, x, lease_x)
+	assert_meter(root, user, 2)!
+	assert_meter(root, sha('b'), 0)!
+	assert field(usage(root, 'elsewhere', user)!.as_map(), 'responses').i64() == 0
+	child := rand.uuid_v4()
+	mut fork_request := edit(child, 0, 'fork')
+	fork_request['sourceId'] = id
+	fork_request['sourceRevision'] = 7
+	apply(root, 'shop', one, fork_request)!
+	assert_meter(root, user, 2)!
+	for i, actor in [one, other] {
+		args := inference(child, 1 + 3 * i)
+		task_id := str_field(generate(root, 'shop', actor, args)!.as_map(), 'taskId')
+		lease := str_field(claim(root, 'shop', actor, child, task_id)!.as_map(), 'lease')
+		assert publish_metered(root, actor, child, task_id, lease)
+	}
+	apply(root, 'shop', one, edit(child, 7, 'reset'))!
+	assert_meter(root, user, 3)!
+	assert_meter(root, sha('b'), 1)!
+	assert !encode(read(root, 'shop', child)!).contains(meter_key(user)!)
+	assert !encode(watch(root, 'shop', id, 0, 100)!).contains(meter_key(user)!)
+}
+
+fn test_usage_overflow_prevents_partial_reply_or_task_completion() ! {
+	root := sample_root()
+	defer { os.rmdir_all(root) or {} }
+	id := create(root)!
+	a := person('a')
+	task_id := str_field(generate(root, 'shop', a, inference(id, 1))!.as_map(), 'taskId')
+	lease := str_field(claim(root, 'shop', a, id, task_id)!.as_map(), 'lease')
+	mut previous := empty_usage()
+	for bad in [json2.Any(-1), json2.Any('5'), json2.Any(0.5), json2.Any(u64(max_i64) + 1)] {
+		previous['responses'] = bad
+		if _ := sum_usage(previous, empty_usage()) { assert false }
+	}
+	previous['responses'] = max_i64
+	mut summary := list(root, 'shop')![0].as_map().clone()
+	mut entry := edit(id, 3, 'rename')
+	entry['at'] = timestamp()
+	entry['actor'] = a
+	summary['title'] = field(entry, 'title')
+	mut put := {meter_key(sha('a'))!: stored_usage(previous)}
+	commit_entry(root, 'shop', sha('meter-limit'), 3, mut summary, mut entry, mut put)!
+	assert !publish_metered(root, a, id, task_id, lease)
+	assert str_field(task_info(root, 'shop', id, task_id)!.as_map(), 'status') == 'running'
+	assert watch(root, 'shop', id, 4, 100)!.len == 0
+	assert field(usage(root, 'shop', sha('a'))!.as_map(), 'responses').i64() == max_i64
+}

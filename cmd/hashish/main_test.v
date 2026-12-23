@@ -6,6 +6,20 @@ fn test_help_and_version() ! {
 	assert run(['--version'])! == 0
 }
 
+fn test_credential_commands_never_accept_a_secret_or_custom_account() ! {
+	for service in ['github', 'mongodb', 'neo4j'] {
+		for action in ['store', 'erase'] {
+			assert parse(['credential', action, service])!.args == [action, service]
+		}
+	}
+	for args in [['credential', 'store'], ['credential', 'erase', 'session-v1'],
+		['credential', 'get', 'github'], ['credential', 'store', 'mongodb', 'token'],
+		['credential', 'store', 'neo4j', '--policy=other']] {
+		parse(args) or { continue }
+		assert false
+	}
+}
+
 fn test_operator_commands() ! {
 	for action in ['check', 'sync', 'pin', 'review', 'map'] {
 		assert parse([action, '--root', 'examples/dispatch'])!.root.ends_with('dispatch')
@@ -104,12 +118,12 @@ fn test_telemetry_scopes_and_formats() ! {
 }
 
 fn test_vroom_subcommands_reject_ambiguous_arguments() ! {
-	for args in [['vroom'], ['vroom', 'list'], ['vroom', 'create', 'Delivery'],
+	for args in [['vroom'], ['vroom', 'list'], ['vroom', 'drain'], ['vroom', 'worker'], ['vroom', 'generate', 'turn.json'], ['vroom', 'create', 'Delivery'],
 		['vroom', 'show', 'id'], ['vroom', 'write', 'input.json'], ['vroom', 'context', 'id', '1'],
 		['vroom', 'watch', 'id', '0'], ['vroom', 'run', 'id', 'task', '--policy', 'test.json']] {
 		assert parse(args)!.command == 'vroom'
 	}
-	for args in [['vroom', 'write'], ['vroom', 'context', 'id'], ['vroom', 'unknown'],
+	for args in [['vroom', 'write'], ['vroom', 'generate'], ['vroom', 'drain', 'other'], ['vroom', 'context', 'id'], ['vroom', 'unknown'],
 		['vroom', 'show', 'id', 'other'], ['vroom', 'list', '--user', 'x']] {
 		if _ := parse(args) { assert false }
 	}

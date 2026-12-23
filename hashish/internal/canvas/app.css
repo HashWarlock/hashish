@@ -422,6 +422,9 @@ main.in-rooms { grid-template-columns: minmax(0,1fr); border-top: 1px solid var(
 .room-metrics th, .room-metrics td { padding: 6px; border-bottom: 1px solid var(--line) }
 .room-metrics th:first-child { text-align: left }
 .room-metrics thead { color: var(--soft); background: var(--wash) }
+.room-usage { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 10px; margin: 0; padding: 12px; border-radius: 10px; background: var(--mint) }
+.room-usage dt { color: var(--soft); font-size: 12px }
+.room-usage dd { margin: 0; font-size: 18px; font-weight: 650; font-variant-numeric: tabular-nums }
 .vroom-log { overflow-y: auto; min-height: 0; padding: 22px var(--margin); scrollbar-gutter: stable }
 .room-event, .room-post .byline { display: flex; align-items: center; flex-wrap: wrap; gap: 7px }
 .room-event { font-size: 12px; color: var(--soft); margin-block: 10px }
@@ -432,6 +435,12 @@ main.in-rooms { grid-template-columns: minmax(0,1fr); border-top: 1px solid var(
 .room-post .byline { font-size: 12px }
 .room-post .byline strong { color: var(--accent) }
 .room-post .body { font-size: 15px; line-height: 1.55 }
+.room-response { margin-block: 8px; padding: 14px 16px; background: var(--mint); border-radius: 12px }
+.room-post + .room-response, .room-response + .room-post { border-top: 0 }
+.room-ask label { grid-template-columns: minmax(0,1fr) }
+.room-ask select { text-overflow: ellipsis }
+.room-disclosure { background: var(--wash); padding: 12px; border-radius: 10px; font-size: 13px }
+.room-ask-button { color: var(--accent) }
 .room-prompt { text-align: center; display: grid; gap: 8px; justify-items: center; padding: 12% 5% 6% }
 .room-prompt svg { color: var(--accent); background: var(--mint); width: 50px; height: 50px; border-radius: 16px; padding: 12px }
 .room-prompt h3 { font-size: 18px; letter-spacing: -.025em }
@@ -459,6 +468,10 @@ main.in-rooms { grid-template-columns: minmax(0,1fr); border-top: 1px solid var(
   .room-composer, .room-readonly { margin-block: 8px 14px; padding: 9px }
   .room-composer textarea { font-size: 16px; min-height: 54px; max-height: 15dvh }
   .room-composer .muted { font-size: 11px }
+  .room-composer .row:has(.room-ask-button) .muted { flex-basis: 100% }
+  .room-composer .row:has(.room-ask-button) button { flex: 1; padding-inline: 5px }
+  .room-ask :is(textarea,select) { font-size: 16px }
+  .room-ask button { min-height: 44px }
   .room-index { padding: 18px 12px }
   .room-search { flex-wrap: wrap }
   .room-search input { flex: 1 0 100%; font-size: 16px }
@@ -470,6 +483,9 @@ main.in-rooms { grid-template-columns: minmax(0,1fr); border-top: 1px solid var(
 }
 @media (max-width: 430px) {
   nav:has(#rooms:not([hidden])) button { font-size: 11px; padding: 8px 2px }
+  .room-usage { grid-template-columns: minmax(0,1fr); gap: 4px }
+  .room-usage div { display: flex; align-items: baseline; justify-content: space-between; gap: 8px }
+  .room-usage dd { font-size: 15px }
 }
 @media (pointer:coarse) {
   .in-rooms :is(button,select,summary), .room-preview button { min-height: 44px }

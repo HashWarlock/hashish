@@ -96,6 +96,7 @@ pub fn packet(graph Graph, room map[string]json2.Any, budget int) !json2.Any {
 		entry := messages[i].as_map()
 		mut note := {
 			'message': field(entry, 'message')
+			'role': json2.Any(if str_field(entry, 'action') == 'respond' { 'assistant' } else { 'user' })
 			'revision': field(entry, 'revision')
 			'at': field(entry, 'at')
 			'trust': json2.Any('untrusted')

@@ -41,9 +41,9 @@ jobs:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
-      - name: Install Linux SQLite and Z3
+      - name: Install Linux SQLite, Secret Service and Z3
         if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y libsqlite3-dev z3
+        run: sudo apt-get update && sudo apt-get install -y libsqlite3-dev libsecret-1-0 gnome-keyring dbus-daemon z3
       - name: Install Windows UCRT compiler and SQLite
         if: runner.os == 'Windows'
         uses: msys2/setup-msys2@v2
@@ -86,8 +86,20 @@ jobs:
         run: |
           z3 --version
           bash scripts/verify.sh
+      - name: Prepare an isolated test Keychain
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          keychain="$RUNNER_TEMP/hashish-test.keychain-db"
+          security create-keychain -p "" "$keychain"
+          security unlock-keychain -p "" "$keychain"
+          security list-keychains -d user -s "$keychain"
+          security default-keychain -d user -s "$keychain"
       - name: Build, test and verify a fresh index
         shell: bash
+        env:
+          # Linux exercises Secret Service on two private buses in the TLS test.
+          HASHISH_TEST_KEYSTORE: ${{ runner.os != 'Linux' && '1' || '0' }}
         run: |
           .tools/v/v -cc ${{ matrix.cc }} -o bin/hashish cmd/hashish
           .tools/v/v -cc ${{ matrix.cc }} test hashish cmd/hashish sdk/extension examples/extensions

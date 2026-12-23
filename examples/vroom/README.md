@@ -1,0 +1,30 @@
+# Ask a model in a product Vroom
+
+The [model registry fragment](model.json) adds one provider to a product with the same Vroom grants as [Dispatch](../harness/dispatch.json). It has a placeholder digest and grants no user access by itself. The bundled product policies leave generation disabled.
+
+1. Follow the [local worker setup](../extensions/local-model/README.md) to install the V executable and configure a trusted local model server.
+2. Merge the fragment by adding each entry to the corresponding collection in the existing policy. Replace the digest with the hash of the reviewed executable. Keep all principal restrictions in place. A direct grant also lets the agent invoke this tool independently of the Vroom UI.
+3. Review the policy and update the launcher's approval digest. Run `hashish vroom`, open a product, create a Vroom and pin a current product record. Choose **Ask model**, select **local_reply**, enter a question and choose **Generate response**. Every room reader can see the prompt and accepted answer.
+4. Check **Metrics** for request outcomes and your accepted model usage. To resume after closing a client, run `hashish vroom drain` as the original principal and agent. The command processes up to eight eligible tasks once. Use `hashish vroom worker` to keep polling in the foreground.
+
+The CLI supports the same operation. Create a room or read the current revision with `hashish vroom show <id>`. Put these fields in a private request file, substituting the actual room ID, current revision and a fresh request UUID.
+
+```json
+{
+  "id": "918608ee-9c48-48ab-87f9-57ad5c661228",
+  "revision": 1,
+  "requestId": "db6b8f80-6796-4186-9567-83d7d5433bcc",
+  "provider": "local_reply",
+  "prompt": "Which team owns weekend handoffs, and which evidence supports that?"
+}
+```
+
+```sh
+hashish vroom generate request.json
+hashish vroom drain
+hashish vroom stats
+```
+
+Submission records the prompt and a task. Its ID is the request UUID. To run just that task, use `hashish vroom run <id> <task-id>`. A retry of the same submission must use the same request and unchanged evidence and policy. Do not include credentials in requests. Treat replies as untrusted suggestions and record approved decisions through cases.
+
+For a reproducible check without model weights, the [integration test](../../test/integration/generation.mjs) runs the compiled worker against a disposable loopback server with fixed answers and usage. See [quality checks](../../docs/vroom/quality.md).

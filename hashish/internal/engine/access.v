@@ -2,6 +2,7 @@ module engine
 
 import hashish.internal.auth { oauth_identity, oauth_login, oauth_logout }
 import hashish.internal.contracts
+import hashish.internal.keystore
 import hashish.internal.model { field, registry_entries, str_field, string_list }
 import hashish.internal.storage { read_object }
 import hashish.internal.telemetry { RunTrace, audit_report, metrics }
@@ -22,6 +23,22 @@ fn (h Harness) grants(user string, actor string) !UserAccess {
 		return error('Agent not granted to this user')
 	}
 	return UserAccess{field(binding.as_map(), 'audit').bool(), field(binding.as_map(), 'workflowOnly').bool()}
+}
+
+// Keystore maintenance belongs to the local OS user. It does not depend
+// on the product providing an available OAuth issuer or grant.
+pub fn credential(root string, action string, service string) !json2.Any {
+	if !contracts.credential_command(service, action) { return error('Invalid credential operation') }
+	timer := time.new_stopwatch()
+	trace := RunTrace{root, rand.uuid_v4(), 'anonymous'}
+	label := 'auth.credential.' + action + '.' + service
+	trace.event('', label, '', 'started', timer)!
+	keystore.manage(service, action) or {
+		trace.event('', label, '', 'failure', timer)!
+		return err
+	}
+	trace.event('', label, '', 'success', timer)!
+	return { 'service': json2.Any(service), 'action': json2.Any(action) }
 }
 
 pub fn authentication(root string, command string) !json2.Any {
@@ -126,6 +143,7 @@ fn (h Harness) dispatch(host Host, op Operation, access UserAccess) !json2.Any {
 		'map.connect', 'map.read', 'map.write', 'map.context', 'map.layout.check' {
 			return h.map_request(host, op, access)!
 		}
+		'vroom.scan' { return h.pending_turns(host, access)! }
 		'vroom.cli' {
 			skills := h.map_skills(host.actor, access.workflow_only)
 			tool := str_field(op.request, 'tool')

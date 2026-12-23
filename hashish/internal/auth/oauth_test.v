@@ -169,6 +169,25 @@ fn test_oauth_rejects_wrong_session_identity_and_provider() ! {
 	}
 }
 
+// This test file is compiled independently. Exercise the transport against
+// a synthetic session store, never the platform account or user keychain.
+struct TestVault {
+mut:
+	value string
+}
+
+fn (vault TestVault) get() !string {
+	return vault.value
+}
+
+fn (mut vault TestVault) put(data string) ! {
+	vault.value = data
+}
+
+fn (mut vault TestVault) erase() ! {
+	vault.value = ''
+}
+
 fn test_oauth_cli_transport_and_login_lifecycle() ! {
 	$if windows {
 		return
@@ -217,14 +236,21 @@ esac
 printf 200
 ')!
 	os.chmod(exe, 0o700)!
-	if _ := oauth_identity() {
+	mut store := TestVault{}
+	client := oauth_client()!
+	if _ := client.identity_with(dir, mut store) {
 		assert false
 	}
 	expected := Identity{'https://id.example', 'user-42'}
-	assert oauth_login()! == expected
-	assert oauth_identity()! == expected
-	oauth_logout()!
-	if _ := oauth_identity() {
+	assert client.login_with(dir, mut store)! == expected
+	saved := json2.decode[OAuthSession](store.value, strict: true)!
+	assert saved.subject == expected.subject && saved.token == 'secret-two'
+	assert !os.exists(os.join_path(dir, '.hashstack-auth'))
+	assert client.identity_with(dir, mut store)! == expected
+	logout_with(dir, mut store)!
+	assert store.value == ''
+	assert !os.exists(os.join_path(dir, '.hashstack-auth'))
+	if _ := client.identity_with(dir, mut store) {
 		assert false
 	}
 	for path in ['redirect', 'invalid'] {

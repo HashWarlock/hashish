@@ -1,0 +1,21 @@
+{
+  "extensions": {
+    "ext.model-local": {
+      "protocol": 1,
+      "kind": "tool",
+      "digest": "sha256:REPLACE_WITH_REVIEWED_BINARY_DIGEST",
+      "input": { "requestId": "string", "prompt": "string", "context": "object" },
+      "output": { "text": "string", "model": "string", "inputTokens": "integer", "outputTokens": "integer" }
+    }
+  },
+  "tools": ["vroom.generate", "ext.model-local"],
+  "productManagement": ["vroom.generate"],
+  "toolchains": ["extension-v1"],
+  "skills": {
+    "vroom_generate": { "description": "Queue a model turn at an exact room revision.", "steps": ["vroom.generate"] },
+    "local_reply": { "description": "Use the approved local Qwen model for product questions.", "steps": ["ext.model-local"] }
+  },
+  "agents": {
+    "mapper": ["vroom_generate", "local_reply"]
+  }
+}

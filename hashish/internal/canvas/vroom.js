@@ -80,14 +80,17 @@ class Vrooms {
   async write(p,action,fields={}) {
     if (busy) return;
     const room = this.current;
-    const args = {action,id:room?.id,revision:room?.revision,requestId:crypto.randomUUID(),...fields};
+    const generating = action === 'generate';
+    const args = {id:room?.id,revision:room?.revision,requestId:crypto.randomUUID(),...fields};
+    if (!generating) args.action = action;
     let problem = '', saved = false;
     lock(true);
     try {
-      const receipt = await request('vroom.write',args,p.id);
+      const receipt = await request(generating ? 'vroom.generate' : 'vroom.write',args,p.id);
       if (receipt.id !== args.id) throw Error('Vroom update could not be confirmed.');
       saved = true;
-      if (action === 'submit') {
+      if (action === 'submit' || generating) {
+        if (!receipt.taskId) throw Error('Could not confirm the queued task.');
         await request('vroom.run',{id:args.id,taskId:receipt.taskId},p.id);
       }
     } catch (err) {
@@ -107,6 +110,20 @@ class Vrooms {
     }
     if (!data) return;
     const committed = this.current?.entries.some(e => !e.inherited && e.requestId === args.requestId);
+    if (generating) {
+      if (saved || committed) {
+        this.drafts.delete(this.draftKey(room,'generate'));
+        this.scrollToEnd();
+        if (problem && !this.current?.entries.some(e => e.action === 'respond' && e.taskId === args.requestId)) {
+          tell('Prompt queued. Review the task status before resuming.',true);
+        }
+      } else if (this.current?.id === room.id && !this.current.archived && this.providers().length &&
+          this.drafts.get(this.draftKey(room,'generate'))?.requestId === args.requestId) {
+        this.ask(this.current);
+        $('#problem').textContent = 'Review the current revision before retrying. ' + problem;
+      } else tell('The prompt could not be confirmed. Review the latest Vroom.',true);
+      return;
+    }
     if (problem && (saved || !committed)) {
       tell((saved ? 'Check submitted. Review its status. ' : 'Review the latest Vroom before retrying. ') + problem,true);
     }
@@ -173,10 +190,15 @@ class Vrooms {
   }
 
   metrics() {
-    return this.report('vroom.stats',{},'Vroom metrics',({storage,operations}) => {
+    return this.report('vroom.stats',{},'Vroom metrics',({storage,operations,usage}) => {
+      const counter = (label,value) => node('div','',node('dt','',label),node('dd','',value));
       const view = node('div','stack',node('h3','',product.name + ' · Product storage'),
         muted(storage.objects + ' objects · ' + storage.commits + ' commits · ' + storage.versions + ' versions'),
         muted(storage.liveBytes + ' live bytes · ' + storage.storedBytes + ' bytes including history'),
+        node('h3','','Your model usage'),
+        muted('Only responses to your prompts across this product’s Vrooms are counted.'),
+        node('dl','room-usage',counter('Responses',usage.responses),counter('Input tokens',usage.inputTokens),
+          counter('Output tokens',usage.outputTokens)),
         node('h3','','Your operations'),muted('Latency percentiles are in milliseconds.'));
       if (!operations.length) view.append(muted('No completed operations yet.'));
       else {
@@ -320,7 +342,7 @@ class Vrooms {
     else {
       actions.append(button('Rename',() => this.titleForm(product,'rename')),
         button('Fork',() => this.titleForm(product,'fork')));
-      if (room.activeTasks) actions.append(muted('Finish or abort active checks before resetting or archiving.'));
+      if (room.activeTasks) actions.append(muted('Finish or abort active tasks before resetting or archiving.'));
       else actions.append(button('Reset context',() => this.confirm('reset')),button('Archive',() => this.confirm('archive')));
     }
     return node('details','vroom-settings',node('summary','','Manage'),actions);
@@ -331,6 +353,7 @@ class Vrooms {
     transcript.setAttribute('aria-label','Vroom transcript');
     transcript.setAttribute('role','log');
     const first = Math.max(0,room.entries.length - this.visible);
+    const generations = new Set(room.tasks?.filter(t => t.kind === 'generation').map(t => t.id));
     if (first) transcript.append(button('Load earlier entries · ' + first,() => {
       const before = transcript.scrollHeight - transcript.scrollTop;
       this.visible += this.pageSize;
@@ -339,17 +362,31 @@ class Vrooms {
       replacement.scrollTop = replacement.scrollHeight - before;
     },'link'));
     for (const entry of room.entries.slice(first)) {
-      if (entry.action === 'message') {
-        const post = node('article','room-post',byline(entry.actor,entry.at),node('p','body',entry.message));
+      if (['message','generate','respond'].includes(entry.action)) {
+        const post = node('article','room-post');
+        if (entry.action === 'respond') {
+          post.classList.add('room-response');
+          post.append(node('div','byline',node('strong','','Assistant · ' + entry.model),entry.provider + ' · ' + stamp(entry.at)),
+            muted('Untrusted model output'));
+        } else {
+          post.append(byline(entry.actor,entry.at));
+          if (entry.action === 'generate') {
+            post.classList.add('room-generation');
+            post.append(muted('Prompt to ' + entry.provider));
+          }
+        }
+        post.append(node('p','body',entry.message));
         if (entry.inherited) post.append(muted('From original Vroom'));
         transcript.append(post);
       } else {
-        const title = {
+        const title = (generations.has(entry.taskId) ? {
+          claim:'Started generation',fail:'Generation failed',abort:'Aborted generation',
+        } : {
           create:'Created the Vroom',fork:'Forked the conversation',rename:'Renamed the Vroom',
           archive:'Archived the Vroom',restore:'Restored the Vroom',reset:'Started a new context',
           pin:'Pinned a record',unpin:'Removed a pin',submit:'Queued a check',abort:'Aborted a check',
           claim:'Started a check',complete:'Completed a check',fail:'Check failed',
-        }[entry.action] || entry.action;
+        })[entry.action] || entry.action;
         const item = entry.title || entry.target;
         transcript.append(node('div','room-event',icon(entry.action === 'pin' ? paths.link : paths.check),
           node('span','',title + (item ? ' · ' + item : '')),byline(entry.actor,entry.at)));
@@ -362,8 +399,67 @@ class Vrooms {
     return transcript;
   }
 
-  draftKey(room) {
-    return JSON.stringify([product.user,product.id,room.id]);
+  draftKey(room,action='message') {
+    return JSON.stringify([product.user,room.product,room.id,action]);
+  }
+
+  providers() {
+    return allow('vroom.generate') ? product.providers || [] : [];
+  }
+
+  ask(room) {
+    const providers = this.providers();
+    if (busy || !providers.length || room.archived) return;
+    const key = this.draftKey(room,'generate');
+    const draft = this.drafts.get(key);
+    const worker = node('select'), description = muted(''), prompt = node('textarea');
+    worker.id = 'vroom-provider';
+    worker.required = true;
+    worker.add(new Option('Choose a provider',''));
+    for (const p of providers) worker.add(new Option(p.name,p.name));
+    // Never redirect a draft to another worker when approval changes.
+    if (draft) worker.value = providers.some(p => p.name === draft.provider) ? draft.provider : '';
+    else if (providers.length === 1) worker.value = providers[0].name;
+    const describe = () => {
+      description.textContent = providers.find(p => p.name === worker.value)?.description || '';
+      description.hidden = !description.textContent;
+    };
+    describe();
+    prompt.id = 'vroom-prompt';
+    prompt.required = true;
+    prompt.rows = 4;
+    prompt.maxLength = 4096;
+    prompt.value = draft?.prompt || '';
+    prompt.placeholder = 'Ask about this product or the pinned records…';
+    const remember = () => {
+      const value = {provider:worker.value,prompt:prompt.value,requestId:crypto.randomUUID()};
+      this.drafts.set(key,value);
+      return value;
+    };
+    worker.onchange = () => { describe(); remember() };
+    prompt.oninput = remember;
+    const submit = node('button','primary','Generate response');
+    const form = node('form','form room-ask',
+      muted(product.name + ' · ' + room.title + ' · Revision ' + room.revision),
+      node('label','','Provider',worker),description,node('label','','Prompt',prompt),
+      node('p','room-disclosure','The selected worker receives your prompt and a bounded context packet. Your prompt and the response are shared with product readers.'),
+      node('div','row',muted('4,096 bytes max'),submit));
+    form.onsubmit = e => {
+      e.preventDefault();
+      const text = prompt.value.trim();
+      if (!text || new TextEncoder().encode(text).length > 4096) {
+        $('#problem').textContent = 'Enter a prompt of 1 to 4,096 bytes.';
+        return;
+      }
+      const provider = worker.value;
+      if (!this.providers().some(p => p.name === provider)) return;
+      const current = this.drafts.get(key);
+      const {requestId} = current?.prompt === prompt.value && current.provider === provider ? current : remember();
+      submit.textContent = 'Generating…';
+      this.write(product,'generate',{prompt:text,provider,requestId});
+    };
+    modal('Ask model',form);
+    (worker.value ? prompt : worker).focus();
   }
 
   composer(room) {
@@ -380,6 +476,7 @@ class Vrooms {
     input.oninput = () => this.drafts.set(key,{message:input.value,requestId:crypto.randomUUID()});
     const submit = node('button','primary','Post message',icon('M12 19V5m-6 6 6-6 6 6'));
     const form = node('form','room-composer',input,node('div','row',muted('Shared with product readers · 4,096 bytes max'),submit));
+    if (this.providers().length) submit.before(button('Ask model',() => this.ask(room),'room-ask-button'));
     input.onkeydown = e => {
       if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && !e.isComposing) {
         e.preventDefault();
@@ -439,21 +536,30 @@ class Vrooms {
   }
 
   checks(room,editable) {
-    const tasks = node('section','room-checks stack',node('h3','','Context checks'));
+    const tasks = node('section','room-checks stack',node('h3','',
+      room.tasks.some(t => t.kind === 'generation') ? 'Vroom tasks' : 'Context checks'));
     const actor = product.capabilities?.agents?.[0]?.name + '@' + product.user;
     for (const task of [...room.tasks].reverse()) {
-      const item = node('div','room-task',node('strong','',task.target),
+      const generation = task.kind === 'generation';
+      const item = node('div','room-task',node('strong','',generation ? 'Model · ' + task.provider : task.target),
         muted(task.status + ' · Attempt ' + task.attempt));
-      if (task.result?.digest) {
+      if (generation && task.prompt && ['pending','running'].includes(task.status)) {
+        item.append(node('details','',node('summary','','Review prompt'),node('p','body',task.prompt)));
+      }
+      if (generation && task.result?.model) {
+        const r = task.result;
+        item.append(muted(r.model + ' · ' + r.inputTokens + ' input tokens · ' + r.outputTokens + ' output tokens'));
+      } else if (task.result?.digest) {
         const r = task.result;
         item.append(muted(short(r.digest) + ' · ' + r.bytes + ' bytes · ' + r.evidenceCount + ' records · ' + r.omitted + ' omitted'));
       }
       if (editable && task.actor === actor && ['pending','running'].includes(task.status)) {
         const actions = node('div','actions');
-        if (allow('vroom.run') && (task.status === 'pending' || Date.now() >= task.leaseUntil)) {
-          actions.append(button('Resume check',() => this.run(task)));
+        const approved = generation ? this.providers().some(p => p.name === task.provider) : allow('vroom.run');
+        if (approved && (task.status === 'pending' || Date.now() >= task.leaseUntil)) {
+          actions.append(button(generation ? 'Resume generation' : 'Resume check',() => this.run(task)));
         }
-        actions.append(button('Abort check',() => this.write(product,'abort',{taskId:task.id})));
+        actions.append(button(generation ? 'Abort generation' : 'Abort check',() => this.write(product,'abort',{taskId:task.id})));
         item.append(actions);
       }
       tasks.append(item);

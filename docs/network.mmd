@@ -5,6 +5,7 @@ flowchart LR
         registry --> broker["Capability broker"]
         cli -->|protected operations| broker
         broker <-->|verify user| auth["OAuth client"]
+        auth <-->|per-user session| vault["OS credential store"]
         broker -->|approved workflow| master["Master orchestrator"]
         master <-->|check each node outcome| guard["Security agent"]
         registry --> guard

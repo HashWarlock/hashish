@@ -2,7 +2,7 @@
 
 ## Reproduce from the repository root
 
-Build the [pinned compiler](../../README.md#inspect-a-workflow-offline) first. These examples use Linux, GCC, SQLite with FTS5, Z3, curl, OpenSSL and Node. Chromium checks also need Playwright with its Chromium build or a `CHROMIUM_PATH` executable. All test identities, messages and products are disposable. No production tenant or model key is required.
+Build the [pinned compiler](../../README.md#inspect-a-workflow-offline) first. These examples use Linux, GCC, SQLite with FTS5, Z3, curl, OpenSSL, Node, libsecret, dbus-daemon and GNOME Keyring. Chromium checks also need Playwright with its Chromium build or a `CHROMIUM_PATH` executable. All test identities, messages and products are disposable. No production tenant or model key is required.
 
 ```sh
 .tools/v/v -cc gcc -o bin/hashish cmd/hashish
@@ -13,11 +13,12 @@ bin/hashish review
 node --test test/integration/oauth.test.mjs
 node --test test/integration/canvas-ui.mjs
 HASHISH_VROOM_BROWSER=1 HASHISH_VROOM_BENCH=1 node --test test/integration/oauth.test.mjs
+HASHISH_DURABLE_TURN_BENCH=1 .tools/v/v -cc gcc hashish/internal/durable/bench_test.v
 HASHISH_DURABLE_BENCH=1 .tools/v/v -cc gcc hashish/internal/durable/bench_test.v
 HASHISH_CHORD_BENCH=1 .tools/v/v -cc gcc hashish/internal/chord/bench_test.v
 ```
 
-The browser suite tests the embedded assets with isolated responses, including narrow screens, keyboard and touch interaction, denied access, draft preservation, room management and directory filtering. The additional browser flag runs Chromium against the real V binary and disposable HTTPS issuer. Set `HASHISH_VROOM_SCREENSHOTS` to an existing private directory to capture the create dialog, workspace, context and metrics views. The launcher URL contains a secret. Never publish it.
+The browser suite tests the embedded assets with isolated responses, including narrow screens, keyboard and touch interaction, denied access, draft preservation, room management and directory filtering. The additional browser flag runs Chromium against the real V binary and disposable HTTPS issuer. Set `HASHISH_VROOM_SCREENSHOTS` to an existing private directory to capture the create dialog, workspace, context, synthetic model response and metrics views. The launcher URL contains a secret. Never publish it.
 
 ## What the checks establish
 
@@ -26,7 +27,38 @@ The browser suite tests the embedded assets with isolated responses, including n
 - Formal checks prove postconditions for selected pure functions including [storage](../../hashish/internal/contracts/chord.v), [room transitions](../../hashish/internal/contracts/durable.v), [Vroom authorization and context](../../hashish/internal/contracts/vroom.v) and [map routing](../../hashish/internal/contracts/productmap.v). SQLite, network behavior, native bindings, rendering and the entire executable remain outside those proofs.
 - `hashish vroom stats` measures product-specific logical storage and the signed-in user's terminal Vroom operations. It groups by action and reports counts, outcomes, elapsed sum, min, max and nearest-rank p50, p95 and p99 in whole milliseconds. It excludes the stats call itself. These internal action spans start after authentication, broker admission and argument validation. Earlier denials appear in the host or broker audit trail. Trace the complete request with [activity and telemetry](../observability.md).
 
+## Local turn measurements
+
+The [provider integration](../../test/integration/generation.mjs) checks a real compiled worker against a deterministic HTTP fixture, including an interrupted request, a retry, revocation during inference, rejection of a credential-shaped response and per-user token totals. The authentication test uses isolated Secret Service buses and synthetic credentials. It checks login, migration, unavailable storage and verified logout.
+
+The [turn benchmark](../../hashish/internal/durable/bench_test.v) used 100 samples per operation after 10 warmups on Linux x86-64. [Raw distributions](measurements.json) are under `generation`. The timings cover V and SQLite work only. They exclude sign-in, broker checks, packet serialization, model compute, network time and any wait for lease expiry.
+
+| Operation | p50 ms | p95 ms |
+| --- | ---: | ---: |
+| Submit, claim, read history and commit reply | 23.91 | 36.90 |
+| Resume an expired claim and complete | 18.64 | 28.16 |
+| Discover eligible work across 16 rooms | 7.17 | 12.09 |
+| Read a historical 32 KiB input | 9.82 | 16.80 |
+
+The benchmark verified usage after 220 accepted replies. The turn room reached 835 commits, 3,165 versions and 1,634,041 logical bytes.
+
+## Signed-in browser and system keystore
+
+The Linux test ran the browser scenario and 250 measured API requests with a separate Secret Service keyring per test identity. The response came from a local fixture. The numbers below include revalidation with the test issuer, broker checks, SQLite and JSON. They exclude model generation. For each operation, five warmups preceded 50 measured calls. The 99th percentile is the maximum at this sample size.
+
+| Operation | p50 ms | p95 ms | p99 ms | Mean ms | Ops/s |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| append | 105.53 | 179.85 | 239.13 | 119.03 | 8.40 |
+| retry | 99.67 | 221.59 | 262.98 | 120.63 | 8.29 |
+| watchOne | 103.70 | 192.03 | 283.92 | 118.39 | 8.45 |
+| read | 102.44 | 168.46 | 316.06 | 111.30 | 8.98 |
+| context | 104.48 | 251.97 | 290.68 | 122.03 | 8.20 |
+
+The foreground server reached 20,496 KiB peak RSS. It used 9.13 CPU seconds during the measured rounds. The room and audit databases grew by 106,496 and 577,536 bytes. See `secretServiceBrowserAndApi` in [the recorded results](measurements.json). Run-to-run differences on the shared host prevent attributing a speed change to keystore work alone.
+
 ## Signed-in performance baseline
+
+The following baseline predates native credential storage and model turns.
 
 The [loopback workload](../../test/integration/vroom-quality.mjs) uses one client and a new Dispatch room on shared Debian 13 x86-64 with a four-core quota, V 0.5.3 at `396bde5`, GCC 14.2, SQLite 3.46.1 and Node 24.22.3. It performs five warmup rounds followed by 50 measured rounds. Each round appends one short message, retries it, watches the last revision, reads the growing transcript and builds a 32 KiB context packet. Each result is checked. Duplicate receipts, skipped entries, a wrong latest message or a budget overrun fail the run.
 

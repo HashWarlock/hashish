@@ -18,7 +18,12 @@ pub fn vroom_command(root string, policy string, args []string) !json2.Any {
 	mut tool := 'vroom.read'
 	mut path := ''
 	match args[0] {
+		'worker', 'drain' { return vroom_worker(root, policy, args[0] == 'worker')! }
 		'stats' { tool = 'vroom.stats' }
+		'generate' {
+			tool = 'vroom.generate'
+			path = args[1]
+		}
 		'create' {
 			tool = 'vroom.write'
 			input['action'] = 'create'
@@ -89,6 +94,7 @@ fn (h Harness) vroom_request(host Host, tool string, args map[string]json2.Any, 
 				'product': json2.Any(product)
 				'storage': chord.metrics(h.root, product)!
 				'operations': telemetry.vroom_metrics(h.root, host.user)!
+				'usage': durable.usage(h.root, product, host.user)!
 			}
 		}
 		'vroom.read' {
@@ -118,6 +124,7 @@ fn (h Harness) vroom_request(host Host, tool string, args map[string]json2.Any, 
 			}
 			return vroom.packet(h.view(host.actor, Graph{})!, room, budget)!
 		}
+		'vroom.generate' { return h.queue_generation(host, args)! }
 		'vroom.write' {
 			action := str_field(args, 'action')
 			if action in ['pin', 'submit'] {
@@ -133,7 +140,13 @@ fn (h Harness) vroom_request(host Host, tool string, args map[string]json2.Any, 
 			return durable.apply(h.root, product, actor, args)!
 		}
 		'vroom.run' {
-			return h.run_check(host, id, str_field(args, 'taskId'), skills['context.build'])!
+			task_id := str_field(args, 'taskId')
+			info := durable.task_info(h.root, product, id, task_id)!.as_map()
+			if str_field(info, 'kind') == 'generation' {
+				if 'vroom.generate' !in skills { return error('Generation access denied') }
+				return h.run_generation(host, id, task_id, info)!
+			}
+			return h.run_check(host, id, task_id, skills['context.build'])!
 		}
 		else { return error('Unknown Vroom tool') }
 	}

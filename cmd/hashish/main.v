@@ -9,6 +9,7 @@ import strconv
 const usage = 'Hashish · governed workflows and security rules
 
 Operator commands
+  hashish credential <store|erase> <github|mongodb|neo4j>
   hashish check
   hashish sync
   hashish pin
@@ -23,6 +24,7 @@ User commands
   hashish vroom list | stats | create <title> | show <id>
   hashish vroom write <args.json> | watch <id> <after>
   hashish vroom context <id> <revision> | run <id> <taskId>
+  hashish vroom generate <args.json> | drain | worker
   hashish map [--policy harness.json]
   hashish harness-mcp [--policy harness.json]
   hashish activity [--user sha256:...] [--trace uuid] [--limit 50] [--policy harness.json]
@@ -75,6 +77,9 @@ fn parse(args []string) !Arguments {
 	if command == 'vroom' {
 		if !contracts.vroom_command(positional[0] or { '' }, positional.len) { return error(usage) }
 	} else if positional.len != arity { return error(usage) }
+	if command == 'credential' && !contracts.credential_command(positional[1], positional[0]) {
+		return error(usage)
+	}
 	valid, prometheus := contracts.cli_format(options['format'] or { 'json' })
 	if !valid { return error('Expected --format json or prometheus') }
 	return Arguments{
@@ -101,6 +106,7 @@ fn execute(cmd Arguments) !json2.Any {
 	opts := cmd.values.clone()
 	first := cmd.args[0] or { '' }
 	match cmd.command {
+		'credential' { return hashish.credential(root, first, cmd.args[1])! }
 		'login', 'whoami', 'logout' { return hashish.authentication(root, cmd.command)! }
 		'activity' {
 			return hashish.activity(root, opts['policy'], opts['user'], opts['trace'], number(opts['limit'] or { '50' })!)!

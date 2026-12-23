@@ -1,3 +1,5 @@
+import { isolatedKeyring } from './keyring.mjs';
+import { modelFixture, exerciseGeneration } from './generation.mjs';
 import { measureVroom } from './vroom-quality.mjs';
 import { exerciseVroom } from './vroom.mjs';
 import assert from 'node:assert/strict';
@@ -12,13 +14,14 @@ const run = promisify(execFile);
 
 // The two CLI processes have distinct OAuth sessions, agents, ports and map
 // secrets. Only their reviewed product directory is shared.
-export async function exerciseMap(cli, home, session, user, secrets) {
+export async function exerciseMap(t, cli, home, session, user, secrets) {
   const root = join(home, 'shared-map');
   cpSync('examples/dispatch', root, { recursive: true, filter: p => basename(p) !== '.hashstack' });
   const first = { ...session, HASHSTACK_AGENT: 'mapper' };
   const peer = { ...session, HOME: join(home, 'peer'), HASHSTACK_AGENT: 'curator',
     HASHSTACK_CLIENT_ID: 'peer+client' };
   mkdirSync(peer.HOME, { mode: 0o700 });
+  Object.assign(peer, await isolatedKeyring(t, peer.HOME));
   async function command(env, ...args) {
     const { stdout, stderr } = await run(cli, [...args, '--root', root], { env, timeout: 15000 });
     assert.doesNotMatch(stdout + stderr, secrets);
@@ -30,13 +33,15 @@ export async function exerciseMap(cli, home, session, user, secrets) {
   const file = join(root, 'harness.json');
   policy.principals[user] = { agents: ['mapper'], workflowOnly: false, audit: false };
   policy.principals[reviewer] = { agents: ['curator'], workflowOnly: false, audit: false };
+  const model = await modelFixture(home, policy, first);
+  t.after(() => model.close());
   writeFileSync(file, JSON.stringify(policy));
   const { approvalDigest } = await command(first, 'review');
   first.HASHSTACK_POLICY_SHA256 = peer.HASHSTACK_POLICY_SHA256 = approvalDigest;
 
   const cleanup = [];
   async function start(env) {
-    const child = spawn(cli, [env === first ? 'vroom' : 'map', '--root', root], { env, timeout: 150000 });
+    const child = spawn(cli, [env === first ? 'vroom' : 'map', '--root', root], { env, timeout: 225000 });
     const finished = once(child, 'close');
     cleanup.push(() => { child.kill(); return finished; });
     let diagnostics = '';
@@ -53,6 +58,9 @@ export async function exerciseMap(cli, home, session, user, secrets) {
         method: 'POST', body: JSON.stringify(request), signal: AbortSignal.timeout(10000),
         headers: { 'content-type': 'application/json', origin: url.origin,
           'x-hashish-map': url.hash.slice(1), ...headers },
+      }).catch(error => {
+        assert.doesNotMatch(diagnostics, secrets);
+        throw new Error(tool + ' request failed. ' + diagnostics, { cause: error });
       });
       const text = await res.text();
       assert.doesNotMatch(text, secrets);
@@ -183,6 +191,7 @@ export async function exerciseMap(cli, home, session, user, secrets) {
     await mapper.post('map.comment', { target, hash, message: 'This revision is obsolete.' }, 403);
 
     await measureVroom(mapper, root);
+    await exerciseGeneration(cli, root, command, first, peer, mapper, curator, model, file, policy, user);
 
     // Existing sessions must respect a changed policy on the next call.
     policy.principals[user].workflowOnly = true;

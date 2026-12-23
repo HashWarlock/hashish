@@ -6,7 +6,8 @@
 
 | Change | Start here |
 | --- | --- |
-| Authentication, OAuth device flow, private session cache | [auth](internal/auth) |
+| Authentication, OAuth device flow and legacy session migration | [auth](internal/auth) |
+| Per-user OAuth and integration credentials in Secret Service, Keychain or Credential Manager | [keystore](internal/keystore) |
 | Capability grants, skill definitions and directive compilation | [broker](internal/broker) |
 | Embedded browser canvas and loopback HTTP admission | [canvas](internal/canvas) |
 | Shared product positions and undirected connections | [layout](internal/layout) |
@@ -30,7 +31,7 @@
 | Audit events, request traces, metrics and Prometheus rendering | [telemetry](internal/telemetry) |
 | Workflow planning, value selection and exit criteria | [workflow](internal/workflow) |
 | Pure decisions proved with V and Z3, grouped by domain | [contracts](internal/contracts) |
-| Native adapters for [worker processes](internal/nativeprocess), SQLite, files and Windows session protection | [sqlite](internal/sqlite), [nativefs](internal/nativefs), [dpapi](internal/dpapi) |
+| Native adapters for [worker processes](internal/nativeprocess), SQLite, files and legacy Windows session decryption | [sqlite](internal/sqlite), [nativefs](internal/nativefs), [dpapi](internal/dpapi) |
 
 For a new operation that can run as an independent executable, start with the [worker SDK](../sdk/extension) and [extension examples](../examples/extensions). Keep application-specific business logic in the worker. Use the internal modules for changes to Hashish itself.
 

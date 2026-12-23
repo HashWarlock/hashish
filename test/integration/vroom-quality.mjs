@@ -79,7 +79,7 @@ async function benchmark({ post, pid }, root) {
     node:process.version, warmup, samples, resources, results }));
 }
 
-async function browserCheck({ href }) {
+async function browserCheck({ href, post }) {
   const { chromium } = createRequire(import.meta.url)('playwright');
   const browser = await chromium.launch({ executablePath:process.env.CHROMIUM_PATH });
   try {
@@ -87,6 +87,9 @@ async function browserCheck({ href }) {
     page.setDefaultTimeout(8000);
     const errors = [];
     page.on('pageerror', e => errors.push(e.name));
+    page.on('request', request => {
+      if (new URL(request.url()).origin !== new URL(href).origin) errors.push('Unexpected external request');
+    });
     const button = name => page.getByRole('button', { name, exact:true });
     const capture = async name => {
       if (process.env.HASHISH_VROOM_SCREENSHOTS) {
@@ -112,8 +115,27 @@ async function browserCheck({ href }) {
     await page.getByText('Untrusted room messages').waitFor();
     await capture('vroom-context');
     await button('Close dialog').click();
+    // This disposable product grants only the synthetic local worker in
+    // generation.mjs. Exercise the signed-in UI through the real V server.
+    const before = (await post('vroom.stats')).usage;
+    await button('Ask model').click();
+    await page.locator('#vroom-provider').selectOption('local_reply');
+    const prompt = 'Draft a short handoff for the weekend team.';
+    await page.locator('#vroom-prompt').fill(prompt);
+    await button('Generate response').click();
+    const response = page.locator('.room-response');
+    await response.waitFor({timeout:20000});
+    assert.equal(await page.locator('.room-generation .body').innerText(),prompt);
+    assert.equal(await response.locator('.body').innerText(),
+      'Parcel Support owns the missed handoff. Confirm the cutoff with the Delivery team.');
+    await response.getByText('Untrusted model output',{exact:true}).waitFor();
+    await page.getByText('qwen3:0.6b · 103 input tokens · 17 output tokens',{exact:true}).waitFor();
+    assert.ok(await page.locator('#board').evaluate(el => el.scrollWidth <= el.clientWidth));
+    await capture('vroom-model');
     await button('Metrics').click();
     await page.locator('.room-metrics').getByText('message', { exact:true }).waitFor();
+    assert.deepEqual(await page.locator('.room-usage dd').allTextContents(),
+      [before.responses + 1,before.inputTokens + 103,before.outputTokens + 17].map(String));
     await capture('vroom-metrics');
     assert.deepEqual(errors, []);
   } finally {

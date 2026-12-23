@@ -20,7 +20,7 @@ pub fn worker_image_allowed(size u64, regular bool, links u64, mode u32) bool
 
 // Check both pipes while the worker runs and while draining buffered data
 // after exit. Stderr has its own budget and is never part of the response.
-pub fn worker_in_budget(elapsed_ns i64, stdout_bytes int, stderr_bytes int) bool
+fn worker_in_budget(elapsed_ns i64, stdout_bytes int, stderr_bytes int) bool
 	ensures
 		result == (elapsed_ns >= 0 && elapsed_ns <= 5000000000
 			&& stdout_bytes >= 0 && stdout_bytes <= 65536
@@ -36,4 +36,17 @@ pub fn worker_frame_allowed(status int, size int) bool
 		result == (status == 0 && size >= 1 && size <= 65536)
 {
 	return status == 0 && size > 0 && size <= 64 * 1024
+}
+
+pub fn worker_runtime_budget(inference bool, elapsed_ns i64, stdout_bytes int, stderr_bytes int) bool
+	ensures
+		result == (elapsed_ns >= 0 && ((inference && elapsed_ns <= 60000000000)
+			|| (!inference && elapsed_ns <= 5000000000))
+			&& stdout_bytes >= 0 && stdout_bytes <= 65536
+			&& stderr_bytes >= 0 && stderr_bytes <= 65536)
+{
+	if !inference { return worker_in_budget(elapsed_ns, stdout_bytes, stderr_bytes) }
+	return elapsed_ns >= 0 && elapsed_ns <= 60000000000
+		&& stdout_bytes >= 0 && stdout_bytes <= 65536
+		&& stderr_bytes >= 0 && stderr_bytes <= 65536
 }

@@ -1,6 +1,6 @@
 # Durable Vroom conversations
 
-A Vroom is a conversation shared by authorized readers of one catalog product. The V implementation in [internal/durable](../hashish/internal/durable) stores a revisioned transcript, pinned catalog records and resumable context checks in [Chord](chord.md). The store lives in `.hashstack/vroom.sqlite` beside the product. Keep this file in private storage and include it in SQLite backups. Rebuilding the catalog leaves conversations intact.
+A Vroom is a conversation shared by authorized readers of one catalog product. The V implementation in [internal/durable](../hashish/internal/durable) stores a revisioned transcript, pinned catalog records and resumable context checks and model turns in [Chord](chord.md). The store lives in `.hashstack/vroom.sqlite` beside the product. Keep this file in private storage and include it in SQLite backups. Rebuilding the catalog leaves conversations intact.
 
 ## Commit and retry
 
@@ -32,7 +32,7 @@ In a single SQLite transaction, the host checks the expected revision, stores on
 | `archive`, `restore` | None | Freeze or reopen a room. An archived room accepts only restore. |
 | `fork` | `sourceId`, `sourceRevision`, `title` | Branch from an exact committed revision in the same product. Use a new room ID. |
 | `submit` | `target`, `hash` | Admit a read-only context check. The host resolves the authorized skill. The receipt's `taskId` equals the request ID. |
-| `abort` | `taskId` | Cancel a pending or running check owned by the same signed-in actor. |
+| `abort` | `taskId` | Cancel a pending or running task owned by the same signed-in actor. |
 
 ## Reading, watching and branching
 
@@ -54,11 +54,11 @@ A fork inherits active pins and the source transcript from after its latest rese
 
 A context check is committed as `pending` before work starts. Run `hashish vroom run <id> <taskId>` as the submitting actor, or use the map. A claim records the running attempt and a 30-second lease. The host rechecks the grant, skill and catalog revision before invoking the deterministic read. A completion stores a digest, encoded byte count, evidence count and omission count. Raw context stays out of the task result.
 
-Reopen the product and run the task again to recover pending work or an expired claim. A stale worker cannot publish after a replacement claim or an abort. The third interrupted or retryable attempt exhausts the budget. A permanent denial fails immediately. Repeating a terminal task returns its stored status. Running work is limited to 32 unfinished tasks per room. Settle or abort unfinished tasks before resetting or archiving. Revoking the submitter's access leaves their pending tasks in place. A separately authorized reader with write access can fork at a known revision to keep working. Only the original actor can settle the pending task after an operator restores the required grants. Recovery is initiated by the host or user, without a background daemon. An external read can repeat after a crash. The transaction guarantees one accepted result.
+Reopen the product and run the task again to recover pending work or an expired claim. A stale worker cannot publish after a replacement claim or an abort. The third interrupted or retryable attempt exhausts the budget. A permanent denial fails immediately. Repeating a terminal task returns its stored status. Running work is limited to 32 unfinished tasks per room. Settle or abort unfinished tasks before resetting or archiving. Revoking the submitter's access leaves their pending tasks in place. A separately authorized reader with write access can fork at a known revision to keep working. Only the original actor can settle the pending task after an operator restores the required grants. Use the app, CLI or foreground worker for recovery. An external read can repeat after a crash. The transaction guarantees one accepted result.
 
 ## Compatibility and verification
 
-This is a native V implementation of selected [Pi Durable concepts](https://github.com/earendil-works/pi/tree/24110871cb139a4a4cfb77fcec32cc6ceb147708/packages/durable) for Hashish. The schemas and storage format are specific to Vroom. A missing message index stops context construction. Full transcript reads remain available. For experimental rooms created before indexing, start a new room or reset the active context to begin indexing new messages. This implementation does not run model generations, load Pi extensions, schedule arbitrary child tasks, stream model output or import Pi storage files.
+See [Vroom model turns](#model-turns) for the local generation protocol. This is a native V implementation of selected [Pi Durable concepts](https://github.com/earendil-works/pi/tree/24110871cb139a4a4cfb77fcec32cc6ceb147708/packages/durable) for Hashish. The schemas and storage format are specific to Vroom. A missing message index stops context construction. Full transcript reads remain available. For experimental rooms created before indexing, start a new room or reset the active context to begin indexing new messages. This implementation does not load Pi extensions, schedule arbitrary child tasks, stream model output or import Pi storage files.
 
 Run `.tools/v/v -cc gcc test hashish/internal/durable` for replay, validation, bounded context reads, forks, fencing, crash recovery and retry limits. `bash scripts/verify.sh` checks the contracts for allowed room transitions, claim decisions, settlement authority and retry bounds. The host, SQLite implementation and execution of external work remain outside those proofs.
 
@@ -86,3 +86,13 @@ One local run on shared Debian 13 x86-64 used V 0.5.3 at `396bde5`, GCC 14.2, sy
 The benchmark appends 1,024 messages of 1,024 UTF-8 bytes to one room. It retries the final 100 writes and checks each receipt. It measures a full read, a watch page and the bounded context input at the same final revision. The 32 KiB input retains 30 messages and skips 994 before evidence selection and final packet encoding. For recovery it submits 110 tasks, discarding the first ten timings. It simulates an interrupted first worker by committing a claim with an expired lease using a test clock. The measured interval begins when the replacement worker starts its claim. Real recovery also depends on the 30-second lease and when the next worker runs. The benchmark checks that each new worker claims attempt two and completes successfully. It does not simulate a power loss.
 
 The single room ended with 1,465 committed revisions, 4,395 stored versions and 2,351,633 logical bytes including history. The script emits JSON in microseconds, using nearest-rank percentiles and dividing each operation count by its summed elapsed time for throughput. The full read cost grows with the transcript. Clients that already have a snapshot should use the watch cursor. A comparable Pi run would be required to claim a speed difference.
+
+## Model turns
+
+[Enable an approved model](../examples/vroom/README.md) and submit a prompt with `vroom generate`. The host binds the authorized provider, input revision, request UUID, policy digest and context digest to the turn. The user prompt and pending task commit together. Rebuilding the exact historical conversation prevents later messages from entering an already submitted prompt. The host rechecks live product evidence and grants before inference and before sharing the reply. A changed digest or revoked permission withholds the reply.
+
+A generation claim lasts 90 seconds. The model worker receives up to 60 seconds and uses the task ID as an idempotency key. Provider calls can repeat if a process crashes or a server ignores that key. Aborting during inference fences publication. It cannot retract an already sent request. A stale, duplicate or unauthorized worker cannot append a second answer. A successful settlement atomically records an untrusted text reply, bounded usage counts and the submitting user's product meter. Forking a transcript does not duplicate charges in that meter. Failed attempts and provider billing are outside its scope.
+
+Run `vroom drain` to discover up to eight of the signed-in actor's oldest eligible tasks and attempt each once. The queue skips revoked providers before applying the limit. `vroom worker` repeats the same operation in the foreground with an idle delay capped at 30 seconds. It neither signs in automatically nor installs a service. A worker can resume only its own actor's tasks. Recheck failed work and policy changes before resubmitting.
+
+Keep secrets out of room messages. Prompt and reply validation rejects recognized credential patterns, but arbitrary private business text can still be shared with readers and the selected provider.

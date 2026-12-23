@@ -1,6 +1,7 @@
 module auth
 
 import hashish.internal.contracts
+import hashish.internal.keystore
 import hashish.internal.model { digest, field, str_field, strings_any }
 import hashish.internal.schema { catalog_blank, schema_type }
 import json2
@@ -203,20 +204,65 @@ fn (c OAuthClient) verify(session OAuthSession) !Identity {
 	return Identity{c.issuer, sub}
 }
 
-pub fn oauth_login() !Identity {
-	c := oauth_client()!
+// Only production entry points construct the native store. Unit tests
+// supply an in-memory vault to avoid changing a developer's credentials.
+interface SessionVault {
+	get() !string
+mut:
+	put(data string) !
+	erase() !
+}
+
+fn save_session(home string, data string, mut vault SessionVault) ! {
+	legacy_path(home)!
+	vault.put(data)!
+	if vault.get()! != data { return error('Could not verify the OS credential store') }
+	retire_legacy(home)!
+}
+
+fn (c OAuthClient) login_with(home string, mut vault SessionVault) !Identity {
 	session := c.sign_in()!
-	save_oauth_cache(json2.encode(session))!
+	save_session(home, json2.encode(session), mut vault)!
 	return Identity{session.issuer, session.subject}
 }
 
-pub fn oauth_identity() !Identity {
-	c := oauth_client()!
-	raw := read_oauth_cache() or { return error(oauth_sign_in) }
+fn (c OAuthClient) identity_with(home string, mut vault SessionVault) !Identity {
+	saved := vault.get()!
+	raw := if saved == '' { legacy_session(home)! } else { saved }
+	if !contracts.session_size_allowed(u64(raw.len), false) { return error(oauth_sign_in) }
 	session := json2.decode[OAuthSession](raw, strict: true) or { return error(oauth_sign_in) }
-	return c.verify(session)!
+	identity := c.verify(session)!
+	// Never import an expired or mismatched legacy session. Reject access
+	// until the live credential is in the keystore and the old copy is gone.
+	if saved == '' {
+		save_session(home, raw, mut vault)!
+	} else {
+		retire_legacy(home)!
+	}
+	return identity
+}
+
+fn logout_with(home string, mut vault SessionVault) ! {
+	// Prevent a later login from resurrecting a pre-upgrade session.
+	retire_legacy(home) or {
+		vault.erase()!
+		return err
+	}
+	vault.erase()!
+	if vault.get()! != '' { return error('OS credential store did not delete the session') }
+}
+
+pub fn oauth_login() !Identity {
+	mut vault := keystore.SessionStore{}
+	return oauth_client()!.login_with(os.user_home_dir()!, mut vault)!
+}
+
+pub fn oauth_identity() !Identity {
+	mut vault := keystore.SessionStore{}
+	return oauth_client()!.identity_with(os.user_home_dir()!, mut vault)!
 }
 
 pub fn oauth_logout() ! {
-	clear_oauth_cache()!
+	mut vault := keystore.SessionStore{}
+	logout_with(os.user_home_dir()!, mut vault)!
 }

@@ -30,7 +30,7 @@ fn (h Harness) invoke_worker(host Host, worker Manifest, args map[string]json2.A
 		'extension.' + worker.name
 	}
 	span := host.trace.start(host.actor, action, host.node)!
-	output := worker.invoke(input) or {
+	output := execute_worker(worker, input, host.model_turn) or {
 		span.finish('failure')!
 		return err
 	}
@@ -57,4 +57,9 @@ fn (h Harness) invoke_extension(host Host, operation string, worker Manifest, ar
 	}
 	span.finish('success')!
 	return result
+}
+
+fn execute_worker(worker Manifest, input map[string]json2.Any, inference bool) !json2.Any {
+	if inference { return worker.generate(input)! }
+	return worker.invoke(input)!
 }

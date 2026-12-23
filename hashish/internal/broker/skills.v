@@ -25,6 +25,7 @@ pub fn (s Skill) input_schema() map[string]json2.Any {
 			'map.layout' { required << 'action' }
 			'vroom.write' { required << ['id', 'action', 'requestId', 'revision'] }
 			'vroom.context' { required << ['id', 'revision'] }
+			'vroom.generate' { required << ['id', 'revision', 'requestId', 'provider', 'prompt'] }
 			'vroom.run' { required << ['id', 'taskId'] }
 			'context.get' { required << 'id' }
 			'context.build', 'context.query' { required << 'query' }
@@ -72,6 +73,9 @@ pub fn (s Skill) input_schema() map[string]json2.Any {
 		for key in ['title', 'message', 'target', 'hash', 'sourceId', 'taskId'] { properties[key] = text }
 		properties['revision'] = integer_schema(0, 2147483647)
 		properties['sourceRevision'] = integer_schema(1, 2147483647)
+	}
+	if last == 'vroom.generate' {
+		properties['revision'] = integer_schema(1, 2147483647)
 	}
 	if last == 'vroom.context' {
 		properties['revision'] = integer_schema(1, 2147483647)
@@ -146,7 +150,7 @@ pub fn (b Broker) contract(actor string) json2.Any {
 			'inputSchema': json2.Any(s.input_schema())
 			'annotations': json2.Any({
 				'readOnlyHint':  json2.Any(s.steps.last() !in management_tools)
-				'openWorldHint': json2.Any(s.backend != '' || s.worker.name != '')
+				'openWorldHint': json2.Any(s.backend != '' || s.worker.name != '' || s.steps.last() == 'vroom.run')
 			})
 		})
 	}

@@ -1,0 +1,71 @@
+# Local Vroom model worker
+
+`ext.model-local` connects one approved Vroom generation to a local OpenAI-compatible chat server. The worker makes one HTTP POST to `http://127.0.0.1:11434/v1/chat/completions` using `qwen3:0.6b` and a 256-token completion budget. It sends no credentials and uses no proxy, redirect, tool definitions, streaming or automatic retries.
+
+The operator must run a trusted local server with that model available. Review its network access and logging policy before handling private product data. Loopback restricts where the worker connects. Any process able to own that port can receive shared room history, selected product evidence and the question. The worker neither installs a model nor starts the server.
+
+## Build and test
+
+Run from the Hashish repository root with the [pinned V toolchain](../../../docs/platforms.md). The unit tests use synthetic responses and require no listener.
+
+```sh
+.tools/v/v -cc gcc test examples/extensions/local-model
+export HASHISH_EXTENSIONS_DIR="$(mktemp -d)"
+.tools/v/v -cc gcc -o "$HASHISH_EXTENSIONS_DIR/ext.model-local" examples/extensions/local-model
+chmod 700 "$HASHISH_EXTENSIONS_DIR/ext.model-local"
+shasum -a 256 "$HASHISH_EXTENSIONS_DIR/ext.model-local"
+```
+
+Use `-cc clang` on macOS. On Linux, `sha256sum` also prints the digest. On Windows, run PowerShell in a directory with private access controls.
+
+```powershell
+.tools\v\v.exe -cc gcc test examples/extensions/local-model
+$dir = New-Item -ItemType Directory -Path (Join-Path $env:TEMP ([guid]::NewGuid()))
+$env:HASHISH_EXTENSIONS_DIR = $dir.FullName
+$worker = Join-Path $dir.FullName 'ext.model-local.exe'
+.tools\v\v.exe -cc gcc -o $worker examples/extensions/local-model
+(Get-FileHash $worker -Algorithm SHA256).Hash.ToLowerInvariant()
+```
+
+These commands stage a temporary build. Install production workers in a persistent, operator-controlled directory. Set `HASHISH_EXTENSIONS_DIR` in the trusted launcher to that absolute path. Follow the [extension installation checks](../../../docs/extensions.md#installation-and-trust).
+
+## Register and use
+
+1. Merge the [provider example](../../vroom/model.json) into the product's existing registry. Set the worker digest to `sha256:` followed by the 64 lowercase hex digits of the installed executable. Preserve existing tools, skills, principal restrictions and other workers.
+2. Grant `vroom_generate` and `local_reply` only to the intended direct agent. The agent also needs the [Vroom prerequisites](../../../docs/vroom/README.md#cli-and-broker) for running tasks and building context. Review the resulting grants, including permission to invoke the provider skill directly.
+3. Run `hashish review` and configure the launcher with the new approval digest. Sign in and open the product as the approved agent. Changing the model, endpoint or binary requires a new build, digest and review.
+4. Run `hashish vroom list` to find a room ID and revision. Save a request like this in `generate.json`, using actual room values and a fresh lowercase UUID for the request.
+
+```json
+{
+  "id": "6df2add0-28e8-46c0-8c99-91c617fc9268",
+  "revision": 1,
+  "requestId": "d7f72a44-a6f0-4c0b-a7e8-ac25c182d0c6",
+  "provider": "local_reply",
+  "prompt": "Which handoff risks does the pinned evidence support?"
+}
+```
+
+Submit the prompt and execute its task as the same signed-in user and agent. The task ID equals the request ID. The following commands use the sample IDs.
+
+```sh
+hashish vroom generate generate.json
+hashish vroom run 6df2add0-28e8-46c0-8c99-91c617fc9268 d7f72a44-a6f0-4c0b-a7e8-ac25c182d0c6
+hashish vroom show 6df2add0-28e8-46c0-8c99-91c617fc9268
+```
+
+## Worker contract
+
+The broker supplies a protocol 1 tool frame with exactly `requestId`, `prompt` and `context` in its input. The [SDK](../../../sdk/extension/README.md) bounds each frame at 65,536 bytes. The UUID travels in the `Idempotency-Key` header. A local server may ignore that key, so a resumed task can repeat inference.
+
+The worker encodes the context without `entries` as a JSON object under `untrustedContext`. Each historical message uses `untrustedMessage` and its original `user` or `assistant` role. A missing role defaults to `user`. Other roles fail validation. The last user turn contains the original prompt. Treat model output as untrusted text and verify it against product records.
+
+The request body is limited to 128 KiB. The connection uses a one-second write timeout and a 55-second read timeout. The broker caps generation at 60 seconds. For tests, build with `-d local_model_port=12345` using the port assigned to a disposable loopback fixture. This setting cannot change the host and is unavailable to runtime callers.
+
+The server must return HTTP 200 with JSON, the configured model, one completed assistant text and nonnegative integer token counts. Responses exceeding 80 KiB on the wire or 64 KiB decoded fail. Tool calls, truncation and refusals also fail. Only the following fields enter the SDK output.
+
+```json
+{"text":"The handoff lacks an owner.","model":"qwen3:0.6b","inputTokens":113,"outputTokens":7}
+```
+
+Prompt, history message and reply text each have a 4,096 UTF-8 byte limit. Token counts have a maximum of 10,000,000 each. A failure exits without printing the prompt, raw response or other diagnostics.

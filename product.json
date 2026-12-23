@@ -2,11 +2,11 @@
   "meta": {
     "id": "hashish",
     "status": "draft",
-    "lastGenerated": "2026-12-23T03:48:14.759Z",
+    "lastGenerated": "2026-12-23T04:20:53.679Z",
     "sources": [
       "https://github.com/HashWarlock/hashstack"
     ],
-    "digest": "sha256:16915ecfa3b00ac3577078ea329e121a83462361a56185aa40b610f14903beec"
+    "digest": "sha256:52dd475115aef299e8a488e92e2686cfaa0a5774fd763251a8fdad652a4921ab"
   },
   "identity": {
     "name": "hashish",
@@ -198,8 +198,14 @@
       "retention": "Local SQLite history until rotated by the operator under organization policy."
     },
     {
+      "name": "Integration credentials",
+      "description": "Separate OS credential store entries for the GitHub token and MongoDB and Neo4j connections.",
+      "classification": "Confidential",
+      "retention": "Kept until the local operator rotates or erases the selected service account."
+    },
+    {
       "name": "User session",
-      "description": "Issuer, public client ID, subject, expiry and bearer token stored in the OS user profile.",
+      "description": "Issuer, public client ID, subject, expiry and bearer token stored in the signed-in OS user's credential store.",
       "classification": "Confidential",
       "retention": "Usable until expiry, at most 24 hours. Removed on logout or replaced at next login."
     }

@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { execFile, execFileSync, spawn } from 'node:child_process';
 import { once } from 'node:events';
-import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:https';
 import { tmpdir } from 'node:os';
 import { basename, join, resolve } from 'node:path';
@@ -10,6 +10,8 @@ import { createInterface } from 'node:readline';
 import test from 'node:test';
 import { promisify } from 'node:util';
 import { exerciseExtensions } from './extensions.mjs';
+import { exerciseCredentials } from './credentials.mjs';
+import { isolatedKeyring } from './keyring.mjs';
 import { exerciseMap } from './map.mjs';
 
 const run = promisify(execFile);
@@ -18,7 +20,7 @@ const read = name => JSON.parse(readFileSync(name, 'utf8'));
 const secrets = /fixture-token|fixture-device|fixture-subject/;
 
 test('signed-in workflow, scoped MCP access, telemetry, revocation and logout', {
-  timeout: 180000, skip: process.platform !== 'linux',
+  timeout: 270000, skip: process.platform !== 'linux',
 }, async t => {
   const home = mkdtempSync(join(tmpdir(), 'hashstack-login-'));
   const root = join(home, 'dispatch');
@@ -61,7 +63,7 @@ test('signed-in workflow, scoped MCP access, telemetry, revocation and logout', 
       if (req.url === '/token' && params.get('device_code') === device
           && params.get('grant_type') === 'urn:ietf:params:oauth:grant-type:device_code') {
         return reply({ token_type: 'Bearer',
-          access_token: peer ? 'fixture-token-peer' : 'fixture-token', expires_in: 300 });
+          access_token: peer ? 'fixture-token-peer' : 'fixture-token', expires_in: 420 });
       }
       reply({}, 400);
     });
@@ -72,7 +74,7 @@ test('signed-in workflow, scoped MCP access, telemetry, revocation and logout', 
   provider.listen(0, '127.0.0.1');
   await once(provider, 'listening');
   issuer = 'https://127.0.0.1:' + provider.address().port;
-  const env = { HOME: home, PATH: process.env.PATH, CURL_CA_BUNDLE: cert,
+  const env = { ...await isolatedKeyring(t, home), CURL_CA_BUNDLE: cert,
     HASHSTACK_ISSUER: issuer, HASHSTACK_CLIENT_ID: 'test+client', HASHSTACK_AGENT: 'orchestrator' };
   cpSync('examples/dispatch', root, { recursive: true, filter: p => basename(p) !== '.hashstack' });
   async function output(...args) {
@@ -83,9 +85,17 @@ test('signed-in workflow, scoped MCP access, telemetry, revocation and logout', 
   async function command(...args) {
     return JSON.parse(await output(...args));
   }
+  const cache = join(home, '.hashstack-auth', 'session');
+  const broken = { ...env, DBUS_SESSION_BUS_ADDRESS: 'unix:path=' + join(home, 'no-bus') };
+  const unavailable = e => e.code === 1 && /credential store/.test(e.stderr)
+    && !secrets.test(e.stdout + e.stderr);
+  await assert.rejects(run(cli, ['login', '--root', root], { env: broken, timeout: 15000 }), unavailable);
+  assert.equal(existsSync(cache), false);
   const { user } = await command('login');
+  assert.equal(existsSync(cache), false);
   assert.match(user, /^sha256:[0-9a-f]{64}$/);
   assert.deepEqual(await command('whoami'), { user });
+  await exerciseCredentials(cli, home, env, user);
   const policy = read('examples/harness/dispatch.json');
   policy.principals[user] = { agents: ['orchestrator'], workflowOnly: true, audit: false };
   writeFileSync(join(root, 'harness.json'), JSON.stringify(policy));
@@ -109,7 +119,7 @@ test('signed-in workflow, scoped MCP access, telemetry, revocation and logout', 
     { env: localEnv, timeout: 15000 });
   assert.equal(JSON.parse(inspected.stdout).output.id, 'product:hashish');
 
-  await exerciseMap(cli, home, env, user, secrets);
+  await exerciseMap(t, cli, home, env, user, secrets);
   await exerciseExtensions(cli, home, env, user);
 
   const child = spawn(cli, ['harness-mcp', '--root', root], { env, timeout: 30000 });
@@ -178,6 +188,19 @@ test('signed-in workflow, scoped MCP access, telemetry, revocation and logout', 
   await assert.rejects(command('whoami'), denied);
   assert.deepEqual(await command('logout'), { signedOut: true });
   revoked = false;
+  await assert.rejects(command('whoami'), denied);
+  // Upgrade from the legacy Unix session. Missing Secret Service must
+  // never authorize directly from the file, even for a valid grant.
+  mkdirSync(join(home, '.hashstack-auth'), { mode: 0o700 });
+  writeFileSync(cache, JSON.stringify({ issuer, client_id: env.HASHSTACK_CLIENT_ID,
+    subject: 'fixture-subject', token: 'fixture-token', expires: Math.floor(Date.now()/1000)+300 }),
+    { mode: 0o600 });
+  await assert.rejects(run(cli, ['whoami', '--root', root], { env: broken, timeout: 15000 }), unavailable);
+  assert.ok(existsSync(cache));
+  assert.deepEqual(await command('whoami'), { user });
+  assert.equal(existsSync(cache), false);
+  assert.deepEqual(await command('whoami'), { user });
+  assert.deepEqual(await command('logout'), { signedOut: true });
   await assert.rejects(command('whoami'), denied);
   assert.doesNotMatch(readFileSync(join(root, '.hashstack/audit.sqlite'), 'latin1'), secrets);
 });

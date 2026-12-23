@@ -53,7 +53,38 @@ Use an agent name from the selected product's registry. The Hashish sample inclu
 
 ## Session lifecycle and boundaries
 
-- One session is stored per OS user. Successful login replaces the previous session. On Unix the session is a private file at `~/.hashstack-auth/session` with mode 0600 under a 0700 directory. Keep the home directory user-owned and protected against writes by other users. On Windows the session under `%USERPROFILE%\.hashstack-auth\session` uses user-bound DPAPI encryption. Protect the profile with account-specific ACLs.
-- Use separate OS profiles for separate users. A process running under the same account can access that account's credentials. Give the agent only the brokered connection. Keep shell access, operator commands and raw product files outside its permissions.
-- The harness contacts the configured provider on each protected operation. If the network is unavailable, the issuer changes, the subject changes or the provider rejects the token, access fails. Revocation takes effect when the provider stops accepting the token at UserInfo. The session expires at the provider's access-token deadline or after 24 hours, whichever comes first. Run `hashish login` again after expiry.
-- Run `hashish logout` to delete the local credential. This does not revoke the grant at the provider or end browser SSO. Use the provider's revocation and sign-out controls if needed. Restart existing MCP sessions after changing users.
+Hashish saves one OAuth session per OS user in the [system credential store](platforms.md). The CLI, MCP server, map and Vroom share it across products and agents. A successful `hashish login` replaces the previous session. The service is `org.hashwarlock.hashish.oauth` and the account is `session-v1`.
+
+| Platform | Where the session lives |
+| --- | --- |
+| Linux | The user's Secret Service collection, accessed through libsecret over the session D-Bus |
+| macOS | A local, non-synchronizing generic password in the user's Keychain |
+| Windows | Generic credentials in Windows Credential Manager, persistent for that user on this machine |
+
+Unlock the store and launch Hashish from the same OS session as the user who signed in. If the store is unavailable or denies access, the operation fails. Hashish never saves credentials to a fallback file. Keep separate OS profiles for different users. Other processes under the same account may have access to its credentials. Give the agent only the brokered connection.
+
+The stored JSON contains the issuer, public client ID, subject, expiry and access token. The bearer token may contain up to 8,192 bytes and the complete session up to 65,536 bytes. Hashish checks the issuer, client ID, expiry and live UserInfo subject on each protected operation. A network failure or rejected token blocks access. Revocation takes effect when UserInfo stops accepting the token.
+
+The session expires at the provider's access-token deadline or after 24 hours, whichever comes first. Expiry stops access without deleting the entry. Run `hashish login` again to renew it. Run `hashish logout` to remove the local session and verify deletion. Use the provider's controls separately to revoke the grant or end browser SSO. Restart existing MCP sessions after changing users.
+
+## Integration credentials
+
+As the local OS user, import each integration once from a trusted launcher with the indicated variables set only for the import process. Never type secrets into command arguments, save them in shell profiles or add them to a product. The command verifies the stored record and prints only the service and action. It cannot display a secret. Each service has one separate account per OS user across all products. Use separate OS users for independent sets of service credentials.
+
+| Import command | Values supplied at import | Launcher setting for subsequent calls |
+| --- | --- | --- |
+| `hashish credential store mongodb` | `HASHSTACK_MONGODB_URI` | `HASHISH_MONGODB_CREDENTIAL=system` |
+| `hashish credential store neo4j` | `HASHSTACK_NEO4J_URI`, `HASHSTACK_NEO4J_USER`, `HASHSTACK_NEO4J_PASSWORD` | `HASHISH_NEO4J_CREDENTIAL=system` |
+| `hashish credential store github` | `GITHUB_TOKEN` or `GH_TOKEN`, in that order | `HASHISH_GITHUB_CREDENTIAL=system` |
+
+Remove the import values from the launch environment after provisioning. With `system` selected, missing, inaccessible or malformed entries fail the request, even if other credentials are available. Neo4j always loads the endpoint and identity together with its password. [Database drivers](connectors.md) receive the selected configuration in their process environment. The GitHub setting applies to the V library's GitHub API. Without a selector, existing launchers can supply runtime-only values and GitHub may also use an authenticated `gh` process. External tools manage their own storage.
+
+Repeat the import to rotate a credential. Use `hashish credential erase neo4j` or substitute the service name to remove one entry. These local operator commands use the OS account's authority independently of OAuth and record an anonymous action and outcome in the product audit log. `hashish logout` removes only the OAuth session. Revoke access separately at each provider.
+
+## Upgrading from a session file
+
+Older builds saved `~/.hashstack-auth/session` on Linux and macOS or `%USERPROFILE%\.hashstack-auth\session` on Windows. Stop older builds before upgrading. Run `hashish whoami` to verify and migrate an existing session, `hashish login` to replace it, or `hashish logout` to remove it.
+
+Hashish reads the old file's contents only when the credential store reports that the entry is missing. The file may contain up to 131,072 bytes before decryption. The decoded session has the same 65,536-byte limit as a new session. Hashish verifies the old session with the configured provider, writes it to the store, reads it back and removes the old file before granting access. If a native session already exists, a successful identity check retires the old file without importing it. A store error never triggers migration.
+
+An expired, invalid or mismatched file can remain until a successful login or logout. Keep the home directory owned by the user and protected against other users' writes. On Unix the old directory and file must be private, typically modes `0700` and `0600`. On Windows keep the profile ACLs restricted to the user. The original Windows user account must decrypt the old file through DPAPI. Unsafe paths or removal failures block clean migration. Correct permissions and retry before assuming the old credential is gone.

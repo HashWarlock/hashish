@@ -2,6 +2,7 @@ module connectors
 
 import encoding.base64
 import hashish.internal.contracts
+import hashish.internal.keystore
 import hashish.internal.model { encode, field, parse_json, str_field }
 import json2
 import os
@@ -17,22 +18,26 @@ fn connector_environment(request map[string]json2.Any, size int) !map[string]str
 	backend := str_field(request, 'backend')
 	driver := contracts.connector_driver(backend, str_field(request, 'operation'),
 		str_field(request, 'productId'), size)
-	mut required := match driver {
+	required := match driver {
 		contracts.driver_mongodb { ['HASHSTACK_MONGODB_URI'] }
 		contracts.driver_neo4j { ['HASHSTACK_NEO4J_URI', 'HASHSTACK_NEO4J_USER', 'HASHSTACK_NEO4J_PASSWORD'] }
 		else { return error('Invalid catalog request, unknown backend or request exceeds 4 MiB') }
 	}
-	required << 'HASHSTACK_DRIVERS'
+	// Resolve the entire endpoint and account from a single source. Never
+	// apply a stored password to an endpoint supplied by the environment.
+	stored := keystore.selected(backend)!
+	credentials := if stored { keystore.integration(backend)! } else { map[string]string{} }
 	mut env := map[string]string{}
 	for key in required {
-		value := os.getenv(key)
+		value := if stored { credentials[key] } else { os.getenv(key) }
 		if value.trim_space() == '' { return error('Configure ' + key) }
 		env[key] = value
 	}
 	for key in ['HASHSTACK_' + backend.to_upper() + '_DATABASE', 'SystemRoot', 'TEMP', 'TMP', 'TMPDIR'] {
 		if value := os.getenv_opt(key) { env[key] = value }
 	}
-	dir := env['HASHSTACK_DRIVERS']
+	dir := os.getenv('HASHSTACK_DRIVERS')
+	env['HASHSTACK_DRIVERS'] = dir
 	package := if driver == contracts.driver_mongodb { 'mongodb' } else { 'neo4j-driver' }
 	if !os.is_abs_path(dir) || !os.is_dir(os.join_path(dir, 'node_modules', package)) {
 		return error('Set HASHSTACK_DRIVERS to the absolute path of the trusted drivers installation')

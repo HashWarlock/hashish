@@ -10,7 +10,7 @@ The CLI in `cmd/hashish` supports offline catalog checks, policy review and rule
 
 The CLI, harness and native adapters call the same [pure V decisions](../hashish/internal/contracts) that run under `v verify`. Each caller extracts facts from its inputs and performs the permitted action. For example, a prepared write supplies the number of bound values and SQLite's transaction state before executing. It then checks the step and reset results, affected rows and commit status before reporting success.
 
-Only [SQLite](../hashish/internal/sqlite), [file operations](../hashish/internal/nativefs), [Windows worker launch](../hashish/internal/nativeprocess) and [Windows session protection](../hashish/internal/dpapi) use direct C bindings. Their handles, buffers and platform calls stay inside those modules. JSON traversal, process management, TLS and driver execution remain integration boundaries. The [coverage table](platforms.md#formal-verification) lists the assumptions for each set of decisions.
+Only [SQLite](../hashish/internal/sqlite), [file operations](../hashish/internal/nativefs), [Windows worker launch](../hashish/internal/nativeprocess), [system credential stores](../hashish/internal/keystore) and [legacy Windows DPAPI](../hashish/internal/dpapi) use direct C bindings. Their handles, buffers and platform calls stay inside those modules. JSON traversal, process management, TLS and driver execution remain integration boundaries. The [coverage table](platforms.md#formal-verification) lists the assumptions for each set of decisions.
 
 ## Policy and execution
 
@@ -37,6 +37,10 @@ The [routing module](../hashish/internal/routing) groups edges by source and kee
 The broker compiles reviewed manifests into skill contracts. The engine checks identity and injects only the product ID for a connector or the caller’s aggregate metrics for an exporter. The extension module verifies executable identity, bounds worker I/O and validates replies. The process adapter owns pipes, OS handles and cleanup. A connector must pass normal catalog reconciliation. Workflow checks apply before downstream nodes receive any result. See [[adr:0007-broker-extension-workers]] and [[document:docs/extensions.md]].
 
 ## Storage and integrations
+
+The [OAuth client](../hashish/internal/auth) verifies each session with the provider. Its only persistence adapter, `keystore.SessionStore`, uses Secret Service on Linux, Keychain on macOS and Credential Manager on Windows. Each user has one fixed session account. [Legacy session migration](authentication.md#upgrading-from-a-session-file) requires an empty native account, live identity verification and a successful read after writing the new credential. A store failure blocks access.
+
+Windows limits a generic credential to 2,560 bytes. The adapter seals each replacement with AES-256-GCM using a fresh key and nonce. For larger sessions it stages the authenticated ciphertext in a second set of Credential Manager entries before replacing the primary entry containing the key, nonce and length. An interruption before replacement preserves the previous session. Logout deletes the primary entry first, then clears both sets of staged entries. All parts remain in Credential Manager.
 
 `catalog.v` builds a temporary SQLite index and replaces the old snapshot after the transaction commits. It writes changed catalog metadata through a separate rename. A failure between renames requires another sync. Use one catalog writer per product. See [[adr:0001-local-memory]] for the original storage decision.
 

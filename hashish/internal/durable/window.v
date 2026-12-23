@@ -75,7 +75,22 @@ pub fn read_context(root string, product string, id string, budget int) !json2.A
 	validate_scope(product)!
 	validate_id(id)!
 	snapshot := chord.select_docs(root, product, id, ['summary', 'pins'])!
-	mut result := checked_summary(snapshot, product)!
+	return project_context(root, product, snapshot, budget)!
+}
+
+// Rebuild exactly the input transcript that preceded a submitted prompt.
+// A caller must supply a committed revision. Never fall back to the head.
+pub fn read_context_at(root string, product string, id string, revision int, budget int) !json2.Any {
+	if revision <= 0 { return error('Expected a committed Vroom revision') }
+	if budget < 2048 || budget > 65536 { return error('Expected a budget of 2048 to 65536 bytes') }
+	validate_scope(product)!
+	validate_id(id)!
+	snapshot := chord.select_at(root, product, id, revision, ['summary', 'pins'])!
+	return project_context(root, product, snapshot, budget)!
+}
+
+fn project_context(root string, product string, snapshot chord.Snapshot, budget int) !json2.Any {
+	mut result := public_summary(snapshot, product)!
 	mut messages := []json2.Any{}
 	recent(root, product, snapshot, 0, budget, mut messages)!
 	result['entries'] = messages.reverse()

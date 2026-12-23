@@ -11,7 +11,7 @@ pub fn map_operation(tool string, fields int, has_args bool, has_product bool) i
 		(result == 2) == (has_args && fields == 3 && has_product
 			&& (tool == 'context.build' || tool == 'context.get' || tool == 'vroom.stats' || tool == 'vroom.read' || tool == 'vroom.context'))
 		(result == 3) == (has_args && fields == 3 && has_product
-			&& (tool == 'vroom.write' || tool == 'vroom.run' || tool == 'map.comment' || tool == 'map.review' || tool == 'case.open'
+			&& (tool == 'vroom.write' || tool == 'vroom.generate' || tool == 'vroom.run' || tool == 'map.comment' || tool == 'map.review' || tool == 'case.open'
 				|| tool == 'case.message' || tool == 'case.decide' || tool == 'case.close'
 				|| tool == 'memory.record'))
 {
@@ -20,7 +20,7 @@ pub fn map_operation(tool string, fields int, has_args bool, has_product bool) i
 	if fields == 2 && tool == 'map.layout' { return 4 }
 	if fields != 3 || !has_product { return 0 }
 	if tool == 'context.build' || tool == 'context.get' || tool == 'vroom.stats' || tool == 'vroom.read' || tool == 'vroom.context' { return 2 }
-	if tool == 'vroom.write' || tool == 'vroom.run' || tool == 'map.comment' || tool == 'map.review' || tool == 'case.open'
+	if tool == 'vroom.write' || tool == 'vroom.generate' || tool == 'vroom.run' || tool == 'map.comment' || tool == 'map.review' || tool == 'case.open'
 		|| tool == 'case.message' || tool == 'case.decide' || tool == 'case.close'
 		|| tool == 'memory.record' {
 		return 3

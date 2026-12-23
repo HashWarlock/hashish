@@ -265,5 +265,161 @@
       "liveBytes": 1514713,
       "retiredDocuments": 0
     }
+  },
+  "generation": {
+    "discovery16Rooms": {
+      "samples": 100,
+      "p50Us": 7174.357,
+      "p95Us": 12089.888,
+      "p99Us": 16582.54,
+      "maxUs": 40605.083,
+      "opsPerSecond": 125.34306145233381
+    },
+    "generate": {
+      "samples": 100,
+      "p50Us": 4367.424,
+      "p95Us": 7981.057,
+      "p99Us": 14241.175,
+      "maxUs": 16534.495,
+      "opsPerSecond": 205.72312136952564
+    },
+    "claim": {
+      "samples": 100,
+      "p50Us": 4225.189,
+      "p95Us": 6304.825,
+      "p99Us": 10545.155,
+      "maxUs": 12150.094,
+      "opsPerSecond": 222.3381572427653
+    },
+    "readContextAt32KiB": {
+      "samples": 100,
+      "p50Us": 9823.644,
+      "p95Us": 16797.212,
+      "p99Us": 19029.601,
+      "maxUs": 29210.651,
+      "opsPerSecond": 93.98306075064389
+    },
+    "respond": {
+      "samples": 100,
+      "p50Us": 4937.602,
+      "p95Us": 9629.657,
+      "p99Us": 14928.456,
+      "maxUs": 17736.562,
+      "opsPerSecond": 181.2162135168293
+    },
+    "turnLifecycle": {
+      "samples": 100,
+      "p50Us": 23913.528,
+      "p95Us": 36898.541,
+      "p99Us": 43231.961,
+      "maxUs": 54161.165,
+      "opsPerSecond": 39.18398664444222
+    },
+    "reclaimExpired": {
+      "samples": 100,
+      "p50Us": 4129.481,
+      "p95Us": 6938.352,
+      "p99Us": 8532.27,
+      "maxUs": 14348.114,
+      "opsPerSecond": 221.25886897369278
+    },
+    "resumeLifecycle": {
+      "samples": 100,
+      "p50Us": 18641.216,
+      "p95Us": 28160.36,
+      "p99Us": 30101.204,
+      "maxUs": 45449.513,
+      "opsPerSecond": 50.93517223254538
+    },
+    "turnStorage": {
+      "objects": 1,
+      "commits": 835,
+      "versions": 3165,
+      "storedBytes": 1634041,
+      "liveDocuments": 1562,
+      "liveBytes": 721163,
+      "retiredDocuments": 0
+    },
+    "queueStorage": {
+      "objects": 16,
+      "commits": 32,
+      "versions": 112,
+      "storedBytes": 44546,
+      "liveDocuments": 96,
+      "liveBytes": 37164,
+      "retiredDocuments": 0
+    }
+  },
+  "secretServiceBrowserAndApi": {
+    "platform": "linux",
+    "arch": "x64",
+    "node": "v24.22.3",
+    "warmup": 5,
+    "samples": 50,
+    "resources": {
+      "processPeakKiB": 20496,
+      "serverCpuTicksDelta": 913,
+      "readBytesDelta": 0,
+      "writeBytesDelta": 88113152,
+      "roomDbBytesDelta": 106496,
+      "auditDbBytesDelta": 577536
+    },
+    "results": {
+      "append": {
+        "n": 50,
+        "minMs": 87.461,
+        "p50Ms": 105.535,
+        "p95Ms": 179.855,
+        "p99Ms": 239.127,
+        "maxMs": 239.127,
+        "meanMs": 119.035,
+        "opsPerSecond": 8.401,
+        "meanJsonBytes": 149.94
+      },
+      "retry": {
+        "n": 50,
+        "minMs": 77.55,
+        "p50Ms": 99.668,
+        "p95Ms": 221.593,
+        "p99Ms": 262.977,
+        "maxMs": 262.977,
+        "meanMs": 120.63,
+        "opsPerSecond": 8.29,
+        "meanJsonBytes": 149.94
+      },
+      "watchOne": {
+        "n": 50,
+        "minMs": 76.442,
+        "p50Ms": 103.697,
+        "p95Ms": 192.032,
+        "p99Ms": 283.922,
+        "maxMs": 283.922,
+        "meanMs": 118.393,
+        "opsPerSecond": 8.446,
+        "meanJsonBytes": 332.76
+      },
+      "read": {
+        "n": 50,
+        "minMs": 81.396,
+        "p50Ms": 102.441,
+        "p95Ms": 168.461,
+        "p99Ms": 316.056,
+        "maxMs": 316.056,
+        "meanMs": 111.297,
+        "opsPerSecond": 8.985,
+        "meanJsonBytes": 8156.06
+      },
+      "context": {
+        "n": 50,
+        "minMs": 86.318,
+        "p50Ms": 104.478,
+        "p95Ms": 251.97,
+        "p99Ms": 290.677,
+        "maxMs": 290.677,
+        "meanMs": 122.026,
+        "opsPerSecond": 8.195,
+        "meanJsonBytes": 11562.46
+      }
+    }
   }
 }

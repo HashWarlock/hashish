@@ -304,22 +304,25 @@ test('touch users can inspect a component, discuss it and return to the overview
 
 // Keep room transcripts out of map.view. The mock intentionally uses the
 // same stale-write and lost-response paths as a second signed-in product user.
-async function openVroom(t, mobile = false) {
+async function openVroom(t, mobile = false, providers = []) {
   let product;
   const { page, open } = await openMap(t, { mobile, prepare: products => {
     product = products[0];
     product.permissions.push('case.get','vroom.read','vroom.write','vroom.context','vroom.run','vroom.stats');
+    if (providers.length) product.permissions.push('vroom.generate');
+    product.providers = providers;
     product.capabilities = {agents:[{name:'mapper',skills:[]}]};
     product.vrooms = [];
   } });
   const calls = [], rooms = new Map();
+  const usage = {responses:0,inputTokens:0,outputTokens:0};
   const actor = 'mapper@' + product.user;
   const add = (room, args) => {
     const at = new Date().toISOString();
     room.updatedAt = at;
     room.revision++;
     if (args.title) room.title = args.title;
-    if (args.action === 'message') room.messageCount++;
+    if (['message','generate','respond'].includes(args.action)) room.messageCount++;
     if (args.action === 'archive') room.archived = true;
     if (args.action === 'restore') room.archived = false;
     if (['pin','unpin'].includes(args.action)) room.pins = room.pins.filter(pin => pin.target !== args.target);
@@ -339,7 +342,7 @@ async function openVroom(t, mobile = false) {
     const json = value => route.fulfill({json:value});
     const deny = () => route.fulfill({status:403,json:{error:'Vroom request declined'}});
     if (request.product !== product.id || !product.permissions.includes(tool)) return deny();
-    if (tool === 'vroom.stats') return json({product:product.id,
+    if (tool === 'vroom.stats') return json({product:product.id,usage,
       storage:{objects:1,commits:4,versions:12,liveBytes:1024,storedBytes:2048},
       operations:[{action:'vroom.read',completed:12,failure:2,denied:0,p50Ms:3,p95Ms:10,p99Ms:11}]});
     if (['create','fork'].includes(args.action) && !rooms.has(args.id)) {
@@ -353,11 +356,29 @@ async function openVroom(t, mobile = false) {
       const task = room.tasks.find(item => item.id === args.taskId);
       task.status = 'completed';
       task.attempt++;
+      if (task.kind === 'generation') {
+        task.result = {model:'fixture-model',inputTokens:40,outputTokens:11};
+        usage.responses++;
+        usage.inputTokens += task.result.inputTokens;
+        usage.outputTokens += task.result.outputTokens;
+        add(room,{action:'respond',taskId:task.id,provider:task.provider,model:task.result.model,
+          message:'<img src=x> Review alert ownership.'});
+        if (task.prompt === 'Lost run') return route.abort();
+        return json(room);
+      }
       task.result = {digest:digest('b'),bytes:1200,evidenceCount:3,omitted:0};
       add(room,{action:'complete'});
       return json(room);
     }
     if (args.revision !== room.revision) return deny();
+    if (tool === 'vroom.generate') {
+      if (!product.providers.some(p => p.name === args.provider)) return deny();
+      const {requestId,provider,prompt} = args;
+      room.tasks.push({id:requestId,actor,kind:'generation',provider,prompt,status:'pending',attempt:0});
+      add(room,{action:'generate',provider,message:prompt,requestId,taskId:requestId});
+      if (prompt === 'Lost receipt') return route.abort();
+      return json({id:room.id,revision:room.revision,requestId,taskId:requestId});
+    }
     if (tool === 'vroom.context') return json({id:room.id,product:room.product,revision:room.revision,
       entries:room.entries.filter(e => e.action === 'message'),evidence:[{title:'Queue',snippet:'Bounded queue'}],
       rules:[],bytes:700,digest:digest('a'),omitted:0,stale:[]});
@@ -381,6 +402,7 @@ async function openVroom(t, mobile = false) {
 
 test('create, use, archive, reopen and restore a product Vroom', async t => {
   const { page, open, room, calls, btn } = await openVroom(t);
+  assert.equal(await btn('Ask model').count(),0);
   await page.locator('#vroom-message').fill('Who owns <queue> alerts?');
   await btn('Post message').click();
   await page.locator('.room-post').waitFor();
@@ -401,6 +423,7 @@ test('create, use, archive, reopen and restore a product Vroom', async t => {
   assert.equal(calls.find(c => c.tool === 'vroom.run').args.taskId,calls.find(c => c.args.action === 'submit').args.requestId);
   await btn('Metrics').click();
   await page.getByText(/1024 live bytes/).waitFor();
+  assert.deepEqual(await page.locator('.room-usage dd').allTextContents(),['0','0','0']);
   assert.deepEqual(await page.locator('.room-metrics tbody td').allTextContents(),['12','2','0','3','10','11']);
   await btn('Close dialog').click();
   await btn('Unpin Queue').click();
@@ -502,6 +525,95 @@ test('Vroom fork uses the selected source revision and isolates edits', async t 
   await page.getByText('Started a new context').waitFor();
   assert.equal(calls.find(c => c.args.action === 'reset').args.id,fork.id);
   assert.equal(room.revision,1);
+});
+
+const modelProviders = [
+  {name:'worker.summary',description:'Summarize approved product context.'},
+  {name:'worker.operations',description:'Review operations evidence.'},
+];
+
+test('Vroom model prompts use a selected worker and leave ordinary messages independent', async t => {
+  const {page,room,btn,calls} = await openVroom(t,true,modelProviders);
+  await page.setViewportSize({width:320,height:810});
+  const input = page.locator('#vroom-message'), prompt = page.locator('#vroom-prompt');
+  await input.fill('Separate draft');
+  await btn('Ask model').tap();
+  await page.getByText(/selected worker receives your prompt and a bounded context packet/).waitFor();
+  assert.equal(await page.locator('#vroom-provider').inputValue(),'');
+  await page.locator('#vroom-provider').selectOption('worker.operations');
+  await page.getByText('Review operations evidence.').waitFor();
+  assert.ok(await page.locator('dialog').evaluate(el => el.scrollWidth <= el.clientWidth));
+  await prompt.fill('é'.repeat(2049));
+  await btn('Generate response').tap();
+  await page.getByText('Enter a prompt of 1 to 4,096 bytes.').waitFor();
+  assert.ok(!calls.some(c => c.tool === 'vroom.generate'));
+  await prompt.fill('Who owns alerts?');
+  await btn('Generate response').tap();
+  await page.locator('.room-response').waitFor();
+  const generation = calls.find(c => c.tool === 'vroom.generate');
+  const {requestId} = generation.args;
+  assert.deepEqual(generation.args,{id:room.id,revision:1,requestId,provider:'worker.operations',prompt:'Who owns alerts?'});
+  assert.deepEqual(calls.find(c => c.tool === 'vroom.run').args,{id:room.id,taskId:requestId});
+  assert.equal(await page.locator('.room-generation .body').innerText(),'Who owns alerts?');
+  assert.equal(await page.locator('.room-response .body').innerText(),'<img src=x> Review alert ownership.');
+  assert.equal(await page.locator('.room-response img').count(),0);
+  await page.getByText('Untrusted model output').waitFor();
+  await page.getByText('fixture-model · 40 input tokens · 11 output tokens').waitFor();
+  assert.ok(await page.locator('#board').evaluate(el => el.scrollWidth <= el.clientWidth));
+  await btn('Metrics').tap();
+  await page.getByText('Your model usage').waitFor();
+  await page.getByText(/Only responses to your prompts/).waitFor();
+  assert.deepEqual(await page.locator('.room-usage dt').allTextContents(),['Responses','Input tokens','Output tokens']);
+  assert.deepEqual(await page.locator('.room-usage dd').allTextContents(),['1','40','11']);
+  assert.ok(await page.locator('dialog').evaluate(el => el.scrollWidth <= el.clientWidth));
+  await btn('Close dialog').tap();
+  assert.equal(await input.inputValue(),'Separate draft');
+  await btn('Post message').tap();
+  await page.getByText('Separate draft',{exact:true}).waitFor();
+  assert.equal(calls.filter(c => c.tool === 'vroom.generate').length,1);
+  assert.equal(calls.find(c => c.args.action === 'message').tool,'vroom.write');
+});
+
+test('Vroom model retries preserve rejected drafts and reconcile lost task receipts', async t => {
+  const {page,product,room,add,btn,calls} = await openVroom(t,false,[modelProviders[0]]);
+  const prompt = page.locator('#vroom-prompt');
+  await btn('Ask model').click();
+  await prompt.fill('Lost receipt');
+  add(room,{action:'message',message:'Concurrent edit'});
+  await btn('Generate response').click();
+  await page.getByText(/Review the current revision/).waitFor();
+  assert.equal(await prompt.inputValue(),'Lost receipt');
+  await btn('Generate response').click();
+  await btn('Resume generation').waitFor();
+  const attempts = calls.filter(c => c.tool === 'vroom.generate').map(c => c.args);
+  assert.equal(attempts[0].requestId,attempts[1].requestId);
+  assert.deepEqual(attempts.map(a => a.revision),[1,2]);
+  assert.equal(room.tasks.length,1);
+  assert.ok(!calls.some(c => c.tool === 'vroom.run'));
+  product.providers = [];
+  await btn('Refresh').click();
+  await btn('Ask model').waitFor({state:'hidden'});
+  assert.equal(await btn('Resume generation').count(),0);
+  await btn('Abort generation').waitFor();
+  product.providers = [modelProviders[0]];
+  product.permissions = product.permissions.filter(p => p !== 'vroom.generate');
+  await btn('Refresh').click();
+  await page.waitForFunction(() => !document.querySelector('#refresh').disabled);
+  assert.equal(await btn('Ask model').count(),0);
+  assert.equal(await btn('Resume generation').count(),0);
+  product.permissions.push('vroom.generate');
+  await btn('Refresh').click();
+  await btn('Resume generation').click();
+  await page.locator('.room-response').waitFor();
+  assert.equal(calls.find(c => c.tool === 'vroom.run').args.taskId,room.tasks[0].id);
+  await btn('Ask model').click();
+  assert.equal(await prompt.inputValue(),'');
+  await prompt.fill('Lost run');
+  await btn('Generate response').click();
+  await page.locator('.room-response').nth(1).waitFor();
+  assert.equal(await btn('Resume generation').count(),0);
+  assert.equal(calls.filter(c => c.tool === 'vroom.run').length,2);
+  assert.equal(room.tasks.length,2);
 });
 
 function withVroomDirectory(products) {

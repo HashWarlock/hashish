@@ -40,6 +40,14 @@ fn commit_entry(root string, product string, fingerprint string, revision int, m
 	mut entry map[string]json2.Any, mut put map[string]json2.Any) !int {
 	if revision >= 2147483647 { return error('Vroom revision exhausted') }
 	next := revision + 1
+	// A user prompt, a generated reply and an ordinary message use the
+	// same ordinal index. Chord retains pre-reset versions for old forks.
+	if str_field(entry, 'action') in ['message', 'generate', 'respond'] {
+		count := number(field(summary, 'messageCount'))!
+		if count == 2147483647 { return error('Vroom message count exhausted') }
+		summary['messageCount'] = count + 1
+		put['message-' + (count + 1).str()] = next
+	}
 	entry['revision'] = next
 	summary['revision'] = next
 	summary['entryCount'] = next
@@ -60,7 +68,7 @@ fn receipt(product string, args map[string]json2.Any, revision int) json2.Any {
 		'action':    field(args, 'action')
 		'revision':  json2.Any(revision)
 	}
-	if str_field(args, 'action') == 'submit' {
+	if str_field(args, 'action') in ['submit', 'generate'] {
 		value['taskId'] = field(args, 'requestId')
 	} else if 'taskId' in args {
 		value['taskId'] = field(args, 'taskId')
@@ -148,14 +156,7 @@ fn write(root string, product string, actor string, args map[string]json2.Any, o
 				put['pins'] = []json2.Any{}
 			}
 		}
-		'message' {
-			count := number(field(summary, 'messageCount'))!
-			if count == 2147483647 { return error('Vroom message count exhausted') }
-			summary['messageCount'] = count + 1
-			// Map the active message ordinal to its immutable local entry. Chord
-			// preserves older bindings when a reset starts the ordinal over.
-			put['message-' + (count + 1).str()] = revision + 1
-		}
+		'message' {}
 		'pin', 'unpin' {
 			pins := edit_pins(field(snapshot.docs, 'pins').as_array(), entry)!
 			summary['pinCount'] = pins.len
@@ -170,8 +171,8 @@ fn write(root string, product string, actor string, args map[string]json2.Any, o
 		'archive', 'restore' {
 			summary['archived'] = action == 'archive'
 		}
-		'submit', 'abort' {
-			edit_task(snapshot, mut summary, mut entry, mut put)!
+		'submit', 'generate', 'abort' {
+			edit_task(root, product, snapshot, mut summary, mut entry, mut put)!
 		}
 		else { return error('Unsupported Vroom operation') }
 	}

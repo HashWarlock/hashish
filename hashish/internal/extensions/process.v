@@ -79,6 +79,10 @@ fn worker_input(body string) !string {
 // exchange runs one trusted worker with no arguments or inherited credentials.
 // The protocol layer validates the returned JSON before it can reach a caller.
 pub fn exchange(name string, digest string, request string) !string {
+	return exchange_bounded(name, digest, request, false)!
+}
+
+fn exchange_bounded(name string, digest string, request string, inference bool) !string {
 	if !contracts.worker_frame_allowed(0, request.len) || request.contains_any('\r\n\x00')
 		|| !utf8.validate_str(request) {
 		return error(worker_error)
@@ -94,7 +98,7 @@ pub fn exchange(name string, digest string, request string) !string {
 	for {
 		alive, block, dropped := child.poll() or { return error(worker_error) }
 		diagnostics += dropped
-		if !contracts.worker_in_budget(timer.elapsed().nanoseconds(), output.len + block.len, diagnostics) {
+		if !contracts.worker_runtime_budget(inference, timer.elapsed().nanoseconds(), output.len + block.len, diagnostics) {
 			return error(worker_error)
 		}
 		if block.len == 0 && dropped == 0 {

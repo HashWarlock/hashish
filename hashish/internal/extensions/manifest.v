@@ -56,3 +56,17 @@ pub fn fields_schema(fields map[string]json2.Any) map[string]json2.Any {
 		'additionalProperties': json2.Any(false)
 	}
 }
+
+// A model worker explicitly opts into this data boundary through its name
+// and closed field signatures. No other tool can receive a Vroom packet.
+pub fn (worker Manifest) model_interface() bool {
+	return worker.name.starts_with('ext.model-') && worker.name.len > 'ext.model-'.len
+		&& worker.kind == 'tool' && worker.input.len == 3 && worker.output.len == 4
+		&& str_field(worker.input, 'requestId') == 'string'
+		&& str_field(worker.input, 'prompt') == 'string'
+		&& str_field(worker.input, 'context') == 'object'
+		&& str_field(worker.output, 'text') == 'string'
+		&& str_field(worker.output, 'model') == 'string'
+		&& str_field(worker.output, 'inputTokens') == 'integer'
+		&& str_field(worker.output, 'outputTokens') == 'integer'
+}

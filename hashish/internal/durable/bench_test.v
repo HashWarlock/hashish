@@ -126,3 +126,128 @@ fn test_durable_benchmark() ! {
 		'storage': stats
 	})))
 }
+
+fn bench_turn(id string, revision int, provider string) map[string]json2.Any {
+	mut args := bench_edit(id, revision, 'generate')
+	args['provider'] = provider
+	args['prompt'] = 'q'.repeat(256)
+	args['contextDigest'] = sha('benchmark packet')
+	args['policyDigest'] = sha('benchmark policy')
+	return args
+}
+
+// Measure persistence only. An explicit reply fixture and fixed digests
+// exclude inference, packet encoding, policy evaluation and network latency.
+// Alternate a healthy turn with a simulated worker crash in the same room.
+fn test_generation_benchmark() ! {
+	if os.getenv('HASHISH_DURABLE_TURN_BENCH') != '1' { return }
+	root := os.join_path(os.temp_dir(), 'turn-bench-' + rand.uuid_v4())
+	defer { os.rmdir_all(root) or {} }
+	actor := 'mapper@' + sha('demo')
+	mut allowed := []string{}
+	for i in 0 .. 16 {
+		room := rand.uuid_v4()
+		mut start := bench_edit(room, 0, 'create')
+		start['title'] = 'Queue ' + i.str()
+		apply(root, 'queue', actor, start)!
+		provider := if i < 8 { 'model.revoked' } else { 'model.local' }
+		generate(root, 'queue', actor, bench_turn(room, 1, provider))!
+		if i >= 8 { allowed << room }
+	}
+	id := rand.uuid_v4()
+	mut start := bench_edit(id, 0, 'create')
+	start['title'] = 'Turns'
+	apply(root, 'turns', actor, start)!
+	for i in 1 .. 65 {
+		mut note := bench_edit(id, i, 'message')
+		note['message'] = 'm'.repeat(512)
+		apply(root, 'turns', actor, note)!
+	}
+	reply := {
+		'text': json2.Any('a'.repeat(512))
+		'model': json2.Any('fixture:1')
+		'inputTokens': json2.Any(8192)
+		'outputTokens': json2.Any(128)
+	}
+	mut discovered := []i64{}
+	mut generation := []i64{}
+	mut claiming := []i64{}
+	mut historical := []i64{}
+	mut settlement := []i64{}
+	mut lifecycle := []i64{}
+	mut recovery := []i64{}
+	mut resumed := []i64{}
+	mut revision := 65
+	mut timer := time.new_stopwatch()
+	mut total := time.new_stopwatch()
+	for i in 0 .. 220 {
+		interrupted := i % 2 == 1
+		if !interrupted {
+			timer.restart()
+			ready := pending_for(root, 'queue', actor, 8, ['model.local'])!
+			elapsed := timer.elapsed().nanoseconds()
+			assert ready.len == 8 && ready.all(str_field(it.as_map(), 'id') in allowed)
+			if i >= 20 { discovered << elapsed }
+		}
+		args := bench_turn(id, revision, 'model.local')
+		total.restart()
+		timer.restart()
+		ack := generate(root, 'turns', actor, args)!
+		generation_ns := timer.elapsed().nanoseconds()
+		task_id := str_field(ack.as_map(), 'taskId')
+		if interrupted {
+			// Commit an expired lease, skip the 90-second idle period and
+			// start recovery timing just before the replacement worker claims.
+			checkpoint(root, 'turns', actor, id, task_id, .claim, '', {}, false, 1000)!
+			total.restart()
+		}
+		timer.restart()
+		task := claim(root, 'turns', actor, id, task_id)!.as_map()
+		claim_ns := timer.elapsed().nanoseconds()
+		point := field(task, 'inputRevision').int()
+		lease := str_field(task, 'lease')
+		timer.restart()
+		context := read_context_at(root, 'turns', id, point, 32768)!
+		context_ns := timer.elapsed().nanoseconds()
+		timer.restart()
+		done := respond(root, 'turns', actor, id, task_id, lease, reply)!
+		settle_ns := timer.elapsed().nanoseconds()
+		total_ns := total.elapsed().nanoseconds()
+		assert field(task, 'attempt').int() == if interrupted { 2 } else { 1 }
+		assert point == revision && field(context.as_map(), 'revision').int() == point
+		assert field(context.as_map(), 'messageCount').int() == 64 + 2 * i
+		assert field(context.as_map(), 'omittedEntries').int() > 0
+		assert str_field(done.as_map(), 'status') == 'completed'
+		revision += if interrupted { 4 } else { 3 }
+		if i < 20 { continue }
+		if interrupted {
+			recovery << claim_ns
+			resumed << total_ns
+		} else {
+			generation << generation_ns
+			claiming << claim_ns
+			historical << context_ns
+			settlement << settle_ns
+			lifecycle << total_ns
+		}
+	}
+	stats := chord.metrics(root, 'turns')!
+	assert field(stats.as_map(), 'commits').int() == 835
+	assert pending(root, 'turns', actor, 1)!.len == 0
+	meter := usage(root, 'turns', sha('demo'))!
+	assert field(meter.as_map(), 'responses').i64() == 220
+	assert field(meter.as_map(), 'inputTokens').i64() == 220 * 8192
+	assert field(meter.as_map(), 'outputTokens').i64() == 220 * 128
+	println(encode(json2.Any({
+		'discovery16Rooms': sample_stats(discovered)
+		'generate': sample_stats(generation)
+		'claim': sample_stats(claiming)
+		'readContextAt32KiB': sample_stats(historical)
+		'respond': sample_stats(settlement)
+		'turnLifecycle': sample_stats(lifecycle)
+		'reclaimExpired': sample_stats(recovery)
+		'resumeLifecycle': sample_stats(resumed)
+		'turnStorage': stats
+		'queueStorage': chord.metrics(root, 'queue')!
+	})))
+}

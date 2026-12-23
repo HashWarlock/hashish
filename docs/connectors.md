@@ -8,7 +8,7 @@ For local comparisons use [the Dispatch fixture](../examples/harness/compare.jso
 
 Use Node.js 24 and a reviewed copy of the [connector directory](../connectors/) in an operator-controlled location. Run `npm ci --ignore-scripts` there to install the locked MongoDB and Neo4j drivers. The V binary embeds the fixed driver program. Keep both the runtime and installed drivers outside agent-writable directories.
 
-Set the following variables in the trusted host process. Use a secret manager for credentials. Restrict database privileges to the records and outputs for the products the host manages.
+Use [system credential storage](authentication.md#integration-credentials) for the connection URI and any username and password. Provide those variables once at import. After provisioning, set `HASHISH_MONGODB_CREDENTIAL=system` or `HASHISH_NEO4J_CREDENTIAL=system` in the trusted host in place of the connection credentials. Keep the driver paths and any database name in the launcher. Keep passwords and connection strings out of project files and shell profiles. Hashish passes the selected backend's settings to its driver and does not save them with the [OAuth session](authentication.md#session-lifecycle-and-boundaries). Restrict database privileges to the records and outputs for the products the host manages.
 
 | Variable | Value |
 | --- | --- |

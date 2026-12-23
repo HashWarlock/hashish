@@ -7,8 +7,6 @@ import json2
 import rand
 import time
 
-const lease_ms = 30000
-
 // Only trusted callers that have resolved an approved read-only skill submit
 // work. An ordinary transcript edit cannot create or settle a task.
 pub fn submit(root string, product string, actor string, args map[string]json2.Any) !json2.Any {
@@ -26,26 +24,37 @@ fn stored_task(snapshot chord.Snapshot, id string) !map[string]json2.Any {
 	return task.clone()
 }
 
-fn edit_task(snapshot chord.Snapshot, mut summary map[string]json2.Any, mut entry map[string]json2.Any,
+fn edit_task(root string, product string, snapshot chord.Snapshot, mut summary map[string]json2.Any, mut entry map[string]json2.Any,
 	mut put map[string]json2.Any) ! {
-	active := field(summary, 'activeTasks').int()
-	if str_field(entry, 'action') == 'submit' {
-		if active >= 32 { return error('Too many active Vroom tasks') }
+	action := str_field(entry, 'action')
+	if action in ['submit', 'generate'] {
 		id := str_field(entry, 'requestId')
 		entry['taskId'] = id
-		summary['activeTasks'] = active + 1
-		put['task-' + id] = json2.Any({
+		mut task := {
 			'id':         json2.Any(id)
 			'actor':      field(entry, 'actor')
-			'skill':      field(entry, 'skill')
-			'target':     field(entry, 'target')
-			'hash':       field(entry, 'hash')
 			'createdAt':  field(entry, 'at')
 			'updatedAt':  field(entry, 'at')
 			'status':     json2.Any('pending')
 			'attempt':    json2.Any(0)
 			'leaseUntil': json2.Any(i64(0))
-		})
+		}
+		if action == 'generate' {
+			task['kind'] = 'generation'
+			task['inputRevision'] = snapshot.revision
+			for key in ['provider', 'prompt', 'contextDigest', 'policyDigest'] {
+				task[key] = field(entry, key)
+			}
+			entry['role'] = 'user'
+			entry['message'] = field(entry, 'prompt')
+			entry.delete('prompt')
+		} else {
+			for key in ['skill', 'target', 'hash'] {
+				task[key] = field(entry, key)
+			}
+		}
+		update_queue(root, product, mut summary, task)!
+		put['task-' + id] = task
 		return
 	}
 	id := str_field(entry, 'taskId')
@@ -58,7 +67,7 @@ fn edit_task(snapshot chord.Snapshot, mut summary map[string]json2.Any, mut entr
 	task['status'] = 'aborted'
 	task['updatedAt'] = field(entry, 'at')
 	task['leaseUntil'] = i64(0)
-	summary['activeTasks'] = active - 1
+	update_queue(root, product, mut summary, task)!
 	put['task-' + id] = task
 }
 
@@ -87,6 +96,7 @@ pub fn fail(root string, product string, actor string, id string, task_id string
 enum Operation {
 	claim
 	complete
+	respond
 	fail
 }
 
@@ -100,8 +110,11 @@ fn checkpoint(root string, product string, actor string, id string, task_id stri
 	validate_id(id)!
 	validate_id(task_id)!
 	key := 'task-' + task_id
+	mut names := ['summary', key]
+	meter := if operation == .respond { meter_key(actor.all_after('@'))! } else { '' }
+	if meter != '' { names << meter }
 	for _ in 0 .. 8 {
-		snapshot := chord.select_docs(root, product, id, ['summary', key])!
+		snapshot := chord.select_docs(root, product, id, names)!
 		mut summary := checked_summary(snapshot, product)!
 		mut task := stored_task(snapshot, task_id)!
 		owner := str_field(task, 'actor') == actor
@@ -115,7 +128,7 @@ fn checkpoint(root string, product string, actor string, id string, task_id stri
 				1 {
 					task['status'] = 'running'
 					task['lease'] = rand.uuid_v4()
-					task['leaseUntil'] = now + lease_ms
+					task['leaseUntil'] = now + contracts.durable_lease(str_field(task, 'kind') == 'generation')
 					task['attempt'] = attempt + 1
 				}
 				2 {
@@ -131,9 +144,15 @@ fn checkpoint(root string, product string, actor string, id string, task_id stri
 			if !contracts.durable_settle(owner, status == 'running', matches, !expired) {
 				return error('Vroom task lease lost')
 			}
-			if operation == .complete {
+			if operation in [.complete, .respond] {
+				if !contracts.durable_completion(str_field(task, 'kind'), action) {
+					return error('Wrong result type for Vroom task')
+				}
 				task['status'] = 'completed'
-				task['result'] = result
+				mut metadata := result.clone()
+				// The immutable response entry is the only copy of model text.
+				if operation == .respond { metadata.delete('text') }
+				task['result'] = metadata
 			} else if contracts.durable_retry(retryable, attempt) {
 				task['status'] = 'pending'
 			} else {
@@ -145,9 +164,7 @@ fn checkpoint(root string, product string, actor string, id string, task_id stri
 			task.delete('lease')
 			task['leaseUntil'] = i64(0)
 		}
-		if str_field(task, 'status') in ['failed', 'completed'] {
-			summary['activeTasks'] = field(summary, 'activeTasks').int() - 1
-		}
+		update_queue(root, product, mut summary, task)!
 		at := timestamp()
 		task['updatedAt'] = at
 		mut entry := {
@@ -159,9 +176,17 @@ fn checkpoint(root string, product string, actor string, id string, task_id stri
 			'status':    field(task, 'status')
 			'attempt':   field(task, 'attempt')
 		}
+		if operation == .respond {
+			entry['role'] = 'assistant'
+			entry['message'] = field(result, 'text')
+			entry['model'] = field(result, 'model')
+			entry['provider'] = field(task, 'provider')
+		}
 		if 'result' in task { entry['result'] = field(task, 'result') }
 		if 'reason' in task { entry['reason'] = field(task, 'reason') }
 		mut put := {key: json2.Any(task)}
+		// Retry a raced meter update against the same snapshot as the task.
+		if operation == .respond { put[meter] = updated_usage(snapshot, meter, result)! }
 		commit_entry(root, product, digest(entry), snapshot.revision, mut summary, mut entry, mut put) or {
 			if err.msg() == 'Revision conflict' { continue }
 			return err

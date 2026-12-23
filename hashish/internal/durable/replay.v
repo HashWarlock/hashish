@@ -12,11 +12,17 @@ fn newest_first(a &json2.Any, b &json2.Any) int {
 	return key_order(str_field(a.as_map(), 'id'), str_field(b.as_map(), 'id'))
 }
 
+fn public_summary(snapshot chord.Snapshot, product string) !map[string]json2.Any {
+	mut summary := checked_summary(snapshot, product)!
+	summary.delete('activeTaskIds')
+	return summary
+}
+
 pub fn list(root string, product string) ![]json2.Any {
 	validate_scope(product)!
 	mut rooms := []json2.Any{}
 	for snapshot in chord.list(root, product, 'summary')! {
-		rooms << json2.Any(checked_summary(snapshot, product)!)
+		rooms << json2.Any(public_summary(snapshot, product)!)
 	}
 	rooms.sort_with_compare(newest_first)
 	return rooms
@@ -56,13 +62,13 @@ pub fn read(root string, product string, id string) !json2.Any {
 	validate_scope(product)!
 	validate_id(id)!
 	snapshot := chord.read(root, product, id)!
-	mut result := checked_summary(snapshot, product)!
+	mut result := public_summary(snapshot, product)!
 	mut entries := inherited(root, product, result, 0)!
 	mut tasks := []json2.Any{}
 	for offset in 0 .. snapshot.revision {
 		entry := committed_entry(snapshot.docs, offset + 1)!
 		entries << json2.Any(entry)
-		if str_field(entry, 'action') == 'submit' {
+		if str_field(entry, 'action') in ['submit', 'generate'] {
 			task_id := str_field(entry, 'taskId')
 			mut task := stored_task(snapshot, task_id)!
 			task.delete('lease')

@@ -66,6 +66,12 @@ pub fn review_rules(root string, path string, workflow string, node string) !jso
 	return engine.review_rules(root, path, workflow, node)
 }
 
+// The local operator can change fixed integration accounts. There is no
+// public operation for reading back a credential.
+pub fn credential(root string, action string, service string) !json2.Any {
+	return engine.credential(root, action, service)
+}
+
 pub fn authentication(root string, command string) !json2.Any {
 	return engine.authentication(root, command)
 }

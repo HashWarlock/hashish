@@ -33,11 +33,14 @@ fn (h Harness) map_skills(actor string, workflow_only bool) map[string]string {
 	}
 	// Permissions may be registered independently. Resolve prerequisites
 	// after scanning the registry so alphabetical skill order is irrelevant.
-	for tool in ['vroom.read', 'vroom.stats', 'vroom.write', 'vroom.context', 'vroom.run'] {
+	for tool in ['vroom.read', 'vroom.stats', 'vroom.write', 'vroom.context', 'vroom.run', 'vroom.generate'] {
 		if !contracts.vroom_granted(tool, 'map.view' in allowed, 'vroom.read' in allowed,
 			'vroom.write' in allowed, 'vroom.context' in allowed, 'context.build' in allowed) {
 			allowed.delete(tool)
 		}
+	}
+	if 'vroom.generate' in allowed && ('vroom.run' !in allowed || h.model_providers(actor).len == 0) {
+		allowed.delete('vroom.generate')
 	}
 	return allowed
 }
@@ -71,6 +74,9 @@ fn (h Harness) map_snapshot(host Host, skills map[string]string) !json2.Any {
 		sorted_keys(skills.keys())).as_map().clone()
 	mut entry := field(snapshot, 'product').as_map().clone()
 	entry['capabilities'] = h.map_capabilities(host.actor)
+	if 'vroom.generate' in skills {
+		entry['providers'] = h.model_providers(host.actor)
+	}
 	if 'vroom.read' in skills {
 		entry['vrooms'] = durable.list(h.root, product)!
 	}

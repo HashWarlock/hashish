@@ -8,14 +8,14 @@ pub fn durable_transition(action string, revision int, archived bool, busy bool)
 			|| (revision > 0 && archived && action == 'restore')
 			|| (revision > 0 && !archived && ((!busy && (action == 'reset' || action == 'archive'))
 				|| action == 'message' || action == 'rename' || action == 'pin' || action == 'unpin'
-				|| action == 'submit' || action == 'abort')))
+				|| action == 'submit' || action == 'generate' || action == 'abort')))
 {
 	if revision == 0 { return action == 'create' || action == 'fork' }
 	if revision < 0 { return false }
 	if archived { return action == 'restore' }
 	if action == 'reset' || action == 'archive' { return !busy }
 	return action == 'message' || action == 'rename' || action == 'pin' || action == 'unpin'
-		|| action == 'submit' || action == 'abort'
+		|| action == 'submit' || action == 'generate' || action == 'abort'
 }
 
 // Return 0 to deny, 1 to start an attempt, 2 to durably mark an interrupted
@@ -49,4 +49,43 @@ pub fn durable_retry(retryable bool, attempts int) bool
 		result == (retryable && attempts > 0 && attempts < 3)
 {
 	return retryable && attempts >= 1 && attempts <= 2
+}
+
+// Legacy context checks have no kind. A provider result may settle only
+// a generation task. Context evidence never becomes assistant text.
+pub fn durable_completion(kind string, action string) bool
+	ensures
+		result == ((kind == '' && action == 'complete')
+			|| (kind == 'generation' && action == 'respond'))
+{
+	if action == 'respond' { return kind == 'generation' }
+	return action == 'complete' && kind == ''
+}
+
+pub fn durable_usage(input_tokens int, output_tokens int) bool
+	ensures
+		result == (input_tokens >= 0 && input_tokens <= 10000000
+			&& output_tokens >= 0 && output_tokens <= 10000000)
+{
+	if input_tokens < 0 || output_tokens < 0 { return false }
+	return input_tokens <= 10000000 && output_tokens <= 10000000
+}
+
+// Provider calls are allowed a longer response window than local checks.
+pub fn durable_lease(generation bool) int
+	ensures
+		(generation && result == 90000) || (!generation && result == 30000)
+{
+	if generation { return 90000 }
+	return 30000
+}
+
+// Reject corrupt or overflowing counters before recording a response.
+pub fn durable_counter(total i64, delta i64) i64
+	ensures
+		(result == -1) == (total < 0 || delta < 0 || total > 9223372036854775807 - delta)
+		result == -1 || (result >= total && result >= delta && result == total + delta)
+{
+	if total < 0 || delta < 0 || total > 9223372036854775807 - delta { return -1 }
+	return total + delta
 }

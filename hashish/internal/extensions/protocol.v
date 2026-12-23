@@ -27,12 +27,23 @@ fn (worker Manifest) response(raw string) !json2.Any {
 }
 
 pub fn (worker Manifest) invoke(input map[string]json2.Any) !json2.Any {
+	return worker.execute(input, false)!
+}
+
+// A longer deadline is reserved for model inference after broker admission.
+// Direct tool calls always retain the normal five-second bound.
+pub fn (worker Manifest) generate(input map[string]json2.Any) !json2.Any {
+	if !worker.model_interface() { return error('Invalid model worker') }
+	return worker.execute(input, true)!
+}
+
+fn (worker Manifest) execute(input map[string]json2.Any, inference bool) !json2.Any {
 	request := encode(json2.Any({
 		'protocol': json2.Any(1)
 		'kind':     worker.kind
 		'name':     worker.name
 		'input':    json2.Any(input)
 	}))
-	raw := exchange(worker.name, worker.digest, request)!
+	raw := exchange_bounded(worker.name, worker.digest, request, inference)!
 	return worker.response(raw)!
 }

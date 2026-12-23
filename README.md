@@ -4,7 +4,7 @@ A native V harness for running approved agent workflows against Hashstack produc
 
 ## Inspect a workflow offline
 
-Hashish uses a [pinned V revision](mise.toml) with support for contracts and `v verify`. Install the [bootstrap compiler, Git, a C compiler and SQLite with FTS5](docs/platforms.md). On Linux, run the following commands from the repository root. The first step builds V in `.tools/v` and reuses it on subsequent runs.
+Hashish uses a [pinned V revision](mise.toml) with support for contracts and `v verify`. Install the [bootstrap compiler, Git, a C compiler and SQLite with FTS5](docs/platforms.md). On Linux, install libsecret and GLib as well, then run the following commands from the repository root. The first step builds V in `.tools/v` and reuses it on subsequent runs.
 
 ```sh
 bash scripts/bootstrap-v.sh
@@ -28,7 +28,7 @@ For an external product, [try Dispatch](docs/harness.md). Authorized direct skil
 
 ## Start a Vroom
 
-Run `hashish vroom` with an approved, signed-in mapper. Select a product in **My Map** and choose **New Vroom**. Post messages, pin catalog records, run a context check and build a packet of current evidence. Reopen or fork the room from **Vrooms**.
+Run `hashish vroom` with an approved, signed-in mapper. Select a product in **My Map** and choose **New Vroom**. Post messages, pin catalog records, run a context check and build a packet of current evidence. Reopen or fork the room from **Vrooms**. For model replies, [install and approve the local V worker](examples/vroom/README.md).
 
 [Get started with Vroom](docs/vroom/README.md) · [Durable transcripts](docs/durable.md) · [Chord storage](docs/chord.md) · [Port coverage](docs/vroom/parity.md) · [Quality measurements](docs/vroom/quality.md)
 
@@ -48,9 +48,11 @@ The [security guide](docs/security.md) describes how to add organization-specifi
 
 ## Repository boundaries
 
-This independent repository includes the native catalog, graph and SQLite code it needs from [Hashstack](https://github.com/HashWarlock/hashstack). It requires no sibling checkout. The source extraction started from local commit `551cdc3` on the upstream harness development branch. Historical design records are retained for provenance. Use Hashstack for product scaffolding and catalog administration. The hashish CLI exposes only operator checks, sync and pin operations, sign-in, activity, telemetry, Vroom, My Map and the governed agent interfaces.
+This independent repository includes the native catalog, graph and SQLite code it needs from [Hashstack](https://github.com/HashWarlock/hashstack). It requires no sibling checkout. The source extraction started from local commit `551cdc3` on the upstream harness development branch. Historical design records are retained for provenance. Use Hashstack for product scaffolding and catalog administration. The hashish CLI exposes only operator checks, sync and pin operations, [system credential management](docs/authentication.md#integration-credentials), sign-in, activity, telemetry, Vroom, My Map and the governed agent interfaces.
 
-Existing integrations retain their `HASHSTACK_*` settings, `hashstack.harness` transport grant, `.hashstack/` data directory and `.hashstack-auth/` credential cache. Existing workflow policies need an outcome on every node and an explicit pack selection. Review and pin the new digest before execution. Keep the original product ID when migrating a product with lifecycle history.
+Existing integrations retain their `HASHSTACK_*` settings, `hashstack.harness` transport grant and `.hashstack/` data directory. Existing workflow policies need an outcome on every node and an explicit pack selection. Review and pin the new digest before execution. Keep the original product ID when migrating a product with lifecycle history.
+
+OAuth sessions now live in Linux Secret Service, macOS Keychain or Windows Credential Manager. Unlock the user's store and run `hashish whoami` to [migrate a valid legacy session](docs/authentication.md#upgrading-from-a-session-file) from `.hashstack-auth/session`. Use `hashish login` for a new session or `hashish logout` to remove both copies. Hashish never writes a fallback credential file.
 
 ## Telemetry
 
@@ -68,6 +70,6 @@ node --test test/integration/oauth.test.mjs
 
 With [Z3 installed](docs/platforms.md#formal-verification), run `mise run verify` or the script above to prove the [decision functions](hashish/internal/contracts) used by the broker, security agent, orchestrator and their adapters. The proofs cover access, context budgets, case transitions, persistence, JSON validation, connector approval and transport routing. The [coverage table](docs/platforms.md#formal-verification) describes which facts the callers supply and which operations need integration tests.
 
-The optional Linux integration test uses Node.js 24, curl, OpenSSL and a disposable loopback HTTPS provider. It exercises the built binary, the four example workers, both transports, audit events, live binary replacement and active session revocation. The [CI matrix](.github/workflows/native.yml) covers native builds and V tests on Linux, macOS and Windows.
+The optional Linux integration test uses Node.js 24, curl, OpenSSL, `dbus-daemon` and GNOME Keyring. It starts a disposable keyring and loopback HTTPS provider to exercise the built binary, the example workers including a simulated local model, both transports, audit events, live binary replacement and active session revocation. The [CI matrix](.github/workflows/native.yml) covers native builds and V tests on Linux, macOS and Windows.
 
 See the [solution architecture](docs/SAD.md), [technical architecture](docs/TAD.md), [workflow authoring guide](docs/workflows.md) and [activity analysis guide](docs/observability.md).

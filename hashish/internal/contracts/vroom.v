@@ -2,13 +2,13 @@ module contracts
 
 pub fn vroom_command(action string, argc int) bool
 	ensures
-		result == ((action == '' && argc == 0) || ((action == 'list' || action == 'stats') && argc == 1)
-			|| ((action == 'show' || action == 'write' || action == 'create') && argc == 2)
+		result == ((action == '' && argc == 0) || ((action == 'list' || action == 'stats' || action == 'worker' || action == 'drain') && argc == 1)
+			|| ((action == 'show' || action == 'generate' || action == 'write' || action == 'create') && argc == 2)
 			|| ((action == 'watch' || action == 'context' || action == 'run') && argc == 3))
 {
 	if action == '' { return argc == 0 }
-	if action == 'list' || action == 'stats' { return argc == 1 }
-	if action == 'show' || action == 'write' || action == 'create' { return argc == 2 }
+	if action == 'list' || action == 'stats' || action == 'worker' || action == 'drain' { return argc == 1 }
+	if action == 'show' || action == 'generate' || action == 'write' || action == 'create' { return argc == 2 }
 	return argc == 3 && (action == 'watch' || action == 'context' || action == 'run')
 }
 
@@ -19,21 +19,21 @@ pub fn vroom_granted(tool string, view bool, read bool, write bool, packet bool,
 		result == (view && read && (tool == 'vroom.read' || tool == 'vroom.stats'
 			|| (tool == 'vroom.write' && write)
 			|| (tool == 'vroom.context' && packet && build)
-			|| (tool == 'vroom.run' && write && packet && build)))
+			|| ((tool == 'vroom.run' || tool == 'vroom.generate') && write && packet && build)))
 {
 	if !view || !read { return false }
 	if tool == 'vroom.read' || tool == 'vroom.stats' { return true }
 	if tool == 'vroom.write' { return write }
 	if !packet || !build { return false }
-	return tool == 'vroom.context' || (tool == 'vroom.run' && write)
+	return tool == 'vroom.context' || ((tool == 'vroom.run' || tool == 'vroom.generate') && write)
 }
 
 pub fn vroom_message(action string, inherited bool, reset int, revision int) bool
 	ensures
-		result == (action == 'message' && revision > 0 && reset >= 0 &&
+		result == ((action == 'message' || action == 'generate' || action == 'respond') && revision > 0 && reset >= 0 &&
 			(reset == 0 || (!inherited && revision > reset)))
 {
-	if action != 'message' || revision <= 0 || reset < 0 { return false }
+	if (action != 'message' && action != 'generate' && action != 'respond') || revision <= 0 || reset < 0 { return false }
 	return reset == 0 || (!inherited && revision > reset)
 }
 
@@ -44,4 +44,23 @@ pub fn vroom_anchor(found bool, matching bool, product bool, pinned bool) bool
 	if !found { return false }
 	if pinned { return matching }
 	return product
+}
+
+// Only a reviewed, single-step model tool with the exact Vroom interface
+// may receive a prompt. All other application workers are ineligible.
+pub fn vroom_provider(authorized bool, single bool, kind string, model_name bool, signature bool) bool
+	ensures
+		result == (authorized && single && kind == 'tool' && model_name && signature)
+{
+	return authorized && single && kind == 'tool' && model_name && signature
+}
+
+// A reply can be shared only while its input, policy and author still match.
+pub fn vroom_publish(same_user bool, same_agent bool, authorized bool, policy_matches bool,
+	context_matches bool, product_matches bool) bool
+	ensures
+		result == (same_user && same_agent && authorized && policy_matches && context_matches && product_matches)
+{
+	if !same_user || !same_agent || !authorized { return false }
+	return policy_matches && context_matches && product_matches
 }

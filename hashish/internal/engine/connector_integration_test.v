@@ -16,6 +16,8 @@ fn test_connectors_isolate_credentials_and_serialize_data() ! {
 	os.mkdir(path, mode: 0o700)!
 	env := os.environ()
 	settings := {
+		'HASHISH_MONGODB_CREDENTIAL': ''
+		'HASHISH_NEO4J_CREDENTIAL':   ''
 		'HASHSTACK_DRIVERS':        path
 		'HASHSTACK_NODE':           node
 		'HASHSTACK_MONGODB_URI':    'mongodb://127.0.0.1:27123'

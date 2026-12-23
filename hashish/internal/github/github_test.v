@@ -48,7 +48,7 @@ fn test_github_curl_and_keychain() ! {
 	os.mkdir(path, mode: 0o700)!
 	env := os.environ()
 	defer {
-		for key in ['PATH', 'GITHUB_TOKEN', 'GH_TOKEN'] {
+		for key in ['PATH', 'GITHUB_TOKEN', 'GH_TOKEN', 'HASHISH_GITHUB_CREDENTIAL'] {
 			if key in env {
 				os.setenv(key, env[key], true)
 			} else {
@@ -60,6 +60,10 @@ fn test_github_curl_and_keychain() ! {
 	os.setenv('PATH', path, true)
 	os.setenv('GITHUB_TOKEN', 'fixture-primary', true)
 	os.setenv('GH_TOKEN', 'fixture-fallback', true)
+	// Never reach the operator's real credential manager from the fixture.
+	os.setenv('HASHISH_GITHUB_CREDENTIAL', 'unsupported', true)
+	if _ := github_token() { assert false }
+	os.unsetenv('HASHISH_GITHUB_CREDENTIAL')
 	curl := os.join_path(path, 'curl')
 	os.write_file(curl, r'#!/bin/sh
 set -eu

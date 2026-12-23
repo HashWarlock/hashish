@@ -2,10 +2,11 @@
 # coordination belongs in engine. Tests may compose modules for integration.
 BEGIN {
     imports["api"]        = "catalog engine github model storage telemetry"
-    imports["auth"]       = "contracts dpapi model nativefs schema storage"
+    imports["auth"]       = "contracts dpapi keystore model schema"
     imports["broker"]     = "catalog connectors contracts extensions memory model schema security"
     imports["canvas"]     = "contracts model"
     imports["discussion"] = "catalog contracts model schema security sqlite storage"
+    imports["keystore"]   = "contracts"
     imports["knowledge"]  = "contracts model"
     imports["layout"]     = "contracts model schema sqlite storage"
     imports["productmap"] = "contracts knowledge model"
@@ -13,13 +14,13 @@ BEGIN {
     imports["durable"]    = "chord contracts model schema security"
     imports["vroom"]      = "context contracts model"
     imports["catalog"]    = "contracts github model schema storage"
-    imports["connectors"] = "catalog contracts model schema"
+    imports["connectors"] = "catalog contracts keystore model schema"
     imports["context"]    = "contracts model schema storage"
     imports["contracts"]  = ""
     imports["dpapi"]      = ""
-    imports["engine"]     = "auth broker canvas catalog chord connectors context contracts discussion durable extensions layout mcp memory messaging model productmap routing schema security storage telemetry vroom workflow"
+    imports["engine"]     = "auth broker canvas catalog chord connectors context contracts discussion durable extensions keystore layout mcp memory messaging model productmap routing schema security storage telemetry vroom workflow"
     imports["extensions"] = "contracts model nativefs nativeprocess schema"
-    imports["github"]     = "contracts model"
+    imports["github"]     = "contracts keystore model"
     imports["mcp"]        = "contracts model schema"
     imports["memory"]     = "catalog contracts knowledge model schema storage"
     imports["messaging"]  = "contracts model schema"
@@ -71,12 +72,12 @@ function fail(reason) {
 }
 
 FNR == 1 {
-    native = FILENAME ~ /^hashish\/internal\/(sqlite|nativefs|nativeprocess|dpapi)\/[^/]+\.c\.v$/
+    native = FILENAME ~ /^hashish\/internal\/(sqlite|nativefs|nativeprocess|keystore|dpapi)\/[^/]+\.c\.v$/
     proof = FILENAME ~ /^hashish\/internal\/contracts\//
     if (proof && FILENAME !~ /^hashish\/internal\/contracts\/[^/]+\.v$/)
         fail("Place each contract file directly in hashish/internal/contracts")
     if (!native && FILENAME ~ /\.c\.v$/)
-        fail("Native files belong in internal/sqlite, internal/nativefs, internal/nativeprocess or internal/dpapi")
+        fail("Native files belong in internal/sqlite, internal/nativefs, internal/nativeprocess, internal/keystore or internal/dpapi")
 }
 
 /^[[:space:]]*\/\// { next }

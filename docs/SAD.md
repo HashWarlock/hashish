@@ -20,6 +20,6 @@ The [Dispatch walkthrough](harness.md) illustrates a stale owner in a service di
 
 ## Boundaries and recovery
 
-Give agents only the brokered interface. Operating system access to the launcher, files or databases can bypass application permissions. Protect the [[data:User session]], approvals and backups. A provider outage or an unavailable audit writer blocks protected operations. Local checks and policy review remain available.
+Give agents only the brokered interface. Operating system access to the launcher, files or databases can bypass application permissions. Each OS user has one [[data:User session]] in the [system credential store](authentication.md#session-lifecycle-and-boundaries), shared across products. Use a separate OS profile per person and sign in again on a new host. Keep credentials out of product backups. An inaccessible credential store, provider outage or unavailable audit writer blocks protected operations. Local checks and policy review remain available.
 
 Git preserves the product record, standards and architecture decisions. Rebuild the [[data:Memory index]] with `hashish sync`. Back up [[data:Lifecycle history]] and the [activity database](observability.md) separately. Losing either durable database removes information that a catalog sync cannot restore.

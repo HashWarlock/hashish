@@ -18,6 +18,8 @@ struct Host {
 	user     string
 	trace    RunTrace
 	node     string
+	// Set only for the approved generation worker after acquiring a durable lease.
+	model_turn bool
 	// Set only by MapSession after checking each portfolio member.
 	map_products []string
 	identify fn () !Identity = oauth_identity

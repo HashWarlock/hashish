@@ -1,6 +1,7 @@
 module github
 
 import hashish.internal.contracts
+import hashish.internal.keystore
 import hashish.internal.model { field, parse_json, str_field }
 import json2
 import os
@@ -86,9 +87,17 @@ fn github_command(tool string, args []string, token string) !string {
 	return output.str()
 }
 
-fn github_read(path string, anonymous bool) !json2.Any {
+fn github_token() !string {
+	if keystore.selected('github')! {
+		credentials := keystore.integration('github')!
+		return credentials['GH_TOKEN'] or { return error('Missing stored GitHub credential') }
+	}
 	primary := os.getenv('GITHUB_TOKEN')
-	token := if primary != '' { primary } else { os.getenv('GH_TOKEN') }
+	return if primary != '' { primary } else { os.getenv('GH_TOKEN') }
+}
+
+fn github_read(path string, anonymous bool) !json2.Any {
+	token := github_token()!
 	mut signed_in := false
 	if token == '' {
 		if _ := github_command('gh', ['auth', 'status', '--hostname', 'github.com'], '') {
