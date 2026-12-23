@@ -1,4 +1,5 @@
 import { exercisePreferences } from './plugin-preferences.mjs';
+import { exerciseVroomSummary } from './vroom-summary.mjs';
 import assert from 'node:assert/strict';
 import { createHash, randomUUID } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -205,5 +206,6 @@ export async function exerciseVroom(root, command, first, peer, mapper, curator,
     assert.ok(reviewStats.operations.some(m=>m.action===action && m.success>=1));
   }
   assert.ok(!readFileSync(join(root,'.hashstack/audit.sqlite'),'latin1').includes(note));
+  await exerciseVroomSummary({ root, command, first, peer, mapper, curator, pin });
   return sibling.id;
 }

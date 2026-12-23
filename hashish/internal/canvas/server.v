@@ -159,6 +159,11 @@ fn (s LocalCanvas) api(request http.Request) http.Response {
 	if value !is map[string]json2.Any {
 		return rejected(.bad_request, 'Expected a JSON object')
 	}
+	// The loopback key belongs only in the request header. Check decoded
+	// strings (including escaped fragments) before dispatch or telemetry.
+	if s.secret != '' && model.encode(value).contains(s.secret) {
+		return rejected(.forbidden, 'Keep private session keys out of map data')
+	}
 	// Serialize session checks and mutations even across multiple tabs.
 	mut gate := s.gate
 	gate.lock()

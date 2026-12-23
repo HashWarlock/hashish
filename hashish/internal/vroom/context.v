@@ -76,6 +76,9 @@ pub fn packet(graph Graph, room map[string]json2.Any, budget int) !json2.Any {
 		'bytes': json2.Any(65536)
 		'digest': json2.Any('sha256:' + '0'.repeat(64))
 	}
+	// The reviewed text remains an untrusted, separately addressed note.
+	// Include the entire note or fail if this request's budget is too small.
+	if 'contextSummary' in room { out['contextSummary'] = field(room, 'contextSummary') }
 	mut stale_list := []json2.Any{}
 	mut allowance := budget / 8
 	for target in stale {

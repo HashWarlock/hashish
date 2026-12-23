@@ -8,17 +8,17 @@ import json2
 // Read recent active messages by ordinal, skipping unrelated commits.
 // Each page is bound to one revision even when a concurrent writer resets
 // the room. Only consult the frozen parent when we reach inherited history.
-fn recent(root string, product string, snapshot chord.Snapshot, depth int, budget int,
+fn recent(root string, product string, snapshot chord.Snapshot, depth int, budget int, through int,
 	mut messages []json2.Any) ! {
 	summary := checked_summary(snapshot, product)!
 	reset := number(field(summary, 'resetRevision'))!
 	mut count := number(field(summary, 'messageCount'))!
 	mut left := budget
 	mut previous := snapshot.revision
-	for count > 0 && left > 64 {
+	for count > through && left > 64 {
 		mut names := []string{}
 		for i in 0 .. 32 {
-			if i >= count || i * 65 >= left { break }
+			if i >= count - through || i * 65 >= left { break }
 			names << 'message-' + (count - i).str()
 		}
 		index := chord.select_at(root, product, snapshot.id, snapshot.revision, names)!
@@ -31,6 +31,12 @@ fn recent(root string, product string, snapshot chord.Snapshot, depth int, budge
 			revisions << revision
 		}
 		if revisions.len > 0 {
+			// Check the oldest pointer on each page, even if the packet
+			// budget stops this read before the compaction boundary.
+			if through > 0 {
+				check_retained_index(root, product, snapshot.id, count - revisions.len + 1,
+					revisions.last())!
+			}
 			entries := chord.select_at(root, product, snapshot.id, snapshot.revision,
 				revisions.map('entry-' + it.str()))!
 			for revision in revisions {
@@ -62,7 +68,7 @@ fn recent(root string, product string, snapshot chord.Snapshot, depth int, budge
 			if number(field(checked_summary(parent, product)!, 'messageCount'))! != count {
 				return error('Inconsistent Vroom fork message count')
 			}
-			recent(root, product, parent, depth + 1, left, mut messages)!
+			recent(root, product, parent, depth + 1, left, through, mut messages)!
 			return
 		}
 	}
@@ -74,7 +80,7 @@ pub fn read_context(root string, product string, id string, budget int) !json2.A
 	if budget < 2048 || budget > 65536 { return error('Expected a budget of 2048 to 65536 bytes') }
 	validate_scope(product)!
 	validate_id(id)!
-	snapshot := chord.select_docs(root, product, id, ['summary', 'pins'])!
+	snapshot := chord.select_docs(root, product, id, ['summary', 'pins', 'context-summary'])!
 	return project_context(root, product, snapshot, budget)!
 }
 
@@ -85,14 +91,16 @@ pub fn read_context_at(root string, product string, id string, revision int, bud
 	if budget < 2048 || budget > 65536 { return error('Expected a budget of 2048 to 65536 bytes') }
 	validate_scope(product)!
 	validate_id(id)!
-	snapshot := chord.select_at(root, product, id, revision, ['summary', 'pins'])!
+	snapshot := chord.select_at(root, product, id, revision, ['summary', 'pins', 'context-summary'])!
 	return project_context(root, product, snapshot, budget)!
 }
 
 fn project_context(root string, product string, snapshot chord.Snapshot, budget int) !json2.Any {
 	mut result := public_summary(snapshot, product)!
 	mut messages := []json2.Any{}
-	recent(root, product, snapshot, 0, budget, mut messages)!
+	projection := saved_summary(snapshot, checked_summary(snapshot, product)!)!
+	if projection.len > 0 { result['contextSummary'] = projection }
+	recent(root, product, snapshot, 0, budget, field(projection, 'through').int(), mut messages)!
 	result['entries'] = messages.reverse()
 	result['omittedEntries'] = field(result, 'messageCount').int() - messages.len
 	result['pins'] = field(snapshot.docs, 'pins')

@@ -62,6 +62,7 @@ pub fn (s Skill) input_schema() map[string]json2.Any {
 	}
 	if last == 'vroom.read' {
 		properties['id'] = text
+		properties['taskGraph'] = json2.Any({'type':json2.Any('boolean')})
 		properties['files'] = json2.Any({'type':json2.Any('boolean')})
 		properties['entries'] = json2.Any({
 			'type': json2.Any('object')
@@ -88,11 +89,14 @@ pub fn (s Skill) input_schema() map[string]json2.Any {
 		properties['since'] = integer_schema(0, 2147483647)
 		properties['limit'] = integer_schema(1, 100)
 	}
+	if last == 'vroom.write' || last == 'vroom.context' {
+		properties['keepRecentTokens'] = integer_schema(1, 20000)
+	}
 	if last == 'vroom.write' {
 		properties['action'] = json2.Any({
 			'type': json2.Any('string')
 			'enum': json2.Any(strings_any(['create', 'message', 'rename', 'pin', 'unpin',
-				'archive', 'restore', 'reset', 'fork', 'submit', 'abort', 'put_file', 'move_file', 'remove_file',
+				'archive', 'restore', 'reset', 'compact', 'fork', 'submit', 'abort', 'put_file', 'move_file', 'remove_file',
 				'edit_file', 'comment_file']))
 		})
 		properties['edits'] = document_items(100, ['old', 'new'], {

@@ -7,7 +7,8 @@ pub fn vroom_command(action string, argc int) bool
 			|| ((action == 'list' || action == 'stats' || action == 'drain') && argc == 1)
 			|| (action == 'worker' && argc >= 1 && argc <= 3)
 			|| (action == 'supervise' && (argc == 1 || argc == 2))
-			|| ((action == 'show' || action == 'entries' || action == 'search' || action == 'handoff' || action == 'generate' || action == 'write' || action == 'create') && argc == 2)
+			|| ((action == 'show' || action == 'tasks' || action == 'entries' || action == 'search' || action == 'handoff' || action == 'generate' || action == 'write' || action == 'create') && argc == 2)
+			|| (action == 'plan-summary' && argc == 4)
 			|| ((action == 'watch' || action == 'context' || action == 'run' || action == 'link') && argc == 3)
 			|| ((action == 'history' || action == 'file') && (argc == 3 || argc == 4))
 			|| ((action == 'files' || action == 'checkout') && (argc == 2 || argc == 3)))
@@ -18,8 +19,9 @@ pub fn vroom_command(action string, argc int) bool
 	if action == 'worker' { return argc >= 1 && argc <= 3 }
 	if action == 'supervise' { return argc == 1 || argc == 2 }
 	if action == 'list' || action == 'stats' || action == 'drain' { return argc == 1 }
-	if action == 'show' || action == 'entries' || action == 'search' || action == 'handoff' || action == 'generate' || action == 'write' || action == 'create' { return argc == 2 }
+	if action == 'show' || action == 'tasks' || action == 'entries' || action == 'search' || action == 'handoff' || action == 'generate' || action == 'write' || action == 'create' { return argc == 2 }
 	if action == 'files' || action == 'checkout' { return argc == 2 || argc == 3 }
+	if action == 'plan-summary' { return argc == 4 }
 	if action == 'history' || action == 'file' { return argc == 3 || argc == 4 }
 	return argc == 3 && (action == 'watch' || action == 'context' || action == 'run' || action == 'link')
 }

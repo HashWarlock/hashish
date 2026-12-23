@@ -123,13 +123,14 @@ fn test_vroom_subcommands_reject_ambiguous_arguments() ! {
 		['vroom', 'plugin-watch', 'local', 'plan.json', 'shared'],
 		['vroom', 'list'], ['vroom', 'drain'], ['vroom', 'worker'], ['vroom', 'worker', 'id'], ['vroom', 'worker', 'id', '10'],
 		['vroom', 'supervise'], ['vroom', 'supervise', '1'], ['vroom', 'terminal'], ['vroom', 'terminal', 'id'],
-		['vroom', 'tui'], ['vroom', 'tui', 'id'],
+		['vroom', 'tui'], ['vroom', 'tui', 'id'], ['vroom','tasks','id'], ['vroom','plan-summary','id','5','128'],
 		['vroom', 'generate', 'turn.json'], ['vroom', 'create', 'Delivery'],
 		['vroom', 'show', 'id'], ['vroom', 'write', 'input.json'], ['vroom', 'context', 'id', '1'],
 		['vroom', 'watch', 'id', '0'], ['vroom', 'link', 'id', 'text'], ['vroom', 'link', 'id', 'binary'], ['vroom', 'run', 'id', 'task', '--policy', 'test.json']] {
 		assert parse(args)!.command == 'vroom'
 	}
 	for args in [['vroom', 'plugin-plan', 'plan.json', 'other'],
+		['vroom','tasks'], ['vroom','tasks','id','1'], ['vroom','plan-summary','id','5'], ['vroom','plan-summary','id','5','128','extra'],
 		['vroom', 'plugin-watch'], ['vroom', 'plugin-scan'], ['vroom', 'plugin-watch', 'a', 'b', 'c', 'd'], ['vroom', 'write'], ['vroom', 'generate'], ['vroom', 'drain', 'other'], ['vroom', 'worker', 'id', '3', 'extra'],
 		['vroom', 'supervise', 'one', 'two'], ['vroom', 'terminal', 'one', 'two'], ['vroom', 'tui', 'a', 'b'], ['vroom', 'context', 'id'], ['vroom', 'unknown'],
 		['vroom', 'link', 'id'], ['vroom', 'link', 'id', 'text', 'other'],

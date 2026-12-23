@@ -394,6 +394,7 @@ async function openVroom(t, mobile = false, providers = [], worker) {
     if (tool === 'vroom.context') return json({id:room.id,product:room.product,revision:room.revision,
       entries:room.entries.filter(e => e.action === 'message'),evidence:[{title:'Queue',snippet:'Bounded queue'}],
       rules:[],bytes:700,digest:digest('a'),omitted:0,stale:[]});
+    if (args.action === 'compact') room.compactedThrough = 2;
     if (args.action === 'submit') room.tasks.push({id:args.requestId,actor,target:args.target,status:'pending',attempt:0});
     add(room,args);
     if (args.message === 'Lost response') return route.abort();
@@ -652,6 +653,7 @@ test('create, use, archive, reopen and restore a product Vroom', async t => {
   await btn('Archive').click();
   await btn('Archive Vroom').click();
   await page.getByText('This Vroom is archived.').waitFor();
+  assert.equal(await btn('Summarize context').count(),0);
   assert.equal(await page.locator('#vroom-message').count(),0);
   await open();
   await btn('Vrooms').click();
@@ -669,6 +671,175 @@ test('create, use, archive, reopen and restore a product Vroom', async t => {
   assert.equal(await page.locator('.room-preview').count(),0);
   assert.ok(calls.every(c => c.product === 'dispatch'));
   assert.ok(!calls.some(c => c.tool === 'vroom.worker'));
+});
+
+// The host chooses the boundary. A summary review only displays its covered
+// messages, even when the Vroom has older, inherited and retained messages.
+async function openSummary(t,{noCut = false,deny = false,badScope = false} = {}) {
+  const fixture = await openVroom(t,true);
+  const {page,room,product,add,btn,calls} = fixture;
+  const previous = '<img src=x onerror=alert(1)> Prior decision';
+  const covered = '<script>alert(1)</script> ' + 'a'.repeat(360);
+  const retained = 'Retained message outside the selection';
+  add(room,{action:'message',message:'Original details'});
+  room.compactedThrough = 1;
+  add(room,{action:'compact',message:previous});
+  add(room,{action:'message',message:covered});
+  add(room,{action:'message',message:retained});
+  const previews = [];
+  await page.route(origin + '/api',async route => {
+    const request = route.request().postDataJSON(), {tool,args} = request;
+    if (tool !== 'vroom.context') return route.fallback();
+    previews.push(request);
+    const base = {id:room.id,product:product.id,revision:room.revision};
+    if (!('keepRecentTokens' in args)) {
+      const saved = room.entries.findLast(e => e.action === 'compact');
+      return route.fulfill({json:{...base,entries:[{message:retained}],evidence:[],rules:[],
+        bytes:500,digest:digest('a'),omitted:0,stale:[],contextSummary:{trust:'untrusted',
+          message:saved.message,revision:saved.revision,sourceId:room.id,through:room.compactedThrough}}});
+    }
+    if (deny) return route.fulfill({status:403,json:{error:'Summary access denied'}});
+    const empty = noCut && args.keepRecentTokens === 256;
+    return route.fulfill({json:{...base,id:badScope ? 'another-room' : room.id,
+      keepRecentTokens:args.keepRecentTokens,total:3,through:empty ? 1 : 2,previousThrough:1,
+      hash:digest(empty ? 'c' : 'b'),previousSummary:previous,estimatedTokens:empty ? 185 : 486,retainedTokens:empty ? 185 : 271,
+      entries:empty ? [] : [{id:2,sourceId:room.id,revision:4,role:'user',message:covered}]}});
+  });
+  await btn('Refresh').tap();
+  await page.getByText('Summarized through message 1').waitFor();
+  const writes = () => calls.filter(call => call.args.action === 'compact');
+  const confirm = async () => {
+    await btn('Summarize context').tap();
+    await page.getByLabel('Your summary').fill('Decision recorded.');
+    await btn('Review summary').tap();
+    await btn('Save summary').waitFor();
+  };
+  return {...fixture,previews,previous,covered,retained,writes,confirm};
+}
+
+test('phone context summary previews are inert, editable and explicitly shared at the reviewed revision',async t => {
+  const {page,room,calls,btn,previews,previous,covered,retained,writes} = await openSummary(t);
+  const dialog = page.getByRole('dialog');
+  await btn('Summarize context').tap();
+  const author = page.getByLabel('Your summary');
+  await author.waitFor();
+  assert.ok(await dialog.evaluate(d=>d.contains(document.activeElement)));
+  const revision = room.revision;
+  assert.deepEqual(previews,[{tool:'vroom.context',product:room.product,args:{id:room.id,revision,keepRecentTokens:256}}]);
+  assert.deepEqual(await dialog.locator('.body').allTextContents(),[previous,covered]);
+  assert.ok(!(await dialog.textContent()).includes(retained));
+  assert.equal(await dialog.locator('script,img').count(),0);
+  await dialog.getByText(/Shared with product readers/).waitFor();
+  assert.ok(await dialog.evaluate(d=>d.scrollWidth<=d.clientWidth && d.getBoundingClientRect().right<=innerWidth &&
+    d.querySelector('.message-page').scrollWidth<=d.querySelector('.message-page').clientWidth));
+  for (const invalid of ['   ','📍'.repeat(257)]) {
+    await author.fill(invalid);
+    assert.equal(await author.evaluate(a=>a.validity.valid),false);
+  }
+  await author.fill('📍'.repeat(256));
+  assert.equal(await author.evaluate(a=>a.validity.valid),true);
+  const message = '<img src=x> Route alerts to operations.';
+  await author.fill(message);
+  await btn('Review summary').tap();
+  await btn('Edit summary').tap();
+  assert.equal(await author.inputValue(),message);
+  await btn('Review summary').tap();
+  assert.equal(await dialog.locator('.body').innerText(),message);
+  assert.equal(await dialog.locator('img').count(),0);
+  assert.deepEqual(writes(),[]);
+  await btn('Save summary').tap();
+  await page.getByText('Summarized through message 2').waitFor();
+  const [write] = writes();
+  assert.equal(writes().length,1);
+  assert.match(write.args.requestId,/^[0-9a-f-]{36}$/);
+  assert.deepEqual(write,{tool:'vroom.write',product:room.product,args:{id:room.id,revision,
+    requestId:write.args.requestId,action:'compact',message,keepRecentTokens:256,hash:digest('b')}});
+  await btn('Build Vroom context').tap();
+  await dialog.getByText('Context summary · Untrusted text').waitFor();
+  assert.deepEqual(await dialog.locator('.body').allTextContents(),[message,retained]);
+  assert.equal(await dialog.locator('img,script').count(),0);
+  assert.deepEqual(previews.at(-1).args,{id:room.id,revision:room.revision});
+  assert.ok(calls.every(call=>!['vroom.generate','vroom.run'].includes(call.tool)));
+});
+
+test('phone context summary with no eligible messages requires a new preview for a valid token budget',async t => {
+  const {page,room,btn,previews,writes} = await openSummary(t,{noCut:true});
+  await btn('Summarize context').tap();
+  await page.getByText(/Keep fewer recent tokens/).waitFor();
+  assert.equal(await page.getByLabel('Your summary').count(),0);
+  assert.equal(await btn('Save summary').count(),0);
+  const budget = page.getByLabel('Recent tokens to keep');
+  for (const value of ['0','20001','1.5','']) {
+    await budget.fill(value);
+    assert.equal(await budget.evaluate(b=>b.validity.valid),false);
+  }
+  await budget.fill('20000');
+  assert.equal(await budget.evaluate(b=>b.validity.valid),true);
+  await budget.fill('1');
+  await btn('Update preview').tap();
+  const author = page.getByLabel('Your summary');
+  await author.fill('Operations owns the queue.');
+  assert.equal(previews.length,2);
+  assert.deepEqual(previews[1].args,{id:room.id,revision:room.revision,keepRecentTokens:1});
+  await budget.fill('256');
+  assert.equal(await btn('Review summary').count(),0);
+  await budget.fill('1');
+  await btn('Review summary').tap();
+  assert.deepEqual(writes(),[]);
+  await btn('Save summary').tap();
+  await page.getByText('Summarized through message 2').waitFor();
+  assert.equal(writes()[0].args.keepRecentTokens,1);
+  assert.equal(writes()[0].args.hash,digest('b'));
+});
+
+test('context summary rejects a stale revision, stale controls, changed identity and lost grants',async t => {
+  const {page,product,room,add,btn,confirm,writes} = await openSummary(t);
+  await confirm();
+  const old = await btn('Save summary').elementHandle();
+  add(room,{action:'message',message:'Later update'});
+  await btn('Save summary').tap();
+  await page.getByText('Later update').waitFor();
+  await confirm();
+  await old.evaluate(button=>button.click());
+  assert.deepEqual(writes(),[]);
+  product.user = digest('8');
+  await btn('Save summary').tap();
+  await page.locator('#identity').filter({hasText:/888888888/}).waitFor({state:'attached'});
+  assert.deepEqual(writes(),[]);
+  await confirm();
+  product.permissions = product.permissions.filter(p=>p!=='vroom.write');
+  await btn('Save summary').tap();
+  await page.getByText('Read-only access').waitFor();
+  assert.equal(await btn('Summarize context').count(),0);
+  assert.equal(await page.locator('dialog[open],.context-review').count(),0);
+  assert.deepEqual(writes(),[]);
+});
+
+test('context summary cancellation and disabling the context plugin discard the review without writes',async t => {
+  const {page,product,btn,confirm,writes,calls} = await openSummary(t);
+  await btn('Summarize context').tap();
+  await page.getByLabel('Your summary').fill('Discard this draft.');
+  await btn('Close dialog').tap();
+  await page.locator('.context-review').waitFor({state:'detached'});
+  await confirm();
+  const old = await btn('Save summary').elementHandle();
+  product.plugins = pluginInventory(product,1,['pi.context']);
+  await page.evaluate(()=>refresh(active,true));
+  await page.locator('.context-review').waitFor({state:'detached'});
+  assert.equal(await btn('Summarize context').count(),0);
+  await old.evaluate(button=>button.click());
+  assert.deepEqual(writes(),[]);
+  assert.deepEqual(calls.filter(c=>c.tool==='vroom.write').map(c=>c.args.action),['create']);
+});
+
+test('context summary rejects mismatched preview scope and host refusals',async t => {
+  for (const options of [{badScope:true},{deny:true}]) {
+    const {page,btn,writes} = await openSummary(t,options);
+    await btn('Summarize context').tap();
+    await page.locator('#notice').filter({hasText:options.deny ? /access denied/ : /access changed/}).waitFor();
+    assert.equal(await page.locator('dialog[open],.context-review').count(),0);
+    assert.deepEqual(writes(),[]);
+  }
 });
 
 test('stale revisions preserve drafts, ambiguous writes reconcile, revocation discards private data', async t => {
@@ -708,6 +879,7 @@ test('Vroom checks require the submitting actor and active checks block archivin
   assert.equal(await btn('Abort check').count(),2);
   await page.locator('.vroom-settings summary').click();
   await page.getByText(/Finish or abort/).waitFor();
+  assert.equal(await btn('Summarize context').count(),0);
   assert.equal(await btn('Archive').count(),0);
   await btn('Resume check').click();
   await page.getByText(/completed · Attempt 2/).waitFor();
@@ -720,6 +892,7 @@ test('Vroom checks require the submitting actor and active checks block archivin
   await page.getByText('Read-only access').waitFor();
   assert.equal(await page.locator('#vroom-message, #vroom-record, .vroom-settings').count(),0);
   assert.equal(await btn('Build Vroom context').count(),0);
+  assert.equal(await btn('Summarize context').count(),0);
   assert.equal(await btn('Metrics').count(),0);
 });
 
@@ -1893,6 +2066,7 @@ test('plugin settings preview related changes, cancel and apply only the confirm
   assert.equal(await page.locator('dialog').isVisible(),false);
   assert.equal(await page.locator('#search-messages').isVisible(),false);
   assert.equal(await btn('Build Vroom context').count(),0);
+  assert.equal(await btn('Summarize context').count(),0);
   assert.equal(await btn('Run context check').isVisible(),true);
   assert.equal(await btn('Build handoff').isVisible(),true);
   assert.equal(await page.locator('#vroom-message').inputValue(),'Keep this local draft');
@@ -1997,6 +2171,7 @@ test('plugin settings recover an unavailable store and require a fresh preview a
   await btn('Plugin settings').waitFor();
   assert.equal(await page.locator('#search-messages').isVisible(),false);
   assert.equal(await btn('Build Vroom context').count(),0);
+  assert.equal(await btn('Summarize context').count(),0);
   assert.equal(await page.locator('#vroom-message').isEditable(),true);
   await btn('Plugin settings').click();
   assert.equal(await page.getByRole('switch').count(),0);
@@ -2028,6 +2203,7 @@ test('plugin settings invalidate stale confirmations, late responses and revoked
   await page.evaluate(()=>refresh(active,true));
   assert.equal(await page.locator('dialog').isVisible(),false);
   assert.equal(await btn('Build Vroom context').count(),0);
+  assert.equal(await btn('Summarize context').count(),0);
   const delayed = Promise.withResolvers();
   await page.route(origin+'/api',async route=>{
     if(route.request().postDataJSON().tool!=='plugins.preview') return route.fallback();

@@ -75,6 +75,10 @@ pub fn vroom_command(root string, policy string, args []string) !json2.Any {
 			}
 		}
 		'show' { input['id'] = args[1] }
+		'tasks' {
+			input['id'] = args[1]
+			input['taskGraph'] = true
+		}
 		'entries' {
 			if args[1] == '' { return error('Expected a Vroom entries request path') }
 			path = args[1]
@@ -106,6 +110,17 @@ pub fn vroom_command(root string, policy string, args []string) !json2.Any {
 			tool = 'vroom.run'
 			input['id'] = args[1]
 			input['taskId'] = args[2]
+		}
+		'plan-summary' {
+			tool = 'vroom.context'
+			input['id'] = args[1]
+			for i, key in ['revision','keepRecentTokens'] {
+				value := args[i+2]
+				if value.len !in 1 .. 11 || !value.bytes().all(it.is_digit()) {
+					return error('Expected revision and recent token count')
+				}
+				input[key] = int(strconv.parse_int(value,10,32)!)
+			}
 		}
 		'watch', 'context' {
 			input['id'] = args[1]
@@ -142,6 +157,8 @@ fn (h Harness) vroom_tool(host Host, tool string, args map[string]json2.Any) !js
 	if tool !in skills || host.user == '' { return error('Vroom access denied') }
 	// Only stable, schema-checked action labels enter metrics.
 	action := if tool == 'vroom.write' { 'vroom.' + str_field(args, 'action') }
+		else if tool == 'vroom.context' && 'keepRecentTokens' in args { 'vroom.plan_summary' }
+		else if tool == 'vroom.read' && 'taskGraph' in args { 'vroom.tasks' }
 		else if tool == 'vroom.read' && 'entries' in args { 'vroom.entries' }
 		else if tool == 'vroom.read' && 'files' in args { 'vroom.files' }
 		else if tool == 'vroom.read' && 'path' in args { 'vroom.file' }
@@ -175,6 +192,14 @@ fn (h Harness) vroom_request(host Host, tool string, args map[string]json2.Any, 
 		'vroom.read' {
 			if args.len == 0 {
 				return { 'vrooms': json2.Any(durable.list(h.root, product)!) }
+			}
+			if 'taskGraph' in args {
+				if args.len != 2 || id == '' || field(args, 'taskGraph') != json2.Any(true) {
+					return error('Expected a room ID and a task graph request')
+				}
+				graph := durable.room_task_graph(h.root, product, id)!
+				h.recheck_room_read(host)!
+				return graph
 			}
 			if 'entries' in args {
 				if args.len != 2 || id == '' || field(args, 'entries') !is map[string]json2.Any {
@@ -215,6 +240,13 @@ fn (h Harness) vroom_request(host Host, tool string, args map[string]json2.Any, 
 			return durable.read(h.root, product, id)!
 		}
 		'vroom.context' {
+			if 'keepRecentTokens' in args {
+				if args.len != 3 { return error('Summary planning does not accept a packet byte budget') }
+				plan := durable.summary_plan(h.root, product, id, field(args, 'revision').int(),
+					field(args, 'keepRecentTokens').int())!
+				h.recheck_summary_access(host, false)!
+				return plan
+			}
 			budget := if 'budgetBytes' in args { field(args, 'budgetBytes').int() } else { 32768 }
 			room := durable.read_context(h.root, product, id, budget)!.as_map()
 			if field(room, 'revision').int() != field(args, 'revision').int() {
@@ -228,6 +260,12 @@ fn (h Harness) vroom_request(host Host, tool string, args map[string]json2.Any, 
 		'vroom.generate' { return h.queue_generation(host, args)! }
 		'vroom.write' {
 			action := str_field(args, 'action')
+			if action == 'compact' {
+				if 'vroom.context' !in skills { return error('Vroom context access required') }
+				return durable.compact(h.root, product, actor, args, fn [h, host] () ! {
+					h.recheck_summary_access(host, true)!
+				})!
+			}
 			if action in ['pin', 'submit'] {
 				vroom.validate_target(h.graph, args)!
 			}
@@ -287,4 +325,19 @@ fn (h Harness) run_check(host Host, id string, task_id string, skill string) !js
 		})!
 	}
 	return durable.read(h.root, product, id)!
+}
+
+// Summarizing a large room can outlive the session or its original grants.
+// Never release the selected text or save the proposed summary under a new
+// identity, policy, product or disabled interactive feature.
+fn (h Harness) recheck_summary_access(host Host, writing bool) ! {
+	if host.identify()!.principal()! != host.user { return error('Vroom account changed') }
+	current := host.open(h.root, false)!
+	access := current.grants(host.user, host.actor)!
+	skills := current.map_skills(host.actor, access.workflow_only)
+	if current.broker.product_id != h.broker.product_id || current.broker.pin != h.broker.pin
+		|| 'vroom.context' !in skills || (writing && 'vroom.write' !in skills) {
+		return error('Vroom summary access changed')
+	}
+	if host.interactive_map { current.check_interactive_feature(host, 'vroom.context', {}, skills)! }
 }

@@ -163,7 +163,7 @@ fn (h Harness) map_request(host Host, op Operation, access UserAccess) !json2.An
 	}
 	args := field(op.request, 'args').as_map()
 	h.check_interactive_feature(host, tool, args, skills)!
-	result := h.invoke(host, name, args)!
+	result := h.invoke(Host{...host, interactive_map: true}, name, args)!
 	if tool == 'vroom.stats' { return map_metric_numbers(result) }
 	if tool == 'vroom.read' {
 		if args.len == 1 && 'id' in args { return h.viewer_rooms(host, [result])[0] }

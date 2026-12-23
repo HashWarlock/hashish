@@ -6,6 +6,8 @@ Use `hashish activity` from the product directory after [signing in](authenticat
 
 Run `hashish vroom stats` with the product's approved statistics skill. It reports storage for that product and timings for your own room operations. The `map.vroom.seen` action records timing and outcome for a personal read-position update. Telemetry excludes room IDs, revision numbers and text from that operation. Use **Metrics** in a room to see the same data. [Personal model usage](vroom/quality.md#personal-model-usage) separates accepted replies by provider and model. The `vroom.first_preview` timing includes only attempts that published a preview. The [measurement guide](vroom/quality.md) explains which events contribute to each percentile. Use the outer request trace to investigate admission failures or sign-in latency.
 
+The [summary review](vroom/summaries.md) records separate timings for `vroom.plan_summary` and `vroom.compact`. Queue inspection records `vroom.tasks`. These metrics omit transcript text, summaries, plan hashes, task details and lease values.
+
 ## Read telemetry
 
 ```sh

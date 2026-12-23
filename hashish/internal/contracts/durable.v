@@ -6,7 +6,7 @@ pub fn durable_transition(action string, revision int, archived bool, busy bool)
 	ensures
 		result == ((revision == 0 && (action == 'create' || action == 'fork'))
 			|| (revision > 0 && archived && action == 'restore')
-			|| (revision > 0 && !archived && ((!busy && (action == 'reset' || action == 'archive'))
+			|| (revision > 0 && !archived && ((!busy && (action == 'reset' || action == 'archive' || action == 'compact'))
 				|| action == 'message' || action == 'rename' || action == 'pin' || action == 'unpin'
 				|| action == 'put_file' || action == 'move_file' || action == 'remove_file'
 				|| action == 'edit_file' || action == 'comment_file'
@@ -15,7 +15,7 @@ pub fn durable_transition(action string, revision int, archived bool, busy bool)
 	if revision == 0 { return action == 'create' || action == 'fork' }
 	if revision < 0 { return false }
 	if archived { return action == 'restore' }
-	if action == 'reset' || action == 'archive' { return !busy }
+	if action == 'reset' || action == 'archive' || action == 'compact' { return !busy }
 	return action == 'message' || action == 'rename' || action == 'pin' || action == 'unpin'
 		|| action == 'put_file' || action == 'move_file' || action == 'remove_file'
 		|| action == 'edit_file' || action == 'comment_file'
@@ -152,4 +152,15 @@ pub fn durable_remainder(total i64, attributed i64) i64
 {
 	if total < 0 || attributed < 0 || attributed > total { return -1 }
 	return total - attributed
+}
+
+// A new summary must cover at least one additional original message and
+// preserve the newest turn. The caller must supply the exact reviewed plan.
+pub fn durable_summary_cut(previous int, through int, total int, matches bool) bool
+	ensures
+		result == (matches && previous >= 0 && previous < through && through < total)
+		!result || (through >= 1 && total >= 2 && total - through >= 1)
+{
+	if !matches || previous < 0 || through <= previous { return false }
+	return through < total
 }

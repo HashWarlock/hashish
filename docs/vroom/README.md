@@ -35,6 +35,8 @@ Read positions are personal. The canvas sends `vroom.seen` with the product, roo
 
 An inherited answer occupies local revision 1 in a fork. Your marks never transfer to a fork. Reset hides earlier answers and prevents acknowledging them from an old tab. A failure to save a mark leaves the conversation available. Refresh the room to retry. The offline sample has no signed-in readers.
 
+Use [Summarize context](summaries.md) to replace earlier messages in future context packets with a shared note. You can review the selection and keep recent messages while the original discussion remains searchable. [Inspect the task graph](task-graph.md#inspect-a-vroom-queue) to see work that must settle before a review.
+
 ## Terminal access
 
 Run `hashish vroom tui` to [browse rooms with the keyboard](terminal.md#browse-interactively). Press **Enter** to open a message, **←** or **→** for earlier or later pages, and **R** to return to the latest messages. The reader follows new messages while you are at the end.
@@ -49,6 +51,8 @@ All entry points recheck identity, product, policy digest and grants. Use `--roo
 hashish vroom create "Weekend handoffs"
 hashish vroom list
 hashish vroom show <id>
+hashish vroom tasks <id>
+hashish vroom plan-summary <id> <current-revision> <recent-tokens>
 hashish vroom files <id> [revision]
 hashish vroom file <id> plan/outcome.md [revision]
 hashish vroom checkout <id> [revision]
@@ -74,10 +78,10 @@ See [request examples, retry semantics and task recovery](../durable.md). For li
 
 | Skill | Required steps beyond its own | Behavior |
 | --- | --- | --- |
-| `vroom_read` | None | List summaries, read a transcript, list or read files, search messages and history or watch up to 100 local revisions after a cursor |
+| `vroom_read` | None | List summaries, inspect active tasks, read a transcript, list or read files, search messages and history or watch up to 100 local revisions after a cursor |
 | `vroom_stats` | `vroom.read` | Show product storage, your action timings and [accepted responses and tokens by model](quality.md#personal-model-usage) |
-| `vroom_write` | `vroom.read` | Edit room content or change files at a known revision. Submitting a check also requires execution access |
-| `vroom_context` | `vroom.read`, `context.build` | Resolve an exact room revision against the current authorized product view |
+| `vroom_write` | `vroom.read` | Edit room content or change files at a known revision. Checks also require execution access and saving a summary requires context access |
+| `vroom_context` | `vroom.read`, `context.build` | Resolve an exact room revision against the current authorized product view or plan a summary |
 | `vroom_handoff` | `vroom.read`, `vroom.context`, `context.build` | Render selected references for one destination. Records and fields require `context.get` at the source |
 | `vroom_run` | `vroom.read`, `vroom.write`, `vroom.context`, `context.build` | Claim or resume the requesting actor's check or authorized generation |
 | `vroom_generate` (optional) | `vroom.run` and its prerequisites, plus a direct model provider grant | Record a prompt and queue one response |

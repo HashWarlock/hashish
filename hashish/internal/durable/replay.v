@@ -15,6 +15,7 @@ fn newest_first(a &json2.Any, b &json2.Any) int {
 fn public_summary(snapshot chord.Snapshot, product string) !map[string]json2.Any {
 	mut summary := checked_summary(snapshot, product)!
 	summary.delete('activeTaskIds')
+	summary.delete('summaryDigest')
 	return summary
 }
 

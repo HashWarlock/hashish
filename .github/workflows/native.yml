@@ -20,7 +20,7 @@ jobs:
   native:
     name: ${{ matrix.os }}
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 25
+    timeout-minutes: 35
     strategy:
       fail-fast: false
       matrix:
@@ -260,6 +260,34 @@ jobs:
             for (const p of [50,95,99]) assert.equal(row['p'+p+'Ns'],sorted[p-1]);
           }
           console.log('Vroom usage batch', JSON.stringify({usage,catalog}));
+          NODE
+      - name: Measure context review, history and task graph
+        shell: bash
+        env:
+          HASHISH_SUMMARY_BENCH: '1'
+          HASHISH_CONTEXT_RANGE_BENCH: '1'
+          HASHISH_TAILS_BENCH: '1'
+          HASHISH_TASK_GRAPH_BENCH: '1'
+        run: |
+          for suite in summary_plan context_range conversation_tails task_graph; do
+            .tools/v/v -cc ${{ matrix.cc }} "hashish/internal/durable/${suite}_test.v" > "$RUNNER_TEMP/$suite.json"
+          done
+          node - "$RUNNER_TEMP" <<'NODE'
+          const assert = require('node:assert/strict');
+          const { join } = require('node:path');
+          const [review, context, tails, tasks] = ['summary_plan','context_range','conversation_tails','task_graph']
+            .map(name => require(join(process.argv[2],name + '.json')));
+          assert.deepEqual([review.messages,review.covered],[128,100]);
+          assert.equal(context.initialEntries,128);
+          assert.deepEqual([tails.latestHits,tails.markerHits],[256,256]);
+          assert.equal(tasks.tasks,4096);
+          for (const row of [review,context,tails,tasks]) {
+            assert.deepEqual([row.warmup,row.samples,row.ns.length],[10,100,100]);
+            assert.ok(row.ns.every(n => Number.isSafeInteger(n) && n>0));
+            const sorted = row.ns.toSorted((a,b) => a-b);
+            for (const p of [50,95,99]) assert.equal(row['p'+p+'Ns'],sorted[p-1]);
+          }
+          console.log('Vroom summary batch', JSON.stringify({review,context,tails,tasks}));
           NODE
       - name: Measure Chord worker lifecycle decisions
         shell: bash

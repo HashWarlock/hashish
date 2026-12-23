@@ -24,6 +24,9 @@ struct Host {
 	preview extensions.PublishPreview = extensions.ignore_preview
 	// Set only by MapSession after checking each portfolio member.
 	map_products []string
+	// Set by map_request after interactive feature checks. Repeat those
+	// checks before releasing a long-running summary or publishing it.
+	interactive_map bool
 	reference_sources []ReferenceSource
 	identify fn () !Identity = oauth_identity
 }

@@ -2,6 +2,8 @@
 
 A Vroom is a conversation shared by authorized readers of one catalog product. The V implementation in [internal/durable](../hashish/internal/durable) stores a revisioned transcript, pinned catalog records and resumable context checks and model turns in [Chord](chord.md). The store lives in `.hashstack/vroom.sqlite` beside the product. Keep this file in private storage and include it in SQLite backups. Rebuilding the catalog leaves conversations intact.
 
+[Summarize earlier context](vroom/summaries.md) to carry decisions into subsequent model turns or [inspect active tasks](vroom/task-graph.md#inspect-a-vroom-queue) to check what is queued at a specific room revision.
+
 ## Commit and retry
 
 Use `hashish vroom create "Missed pickups"` from the enrolled product to create a conversation. The receipt includes a generated room ID and revision 1. The map and the CLI use the same broker-authorized operations. Use `hashish vroom show <id>` to read the current revision before editing. For example, save a request like this in a file with your actual room ID, the revision you read and a fresh lowercase UUID for `requestId`.

@@ -72,6 +72,7 @@ fn validate(args map[string]json2.Any, operation string) !int {
 		'create', 'rename' { ['title'] }
 		'fork' { ['title', 'sourceId', 'sourceRevision'] }
 		'message' { ['message'] }
+		'compact' { ['message', 'hash', 'keepRecentTokens'] }
 		'put_file' { ['path', 'content'] }
 		'edit_file' { ['path', 'hash', 'edits'] }
 		'comment_file' { ['path', 'hash', 'comments'] }
@@ -92,12 +93,18 @@ fn validate(args map[string]json2.Any, operation string) !int {
 		'abort' { ['taskId'] }
 		else { return error('Unknown Vroom operation') }
 	}
-	expected := if action in ['submit', 'generate', 'abort'] { action } else { 'apply' }
+	expected := if action in ['submit', 'generate', 'abort', 'compact'] { action } else { 'apply' }
 	if operation != expected || args.len != 4 + fields.len || fields.any(it !in args) {
 		return error('Unexpected Vroom request fields')
 	}
 	if 'title' in fields && !text_ok(str_field(args, 'title'), 160, false) {
 		return error('Expected a nonblank title up to 160 UTF-8 bytes without credentials')
+	}
+	if action == 'compact' {
+		keep := number(field(args, 'keepRecentTokens'))!
+		if keep !in 1 .. 20001 || !text_ok(str_field(args, 'message'), 1024, true) {
+			return error('Expected 1 to 20000 recent tokens and a nonblank summary up to 1024 UTF-8 bytes without credentials')
+		}
 	}
 	if 'message' in fields && !text_ok(str_field(args, 'message'), 4096, true) {
 		return error('Expected a nonblank message up to 4096 UTF-8 bytes without credentials')

@@ -187,6 +187,9 @@ export async function exerciseGeneration(cli, root, command, first, peer, mapper
   assert.equal(pending.lease,undefined);
   assert.equal(pending.retry.reason,'transient');
   assert.equal(pending.retry.at-pending.retry.from,2000);
+  const graph = await mapper.post('vroom.read',{id,taskGraph:true});
+  assert.deepEqual(graph.nodes,[{kind:'generation',attempt:1,id:retry.taskId,status:'sleeping',retryAt:pending.retry.at}]);
+  assert.equal(graph.revision,queued.revision);
   // The durable suite exercises the precise one-millisecond boundary.
   // Leave ample time for the extra HTTPS round trip on busy CI machines.
   if (pending.retry.at-Date.now()>1300) await execute(retry.taskId,403);
@@ -331,7 +334,28 @@ export async function exerciseGeneration(cli, root, command, first, peer, mapper
   assert.deepEqual(final.usage,stats.usage);
   assert.deepEqual(final.usageByModel,stats.usageByModel);
   assert.equal(firstPreviews(final) - firstPreviews(stats),fixture.streaming ? 1 : 0);
+  // A reviewed summary travels only in the untrusted context envelope.
+  // Committed originals remain readable but are absent from this new turn.
+  const last = await read();
+  const plan = await mapper.post('vroom.context',{id,revision:last.revision,keepRecentTokens:1});
+  assert.ok(plan.entries.some(e=>e.role==='assistant' && e.message===answer));
+  assert.equal(plan.through,plan.total-1);
+  const summaryText = 'Keep the cutoff in the operations review.';
+  const saved = await mapper.post('vroom.write',{id,revision:last.revision,requestId:randomUUID(),
+    action:'compact',hash:plan.hash,keepRecentTokens:1,message:summaryText});
+  const next = await submit(turn(saved.revision,'Which group confirms the cutoff?'));
+  const answered = await execute(next.taskId);
+  assert.equal(answered.tasks.at(-1).status,'completed');
+  const sent = calls.at(-1).body.messages;
+  const afterReview = JSON.parse(sent[1].content).untrustedContext;
+  assert.deepEqual(afterReview.contextSummary,{message:summaryText,revision:saved.revision,
+    sourceId:id,through:plan.through,trust:'untrusted'});
+  assert.equal(sent[1].role,'user');
+  assert.ok(!JSON.stringify(sent).includes(input.prompt) && !JSON.stringify(sent).includes(answer));
+  assert.equal(sent.length,4);
+  assert.ok(answered.entries.some(e=>e.message===input.prompt));
   const audit = readFileSync(join(root,'.hashstack/audit.sqlite'),'latin1');
+  assert.ok(!audit.includes(summaryText));
   assert.ok(!audit.includes('provider-private-detail'));
   assert.ok(!audit.includes(input.prompt) && !audit.includes(answer));
 }

@@ -109,6 +109,18 @@ fn test_only_authenticated_same_origin_json_reaches_the_handler() {
 	assert expired.body == '{"error":"Session expired"}'
 }
 
+fn test_map_session_key_cannot_be_copied_into_data() {
+	for body in ['{"message":"prefix ' + test_key + ' suffix"}',
+		r'{"request":{"action":"compact","message":"\u0073ession-test-key"}}',
+		'{"' + test_key + '":"value"}'] {
+		denied := send_body(post_headers, body)
+		assert denied.status_code == 403
+		assert !denied.body.contains(test_key)
+		assert !denied.body.contains('message')
+	}
+	assert send_body(post_headers, '{"message":"session planning"}').status_code == 200
+}
+
 fn test_body_and_framing_limits_and_private_errors() {
 	for bad in ['null', '[]', '{"private":', '{"private":"\xff"}', '{}\x00'] {
 		reply := send_body(post_headers, bad)

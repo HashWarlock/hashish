@@ -705,6 +705,17 @@ dialog:has(.message-browser) { width: min(690px,94vw) }
   .message-range { grid-column: 1 / -1 }
 }
 
+.summary-budget { display: grid; gap: 8px; grid-template-columns: minmax(0,1fr) auto; align-items: end }
+.context-review :is(input,button) { min-height: 44px }
+.context-review .body { unicode-bidi: plaintext }
+.context-review .message-page { max-height: 30dvh; border-block: 1px solid var(--line) }
+.context-review .message-page li:first-child { border-top: 0 }
+@media (max-width: 520px) {
+  dialog:has(.context-review) { padding: 14px }
+  .context-review, .context-review .stack { gap: 8px }
+  .context-review :is(input,textarea) { font-size: 16px }
+}
+
 /* Each product room has the same lifecycle directories. */
 .open-lifecycle { background: var(--mint); border-color: transparent }
 .open-lifecycle svg:last-child { margin-left: auto }

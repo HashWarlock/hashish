@@ -2,6 +2,14 @@
 
 For transcript search, see the [pinned comparisons and benchmark](search.md#reference-checks-and-timings) and [raw samples](search-measurements.json).
 
+## Context review
+
+The [review benchmark](../../hashish/internal/durable/summary_plan_test.v) opens a committed SQLite room with 128 messages of 42 ASCII bytes each. Each timed plan reads two pages at revision 129, reconstructs the active range, selects 100 messages and retains 28 messages worth 336 estimated tokens. The timer includes snapshot reads, validation, plan encoding and the digest. Room creation, authorization, transport and committing the replacement are outside the timer.
+
+Run `HASHISH_SUMMARY_BENCH=1 .tools/v/v -cc gcc hashish/internal/durable/summary_plan_test.v` from the repository root. Native CI records 100 samples in nanoseconds after ten warmups and checks nearest-rank p50, p95 and p99 on each runner. It also measures [one context edit](context-range.md), [conversation cache hits](conversation-tails.md) and [task graph traversal](task-graph.md). These workloads have different units and should be compared separately.
+
+[Signed-in checks](../../test/integration/vroom-summary.mjs) exercise denied access, stale plans, retries, historical forks, reset and aggregate metrics. The [generation test](../../test/integration/generation.mjs) inspects a real request to a local test provider. [Native tests](../../hashish/internal/durable/summary_test.v) cover a conflicting append at the authorization boundary, a missing or changed marker and replay under a different actor. [Graph tests](../../hashish/internal/durable/room_graph_test.v) cover snapshot isolation during a claim, the queue bound and malformed records.
+
 ## Worker lifecycle
 
 The [worker benchmark](../../hashish/internal/chord/worker_bench_test.v) measures 128 lifecycles per batch. Each lifecycle handles ten events, including an unchanged rollout before readiness, a directory change after readiness, an idle timeout and exit settlement. The benchmark verifies every action after timing. It excludes process startup, locks, storage, authorization and provider execution.

@@ -1,0 +1,35 @@
+# Durable context compaction
+
+The [V planner](../../hashish/internal/durable/compaction.v) implements the deterministic part of Pi Durable compaction at the [pinned revision](upstream.json). It works on authorized, resolved messages in memory. Provider calls, scheduling, checkpoints, hooks and recovery remain separate responsibilities.
+
+The [Vroom review](summaries.md) uses the cut selection and estimates below for a shared, human-written summary. The automatic policy functions are available to V callers. Vroom does not yet schedule background summaries or call a model to write them.
+
+## Building a plan
+
+1. Resolve `compaction_policy(harness, conversation, provider, model_id)`. Defaults enable compaction, reserve 16,384 tokens, retain 20,000 recent tokens and start background work 32,768 tokens before the blocking threshold. For each field the highest priority goes to the conversation's exact `provider/model_id` override, then the harness model override, conversation defaults and harness defaults. An explicitly disabled conversation stays disabled unless its own model override enables it. Zero and absent values are distinct.
+2. Pass resolved `CompactionEntry` values to `compaction_view(entries, head)`. Use positive, increasing entry IDs and empty message lists for entries without contributions. Set `head` if the first entry is the prior summary marker. Its ID can be newer than the retained entries. Mark the original leading system entry with `baseline`. The view snapshots the JSON and skips aborted, errored and deferred assistant answers.
+3. For automatic runs, call `compaction_threshold(view, planned, context_window, policy)`. Planned inputs count toward usage but stay outside the summary. A strict crossing of the window minus the reserve returns `blocking`. Crossing the earlier background threshold returns `background` when that margin is positive. An empty string means no work, including when disabled or no cut is available.
+4. Call `compaction_plan(view, policy, model_limit)` for manual or automatic planning. A cut of `-1` means no work. Otherwise the result identifies the first kept ID, largest entry ID and a request budget of 80% of the reserve rounded down, capped by a positive model limit. Use the same revision for extraction and check that the tail still matches before applying a summary.
+
+[Cut selection](../../hashish/internal/durable/compaction_context.v) walks contributions backward to the recent-token budget, then looks forward for a user or assistant boundary with prior content to summarize. Steering messages before a matching tool result cannot split the exchange. If the final tool result exhausts the budget, the last eligible boundary remains available. `compaction_select_cut` returns the zero-based first kept entry or `none`.
+
+`compaction_summarized_messages(view, cut)` returns an independent copy of the prefix, including any previous marker. Results appear in call order after their assistant. For each call the first matching result before the next assistant wins. Missing results become synthetic errors. Orphans and extra results drop out.
+
+## Accounting and disclosure
+
+[Message estimates](../../hashish/internal/durable/compaction_messages.v) use UTF-16 units divided by 3.5, rounded up. Each image costs 4,800 units. The newest measured assistant after the summary marker replaces earlier estimates. Usage comes from total tokens or the sum of input, output, cache read and cache write counts. Retained pre-marker usage cannot replace the summary estimate.
+
+`compaction_serialize_conversation` omits system, thinking and image blocks. Visible text, tool arguments and results remain sensitive, untrusted input. Apply reference permissions before creating the view and keep transcripts out of telemetry. `compaction_summary_text` accepts only a completed assistant response with nonempty trimmed text, a stop reason of `stop` and no tool calls.
+
+The V boundary accepts well-formed JSON with valid UTF-8. A batch allows up to 65,536 entries and messages, 8 MiB of strings and keys, 524,288 JSON values and depth 32. IDs and integer counts stay within the JavaScript safe range. Tool output truncation keeps whole Unicode scalars within 2,000 UTF-16 units and counts the actual omitted units when a surrogate would split. Compact V JSON can differ from JavaScript for numeric property order, floating-point formatting and escaping. These differences can affect rendered arguments and token estimates.
+
+## Reproducing the comparison
+
+Run these commands at the repository root with a local Pi clone containing the pin and Node.js supporting `stripTypeScriptTypes`.
+
+```sh
+node scripts/vroom-compaction-conformance.mjs /path/to/pi --check
+.tools/v/v -cc gcc hashish/internal/durable/compaction_test.v
+```
+
+The [comparison script](../../scripts/vroom-compaction-conformance.mjs) reads the pinned Git blobs for Durable agent, compaction, context and generation plus AI text and token estimation. It evaluates the original decision functions and compares their outputs with the [fixture](../../hashish/internal/durable/testdata/pi-compaction.json). The V tests replay 56 policy cases, 26 views, 260 cuts, 546 thresholds, 16 serializations, 10 summary outcomes and 40 request limits. Native tests also cover rejected inputs, Unicode boundaries and independent snapshots.

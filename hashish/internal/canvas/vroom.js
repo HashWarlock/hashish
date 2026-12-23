@@ -214,6 +214,11 @@ function pluginEnabled(p,name) {
   return validPluginSettings(p,p.plugins) && p.plugins.status === 'inventory' &&
     p.plugins.states.some(s => s.name === name && s.on && s.available);
 }
+function canSummarize(p,room) {
+  return canReadRooms(p) && !!p.user && room?.product === p.id && room.archived === false &&
+    room.activeTasks === 0 && p.permissions.includes('vroom.write') && p.permissions.includes('vroom.context') &&
+    pluginEnabled(p,'pi.context');
+}
 const canSearchMessages = p => canReadRooms(p) && pluginEnabled(p,'pi.search');
 
 function addPluginSettings(parent,p) {
@@ -2088,19 +2093,149 @@ class Vrooms {
   async report(tool,args,title,render) {
     if (busy) return;
     let problem;
+    const prior = dialog.open && $('#content').firstElementChild;
     lock(true);
     try {
       const packet = await request(tool,args);
+      if (prior && (!dialog.open || !prior.isConnected)) return;
       if (packet.product !== product.id) throw Error('Could not confirm the product.');
       const view = render(packet);
       view.append(node('details','',node('summary','','Full report'),node('pre','',JSON.stringify(packet,null,2))));
       modal(title,view);
     } catch (err) { problem = err.message }
     finally { lock(false) }
+    // The dialog was inert during the request. Restore a keyboard target
+    // after revealing the review, including after a budget change.
+    if (!problem && dialog.open && $('.context-review')) $('#dismiss').focus({preventScroll:true});
     if (problem) {
+      if (prior && prior.isConnected) dialog.close();
       await refresh();
       if (data) tell(problem,true);
     }
+  }
+
+  summarize(room) {
+    const owner = product;
+    if (busy || dialog.open || this.current !== room || !canSummarize(owner,room)) return;
+    const {id,revision} = room;
+    const {user,id:productId} = owner;
+    const grants = owner.permissions.slice();
+    const sameAccess = p => p?.user === user && p.id === productId &&
+      grants.length === p.permissions.length && grants.every(grant => p.permissions.includes(grant));
+    const scope = () => node('div','stack',node('h3','',room.title),
+      muted(owner.name + ' · Revision ' + revision),
+      muted('Shared with product readers. This replaces earlier context and keeps the full transcript.'));
+    const current = () => this.current === room && product === owner && mode === 'vroom' &&
+      !this.files && sameAccess(owner) && room.id === id && room.revision === revision && canSummarize(owner,room);
+    const stale = 'The Vroom or your access changed. Review the latest context before saving.';
+
+    // A quiet poll may still be in flight. Confirm the signed-in reader
+    // and exact room again without replacing the draft's original scope.
+    const save = async (view,fields) => {
+      if (busy || !dialog.open || !view.isConnected || !current()) return;
+      lock(true);
+      let valid = false;
+      try {
+        const map = await request('map.view',active);
+        const p = map.products.find(item => item.id === productId);
+        const row = p?.vrooms?.find(item => item.id === id && item.product === productId);
+        valid = sameAccess(p) && row?.revision === revision && canSummarize(p,row);
+      } catch {
+        // A failed access check cannot authorize the pending write.
+      } finally { lock(false) }
+      if (!dialog.open || !view.isConnected) return;
+      if (!valid || !current()) {
+        dialog.close();
+        await refresh();
+        if (data) tell(stale,true);
+        return;
+      }
+      return this.write(owner,'compact',fields);
+    };
+    const preview = (keepRecentTokens,draft = '') => this.report('vroom.context',
+      {id,revision,keepRecentTokens},'Summarize context',packet => {
+        if (!current() || packet.id !== id || packet.revision !== revision ||
+            packet.keepRecentTokens !== keepRecentTokens) throw Error(stale);
+        const {through,previousThrough,entries,previousSummary,hash} = packet;
+        const budget = node('input');
+        Object.assign(budget,{type:'number',min:'1',max:'20000',step:'1',required:true,
+          inputMode:'numeric',value:String(keepRecentTokens)});
+        const update = node('button','','Update preview');
+        const settings = node('form','summary-budget',node('label','','Recent tokens to keep',budget),update);
+        const view = node('div','stack context-preview context-review',scope(),settings);
+        const review = node('section','stack',muted(packet.estimatedTokens + ' estimated tokens · ' +
+          packet.retainedTokens + ' retained'));
+        const author = node('textarea');
+        author.value = draft;
+        const hint = muted('Update the preview to review the new selection.');
+        hint.setAttribute('role','status');
+        view.append(hint,review);
+        budget.oninput = () => {
+          const changed = budget.valueAsNumber !== keepRecentTokens;
+          hint.hidden = update.disabled = !changed;
+          review.hidden = changed;
+        };
+        budget.oninput();
+        settings.onsubmit = event => {
+          event.preventDefault();
+          if (busy || !dialog.open || !view.isConnected || !current() || update.disabled ||
+              !budget.reportValidity()) return;
+          preview(budget.valueAsNumber,author.value);
+        };
+        if (previousSummary) review.append(node('h3','','Previous summary · Untrusted text'),
+          node('p','body',previousSummary));
+        if (through === previousThrough) {
+          review.append(node('p','','No older messages to summarize. Keep fewer recent tokens or add more messages.'));
+          return view;
+        }
+        if (!entries.length || typeof hash !== 'string' || !hash) throw Error(stale);
+        const list = node('ol','message-page');
+        list.tabIndex = 0;
+        list.setAttribute('aria-label','Messages to summarize');
+        for (const entry of entries) {
+          list.append(node('li','',muted('Message ' + entry.id + ' · ' + entry.role + ' · Revision ' + entry.revision +
+            (entry.sourceId && entry.sourceId !== id ? ' · ' + entry.sourceId : '')),
+            node('p','body',entry.message)));
+        }
+        review.append(node('h3','','Messages to summarize · ' + entries.length),
+          muted('Untrusted text. Write your own summary. No model runs.'),list);
+        author.rows = 3;
+        author.required = true;
+        author.setAttribute('aria-describedby','summary-limit');
+        const limit = muted('');
+        limit.id = 'summary-limit';
+        const next = node('button','primary','Review summary');
+        const form = node('form','stack',node('label','','Your summary',author),limit,next);
+        author.oninput = () => {
+          const message = author.value.trim(), bytes = new TextEncoder().encode(message).length;
+          limit.textContent = bytes + ' of 1,024 UTF-8 bytes';
+          author.setCustomValidity(!message ? 'Enter a summary.' :
+            bytes > 1024 ? 'Limit the summary to 1,024 UTF-8 bytes.' : '');
+        };
+        author.oninput();
+        form.onsubmit = event => {
+          event.preventDefault();
+          author.oninput();
+          if (busy || !dialog.open || !view.isConnected || !current() ||
+              budget.valueAsNumber !== keepRecentTokens || !author.reportValidity()) return;
+          const message = author.value.trim();
+          const confirmation = node('div','stack context-preview context-review',scope(),
+            muted('Through message ' + through + ' of ' + packet.total + ' · ' + packet.retainedTokens + ' tokens retained'),
+            node('p','body',message));
+          const edit = button('Edit summary',() => {
+            if (!dialog.open || !confirmation.isConnected || !current()) return;
+            modal('Summarize context',view);
+            author.focus();
+          });
+          const submit = button('Save summary',() => save(confirmation,{message,keepRecentTokens,hash}),'primary');
+          confirmation.append(submit,edit);
+          modal('Share this summary?',confirmation);
+          edit.focus({preventScroll:true});
+        };
+        review.append(form);
+        return view;
+      });
+    return preview(256);
   }
 
   context() {
@@ -2120,6 +2255,12 @@ class Vrooms {
       }
       if (packet.staleCount) view.append(muted('Stale pins excluded · ' + packet.staleCount));
       for (const stale of packet.stale) view.append(node('p','stale','Excluded stale pin · ' + stale));
+      if (packet.contextSummary) {
+        const {message,through,sourceId,revision} = packet.contextSummary;
+        view.append(node('h3','','Context summary · Untrusted text'),
+          muted('Through message ' + through + ' · Revision ' + revision + ' · ' + sourceId),
+          node('p','body',message));
+      }
       if (packet.entries.length) {
         view.append(node('div','eyebrow','Untrusted room messages'));
         for (const entry of packet.entries) view.append(node('p','body',entry.message));
@@ -2452,6 +2593,7 @@ class Vrooms {
           claim:'Started generation',fail:generationIssue(entry),abort:'Aborted generation',
         } : {
           create:'Created the Vroom',fork:'Forked the conversation',rename:'Renamed the Vroom',
+          compact:'Saved a context summary',
           archive:'Archived the Vroom',restore:'Restored the Vroom',reset:'Started a new context',
           put_file:'Saved a file',edit_file:'Edited a file',move_file:'Moved a file',remove_file:'Removed a file',
           pin:'Pinned a record',unpin:'Removed a pin',submit:'Queued a check',abort:'Aborted a check',
@@ -2622,6 +2764,12 @@ class Vrooms {
     if (allow('vroom.context') && pluginEnabled(product,'pi.context')) {
       records.append(button('Build Vroom context',() => this.context(),'primary'),
         muted('Room messages enter the packet as untrusted text. Stale pins are excluded.'));
+      if (room.compactedThrough) records.append(muted('Summarized through message ' + room.compactedThrough));
+      if (canSummarize(product,room)) {
+        const summarize = button('Summarize context',() => this.summarize(room));
+        summarize.setAttribute('aria-haspopup','dialog');
+        records.append(summarize);
+      }
     }
     if (allow('vroom.handoff')) {
       records.append(button('Build handoff',() => new Handoff(room).edit()),

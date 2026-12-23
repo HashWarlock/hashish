@@ -59,6 +59,12 @@ fn commit_entry(root string, product string, fingerprint string, revision int, m
 	put['entry-' + next.str()] = entry
 	put['summary'] = summary
 	mut remove := []string{}
+	if str_field(entry, 'action') == 'reset' && 'compactedThrough' in summary {
+		summary.delete('compactedThrough')
+		summary.delete('summaryDigest')
+		remove << 'context-summary'
+		put['summary'] = summary
+	}
 	if str_field(entry, 'action') in ['remove_file', 'move_file'] {
 		remove << file_key(str_field(entry, 'path'))
 	}
@@ -104,7 +110,7 @@ fn fork(root string, product string, entry map[string]json2.Any, mut summary map
 	mut put map[string]json2.Any) ![]json2.Any {
 	source_id := str_field(entry, 'sourceId')
 	source_revision := number(field(entry, 'sourceRevision'))!
-	source := chord.select_at(root, product, source_id, source_revision, ['summary', 'pins', manifest_key])!
+	source := chord.select_at(root, product, source_id, source_revision, ['summary', 'pins', manifest_key, 'context-summary'])!
 	mut parent := checked_summary(source, product)!
 	ensure_attention(root, product, mut parent)!
 	if number(field(parent, 'answerRevision'))! > 0 { summary['answerRevision'] = 1 }
@@ -114,6 +120,12 @@ fn fork(root string, product string, entry map[string]json2.Any, mut summary map
 	summary['sourceId'] = source_id
 	summary['sourceRevision'] = source_revision
 	summary['messageCount'] = field(parent, 'messageCount')
+	projection := saved_summary(source, parent)!
+	if projection.len > 0 {
+		summary['compactedThrough'] = field(projection, 'through')
+		summary['summaryDigest'] = field(parent, 'summaryDigest')
+		put['context-summary'] = projection
+	}
 	fork_files(root, product, source, mut put)!
 	return field(source.docs, 'pins').as_array()
 }
@@ -141,11 +153,11 @@ fn only_previews(root string, product string, id string, task_id string, since i
 }
 
 fn write(root string, product string, actor string, args map[string]json2.Any, operation string) !json2.Any {
-	return write_attempt(root, product, actor, args, operation, 7)!
+	return write_attempt(root, product, actor, args, operation, 7, fn () ! {})!
 }
 
 fn write_attempt(root string, product string, actor string, args map[string]json2.Any, operation string,
-	retries int) !json2.Any {
+	retries int, guard fn () !) !json2.Any {
 	validate_scope(product)!
 	validate_actor(actor)!
 	requested := validate(args, operation)!
@@ -172,7 +184,10 @@ fn write_attempt(root string, product string, actor string, args map[string]json
 		// A lost reply is replayable after other writers have advanced the
 		// revision. Chord checks again inside the transaction for races.
 		prior := chord.lookup(root, product, id, request, fingerprint)!
-		if prior.duplicate { return receipt(product, args, prior.revision) }
+		if prior.duplicate {
+			if action == 'compact' { guard()! }
+			return receipt(product, args, prior.revision)
+		}
 		if action != 'abort' || !only_previews(root, product, id, str_field(args, 'taskId'), requested, revision)! {
 			return error('Revision conflict')
 		}
@@ -205,6 +220,10 @@ fn write_attempt(root string, product string, actor string, args map[string]json
 			}
 		}
 		'message' {}
+		'compact' {
+			store_summary(root, product, snapshot, args, mut summary, mut entry, mut put)!
+			guard()!
+		}
 		'put_file', 'move_file', 'remove_file' {
 			edit_files(snapshot, args, mut put)!
 		}
@@ -232,7 +251,7 @@ fn write_attempt(root string, product string, actor string, args map[string]json
 	}
 	committed := commit_entry(root, product, fingerprint, revision, mut summary, mut entry, mut put) or {
 		if action == 'abort' && retries > 0 && err.msg() == 'Revision conflict' {
-			return write_attempt(root, product, actor, args, operation, retries - 1)!
+			return write_attempt(root, product, actor, args, operation, retries - 1, guard)!
 		}
 		return err
 	}
