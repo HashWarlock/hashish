@@ -158,7 +158,20 @@ jobs:
           security default-keychain -d user -s "$keychain"
           # Run before the full build can outlast the default idle lock.
           HASHISH_TEST_KEYSTORE=1 .tools/v/v -cc ${{ matrix.cc }} hashish/internal/keystore/keystore_test.v
-      - name: Build, test and verify a fresh index
+      - name: Check private directory publication on Windows
+        if: runner.os == 'Windows'
+        shell: bash
+        run: .tools/v/v -cc gcc hashish/internal/nativefs/recovery_test.v
+      - name: Build the native harness
+        shell: bash
+        run: .tools/v/v -cc ${{ matrix.cc }} -o bin/hashish cmd/hashish
+      - name: Verify Durable JSONL inspection and recovery on disk
+        run: node --test test/integration/jsonl-store.mjs
+      - name: Verify recovery folder and file permissions on Windows
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: ./test/integration/jsonl-permissions.ps1
+      - name: Test the harness and verify a fresh index
         shell: bash
         env:
           # Linux exercises Secret Service on two private buses in the TLS test.
@@ -167,7 +180,6 @@ jobs:
           HASHISH_LINK_IPC_TEST: '1'
           HASHISH_LINK_SOCKET_TEST: ${{ runner.os == 'Linux' && '1' || '0' }}
         run: |
-          .tools/v/v -cc ${{ matrix.cc }} -o bin/hashish cmd/hashish
           .tools/v/v -cc ${{ matrix.cc }} test hashish cmd/hashish sdk/extension examples/extensions
           ./bin/hashish check
           ./bin/hashish check --root examples/dispatch
@@ -175,8 +187,6 @@ jobs:
           ./bin/hashish sync --root examples/dispatch
           ./bin/hashish check --root examples/dispatch
 
-      - name: Verify Durable JSONL inspection and recovery on disk
-        run: node --test test/integration/jsonl-store.mjs
       - name: Check the offline plugin inventory and dependency proposal
         shell: bash
         run: |

@@ -9,6 +9,16 @@ fn C.GetFileType(handle voidptr) u32
 // the read. OPEN_REPARSE_POINT inspects the component itself. Directory
 // handles require BACKUP_SEMANTICS even for ordinary user-mode access.
 fn local_handle(path string, directory bool) !voidptr {
+	return checked_handle(path, directory, u32(C.FILE_SHARE_READ))
+}
+
+// Directory renames can reopen the destination parent with add-subdirectory
+// access. Share writes for publication only. Never share delete access.
+fn publication_directory(path string) !voidptr {
+	return checked_handle(path, true, u32(C.FILE_SHARE_READ) | u32(C.FILE_SHARE_WRITE))
+}
+
+fn checked_handle(path string, directory bool, sharing u32) !voidptr {
 	wide := path.replace('/', '\\').to_wide()
 	defer {
 		unsafe { free(wide) }
@@ -19,9 +29,11 @@ fn local_handle(path string, directory bool) !voidptr {
 	} else {
 		u32(C.GENERIC_READ)
 	}
-	handle := C.CreateFileW(wide, access, u32(C.FILE_SHARE_READ), unsafe { nil },
+	handle := C.CreateFileW(wide, access, sharing, unsafe { nil },
 		u32(C.OPEN_EXISTING), flags, unsafe { nil })
-	if handle == voidptr(-1) { return error('Cannot open local file') }
+	if handle == voidptr(-1) {
+		return error_with_code('Cannot open local file', int(C.GetLastError()))
+	}
 	// BY_HANDLE_FILE_INFORMATION has 13 DWORDs. Word 0 holds attributes
 	// and word 10 the link count, following the two size words.
 	mut info := [13]u32{}
