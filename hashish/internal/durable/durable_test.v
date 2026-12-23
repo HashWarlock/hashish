@@ -712,3 +712,28 @@ fn test_usage_overflow_prevents_partial_reply_or_task_completion() ! {
 	assert watch(root, 'shop', id, 4, 100)!.len == 0
 	assert field(usage(root, 'shop', sha('a'))!.as_map(), 'responses').i64() == max_i64
 }
+
+fn test_exact_room_references_and_current_pins() ! {
+	root := sample_root()
+	defer { os.rmdir_all(root) or {} }
+	id := create(root)!
+	user := person('a')
+	apply(root, 'shop', user, edit(id, 1, 'message'))!
+	apply(root, 'shop', user, edit(id, 2, 'rename'))!
+	assert reference_text(root,'shop',id,'summary',1)! == 'Vroom create'
+	assert reference_text(root,'shop',id,'summary',3)! == 'Vroom rename'
+	assert reference_text(root,'shop',id,'entry',2)! == 'Delivery date?\n📦'
+	if _ := reference_text(root,'shop',id,'entry',3) { assert false }
+	if _ := reference_text(root,'shop',id,'summary',4) { assert false }
+	assert reference_pins(root,'shop',id)!.allows('product:shop',sha('current'))
+	mut args := edit(id, 3, 'pin')
+	args['target'] = 'product:shop'
+	apply(root,'shop',user,args)!
+	assert !reference_pins(root,'shop',id)!.allows('product:shop',sha('changed'))
+	assert reference_pins(root,'shop',id)!.allows('product:shop',sha('queue'))
+	assert !reference_pins(root,'shop',id)!.allows('component:Queue',sha('queue'))
+	apply(root,'shop',user,edit(id, 4,'pin'))!
+	assert reference_pins(root,'shop',id)!.allows('component:Queue',sha('queue'))
+	apply(root,'shop',user,edit(id, 5,'unpin'))!
+	assert !reference_pins(root,'shop',id)!.allows('component:Queue',sha('queue'))
+}

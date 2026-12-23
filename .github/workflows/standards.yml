@@ -1,0 +1,55 @@
+name: Review standards sources
+
+on:
+  schedule:
+    - cron: '17 6 * * 1'
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: standards-refresh
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    if: github.ref_type == 'branch' && github.ref_name == github.event.repository.default_branch
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Validate reviewed sources and run offline tests
+        run: |
+          node scripts/standards.mjs check
+          node --test test/integration/standards.test.mjs
+      - name: Check official publications
+        id: refresh
+        run: |
+          node scripts/standards.mjs refresh
+          node --test test/integration/standards.test.mjs
+          if ! git diff --quiet -- security/standards/catalog.json security/standards/manifest.json; then
+            echo 'changed=true' >> "$GITHUB_OUTPUT"
+          fi
+      # A PR created with GITHUB_TOKEN may not trigger pull_request workflows.
+      # Test the candidate with the same bootstrap digest as native Linux CI.
+      - name: Compile and test V guidance against the proposed snapshot
+        if: steps.refresh.outputs.changed == 'true'
+        shell: bash
+        run: |
+          archive="$RUNNER_TEMP/v_linux.zip"
+          curl --fail --silent --show-error -L --proto '=https' --proto-redir '=https' \
+            https://github.com/vlang/v/releases/download/0.5.3/v_linux.zip -o "$archive"
+          echo "e4af4b5a14bba7c070e1a0fdf504b28e96ed9a040a7c6ffdbe7d4c9fed7501e7  $archive" | sha256sum -c -
+          unzip -q "$archive" -d "$RUNNER_TEMP"
+          PATH="$RUNNER_TEMP/v:$PATH" bash scripts/bootstrap-v.sh
+          .tools/v/v -cc gcc test hashish/internal/guidance
+      - name: Propose the two data files for human review
+        if: steps.refresh.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/standards-pr.sh

@@ -3,6 +3,7 @@ module engine
 import hashish.internal.broker { Broker, new_broker }
 import hashish.internal.catalog { load_catalog }
 import hashish.internal.contracts
+import hashish.internal.guidance
 import hashish.internal.model { Graph, node_value, registry_entries, strings_any }
 import hashish.internal.security { SecurityAgent, compile_security }
 import hashish.internal.storage { local, read_object }
@@ -44,7 +45,8 @@ pub fn review_policy(root string, path string) !json2.Any {
 		'approvalDigest': json2.Any(b.pin)
 		'registry':       json2.Any(h.registry)
 		'securityPacks': json2.Any(b.packs)
-		'rulesets': json2.Any(h.security.manifests)
+		'guidanceCatalog': json2.Any(guidance.catalog_digest())
+		'rulesets': json2.Any(h.reviews()!)
 		'inactiveRules': json2.Any(strings_any(h.security.inactive))
 		'denied':         json2.Any(b.denied.keys().map(json2.Any({
 			'tool':    json2.Any(it)

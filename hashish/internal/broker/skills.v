@@ -25,6 +25,7 @@ pub fn (s Skill) input_schema() map[string]json2.Any {
 			'map.layout' { required << 'action' }
 			'vroom.write' { required << ['id', 'action', 'requestId', 'revision'] }
 			'vroom.context' { required << ['id', 'revision'] }
+			'vroom.handoff' { required << ['id', 'revision', 'template', 'objective', 'stage', 'references'] }
 			'vroom.generate' { required << ['id', 'revision', 'requestId', 'provider', 'prompt'] }
 			'vroom.run' { required << ['id', 'taskId'] }
 			'context.get' { required << 'id' }
@@ -74,7 +75,23 @@ pub fn (s Skill) input_schema() map[string]json2.Any {
 		properties['revision'] = integer_schema(0, 2147483647)
 		properties['sourceRevision'] = integer_schema(1, 2147483647)
 	}
-	if last == 'vroom.generate' {
+	if last == 'vroom.handoff' {
+		properties['references'] = json2.Any({
+			'type': json2.Any('array')
+			'minItems': json2.Any(1)
+			'maxItems': json2.Any(12)
+			'items': text
+		})
+		properties['template'] = json2.Any({
+			'type': json2.Any('string')
+			'enum': json2.Any(strings_any(['brief', 'decision', 'review']))
+		})
+		properties['stage'] = json2.Any({
+			'type': json2.Any('string')
+			'enum': json2.Any(strings_any(['plan', 'design', 'build', 'verify', 'release', 'operate', 'respond']))
+		})
+	}
+	if last in ['vroom.handoff', 'vroom.generate'] {
 		properties['revision'] = integer_schema(1, 2147483647)
 	}
 	if last == 'vroom.context' {

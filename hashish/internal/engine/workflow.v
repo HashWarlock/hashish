@@ -25,21 +25,34 @@ fn (h Harness) available(actor string, plan []map[string]json2.Any) ! {
 
 fn (h Harness) discovery(actor string, workflow_only bool) json2.Any {
 	contract := h.broker.contract(actor)
-	if actor != h.broker.master { return contract }
-	mut tools := field(contract.as_map(), 'tools').as_array().clone()
-	if workflow_only { tools.clear() }
+	permitted := h.map_skills(actor, workflow_only)
+	mut tools := []json2.Any{}
+	for item in field(contract.as_map(), 'tools').as_array() {
+		if workflow_only { continue }
+		skill := h.broker.skills[str_field(item.as_map(), 'name')]
+		if skill.steps.len == 1 && skill.steps[0].starts_with('vroom.') && skill.steps[0] !in permitted {
+			continue
+		}
+		tools << item
+	}
+	if actor != h.broker.master { return {'tools': json2.Any(tools)} }
 	workflows := registry_entries(h.registry, 'workflows')
 	for name in sorted_keys(h.plans.keys()) {
 		plan := h.plans[name].nodes
 		h.available(actor, plan) or { continue }
-		tools << json2.Any({
+		mut tool := {
 			'name':        json2.Any('workflow.' + name)
 			'description': field(field(workflows, name).as_map(), 'description')
 			'inputSchema': json2.Any(workflow_input_schema(plan.first()))
 			'annotations': json2.Any({
 				'readOnlyHint': json2.Any(true)
 			})
-		})
+		}
+		if !workflow_only {
+			hints := h.stage_hints(name) or { continue }
+			tool['_meta'] = json2.Any({'hashish.dev/advisoryStages': hints})
+		}
+		tools << json2.Any(tool)
 	}
 	return {
 		'tools': json2.Any(tools)

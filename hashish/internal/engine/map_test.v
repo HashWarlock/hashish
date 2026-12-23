@@ -354,3 +354,103 @@ fn test_vroom_is_scoped_to_product_and_direct_reader() ! {
 	}
 	map_denied(viewer, '{"tool":"vroom.read","product":"dispatch","args":{"id":"${id}"}}')!
 }
+
+fn handoff_fixture_write(session MapSession, product string, id string, revision int, text string) ! {
+	mut args := {
+		'id': json2.Any(id)
+		'requestId': rand.uuid_v4()
+		'revision': revision
+	}
+	if revision == 0 {
+		args['action'] = 'create'
+		args['title'] = text
+	} else {
+		args['action'] = 'message'
+		args['message'] = text
+	}
+	session.handle({'tool':json2.Any('vroom.write'), 'product':product, 'args':json2.Any(args)})!
+}
+
+fn set_reference_grant(root string, host Host, uri string, to string) !MapSource {
+	path := local(root, 'harness.json')!
+	mut policy := read_object(path)!
+	mut principals := field(policy, 'principals').as_map().clone()
+	user := map_identity()!.principal()!
+	mut binding := field(principals,user).as_map().clone()
+	mut grants := []json2.Any{}
+	if uri != '' { grants << json2.Any({'reference':json2.Any(uri), 'to':to}) }
+	binding['referenceGrants'] = grants
+	principals[user] = binding
+	policy['principals'] = principals
+	os.write_file(path, pretty(policy))!
+	return map_source(root,Host{ ...host, approval:load_harness(root,'')!.broker.pin })!
+}
+
+fn test_cross_product_handoff_requires_the_exact_source_projection_and_destination() ! {
+	base := os.join_path(os.temp_dir(), 'hs-handoff-' + rand.uuid_v4())
+	defer { os.rmdir_all(base) or {} }
+	first := os.join_path(base, 'dispatch')
+	second := os.join_path(base, 'returns')
+	host := map_fixture(first, 'dispatch')!
+	other := map_fixture(second, 'returns')!
+	destination := map_source(first,host)!
+	ungoverned := MapSession{[destination,map_source(second,other)!]}
+	id := rand.uuid_v4()
+	alt := rand.uuid_v4()
+	src := rand.uuid_v4()
+	handoff_fixture_write(ungoverned, 'dispatch',id,0,'Destination')!
+	handoff_fixture_write(ungoverned, 'dispatch',alt,0,'Other destination')!
+	handoff_fixture_write(ungoverned, 'returns',src,0,'Private source')!
+	handoff_fixture_write(ungoverned, 'returns',src,1,'Check delivery before release.')!
+	handoff_fixture_write(ungoverned, 'returns',src,2,'Unselected message')!
+	to := 'vroom://dispatch/' + id
+	from := 'vroom://returns/' + src
+	uri := from + '/entry/2'
+	request := '{"tool":"vroom.handoff","product":"dispatch","args":{"id":"${id}","revision":1,"stage":"release","template":"brief","objective":"Plan release","references":["${uri}","${to}/summary/1"]}}'
+	map_denied(ungoverned, request)!
+	allowed := MapSession{[destination,set_reference_grant(second,other,uri,to)!]}
+	result := allowed.handle(parse_json(request)!.as_map())!.as_map()
+	prompt := str_field(result,'prompt')
+	assert prompt.contains('Check delivery before release.')
+	assert prompt.contains('Destination')
+	assert !prompt.contains('Private source') && !prompt.contains('Unselected message')
+	assert !prompt.contains(map_identity()!.principal()!)
+	assert field(result,'bytes').int() == prompt.len
+	assert field(result,'references').as_array().len == 2
+	assert field(field(result,'graph').as_map(),'nodes').as_array().len == 6
+	assert str_field(allowed.handle(parse_json(request)!.as_map())!.as_map(),'digest') == str_field(result,'digest')
+	for bad in [request.replace(uri,from + '/entry/3'),request.replace(uri,from + '/summary/2'),
+		request.replace(id,alt),request.replace(uri,uri + '?grant'),request.replace(uri,to + '/summary/1'),
+		request.replace('Plan release','password=fictional'),request.replace('release','invalid')] {
+		map_denied(allowed,bad)!
+	}
+	// Changing policy invalidates the existing source pin. A new pin with
+	// an explicitly empty allowlist also blocks same-product transfers.
+	revoked := MapSession{[destination,set_reference_grant(second,other,'','')!]}
+	map_denied(allowed,request)!
+	map_denied(revoked,request)!
+	map_denied(revoked,'{"tool":"vroom.handoff","product":"returns","args":{"id":"${src}","revision":3,"stage":"verify","template":"review","objective":"Review","references":["${uri}"]}}')!
+}
+
+fn test_context_reference_releases_only_a_granted_case_field_at_a_known_hash() ! {
+	root := os.join_path(os.temp_dir(), 'hs-field-' + rand.uuid_v4())
+	defer { os.rmdir_all(root) or {} }
+	host := map_fixture(root, 'dispatch')!
+	session := map_session(root,host,'')!
+	id := rand.uuid_v4()
+	handoff_fixture_write(session,'dispatch',id,0,'Review')!
+	open_map_case(session, 'dispatch')!
+	record := session.handle(parse_json('{"tool":"context.get","product":"dispatch","args":{"id":"case:delivery-31"}}')!.as_map())!.as_map()
+	to := 'vroom://dispatch/' + id
+	uri := to + '/context/' + str_field(record,'hash').all_after('sha256:') + '/description'
+	request := '{"tool":"vroom.handoff","product":"dispatch","args":{"id":"${id}","revision":1,"stage":"release","template":"brief","objective":"Plan release","references":["${uri}"]}}'
+	map_denied(session,request)!
+	allowed := MapSession{[set_reference_grant(root,host,uri,to)!]}
+	result := allowed.handle(parse_json(request)!.as_map())!.as_map()
+	assert str_field(field(result,'references').as_array()[0].as_map(),'text') == 'Verify queue owner'
+	assert !encode(result).contains('route-exceptions')
+	assert !encode(result).contains('delivery-31')
+	map_denied(allowed,request.replace('/description','/intent'))!
+	allowed.handle(parse_json('{"tool":"case.message","product":"dispatch","args":{"id":"delivery-31","message":"Private follow up"}}')!.as_map())!
+	map_denied(allowed,request)!
+}

@@ -8,18 +8,19 @@ pub fn cli_command(command string) (arity int, scope int)
 		(arity == 1) == (command == 'run')
 		(arity == 2) == (command == 'rules' || command == 'credential')
 		(arity == -1) == (scope == 0)
-		scope >= 0 && scope <= 4
+		scope >= 0 && scope <= 5
 		(scope == 1) == (command == 'credential' || command == 'login' || command == 'logout' || command == 'whoami'
-			|| command == 'pin' || command == 'sync' || command == 'check')
-		(scope == 2) == (command == 'review' || command == 'rules' || command == 'run'
+			|| command == 'pin' || command == 'sync' || command == 'check' || command == 'standards')
+		(scope == 2) == (command == 'review' || command == 'run'
 			|| command == 'skills' || command == 'harness-mcp' || command == 'map' || command == 'vroom')
 		(scope == 3) == (command == 'activity')
 		(scope == 4) == (command == 'telemetry')
+		(scope == 5) == (command == 'rules')
 {
 	mut count := 0
 	mut options := 0
 	if command == 'login' || command == 'logout' || command == 'whoami' || command == 'pin'
-		|| command == 'sync' || command == 'check' {
+		|| command == 'sync' || command == 'check' || command == 'standards' {
 		options = 1
 	} else if command == 'credential' {
 		count = 2
@@ -29,7 +30,7 @@ pub fn cli_command(command string) (arity int, scope int)
 		options = 2
 	} else if command == 'rules' {
 		count = 2
-		options = 2
+		options = 5
 	} else if command == 'review' || command == 'skills' || command == 'harness-mcp' || command == 'map' || command == 'vroom' {
 		options = 2
 	} else if command == 'activity' {
@@ -45,12 +46,12 @@ pub fn cli_command(command string) (arity int, scope int)
 // No command can take identity or approval from an option.
 pub fn cli_option(scope int, key string, long_option bool, duplicate bool) bool
 	ensures
-		result == (long_option && !duplicate && scope >= 1 && scope <= 4
+		result == (long_option && !duplicate && scope >= 1 && scope <= 5
 			&& (key == 'root' || (scope >= 2 && key == 'policy')
-				|| (scope >= 3 && (key == 'trace' || key == 'user'))
-				|| (scope == 3 && key == 'limit') || (scope == 4 && key == 'format')))
+				|| (scope >= 3 && scope <= 4 && (key == 'trace' || key == 'user'))
+				|| (scope == 3 && key == 'limit') || (scope == 4 && key == 'format') || (scope == 5 && key == 'stage')))
 {
-	if !long_option || duplicate || scope < 1 || scope > 4 {
+	if !long_option || duplicate || scope < 1 || scope > 5 {
 		return false
 	}
 	if key == 'root' {
@@ -60,9 +61,9 @@ pub fn cli_option(scope int, key string, long_option bool, duplicate bool) bool
 		return scope >= 2
 	}
 	if key == 'trace' || key == 'user' {
-		return scope >= 3
+		return scope >= 3 && scope <= 4
 	}
-	return (scope == 3 && key == 'limit') || (scope == 4 && key == 'format')
+	return (scope == 3 && key == 'limit') || (scope == 4 && key == 'format') || (scope == 5 && key == 'stage')
 }
 
 pub fn cli_format(name string) (valid bool, prometheus bool)

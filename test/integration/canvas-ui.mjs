@@ -682,3 +682,234 @@ test('mobile Vroom directory pages large lists and finds archived rooms beyond t
   await page.getByText('Operations 59').waitFor();
   assert.ok(await page.locator('#board').evaluate(el => el.scrollWidth <= el.clientWidth));
 });
+
+async function openHandoff(t,mobile = false,fork = false) {
+  const id = 'ab000000-0000-4000-a000-000000000001';
+  const peerId = 'ab000000-0000-4000-a000-000000000002';
+  const sourceId = 'ab000000-0000-4000-a000-000000000003';
+  const uri = 'vroom://dispatch/' + id, peer = 'vroom://returns/' + peerId;
+  const at = '2026-01-01T01:00:00Z';
+  const room = (product,id,title) => ({product,id,title,updatedAt:at,revision:4,archived:false,pinCount:1,messageCount:3});
+  let products;
+  const {page} = await openMap(t,{mobile,prepare:items => {
+    products = items;
+    for (const p of products) p.permissions.push('context.get','vroom.read','vroom.handoff');
+    items[0].vrooms = [room('dispatch',id,'Carrier cutoff')];
+    items[1].vrooms = [room('returns',peerId,'Return windows')];
+    if (fork) {
+      items[0].vrooms.push({...room('dispatch',sourceId,'Original'),revision:52,messageCount:51});
+      Object.assign(items[0].vrooms[0],{sourceId,sourceRevision:52});
+      items[0].vrooms[0].messageCount += 51;
+    }
+  }});
+  if (mobile) await page.setViewportSize({width:320,height:810});
+  const calls = [];
+  const prompt = 'Review the transfer.\n<svg onload="alert(1)"> is plain text.';
+  await page.route(origin + '/api',async route => {
+    const request = route.request().postDataJSON();
+    const {tool,args} = request;
+    if (!tool.startsWith('vroom.')) return route.fallback();
+    calls.push(request);
+    const deny = () => route.fulfill({status:403,json:{error:'Denied'}});
+    const product = products.find(p => p.id === request.product);
+    const summary = product?.vrooms.find(s => s.id === args.id);
+    if (!summary || !product.permissions.includes(tool)) return deny();
+    if (tool === 'vroom.read' && Object.keys(args).length === 1) {
+      const actor = 'mapper@' + product.user;
+      const inherited = fork && args.id === id ? Array.from({length:51},(_,index) => ({
+        action:'message',actor,at,revision:index + 2,message:'Prior note ' + index,inherited:true,sourceId,
+      })) : [];
+      return route.fulfill({json:{...summary,tasks:[],pins:[{target:'component:queue',hash:digest('d')}],
+        entries:[...inherited,{action:inherited.length ? 'fork' : 'create',actor,at,revision:1},
+          {action:'message',actor,at,revision:2,message:'Review ' + summary.title},
+          {action:'generate',actor,at,revision:3,provider:'local',message:'What is missing?'},
+          {action:'respond',actor,at,revision:4,provider:'local',model:'fixture',message:'Confirm the cutoff.'}]}});
+    }
+    if (tool !== 'vroom.handoff' || args.objective === 'Denied export') return deny();
+    const references = [...args.references].sort().map(uri => ({
+      uri,kind:uri.split('/').at(-2),text:'Approved excerpt',digest:digest('b'),
+    }));
+    return route.fulfill({json:{product:summary.product,id:summary.id,revision:summary.revision,
+      stage:args.stage,template:args.template,bytes:850,digest:digest('c'),prompt,references,
+      graph:{nodes:[{id:'agent',data:{task:'Review supplied evidence.'}},
+        {id:'output',data:{format:'JSON object',required:['findings','citations'],citations:'Cite each claim.'}},
+        {id:'exit',data:['Flag unmet guardrails.']}]},
+      guidance:{iterations:2,signals:['handoff','verify'],considerations:[
+        {id:'example',title:'Review controls',priority:1,url:'https://example.org/check',
+          question:'Who approves the change?',guardrail:'Seek approval.',rationale:'Maintain traceability.'},
+      ]}}});
+  });
+  await page.evaluate(() => Object.defineProperty(navigator,'clipboard',{
+    value:{writeText:async value => { window.copied = value }},
+  }));
+  const btn = name => page.getByRole('button',{name,exact:true});
+  const copied = () => page.evaluate(() => window.copied);
+  await btn('Vrooms').click();
+  const search = page.getByRole('searchbox',{name:'Search Vrooms'});
+  await search.fill(uri);
+  assert.equal(await page.locator('.room-link').count(),1);
+  await search.press('Enter');
+  await page.locator('.vroom-workspace').waitFor();
+  return {page,btn,copied,calls,products,id,uri,peer,prompt,source:'vroom://dispatch/' + sourceId};
+}
+
+test('private Vroom links and cross-product handoff recipes contain no session secret', async t => {
+  const {page,btn,copied,calls,id,uri,peer,prompt} = await openHandoff(t);
+  await btn('Copy Vroom link').click();
+  assert.equal(await copied(),uri);
+  assert.equal(page.url(),origin + '/');
+  for (const revision of [2,3,4]) {
+    await btn('Copy entry ' + revision + ' reference').click();
+    assert.equal(await copied(),uri + '/entry/' + revision);
+  }
+  assert.equal(await btn('Copy entry 1 reference').count(),0);
+  await btn('Copy Queue reference').click();
+  const record = await copied();
+  assert.equal(record,uri + '/record/' + 'd'.repeat(64));
+  await btn('Build handoff').click();
+  assert.equal(await btn('Show earlier messages').count(),0);
+  await page.locator('#handoff-stage').selectOption('verify');
+  await page.locator('#handoff-template').selectOption('review');
+  await page.locator('#handoff-objective').fill('Confirm carrier ownership.');
+  await btn('Copy reference').click();
+  assert.equal(await copied(),uri + '/summary/4');
+  await btn('Add reference').click();
+  await btn('Add reference').click();
+  await page.getByText('This reference is already included.').waitFor();
+  await btn('Remove reference 1').click();
+  await page.locator('#handoff-uri').fill(record);
+  await btn('Add reference').click();
+  await page.locator('#handoff-source').selectOption(peer);
+  await page.locator('#handoff-reference').selectOption(peer + '/entry/2');
+  await btn('Add reference').click();
+  await btn('Preview handoff').click();
+  await page.getByText('Who approves the change?').waitFor();
+  await page.getByText('Review supplied evidence.').waitFor();
+  await page.getByText('Output and exit criteria').click();
+  await page.getByText('Flag unmet guardrails.').waitFor();
+  assert.equal(await page.locator('#handoff-prompt').inputValue(),prompt);
+  const args = {id,revision:4,stage:'verify',template:'review',objective:'Confirm carrier ownership.',
+    references:[record,peer + '/entry/2']};
+  assert.deepEqual(calls.at(-1),{tool:'vroom.handoff',product:'dispatch',args});
+  await btn('Copy prompt').click();
+  assert.equal(await copied(),prompt);
+  await btn('Copy recipe').click();
+  assert.deepEqual(JSON.parse(await copied()),args);
+  assert.ok(!(await copied()).includes(secret));
+  const download = page.waitForEvent('download');
+  await btn('Download recipe').click();
+  let body = '';
+  for await (const chunk of await (await download).createReadStream()) body += chunk;
+  assert.deepEqual(JSON.parse(body),args);
+  await btn('Edit handoff').click();
+  assert.equal(await page.locator('.handoff-list li').count(),2);
+  assert.equal(await page.locator('#handoff-prompt').count(),0);
+  await page.locator('#handoff-objective').fill('Denied export');
+  await btn('Preview handoff').click();
+  await page.getByText(/Could not verify the selected Vroom/).waitFor();
+  assert.equal(await btn('Copy prompt').count(),0);
+  assert.equal(await btn('Copy recipe').count(),0);
+});
+
+test('room map connects visible forks, reuses local filters and opens links by keyboard', async t => {
+  const {page,btn,copied,calls,id,uri} = await openHandoff(t,false,true);
+  await btn('Vrooms').click();
+  await btn('Clear filters').click();
+  const before = calls.length;
+  await btn('Room map').press('Enter');
+  assert.equal(await btn('Room map').getAttribute('aria-pressed'),'true');
+  assert.equal(await page.locator('.room-map .room-branch').count(),2);
+  assert.equal(await page.locator('.room-map .room-node').count(),3);
+  assert.equal(await page.locator('.room-node .room-fork .room-origin').textContent(),'Fork of Original · r52');
+  await btn('Copy Carrier cutoff link').press('Space');
+  assert.equal(await copied(),uri);
+  const query = page.getByRole('searchbox',{name:'Search Vrooms'});
+  await query.fill('Carrier');
+  assert.equal(await page.locator('.room-node').count(),1);
+  assert.equal(await page.locator('.room-fork').count(),0);
+  assert.ok(!(await page.locator('.room-map').innerText()).includes('Original'));
+  await btn('List').click();
+  assert.equal(await page.locator('.room-group .room-link').count(),1);
+  await btn('Room map').click();
+  assert.equal(calls.length,before);
+  await page.locator('.room-map .room-link').press('Enter');
+  await page.locator('.vroom-workspace').waitFor();
+  assert.deepEqual(calls.at(-1),{tool:'vroom.read',args:{id},product:'dispatch'});
+});
+
+test('mobile room map respects archive filters, product grants and limited width', async t => {
+  let products;
+  const {page} = await openMap(t,{mobile:true,prepare:items => {
+    products = items;
+    withVroomDirectory(products);
+    products[0].vrooms[1].sourceId = products[0].vrooms[0].id;
+    products[0].vrooms[1].title = 'Review'.repeat(26);
+  }});
+  await page.setViewportSize({width:320,height:810});
+  await page.locator('#rooms').tap();
+  const toggle = page.getByRole('button',{name:'Room map'});
+  await toggle.tap();
+  assert.equal(await page.locator('.room-node').count(),3);
+  assert.ok(await page.locator('#board').evaluate(el => el.scrollWidth <= el.clientWidth));
+  await page.getByLabel('Vroom product').selectOption('dispatch');
+  assert.equal(await page.locator('.room-node').count(),2);
+  await page.getByLabel('Vroom status').selectOption('archived');
+  assert.equal(await page.locator('.room-node').count(),1);
+  assert.equal(await page.locator('.room-node .room-archived').textContent(),'Archived');
+  products[0].permissions = ['map.view'];
+  await page.locator('#refresh').tap();
+  await page.getByLabel('Vroom product').waitFor({state:'hidden'});
+  await toggle.tap();
+  assert.deepEqual(await page.locator('.room-node strong').allTextContents(),['Queue delays']);
+  assert.equal(await page.locator('.room-branch .new-vroom').count(),0);
+});
+
+test('handoff pagination preserves original entry identifiers in forked Vrooms', async t => {
+  const {page,btn,copied,source} = await openHandoff(t,false,true);
+  await btn('Copy entry 52 reference').click();
+  assert.equal(await copied(),source + '/entry/52');
+  await btn('Build handoff').click();
+  const options = page.locator('#handoff-reference option[value*="/entry/"]');
+  assert.equal(await options.count(),50);
+  await btn('Show earlier messages').click();
+  assert.equal(await options.count(),54);
+  assert.equal(await btn('Show earlier messages').count(),0);
+  await page.locator('#handoff-reference').selectOption(source + '/entry/2');
+  await btn('Add reference').click();
+  assert.equal(await page.locator('.handoff-list code').textContent(),source + '/entry/2');
+});
+
+test('mobile handoff rejects unsafe inputs and clears the preview after a source loses access', async t => {
+  const {page,btn,products,calls,peer} = await openHandoff(t,true);
+  await btn('Build handoff').tap();
+  await page.locator('#handoff-stage').selectOption('design');
+  await page.locator('#handoff-template').selectOption('brief');
+  const objective = page.locator('#handoff-objective');
+  await objective.fill('é'.repeat(257));
+  await btn('Preview handoff').tap();
+  await page.getByText(/objective of 1 to 512 bytes/).waitFor();
+  await objective.fill('Review the cutoff.');
+  await btn('Preview handoff').tap();
+  await page.getByText('Add at least one reference.').waitFor();
+  const input = page.locator('#handoff-uri');
+  await input.fill(origin + '/#' + secret);
+  await btn('Add reference').tap();
+  await page.getByText(/paste an exact reference/).waitFor();
+  assert.equal(calls.filter(c => c.tool === 'vroom.handoff').length,0);
+  await input.fill(peer + '/summary/4');
+  await btn('Add reference').tap();
+  assert.ok(await page.locator('dialog').evaluate(el => el.scrollWidth <= el.clientWidth));
+  await btn('Preview handoff').tap();
+  await page.locator('#handoff-prompt').waitFor();
+  assert.ok(await page.locator('dialog').evaluate(el => el.scrollWidth <= el.clientWidth));
+  products[1].permissions = ['map.view','vroom.read'];
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  await page.locator('#handoff-prompt').waitFor({state:'detached'});
+  await btn('Build handoff').tap();
+  assert.equal(await page.locator('#handoff-source option').count(),1);
+  assert.equal(await objective.inputValue(),'');
+  products[0].permissions = ['map.view','vroom.read'];
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  await btn('Build handoff').waitFor({state:'detached'});
+  assert.equal(await page.locator('.handoff').count(),0);
+});

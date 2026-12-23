@@ -127,6 +127,14 @@ fn github_credential(text string, at int) bool {
 // This heuristic is a backstop to explicit output allowlists.
 fn credential_marker(text string) bool {
 	lower := text.to_lower_ascii().replace(r'\"', '"')
+	// A Vroom launcher fragment is a bearer secret even in quoted JSON.
+	for prefix in ['://127.0.0.1:', '://localhost:'] {
+		if !lower.contains(prefix) { continue }
+		for part in lower.split(prefix)[1..] {
+			port := part.all_before('/#')
+			if port.len in 1 .. 6 && port.len < part.len && port.bytes().all(it.is_digit()) { return true }
+		}
+	}
 	for i, ch in lower {
 		if ch == `:` && embedded_userinfo(lower, i) { return true }
 		if ch == `g` && github_credential(lower, i) { return true }

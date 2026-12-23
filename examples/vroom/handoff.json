@@ -1,0 +1,11 @@
+{
+  "id": "a7accbea-b029-4701-a1cb-bb1e335c67b4",
+  "revision": 6,
+  "stage": "operate",
+  "template": "decision",
+  "objective": "Decide who should cover the weekend carrier cutoff.",
+  "references": [
+    "vroom://dispatch/a7accbea-b029-4701-a1cb-bb1e335c67b4/entry/2",
+    "vroom://dispatch/a7accbea-b029-4701-a1cb-bb1e335c67b4/summary/1"
+  ]
+}

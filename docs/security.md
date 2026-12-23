@@ -4,9 +4,13 @@ An operator selects versioned security packs in [harness.json](../harness.json).
 
 ## Review a release decision
 
+Use [stage guidance](standards-guidance.md) alongside the mandatory rules. The [weekly checks](standards-sources.md) cover selected publications from NIST, NSA, DoD, CISA and IETF. The embedded catalog hash contributes to the approval digest. Rebuild and obtain a fresh policy review when it changes. The publisher monitoring manifest alone does not affect the executable policy.
+
+`hashish review` reports `guidanceCatalog` and every node's default guidance. Each `rules` report exposes the mandatory `rulesetDigest`, the operator's `approvalDigest` and a `decisionDigest` over the report before that last field is added. Changing the requested stage can change the guidance while the mandatory rules remain the same. The unrestricted master also receives stage questions in the `hashish.dev/advisoryStages` metadata on workflow tools through CLI or MCP discovery. Workflow-only clients receive the workflow interface without internal stage hints.
+
 ```sh
 ./bin/hashish rules inspect result
-./bin/hashish rules inspect briefing
+./bin/hashish rules inspect briefing --stage design
 ./bin/hashish review
 ```
 

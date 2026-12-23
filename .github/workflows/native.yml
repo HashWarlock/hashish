@@ -41,6 +41,11 @@ jobs:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
+      - name: Check standards snapshots and offline refresh behavior
+        if: runner.os == 'Linux'
+        run: |
+          node scripts/standards.mjs check
+          node --test test/integration/standards.test.mjs
       - name: Install Linux SQLite, Secret Service and Z3
         if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y libsqlite3-dev libsecret-1-0 gnome-keyring dbus-daemon z3

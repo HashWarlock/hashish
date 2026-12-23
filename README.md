@@ -10,11 +10,14 @@ Hashish uses a [pinned V revision](mise.toml) with support for contracts and `v 
 bash scripts/bootstrap-v.sh
 .tools/v/v -cc gcc -o bin/hashish cmd/hashish
 ./bin/hashish check
-./bin/hashish rules inspect result
+./bin/hashish standards AC-2
+./bin/hashish rules inspect result --stage release
 ./bin/hashish review
 ```
 
 The [sample policy](harness.json) defines an `inspect` workflow. The `result` node releases a record only when its fields are permitted, the identity matches approved evidence, its page matches a completed read, the access decision is positive, and encoding and credential checks pass. The report shows the exact checks, source citations and digests. No identity provider, database server or model is needed for policy review.
+
+Use [stage guidance](docs/standards-guidance.md) to review the evidence needed at each step. The [weekly publication check](docs/standards-sources.md) proposes updates to a searchable catalog of more than 1,000 active controls, enhancements and citations. Review any new catalog digest before updating the trusted launcher.
 
 ## Run a workflow
 
@@ -28,7 +31,7 @@ For an external product, [try Dispatch](docs/harness.md). Authorized direct skil
 
 ## Start a Vroom
 
-Run `hashish vroom` with an approved, signed-in mapper. Select a product in **My Map** and choose **New Vroom**. Post messages, pin catalog records, run a context check and build a packet of current evidence. Reopen or fork the room from **Vrooms**. For model replies, [install and approve the local V worker](examples/vroom/README.md).
+Run `hashish vroom` with an approved, signed-in mapper. Select a product in **My Map** and choose **New Vroom**. Post messages, pin catalog records, run a context check and build a packet of current evidence. Open **Vrooms → Room map** to find rooms by product or paste a shared link. Choose **Build handoff** to [render a deterministic prompt from permitted references](docs/vroom/handoffs.md). For model replies, [install and approve the local V worker](examples/vroom/README.md).
 
 [Get started with Vroom](docs/vroom/README.md) · [Durable transcripts](docs/durable.md) · [Chord storage](docs/chord.md) · [Port coverage](docs/vroom/parity.md) · [Quality measurements](docs/vroom/quality.md)
 

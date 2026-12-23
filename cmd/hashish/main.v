@@ -14,7 +14,8 @@ Operator commands
   hashish sync
   hashish pin
   hashish review [--policy harness.json]
-  hashish rules <workflow> <node> [--policy harness.json]
+  hashish standards [query]
+  hashish rules <workflow> <node> [--stage stage] [--policy harness.json]
 
 User commands
   hashish login | whoami | logout
@@ -24,6 +25,7 @@ User commands
   hashish vroom list | stats | create <title> | show <id>
   hashish vroom write <args.json> | watch <id> <after>
   hashish vroom context <id> <revision> | run <id> <taskId>
+  hashish vroom handoff <args.json>
   hashish vroom generate <args.json> | drain | worker
   hashish map [--policy harness.json]
   hashish harness-mcp [--policy harness.json]
@@ -76,6 +78,8 @@ fn parse(args []string) !Arguments {
 	}
 	if command == 'vroom' {
 		if !contracts.vroom_command(positional[0] or { '' }, positional.len) { return error(usage) }
+	} else if command == 'standards' {
+		if positional.len > 1 { return error(usage) }
 	} else if positional.len != arity { return error(usage) }
 	if command == 'credential' && !contracts.credential_command(positional[1], positional[0]) {
 		return error(usage)
@@ -118,7 +122,8 @@ fn execute(cmd Arguments) !json2.Any {
 		'skills' { return hashish.list_skills(root, opts['policy'])! }
 		'vroom' { return hashish.vroom(root, opts['policy'], cmd.args)! }
 		'run' { return hashish.run_request(root, opts['policy'], first)! }
-		'rules' { return hashish.review_rules(root, opts['policy'], first, cmd.args[1])! }
+		'standards' { return hashish.standards(first)! }
+		'rules' { return hashish.review_stage(root, opts['policy'], first, cmd.args[1], opts['stage'])! }
 		'pin' { return hashish.pin(root)! }
 		'sync' { return hashish.sync(root)! }
 		'check' { return hashish.check(root)! }

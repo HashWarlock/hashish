@@ -68,6 +68,11 @@ async function benchmark({ post, pid }, root) {
     assert.equal(packet.entries.at(-1).message, message);
     assert.ok(packet.bytes <= 32768);
     assert.equal(packet.entries.length + packet.omittedEntries, i+1);
+    const handoff = await measure(i, 'handoff', 'vroom.handoff', { id, revision:i+2,
+      stage:'operate',template:'brief',objective:'Plan a dispatch review',
+      references:['vroom://dispatch/' + id + '/entry/' + (i+2)] });
+    assert.equal(handoff.references[0].text,message);
+    assert.equal(handoff.bytes,Buffer.byteLength(handoff.prompt));
   }
   const after = counters(pid, root);
   const resources = { processPeakKiB:after.highWaterKiB };
@@ -115,6 +120,23 @@ async function browserCheck({ href, post }) {
     await page.getByText('Untrusted room messages').waitFor();
     await capture('vroom-context');
     await button('Close dialog').click();
+    await button('Build handoff').click();
+    await page.locator('#handoff-stage').selectOption('operate');
+    await page.locator('#handoff-template').selectOption('decision');
+    await page.locator('#handoff-objective').fill('Decide who should cover the weekend carrier cutoff. Review [nist.ac-2.1].');
+    await button('Add reference').click();
+    const message = page.locator('#handoff-reference option[value$="/entry/2"]');
+    await page.locator('#handoff-reference').selectOption(await message.getAttribute('value'));
+    await button('Add reference').click();
+    await capture('vroom-references');
+    await button('Preview handoff').click();
+    const handoff = JSON.parse(await page.locator('#handoff-prompt').inputValue());
+    assert.equal(handoff.protocol,'hashish.vroom.handoff/v1');
+    assert.equal(handoff.nodes[1].data.length,2);
+    assert.match(handoff.nodes[1].data[0].text,/weekend cutoff/);
+    assert.ok(handoff.nodes[2].data.considerations.some(item=>item.id==='nist.ac-2.1' && item.explicit));
+    await capture('vroom-handoff');
+    await button('Close dialog').click();
     // This disposable product grants only the synthetic local worker in
     // generation.mjs. Exercise the signed-in UI through the real V server.
     const before = (await post('vroom.stats')).usage;
@@ -137,6 +159,18 @@ async function browserCheck({ href, post }) {
     assert.deepEqual(await page.locator('.room-usage dd').allTextContents(),
       [before.responses + 1,before.inputTokens + 103,before.outputTokens + 17].map(String));
     await capture('vroom-metrics');
+    await button('Close dialog').click();
+    await page.locator('#rooms').click();
+    await button('Room map').click();
+    await page.locator('.room-map .room-fork').first().waitFor();
+    await capture('vroom-map');
+    const roomId = handoff.nodes[0].data.room;
+    const search = page.getByRole('searchbox',{name:'Search Vrooms'});
+    await search.fill(roomId);
+    assert.equal(await page.locator('.room-map .room-node').count(),1);
+    await search.press('Enter');
+    await button('Build handoff').waitFor();
+    assert.equal(await page.locator('#board h2').first().innerText(),'Weekend handoffs');
     assert.deepEqual(errors, []);
   } finally {
     await browser.close();

@@ -7,6 +7,7 @@ import hashish.internal.durable
 import hashish.internal.model { Graph, digest, encode, field, str_field }
 import hashish.internal.vroom
 import json2
+import os
 import rand
 import strconv
 
@@ -20,6 +21,10 @@ pub fn vroom_command(root string, policy string, args []string) !json2.Any {
 	match args[0] {
 		'worker', 'drain' { return vroom_worker(root, policy, args[0] == 'worker')! }
 		'stats' { tool = 'vroom.stats' }
+		'handoff' {
+			tool = 'vroom.handoff'
+			path = args[1]
+		}
 		'generate' {
 			tool = 'vroom.generate'
 			path = args[1]
@@ -57,7 +62,12 @@ pub fn vroom_command(root string, policy string, args []string) !json2.Any {
 		}
 		else {}
 	}
-	return harness_host(policy).call(root, Operation{
+	mut host := harness_host(policy)
+	if tool == 'vroom.handoff' && os.getenv('HASHISH_MAP_PORTFOLIO') != '' {
+		session := map_session(root, host, os.getenv('HASHISH_MAP_PORTFOLIO'))!
+		host = session.portfolio_host(session.sources[0].host)
+	}
+	return host.call(root, Operation{
 		action: 'vroom.cli'
 		path: path
 		request: {
@@ -123,6 +133,9 @@ fn (h Harness) vroom_request(host Host, tool string, args map[string]json2.Any, 
 				return error('Vroom revision changed')
 			}
 			return vroom.packet(h.view(host.actor, Graph{})!, room, budget)!
+		}
+		'vroom.handoff' {
+			return h.handoff(host, args) or { return error('Handoff unavailable. Check references, permissions and revision.') }
 		}
 		'vroom.generate' { return h.queue_generation(host, args)! }
 		'vroom.write' {

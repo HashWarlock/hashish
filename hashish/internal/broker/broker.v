@@ -3,6 +3,8 @@ module broker
 import hashish.internal.catalog { Catalog, GraphBuilder }
 import hashish.internal.contracts
 import hashish.internal.extensions
+import hashish.internal.guidance
+import hashish.internal.references
 import hashish.internal.model { Graph, digest, field, registry_entries, sorted_keys, str_field, string_list, strings_any, valid_principal }
 import hashish.internal.schema { catalog_schema, missing_fields }
 import hashish.internal.security { load_packs }
@@ -10,7 +12,7 @@ import json2
 
 const harness_tools = ['context.query', 'context.get', 'context.build', 'case.get', 'case.open',
 	'case.message', 'case.decide', 'case.close', 'memory.record', 'catalog.compare', 'catalog.review',
-	'catalog.publish', 'vroom.read', 'vroom.stats', 'vroom.write', 'vroom.context', 'vroom.run', 'vroom.generate', 'map.view', 'map.comment', 'map.review', 'map.layout']
+	'catalog.publish', 'vroom.read', 'vroom.stats', 'vroom.handoff', 'vroom.write', 'vroom.context', 'vroom.run', 'vroom.generate', 'map.view', 'map.comment', 'map.review', 'map.layout']
 
 pub const management_tools = ['case.open', 'case.message', 'case.decide', 'case.close', 'memory.record',
 	'catalog.publish', 'vroom.write', 'vroom.run', 'vroom.generate', 'map.comment', 'map.review', 'map.layout']
@@ -161,6 +163,7 @@ pub fn new_broker(c Catalog, policy map[string]json2.Any) !Broker {
 	// Include all policy sources so repository edits cannot silently relax controls.
 	fingerprint := digest(json2.Any({
 		'registry':  json2.Any(policy)
+		'guidanceCatalog': json2.Any(guidance.catalog_digest())
 		'securityPacks': json2.Any(packs)
 		'standards': json2.Any(c.standards)
 		'traits':    field(c.product, 'traits')
@@ -174,6 +177,7 @@ pub fn new_broker(c Catalog, policy map[string]json2.Any) !Broker {
 	for user, bindings in registry_entries(policy, 'principals') {
 		if !valid_principal(user) { return error('Invalid principal digest') }
 		grants := bindings.as_map()
+		references.validate_policy(id, grants)!
 		bound := string_list(grants, 'agents')
 		subset(bound, agents.keys(), 'agent')!
 		workflow_only := field(grants, 'workflowOnly').bool()

@@ -12,19 +12,20 @@ bin/hashish check
 bin/hashish review
 node --test test/integration/oauth.test.mjs
 node --test test/integration/canvas-ui.mjs
+node --test test/integration/standards.test.mjs
 HASHISH_VROOM_BROWSER=1 HASHISH_VROOM_BENCH=1 node --test test/integration/oauth.test.mjs
 HASHISH_DURABLE_TURN_BENCH=1 .tools/v/v -cc gcc hashish/internal/durable/bench_test.v
 HASHISH_DURABLE_BENCH=1 .tools/v/v -cc gcc hashish/internal/durable/bench_test.v
 HASHISH_CHORD_BENCH=1 .tools/v/v -cc gcc hashish/internal/chord/bench_test.v
 ```
 
-The browser suite tests the embedded assets with isolated responses, including narrow screens, keyboard and touch interaction, denied access, draft preservation, room management and directory filtering. The additional browser flag runs Chromium against the real V binary and disposable HTTPS issuer. Set `HASHISH_VROOM_SCREENSHOTS` to an existing private directory to capture the create dialog, workspace, context, synthetic model response and metrics views. The launcher URL contains a secret. Never publish it.
+The browser suite tests the embedded assets with isolated responses, including narrow screens, keyboard and touch interaction, denied access, draft preservation, room management and directory filtering. The additional browser flag runs Chromium against the real V binary and disposable HTTPS issuer. Set `HASHISH_VROOM_SCREENSHOTS` to an existing private directory to capture the room map, create dialog, workspace, context, reference picker, handoff, synthetic model response and metrics views. The launcher URL contains a secret. Never publish it.
 
 ## What the checks establish
 
-- The [integration scenario](../../test/integration/vroom.mjs) goes through two signed-in users, separate browser hosts and CLI processes. It checks request replay, stale evidence, ownership, task recovery, forks, revocation, metrics isolation and absence of message text from the audit database.
+- The [integration scenario](../../test/integration/vroom.mjs) goes through two signed-in users, separate browser hosts and CLI processes. It checks repeatable handoffs across CLI and browser API, request replay, stale evidence, ownership, task recovery, forks, revocation, metrics isolation and absence of message text from the audit database.
 - The [Chord](../chord.md) and [Durable](../durable.md) tests cover transaction conflicts, concurrent updates, typed JSON, historical revisions, reset boundaries, interrupted claims, stale worker completions and retry exhaustion. The [delta vectors](../../hashish/internal/chord/testdata/pi-delta.json) cover 16 accepted inputs and 8 expected rejections at the reference revision. The upstream decoder was also checked against 16 V-generated batches.
-- Formal checks prove postconditions for selected pure functions including [storage](../../hashish/internal/contracts/chord.v), [room transitions](../../hashish/internal/contracts/durable.v), [Vroom authorization and context](../../hashish/internal/contracts/vroom.v) and [map routing](../../hashish/internal/contracts/productmap.v). SQLite, network behavior, native bindings, rendering and the entire executable remain outside those proofs.
+- Formal checks prove postconditions for selected pure functions including [storage](../../hashish/internal/contracts/chord.v), [room transitions](../../hashish/internal/contracts/durable.v), [Vroom authorization and context](../../hashish/internal/contracts/vroom.v), [reference authorization](../../hashish/internal/contracts/references.v), [guidance bounds](../../hashish/internal/contracts/guidance.v) and [map routing](../../hashish/internal/contracts/productmap.v). SQLite, network behavior, native bindings, rendering and the entire executable remain outside those proofs.
 - `hashish vroom stats` measures product-specific logical storage and the signed-in user's terminal Vroom operations. It groups by action and reports counts, outcomes, elapsed sum, min, max and nearest-rank p50, p95 and p99 in whole milliseconds. It excludes the stats call itself. These internal action spans start after authentication, broker admission and argument validation. Earlier denials appear in the host or broker audit trail. Trace the complete request with [activity and telemetry](../observability.md).
 
 ## Local turn measurements
@@ -41,6 +42,23 @@ The [turn benchmark](../../hashish/internal/durable/bench_test.v) used 100 sampl
 | Read a historical 32 KiB input | 9.82 | 16.80 |
 
 The benchmark verified usage after 220 accepted replies. The turn room reached 835 commits, 3,165 versions and 1,634,041 logical bytes.
+
+## Room map and handoff measurements
+
+The [signed-in Chromium scenario](../../test/integration/vroom-quality.mjs) displayed the fork relationship on the room map, filtered by an exact room address and previewed two references. It requested a specific NIST enhancement alongside the stage guidance. The [two-user API test](../../test/integration/vroom.mjs) checked that the CLI and canvas API rendered the same bytes even with reversed reference order.
+
+The Linux x86-64 benchmark ran 300 timed requests against the signed-in V server after five warmup rounds. Each handoff selected one message, rendered the operate-stage brief and returned the graph, citations, guidance and prompt. Measurements include local TLS identity checks, policy admission, storage, rendering and JSON transfer. They exclude an external model. These measurements describe one run on a shared host. At 50 samples the 99th percentile equals the maximum.
+
+| Operation | p50 ms | p95 ms | p99 ms | Mean ms | Ops/s | Mean JSON bytes |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| append | 105.11 | 183.04 | 275.94 | 122.06 | 8.19 | 149.94 |
+| retry | 102.09 | 209.28 | 442.43 | 120.54 | 8.30 | 149.94 |
+| watchOne | 101.45 | 188.57 | 199.12 | 117.00 | 8.55 | 332.76 |
+| read | 104.15 | 171.80 | 201.62 | 113.76 | 8.79 | 8156.06 |
+| context | 111.31 | 234.03 | 481.89 | 137.99 | 7.25 | 11562.46 |
+| handoff | 187.86 | 357.75 | 369.27 | 206.44 | 4.84 | 22118.34 |
+
+The foreground server reached 21,400 KiB peak RSS. Its room and audit databases grew by 106,496 and 684,032 bytes. See `handoffBrowserAndApi` in [the recorded results](measurements.json).
 
 ## Signed-in browser and system keystore
 

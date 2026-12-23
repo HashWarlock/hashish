@@ -22,6 +22,7 @@ struct Host {
 	model_turn bool
 	// Set only by MapSession after checking each portfolio member.
 	map_products []string
+	reference_sources []ReferenceSource
 	identify fn () !Identity = oauth_identity
 }
 

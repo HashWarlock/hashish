@@ -421,5 +421,88 @@
         "meanJsonBytes": 11562.46
       }
     }
+  },
+  "handoffBrowserAndApi": {
+    "platform": "linux",
+    "arch": "x64",
+    "node": "v24.22.3",
+    "warmup": 5,
+    "samples": 50,
+    "resources": {
+      "processPeakKiB": 21400,
+      "serverCpuTicksDelta": 1338,
+      "readBytesDelta": 0,
+      "writeBytesDelta": 109342720,
+      "roomDbBytesDelta": 106496,
+      "auditDbBytesDelta": 684032
+    },
+    "results": {
+      "append": {
+        "n": 50,
+        "minMs": 87.712,
+        "p50Ms": 105.107,
+        "p95Ms": 183.043,
+        "p99Ms": 275.945,
+        "maxMs": 275.945,
+        "meanMs": 122.065,
+        "opsPerSecond": 8.192,
+        "meanJsonBytes": 149.94
+      },
+      "retry": {
+        "n": 50,
+        "minMs": 76.747,
+        "p50Ms": 102.091,
+        "p95Ms": 209.285,
+        "p99Ms": 442.433,
+        "maxMs": 442.433,
+        "meanMs": 120.538,
+        "opsPerSecond": 8.296,
+        "meanJsonBytes": 149.94
+      },
+      "watchOne": {
+        "n": 50,
+        "minMs": 80.476,
+        "p50Ms": 101.454,
+        "p95Ms": 188.57,
+        "p99Ms": 199.123,
+        "maxMs": 199.123,
+        "meanMs": 117.001,
+        "opsPerSecond": 8.547,
+        "meanJsonBytes": 332.76
+      },
+      "read": {
+        "n": 50,
+        "minMs": 79.776,
+        "p50Ms": 104.152,
+        "p95Ms": 171.801,
+        "p99Ms": 201.62,
+        "maxMs": 201.62,
+        "meanMs": 113.757,
+        "opsPerSecond": 8.791,
+        "meanJsonBytes": 8156.06
+      },
+      "context": {
+        "n": 50,
+        "minMs": 86.806,
+        "p50Ms": 111.311,
+        "p95Ms": 234.029,
+        "p99Ms": 481.887,
+        "maxMs": 481.887,
+        "meanMs": 137.987,
+        "opsPerSecond": 7.247,
+        "meanJsonBytes": 11562.46
+      },
+      "handoff": {
+        "n": 50,
+        "minMs": 155.814,
+        "p50Ms": 187.858,
+        "p95Ms": 357.749,
+        "p99Ms": 369.269,
+        "maxMs": 369.269,
+        "meanMs": 206.444,
+        "opsPerSecond": 4.844,
+        "meanJsonBytes": 22118.34
+      }
+    }
   }
 }

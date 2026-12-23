@@ -30,8 +30,8 @@ A partial row has working V behavior and outstanding differences. Open rows requ
 | Chord links and workers | Open | Local polling and signed-in HTTP operate through Hashish | Live sync, reconnect, remote watches, compression, worker transports and plugin hosts |
 | Chord application surfaces | Open | Embedded Hashish canvas | Chord web, React, TUI, launcher, link APIs and surface lifecycle |
 | Observability | Partial | [Local telemetry](../../hashish/internal/telemetry/vroom.v), outcomes, operation percentiles, logical storage and per-user accepted token counts | Chord ingestion compatibility, distributed traces, failed-attempt usage, pricing, time to first token and stream quality |
-| Organization map and catalog | Hashish addition | [Portfolio isolation](../../hashish/internal/engine/map_test.v), product creation of rooms, approved evidence and stale-pin rejection | Expand performance and accessibility coverage across large portfolios |
-| Context and security | Hashish addition | [Byte budget and trust tests](../../hashish/internal/vroom/context_test.v), approved task execution and [decision contracts](../../hashish/internal/contracts/vroom.v) | Extend verification as new capabilities arrive |
+| Organization map and catalog | Hashish addition | [Portfolio isolation](../../hashish/internal/engine/map_test.v), [product room map, namespaced addresses, scoped field grants, pinned evidence and deterministic handoff templates](handoffs.md) | Expand performance and accessibility coverage across large portfolios |
+| Context and security | Hashish addition | [Byte budget and trust tests](../../hashish/internal/vroom/context_test.v), [stage guidance](../standards-guidance.md), approved task execution and [decision contracts](../../hashish/internal/contracts/vroom.v) | Extend verification as new capabilities arrive |
 
 ## Acceptance for the port
 

@@ -33,7 +33,7 @@ fn (h Harness) map_skills(actor string, workflow_only bool) map[string]string {
 	}
 	// Permissions may be registered independently. Resolve prerequisites
 	// after scanning the registry so alphabetical skill order is irrelevant.
-	for tool in ['vroom.read', 'vroom.stats', 'vroom.write', 'vroom.context', 'vroom.run', 'vroom.generate'] {
+	for tool in ['vroom.read', 'vroom.stats', 'vroom.write', 'vroom.context', 'vroom.handoff', 'vroom.run', 'vroom.generate'] {
 		if !contracts.vroom_granted(tool, 'map.view' in allowed, 'vroom.read' in allowed,
 			'vroom.write' in allowed, 'vroom.context' in allowed, 'context.build' in allowed) {
 			allowed.delete(tool)
@@ -254,7 +254,8 @@ fn (session MapSession) handle(request map[string]json2.Any) !json2.Any {
 		for source in session.sources {
 			if source.product != product { continue }
 			action := if route == 2 { 'map.context' } else { 'map.write' }
-			return source.host.call(source.root, Operation{ action: action, request: request }) or {
+			host := if tool == 'vroom.handoff' { session.portfolio_host(source.host) } else { source.host }
+			return host.call(source.root, Operation{ action: action, request: request }) or {
 				// Never echo user-controlled arguments or internal paths to the browser.
 				if tool.starts_with('vroom.') {
 					return error('Vroom request declined. Refresh the room and check the revision, access and input.')

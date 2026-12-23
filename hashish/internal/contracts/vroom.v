@@ -3,12 +3,12 @@ module contracts
 pub fn vroom_command(action string, argc int) bool
 	ensures
 		result == ((action == '' && argc == 0) || ((action == 'list' || action == 'stats' || action == 'worker' || action == 'drain') && argc == 1)
-			|| ((action == 'show' || action == 'generate' || action == 'write' || action == 'create') && argc == 2)
+			|| ((action == 'show' || action == 'handoff' || action == 'generate' || action == 'write' || action == 'create') && argc == 2)
 			|| ((action == 'watch' || action == 'context' || action == 'run') && argc == 3))
 {
 	if action == '' { return argc == 0 }
 	if action == 'list' || action == 'stats' || action == 'worker' || action == 'drain' { return argc == 1 }
-	if action == 'show' || action == 'generate' || action == 'write' || action == 'create' { return argc == 2 }
+	if action == 'show' || action == 'handoff' || action == 'generate' || action == 'write' || action == 'create' { return argc == 2 }
 	return argc == 3 && (action == 'watch' || action == 'context' || action == 'run')
 }
 
@@ -18,14 +18,14 @@ pub fn vroom_granted(tool string, view bool, read bool, write bool, packet bool,
 	ensures
 		result == (view && read && (tool == 'vroom.read' || tool == 'vroom.stats'
 			|| (tool == 'vroom.write' && write)
-			|| (tool == 'vroom.context' && packet && build)
+			|| ((tool == 'vroom.context' || tool == 'vroom.handoff') && packet && build)
 			|| ((tool == 'vroom.run' || tool == 'vroom.generate') && write && packet && build)))
 {
 	if !view || !read { return false }
 	if tool == 'vroom.read' || tool == 'vroom.stats' { return true }
 	if tool == 'vroom.write' { return write }
 	if !packet || !build { return false }
-	return tool == 'vroom.context' || ((tool == 'vroom.run' || tool == 'vroom.generate') && write)
+	return tool == 'vroom.context' || tool == 'vroom.handoff' || ((tool == 'vroom.run' || tool == 'vroom.generate') && write)
 }
 
 pub fn vroom_message(action string, inherited bool, reset int, revision int) bool

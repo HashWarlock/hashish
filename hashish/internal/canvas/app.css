@@ -383,6 +383,40 @@ main.in-rooms { grid-template-columns: minmax(0,1fr); border-top: 1px solid var(
 .room-search input { flex: 1 }
 .room-search select { max-width: 30%; text-overflow: ellipsis }
 .room-index > .row { min-height: 24px }
+.room-toggle { display: inline-flex; gap: 2px; padding: 3px; border: 1px solid var(--line); border-radius: 10px; background: var(--paper) }
+.room-toggle button { color: var(--soft); padding: 6px 10px; border: 0; border-radius: 7px }
+.room-toggle button:is(:hover,[aria-pressed=true]) { color: var(--accent); background: var(--mint) }
+.room-map {
+  display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,330px),1fr)); align-items: start;
+  background: radial-gradient(var(--dot) 1px,transparent 1.25px) 0 0/16px 16px; gap: 24px; padding-block: 8px
+}
+.room-branch { min-width: 0; overflow-wrap: anywhere }
+.room-branch:only-child { width: min(100%,550px); justify-self: center }
+.room-branch > .row, .room-cell {
+  background: var(--paper); border-radius: 12px; border: 1px solid var(--line);
+  box-shadow: 0 2px 5px #122c4308,0 1px 2px #122c430a
+}
+.room-branch > .row { padding: 9px 12px; border-color: var(--path) }
+.room-branch:nth-child(even) .product-icon { background: var(--mint); color: var(--accent) }
+.room-branch > :is(.link,.muted) { margin-top: 12px; margin-left: 12px }
+.room-chain { padding: 0; margin: 0; list-style: none }
+.room-node { position: relative; padding: 12px 0 0 44px; --wire: var(--path) }
+.room-node::before, .room-node:not(:last-child)::after {
+  content: ''; position: absolute; top: 0; left: 21px; height: 100%; border-left: 2px solid var(--wire)
+}
+.room-node::before { width: 23px; height: 41px; border-bottom: 2px solid var(--wire); border-bottom-left-radius: 10px }
+.room-fork { --wire: var(--accent) }
+/* Keep deeply forked conversations legible even on narrow screens. */
+.room-fork .room-fork { padding-left: 0 }
+.room-fork .room-fork::before { height: 12px; width: 0; border-bottom: 0 }
+.room-fork .room-fork::after { display: none }
+.room-cell { display: flex; align-items: center; gap: 3px; padding-right: 5px }
+.room-cell:is(:hover,:focus-within) { border-color: var(--accent) }
+.room-cell .room-link { flex: 1; border-radius: 11px; padding: 10px 12px }
+.room-cell .room-link:not(:focus-visible) strong { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden }
+.room-cell .copy-reference { width: 36px; min-height: 36px }
+.room-cell .room-origin { color: var(--accent); overflow: hidden; white-space: nowrap; text-overflow: ellipsis }
+.room-cell .room-archived { color: var(--amber); font-size: 11px; font-weight: 650 }
 .room-preview, .room-group, .room-task, .room-pin, .vroom-workspace { overflow-wrap: anywhere }
 .room-preview { background: var(--wash); padding: 12px; border-radius: 12px; display: grid; gap: 8px }
 .room-preview .row { margin: 0 }
@@ -405,6 +439,30 @@ main.in-rooms { grid-template-columns: minmax(0,1fr); border-top: 1px solid var(
 .room-sidebar .actions button { padding: 8px 11px }
 .room-sidebar select { text-overflow: ellipsis }
 .room-pin { display: flex; gap: 8px; justify-content: space-between; align-items: center; font-size: 13px }
+.room-pin > div { min-width: 0; flex: 1 }
+.copy-reference { padding: 4px; border: 0; background: transparent; color: var(--soft); flex: 0 0 auto }
+.copy-reference:hover { background: var(--mint); color: var(--accent) }
+.copy-reference svg { width: 15px; height: 15px }
+.room-post .copy-reference { margin-left: auto }
+.copy-value { width: 100%; min-height: 90px }
+dialog:has(.handoff) { width: min(690px,94vw) }
+.handoff-pair { display: grid; gap: 12px; grid-template-columns: repeat(2,minmax(0,1fr)) }
+.handoff label { grid-template-columns: minmax(0,1fr) }
+.handoff select { text-overflow: ellipsis }
+.handoff summary { cursor: pointer; color: var(--accent); font-size: 13px; font-weight: 650; padding-block: 6px }
+.handoff code { font-size: 11px; color: var(--soft); overflow-wrap: anywhere }
+.handoff-note:empty { display: none }
+.handoff-note { color: var(--accent) }
+.handoff .actions button { padding: 8px 12px }
+.handoff-guidance, .reference-editor { padding: 15px; border: 1px solid var(--line); background: var(--wash); border-radius: 12px; gap: 9px }
+.handoff-guidance details > .stack { padding: 8px 0; font-size: 14px }
+.reference-picker { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: end; gap: 8px }
+.reference-picker button { min-width: 36px; height: 36px; background: var(--paper); border: 1px solid var(--line) }
+.handoff-list { margin: 0; padding: 0; display: grid; gap: 8px }
+.handoff-list li { display: flex; align-items: center; gap: 8px; background: var(--paper); border-radius: 8px; padding: 8px 10px }
+.handoff-list li > div { flex: 1; min-width: 0; display: grid; gap: 4px; font-size: 12px }
+.handoff-list .link { flex: 0 0 auto }
+#handoff-prompt { font: 13px/1.55 ui-monospace,monospace; padding: 12px }
 .room-pin .badge { display: inline-block; margin-top: 4px }
 .room-task { display: grid; gap: 6px; background: var(--paper); padding: 12px; border-radius: 10px; font-size: 13px }
 .room-conversation {
@@ -472,7 +530,18 @@ main.in-rooms { grid-template-columns: minmax(0,1fr); border-top: 1px solid var(
   .room-composer .row:has(.room-ask-button) button { flex: 1; padding-inline: 5px }
   .room-ask :is(textarea,select) { font-size: 16px }
   .room-ask button { min-height: 44px }
+  dialog:has(.handoff) { padding: 14px }
+  .handoff :is(input,select,textarea), #handoff-prompt { font-size: 16px }
+  .handoff :is(button,summary) { min-height: 44px }
+  .reference-editor, .handoff-guidance { padding: 10px }
+  .handoff-pair { gap: 8px }
   .room-index { padding: 18px 12px }
+  .room-node { padding-left: 28px }
+  .room-node::before, .room-node:not(:last-child)::after { left: 12px }
+  .room-node::before { width: 16px }
+  .room-cell .room-link { padding: 10px 8px; gap: 6px }
+  .room-cell .copy-reference { width: 44px }
+  .room-branch .new-vroom { padding-inline: 7px; font-size: 12px }
   .room-search { flex-wrap: wrap }
   .room-search input { flex: 1 0 100%; font-size: 16px }
   .room-search select { flex: 1; max-width: 100% }

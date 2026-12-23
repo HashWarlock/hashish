@@ -13,6 +13,7 @@ The V executable owns authorization, persistence, replay, context selection, tas
 5. Post a question or decision proposal. Select a catalog record and choose **Pin record**. A pinned chat or design space includes the catalog metadata. Vroom does not fetch private messages or remote design contents.
 6. Choose **Build Vroom context** for the current product, fresh pins, related reviewed discussion, active rules and recent conversation. Check the stale and omission counts. Refresh changed pins explicitly. **Run context check** queues and executes the approved context skill against the selected record. **Metrics** shows operation timings and storage.
 7. Return through **Vrooms** to reopen work. Use **Manage** to rename, fork, reset or archive. A reset starts a new working context and keeps the immutable transcript. Record formal outcomes as cases on the product. Messages alone cannot change policy or approve evidence.
+8. In **Vrooms**, switch to **Room map** or paste a copied Vroom link in search. Open the destination room and select **Build handoff** to [attach exact references, select stage guidance and export a recipe](handoffs.md).
 
 ## CLI and broker
 
@@ -25,6 +26,7 @@ hashish vroom show <id>
 hashish vroom write request.json
 hashish vroom watch <id> <after-revision>
 hashish vroom context <id> <current-revision>
+hashish vroom handoff vroom-handoff.json
 hashish vroom generate request.json
 hashish vroom run <id> <task-id>
 hashish vroom drain
@@ -40,6 +42,7 @@ See [request examples, retry semantics and task recovery](../durable.md). The CL
 | `vroom_stats` | `vroom.read` | Show product storage counts and the current user's action metrics and accepted response and token counts |
 | `vroom_write` | `vroom.read` | Change a room at a known revision. Submitting a check also requires execution access |
 | `vroom_context` | `vroom.read`, `context.build` | Resolve an exact room revision against the current authorized product view |
+| `vroom_handoff` | `vroom.read`, `vroom.context`, `context.build` | Render selected references for one destination. Records and fields require `context.get` at the source |
 | `vroom_run` | `vroom.read`, `vroom.write`, `vroom.context`, `context.build` | Claim or resume the requesting actor's check or authorized generation |
 | `vroom_generate` (optional) | `vroom.run` and its prerequisites, plus a direct model provider grant | Record a prompt and queue one response |
 

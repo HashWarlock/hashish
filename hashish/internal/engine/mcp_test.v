@@ -211,7 +211,7 @@ fn test_mcp_vroom_skills_cannot_impersonate_another_member() ! {
 		found << name
 		assert field(field(tool.as_map(), 'annotations').as_map(), 'readOnlyHint').bool() == (name !in ['vroom_run', 'vroom_write'])
 	}
-	assert found == ['vroom_context', 'vroom_read', 'vroom_run', 'vroom_stats', 'vroom_write']
+	assert found == ['vroom_context', 'vroom_handoff', 'vroom_read', 'vroom_run', 'vroom_stats', 'vroom_write']
 	id := rand.uuid_v4()
 	req := rand.uuid_v4()
 	args := '{"id":"${id}","requestId":"${req}","revision":0,"action":"create","title":"On call"}'

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -24,6 +24,24 @@ export async function exerciseVroom(root, command, first, peer, mapper, curator,
   const file = join(root, 'write.json');
   writeFileSync(file, JSON.stringify(write('pin', 2, pin)));
   assert.equal((await command(peer, 'vroom', 'write', file)).revision, 3);
+  const address = 'vroom://dispatch/' + id;
+  const recipe = { id, revision:3, objective:'Who owns the next delivery review?', stage:'verify',
+    template:'review', references:[address + '/entry/2',address + '/summary/1'] };
+  const handoff = await mapper.post('vroom.handoff', recipe);
+  const recipePath = join(root, 'handoff.json');
+  writeFileSync(recipePath, JSON.stringify({...recipe, references:[...recipe.references].reverse()}));
+  const repeated = await command(first, 'vroom', 'handoff', recipePath);
+  assert.deepEqual(repeated, handoff);
+  assert.equal(handoff.digest, 'sha256:' + createHash('sha256').update(handoff.prompt).digest('hex'));
+  assert.equal(handoff.bytes, Buffer.byteLength(handoff.prompt));
+  assert.deepEqual(JSON.parse(handoff.prompt),handoff.graph);
+  assert.deepEqual(handoff.graph.nodes.map(x=>x.id), ['input','context','security','agent','output','exit']);
+  assert.deepEqual(handoff.references.map(x=>x.text), [message.message,'Dispatch operations']);
+  assert.ok(handoff.guidance.advisory && handoff.guidance.considerations.length);
+  for (const change of [{revision:2}, {references:[address + '/entry/3']}, {references:[address]},
+    {objective:'password=example-credential'}, {stage:'bypass'}, {template:'unknown'}]) {
+    await mapper.post('vroom.handoff',{...recipe,...change},403);
+  }
   const watch = await command(first, 'vroom', 'watch', id, '1');
   assert.deepEqual(watch.entries.map(e => e.action), ['message', 'pin']);
   assert.equal((await command(peer, 'vroom', 'show', id)).pins[0].hash, target.hash);
@@ -57,5 +75,7 @@ export async function exerciseVroom(root, command, first, peer, mapper, curator,
   assert.ok(!stats.operations.some(m => m.action === 'vroom.pin' && m.success > 0));
   assert.ok(!JSON.stringify(stats).includes(id));
   assert.ok(!readFileSync(join(root,'.hashstack/audit.sqlite'),'latin1').includes(message.message));
+  assert.ok(stats.operations.some(m => m.action === 'vroom.handoff' && m.success >= 2));
+  assert.ok(!readFileSync(join(root,'.hashstack/audit.sqlite'),'latin1').includes(recipe.objective));
   return sibling.id;
 }

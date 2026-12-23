@@ -124,7 +124,9 @@ async function refresh(next = active, quiet = false, pick = null, openRoom = nul
     });
     if (quiet && !revoked && (dialog.open || studio?.gesture)) {
       const unchanged = source?.vrooms?.some(s => s.id === destination?.id && s.revision === destination.revision);
-      if (!destination || (unchanged && source.catalogDigest === product.catalogDigest &&
+      // A handoff can include references to any other product on this map.
+      // A change to a source must invalidate the preview, too.
+      if (!destination || (!$('.handoff') && unchanged && source.catalogDigest === product.catalogDigest &&
           JSON.stringify(source.providers) === JSON.stringify(product.providers))) return;
     }
     if (revoked) {
@@ -509,7 +511,8 @@ function modal(title, content) {
   $('#problem').textContent = '';
   $('#heading').textContent = title;
   $('#content').replaceChildren(content);
-  dialog.showModal();
+  if (!dialog.open) dialog.showModal();
+  dialog.scrollTop = 0;
 }
 async function save(tool, args, onSuccess) {
   if (busy) return;

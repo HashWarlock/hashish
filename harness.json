@@ -6,12 +6,13 @@
   "securityPacks": ["builtin:nist", "builtin:nsa", "builtin:cisa", "builtin:dod", "builtin:ietf"],
   "agents": {
     "guard": [],
-    "mapper": ["vroom_read", "vroom_stats", "vroom_write", "vroom_context", "vroom_run", "map_view", "map_layout", "map_comment", "find", "read", "brief", "review_case", "open_case", "comment"],
-    "curator": ["vroom_read", "vroom_stats", "vroom_write", "vroom_context", "vroom_run", "map_view", "map_layout", "map_comment", "find", "read", "brief", "review_case", "open_case", "comment", "map_review", "decide", "close", "observe"],
+    "mapper": ["vroom_read", "vroom_stats", "vroom_write", "vroom_context", "vroom_handoff", "vroom_run", "map_view", "map_layout", "map_comment", "find", "read", "brief", "review_case", "open_case", "comment"],
+    "curator": ["vroom_read", "vroom_stats", "vroom_write", "vroom_context", "vroom_handoff", "vroom_run", "map_view", "map_layout", "map_comment", "find", "read", "brief", "review_case", "open_case", "comment", "map_review", "decide", "close", "observe"],
     "coordinator": [],
     "reviewer": ["find", "read", "brief"]
   },
   "skills": {
+    "vroom_handoff": { "description": "Render a bounded, stage-specific handoff from explicitly selected Vroom references.", "steps": ["vroom.handoff"] },
     "vroom_stats": { "description": "Measure product room storage and the signed-in user’s Vroom operation timings.", "steps": ["vroom.stats"] },
     "vroom_read": { "description": "List, reopen or replay product Vrooms after a revision.", "steps": ["vroom.read"] },
     "vroom_write": { "description": "Create, edit, branch, pin evidence or queue a check in a product Vroom.", "steps": ["vroom.write"] },
@@ -31,7 +32,7 @@
     "close": { "description": "Close a decided case.", "steps": ["case.close"] },
     "observe": { "description": "Record evidence from a product lifecycle stage.", "steps": ["memory.record"] }
   },
-  "tools": ["vroom.read", "vroom.stats", "vroom.write", "vroom.context", "vroom.run", "map.view", "map.comment", "map.review", "map.layout", "context.query", "context.get", "context.build", "case.get", "case.open", "case.message", "case.decide", "case.close", "memory.record"],
+  "tools": ["vroom.read", "vroom.stats", "vroom.write", "vroom.context", "vroom.handoff", "vroom.run", "map.view", "map.comment", "map.review", "map.layout", "context.query", "context.get", "context.build", "case.get", "case.open", "case.message", "case.decide", "case.close", "memory.record"],
   "toolchains": ["v-native"],
   "mcps": ["hashstack.harness"],
   "productManagement": ["vroom.write", "vroom.run", "map.comment", "map.review", "map.layout", "case.open", "case.message", "case.decide", "case.close", "memory.record"],

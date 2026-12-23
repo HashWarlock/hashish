@@ -36,7 +36,17 @@
         "properties": {
           "agents": { "$ref": "#/definitions/list" },
           "audit": { "type": "boolean" },
-          "workflowOnly": { "type": "boolean" }
+          "workflowOnly": { "type": "boolean" },
+          "referenceGrants": {
+            "type": "array", "maxItems": 128,
+            "items": {
+              "type": "object", "additionalProperties": false, "required": ["reference", "to"],
+              "properties": {
+                "reference": { "type": "string", "minLength": 1, "maxLength": 256 },
+                "to": { "type": "string", "minLength": 1, "maxLength": 256 }
+              }
+            }
+          }
         }
       }
     },

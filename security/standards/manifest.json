@@ -1,0 +1,81 @@
+{
+  "format": 1,
+  "catalog": {
+    "sha256": "26c6d88a823014d8c5ba5cd468cb00b9d67298617added5201804772bbc21f5a",
+    "total": 1023,
+    "nistBase": 300,
+    "nistEnhancements": 714,
+    "nistWithdrawn": 182
+  },
+  "oscal": {
+    "release": "v1.6.0",
+    "commit": "f0de6d8d8c059d374f15e0ae07508d82e370fc1d",
+    "url": "https://raw.githubusercontent.com/usnistgov/oscal-content/f0de6d8d8c059d374f15e0ae07508d82e370fc1d/nist.gov/SP800-53/rev5/json/NIST_SP-800-53_rev5_catalog.json",
+    "sha256": "64ca6b4161de51ab6af098a7d101d326f14c95e1abf721396cd8a049e8115eeb",
+    "revision": "5.2.0",
+    "oscalVersion": "1.2.3",
+    "controlsSha256": "16ffd98f7f0c2bde90f4ea01a37392ce96ad2da82d4a0320312341f7c4bdab5c"
+  },
+  "sources": [
+    {
+      "id": "cisa",
+      "kind": "pdf",
+      "url": "https://raw.githubusercontent.com/cisagov/cset/7f9df390da40e872704e590fc12aee2991dfd027/CSETWebApi/CSETWeb_Api/CSETWeb_ApiCore/Documents/CISA_CPG_REPORT_v1.0.1_FINAL.pdf",
+      "sha256": "a20d27820e5f8058b222a97ee07fdcddfb87a8ad87a6bf450f74389816457802"
+    },
+    {
+      "id": "cisa.cset",
+      "kind": "cset",
+      "url": "https://api.github.com/repos/cisagov/cset/contents/CSETWebApi/CSETWeb_Api/CSETWeb_ApiCore/Documents",
+      "sha256": "8a250697a403d8cf019adc395ad4621addbec83364a645a5173f658285bd7810"
+    },
+    {
+      "id": "dod.zt-1-7-1",
+      "kind": "outcomes",
+      "url": "https://www.nsa.gov/Cybersecurity/ZIG/Capabilities/User/#section-1-7-1",
+      "sha256": "7bced8ee0cf7b51814c489381bf10a38d047afcbad734a8c2e985918e4151540"
+    },
+    {
+      "id": "dod.zt-6-1-2",
+      "kind": "outcomes",
+      "url": "https://www.nsa.gov/Cybersecurity/ZIG/Capabilities/Automation-and-Orchestration/#section-6-1-2",
+      "sha256": "f7a94c1380c252b5956451820aa2a19548527593b8aa3b5f46ad84b24d96022a"
+    },
+    {
+      "id": "ietf.rfc6750",
+      "kind": "rfc",
+      "url": "https://www.rfc-editor.org/rfc/rfc6750.txt",
+      "sha256": "a3c62b51d3257475d33339b76e45c390fb057f3d1335aaa75aaf50d3a81bb51b"
+    },
+    {
+      "id": "ietf.rfc8259",
+      "kind": "rfc",
+      "url": "https://www.rfc-editor.org/rfc/rfc8259.txt",
+      "sha256": "7aad71871ccbe83bbab2a13d1af1a218fd94836dd7b2bb020e4b37306ef43411"
+    },
+    {
+      "id": "ietf.rfc9700",
+      "kind": "rfc",
+      "url": "https://www.rfc-editor.org/rfc/rfc9700.txt",
+      "sha256": "7925887caa8d99de9d8cd57a0db6c8ac82dedb81a8477a2ee76347fd4187cbca"
+    },
+    {
+      "id": "nist",
+      "kind": "planning",
+      "url": "https://csrc.nist.gov/pubs/sp/800/53/r5/upd1/final",
+      "sha256": "ba6a3bac4bddda15483af1a3a4fb1d27365e91621c9a95ca5b062e8e7e26e1db"
+    },
+    {
+      "id": "nsa.zig-4-6-1",
+      "kind": "tasks",
+      "url": "https://www.nsa.gov/Cybersecurity/ZIG/Capabilities/Data/#section-4-6-1",
+      "sha256": "4dfcea438cf136b8d3f74d69f109c7f4a171722fe1150c3e56722f308d584375"
+    },
+    {
+      "id": "nsa.zig-6-7-2",
+      "kind": "tasks",
+      "url": "https://www.nsa.gov/Cybersecurity/ZIG/Capabilities/Automation-and-Orchestration/#section-6-7-2",
+      "sha256": "cf6d8437c69d1fa73aa8be5a4ee88cdc323b56be6c809eecd00e255463f87e2c"
+    }
+  ]
+}

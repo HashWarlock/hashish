@@ -115,3 +115,11 @@ pub fn telemetry(root string, policy string, user string, trace string) !json2.A
 pub fn prometheus(report json2.Any) !string {
 	return observations.prometheus(report)
 }
+
+pub fn standards(query string) !json2.Any {
+	return engine.standards(query)
+}
+
+pub fn review_stage(root string, path string, workflow string, node string, stage string) !json2.Any {
+	return engine.review_stage(root, path, workflow, node, stage)
+}
