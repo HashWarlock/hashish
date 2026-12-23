@@ -141,6 +141,9 @@ fn (h Harness) map_request(host Host, op Operation, access UserAccess) !json2.An
 	if str_field(op.request, 'product') != h.broker.product_id {
 		return error('Product changed')
 	}
+	if op.action.starts_with('map.dashboard.') {
+		return h.dashboard_action(host, op, skills)!
+	}
 	name := skills[tool] or { return error('Map operation denied') }
 	if op.action == 'map.layout.check' {
 		if tool != 'map.layout' { return error('Expected layout permission check') }
@@ -229,6 +232,9 @@ fn (session MapSession) handle(request map[string]json2.Any) !json2.Any {
 	tool := str_field(request, 'tool')
 	product := str_field(request, 'product')
 	args := field(request, 'args')
+	if contracts.dashboard_route(tool, request.len, args is map[string]json2.Any) {
+		return session.handle_dashboard(tool, args)!
+	}
 	route := contracts.map_operation(tool, request.len, args is map[string]json2.Any, product != '')
 	if route == 1 {
 		mut snapshots := []json2.Any{}

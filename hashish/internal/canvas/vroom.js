@@ -320,12 +320,12 @@ class Vrooms {
     return refresh({},false,null,{product:p.id,id});
   }
 
-  back(p,tab='overview') {
+  back(p,tab='overview',section) {
     generation++;
     this.current = null;
     mode = 'canvas';
     panel = 'details';
-    choose(p,null,tab);
+    choose(p,null,tab,section);
     studio.focusProduct(p.id);
   }
 

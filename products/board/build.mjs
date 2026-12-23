@@ -7,6 +7,25 @@ import {join,resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 
 const root=fileURLToPath(new URL('../../',import.meta.url));
+function snapshotPage(file,runs) {
+  const template=readFileSync(join(root,file),'utf8');
+  const token='%%HASHISH_DATA%%';
+  if(template.split(token).length!==2)throw Error('Expected a single snapshot placeholder in '+file);
+  const data=JSON.stringify(runs).replaceAll('<','\\u003c').replaceAll('>','\\u003e').replaceAll('&','\\u0026');
+  return template.replace(token,()=>data);
+}
+
+export function dashboardFor(runs) {
+  return {
+    page:snapshotPage('products/board/dashboard.html',runs),
+    js:readFileSync(join(root,'hashish/internal/canvas/dashboard.js'),'utf8'),
+    css:readFileSync(join(root,'hashish/internal/canvas/dashboard.css'),'utf8'),
+    demo:readFileSync(join(root,'products/board/demo.js'),'utf8'),
+    ids:['product:system-inventory','product:delivery-pipeline','metric:apis','metric:gateways',
+      'metric:quality','metric:security',...runs[0].delivery.services.map(service=>'service:'+service.id)]
+  };
+}
+
 export function demo() {
   const db=mkdtempSync(join(tmpdir(),'hashish-demo-'));
   try {
@@ -20,17 +39,16 @@ export function demo() {
       return report;
     });
     const services=Object.fromEntries(runs.map(r=>[r.digest.slice(7),r.delivery.services.map(s=>s.id)]));
-    const template=readFileSync(join(root,'hashish/internal/pipelines/board.html'),'utf8');
-    const page=template.replace('%%HASHISH_DATA%%',()=>JSON.stringify(runs).replaceAll('<','\\u003c'));
-    return {page,services};
+    const page=snapshotPage('hashish/internal/pipelines/board.html',runs);
+    return {page,services,dashboard:dashboardFor(runs)};
   } finally {
     rmSync(db,{recursive:true,force:true});
   }
 }
 if(process.argv[1] && resolve(process.argv[1])===fileURLToPath(import.meta.url)) {
   if(process.argv.length!==3)throw Error('Provide a new .mjs output path');
-  const {page,services}=demo();
+  const {page,services,dashboard}=demo();
   const worker=readFileSync(new URL('worker.mjs',import.meta.url),'utf8');
-  const entry='export default createBoard('+JSON.stringify(page)+','+JSON.stringify(services)+');\n';
+  const entry='export default createBoard('+[page,services,dashboard].map(x=>JSON.stringify(x)).join(',')+');\n';
   writeFileSync(process.argv[2],worker+entry,{flag:'wx'});
 }

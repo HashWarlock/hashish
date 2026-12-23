@@ -4,6 +4,8 @@ Use `hashish map` to arrange products on a shared canvas, connect related produc
 
 Select a product and choose **New Vroom** to build context with your team. [Vroom](vroom/README.md) keeps a transcript, pinned catalog revisions and resumable checks under that product. The **Vrooms** tab reopens rooms across authorized products.
 
+Select **Dashboard** for a [personal tile layout](vroom/dashboard.md) with product and room shortcuts, metrics, themes and local command chat. Each signed-in user has a separate layout.
+
 ## Work on the canvas
 
 - Drag a card to move it, or open **Products** and drag a product to its new location. Selecting a product in that list centers the view on it. Each product has one card.

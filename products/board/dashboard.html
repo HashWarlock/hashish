@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Product dashboard · Vroom</title>
+  <style>
+    body {margin:0;background:#f4f5fa;font:15px system-ui,sans-serif;color:#21253e}
+    header,nav,a,button{display:flex;align-items:center;gap:8px}
+    header{flex-wrap:wrap;padding:14px clamp(15px,4vw,80px);gap:20px;background:white;border-bottom:1px solid #dedfea}
+    b{font-size:1.3rem;letter-spacing:-.04em;margin-right:auto;display:flex;align-items:center;gap:9px}
+    a,button{color:inherit;text-decoration:none;cursor:pointer;font:600 14px system-ui,sans-serif;padding:8px 12px;border-radius:8px;border:0;background:none}
+    a:hover,button:hover{background:#e6e5fc}
+    nav{background:#f1f2f8;padding:4px;gap:3px;border-radius:10px}
+    [aria-pressed=true]{color:#4d41b0;background:white;box-shadow:0 1px 4px #14153c1a}
+    [data-theme=midnight]{background:#111525;color:#f2f4fe}
+    [data-theme=midnight] header{background:#1d2338;border-color:#363e5a}
+    [data-theme=midnight] :is(nav,button:hover,a:hover){background:#303753}
+    [data-theme=midnight] [aria-pressed=true]{color:#17152e;background:#b4acff}
+    [data-theme=grove]{background:#edf1e7;color:#213a2f}
+    [data-theme=grove] header{background:#fcfdf7;border-color:#d2ddcd}
+    [data-theme=grove] nav{background:#e3ebdd}
+    [data-theme=grove] [aria-pressed=true]{color:#205e46}
+    [data-theme=grove] rect{fill:#205e46}
+    @media(max-width:630px){nav{order:3;width:100%}button{flex:1;justify-content:center}header{gap:9px}}
+  </style>
+  <script src="/dashboard.js" defer></script>
+  <script src="/demo.js" defer></script>
+</head>
+<body>
+<header>
+  <b><svg width="33" height="33" viewBox="0 0 32 32" fill="none" aria-hidden="true"><rect width="32" height="32" rx="10" fill="#5143ba"/><path d="m7 9 9 14 9-14M12 9l4 6 4-6" stroke="#fff" stroke-linejoin="round" stroke-linecap="round" stroke-width="2.3"/></svg>Vroom</b>
+  <nav aria-label="Saved runs"><button>Initial run</button><button>After fixes</button></nav>
+  <a href="/">Service matrix <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M3 13 13 3M4 3h9v9" stroke="currentColor" stroke-width="1.6" fill="none"/></svg></a>
+</header>
+<main></main>
+<script type="application/json" id="reports">%%HASHISH_DATA%%</script>
+</body></html>

@@ -9,6 +9,7 @@ let data, product, selected, target, mode = 'canvas', pane = 'overview', busy = 
 let active = {}, signature = '', facets = {}, draft = new Map(), generation = 0;
 let studio, panel = '', expanded = '';
 const vrooms = new Vrooms();
+const dashboardView = new NativeDashboard();
 const allow = name => product.permissions.includes(name);
 const productFor = id => data.products.find(p => p.id === id);
 const label = value => value.replaceAll('-', ' ');
@@ -47,7 +48,8 @@ function tell(message = '', error = false) {
   $('#notice').textContent = message;
 }
 async function request(tool, args, productId = product?.id) {
-  const payload = ['map.view','map.layout'].includes(tool) ? {tool,args} : {tool,args,product:productId};
+  const portfolio = ['map.view','map.layout','dashboard.read','dashboard.save'].includes(tool);
+  const payload = portfolio ? {tool,args} : {tool,args,product:productId};
   const res = await fetch('/api', {method:'POST', credentials:'omit', cache:'no-store',
     headers:{'Content-Type':'application/json', 'X-Hashish-Map':key}, body:JSON.stringify(payload)});
   const value = await res.json();
@@ -64,10 +66,11 @@ function clearData() {
   if (dialog.open) dialog.close();
   studio?.destroy();
   studio = null;
+  dashboardView.destroy();
   panel = '';
   vrooms.clear();
   $('#rooms').hidden = true;
-  if (mode === 'rooms' || mode === 'vroom') mode = 'canvas';
+  if (mode === 'rooms' || mode === 'vroom' || mode === 'dashboard') mode = 'canvas';
   $('main').hidden = filters.hidden = true;
   for (const s of ['#summary','#inspector','#identity','#board','footer','#content','#count']) $(s).replaceChildren();
   for (const select of filters.querySelectorAll('select')) select.replaceChildren();
@@ -133,6 +136,7 @@ async function refresh(next = active, quiet = false, pick = null, openRoom = nul
       if (dialog.open) dialog.close();
       draft.clear();
       vrooms.clear();
+      dashboardView.destroy();
     }
     if (destination) {
       const room = await vrooms.read(source,destination.id,!quiet);
@@ -173,8 +177,8 @@ async function refresh(next = active, quiet = false, pick = null, openRoom = nul
 function defaultTarget() {
   return product.nodes.find(n => n.id === 'product:' + product.id) || product.nodes[0];
 }
-function choose(p, row, tab) {
-  if (p.id !== product.id) expanded = '';
+function choose(p, row, tab, section = p.id === product.id ? expanded : '') {
+  expanded = section;
   product = p;
   selected = row;
   target = product.nodes.find(n => row?.links.includes(n.id)) || defaultTarget();
@@ -220,7 +224,9 @@ async function applyLayout(args) {
 }
 function paint() {
   const inRooms = mode === 'rooms' || mode === 'vroom';
-  for (const id of ['canvas','rooms','decisions','index','overview','discussion','decision']) {
+  const inDashboard = mode === 'dashboard';
+  if (!inDashboard) dashboardView.destroy();
+  for (const id of ['canvas','rooms','dashboard','decisions','index','overview','discussion','decision']) {
     $('#' + id).setAttribute('aria-pressed',String(id === mode || id === pane || id === 'rooms' && inRooms));
   }
   const items = data.index.items;
@@ -228,11 +234,13 @@ function paint() {
   const free = mode === 'canvas', inline = free && panel === 'thread';
   $('main').classList.toggle('freeform',free);
   $('main').classList.toggle('in-rooms',inRooms);
-  filters.hidden = $('footer').hidden = free || inRooms;
-  if (inRooms) {
+  $('main').classList.toggle('in-dashboard',inDashboard);
+  filters.hidden = $('footer').hidden = free || inRooms || inDashboard;
+  if (inRooms || inDashboard) {
     $('aside').hidden = true;
     for (const selector of ['#summary','#inspector','footer']) $(selector).replaceChildren();
-    vrooms.render();
+    if (inDashboard) dashboardView.render();
+    else vrooms.render();
     return;
   }
   board.setAttribute('aria-label','Product map');
@@ -377,9 +385,11 @@ function productOverview(p, rows, {discuss, chooseCase, expanded, onExpand, trun
   section('profile','Product profile',join([info.portfolio,info.productFamily,info.lifecycle]) || p.id,null,profileBody);
 
   const spaces = [...kinds('designSpace'),...kinds('document').filter(n => n.designRole)];
+  const integrations = kinds('integration');
   for (const [key,title,items,empty] of [
     ['components','Components',kinds('component'),'No components listed'],
-    ['chats','Chat connectors',kinds('chat'),'No chats linked'],
+    ['chats',integrations.length ? 'Chat connectors & integrations' : 'Chat connectors',
+      [...kinds('chat'),...integrations],'No chats linked'],
     ['design','Design spaces',spaces,'No spaces or design documents linked'],
   ]) {
     const body = node('div','section-content',...items.map(record));
@@ -755,14 +765,14 @@ $('#more').onclick = () => {
 $('#refresh').onclick = () => refresh();
 $('#dismiss').onclick = () => dialog.close();
 dialog.onclose = () => { if (!dialog.open) $('#content').replaceChildren() };
-for (const id of ['canvas','rooms','decisions','index']) $('#' + id).onclick = () => {
+for (const id of ['canvas','rooms','dashboard','decisions','index']) $('#' + id).onclick = () => {
   if (!data || busy || id === mode) return;
   generation++;
   studio?.cancel();
   vrooms.current = null;
   panel = '';
   mode = id;
-  if ((id === 'canvas' || id === 'rooms') && Object.keys(active).length) {
+  if (['canvas','rooms','dashboard'].includes(id) && Object.keys(active).length) {
     filters.reset();
     refresh({});
   } else paint();

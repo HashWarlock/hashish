@@ -38,11 +38,14 @@ fn send_body(headers string, body string) http.Response {
 
 fn test_only_embedded_assets_are_served() {
 	for path, mime in {
-		'/':        'text/html'
-		'/app.js':  'text/javascript'
-		'/vroom.js':    'text/javascript'
-		'/freeform.js': 'text/javascript'
-		'/app.css': 'text/css'
+		'/':                    'text/html'
+		'/app.js':              'text/javascript'
+		'/vroom.js':            'text/javascript'
+		'/freeform.js':         'text/javascript'
+		'/app.css':             'text/css'
+		'/dashboard.js':        'text/javascript'
+		'/dashboard.css':       'text/css'
+		'/dashboard-native.js': 'text/javascript'
 	} {
 		reply := send('GET ' + path + ' HTTP/1.1\r\nHost: ' + test_address + '\r\n\r\n')
 		assert reply.status_code == 200
@@ -55,8 +58,14 @@ fn test_only_embedded_assets_are_served() {
 		}
 		assert !policy.contains('unsafe-')
 	}
-	for path in ['/../server.v', '/index.html', '/api', '/app.js?key=value', '/vroom.js?product=other'] {
+	for path in ['/../server.v', '/index.html', '/api', '/app.js?key=value', '/vroom.js?product=other',
+		'/dashboard.js?user=other', '/dashboard.css?theme=paper', '/dashboard-native.js/',
+		'/dashboard.read'] {
 		assert send('GET ' + path + ' HTTP/1.1\r\nHost: ' + test_address + '\r\n\r\n').status_code == 404
+	}
+	for path in ['/dashboard.js', '/dashboard.css', '/dashboard-native.js'] {
+		assert send('POST ' + path + ' HTTP/1.1\r\nHost: ' + test_address + '\r\nContent-Length: 0\r\n\r\n').status_code == 404
+		assert send('GET ' + path + ' HTTP/1.1\r\nHost: example.com\r\n\r\n').status_code == 404
 	}
 	assert send('GET / HTTP/1.1\r\nHost: localhost:12345\r\n\r\n').status_code == 404
 	assert send('UNKNOWN / HTTP/1.1\r\nHost: ' + test_address + '\r\n\r\n').status_code == 400

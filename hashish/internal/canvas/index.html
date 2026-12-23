@@ -7,6 +7,8 @@
   <link rel="stylesheet" href="/app.css">
   <script defer src="/freeform.js"></script>
   <script defer src="/vroom.js"></script>
+  <script defer src="/dashboard.js"></script>
+  <script defer src="/dashboard-native.js"></script>
   <script defer src="/app.js"></script>
 </head>
 <body>
@@ -17,6 +19,7 @@
     <nav aria-label="Map view">
       <button id="canvas" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="11" height="11" rx="2"/><path d="M17 10h2a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2h-7a2 2 0 0 1-2-2v-2"/></svg>My Map</button>
       <button id="rooms" aria-pressed="false" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v12H9l-5 4ZM8 8h8m-8 4h5"/></svg>Vrooms</button>
+      <button id="dashboard" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h7v11H3zM3 18h7v3H3zM14 3h7v5h-7zM14 12h7v9h-7z"/></svg>Dashboard</button>
       <button id="decisions" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><path d="M6 10v5q0 3 3 3h5M10 6h5q3 0 3 3v5"/></svg>Decisions</button>
       <button id="index" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 10 5-10 5L2 8zM2 12l10 5 10-5M2 16l10 5 10-5"/></svg>Knowledge index</button>
     </nav>

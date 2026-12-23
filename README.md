@@ -19,6 +19,10 @@ The [sample policy](harness.json) defines an `inspect` workflow. The `result` no
 
 Use [stage guidance](docs/standards-guidance.md) to review the evidence needed at each step. The [weekly publication check](docs/standards-sources.md) proposes updates to a searchable catalog of more than 1,000 active controls, enhancements and citations. Review any new catalog digest before updating the trusted launcher.
 
+## Build a Vroom dashboard
+
+[Launch Vroom](docs/vroom/README.md#launch-from-a-product) and open **Dashboard**. Pin products, rooms and metrics, rearrange tiles and choose a theme. [Dashboard controls](docs/vroom/dashboard.md) include drag-and-drop, directional shortcuts, local chat commands and opt-in voice transcription.
+
 ## Run the two pipeline products
 
 [System Inventory and Delivery Pipeline](products/README.md) transform a service manifest into API, gateway and backend mappings. Security and quality gates evaluate each service. Run the corrected example below from the repository root. Reopen the saved result with `pipeline latest`.

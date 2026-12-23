@@ -1,0 +1,52 @@
+module contracts
+
+// Dashboard requests target the authenticated launcher portfolio only.
+pub fn dashboard_route(tool string, fields int, object bool) bool
+	ensures
+		result == ((tool == 'dashboard.read' || tool == 'dashboard.save') && fields == 2 && object)
+{
+	return object && fields == 2 && (tool == 'dashboard.read' || tool == 'dashboard.save')
+}
+
+pub fn dashboard_metric(kind string, cases bool, rooms bool) bool
+	ensures
+		result == ((kind == 'cases' && cases) || (kind == 'rooms' && rooms)
+			|| kind == 'components' || kind == 'connectors' || kind == 'standards'
+			|| kind == 'agents' || kind == 'skills' || kind == 'tools')
+{
+	if kind == 'cases' { return cases }
+	if kind == 'rooms' { return rooms }
+	return kind == 'components' || kind == 'connectors' || kind == 'standards'
+		|| kind == 'agents' || kind == 'skills' || kind == 'tools'
+}
+
+pub fn dashboard_settings(fields int, theme string, count int) bool
+	ensures
+		result == (fields == 3 && count > 0 && count <= 48
+			&& (theme == 'paper' || theme == 'midnight' || theme == 'grove'))
+{
+	if fields != 3 || count < 1 || count > 48 { return false }
+	return theme == 'paper' || theme == 'midnight' || theme == 'grove'
+}
+
+// Invisible tiles are suppressed on read and prohibited on save.
+pub fn dashboard_tile(fields int, size string, duplicate bool, visible bool, saving bool) (valid bool, include bool)
+	ensures
+		valid == (fields == 2 && !duplicate && (visible || !saving)
+			&& (size == 'small' || size == 'wide' || size == 'large'))
+		include == (valid && visible)
+{
+	if fields != 2 || duplicate || (saving && !visible) { return false, false }
+	ok := size == 'small' || size == 'wide' || size == 'large'
+	return ok, ok && visible
+}
+
+// Revision zero represents an absent row. Reject stale and exhausted writes.
+pub fn dashboard_revision(expected i64, current i64) i64
+	ensures
+		(result == -1) == (expected != current || current < 0 || current >= 2147483647)
+		result == -1 || (result == current + 1 && result > 0 && result <= 2147483647)
+{
+	if expected != current || current < 0 || current >= 2147483647 { return -1 }
+	return current + 1
+}

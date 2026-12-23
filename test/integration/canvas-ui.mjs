@@ -48,10 +48,11 @@ async function openMap(t, { editable = true, mobile = false, prepare } = {}) {
   await page.route('**/*', async route => {
     const req = route.request(), url = new URL(req.url());
     if (url.origin !== origin) return route.abort();
-    if (['/', '/app.js', '/freeform.js', '/vroom.js', '/app.css'].includes(url.pathname)) {
+    if (['/', '/app.js', '/freeform.js', '/vroom.js', '/app.css',
+      '/dashboard.js', '/dashboard-native.js', '/dashboard.css'].includes(url.pathname)) {
       return route.fulfill({
         path: fileURLToPath(new URL(url.pathname.slice(1) || 'index.html', assets)),
-        headers: { 'Content-Security-Policy': "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self'" },
+        headers: { 'Content-Security-Policy': "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'" },
       });
     }
     if (url.pathname !== '/api' || req.headers()['x-hashish-map'] !== secret) return route.abort();
@@ -399,6 +400,147 @@ async function openVroom(t, mobile = false, providers = []) {
   assert.match(room.id,/^[0-9a-f-]{36}$/);
   return { page, open, product, room, calls, btn, add };
 }
+
+// Personal layout requests share the map's authenticated session. Keep
+// just the saved preference values in the mock, independent of map.view.
+async function dashboardPreferences(page) {
+  const requests = [];
+  const state = { revision:0, theme:'paper', tiles:[] };
+  await page.route(origin + '/api', async route => {
+    const req = route.request(), request = req.postDataJSON();
+    if (!request.tool.startsWith('dashboard.')) return route.fallback();
+    requests.push(request);
+    const deny = error => route.fulfill({status:403,json:{error}});
+    if (req.method() !== 'POST' || req.headers()['x-hashish-map'] !== secret ||
+        Object.keys(request).length !== 2) return deny('Dashboard access denied');
+    if (request.tool === 'dashboard.read') return route.fulfill({json:state});
+    if (request.tool !== 'dashboard.save') return deny('Invalid tool');
+    if (request.args.revision !== state.revision) return deny('Dashboard revision conflict');
+    Object.assign(state,request.args,{revision:state.revision + 1});
+    return route.fulfill({json:state});
+  });
+  const tile = id => page.locator('#dashboard-host .tile[data-id="' + id + '"]');
+  return {requests,state,tile};
+}
+
+test('dashboard saves only personal layout fields and reopens a real room on demand', async t => {
+  const {page,room,calls,btn} = await openVroom(t);
+  const {requests,state,tile} = await dashboardPreferences(page);
+  const id = 'room:dispatch:' + room.id;
+  const before = calls.length;
+  await btn('Dashboard').click();
+  await tile(id).waitFor();
+  assert.equal(await page.locator('main > aside:visible,#filters:visible,footer:visible').count(),0);
+  assert.deepEqual(requests,[{tool:'dashboard.read',args:{}}]);
+  assert.equal(calls.length,before);
+  // Check the policy and disclosure without requesting a microphone or
+  // starting browser speech recognition. Browser support is optional.
+  const voice = await page.evaluate(() => ({
+    secure:window.isSecureContext, allowed:document.featurePolicy?.allowsFeature('microphone'),
+    supported:Boolean(window.SpeechRecognition || window.webkitSpeechRecognition),
+  }));
+  assert.equal(voice.secure,true);
+  assert.notEqual(voice.allowed,false);
+  if (voice.supported) {
+    await btn('Voice input').click();
+    await btn('Listen once').waitFor();
+    await btn('Close').click();
+  }
+  const command = page.getByLabel('Dashboard command');
+  await command.fill('Only in this open conversation');
+  await command.press('Enter');
+  await tile(id).click();
+  await btn('Large').click();
+  await page.getByText('Saved',{exact:true}).waitFor();
+  assert.equal(state.revision,1);
+  assert.deepEqual(state.tiles.find(t => t.id === id),{id,size:'large'});
+  assert.deepEqual(requests.at(-1),{tool:'dashboard.save',args:{revision:0,theme:'paper',
+    tiles:state.tiles.map(({id,size}) => ({id,size}))}});
+  assert.ok(!JSON.stringify(requests).includes(room.title));
+  assert.ok(!JSON.stringify(requests).includes('Only in this'));
+  await tile(id).press('Enter');
+  await btn('Open Vroom').click();
+  await page.locator('#vroom-message').waitFor();
+  assert.deepEqual(calls.at(-1),{tool:'vroom.read',product:'dispatch',args:{id:room.id}});
+  await btn('Dashboard').click();
+  await tile(id).waitFor();
+  assert.ok(await tile(id).evaluate(el => el.classList.contains('large')));
+  assert.equal(await page.getByText('Only in this open conversation').count(),0);
+  await tile('product:returns').click();
+  await tile('product:returns').press('Enter');
+  await btn('Open product').click();
+  await page.locator('#summary').getByText('Returns',{exact:true}).waitFor();
+  assert.equal(await page.locator('#dashboard-host').count(),0);
+});
+
+test('dashboard metrics follow map grants, refresh visible counts and discard revoked rooms', async t => {
+  let products;
+  const {page} = await openMap(t,{prepare:(items,index) => {
+    products = items;
+    withDetails(items,index);
+    withVroomDirectory(items);
+    items[1].permissions = ['map.view'];
+  }});
+  const {tile,requests,state} = await dashboardPreferences(page);
+  const btn = name => page.getByRole('button',{name,exact:true});
+  await btn('Dashboard').click();
+  await tile('room:dispatch:8147-abcd').waitFor();
+  assert.equal(await tile('metric:dispatch:cases').locator('strong').first().textContent(),'1');
+  await btn('Add tile').click();
+  const library = page.locator('#dashboard-host .choices');
+  await page.getByLabel('Find a tile').fill('metric:dispatch:');
+  const names = ['Cases','Components','Connectors','Standards','Agents','Skills','Tools','Vrooms'];
+  assert.deepEqual(await library.locator('strong').allTextContents(),names);
+  await page.getByLabel('Find a tile').fill('metric:returns:');
+  assert.deepEqual(await library.locator('strong').allTextContents(),names.filter(n => !['Cases','Vrooms'].includes(n)));
+  await page.getByLabel('Find a tile').fill('room:');
+  assert.deepEqual(await library.locator('strong').allTextContents(),['Missed alerts']);
+  await page.getByLabel('Find a tile').fill('metric:dispatch:tools');
+  await library.getByRole('button').click();
+  await tile('metric:dispatch:tools').waitFor();
+  assert.equal(await tile('metric:dispatch:tools').locator('strong').first().textContent(),'2');
+  await page.getByText('Saved',{exact:true}).waitFor();
+  products[0].vrooms[0].messageCount = 11;
+  products[0].vrooms[0].revision++;
+  await btn('Refresh').click();
+  await tile('room:dispatch:8147-abcd').getByText('11',{exact:true}).waitFor();
+  assert.equal(requests.filter(r => r.tool === 'dashboard.read').length,1);
+  products[0].permissions = ['map.view'];
+  state.tiles = [{id:'product:returns',size:'wide'}];
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  await tile('room:dispatch:8147-abcd').waitFor({state:'detached'});
+  await tile('product:returns').waitFor();
+  await btn('Add tile').click();
+  const available = await library.locator('strong').allTextContents();
+  for (const name of ['Cases','Vrooms','Missed alerts','Queue review','Queue delays']) assert.ok(!available.includes(name));
+  await btn('Close').click();
+  await btn('Back to map').click();
+  await page.locator(dispatch).waitFor();
+});
+
+test('mobile dashboard reconciles a stale revision and opens a scoped metric', async t => {
+  const {page} = await openMap(t,{mobile:true,prepare:withDetails});
+  const {state,tile,requests} = await dashboardPreferences(page);
+  await page.setViewportSize({width:320,height:810});
+  await page.locator('#dashboard').tap();
+  const parts = tile('metric:dispatch:components');
+  await parts.waitFor();
+  state.revision = 2;
+  state.theme = 'grove';
+  state.tiles = [{id:'metric:dispatch:components',size:'wide'}];
+  await parts.tap();
+  await page.getByRole('button',{name:'Large',exact:true}).tap();
+  await page.getByText(/latest layout is shown/).waitFor();
+  await page.locator('#dashboard-host .frame[data-theme=grove]').waitFor();
+  assert.deepEqual(requests.map(r => r.tool),['dashboard.read','dashboard.save','dashboard.read']);
+  for (const selector of ['html','#board']) {
+    assert.ok(await page.locator(selector).evaluate(el => el.scrollWidth <= el.clientWidth),selector + ' overflows');
+  }
+  await page.getByRole('button',{name:'Details',exact:true}).tap();
+  await page.getByRole('button',{name:'View components'}).tap();
+  await page.locator('[data-section=components][open]').waitFor();
+  await page.getByRole('button',{name:'Discuss Queue'}).waitFor();
+});
 
 test('create, use, archive, reopen and restore a product Vroom', async t => {
   const { page, open, room, calls, btn } = await openVroom(t);

@@ -126,6 +126,15 @@ fn (s LocalCanvas) dispatch(request http.Request) http.Response {
 		6 {
 			return response(.ok, 'text/javascript; charset=utf-8', $embed_file('@VMODROOT/hashish/internal/canvas/vroom.js').to_string())
 		}
+		7 {
+			return response(.ok, 'text/javascript; charset=utf-8', $embed_file('@VMODROOT/hashish/internal/canvas/dashboard.js').to_string())
+		}
+		8 {
+			return response(.ok, 'text/css; charset=utf-8', $embed_file('@VMODROOT/hashish/internal/canvas/dashboard.css').to_string())
+		}
+		9 {
+			return response(.ok, 'text/javascript; charset=utf-8', $embed_file('@VMODROOT/hashish/internal/canvas/dashboard-native.js').to_string())
+		}
 		else {
 			return rejected(.not_found, 'Unknown map endpoint')
 		}

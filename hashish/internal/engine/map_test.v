@@ -454,3 +454,57 @@ fn test_context_reference_releases_only_a_granted_case_field_at_a_known_hash() !
 	allowed.handle(parse_json('{"tool":"case.message","product":"dispatch","args":{"id":"delivery-31","message":"Private follow up"}}')!.as_map())!
 	map_denied(allowed,request)!
 }
+
+fn test_dashboard_checks_each_launchers_grants_and_active_rooms_on_every_read() ! {
+	base := os.join_path(os.temp_dir(), 'hs-dashboard-' + rand.uuid_v4())
+	defer { os.rmdir_all(base) or {} }
+	first := os.join_path(base, 'dispatch')
+	second := os.join_path(base, 'returns')
+	host := map_fixture(first, 'dispatch')!
+	other := map_fixture(second, 'returns')!
+	primary := map_source(first, host)!
+	secondary := map_source(second, other)!
+	session := MapSession{[primary, secondary]}
+	id := rand.uuid_v4()
+	handoff_fixture_write(session, 'returns', id, 0, 'Never copy this title')!
+	get := parse_json('{"tool":"dashboard.read","args":{}}')!.as_map()
+	start := session.handle(get)!
+	assert field(start.as_map(), 'revision').int() == 0
+	save := '{"tool":"dashboard.save","args":{"revision":0,"theme":"grove","tiles":[{"id":"product:dispatch","size":"small"},{"id":"metric:returns:cases","size":"wide"},{"id":"metric:returns:rooms","size":"small"},{"id":"room:returns:${id}","size":"large"}]}}'
+	post := parse_json(save)!.as_map()
+	saved := session.handle(post)!
+	assert field(saved.as_map(), 'revision').int() == 1
+	assert !encode(saved).contains('Never copy this title')
+	assert encode(session.handle(get)!) == encode(saved)
+	if _ := session.handle(post) {
+		assert false, 'Accepted stale dashboard revision'
+	} else {
+		assert err.msg() == 'Dashboard revision conflict'
+	}
+	// Each agent sees only its current grants, even on a previously saved board.
+	viewer := MapSession{[primary, map_source(second, Host{ ...other, actor: 'viewer' })!]}
+	limited := viewer.handle(get)!.as_map()
+	assert field(limited, 'tiles').as_array().len == 1
+	assert !encode(limited).contains('returns')
+	map_denied(viewer, save.replace('"revision":0', '"revision":1'))!
+	assert encode(session.handle(get)!) == encode(saved)
+	// A different user, or a different portfolio, gets a different board.
+	teammate := MapSession{[map_source(first, Host{ ...host, identify: teammate_identity })!,
+		map_source(second, Host{ ...other, identify: teammate_identity })!]}
+	assert encode(teammate.handle(get)!) == encode(start)
+	assert encode(MapSession{[primary]}.handle(get)!) == encode(start)
+	for raw in ['{"tool":"dashboard.read","args":{"user":"someone"}}',
+		'{"tool":"dashboard.read","args":{},"product":"returns"}',
+		'{"tool":"dashboard.save","args":[]}', '{"tool":"dashboard.read"}'] {
+		map_denied(session, raw)!
+	}
+	map_denied(MapSession{[primary, teammate.sources[1]]}, encode(get))!
+	changed := MapSource{ ...secondary, host: Host{ ...secondary.host, identify: teammate_identity } }
+	map_denied(MapSession{[primary, changed]}, encode(get))!
+	session.handle(parse_json('{"tool":"vroom.write","product":"returns","args":{"action":"archive","id":"${id}","requestId":"${rand.uuid_v4()}","revision":1}}')!.as_map())!
+	after := session.handle(get)!.as_map()
+	assert field(after, 'revision').int() == 1
+	assert field(after, 'tiles').as_array().len == 3
+	assert !encode(after).contains(id)
+	map_denied(session, save.replace('"revision":0', '"revision":1'))!
+}

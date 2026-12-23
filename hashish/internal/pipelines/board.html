@@ -15,7 +15,7 @@
 <body>
 <header><div class="bar">
 <div class="brand"><svg viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="10" fill="#086761"/><path d="M8 12l10-5 10 5-10 5zM8 18l10 5 10-5M8 24l10 5 10-5" fill="none" stroke="white" stroke-linejoin="round" stroke-linecap="round" stroke-width="2"/></svg>Hashish</div><div class="divider"></div><strong class="title">Pipeline board</strong>
-<div class="spacer"></div><span id="audience" class="tag"></span><button id="reload" hidden>Refresh</button><button id="download">Download JSON</button>
+<div class="spacer"></div><span id="audience" class="tag"></span><button id="dashboard" class="primary" hidden>Vroom dashboard</button><button id="reload" hidden>Refresh</button><button id="download">Download JSON</button>
 </div></header>
 <main>
 <div class="hero row"><div class="grow"><h1>Service delivery</h1><p class="subtitle" id="subtitle"></p></div><div class="status"><div id="runs" class="switch" aria-label="Saved runs"></div><span id="save" role="status" class="small"></span></div></div>
@@ -182,6 +182,8 @@ function openRun(i){
   render();syncBoard()
 }
 if(shared){
+  $('dashboard').hidden=false;
+  $('dashboard').onclick=()=>{if(!busy) location.assign('/dashboard#'+(index?'ready':'initial'))};
   $('state').add(new Option('Reviewed','Reviewed'));
   snapshots.forEach((s,i)=>$('runs').append(control(s.ready?'After fixes':'Initial run',()=>openRun(i))));
 }else $('runs').hidden=true;
@@ -190,5 +192,7 @@ $('down').onclick=()=>reorder(selected,layout.order.indexOf(selected)+1);
 $('reload').onclick=()=>syncBoard();
 $('query').oninput=render;$('state').onchange=render;$('protocol').onchange=render;
 $('download').onclick=()=>{const a=el('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(current(),null,2)],{type:'application/json'}));a.download='pipeline-'+current().digest.slice(7,19)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)};
-openRun(0);
+const [sample,service]=shared ? location.hash.slice(1).split('/') : [];
+if(shared&&snapshots[0].delivery.services.some(s=>s.id===service))selected=service;
+openRun(sample==='ready'?1:0);
 </script></body></html>

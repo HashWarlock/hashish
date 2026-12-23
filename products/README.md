@@ -50,9 +50,11 @@ The [native store](../hashish/internal/pipelines) uses a private SQLite database
 
 The private test board is a separate copy of the two synthetic runs. Choose **Initial run** or **After fixes**, filter by status or API and select a service to inspect its six stages. On the shared board a viewer can drag a row, use **Up** and **Down**, or toggle **Reviewed by team**. **Refresh** loads another viewer's changes. Row order and review marks persist separately for each report digest. If two viewers edit the same version, the second sees the latest revision and can retry. Review marks never override a gate.
 
+Choose **Vroom dashboard** in the shared board or open the hosted `/dashboard` route. Try `add Billing`, `size wide` and `theme midnight` in [dashboard chat](../docs/vroom/dashboard.md). The worker stores the current theme, tile order, sizes and revision separately for each signed-in viewer in `dashboard_state`. Switching between sample runs refreshes the values in the same personal layout. The command log is temporary.
+
 The [board adapter](board/worker.mjs) requires a trusted, private Sites sign-in boundary. The platform supplies the authenticated user header. Never expose this adapter directly to arbitrary clients that can set identity headers. Only the configured audience can see the page. No personal addresses, access policy, project identifiers, hosted data or credentials are part of this repository. Local CLI submissions are never uploaded automatically.
 
-To reproduce the demo Worker from the two sample inputs, build Hashish first, then use `node products/board/build.mjs /path/to/new-worker.mjs`. The output embeds the two V-generated reports. The host needs a D1 binding named `DB` and the [schema migration](board/0000_board.sql). Keep the deployment private. A local export can be opened without a server and has no live collaboration.
+To reproduce the demo Worker from the two sample inputs, build Hashish first, then use `node products/board/build.mjs /path/to/new-worker.mjs`. The output embeds the two V-generated reports. The host needs a D1 binding named `DB` and the [board](board/0000_board.sql) and [dashboard](board/0001_dashboard.sql) migrations. Keep the deployment private. A local export can be opened without a server and has no live collaboration.
 
 ## Verify
 
@@ -61,7 +63,7 @@ To reproduce the demo Worker from the two sample inputs, build Hashish first, th
 bash scripts/verify.sh
 node --experimental-sqlite --test test/integration/pipeline-board.test.mjs
 # Optional, with Playwright and Chromium installed
-CHROMIUM_PATH=/usr/bin/chromium node --test test/integration/pipeline-ui.mjs
+CHROMIUM_PATH=/usr/bin/chromium node --experimental-sqlite --test test/integration/pipeline-ui.mjs test/integration/dashboard-ui.mjs
 HASHISH_DELIVERY_BENCH=1 .tools/v/v -cc gcc hashish/internal/delivery/bench_test.v
 ```
 
