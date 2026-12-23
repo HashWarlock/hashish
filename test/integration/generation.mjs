@@ -114,6 +114,10 @@ export async function exerciseGeneration(cli, root, command, first, peer, mapper
   const start = calls.length;
   const initial = await command(first,'vroom','stats');
   const before = initial.usage;
+  const phases = (info, outcome) => info.phases.find(row => row.task==='pi.generation' &&
+    row.phase==='request' && row.outcome===outcome)?.count || 0;
+  const newPhases = (info, outcome) => phases(info, outcome) - phases(initial, outcome);
+  const firstDeltas = info => info.operations.find(op=>op.action==='vroom.first_delta')?.success || 0;
   const firstPreviews = info => info.operations.find(op=>op.action==='vroom.first_preview')?.success || 0;
   const product = (await mapper.post('map.view')).products[0];
   assert.deepEqual(product.providers.map(p => p.name), ['local_reply']);
@@ -162,10 +166,14 @@ export async function exerciseGeneration(cli, root, command, first, peer, mapper
   assert.equal(room.entries.at(-1).message,answer);
   assert.equal(room.tasks[0].lease,undefined);
   const measured = await command(first,'vroom','stats');
+  assert.equal(newPhases(measured, 'done'), 1); // drain and replay
+  assert.equal(firstDeltas(measured)-firstDeltas(initial), fixture.streaming ? 1 : 0);
   assert.equal(firstPreviews(measured) - firstPreviews(initial), fixture.streaming ? 1 : 0);
   if (fixture.streaming) {
     assert.equal(room.entries.filter(e=>e.action==='preview').length,2);
     const firstTime = measured.operations.find(op=>op.action==='vroom.first_preview');
+    const delta = measured.operations.find(op=>op.action==='vroom.first_delta');
+    assert.ok(delta.durationSumMs >= 0 && delta.minMs <= firstTime.minMs);
     assert.equal(firstTime.completed,firstTime.success);
     assert.ok(firstTime.minMs >= 0 && firstTime.p99Ms >= firstTime.p50Ms);
   }
@@ -307,6 +315,14 @@ export async function exerciseGeneration(cli, root, command, first, peer, mapper
   assert.deepEqual(other.usage, noUsage);
   assert.deepEqual(other.usageByModel, {models:[], unattributed:noUsage});
   assert.equal(firstPreviews(other),0);
+  assert.equal(firstDeltas(other),0);
+  assert.ok(!other.phases.some(row=>row.task==='pi.generation'));
+  for (const [outcome,n] of Object.entries({done:3,sleeping:2,aborted:1,faulted:2})) {
+    assert.equal(newPhases(stats, outcome), n, outcome);
+  }
+  for (const row of stats.phases) {
+    assert.ok(row.p50Ms>=0 && row.p99Ms>=row.p95Ms && row.p95Ms>=row.p50Ms);
+  }
   assert.deepEqual(stats.usageByModel, {models:[{provider:'local_reply',model:'qwen3:0.6b',
     ...stats.usage,totalTokens:stats.usage.inputTokens+stats.usage.outputTokens}],unattributed:noUsage});
   const marks = stats.operations.find(op=>op.action==='map.vroom.seen');
@@ -352,6 +368,25 @@ export async function exerciseGeneration(cli, root, command, first, peer, mapper
     assert.equal(calls.filter(c=>c.key===cut.taskId).length,1);
   }
   const final = await command(first,'vroom','stats');
+  assert.equal(newPhases(final,'faulted'), 3);
+  assert.equal(newPhases(final,'aborted'), 1); // cancelling a sleeping task starts no new phase
+  assert.equal(newPhases(final,'sleeping'), fixture.streaming ? 3 : 2);
+  const beforeMs = Math.floor(Date.now()/10000)*10000;
+  const batch = await command(first,'vroom','telemetry',String(beforeMs));
+  assert.deepEqual(batch, await mapper.post('vroom.stats',{telemetry:true,beforeMs}));
+  assert.deepEqual(batch.spans,[]);
+  assert.ok(batch.metrics.length <= 810);
+  for (const row of batch.metrics) {
+    assert.equal(row.name,'pi.durable.phase.duration');
+    assert.deepEqual(Object.keys(row.attributes).sort(), ['outcome','phase','task']);
+    assert.ok(row.intervalMs<beforeMs && row.intervalMs>=beforeMs-900000);
+    assert.ok(row.count>0 && row.sum>=row.min && row.sum>=row.max);
+  }
+  assert.deepEqual((await command(peer,'vroom','telemetry','10000')),{spans:[],metrics:[]});
+  for (const args of [{telemetry:false},{beforeMs},{telemetry:true,beforeMs:beforeMs+1},
+      {telemetry:true,beforeMs:beforeMs+1000000},{telemetry:true,user}]) {
+    await mapper.post('vroom.stats',args,403);
+  }
   assert.deepEqual(final.usage,stats.usage);
   assert.deepEqual(final.usageByModel,stats.usageByModel);
   assert.equal(firstPreviews(final) - firstPreviews(stats),fixture.streaming ? 1 : 0);

@@ -181,7 +181,9 @@ async function browserCheck({ href, post }) {
     const before = (await post('vroom.stats')).usage;
     await button('Ask model').click();
     await page.locator('#vroom-provider').selectOption('local_reply');
-    const prompt = 'Draft a short handoff for the weekend team.';
+    // This fixture pauses between streaming chunks long enough to publish
+    // a preview as well as measure the first validated worker text.
+    const prompt = 'Who owns our new dispatch handoff?';
     await page.locator('#vroom-prompt').fill(prompt);
     await button('Generate response').click();
     const response = page.locator('.room-response');
@@ -209,10 +211,27 @@ async function browserCheck({ href, post }) {
     assert.equal(visible.answerRevision,visible.revision);
     assert.equal(visible.readRevision,visible.answerRevision);
     assert.equal(visible.sessionStatus,'idle');
+    const metrics = page.waitForResponse(r => r.url().endsWith('/api') &&
+      r.request().method() === 'POST' && r.request().postDataJSON().tool === 'vroom.stats');
     await button('Metrics').click();
     await page.locator('.room-metrics').getByText('message', { exact:true }).waitFor();
     assert.deepEqual(await page.locator('.room-usage dd').allTextContents(),
       [before.responses + 1,before.inputTokens + 103,before.outputTokens + 17].map(String));
+    const report = await (await metrics).json();
+    for (const [task,phase,label] of [['pi.generation','request','Generation'],['vroom.context','check','Context']]) {
+      const row = report.phases.find(p => p.task === task && p.phase === phase && p.outcome === 'done');
+      assert.ok(row?.count > 0);
+      const rendered = page.locator('.room-phases tbody tr').filter({hasText:label}).filter({hasText:'Completed'});
+      assert.deepEqual(await rendered.locator('td').allTextContents(),
+        [phase === 'request' ? 'Request' : 'Check','Completed',row.count,row.p50Ms,row.p95Ms,row.p99Ms].map(String));
+    }
+    for (const [action,label] of [['vroom.first_delta','First worker text'],['vroom.first_preview','First saved preview']]) {
+      const row = report.operations.find(op => op.action === action);
+      assert.ok(row?.completed > 0);
+      const rendered = page.locator('.room-operations tbody tr').filter({hasText:label});
+      assert.deepEqual(await rendered.locator('td').allTextContents(),
+        [row.completed,row.failure,row.denied,row.p50Ms,row.p95Ms,row.p99Ms].map(String));
+    }
     await capture('vroom-metrics');
     await button('Close dialog').click();
     await page.locator('#rooms').click();

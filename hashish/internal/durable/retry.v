@@ -8,10 +8,10 @@ import json2
 // Only trusted model adapters call this function. Neither a diagnostic nor
 // a raw response is a retry request. The status itself stays out of storage.
 pub fn model_failed(root string, product string, actor string, id string, task_id string,
-	lease string, http_status int, interrupted bool) ! {
+	lease string, http_status int, interrupted bool) !json2.Any {
 	if interrupted && http_status != 0 { return error('Ambiguous model failure') }
 	operation := if interrupted { Operation.interrupt } else { Operation.provider_error }
-	checkpoint(root, product, actor, id, task_id, operation, lease, {},
+	return checkpoint(root, product, actor, id, task_id, operation, lease, {},
 		interrupted || contracts.retry_http(http_status), 0)!
 }
 

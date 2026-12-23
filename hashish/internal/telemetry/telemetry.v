@@ -29,6 +29,7 @@ CREATE TABLE IF NOT EXISTS activity (
   duration_ms INTEGER NOT NULL CHECK(duration_ms >= 0)
 );
 CREATE INDEX IF NOT EXISTS activity_user ON activity(principal, seq);
+CREATE INDEX IF NOT EXISTS activity_user_time ON activity(principal, at);
 CREATE INDEX IF NOT EXISTS activity_trace ON activity(trace, seq);
 "
 

@@ -8,6 +8,8 @@ Open [Lifecycle files](files.md) in any Vroom to store product work from plannin
 
 Use the [personal dashboard](dashboard.md) to pin products, rooms and metrics. Navigate or rearrange tiles with arrow keys, typed commands and optional voice input.
 
+Open **Metrics** in a Vroom to review your model usage, task outcomes and latency. Use `hashish vroom telemetry` for a [private Chord batch](durable-telemetry.md#personal-phase-telemetry) of recent phase durations.
+
 Press **Ctrl + K** or **Command + K** to [search messages](search.md) across readable products, jump to an exact entry or copy a reference.
 
 ## Launch from a product

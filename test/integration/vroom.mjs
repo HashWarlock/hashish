@@ -103,6 +103,8 @@ export async function exerciseVroom(root, command, first, peer, mapper, curator,
   const privateQuery = 'synthetic-unmatched-phrase-548';
   assert.deepEqual((await mapper.post('vroom.read',{query:privateQuery})).hits, []);
   const stats = await command(first, 'vroom', 'stats');
+  assert.equal(stats.phases.find(row=>row.task==='vroom.context' &&
+    row.phase==='check' && row.outcome==='done')?.count, 1);
   assert.equal(stats.storage.objects, 2);
   assert.ok(stats.storage.commits >= 8);
   assert.ok(stats.operations.some(m => m.action === 'vroom.message' && m.success === 2));

@@ -322,6 +322,7 @@ async function openVroom(t, mobile = false, providers = [], worker) {
   if (worker) await page.clock.install();
   const calls = [], rooms = new Map();
   const usage = {responses:0,inputTokens:0,outputTokens:0};
+  const stats = {operations:[{action:'vroom.read',completed:12,failure:2,denied:0,p50Ms:3,p95Ms:10,p99Ms:11}]};
   const actor = 'mapper@' + product.user;
   const add = (room, args) => {
     const at = new Date().toISOString();
@@ -359,8 +360,7 @@ async function openVroom(t, mobile = false, providers = [], worker) {
     if (tool === 'vroom.stats') return json({product:product.id,usage,
       usageByModel:{models:usage.responses ? [{provider:'worker.operations',model:'fixture-model',...usage}] : [],
         unattributed:{responses:0,inputTokens:0,outputTokens:0}},
-      storage:{objects:1,commits:4,versions:12,liveBytes:1024,storedBytes:2048},
-      operations:[{action:'vroom.read',completed:12,failure:2,denied:0,p50Ms:3,p95Ms:10,p99Ms:11}]});
+      storage:{objects:1,commits:4,versions:12,liveBytes:1024,storedBytes:2048},...stats});
     if (['create','fork'].includes(args.action) && !rooms.has(args.id)) {
       rooms.set(args.id,{id:args.id, product:product.id, archived:false, pins:[], tasks:[],
         revision:0, messageCount:0, entries:[]});
@@ -428,7 +428,7 @@ async function openVroom(t, mobile = false, providers = [], worker) {
   assert.equal(calls[0].product,'dispatch');
   assert.equal(calls[0].args.revision,0);
   assert.match(room.id,/^[0-9a-f-]{36}$/);
-  return { page, open, product, room, calls, btn, add };
+  return { page, open, product, room, calls, btn, add, stats };
 }
 
 // Personal layout requests share the map's authenticated session. Keep
@@ -689,6 +689,55 @@ test('create, use, archive, reopen and restore a product Vroom', async t => {
   assert.equal(await page.locator('.room-preview').count(),0);
   assert.ok(calls.every(c => c.product === 'dispatch'));
   assert.ok(!calls.some(c => c.tool === 'vroom.worker'));
+});
+
+test('mobile Vroom metrics separate task phases, first worker text and first saved preview', async t => {
+  const {page,btn,calls,stats} = await openVroom(t,true);
+  await page.setViewportSize({width:320,height:810});
+  stats.phases = ['done','sleeping','faulted','aborted','next=request','next=check'].map((outcome,i) => ({
+    task:i === 5 ? 'vroom.context' : 'pi.generation',phase:i === 5 ? 'check' : 'request',outcome,
+    count:10+i,p50Ms:i,p95Ms:100+i,p99Ms:500+i,
+  }));
+  stats.operations.push(
+    {action:'vroom.first_delta',completed:7,failure:0,denied:0,p50Ms:18,p95Ms:63,p99Ms:70},
+    {action:'vroom.first_preview',completed:4,failure:0,denied:0,p50Ms:30,p95Ms:82,p99Ms:93});
+  await btn('Metrics').tap();
+  const dialog = page.locator('dialog');
+  const table = dialog.getByRole('table',{name:'Your task phases'});
+  await table.waitFor();
+  assert.deepEqual(calls.filter(c => c.tool === 'vroom.stats'),[{tool:'vroom.stats',product:'dispatch',args:{}}]);
+  assert.deepEqual(await table.locator('thead th').allTextContents(),['Task','Phase','Outcome','Count','p50','p95','p99']);
+  assert.deepEqual(await table.locator('tbody tr').evaluateAll(rows => rows.map(r => [...r.cells].map(c => c.textContent))),
+    ['Completed','Waiting','Failed','Aborted','Next request','Next check'].map((label,i) => [
+      i === 5 ? 'Context' : 'Generation',i === 5 ? 'Check' : 'Request',label,
+      String(10+i),String(i),String(100+i),String(500+i),
+    ]));
+  const ops = dialog.getByRole('table',{name:'Your operations'});
+  assert.deepEqual(await ops.locator('tbody th').allTextContents(),['read','First worker text','First saved preview']);
+  assert.deepEqual(await ops.locator('tbody tr').nth(1).locator('td').allTextContents(),['7','0','0','18','63','70']);
+  assert.deepEqual(await ops.locator('tbody tr').nth(2).locator('td').allTextContents(),['4','0','0','30','82','93']);
+  await dialog.getByText(/validated streaming output.*local storage/).waitFor();
+  assert.ok(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth));
+  assert.ok(await table.evaluate(el => {
+    const parent = el.parentElement;
+    parent.scrollLeft = parent.scrollWidth;
+    return parent.scrollLeft > 0 && el.getBoundingClientRect().right <= parent.getBoundingClientRect().right + 1;
+  }));
+});
+
+test('Vroom metrics handle older hosts, empty phases and streams without saved previews', async t => {
+  const {page,btn,stats} = await openVroom(t);
+  await btn('Metrics').click();
+  await page.locator('.room-operations').waitFor();
+  assert.equal(await page.getByText('Your task phases',{exact:true}).count(),0);
+  await btn('Close dialog').click();
+  stats.phases = [];
+  stats.operations.push({action:'vroom.first_delta',completed:1,failure:0,denied:0,p50Ms:0,p95Ms:0,p99Ms:0});
+  await btn('Metrics').click();
+  await page.getByText('No task phases recorded yet.').waitFor();
+  assert.equal(await page.locator('.room-phases').count(),0);
+  await page.getByText('First worker text',{exact:true}).waitFor();
+  assert.equal(await page.getByText(/First saved preview/).count(),0);
 });
 
 // The host chooses the boundary. A summary review only displays its covered

@@ -1,0 +1,1371 @@
+{
+  "revision": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "origin": 1000000,
+  "capacity": 2,
+  "steps": [
+    {
+      "action": {
+        "op": "extract",
+        "ref": "missing"
+      },
+      "mono": 0.123456,
+      "wall": 1000000,
+      "result": null,
+      "state": [
+        [
+          0,
+          0,
+          false
+        ],
+        [
+          0,
+          0,
+          false
+        ]
+      ]
+    },
+    {
+      "action": {
+        "op": "extract",
+        "ref": "alien",
+        "carrier": {
+          "pi-memory-scope": "other"
+        }
+      },
+      "mono": 0.246912,
+      "wall": 1000000,
+      "result": null,
+      "state": [
+        [
+          0,
+          0,
+          false
+        ],
+        [
+          0,
+          0,
+          false
+        ]
+      ]
+    },
+    {
+      "action": {
+        "op": "extract",
+        "ref": "partial",
+        "carrier": {
+          "pi-sqlite-span": "remote:1"
+        }
+      },
+      "mono": 0.370368,
+      "wall": 1000000,
+      "result": null,
+      "state": [
+        [
+          0,
+          0,
+          false
+        ],
+        [
+          0,
+          0,
+          false
+        ]
+      ]
+    },
+    {
+      "action": {
+        "op": "extract",
+        "ref": "wrong",
+        "carrier": {
+          "pi-sqlite-span": "remote:8",
+          "pi-sqlite-trace": 8
+        }
+      },
+      "mono": 0.493824,
+      "wall": 1000000,
+      "result": null,
+      "state": [
+        [
+          0,
+          0,
+          false
+        ],
+        [
+          0,
+          0,
+          false
+        ]
+      ]
+    },
+    {
+      "action": {
+        "op": "extract",
+        "ref": "remote",
+        "carrier": {
+          "pi-sqlite-span": "remote:8",
+          "pi-sqlite-trace": "remote:2",
+          "ignore": "other"
+        }
+      },
+      "mono": 0.6172799999999999,
+      "wall": 1000000,
+      "result": {
+        "pi-sqlite-span": "remote:8",
+        "pi-sqlite-trace": "remote:2"
+      },
+      "state": [
+        [
+          0,
+          0,
+          false
+        ],
+        [
+          0,
+          0,
+          false
+        ]
+      ]
+    },
+    {
+      "action": {
+        "op": "start",
+        "ref": "root",
+        "scope": "browser:view",
+        "parent": "wrong",
+        "options": {
+          "attributes": {
+            "labels": [
+              "first",
+              "second"
+            ],
+            "phase": "before"
+          }
+        }
+      },
+      "mono": 0.740736,
+      "wall": 1000000,
+      "result": {
+        "pi-sqlite-span": "browser:view:1",
+        "pi-sqlite-trace": "browser:view:1"
+      },
+      "state": [
+        [
+          0,
+          0,
+          false
+        ],
+        [
+          0,
+          0,
+          false
+        ]
+      ]
+    },
+    {
+      "action": {
+        "op": "start",
+        "ref": "child",
+        "parent": "root",
+        "scope": "late",
+        "options": {
+          "attributes": {
+            "labels": [
+              "original",
+              "copy"
+            ],
+            "phase": "before"
+          }
+        },
+        "links": [
+          {
+            "to": "remote",
+            "attrs": {
+              "order": 1
+            }
+          },
+          {
+            "to": "alien"
+          }
+        ]
+      },
+      "mono": 0.864192,
+      "wall": 1000000,
+      "result": {
+        "pi-sqlite-span": "browser:view:2",
+        "pi-sqlite-trace": "browser:view:1"
+      },
+      "state": [
+        [
+          0,
+          0,
+          false
+        ],
+        [
+          0,
+          0,
+          false
+        ]
+      ]
+    },
+    {
+      "action": {
+        "op": "attributes",
+        "ref": "child",
+        "attrs": {
+          "phase": "after",
+          "value": 0
+        }
+      },
+      "mono": 0.987648,
+      "wall": 1000000,
+      "result": {
+        "pi-sqlite-span": "browser:view:2",
+        "pi-sqlite-trace": "browser:view:1"
+      },
+      "state": [
+        [
+          0,
+          0,
+          false
+        ],
+        [
+          0,
+          0,
+          false
+        ]
+      ]
+    },
+    {
+      "action": {
+        "op": "event",
+        "ref": "child",
+        "name": "ready",
+        "attrs": {
+          "attempts": [
+            1,
+            2
+          ]
+        }
+      },
+      "mono": 1.1111039999999999,
+      "wall": 1000001,
+      "result": {
+        "pi-sqlite-span": "browser:view:2",
+        "pi-sqlite-trace": "browser:view:1"
+      },
+      "state": [
+        [
+          0,
+          0,
+          false
+        ],
+        [
+          0,
+          0,
+          false
+        ]
+      ]
+    },
+    {
+      "action": {
+        "op": "attributes",
+        "ref": "root",
+        "attrs": {
+          "phase": "after",
+          "active": true
+        }
+      },
+      "mono": 1.2345599999999999,
+      "wall": 1000001,
+      "result": {
+        "pi-sqlite-span": "browser:view:1",
+        "pi-sqlite-trace": "browser:view:1"
+      },
+      "state": [
+        [
+          0,
+          0,
+          false
+        ],
+        [
+          0,
+          0,
+          false
+        ]
+      ]
+    },
+    {
+      "action": {
+        "op": "link",
+        "ref": "root",
+        "to": "child",
+        "attrs": {
+          "source": "local"
+        }
+      },
+      "mono": 1.358016,
+      "wall": 1000001,
+      "result": {
+        "pi-sqlite-span": "browser:view:1",
+        "pi-sqlite-trace": "browser:view:1"
+      },
+      "state": [
+        [
+          0,
+          0,
+          false
+        ],
+        [
+          0,
+          0,
+          false
+        ]
+      ]
+    },
+    {
+      "action": {
+        "op": "event",
+        "ref": "root",
+        "name": "dispatch",
+        "attrs": {
+          "size": 4
+        }
+      },
+      "mono": 1.481472,
+      "wall": 1000001,
+      "result": {
+        "pi-sqlite-span": "browser:view:1",
+        "pi-sqlite-trace": "browser:view:1"
+      },
+      "state": [
+        [
+          0,
+          0,
+          false
+        ],
+        [
+          0,
+          0,
+          false
+        ]
+      ]
+    },
+    {
+      "action": {
+        "op": "take"
+      },
+      "mono": 1.604928,
+      "wall": 1000001,
+      "result": {
+        "spans": [],
+        "metrics": []
+      },
+      "state": [
+        [
+          0,
+          0,
+          false
+        ],
+        [
+          0,
+          0,
+          false
+        ]
+      ]
+    },
+    {
+      "action": {
+        "op": "release"
+      },
+      "mono": 1.728384,
+      "wall": 1000001,
+      "result": null,
+      "state": [
+        [
+          0,
+          0,
+          false
+        ],
+        [
+          0,
+          0,
+          false
+        ]
+      ]
+    },
+    {
+      "action": {
+        "op": "status",
+        "ref": "child",
+        "value": {
+          "status": "ok"
+        }
+      },
+      "mono": 1.85184,
+      "wall": 1000001,
+      "result": {
+        "pi-sqlite-span": "browser:view:2",
+        "pi-sqlite-trace": "browser:view:1"
+      },
+      "state": [
+        [
+          0,
+          0,
+          false
+        ],
+        [
+          0,
+          0,
+          false
+        ]
+      ]
+    },
+    {
+      "action": {
+        "op": "finish",
+        "ref": "child",
+        "failure": {
+          "name": "FixtureError",
+          "message": "Synthetic failure"
+        }
+      },
+      "mono": 1.975296,
+      "wall": 1000001,
+      "result": {
+        "pi-sqlite-span": "browser:view:2",
+        "pi-sqlite-trace": "browser:view:1"
+      },
+      "state": [
+        [
+          1,
+          0,
+          false
+        ],
+        [
+          0,
+          0,
+          false
+        ]
+      ]
+    },
+    {
+      "action": {
+        "op": "inject",
+        "ref": "child",
+        "owner": "worker"
+      },
+      "mono": 2.0987519999999997,
+      "wall": 1000002,
+      "result": {
+        "pi-sqlite-span": "browser:view:2",
+        "pi-sqlite-trace": "browser:view:1"
+      },
+      "state": [
+        [
+          1,
+          0,
+          false
+        ],
+        [
+          0,
+          0,
+          false
+        ]
+      ]
+    },
+    {
+      "action": {
+        "op": "event",
+        "ref": "child",
+        "name": "late",
+        "attrs": {}
+      },
+      "mono": 2.2222079999999997,
+      "wall": 1000002,
+      "result": {
+        "pi-sqlite-span": "browser:view:2",
+        "pi-sqlite-trace": "browser:view:1"
+      },
+      "state": [
+        [
+          1,
+          0,
+          false
+        ],
+        [
+          0,
+          0,
+          false
+        ]
+      ]
+    },
+    {
+      "action": {
+        "op": "start",
+        "ref": "inert",
+        "parent": "child"
+      },
+      "mono": 2.3456639999999997,
+      "wall": 1000002,
+      "result": null,
+      "state": [
+        [
+          1,
+          0,
+          false
+        ],
+        [
+          0,
+          0,
+          false
+        ]
+      ]
+    },
+    {
+      "action": {
+        "op": "finish",
+        "ref": "inert"
+      },
+      "mono": 2.4691199999999998,
+      "wall": 1000002,
+      "result": null,
+      "state": [
+        [
+          1,
+          0,
+          false
+        ],
+        [
+          0,
+          0,
+          false
+        ]
+      ]
+    },
+    {
+      "action": {
+        "op": "start",
+        "ref": "fork",
+        "parent": "remote",
+        "scope": "another"
+      },
+      "mono": 2.5925759999999998,
+      "wall": 1000002,
+      "result": {
+        "pi-sqlite-span": "browser:view:3",
+        "pi-sqlite-trace": "remote:2"
+      },
+      "state": [
+        [
+          1,
+          0,
+          false
+        ],
+        [
+          0,
+          0,
+          false
+        ]
+      ]
+    },
+    {
+      "action": {
+        "op": "finish",
+        "ref": "fork",
+        "failure": {}
+      },
+      "mono": 2.716032,
+      "wall": 1000002,
+      "result": {
+        "pi-sqlite-span": "browser:view:3",
+        "pi-sqlite-trace": "remote:2"
+      },
+      "state": [
+        [
+          2,
+          0,
+          false
+        ],
+        [
+          0,
+          0,
+          false
+        ]
+      ]
+    },
+    {
+      "action": {
+        "op": "take"
+      },
+      "mono": 2.839488,
+      "wall": 1000002,
+      "result": {
+        "spans": [
+          {
+            "id": "browser:view:2",
+            "traceId": "browser:view:1",
+            "parentId": "browser:view:1",
+            "name": "child",
+            "startedMs": 1000000.864,
+            "endedMs": 1000001.975,
+            "attributes": {
+              "labels": [
+                "original",
+                "copy"
+              ],
+              "phase": "after",
+              "value": 0
+            },
+            "events": [
+              {
+                "name": "ready",
+                "timeMs": 0.247,
+                "attributes": {
+                  "attempts": [
+                    1,
+                    2
+                  ]
+                }
+              }
+            ],
+            "links": [
+              {
+                "traceId": "remote:2",
+                "spanId": "remote:8",
+                "attributes": {
+                  "order": 1
+                }
+              }
+            ],
+            "status": {
+              "status": "ok"
+            }
+          },
+          {
+            "id": "browser:view:3",
+            "traceId": "remote:2",
+            "parentId": "remote:8",
+            "name": "fork",
+            "startedMs": 1000002.593,
+            "endedMs": 1000002.716,
+            "attributes": {},
+            "events": [],
+            "links": [],
+            "status": {
+              "status": "error"
+            }
+          }
+        ],
+        "metrics": []
+      },
+      "state": [
+        [
+          0,
+          0,
+          false
+        ],
+        [
+          0,
+          0,
+          false
+        ]
+      ]
+    },
+    {
+      "action": {
+        "op": "finish",
+        "ref": "root"
+      },
+      "mono": 2.962944,
+      "wall": 1000002,
+      "result": {
+        "pi-sqlite-span": "browser:view:1",
+        "pi-sqlite-trace": "browser:view:1"
+      },
+      "state": [
+        [
+          0,
+          1,
+          false
+        ],
+        [
+          0,
+          0,
+          false
+        ]
+      ]
+    },
+    {
+      "action": {
+        "op": "release"
+      },
+      "mono": 3.0864,
+      "wall": 1000003,
+      "result": null,
+      "state": [
+        [
+          0,
+          1,
+          false
+        ],
+        [
+          0,
+          0,
+          false
+        ]
+      ]
+    },
+    {
+      "action": {
+        "op": "start",
+        "ref": "trace",
+        "owner": "worker",
+        "links": [
+          {
+            "to": "root"
+          },
+          {
+            "to": "wrong"
+          }
+        ]
+      },
+      "mono": 3.209856,
+      "wall": 1000003,
+      "result": {
+        "pi-sqlite-span": "worker:test:1",
+        "pi-sqlite-trace": "worker:test:1"
+      },
+      "state": [
+        [
+          0,
+          1,
+          false
+        ],
+        [
+          0,
+          0,
+          false
+        ]
+      ]
+    },
+    {
+      "action": {
+        "op": "link",
+        "ref": "trace",
+        "to": "remote"
+      },
+      "mono": 3.333312,
+      "wall": 1000003,
+      "result": {
+        "pi-sqlite-span": "worker:test:1",
+        "pi-sqlite-trace": "worker:test:1"
+      },
+      "state": [
+        [
+          0,
+          1,
+          false
+        ],
+        [
+          0,
+          0,
+          false
+        ]
+      ]
+    },
+    {
+      "action": {
+        "op": "finish",
+        "ref": "trace",
+        "failure": {
+          "name": "FixtureError",
+          "message": "Synthetic failure"
+        }
+      },
+      "mono": 3.456768,
+      "wall": 1000003,
+      "result": {
+        "pi-sqlite-span": "worker:test:1",
+        "pi-sqlite-trace": "worker:test:1"
+      },
+      "state": [
+        [
+          0,
+          1,
+          false
+        ],
+        [
+          1,
+          0,
+          false
+        ]
+      ]
+    },
+    {
+      "action": {
+        "op": "take",
+        "owner": "worker"
+      },
+      "mono": 3.580224,
+      "wall": 1000003,
+      "result": {
+        "spans": [
+          {
+            "id": "worker:test:1",
+            "traceId": "worker:test:1",
+            "name": "trace",
+            "startedMs": 1000003.21,
+            "endedMs": 1000003.457,
+            "attributes": {},
+            "events": [],
+            "links": [
+              {
+                "traceId": "browser:view:1",
+                "spanId": "browser:view:1",
+                "attributes": {}
+              },
+              {
+                "traceId": "remote:2",
+                "spanId": "remote:8",
+                "attributes": {}
+              }
+            ],
+            "status": {
+              "status": "error",
+              "error": {
+                "name": "FixtureError",
+                "message": "Synthetic failure"
+              }
+            }
+          }
+        ],
+        "metrics": []
+      },
+      "state": [
+        [
+          0,
+          1,
+          false
+        ],
+        [
+          0,
+          0,
+          false
+        ]
+      ]
+    },
+    {
+      "action": {
+        "op": "release",
+        "owner": "worker"
+      },
+      "mono": 3.70368,
+      "wall": 1000003,
+      "result": null,
+      "state": [
+        [
+          0,
+          1,
+          false
+        ],
+        [
+          0,
+          0,
+          false
+        ]
+      ]
+    },
+    {
+      "action": {
+        "op": "start",
+        "ref": "parent",
+        "tick": 10,
+        "wall": 1000020
+      },
+      "mono": 10,
+      "wall": 1000020,
+      "result": {
+        "pi-sqlite-span": "browser:view:4",
+        "pi-sqlite-trace": "browser:view:4"
+      },
+      "state": [
+        [
+          0,
+          1,
+          false
+        ],
+        [
+          0,
+          0,
+          false
+        ]
+      ]
+    },
+    {
+      "action": {
+        "op": "start",
+        "ref": "orphan",
+        "parent": "parent",
+        "tick": 11,
+        "wall": 1000022
+      },
+      "mono": 11,
+      "wall": 1000022,
+      "result": {
+        "pi-sqlite-span": "browser:view:5",
+        "pi-sqlite-trace": "browser:view:4"
+      },
+      "state": [
+        [
+          0,
+          1,
+          false
+        ],
+        [
+          0,
+          0,
+          false
+        ]
+      ]
+    },
+    {
+      "action": {
+        "op": "status",
+        "ref": "parent",
+        "value": {
+          "status": "error",
+          "error": {
+            "name": "FixtureError",
+            "message": "Synthetic failure"
+          }
+        }
+      },
+      "mono": 11.123456,
+      "wall": 1000011,
+      "result": {
+        "pi-sqlite-span": "browser:view:4",
+        "pi-sqlite-trace": "browser:view:4"
+      },
+      "state": [
+        [
+          0,
+          1,
+          false
+        ],
+        [
+          0,
+          0,
+          false
+        ]
+      ]
+    },
+    {
+      "action": {
+        "op": "finish",
+        "ref": "parent"
+      },
+      "mono": 11.246911999999998,
+      "wall": 1000011,
+      "result": {
+        "pi-sqlite-span": "browser:view:4",
+        "pi-sqlite-trace": "browser:view:4"
+      },
+      "state": [
+        [
+          1,
+          1,
+          false
+        ],
+        [
+          0,
+          0,
+          false
+        ]
+      ]
+    },
+    {
+      "action": {
+        "op": "event",
+        "ref": "orphan",
+        "name": "alive",
+        "attrs": {}
+      },
+      "mono": 11.370367999999997,
+      "wall": 1000011,
+      "result": {
+        "pi-sqlite-span": "browser:view:5",
+        "pi-sqlite-trace": "browser:view:4"
+      },
+      "state": [
+        [
+          1,
+          1,
+          false
+        ],
+        [
+          0,
+          0,
+          false
+        ]
+      ]
+    },
+    {
+      "action": {
+        "op": "finish",
+        "ref": "orphan"
+      },
+      "mono": 11.493823999999996,
+      "wall": 1000011,
+      "result": {
+        "pi-sqlite-span": "browser:view:5",
+        "pi-sqlite-trace": "browser:view:4"
+      },
+      "state": [
+        [
+          2,
+          1,
+          false
+        ],
+        [
+          0,
+          0,
+          false
+        ]
+      ]
+    },
+    {
+      "action": {
+        "op": "take"
+      },
+      "mono": 11.617279999999996,
+      "wall": 1000011,
+      "result": {
+        "spans": [
+          {
+            "id": "browser:view:4",
+            "traceId": "browser:view:4",
+            "name": "parent",
+            "startedMs": 1000010,
+            "endedMs": 1000011.247,
+            "attributes": {},
+            "events": [],
+            "links": [],
+            "status": {
+              "status": "error",
+              "error": {
+                "name": "FixtureError",
+                "message": "Synthetic failure"
+              }
+            }
+          },
+          {
+            "id": "browser:view:5",
+            "traceId": "browser:view:4",
+            "parentId": "browser:view:4",
+            "name": "orphan",
+            "startedMs": 1000022,
+            "endedMs": 1000022.494,
+            "attributes": {},
+            "events": [
+              {
+                "name": "alive",
+                "timeMs": 0.37,
+                "attributes": {}
+              }
+            ],
+            "links": [],
+            "status": {
+              "status": "ok"
+            }
+          }
+        ],
+        "metrics": []
+      },
+      "state": [
+        [
+          0,
+          1,
+          false
+        ],
+        [
+          0,
+          0,
+          false
+        ]
+      ]
+    },
+    {
+      "action": {
+        "op": "release"
+      },
+      "mono": 11.740735999999995,
+      "wall": 1000011,
+      "result": null,
+      "state": [
+        [
+          0,
+          1,
+          false
+        ],
+        [
+          0,
+          0,
+          false
+        ]
+      ]
+    },
+    {
+      "action": {
+        "op": "start",
+        "ref": "open",
+        "tick": 30.125,
+        "wall": 999800
+      },
+      "mono": 30.125,
+      "wall": 999800,
+      "result": {
+        "pi-sqlite-span": "browser:view:6",
+        "pi-sqlite-trace": "browser:view:6"
+      },
+      "state": [
+        [
+          0,
+          1,
+          false
+        ],
+        [
+          0,
+          0,
+          false
+        ]
+      ]
+    },
+    {
+      "action": {
+        "op": "stop"
+      },
+      "mono": 30.248456,
+      "wall": 1000030,
+      "result": null,
+      "state": [
+        [
+          0,
+          1,
+          true
+        ],
+        [
+          0,
+          0,
+          false
+        ]
+      ]
+    },
+    {
+      "action": {
+        "op": "finish",
+        "ref": "open"
+      },
+      "mono": 30.371912000000002,
+      "wall": 1000030,
+      "result": {
+        "pi-sqlite-span": "browser:view:6",
+        "pi-sqlite-trace": "browser:view:6"
+      },
+      "state": [
+        [
+          0,
+          1,
+          true
+        ],
+        [
+          0,
+          0,
+          false
+        ]
+      ]
+    },
+    {
+      "action": {
+        "op": "start",
+        "ref": "stopped"
+      },
+      "mono": 30.495368000000003,
+      "wall": 1000030,
+      "result": null,
+      "state": [
+        [
+          0,
+          1,
+          true
+        ],
+        [
+          0,
+          0,
+          false
+        ]
+      ]
+    },
+    {
+      "action": {
+        "op": "finish",
+        "ref": "stopped"
+      },
+      "mono": 30.618824000000004,
+      "wall": 1000030,
+      "result": null,
+      "state": [
+        [
+          0,
+          1,
+          true
+        ],
+        [
+          0,
+          0,
+          false
+        ]
+      ]
+    },
+    {
+      "action": {
+        "op": "take"
+      },
+      "mono": 30.742280000000004,
+      "wall": 1000030,
+      "result": {
+        "spans": [],
+        "metrics": []
+      },
+      "state": [
+        [
+          0,
+          1,
+          true
+        ],
+        [
+          0,
+          0,
+          false
+        ]
+      ]
+    },
+    {
+      "action": {
+        "op": "extract",
+        "owner": "worker",
+        "ref": "resumed",
+        "carrier": {
+          "pi-sqlite-span": "browser:view:1",
+          "pi-sqlite-trace": "browser:view:1"
+        }
+      },
+      "mono": 30.865736000000005,
+      "wall": 1000030,
+      "result": {
+        "pi-sqlite-span": "browser:view:1",
+        "pi-sqlite-trace": "browser:view:1"
+      },
+      "state": [
+        [
+          0,
+          1,
+          true
+        ],
+        [
+          0,
+          0,
+          false
+        ]
+      ]
+    },
+    {
+      "action": {
+        "op": "start",
+        "ref": "continuation",
+        "owner": "worker",
+        "parent": "resumed"
+      },
+      "mono": 30.989192000000006,
+      "wall": 1000030,
+      "result": {
+        "pi-sqlite-span": "worker:test:2",
+        "pi-sqlite-trace": "browser:view:1"
+      },
+      "state": [
+        [
+          0,
+          1,
+          true
+        ],
+        [
+          0,
+          0,
+          false
+        ]
+      ]
+    },
+    {
+      "action": {
+        "op": "finish",
+        "ref": "continuation"
+      },
+      "mono": 31.112648000000007,
+      "wall": 1000031,
+      "result": {
+        "pi-sqlite-span": "worker:test:2",
+        "pi-sqlite-trace": "browser:view:1"
+      },
+      "state": [
+        [
+          0,
+          1,
+          true
+        ],
+        [
+          1,
+          0,
+          false
+        ]
+      ]
+    },
+    {
+      "action": {
+        "op": "take",
+        "owner": "worker"
+      },
+      "mono": 31.236104000000008,
+      "wall": 1000031,
+      "result": {
+        "spans": [
+          {
+            "id": "worker:test:2",
+            "traceId": "browser:view:1",
+            "parentId": "browser:view:1",
+            "name": "continuation",
+            "startedMs": 1000030,
+            "endedMs": 1000030.123,
+            "attributes": {},
+            "events": [],
+            "links": [],
+            "status": {
+              "status": "ok"
+            }
+          }
+        ],
+        "metrics": []
+      },
+      "state": [
+        [
+          0,
+          1,
+          true
+        ],
+        [
+          0,
+          0,
+          false
+        ]
+      ]
+    }
+  ]
+}

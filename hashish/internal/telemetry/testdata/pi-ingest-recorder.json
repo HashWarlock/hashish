@@ -1,0 +1,2958 @@
+{
+  "revision": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "intervalMs": 10000,
+  "pageSpansPerMinute": 1200,
+  "steps": 90,
+  "pageCalls": 1033,
+  "takes": 24,
+  "traces": [
+    {
+      "name": "independent capacities, oldest first and release",
+      "capacity": 2,
+      "frames": [
+        {
+          "action": {
+            "op": "ingest",
+            "batch": {
+              "spans": [
+                {
+                  "id": "w:1",
+                  "traceId": "w:1",
+                  "name": "room.select",
+                  "startedMs": 1,
+                  "endedMs": 3,
+                  "attributes": {},
+                  "events": [],
+                  "links": [],
+                  "status": {
+                    "status": "ok"
+                  }
+                },
+                {
+                  "id": "w:2",
+                  "traceId": "w:2",
+                  "name": "room.select",
+                  "startedMs": 1,
+                  "endedMs": 3,
+                  "attributes": {},
+                  "events": [],
+                  "links": [],
+                  "status": {
+                    "status": "ok"
+                  }
+                },
+                {
+                  "id": "w:3",
+                  "traceId": "w:3",
+                  "name": "room.select",
+                  "startedMs": 1,
+                  "endedMs": 3,
+                  "attributes": {},
+                  "events": [],
+                  "links": [],
+                  "status": {
+                    "status": "ok"
+                  }
+                }
+              ],
+              "metrics": [
+                {
+                  "name": "x",
+                  "intervalMs": 0,
+                  "kind": "counter",
+                  "attributes": {},
+                  "count": 1,
+                  "sum": 2,
+                  "min": 2,
+                  "max": 2
+                },
+                {
+                  "name": "y",
+                  "intervalMs": 0,
+                  "kind": "counter",
+                  "attributes": {},
+                  "count": 1,
+                  "sum": 2,
+                  "min": 2,
+                  "max": 2
+                },
+                {
+                  "name": "x",
+                  "intervalMs": 0,
+                  "kind": "counter",
+                  "attributes": {},
+                  "count": 1,
+                  "sum": 2,
+                  "min": 2,
+                  "max": 2
+                },
+                {
+                  "name": "z",
+                  "intervalMs": 0,
+                  "kind": "counter",
+                  "attributes": {},
+                  "count": 20,
+                  "sum": 2,
+                  "min": 2,
+                  "max": 2
+                }
+              ]
+            }
+          },
+          "result": 2,
+          "now": 0,
+          "queued": 2,
+          "droppedSpans": 1,
+          "droppedMeasurements": 1,
+          "stopped": false,
+          "pending": true,
+          "partial": true
+        },
+        {
+          "action": {
+            "op": "take",
+            "partial": true,
+            "limit": 1
+          },
+          "result": {
+            "spans": [
+              {
+                "id": "w:1",
+                "traceId": "w:1",
+                "name": "room.select",
+                "startedMs": 1,
+                "endedMs": 3,
+                "attributes": {},
+                "events": [],
+                "links": [],
+                "status": {
+                  "status": "ok"
+                }
+              }
+            ],
+            "metrics": [
+              {
+                "name": "x",
+                "intervalMs": 0,
+                "kind": "counter",
+                "attributes": {},
+                "count": 2,
+                "sum": 4,
+                "min": 2,
+                "max": 2
+              },
+              {
+                "name": "y",
+                "intervalMs": 0,
+                "kind": "counter",
+                "attributes": {},
+                "count": 1,
+                "sum": 2,
+                "min": 2,
+                "max": 2
+              }
+            ]
+          },
+          "now": 0,
+          "queued": 1,
+          "droppedSpans": 1,
+          "droppedMeasurements": 1,
+          "stopped": false,
+          "pending": true,
+          "partial": true
+        },
+        {
+          "action": {
+            "op": "ingest",
+            "batch": {
+              "spans": [
+                {
+                  "id": "w:3",
+                  "traceId": "w:3",
+                  "name": "room.select",
+                  "startedMs": 1,
+                  "endedMs": 3,
+                  "attributes": {},
+                  "events": [],
+                  "links": [],
+                  "status": {
+                    "status": "ok"
+                  }
+                }
+              ],
+              "metrics": [
+                {
+                  "name": "x",
+                  "intervalMs": 0,
+                  "kind": "counter",
+                  "attributes": {},
+                  "count": 1,
+                  "sum": 2,
+                  "min": 2,
+                  "max": 2
+                }
+              ]
+            }
+          },
+          "result": 0,
+          "now": 0,
+          "queued": 1,
+          "droppedSpans": 2,
+          "droppedMeasurements": 2,
+          "stopped": false,
+          "pending": true,
+          "partial": true
+        },
+        {
+          "action": {
+            "op": "release"
+          },
+          "now": 0,
+          "queued": 1,
+          "droppedSpans": 2,
+          "droppedMeasurements": 2,
+          "stopped": false,
+          "pending": true,
+          "partial": true
+        },
+        {
+          "action": {
+            "op": "ingest",
+            "batch": {
+              "spans": [
+                {
+                  "id": "w:3",
+                  "traceId": "w:3",
+                  "name": "room.select",
+                  "startedMs": 1,
+                  "endedMs": 3,
+                  "attributes": {},
+                  "events": [],
+                  "links": [],
+                  "status": {
+                    "status": "ok"
+                  }
+                }
+              ],
+              "metrics": [
+                {
+                  "name": "x",
+                  "intervalMs": 0,
+                  "kind": "counter",
+                  "attributes": {},
+                  "count": 1,
+                  "sum": 2,
+                  "min": 2,
+                  "max": 2
+                }
+              ]
+            }
+          },
+          "result": 1,
+          "now": 0,
+          "queued": 2,
+          "droppedSpans": 2,
+          "droppedMeasurements": 2,
+          "stopped": false,
+          "pending": true,
+          "partial": true
+        },
+        {
+          "action": {
+            "op": "take",
+            "partial": true
+          },
+          "result": {
+            "spans": [
+              {
+                "id": "w:2",
+                "traceId": "w:2",
+                "name": "room.select",
+                "startedMs": 1,
+                "endedMs": 3,
+                "attributes": {},
+                "events": [],
+                "links": [],
+                "status": {
+                  "status": "ok"
+                }
+              },
+              {
+                "id": "w:3",
+                "traceId": "w:3",
+                "name": "room.select",
+                "startedMs": 1,
+                "endedMs": 3,
+                "attributes": {},
+                "events": [],
+                "links": [],
+                "status": {
+                  "status": "ok"
+                }
+              }
+            ],
+            "metrics": [
+              {
+                "name": "x",
+                "intervalMs": 0,
+                "kind": "counter",
+                "attributes": {},
+                "count": 1,
+                "sum": 2,
+                "min": 2,
+                "max": 2
+              }
+            ]
+          },
+          "now": 0,
+          "queued": 0,
+          "droppedSpans": 2,
+          "droppedMeasurements": 2,
+          "stopped": false,
+          "pending": false,
+          "partial": false
+        },
+        {
+          "action": {
+            "op": "release"
+          },
+          "now": 0,
+          "queued": 0,
+          "droppedSpans": 2,
+          "droppedMeasurements": 2,
+          "stopped": false,
+          "pending": false,
+          "partial": false
+        }
+      ]
+    },
+    {
+      "name": "partial intervals, clock rollback, zero span limit",
+      "capacity": 5,
+      "frames": [
+        {
+          "action": {
+            "op": "measure",
+            "kind": "counter",
+            "name": "hits",
+            "value": 2,
+            "attrs": {
+              "z": 1,
+              "a": true
+            },
+            "now": 20001
+          },
+          "now": 20001,
+          "queued": 0,
+          "droppedSpans": 0,
+          "droppedMeasurements": 0,
+          "stopped": false,
+          "pending": false,
+          "partial": true
+        },
+        {
+          "action": {
+            "op": "measure",
+            "kind": "counter",
+            "name": "hits",
+            "value": 3,
+            "attrs": {
+              "a": true,
+              "z": 1
+            }
+          },
+          "now": 20001,
+          "queued": 0,
+          "droppedSpans": 0,
+          "droppedMeasurements": 0,
+          "stopped": false,
+          "pending": false,
+          "partial": true
+        },
+        {
+          "action": {
+            "op": "take",
+            "partial": false,
+            "now": 29999
+          },
+          "result": {
+            "spans": [],
+            "metrics": []
+          },
+          "now": 29999,
+          "queued": 0,
+          "droppedSpans": 0,
+          "droppedMeasurements": 0,
+          "stopped": false,
+          "pending": false,
+          "partial": true
+        },
+        {
+          "action": {
+            "op": "release"
+          },
+          "now": 29999,
+          "queued": 0,
+          "droppedSpans": 0,
+          "droppedMeasurements": 0,
+          "stopped": false,
+          "pending": false,
+          "partial": true
+        },
+        {
+          "action": {
+            "op": "ingest",
+            "batch": {
+              "spans": [
+                {
+                  "id": "w:2",
+                  "traceId": "w:2",
+                  "name": "room.select",
+                  "startedMs": 1,
+                  "endedMs": 3,
+                  "attributes": {},
+                  "events": [],
+                  "links": [],
+                  "status": {
+                    "status": "ok"
+                  }
+                }
+              ],
+              "metrics": [
+                {
+                  "name": "future",
+                  "intervalMs": 50000,
+                  "kind": "counter",
+                  "attributes": {},
+                  "count": 1,
+                  "sum": 2,
+                  "min": 2,
+                  "max": 2
+                }
+              ]
+            },
+            "now": 30000
+          },
+          "result": 1,
+          "now": 30000,
+          "queued": 1,
+          "droppedSpans": 0,
+          "droppedMeasurements": 0,
+          "stopped": false,
+          "pending": true,
+          "partial": true
+        },
+        {
+          "action": {
+            "op": "take",
+            "partial": false,
+            "limit": 0
+          },
+          "result": {
+            "spans": [],
+            "metrics": [
+              {
+                "intervalMs": 20000,
+                "name": "hits",
+                "kind": "counter",
+                "attributes": {
+                  "a": true,
+                  "z": 1
+                },
+                "count": 2,
+                "sum": 5,
+                "min": 2,
+                "max": 3
+              }
+            ]
+          },
+          "now": 30000,
+          "queued": 1,
+          "droppedSpans": 0,
+          "droppedMeasurements": 0,
+          "stopped": false,
+          "pending": true,
+          "partial": true
+        },
+        {
+          "action": {
+            "op": "release"
+          },
+          "now": 30000,
+          "queued": 1,
+          "droppedSpans": 0,
+          "droppedMeasurements": 0,
+          "stopped": false,
+          "pending": true,
+          "partial": true
+        },
+        {
+          "action": {
+            "op": "take",
+            "partial": false,
+            "now": 20000
+          },
+          "result": {
+            "spans": [
+              {
+                "id": "w:2",
+                "traceId": "w:2",
+                "name": "room.select",
+                "startedMs": 1,
+                "endedMs": 3,
+                "attributes": {},
+                "events": [],
+                "links": [],
+                "status": {
+                  "status": "ok"
+                }
+              }
+            ],
+            "metrics": []
+          },
+          "now": 20000,
+          "queued": 0,
+          "droppedSpans": 0,
+          "droppedMeasurements": 0,
+          "stopped": false,
+          "pending": false,
+          "partial": true
+        },
+        {
+          "action": {
+            "op": "release"
+          },
+          "now": 20000,
+          "queued": 0,
+          "droppedSpans": 0,
+          "droppedMeasurements": 0,
+          "stopped": false,
+          "pending": false,
+          "partial": true
+        },
+        {
+          "action": {
+            "op": "take",
+            "partial": true,
+            "limit": 0
+          },
+          "result": {
+            "spans": [],
+            "metrics": [
+              {
+                "name": "future",
+                "intervalMs": 50000,
+                "kind": "counter",
+                "attributes": {},
+                "count": 1,
+                "sum": 2,
+                "min": 2,
+                "max": 2
+              }
+            ]
+          },
+          "now": 20000,
+          "queued": 0,
+          "droppedSpans": 0,
+          "droppedMeasurements": 0,
+          "stopped": false,
+          "pending": false,
+          "partial": false
+        },
+        {
+          "action": {
+            "op": "release"
+          },
+          "now": 20000,
+          "queued": 0,
+          "droppedSpans": 0,
+          "droppedMeasurements": 0,
+          "stopped": false,
+          "pending": false,
+          "partial": false
+        }
+      ]
+    },
+    {
+      "name": "series identity, mixed origins and negative values",
+      "capacity": 10,
+      "frames": [
+        {
+          "action": {
+            "op": "measure",
+            "kind": "counter",
+            "name": "hits",
+            "value": 2,
+            "attrs": {
+              "a": true,
+              "b": 1
+            }
+          },
+          "now": 0,
+          "queued": 0,
+          "droppedSpans": 0,
+          "droppedMeasurements": 0,
+          "stopped": false,
+          "pending": false,
+          "partial": true
+        },
+        {
+          "action": {
+            "op": "measure",
+            "kind": "upDownCounter",
+            "name": "hits",
+            "value": -4,
+            "attrs": {
+              "b": 1,
+              "a": true
+            }
+          },
+          "now": 0,
+          "queued": 0,
+          "droppedSpans": 0,
+          "droppedMeasurements": 0,
+          "stopped": false,
+          "pending": false,
+          "partial": true
+        },
+        {
+          "action": {
+            "op": "measure",
+            "kind": "histogram",
+            "name": "hits",
+            "value": 3.125,
+            "attrs": {
+              "b": 1,
+              "a": true
+            },
+            "unit": "ms"
+          },
+          "now": 0,
+          "queued": 0,
+          "droppedSpans": 0,
+          "droppedMeasurements": 0,
+          "stopped": false,
+          "pending": false,
+          "partial": true
+        },
+        {
+          "action": {
+            "op": "measure",
+            "kind": "histogram",
+            "name": "hits",
+            "value": 3.25,
+            "attrs": {
+              "a": true,
+              "b": 1
+            },
+            "unit": "ms"
+          },
+          "now": 0,
+          "queued": 0,
+          "droppedSpans": 0,
+          "droppedMeasurements": 0,
+          "stopped": false,
+          "pending": false,
+          "partial": true
+        },
+        {
+          "action": {
+            "op": "measure",
+            "kind": "counter",
+            "name": "hits",
+            "value": 0,
+            "attrs": {
+              "a": true,
+              "b": 1
+            },
+            "unit": ""
+          },
+          "now": 0,
+          "queued": 0,
+          "droppedSpans": 0,
+          "droppedMeasurements": 0,
+          "stopped": false,
+          "pending": false,
+          "partial": true
+        },
+        {
+          "action": {
+            "op": "measure",
+            "kind": "counter",
+            "name": "hits",
+            "value": 9,
+            "attrs": {
+              "b": "1",
+              "a": true
+            }
+          },
+          "now": 0,
+          "queued": 0,
+          "droppedSpans": 0,
+          "droppedMeasurements": 0,
+          "stopped": false,
+          "pending": false,
+          "partial": true
+        },
+        {
+          "action": {
+            "op": "ingest",
+            "batch": {
+              "spans": [],
+              "metrics": [
+                {
+                  "name": "hits",
+                  "intervalMs": 0,
+                  "kind": "counter",
+                  "attributes": {
+                    "b": 1,
+                    "a": true
+                  },
+                  "count": 2,
+                  "sum": 9,
+                  "min": -2,
+                  "max": 11
+                }
+              ]
+            }
+          },
+          "result": 0,
+          "now": 0,
+          "queued": 0,
+          "droppedSpans": 0,
+          "droppedMeasurements": 0,
+          "stopped": false,
+          "pending": false,
+          "partial": true
+        },
+        {
+          "action": {
+            "op": "measure",
+            "kind": "counter",
+            "name": "hits",
+            "value": 1,
+            "attrs": {
+              "b": 1,
+              "a": true
+            },
+            "now": 10000
+          },
+          "now": 10000,
+          "queued": 0,
+          "droppedSpans": 0,
+          "droppedMeasurements": 0,
+          "stopped": false,
+          "pending": true,
+          "partial": true
+        },
+        {
+          "action": {
+            "op": "take",
+            "partial": false
+          },
+          "result": {
+            "spans": [],
+            "metrics": [
+              {
+                "name": "hits",
+                "intervalMs": 0,
+                "kind": "counter",
+                "attributes": {
+                  "b": 1,
+                  "a": true
+                },
+                "count": 3,
+                "sum": 11,
+                "min": -2,
+                "max": 11
+              },
+              {
+                "intervalMs": 0,
+                "name": "hits",
+                "kind": "upDownCounter",
+                "attributes": {
+                  "a": true,
+                  "b": 1
+                },
+                "count": 1,
+                "sum": -4,
+                "min": -4,
+                "max": -4
+              },
+              {
+                "intervalMs": 0,
+                "name": "hits",
+                "kind": "histogram",
+                "unit": "ms",
+                "attributes": {
+                  "a": true,
+                  "b": 1
+                },
+                "count": 2,
+                "sum": 6.375,
+                "min": 3.125,
+                "max": 3.25
+              },
+              {
+                "intervalMs": 0,
+                "name": "hits",
+                "kind": "counter",
+                "unit": "",
+                "attributes": {
+                  "a": true,
+                  "b": 1
+                },
+                "count": 1,
+                "sum": 0,
+                "min": 0,
+                "max": 0
+              },
+              {
+                "intervalMs": 0,
+                "name": "hits",
+                "kind": "counter",
+                "attributes": {
+                  "a": true,
+                  "b": "1"
+                },
+                "count": 1,
+                "sum": 9,
+                "min": 9,
+                "max": 9
+              }
+            ]
+          },
+          "now": 10000,
+          "queued": 0,
+          "droppedSpans": 0,
+          "droppedMeasurements": 0,
+          "stopped": false,
+          "pending": false,
+          "partial": true
+        },
+        {
+          "action": {
+            "op": "release"
+          },
+          "now": 10000,
+          "queued": 0,
+          "droppedSpans": 0,
+          "droppedMeasurements": 0,
+          "stopped": false,
+          "pending": false,
+          "partial": true
+        },
+        {
+          "action": {
+            "op": "take",
+            "partial": true
+          },
+          "result": {
+            "spans": [],
+            "metrics": [
+              {
+                "intervalMs": 10000,
+                "name": "hits",
+                "kind": "counter",
+                "attributes": {
+                  "a": true,
+                  "b": 1
+                },
+                "count": 1,
+                "sum": 1,
+                "min": 1,
+                "max": 1
+              }
+            ]
+          },
+          "now": 10000,
+          "queued": 0,
+          "droppedSpans": 0,
+          "droppedMeasurements": 0,
+          "stopped": false,
+          "pending": false,
+          "partial": false
+        },
+        {
+          "action": {
+            "op": "release"
+          },
+          "now": 10000,
+          "queued": 0,
+          "droppedSpans": 0,
+          "droppedMeasurements": 0,
+          "stopped": false,
+          "pending": false,
+          "partial": false
+        }
+      ]
+    },
+    {
+      "name": "series can grow while a different interval is in flight",
+      "capacity": 2,
+      "frames": [
+        {
+          "action": {
+            "op": "ingest",
+            "batch": {
+              "spans": [],
+              "metrics": [
+                {
+                  "name": "old",
+                  "intervalMs": 0,
+                  "kind": "counter",
+                  "attributes": {},
+                  "count": 1,
+                  "sum": 2,
+                  "min": 2,
+                  "max": 2
+                },
+                {
+                  "name": "live",
+                  "intervalMs": 10000,
+                  "kind": "counter",
+                  "attributes": {},
+                  "count": 1,
+                  "sum": 2,
+                  "min": 2,
+                  "max": 2
+                }
+              ]
+            }
+          },
+          "result": 0,
+          "now": 0,
+          "queued": 0,
+          "droppedSpans": 0,
+          "droppedMeasurements": 0,
+          "stopped": false,
+          "pending": false,
+          "partial": true
+        },
+        {
+          "action": {
+            "op": "take",
+            "partial": false,
+            "now": 10000
+          },
+          "result": {
+            "spans": [],
+            "metrics": [
+              {
+                "name": "old",
+                "intervalMs": 0,
+                "kind": "counter",
+                "attributes": {},
+                "count": 1,
+                "sum": 2,
+                "min": 2,
+                "max": 2
+              }
+            ]
+          },
+          "now": 10000,
+          "queued": 0,
+          "droppedSpans": 0,
+          "droppedMeasurements": 0,
+          "stopped": false,
+          "pending": false,
+          "partial": true
+        },
+        {
+          "action": {
+            "op": "measure",
+            "kind": "counter",
+            "name": "live",
+            "value": -1,
+            "attrs": {}
+          },
+          "now": 10000,
+          "queued": 0,
+          "droppedSpans": 0,
+          "droppedMeasurements": 0,
+          "stopped": false,
+          "pending": false,
+          "partial": true
+        },
+        {
+          "action": {
+            "op": "measure",
+            "kind": "counter",
+            "name": "new",
+            "value": 1,
+            "attrs": {}
+          },
+          "now": 10000,
+          "queued": 0,
+          "droppedSpans": 0,
+          "droppedMeasurements": 1,
+          "stopped": false,
+          "pending": false,
+          "partial": true
+        },
+        {
+          "action": {
+            "op": "release"
+          },
+          "now": 10000,
+          "queued": 0,
+          "droppedSpans": 0,
+          "droppedMeasurements": 1,
+          "stopped": false,
+          "pending": false,
+          "partial": true
+        },
+        {
+          "action": {
+            "op": "measure",
+            "kind": "counter",
+            "name": "new",
+            "value": 2,
+            "attrs": {}
+          },
+          "now": 10000,
+          "queued": 0,
+          "droppedSpans": 0,
+          "droppedMeasurements": 1,
+          "stopped": false,
+          "pending": false,
+          "partial": true
+        },
+        {
+          "action": {
+            "op": "take",
+            "partial": true
+          },
+          "result": {
+            "spans": [],
+            "metrics": [
+              {
+                "intervalMs": 10000,
+                "name": "live",
+                "kind": "counter",
+                "attributes": {},
+                "count": 2,
+                "sum": 1,
+                "min": -1,
+                "max": 2
+              },
+              {
+                "intervalMs": 10000,
+                "name": "new",
+                "kind": "counter",
+                "attributes": {},
+                "count": 1,
+                "sum": 2,
+                "min": 2,
+                "max": 2
+              }
+            ]
+          },
+          "now": 10000,
+          "queued": 0,
+          "droppedSpans": 0,
+          "droppedMeasurements": 1,
+          "stopped": false,
+          "pending": false,
+          "partial": false
+        },
+        {
+          "action": {
+            "op": "release"
+          },
+          "now": 10000,
+          "queued": 0,
+          "droppedSpans": 0,
+          "droppedMeasurements": 1,
+          "stopped": false,
+          "pending": false,
+          "partial": false
+        }
+      ]
+    },
+    {
+      "name": "unavailable receiver queues a released batch at the back",
+      "capacity": 3,
+      "frames": [
+        {
+          "action": {
+            "op": "ingest",
+            "batch": {
+              "spans": [
+                {
+                  "id": "w:1",
+                  "traceId": "w:1",
+                  "name": "room.select",
+                  "startedMs": 1,
+                  "endedMs": 3,
+                  "attributes": {},
+                  "events": [],
+                  "links": [],
+                  "status": {
+                    "status": "ok"
+                  }
+                },
+                {
+                  "id": "w:2",
+                  "traceId": "w:2",
+                  "name": "room.select",
+                  "startedMs": 1,
+                  "endedMs": 3,
+                  "attributes": {},
+                  "events": [],
+                  "links": [],
+                  "status": {
+                    "status": "ok"
+                  }
+                },
+                {
+                  "id": "w:3",
+                  "traceId": "w:3",
+                  "name": "room.select",
+                  "startedMs": 1,
+                  "endedMs": 3,
+                  "attributes": {},
+                  "events": [],
+                  "links": [],
+                  "status": {
+                    "status": "ok"
+                  }
+                }
+              ],
+              "metrics": [
+                {
+                  "name": "bytes",
+                  "intervalMs": 0,
+                  "kind": "counter",
+                  "attributes": {},
+                  "count": 1,
+                  "sum": 2,
+                  "min": 2,
+                  "max": 2
+                }
+              ]
+            }
+          },
+          "result": 3,
+          "now": 0,
+          "queued": 3,
+          "droppedSpans": 0,
+          "droppedMeasurements": 0,
+          "stopped": false,
+          "pending": true,
+          "partial": true
+        },
+        {
+          "action": {
+            "op": "take",
+            "partial": true,
+            "limit": 2
+          },
+          "result": {
+            "spans": [
+              {
+                "id": "w:1",
+                "traceId": "w:1",
+                "name": "room.select",
+                "startedMs": 1,
+                "endedMs": 3,
+                "attributes": {},
+                "events": [],
+                "links": [],
+                "status": {
+                  "status": "ok"
+                }
+              },
+              {
+                "id": "w:2",
+                "traceId": "w:2",
+                "name": "room.select",
+                "startedMs": 1,
+                "endedMs": 3,
+                "attributes": {},
+                "events": [],
+                "links": [],
+                "status": {
+                  "status": "ok"
+                }
+              }
+            ],
+            "metrics": [
+              {
+                "name": "bytes",
+                "intervalMs": 0,
+                "kind": "counter",
+                "attributes": {},
+                "count": 1,
+                "sum": 2,
+                "min": 2,
+                "max": 2
+              }
+            ]
+          },
+          "now": 0,
+          "queued": 1,
+          "droppedSpans": 0,
+          "droppedMeasurements": 0,
+          "stopped": false,
+          "pending": true,
+          "partial": true
+        },
+        {
+          "action": {
+            "op": "requeue"
+          },
+          "result": 2,
+          "now": 0,
+          "queued": 3,
+          "droppedSpans": 0,
+          "droppedMeasurements": 0,
+          "stopped": false,
+          "pending": true,
+          "partial": true
+        },
+        {
+          "action": {
+            "op": "take",
+            "partial": true
+          },
+          "result": {
+            "spans": [
+              {
+                "id": "w:3",
+                "traceId": "w:3",
+                "name": "room.select",
+                "startedMs": 1,
+                "endedMs": 3,
+                "attributes": {},
+                "events": [],
+                "links": [],
+                "status": {
+                  "status": "ok"
+                }
+              },
+              {
+                "id": "w:1",
+                "traceId": "w:1",
+                "name": "room.select",
+                "startedMs": 1,
+                "endedMs": 3,
+                "attributes": {},
+                "events": [],
+                "links": [],
+                "status": {
+                  "status": "ok"
+                }
+              },
+              {
+                "id": "w:2",
+                "traceId": "w:2",
+                "name": "room.select",
+                "startedMs": 1,
+                "endedMs": 3,
+                "attributes": {},
+                "events": [],
+                "links": [],
+                "status": {
+                  "status": "ok"
+                }
+              }
+            ],
+            "metrics": [
+              {
+                "name": "bytes",
+                "intervalMs": 0,
+                "kind": "counter",
+                "attributes": {},
+                "count": 1,
+                "sum": 2,
+                "min": 2,
+                "max": 2
+              }
+            ]
+          },
+          "now": 0,
+          "queued": 0,
+          "droppedSpans": 0,
+          "droppedMeasurements": 0,
+          "stopped": false,
+          "pending": false,
+          "partial": false
+        },
+        {
+          "action": {
+            "op": "release"
+          },
+          "now": 0,
+          "queued": 0,
+          "droppedSpans": 0,
+          "droppedMeasurements": 0,
+          "stopped": false,
+          "pending": false,
+          "partial": false
+        }
+      ]
+    },
+    {
+      "name": "stop keeps waiting rows and ignores new input",
+      "capacity": 3,
+      "frames": [
+        {
+          "action": {
+            "op": "ingest",
+            "batch": {
+              "spans": [
+                {
+                  "id": "w:1",
+                  "traceId": "w:1",
+                  "name": "room.select",
+                  "startedMs": 1,
+                  "endedMs": 3,
+                  "attributes": {},
+                  "events": [],
+                  "links": [],
+                  "status": {
+                    "status": "ok"
+                  }
+                }
+              ],
+              "metrics": [
+                {
+                  "name": "a",
+                  "intervalMs": 0,
+                  "kind": "counter",
+                  "attributes": {},
+                  "count": 1,
+                  "sum": 2,
+                  "min": 2,
+                  "max": 2
+                }
+              ]
+            }
+          },
+          "result": 1,
+          "now": 0,
+          "queued": 1,
+          "droppedSpans": 0,
+          "droppedMeasurements": 0,
+          "stopped": false,
+          "pending": true,
+          "partial": true
+        },
+        {
+          "action": {
+            "op": "stop",
+            "discard": false
+          },
+          "now": 0,
+          "queued": 1,
+          "droppedSpans": 0,
+          "droppedMeasurements": 0,
+          "stopped": true,
+          "pending": true,
+          "partial": true
+        },
+        {
+          "action": {
+            "op": "measure",
+            "kind": "counter",
+            "name": "later",
+            "value": 1,
+            "attrs": {}
+          },
+          "now": 0,
+          "queued": 1,
+          "droppedSpans": 0,
+          "droppedMeasurements": 0,
+          "stopped": true,
+          "pending": true,
+          "partial": true
+        },
+        {
+          "action": {
+            "op": "ingest",
+            "batch": {
+              "spans": [
+                {
+                  "id": "w:2",
+                  "traceId": "w:2",
+                  "name": "room.select",
+                  "startedMs": 1,
+                  "endedMs": 3,
+                  "attributes": {},
+                  "events": [],
+                  "links": [],
+                  "status": {
+                    "status": "ok"
+                  }
+                }
+              ],
+              "metrics": [
+                {
+                  "name": "b",
+                  "intervalMs": 0,
+                  "kind": "counter",
+                  "attributes": {},
+                  "count": 1,
+                  "sum": 2,
+                  "min": 2,
+                  "max": 2
+                }
+              ]
+            }
+          },
+          "result": 0,
+          "now": 0,
+          "queued": 1,
+          "droppedSpans": 0,
+          "droppedMeasurements": 0,
+          "stopped": true,
+          "pending": true,
+          "partial": true
+        },
+        {
+          "action": {
+            "op": "take",
+            "partial": true
+          },
+          "result": {
+            "spans": [
+              {
+                "id": "w:1",
+                "traceId": "w:1",
+                "name": "room.select",
+                "startedMs": 1,
+                "endedMs": 3,
+                "attributes": {},
+                "events": [],
+                "links": [],
+                "status": {
+                  "status": "ok"
+                }
+              }
+            ],
+            "metrics": [
+              {
+                "name": "a",
+                "intervalMs": 0,
+                "kind": "counter",
+                "attributes": {},
+                "count": 1,
+                "sum": 2,
+                "min": 2,
+                "max": 2
+              }
+            ]
+          },
+          "now": 0,
+          "queued": 0,
+          "droppedSpans": 0,
+          "droppedMeasurements": 0,
+          "stopped": true,
+          "pending": false,
+          "partial": false
+        },
+        {
+          "action": {
+            "op": "release"
+          },
+          "now": 0,
+          "queued": 0,
+          "droppedSpans": 0,
+          "droppedMeasurements": 0,
+          "stopped": true,
+          "pending": false,
+          "partial": false
+        }
+      ]
+    },
+    {
+      "name": "discard while in flight",
+      "capacity": 3,
+      "frames": [
+        {
+          "action": {
+            "op": "ingest",
+            "batch": {
+              "spans": [
+                {
+                  "id": "w:1",
+                  "traceId": "w:1",
+                  "name": "room.select",
+                  "startedMs": 1,
+                  "endedMs": 3,
+                  "attributes": {},
+                  "events": [],
+                  "links": [],
+                  "status": {
+                    "status": "ok"
+                  }
+                },
+                {
+                  "id": "w:2",
+                  "traceId": "w:2",
+                  "name": "room.select",
+                  "startedMs": 1,
+                  "endedMs": 3,
+                  "attributes": {},
+                  "events": [],
+                  "links": [],
+                  "status": {
+                    "status": "ok"
+                  }
+                }
+              ],
+              "metrics": [
+                {
+                  "name": "a",
+                  "intervalMs": 0,
+                  "kind": "counter",
+                  "attributes": {},
+                  "count": 1,
+                  "sum": 2,
+                  "min": 2,
+                  "max": 2
+                }
+              ]
+            }
+          },
+          "result": 2,
+          "now": 0,
+          "queued": 2,
+          "droppedSpans": 0,
+          "droppedMeasurements": 0,
+          "stopped": false,
+          "pending": true,
+          "partial": true
+        },
+        {
+          "action": {
+            "op": "take",
+            "partial": false,
+            "limit": 1
+          },
+          "result": {
+            "spans": [
+              {
+                "id": "w:1",
+                "traceId": "w:1",
+                "name": "room.select",
+                "startedMs": 1,
+                "endedMs": 3,
+                "attributes": {},
+                "events": [],
+                "links": [],
+                "status": {
+                  "status": "ok"
+                }
+              }
+            ],
+            "metrics": []
+          },
+          "now": 0,
+          "queued": 1,
+          "droppedSpans": 0,
+          "droppedMeasurements": 0,
+          "stopped": false,
+          "pending": true,
+          "partial": true
+        },
+        {
+          "action": {
+            "op": "stop",
+            "discard": true
+          },
+          "now": 0,
+          "queued": 0,
+          "droppedSpans": 0,
+          "droppedMeasurements": 0,
+          "stopped": true,
+          "pending": false,
+          "partial": false
+        },
+        {
+          "action": {
+            "op": "release"
+          },
+          "now": 0,
+          "queued": 0,
+          "droppedSpans": 0,
+          "droppedMeasurements": 0,
+          "stopped": true,
+          "pending": false,
+          "partial": false
+        },
+        {
+          "action": {
+            "op": "take",
+            "partial": true
+          },
+          "result": {
+            "spans": [],
+            "metrics": []
+          },
+          "now": 0,
+          "queued": 0,
+          "droppedSpans": 0,
+          "droppedMeasurements": 0,
+          "stopped": true,
+          "pending": false,
+          "partial": false
+        }
+      ]
+    },
+    {
+      "name": "zero capacity counts every row",
+      "capacity": 0,
+      "frames": [
+        {
+          "action": {
+            "op": "ingest",
+            "batch": {
+              "spans": [
+                {
+                  "id": "w:1",
+                  "traceId": "w:1",
+                  "name": "room.select",
+                  "startedMs": 1,
+                  "endedMs": 3,
+                  "attributes": {},
+                  "events": [],
+                  "links": [],
+                  "status": {
+                    "status": "ok"
+                  }
+                },
+                {
+                  "id": "w:2",
+                  "traceId": "w:2",
+                  "name": "room.select",
+                  "startedMs": 1,
+                  "endedMs": 3,
+                  "attributes": {},
+                  "events": [],
+                  "links": [],
+                  "status": {
+                    "status": "ok"
+                  }
+                }
+              ],
+              "metrics": [
+                {
+                  "name": "a",
+                  "intervalMs": 0,
+                  "kind": "counter",
+                  "attributes": {},
+                  "count": 1,
+                  "sum": 2,
+                  "min": 2,
+                  "max": 2
+                },
+                {
+                  "name": "a",
+                  "intervalMs": 0,
+                  "kind": "counter",
+                  "attributes": {},
+                  "count": 1,
+                  "sum": 2,
+                  "min": 2,
+                  "max": 2
+                }
+              ]
+            }
+          },
+          "result": 0,
+          "now": 0,
+          "queued": 0,
+          "droppedSpans": 2,
+          "droppedMeasurements": 2,
+          "stopped": false,
+          "pending": false,
+          "partial": false
+        },
+        {
+          "action": {
+            "op": "measure",
+            "kind": "counter",
+            "name": "x",
+            "value": 4,
+            "attrs": {}
+          },
+          "now": 0,
+          "queued": 0,
+          "droppedSpans": 2,
+          "droppedMeasurements": 3,
+          "stopped": false,
+          "pending": false,
+          "partial": false
+        },
+        {
+          "action": {
+            "op": "take",
+            "partial": true
+          },
+          "result": {
+            "spans": [],
+            "metrics": []
+          },
+          "now": 0,
+          "queued": 0,
+          "droppedSpans": 2,
+          "droppedMeasurements": 3,
+          "stopped": false,
+          "pending": false,
+          "partial": false
+        }
+      ]
+    },
+    {
+      "name": "page admission, identity, duration and protected fields",
+      "capacity": 5,
+      "frames": [
+        {
+          "action": {
+            "op": "page",
+            "page": "p",
+            "batch": {
+              "spans": [
+                {
+                  "id": "browser:p:1",
+                  "traceId": "browser:p:1",
+                  "name": "room.select",
+                  "startedMs": 1,
+                  "endedMs": 3,
+                  "attributes": {
+                    "chord.host": "server",
+                    "chord.principal": "spoof",
+                    "chord.extra": 7,
+                    "user.name": "Input",
+                    "safe": true
+                  },
+                  "events": [],
+                  "links": [],
+                  "status": {
+                    "status": "ok"
+                  }
+                }
+              ]
+            },
+            "principal": "denied"
+          },
+          "result": "denied",
+          "now": 0,
+          "queued": 0,
+          "droppedSpans": 0,
+          "droppedMeasurements": 0,
+          "stopped": false,
+          "pending": false,
+          "partial": false
+        },
+        {
+          "action": {
+            "op": "page",
+            "page": "p",
+            "batch": {
+              "spans": [
+                {
+                  "id": "browser:q:2",
+                  "traceId": "browser:q:2",
+                  "name": "room.select",
+                  "startedMs": 1,
+                  "endedMs": 3,
+                  "attributes": {},
+                  "events": [],
+                  "links": [],
+                  "status": {
+                    "status": "ok"
+                  }
+                },
+                {
+                  "id": "browser:p:1",
+                  "traceId": "server:1",
+                  "name": "room.select",
+                  "startedMs": 1,
+                  "endedMs": 3,
+                  "attributes": {
+                    "chord.host": "server",
+                    "chord.principal": "spoof",
+                    "chord.extra": 7,
+                    "user.name": "Input",
+                    "safe": true
+                  },
+                  "events": [],
+                  "links": [],
+                  "status": {
+                    "status": "ok"
+                  }
+                },
+                {
+                  "id": "browser:p:1",
+                  "traceId": "browser:p:1",
+                  "name": "room.select",
+                  "startedMs": 1,
+                  "endedMs": 3,
+                  "attributes": {
+                    "chord.host": "server",
+                    "chord.principal": "spoof",
+                    "chord.extra": 7,
+                    "user.name": "Input",
+                    "safe": true
+                  },
+                  "events": [],
+                  "links": [],
+                  "status": {
+                    "status": "ok"
+                  },
+                  "parentId": "browser:q:1"
+                },
+                {
+                  "id": "browser:p:1",
+                  "traceId": "browser:p:1",
+                  "name": "room.select",
+                  "startedMs": 4,
+                  "endedMs": 3,
+                  "attributes": {
+                    "chord.host": "server",
+                    "chord.principal": "spoof",
+                    "chord.extra": 7,
+                    "user.name": "Input",
+                    "safe": true
+                  },
+                  "events": [],
+                  "links": [],
+                  "status": {
+                    "status": "ok"
+                  }
+                },
+                {
+                  "id": "browser:p:1",
+                  "traceId": "browser:p:1",
+                  "name": "room.select",
+                  "startedMs": 1,
+                  "endedMs": 3,
+                  "attributes": {
+                    "chord.host": "server",
+                    "chord.principal": "spoof",
+                    "chord.extra": 7,
+                    "user.name": "Input",
+                    "safe": true
+                  },
+                  "events": [],
+                  "links": [],
+                  "status": {
+                    "status": "ok"
+                  }
+                },
+                {
+                  "id": "browser:p:1",
+                  "traceId": "browser:p:1",
+                  "name": "room.select",
+                  "startedMs": 3,
+                  "endedMs": 3,
+                  "attributes": {
+                    "chord.host": "server",
+                    "chord.principal": "spoof",
+                    "chord.extra": 7,
+                    "user.name": "Input",
+                    "safe": true
+                  },
+                  "events": [],
+                  "links": [],
+                  "status": {
+                    "status": "ok"
+                  },
+                  "parentId": "browser:p:4"
+                }
+              ]
+            }
+          },
+          "result": {
+            "written": 2,
+            "dropped": 4
+          },
+          "now": 0,
+          "queued": 2,
+          "droppedSpans": 0,
+          "droppedMeasurements": 0,
+          "stopped": false,
+          "pending": true,
+          "partial": true
+        },
+        {
+          "action": {
+            "op": "page",
+            "page": "p",
+            "batch": {
+              "spans": [
+                {
+                  "id": "browser:p:1",
+                  "traceId": "browser:p:1",
+                  "name": "room.select",
+                  "startedMs": 1,
+                  "endedMs": 3,
+                  "attributes": {
+                    "chord.host": "server",
+                    "chord.principal": "spoof",
+                    "chord.extra": 7,
+                    "user.name": "Input",
+                    "safe": true
+                  },
+                  "events": [],
+                  "links": [],
+                  "status": {
+                    "status": "ok"
+                  }
+                }
+              ]
+            },
+            "principal": "anonymous"
+          },
+          "result": {
+            "written": 1,
+            "dropped": 0
+          },
+          "now": 0,
+          "queued": 3,
+          "droppedSpans": 0,
+          "droppedMeasurements": 0,
+          "stopped": false,
+          "pending": true,
+          "partial": true
+        },
+        {
+          "action": {
+            "op": "take",
+            "partial": false
+          },
+          "result": {
+            "spans": [
+              {
+                "id": "browser:p:1",
+                "traceId": "browser:p:1",
+                "name": "room.select",
+                "startedMs": 1,
+                "endedMs": 3,
+                "attributes": {
+                  "chord.host": "browser",
+                  "user.name": "Approved",
+                  "safe": true,
+                  "chord.principal": "viewer"
+                },
+                "events": [],
+                "links": [],
+                "status": {
+                  "status": "ok"
+                }
+              },
+              {
+                "id": "browser:p:1",
+                "traceId": "browser:p:1",
+                "name": "room.select",
+                "startedMs": 3,
+                "endedMs": 3,
+                "attributes": {
+                  "chord.host": "browser",
+                  "user.name": "Approved",
+                  "safe": true,
+                  "chord.principal": "viewer"
+                },
+                "events": [],
+                "links": [],
+                "status": {
+                  "status": "ok"
+                },
+                "parentId": "browser:p:4"
+              },
+              {
+                "id": "browser:p:1",
+                "traceId": "browser:p:1",
+                "name": "room.select",
+                "startedMs": 1,
+                "endedMs": 3,
+                "attributes": {
+                  "chord.host": "browser",
+                  "user.name": "Input",
+                  "safe": true
+                },
+                "events": [],
+                "links": [],
+                "status": {
+                  "status": "ok"
+                }
+              }
+            ],
+            "metrics": []
+          },
+          "now": 0,
+          "queued": 0,
+          "droppedSpans": 0,
+          "droppedMeasurements": 0,
+          "stopped": false,
+          "pending": false,
+          "partial": false
+        },
+        {
+          "action": {
+            "op": "release"
+          },
+          "now": 0,
+          "queued": 0,
+          "droppedSpans": 0,
+          "droppedMeasurements": 0,
+          "stopped": false,
+          "pending": false,
+          "partial": false
+        }
+      ]
+    },
+    {
+      "name": "worker grant, host stamp and receipt",
+      "capacity": 1,
+      "frames": [
+        {
+          "action": {
+            "op": "worker",
+            "principal": "viewer",
+            "batch": {
+              "spans": [
+                {
+                  "id": "w:1",
+                  "traceId": "w:1",
+                  "name": "room.select",
+                  "startedMs": 1,
+                  "endedMs": 3,
+                  "attributes": {},
+                  "events": [],
+                  "links": [],
+                  "status": {
+                    "status": "ok"
+                  }
+                }
+              ],
+              "metrics": []
+            }
+          },
+          "result": "denied",
+          "now": 0,
+          "queued": 0,
+          "droppedSpans": 0,
+          "droppedMeasurements": 0,
+          "stopped": false,
+          "pending": false,
+          "partial": false
+        },
+        {
+          "action": {
+            "op": "worker",
+            "principal": "worker",
+            "batch": {
+              "spans": [
+                {
+                  "id": "w:1",
+                  "traceId": "w:1",
+                  "name": "room.select",
+                  "startedMs": 1,
+                  "endedMs": 3,
+                  "attributes": {
+                    "chord.host": "page",
+                    "ok": [
+                      2,
+                      "x"
+                    ]
+                  },
+                  "events": [],
+                  "links": [],
+                  "status": {
+                    "status": "ok"
+                  }
+                },
+                {
+                  "id": "w:2",
+                  "traceId": "w:2",
+                  "name": "room.select",
+                  "startedMs": 1,
+                  "endedMs": 3,
+                  "attributes": {},
+                  "events": [],
+                  "links": [],
+                  "status": {
+                    "status": "ok"
+                  }
+                }
+              ],
+              "metrics": [
+                {
+                  "name": "calls",
+                  "intervalMs": 0,
+                  "kind": "counter",
+                  "attributes": {},
+                  "count": 1,
+                  "sum": 2,
+                  "min": 2,
+                  "max": 2
+                },
+                {
+                  "name": "calls",
+                  "intervalMs": 0,
+                  "kind": "counter",
+                  "attributes": {},
+                  "count": 1,
+                  "sum": 2,
+                  "min": 2,
+                  "max": 2
+                }
+              ]
+            }
+          },
+          "result": {
+            "written": 1,
+            "dropped": 1
+          },
+          "now": 0,
+          "queued": 1,
+          "droppedSpans": 1,
+          "droppedMeasurements": 0,
+          "stopped": false,
+          "pending": true,
+          "partial": true
+        },
+        {
+          "action": {
+            "op": "take",
+            "partial": true
+          },
+          "result": {
+            "spans": [
+              {
+                "id": "w:1",
+                "traceId": "w:1",
+                "name": "room.select",
+                "startedMs": 1,
+                "endedMs": 3,
+                "attributes": {
+                  "chord.host": "worker:local",
+                  "ok": [
+                    2,
+                    "x"
+                  ]
+                },
+                "events": [],
+                "links": [],
+                "status": {
+                  "status": "ok"
+                }
+              }
+            ],
+            "metrics": [
+              {
+                "name": "calls",
+                "intervalMs": 0,
+                "kind": "counter",
+                "attributes": {},
+                "count": 2,
+                "sum": 4,
+                "min": 2,
+                "max": 2
+              }
+            ]
+          },
+          "now": 0,
+          "queued": 0,
+          "droppedSpans": 1,
+          "droppedMeasurements": 0,
+          "stopped": false,
+          "pending": false,
+          "partial": false
+        },
+        {
+          "action": {
+            "op": "release"
+          },
+          "now": 0,
+          "queued": 0,
+          "droppedSpans": 1,
+          "droppedMeasurements": 0,
+          "stopped": false,
+          "pending": false,
+          "partial": false
+        }
+      ]
+    },
+    {
+      "name": "budget counts eligible spans even if the target drops them",
+      "capacity": 1,
+      "frames": [
+        {
+          "action": {
+            "op": "page",
+            "page": "p",
+            "batch": {
+              "spans": [
+                {
+                  "id": "browser:p:1",
+                  "traceId": "browser:p:1",
+                  "name": "room.select",
+                  "startedMs": 1,
+                  "endedMs": 3,
+                  "attributes": {
+                    "chord.host": "server",
+                    "chord.principal": "spoof",
+                    "chord.extra": 7,
+                    "user.name": "Input",
+                    "safe": true
+                  },
+                  "events": [],
+                  "links": [],
+                  "status": {
+                    "status": "ok"
+                  }
+                }
+              ]
+            },
+            "now": 100,
+            "copies": 100,
+            "repeat": 12
+          },
+          "result": {
+            "written": 1,
+            "dropped": 1199
+          },
+          "now": 100,
+          "queued": 1,
+          "droppedSpans": 1199,
+          "droppedMeasurements": 0,
+          "stopped": false,
+          "pending": true,
+          "partial": true
+        },
+        {
+          "action": {
+            "op": "take",
+            "partial": false
+          },
+          "result": {
+            "spans": [
+              {
+                "id": "browser:p:1",
+                "traceId": "browser:p:1",
+                "name": "room.select",
+                "startedMs": 1,
+                "endedMs": 3,
+                "attributes": {
+                  "chord.host": "browser",
+                  "user.name": "Approved",
+                  "safe": true,
+                  "chord.principal": "viewer"
+                },
+                "events": [],
+                "links": [],
+                "status": {
+                  "status": "ok"
+                }
+              }
+            ],
+            "metrics": []
+          },
+          "now": 100,
+          "queued": 0,
+          "droppedSpans": 1199,
+          "droppedMeasurements": 0,
+          "stopped": false,
+          "pending": false,
+          "partial": false
+        },
+        {
+          "action": {
+            "op": "release"
+          },
+          "now": 100,
+          "queued": 0,
+          "droppedSpans": 1199,
+          "droppedMeasurements": 0,
+          "stopped": false,
+          "pending": false,
+          "partial": false
+        },
+        {
+          "action": {
+            "op": "page",
+            "page": "p",
+            "batch": {
+              "spans": [
+                {
+                  "id": "browser:p:1",
+                  "traceId": "browser:p:1",
+                  "name": "room.select",
+                  "startedMs": 1,
+                  "endedMs": 3,
+                  "attributes": {
+                    "chord.host": "server",
+                    "chord.principal": "spoof",
+                    "chord.extra": 7,
+                    "user.name": "Input",
+                    "safe": true
+                  },
+                  "events": [],
+                  "links": [],
+                  "status": {
+                    "status": "ok"
+                  }
+                }
+              ]
+            },
+            "now": 60099
+          },
+          "result": {
+            "written": 0,
+            "dropped": 1
+          },
+          "now": 60099,
+          "queued": 0,
+          "droppedSpans": 1199,
+          "droppedMeasurements": 0,
+          "stopped": false,
+          "pending": false,
+          "partial": false
+        },
+        {
+          "action": {
+            "op": "page",
+            "page": "q",
+            "batch": {
+              "spans": [
+                {
+                  "id": "browser:q:2",
+                  "traceId": "browser:q:2",
+                  "name": "room.select",
+                  "startedMs": 1,
+                  "endedMs": 3,
+                  "attributes": {},
+                  "events": [],
+                  "links": [],
+                  "status": {
+                    "status": "ok"
+                  }
+                }
+              ]
+            }
+          },
+          "result": {
+            "written": 1,
+            "dropped": 0
+          },
+          "now": 60099,
+          "queued": 1,
+          "droppedSpans": 1199,
+          "droppedMeasurements": 0,
+          "stopped": false,
+          "pending": true,
+          "partial": true
+        },
+        {
+          "action": {
+            "op": "take",
+            "partial": false
+          },
+          "result": {
+            "spans": [
+              {
+                "id": "browser:q:2",
+                "traceId": "browser:q:2",
+                "name": "room.select",
+                "startedMs": 1,
+                "endedMs": 3,
+                "attributes": {
+                  "chord.host": "browser",
+                  "chord.principal": "viewer",
+                  "user.name": "Approved"
+                },
+                "events": [],
+                "links": [],
+                "status": {
+                  "status": "ok"
+                }
+              }
+            ],
+            "metrics": []
+          },
+          "now": 60099,
+          "queued": 0,
+          "droppedSpans": 1199,
+          "droppedMeasurements": 0,
+          "stopped": false,
+          "pending": false,
+          "partial": false
+        },
+        {
+          "action": {
+            "op": "release"
+          },
+          "now": 60099,
+          "queued": 0,
+          "droppedSpans": 1199,
+          "droppedMeasurements": 0,
+          "stopped": false,
+          "pending": false,
+          "partial": false
+        },
+        {
+          "action": {
+            "op": "page",
+            "page": "p",
+            "batch": {
+              "spans": [
+                {
+                  "id": "browser:p:1",
+                  "traceId": "browser:p:1",
+                  "name": "room.select",
+                  "startedMs": 1,
+                  "endedMs": 3,
+                  "attributes": {
+                    "chord.host": "server",
+                    "chord.principal": "spoof",
+                    "chord.extra": 7,
+                    "user.name": "Input",
+                    "safe": true
+                  },
+                  "events": [],
+                  "links": [],
+                  "status": {
+                    "status": "ok"
+                  }
+                }
+              ]
+            },
+            "principal": "peer"
+          },
+          "result": {
+            "written": 1,
+            "dropped": 0
+          },
+          "now": 60099,
+          "queued": 1,
+          "droppedSpans": 1199,
+          "droppedMeasurements": 0,
+          "stopped": false,
+          "pending": true,
+          "partial": true
+        },
+        {
+          "action": {
+            "op": "take",
+            "partial": false
+          },
+          "result": {
+            "spans": [
+              {
+                "id": "browser:p:1",
+                "traceId": "browser:p:1",
+                "name": "room.select",
+                "startedMs": 1,
+                "endedMs": 3,
+                "attributes": {
+                  "chord.host": "browser",
+                  "user.name": "Approved",
+                  "safe": true,
+                  "chord.principal": "peer"
+                },
+                "events": [],
+                "links": [],
+                "status": {
+                  "status": "ok"
+                }
+              }
+            ],
+            "metrics": []
+          },
+          "now": 60099,
+          "queued": 0,
+          "droppedSpans": 1199,
+          "droppedMeasurements": 0,
+          "stopped": false,
+          "pending": false,
+          "partial": false
+        },
+        {
+          "action": {
+            "op": "release"
+          },
+          "now": 60099,
+          "queued": 0,
+          "droppedSpans": 1199,
+          "droppedMeasurements": 0,
+          "stopped": false,
+          "pending": false,
+          "partial": false
+        },
+        {
+          "action": {
+            "op": "page",
+            "page": "p",
+            "batch": {
+              "spans": [
+                {
+                  "id": "browser:p:1",
+                  "traceId": "browser:p:1",
+                  "name": "room.select",
+                  "startedMs": 1,
+                  "endedMs": 3,
+                  "attributes": {
+                    "chord.host": "server",
+                    "chord.principal": "spoof",
+                    "chord.extra": 7,
+                    "user.name": "Input",
+                    "safe": true
+                  },
+                  "events": [],
+                  "links": [],
+                  "status": {
+                    "status": "ok"
+                  }
+                }
+              ]
+            },
+            "now": 60100
+          },
+          "result": {
+            "written": 1,
+            "dropped": 0
+          },
+          "now": 60100,
+          "queued": 1,
+          "droppedSpans": 1199,
+          "droppedMeasurements": 0,
+          "stopped": false,
+          "pending": true,
+          "partial": true
+        },
+        {
+          "action": {
+            "op": "take",
+            "partial": false
+          },
+          "result": {
+            "spans": [
+              {
+                "id": "browser:p:1",
+                "traceId": "browser:p:1",
+                "name": "room.select",
+                "startedMs": 1,
+                "endedMs": 3,
+                "attributes": {
+                  "chord.host": "browser",
+                  "user.name": "Approved",
+                  "safe": true,
+                  "chord.principal": "viewer"
+                },
+                "events": [],
+                "links": [],
+                "status": {
+                  "status": "ok"
+                }
+              }
+            ],
+            "metrics": []
+          },
+          "now": 60100,
+          "queued": 0,
+          "droppedSpans": 1199,
+          "droppedMeasurements": 0,
+          "stopped": false,
+          "pending": false,
+          "partial": false
+        },
+        {
+          "action": {
+            "op": "release"
+          },
+          "now": 60100,
+          "queued": 0,
+          "droppedSpans": 1199,
+          "droppedMeasurements": 0,
+          "stopped": false,
+          "pending": false,
+          "partial": false
+        }
+      ]
+    },
+    {
+      "name": "invalid records do not exhaust a minute and reads do not refresh eviction",
+      "capacity": 1,
+      "frames": [
+        {
+          "action": {
+            "op": "page",
+            "page": "p",
+            "batch": {
+              "spans": [
+                {
+                  "id": "browser:p:1",
+                  "traceId": "browser:p:1",
+                  "name": "room.select",
+                  "startedMs": 1,
+                  "endedMs": 3,
+                  "attributes": {
+                    "chord.host": "server",
+                    "chord.principal": "spoof",
+                    "chord.extra": 7,
+                    "user.name": "Input",
+                    "safe": true
+                  },
+                  "events": [],
+                  "links": [],
+                  "status": {
+                    "status": "ok"
+                  }
+                }
+              ]
+            },
+            "copies": 100,
+            "repeat": 11
+          },
+          "result": {
+            "written": 1,
+            "dropped": 1099
+          },
+          "now": 0,
+          "queued": 1,
+          "droppedSpans": 1099,
+          "droppedMeasurements": 0,
+          "stopped": false,
+          "pending": true,
+          "partial": true
+        },
+        {
+          "action": {
+            "op": "page",
+            "page": "p",
+            "batch": {
+              "spans": [
+                {
+                  "id": "browser:p:1",
+                  "traceId": "browser:p:1",
+                  "name": "room.select",
+                  "startedMs": 1,
+                  "endedMs": 3,
+                  "attributes": {
+                    "chord.host": "server",
+                    "chord.principal": "spoof",
+                    "chord.extra": 7,
+                    "user.name": "Input",
+                    "safe": true
+                  },
+                  "events": [],
+                  "links": [],
+                  "status": {
+                    "status": "ok"
+                  }
+                }
+              ]
+            },
+            "copies": 99
+          },
+          "result": {
+            "written": 0,
+            "dropped": 99
+          },
+          "now": 0,
+          "queued": 1,
+          "droppedSpans": 1198,
+          "droppedMeasurements": 0,
+          "stopped": false,
+          "pending": true,
+          "partial": true
+        },
+        {
+          "action": {
+            "op": "page",
+            "page": "p",
+            "batch": {
+              "spans": [
+                {
+                  "id": "browser:q:2",
+                  "traceId": "browser:q:2",
+                  "name": "room.select",
+                  "startedMs": 1,
+                  "endedMs": 3,
+                  "attributes": {},
+                  "events": [],
+                  "links": [],
+                  "status": {
+                    "status": "ok"
+                  }
+                },
+                {
+                  "id": "browser:p:1",
+                  "traceId": "browser:p:1",
+                  "name": "room.select",
+                  "startedMs": 1,
+                  "endedMs": 3,
+                  "attributes": {
+                    "chord.host": "server",
+                    "chord.principal": "spoof",
+                    "chord.extra": 7,
+                    "user.name": "Input",
+                    "safe": true
+                  },
+                  "events": [],
+                  "links": [],
+                  "status": {
+                    "status": "ok"
+                  }
+                },
+                {
+                  "id": "browser:p:1",
+                  "traceId": "browser:p:1",
+                  "name": "room.select",
+                  "startedMs": 1,
+                  "endedMs": 3,
+                  "attributes": {
+                    "chord.host": "server",
+                    "chord.principal": "spoof",
+                    "chord.extra": 7,
+                    "user.name": "Input",
+                    "safe": true
+                  },
+                  "events": [],
+                  "links": [],
+                  "status": {
+                    "status": "ok"
+                  }
+                }
+              ]
+            }
+          },
+          "result": {
+            "written": 0,
+            "dropped": 3
+          },
+          "now": 0,
+          "queued": 1,
+          "droppedSpans": 1199,
+          "droppedMeasurements": 0,
+          "stopped": false,
+          "pending": true,
+          "partial": true
+        },
+        {
+          "action": {
+            "op": "take",
+            "partial": false
+          },
+          "result": {
+            "spans": [
+              {
+                "id": "browser:p:1",
+                "traceId": "browser:p:1",
+                "name": "room.select",
+                "startedMs": 1,
+                "endedMs": 3,
+                "attributes": {
+                  "chord.host": "browser",
+                  "user.name": "Approved",
+                  "safe": true,
+                  "chord.principal": "viewer"
+                },
+                "events": [],
+                "links": [],
+                "status": {
+                  "status": "ok"
+                }
+              }
+            ],
+            "metrics": []
+          },
+          "now": 0,
+          "queued": 0,
+          "droppedSpans": 1199,
+          "droppedMeasurements": 0,
+          "stopped": false,
+          "pending": false,
+          "partial": false
+        },
+        {
+          "action": {
+            "op": "release"
+          },
+          "now": 0,
+          "queued": 0,
+          "droppedSpans": 1199,
+          "droppedMeasurements": 0,
+          "stopped": false,
+          "pending": false,
+          "partial": false
+        },
+        {
+          "action": {
+            "op": "page",
+            "page": "empty",
+            "batch": {
+              "spans": []
+            },
+            "repeat": 999,
+            "unique": true
+          },
+          "result": {
+            "written": 0,
+            "dropped": 0
+          },
+          "now": 0,
+          "queued": 0,
+          "droppedSpans": 1199,
+          "droppedMeasurements": 0,
+          "stopped": false,
+          "pending": false,
+          "partial": false
+        },
+        {
+          "action": {
+            "op": "page",
+            "page": "p",
+            "batch": {
+              "spans": [
+                {
+                  "id": "browser:p:1",
+                  "traceId": "browser:p:1",
+                  "name": "room.select",
+                  "startedMs": 1,
+                  "endedMs": 3,
+                  "attributes": {
+                    "chord.host": "server",
+                    "chord.principal": "spoof",
+                    "chord.extra": 7,
+                    "user.name": "Input",
+                    "safe": true
+                  },
+                  "events": [],
+                  "links": [],
+                  "status": {
+                    "status": "ok"
+                  }
+                }
+              ]
+            }
+          },
+          "result": {
+            "written": 0,
+            "dropped": 1
+          },
+          "now": 0,
+          "queued": 0,
+          "droppedSpans": 1199,
+          "droppedMeasurements": 0,
+          "stopped": false,
+          "pending": false,
+          "partial": false
+        },
+        {
+          "action": {
+            "op": "page",
+            "page": "another",
+            "batch": {
+              "spans": []
+            }
+          },
+          "result": {
+            "written": 0,
+            "dropped": 0
+          },
+          "now": 0,
+          "queued": 0,
+          "droppedSpans": 1199,
+          "droppedMeasurements": 0,
+          "stopped": false,
+          "pending": false,
+          "partial": false
+        },
+        {
+          "action": {
+            "op": "page",
+            "page": "p",
+            "batch": {
+              "spans": [
+                {
+                  "id": "browser:p:1",
+                  "traceId": "browser:p:1",
+                  "name": "room.select",
+                  "startedMs": 1,
+                  "endedMs": 3,
+                  "attributes": {
+                    "chord.host": "server",
+                    "chord.principal": "spoof",
+                    "chord.extra": 7,
+                    "user.name": "Input",
+                    "safe": true
+                  },
+                  "events": [],
+                  "links": [],
+                  "status": {
+                    "status": "ok"
+                  }
+                }
+              ]
+            }
+          },
+          "result": {
+            "written": 1,
+            "dropped": 0
+          },
+          "now": 0,
+          "queued": 1,
+          "droppedSpans": 1199,
+          "droppedMeasurements": 0,
+          "stopped": false,
+          "pending": true,
+          "partial": true
+        },
+        {
+          "action": {
+            "op": "take",
+            "partial": false
+          },
+          "result": {
+            "spans": [
+              {
+                "id": "browser:p:1",
+                "traceId": "browser:p:1",
+                "name": "room.select",
+                "startedMs": 1,
+                "endedMs": 3,
+                "attributes": {
+                  "chord.host": "browser",
+                  "user.name": "Approved",
+                  "safe": true,
+                  "chord.principal": "viewer"
+                },
+                "events": [],
+                "links": [],
+                "status": {
+                  "status": "ok"
+                }
+              }
+            ],
+            "metrics": []
+          },
+          "now": 0,
+          "queued": 0,
+          "droppedSpans": 1199,
+          "droppedMeasurements": 0,
+          "stopped": false,
+          "pending": false,
+          "partial": false
+        },
+        {
+          "action": {
+            "op": "release"
+          },
+          "now": 0,
+          "queued": 0,
+          "droppedSpans": 1199,
+          "droppedMeasurements": 0,
+          "stopped": false,
+          "pending": false,
+          "partial": false
+        }
+      ]
+    }
+  ]
+}

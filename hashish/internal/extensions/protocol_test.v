@@ -37,6 +37,21 @@ fn test_bad_replies_fail_before_results_reach_the_graph() ! {
 	}
 }
 
+fn test_stream_reports_only_the_first_validated_delta_even_without_a_preview() ! {
+	deltas := chan int{cap: 4}
+	seen := chan int{cap: 4}
+	mut stream := ModelStream{
+		name: 'ext.model-local'
+		first_delta: fn [deltas] () { deltas <- 1 }
+		publish: fn [seen] (_ string, _ string) ! { seen <- 1 }
+	}
+	first := '\x1e{"protocol":1,"name":"ext.model-local","model":"local","delta":"Hi"}\n'
+	if _ := stream.consume(first.replace('Hi',''),0) { assert false }
+	assert deltas.len == 0
+	assert stream.consume(first + first + '{}', time.millisecond)! == '{}'
+	assert deltas.len == 1 && seen.len == 0
+}
+
 fn test_model_stream_handles_fragmented_unicode_and_throttles_publication() ! {
 	seen := chan string{cap: 5}
 	mut stream := ModelStream{

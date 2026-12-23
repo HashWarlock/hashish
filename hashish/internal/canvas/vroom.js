@@ -2282,7 +2282,7 @@ class Vrooms {
   }
 
   metrics() {
-    return this.report('vroom.stats',{},'Vroom metrics',({storage,operations,usage,usageByModel}) => {
+    return this.report('vroom.stats',{},'Vroom metrics',({storage,operations,phases,usage,usageByModel}) => {
       const counter = (label,value) => node('div','',node('dt','',label),node('dd','',value));
       const view = node('div','stack',node('h3','',product.name + ' · Product storage'),
         muted(storage.objects + ' objects · ' + storage.commits + ' commits · ' + storage.versions + ' versions'),
@@ -2291,30 +2291,53 @@ class Vrooms {
         muted('Only responses to your prompts across this product’s Vrooms are counted.'),
         node('dl','room-usage',counter('Responses',usage.responses),counter('Input tokens',usage.inputTokens),
           counter('Output tokens',usage.outputTokens)));
-      if (usageByModel?.models.length || usageByModel?.unattributed.responses) {
-        const table = node('table','room-metrics room-models',
-          node('thead','',node('tr','',...['Provider / model','Responses','Input','Output'].map(name => node('th','',name)))));
+      const table = (name,label,headings,rows) => {
+        const grid = node('table','room-metrics ' + name,
+          node('thead','',node('tr','',...headings.map(h => node('th','',h)))));
+        grid.setAttribute('aria-label',label);
         const body = node('tbody');
-        const append = (label,row) => body.append(node('tr','',node('th','',label),
-          ...[row.responses,row.inputTokens,row.outputTokens].map(n => node('td','',n))));
-        for (const row of usageByModel.models) append(row.provider + ' / ' + row.model,row);
-        if (usageByModel.unattributed.responses) append('Unattributed',usageByModel.unattributed);
-        table.append(body);
-        view.append(node('div','room-metrics-scroll',table));
+        for (const [key,...values] of rows) {
+          body.append(node('tr','',node('th','',key),...values.map(n => node('td','',n))));
+        }
+        grid.append(body);
+        const scroll = node('div','room-metrics-scroll',grid);
+        scroll.tabIndex = 0;
+        view.append(scroll);
+      };
+      if (usageByModel?.models.length || usageByModel?.unattributed.responses) {
+        const tokens = row => [row.responses,row.inputTokens,row.outputTokens];
+        const rows = usageByModel.models.map(row => [row.provider + ' / ' + row.model,...tokens(row)]);
+        if (usageByModel.unattributed.responses) rows.push(['Unattributed',...tokens(usageByModel.unattributed)]);
+        table('room-models','Your model usage',['Provider / model','Responses','Input','Output'],rows);
+      }
+      const percentiles = row => [row.p50Ms,row.p95Ms,row.p99Ms];
+      if (phases) {
+        view.append(node('h3','','Your task phases'));
+        if (!phases.length) view.append(muted('No task phases recorded yet.'));
+        else {
+          const labels = new Map([
+            ['pi.generation','Generation'],['vroom.context','Context'],['request','Request'],['check','Check'],
+            ['done','Completed'],['sleeping','Waiting'],['faulted','Failed'],['aborted','Aborted'],
+            ['next=request','Next request'],['next=check','Next check'],
+          ]);
+          const label = name => labels.get(name) || 'Other';
+          view.append(muted('Phase durations across this product’s Vrooms, in milliseconds.'));
+          table('room-phases','Your task phases',['Task','Phase','Outcome','Count','p50','p95','p99'],
+            phases.map(row => [label(row.task),label(row.phase),label(row.outcome),
+              row.count,...percentiles(row)]));
+        }
       }
       view.append(node('h3','','Your operations'),muted('Latency percentiles are in milliseconds.'));
       if (!operations.length) view.append(muted('No completed operations yet.'));
       else {
-        const headings = ['Action','Calls','Failed','Denied','p50','p95','p99'];
-        const table = node('table','room-metrics',
-          node('thead','',node('tr','',...headings.map(name => node('th','',name)))));
-        const body = node('tbody');
-        for (const op of operations) {
-          const values = [op.completed,op.failure,op.denied,op.p50Ms,op.p95Ms,op.p99Ms];
-          body.append(node('tr','',node('th','',op.action.replace(/^vroom\./,'')),...values.map(n => node('td','',n))));
-        }
-        table.append(body);
-        view.append(node('div','room-metrics-scroll',table));
+        const labels = new Map([['vroom.first_delta','First worker text'],['vroom.first_preview','First saved preview']]);
+        const timing = [];
+        if (operations.some(op => op.action === 'vroom.first_delta')) timing.push('First worker text measures time from inference start to validated streaming output.');
+        if (operations.some(op => op.action === 'vroom.first_preview')) timing.push('First saved preview measures time from inference start through local storage.');
+        if (timing.length) view.append(muted(timing.join(' ')));
+        table('room-operations','Your operations',['Action','Calls','Failed','Denied','p50','p95','p99'],
+          operations.map(op => [labels.get(op.action) || op.action.replace(/^vroom\./,''),
+            op.completed,op.failure,op.denied,...percentiles(op)]));
       }
       return view;
     });

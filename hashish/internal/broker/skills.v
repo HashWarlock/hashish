@@ -60,6 +60,14 @@ pub fn (s Skill) input_schema() map[string]json2.Any {
 			properties[key] = text
 		}
 	}
+	if last == 'vroom.stats' {
+		properties['telemetry'] = json2.Any({'type': json2.Any('boolean')})
+		properties['beforeMs'] = json2.Any({
+			'type': json2.Any('integer')
+			'minimum': json2.Any(10000)
+			'maximum': json2.Any(i64(9007199254740991))
+		})
+	}
 	if last == 'vroom.read' {
 		properties['id'] = text
 		properties['taskGraph'] = json2.Any({'type':json2.Any('boolean')})

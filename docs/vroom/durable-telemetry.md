@@ -1,4 +1,34 @@
-# Durable telemetry validation
+# Durable telemetry
+
+## Personal phase telemetry
+
+Open **Metrics** in a Vroom or run `hashish vroom stats`. The [V host](../../hashish/internal/engine/room_phase.v) measures each newly claimed context check and model request from receipt of its lease through settlement. The signed-in principal sees counts and nearest-rank p50, p95 and p99 durations in milliseconds for each combination of task, phase and outcome in the product's private audit history.
+
+| Task | Phase | Example outcomes |
+|---|---|---|
+| `pi.generation` | `request` | `done`, `sleeping`, `next=request`, `faulted`, `aborted` |
+| `vroom.context` | `check` | `done`, `next=check`, `faulted`, `aborted` |
+
+A retry with a wake time reports `sleeping`. A retry eligible immediately reports `next=` and its phase. A separate worker attempt gets a new measurement. The [decision contract](../../hashish/internal/contracts/phase.v) excludes unknown states. Running workers count cancellation only when they observe their own attempt was aborted. Replaying a settled task, polling before a retry or cancelling queued work adds no elapsed time.
+
+The [phase writer](../../hashish/internal/telemetry/phases.v) validates each histogram sample before writing a fixed audit action. Audit and room commits use separate databases. A crash between them can leave a committed result without a measurement. A missing sample does not justify rerunning a model. Counts cover recorded attempts only. They exclude queue wait and have no historical backfill.
+
+The two stream timings share an inference start. **First worker text** ends at the first valid text delta on the worker pipe. **First saved preview** includes buffering, permission checks and persistence. A fast streaming reply may have only the former. An ordinary response without deltas has neither. These timings include local worker startup. The host cannot observe when a provider produced its first token.
+
+### Read a closed window
+
+```sh
+hashish vroom telemetry
+hashish vroom telemetry 1700000000000
+```
+
+This reads the same personal data under `vroom.stats`. The equivalent tool input is `{"telemetry":true}` with optional `beforeMs`. The default cutoff is the start of the current 10-second UTC interval. A supplied cutoff must be a positive multiple of 10,000 Unix milliseconds no later than now. The window includes the 90 preceding intervals and excludes the cutoff. Subtract 900,000 from a fixed cutoff to read the preceding window. Overlapping reads include the same samples.
+
+The result is a [Chord worker batch](ingest-batch.md) with empty `spans` and up to 810 metrics, ordered by interval and action. Each `pi.durable.phase.duration` histogram row gives count, sum, min and max for one interval, labeled only by task, phase and outcome. No user, room or request identifiers, prompts, replies, model names or diagnostics enter these rows. Empty intervals produce no rows. The command neither uploads nor consumes data. Control access to any local files you save.
+
+[Native tests](../../hashish/internal/telemetry/phases_test.v) compare the exported rows with the [in-memory recorder](ingest-recorder.md) using UTC boundaries and multiple principals. The [signed-in test](../../test/integration/generation.mjs) exercises the CLI and map with a reviewed worker, retries, cancellation and policy changes.
+
+## Validate a signal
 
 [The V validator](../../hashish/internal/telemetry/durable_schema.v) checks the [pinned Durable schema, version 1](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/packages/durable/src/harness/telemetry.ts). It checks a single observation in memory. A successful check does not store it or send it to a collector.
 

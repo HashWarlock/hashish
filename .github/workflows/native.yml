@@ -269,6 +269,30 @@ jobs:
           }
           console.log('Vroom terminal batch', JSON.stringify({view,filter}));
           NODE
+      - name: Measure Vroom phase export and Chord telemetry
+        shell: bash
+        env:
+          HASHISH_PHASE_BENCH: '1'
+          HASHISH_INGEST_BATCH_BENCH: '1'
+          HASHISH_INGEST_RECORDER_BENCH: '1'
+          HASHISH_INGEST_SPAN_BENCH: '1'
+        run: |
+          for name in phases ingest_batch ingest_recorder ingest_span; do
+            .tools/v/v -cc ${{ matrix.cc }} "hashish/internal/telemetry/${name}_test.v" > "$RUNNER_TEMP/$name.jsonl"
+            node - "$name" "$RUNNER_TEMP/$name.jsonl" <<'NODE'
+          const assert = require('node:assert/strict');
+          const [name, file] = process.argv.slice(2);
+          const runs = require('node:fs').readFileSync(file,'utf8').trim().split(/\r?\n/).map(line=>JSON.parse(line));
+          assert.equal(runs.length,name === 'ingest_batch' ? 2 : 1);
+          for (const {ns,...run} of runs) {
+            assert.deepEqual([run.warmup,run.samples,ns.length],[10,100,100]);
+            assert.ok(ns.every(n=>Number.isSafeInteger(n) && n>0));
+            ns.sort((a,b)=>a-b);
+            assert.deepEqual([run.p50Ns,run.p95Ns,run.p99Ns],[ns[49],ns[94],ns[98]]);
+            console.log('Vroom telemetry',name,JSON.stringify(run));
+          }
+          NODE
+          done
       - name: Measure model accounting and translation catalog checks
         shell: bash
         env:
@@ -451,3 +475,6 @@ jobs:
       - name: Test sign-in, workflow traces and live MCP revocation over HTTPS
         if: runner.os == 'Linux'
         run: node --test test/integration/oauth.test.mjs
+      - name: Test the two-product Vroom map and cross-product denials in Chromium
+        if: matrix.os == 'ubuntu-24.04'
+        run: node --test test/integration/portfolio-probe.mjs

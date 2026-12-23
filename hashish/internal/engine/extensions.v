@@ -31,7 +31,7 @@ fn (h Harness) invoke_worker(host Host, worker Manifest, args map[string]json2.A
 		'extension.' + worker.name
 	}
 	span := host.trace.start(host.actor, action, host.node)!
-	output := execute_worker(worker, input, host.model_turn, host.preview) or {
+	output := execute_worker(worker, input, host.model_turn, host.preview, host.first_delta) or {
 		span.finish('failure')!
 		return err
 	}
@@ -60,14 +60,14 @@ fn (h Harness) invoke_extension(host Host, operation string, worker Manifest, ar
 	return result
 }
 
-fn execute_worker(worker Manifest, input map[string]json2.Any, inference bool, publish extensions.PublishPreview) !json2.Any {
+fn execute_worker(worker Manifest, input map[string]json2.Any, inference bool, publish extensions.PublishPreview, first_delta extensions.ObserveDelta) !json2.Any {
 	// Screen the whole packet before the transport can stage a temporary
 	// request. Direct calls to an approved model are subject to the same check.
 	model_worker := worker.model_interface()
 	if model_worker && !outcome_matches('noCredentials', json2.Any(json2.null), input) {
 		return error('Model request contains a potential credential')
 	}
-	if inference { return worker.generate(input, publish)! }
+	if inference { return worker.generate(input, publish, first_delta)! }
 	reply := worker.invoke(input)!
 	if model_worker && !outcome_matches('noCredentials', json2.Any(json2.null), reply) {
 		return error('Model output contains a potential credential')

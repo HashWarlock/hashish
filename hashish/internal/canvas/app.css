@@ -590,10 +590,11 @@ dialog:has(.handoff) { width: min(690px,94vw) }
 .room-worker:has(button:not([hidden])) .room-worker-status { color: var(--red) }
 .room-worker .link { padding-block: 4px }
 .vroom-settings[open] { flex: 1 0 100% }
-.room-metrics-scroll { overflow-x: auto }
+.room-metrics-scroll { min-width: 0; overflow-x: auto }
 .room-metrics { width: 100%; border-collapse: collapse; text-align: right; font: 12px/1.5 system-ui; font-variant-numeric: tabular-nums }
 .room-metrics th, .room-metrics td { padding: 6px; border-bottom: 1px solid var(--line) }
 .room-metrics th:first-child { text-align: left }
+.room-phases tr > :nth-child(-n+3) { text-align: left }
 .room-metrics thead { color: var(--soft); background: var(--wash) }
 .room-usage { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 10px; margin: 0; padding: 12px; border-radius: 10px; background: var(--mint) }
 .room-usage dt { color: var(--soft); font-size: 12px }
@@ -680,6 +681,7 @@ dialog:has(.handoff) { width: min(690px,94vw) }
   nav button { flex: 1 0 40%; padding: 8px 2px }
   nav:has(#rooms:not([hidden])) button { flex-basis: 26% }
   .room-usage { grid-template-columns: minmax(0,1fr); gap: 4px }
+  .room-phases, .room-operations { white-space: nowrap }
   .room-usage div { display: flex; align-items: baseline; justify-content: space-between; gap: 8px }
   .room-usage dd { font-size: 15px }
 }

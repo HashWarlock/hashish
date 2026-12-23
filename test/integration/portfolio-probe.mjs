@@ -1,0 +1,238 @@
+// Run from the repository root with bin/hashish, Playwright and Chromium.
+// Both products use a disposable TLS issuer and a private Secret Service.
+import assert from 'node:assert/strict';
+import { execFile, execFileSync, spawn } from 'node:child_process';
+import { once } from 'node:events';
+import { randomUUID } from 'node:crypto';
+import { basename, join, resolve } from 'node:path';
+import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { createServer } from 'node:https';
+import { createInterface } from 'node:readline';
+import { tmpdir } from 'node:os';
+import { promisify } from 'node:util';
+import test from 'node:test';
+import { isolatedKeyring } from './keyring.mjs';
+
+const cli = resolve('bin/hashish'), run = promisify(execFile);
+const read = file => JSON.parse(readFileSync(file,'utf8'));
+const products = ['dispatch','returns'];
+const title = id => id + ' readiness';
+const message = id => 'Confirm local readiness for ' + id + ' before Friday.';
+
+async function signInFixture(t,home) {
+  const cert = join(home,'cert.pem'), key = join(home,'key.pem');
+  execFileSync('openssl',['req','-x509','-newkey','rsa:2048','-nodes','-days','1',
+    '-subj','/CN=127.0.0.1','-addext','subjectAltName=IP:127.0.0.1','-out',cert,'-keyout',key],
+    {stdio:'ignore'});
+  let issuer;
+  const provider = createServer({cert:readFileSync(cert),key:readFileSync(key)}, async (req,res) => {
+    const send = (body,status = 200) => {
+      res.writeHead(status,{'content-type':'application/json'});
+      res.end(JSON.stringify(body));
+    };
+    if (req.method === 'GET' && req.url === '/user' && req.headers.authorization === 'Bearer fixture-token') {
+      return send({sub:'fixture-subject',iss:issuer});
+    }
+    if (req.headers.authorization) return send({},401);
+    if (req.method === 'GET' && req.url === '/.well-known/openid-configuration') {
+      return send({issuer,device_authorization_endpoint:issuer + '/device',
+        token_endpoint:issuer + '/token',userinfo_endpoint:issuer + '/user'});
+    }
+    let body = '';
+    for await (const part of req) body += part;
+    const fields = new URLSearchParams(body);
+    if (req.method !== 'POST' || fields.get('client_id') !== 'test+client') return send({},400);
+    if (req.url === '/device' && fields.get('scope') === 'openid') {
+      return send({verification_uri:issuer + '/verify',user_code:'EXAMPLE',device_code:'fixture-device+1',
+        expires_in:60,interval:1});
+    }
+    if (req.url === '/token' && fields.get('device_code') === 'fixture-device+1' &&
+        fields.get('grant_type') === 'urn:ietf:params:oauth:grant-type:device_code') {
+      return send({token_type:'Bearer',access_token:'fixture-token',expires_in:240});
+    }
+    return send({},400);
+  });
+  t.after(() => provider.close());
+  provider.listen(0,'127.0.0.1');
+  await once(provider,'listening');
+  issuer = 'https://127.0.0.1:' + provider.address().port;
+  return {...await isolatedKeyring(t,home),CURL_CA_BUNDLE:cert,HASHSTACK_ISSUER:issuer,
+    HASHSTACK_CLIENT_ID:'test+client',HASHSTACK_AGENT:'mapper'};
+}
+
+async function mapSession(env,root,check) {
+  const child = spawn(cli,['vroom','--root',root],{env,timeout:70000,stdio:['ignore','pipe','ignore']});
+  const finished = once(child,'close');
+  try {
+    const {value} = await createInterface({input:child.stdout})[Symbol.asyncIterator]().next();
+    assert.match(value,/^http:\/\/127\.0\.0\.1:\d+\/#[a-f0-9]{64}$/);
+    const url = new URL(value);
+    async function post(tool,product,args = {},expected = 200) {
+      const response = await fetch(url.origin + '/api',{method:'POST',signal:AbortSignal.timeout(10000),
+        headers:{'content-type':'application/json',origin:url.origin,'x-hashish-map':url.hash.slice(1)},
+        body:JSON.stringify({tool,product,args})});
+      const text = await response.text();
+      assert.ok(!text.includes(url.hash.slice(1)) && !/fixture-token|fixture-subject|fixture-device/.test(text));
+      assert.equal(response.status,expected);
+      return JSON.parse(text);
+    }
+    return await check(url,post,child.pid);
+  } finally {
+    child.kill();
+    await finished;
+  }
+}
+
+test('signed-in map creates two product Vrooms, restores context and denies cross-product reads', {
+  timeout:140000, skip:process.platform !== 'linux',
+},async t => {
+  const { chromium } = await import('playwright');
+  let stage = 'isolated OAuth fixture';
+  const home = mkdtempSync(join(tmpdir(),'hashish-portfolio-'));
+  try {
+    const env = await signInFixture(t,home);
+    const root = id => join(home,id);
+    async function command(id,...args) {
+      const {stdout,stderr} = await run(cli,[...args,'--root',root(id)],{env,timeout:15000});
+      assert.doesNotMatch(stdout + stderr,/fixture-token|fixture-device|fixture-subject/);
+      return JSON.parse(stdout);
+    }
+    const approvals = {};
+    for (const id of products) {
+      cpSync('examples/dispatch',root(id),{recursive:true,filter:p => basename(p) !== '.hashstack'});
+      if (id === 'returns') {
+        for (const file of ['product.json','docs/SAD.md']) {
+          const path = join(root(id),file);
+          writeFileSync(path,readFileSync(path,'utf8').replaceAll('dispatch','returns').replaceAll('Dispatch','Returns'));
+        }
+      }
+    }
+    stage = 'CLI sign-in';
+    const {user} = await command('dispatch','login');
+    assert.match(user,/^sha256:[a-f0-9]{64}$/);
+    assert.equal((await command('dispatch','whoami')).user,user);
+    for (const id of products) {
+      stage = id + ' catalog and policy review';
+      const policy = read('examples/harness/dispatch.json');
+      policy.productId = id;
+      policy.principals[user] = {agents:['mapper'],workflowOnly:false,audit:false};
+      writeFileSync(join(root(id),'harness.json'),JSON.stringify(policy));
+      assert.equal((await command(id,'sync')).id,id);
+      approvals[id] = (await command(id,'review')).approvalDigest;
+    }
+    env.HASHSTACK_POLICY_SHA256 = approvals.dispatch;
+    env.HASHISH_MAP_PORTFOLIO = join(home,'portfolio.json');
+    writeFileSync(env.HASHISH_MAP_PORTFOLIO,JSON.stringify({products:[
+      {root:root('returns'),agent:'mapper',approvalDigest:approvals.returns}]}));
+    const rooms = new Map();
+    async function authorized(post) {
+      const snapshot = (await post('map.view')).products;
+      assert.deepEqual(snapshot.map(p => p.id).sort(),products);
+      for (const p of snapshot) {
+        assert.equal(p.user,user);
+        for (const tool of ['vroom.write','vroom.read','vroom.context']) assert.ok(p.permissions.includes(tool));
+      }
+      return snapshot;
+    }
+    stage = 'portfolio startup';
+    const first = await mapSession(env,root('dispatch'),async (url,post,pid) => {
+      stage = 'portfolio authorization';
+      const snapshot = await authorized(post);
+      stage = 'Chromium startup';
+      const browser = await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
+      try {
+        const page = await browser.newPage({viewport:{width:1600,height:1000},serviceWorkers:'block'});
+        page.setDefaultTimeout(8500);
+        const button = name => page.getByRole('button',{name,exact:true});
+        const errors = [];
+        page.on('pageerror',() => errors.push('browser'));
+        await page.context().route('**/*',route => {
+          if (new URL(route.request().url()).origin === url.origin) return route.continue();
+          errors.push('external');
+          return route.abort();
+        });
+        stage = 'open live map';
+        await page.goto(url.href);
+        for (const id of products) {
+          stage = id + ' product selection';
+          await page.locator('.product-node[data-product="' + id + '"] .node-main').click();
+          stage = id + ' room creation';
+          await button('New Vroom').click();
+          await page.getByLabel('Vroom title').fill(title(id));
+          await button('Create Vroom').click();
+          const workspace = page.locator('.vroom-workspace[data-product="' + id + '"]');
+          const roomId = await workspace.getAttribute('data-room');
+          assert.match(roomId,/^[a-f0-9-]{36}$/);
+          stage = id + ' message';
+          await page.locator('#vroom-message').fill(message(id));
+          await button('Post message').click();
+          await page.locator('.room-post .body').filter({hasText:message(id)}).waitFor();
+          stage = id + ' product pin';
+          const target = snapshot.find(p => p.id === id).nodes.find(n => n.id === 'product:' + id);
+          await page.locator('#vroom-record').selectOption(target.id);
+          await button('Pin record').click();
+          await page.getByText('Pinned records · 1').waitFor();
+          stage = id + ' context before restart';
+          const context = await post('vroom.context',id,{id:roomId,revision:3});
+          assert.equal(context.entries[0].message,message(id));
+          assert.ok(context.evidence.some(e => e.hash === target.hash));
+          rooms.set(id,{roomId,context,target});
+          await button('Back to map').click();
+          await button('Close panel').click();
+        }
+        assert.deepEqual(errors,[]);
+        assert.notEqual(rooms.get('dispatch').roomId,rooms.get('returns').roomId);
+        return pid;
+      } finally { await browser.close(); }
+    });
+    stage = 'fresh CLI startup';
+    await mapSession(env,root('dispatch'),async (_url,post,pid) => {
+      assert.notEqual(first,pid);
+      const restored = await authorized(post);
+      for (const id of products) {
+        stage = id + ' restored room';
+        const {roomId,context,target} = rooms.get(id);
+        const summaries = restored.find(p => p.id === id).vrooms;
+        assert.deepEqual(summaries.map(s => s.id),[roomId]);
+        const room = await post('vroom.read',id,{id:roomId});
+        assert.equal(room.product,id);
+        assert.equal(room.title,title(id));
+        assert.equal(room.revision,3);
+        assert.deepEqual(room.entries.map(e => e.action),['create','message','pin']);
+        assert.equal(room.entries[1].message,message(id));
+        assert.equal(room.entries[1].actor,'mapper@' + user);
+        assert.equal(room.pins[0].hash,target.hash);
+        stage = id + ' restored context';
+        const packet = await post('vroom.context',id,{id:roomId,revision:3});
+        assert.deepEqual(packet,context);
+        assert.equal(packet.entries[0].trust,'untrusted');
+        const other = products.find(other => other !== id);
+        assert.ok(!JSON.stringify(packet).includes(message(other)));
+        stage = id + ' cross-product read denial';
+        const denied = await post('vroom.read',other,{id:roomId},403);
+        assert.ok(!JSON.stringify(denied).includes(message(id)));
+      }
+      stage = 'product-scoped phase history';
+      const {roomId,target} = rooms.get('returns');
+      const {taskId} = await post('vroom.write','returns',{id:roomId,action:'submit',revision:3,
+        requestId:randomUUID(),target:target.id,hash:target.hash});
+      await post('vroom.run','returns',{id:roomId,taskId});
+      const checked = await post('vroom.stats','returns');
+      assert.equal(checked.phases.length,1);
+      assert.equal(checked.phases[0].outcome,'done');
+      assert.equal(checked.phases[0].count,1);
+      assert.deepEqual((await post('vroom.stats','dispatch')).phases,[]);
+      stage = 'revoke the secondary product while the map is open';
+      const file = join(root('returns'),'harness.json');
+      const policy = read(file);
+      policy.principals[user].workflowOnly = true;
+      writeFileSync(file,JSON.stringify(policy));
+      await post('vroom.stats','returns',{},403);
+      await post('vroom.stats','returns',{telemetry:true},403);
+      await post('vroom.read','returns',{id:roomId},403);
+    });
+  } catch {
+    // Browser logs and CLI exceptions may include private session material.
+    throw new Error('Portfolio probe failed during ' + stage);
+  } finally { rmSync(home,{recursive:true,force:true}); }
+});

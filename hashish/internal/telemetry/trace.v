@@ -14,6 +14,10 @@ pub:
 }
 
 pub fn (t RunTrace) event(agent string, action string, node string, outcome string, timer time.StopWatch) ! {
+	t.record_elapsed(agent, action, node, outcome, if outcome == 'started' { i64(0) } else { timer.elapsed().milliseconds() })!
+}
+
+fn (t RunTrace) record_elapsed(agent string, action string, node string, outcome string, duration_ms i64) ! {
 	audit_event(t.root, AuditEvent{
 		trace:       t.id
 		user:        t.user
@@ -21,7 +25,7 @@ pub fn (t RunTrace) event(agent string, action string, node string, outcome stri
 		action:      action
 		node:        node
 		outcome:     outcome
-		duration_ms: if outcome == 'started' { i64(0) } else { timer.elapsed().milliseconds() }
+		duration_ms: duration_ms
 	}) or {
 		return error('Audit write failed for trace ${t.id}. Check activity before retrying any change.')
 	}

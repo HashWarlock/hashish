@@ -56,7 +56,7 @@ fn test_credential_in_model_evidence_is_blocked_before_transport() {
 		'context': json2.Any({ 'evidence': json2.Any([json2.Any('GH_TOKEN=fixture')]) })
 	}
 	for inference in [false, true] {
-		if _ := execute_worker(worker, input, inference, extensions.ignore_preview) {
+		if _ := execute_worker(worker, input, inference, extensions.ignore_preview, extensions.ignore_delta) {
 			assert false
 		} else {
 			assert err.msg() == 'Model request contains a potential credential'

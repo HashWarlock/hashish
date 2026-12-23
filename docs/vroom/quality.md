@@ -2,6 +2,14 @@
 
 For transcript search, see the [pinned comparisons and benchmark](search.md#reference-checks-and-timings) and [raw samples](search-measurements.json).
 
+## Personal phase telemetry
+
+The [window benchmark](../../hashish/internal/telemetry/phases_test.v) creates 100,000 earlier measurements for the same principal and 810 measurements in the requested window. It times opening the private audit snapshot, selecting the 90 closed intervals, grouping all nine outcome series, producing the Chord batch and validating it in V. Each call checks that all 810 rows survive. Authentication, process startup, rendering and JSON serialization are outside this measurement.
+
+After 10 warmups, [100 samples](phase-window-ns.json) on shared Linux x64 with GCC 14.2 and V 0.5.3 at `396bde5` measured 17.267 ms p50, 45.561 ms p95 and 48.123 ms p99. Use `HASHISH_PHASE_BENCH=1 .tools/v/v -cc gcc hashish/internal/telemetry/phases_test.v` to repeat. These figures describe the fixture on this machine. They do not set latency guarantees.
+
+[Native CI](../../.github/workflows/native.yml) also measures [batch validation](ingest-batch.md), [recorder ingestion and draining](ingest-recorder.md) and [local spans](ingest-span.md) on each platform. It checks the sample counts and recalculates all three percentiles from the raw times.
+
 ## Dependent model turns
 
 The [queue benchmark](follow-up-bench.md) measures the cost of placing a follow-up at a historical answer and cancelling a full chain. Both operations include durable writes. Each result is checked by reopening the SQLite room. The [inbox comparison](inbox.md#verification-and-scope) tests the in-memory decisions independently. The [signed-in provider fixture](../../test/integration/generation.mjs) checks exact role and revision boundaries through two CLI drains with a later room edit in between.
@@ -210,6 +218,7 @@ Run `hashish vroom stats` from the product root, or open **Metrics** in a room. 
 - `usage` retains the three original counters for accepted responses across your rooms in the product.
 - `usageByModel.models` separates providers even when they report the same model ID. Each row has `provider`, `model`, `responses`, `inputTokens`, `outputTokens` and their token sum in `totalTokens`. A worker reports the model ID. The host takes the provider name from the authorized task.
 - `usageByModel.unattributed` accounts for older clients and new model IDs beyond the per-room limit. [The meter](usage-state.md#vroom-integration) updates both documents atomically with the response. Stats read both from one Chord snapshot. Invalid or inconsistent counts fail the request. Use a 64-bit integer parser for large CLI counters. The map sends numbers above 2⁵³ − 1 as decimal strings to preserve every digit in the browser.
+- [Personal phase telemetry](durable-telemetry.md#personal-phase-telemetry) covers leased checks and requests, including retries and observed cancellations. `vroom.first_delta` measures time to first validated streaming text even when the reply finishes before a preview is saved.
 - `vroom.first_preview` measures elapsed time from invoking the worker through the first saved preview of an attempt. It includes buffering, authorization and local storage. Each attempt that publishes a preview contributes one sample even if the stream later fails or is cancelled. Fast replies without previews have no sample. `vroom.preview` measures each publication separately. Neither event contains provider or model names.
 
 A fork starts a fresh meter. Reset preserves the room's prior charges. Retries, rejected output, interruptions and replaying a completed task add no usage until a new response commits. A provider may bill a failed attempt. The [Pi signal checks](durable-telemetry.md) validate data in memory and do not export these measurements.
@@ -252,6 +261,8 @@ Vroom uses ordered local answer revisions in place of Roam's millisecond timesta
 Run `node scripts/vroom-page-conformance.mjs /path/to/pi --check` with Node 24. The [pinned comparison](../../scripts/vroom-page-conformance.mjs) uses Roam’s entries query validator and message projection with Durable’s in-memory storage. It covers 39 pages of text entries, empty and forked conversations, both directions, inclusive bounds and 15 invalid queries. It normalizes sparse upstream IDs to visible ordinal positions. The [V tests](../../hashish/internal/durable/page_test.v) account for the separate creation event in Vroom, verify the original source of each message, and check resets, nested forks and snapshot reads against SQLite. This comparison excludes attachments and tool-call payloads.
 
 The [map checks](../../hashish/internal/engine/map_test.v) exercise cross-product denial, mixed requests, missing read access and changes in the signed-in principal. The [browser checks](../../test/integration/canvas-ui.mjs) exercise the dialog, keyboard navigation and recovery. Only the operation label `vroom.entries` and timing and outcome metrics enter the telemetry summary.
+
+The [two-product browser scenario](../../test/integration/portfolio-probe.mjs) creates a room from each product on a signed-in map, posts a message and pins the product revision. It starts a fresh Vroom process, compares both context packets, checks cross-product read denials and confirms that a context check in one product leaves the other's phase history empty. It revokes access to the secondary product while the map is open and checks room, stats and telemetry denials. Run `node --test test/integration/portfolio-probe.mjs` from the repository root on Linux with the Chromium and Secret Service dependencies used by the OAuth suite.
 
 ## Scheduled model retries
 

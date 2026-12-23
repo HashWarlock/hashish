@@ -7,11 +7,13 @@ import hashish.internal.durable
 import hashish.internal.model { Graph, digest, encode, field, str_field }
 import hashish.internal.roomplugins
 import hashish.internal.roomsearch
+import hashish.internal.schema { schema_integer }
 import hashish.internal.vroom
 import json2
 import os
 import rand
 import strconv
+import time
 
 pub fn vroom_command(root string, policy string, args []string) !json2.Any {
 	if args.len == 0 || !contracts.vroom_command(args[0], args.len) {
@@ -46,6 +48,16 @@ pub fn vroom_command(root string, policy string, args []string) !json2.Any {
 			return json2.Any(json2.null)
 		}
 		'stats' { tool = 'vroom.stats' }
+		'telemetry' {
+			tool = 'vroom.stats'
+			input['telemetry'] = true
+			if args.len == 2 {
+				if args[1].len !in 1 .. 17 || !args[1].bytes().all(it.is_digit()) {
+					return error('Expected Unix milliseconds')
+				}
+				input['beforeMs'] = strconv.parse_int(args[1], 10, 64)!
+			}
+		}
 		'handoff' {
 			tool = 'vroom.handoff'
 			path = args[1]
@@ -182,10 +194,23 @@ fn (h Harness) vroom_request(host Host, tool string, args map[string]json2.Any, 
 	id := str_field(args, 'id')
 	match tool {
 		'vroom.stats' {
+			if args.len > 0 {
+				now := time.now().unix_milli()
+				if field(args, 'telemetry') != json2.Any(true) || args.keys().any(it !in ['telemetry', 'beforeMs']) {
+					return error('Expected Vroom telemetry request')
+				}
+				cutoff := args['beforeMs'] or { json2.Any(now - now % telemetry.ingest_interval_ms) }
+				before_ms, problem := schema_integer(cutoff)
+				if problem != 0 { return error('Expected Unix milliseconds') }
+				batch := telemetry.phase_batch(h.root, host.user, before_ms, now)!
+				h.recheck_room_permission(host, 'vroom.stats')!
+				return batch
+			}
 			mut report := durable.usage_report(h.root, product, host.user)!
 			report['product'] = product
 			report['storage'] = chord.metrics(h.root, product)!
 			report['operations'] = telemetry.vroom_metrics(h.root, host.user)!
+			report['phases'] = telemetry.phase_metrics(h.root, host.user)!
 			h.recheck_room_permission(host, 'vroom.stats')!
 			return report
 		}
@@ -300,12 +325,13 @@ fn (h Harness) run_check(host Host, id string, task_id string, skill string) !js
 	task := durable.claim(h.root, product, actor, id, task_id)!.as_map()
 	lease := str_field(task, 'lease')
 	if str_field(task, 'status') == 'running' && lease != '' {
+		phase := h.room_phase(host, .check, id, task_id, task)
 		if str_field(task, 'skill') != skill {
-			durable.fail(h.root, product, actor, id, task_id, lease, false)!
+			phase.fail(false)!
 			return error('Approved context skill changed')
 		}
 		vroom.validate_target(h.graph, task) or {
-			durable.fail(h.root, product, actor, id, task_id, lease, false)!
+			phase.fail(false)!
 			return err
 		}
 		packet := h.invoke(host, skill, {
@@ -314,15 +340,19 @@ fn (h Harness) run_check(host Host, id string, task_id string, skill string) !js
 			'limit': 50
 			'budgetBytes': 32768
 		}) or {
-			durable.fail(h.root, product, actor, id, task_id, lease, true)!
+			phase.fail(true)!
 			return err
 		}
-		durable.complete(h.root, product, actor, id, task_id, lease, {
+		settled := durable.complete(h.root, product, actor, id, task_id, lease, {
 			'digest': json2.Any(digest(packet))
 			'bytes': encode(packet).len
 			'evidenceCount': field(packet.as_map(), 'evidence').as_array().len
 			'omitted': field(packet.as_map(), 'omitted').int()
-		})!
+		}) or {
+			phase.record_abort()!
+			return err
+		}
+		phase.record(settled)!
 	}
 	return durable.read(h.root, product, id)!
 }

@@ -64,17 +64,17 @@ fn (worker Manifest) response(raw string) !json2.Any {
 }
 
 pub fn (worker Manifest) invoke(input map[string]json2.Any) !json2.Any {
-	return worker.execute(input, false, ignore_preview)!
+	return worker.execute(input, false, ignore_preview, ignore_delta)!
 }
 
 // A longer deadline is reserved for model inference after broker admission.
 // Direct tool calls always retain the normal five-second bound.
-pub fn (worker Manifest) generate(input map[string]json2.Any, publish PublishPreview) !json2.Any {
+pub fn (worker Manifest) generate(input map[string]json2.Any, publish PublishPreview, first_delta ObserveDelta) !json2.Any {
 	if !worker.model_interface() { return error('Invalid model worker') }
-	return worker.execute(input, true, publish)!
+	return worker.execute(input, true, publish, first_delta)!
 }
 
-fn (worker Manifest) execute(input map[string]json2.Any, inference bool, publish PublishPreview) !json2.Any {
+fn (worker Manifest) execute(input map[string]json2.Any, inference bool, publish PublishPreview, first_delta ObserveDelta) !json2.Any {
 	request := encode(json2.Any({
 		'protocol': json2.Any(1)
 		'kind':     worker.kind
@@ -84,6 +84,7 @@ fn (worker Manifest) execute(input map[string]json2.Any, inference bool, publish
 	mut stream := ModelStream{
 		name: if worker.model_interface() { worker.name } else { '' }
 		publish: publish
+		first_delta: first_delta
 	}
 	raw := exchange_bounded(worker.name, worker.digest, request, inference, mut stream)!
 	return worker.finish_response(raw, stream)!

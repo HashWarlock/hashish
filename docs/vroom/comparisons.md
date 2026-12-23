@@ -1,6 +1,6 @@
 # Vroom source comparisons
 
-These 35 comparisons use Pi [`24110871cb139a4a4cfb77fcec32cc6ceb147708`](https://github.com/earendil-works/pi/tree/24110871cb139a4a4cfb77fcec32cc6ceb147708). The [source manifest](upstream.json) records the project trees. See [parity](parity.md) for outstanding work and [quality](quality.md) for measurements.
+These 38 comparisons use Pi [`24110871cb139a4a4cfb77fcec32cc6ceb147708`](https://github.com/earendil-works/pi/tree/24110871cb139a4a4cfb77fcec32cc6ceb147708). The [source manifest](upstream.json) records the project trees. See [parity](parity.md) for outstanding work and [quality](quality.md) for measurements.
 
 Each row links a generator to the relevant Pi declarations, V implementation and tests. The last column describes the behavior covered by that comparison. Passing a row establishes agreement on its examples. Live authorization, persistence, recovery and operating system behavior need separate evidence.
 
@@ -56,6 +56,24 @@ The scroll row uses the V canvas compiled for the browser. Its Node test loads [
 | [connection](../../scripts/vroom-connection-conformance.mjs) | [keepConnected][pi-keepConnected] | [connection](../../hashish/internal/chord/connection.v) | [connection](../../hashish/internal/chord/connection_test.v) | Connection timeout, stable and stale periods, backoff, wakeups and cancellation races. A simulated clock and sockets replace network I/O. |
 | [worker](../../scripts/vroom-worker-conformance.mjs) | [startSetOf][pi-startSetOf], [controlOf][pi-controlOf], [crossedReport][pi-crossedReport] | [worker runs](../../hashish/internal/chord/worker_runs.v), [worker control](../../hashish/internal/chord/worker_control.v) | [worker conformance](../../hashish/internal/chord/worker_conformance_test.v) | Worker start sets, run matching, control messages, errors and reports. Public export checks are structural. The comparison launches no child process. |
 | [output](../../scripts/vroom-output-conformance.mjs) | [boundOutput][pi-boundOutput], [sanitizeOutput][pi-sanitizeOutput], [OutputBuffer][pi-OutputBuffer] | [output](../../hashish/internal/chord/output.v), [output buffer](../../hashish/internal/chord/output_buffer.v) | [output parity](../../hashish/internal/chord/output_parity_test.v) | Head and tail windows, byte and line limits, control stripping, fragmented UTF-8, skips and dropped counts. Inputs are byte and string samples independent of a shell. |
+
+## Chord telemetry
+
+| Generator | Pinned Pi source | V implementation | Tests | Coverage and limits |
+|---|---|---|---|---|
+| [ingest batch](../../scripts/vroom-ingest-batch-conformance.mjs) | [PageBatch][pi-ingest-PageBatch], [WorkerBatch][pi-ingest-WorkerBatch], [RECEIPT][pi-ingest-RECEIPT] | [batch](../../hashish/internal/telemetry/ingest_batch.v) | [batch](../../hashish/internal/telemetry/ingest_batch_test.v) | Page and worker envelopes, metric and span fields, receipts and [three extra V resource bounds](ingest-batch.md). |
+| [ingest recorder](../../scripts/vroom-ingest-recorder-conformance.mjs) | [TelemetryRecorder][pi-ingest-TelemetryRecorder], [seriesKey][pi-ingest-seriesKey], [telemetryIngestFacet][pi-ingest-telemetryIngestFacet] | [recorder](../../hashish/internal/telemetry/ingest_recorder.v), [facet](../../hashish/internal/telemetry/ingest_recorder_facet.v) | [recorder](../../hashish/internal/telemetry/ingest_recorder_test.v) | [Queue, series, drop counters, page limits and worker grants](ingest-recorder.md#pinned-comparison) with a controlled clock and synthetic grants. |
+| [ingest span](../../scripts/vroom-ingest-span-conformance.mjs) | [startSpan][pi-ingest-startSpan], [inject][pi-ingest-inject], [extract][pi-ingest-extract] | [span](../../hashish/internal/telemetry/ingest_span.v) | [span](../../hashish/internal/telemetry/ingest_span_test.v) | [Local span lifetimes and carriers](ingest-span.md#pinned-comparison) with host-supplied clocks, explicit completion and separate recorders. |
+
+[pi-ingest-PageBatch]: https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/packages/chord/src/telemetry-ingest/batch.ts#L108
+[pi-ingest-WorkerBatch]: https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/packages/chord/src/telemetry-ingest/batch.ts#L111
+[pi-ingest-RECEIPT]: https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/packages/chord/src/telemetry-ingest/batch.ts#L105
+[pi-ingest-TelemetryRecorder]: https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/packages/chord/src/telemetry-ingest/recorder.ts#L47
+[pi-ingest-seriesKey]: https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/packages/chord/src/telemetry-ingest/recorder.ts#L307
+[pi-ingest-telemetryIngestFacet]: https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/packages/chord/src/telemetry-ingest/facet.ts#L42
+[pi-ingest-startSpan]: https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/packages/chord/src/telemetry-ingest/recorder.ts#L76
+[pi-ingest-inject]: https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/packages/chord/src/telemetry-ingest/recorder.ts#L80
+[pi-ingest-extract]: https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/packages/chord/src/telemetry-ingest/recorder.ts#L85
 
 ## Languages, catalogs and themes
 

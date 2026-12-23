@@ -22,6 +22,7 @@ struct Host {
 	// Set only for the approved generation worker after acquiring a durable lease.
 	model_turn bool
 	preview extensions.PublishPreview = extensions.ignore_preview
+	first_delta extensions.ObserveDelta = extensions.ignore_delta
 	// Set only by MapSession after checking each portfolio member.
 	map_products []string
 	// Set by map_request after interactive feature checks. Repeat those

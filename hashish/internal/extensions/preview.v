@@ -8,6 +8,10 @@ import time
 // A JSON text sequence before the normal (possibly pretty-printed) reply.
 // Only registered model workers can use it. Ordinary invocations validate
 // the stream but have no publication hook. Total pipe limits still apply.
+pub type ObserveDelta = fn ()
+
+pub fn ignore_delta() {}
+
 pub type PublishPreview = fn (string, string) !
 
 pub fn ignore_preview(_ string, _ string) ! {}
@@ -15,6 +19,7 @@ pub fn ignore_preview(_ string, _ string) ! {}
 struct ModelStream {
 	name string
 	publish PublishPreview = ignore_preview
+	first_delta ObserveDelta = ignore_delta
 mut:
 	fragment string
 	model string
@@ -42,6 +47,7 @@ fn (mut s ModelStream) append(raw string, now time.Duration) ! {
 		return error(invalid_response)
 	}
 	s.count++
+	if s.count == 1 { s.first_delta() }
 	s.model = model_name
 	s.text += delta
 	if s.due == 0 { s.due = now + 100 * time.millisecond }

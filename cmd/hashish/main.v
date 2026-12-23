@@ -28,6 +28,7 @@ User commands
   hashish vroom plugin-plan [plan.json]                Preview pinned plugin dependencies offline
   hashish vroom plugin-scan <folder> [plan.json] [shared-folder]
   hashish vroom plugin-watch <folder> [plan.json] [shared-folder]
+  hashish vroom telemetry [before-ms]
   hashish vroom list | stats | create <title> | show <id>
   hashish vroom tui [id]                              Browse rooms and messages with the keyboard
   hashish vroom terminal [id]                         Preview rooms or the latest messages

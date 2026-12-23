@@ -133,23 +133,25 @@ fn (h Harness) run_generation(host Host, id string, task_id string, info map[str
 	task := durable.claim(h.root, product, actor, id, task_id)!.as_map()
 	lease := str_field(task, 'lease')
 	if str_field(task, 'status') == 'running' && lease != '' {
+		phase := h.room_phase(host, .request, id, task_id, task)
 		packet := h.model_context(host.actor, id, field(task, 'inputRevision').int()) or {
-			durable.fail(h.root, product, actor, id, task_id, lease, false)!
+			phase.fail(false)!
 			return error('Generation context unavailable')
 		}
 		if str_field(task, 'kind') != 'generation' || str_field(task, 'provider') != provider
 			|| !same_retry_policy(task, h.broker.skills[provider].worker.retry)
 			|| str_field(task, 'policyDigest') != h.broker.pin
 			|| str_field(task, 'contextDigest') != str_field(packet.as_map(), 'digest') {
-			durable.fail(h.root, product, actor, id, task_id, lease, false)!
+			phase.fail(false)!
 			return error('Generation context or policy changed')
 		}
 		span := host.trace.start(host.actor, 'vroom.inference', '')!
 		// The stream invokes this callback serially. Measure the first
 		// committed preview per attempt, not the first unverified byte.
 		timer := time.new_stopwatch()
-		mut seen := false
-		publish := fn [h, host, task, product, actor, id, task_id, lease, timer, mut seen] (model_name string, text string) ! {
+		mut timings := phase.stream
+		first_delta := fn [timer, mut timings] () { timings.delta(timer) }
+		publish := fn [h, host, task, product, actor, id, task_id, lease, timer, mut timings] (model_name string, text string) ! {
 			progress := host.trace.start(host.actor, 'vroom.preview', '')!
 			h.verify_release(host, id, task) or {
 				progress.finish('denied')!
@@ -159,13 +161,10 @@ fn (h Harness) run_generation(host Host, id string, task_id string, info map[str
 				progress.finish('failure')!
 				return err
 			}
-			if !seen {
-				seen = true
-				host.trace.event(host.actor, 'vroom.first_preview', '', 'success', timer)!
-			}
+			timings.preview(timer)
 			progress.finish('success')!
 		}
-		reply := h.invoke(Host{ ...host, model_turn: true, preview: publish }, provider, {
+		reply := h.invoke(Host{ ...host, model_turn: true, preview: publish, first_delta: first_delta }, provider, {
 			'requestId': json2.Any(task_id)
 			'prompt':    field(task, 'prompt')
 			'context':   packet
@@ -174,37 +173,37 @@ fn (h Harness) run_generation(host Host, id string, task_id string, info map[str
 			// would pass. A transport failure may still be retried.
 			if err is extensions.PreviewDenied {
 				span.finish('denied')!
-				durable.fail(h.root, product, actor, id, task_id, lease, false)!
+				phase.fail(false)!
 				return error('Generation preview withheld')
 			}
 			h.verify_release(host, id, task) or {
 				span.finish('denied')!
-				durable.fail(h.root, product, actor, id, task_id, lease, false)!
+				phase.fail(false)!
 				return error('Generation response withheld')
 			}
 			span.finish('failure')!
 			if err is extensions.ModelFailure {
-				durable.model_failed(h.root, product, actor, id, task_id, lease, err.http_status,
-					err.interrupted)!
+				phase.model_failed(err.http_status, err.interrupted)!
 			} else if 'retryPolicy' in task {
 				// An invalid output, failed digest check or unknown worker
 				// failure is not a provider signal to spend another attempt.
-				durable.model_failed(h.root, product, actor, id, task_id, lease, 0, false)!
+				phase.model_failed(0, false)!
 			} else {
-				durable.fail(h.root, product, actor, id, task_id, lease, true)!
+				phase.fail(true)!
 			}
 			return error('Generation worker did not return a valid response')
 		}
 		h.verify_release(host, id, task) or {
 			span.finish('denied')!
-			durable.fail(h.root, product, actor, id, task_id, lease, false)!
+			phase.fail(false)!
 			return error('Generation response withheld')
 		}
-		durable.respond(h.root, product, actor, id, task_id, lease, reply.as_map()) or {
+		settled := durable.respond(h.root, product, actor, id, task_id, lease, reply.as_map()) or {
 			span.finish('failure')!
-			durable.fail(h.root, product, actor, id, task_id, lease, false)!
+			phase.fail(false)!
 			return error('Generation response rejected')
 		}
+		phase.record(settled)!
 		span.finish('success')!
 	}
 	return durable.read(h.root, product, id)!
