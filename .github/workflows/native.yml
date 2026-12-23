@@ -120,6 +120,14 @@ jobs:
           ./bin/hashish sync --root examples/dispatch
           ./bin/hashish check --root examples/dispatch
 
+      - name: Check the offline plugin inventory and dependency proposal
+        shell: bash
+        run: |
+          ./bin/hashish vroom plugin-plan > "$RUNNER_TEMP/inventory-plugins.json"
+          status=0
+          ./bin/hashish vroom plugin-plan examples/vroom/plugin-plan.json > "$RUNNER_TEMP/plan.json" || status=$?
+          test "$status" -eq 2
+          grep -q '"needsCompanions"' "$RUNNER_TEMP/plan.json"
       - name: Check both service catalogs and review their Vroom policies
         shell: bash
         run: |

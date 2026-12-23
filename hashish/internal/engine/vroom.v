@@ -5,6 +5,7 @@ import hashish.internal.contracts
 import hashish.internal.telemetry
 import hashish.internal.durable
 import hashish.internal.model { Graph, digest, encode, field, str_field }
+import hashish.internal.roomplugins
 import hashish.internal.roomsearch
 import hashish.internal.vroom
 import json2
@@ -20,6 +21,11 @@ pub fn vroom_command(root string, policy string, args []string) !json2.Any {
 	mut tool := 'vroom.read'
 	mut path := ''
 	match args[0] {
+		'plugin-plan' {
+			if policy != '' { return error('Plugin previews use a plan file. Omit --policy.') }
+			if args.len == 2 && args[1] == '' { return error('Expected a plugin plan path') }
+			return roomplugins.report(root, args[1] or { '' })!
+		}
 		'worker', 'drain' { return vroom_worker(root, policy, args[0] == 'worker')! }
 		'stats' { tool = 'vroom.stats' }
 		'handoff' {

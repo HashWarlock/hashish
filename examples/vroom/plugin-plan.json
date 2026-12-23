@@ -1,0 +1,8 @@
+{
+  "plugins": ["pi.context"],
+  "on": true,
+  "switches": {
+    "pi.context": false,
+    "pi.search": false
+  }
+}
