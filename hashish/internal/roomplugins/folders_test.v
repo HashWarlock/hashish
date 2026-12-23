@@ -367,3 +367,35 @@ fn test_package_listing_budgets_apply_before_deduplication() ! {
 	}
 	folder_refused(root, 'plugins', 'own')
 }
+
+fn test_ancestor_workspace_inputs_share_the_repository_file_guards() ! {
+	root := folder_fixture()!
+	defer { os.rmdir_all(root) or {} }
+	plugins := os.join_path(root, 'plugins')
+	listing_member(plugins, 'teams/tools/review')!
+	listing_package(plugins, '"teams/tools/review"')!
+	os.write_file(os.join_path(plugins, 'teams', 'tools', 'review', 'package.json'), '{}')!
+	parent := os.join_path(plugins, 'teams', 'package.json')
+	for bad in ['{"workspaces":["tools/*"],"work\\u0073paces":[]}', '{"workspaces":',
+		'{"workspaces":["../tools/*"]}', '{"workspaces":[' + 'null,'.repeat(64) + '"tools/*"]}',
+		' '.repeat(plugin_file_bytes) + '{}'] {
+		os.write_file(parent, bad)!
+		folder_refused(root, 'plugins', 'own')
+	}
+	os.rm(parent)!
+	outside := os.join_path(root, 'outside.json')
+	os.write_file(outside, '{"workspaces":["tools/*"]}')!
+	os.link(outside, parent)!
+	folder_refused(root, 'plugins', 'own')
+	os.rm(parent)!
+	$if !windows {
+		os.symlink(outside, parent)!
+		folder_refused(root, 'plugins', 'own')
+		os.rm(parent)!
+	}
+	os.write_file(parent, '{"workspaces":{"packages":[false,"tools/*"]}}')!
+	rows := read_folders(root, 'plugins', 'own')!
+	assert rows.len == 1
+	assert rows[0].provenance.top == 'teams'
+	assert rows[0].provenance.dir == 'teams/tools/review'
+}

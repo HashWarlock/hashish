@@ -1,6 +1,5 @@
 module roomplugins
 
-import hashish.internal.model { parse_json }
 import json2
 
 const folder_listing_error = 'Invalid local plugin package or folder listing'
@@ -15,6 +14,7 @@ mut:
 	checks       int = 16_384
 	match_work   int = 16_777_216
 	matches      int = 1024
+	workspaces   map[string]WorkspaceRuleSet
 }
 
 // json2 retains only the last duplicate key. Comparing object member
@@ -52,20 +52,10 @@ fn package_unique(text string, value json2.Any) bool {
 	return count == package_members(value)
 }
 
-// No package or no listing means the ordinary repository rules. A broken
-// package, empty list or invalid member always stops discovery instead.
-fn (mut r FolderReader) package_listing(dir string) ![]string {
-	r.entries(dir)!
-	text, problem := r.selection_text(dir + '/package.json')
-	if problem == 'missing' { return []string{} }
-	if problem != '' || !discovery_json(text, plugin_file_bytes, 64) {
-		return error(folder_listing_error)
-	}
-	value := parse_json(text) or { return error(folder_listing_error) }
-	if value !is map[string]json2.Any || !package_unique(text, value) {
-		return error(folder_listing_error)
-	}
-	chord := value.as_map()['chord'] or { return []string{} }
+// A package may carry both a folder listing and workspace membership rules.
+// A valid chord.plugins list controls discovery, irrespective of workspaces.
+fn plugin_listing(fields map[string]json2.Any) ![]string {
+	chord := fields['chord'] or { return []string{} }
 	if chord !is map[string]json2.Any { return error(folder_listing_error) }
 	entries := chord.as_map()['plugins'] or { return []string{} }
 	if entries !is []json2.Any || entries.as_array().len !in 1 .. 65 {
@@ -156,14 +146,14 @@ fn (mut r FolderReader) listed_folder(repo string, dir string, relative string) 
 	if name == '' || current.split('/').len >= 64 { return error(folder_listing_error) }
 	// A listed folder may have its own package. Validate it, but never
 	// expand another listing in place of the repository's explicit choice.
-	if current != dir { r.package_listing(current)! }
-	r.dirs[name] = true
+	if current != dir { r.package_at(current)! }
+	r.dirs[name] = dir
 	if r.dirs.len + r.files.len > 128 { return error(folder_limit_error) }
 }
 
 fn (mut r FolderReader) listed_repository(repo string) !bool {
 	dir := if repo == '' { r.path } else { r.path + '/' + repo }
-	patterns := r.package_listing(dir)!
+	patterns := r.package_at(dir)!.listing
 	if patterns.len == 0 { return false }
 	r.budget.patterns -= patterns.len
 	if r.budget.patterns < 0 { return error(folder_limit_error) }

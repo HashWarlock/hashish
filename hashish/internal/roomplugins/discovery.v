@@ -8,6 +8,7 @@ struct Folder {
 	name             string
 	layer            string
 	layout           string
+	provenance       PackageProvenance
 	manifest         string
 	manifest_problem string
 	maker            string

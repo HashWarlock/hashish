@@ -88,7 +88,7 @@ Required plugins take precedence after discovery succeeds. For the remaining plu
 
 ## Scan a product
 
-Run the [local example](../../examples/vroom/discovery) from the repository root. It contains one release review plugin with an inert web entry point. Its package listing excludes a drafts folder.
+Run the [local example](../../examples/vroom/discovery) from the repository root. It contains one release review plugin with an inert web entry point. Its package listing excludes a drafts folder. The review package belongs to the workspace at the root of the example.
 
 ```sh
 bin/hashish vroom plugin-scan examples/vroom/discovery/own
@@ -99,6 +99,17 @@ bin/hashish vroom plugin-watch examples/vroom/discovery/own examples/vroom/disco
 The first command lists 45 states. The second proposes enabling `sample.review` and exits with code 2. The result includes `"also": ["pi.context", "pi.markdown-documents"]`. The watcher prints one compact JSON snapshot immediately, polls every second and prints another line only when the report changes. Stop it with Ctrl+C.
 
 Both commands take a product-relative plugin root, an optional plan and an optional shared plugin root, in that order. Set the product directory with `--root`. Use an empty JSON object as the plan to inspect two roots without requesting a change. Keep the roots separate. A root cannot contain the other root.
+
+### Track workspace changes
+
+The [example](../../examples/vroom/discovery/own) includes a `package` object under the review folder. Its `dir` is `plugins/review` and its `top` is `.`. Paths are relative to the scanned layer. The scanner starts at the folder containing the selected entry point, including `src` for a source layout. It finds the closest `package.json` inside the repository, then checks its parent directories for the nearest matching workspace. An independent repository stops at its own root. Single-file plugins and folders with no package omit this object.
+
+The `digest` covers the exact package bytes. If a different workspace owns the package, the digest combines both manifests using Chord’s `packageHash`. Editing an override in that workspace changes the watcher output even if the plugin files stay the same. `dependencyCount` counts direct dependencies and `externalCount` counts entries in `chord.external`. Names, versions, registry configuration and scripts stay out of the report. A malformed external list stops the scan. Discovery does not install dependencies or run scripts.
+
+The two pattern lists have different jobs.
+
+- `chord.plugins` selects folders. An exclusion takes precedence over every inclusion.
+- `workspaces` or `workspaces.packages` selects workspace members. An odd number of leading `!` characters excludes a pattern. For example, after `!plugins/review`, `plugins/*` leaves that folder excluded while `plugins/review` restores it. Patterns use portable forward slashes. Ignored non-string workspace entries still count toward the list limit.
 
 ### Interpret a local preview
 
@@ -118,7 +129,8 @@ The [sample listing](../../examples/vroom/discovery/own/package.json) uses a wil
 | --- | --- |
 | Manifest, declaration or package | 16 KiB each, valid UTF-8. JSON nesting up to 64 levels |
 | Glob | 256 bytes, 64 alternatives, 4,096 expanded bytes |
-| Package | 64 listing entries |
+| Package | 64 folder listing entries and 64 workspace entries |
+| Workspace matching per layer | 256 patterns across distinct ordered lists, 512 alternatives, 16,384 match checks and 16,777,216 token-by-byte comparisons. The folder listing has its own budget. |
 | Layer | 128 listing entries, 256 alternatives, 16,384 match checks, 1,024 positive matches before exclusions. The product of pattern length in tokens and path length in bytes is limited to 16,777,216 in total |
 | Directory walk per layer | 1,024 directories, 1,024 entries per directory, 16,384 total entries, 128 candidates |
 
@@ -131,6 +143,7 @@ The [comparison script](../../scripts/vroom-plugin-conformance.mjs) reads Git ob
 ```sh
 node scripts/vroom-plugin-conformance.mjs ../pi --check
 node scripts/vroom-discovery-conformance.mjs ../pi --check
+node scripts/vroom-workspace-conformance.mjs ../pi --check
 node --test test/integration/plugin-scan.test.mjs
 .tools/v/v -cc gcc test hashish/internal/roomplugins
 ```
@@ -138,5 +151,7 @@ node --test test/integration/plugin-scan.test.mjs
 The [catalog](../../hashish/internal/roomplugins/catalog.json) covers 53 dependency links across 44 plugins. The [108 comparisons](../../hashish/internal/roomplugins/testdata/pi-plugins.json) include the defaults, both switch directions for every plugin and 19 policy variations. The V tests compare state order, switch source, dependency ancestry, companion names and normalized refusal paths. Additional cases exercise missing entry points, duplicate requests, missing dependencies and a 2,048-node cycle.
 
 The [discovery comparisons](../../scripts/vroom-discovery-conformance.mjs) cover 139 manifests, 108 declaration samples and 74 folder verdicts in 50 groups. The [glob cases](../../hashish/internal/roomplugins/testdata/pi-globs.json) compare 600 path matches and 600 decisions about descending into a directory. The [CLI tests](../../test/integration/plugin-scan.test.mjs) use the built binary to exercise exclusions, precedence, refusal, recovery and non-execution. See the [timing results](quality.md#plugin-discovery).
+
+The [workspace cases](../../hashish/internal/roomplugins/testdata/pi-workspaces.json) compare 282 decisions against the pinned reference. They cover 240 membership checks, 14 install roots, eight package digests and 20 nearest-package lookups. The [generator](../../scripts/vroom-workspace-conformance.mjs) checks both supported workspace formats. Native CLI tests cover ancestor overrides, recovery after a malformed edit and redaction of package contents.
 
 The app uses native Vroom features for the three switches above. The offline tools cover metadata and switch decisions. Trusting, installing, activating, reloading and rolling back external code remain open. Test counts describe the upstream inventory. Each plugin’s behavior needs separate verification.

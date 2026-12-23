@@ -16,7 +16,7 @@ struct ObservedDirectory {
 }
 
 // Each reader covers one layer of a single scan. Repeated literal or glob
-// references reuse directory snapshots, never plugin code or package state.
+// references share observed directories and package metadata for that scan only.
 struct FolderReader {
 	root  string
 	path  string
@@ -24,7 +24,9 @@ struct FolderReader {
 mut:
 	remaining int = 16_384
 	walked    map[string]ObservedDirectory
-	dirs      map[string]bool // directory name -> explicitly listed
+	dirs      map[string]string // directory name -> listing repository, empty for implicit children
+	packages  map[string]PackageInput
+	workspace_budget ListingBudget = ListingBudget{patterns: 256, alternatives: 512}
 	files     map[string][]string
 	budget    ListingBudget
 }
@@ -121,18 +123,20 @@ fn (r FolderReader) facets(dir string, names []string) ![]string {
 	return found
 }
 
-fn (mut r FolderReader) folder(name string, listed bool) !Folder {
+fn (mut r FolderReader) folder(name string, listing_root string) !Folder {
 	dir := r.path + '/' + name
 	before := r.info(dir)!
 	names := r.entries(dir)!
 	mut source := dir
 	mut kinds := r.facets(dir, names)!
-	if listed && kinds.len == 0 { return error(folder_listing_error) }
+	if listing_root != '' && kinds.len == 0 { return error(folder_listing_error) }
 	if kinds.len == 0 && 'src' in names {
 		source += '/src'
-		r.package_listing(source)!
+		r.package_at(source)!
 		kinds = r.facets(source, r.entries(source)!)!
 	}
+	repository := if listing_root == '' { dir } else { listing_root }
+	provenance := r.package_of(source, repository)!
 	manifest, manifest_problem := r.selection_text(dir + '/plugin.json')
 	maker, maker_problem := r.selection_text(source + '/plugin.ts')
 	readme := r.has_document(dir + '/README.md')
@@ -142,6 +146,7 @@ fn (mut r FolderReader) folder(name string, listed bool) !Folder {
 		name:             name
 		layer:            r.layer
 		layout:           'folder'
+		provenance:       provenance
 		facets:           kinds
 		manifest:         manifest
 		manifest_problem: manifest_problem
@@ -180,7 +185,7 @@ fn (mut r FolderReader) collect(scope string) ! {
 			}
 			if !folder_segment(name) { return error(folder_input_error) }
 			repo := if scope == '' { name } else { scope + '/' + name }
-			if !r.listed_repository(repo)! { r.dirs[repo] = false }
+			if !r.listed_repository(repo)! { r.dirs[repo] = '' }
 		} else if scope == '' {
 			r.single_file(name, st)!
 		}
@@ -201,8 +206,8 @@ fn read_folders(root string, path string, layer string) ![]Folder {
 	if !reader.listed_repository('')! { reader.collect('')! }
 	reader.check_names()!
 	mut results := []Folder{}
-	for name, listed in reader.dirs {
-		results << reader.folder(name, listed)!
+	for name, listing_root in reader.dirs {
+		results << reader.folder(name, listing_root)!
 	}
 	for relative, observed in reader.walked {
 		if !folder_unchanged(observed.stat, reader.info(relative)!) {

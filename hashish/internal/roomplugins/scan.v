@@ -89,6 +89,15 @@ fn folder_row(c Candidate, v Verdict, folders []Folder) json2.Any {
 		'changelog': json2.Any(f.changelog)
 		'warnings':  json2.Any(strings_any(c.manifest.warnings))
 	}
+	if f.provenance.digest != '' {
+		row['package'] = {
+			'dir':             json2.Any(f.provenance.dir)
+			'top':             json2.Any(f.provenance.top)
+			'digest':          json2.Any(f.provenance.digest)
+			'dependencyCount': json2.Any(f.provenance.dependencies)
+			'externalCount':   json2.Any(f.provenance.external)
+		}
+	}
 	if v.other >= 0 { row['other'] = slot(folders[v.other]) }
 	if f.manifest_problem == '' { row['manifestDigest'] = sha(f.manifest) }
 	if f.maker_problem == '' {
