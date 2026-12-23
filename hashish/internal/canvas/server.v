@@ -14,7 +14,7 @@ import time
 
 const body_limit = 64 * 1024
 const json_type = 'application/json'
-const content_policy = "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+const content_policy = "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; connect-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
 
 // Handler owns session verification and product authorization. Its errors
 // are user-facing and must be safe to display to the signed-in user.
@@ -127,7 +127,9 @@ fn (s LocalCanvas) dispatch(request http.Request) http.Response {
 			return response(.ok, 'text/javascript; charset=utf-8', $embed_file('@VMODROOT/hashish/internal/canvas/vroom.js').to_string())
 		}
 		7 {
-			return response(.ok, 'text/javascript; charset=utf-8', $embed_file('@VMODROOT/hashish/internal/canvas/dashboard.js').to_string())
+			engine := $embed_file('@VMODROOT/hashish/internal/canvas/tiling.js').to_string()
+			dashboard := $embed_file('@VMODROOT/hashish/internal/canvas/dashboard.js').to_string()
+			return response(.ok, 'text/javascript; charset=utf-8', engine + dashboard)
 		}
 		8 {
 			return response(.ok, 'text/css; charset=utf-8', $embed_file('@VMODROOT/hashish/internal/canvas/dashboard.css').to_string())

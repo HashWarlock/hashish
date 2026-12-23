@@ -28,6 +28,7 @@ fn initial(product string, id string, actor string, at string) map[string]json2.
 		'createdBy':     json2.Any(actor)
 		'archived':      json2.Any(false)
 		'resetRevision': json2.Any(0)
+		'answerRevision': json2.Any(0)
 		'messageCount':  json2.Any(0)
 		'pinCount':      json2.Any(0)
 		'activeTasks':   json2.Any(0)
@@ -40,6 +41,8 @@ fn commit_entry(root string, product string, fingerprint string, revision int, m
 	mut entry map[string]json2.Any, mut put map[string]json2.Any) !int {
 	if revision >= 2147483647 { return error('Vroom revision exhausted') }
 	next := revision + 1
+	ensure_attention(root, product, mut summary)!
+	update_attention(mut summary, entry, next)
 	// A user prompt, a generated reply and an ordinary message use the
 	// same ordinal index. Chord retains pre-reset versions for old forks.
 	if str_field(entry, 'action') in ['message', 'generate', 'respond'] {
@@ -102,7 +105,9 @@ fn fork(root string, product string, entry map[string]json2.Any, mut summary map
 	source_id := str_field(entry, 'sourceId')
 	source_revision := number(field(entry, 'sourceRevision'))!
 	source := chord.select_at(root, product, source_id, source_revision, ['summary', 'pins', manifest_key])!
-	parent := checked_summary(source, product)!
+	mut parent := checked_summary(source, product)!
+	ensure_attention(root, product, mut parent)!
+	if number(field(parent, 'answerRevision'))! > 0 { summary['answerRevision'] = 1 }
 	depth := field(parent, 'forkDepth').int()
 	if depth >= 16 { return error('Vroom fork depth exceeded') }
 	summary['forkDepth'] = depth + 1

@@ -57,6 +57,16 @@ Each request checks every product through its own policy. Room tiles require `vr
 
 The [two-product demo](../../products/README.md#board-storage-and-access) has a separate set of sample tiles. Try `why is Billing blocked?`, `add Billing` and **After fixes**. Layouts are personal there too. Only the service matrix's review marks and row order are shared. Native Vroom messages and credentials stay out of the demo.
 
+## Browser code in V
+
+The browser runs the [V canvas engine](../../cmd/vroom_canvas) as WebAssembly. It computes tree validation, grid conversion, splits, sibling promotion, divider limits, movement, directional focus, the chat command grammar, map coordinates, camera movement, link geometry, pointer gestures and read-position merging. A split tree accepts up to 48 tiles and 12 levels. The native V host independently validates saved layouts and product grants. Browser state never grants access.
+
+The JavaScript adapter still renders HTML and SVG, handles focus and speech APIs, measures the viewport, normalizes text, resolves tile names against the visible catalog, and coordinates requests and UI state. The transcript, file editor and several other views still use handwritten JavaScript. The private two-product demo also has a separate worker. The WebAssembly module exchanges numeric fields through two scratch-buffer functions. It has no network, credential or filesystem imports.
+
+The signed-in host serves the module with the dashboard script. Its content security policy permits WebAssembly compilation with `'wasm-unsafe-eval'`. It disallows JavaScript string evaluation, inline scripts and external scripts. Use a browser that supports WebAssembly. The offline dashboard uses the same engine without a server or sign-in.
+
+[Viltrum](https://github.com/vlang/v/blob/396bde5bf02b30ab3c3e5e7f01fbcc5078f25e92/vlib/viltrum/README.md) supplies V HTTP routes and middleware. Its serving engine currently requires Linux. Vroom keeps its [V loopback server](../../hashish/internal/canvas/server.v) for Linux, macOS and Windows. The pinned compiler's JavaScript generator supports a limited subset of V. The WebAssembly backend accepts the numeric decision functions used here.
+
 ## Verification
 
 The [V contracts](../../hashish/internal/contracts/dashboard.v) cover routing, metric grants, layout validation, tile eligibility and revision transitions. Database I/O, rendering and speech recognition are outside these proofs. After building the CLI, use Node 24 with Playwright and Chromium for the optional browser checks.
@@ -66,6 +76,14 @@ The [V contracts](../../hashish/internal/contracts/dashboard.v) cover routing, m
 bash scripts/verify.sh
 node --test test/integration/canvas-ui.mjs
 node --experimental-sqlite --test test/integration/dashboard-ui.mjs
+```
+
+After changing the V browser sources, rebuild [the generated module](../../hashish/internal/canvas/tiling.js) with the pinned compiler. Linux CI rebuilds it and rejects drift. Every native job runs the packaged engine tests in Node.
+
+```sh
+.tools/v/v -cc gcc run scripts/build-vroom-canvas.v --write
+.tools/v/v -cc gcc run scripts/build-vroom-canvas.v --check
+for suite in test/integration/pane-*.test.mjs; do node "$suite" || exit 1; done
 ```
 
 The browser tests intercept network requests and simulate speech recognition. They exercise the shipped UI with synthetic identities and data. Set `CHROMIUM_PATH` if you use a system Chromium binary.

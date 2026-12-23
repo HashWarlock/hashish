@@ -218,6 +218,7 @@ export async function exerciseMap(t, cli, home, session, user, secrets) {
       writeFileSync(file, JSON.stringify(policy));
     });
     await mapper.post('vroom.read', { id:fork }, 403);
+    await mapper.post('vroom.seen', {id:fork,answerRevision:1},403);
     await mapper.post('vroom.read', { query:'handoff' }, 403);
     await mapper.post('plugins.read', {}, 403);
     await mapper.post('plugins.save', {revision:3,plugins:['pi.context'],on:false}, 403);

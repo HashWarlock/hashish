@@ -13,6 +13,163 @@ const turn = entry => ['message','generate','respond'].includes(entry.action);
 const timelineEntries = room => room.entries.filter(entry => entry.action !== 'preview');
 const canReadRooms = p => p?.permissions.includes('map.view') && p.permissions.includes('vroom.read');
 
+// The signed-in host resolves precedence and the viewer's private state.
+// An older host may omit these fields entirely.
+const sessionStates = ['idle','unread','working','failed'];
+const markNumber = n => Number.isInteger(n) && n>=0 && n<=2147483647;
+function applyRead(row,receipt,poll) {
+  if (![row.answerRevision,row.readRevision,receipt.answerRevision,receipt.readRevision].every(markNumber)) return;
+  const code=globalThis.VroomPanes.merge_answer(row.answerRevision,row.readRevision,sessionStates.indexOf(row.sessionStatus),
+    receipt.answerRevision,receipt.readRevision,sessionStates.indexOf(receipt.sessionStatus),poll);
+  if (code<0) return;
+  row.readRevision=receipt.readRevision;
+  row.sessionStatus=sessionStates[code];
+}
+const sessionFailures = new Map([['model_error','Model request failed'],['declined','Request declined'],
+  ['interrupted','Generation interrupted'],['retry_limit','Retry limit reached'],['restart_limit','Restart limit reached']]);
+function sessionMark(room) {
+  const status = room.sessionStatus;
+  if (!sessionStates.includes(status)) return null;
+  const mark = node('span','session-mark');
+  mark.dataset.sessionMark = status;
+  mark.dataset.address = roomAddress(room);
+  if (status === 'idle') {
+    mark.setAttribute('aria-hidden','true');
+    return mark;
+  }
+  const reason = status === 'failed' && sessionFailures.get(room.failureCode);
+  mark.title = reason ? 'Failed · ' + reason : status[0].toUpperCase() + status.slice(1);
+  mark.setAttribute('role','img');
+  mark.setAttribute('aria-label',mark.title);
+  mark.append(node('i'));
+  if (status === 'working') mark.append(node('i'),node('i'));
+  return mark;
+}
+
+// Watch the actual text of the newest committed answer. A search target,
+// the page browser, a preview and a room summary are never read receipts.
+class AnswerReader {
+  pending = new Map();
+  failed = null;
+  suspended = false;
+  completed = 0;
+
+  stop() {
+    this.observer?.disconnect();
+    this.observer = this.target = null;
+  }
+
+  clear() {
+    this.stop();
+    this.failed = null;
+    for (const controller of this.pending.values()) controller.abort();
+    this.pending.clear();
+  }
+
+  // Focus can return before the map request confirms the active account
+  // and room permissions. Only a successful refresh can resume this view.
+  resume() {
+    if (!this.suspended || document.hidden || vrooms.pageHidden) return;
+    this.suspended = false;
+    requestAnimationFrame(() => this.check());
+  }
+
+  // A map poll can start before the write, then finish after its reply.
+  // Retain the confirmed mark only for the same reader and exact answer.
+  reconcile(products,room) {
+    for (const p of products) {
+      const prior = productFor(p.id);
+      if (!canReadRooms(prior) || !canReadRooms(p) || p.user !== prior.user) continue;
+      const known = new Map(prior.vrooms?.map(s => [s.id,s]));
+      const merge = row => {
+        const before = known.get(row.id);
+        if (row.product === p.id && before?.product === p.id) applyRead(row,before,true);
+      };
+      p.vrooms?.forEach(merge);
+      if (room?.product === p.id) merge(room);
+    }
+  }
+
+  watch(room,body) {
+    this.stop();
+    const position=[room.revision,room.resetRevision ?? 0,room.answerRevision,room.readRevision];
+    if (!body || !sessionStates.includes(room.sessionStatus) || !position.every(markNumber) ||
+        !globalThis.VroomPanes.watch_answer(...position) || !('IntersectionObserver' in window)) return;
+    this.target = {room,body,user:product.user};
+    this.observer = new IntersectionObserver(() => this.check(),{threshold:[0,0.01,0.5,1]});
+    this.observer.observe(body);
+  }
+
+  check() {
+    if (!this.target || this.suspended || busy || dialog.open || vrooms.pageHidden || mode !== 'vroom' || vrooms.files ||
+        document.hidden || document.visibilityState !== 'visible' || !document.hasFocus() || !navigator.onLine) return;
+    const {room,body,user} = this.target;
+    if (room !== vrooms.current || !body.isConnected || !user || !canReadRooms(product) ||
+        product.user !== user || product.id !== room.product || room.readRevision >= room.answerRevision) return;
+    const summary = product.vrooms?.find(s => s.id === room.id && s.product === room.product);
+    if (!summary || summary.revision > room.revision || summary.readRevision >= room.answerRevision) return;
+    const rect = body.getBoundingClientRect(), log = body.closest('.vroom-log').getBoundingClientRect();
+    const top = Math.max(0,rect.top,log.top), bottom = Math.min(innerHeight,rect.bottom,log.bottom);
+    const left = Math.max(0,rect.left,log.left), right = Math.min(innerWidth,rect.right,log.right);
+    if (bottom <= top || right <= left || (body.checkVisibility && !body.checkVisibility({opacityProperty:true})) ||
+        !body.contains(document.elementFromPoint((left+right)/2,(top+bottom)/2))) return;
+    this.save(room,user);
+  }
+
+  async save(room,user) {
+    const {product:id,id:roomId,answerRevision} = room;
+    const key = JSON.stringify([user,id,roomId,answerRevision]);
+    if (this.pending.has(key) || this.failed === key) return;
+    const controller = new AbortController();
+    this.pending.set(key,controller);
+    try {
+      const ack = await request('vroom.seen',{id:roomId,answerRevision},id,controller.signal);
+      const owner = data && productFor(id);
+      if (controller.signal.aborted || !canReadRooms(owner) || owner.user !== user) return;
+      if (ack.id !== roomId || ack.product !== id || !sessionStates.includes(ack.sessionStatus) ||
+          !Number.isSafeInteger(ack.answerRevision) || ack.answerRevision < answerRevision ||
+          !Number.isSafeInteger(ack.readRevision) || ack.readRevision < answerRevision) throw Error();
+      const summary = owner.vrooms?.find(s => s.id === roomId && s.product === id);
+      if (!summary) return;
+      this.completed++;
+      // A newer answer may have arrived during this write. Acknowledge
+      // exactly what the host confirms and never undo a later read.
+      for (const row of [summary,vrooms.current]) {
+        if (row?.id===roomId && row.product===id) applyRead(row,ack,false);
+      }
+      if (summary.answerRevision !== ack.answerRevision) {
+        if (summary.revision <= room.revision) refresh(active,true);
+        return;
+      }
+      // A reply can land after navigating back to a map or dashboard.
+      // Update only the marks, preserving the layout, selection and chat.
+      for (const root of [document,dashboardView.host?.shadowRoot]) {
+        for (const mark of root?.querySelectorAll('[data-session-mark]') || []) {
+          if (mark.dataset.address !== roomAddress(summary)) continue;
+          const next = sessionMark(summary);
+          if (!next) continue;
+          const tile = mark.closest('.tile[data-kind="room"]');
+          if (tile) tile.setAttribute('aria-label',tile.dataset.label + (next.title ? ', ' + next.title : ''));
+          mark.replaceWith(next);
+        }
+      }
+    } catch {
+      const target = this.target;
+      if (!controller.signal.aborted && target?.user === user && target.room.product === id &&
+          target.room.id === roomId && target.room.answerRevision === answerRevision) {
+        // A refusal triggers one access check. Quiet polls, repaints and
+        // scroll events cannot keep submitting the same failed write.
+        this.failed = key;
+        if (!navigator.onLine) return;
+        tell('Could not save read status. Refresh to retry.',true);
+        refresh(active,true);
+      }
+    } finally {
+      if (this.pending.get(key) === controller) this.pending.delete(key);
+    }
+  }
+}
+
 function retryAt(task) {
   const at = task.retry?.at;
   return Number.isSafeInteger(at) && at > 0 && Number.isFinite(new Date(at).getTime()) ? at : 0;
@@ -1554,6 +1711,7 @@ class RoomWorkerView {
 class Vrooms {
   current = null;
   worker = null;
+  reader = new AnswerReader();
   retryTimer = null;
   pageHidden = false;
   files = null;
@@ -1614,6 +1772,7 @@ class Vrooms {
   }
 
   clear() {
+    this.reader.clear();
     this.detachWorker();
     this.current = null;
     this.files = null;
@@ -1626,11 +1785,19 @@ class Vrooms {
     const summary = p?.vrooms?.find(s => s.id === id && s.product === p.id);
     if (!canReadRooms(p) || !summary) return null;
     if (!force && this.current?.product === p.id && this.current.id === id &&
-        this.current.revision === summary.revision) return this.current;
+        this.current.revision === summary.revision) {
+      // Another tab can read an answer without changing the room revision.
+      if (['sessionStatus','answerRevision','readRevision','failureCode'].every(k => this.current[k] === summary[k])) {
+        return this.current;
+      }
+      const {sessionStatus,answerRevision,readRevision,failureCode} = summary;
+      return {...this.current,sessionStatus,answerRevision,readRevision,failureCode};
+    }
     const room = await request('vroom.read',{id},p.id);
     if (room.product !== p.id || room.id !== id || room.revision < summary.revision) {
       throw Error('Could not confirm the current Vroom revision.');
     }
+    if (force) this.reader.failed = null;
     return room;
   }
 
@@ -1880,7 +2047,9 @@ class Vrooms {
     link.title = roomAddress(s);
     const meta = s.messageCount + (s.messageCount === 1 ? ' message' : ' messages') +
       ' · ' + s.pinCount + (s.pinCount === 1 ? ' pin' : ' pins');
-    link.append(node('span','',node('strong','',s.title),node('small','',mapped ? meta : meta + ' · ' + stamp(s.updatedAt))));
+    const title = node('strong','',s.title), mark = sessionMark(s);
+    if (mark) title.prepend(mark);
+    link.append(node('span','',title,node('small','',mapped ? meta : meta + ' · ' + stamp(s.updatedAt))));
     if (!mapped) link.append(icon('m9 5 7 7-7 7'));
     link.dataset.room = s.id;
     return link;
@@ -2094,6 +2263,9 @@ class Vrooms {
     transcript.dataset.total = entries.length;
     transcript.dataset.end = end;
     const first = Math.max(0,end - this.visible);
+    const latest = room.answerRevision > 0 && entries.findLast(e => e.action === 'respond' &&
+      e.role === 'assistant' && typeof e.message === 'string' && e.message.trim());
+    let answer;
     const generations = new Set(room.tasks?.filter(t => t.kind === 'generation').map(t => t.id));
     if (first) transcript.append(button('Load earlier entries · ' + first,() => {
       const before = transcript.scrollHeight - transcript.scrollTop;
@@ -2118,6 +2290,11 @@ class Vrooms {
           }
         }
         post.append(documentComments(room,entry));
+        // An inherited prefix belongs to the fork at its first local
+        // revision. Never report the source room's revision as a child mark.
+        if (entry === latest && (entry.inherited ? 1 : entry.revision) === room.answerRevision) {
+          answer = post.querySelector('.body');
+        }
         if (allow('vroom.handoff')) {
           post.firstChild.append(copyButton('Copy entry ' + entry.revision + ' reference',entryAddress(room,entry),true));
         }
@@ -2160,6 +2337,7 @@ class Vrooms {
           muted('Describe the outcome you need, then pin relevant catalog records.')));
       }
     }
+    this.reader.watch(room,answer);
     return transcript;
   }
 
@@ -2356,6 +2534,7 @@ class Vrooms {
 
   render() {
     const room = this.current;
+    this.reader.stop();
     if (room && this.files?.address === roomAddress(room)) {
       this.files.render(room);
       this.syncWorker();
@@ -2392,6 +2571,8 @@ class Vrooms {
       node('span','',product.name),copy,node('span','',room.archived ? 'Archived' : 'Revision ' + room.revision));
     addPluginSettings(heading,product);
     const title = node('div','row',node('h2','',room.title));
+    const mark = sessionMark(room);
+    if (mark) title.firstChild.prepend(mark);
     const writable = allow('vroom.write'), editable = writable && !room.archived;
     if (writable) title.append(this.settings(room));
     const entries = timelineEntries(room);

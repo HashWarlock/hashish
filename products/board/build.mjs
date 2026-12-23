@@ -18,7 +18,7 @@ function snapshotPage(file,runs) {
 export function dashboardFor(runs) {
   return {
     page:snapshotPage('products/board/dashboard.html',runs),
-    js:readFileSync(join(root,'hashish/internal/canvas/dashboard.js'),'utf8'),
+    js:['tiling.js','dashboard.js'].map(name=>readFileSync(join(root,'hashish/internal/canvas',name),'utf8')).join(''),
     css:readFileSync(join(root,'hashish/internal/canvas/dashboard.css'),'utf8'),
     demo:readFileSync(join(root,'products/board/demo.js'),'utf8'),
     ids:['product:system-inventory','product:delivery-pipeline','metric:apis','metric:gateways',

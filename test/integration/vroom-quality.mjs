@@ -193,6 +193,20 @@ async function browserCheck({ href, post }) {
     await page.getByText('qwen3:0.6b · 103 input tokens · 17 output tokens',{exact:true}).waitFor();
     assert.ok(await page.locator('#board').evaluate(el => el.scrollWidth <= el.clientWidth));
     await capture('vroom-model');
+    // The viewer sees the real final text. A committed read position is
+    // independent of the shared room's immutable revision.
+    await response.locator('.body').scrollIntoViewIfNeeded();
+    const roomId = handoff.nodes[0].data.room;
+    const limit = performance.now()+8000;
+    let visible;
+    do {
+      visible = await post('vroom.read',{id:roomId});
+      if (visible.readRevision===visible.revision) break;
+      await page.waitForTimeout(100);
+    } while (performance.now()<limit);
+    assert.equal(visible.answerRevision,visible.revision);
+    assert.equal(visible.readRevision,visible.answerRevision);
+    assert.equal(visible.sessionStatus,'idle');
     await button('Metrics').click();
     await page.locator('.room-metrics').getByText('message', { exact:true }).waitFor();
     assert.deepEqual(await page.locator('.room-usage dd').allTextContents(),
@@ -203,7 +217,6 @@ async function browserCheck({ href, post }) {
     await button('Room map').click();
     await page.locator('.room-map .room-fork').first().waitFor();
     await capture('vroom-map');
-    const roomId = handoff.nodes[0].data.room;
     const search = page.getByRole('searchbox',{name:'Search Vrooms'});
     await search.fill(roomId);
     assert.equal(await page.locator('.room-map .room-node').count(),1);

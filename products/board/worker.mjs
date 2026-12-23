@@ -9,7 +9,7 @@ export function createBoard(page,services,dashboard={}) {
   };
   const dashboardHeaders={
     ...headers,
-    'content-security-policy':"default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self'; img-src data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+    'content-security-policy':"default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; connect-src 'self'; img-src data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
   };
   const assets=new Map([
     ['/dashboard',[dashboard.page,'text/html']],

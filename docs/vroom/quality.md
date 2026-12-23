@@ -196,6 +196,16 @@ node scripts/vroom-partial-conformance.mjs /path/to/pi --check
 HASHISH_PREVIEW_BENCH=1 .tools/v/v -cc gcc hashish/internal/durable/bench_test.v
 ```
 
+## V browser decisions
+
+The [generated canvas module](../../hashish/internal/canvas/tiling.js) is built from [V sources](../../cmd/vroom_canvas). The [layout tests](../../test/integration/pane-layout.test.mjs) compare 384 grid conversions and pruned layouts across 1–48 tiles with an ordered fingerprint produced by the renderer at `a2f798d`. They also check malformed inputs, 12-deep trees, limits, moves, stale read receipts and the module import list. Separate suites cover [commands](../../test/integration/pane-commands.test.mjs), [geometry and keyboard navigation](../../test/integration/pane-geometry.test.mjs) and [map gestures](../../test/integration/pane-map.test.mjs). See the [build commands](dashboard.md#verification). Native contracts cover the host's permission and layout decisions. Browser WebAssembly is tested separately and is outside those proofs.
+
+## Room status
+
+Run `node scripts/vroom-marks-conformance.mjs /path/to/pi --check` using Node 24 and the pinned Git checkout. The [comparison](../../scripts/vroom-marks-conformance.mjs) runs the session plugin's `factsOf`, `markOf`, `reasonOf` and `finalAnswer` against 32 states and 10 text inputs. The [V tests](../../hashish/internal/durable/attention_test.v) compare precedence, missing marks and answers, final text and whitespace, then exercise live tasks, forks, resets and rooms created before this index. The [private store tests](../../hashish/internal/readmarks/store_test.v) cover concurrent updates, rollback, corruption and replay.
+
+Vroom uses ordered local answer revisions in place of Roam's millisecond timestamps. This preserves order when answers share a timestamp. Vroom treats queued work and delayed retries as active until settlement. A terminal failure persists through other edits until a new task transition or reset. The [signed-in integration](../../test/integration/generation.mjs) checks independent viewers, invalid proposals and the absence of personal read positions in the CLI transcript. Tool calls, multipart answers, synced device identities and remote Roam storage remain outside the comparison.
+
 ## Message pages
 
 Run `node scripts/vroom-page-conformance.mjs /path/to/pi --check` with Node 24. The [pinned comparison](../../scripts/vroom-page-conformance.mjs) uses Roam’s entries query validator and message projection with Durable’s in-memory storage. It covers 39 pages of text entries, empty and forked conversations, both directions, inclusive bounds and 15 invalid queries. It normalizes sparse upstream IDs to visible ordinal positions. The [V tests](../../hashish/internal/durable/page_test.v) account for the separate creation event in Vroom, verify the original source of each message, and check resets, nested forks and snapshot reads against SQLite. This comparison excludes attachments and tool-call payloads.

@@ -137,6 +137,25 @@ export async function exerciseGeneration(cli, root, command, first, peer, mapper
   assert.equal(room.entries.at(-1).action,'respond');
   assert.equal(room.entries.at(-1).message,answer);
   assert.equal(room.tasks[0].lease,undefined);
+  // Only the viewer of a committed answer may change their own mark.
+  // Reads, provider execution and shared transcript history do not do so.
+  const seen = (revision,status=200) => mapper.post('vroom.seen',{id,answerRevision:revision},status);
+  const summary = async viewer => (await viewer.post('map.view')).products[0].vrooms.find(r=>r.id===id);
+  const fresh = await read();
+  assert.equal(fresh.answerRevision,room.revision);
+  assert.equal(fresh.readRevision,0);
+  assert.equal(fresh.sessionStatus,'idle');
+  for (const invalid of [2,3,room.revision+1]) await seen(invalid,403);
+  await mapper.post('vroom.seen',{id,answerRevision:room.revision,user},403);
+  const receipt = await seen(room.revision);
+  assert.deepEqual(receipt,{product:'dispatch',id,answerRevision:room.revision,readRevision:room.revision,sessionStatus:'idle'});
+  assert.deepEqual(await seen(room.revision),receipt);
+  assert.equal((await summary(mapper)).readRevision,room.revision);
+  assert.equal((await summary(curator)).readRevision,0);
+  const shared = await command(first,'vroom','show',id);
+  assert.equal(shared.revision,room.revision);
+  assert.deepEqual(shared.entries,room.entries);
+  assert.ok(!('readRevision' in shared) && !('sessionStatus' in shared));
   const search = await curator.post('vroom.read',{id,query:'handoff'});
   assert.deepEqual(search.hits.map(h=>[h.role,h.snippet]).sort(),[
     ['assistant',answer],['user',input.prompt]
@@ -148,7 +167,10 @@ export async function exerciseGeneration(cli, root, command, first, peer, mapper
   assert.ok(packet.entries.every(e=>e.trust==='untrusted'));
   const retry = await submit(turn(room.revision,'Retry a model turn'));
   await execute(retry.taskId,403);
-  const pending = (await read()).tasks.at(-1);
+  const queued = await read();
+  assert.equal(queued.sessionStatus,'working');
+  assert.equal(queued.answerRevision,room.revision);
+  const pending = queued.tasks.at(-1);
   assert.equal(pending.status,'pending');
   assert.equal(pending.attempt,1);
   assert.equal(pending.lease,undefined);
@@ -165,6 +187,11 @@ export async function exerciseGeneration(cli, root, command, first, peer, mapper
   assert.equal(resumed.tasks.at(-1).retry,undefined);
   assert.deepEqual(calls.slice(-2).map(c=>c.key),[retry.taskId,retry.taskId]);
   assert.ok(calls.at(-1).body.messages.some(m=>m.role==='assistant'&&m.content.includes(answer)));
+  assert.equal((await summary(mapper)).sessionStatus,'unread');
+  assert.equal((await summary(curator)).sessionStatus,'idle');
+  assert.equal((await seen(room.revision)).sessionStatus,'unread');
+  assert.equal((await seen(resumed.revision)).sessionStatus,'idle');
+  assert.equal((await seen(room.revision)).readRevision,resumed.revision);
   // Real foreground scheduler picks up new work with its own identity checks.
   const scheduled = await submit(turn(resumed.revision,'Continue after the client closes'));
   const worker = spawn(cli,['vroom','worker','--root',root],{env:first,timeout:20000});
@@ -226,6 +253,8 @@ export async function exerciseGeneration(cli, root, command, first, peer, mapper
   fixture.check();
   const after = await read();
   assert.equal(after.tasks.at(-1).status,'failed');
+  assert.equal(after.sessionStatus,'failed');
+  assert.equal(after.failureCode,after.tasks.at(-1).reason);
   assert.ok(!after.entries.some(e=>e.taskId===revoke.taskId && (e.action==='preview' || e.interrupted)));
   assert.equal(after.entries.filter(e=>e.action==='respond').length,3);
   const rejected = await submit(turn(after.revision,'Decline this response'));
@@ -239,6 +268,9 @@ export async function exerciseGeneration(cli, root, command, first, peer, mapper
   assert.deepEqual(stats.usage, {responses:before.responses+3, inputTokens:before.inputTokens+309,
     outputTokens:before.outputTokens+51});
   assert.deepEqual((await command(peer,'vroom','stats')).usage, {responses:0,inputTokens:0,outputTokens:0});
+  const marks = stats.operations.find(op=>op.action==='map.vroom.seen');
+  assert.ok(marks.success>=5 && marks.failure>=4 && marks.p99Ms>=marks.p50Ms);
+  assert.ok(!(await command(peer,'vroom','stats')).operations.some(op=>op.action==='map.vroom.seen'));
   const inference = stats.operations.find(op=>op.action==='vroom.inference');
   // The 503 is retryable. Revocation denies publication. Cancellation
   // and secret rejection can race the last timed preview or final reply.

@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { createRequire } from 'node:module';
+import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import test from 'node:test';
 
@@ -52,8 +53,10 @@ async function openMap(t, { editable = true, mobile = false, prepare, roomWorker
     if (['/', '/app.js', '/freeform.js', '/vroom.js', '/app.css',
       '/dashboard.js', '/dashboard-native.js', '/dashboard.css'].includes(url.pathname)) {
       return route.fulfill({
-        path: fileURLToPath(new URL(url.pathname.slice(1) || 'index.html', assets)),
-        headers: { 'Content-Security-Policy': "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'" },
+        ...(url.pathname==='/dashboard.js'
+          ? {body:['tiling.js','dashboard.js'].map(name=>readFileSync(new URL(name,assets),'utf8')).join(''),contentType:'text/javascript'}
+          : {path:fileURLToPath(new URL(url.pathname.slice(1) || 'index.html', assets))}),
+        headers: { 'Content-Security-Policy': "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; connect-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'" },
       });
     }
     if (url.pathname !== '/api' || req.headers()['x-hashish-map'] !== secret) return route.abort();
@@ -1220,6 +1223,232 @@ function withVroomDirectory(products) {
     summary('other','1111-aaaa','Wrong product')];
   returns.vrooms = [summary('returns','8491-beef','Queue delays')];
 }
+
+test('session marks align in room lists, the map and dashboard without fetching or marking transcripts', async t => {
+  const {page,writes} = await openMap(t,{prepare:products => {
+    withVroomDirectory(products);
+    const [p] = products, base = p.vrooms[0];
+    p.vrooms = ['unread','idle','working','failed'].map((sessionStatus,i) => ({...base,
+      id:'example-'+i,title:'Example '+i,sessionStatus,answerRevision:5,readRevision:i===1 ? 0 : 3,
+      revision:5,failureCode:i===3 ? 'declined' : undefined}));
+  }});
+  const {state,tile} = await dashboardPreferences(page);
+  const id = 'room:dispatch:example-0', metric = 'metric:dispatch:rooms';
+  state.tiles = [{id,size:'wide',pane:'x50a'},{id:metric,size:'wide',pane:'x50b'}];
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.locator(dispatch+' .node-main').click();
+  await page.locator('.room-preview [data-session-mark=unread]').waitFor();
+  await page.locator('#rooms').click();
+  const marks = page.locator('.room-index [data-session-mark]');
+  assert.deepEqual(await marks.evaluateAll(els => els.map(el => el.getAttribute('aria-label'))),
+    ['Unread',null,'Working','Failed · Request declined']);
+  assert.equal(await marks.nth(1).getAttribute('aria-hidden'),'true');
+  assert.deepEqual(await marks.evaluateAll(els => els.map(el => el.clientWidth)),[16,16,16,16]);
+  assert.equal(await marks.nth(2).locator('i').count(),3);
+  assert.equal(await marks.nth(2).locator('i').first().evaluate(el => getComputedStyle(el).animationName),'none');
+  await page.getByRole('button',{name:'Room map'}).click();
+  assert.equal(await page.locator('.room-map [data-session-mark]').count(),4);
+  await page.locator('#dashboard').click();
+  await tile(id).locator('.window-head [data-session-mark=unread]').waitFor();
+  assert.match(await tile(id).getAttribute('aria-label'),/Unread/);
+  assert.equal(await tile(metric).locator('.window-key [data-session-mark]').count(),4);
+  await page.getByRole('button',{name:'Add tile'}).click();
+  assert.equal(await page.locator('.choices [data-session-mark]').count(),4);
+  assert.ok(!writes.some(r => r.tool.startsWith('vroom.')));
+});
+
+async function interceptSeen(page,answer) {
+  const writes = [];
+  await page.route(origin + '/api',async route => {
+    const request = route.request().postDataJSON();
+    if (request.tool !== 'vroom.seen') return route.fallback();
+    writes.push(request);
+    const {product,args:{id,answerRevision}} = request;
+    const ack = {id,product,answerRevision,readRevision:answerRevision,sessionStatus:'idle'};
+    const value = answer ? await answer(ack,writes.length) : ack;
+    if (!value) return route.fulfill({status:403,json:{error:'Private failure diagnostics'}});
+    await route.fulfill({json:value});
+  });
+  return writes;
+}
+const nextFrames = page => page.evaluate(() => new Promise(resolve =>
+  requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+function addAnswer({room,add},message) {
+  room.answerRevision = room.revision + 1;
+  room.readRevision ??= 1;
+  room.sessionStatus = 'unread';
+  add(room,{action:'respond',role:'assistant',provider:'local',model:'fixture',message});
+  return room.answerRevision;
+}
+
+test('session marks require focused visible answer text and dismissing a covering dialog', async t => {
+  const fixture = await openVroom(t);
+  const {page,room,add,btn} = fixture;
+  const writes = await interceptSeen(page);
+  const visible = (hidden,focused) => page.evaluate(({hidden,focused}) => {
+    Object.defineProperty(document,'hidden',{configurable:true,value:hidden});
+    Object.defineProperty(document,'hasFocus',{configurable:true,value:() => focused});
+    document.dispatchEvent(new Event('visibilitychange'));
+    if (focused) window.dispatchEvent(new Event('focus'));
+  },{hidden,focused});
+  await visible(true,true);
+  const answerRevision = addAnswer(fixture,'Latest answer');
+  add(room,{action:'preview',taskId:'pending'});
+  await btn('Refresh').click();
+  await page.locator('.room-response .body').waitFor();
+  await nextFrames(page);
+  assert.deepEqual(writes,[]);
+  await visible(false,false);
+  await nextFrames(page);
+  assert.deepEqual(writes,[]);
+  await btn('Build Vroom context').click();
+  await page.locator('.context-preview').waitFor();
+  await visible(false,true);
+  await nextFrames(page);
+  assert.deepEqual(writes,[]);
+  await btn('Close dialog').click();
+  await page.locator('.room-header [data-session-mark=idle]').waitFor();
+  assert.deepEqual(writes,[{tool:'vroom.seen',product:room.product,args:{id:room.id,answerRevision}}]);
+
+  // Coming back to the tab can focus it while the previous account's
+  // transcript is still on screen. Wait for the map grant before writing.
+  await visible(true,false);
+  room.readRevision = answerRevision;
+  const second = addAnswer(fixture,'Later answer');
+  await page.evaluate(() => refresh(active,true));
+  await page.getByText('Later answer').waitFor();
+  const grant = Promise.withResolvers();
+  await page.route(origin + '/api',async route => {
+    if (route.request().postDataJSON().tool === 'map.view') await grant.promise;
+    return route.fallback();
+  });
+  const checking = page.waitForRequest(req => req.url() === origin + '/api' && req.postDataJSON().tool === 'map.view');
+  try {
+    await visible(false,true);
+    await checking;
+    await nextFrames(page);
+    assert.equal(writes.length,1);
+  } finally { grant.resolve() }
+  await page.locator('.room-header [data-session-mark=idle]').waitFor();
+  assert.deepEqual(writes.map(r => r.args.answerRevision),[answerRevision,second]);
+  await btn('Back to map').click();
+  await page.locator('.room-preview [data-session-mark=idle]').waitFor();
+  assert.equal(writes.length,2);
+});
+
+test('mobile session marks follow only the latest inherited answer at the fork boundary', async t => {
+  const {page,product,room,add,btn} = await openVroom(t,true);
+  const writes = await interceptSeen(page);
+  await page.setViewportSize({width:320,height:810});
+  const sourceId = 'original';
+  Object.assign(room,{sourceId,sourceRevision:42,answerRevision:1,readRevision:0,sessionStatus:'idle'});
+  const inherited = Array.from({length:41},(_,i) => ({...room.entries[0],sourceId,inherited:true,
+    revision:i+2,action:i===0 || i===40 ? 'respond' : 'message',message:'Original '+(i+2),
+    role:i===0 || i===40 ? 'assistant' : 'user',provider:'local',model:'fixture'}));
+  room.entries.unshift(...inherited);
+  room.messageCount = inherited.length;
+  room.tasks.push({id:'pending',kind:'generation',status:'running',preview:{model:'fixture',text:'Latest preview'}});
+  for (let i=0; i<14; i++) add(room,{action:'message',message:'Later '+i});
+  product.permissions = ['map.view','vroom.read'];
+  await btn('Refresh').tap();
+  await page.locator('.room-live-preview').waitFor();
+  await nextFrames(page);
+  assert.deepEqual(writes,[]);
+  await page.getByRole('button',{name:/Load earlier entries/}).tap();
+  const answers = page.locator('.room-response .body');
+  await answers.first().scrollIntoViewIfNeeded();
+  await nextFrames(page);
+  assert.deepEqual(writes,[]);
+  const saved = page.waitForResponse(res => res.url() === origin + '/api' &&
+    res.request().postDataJSON().tool === 'vroom.seen');
+  await answers.last().scrollIntoViewIfNeeded();
+  await saved;
+  assert.deepEqual(writes,[{tool:'vroom.seen',product:room.product,args:{id:room.id,answerRevision:1}}]);
+  assert.ok(await page.locator('#board').evaluate(el => el.scrollWidth <= el.clientWidth));
+});
+
+test('session marks never regress on out-of-order acknowledgements or duplicate a pending write', async t => {
+  const fixture = await openVroom(t);
+  const {page,btn,room,product} = fixture;
+  const release = Promise.withResolvers();
+  const latest = Promise.withResolvers();
+  const writes = await interceptSeen(page,async (ack,n) => {
+    if (n === 1) return release.promise;
+    await latest.promise;
+    return ack;
+  });
+  const first = addAnswer(fixture,'First answer');
+  const queued = page.waitForRequest(req => req.url() === origin + '/api' && req.postDataJSON().tool === 'vroom.seen');
+  await btn('Refresh').click();
+  const pending = await queued;
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+  await nextFrames(page);
+  assert.equal(writes.length,1);
+  const second = addAnswer(fixture,'Second answer');
+  const saving = page.waitForRequest(req => req.url() === origin + '/api' && req.postDataJSON().tool === 'vroom.seen');
+  await btn('Refresh').click();
+  await saving;
+  // A stale snapshot containing an unrelated catalog change must not
+  // replace the just-acknowledged answer or trigger another receipt.
+  const stale = Promise.withResolvers();
+  product.catalogDigest = digest('9');
+  await page.route(origin + '/api',async route => {
+    if (route.request().postDataJSON().tool === 'map.view') await stale.promise;
+    return route.fallback();
+  });
+  const polling = page.waitForRequest(req => req.url() === origin + '/api' && req.postDataJSON().tool === 'map.view');
+  const updated = page.evaluate(() => refresh(active,true));
+  try {
+    await polling;
+    latest.resolve();
+    await page.locator('.room-header [data-session-mark=idle]').waitFor();
+  } finally { stale.resolve() }
+  await updated;
+  await nextFrames(page);
+  assert.equal(await page.locator('.room-header [data-session-mark=idle]').count(),1);
+  const finished = page.waitForResponse(res => res.request() === pending);
+  release.resolve({id:room.id,product:room.product,answerRevision:second,readRevision:first,sessionStatus:'unread'});
+  await finished;
+  await nextFrames(page);
+  assert.deepEqual(writes.map(r => r.args.answerRevision),[first,second]);
+  assert.equal(await page.locator('.room-header [data-session-mark=idle]').count(),1);
+  await page.locator('#rooms').click();
+  await page.locator('.room-index [data-session-mark=idle]').waitFor();
+});
+
+test('session marks pause after a rejection, retry on reconnection and drop late replies after revocation', async t => {
+  const fixture = await openVroom(t);
+  const {page,btn,room,add,product} = fixture;
+  const ended = Promise.withResolvers();
+  const writes = await interceptSeen(page,async (ack,n) => {
+    if (n === 1) return null;
+    await ended.promise;
+    return ack;
+  });
+  addAnswer(fixture,'User-specific answer');
+  await btn('Refresh').click();
+  await page.getByText('Could not save read status. Refresh to retry.').waitFor();
+  assert.doesNotMatch(await page.locator('body').textContent(),/Private failure diagnostics/);
+  for (let i=0; i<2; i++) {
+    add(room,{action:'message',message:'Quiet edit '+i});
+    await page.evaluate(() => refresh(active,true));
+    await nextFrames(page);
+  }
+  assert.equal(writes.length,1);
+  assert.equal(await page.locator('.room-header [data-session-mark=unread]').count(),1);
+  const queued = page.waitForRequest(req => req.url() === origin + '/api' && req.postDataJSON().tool === 'vroom.seen');
+  await page.evaluate(() => window.dispatchEvent(new Event('online')));
+  await queued;
+  try {
+    product.permissions = ['map.view'];
+    product.vrooms = [];
+    await page.evaluate(() => refresh(active,true));
+  } finally { ended.resolve() }
+  await nextFrames(page);
+  assert.equal(writes.length,2);
+  assert.equal(await page.locator('.vroom-workspace,[data-session-mark]').count(),0);
+  assert.doesNotMatch(await page.locator('body').textContent(),/User-specific answer/);
+});
 
 test('Vroom directory searches only authorized summaries without fetching transcripts', async t => {
   let products;

@@ -359,6 +359,17 @@ fn test_vroom_is_scoped_to_product_and_direct_reader() ! {
 	map_denied(viewer, '{"tool":"vroom.read","product":"dispatch","args":{"id":"${id}","query":"sensitive"}}')!
 	assert !os.exists(os.join_path(first, roomsearch.database('dispatch')))
 	session.handle(parse_json('{"tool":"vroom.write","product":"dispatch","args":{"id":"${id}","action":"message","requestId":"${rand.uuid_v4()}","revision":1,"message":"The manifest arrived early"}}')!.as_map())!
+	seen := '{"tool":"vroom.seen","product":"dispatch","args":{"id":"${id}","answerRevision":2}}'
+	map_denied(viewer, seen)!
+	map_denied(session, seen.replace('dispatch','returns'))!
+	map_denied(session, seen.replace('dispatch','missing'))!
+	map_denied(session, seen.replace('"args"', '"user":"spoof","args"'))!
+	map_denied(session, seen.replace('"args"', '"args":[],"unexpected"'))!
+	for invalid in ['0', '-1', '2.5', '"2"', 'true', 'null', '2147483648', '2,"actor":"mapper"', '2'] {
+		map_denied(session, seen.replace('":2}', '":' + invalid + '}'))!
+	}
+	assert !os.exists(os.join_path(first, '.hashstack', 'readmarks.sqlite'))
+	assert !os.exists(os.join_path(second, '.hashstack', 'readmarks.sqlite'))
 	page_request := '{"tool":"vroom.read","product":"dispatch","args":{"id":"${id}","entries":{"limit":1}}}'
 	map_denied(viewer, page_request)!
 	map_denied(session, page_request.replace('dispatch','returns'))!

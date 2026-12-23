@@ -1,75 +1,60 @@
 'use strict';
 
-// One renderer for the authenticated map and the synthetic pipeline demo.
-// Pane paths encode a complete binary split tree. Reject malformed layouts
-// before rendering or saving. Never interpret user data as CSS or selectors.
-function paneTree(tiles) {
-  if (!tiles.some(t=>Object.hasOwn(t,'pane'))) return null;
-  const root={}, ids=new Set();
+// The renderer passes slot numbers and path characters to the V module.
+// Labels, catalog IDs and the DOM stay in this adapter.
+const paneEngine=globalThis.VroomPanes;
+const paneSizes=['','small','wide','large'];
+const paneDirections=['','left','right','up','down'];
+const paneOps={validate:0,arrange:1,keep:2,split:3,balance:4,ratio:5,move:6,shift:7,grid:8};
+function paneChange(tiles,operation,{selected=-1,target=-1,argument=0,path='',extra,allowed}={}) {
+  if (!tiles.length) return [];
   const invalid=()=>{throw Error('Invalid pane layout')};
+  if (tiles.length>48 || new Set(tiles.map(t=>t.id)).size!==tiles.length) invalid();
+  const {cells}=paneEngine;
+  function encode(row,value) {
+    if (typeof value!=='string' || value.length>48) invalid();
+    cells[row+3]=value.length;
+    for (let j=0;j<value.length;j++) cells[row+4+j]=value.charCodeAt(j);
+  }
+  encode(143*52,path);
+  for (let i=0;i<tiles.length;i++) {
+    const row=52*i,t=tiles[i];
+    cells[row+1]=paneSizes.indexOf(t.size);
+    cells[row+2]=Number(!allowed||allowed(t));
+    if (Object.hasOwn(t,'pane')) encode(row,t.pane);
+    else cells[row+3]=-1;
+  }
+  const n=paneEngine.pane_layout(tiles.length,paneOps[operation],selected,target,argument);
+  if (n < -1) return n;
+  if (n < 0 || n > 48) invalid();
+  if (operation==='validate') return tiles;
+  return Array.from({length:n},(_,i)=>{
+    const row=(144+i)*52,idx=cells[row],length=cells[row+3];
+    const tile=idx===tiles.length?extra:tiles[idx];
+    if (!tile || length < -1 || length > 48) invalid();
+    const {pane,...rest}=tile;
+    if (length>=0) rest.pane=String.fromCharCode(...cells.subarray(row+4,row+4+length));
+    return rest;
+  });
+}
+
+function paneTree(tiles) {
+  paneChange(tiles,'validate');
+  if (tiles[0]?.pane===undefined) return null;
+  const root={};
   for (const tile of tiles) {
-    const path=tile.pane;
-    if (ids.has(tile.id) || typeof path!=='string' || path.length>48 || path.length%4) invalid();
-    ids.add(tile.id);
     let node=root;
-    for (let i=0;i<path.length;i+=4) {
-      const token=path.slice(i,i+4);
-      if (!/^[xy](?:[1-8][05]|90)[ab]$/.test(token) || node.tile) invalid();
-      if (node.split && node.split!==token.slice(0,3)) invalid();
-      node.split=token.slice(0,3);
-      node=node[token[3]]??={};
+    for (let j=0;j<tile.pane.length;j+=4) {
+      node.split=tile.pane.slice(j,j+3);
+      node=node[tile.pane[j+3]]??={};
     }
-    if (node.tile || node.split) invalid();
     node.tile=tile;
   }
-  function check(node) {
-    if (!node) invalid();
-    if (!node.tile) { check(node.a);check(node.b) }
-  }
-  check(root);
   return root;
 }
 
-function paneTiles(node,path='') {
-  if (!node) return [];
-  if (node.tile) return [{...node.tile,pane:path}];
-  return [...paneTiles(node.a,path+node.split+'a'),...paneTiles(node.b,path+node.split+'b')];
-}
-
-// Remove hidden or relocated leaves and promote the surviving sibling.
-function keepTiles(tiles,allowed) {
-  const tree=paneTree(tiles);
-  function prune(node) {
-    if (node.tile) return allowed(node.tile)?node:null;
-    const a=prune(node.a),b=prune(node.b);
-    return a&&b?{split:node.split,a,b}:a||b;
-  }
-  return tree?paneTiles(prune(tree)):tiles.filter(allowed);
-}
-
-function tilePanes(tiles) {
-  if (tiles[0]?.pane!==undefined) return tiles;
-  // The grid has four units per row. Preserve reading order and the two
-  // product columns when first switching into panes.
-  const rows=[];
-  let width=0;
-  for (const tile of tiles) {
-    const units=tile.size==='small'?1:2;
-    if (!width || width+units>4) {rows.push([]);width=0}
-    rows.at(-1).push({tile});
-    width+=units;
-  }
-  function divide(nodes,axis) {
-    if (nodes.length<2) return nodes[0];
-    const i=Math.ceil(nodes.length/2);
-    return {split:axis+5*Math.round(20*i/nodes.length),
-      a:divide(nodes.slice(0,i),axis),b:divide(nodes.slice(i),axis)};
-  }
-  if (rows.length===1 && tiles.length>1) {
-    rows.push(rows[0].splice(Math.ceil(tiles.length/2)));
-  }
-  return paneTiles(divide(rows.map(row=>divide(row,'x')),'y'));
-}
+const keepTiles=(tiles,allowed)=>paneChange(tiles,'keep',{allowed});
+const tilePanes=tiles=>paneChange(tiles,'arrange');
 
 window.VroomDashboard = class VroomDashboard {
   constructor(host, options) {
@@ -376,12 +361,22 @@ window.VroomDashboard = class VroomDashboard {
   }
   get tile() { return this.catalog.get(this.selected); }
   tileLabel(t) { return [t.title,t.subtitle].filter(Boolean).join(' · '); }
+  marked(label,item) {
+    const mark=item.sessionMark?.();
+    if (mark) label.prepend(mark);
+    return label;
+  }
   drawTile(t,size) {
     const card = this.button('',()=>this.select(t.id),'tile '+size);
     card.dataset.id = t.id;card.dataset.kind = t.kind;card.draggable = true;
     card.setAttribute('aria-label',this.tileLabel(t) + ', ' + t.value + ' ' + (t.unit || ''));
     if (this.tiled) this.drawWindow(card,t);
     else this.drawGridCard(card,t,size);
+    if (t.sessionMark) {
+      card.dataset.label=card.getAttribute('aria-label');
+      const mark=card.querySelector('[data-session-mark]');
+      if (mark?.title) card.setAttribute('aria-label',card.dataset.label+', '+mark.title);
+    }
     card.ondblclick=()=>this.inspect();
     card.ondragstart=e=>{this.drag=t.id;e.dataTransfer.setData('text/plain','vroom-tile');this.select(t.id)};
     card.ondragover=e=>{if (this.drag) {e.preventDefault();card.classList.add('over')}};
@@ -401,7 +396,7 @@ window.VroomDashboard = class VroomDashboard {
     top.append(icon,category,this.icon('grip'));
     const value=this.el('span','number');
     value.append(this.el('strong',t.tone || '',t.value),this.el('span','unit',t.unit));
-    card.append(top,this.el('span','name',t.title),value);
+    card.append(top,this.marked(this.el('span','name',t.title),t),value);
     if (t.bars?.length) {
       const chart=this.el('span','chart');
       const max=Math.max(1,...t.bars.map(b=>b.value));
@@ -423,7 +418,7 @@ window.VroomDashboard = class VroomDashboard {
   drawWindow(card,t) {
     card.classList.add('pane-window');
     const title=this.el('span','window-head');
-    const name=this.el('span','name',t.title);
+    const name=this.marked(this.el('span','name',t.title),t);
     name.title=[t.subtitle,t.title].filter(Boolean).join(' · ');
     const count=this.el('span','number');
     count.append(this.el('strong',t.tone||'',t.value));
@@ -440,7 +435,7 @@ window.VroomDashboard = class VroomDashboard {
       const line=this.el('span',header?'window-record window-labels':'window-record');
       const label=this.el('span','window-key',item.name);
       const value=this.el('span','window-value',item.value);
-      line.append(label);
+      line.append(this.marked(label,item));
       if (columns.length===3) line.append(this.el('span','window-note-cell',item.note));
       if (!header && meters) {
         const bar=this.el('span','window-meter');
@@ -473,7 +468,7 @@ window.VroomDashboard = class VroomDashboard {
     const list = this.el('span','list');
     for (const item of items) {
       const line = this.el('span','item');
-      line.append(this.el('span','',item.name),this.el('strong','',item.value));
+      line.append(this.marked(this.el('span','',item.name),item),this.el('strong','',item.value));
       list.append(line);
     }
     return list;
@@ -493,20 +488,19 @@ window.VroomDashboard = class VroomDashboard {
   layout(panes) {
     if (!this.tile || panes===this.tiled) return;
     this.zoomed=false;
-    const tiles=panes?tilePanes(this.state.tiles):this.state.tiles.map(({id,size})=>({id,size}));
+    const tiles=panes?tilePanes(this.state.tiles):paneChange(this.state.tiles,'grid');
     this.change(tiles);this.reveal();
   }
   split(axis,tile) {
     if (!this.tile || !tile || tile.id===this.selected) return;
-    const existing=this.state.tiles.find(t=>t.id===tile.id);
-    if (!existing && this.state.tiles.length>=48) return this.blocked('This dashboard has 48 tiles. Move an existing tile or remove one.');
-    const tiles=keepTiles(tilePanes(this.state.tiles),t=>t.id!==tile.id);
-    const target=tiles.find(t=>t.id===this.selected);
-    if (target.pane.length>=48) return this.blocked('Maximum split depth reached. Select a larger pane.');
-    const path=target.pane+axis+'50';
-    const next=tiles.flatMap(t=>t===target?[
-      {...target,pane:path+'a'},{id:tile.id,size:existing?.size||tile.defaultSize||'small',pane:path+'b'}
-    ]:[t]);
+    const rows=this.state.tiles;
+    const existing=rows.find(t=>t.id===tile.id);
+    const next=paneChange(rows,'split',{
+      selected:rows.findIndex(t=>t.id===this.selected),target:existing?rows.indexOf(existing):rows.length,
+      argument:axis==='x'?1:2,extra:{id:tile.id,size:tile.defaultSize||'small'}
+    });
+    if (next===-2) return this.blocked('This dashboard has 48 tiles. Move an existing tile or remove one.');
+    if (next===-3) return this.blocked('Maximum split depth reached. Select a larger pane.');
     this.zoomed=false;
     this.change(next,this.state.theme,true,tile.id);
     this.reveal();
@@ -519,26 +513,23 @@ window.VroomDashboard = class VroomDashboard {
   }
   balance() {
     if (!this.tiled) return this.blocked('Switch to Panes to balance dividers.');
-    const tiles=this.state.tiles.map(t=>({...t,pane:t.pane.replace(/[0-9]{2}/g,'50')}));
+    const tiles=paneChange(this.state.tiles,'balance');
     if (tiles.some((t,i)=>t.pane!==this.state.tiles[i].pane)) this.change(tiles);
     this.say('Panes balanced.');
   }
   setRatio(path,ratio,focus=false) {
-    const p=Math.min(90,Math.max(10,Math.round(ratio/5)*5));
-    const tiles=this.state.tiles.map(t=>!t.pane.startsWith(path)?t:
-      {...t,pane:path+t.pane[path.length]+p+t.pane.slice(path.length+3)});
+    const tiles=paneChange(this.state.tiles,'ratio',{path,argument:paneEngine.clamp_ratio(ratio)});
     if (tiles.some((t,i)=>t.pane!==this.state.tiles[i].pane)) this.change(tiles);
     else if (ratio<10 || ratio>90) this.blocked('Divider limit reached.');
     if (focus) this.grid.querySelector('[data-path="'+path+'"]')?.focus({preventScroll:true});
   }
   shiftDivider(dir,step=5) {
     if (!this.tiled || this.zoomed) return this.blocked('Show all panes to resize a divider.');
-    const path=this.state.tiles.find(t=>t.id===this.selected).pane;
-    const axis=['left','right'].includes(dir)?'x':'y';
-    const index=path.lastIndexOf(axis);
-    if (index<0) return this.blocked('No divider on that axis.');
-    this.setRatio(path.slice(0,index),Number(path.slice(index+1,index+3))+
-      (['left','up'].includes(dir)?-step:step));
+    const tiles=paneChange(this.state.tiles,'shift',{selected:this.state.tiles.findIndex(t=>t.id===this.selected),
+      target:paneDirections.indexOf(dir),argument:step});
+    if (tiles===-4) return this.blocked('No divider on that axis.');
+    if (tiles===-5) return this.blocked('Divider limit reached.');
+    this.change(tiles);
   }
   // Render a hierarchy of CSS grids. Real minimum sizes keep narrow panes
   // usable. The viewport scrolls locally when the tree exceeds its bounds.
@@ -574,13 +565,10 @@ window.VroomDashboard = class VroomDashboard {
     draw(ratio);
     line.ondblclick=()=>this.setRatio(path,50,true);
     line.onkeydown=e=>{
-      const keys=x?['ArrowLeft','ArrowRight']:['ArrowUp','ArrowDown'];
-      let p;
-      if (keys.includes(e.key)) p=ratio+(e.key===keys[0]?-1:1)*(e.shiftKey?10:5);
-      else if (e.key==='Home') p=10;
-      else if (e.key==='End') p=90;
-      else if (e.key==='Enter') p=50;
-      else return;
+      const key=['','ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Home','End','Enter'].indexOf(e.key);
+      const p=paneEngine.divider_key(x?1:2,key,e.shiftKey,ratio);
+      if (!p) return;
+      if (p===ratio && key<=4) {e.preventDefault();return this.blocked('Divider limit reached.')}
       e.preventDefault();this.setRatio(path,p,true);
     };
     line.onpointerdown=e=>{
@@ -591,7 +579,7 @@ window.VroomDashboard = class VroomDashboard {
       let next=ratio;
       line.onpointermove=move=>{
         const offset=(x?move.clientX:move.clientY)-initial;
-        next=Math.min(90,Math.max(10,Math.round((ratio+100*offset/span)/5)*5));
+        next=paneEngine.resize_ratio(ratio,offset,span);
         draw(next);
       };
       line.onlostpointercapture=()=>{
@@ -604,8 +592,8 @@ window.VroomDashboard = class VroomDashboard {
     view.append(a.view,line);
     if (center) view.append(this.dock);
     view.append(b.view);
-    return {view,width:x?a.width+b.width+12:Math.max(a.width,b.width),
-      height:x?Math.max(a.height,b.height):a.height+b.height+12};
+    return {view,width:paneEngine.pane_minimum(x?1:2,1,a.width,b.width),
+      height:paneEngine.pane_minimum(x?1:2,2,a.height,b.height)};
   }
   render() {
     const {theme,tiles}=this.state;
@@ -682,29 +670,23 @@ window.VroomDashboard = class VroomDashboard {
   }
   move(from,to) {
     if (from===to) return;
-    const tiles=this.state.tiles.slice();
-    const i=tiles.findIndex(t=>t.id===from),j=tiles.findIndex(t=>t.id===to);
-    if (i<0||j<0) return;
-    if (this.tiled) {
-      const a=tiles[i],b=tiles[j];
-      tiles[i]={...b,pane:a.pane};tiles[j]={...a,pane:b.pane};
-    } else tiles.splice(j,0,tiles.splice(i,1)[0]);
+    const rows=this.state.tiles;
+    const selected=rows.findIndex(t=>t.id===from),target=rows.findIndex(t=>t.id===to);
+    if (selected<0||target<0) return;
+    const tiles=paneChange(rows,'move',{selected,target});
     this.change(tiles,this.state.theme,true,from);this.reveal();
   }
   step(dir,move=false) {
     if (!this.tile) return;
     if (this.zoomed) return this.blocked('Exit zoom to select another tile.');
-    const horizontal=dir==='left'||dir==='right';
-    const sign=dir==='up'||dir==='left'?-1:1;
+    const direction=paneDirections.indexOf(dir);
     const box=this.activeCard.getBoundingClientRect();
     let best=Infinity, target;
     for (const card of this.grid.querySelectorAll('.tile')) {
       const b=card.getBoundingClientRect();
-      const primary=horizontal?(sign>0?b.left-box.right:box.left-b.right):(sign>0?b.top-box.bottom:box.top-b.bottom);
-      if (primary < -1) continue;
-      const gap=horizontal?Math.max(0,b.top-box.bottom,box.top-b.bottom):Math.max(0,b.left-box.right,box.left-b.right);
-      const offset=horizontal?Math.abs(b.top+b.height/2-box.top-box.height/2):Math.abs(b.left+b.width/2-box.left-box.width/2);
-      const score=gap*8+primary+offset/4;
+      const score=paneEngine.navigation_score(direction,box.left,box.top,box.width,box.height,
+        b.left,b.top,b.width,b.height);
+      if (score<0) continue;
       if (score<best) { best=score;target=card.dataset.id; }
     }
     if (!target) return this.blocked('No tile in that direction.');
@@ -716,7 +698,7 @@ window.VroomDashboard = class VroomDashboard {
     if (!this.tile) return;
     if (this.tiled || this.zoomed) return this.blocked('Use a divider to resize panes. Tile sizes apply in Grid.');
     const current=this.state.tiles.find(t=>t.id===this.selected).size;
-    const value=size || ({small:'wide',wide:'large',large:'small'})[current];
+    const value=size || paneSizes[paneEngine.pane_size_next(paneSizes.indexOf(current))];
     if (current!==value) this.change(this.state.tiles.map(t=>t.id===this.selected?{...t,size:value}:t));
   }
   remove() {
@@ -775,7 +757,7 @@ window.VroomDashboard = class VroomDashboard {
         const b=this.button('',()=>{this.modal.close();axis?this.split(axis,t):this.add(t)});
         b.disabled=!pinned.has(t.id) && pinned.size>=48;
         const caption=this.el('span','');
-        caption.append(this.el('strong','',t.title),this.el('small','',t.subtitle));
+        caption.append(this.marked(this.el('strong','',t.title),t),this.el('small','',t.subtitle));
         b.append(this.icon(t.kind),caption,this.el('small','',pinned.has(t.id)?(axis?'Move here':'Select'):'+ Add'));
         choices.append(b);
       }
@@ -873,47 +855,57 @@ window.VroomDashboard = class VroomDashboard {
   }
   command(text) {
     this.toggleChat(true);this.say(text,'user');
-    const cmd=text.toLowerCase().trim().replace(/^\//,'').replace(/[.?!]+$/,'').replace(/\s+/g,' ');
-    if (cmd==='help'||cmd==='shortcuts') return this.help();
-    if (['add','add tile','library'].includes(cmd)) return this.library();
-    if (cmd==='undo') return this.undo();
-    if (cmd==='remove'||cmd==='remove tile') return this.remove();
-    if (cmd==='reset layout') return this.reset();
-    if (cmd==='panes' || cmd==='grid') return this.layout(cmd==='panes');
-    if (cmd==='balance' || cmd==='balance panes') return this.balance();
-    if (cmd==='zoom' || cmd==='zoom tile' || (this.zoomed && cmd==='zoom out') || (!this.zoomed && cmd==='zoom in')) return this.zoom();
-    if (cmd==='theme') return this.themePicker();
-    if (cmd==='details'||cmd==='open') return this.inspect();
-    if (['summary','what’s here',"what's here",'what is here','status','explain'].includes(cmd) && this.tile) {
-      return this.say(this.summary(this.tile));
+    // Numeric vocabulary shared with cmd/vroom_canvas/commands.v. Pass
+    // only grammar tokens to V. Names stay in the authorized catalog.
+    const words=paneEngine.words;
+    const normalize=value=>value.normalize('NFC').toLowerCase().trim().replace(/\s+/g,' ');
+    const cmd=normalize(text).replace(/^\//,'').replace(/[.?!]+$/,'').trim();
+    const parts=cmd?cmd.split(' '):[];
+    const code=word=>Math.max(0,words.indexOf(word?.replace(/’/g,"'")));
+    const plan=globalThis.VroomPanes.pane_command(parts.length,code(parts[0]),code(parts[1]),
+      code(parts[2]),code(parts.at(-1)),Number(!!this.zoomed),Number(!!this.tile));
+    const action=words[plan&255],argument=words[(plan>>>8)&255];
+    const needle=parts.slice((plan>>>16)&255,parts.length-(plan>>>24)).join(' ');
+    switch (action) {
+      case 'help': return this.help();
+      case 'library': return this.library();
+      case 'undo': return this.undo();
+      case 'remove': return this.remove();
+      case 'reset': return this.reset();
+      case 'panes': case 'grid': return this.layout(action==='panes');
+      case 'balance': return this.balance();
+      case 'zoom': return this.zoom();
+      case 'theme': return argument?this.theme(argument):this.themePicker();
+      case 'details': return this.inspect();
+      case 'summary': return this.say(this.summary(this.tile));
+      case 'resize': return this.shiftDivider(argument);
+      case 'size':
+        this.resize(argument);
+        if (!this.tiled&&!this.zoomed) this.say(this.tile.title+' is '+argument+'.');
+        return;
+      case 'go': case 'move':
+        if (this.step(argument,action==='move')) this.say(this.tile.title+' selected.');
+        return;
+      case 'split': {
+        const axis=argument==='right'?'x':'y';
+        const choices=needle?[...this.catalog.values()].filter(t=>t.id!==this.selected &&
+          [t.id,t.title].some(s=>normalize(s)===needle)):[];
+        return choices.length===1?this.split(axis,choices[0]):this.library(axis);
+      }
+      case 'show': case 'open': case 'add': {
+        const matches=[...this.catalog.values()].filter(t=>
+          [t.title,t.subtitle+' '+t.title,t.id].some(s=>normalize(s)===needle));
+        if (matches.length>1) return this.say('Several tiles match. Choose one in the tile library.');
+        if (!matches.length) break;
+        const t=matches[0];
+        if (action==='add') return this.add(t);
+        if (this.state.tiles.some(r=>r.id===t.id)) {this.select(t.id);this.reveal()}
+        this.say(this.summary(t));
+        if (action==='open'&&this.selected===t.id) this.inspect();
+        return;
+      }
     }
-    let m;
-    if ((m=cmd.match(/^resize (left|right|up|down)$/))) return this.shiftDivider(m[1]);
-    if ((m=cmd.match(/^split (right|down)(?: (?:with )?(.+))?$/))) {
-      const axis=m[1]==='right'?'x':'y';
-      const choices=[...this.catalog.values()].filter(t=>t.id!==this.selected &&
-        [t.id,t.title].some(s=>s.toLowerCase()===m[2]));
-      return choices.length===1?this.split(axis,choices[0]):this.library(axis);
-    }
-    if ((m=cmd.match(/^(?:switch to |theme |set theme )(paper|grove|midnight)(?: theme)?$/))) return this.theme(m[1]);
-    if ((m=cmd.match(/^(?:(?:size|resize|make)(?: tile)? )?(small|wide|large)$/)) && this.tile) {
-      this.resize(m[1]); if (!this.tiled&&!this.zoomed) this.say(this.tile.title+' is '+m[1]+'.');
-      return;
-    }
-    if ((m=cmd.match(/^(?:(move|go|select)(?: tile)? )?(left|right|up|down)$/))) {
-      if (this.step(m[2],m[1]==='move')) this.say(this.tile.title+' selected.');
-      return;
-    }
-    const question=cmd.match(/^(?:why is |tell me about |what is |explain |show |select |add |pin |open )(.+?)(?: blocked)?$/);
-    const needle=question?question[1]:cmd;
-    const match=[...this.catalog.values()].filter(t=>[t.title,t.subtitle+' '+t.title,t.id].some(v=>v.toLowerCase()===needle));
-    if (match.length===1) {
-      const t=match[0];
-      if (/^(add|pin) /.test(cmd)) return this.add(t);
-      if (this.state.tiles.some(r=>r.id===t.id)) {this.select(t.id);this.reveal()}
-      this.say(this.summary(t));
-      if (cmd.startsWith('open ') && this.selected===t.id) this.inspect();
-    } else this.say(match.length?'Several tiles match. Choose one in the tile library.':'Try “summary”, “add tile”, “move left” or “help”.');
+    this.say('Try “summary”, “add tile”, “move left” or “help”.');
   }
   stopVoice() {
     if (!this.recognition) return;

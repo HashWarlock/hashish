@@ -120,10 +120,11 @@ class NativeDashboard {
         const rooms = vrooms.summaries(p).filter(s => !s.archived);
         productItems.push(item('Active Vrooms',rooms.length));
         metric('rooms','Vrooms',rooms.length,'active Vrooms','Open conversations in ' + p.name + '.',
-          rooms.map(s => item(s.title,count(s.messageCount,'message'))));
+          rooms.map(s => ({...item(s.title,count(s.messageCount,'message')),sessionMark:() => sessionMark(s)})));
         for (const room of rooms) {
           const id = 'room:' + productId + ':' + room.id;
           conversations.push({id,kind:'room',title:room.title,subtitle:p.name,value:String(room.messageCount),
+            sessionMark:() => sessionMark(room),
             unit:room.messageCount === 1 ? 'message' : 'messages',detail:'Updated ' + stamp(room.updatedAt),
             windowColumns:['Vroom','Value'],windowNote:p.name,
             windowRows:[item('Last updated',stamp(room.updatedAt)),item('Revision',room.revision),

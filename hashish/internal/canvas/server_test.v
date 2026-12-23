@@ -56,7 +56,12 @@ fn test_only_embedded_assets_are_served() {
 			"connect-src 'self'", "frame-ancestors 'none'"] {
 			assert policy.contains(directive)
 		}
-		assert !policy.contains('unsafe-')
+		assert policy.contains("script-src 'self' 'wasm-unsafe-eval';")
+		assert !policy.replace("'wasm-unsafe-eval'", '').contains('unsafe-')
+		if path == '/dashboard.js' {
+			assert reply.body.contains('new WebAssembly.Module(bytes)')
+			assert reply.body.contains('paneEngine.pane_layout(')
+		}
 	}
 	for path in ['/../server.v', '/index.html', '/api', '/app.js?key=value', '/vroom.js?product=other',
 		'/dashboard.js?user=other', '/dashboard.css?theme=paper', '/dashboard-native.js/',

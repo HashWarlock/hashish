@@ -113,6 +113,7 @@ async function refresh(next = active, quiet = false, pick = null, openRoom = nul
   // against a newer filter or a write. Recheck access even inside a dialog.
   if (!quiet) lock(true);
   const ticket = ++generation;
+  const seen = vrooms.reader.completed;
   try {
     const result = await request('map.view', next);
     if (ticket !== generation) return;
@@ -120,6 +121,7 @@ async function refresh(next = active, quiet = false, pick = null, openRoom = nul
     if (quiet && token === signature) {
       // A returning tab can have an unchanged transcript and no active lease.
       if (mode === 'vroom' && !vrooms.worker) vrooms.syncWorker();
+      vrooms.reader.resume();
       return result.products;
     }
     const prior = selected, previous = product?.id;
@@ -184,6 +186,7 @@ async function refresh(next = active, quiet = false, pick = null, openRoom = nul
     }
     $('#rooms').hidden = !result.products.some(canReadRooms);
     if ($('#rooms').hidden && mode === 'rooms') mode = 'canvas';
+    if (data && seen !== vrooms.reader.completed) vrooms.reader.reconcile(result.products,vrooms.current);
     data = result;
     active = next;
     signature = token;
@@ -202,6 +205,7 @@ async function refresh(next = active, quiet = false, pick = null, openRoom = nul
     $('#identity').textContent = 'Signed in · ' + short(product.user);
     updateFilters();
     paint();
+    vrooms.reader.resume();
     tell(settingsChanged ? 'Plugin settings changed. Reopen settings to review them.' : '');
     return result.products;
   } catch (err) {
@@ -262,7 +266,10 @@ async function applyLayout(args) {
 function paint() {
   const inRooms = mode === 'rooms' || mode === 'vroom';
   const inDashboard = mode === 'dashboard';
-  if (mode !== 'vroom') vrooms.detachWorker();
+  if (mode !== 'vroom') {
+    vrooms.reader.stop();
+    vrooms.detachWorker();
+  }
   $('#search-messages').hidden = !data.products.some(canSearchMessages);
   if (!inDashboard) dashboardView.destroy();
   for (const id of ['canvas','rooms','dashboard','decisions','index','overview','discussion','decision']) {
@@ -816,6 +823,12 @@ document.addEventListener('keydown',e => {
 });
 $('#dismiss').onclick = () => dialog.close();
 dialog.onclose = () => { if (!dialog.open) $('#content').replaceChildren() };
+for (const [target,event] of [[window,'focus'],[window,'online'],[dialog,'close']]) {
+  target.addEventListener(event,() => {
+    if (event === 'online') vrooms.reader.failed = null;
+    requestAnimationFrame(() => vrooms.reader.check());
+  });
+}
 for (const id of ['canvas','rooms','dashboard','decisions','index']) $('#' + id).onclick = () => {
   if (!data || busy || id === mode) return;
   if (dashboardView.view?.saving) return dashboardView.view.alert('Wait for your layout to save, then try again.');
@@ -841,13 +854,16 @@ if (/^[0-9a-f]{64}$/.test(key)) refresh();
 else tell('Open the full private link from your hashish vroom or hashish map command.',true);
 setInterval(() => { if (data && !document.hidden) refresh(active,true) },20000);
 function roomVisibility() {
-  if (document.hidden || vrooms.pageHidden) return vrooms.detachWorker();
+  if (document.hidden || vrooms.pageHidden) {
+    vrooms.reader.suspended = true;
+    return vrooms.detachWorker();
+  }
   if (data) refresh(active,true);
 }
 document.addEventListener('visibilitychange',roomVisibility);
 window.addEventListener('pagehide',() => {
   vrooms.pageHidden = true;
-  vrooms.detachWorker();
+  roomVisibility();
 });
 window.addEventListener('pageshow',() => {
   if (!vrooms.pageHidden) return;

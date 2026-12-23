@@ -31,13 +31,9 @@ function productIcon(p) {
 function position(el,x,y) {
   el.style.transform = 'translate(' + x + 'px,' + y + 'px)';
 }
-function bounded(number) {
-  return Math.max(-100000,Math.min(100000,Math.round(number)));
-}
 function initialPosition(i,count) {
-  const cols = Math.ceil(Math.sqrt(count));
-  if (count === 3) return [{x:0,y:0},{x:420,y:160},{x:36,y:320}][i];
-  return {x:(i % cols) * 400, y:Math.floor(i / cols) * 280};
+  const {map_initial} = globalThis.VroomPanes;
+  return {x:map_initial(i,count,1),y:map_initial(i,count,2)};
 }
 
 class Freeform {
@@ -302,17 +298,20 @@ class Freeform {
     return {x:e.clientX - rect.left, y:e.clientY - rect.top};
   }
   world({x,y}) {
+    const {map_world} = globalThis.VroomPanes;
     const c = this.camera;
-    return {x:(x-c.x)/c.scale,y:(y-c.y)/c.scale};
+    return {x:map_world(x,c.x,c.scale),y:map_world(y,c.y,c.scale)};
   }
   zoom(amount,x = this.element.clientWidth/2,y = this.element.clientHeight/2) {
-    const point = this.world({x,y}), scale = Math.max(.1,Math.min(2,amount));
+    const {map_scale,map_origin} = globalThis.VroomPanes;
+    const point = this.world({x,y}), scale = map_scale(amount);
     this.autoFit = false;
-    this.camera = {x:x-point.x*scale,y:y-point.y*scale,scale};
+    this.camera = {x:map_origin(x,point.x,scale),y:map_origin(y,point.y,scale),scale};
     this.transform();
   }
   center(x,y,scale) {
-    this.camera = {x:this.element.clientWidth/2-x*scale,y:this.element.clientHeight/2-y*scale,scale};
+    const {map_origin} = globalThis.VroomPanes;
+    this.camera = {x:map_origin(this.element.clientWidth/2,x,scale),y:map_origin(this.element.clientHeight/2,y,scale),scale};
     this.transform();
   }
   reveal(id) {
@@ -330,7 +329,7 @@ class Freeform {
     const left = Math.min(...xs), right = Math.max(...xs)+cardWidth;
     const top = Math.min(...ys), bottom = Math.max(...ys)+cardHeight;
     const w = this.element.clientWidth, h = this.element.clientHeight;
-    const scale = Math.min(1,Math.max(100,w - (w > 700 ? 124 : 44))/(right-left),Math.max(100,h-184)/(bottom-top));
+    const scale = globalThis.VroomPanes.map_fit(w,h,right-left,bottom-top);
     this.center((left+right)/2,(top+bottom)/2,scale);
   }
   transform() {
@@ -348,16 +347,9 @@ class Freeform {
     const el = $('aside'), card = this.cards.get(this.active);
     if (el.hidden || !card || !this.element.isConnected) return;
     const rect = card.getBoundingClientRect(), view = this.viewport.getBoundingClientRect();
-    const left = rect.left - view.left, right = rect.right - view.left;
-    const gap = 23, width = el.offsetWidth, height = el.offsetHeight;
-    // Prefer the outer margin when possible, leaving neighboring products visible.
-    const roomRight = view.width - right;
-    const fitsBoth = Math.min(left,roomRight) >= width + gap + 10;
-    const after = fitsBoth ? left > roomRight : left < roomRight;
-    const x = after ? right + gap : left - gap - width;
-    const y = rect.top - view.top + (rect.height-height)/2;
-    el.style.left = Math.max(10, Math.min(view.width-width-10,x)) + 'px';
-    el.style.top = Math.max(10, Math.min(view.height-height-10,y)) + 'px';
+    const {map_panel} = globalThis.VroomPanes;
+    el.style.left = map_panel(1,rect.left-view.left,rect.right-view.left,view.width,el.offsetWidth) + 'px';
+    el.style.top = map_panel(2,rect.top-view.top,rect.bottom-view.top,view.height,el.offsetHeight) + 'px';
   }
 
   // Choose the facing sides of the cards, including when they cross or stack.
@@ -378,9 +370,9 @@ class Freeform {
     const a = this.points.get(from), b = this.points.get(to);
     const w = cardWidth/2, h = cardHeight/2;
     const dx = (pointer ? pointer.x-w : b.x) - a.x, dy = (pointer ? pointer.y-h : b.y) - a.y;
-    const horizontal = Math.abs(dx) > Math.abs(dy)*1.25;
-    const start = side || (horizontal ? dx > 0 ? 'right' : 'left' : dy > 0 ? 'bottom' : 'top');
-    const reach = Math.max(44,Math.min(260,(horizontal ? Math.abs(dx)-2*w : Math.abs(dy)-2*h)*.52));
+    const {map_side,map_reach} = globalThis.VroomPanes;
+    const start = side || ['','left','right','top','bottom'][map_side(dx,dy)];
+    const reach = map_reach(dx,dy,cardWidth,cardHeight);
     const ends = {right:[1,0],left:[-1,0],top:[0,-1],bottom:[0,1]};
     const [u,v] = ends[start];
     const x = a.x+w+u*w, y = a.y+h+v*h;
@@ -413,11 +405,10 @@ class Freeform {
     const card = e.target.closest('.product-node');
     if (!this.tray.contains(e.target) && !this.trayButton.contains(e.target)) this.showTray(false);
     const id = trayItem?.dataset.item || card?.dataset.product;
-    let kind;
-    if (trayItem && this.editable) kind = 'drop';
-    else if (this.viewport.contains(e.target) && (this.tool === 'pan' || !card && !e.target.closest('button,.edge-hit'))) kind = 'pan';
-    else if (port || body && this.tool === 'connect') kind = 'link';
-    else if (body && this.tool === 'select' && !this.source) kind = this.editable ? 'move' : 'inspect';
+    const tool = ['','select','pan','connect','comment'].indexOf(this.tool);
+    const action = globalThis.VroomPanes.map_gesture(tool,this.editable,!!this.source,!!trayItem,
+      this.viewport.contains(e.target),!!card,!!port,!!body,!!e.target.closest('button,.edge-hit'));
+    const kind = ['','drop','pan','link','move','inspect'][action];
     if (!kind) return;
     const capture = trayItem || port || body || this.viewport;
     capture.setPointerCapture(e.pointerId);
@@ -456,9 +447,10 @@ class Freeform {
       for (const [id,card] of this.cards) card.classList.toggle('destination',id !== g.id && id === g.destination);
     } else {
       const drop = g.kind === 'drop';
+      const {map_drag} = globalThis.VroomPanes;
       this.points.set(g.id,{
-        x:bounded(drop ? pointer.x-cardWidth/2 : g.original.x+dx/this.camera.scale),
-        y:bounded(drop ? pointer.y-cardHeight/2 : g.original.y+dy/this.camera.scale),
+        x:map_drag(g.original.x,dx,this.camera.scale,pointer.x,cardWidth/2,drop),
+        y:map_drag(g.original.y,dy,this.camera.scale,pointer.y,cardHeight/2,drop),
       });
     }
     this.draw();
@@ -519,11 +511,11 @@ class Freeform {
     const id = e.target.closest('.product-node')?.dataset.product;
     const key = e.key.toLowerCase();
     const tools = {v:'select',h:'pan',l:'connect',c:'comment'};
-    const arrows = {arrowup:[0,-1],arrowdown:[0,1],arrowleft:[-1,0],arrowright:[1,0]};
-    if (id && this.editable && Object.hasOwn(arrows,key)) {
+    const direction = ['','arrowleft','arrowright','arrowup','arrowdown'].indexOf(key);
+    if (id && this.editable && direction > 0) {
       e.preventDefault();
-      const [dx,dy] = arrows[key], step = e.shiftKey ? 50 : 10, {x,y} = this.points.get(id);
-      this.commitMove(id,{x:bounded(x+dx*step),y:bounded(y+dy*step)});
+      const {x,y} = this.points.get(id), {map_nudge} = globalThis.VroomPanes;
+      this.commitMove(id,{x:map_nudge(x,direction,1,e.shiftKey),y:map_nudge(y,direction,2,e.shiftKey)});
     } else if (key === 'delete' || key === 'backspace') this.disconnect();
     else if (key === 'f') this.fit();
     else if (key === '?') this.help();

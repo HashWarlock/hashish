@@ -78,8 +78,13 @@ fn (h Harness) map_snapshot(host Host, skills map[string]string, interactive boo
 		entry['providers'] = h.model_providers(host.actor)
 	}
 	if 'vroom.read' in skills {
-		entry['vrooms'] = durable.list(h.root, product)!
-		if interactive { entry['plugins'] = h.plugin_settings(host, skills) }
+		rooms := durable.list(h.root, product)!
+		if interactive {
+			entry['vrooms'] = h.viewer_rooms(host, rooms)
+			entry['plugins'] = h.plugin_settings(host, skills)
+		} else {
+			entry['vrooms'] = rooms
+		}
 	}
 	snapshot['product'] = entry
 	return snapshot
@@ -142,6 +147,9 @@ fn (h Harness) map_request(host Host, op Operation, access UserAccess) !json2.An
 	if str_field(op.request, 'product') != h.broker.product_id {
 		return error('Product changed')
 	}
+	if op.action == 'map.vroom.seen' {
+		return h.mark_seen(host, op, skills)!
+	}
 	if op.action.starts_with('map.dashboard.') {
 		return h.dashboard_action(host, op, skills)!
 	}
@@ -155,7 +163,14 @@ fn (h Harness) map_request(host Host, op Operation, access UserAccess) !json2.An
 	}
 	args := field(op.request, 'args').as_map()
 	h.check_interactive_feature(host, tool, args, skills)!
-	return h.invoke(host, name, args)!
+	result := h.invoke(host, name, args)!
+	if tool == 'vroom.read' {
+		if args.len == 1 && 'id' in args { return h.viewer_rooms(host, [result])[0] }
+		if args.len == 0 {
+			return { 'vrooms': json2.Any(h.viewer_rooms(host, field(result.as_map(), 'vrooms').as_array())) }
+		}
+	}
+	return result
 }
 
 struct MapSource {
@@ -238,6 +253,17 @@ fn (session MapSession) handle(request map[string]json2.Any) !json2.Any {
 	tool := str_field(request, 'tool')
 	product := str_field(request, 'product')
 	args := field(request, 'args')
+	if contracts.read_mark_route(tool, request.len, args is map[string]json2.Any, product != '') {
+		for source in session.sources {
+			if product != source.product { continue }
+			if source.host.user != session.sources[0].host.user { return error('Map user changed') }
+			return source.host.call(source.root, Operation{
+				action:  'map.vroom.seen'
+				request: request
+			}) or { return error('Cannot save read position. Check access and refresh the room.') }
+		}
+		return error('Unknown map request')
+	}
 	if contracts.plugin_preference_route(tool, request.len, args is map[string]json2.Any, product != '') {
 		return session.handle_plugin_settings(tool, product, request)!
 	}

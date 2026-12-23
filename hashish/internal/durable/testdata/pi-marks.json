@@ -1,0 +1,305 @@
+{
+  "revision": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "cases": [
+    {
+      "run": "idle",
+      "busy": 0,
+      "attention": "none",
+      "status": "idle"
+    },
+    {
+      "run": "idle",
+      "busy": 0,
+      "attention": "none",
+      "readAt": 900,
+      "status": "idle"
+    },
+    {
+      "run": "idle",
+      "busy": 0,
+      "attention": "none",
+      "readAt": 1200,
+      "status": "idle"
+    },
+    {
+      "run": "idle",
+      "busy": 0,
+      "attention": "none",
+      "readAt": 1500,
+      "status": "idle"
+    },
+    {
+      "run": "idle",
+      "busy": 0,
+      "attention": "none",
+      "answeredAt": 1200,
+      "status": "idle"
+    },
+    {
+      "run": "idle",
+      "busy": 0,
+      "attention": "none",
+      "readAt": 900,
+      "answeredAt": 1200,
+      "status": "unread"
+    },
+    {
+      "run": "idle",
+      "busy": 0,
+      "attention": "none",
+      "readAt": 1200,
+      "answeredAt": 1200,
+      "status": "idle"
+    },
+    {
+      "run": "idle",
+      "busy": 0,
+      "attention": "none",
+      "readAt": 1500,
+      "answeredAt": 1200,
+      "status": "idle"
+    },
+    {
+      "run": "idle",
+      "busy": 1,
+      "attention": "working",
+      "status": "working"
+    },
+    {
+      "run": "idle",
+      "busy": 1,
+      "attention": "working",
+      "readAt": 900,
+      "status": "working"
+    },
+    {
+      "run": "idle",
+      "busy": 1,
+      "attention": "working",
+      "readAt": 1200,
+      "status": "working"
+    },
+    {
+      "run": "idle",
+      "busy": 1,
+      "attention": "working",
+      "readAt": 1500,
+      "status": "working"
+    },
+    {
+      "run": "idle",
+      "busy": 1,
+      "attention": "working",
+      "answeredAt": 1200,
+      "status": "working"
+    },
+    {
+      "run": "idle",
+      "busy": 1,
+      "attention": "working",
+      "readAt": 900,
+      "answeredAt": 1200,
+      "status": "working"
+    },
+    {
+      "run": "idle",
+      "busy": 1,
+      "attention": "working",
+      "readAt": 1200,
+      "answeredAt": 1200,
+      "status": "working"
+    },
+    {
+      "run": "idle",
+      "busy": 1,
+      "attention": "working",
+      "readAt": 1500,
+      "answeredAt": 1200,
+      "status": "working"
+    },
+    {
+      "run": "failed",
+      "busy": 0,
+      "attention": "failed",
+      "reason": "model_error",
+      "status": "failed"
+    },
+    {
+      "run": "failed",
+      "busy": 0,
+      "attention": "failed",
+      "readAt": 900,
+      "reason": "model_error",
+      "status": "failed"
+    },
+    {
+      "run": "failed",
+      "busy": 0,
+      "attention": "failed",
+      "readAt": 1200,
+      "reason": "model_error",
+      "status": "failed"
+    },
+    {
+      "run": "failed",
+      "busy": 0,
+      "attention": "failed",
+      "readAt": 1500,
+      "reason": "model_error",
+      "status": "failed"
+    },
+    {
+      "run": "failed",
+      "busy": 0,
+      "attention": "failed",
+      "answeredAt": 1200,
+      "reason": "model_error",
+      "status": "failed"
+    },
+    {
+      "run": "failed",
+      "busy": 0,
+      "attention": "failed",
+      "readAt": 900,
+      "answeredAt": 1200,
+      "reason": "model_error",
+      "status": "failed"
+    },
+    {
+      "run": "failed",
+      "busy": 0,
+      "attention": "failed",
+      "readAt": 1200,
+      "answeredAt": 1200,
+      "reason": "model_error",
+      "status": "failed"
+    },
+    {
+      "run": "failed",
+      "busy": 0,
+      "attention": "failed",
+      "readAt": 1500,
+      "answeredAt": 1200,
+      "reason": "model_error",
+      "status": "failed"
+    },
+    {
+      "run": "failed",
+      "busy": 1,
+      "attention": "failed",
+      "reason": "model_error",
+      "status": "failed"
+    },
+    {
+      "run": "failed",
+      "busy": 1,
+      "attention": "failed",
+      "readAt": 900,
+      "reason": "model_error",
+      "status": "failed"
+    },
+    {
+      "run": "failed",
+      "busy": 1,
+      "attention": "failed",
+      "readAt": 1200,
+      "reason": "model_error",
+      "status": "failed"
+    },
+    {
+      "run": "failed",
+      "busy": 1,
+      "attention": "failed",
+      "readAt": 1500,
+      "reason": "model_error",
+      "status": "failed"
+    },
+    {
+      "run": "failed",
+      "busy": 1,
+      "attention": "failed",
+      "answeredAt": 1200,
+      "reason": "model_error",
+      "status": "failed"
+    },
+    {
+      "run": "failed",
+      "busy": 1,
+      "attention": "failed",
+      "readAt": 900,
+      "answeredAt": 1200,
+      "reason": "model_error",
+      "status": "failed"
+    },
+    {
+      "run": "failed",
+      "busy": 1,
+      "attention": "failed",
+      "readAt": 1200,
+      "answeredAt": 1200,
+      "reason": "model_error",
+      "status": "failed"
+    },
+    {
+      "run": "failed",
+      "busy": 1,
+      "attention": "failed",
+      "readAt": 1500,
+      "answeredAt": 1200,
+      "reason": "model_error",
+      "status": "failed"
+    }
+  ],
+  "answers": [
+    {
+      "role": "user",
+      "text": "",
+      "final": false
+    },
+    {
+      "role": "user",
+      "text": " \t\r\n",
+      "final": false
+    },
+    {
+      "role": "user",
+      "text": "Ready",
+      "final": false
+    },
+    {
+      "role": "user",
+      "text": "  進行 🚦  ",
+      "final": false
+    },
+    {
+      "role": "user",
+      "text": "  ﻿",
+      "final": false
+    },
+    {
+      "role": "assistant",
+      "text": "",
+      "final": false
+    },
+    {
+      "role": "assistant",
+      "text": " \t\r\n",
+      "final": false
+    },
+    {
+      "role": "assistant",
+      "text": "Ready",
+      "final": true
+    },
+    {
+      "role": "assistant",
+      "text": "  進行 🚦  ",
+      "final": true
+    },
+    {
+      "role": "assistant",
+      "text": "  ﻿",
+      "final": false
+    }
+  ]
+}

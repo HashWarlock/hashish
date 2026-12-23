@@ -100,6 +100,16 @@ jobs:
       - name: Build the pinned V revision with contract support
         shell: bash
         run: bash scripts/bootstrap-v.sh
+      - name: Rebuild the embedded V browser module and check for drift
+        if: runner.os == 'Linux'
+        shell: bash
+        run: .tools/v/v -cc gcc run scripts/build-vroom-canvas.v --check
+      - name: Exercise the V WebAssembly canvas in Node
+        shell: bash
+        run: |
+          for suite in test/integration/pane-*.test.mjs; do
+            node "$suite"
+          done
       - name: Prove harness contracts and require complete coverage of the module
         if: runner.os == 'Linux'
         shell: bash

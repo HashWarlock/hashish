@@ -530,7 +530,16 @@ main.in-rooms { grid-template-columns: minmax(0,1fr); border-top: 1px solid var(
 .room-link { display: flex; gap: 10px; width: 100%; justify-content: flex-start; padding: 10px; border: 0; text-align: left }
 .room-link:hover { background: var(--mint); color: var(--accent) }
 .room-link svg { flex-shrink: 0; color: var(--accent) }
-.room-link span { min-width: 0; flex: 1; display: grid; gap: 2px }
+.room-link > span { min-width: 0; flex: 1; display: grid; gap: 2px }
+.session-mark { display: inline-flex; vertical-align: middle; align-items: center; justify-content: center; width: 16px; height: 16px; gap: 2px; margin-right: 5px }
+.session-mark i { width: 8px; height: 8px; background: var(--accent); border-radius: 50% }
+.session-mark[data-session-mark=failed] i { background: var(--red) }
+.session-mark[data-session-mark=working] i { width: 4px; height: 4px; background: var(--soft); animation: room-pulse 1.2s ease-in-out infinite }
+.session-mark i:nth-child(2) { animation-delay: .2s }
+.session-mark i:nth-child(3) { animation-delay: .4s }
+@keyframes room-pulse { 0%,80%,100% { opacity: .3 } 40% { opacity: 1 } }
+@media (prefers-reduced-motion: reduce) { .session-mark[data-session-mark=working] i { animation: none } }
+@media (forced-colors: active) { .session-mark i { background: CanvasText !important; forced-color-adjust: none } }
 .room-link small { font-weight: 400 }
 .room-group .room-link + .room-link { border-top: 1px solid var(--line); border-radius: 0 }
 .vroom-workspace { display: grid; grid-template-columns: minmax(0,1fr) clamp(310px,28vw,396px); height: 100% }

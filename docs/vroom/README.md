@@ -21,6 +21,14 @@ Press **Ctrl + K** or **Command + K** to [search messages](search.md) across rea
 7. Return through **Vrooms** to reopen work. Use **Manage** to rename, fork, reset or archive. A reset starts a new working context and keeps the immutable transcript. Record formal outcomes as cases on the product. Messages alone cannot change policy or approve evidence.
 8. In **Vrooms**, switch to **Room map** or paste a copied Vroom link in search. Open the destination room and select **Build handoff** to [attach exact references, select stage guidance and export a recipe](handoffs.md).
 
+## Room status
+
+The room list, product map and dashboard show **Failed**, **Working** or **Unread**, in that order of priority. A new viewer starts without a badge. Once you have seen a final answer, another answer in the same room shows as unread until you view it. Open the conversation and scroll the latest answer into view. The tab must be visible and focused. Search results, background tabs, partial output and the message browser leave your position unchanged.
+
+Read positions are personal. The canvas sends `vroom.seen` with the product, room ID and displayed answer revision. The host checks your signed-in identity, direct map and room grants and the committed response. It saves the highest valid position under `.hashstack/readmarks.sqlite`, separately from the shared history. The key combines a digest of the user and product with the room ID. Protect this file with the same OS permissions as other product data. It contains positions, without message bodies or credentials.
+
+An inherited answer occupies local revision 1 in a fork. Your marks never transfer to a fork. Reset hides earlier answers and prevents acknowledging them from an old tab. A failure to save a mark leaves the conversation available. Refresh the room to retry. The offline sample has no signed-in readers.
+
 ## CLI and broker
 
 All entry points recheck identity, product, policy digest and grants. Use `--root` and `--policy` when working outside a product directory. These commands use the launcher's primary product.
