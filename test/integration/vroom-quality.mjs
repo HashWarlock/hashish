@@ -196,7 +196,9 @@ async function browserCheck({ href, post }) {
     // The viewer sees the real final text. A committed read position is
     // independent of the shared room's immutable revision.
     await response.locator('.body').scrollIntoViewIfNeeded();
-    const roomId = handoff.nodes[0].data.room;
+    const roomAddress = handoff.nodes[0].data.room;
+    assert.match(roomAddress,/^vroom:\/\/dispatch\/[a-f0-9-]{36}$/);
+    const roomId = roomAddress.slice('vroom://dispatch/'.length);
     const limit = performance.now()+8000;
     let visible;
     do {
@@ -218,7 +220,7 @@ async function browserCheck({ href, post }) {
     await page.locator('.room-map .room-fork').first().waitFor();
     await capture('vroom-map');
     const search = page.getByRole('searchbox',{name:'Search Vrooms'});
-    await search.fill(roomId);
+    await search.fill(roomAddress);
     assert.equal(await page.locator('.room-map .room-node').count(),1);
     await search.press('Enter');
     await button('Build handoff').waitFor();
