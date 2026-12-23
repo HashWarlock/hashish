@@ -48,10 +48,21 @@ fn active_ids(root string, product string, summary map[string]json2.Any) ![]stri
 	return ids
 }
 
+// Only a queue observed from empty can be known to have no dependencies.
+// Stamp the proof at every commit. A legacy writer that adds a follow-up
+// cannot silently carry a stale fast path into a newer revision.
+fn independent_queue(summary map[string]json2.Any, revision int) bool {
+	if 'independentAt' !in summary || 'activeTaskIds' !in summary || revision < 1 { return false }
+	stamp := number(field(summary, 'independentAt')) or { return false }
+	return stamp == revision
+}
+
 fn update_queue(root string, product string, mut summary map[string]json2.Any, task map[string]json2.Any) ! {
 	mut ids := active_ids(root, product, summary)!
 	id := str_field(task, 'id')
 	if str_field(task, 'status') in ['pending', 'running'] {
+		if ids.len == 0 { summary['independentAt'] = field(summary, 'revision') }
+		if 'waitingFor' in task { summary.delete('independentAt') }
 		if id !in ids { ids << id }
 	} else {
 		index := ids.index(id)
@@ -64,6 +75,7 @@ fn update_queue(root string, product string, mut summary map[string]json2.Any, t
 		summary['activeTaskIds'] = strings_any(ids)
 	} else {
 		summary.delete('activeTaskIds')
+		summary.delete('independentAt')
 	}
 }
 

@@ -52,6 +52,11 @@ fn commit_entry(root string, product string, fingerprint string, revision int, m
 		put['message-' + (count + 1).str()] = next
 	}
 	entry['revision'] = next
+	if independent_queue(summary, revision) {
+		summary['independentAt'] = next
+	} else {
+		summary.delete('independentAt')
+	}
 	summary['revision'] = next
 	summary['entryCount'] = next
 	summary['updatedAt'] = field(entry, 'at')

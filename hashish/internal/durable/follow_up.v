@@ -103,7 +103,7 @@ fn settle_follow_ups(root string, product string, snapshot chord.Snapshot, task 
 	mut summary map[string]json2.Any, mut entry map[string]json2.Any, mut put map[string]json2.Any) ! {
 	status := str_field(task, 'status')
 	if str_field(task, 'kind') != 'generation' || status !in ['aborted', 'failed', 'completed']
-		|| number(field(summary, 'activeTasks'))! <= 1 {
+		|| number(field(summary, 'activeTasks'))! <= 1 || independent_queue(summary, snapshot.revision) {
 		return
 	}
 	ids := active_ids(root, product, summary)!

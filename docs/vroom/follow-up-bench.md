@@ -63,3 +63,31 @@ Without the environment variable, the benchmark returns before creating the fixt
 ```
 
 </details>
+
+## Independent answers
+
+A room with many unrelated model tasks should not need to read all their prompts whenever one answer commits. The first release with follow-ups checked every active task for dependents. At 32 independent tasks the median response write increased from 4.504 ms to 6.155 ms in an initial six-pair test.
+
+The optimized queue records the revision at which the active tasks are known to be independent. This private field starts when the first task enters an empty queue. The first dependent task clears it. The field only advances with a matching prior revision. Older writers, absent metadata and stale revisions fall back to reading the bounded queue. A room that used follow-ups can use the shortcut again once its queue empties. The [compatibility test](../../hashish/internal/durable/follow_up_test.v) checks cancellation after a simulated earlier writer advances the revision without updating this field.
+
+A second comparison ran all six permutations of the three builds on the same shared Linux x64 host with GCC and V 0.5.3 at 396bde5. Values are medians of six run-level nearest-rank percentiles in milliseconds. Each cell uses 100 measured writes per run, following ten warmups. Shared host timings vary.
+
+| Active tasks | Build | p50 | p95 | p99 |
+| ---: | --- | ---: | ---: | ---: |
+| 1 | 063b13d | 3.781 | 8.293 | 13.321 |
+| 1 | 68f84bb | 3.637 | 6.304 | 9.089 |
+| 1 | Optimized | 3.597 | 5.376 | 8.902 |
+| 8 | 063b13d | 4.061 | 6.669 | 9.410 |
+| 8 | 68f84bb | 4.560 | 7.707 | 11.676 |
+| 8 | Optimized | 3.888 | 5.921 | 8.223 |
+| 32 | 063b13d | 4.433 | 7.033 | 9.436 |
+| 32 | 68f84bb | 5.920 | 10.198 | 13.770 |
+| 32 | Optimized | 4.486 | 6.910 | 10.311 |
+
+Each call commits the first answer to a fresh copy of the same closed SQLite fixture for that queue size. The timer excludes cloning, inference and the subsequent read that checks active tasks and message counts. At 32 tasks the shortcut recovered most of the median cost. The optimized p99 remained 0.875 ms above 063b13d.
+
+Run the current measurement from the repository root.
+
+```sh
+HASHISH_INDEPENDENT_BENCH=1 .tools/v/v -cc gcc hashish/internal/durable/follow_up_bench_test.v
+```

@@ -1,5 +1,6 @@
 module durable
 
+import hashish.internal.chord
 import hashish.internal.model { digest, field, parse_json, sha, str_field }
 import json2
 import os
@@ -179,4 +180,51 @@ fn test_follow_up_denies_forged_or_occupied_edges_and_withdraws_descendants() ! 
 	fail(root, 'shop', follow_owner, room, independent, str_field(job, 'lease'), false)!
 	assert str_field(follow_info(root, room, child2)!, 'reason') == 'predecessor_withdrawn'
 	assert pending(root, 'shop', follow_owner, 10)!.len == 0
+}
+
+fn follow_summary(root string, id string) !map[string]json2.Any {
+	snapshot := chord.select_docs(root, 'shop', id, ['summary'])!
+	return checked_summary(snapshot, 'shop')!
+}
+
+fn test_independent_queue_hint_is_private_revision_bound_and_invalidated_on_follow_up() ! {
+	root := os.join_path(os.temp_dir(), 'independent-' + rand.uuid_v4())
+	defer { os.rmdir_all(root) or {} }
+	room := follow_room(root)!
+	first := follow_submit(root, room, 1, '')!
+	second := follow_submit(root, room, 2, '')!
+	assert independent_queue(follow_summary(root, room)!, 3)
+	mut note := follow_request(room, 3, 'message')
+	note['message'] = 'An unrelated room change'
+	apply(root, 'shop', follow_owner, note)!
+	summary := follow_summary(root, room)!
+	assert independent_queue(summary, 4)
+	assert !independent_queue(summary, 5)
+	assert 'independentAt' !in list(root, 'shop')![0].as_map()
+	assert 'independentAt' !in read(root, 'shop', room)!.as_map()
+	follow_answer(root, room, first)!
+	assert independent_queue(follow_summary(root, room)!, 6)
+	child := follow_submit(root, room, 6, second)!
+	assert 'independentAt' !in follow_summary(root, room)!
+	// Simulate an older writer preserving an unknown field without
+	// advancing it. A stale hint must never hide a waiting child.
+	mut previous := follow_summary(root, room)!
+	previous['independentAt'] = 6
+	previous['revision'] = 8
+	previous['entryCount'] = 8
+	mut rename := follow_request(room, 8, 'rename')
+	rename['title'] = 'Legacy writer'
+	rename['actor'] = follow_owner
+	rename['at'] = timestamp()
+	previous['title'] = field(rename, 'title')
+	chord.commit(root, 'shop', room, 7, str_field(rename, 'requestId'), digest(rename), {
+		'summary': json2.Any(previous)
+		'entry-8': rename
+	}, [])!
+	assert !independent_queue(follow_summary(root, room)!, 8)
+	follow_abort(root, room, 8, second)!
+	assert str_field(follow_info(root, room, child)!, 'status') == 'aborted'
+	assert 'independentAt' !in follow_summary(root, room)!
+	follow_submit(root, room, 9, '')!
+	assert independent_queue(follow_summary(root, room)!, 10)
 }

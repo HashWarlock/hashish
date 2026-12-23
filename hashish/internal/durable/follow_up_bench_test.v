@@ -119,7 +119,9 @@ fn test_follow_up_storage_benchmark() ! {
 			task := item.as_map()
 			assert str_field(task, 'id') == ids[n] && str_field(task, 'status') == 'aborted'
 			assert 'waitingFor' !in task && 'readyRevision' !in task
-			if n > 0 { assert str_field(task, 'reason') == 'predecessor_withdrawn' }
+			if n > 0 {
+				assert str_field(task, 'reason') == 'predecessor_withdrawn'
+			}
 		}
 		os.rmdir_all(sample)!
 		if i >= 10 {
@@ -132,4 +134,55 @@ fn test_follow_up_storage_benchmark() ! {
 		'placement':    follow_bench_stats(placement)
 		'withdrawal31': follow_bench_stats(withdrawal)
 	})))
+}
+
+// Measure the cost of settling unrelated work as the queue fills.
+fn test_independent_vroom_settlements() ! {
+	if os.getenv('HASHISH_INDEPENDENT_BENCH') != '1' { return }
+	root := os.join_path(os.temp_dir(), 'independent-' + rand.uuid_v4())
+	os.mkdir(root, mode: 0o700)!
+	defer { os.rmdir_all(root) or {} }
+	base := os.join_path(root, 'seed')
+	room := rand.uuid_v4()
+	actor := 'mapper@' + sha('isolated settlement')
+	mut create := follow_bench_request(room, 0, 'create')
+	create['title'] = 'Concurrent tasks'
+	apply(base, 'demo', actor, create)!
+	mut ids := []string{}
+	for n in 1 .. 33 {
+		mut request := follow_bench_request(room, n, 'generate')
+		request['prompt'] = 'Question ' + n.str()
+		request['provider'] = 'local_reply'
+		request['contextDigest'] = sha('initial')
+		request['policyDigest'] = sha('approved')
+		receipt := generate(base, 'demo', actor, request)!
+		ids << str_field(receipt.as_map(), 'taskId')
+		if n !in [1, 8, 32] { continue }
+		full := os.join_path(root, 'full-' + n.str())
+		follow_bench_copy(base, full)!
+		job := claim(full, 'demo', actor, room, ids[0])!.as_map()
+		lease := str_field(job, 'lease')
+		reply := {
+			'model':        json2.Any('local.model')
+			'text':         'First answer'
+			'inputTokens':  2
+			'outputTokens': 2
+		}
+		mut samples := []i64{}
+		for i in 0 .. 110 {
+			target := os.join_path(root, 'sample-' + n.str() + '-' + i.str())
+			follow_bench_copy(full, target)!
+			timer := time.new_stopwatch()
+			respond(target, 'demo', actor, room, ids[0], lease, reply)!
+			ns := timer.elapsed().nanoseconds()
+			if i >= 10 { samples << ns }
+			state := read(target, 'demo', room)!.as_map()
+			assert field(state, 'activeTasks').int() == n - 1
+			assert field(state, 'messageCount').int() == n + 1
+		}
+		println(encode({
+			'jobs':   json2.Any(n)
+			'settle': follow_bench_stats(samples)
+		}))
+	}
 }
