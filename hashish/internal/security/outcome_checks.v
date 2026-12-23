@@ -70,7 +70,8 @@ fn credential_key(key string) bool {
 	name := key.to_lower_ascii().replace_each(['_', '', '-', '', ' ', ''])
 	return name in ['authorization', 'proxyauthorization', 'cookie', 'setcookie', 'token', 'accesstoken',
 		'refreshtoken', 'idtoken', 'bearertoken', 'devicecode', 'password', 'passwd', 'secret',
-		'clientsecret', 'apikey', 'privatekey', 'secretaccesskey']
+		'clientsecret', 'apikey', 'privatekey', 'secretaccesskey', 'githubtoken', 'ghtoken',
+		'hashstackmongodburi', 'hashstackneo4jpassword', 'hashstackneo4juri']
 }
 
 // Keep the documentation phrases "bearer token" and "bearer access token"
@@ -79,7 +80,7 @@ fn bearer_description(text string, start int, token int) bool {
 	mut prior := start
 	for prior > 0 && text[prior - 1].is_space() { prior-- }
 	if prior > 0 && text[prior - 1] in [`:`, `=`] { return false }
-	for noun in ['token', 'tokens', 'access token', 'access tokens'] {
+	for noun in ['token', 'tokens', 'access token', 'access tokens', 'credentials'] {
 		end := token + noun.len
 		if end > text.len || text[token..end] != noun { continue }
 		if end == text.len || text[end].is_space() || text[end] in [`,`, `;`, `)`, `:`] {
@@ -90,12 +91,45 @@ fn bearer_description(text string, start int, token int) bool {
 	return false
 }
 
+// Detect pasted connection strings even without their environment keys.
+// Stop at the authority boundary so an email in a path is harmless.
+fn embedded_userinfo(text string, at int) bool {
+	if at + 3 >= text.len || text[at..at + 3] != '://' { return false }
+	for i := at + 3; i < text.len; i++ {
+		c := text[i]
+		if c == `@` { return true }
+		if c.is_space() || c in [`/`, `?`, `#`, `"`, `'`, `<`, `>`] { break }
+	}
+	return false
+}
+
+// GitHub tokens have recognizable prefixes. Require a substantial payload
+// to avoid blocking the literal prefix in operator documentation.
+fn github_credential(text string, at int) bool {
+	if at > 0 && text[at - 1].is_alnum() { return false }
+	if at + 24 > text.len { return false }
+	start := if text[at..at + 11] == 'github_pat_' {
+		at + 11
+	} else if text[at + 1] == `h` && text[at + 2] in [`p`, `o`, `u`, `s`, `r`] && text[at + 3] == `_` {
+		at + 4
+	} else {
+		return false
+	}
+	if start + 20 > text.len { return false }
+	for i in start .. start + 20 {
+		if !text[i].is_alnum() && text[i] != `_` { return false }
+	}
+	return true
+}
+
 // Pages and snippets can contain serialized JSON, including incomplete objects.
 // Detect credential markers without treating ordinary words as credentials.
 // This heuristic is a backstop to explicit output allowlists.
 fn credential_marker(text string) bool {
 	lower := text.to_lower_ascii().replace(r'\"', '"')
 	for i, ch in lower {
+		if ch == `:` && embedded_userinfo(lower, i) { return true }
+		if ch == `g` && github_credential(lower, i) { return true }
 		if ch == `b` && (i == 0 || !lower[i - 1].is_alnum()) && i + 7 < lower.len
 			&& lower[i..i + 6] == 'bearer' && lower[i + 6].is_space() {
 			mut at := i + 7
@@ -117,12 +151,12 @@ fn credential_marker(text string) bool {
 			start = end
 			for start > 0 && lower[start - 1] != lower[end] && end - start < 64 { start-- }
 			if start == 0 || lower[start - 1] != lower[end] { continue }
-		} else if ch == `=` {
+		} else {
+			// Unquoted key/value pairs also occur in shell assignments,
+			// HTTP headers and YAML fragments pasted into a room.
 			for start > 0 && (lower[start - 1].is_alnum() || lower[start - 1] in [`_`, `-`]) {
 				start--
 			}
-		} else {
-			continue
 		}
 		if credential_key(lower[start..end]) { return true }
 	}

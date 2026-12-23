@@ -255,3 +255,27 @@ fn test_legacy_storage_size_and_encoding_guards() ! {
 		if _ := legacy_session(home) { assert false }
 	}
 }
+
+fn test_slow_verification_cannot_undo_logout_or_replace_a_newer_login() ! {
+	home := fixture_home()!
+	defer { os.rmdir_all(home) or {} }
+	old := json2.encode(fixture_session('legacy-fixture'))
+	fresh := json2.encode(fixture_session('vault-fixture'))
+	seed_legacy(home, old)!
+	mut vault := FixtureVault{}
+	logout_with(home, mut vault)!
+	if _ := finish_verification(home, '', old, mut vault) { assert false }
+	assert vault.value == '' && vault.writes == 0
+	seed_legacy(home, old)!
+	save_session(home, fresh, mut vault)!
+	if _ := finish_verification(home, '', old, mut vault) { assert false }
+	if _ := finish_verification(home, old, old, mut vault) { assert false }
+	assert vault.value == fresh && vault.writes == 1
+	// A peer already migrated the exact same credential.
+	finish_verification(home, '', fresh, mut vault)!
+	assert vault.writes == 1
+	logout_with(home, mut vault)!
+	path := seed_legacy(home, fresh)!
+	if _ := finish_verification(home, '', old, mut vault) { assert false }
+	assert vault.value == '' && os.exists(path)
+}

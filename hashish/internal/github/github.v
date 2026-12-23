@@ -23,17 +23,37 @@ fn github_repository_name(repo string) bool {
 		&& name !in ['', '.', '..'] && name.bytes().all(it.is_alnum() || it in [`-`, `_`, `.`])
 }
 
+// Forward HTTPS and CA settings only. gh also needs its profile and access
+// to desktop credential services. Keep unrelated secrets, tracing, and TLS
+// key logging out of both children, even when using a stored GitHub token.
+fn github_environment(tool string, lookup fn (string) ?string) map[string]string {
+	mut env := {
+		'LC_ALL': 'C'
+	}
+	mut keys := ['SystemRoot', 'HTTPS_PROXY', 'ALL_PROXY', 'NO_PROXY', 'SSL_CERT_FILE', 'SSL_CERT_DIR']
+	$if !windows {
+		keys << ['https_proxy', 'all_proxy', 'no_proxy']
+	}
+	if tool == 'gh' {
+		keys << ['HOME', 'USERPROFILE', 'APPDATA', 'LOCALAPPDATA', 'GH_CONFIG_DIR', 'XDG_CONFIG_HOME',
+			'XDG_RUNTIME_DIR', 'DBUS_SESSION_BUS_ADDRESS', 'PATH', 'PATHEXT']
+		env['GH_PROMPT_DISABLED'] = '1'
+	} else {
+		keys << 'CURL_CA_BUNDLE'
+	}
+	for key in keys {
+		if value := lookup(key) { env[key] = value }
+	}
+	return env
+}
+
 // Run literal argv with a bounded response and no child diagnostics on the CLI.
 // Only explicit GitHub operations call this adapter.
 fn github_command(tool string, args []string, token string) !string {
 	exe := os.find_abs_path_of_executable(tool) or {
 		return error('Install ${tool} to use this GitHub operation.')
 	}
-	mut env := os.environ()
-	env.delete('GITHUB_TOKEN')
-	env.delete('GH_TOKEN')
-	env.delete('GH_DEBUG')
-	env['GH_PROMPT_DISABLED'] = '1'
+	mut env := github_environment(tool, os.getenv_opt)
 	mut argv := args.clone()
 	if token != '' {
 		$if windows {

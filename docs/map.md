@@ -62,7 +62,7 @@ Select the hostname to open a destination in a new tab. Its provider controls si
 
 ## Start a shared map
 
-1. Follow [sign-in and enrollment](authentication.md) for two different people. Use a trusted launcher with a separate OAuth session and protected profile for each person. Both processes must use the **same local product directory**. The bundled policies grant no users access.
+1. Check the sharing requirements below before [sign-in and enrollment](authentication.md). Each person needs an isolated OAuth session. Both processes must use the **same local product directory** for shared history. The bundled policies grant no users access.
 2. Give the contributor the `mapper` agent and a different person the `curator` agent in the product policy. Use their verified principal digests. Both roles need direct skills, so leave `workflowOnly` false. Keep `audit` false unless the person needs cross-user activity reports.
 3. Run `hashish check` and `hashish review` for that product. Review the registry, directives and standards. Pin the approved digest as `HASHSTACK_POLICY_SHA256` in each launcher and set `HASHSTACK_AGENT` to the appropriate role. Changing the registry requires a fresh review and pin.
 4. Start a process for each signed-in user and open its private URL in that user's browser on the same host. Keep the terminal open. Use Ctrl+C to end the session.
@@ -77,7 +77,11 @@ hashish map
 
 Use `--root` and `--policy` to select another product and policy. For the [Dispatch example](../examples/harness/dispatch.json), copy `examples/dispatch` to a private working directory and place your enrolled copy of the policy there as `harness.json`. Keep identity bindings and approval settings out of public source control.
 
-**Sharing boundary.** The supported arrangement is a trusted local host with isolated per-person sessions and one owner of the private product files. On Unix the product data directory is private and the audit and discussion files use mode 0600. A trusted launcher can run separate processes with isolated credential homes under that owner. Keep shell and file access restricted to the trusted operator. On Windows use protected profiles and appropriate ACLs. Never share an OAuth cache, a map URL or a shell account with teammates. Separate checkouts have independent histories. This version has no remote collaboration service. Avoid shared network drives and live SQLite file replication.
+**Sharing boundary.** Use separate OS profiles for different people. Hashish stores one OAuth session per OS user in the native credential store. Changing `HOME` alone leaves processes using the same store, so a second login can replace the first person's identity.
+
+Private product files also limit sharing. On Unix the data directory is private and the audit and discussion files use mode `0600`. Other OS users normally cannot open them. On Windows keep file access restricted with appropriate ACLs. For a shared map on one trusted host, a trusted launcher must keep private files under one owner and isolate each person's credential service, for example with a separate D-Bus session and Secret Service collection per person on Linux. Verify each process with `hashish whoami`. Keep shell and file access restricted to the operator and give each person only their own map URL.
+
+If you cannot isolate credentials while preserving file permissions, use separate checkouts with independent histories. Hashish has no remote collaboration service. Avoid shared network drives and live SQLite file replication.
 
 Each process binds an ephemeral port on `127.0.0.1`. The link contains a temporary random key. The page removes the fragment from its address and keeps the key in memory. Reopen the original link after a browser reload. The server checks Host, Origin, content type and key, bounds incoming bodies to 64 KiB and serves only embedded assets. It rechecks the signed-in subject, policy pin and grants on protected operations. A visible tab refreshes every 20 seconds. Use **Refresh** for immediate changes. A failed portfolio read clears the displayed records.
 

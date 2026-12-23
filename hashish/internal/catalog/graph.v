@@ -24,11 +24,32 @@ fn decisions(root string, location string) ![]string {
 	return sorted_keys(names)
 }
 
+// HTTPS document links become shared record labels in the product map.
+// Inspect decoded parameter names, including fragment routes and encoded
+// separators. Keep ordinary query strings and section anchors intact.
+fn document_link_credentials(file string) bool {
+	decoded := urllib.query_unescape(file) or { return true }
+	for part in decoded.split_any('?#&;') {
+		name, _ := part.split_once('=') or { continue }
+		key := name.to_lower_ascii().replace_each(['_', '', '-', '', ' ', ''])
+		if key in ['authorization', 'proxyauthorization', 'cookie', 'setcookie', 'token',
+			'accesstoken', 'refreshtoken', 'idtoken', 'authtoken', 'bearertoken', 'oauthtoken',
+			'privatetoken', 'sessiontoken', 'xauthtoken', 'githubtoken', 'ghtoken',
+			'devicecode', 'password', 'passwd', 'secret', 'hashstackmongodburi',
+			'hashstackneo4jpassword', 'hashstackneo4juri',
+			'clientsecret', 'apikey', 'xapikey', 'privatekey', 'secretaccesskey', 'sig',
+			'signature', 'xamzsignature', 'xamzsecuritytoken', 'xgoogsignature'] {
+			return true
+		}
+	}
+	return false
+}
+
 fn read_document(root string, file string) !map[string]json2.Any {
 	if file.starts_with('https://') {
 		url := urllib.parse(file) or { return error('Invalid HTTPS document link') }
 		credentials := url.user or { urllib.Userinfo{} }
-		if credentials.username != '' || credentials.password != '' {
+		if credentials.username != '' || credentials.password != '' || document_link_credentials(file) {
 			return error('Do not put credentials in document links')
 		}
 		if url.host == '' || file.contains('\\') {

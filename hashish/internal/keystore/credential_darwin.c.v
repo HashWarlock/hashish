@@ -83,7 +83,7 @@ fn platform_get(account string) !string {
 	if C.CFGetTypeID(value) != C.CFDataGetTypeID() { return error('Invalid Keychain credential') }
 	length := C.CFDataGetLength(value)
 	bytes := &u8(C.CFDataGetBytePtr(value))
-	if length <= 0 || length > 2147483647 || isnil(bytes) {
+	if length <= 0 || length > 65536 || isnil(bytes) {
 		return error('Invalid Keychain credential')
 	}
 	return unsafe { bytes.vstring_with_len(int(length)).clone() }

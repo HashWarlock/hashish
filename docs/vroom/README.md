@@ -47,7 +47,7 @@ Register the dotted tool names in `tools` and both `vroom.write` and `vroom.run`
 
 ## Model replies
 
-Follow the [local model example](../../examples/vroom/README.md) to enable **Ask model**. Generation is disabled in the bundled policies. The provider is an approved V extension with a fixed local endpoint. The host supplies the authorized context and prompt. The worker receives no OAuth credential. All participants with read access can see accepted answers. Generated text has no authority to call tools or change product facts.
+Follow the [local model example](../../examples/vroom/README.md) to enable **Ask model**. Generation is disabled in the bundled policies. The provider is an approved V extension with a fixed local endpoint. The host supplies the authorized context and prompt. The worker receives no OAuth credential. Hashish checks the assembled context and model inputs for known credential fields, authorization headers, connection strings with user information and recognizable GitHub tokens. These checks are a safeguard. Keep credentials out of product documents and room text. All participants with read access can see accepted answers. Generated text has no authority to call tools or change product facts.
 
 ## Data boundaries
 

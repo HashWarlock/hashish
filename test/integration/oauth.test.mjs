@@ -27,7 +27,7 @@ test('signed-in workflow, scoped MCP access, telemetry, revocation and logout', 
   const cert = join(home, 'cert.pem');
   const key = join(home, 'key.pem');
   let issuer;
-  let revoked = false;
+  let revoked = false, pauseUserInfo;
   execFileSync('openssl', ['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-days', '1',
     '-subj', '/CN=127.0.0.1', '-addext', 'subjectAltName=IP:127.0.0.1',
     '-out', cert, '-keyout', key], { stdio: 'ignore' });
@@ -42,7 +42,13 @@ test('signed-in workflow, scoped MCP access, telemetry, revocation and logout', 
         if (revoked || (!peer && req.headers.authorization !== 'Bearer fixture-token')) {
           return reply({ error: 'fixture-token' }, 401);
         }
-        return reply({ sub: peer ? 'fixture-subject-peer' : 'fixture-subject', iss: issuer });
+        const send = () => reply({ sub: peer ? 'fixture-subject-peer' : 'fixture-subject', iss: issuer });
+        if (pauseUserInfo) {
+          const suspend = pauseUserInfo;
+          pauseUserInfo = undefined;
+          return suspend(send);
+        }
+        return send();
       }
       if (req.headers.authorization) return reply({}, 400);
       if (req.method === 'GET' && req.url === '/.well-known/openid-configuration') {
@@ -192,15 +198,28 @@ test('signed-in workflow, scoped MCP access, telemetry, revocation and logout', 
   // Upgrade from the legacy Unix session. Missing Secret Service must
   // never authorize directly from the file, even for a valid grant.
   mkdirSync(join(home, '.hashstack-auth'), { mode: 0o700 });
-  writeFileSync(cache, JSON.stringify({ issuer, client_id: env.HASHSTACK_CLIENT_ID,
+  const writeLegacy = () => writeFileSync(cache, JSON.stringify({ issuer, client_id: env.HASHSTACK_CLIENT_ID,
     subject: 'fixture-subject', token: 'fixture-token', expires: Math.floor(Date.now()/1000)+300 }),
     { mode: 0o600 });
+  writeLegacy();
   await assert.rejects(run(cli, ['whoami', '--root', root], { env: broken, timeout: 15000 }), unavailable);
   assert.ok(existsSync(cache));
   assert.deepEqual(await command('whoami'), { user });
   assert.equal(existsSync(cache), false);
   assert.deepEqual(await command('whoami'), { user });
   assert.deepEqual(await command('logout'), { signedOut: true });
+  await assert.rejects(command('whoami'), denied);
+  // Hold UserInfo open while a separate process signs out. The delayed
+  // migration must never re-create the credential that logout just erased.
+  writeLegacy();
+  const paused = new Promise(resolve => { pauseUserInfo = resolve; });
+  const slow = command('whoami');
+  const resume = await Promise.race([paused, slow.then(() => assert.fail('Expected live verification'))]);
+  try {
+    assert.deepEqual(await command('logout'), { signedOut: true });
+    assert.equal(existsSync(cache), false);
+  } finally { resume(); }
+  await assert.rejects(slow, denied);
   await assert.rejects(command('whoami'), denied);
   assert.doesNotMatch(readFileSync(join(root, '.hashstack/audit.sqlite'), 'latin1'), secrets);
 });

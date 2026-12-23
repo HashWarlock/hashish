@@ -48,13 +48,13 @@ The Linux test ran the browser scenario and 250 measured API requests with a sep
 
 | Operation | p50 ms | p95 ms | p99 ms | Mean ms | Ops/s |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| append | 105.53 | 179.85 | 239.13 | 119.03 | 8.40 |
-| retry | 99.67 | 221.59 | 262.98 | 120.63 | 8.29 |
-| watchOne | 103.70 | 192.03 | 283.92 | 118.39 | 8.45 |
-| read | 102.44 | 168.46 | 316.06 | 111.30 | 8.98 |
-| context | 104.48 | 251.97 | 290.68 | 122.03 | 8.20 |
+| append | 97.74 | 176.11 | 218.20 | 108.02 | 9.26 |
+| retry | 93.39 | 142.10 | 149.14 | 98.94 | 10.11 |
+| watchOne | 93.87 | 187.24 | 250.51 | 101.73 | 9.83 |
+| read | 93.49 | 121.59 | 143.77 | 96.22 | 10.39 |
+| context | 104.02 | 179.83 | 197.98 | 115.21 | 8.68 |
 
-The foreground server reached 20,496 KiB peak RSS. It used 9.13 CPU seconds during the measured rounds. The room and audit databases grew by 106,496 and 577,536 bytes. See `secretServiceBrowserAndApi` in [the recorded results](measurements.json). Run-to-run differences on the shared host prevent attributing a speed change to keystore work alone.
+The foreground server reached 20,732 KiB peak RSS. It used 8.31 CPU seconds during the measured rounds. The room and audit databases grew by 106,496 and 569,344 bytes. See `secretServiceBrowserAndApi` in [the recorded results](measurements.json). Run-to-run differences on the shared host prevent attributing a speed change to keystore work alone.
 
 ## Signed-in performance baseline
 

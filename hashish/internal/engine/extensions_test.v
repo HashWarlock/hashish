@@ -1,6 +1,7 @@
 module engine
 
 import hashish.internal.broker { Broker }
+import hashish.internal.extensions { Manifest }
 import hashish.internal.model { encode, field, sha }
 import hashish.internal.telemetry { RunTrace }
 import json2
@@ -30,5 +31,35 @@ fn test_only_host_data_reaches_connector_and_exporter() ! {
 	assert field(summary, 'denied').int() == 0
 	for key in [own.user, other.user, 'trace1', 'trace2', 'hidden', 'skill.own'] {
 		assert !encode(payload).contains(key)
+	}
+}
+
+fn test_credential_in_model_evidence_is_blocked_before_transport() {
+	worker := Manifest{
+		name: 'ext.model-fixture'
+		kind: 'tool'
+		input: {
+			'prompt': json2.Any('string')
+			'requestId': json2.Any('string')
+			'context': json2.Any('object')
+		}
+		output: {
+			'text': json2.Any('string')
+			'model': json2.Any('string')
+			'inputTokens': json2.Any('integer')
+			'outputTokens': json2.Any('integer')
+		}
+	}
+	input := {
+		'requestId': json2.Any('request')
+		'prompt': json2.Any('Read the latest catalog')
+		'context': json2.Any({ 'evidence': json2.Any([json2.Any('GH_TOKEN=fixture')]) })
+	}
+	for inference in [false, true] {
+		if _ := execute_worker(worker, input, inference) {
+			assert false
+		} else {
+			assert err.msg() == 'Model request contains a potential credential'
+		}
 	}
 }

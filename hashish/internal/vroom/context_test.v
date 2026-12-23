@@ -86,3 +86,45 @@ fn test_packet_charges_escaped_bytes_and_keeps_newest_suffix() ! {
 	if _ := packet(graph,room,2047) { assert false }
 	if _ := packet(Graph{},room,4096) { assert false }
 }
+
+fn test_packet_scans_only_included_evidence_and_rejects_credentials_without_echoing_them() ! {
+	mut graph := sample_graph()!
+	mut room := sample_room()!
+	doc := Node{
+		id: 'document:guide'
+		kind: 'document'
+		title: 'Guide'
+		hash: sha('guide')
+		data: parse_json('{"content":"Authorization: Bearer private-value"}')!
+	}
+	graph.nodes << doc
+	// A document that is neither pinned nor projected must not block other work.
+	assert !encode(packet(graph, room, 32768)!).contains('private-value')
+	room['pins'] = [json2.Any({'target':json2.Any(doc.id), 'hash':doc.hash})]
+	for content in [doc.data, json2.Any('Bearer private-value ' + 'text'.repeat(512)),
+		parse_json('{"nested":[{"api_key":"private-value"}]}')!] {
+		graph.nodes[graph.nodes.len - 1].data = content
+		packet(graph, room, 32768) or {
+			assert err.msg() == 'Vroom context may contain credentials'
+			continue
+		}
+		assert false, 'Sensitive evidence reached a Vroom packet'
+	}
+}
+
+fn test_packet_checks_rule_data_and_historical_turns() ! {
+	mut graph := sample_graph()!
+	mut room := sample_room()!
+	// This statement from the bundled IETF pack is text about credentials.
+	graph.nodes << Node{
+		id: 'rule:ietf'
+		kind: 'rule'
+		title: 'Block exposure of likely bearer credentials in the selected page before projecting it into another node.'
+	}
+	assert field(packet(graph, room, 32768)!.as_map(), 'rules').as_array().len == 2
+	graph.nodes << Node{id:'rule:local', kind:'rule', data:json2.Any('api_key=private-value')}
+	if _ := packet(graph, room, 32768) { assert false, 'Sensitive rule data reached a Vroom packet' }
+	room['entries'] = parse_json('[{"action":"respond","inherited":true,"revision":1,
+		"message":"Bearer private-value"}]')!
+	if _ := packet(sample_graph()!, room, 32768) { assert false, 'Sensitive history reached a Vroom packet' }
+}

@@ -3,6 +3,7 @@ module vroom
 import hashish.internal.context
 import hashish.internal.contracts
 import hashish.internal.model { Graph, digest, encode, field, str_field, valid_digest }
+import hashish.internal.security { outcome_matches }
 import json2
 
 pub fn validate_target(catalog Graph, args map[string]json2.Any) ! {
@@ -109,6 +110,11 @@ pub fn packet(graph Graph, room map[string]json2.Any, budget int) !json2.Any {
 	}
 	out['entries'] = kept.reverse()
 	out['omittedEntries'] = total - kept.len
+	// Scan the actual projection, including snippets, rule data and inherited
+	// notes, before either the canvas or a model worker can receive it.
+	if !outcome_matches('noCredentials', json2.Any(json2.null), json2.Any(out)) {
+		return error('Vroom context may contain credentials')
+	}
 	out.delete('digest')
 	out.delete('bytes')
 	out['digest'] = digest(out)

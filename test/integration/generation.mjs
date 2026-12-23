@@ -72,7 +72,8 @@ export async function exerciseGeneration(cli, root, command, first, peer, mapper
   const execute = (taskId, code=200) => mapper.post('vroom.run',{id,taskId},code);
   await curator.post('vroom.generate',input,403);
   for (const bad of [{provider:'brief'},{provider:'unapproved'},{model:'other'},{role:'assistant'},
-      {prompt:'  '},{context:{}},{revision:0},{actor:'mapper'}]) {
+      {prompt:'  '},{prompt:'GH_TOKEN=synthetic'},{prompt:'mongodb://demo:example@db.invalid'},
+      {context:{}},{revision:0},{actor:'mapper'}]) {
     await mapper.post('vroom.generate',{...input,...bad},403);
   }
   const path = join(root,'generation.json');

@@ -12,7 +12,7 @@ BEGIN {
     imports["productmap"] = "contracts knowledge model"
     imports["chord"]      = "contracts model sqlite storage"
     imports["durable"]    = "chord contracts model schema security"
-    imports["vroom"]      = "context contracts model"
+    imports["vroom"]      = "context contracts model security"
     imports["catalog"]    = "contracts github model schema storage"
     imports["connectors"] = "catalog contracts keystore model schema"
     imports["context"]    = "contracts model schema storage"

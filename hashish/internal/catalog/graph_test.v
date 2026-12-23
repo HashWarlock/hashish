@@ -136,3 +136,23 @@ fn test_graph_rejects_credentials_and_nonlocal_files() {
 		assert false, 'document should have been rejected'
 	}
 }
+
+fn test_document_links_keep_public_parameters_and_reject_credential_parameters() ! {
+	base := 'https://docs.example.org/manual'
+	for suffix in ['?lang=en&page=2#auth', '?q=access_token#api-keys', '?zoom=100%25',
+		'#design/roles?view=compact', '/guide%20v1#section-4'] {
+		link := base + suffix
+		assert read_document('.', link)!['url']!.str() == link
+	}
+	for suffix in ['?access_token=private-value', '?page=2&%61PI%5FKey=private-value',
+		'#id%5Ftoken=private-value', '#/callback?client%2Dsecret=private-value',
+		'?github%5ftoken=private-value', '#HASHSTACK_NEO4J_PASSWORD=private-value',
+		'?redirect=%2Freturn%3Ftoken%3Dprivate-value', '#access_token%3Dprivate-value',
+		'?X-Amz-Signature=private-value', '?view=1&sig=private-value'] {
+		read_document('.', base + suffix) or {
+			assert err.msg() == 'Do not put credentials in document links'
+			continue
+		}
+		assert false, 'Credential-bearing link reached the catalog'
+	}
+}

@@ -118,14 +118,19 @@ fn test_outcome_credential_markers() ! {
 		assert !outcome_passes(check, parse_json(raw)!)
 	}
 	for text in ['Bearer abcd', 'header: BEARER  token-123', 'bearer\tx.y.z',
-		'Authorization: Bearer token', 'Bearer token.ABC', 'Bearer token-123',
+		'Authorization: Bearer token', 'Authorization: Basic example', 'password: example', 'Bearer token.ABC', 'Bearer token-123',
 		'https://example.com/?access_token=abc', r'prefix {"refresh_token"   : "value"',
-		r'{\"password\":\"value\"}', '{"privateKey":"secret"}', 'api_key=sensitive'] {
+		r'{\"password\":\"value\"}', '{"privateKey":"secret"}', 'api_key=sensitive',
+		'export GH_TOKEN=fixture', 'GITHUB_TOKEN = fixture', 'HASHSTACK_NEO4J_PASSWORD=fixture',
+		'{"HASHSTACK_MONGODB_URI":"fixture"}', 'mongodb+srv://name:fixture@db.example',
+		'neo4j+s://user:fixture@db.example', 'https://u:p@example.org/path',
+		'ghp_' + 'x'.repeat(32), 'github_pat_' + 'x'.repeat(40)] {
 		assert !outcome_passes(check, json2.Any(text))
 	}
 	for text in ['token', 'Bearer', 'whistleBearer test', 'snake_case', '{"title":"api key"}',
 		'Use a short-lived bearer token and sign in again.', 'The bearer access token expires.',
-		'Handling bearer tokens.', 'Bearer token'] {
+		'Handling bearer tokens.', 'Bearer token', 'GH_TOKEN', 'github_pat_ prefix',
+		'mongodb://127.0.0.1:27017', 'https://example.org/users/a@b.test', 'github_pat_short'] {
 		assert outcome_passes(check, json2.Any(text))
 	}
 }

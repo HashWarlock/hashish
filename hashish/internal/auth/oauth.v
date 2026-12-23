@@ -213,7 +213,21 @@ mut:
 	erase() !
 }
 
+// Only upgrades need a cross-process guard. All new writes go straight
+// to the native store. A freshly installed user never needs a writable home.
+fn migration_guard(home string) !keystore.MigrationGuard {
+	path := legacy_path(home)!
+	if path == '' { return keystore.MigrationGuard{} }
+	return keystore.lock_migration(os.dir(path))!
+}
+
 fn save_session(home string, data string, mut vault SessionVault) ! {
+	guard := migration_guard(home)!
+	defer { guard.release() }
+	commit_session(home, data, mut vault)!
+}
+
+fn commit_session(home string, data string, mut vault SessionVault) ! {
 	legacy_path(home)!
 	vault.put(data)!
 	if vault.get()! != data { return error('Could not verify the OS credential store') }
@@ -234,16 +248,34 @@ fn (c OAuthClient) identity_with(home string, mut vault SessionVault) !Identity 
 	identity := c.verify(session)!
 	// Never import an expired or mismatched legacy session. Reject access
 	// until the live credential is in the keystore and the old copy is gone.
-	if saved == '' {
-		save_session(home, raw, mut vault)!
-	} else {
-		retire_legacy(home)!
-	}
+	finish_verification(home, saved, raw, mut vault)!
 	return identity
+}
+
+// Network verification can take several seconds. Never hold the lock while
+// contacting the issuer. A logout, login or replacement during that interval
+// invalidates the pending import. A concurrent import of the same value is OK.
+fn finish_verification(home string, saved string, raw string, mut vault SessionVault) ! {
+	guard := migration_guard(home)!
+	defer { guard.release() }
+	current := vault.get()!
+	if current == raw && current != '' {
+		retire_legacy(home)!
+		return
+	}
+	if saved != '' || current != '' || raw == '' || legacy_session(home)! != raw {
+		return error(oauth_sign_in)
+	}
+	commit_session(home, raw, mut vault)!
 }
 
 fn logout_with(home string, mut vault SessionVault) ! {
 	// Prevent a later login from resurrecting a pre-upgrade session.
+	guard := migration_guard(home) or {
+		vault.erase()!
+		return err
+	}
+	defer { guard.release() }
 	retire_legacy(home) or {
 		vault.erase()!
 		return err

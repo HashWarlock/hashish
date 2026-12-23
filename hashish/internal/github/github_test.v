@@ -39,6 +39,33 @@ fn test_github_validates_before_transport() {
 	}
 }
 
+// Exercise the environment boundary even on platforms without /bin/sh.
+fn test_github_transport_environment() {
+	lookup := fn (key string) ?string { return 'fixture-' + key }
+	curl := github_environment('curl', lookup)
+	gh := github_environment('gh', lookup)
+	for env in [curl, gh] {
+		for key in ['SystemRoot', 'HTTPS_PROXY', 'ALL_PROXY', 'NO_PROXY', 'SSL_CERT_FILE', 'SSL_CERT_DIR'] {
+			assert env[key] == 'fixture-' + key
+		}
+		$if !windows {
+			assert env['https_proxy'] == 'fixture-https_proxy'
+		}
+		for key in ['HASHSTACK_MONGODB_URI', 'HASHSTACK_NEO4J_PASSWORD', 'GITHUB_TOKEN',
+			'GH_TOKEN', 'GH_ENTERPRISE_TOKEN', 'GH_DEBUG', 'SSLKEYLOGFILE', 'LD_PRELOAD'] {
+			assert key !in env
+		}
+	}
+	assert curl['CURL_CA_BUNDLE'] == 'fixture-CURL_CA_BUNDLE'
+	assert 'CURL_CA_BUNDLE' !in gh
+	assert gh['GH_PROMPT_DISABLED'] == '1'
+	for key in ['GH_CONFIG_DIR', 'DBUS_SESSION_BUS_ADDRESS', 'HOME', 'XDG_RUNTIME_DIR',
+		'XDG_CONFIG_HOME', 'USERPROFILE', 'APPDATA'] {
+		assert gh[key] == 'fixture-' + key
+		assert key !in curl
+	}
+}
+
 // Restrict PATH to temporary stand-ins so no test can contact a real account.
 fn test_github_curl_and_keychain() ! {
 	$if windows {
@@ -48,7 +75,8 @@ fn test_github_curl_and_keychain() ! {
 	os.mkdir(path, mode: 0o700)!
 	env := os.environ()
 	defer {
-		for key in ['PATH', 'GITHUB_TOKEN', 'GH_TOKEN', 'HASHISH_GITHUB_CREDENTIAL'] {
+		for key in ['PATH', 'GITHUB_TOKEN', 'GH_TOKEN', 'HASHISH_GITHUB_CREDENTIAL', 'GH_CONFIG_DIR',
+			'HASHSTACK_NEO4J_PASSWORD', 'SSLKEYLOGFILE', 'HTTPS_PROXY'] {
 			if key in env {
 				os.setenv(key, env[key], true)
 			} else {
@@ -58,6 +86,10 @@ fn test_github_curl_and_keychain() ! {
 		os.rmdir_all(path) or {}
 	}
 	os.setenv('PATH', path, true)
+	os.setenv('GH_CONFIG_DIR', path, true)
+	os.setenv('HASHSTACK_NEO4J_PASSWORD', 'fixture-other', true)
+	os.setenv('SSLKEYLOGFILE', os.join_path(path, 'tls.log'), true)
+	os.setenv('HTTPS_PROXY', 'https://proxy.invalid', true)
 	os.setenv('GITHUB_TOKEN', 'fixture-primary', true)
 	os.setenv('GH_TOKEN', 'fixture-fallback', true)
 	// Never reach the operator's real credential manager from the fixture.
@@ -69,6 +101,8 @@ fn test_github_curl_and_keychain() ! {
 set -eu
 [ "$1" = "--disable" ]
 [ -z "${GH_TOKEN:-}${GITHUB_TOKEN:-}" ]
+[ -z "${HASHSTACK_NEO4J_PASSWORD:-}${SSLKEYLOGFILE:-}${GH_CONFIG_DIR:-}" ]
+[ "$HTTPS_PROXY" = "https://proxy.invalid" ]
 case "$*" in *fixture*|*--location*) exit 1;; esac
 IFS= read -r header || header=""
 case "$*" in
@@ -148,6 +182,9 @@ printf 200
 	os.write_file(gh, r'#!/bin/sh
 set -eu
 [ "$GH_PROMPT_DISABLED" = 1 ]
+[ -z "${HASHSTACK_NEO4J_PASSWORD:-}${SSLKEYLOGFILE:-}" ]
+[ "$HTTPS_PROXY" = "https://proxy.invalid" ]
+[ "$GH_CONFIG_DIR" = "$PATH" ]
 case "$*" in
   "auth status --hostname github.com") exit 0 ;;
   "api --hostname github.com --method GET /user") echo "{\"login\":\"keychain\",\"id\":123}" ;;

@@ -4,6 +4,7 @@ import hashish.internal.connectors { reconcile }
 import hashish.internal.contracts
 import hashish.internal.extensions { Manifest }
 import hashish.internal.model { field, valid_principal }
+import hashish.internal.security { outcome_matches }
 import hashish.internal.telemetry { metrics }
 import json2
 
@@ -60,6 +61,16 @@ fn (h Harness) invoke_extension(host Host, operation string, worker Manifest, ar
 }
 
 fn execute_worker(worker Manifest, input map[string]json2.Any, inference bool) !json2.Any {
+	// Screen the whole packet before the transport can stage a temporary
+	// request. Direct calls to an approved model are subject to the same check.
+	model_worker := worker.model_interface()
+	if model_worker && !outcome_matches('noCredentials', json2.Any(json2.null), input) {
+		return error('Model request contains a potential credential')
+	}
 	if inference { return worker.generate(input)! }
-	return worker.invoke(input)!
+	reply := worker.invoke(input)!
+	if model_worker && !outcome_matches('noCredentials', json2.Any(json2.null), reply) {
+		return error('Model output contains a potential credential')
+	}
+	return reply
 }

@@ -40,7 +40,13 @@ fn platform_put(account string, data string) ! {
 	if isnil(value) { return error(unavailable) }
 	defer { C.secret_value_unref(value) }
 	mut problem := voidptr(0)
-	ok := C.secret_service_store_sync(0, schema, attrs, 0, c'Hashish OAuth session', value, 0, &problem)
+	label := match account {
+		'github-v1' { 'Hashish GitHub' }
+		'mongodb-v1' { 'Hashish MongoDB' }
+		'neo4j-v1' { 'Hashish Neo4j' }
+		else { 'Hashish OAuth session' }
+	}
+	ok := C.secret_service_store_sync(0, schema, attrs, 0, &char(label.str), value, 0, &problem)
 	if !isnil(problem) {
 		C.g_error_free(problem)
 		return error(unavailable)
