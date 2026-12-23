@@ -17,6 +17,36 @@ permissions:
   contents: read
 
 jobs:
+  reference:
+    name: Pinned Pi comparisons
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      # Selected scripts evaluate upstream TypeScript. Keep this job
+      # separate from signed-in tests, deployment and any write tokens.
+      - name: Fetch the pinned source without installing Pi packages
+        uses: actions/checkout@v6
+        with:
+          repository: earendil-works/pi
+          ref: 24110871cb139a4a4cfb77fcec32cc6ceb147708
+          path: .reference/pi
+          persist-credentials: false
+      - name: Reproduce the inventory and comparison fixtures
+        shell: bash
+        run: |
+          node scripts/vroom-inventory.mjs .reference/pi --check
+          for comparison in scripts/vroom-*-conformance.mjs; do
+            echo "Checking $comparison"
+            node --disable-warning=ExperimentalWarning "$comparison" .reference/pi --check
+          done
+
   native:
     name: ${{ matrix.os }}
     runs-on: ${{ matrix.os }}

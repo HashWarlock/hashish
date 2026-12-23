@@ -164,3 +164,25 @@ pub fn durable_summary_cut(previous int, through int, total int, matches bool) b
 	if !matches || previous < 0 || through <= previous { return false }
 	return through < total
 }
+
+// A dependency never grants a new owner, provider or approved budget.
+// Each active predecessor has at most one direct successor.
+pub fn durable_dependency(generation bool, active bool, owner bool, provider bool,
+	policy bool, vacant bool) bool
+	ensures
+		result == (generation && active && owner && provider && policy && vacant)
+{
+	if !generation || !active || !vacant { return false }
+	return owner && provider && policy
+}
+
+// Placement must use the committed answer after admission, never a later
+// room head. Only an untouched, authorized task can consume this boundary.
+pub fn durable_placement(queued int, answer int, head int, untouched bool, matching bool) bool
+	ensures
+		result == (queued > 1 && queued < answer && answer <= head && untouched && matching)
+		!result || (head >= 3 && answer > 2)
+{
+	if !untouched || !matching || queued <= 1 { return false }
+	return queued < answer && answer <= head
+}

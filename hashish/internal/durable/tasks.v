@@ -49,8 +49,12 @@ fn edit_task(root string, product string, snapshot chord.Snapshot, mut summary m
 			for key in ['provider', 'prompt', 'contextDigest', 'policyDigest'] {
 				task[key] = field(entry, key)
 			}
-			entry['role'] = 'user'
-			entry['message'] = field(entry, 'prompt')
+			if 'afterTaskId' in entry {
+				queue_follow_up(root, product, snapshot, summary, mut entry, mut task)!
+			} else {
+				entry['role'] = 'user'
+				entry['message'] = field(entry, 'prompt')
+			}
 			entry.delete('prompt')
 		} else {
 			for key in ['skill', 'target', 'hash'] {
@@ -73,9 +77,12 @@ fn edit_task(root string, product string, snapshot chord.Snapshot, mut summary m
 	}
 	task.delete('lease')
 	task.delete('retry')
+	task.delete('waitingFor')
+	task.delete('readyRevision')
 	task['status'] = 'aborted'
 	task['updatedAt'] = field(entry, 'at')
 	task['leaseUntil'] = i64(0)
+	settle_follow_ups(root, product, snapshot, task, mut summary, mut entry, mut put)!
 	update_queue(root, product, mut summary, task)!
 	put['task-' + id] = task
 }
@@ -103,6 +110,7 @@ pub fn fail(root string, product string, actor string, id string, task_id string
 }
 
 enum Operation {
+	decline
 	claim
 	complete
 	preview
@@ -135,7 +143,18 @@ fn checkpoint(root string, product string, actor string, id string, task_id stri
 		now := if clock_ms == 0 { time.now().unix_milli() } else { clock_ms }
 		expired := now >= field(task, 'leaseUntil').i64()
 		mut action := operation.str()
-		if operation == .claim {
+		if operation == .decline {
+			if !owner || 'readyRevision' !in task || digest(task) != digest(result) {
+				return error('Vroom follow-up changed')
+			}
+			follow_up_inbox(task)!
+			task.delete('waitingFor')
+			task.delete('readyRevision')
+			task['status'] = 'failed'
+			task['reason'] = 'declined'
+			action = 'fail'
+		} else if operation == .claim {
+			if 'waitingFor' in task { return error('Vroom follow-up not placed') }
 			match claim_decision(task, owner, now)! {
 				1 {
 					task.delete('retry')
@@ -194,7 +213,6 @@ fn checkpoint(root string, product string, actor string, id string, task_id stri
 			task.delete('lease')
 			task['leaseUntil'] = i64(0)
 		}
-		update_queue(root, product, mut summary, task)!
 		at := timestamp()
 		task['updatedAt'] = at
 		mut entry := {
@@ -224,6 +242,8 @@ fn checkpoint(root string, product string, actor string, id string, task_id stri
 		if 'reason' in task { entry['reason'] = field(task, 'reason') }
 		if 'retry' in task { entry['retry'] = field(task, 'retry') }
 		mut put := {key: json2.Any(task)}
+		settle_follow_ups(root, product, snapshot, task, mut summary, mut entry, mut put)!
+		update_queue(root, product, mut summary, task)!
 		// Retry a raced meter update against the same snapshot as the task.
 		if operation == .respond { put_usage(snapshot, meter, str_field(task, 'provider'), result, mut put)! }
 		commit_entry(root, product, digest(entry), snapshot.revision, mut summary, mut entry, mut put) or {

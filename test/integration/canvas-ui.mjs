@@ -1,7 +1,7 @@
 // Run the browser suite with npm test --prefix test/integration.
 // Requires Playwright and its Chromium build, or CHROMIUM_PATH to a local browser.
 import assert from 'node:assert/strict';
-import { createHash } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { createRequire } from 'node:module';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -334,7 +334,11 @@ async function openVroom(t, mobile = false, providers = [], worker) {
     if (['pin','unpin'].includes(args.action)) room.pins = room.pins.filter(pin => pin.target !== args.target);
     if (args.action === 'pin') room.pins.push({ target:args.target, hash:args.hash });
     if (args.action === 'reset') { room.pins = []; room.messageCount = 0 }
-    if (args.action === 'abort') room.tasks.find(t => t.id === args.taskId).status = 'aborted';
+    if (args.action === 'abort') {
+      const task = room.tasks.find(t => t.id === args.taskId);
+      task.status = 'aborted';
+      delete task.waitingFor;
+    }
     room.activeTasks = room.tasks.filter(t => ['pending','running'].includes(t.status)).length;
     room.pinCount = room.pins.length;
     room.entries.push({ ...args, actor, at, revision: room.revision });
@@ -366,6 +370,12 @@ async function openVroom(t, mobile = false, providers = [], worker) {
     if (tool === 'vroom.read') return json(room);
     if (tool === 'vroom.run') {
       const task = room.tasks.find(item => item.id === args.taskId);
+      if (task.waitingFor) {
+        if (!task.readyRevision) return deny();
+        delete task.waitingFor;
+        delete task.readyRevision;
+        add(room,{action:'generate',provider:task.provider,message:task.prompt,taskId:task.id,afterTaskId:task.afterTaskId});
+      }
       task.status = 'completed';
       task.attempt++;
       if (task.kind === 'generation') {
@@ -385,11 +395,19 @@ async function openVroom(t, mobile = false, providers = [], worker) {
     if (args.revision !== room.revision) return deny();
     if (tool === 'vroom.generate') {
       if (!product.providers.some(p => p.name === args.provider)) return deny();
-      const {requestId,provider,prompt} = args;
-      room.tasks.push({id:requestId,actor,kind:'generation',provider,prompt,status:'pending',attempt:0});
-      add(room,{action:'generate',provider,message:prompt,requestId,taskId:requestId});
+      const {requestId,provider,prompt,afterTaskId} = args;
+      const task = {id:requestId,actor,kind:'generation',provider,prompt,status:'pending',attempt:0};
+      if (afterTaskId) {
+        const previous = room.tasks.find(t => t.id === afterTaskId);
+        if (previous?.actor !== actor || previous.provider !== provider ||
+            !['pending','running'].includes(previous.status) || room.tasks.some(t => t.waitingFor === afterTaskId)) return deny();
+        Object.assign(task,{afterTaskId,waitingFor:afterTaskId});
+      }
+      room.tasks.push(task);
+      add(room,afterTaskId ? {action:'queue',provider,requestId,taskId:requestId,afterTaskId} :
+        {action:'generate',provider,message:prompt,requestId,taskId:requestId});
       if (prompt === 'Lost receipt') return route.abort();
-      return json({id:room.id,revision:room.revision,requestId,taskId:requestId});
+      return json({id:room.id,revision:room.revision,requestId,taskId:requestId,afterTaskId});
     }
     if (tool === 'vroom.context') return json({id:room.id,product:room.product,revision:room.revision,
       entries:room.entries.filter(e => e.action === 'message'),evidence:[{title:'Queue',snippet:'Bounded queue'}],
@@ -1263,7 +1281,7 @@ test('Vroom model prompts use a selected worker and leave ordinary messages inde
 });
 
 function scheduleRetry({product,room,add},from,delay,reason='transient') {
-  const task = {id:'task-' + room.tasks.length,actor:'mapper@' + product.user,
+  const task = {id:randomUUID(),actor:'mapper@' + product.user,
     kind:'generation',provider:product.providers[0].name,prompt:'Check the queue.',attempt:1,
     status:'pending',retry:{from,at:from + delay,reason}};
   room.tasks.push(task);
@@ -1272,6 +1290,145 @@ function scheduleRetry({product,room,add},from,delay,reason='transient') {
   add(room,{action:'fail',status:'pending',taskId:task.id,attempt:1,retry:task.retry});
   return task;
 }
+
+test('queued follow-up binds to one retry, reconciles a lost receipt and waits for activation', async t => {
+  const fixture = await openVroom(t,false,modelProviders);
+  const {page,room,btn,calls,add} = fixture;
+  const previous = scheduleRetry(fixture,Date.now(),60000);
+  await btn('Refresh').click();
+  await btn('Queue follow-up').waitFor();
+  const prompt = page.locator('#vroom-prompt'), provider = page.locator('#vroom-provider');
+  await btn('Ask model').click();
+  await provider.selectOption('worker.operations');
+  await prompt.fill('Independent draft');
+  await btn('Close dialog').click();
+  await btn('Queue follow-up').click();
+  await page.getByText(/uses context through that answer/).waitFor();
+  assert.ok(await provider.isDisabled());
+  assert.equal(await provider.inputValue(),previous.provider);
+  assert.equal(await prompt.inputValue(),'');
+  await prompt.fill('Lost receipt');
+  // A disabled picker is presentation only. Keep the provider from the task.
+  await provider.evaluate(el => { el.value = 'worker.operations' });
+  add(room,{action:'message',message:'Concurrent edit'});
+  const confirm = page.locator('dialog').getByRole('button',{name:'Queue follow-up'});
+  await confirm.click();
+  await page.getByText(/Review the current revision/).waitFor();
+  assert.ok(await provider.isDisabled());
+  assert.equal(await provider.inputValue(),previous.provider);
+  assert.equal(await prompt.inputValue(),'Lost receipt');
+  await confirm.click();
+  await page.getByText('Queued follow-up',{exact:true}).waitFor();
+  const child = room.tasks[1];
+  const args = {id:room.id,requestId:child.id,prompt:child.prompt,provider:previous.provider,afterTaskId:previous.id};
+  assert.deepEqual(calls.filter(c => c.tool === 'vroom.generate').map(c => c.args),
+    [{...args,revision:4},{...args,revision:5}]);
+  assert.equal(room.tasks.length,2);
+  assert.equal(await page.locator('.vroom-log').filter({hasText:child.prompt}).count(),0);
+  assert.equal(await btn('Queue follow-up').count(),1);
+  const waiting = page.locator('.room-task').filter({hasText:'Waiting for previous answer'});
+  assert.deepEqual(await waiting.getByRole('button').allTextContents(),['Queue follow-up','Withdraw follow-up']);
+  assert.ok(!calls.some(c => c.tool === 'vroom.run'));
+  await btn('Ask model').click();
+  assert.equal(await prompt.inputValue(),'Independent draft');
+  assert.equal(await provider.inputValue(),'worker.operations');
+  await btn('Close dialog').click();
+  previous.status = 'completed';
+  delete previous.retry;
+  add(room,{action:'respond',taskId:previous.id,provider:previous.provider,model:'fixture-model',message:'First answer'});
+  child.readyRevision = room.revision;
+  await btn('Refresh').click();
+  await page.getByText('Follow-up ready',{exact:true}).waitFor();
+  assert.equal(await waiting.count(),0);
+  assert.equal(await page.getByText('Unsent follow-up',{exact:true}).count(),0);
+  assert.equal(await page.locator('.vroom-log').filter({hasText:child.prompt}).count(),0);
+  assert.ok(!calls.some(c => c.tool === 'vroom.run'));
+  await btn('Resume generation').click();
+  await page.locator('.room-response').nth(1).waitFor();
+  assert.equal(await page.locator('.room-generation .body').filter({hasText:child.prompt}).count(),1);
+  assert.deepEqual(calls.filter(c => c.tool === 'vroom.run').map(c => c.args),[{id:room.id,taskId:child.id}]);
+});
+
+test('mobile queued follow-ups nest, withdraw and keep each task draft separate', async t => {
+  const {page,room,btn,product,calls,add} = await openVroom(t,true,modelProviders);
+  await page.setViewportSize({width:320,height:810});
+  const parent = {id:randomUUID(),actor:'mapper@' + product.user,kind:'generation',provider:modelProviders[0].name,
+    status:'running',attempt:1,leaseUntil:Date.now()+60000,prompt:'<img src=x> ' + 'x'.repeat(1000)};
+  room.tasks.push(parent,{...parent,id:randomUUID(),actor:'mapper@other'},{...parent,id:randomUUID(),provider:'disabled'});
+  add(room,{action:'generate',taskId:parent.id,provider:parent.provider,message:parent.prompt});
+  await btn('Refresh').tap();
+  const follow = btn('Queue follow-up'), prompt = page.locator('#vroom-prompt');
+  const confirm = page.locator('dialog').getByRole('button',{name:'Queue follow-up'});
+  await follow.tap();
+  await page.getByText('Previous prompt',{exact:true}).tap();
+  assert.equal(await page.locator('dialog details .body').textContent(),parent.prompt);
+  assert.equal(await page.locator('dialog img').count(),0);
+  assert.ok(await page.locator('dialog').evaluate(el => el.scrollWidth <= el.clientWidth));
+  await prompt.fill('First follow-up');
+  await confirm.tap();
+  await btn('Withdraw follow-up').waitFor();
+  assert.ok(await page.locator('#board').evaluate(el => el.scrollWidth <= el.clientWidth));
+  await follow.tap();
+  assert.equal(await prompt.inputValue(),'');
+  await prompt.fill('Nested prompt');
+  await confirm.tap();
+  await btn('Withdraw follow-up').nth(1).waitFor();
+  const child = room.tasks[3], nested = room.tasks[4];
+  assert.deepEqual(calls.filter(c => c.tool === 'vroom.generate').map(c => c.args.afterTaskId),[parent.id,child.id]);
+  const leaf = page.locator('.room-task').filter({hasText:nested.prompt});
+  await leaf.getByRole('button',{name:'Withdraw follow-up'}).tap();
+  await btn('Withdraw follow-up').nth(1).waitFor({state:'detached'});
+  assert.equal(calls.find(c => c.args.action === 'abort').args.taskId,nested.id);
+  await follow.tap();
+  await prompt.fill('A replacement draft');
+  await btn('Close dialog').tap();
+  await btn('Withdraw follow-up').tap();
+  await btn('Withdraw follow-up').waitFor({state:'detached'});
+  await follow.tap();
+  assert.equal(await prompt.inputValue(),'');
+  await prompt.fill('Do not redirect');
+  add(room,{action:'abort',taskId:parent.id});
+  await confirm.tap();
+  await page.getByText('Follow-up unavailable',{exact:true}).waitFor();
+  assert.equal(await page.locator('dialog .body').textContent(),'Do not redirect');
+  assert.equal(await page.locator('dialog button[type=submit], dialog textarea').count(),0);
+  await btn('Close dialog').tap();
+  assert.equal(await follow.count(),0);
+  assert.ok(!calls.some(c => c.tool === 'vroom.run'));
+  assert.ok(calls.filter(c => c.tool === 'vroom.generate').every(c => c.args.afterTaskId));
+});
+
+test('supervised queued follow-up is withdrawn when its predecessor fails', async t => {
+  const {page,btn,calls,room,add,status} = await openWorkerRoom(t);
+  await status('running');
+  await btn('Ask model').click();
+  await page.locator('#vroom-prompt').fill('First prompt');
+  await btn('Generate response').click();
+  await btn('Queue follow-up').click();
+  await page.locator('#vroom-prompt').fill('Second prompt');
+  await page.locator('dialog').getByRole('button',{name:'Queue follow-up'}).click();
+  await page.getByText('Stopping this task also withdraws its follow-ups.').waitFor();
+  assert.equal(await btn('Resume generation').count(),0);
+  await btn('Queue follow-up').click();
+  await page.locator('#vroom-prompt').fill('Local draft');
+  const [parent,child] = room.tasks;
+  Object.assign(parent,{status:'failed',reason:'model_error'});
+  Object.assign(child,{status:'aborted',reason:'predecessor_withdrawn'});
+  delete child.waitingFor;
+  add(room,{action:'fail',taskId:parent.id,status:parent.status,reason:parent.reason,withdrawn:[child.id]});
+  // The quick worker poll pauses inside a dialog. The regular map refresh
+  // still reconciles revisions and closes stale forms.
+  await page.evaluate(() => refresh(active,true));
+  await page.getByText('Follow-up withdrawn',{exact:true}).waitFor();
+  assert.equal(await page.locator('dialog[open]').count(),0);
+  await page.getByText('Unsent follow-up',{exact:true}).click();
+  await page.getByText('Local draft',{exact:true}).waitFor();
+  await btn('Discard draft').click();
+  assert.equal(await page.getByText('Local draft',{exact:true}).count(),0);
+  assert.equal(await page.locator('.room-task button').count(),0);
+  assert.equal(await page.locator('.vroom-log').filter({hasText:child.prompt}).count(),0);
+  assert.ok(!calls.some(c => c.tool === 'vroom.run'));
+});
 
 test('scheduled generation retries enable manual resume at each deadline without submitting or losing focus', async t => {
   const fixture = await openVroom(t,false,[modelProviders[0]]);

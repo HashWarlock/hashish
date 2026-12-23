@@ -35,6 +35,8 @@ Read positions are personal. The canvas sends `vroom.seen` with the product, roo
 
 An inherited answer occupies local revision 1 in a fork. Your marks never transfer to a fork. Reset hides earlier answers and prevents acknowledging them from an old tab. A failure to save a mark leaves the conversation available. Refresh the room to retry. The offline sample has no signed-in readers.
 
+Choose **[Queue follow-up](inbox.md#queue-a-follow-up)** on an active generation to ask another question using the preceding answer. The question waits through retries. Stopping a task withdraws the questions that depend on it.
+
 Use [Summarize context](summaries.md) to replace earlier messages in future context packets with a shared note. You can review the selection and keep recent messages while the original discussion remains searchable. [Inspect the task graph](task-graph.md#inspect-a-vroom-queue) to see work that must settle before a review.
 
 ## Terminal access

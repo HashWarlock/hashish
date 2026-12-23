@@ -75,14 +75,25 @@ fn room_graph_in(view chord.ReadView, root string, product string, id string) !j
 	}
 	ids.sort()
 	for task_id in ids { validate_id(task_id)! }
+	mut edges := []json2.Any{}
 	mut records := []TaskGraphRecord{cap: ids.len}
 	mut attempts := []int{cap: ids.len}
 	if ids.len > 0 {
 		tasks := view.select_docs(product, id, ids.map('task-' + it))!
 		if tasks.revision != snapshot.revision { return error('Inconsistent Vroom queue revision') }
+		waiting_links(tasks, ids)!
 		for i, task_id in ids {
-			record, attempt := room_graph_record(stored_task(tasks, task_id)!, i64(i + 1))!
-			records << record
+			task := stored_task(tasks, task_id)!
+			record, attempt := room_graph_record(task, i64(i + 1))!
+			if 'waitingFor' in task && 'readyRevision' !in task {
+				parent := str_field(task, 'waitingFor')
+				records << TaskGraphRecord{
+					...record
+					state: TaskGraphState{ status: 'waiting', policy: 'failFast', on: [i64(ids.index(parent) + 1)] }
+				}
+			} else {
+				records << record
+			}
 			attempts << attempt
 		}
 	}
@@ -105,14 +116,17 @@ fn room_graph_in(view chord.ReadView, root string, product string, id string) !j
 			'status':  json2.Any(node.state.status)
 		}
 		if until := node.state.until { item['retryAt'] = i64(until) }
+		for parent in node.state.on {
+			edges << json2.Any({'from': json2.Any(ids[int(parent) - 1]), 'to': task_id})
+		}
 		nodes << json2.Any(item)
 	}
-	// Today's room queue records independent roots without task owners.
+	// A waiting edge names the predecessor and its direct successor.
 	return {
 		'product':  json2.Any(product)
 		'id':       json2.Any(id)
 		'revision': json2.Any(snapshot.revision)
 		'nodes':    json2.Any(nodes)
-		'edges':    json2.Any([]json2.Any{})
+		'edges':    json2.Any(edges)
 	}
 }

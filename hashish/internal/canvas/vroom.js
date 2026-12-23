@@ -176,6 +176,10 @@ function retryAt(task) {
   return Number.isSafeInteger(at) && at > 0 && Number.isFinite(new Date(at).getTime()) ? at : 0;
 }
 
+const waitingForAnswer = task => task.kind === 'generation' && task.status === 'pending' &&
+  task.waitingFor && !(Number.isSafeInteger(task.readyRevision) && task.readyRevision > 0);
+const taskActor = () => product.capabilities?.agents?.[0]?.name + '@' + product.user;
+
 const retryTime = at => new Date(at).toLocaleString([],{
   month:'short',day:'numeric',hour:'numeric',minute:'2-digit',second:'2-digit',
 });
@@ -186,6 +190,7 @@ function generationIssue(task) {
     return at ? 'Retry scheduled for ' + retryTime(at) : 'Retry pending';
   }
   switch (task.reason) {
+    case 'predecessor_withdrawn': return 'Follow-up withdrawn';
     case 'model_error': return 'Model request failed';
     case 'interrupted': return 'Generation interrupted';
     case 'declined': return 'Generation declined';
@@ -1646,7 +1651,7 @@ class RoomWorkerView {
       if (!this.live()) return;
       // Reconcile startup promptly. Ordinary renewals stay on the slower timer.
       if (['starting','stopping'].includes(this.status)) this.send('renew');
-      const actor = product.capabilities?.agents?.[0]?.name + '@' + product.user;
+      const actor = taskActor();
       if (busy || dialog.open || this.reading || ['failed','unavailable','stopped'].includes(this.status) ||
           !room.tasks?.some(t => t.actor === actor && ['pending','running'].includes(t.status) &&
             (t.kind !== 'generation' || vrooms.providers().some(p => p.name === t.provider)))) return;
@@ -2011,6 +2016,8 @@ class Vrooms {
     if (busy) return;
     const room = this.current;
     const generating = action === 'generate';
+    const afterTaskId = generating ? fields.afterTaskId : undefined;
+    const draftKey = generating && this.draftKey(room,'generate',afterTaskId);
     const supervised = this.supervised();
     const args = {id:room?.id,revision:room?.revision,requestId:crypto.randomUUID(),...fields};
     if (!generating) args.action = action;
@@ -2018,11 +2025,13 @@ class Vrooms {
     lock(true);
     try {
       const receipt = await request(generating ? 'vroom.generate' : 'vroom.write',args,p.id);
-      if (receipt.id !== args.id) throw Error('Vroom update could not be confirmed.');
+      if (receipt.id !== args.id || (afterTaskId && receipt.afterTaskId !== afterTaskId)) {
+        throw Error('Vroom update could not be confirmed.');
+      }
       saved = true;
       if (action === 'submit' || generating) {
         if (!receipt.taskId) throw Error('Could not confirm the queued task.');
-        if (!supervised) await request('vroom.run',{id:args.id,taskId:receipt.taskId},p.id);
+        if (!supervised && !afterTaskId) await request('vroom.run',{id:args.id,taskId:receipt.taskId},p.id);
       }
     } catch (err) {
       problem = err.message;
@@ -2043,15 +2052,16 @@ class Vrooms {
     const committed = this.current?.entries.some(e => !e.inherited && e.requestId === args.requestId);
     if (generating) {
       if (saved || committed) {
-        this.drafts.delete(this.draftKey(room,'generate'));
+        this.drafts.delete(draftKey);
         this.scrollToEnd();
         if (problem && !this.current?.entries.some(e => e.action === 'respond' && e.taskId === args.requestId)) {
           this.taskProblem(args.requestId,'Prompt queued. Review the task status before resuming.');
         }
       } else if (this.current?.id === room.id && !this.current.archived && this.providers().length &&
-          this.drafts.get(this.draftKey(room,'generate'))?.requestId === args.requestId) {
-        this.ask(this.current);
-        $('#problem').textContent = 'Review the current revision before retrying. ' + problem;
+          draftKey === this.draftKey(this.current,'generate',afterTaskId) &&
+          this.drafts.get(draftKey)?.requestId === args.requestId) {
+        this.ask(this.current,afterTaskId);
+        if ($('#vroom-prompt')) $('#problem').textContent = 'Review the current revision before retrying. ' + problem;
       } else tell('The prompt could not be confirmed. Review the latest Vroom.',true);
       return;
     }
@@ -2075,7 +2085,7 @@ class Vrooms {
   }
 
   async run(task) {
-    if (busy || this.supervised() || !this.current?.tasks?.includes(task)) return;
+    if (busy || this.supervised() || !this.current?.tasks?.includes(task) || waitingForAnswer(task)) return;
     if (task.kind === 'generation' && task.status === 'pending' && task.retry) {
       const at = retryAt(task);
       if (!at || Date.now() < at) return;
@@ -2589,7 +2599,7 @@ class Vrooms {
       } else {
         const interrupted = entry.interrupted && ['abort','fail','claim'].includes(entry.action);
         if (interrupted) content.append(this.partial(entry.interrupted,false));
-        const title = (interrupted || entry.retry || generations.has(entry.taskId) ? {
+        const title = entry.action === 'queue' ? 'Queued follow-up' : (interrupted || entry.retry || generations.has(entry.taskId) ? {
           claim:'Started generation',fail:generationIssue(entry),abort:'Aborted generation',
         } : {
           create:'Created the Vroom',fork:'Forked the conversation',rename:'Renamed the Vroom',
@@ -2628,26 +2638,39 @@ class Vrooms {
     return transcript;
   }
 
-  draftKey(room,action='message') {
-    return JSON.stringify([product.user,room.product,room.id,action]);
+  draftKey(room,action='message',afterTaskId) {
+    return JSON.stringify([product.user,room.product,room.id,action,afterTaskId]);
   }
 
   providers() {
     return allow('vroom.generate') ? product.providers || [] : [];
   }
 
-  ask(room) {
+  ask(room,afterTaskId) {
     const providers = this.providers();
-    if (busy || !providers.length || room.archived) return;
-    const key = this.draftKey(room,'generate');
+    if (busy || !providers.length || room.archived || room !== this.current) return;
+    const key = this.draftKey(room,'generate',afterTaskId);
     const draft = this.drafts.get(key);
+    const previous = afterTaskId && room.tasks.find(t => t.id === afterTaskId && t.kind === 'generation' &&
+      t.actor === taskActor() && ['pending','running'].includes(t.status));
+    if (afterTaskId && (!previous || (draft && draft.provider !== previous.provider) ||
+        !providers.some(p => p.name === previous.provider) ||
+        room.tasks.some(t => t.waitingFor === afterTaskId))) {
+      // Never turn a rejected follow-up into a standalone request.
+      modal('Follow-up unavailable',node('div','stack',muted('This task can no longer accept a follow-up.'),
+        node('p','body',draft?.prompt || '')));
+      return;
+    }
     const worker = node('select'), description = muted(''), prompt = node('textarea');
     worker.id = 'vroom-provider';
     worker.required = true;
     worker.add(new Option('Choose a provider',''));
     for (const p of providers) worker.add(new Option(p.name,p.name));
     // Never redirect a draft to another worker when approval changes.
-    if (draft) worker.value = providers.some(p => p.name === draft.provider) ? draft.provider : '';
+    if (previous) {
+      worker.value = previous.provider;
+      worker.disabled = true;
+    } else if (draft) worker.value = providers.some(p => p.name === draft.provider) ? draft.provider : '';
     else if (providers.length === 1) worker.value = providers[0].name;
     const describe = () => {
       description.textContent = providers.find(p => p.name === worker.value)?.description || '';
@@ -2661,18 +2684,22 @@ class Vrooms {
     prompt.value = draft?.prompt || '';
     prompt.placeholder = 'Ask about this product or the pinned records…';
     const remember = () => {
-      const value = {provider:worker.value,prompt:prompt.value,requestId:crypto.randomUUID()};
+      const value = {provider:previous?.provider || worker.value,prompt:prompt.value,requestId:crypto.randomUUID()};
       this.drafts.set(key,value);
       return value;
     };
     worker.onchange = () => { describe(); remember() };
     prompt.oninput = remember;
-    const submit = node('button','primary','Generate response');
+    const submit = node('button','primary',previous ? 'Queue follow-up' : 'Generate response');
     const form = node('form','form room-ask',
       muted(product.name + ' · ' + room.title + ' · Revision ' + room.revision),
       node('label','','Provider',worker),description,node('label','','Prompt',prompt),
       node('p','room-disclosure','The selected worker receives your prompt and a bounded context packet. Product readers can see your prompt and responses, including partial responses.'),
       node('div','row',muted('4,096 bytes max'),submit));
+    if (previous) {
+      form.firstChild.after(muted('This follow-up waits for the previous answer and uses context through that answer.'),
+        node('details','',node('summary','','Previous prompt'),node('p','body',previous.prompt || '')));
+    }
     form.onsubmit = e => {
       e.preventDefault();
       const text = prompt.value.trim();
@@ -2680,14 +2707,14 @@ class Vrooms {
         $('#problem').textContent = 'Enter a prompt of 1 to 4,096 bytes.';
         return;
       }
-      const provider = worker.value;
-      if (!this.providers().some(p => p.name === provider)) return;
+      const provider = previous?.provider || worker.value;
+      if (!form.isConnected || !dialog.open || room !== this.current || !this.providers().some(p => p.name === provider)) return;
       const current = this.drafts.get(key);
       const {requestId} = current?.prompt === prompt.value && current.provider === provider ? current : remember();
-      submit.textContent = 'Generating…';
-      this.write(product,'generate',{prompt:text,provider,requestId});
+      submit.textContent = previous ? 'Queuing…' : 'Generating…';
+      this.write(product,'generate',{prompt:text,provider,requestId,...(previous ? {afterTaskId} : {})});
     };
-    modal('Ask model',form);
+    modal(previous ? 'Queue follow-up' : 'Ask model',form);
     (worker.value ? prompt : worker).focus();
   }
 
@@ -2781,21 +2808,25 @@ class Vrooms {
   checks(room,editable) {
     const tasks = node('section','room-checks stack',node('h3','',
       room.tasks.some(t => t.kind === 'generation') ? 'Vroom tasks' : 'Context checks'));
-    const actor = product.capabilities?.agents?.[0]?.name + '@' + product.user;
+    const actor = taskActor();
+    const followed = new Set(room.tasks.map(t => t.waitingFor));
     for (const task of [...room.tasks].reverse()) {
       const generation = task.kind === 'generation';
+      const active = ['pending','running'].includes(task.status);
+      const waiting = waitingForAnswer(task);
       const retry = generation && task.status === 'pending' && task.retry;
       const state = retry ? (retry.reason === 'interrupted' ? 'Generation interrupted' : 'Temporary error') :
         generation && task.status === 'failed' ? generationIssue(task) : task.status;
-      const item = node('div','room-task',node('strong','',generation ? 'Model · ' + task.provider : task.target),
-        muted(state + ' · Attempt ' + task.attempt));
+      const label = waiting ? 'Waiting for previous answer' : task.readyRevision ? 'Follow-up ready' :
+        task.reason === 'predecessor_withdrawn' ? generationIssue(task) : state + ' · Attempt ' + task.attempt;
+      const item = node('div','room-task',node('strong','',generation ? 'Model · ' + task.provider : task.target),muted(label));
       if (retry) {
         const status = node('p','room-retry');
         status.dataset.at = retryAt(task);
         status.setAttribute('role','status');
         item.append(status);
       }
-      if (generation && task.prompt && ['pending','running'].includes(task.status)) {
+      if (generation && task.prompt && active) {
         item.append(node('details','',node('summary','','Review prompt'),node('p','body',task.prompt)));
       }
       if (generation && task.result?.model) {
@@ -2805,15 +2836,33 @@ class Vrooms {
         const r = task.result;
         item.append(muted(short(r.digest) + ' · ' + r.bytes + ' bytes · ' + r.evidenceCount + ' records · ' + r.omitted + ' omitted'));
       }
-      if (editable && task.actor === actor && ['pending','running'].includes(task.status)) {
+      // A background update can close the dialog as the parent finishes.
+      // Keep unsent text local and available to copy without retargeting it.
+      if (editable && task.actor === actor && generation && (!active || followed.has(task.id)) && this.providers().length) {
+        const key = this.draftKey(room,'generate',task.id);
+        const draft = this.drafts.get(key);
+        if (draft?.prompt.trim() && !room.tasks.some(t => t.id === draft.requestId)) {
+          const note = node('details','',node('summary','','Unsent follow-up'),node('p','body',draft.prompt));
+          note.append(button('Discard draft',() => { this.drafts.delete(key); note.remove() },'link'));
+          item.append(note);
+        }
+      }
+      if (editable && task.actor === actor && active) {
         const actions = node('div','actions');
         const approved = generation ? this.providers().some(p => p.name === task.provider) : allow('vroom.run');
-        if (!this.supervised() && approved && (task.status === 'pending' || Date.now() >= task.leaseUntil)) {
+        if (generation && approved && task.id && !followed.has(task.id)) {
+          const follow = button('Queue follow-up',() => this.ask(room,task.id));
+          follow.setAttribute('aria-haspopup','dialog');
+          actions.append(follow);
+        }
+        if (followed.has(task.id)) item.append(muted('Stopping this task also withdraws its follow-ups.'));
+        if (!waiting && !this.supervised() && approved && (task.status === 'pending' || Date.now() >= task.leaseUntil)) {
           const resume = button(generation ? 'Resume generation' : 'Resume check',() => this.run(task),'room-resume');
           resume.disabled = !!retry;
           actions.append(resume);
         }
-        actions.append(button(generation ? 'Abort generation' : 'Abort check',() => this.write(product,'abort',{taskId:task.id})));
+        actions.append(button(waiting ? 'Withdraw follow-up' : generation ? 'Abort generation' : 'Abort check',
+          () => this.write(product,'abort',{taskId:task.id})));
         item.append(actions);
       }
       tasks.append(item);

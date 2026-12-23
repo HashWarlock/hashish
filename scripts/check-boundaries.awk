@@ -17,7 +17,7 @@ BEGIN {
     imports["chord"]      = "contracts model sqlite storage"
     imports["durable"]    = "chord contracts model roomfs schema security"
     imports["readmarks"]  = "contracts model roomfs sqlite storage"
-    imports["roomterminal"] = "chord contracts model roomfs"
+    imports["roomterminal"] = "chord contracts durable model roomfs"
     imports["roomfs"]     = "contracts"
     imports["roomcheckout"] = "contracts model roomfs schema storage"
     imports["roomplugins"] = "contracts model storage"

@@ -84,6 +84,12 @@ fn validate(args map[string]json2.Any, operation string) !int {
 		'submit' { ['skill', 'target', 'hash'] }
 		'generate' {
 			mut names := ['provider', 'prompt', 'contextDigest', 'policyDigest']
+			if 'afterTaskId' in args {
+				parent := str_field(args, 'afterTaskId')
+				validate_id(parent)!
+				if parent == str_field(args, 'requestId') { return error('A task cannot follow itself') }
+				names << 'afterTaskId'
+			}
 			if 'retryPolicy' in args {
 				schema.retry_policy(field(args, 'retryPolicy'))!
 				names << 'retryPolicy'

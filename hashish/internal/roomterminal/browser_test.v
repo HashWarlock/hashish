@@ -12,11 +12,13 @@ const other_id = '12345678-0000-7000-8000-000000000002'
 
 struct Feed {
 mut:
-	point   int = 46
-	flipped bool
-	denied  bool
-	broken  bool
-	calls   int
+	point    int = 46
+	flipped  bool
+	denied   bool
+	broken   bool
+	changed  bool
+	bad_more bool
+	calls    int
 }
 
 fn (mut feed Feed) read(id string, revision int, last int) !json2.Any {
@@ -42,11 +44,12 @@ fn (mut feed Feed) read(id string, revision int, last int) !json2.Any {
 	end := if last == 0 { total } else { last }
 	mut rows := []json2.Any{}
 	start := if end > 20 { end - 20 } else { 0 }
+	prefix := if feed.changed { 'Replacement ' } else { 'Entry ' }
 	for i in start .. end {
 		rows << json2.Any({
 			'id':      json2.Any(i + 1)
 			'role':    'user'
-			'message': 'Entry ' + (i + 1).str() + '  ' + '配送と品質 ✓ '.repeat(45) + 'end'
+			'message': prefix + (i + 1).str() + '  ' + '配送と品質 ✓ '.repeat(45) + 'end'
 			'actor':   'private'
 		})
 	}
@@ -55,6 +58,7 @@ fn (mut feed Feed) read(id string, revision int, last int) !json2.Any {
 		'revision': if feed.broken { point + 1 } else { point }
 		'total':    total
 		'items':    rows
+		'more':     (end > rows.len) != feed.bad_more
 	}
 }
 
@@ -159,28 +163,103 @@ fn test_empty_to_first_message_and_bounded_unicode_width() ! {
 	assert wrap_text('ab界cd', 4) == ['ab界', 'cd']
 	assert contracts.terminal_page(2147483647, 2147483645, true) == 2147483647
 	assert contracts.terminal_page(2147483647, 2147483647, false) == 2147483627
+	assert contracts.terminal_jump(2147483647, 2147483644, 100, true) == 2147483647
+	assert contracts.terminal_jump(2147483647, 2147483647, 100, false) == 2147483627
+	assert contracts.terminal_jump(1, 1, 1, false) == 1
+}
+
+fn test_page_keys_cross_boundaries_and_limit_history_to_two_authorized_pages() ! {
+	mut feed := &Feed{ point: 106 }
+	mut b := start_browser(mut feed, first_id)!
+	for i, ordinal in [85, 65, 45, 25, 5, 1, 1] {
+		b.handle('pageup', 100, 120)!
+		assert b.rows[b.index].id == ordinal.str()
+		assert b.rows.len <= 20
+		items := b.history.snapshot()!.items
+		assert items.len <= 41
+		assert items[0].kind == if i < 4 { 'earlier' } else { 'entry' }
+		assert items.last().entry.id == if i < 4 { ordinal + 20 } else { 25 }
+	}
+	assert feed.calls == 6
+	b.handle('pagedown', 80, 12)!
+	assert b.rows[b.index].id == '9' && feed.calls == 7
+	b.handle('pageup', 80, 12)!
+	assert b.rows[b.index].id == '1' && feed.calls == 8
+	b.handle('r', 80, 12)!
+	assert b.rows[b.index].id == '105' && feed.calls == 9 && b.follows()
+	assert b.history.snapshot()!.items.len == 21
+	b.handle('escape', 80, 12)!
+	assert b.history.item_version() == none && b.adjacent == 0
+}
+
+fn test_pinned_overlap_compares_fresh_rows_and_clears_history_on_failure() ! {
+	for fault in ['denied', 'changed', 'more', 'detail'] {
+		mut feed := &Feed{}
+		mut b := start_browser(mut feed, first_id)!
+		b.handle('left', 80, 24)!
+		assert b.history.snapshot()!.items.len == 41
+		if fault == 'detail' {
+			b.handle('enter', 80, 24)!
+			b.handle('end', 36, 7)!
+			offset := b.offset
+			b.handle('poll', 48, 10)!
+			assert b.detail && b.offset == offset && offset > 0 && b.rows[b.index].id == '25'
+		}
+		feed.denied = fault == 'denied'
+		feed.bad_more = fault == 'more'
+		feed.changed = fault in ['changed', 'detail']
+		before := feed.calls
+		key := if fault == 'detail' { 'poll' } else if fault == 'more' { 'left' } else { 'right' }
+		if _ := b.handle(key, 80, 24) {
+			assert false, fault
+		} else {
+			assert err.msg() == 'Terminal read unavailable'
+		}
+		assert feed.calls == before + 1
+		assert b.closed && b.history.item_version() == none && b.rows.len == 0 && b.adjacent == 0
+		assert b.room == '' && b.last == 0 && b.total == 0 && b.revision == 0
+	}
+}
+
+fn test_readers_of_the_same_revision_have_separate_histories() ! {
+	mut original := &Feed{}
+	mut alternate := &Feed{ changed: true }
+	mut first := start_browser(mut original, first_id)!
+	mut other := start_browser(mut alternate, first_id)!
+	first.handle('left', 80, 24)!
+	other.handle('left', 80, 24)!
+	first.handle('q', 80, 24)!
+	other.handle('right', 80, 24)!
+	assert other.rows[0].text.starts_with('Replacement 26 ')
+	assert first.history.item_version() == none
+	assert other.history.snapshot()!.items.len == 41
 }
 
 fn test_terminal_view_benchmark() ! {
-	if os.getenv('HASHISH_TERMINAL_BENCH') != '1' { return }
+	mode := os.getenv('HASHISH_TERMINAL_BENCH')
+	if mode !in ['1', 'pages'] { return }
+	pages := mode == 'pages'
 	mut feed := &Feed{}
+	if pages { feed.point = 2221 }
 	mut browser := start_browser(mut feed, first_id)!
 	mut ns := []i64{cap: 100}
 	for i in 0 .. 110 {
-		key := if i % 2 == 0 { 'up' } else { 'down' }
+		key := if pages { 'pageup' } else if i % 2 == 0 { 'up' } else { 'down' }
+		selected := if pages { 2200 - 20 * i } else if i % 2 == 0 { 44 } else { 45 }
 		timer := time.new_stopwatch()
 		browser.handle(key, 100, 24)!
 		paint := browser.screen(100, 24, true, true)!
 		elapsed := timer.elapsed().nanoseconds()
-		assert paint.contains(if i % 2 == 0 { '> 44  user' } else { '> 45  user' })
+		assert paint.contains('> ' + selected.str() + '  user')
 		assert !paint.contains('private')
 		if i >= 10 { ns << elapsed }
 	}
-	assert feed.calls == 1
+	assert feed.calls == if pages { 111 } else { 1 }
 	mut ordered := ns.clone()
 	ordered.sort()
 	println(encode(json2.Any({
 		'columns':  json2.Any(100)
+		'readCalls': feed.calls
 		'rows':     24
 		'messages': browser.rows.len
 		'warmup':   10

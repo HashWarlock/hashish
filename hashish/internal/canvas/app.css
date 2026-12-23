@@ -620,6 +620,8 @@ dialog:has(.handoff) { width: min(690px,94vw) }
 .room-live-preview .byline { color: var(--accent) }
 .room-ask label { grid-template-columns: minmax(0,1fr) }
 .room-ask select { text-overflow: ellipsis }
+.room-ask details { min-width: 0; overflow-wrap: anywhere }
+.room-ask details .body { max-height: 8em; overflow: auto }
 .room-disclosure { background: var(--wash); padding: 12px; border-radius: 10px; font-size: 13px }
 .room-ask-button { color: var(--accent) }
 .room-prompt { text-align: center; display: grid; gap: 8px; justify-items: center; padding: 12% 5% 6% }
@@ -652,7 +654,7 @@ dialog:has(.handoff) { width: min(690px,94vw) }
   .room-composer .row:has(.room-ask-button) .muted { flex-basis: 100% }
   .room-composer .row:has(.room-ask-button) button { flex: 1; padding-inline: 5px }
   .room-ask :is(textarea,select) { font-size: 16px }
-  .room-ask button { min-height: 44px }
+  .room-ask button, .room-task .actions button { min-height: 44px }
   dialog:has(.handoff) { padding: 14px }
   .handoff :is(input,select,textarea), #handoff-prompt { font-size: 16px }
   .handoff :is(button,summary) { min-height: 44px }

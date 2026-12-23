@@ -95,7 +95,10 @@ export async function exerciseTerminalBrowser({cli, root, first, mapper, block})
   await mapper.post('vroom.write', {action:'create', title:'Keyboard review',
     id, revision:0, requestId:randomUUID()});
   await write(1,'Review the rollout.');
-  await write(2,'Waiting for checks.');
+  // An uneven two-page room exercises both page directions without relying
+  // on the optional performance fixture.
+  for (let i=2;i<=20;i++) await write(i,'Rollout check '+i);
+  await write(21,'Waiting for checks.');
   const helper = fileURLToPath(new URL('./vroom-terminal.py',import.meta.url));
   const reader = spawn('python3',['-I',helper,cli,root,id],{
     stdio:['ignore','pipe','pipe'],timeout:55000,
@@ -109,7 +112,7 @@ export async function exerciseTerminalBrowser({cli, root, first, mapper, block})
   });
   try {
     for await (const line of createInterface({input:reader.stdout})) {
-      if (line==='append' && stage==='start') await write(3,'Checks passed.');
+      if (line==='append' && stage==='start') await write(22,'Checks passed.');
       else if (line==='revoke' && stage==='append') block(true);
       else assert.ok(line==='closed' && stage==='revoke','Unexpected terminal event');
       stage = line;

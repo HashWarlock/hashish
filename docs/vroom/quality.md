@@ -2,6 +2,12 @@
 
 For transcript search, see the [pinned comparisons and benchmark](search.md#reference-checks-and-timings) and [raw samples](search-measurements.json).
 
+## Dependent model turns
+
+The [queue benchmark](follow-up-bench.md) measures the cost of placing a follow-up at a historical answer and cancelling a full chain. Both operations include durable writes. Each result is checked by reopening the SQLite room. The [inbox comparison](inbox.md#verification-and-scope) tests the in-memory decisions independently. The [signed-in provider fixture](../../test/integration/generation.mjs) checks exact role and revision boundaries through two CLI drains with a later room edit in between.
+
+See the [system prompt planner](prompt-sections.md#checks) for section costs and the [terminal measurements](terminal.md) for cross-page navigation. These workloads do not include remote model inference.
+
 ## Context review
 
 The [review benchmark](../../hashish/internal/durable/summary_plan_test.v) opens a committed SQLite room with 128 messages of 42 ASCII bytes each. Each timed plan reads two pages at revision 129, reconstructs the active range, selects 100 messages and retains 28 messages worth 336 estimated tokens. The timer includes snapshot reads, validation, plan encoding and the digest. Room creation, authorization, transport and committing the replacement are outside the timer.

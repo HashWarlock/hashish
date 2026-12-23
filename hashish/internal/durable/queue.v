@@ -129,6 +129,7 @@ fn discover(root string, product string, actor string, limit int, restrict_provi
 			if kind == 'generation' && restrict_providers && str_field(task, 'provider') !in allowed_providers {
 				continue
 			}
+			if 'waitingFor' in task && 'readyRevision' !in task { continue }
 			if claim_decision(task, true, now)! !in [1, 2] { continue }
 			item := Candidate{str_field(task, 'createdAt'), snapshot.id, id, kind}
 			mut pos := queue.len

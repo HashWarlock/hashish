@@ -83,6 +83,7 @@ fn receipt(product string, args map[string]json2.Any, revision int) json2.Any {
 	}
 	if str_field(args, 'action') in ['submit', 'generate'] {
 		value['taskId'] = field(args, 'requestId')
+		if 'afterTaskId' in args { value['afterTaskId'] = field(args, 'afterTaskId') }
 	} else if 'taskId' in args {
 		value['taskId'] = field(args, 'taskId')
 	}

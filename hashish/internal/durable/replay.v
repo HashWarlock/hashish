@@ -75,7 +75,8 @@ pub fn read(root string, product string, id string) !json2.Any {
 	for offset in 0 .. snapshot.revision {
 		entry := committed_entry(snapshot.docs, offset + 1)!
 		entries << json2.Any(entry)
-		if str_field(entry, 'action') in ['submit', 'generate'] {
+		action := str_field(entry, 'action')
+		if action in ['submit', 'queue'] || (action == 'generate' && 'afterTaskId' !in entry) {
 			task_id := str_field(entry, 'taskId')
 			mut task := stored_task(snapshot, task_id)!
 			task.delete('lease')

@@ -128,6 +128,7 @@ pub fn (s Skill) input_schema() map[string]json2.Any {
 			'enum': json2.Any(strings_any(['plan', 'design', 'build', 'verify', 'release', 'operate', 'respond', 'retire']))
 		})
 	}
+	if last == 'vroom.generate' { properties['afterTaskId'] = text }
 	if last in ['vroom.handoff', 'vroom.generate'] {
 		properties['revision'] = integer_schema(1, 2147483647)
 	}

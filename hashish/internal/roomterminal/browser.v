@@ -1,6 +1,7 @@
 module roomterminal
 
 import hashish.internal.contracts
+import hashish.internal.durable
 import hashish.internal.model { field, str_field }
 import hashish.internal.roomfs
 import json2
@@ -17,6 +18,8 @@ mut:
 	revision int
 	total    int
 	last     int
+	history  durable.TranscriptView
+	adjacent int
 	rows     []Item
 	index    int
 	detail   bool
@@ -25,7 +28,9 @@ mut:
 }
 
 pub fn open(room string, read Reader) !Browser {
-	mut b := Browser{ read: read }
+	// One local conversation slot per reader. Never map external room IDs to
+	// numeric IDs shared by other sessions.
+	mut b := Browser{ read: read, history: durable.transcript_view(1, page_size: 20)! }
 	if room == '' {
 		b.rooms('')!
 	} else {
@@ -48,6 +53,7 @@ fn (mut b Browser) rooms(selected string) ! {
 		seen[row.id] = true
 		if row.id == selected { index = i }
 	}
+	b.drop_history()
 	b.room = ''
 	b.revision = 0
 	b.total = rows.len
@@ -60,18 +66,30 @@ fn (mut b Browser) rooms(selected string) ! {
 
 fn (mut b Browser) page(room string, revision int, last int) ! {
 	if !roomfs.valid_room(room) { return error('Invalid room') }
-	response := b.read(room, revision, last)!
+	if revision > 0 && (room != b.room || revision != b.revision || last < 1 || last > b.total) {
+		return error('Invalid pinned page')
+	}
+	ticket := b.prepare_page(last)!
+	maximum := if ticket.start { int(ticket.max_entry_id) } else { last }
+	response := b.read(room, revision, maximum)!
 	if response !is map[string]json2.Any { return error('Expected message page') }
 	data := response.as_map()
 	point := field(data, 'revision')
 	count := field(data, 'total')
 	if str_field(data, 'id') != room || point !is int || point.int() < 1
-		|| count !is int || count.int() < 0 || (revision > 0 && (point.int() != revision
-		|| room != b.room || count.int() != b.total)) {
+		|| count !is int || count.int() < 0 || (revision > 0 && point.int() != revision)
+		|| (room == b.room && point.int() == b.revision && count.int() != b.total) {
 		return error('Inconsistent message page')
 	}
 	end := if last == 0 { count.int() } else { last }
-	rows := messages(data, end, 4096)!
+	fresh := messages(data, end, 4096)!
+	if field(data, 'more') != json2.Any(end > fresh.len) {
+		return error('Inconsistent continuation')
+	}
+	if room != b.room || point.int() != b.revision || (last == 0 && end != b.last && end != b.adjacent) {
+		b.drop_history()
+	}
+	rows := b.accept_rows(end, fresh, ticket)!
 	b.room = room
 	b.revision = point.int()
 	b.total = count.int()
@@ -94,9 +112,9 @@ fn (mut b Browser) refresh() ! {
 	} else if b.follows() {
 		b.page(b.room, 0, 0)!
 	} else {
-		index, detail, offset := b.index, b.detail, b.offset
+		selected, detail, offset := b.rows[b.index].id, b.detail, b.offset
 		b.page(b.room, b.revision, b.last)!
-		b.index = index
+		b.index = b.anchor(selected)!
 		b.detail = detail
 		b.offset = offset
 	}
@@ -116,8 +134,15 @@ pub fn (mut b Browser) handle(key string, columns int, height int) !bool {
 
 fn (mut b Browser) close() {
 	b.closed = true
+	b.drop_history()
 	b.rows = []Item{}
 	b.room = ''
+	b.revision = 0
+	b.last = 0
+	b.total = 0
+	b.index = 0
+	b.detail = false
+	b.offset = 0
 }
 
 fn (mut b Browser) advance(key string, columns int, height int) !bool {
@@ -156,6 +181,10 @@ fn (mut b Browser) advance(key string, columns int, height int) !bool {
 			b.page(b.room, b.revision, end)!
 			if key == 'right' { b.index = 0 }
 		}
+		return true
+	}
+	if b.room != '' && key in ['pageup', 'pagedown'] {
+		b.jump(key == 'pagedown', body)!
 		return true
 	}
 	next := navigate(key, b.index, b.rows.len, body)

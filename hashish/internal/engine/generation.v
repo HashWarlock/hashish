@@ -81,12 +81,54 @@ fn same_retry_policy(task map[string]json2.Any, approved map[string]json2.Any) b
 	return actual == expected
 }
 
+// The packet builder can omit even the newest entry when evidence or
+// escaped text consumes its byte budget. Never infer an answer from a cut.
+fn includes_answer(packet map[string]json2.Any, revision int) bool {
+	entries := field(packet, 'entries').as_array()
+	if entries.len == 0 || revision < 1 || field(packet, 'revision').int() != revision { return false }
+	last := entries.last().as_map()
+	return str_field(last, 'role') == 'assistant' && field(last, 'revision').int() == revision
+		&& 'sourceId' !in last && str_field(last, 'message') != ''
+}
+
 fn (h Harness) run_generation(host Host, id string, task_id string, info map[string]json2.Any) !json2.Any {
 	product := h.broker.product_id
 	actor := host.actor + '@' + host.user
 	provider := str_field(info, 'provider')
 	if str_field(info, 'actor') != actor || !h.model_allowed(host.actor, provider) {
 		return error('Generation unavailable')
+	}
+	if 'waitingFor' in info {
+		ready := field(info, 'readyRevision').int()
+		if ready <= 0 { return error('Vroom follow-up waiting for an answer') }
+		if !same_retry_policy(info, h.broker.skills[provider].worker.retry)
+			|| str_field(info, 'policyDigest') != h.broker.pin {
+			durable.decline_follow_up(h.root, product, actor, id, info)!
+			return error('Generation policy changed')
+		}
+		// Check the original packet against the current catalog before
+		// advancing the conversation cut to the predecessor's answer.
+		original := h.model_context(host.actor, id, field(info, 'inputRevision').int()) or {
+			durable.decline_follow_up(h.root, product, actor, id, info)!
+			return error('Original generation context unavailable')
+		}
+		if str_field(original.as_map(), 'digest') != str_field(info, 'contextDigest') {
+			durable.decline_follow_up(h.root, product, actor, id, info)!
+			return error('Generation context changed')
+		}
+		packet := h.model_context(host.actor, id, ready) or {
+			durable.decline_follow_up(h.root, product, actor, id, info)!
+			return error('Follow-up context unavailable')
+		}
+		if !includes_answer(packet.as_map(), ready) {
+			durable.decline_follow_up(h.root, product, actor, id, info)!
+			return error('Preceding answer exceeds the context budget')
+		}
+		mut release := info.clone()
+		release['inputRevision'] = ready
+		release['contextDigest'] = field(packet.as_map(), 'digest')
+		h.verify_release(host, id, release)!
+		durable.place_follow_up(h.root, product, actor, id, info, str_field(release, 'contextDigest'))!
 	}
 	task := durable.claim(h.root, product, actor, id, task_id)!.as_map()
 	lease := str_field(task, 'lease')

@@ -12,7 +12,7 @@ run = "bash scripts/bootstrap-v.sh"
 [tasks.build]
 description = "Compile the native harness CLI and brokered MCP server"
 depends = ["compiler"]
-sources = ["mise.toml", "scripts/bootstrap-v.sh", "v.mod", "cmd/hashish/*.v", "hashish/*.v", "hashish/internal/**/*.v", "hashish/internal/canvas/*.html", "hashish/internal/canvas/*.js", "hashish/internal/canvas/*.css", "schemas/*.json", "security/packs/*.json", "defaults/*.json", "connectors/bridge.cjs", "templates/**/*.tmpl", "templates/**/*.md"]
+sources = ["mise.toml", "scripts/bootstrap-v.sh", "v.mod", "cmd/hashish/*.v", "hashish/*.v", "hashish/internal/**/*.v", "sdk/extension/prompt/*.v", "hashish/internal/canvas/*.html", "hashish/internal/canvas/*.js", "hashish/internal/canvas/*.css", "schemas/*.json", "security/packs/*.json", "defaults/*.json", "connectors/bridge.cjs", "templates/**/*.tmpl", "templates/**/*.md"]
 outputs = ["bin/hashish"]
 run = "mkdir -p bin && .tools/v/v -cc gcc -o bin/hashish cmd/hashish"
 

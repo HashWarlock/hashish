@@ -24,7 +24,7 @@ fn update_attention(mut summary map[string]json2.Any, entry map[string]json2.Any
 	if final_answer(entry) {
 		summary['answerRevision'] = revision
 	}
-	if action in ['generate', 'submit', 'claim', 'abort', 'complete', 'respond', 'reset', 'fail'] {
+	if action in ['generate', 'queue', 'submit', 'claim', 'abort', 'complete', 'respond', 'reset', 'fail'] {
 		summary.delete('failureCode')
 	}
 	if action == 'fail' && str_field(entry, 'status') == 'failed' {
