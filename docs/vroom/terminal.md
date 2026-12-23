@@ -28,6 +28,14 @@ The [V client](../../cmd/hashish/tui.v) uses `term.ui` for key and resize events
 
 One expanded message can use up to 4,096 source bytes. Line breaks and repeated spaces collapse into one space. Resizing retains the first visible text position or follows the bottom if you pressed End. Cell widths are estimates. Some graphemes, scripts and emoji can wrap differently in your terminal. Set `NO_COLOR=1` to turn off the accent color.
 
+## Pick a language
+
+Interactive labels default to English. Set `HASHISH_VROOM_LOCALE` to `de`, `en`, `es`, `fr`, `ja`, `ko`, `zh-Hans` or `zh-Hant`. For example, run `HASHISH_VROOM_LOCALE=fr-CA hashish vroom tui` in a POSIX shell to select French. In PowerShell set `$env:HASHISH_VROOM_LOCALE = 'fr-CA'` before starting the reader.
+
+Choose `system` to read the first defined locale from `LC_ALL`, `LC_MESSAGES` or `LANG`. A choice without a matching catalog tries the same environment, then falls back to English. Only these environment variables are inspected. There is no OS language API lookup. Start a new session to change languages.
+
+These [built-in catalogs](../../hashish/internal/roomterminal/labels.v) cover the interactive screen labels. Room titles, message text, command names, diagnostics and the plain snapshot format remain unchanged. [Locale selection](locale.md) uses a subset of BCP 47. The [translation index](translations.md) accepts data only. The [terminal theme](terminal-theme.md) formats the accent color. Registry following and principal choices are independent models.
+
 ## Take a snapshot
 
 ```sh

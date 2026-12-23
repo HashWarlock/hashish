@@ -124,7 +124,7 @@ fn checkpoint(root string, product string, actor string, id string, task_id stri
 	key := 'task-' + task_id
 	mut names := ['summary', key]
 	meter := if operation == .respond { meter_key(actor.all_after('@'))! } else { '' }
-	if meter != '' { names << meter }
+	if meter != '' { names << [meter, 'models-' + meter] }
 	for _ in 0 .. 8 {
 		snapshot := chord.select_docs(root, product, id, names)!
 		mut summary := checked_summary(snapshot, product)!
@@ -225,7 +225,7 @@ fn checkpoint(root string, product string, actor string, id string, task_id stri
 		if 'retry' in task { entry['retry'] = field(task, 'retry') }
 		mut put := {key: json2.Any(task)}
 		// Retry a raced meter update against the same snapshot as the task.
-		if operation == .respond { put[meter] = updated_usage(snapshot, meter, result)! }
+		if operation == .respond { put_usage(snapshot, meter, str_field(task, 'provider'), result, mut put)! }
 		commit_entry(root, product, digest(entry), snapshot.revision, mut summary, mut entry, mut put) or {
 			if err.msg() == 'Revision conflict' { continue }
 			return err

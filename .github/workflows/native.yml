@@ -239,6 +239,28 @@ jobs:
           }
           console.log('Vroom terminal batch', JSON.stringify({view,filter}));
           NODE
+      - name: Measure model accounting and translation catalog checks
+        shell: bash
+        env:
+          HASHISH_USAGE_BENCH: '1'
+          HASHISH_CATALOG_FRESHNESS_BENCH: '1'
+        run: |
+          .tools/v/v -cc ${{ matrix.cc }} hashish/internal/durable/usage_state_test.v > "$RUNNER_TEMP/usage.json"
+          .tools/v/v -cc ${{ matrix.cc }} hashish/internal/chord/catalog_freshness_test.v > "$RUNNER_TEMP/catalog.json"
+          node - "$RUNNER_TEMP/usage.json" "$RUNNER_TEMP/catalog.json" <<'NODE'
+          const assert = require('node:assert/strict');
+          const usage = require(process.argv[2]);
+          const catalog = require(process.argv[3]);
+          assert.deepEqual([usage.models,usage.records],[256,512]);
+          assert.deepEqual([catalog.catalogs,catalog.keys,catalog.missing,catalog.obsolete],[41,3420,41,41]);
+          for (const row of [usage,catalog]) {
+            assert.deepEqual([row.warmup,row.samples,row.ns.length],[10,100,100]);
+            assert.ok(row.ns.every(n => Number.isSafeInteger(n) && n>0));
+            const sorted = row.ns.toSorted((a,b) => a-b);
+            for (const p of [50,95,99]) assert.equal(row['p'+p+'Ns'],sorted[p-1]);
+          }
+          console.log('Vroom usage batch', JSON.stringify({usage,catalog}));
+          NODE
       - name: Measure Chord worker lifecycle decisions
         shell: bash
         env:

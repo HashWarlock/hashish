@@ -353,6 +353,8 @@ async function openVroom(t, mobile = false, providers = [], worker) {
     }
     if (request.product !== product.id || !product.permissions.includes(tool)) return deny();
     if (tool === 'vroom.stats') return json({product:product.id,usage,
+      usageByModel:{models:usage.responses ? [{provider:'worker.operations',model:'fixture-model',...usage}] : [],
+        unattributed:{responses:0,inputTokens:0,outputTokens:0}},
       storage:{objects:1,commits:4,versions:12,liveBytes:1024,storedBytes:2048},
       operations:[{action:'vroom.read',completed:12,failure:2,denied:0,p50Ms:3,p95Ms:10,p99Ms:11}]});
     if (['create','fork'].includes(args.action) && !rooms.has(args.id)) {
@@ -1076,6 +1078,8 @@ test('Vroom model prompts use a selected worker and leave ordinary messages inde
   await page.getByText(/Only responses to your prompts/).waitFor();
   assert.deepEqual(await page.locator('.room-usage dt').allTextContents(),['Responses','Input tokens','Output tokens']);
   assert.deepEqual(await page.locator('.room-usage dd').allTextContents(),['1','40','11']);
+  assert.deepEqual(await page.locator('.room-models tbody th').allTextContents(),['worker.operations / fixture-model']);
+  assert.deepEqual(await page.locator('.room-models tbody td').allTextContents(),['1','40','11']);
   assert.ok(await page.locator('dialog').evaluate(el => el.scrollWidth <= el.clientWidth));
   await btn('Close dialog').tap();
   assert.equal(await input.inputValue(),'Separate draft');

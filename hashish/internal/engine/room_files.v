@@ -9,11 +9,15 @@ import json2
 // Recheck signed-in identity and the approved product after a long read.
 // The host already checked policy and input schema on entry.
 fn (h Harness) recheck_room_read(host Host) ! {
+	h.recheck_room_permission(host, 'vroom.read')!
+}
+
+fn (h Harness) recheck_room_permission(host Host, tool string) ! {
 	if host.identify()!.principal()! != host.user { return error('Vroom account changed') }
 	current := host.open(h.root, false)!
 	access := current.grants(host.user, host.actor)!
 	if current.broker.product_id != h.broker.product_id
-		|| 'vroom.read' !in current.map_skills(host.actor, access.workflow_only) {
+		|| tool !in current.map_skills(host.actor, access.workflow_only) {
 		return error('Vroom read access changed')
 	}
 }

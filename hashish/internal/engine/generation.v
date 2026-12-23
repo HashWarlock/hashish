@@ -7,6 +7,7 @@ import hashish.internal.model { Graph, field, sorted_keys, str_field }
 import hashish.internal.schema
 import hashish.internal.vroom
 import json2
+import time
 
 // Provider names resolve only to approved single-step workers. Never accept
 // executable paths, model URLs, identities, digests, or packets from clients.
@@ -102,7 +103,11 @@ fn (h Harness) run_generation(host Host, id string, task_id string, info map[str
 			return error('Generation context or policy changed')
 		}
 		span := host.trace.start(host.actor, 'vroom.inference', '')!
-		publish := fn [h, host, task, product, actor, id, task_id, lease] (model_name string, text string) ! {
+		// The stream invokes this callback serially. Measure the first
+		// committed preview per attempt, not the first unverified byte.
+		timer := time.new_stopwatch()
+		mut seen := false
+		publish := fn [h, host, task, product, actor, id, task_id, lease, timer, mut seen] (model_name string, text string) ! {
 			progress := host.trace.start(host.actor, 'vroom.preview', '')!
 			h.verify_release(host, id, task) or {
 				progress.finish('denied')!
@@ -111,6 +116,10 @@ fn (h Harness) run_generation(host Host, id string, task_id string, info map[str
 			durable.preview(h.root, product, actor, id, task_id, lease, model_name, text) or {
 				progress.finish('failure')!
 				return err
+			}
+			if !seen {
+				seen = true
+				host.trace.event(host.actor, 'vroom.first_preview', '', 'success', timer)!
 			}
 			progress.finish('success')!
 		}

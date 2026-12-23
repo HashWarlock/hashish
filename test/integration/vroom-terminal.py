@@ -26,15 +26,16 @@ def expect(fd, marker, stage, timeout=14):
     raise RuntimeError("Terminal did not reach " + stage)
 
 
-def run(exit_key, status):
+def run(exit_key, status, locale, position):
     fd, keyboard = pty.openpty()
     resize(keyboard, 92, 14)
     modes = termios.tcgetattr(keyboard)
     cli, root, room = sys.argv[1:]
     child = subprocess.Popen([cli, "vroom", "tui", room, "--root", root],
-                             stdin=keyboard, stdout=keyboard, stderr=subprocess.DEVNULL)
+                             stdin=keyboard, stdout=keyboard, stderr=subprocess.DEVNULL,
+                             env={**os.environ, "HASHISH_VROOM_LOCALE": locale, "LC_ALL": "es_MX.UTF-8"})
     try:
-        expect(fd, b"Message 2 of 2", "initial view")
+        expect(fd, position, "initial view")
         if exit_key:
             os.write(fd, exit_key)
         else:
@@ -68,7 +69,7 @@ def run(exit_key, status):
         os.close(keyboard)
 
 
-run(b"q", 0)
-run(b"\x03", 130)
-run(None, 1)
+run(b"q", 0, "fr-CA", b"Message 2 sur 2")
+run(b"\x03", 130, "system", b"Mensaje 2 de 2")
+run(None, 1, "en", b"Message 2 of 2")
 print("closed", flush=True)

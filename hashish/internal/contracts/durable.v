@@ -142,3 +142,14 @@ pub fn durable_counter(total i64, delta i64) i64
 	if total < 0 || delta < 0 || total > 9223372036854775807 - delta { return -1 }
 	return total + delta
 }
+
+// Counters written by an older client may have no model breakdown.
+// Reject a corrupt or inconsistent pair instead of reporting negative use.
+pub fn durable_remainder(total i64, attributed i64) i64
+	ensures
+		(result == -1) == (total < 0 || attributed < 0 || attributed > total)
+		result == -1 || (result >= 0 && result <= total && result + attributed == total)
+{
+	if total < 0 || attributed < 0 || attributed > total { return -1 }
+	return total - attributed
+}

@@ -60,34 +60,34 @@ fn wrap_text(s string, width int) []string {
 }
 
 fn (b Browser) labels(width int) (string, string, string, string) {
-	mut title := 'Vroom  /  Rooms'
-	mut subtitle := '${b.total} rooms   Live'
-	mut status := 'No rooms'
-	mut help := 'Up/Down  Select    Enter  Open    R  Refresh    Q  Quit'
+	mut title := 'Vroom  /  ' + b.label('rooms')
+	mut subtitle := b.number_label('roomCount', '') + '   ' + b.label('live')
+	mut status := b.label('noRooms')
+	mut help := b.label('selectHelp')
 	if b.room != '' {
-		title = 'Vroom  /  Messages'
-		mode := if b.follows() { 'Live' } else { 'Pinned' }
-		subtitle = '${mode}   Revision ${b.revision}   ${b.room}'
-		status = 'No messages'
-		help = 'Left/Right  Pages    Enter  Read    R  Latest    Esc  Rooms    Q  Quit'
+		title = 'Vroom  /  ' + b.label('messages')
+		mode := if b.follows() { b.label('live') } else { b.label('pinned') }
+		subtitle = mode + '   ' + b.label('revision') + ' ' + b.revision.str() + '   ' + b.room
+		status = b.label('noMessages')
+		help = b.label('pageHelp')
 		if b.rows.len > 0 {
 			row := b.rows[b.index]
-			status = 'Message ${row.id} of ${b.total}'
+			status = b.number_label('messageCount', row.id)
 			if b.detail {
-				title = 'Vroom  /  ${row.label}  /  Message ${row.id}'
-				help = 'Up/Down  Scroll    Esc  Messages    R  Latest    Q  Quit'
+				title = 'Vroom  /  ' + b.label(row.label) + '  /  ' + b.number_label('message', row.id)
+				help = b.label('detailHelp')
 			}
 		}
 	} else if b.rows.len > 0 {
-		status = '${b.index + 1} of ${b.total}   ${b.rows[b.index].id}'
+		status = b.number_label('position', (b.index + 1).str()) + '   ' + b.rows[b.index].id
 	}
-	if width < help.len {
+	if clip(help, width) != help {
 		help = if b.detail {
-			'Esc Back  R Latest  Q Quit'
+			b.label('shortDetail')
 		} else if b.room != '' {
-			'H/L Pages  Esc Back  Q Quit'
+			b.label('shortPages')
 		} else {
-			'Enter Open  R Refresh  Q Quit'
+			b.label('shortRooms')
 		}
 	}
 	return title, subtitle, status, help
@@ -100,7 +100,7 @@ pub fn (b Browser) screen(columns int, height int, color bool, truecolor bool) !
 	clear := '\x1b[2J\x1b[H'
 	if columns < 30 || height < 6 {
 		if columns < 2 || height < 1 { return clear }
-		return clear + clip('Resize to 30 x 6 or press Q', columns - 1)
+		return clear + clip(b.label('resize'), columns - 1)
 	}
 	width, body := dimensions(columns, height)
 	title, subtitle, status, help := b.labels(width)
@@ -118,9 +118,9 @@ pub fn (b Browser) screen(columns int, height int, color bool, truecolor bool) !
 		for i in window.start .. window.end {
 			row := b.rows[i]
 			prefix := if b.room == '' {
-				if row.label == 'archived' { '[Archived] ' } else { '' }
+				if row.label == 'archived' { '[' + b.label('archived') + '] ' } else { '' }
 			} else {
-				'${row.id}  ${row.label}  '
+				row.id + '  ' + b.label(row.label) + '  '
 			}
 			line := clip(prefix + row.text, width - 2)
 			content := if i == b.index {

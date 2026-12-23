@@ -126,8 +126,8 @@ fn accent(text string, color bool, truecolor bool) string {
 		}
 	}
 	depth := if truecolor { chord.ColorDepth.truecolor } else { chord.ColorDepth.palette256 }
-	code := chord.terminal_color(palette, 'accent', depth, .fg)
-	return '\x1b[' + code + 'm' + text + '\x1b[39m'
+	theme := chord.terminal_theme(palette, depth)
+	return theme.fg('accent', text)
 }
 
 fn filtered(text string) !string {

@@ -165,12 +165,12 @@ fn (h Harness) vroom_request(host Host, tool string, args map[string]json2.Any, 
 	id := str_field(args, 'id')
 	match tool {
 		'vroom.stats' {
-			return {
-				'product': json2.Any(product)
-				'storage': chord.metrics(h.root, product)!
-				'operations': telemetry.vroom_metrics(h.root, host.user)!
-				'usage': durable.usage(h.root, product, host.user)!
-			}
+			mut report := durable.usage_report(h.root, product, host.user)!
+			report['product'] = product
+			report['storage'] = chord.metrics(h.root, product)!
+			report['operations'] = telemetry.vroom_metrics(h.root, host.user)!
+			h.recheck_room_permission(host, 'vroom.stats')!
+			return report
 		}
 		'vroom.read' {
 			if args.len == 0 {

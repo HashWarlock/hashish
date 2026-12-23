@@ -2131,7 +2131,7 @@ class Vrooms {
   }
 
   metrics() {
-    return this.report('vroom.stats',{},'Vroom metrics',({storage,operations,usage}) => {
+    return this.report('vroom.stats',{},'Vroom metrics',({storage,operations,usage,usageByModel}) => {
       const counter = (label,value) => node('div','',node('dt','',label),node('dd','',value));
       const view = node('div','stack',node('h3','',product.name + ' · Product storage'),
         muted(storage.objects + ' objects · ' + storage.commits + ' commits · ' + storage.versions + ' versions'),
@@ -2139,8 +2139,19 @@ class Vrooms {
         node('h3','','Your model usage'),
         muted('Only responses to your prompts across this product’s Vrooms are counted.'),
         node('dl','room-usage',counter('Responses',usage.responses),counter('Input tokens',usage.inputTokens),
-          counter('Output tokens',usage.outputTokens)),
-        node('h3','','Your operations'),muted('Latency percentiles are in milliseconds.'));
+          counter('Output tokens',usage.outputTokens)));
+      if (usageByModel?.models.length || usageByModel?.unattributed.responses) {
+        const table = node('table','room-metrics room-models',
+          node('thead','',node('tr','',...['Provider / model','Responses','Input','Output'].map(name => node('th','',name)))));
+        const body = node('tbody');
+        const append = (label,row) => body.append(node('tr','',node('th','',label),
+          ...[row.responses,row.inputTokens,row.outputTokens].map(n => node('td','',n))));
+        for (const row of usageByModel.models) append(row.provider + ' / ' + row.model,row);
+        if (usageByModel.unattributed.responses) append('Unattributed',usageByModel.unattributed);
+        table.append(body);
+        view.append(node('div','room-metrics-scroll',table));
+      }
+      view.append(node('h3','','Your operations'),muted('Latency percentiles are in milliseconds.'));
       if (!operations.length) view.append(muted('No completed operations yet.'));
       else {
         const headings = ['Action','Calls','Failed','Denied','p50','p95','p99'];

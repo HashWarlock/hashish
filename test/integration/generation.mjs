@@ -52,9 +52,10 @@ export async function modelFixture(home, policy, first, streaming = false) {
         res.end();
         return;
       }
-      if (['Revoke during inference','Decline this response'].includes(prompt)) await delay(450);
+      const twoPreviews = prompt === 'Who owns our new dispatch handoff?';
+      if (twoPreviews || ['Revoke during inference','Decline this response'].includes(prompt)) await delay(650);
       res.write(part({content:content.slice(cut)}));
-      if (prompt.startsWith('Cancel during ')) await delay(450);
+      if (twoPreviews || prompt.startsWith('Cancel during ')) await delay(650);
       res.end(part({},'stop') +
         event({choices:[],usage}) + 'data: [DONE]\n\n');
       return;
@@ -88,7 +89,9 @@ export async function modelFixture(home, policy, first, streaming = false) {
 export async function exerciseGeneration(cli, root, command, first, peer, mapper, curator, fixture, file, policy, user) {
   const { calls } = fixture;
   const start = calls.length;
-  const before = (await command(first,'vroom','stats')).usage;
+  const initial = await command(first,'vroom','stats');
+  const before = initial.usage;
+  const firstPreviews = info => info.operations.find(op=>op.action==='vroom.first_preview')?.success || 0;
   const product = (await mapper.post('map.view')).products[0];
   assert.deepEqual(product.providers.map(p => p.name), ['local_reply']);
   assert.ok(product.permissions.includes('vroom.generate'));
@@ -137,6 +140,14 @@ export async function exerciseGeneration(cli, root, command, first, peer, mapper
   assert.equal(room.entries.at(-1).action,'respond');
   assert.equal(room.entries.at(-1).message,answer);
   assert.equal(room.tasks[0].lease,undefined);
+  const measured = await command(first,'vroom','stats');
+  assert.equal(firstPreviews(measured) - firstPreviews(initial), fixture.streaming ? 1 : 0);
+  if (fixture.streaming) {
+    assert.equal(room.entries.filter(e=>e.action==='preview').length,2);
+    const firstTime = measured.operations.find(op=>op.action==='vroom.first_preview');
+    assert.equal(firstTime.completed,firstTime.success);
+    assert.ok(firstTime.minMs >= 0 && firstTime.p99Ms >= firstTime.p50Ms);
+  }
   // Only the viewer of a committed answer may change their own mark.
   // Reads, provider execution and shared transcript history do not do so.
   const seen = (revision,status=200) => mapper.post('vroom.seen',{id,answerRevision:revision},status);
@@ -267,7 +278,13 @@ export async function exerciseGeneration(cli, root, command, first, peer, mapper
   const stats = await command(first,'vroom','stats');
   assert.deepEqual(stats.usage, {responses:before.responses+3, inputTokens:before.inputTokens+309,
     outputTokens:before.outputTokens+51});
-  assert.deepEqual((await command(peer,'vroom','stats')).usage, {responses:0,inputTokens:0,outputTokens:0});
+  const noUsage = {responses:0,inputTokens:0,outputTokens:0};
+  const other = await command(peer,'vroom','stats');
+  assert.deepEqual(other.usage, noUsage);
+  assert.deepEqual(other.usageByModel, {models:[], unattributed:noUsage});
+  assert.equal(firstPreviews(other),0);
+  assert.deepEqual(stats.usageByModel, {models:[{provider:'local_reply',model:'qwen3:0.6b',
+    ...stats.usage,totalTokens:stats.usage.inputTokens+stats.usage.outputTokens}],unattributed:noUsage});
   const marks = stats.operations.find(op=>op.action==='map.vroom.seen');
   assert.ok(marks.success>=5 && marks.failure>=4 && marks.p99Ms>=marks.p50Ms);
   assert.ok(!(await command(peer,'vroom','stats')).operations.some(op=>op.action==='map.vroom.seen'));
@@ -310,7 +327,10 @@ export async function exerciseGeneration(cli, root, command, first, peer, mapper
     assert.equal(stopped.retry,undefined);
     assert.equal(calls.filter(c=>c.key===cut.taskId).length,1);
   }
-  assert.deepEqual((await command(first,'vroom','stats')).usage,stats.usage);
+  const final = await command(first,'vroom','stats');
+  assert.deepEqual(final.usage,stats.usage);
+  assert.deepEqual(final.usageByModel,stats.usageByModel);
+  assert.equal(firstPreviews(final) - firstPreviews(stats),fixture.streaming ? 1 : 0);
   const audit = readFileSync(join(root,'.hashstack/audit.sqlite'),'latin1');
   assert.ok(!audit.includes('provider-private-detail'));
   assert.ok(!audit.includes(input.prompt) && !audit.includes(answer));

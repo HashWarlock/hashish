@@ -12,6 +12,7 @@ pub type Reader = fn (string, int, int) !json2.Any
 pub struct Browser {
 	read Reader @[required]
 mut:
+	captions map[string]string
 	room     string
 	revision int
 	total    int

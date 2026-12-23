@@ -164,6 +164,7 @@ fn (h Harness) map_request(host Host, op Operation, access UserAccess) !json2.An
 	args := field(op.request, 'args').as_map()
 	h.check_interactive_feature(host, tool, args, skills)!
 	result := h.invoke(host, name, args)!
+	if tool == 'vroom.stats' { return map_metric_numbers(result) }
 	if tool == 'vroom.read' {
 		if args.len == 1 && 'id' in args { return h.viewer_rooms(host, [result])[0] }
 		if args.len == 0 {
@@ -314,4 +315,24 @@ pub fn serve_map(root string, path string) ! {
 		return serve_worker_map(session)
 	}
 	canvas.serve(session)!
+}
+
+// The canvas parses JSON into IEEE-754 numbers. Preserve exact integer
+// counters outside the safe range while leaving CLI and MCP types intact.
+fn map_metric_numbers(value json2.Any) json2.Any {
+	match value {
+		i64 {
+			if value > 9007199254740991 { return value.str() }
+		}
+		[]json2.Any {
+			return value.map(map_metric_numbers(it))
+		}
+		map[string]json2.Any {
+			mut result := map[string]json2.Any{}
+			for label, item in value { result[label] = map_metric_numbers(item) }
+			return result
+		}
+		else {}
+	}
+	return value
 }

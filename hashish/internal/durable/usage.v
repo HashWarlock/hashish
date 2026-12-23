@@ -1,6 +1,5 @@
 module durable
 
-import hashish.internal.chord
 import hashish.internal.contracts
 import hashish.internal.model { field, sha, valid_principal }
 import hashish.internal.schema { schema_integer }
@@ -55,27 +54,16 @@ fn usage_document(value json2.Any) !map[string]json2.Any {
 		if count < 0 || count.str() != raw.str() { return error('Invalid Vroom usage count') }
 		decoded[name] = count
 	}
+	if field(decoded, 'responses').i64() == 0 && (field(decoded, 'inputTokens').i64() != 0
+		|| field(decoded, 'outputTokens').i64() != 0) {
+		return error('Inconsistent Vroom usage counts')
+	}
 	return decoded
 }
 
 // Each room records only its own accepted responses. A fork inherits the
 // transcript but never the parent's meter. No provider attempts, prompts
 // or model text are copied into this private document.
-fn updated_usage(snapshot chord.Snapshot, key string, result map[string]json2.Any) !json2.Any {
-	previous := if key in snapshot.docs { usage_document(field(snapshot.docs, key))! } else { empty_usage() }
-	return stored_usage(sum_usage(previous, {
-		'responses': json2.Any(i64(1))
-		'inputTokens': field(result, 'inputTokens')
-		'outputTokens': field(result, 'outputTokens')
-	})!)
-}
-
 pub fn usage(root string, product string, user string) !json2.Any {
-	validate_scope(product)!
-	key := meter_key(user)!
-	mut total := empty_usage()
-	for snapshot in chord.list(root, product, key)! {
-		total = sum_usage(total, usage_document(field(snapshot.docs, key))!)!
-	}
-	return total
+	return field(usage_report(root, product, user)!, 'usage')
 }

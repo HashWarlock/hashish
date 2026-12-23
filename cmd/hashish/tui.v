@@ -50,6 +50,17 @@ fn terminal_loop(cmd Arguments) ! {
 	mut browser := hashish.open_terminal(cmd.root, cmd.values['policy'], cmd.args[1] or { '' }) or {
 		return error('Cannot open Vroom. Check your sign-in, product and room access.')
 	}
+	choice := os.getenv('HASHISH_VROOM_LOCALE')
+	if choice != '' {
+		mut preferred := []string{}
+		for name in ['LC_ALL', 'LC_MESSAGES', 'LANG'] {
+			value := os.getenv(name)
+			if value == '' { continue }
+			preferred << value.all_before('.').all_before('@').replace('_', '-')
+			break
+		}
+		browser.localize(if choice == 'system' { '' } else { choice }, preferred)!
+	}
 	color := os.getenv('NO_COLOR') == ''
 	rgb := os.getenv('COLORTERM') in ['truecolor', '24bit']
 	keys := chan string{cap: 32}

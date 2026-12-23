@@ -191,3 +191,40 @@ fn test_terminal_view_benchmark() ! {
 		'p99Ns':    ordered[98]
 	})))
 }
+
+fn test_reader_translation_catalogs_leave_product_text_alone() ! {
+	mut feed := &Feed{}
+	mut b := start_browser(mut feed, '')!
+	baseline := b.screen(110, 24, true, true)!
+	assert captions.len == 8
+	for catalog in captions {
+		assert catalog.messages.len == 21
+		assert b.localize(catalog.locale, [])! == catalog.locale
+		for id, _ in captions[0].messages {
+			text := catalog.messages[id]
+			assert text.len > 0 && !text.contains('\x1b')
+			assert b.label(id) == text
+		}
+		visible := b.screen(110, 24, true, true)!
+		assert visible.contains(catalog.messages['rooms']) && visible.contains('> One')
+		assert !visible.contains('evil') && !visible.contains('{n}')
+		if catalog.locale == 'en' {
+			assert visible == baseline
+		}
+		b.handle('enter', 110, 24)!
+		assert b.screen(110, 24, false, false)!.contains(catalog.messages['messages'])
+		b.handle('enter', 110, 24)!
+		for width in [30, 42, 80, 120] {
+			pinned := b.screen(width, 10, false, false)!
+			assert pinned.contains(catalog.messages['pinned'])
+			assert pinned.contains('Entry 45 ') && !pinned.contains('private')
+			assert chord.filter_output(pinned)! == pinned
+		}
+		b.handle('escape', 110, 24)!
+		b.handle('escape', 110, 24)!
+	}
+	assert b.localize('fr-CA', ['de-DE'])! == 'fr'
+	assert b.localize('', ['es-MX'])! == 'es'
+	assert b.localize('\x1b[1m', [])! == 'en'
+	assert b.screen(110, 24, true, true)! == baseline
+}

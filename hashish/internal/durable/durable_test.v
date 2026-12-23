@@ -1,5 +1,6 @@
 module durable
 
+import hashish.internal.chord
 import hashish.internal.model { encode, field, parse_json, sha, str_field }
 import json2
 import os
@@ -689,6 +690,13 @@ fn test_usage_is_subject_scoped_and_counts_only_accepted_room_local_responses() 
 	apply(root, 'shop', one, edit(child, 7, 'reset'))!
 	assert_meter(root, user, 3)!
 	assert_meter(root, sha('b'), 1)!
+	for i, owner in [user, sha('b')] {
+		detail := model_stats(root, owner)!
+		models := field(detail, 'models').as_array()
+		assert models.len == 1
+		assert field(models[0].as_map(), 'responses').int() == [3, 1][i]
+		assert field(detail, 'unattributed').as_map() == empty_usage()
+	}
 	assert !encode(read(root, 'shop', child)!).contains(meter_key(user)!)
 	assert !encode(watch(root, 'shop', id, 0, 100)!).contains(meter_key(user)!)
 }
@@ -882,4 +890,110 @@ fn test_cancellation_tolerates_only_intervening_previews_of_the_same_task() ! {
 	assert str_field(field(last, 'interrupted').as_map(), 'text') == 'ABC'
 	cancel['revision'] = 8
 	if _ := abort(root, 'shop', a, cancel) { assert false }
+}
+
+fn model_stats(root string, user string) !map[string]json2.Any {
+	return field(usage_report(root, 'shop', user)!, 'usageByModel').as_map()
+}
+
+fn test_model_usage_legacy_clients_identical_model_names_and_wide_counts() ! {
+	root := sample_root()
+	defer { os.rmdir_all(root) or {} }
+	id := create(root)!
+	user := sha('a')
+	actor := person('a')
+	// Emulate a pre-breakdown room with one counter beyond a double's
+	// exact integer range. Keep those counts with no invented provider.
+	large := i64(9007199254740993)
+	before := {
+		'responses': json2.Any(large)
+		'inputTokens': json2.Any(large)
+		'outputTokens': json2.Any(i64(2))
+	}
+	mut summary := list(root, 'shop')![0].as_map().clone()
+	mut entry := edit(id, 1, 'rename')
+	entry['at'] = timestamp()
+	entry['actor'] = actor
+	summary['title'] = field(entry, 'title')
+	mut put := {meter_key(user)!: stored_usage(before)}
+	commit_entry(root, 'shop', sha('prior'), 1, mut summary, mut entry, mut put)!
+	for i, provider in ['zeta', 'alpha', 'zeta'] {
+		mut args := inference(id, 2 + 3 * i)
+		args['provider'] = provider
+		task_id := str_field(generate(root, 'shop', actor, args)!.as_map(), 'taskId')
+		lease := str_field(claim(root, 'shop', actor, id, task_id)!.as_map(), 'lease')
+		assert publish_metered(root, actor, id, task_id, lease)
+	}
+	assert field(usage(root, 'shop', user)!.as_map(), 'inputTokens').i64() == large + 369
+	stats := model_stats(root, user)!
+	assert encode(field(stats, 'unattributed')) == encode(before)
+	rows := field(stats, 'models').as_array()
+	assert rows.len == 2
+	for i, row in rows {
+		assert str_field(row.as_map(), 'provider') == ['alpha', 'zeta'][i]
+		assert str_field(row.as_map(), 'model') == 'local/assistant:1.3'
+		assert field(row.as_map(), 'responses').int() == i + 1
+		assert field(row.as_map(), 'totalTokens').int() == 130 * (i + 1)
+	}
+	assert !encode(stats).contains('pickup')
+	assert !encode(stats).contains(id)
+	assert field(model_stats(root, sha('b'))!, 'models').as_array().len == 0
+}
+
+fn test_model_meter_rejects_corrupt_and_unreconciled_charges() ! {
+	total := {
+		'responses': json2.Any(i64(1))
+		'inputTokens': json2.Any(i64(6))
+		'outputTokens': json2.Any(i64(1))
+	}
+	for name in ['bad', 'provider/', 'x b/y', 'provider/a b', '/m'] {
+		mut meter := ModelMeter{}
+		if _ := meter.collect({name: stored_usage(total)}, total) { assert false }
+	}
+	for bad in ['-1', '01', '0', '5', '7', '1.0', '9223372036854775808'] {
+		mut row := stored_usage(total).as_map().clone()
+		row['inputTokens'] = bad
+		mut meter := ModelMeter{}
+		if _ := meter.collect({'provider/m': json2.Any(row)}, total) { assert false }
+	}
+	mut meter := ModelMeter{}
+	if _ := meter.collect({'a/x': stored_usage(total), 'a/y': stored_usage(total)}, total) {
+		assert false
+	}
+}
+
+fn test_model_usage_cap_preserves_old_keys_and_unattributed_counts() ! {
+	weight := {
+		'responses': json2.Any(i64(1))
+		'inputTokens': json2.Any(i64(0))
+		'outputTokens': json2.Any(i64(0))
+	}
+	mut invalid := weight.clone()
+	invalid['responses'] = i64(0)
+	invalid['inputTokens'] = i64(1)
+	if _ := usage_document(stored_usage(invalid)) { assert false }
+	mut rows := map[string]json2.Any{}
+	for i in 0 .. max_room_models {
+		rows['p${i}/local/assistant:1.3'] = stored_usage(weight)
+	}
+	mut counts := weight.clone()
+	counts['responses'] = i64(max_room_models)
+	key := meter_key(sha('a'))!
+	subkey := 'models-' + key
+	mut docs := {key: stored_usage(counts), subkey: json2.Any(rows)}
+	for provider in ['overflow', 'p0'] {
+		mut put := map[string]json2.Any{}
+		put_usage(chord.Snapshot{docs: docs}, key, provider, response(), mut put)!
+		assert (subkey in put) == (provider == 'p0')
+		for name, value in put { docs[name] = value }
+	}
+	mut meter := ModelMeter{}
+	aggregate := usage_document(field(docs, key))!
+	others := meter.collect(field(docs, subkey), aggregate)!
+	assert field(aggregate, 'responses').int() == max_room_models + 2
+	assert meter.responses.len == max_room_models
+	assert meter.responses['p0/local/assistant:1.3'] == 2
+	assert field(others, 'responses').int() == 1
+	assert field(others, 'inputTokens').int() == 123
+	assert field(others, 'outputTokens').int() == 7
 }

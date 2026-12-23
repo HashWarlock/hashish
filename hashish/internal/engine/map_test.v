@@ -721,3 +721,20 @@ fn test_map_subscription_uses_the_selected_product_over_memory() ! {
 		}
 	}
 }
+
+fn test_map_preserves_exact_usage_in_nested_metric_rows() {
+	wide := i64(9007199254740993)
+	row := json2.Any({
+		'responses': json2.Any(i64(9007199254740991))
+		'inputTokens': json2.Any(wide)
+		'outputTokens': json2.Any(max_i64)
+		'model': json2.Any('test-model')
+	})
+	result := map_metric_numbers({'models': json2.Any([row])})
+	display := field(result.as_map(), 'models').as_array()[0].as_map()
+	assert field(display, 'responses') == json2.Any(i64(9007199254740991))
+	assert str_field(display, 'inputTokens') == wide.str()
+	assert str_field(display, 'outputTokens') == max_i64.str()
+	assert str_field(display, 'model') == 'test-model'
+	assert field(row.as_map(), 'inputTokens') == json2.Any(wide)
+}

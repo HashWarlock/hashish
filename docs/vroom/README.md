@@ -75,7 +75,7 @@ See [request examples, retry semantics and task recovery](../durable.md). For li
 | Skill | Required steps beyond its own | Behavior |
 | --- | --- | --- |
 | `vroom_read` | None | List summaries, read a transcript, list or read files, search messages and history or watch up to 100 local revisions after a cursor |
-| `vroom_stats` | `vroom.read` | Show product storage counts and the current user's action metrics and accepted response and token counts |
+| `vroom_stats` | `vroom.read` | Show product storage, your action timings and [accepted responses and tokens by model](quality.md#personal-model-usage) |
 | `vroom_write` | `vroom.read` | Edit room content or change files at a known revision. Submitting a check also requires execution access |
 | `vroom_context` | `vroom.read`, `context.build` | Resolve an exact room revision against the current authorized product view |
 | `vroom_handoff` | `vroom.read`, `vroom.context`, `context.build` | Render selected references for one destination. Records and fields require `context.get` at the source |
