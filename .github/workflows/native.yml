@@ -162,6 +162,22 @@ jobs:
       - name: Check the Vroom link client over pipes
         shell: bash
         run: node --test test/integration/vroom-follow.test.mjs
+      - name: Measure Chord worker lifecycle decisions
+        shell: bash
+        env:
+          HASHISH_WORKER_BENCH: '1'
+        run: |
+          .tools/v/v -cc ${{ matrix.cc }} hashish/internal/chord/worker_bench_test.v > "$RUNNER_TEMP/worker-timing.json"
+          node - "$RUNNER_TEMP/worker-timing.json" <<'NODE'
+          const assert = require('node:assert/strict');
+          const batch = require(process.argv[2]);
+          assert.deepEqual([batch.cycles,batch.events,batch.warmup,batch.samples],[128,1280,10,100]);
+          assert.equal(batch.ns.length,batch.samples);
+          assert.ok(batch.ns.every(n => Number.isSafeInteger(n) && n > 0));
+          const sorted = [...batch.ns].sort((a,b) => a-b);
+          for (const p of [50,95,99]) assert.equal(batch['p'+p+'Ns'], sorted[p-1]);
+          console.log('Vroom worker batch', JSON.stringify(batch));
+          NODE
       - name: Measure in-memory Chord transport
         shell: bash
         env:

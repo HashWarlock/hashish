@@ -564,6 +564,12 @@ fn test_pending_discovery_is_owner_scoped_bounded_ordered_and_revalidated() ! {
 	assert results.map(str_field(it.as_map(), 'id')) == [first,second]
 	assert pending(root, 'shop', a, 1)! == results[..1]
 	assert pending_for(root, 'shop', a, 1, [])! == results[1..]
+	assert pending_in_room(root, 'shop', a, first, 1, [])!.len == 0
+	assert pending_in_room(root, 'shop', a, second, 1, [])! == results[1..]
+	assert pending_in_room(root, 'shop', b, second, 1, [])!.len == 0
+	for invalid in ['', '../room', '00000000-0000-4000-b000-000000000010'] {
+		if _ := pending_in_room(root, 'shop', a, invalid, 1, []) { assert false }
+	}
 	assert pending_for(root, 'shop', a, 1, ['model.other'])! == results[1..]
 	assert pending_for(root, 'shop', a, 1, ['model.local'])! == results[..1]
 	assert pending_for(root, 'shop', a, 100, ['model.local'])! == results

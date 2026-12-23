@@ -1,0 +1,351 @@
+{
+  "revision": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "entry": "packages/chord/src/node/workers/index.ts",
+  "child": "packages/chord/src/node/workers/child.ts",
+  "api": [
+    {
+      "symbol": "CrossedError",
+      "file": "control.ts",
+      "entries": [
+        "./workers",
+        "./workers/child"
+      ],
+      "implementation": "WorkerError",
+      "source": "worker_control.v",
+      "test": "worker_conformance_test.v",
+      "check": "test_pinned_worker_errors_and_reports",
+      "status": "Adapted",
+      "behavior": "Carries the message and optional Chord code and reason across the control channel.",
+      "scope": "V represents omitted fields with empty strings and excludes stacks and private causes."
+    },
+    {
+      "symbol": "CrossedReport",
+      "file": "control.ts",
+      "entries": [
+        "./workers",
+        "./workers/child"
+      ],
+      "implementation": "WorkerReport",
+      "source": "worker_control.v",
+      "test": "worker_conformance_test.v",
+      "check": "test_pinned_worker_errors_and_reports",
+      "status": "Adapted",
+      "behavior": "Groups plugin changes, per-plugin failures and object outcomes with their causes.",
+      "scope": "V validates the object outcome and cause combinations when encoding and decoding."
+    },
+    {
+      "symbol": "crossed",
+      "file": "control.ts",
+      "entries": [
+        "./workers",
+        "./workers/child"
+      ],
+      "implementation": "crossed",
+      "source": "worker_control.v",
+      "test": "worker_conformance_test.v",
+      "check": "test_pinned_worker_errors_and_reports",
+      "status": "Adapted",
+      "behavior": "Projects a worker error onto its public fields. The fixture checks 279 outbound errors.",
+      "scope": "Callers supply a typed error. JavaScript thrown values and getters are outside this interface."
+    },
+    {
+      "symbol": "crossedReport",
+      "file": "control.ts",
+      "entries": [
+        "./workers",
+        "./workers/child"
+      ],
+      "implementation": "crossed_report",
+      "source": "worker_control.v",
+      "test": "worker_conformance_test.v",
+      "check": "test_pinned_worker_errors_and_reports",
+      "status": "Adapted",
+      "behavior": "Encodes ordered changes, failures and nested causes across 19 report fixtures.",
+      "scope": "Input is a validated V report with explicit object and cause kinds."
+    },
+    {
+      "symbol": "Runs",
+      "file": "control.ts",
+      "entries": [
+        "./workers",
+        "./workers/child"
+      ],
+      "implementation": "LoadedScript",
+      "source": "worker_runs.v",
+      "test": "worker_conformance_test.v",
+      "check": "test_pinned_worker_runs",
+      "status": "Adapted",
+      "behavior": "Maps a plugin name to its loaded digest and optional directory.",
+      "scope": "V uses a map of LoadedScript values. The caller supplies a snapshot of the running set."
+    },
+    {
+      "symbol": "uncrossed",
+      "file": "control.ts",
+      "entries": [
+        "./workers",
+        "./workers/child"
+      ],
+      "implementation": "uncrossed",
+      "source": "worker_control.v",
+      "test": "worker_conformance_test.v",
+      "check": "test_pinned_worker_errors_and_reports",
+      "status": "Adapted",
+      "behavior": "Restores the 30 recognized code and reason pairs and preserves the plain message for unknown pairs.",
+      "scope": "The result is a V value. Malformed messages return a validation error."
+    },
+    {
+      "symbol": "uncrossedReport",
+      "file": "control.ts",
+      "entries": [
+        "./workers",
+        "./workers/child"
+      ],
+      "implementation": "uncrossed_report",
+      "source": "worker_control.v",
+      "test": "worker_conformance_test.v",
+      "check": "test_pinned_worker_errors_and_reports",
+      "status": "Adapted",
+      "behavior": "Restores reload results and gives parked objects an unavailable error when their cause decodes as a plain error.",
+      "scope": "V rejects unknown object and cause kinds and requires complete change lists."
+    },
+    {
+      "symbol": "ProcessLock",
+      "file": "lock.ts",
+      "entries": [
+        "./workers",
+        "./workers/child"
+      ],
+      "implementation": "WorkerLock",
+      "source": "worker_lock.v",
+      "test": "worker_lock_test.v",
+      "check": "test_worker_lock_is_exclusive_but_scoped_and_contains_no_principal_or_product",
+      "status": "Adapted",
+      "behavior": "Releasing a handle lets a successor acquire the same worker address.",
+      "scope": "The V handle closes a private SQLite connection synchronously."
+    },
+    {
+      "symbol": "ProcessLockState",
+      "file": "lock.ts",
+      "entries": [
+        "./workers",
+        "./workers/child"
+      ],
+      "status": "Open",
+      "behavior": "Represents the observed state of a named process lock as held or free.",
+      "scope": "Hashish has no public type for an independent lock observation."
+    },
+    {
+      "symbol": "processLock",
+      "file": "lock.ts",
+      "entries": [
+        "./workers",
+        "./workers/child"
+      ],
+      "implementation": "lock_worker",
+      "source": "worker_lock.v",
+      "test": "worker_lock_test.v",
+      "check": "test_worker_lock_recovers_after_owner_process_is_killed",
+      "status": "Partial",
+      "behavior": "One worker owns a product, room, actor and user combination under a local root. Process loss releases the lock.",
+      "scope": "A competing SQLite writer fails immediately. Waiting with cancellation and arbitrary lock names remain open."
+    },
+    {
+      "symbol": "processLockState",
+      "file": "lock.ts",
+      "entries": [
+        "./workers",
+        "./workers/child"
+      ],
+      "status": "Open",
+      "behavior": "Checks ownership at the time of the query without taking the lock.",
+      "scope": "A read-only lock probe and compatibility with legacy lock locations remain open."
+    },
+    {
+      "symbol": "WorkerMainOptions",
+      "file": "main.ts",
+      "entries": [
+        "./workers",
+        "./workers/child"
+      ],
+      "status": "Open",
+      "behavior": "Supplies host packages and callbacks for redaction and private error reporting.",
+      "scope": "The fixed room worker has no application-defined package or callback configuration."
+    },
+    {
+      "symbol": "WorkerPlugins",
+      "file": "main.ts",
+      "entries": [
+        "./workers",
+        "./workers/child"
+      ],
+      "status": "Open",
+      "behavior": "Loads the shipped scripts and core facets for a worker kind on a host.",
+      "scope": "The room worker refuses executable plugin payloads. Host plugin loading remains open."
+    },
+    {
+      "symbol": "WorkerResult",
+      "file": "main.ts",
+      "entries": [
+        "./workers",
+        "./workers/child"
+      ],
+      "status": "Open",
+      "behavior": "Provides observable activity counts that can keep a worker alive.",
+      "scope": "The room queue tracks its own work. Applications cannot register additional activity counters."
+    },
+    {
+      "symbol": "WorkerStart",
+      "file": "main.ts",
+      "entries": [
+        "./workers",
+        "./workers/child"
+      ],
+      "status": "Open",
+      "behavior": "Passes the address, start data, parent link and plugin loader to an application and registers shutdown handlers.",
+      "scope": "Application bootstrap and reverse-order shutdown callbacks remain open."
+    },
+    {
+      "symbol": "workerMain",
+      "file": "main.ts",
+      "entries": [
+        "./workers",
+        "./workers/child"
+      ],
+      "implementation": "serve_room_worker",
+      "source": "../engine/room_worker.v",
+      "test": "../../../test/integration/vroom-worker.mjs",
+      "check": "exerciseRoomWorker",
+      "status": "Partial",
+      "behavior": "Runs one authorized room queue with exclusive ownership, startup, readiness, idle events, shutdown and redacted failures.",
+      "scope": "The CLI uses local pipes and a fixed room handler. A general application runner and plugin reloads remain open."
+    },
+    {
+      "symbol": "runsAll",
+      "file": "runs.ts",
+      "entries": [
+        "./workers",
+        "./workers/child"
+      ],
+      "implementation": "runs_all",
+      "source": "worker_runs.v",
+      "test": "worker_conformance_test.v",
+      "check": "test_pinned_worker_runs",
+      "status": "Matched",
+      "behavior": "Compares set size, names, digests and directories. Failed builds and absent directories prevent a match.",
+      "scope": "The fixture covers 1,352 comparisons of prepared load reports against proposed rollouts."
+    },
+    {
+      "symbol": "StartSet",
+      "file": "runs.ts",
+      "entries": [
+        "./workers",
+        "./workers/child"
+      ],
+      "implementation": "StartSet",
+      "source": "worker_runs.v",
+      "test": "worker_conformance_test.v",
+      "check": "test_pinned_worker_runs",
+      "status": "Adapted",
+      "behavior": "Records loaded script metadata and the identities of failed builds at startup.",
+      "scope": "Two V maps hold successful scripts by name and failed builds by process-local identity."
+    },
+    {
+      "symbol": "sameStart",
+      "file": "runs.ts",
+      "entries": [
+        "./workers",
+        "./workers/child"
+      ],
+      "implementation": "same_start",
+      "source": "worker_runs.v",
+      "test": "worker_conformance_test.v",
+      "check": "test_pinned_worker_runs",
+      "status": "Adapted",
+      "behavior": "Checks the proposed rollout against the startup snapshot, including reused and rebuilt failures across 676 comparisons.",
+      "scope": "The trusted build owner must reuse an identity only for the same failed build."
+    },
+    {
+      "symbol": "startSetOf",
+      "file": "runs.ts",
+      "entries": [
+        "./workers",
+        "./workers/child"
+      ],
+      "implementation": "start_set_of",
+      "source": "worker_runs.v",
+      "test": "worker_conformance_test.v",
+      "check": "test_pinned_worker_runs",
+      "status": "Adapted",
+      "behavior": "Builds startup snapshots from 26 sets, including duplicate names and repeated failed builds.",
+      "scope": "V accepts prepared script records with a nonzero identity for each failed build."
+    },
+    {
+      "symbol": "createWorkers",
+      "file": "workers.ts",
+      "entries": [
+        "./workers"
+      ],
+      "status": "Open",
+      "behavior": "Registers a host route and starts workers for requested addresses.",
+      "scope": "General route registration, worker bundling and on-demand process creation remain open."
+    },
+    {
+      "symbol": "WorkerState",
+      "file": "workers.ts",
+      "entries": [
+        "./workers"
+      ],
+      "implementation": "WorkerStatus",
+      "source": "worker_slot.v",
+      "test": "worker_slot_test.v",
+      "check": "test_worker_slot_start_deadline_ends_at_connection_before_ready",
+      "status": "Partial",
+      "behavior": "Tracks starting, running, stopping and failed states for a worker. An empty slot represents absence.",
+      "scope": "The status enum omits process IDs, public failure details and timestamps from the observable state."
+    },
+    {
+      "symbol": "Workers",
+      "file": "workers.ts",
+      "entries": [
+        "./workers"
+      ],
+      "implementation": "WorkerSlot",
+      "source": "worker_slot.v",
+      "test": "worker_slot_test.v",
+      "check": "test_worker_slot_rollout_before_ready_and_serial_reloads_use_actual_reports",
+      "status": "Partial",
+      "behavior": "A single slot handles lifecycle decisions, serial reloads, exit settlement and retry.",
+      "scope": "The host-wide state watch, route holders, shared build and coordinated shutdown remain open."
+    },
+    {
+      "symbol": "WorkersBuilt",
+      "file": "workers.ts",
+      "entries": [
+        "./workers"
+      ],
+      "status": "Open",
+      "behavior": "Reports the files read by a successful worker build or the build failure.",
+      "scope": "A worker base builder and its result type remain open."
+    },
+    {
+      "symbol": "WorkersError",
+      "file": "workers.ts",
+      "entries": [
+        "./workers"
+      ],
+      "status": "Open",
+      "behavior": "Reports worker and authorization failures, process exits, link losses and observer errors to the host.",
+      "scope": "The host has no unified callback for private diagnostics or captured process output."
+    },
+    {
+      "symbol": "WorkersOptions",
+      "file": "workers.ts",
+      "entries": [
+        "./workers"
+      ],
+      "status": "Open",
+      "behavior": "Configures worker entry, environment, authorization, admission, identity, start data and host services.",
+      "scope": "The fixed room command has no general host configuration for address-based workers."
+    }
+  ]
+}

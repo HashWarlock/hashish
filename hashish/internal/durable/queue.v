@@ -76,26 +76,39 @@ struct Candidate {
 }
 
 pub fn pending(root string, product string, actor string, limit int) ![]json2.Any {
-	return discover(root, product, actor, limit, false, [])!
+	return discover(root, product, actor, limit, false, [], '')!
 }
 
 // Filter generations before choosing the oldest tasks. Revoked providers
 // cannot crowd out newer runnable work. An empty list permits checks only.
 pub fn pending_for(root string, product string, actor string, limit int, allowed_providers []string) ![]json2.Any {
-	return discover(root, product, actor, limit, true, allowed_providers)!
+	return discover(root, product, actor, limit, true, allowed_providers, '')!
+}
+
+// A room worker must never fall back to a product-wide scan. Read exactly
+// this room, even when another room has an older task or a broken queue.
+pub fn pending_in_room(root string, product string, actor string, id string, limit int,
+	allowed_providers []string) ![]json2.Any {
+	validate_id(id)!
+	return discover(root, product, actor, limit, true, allowed_providers, id)!
 }
 
 // Discovery never grants a lease. Read each room at its summary revision,
 // keep only the earliest limit candidates, then let claim recheck ownership,
 // status and expiry against the most recent state.
 fn discover(root string, product string, actor string, limit int, restrict_providers bool,
-	allowed_providers []string) ![]json2.Any {
+	allowed_providers []string, room string) ![]json2.Any {
 	validate_scope(product)!
 	validate_actor(actor)!
 	if limit < 1 || limit > 100 { return error('Expected a Vroom task limit of 1 to 100') }
 	mut queue := []Candidate{}
 	now := time.now().unix_milli()
-	for snapshot in chord.list(root, product, 'summary')! {
+	snapshots := if room == '' {
+		chord.list(root, product, 'summary')!
+	} else {
+		[chord.select_docs(root, product, room, ['summary'])!]
+	}
+	for snapshot in snapshots {
 		summary := checked_summary(snapshot, product)!
 		ids := active_ids(root, product, summary)!
 		if ids.len == 0 { continue }

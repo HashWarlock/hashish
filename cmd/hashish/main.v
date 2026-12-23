@@ -37,6 +37,7 @@ User commands
   hashish vroom context <id> <revision> | run <id> <taskId>
   hashish vroom handoff <args.json>
   hashish vroom generate <args.json> | drain | worker
+  hashish vroom worker <id> [idle-seconds]            Run one room with a local control pipe
   hashish map [--policy harness.json]
   hashish harness-mcp [--policy harness.json]
   hashish activity [--user sha256:...] [--trace uuid] [--limit 50] [--policy harness.json]
@@ -163,7 +164,7 @@ fn run(args []string) !int {
 		return 0
 	}
 	result := execute(cmd)!
-	if cmd.command == 'vroom' && cmd.args[0] == 'link' { return 0 }
+	if cmd.command == 'vroom' && (cmd.args[0] == 'link' || (cmd.args[0] == 'worker' && cmd.args.len > 1)) { return 0 }
 	if cmd.prometheus {
 		print(hashish.prometheus(result)!)
 	} else {

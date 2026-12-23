@@ -95,4 +95,6 @@ A generation claim lasts 90 seconds. The model worker receives up to 60 seconds 
 
 Run `vroom drain` to discover up to eight of the signed-in actor's oldest eligible tasks and attempt each once. The queue skips revoked providers before applying the limit. `vroom worker` repeats the same operation in the foreground with an idle delay capped at 30 seconds. It neither signs in automatically nor installs a service. A worker can resume only its own actor's tasks. Recheck failed work and policy changes before resubmitting.
 
+For one room, use [`vroom worker <id> [idle-seconds]`](vroom/workers.md) with redirected pipes. This process checks only that room, stops on a shutdown message or input closure and exits after five idle minutes by default. A caller can launch another process after the first exits. The existing task leases and attempt limits still apply.
+
 Keep secrets out of room messages. Prompt and reply validation rejects recognized credential patterns, but arbitrary private business text can still be shared with readers and the selected provider.

@@ -147,9 +147,15 @@ fn (h Harness) dispatch(host Host, op Operation, access UserAccess) !json2.Any {
 		}
 		'vroom.link' { return h.link_read(host, access, op.request)! }
 		'vroom.resolve' { return h.resolve_batch(host, access, op)! }
-		'vroom.scan' { return h.pending_turns(host, access)! }
+		'vroom.scan' {
+			if str_field(op.request, 'product') != h.broker.product_id { return error('Vroom worker product changed') }
+			return h.pending_turns(host, access, str_field(op.request, 'room'))!
+		}
 		'vroom.checkout' { return h.checkout(host, access, field(op.request, 'args').as_map())! }
 		'vroom.cli' {
+			if 'product' in op.request && str_field(op.request, 'product') != h.broker.product_id {
+				return error('Vroom worker product changed')
+			}
 			skills := h.map_skills(host.actor, access.workflow_only)
 			tool := str_field(op.request, 'tool')
 			name := skills[tool] or { return error('Vroom access denied') }

@@ -7,7 +7,7 @@ import time
 
 // Discovery is private to the foreground scheduler. Neither a product path
 // nor a principal can be supplied by a queued task or the browser.
-fn (h Harness) pending_turns(host Host, access UserAccess) !json2.Any {
+fn (h Harness) pending_turns(host Host, access UserAccess, room string) !json2.Any {
 	skills := h.map_skills(host.actor, access.workflow_only)
 	if 'vroom.run' !in skills { return error('Vroom worker access denied') }
 	product := h.broker.product_id
@@ -18,7 +18,12 @@ fn (h Harness) pending_turns(host Host, access UserAccess) !json2.Any {
 		[]string{}
 	}
 	mut ready := []json2.Any{}
-	for candidate in durable.pending_for(h.root, product, actor, 8, providers)! {
+	candidates := if room == '' {
+		durable.pending_for(h.root, product, actor, 8, providers)!
+	} else {
+		durable.pending_in_room(h.root, product, actor, room, 8, providers)!
+	}
+	for candidate in candidates {
 		row := candidate.as_map()
 		ready << json2.Any({
 			'id':     field(row, 'id')
@@ -28,32 +33,40 @@ fn (h Harness) pending_turns(host Host, access UserAccess) !json2.Any {
 	return json2.Any(ready)
 }
 
+fn scan_turns(source MapSource, room string) ![]json2.Any {
+	return source.host.call(source.root, Operation{
+		action: 'vroom.scan'
+		request: {
+			'product': json2.Any(source.product)
+			'room': json2.Any(room)
+		}
+	})!.as_array()
+}
+
 // Reopen each task through the same signed-in broker path as an explicit
 // resume. A concurrent claimant may win. A failed attempt never causes an
 // immediate retry of that same task within this round.
+fn run_candidate(source MapSource, item json2.Any) bool {
+	room := source.host.call(source.root, Operation{
+		action: 'vroom.cli'
+		request: {
+			'product': json2.Any(source.product)
+			'tool': json2.Any('vroom.run')
+			'args': item
+		}
+	}) or { return false }
+	task_id := str_field(item.as_map(), 'taskId')
+	tasks := field(room.as_map(), 'tasks').as_array()
+	return tasks.any(str_field(it.as_map(), 'id') == task_id && str_field(it.as_map(), 'status') == 'completed')
+}
+
 fn drain_turns(source MapSource) !json2.Any {
-	candidates := source.host.call(source.root, Operation{ action: 'vroom.scan' })!.as_array()
+	candidates := scan_turns(source, '')!
 	mut completed := 0
-	mut failed := 0
 	for item in candidates {
-		room := source.host.call(source.root, Operation{
-			action: 'vroom.cli'
-			request: {
-				'tool': json2.Any('vroom.run')
-				'args': item
-			}
-		}) or {
-			failed++
-			continue
-		}
-		task_id := str_field(item.as_map(), 'taskId')
-		tasks := field(room.as_map(), 'tasks').as_array()
-		if tasks.any(str_field(it.as_map(), 'id') == task_id && str_field(it.as_map(), 'status') == 'completed') {
-			completed++
-		} else {
-			failed++
-		}
+		if run_candidate(source, item) { completed++ }
 	}
+	failed := candidates.len - completed
 	return {
 		'completed': json2.Any(completed)
 		'failed':    failed

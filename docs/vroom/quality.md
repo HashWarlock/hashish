@@ -2,6 +2,20 @@
 
 For transcript search, see the [pinned comparisons and benchmark](search.md#reference-checks-and-timings) and [raw samples](search-measurements.json).
 
+## Worker lifecycle
+
+The [worker benchmark](../../hashish/internal/chord/worker_bench_test.v) measures 128 lifecycles per batch. Each lifecycle handles ten events, including an unchanged rollout before readiness, a directory change after readiness, an idle timeout and exit settlement. The benchmark verifies every action after timing. It excludes process startup, locks, storage, authorization and provider execution.
+
+| Linux x64 batch | Median ms | p95 ms | p99 ms |
+| --- | ---: | ---: | ---: |
+| 1,280 worker events | 0.534 | 1.483 | 2.186 |
+
+[Raw nanosecond samples](worker-measurements.json) cover 100 batches after 10 warmups with GCC 14.2 and V 0.5.3 at 396bde5. Native CI checks batch sizes and nearest-rank percentiles separately on each runner. See the [worker guide](workers.md#reference-coverage) for the pinned comparisons, real crash test and authenticated turn recovery.
+
+```sh
+HASHISH_WORKER_BENCH=1 .tools/v/v -cc gcc hashish/internal/chord/worker_bench_test.v
+```
+
 ## In-memory link transport
 
 The [transport benchmark](../../hashish/internal/chord/link_transport_bench_test.v) sends one batch over a native V memory pair. Each request triggers one echo. Two pump calls drain the requests and replies. The timer covers both byte copies, queue operations and callbacks. Payload generation and byte-by-byte reply verification are outside the timed interval, as are codecs, authentication, storage, pipes and network activity.
