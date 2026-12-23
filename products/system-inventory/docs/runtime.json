@@ -1,0 +1,8 @@
+{
+  "compiler": "vlang",
+  "revision": "396bde5bf02b30ab3c3e5e7f01fbcc5078f25e92",
+  "revisionSource": "Hashish repository root mise.toml [vars].v_revision",
+  "module": "hashish/internal/inventory",
+  "command": "hashish pipeline inventory",
+  "integratedCommand": "hashish pipeline run"
+}

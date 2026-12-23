@@ -1,0 +1,185 @@
+{
+  "meta": {
+    "id": "system-inventory",
+    "status": "draft",
+    "lastGenerated": "2026-12-23T05:25:39.404Z",
+    "sources": [
+      "https://github.com/HashWarlock/hashish/tree/main/hashish/internal/inventory",
+      "https://github.com/HashWarlock/hashish/tree/main/cmd/hashish"
+    ],
+    "digest": "sha256:f0593503405ba65647ee7be7e3cedcf6a7c66ffdf84e9f0ce95d760525751d73"
+  },
+  "identity": {
+    "name": "System Inventory",
+    "aliases": [
+      "Service inventory"
+    ],
+    "description": "Normalize a mixed portfolio of APIs, gateways and backends into a verifiable inventory for service owners.",
+    "source": "Hashish native V module. Catalog identities are illustrative."
+  },
+  "classification": {
+    "portfolio": "Developer tools",
+    "productFamily": "Service delivery",
+    "productTopic": "Service discovery and normalization",
+    "tier": "Local tooling",
+    "lifecycle": "Development",
+    "sourcing": "In-house",
+    "vendor": ""
+  },
+  "people": {
+    "productOwner": {
+      "id": "example-inventory-owner",
+      "name": "System Inventory owner",
+      "source": "Illustrative role only. No sign-in or policy grant."
+    },
+    "technicalOwner": {
+      "id": "example-inventory-engineering",
+      "name": "System Inventory engineering lead",
+      "source": "Illustrative role only. No sign-in or policy grant."
+    },
+    "supportTeam": {
+      "id": "example-platform-support",
+      "name": "Platform support",
+      "source": "Illustrative role only. No sign-in or policy grant."
+    }
+  },
+  "components": [
+    {
+      "name": "Manifest reader",
+      "kind": "Input validation",
+      "repoUrl": "https://github.com/HashWarlock/hashish/tree/main/hashish/internal/inventory",
+      "description": "Check the service manifest version, shape, operation labels, contract paths and field bounds.",
+      "language": "V",
+      "visibility": "public",
+      "lastPush": null,
+      "archived": false,
+      "matchedBy": "Native module hashish/internal/inventory"
+    },
+    {
+      "name": "Service normalizer",
+      "kind": "Transformation",
+      "repoUrl": "https://github.com/HashWarlock/hashish/tree/main/hashish/internal/inventory",
+      "description": "Derive API protocols and gateway families, sort service IDs and operation labels, then compute content digests.",
+      "language": "V",
+      "visibility": "public",
+      "lastPush": null,
+      "archived": false,
+      "matchedBy": "Native module hashish/internal/inventory"
+    },
+    {
+      "name": "Inventory validator",
+      "kind": "Boundary validation",
+      "repoUrl": "https://github.com/HashWarlock/hashish/tree/main/hashish/internal/inventory",
+      "description": "Rebuild the canonical inventory and verify the schema, derived values and digests before delivery.",
+      "language": "V",
+      "visibility": "public",
+      "lastPush": null,
+      "archived": false,
+      "matchedBy": "Native module hashish/internal/inventory"
+    }
+  ],
+  "collaboration": {
+    "chats": [],
+    "designSpaces": [
+      {
+        "name": "System Inventory architecture",
+        "provider": "GitHub",
+        "url": "https://github.com/HashWarlock/hashish/tree/main/products/system-inventory/docs",
+        "description": "Versioned architecture, contracts and decisions in the shared Hashish repository."
+      }
+    ]
+  },
+  "documents": {
+    "sad": "docs/SAD.md",
+    "tad": "docs/TAD.md",
+    "networkDiagram": "docs/network.mmd",
+    "other": [
+      "docs/input.md",
+      "docs/inventory.md",
+      "docs/runtime.json"
+    ]
+  },
+  "apis": {
+    "exposes": [
+      {
+        "name": "Inventory v1",
+        "protocol": "JSON",
+        "contract": "docs/inventory.md",
+        "description": "Expose a reproducible hashish.system-inventory/v1 document for Delivery Pipeline."
+      }
+    ],
+    "consumes": [
+      {
+        "name": "Service manifest v1",
+        "protocol": "JSON",
+        "contract": "docs/input.md",
+        "description": "Read a versioned local export with service declarations and measured quality evidence."
+      }
+    ]
+  },
+  "mcps": {
+    "exposes": [],
+    "consumes": []
+  },
+  "integrations": [
+    {
+      "source": "system-inventory",
+      "target": "Delivery Pipeline",
+      "targetId": "delivery-pipeline",
+      "via": "Inventory v1",
+      "direction": "outbound",
+      "purpose": "Share the validated service inventory with delivery planning through a local JSON document or the integrated V command."
+    }
+  ],
+  "decisions": {
+    "location": "docs/decisions",
+    "count": 1,
+    "examples": [
+      "docs/decisions/ADR-0001-versioned-inventory.md"
+    ]
+  },
+  "approver": {
+    "id": "example-inventory-reviewer",
+    "name": "Inventory reviewer",
+    "source": "Illustrative role only. No sign-in or policy grant."
+  },
+  "stack": "catalog",
+  "traits": [
+    "native-module",
+    "api",
+    "inventory-producer"
+  ],
+  "technology": [
+    {
+      "name": "vlang",
+      "version": "396bde5bf02b30ab3c3e5e7f01fbcc5078f25e92",
+      "pinFile": "docs/runtime.json",
+      "pinHash": "sha256:6db65202aa452587f50079aac6bf4067ed544b167310cf355772c552ffebe3d2"
+    }
+  ],
+  "hosting": {
+    "type": "Native Hashish CLI",
+    "environments": [
+      "Developer workstation",
+      "CI runner"
+    ]
+  },
+  "dataObjects": [
+    {
+      "name": "Service manifest",
+      "description": "Service IDs, stack names, logical API references, gateway and backend declarations, security and quality measurements.",
+      "classification": "Internal",
+      "retention": "The source owner controls the export. Delete the working copy after validating the inventory."
+    },
+    {
+      "name": "Inventory report",
+      "description": "Normalized services with protocol, gateway family and content digests.",
+      "classification": "Internal",
+      "retention": "Keep the approved report with its review evidence. Remove local copies when that review period ends."
+    }
+  ],
+  "quality": {
+    "missingMustFields": [],
+    "warnings": []
+  }
+}

@@ -1,0 +1,195 @@
+{
+  "meta": {
+    "id": "delivery-pipeline",
+    "sources": [
+      "https://github.com/HashWarlock/hashish/tree/main/hashish/internal/delivery",
+      "https://github.com/HashWarlock/hashish/tree/main/cmd/hashish"
+    ]
+  },
+  "identity": {
+    "name": "Delivery Pipeline",
+    "aliases": [
+      "Service readiness"
+    ],
+    "description": "Convert a verified inventory into per-service delivery plans and identify which security and quality checks block release.",
+    "source": "Hashish native V module. Catalog identities are illustrative."
+  },
+  "classification": {
+    "portfolio": "Developer tools",
+    "productFamily": "Service delivery",
+    "productTopic": "Delivery readiness and remediation",
+    "tier": "Local tooling",
+    "lifecycle": "Development",
+    "sourcing": "In-house"
+  },
+  "people": {
+    "productOwner": {
+      "id": "example-delivery-owner",
+      "name": "Delivery Pipeline owner",
+      "source": "Illustrative role only. No sign-in or policy grant."
+    },
+    "technicalOwner": {
+      "id": "example-delivery-engineering",
+      "name": "Delivery Pipeline engineering lead",
+      "source": "Illustrative role only. No sign-in or policy grant."
+    },
+    "supportTeam": {
+      "id": "example-platform-support",
+      "name": "Platform support",
+      "source": "Illustrative role only. No sign-in or policy grant."
+    }
+  },
+  "approver": {
+    "id": "example-delivery-reviewer",
+    "name": "Release reviewer",
+    "source": "Illustrative role only. No sign-in or policy grant."
+  },
+  "components": [
+    {
+      "name": "API planner",
+      "kind": "Stage",
+      "repoUrl": "https://github.com/HashWarlock/hashish/tree/main/hashish/internal/delivery",
+      "description": "Describe each API contract and its declared operations for downstream planning.",
+      "language": "V",
+      "visibility": "public",
+      "lastPush": null,
+      "archived": false,
+      "matchedBy": "Native module hashish/internal/delivery"
+    },
+    {
+      "name": "Gateway planner",
+      "kind": "Stage",
+      "repoUrl": "https://github.com/HashWarlock/hashish/tree/main/hashish/internal/delivery",
+      "description": "Project routing and transport requirements from gateway family, exposure and TLS declarations.",
+      "language": "V",
+      "visibility": "public",
+      "lastPush": null,
+      "archived": false,
+      "matchedBy": "Native module hashish/internal/delivery"
+    },
+    {
+      "name": "Backend planner",
+      "kind": "Stage",
+      "repoUrl": "https://github.com/HashWarlock/hashish/tree/main/hashish/internal/delivery",
+      "description": "Associate the service stack, backend and data store with the planned API.",
+      "language": "V",
+      "visibility": "public",
+      "lastPush": null,
+      "archived": false,
+      "matchedBy": "Native module hashish/internal/delivery"
+    },
+    {
+      "name": "Security gate",
+      "kind": "Policy check",
+      "repoUrl": "https://github.com/HashWarlock/hashish/tree/main/hashish/internal/delivery",
+      "description": "Evaluate authentication, public exposure, transport and reported critical findings.",
+      "language": "V",
+      "visibility": "public",
+      "lastPush": null,
+      "archived": false,
+      "matchedBy": "Native module hashish/internal/delivery"
+    },
+    {
+      "name": "Quality gate",
+      "kind": "Policy check",
+      "repoUrl": "https://github.com/HashWarlock/hashish/tree/main/hashish/internal/delivery",
+      "description": "Check the supplied test results, coverage and latency against the delivery policy.",
+      "language": "V",
+      "visibility": "public",
+      "lastPush": null,
+      "archived": false,
+      "matchedBy": "Native module hashish/internal/delivery"
+    },
+    {
+      "name": "Delivery decision",
+      "kind": "Exit criteria",
+      "repoUrl": "https://github.com/HashWarlock/hashish/tree/main/hashish/internal/delivery",
+      "description": "Combine the gate results, keep remediation actions per service and summarize portfolio readiness.",
+      "language": "V",
+      "visibility": "public",
+      "lastPush": null,
+      "archived": false,
+      "matchedBy": "Native module hashish/internal/delivery"
+    }
+  ],
+  "collaboration": {
+    "designSpaces": [
+      {
+        "name": "Delivery Pipeline architecture",
+        "provider": "GitHub",
+        "url": "https://github.com/HashWarlock/hashish/tree/main/products/delivery-pipeline/docs",
+        "description": "Versioned architecture, contracts and decisions in the shared Hashish repository."
+      }
+    ]
+  },
+  "documents": {
+    "other": [
+      "docs/input.md",
+      "docs/delivery.md",
+      "docs/runtime.json"
+    ]
+  },
+  "apis": {
+    "exposes": [
+      {
+        "name": "Delivery report v1",
+        "protocol": "JSON",
+        "contract": "docs/delivery.md",
+        "description": "Return the stage results, readiness and actionable findings in a hashish.delivery-pipeline/v1 document."
+      }
+    ],
+    "consumes": [
+      {
+        "name": "Inventory v1",
+        "protocol": "JSON",
+        "contract": "docs/input.md",
+        "description": "Verify the hashish.system-inventory/v1 document from System Inventory before building stage results."
+      }
+    ]
+  },
+  "integrations": [
+    {
+      "source": "delivery-pipeline",
+      "target": "System Inventory",
+      "targetId": "system-inventory",
+      "via": "Inventory v1",
+      "direction": "inbound",
+      "purpose": "Share the validated service inventory with delivery planning through a local JSON document or the integrated V command."
+    }
+  ],
+  "stack": "catalog",
+  "traits": [
+    "native-module",
+    "api",
+    "inventory-consumer"
+  ],
+  "technology": [
+    {
+      "name": "vlang",
+      "version": "396bde5bf02b30ab3c3e5e7f01fbcc5078f25e92",
+      "pinFile": "docs/runtime.json",
+      "pinHash": "sha256:11bff4135add1e88783f61cb220b11c8663944ad301ed6cc992633bb9f0a218e"
+    }
+  ],
+  "hosting": {
+    "type": "Native Hashish CLI",
+    "environments": [
+      "Developer workstation",
+      "CI runner"
+    ]
+  },
+  "dataObjects": [
+    {
+      "name": "Inventory report",
+      "description": "Canonical input from System Inventory and the digests used to check its integrity.",
+      "classification": "Internal",
+      "retention": "Keep the approved report with its review evidence. Remove local copies when that review period ends."
+    },
+    {
+      "name": "Delivery report",
+      "description": "Per-service stage artifacts, guidance references, gate failures, actions and portfolio counts.",
+      "classification": "Internal",
+      "retention": "Keep the approved report with its review evidence. Remove local copies when that review period ends."
+    }
+  ]
+}

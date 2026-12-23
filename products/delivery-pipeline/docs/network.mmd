@@ -1,0 +1,19 @@
+flowchart LR
+    source["System Inventory v1"] -->|Local JSON or in-process| verify
+    subgraph local["Native Hashish CLI on workstation or CI runner"]
+        verify{"Valid inventory and digests?"}
+        verify -->|No| stop["Reject input"]
+        verify -->|Yes| api["API operation table"]
+        api --> gateway["Gateway routes"]
+        api --> backend["Backend bindings"]
+        gateway --> security["Security checks"]
+        backend --> security
+        gateway --> quality["Quality checks"]
+        backend --> quality
+        security --> exit["Service exit criteria"]
+        quality --> exit
+        exit --> report["Portfolio readiness report"]
+        report -->|Integrated run| versions[("Product-local pipeline history")]
+    end
+    report -->|JSON on standard output| reviewer["Release reviewer"]
+    %% Plans describe logical interfaces. The CLI sends no deployment traffic.

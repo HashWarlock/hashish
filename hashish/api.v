@@ -4,6 +4,7 @@ import hashish.internal.catalog
 import hashish.internal.engine
 import hashish.internal.github
 import hashish.internal.model
+import hashish.internal.pipelines
 import hashish.internal.storage
 import hashish.internal.telemetry as observations
 import json2
@@ -122,4 +123,9 @@ pub fn standards(query string) !json2.Any {
 
 pub fn review_stage(root string, path string, workflow string, node string, stage string) !json2.Any {
 	return engine.review_stage(root, path, workflow, node, stage)
+}
+
+// Offline operator pipeline. No remote records, policy changes or deployments.
+pub fn pipeline(root string, args []string) !json2.Any {
+	return pipelines.execute(root, args)
 }

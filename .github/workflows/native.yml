@@ -41,6 +41,12 @@ jobs:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
+      - name: Select Node 24 for SQLite and integration tests
+        if: runner.os == 'Linux'
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24'
+          package-manager-cache: false
       - name: Check standards snapshots and offline refresh behavior
         if: runner.os == 'Linux'
         run: |
@@ -113,6 +119,40 @@ jobs:
           ./bin/hashish sync --root examples/dispatch
           ./bin/hashish sync --root examples/dispatch
           ./bin/hashish check --root examples/dispatch
+
+      - name: Check both service catalogs and review their Vroom policies
+        shell: bash
+        run: |
+          for product in products/system-inventory products/delivery-pipeline; do
+            ./bin/hashish check --root "$product"
+            ./bin/hashish sync --root "$product"
+            ./bin/hashish check --root "$product"
+            ./bin/hashish review --root "$product" > /dev/null
+          done
+      - name: Verify native inventory, delivery gates and saved pipeline reports
+        shell: bash
+        run: |
+          root=products/delivery-pipeline
+          ./bin/hashish pipeline inventory products/fixtures/ready.json > "$RUNNER_TEMP/inventory.json"
+          ./bin/hashish pipeline delivery "$RUNNER_TEMP/inventory.json" > "$RUNNER_TEMP/delivery.json"
+          test -s "$RUNNER_TEMP/delivery.json"
+
+          status=0
+          ./bin/hashish pipeline run products/fixtures/portfolio.json --root "$root" > "$RUNNER_TEMP/blocked.json" || status=$?
+          if [[ $status -ne 2 ]]; then
+            echo "Expected the blocked portfolio to exit 2, got $status" >&2
+            exit 1
+          fi
+          ./bin/hashish pipeline latest --root "$root" > "$RUNNER_TEMP/latest.json"
+          cmp "$RUNNER_TEMP/blocked.json" "$RUNNER_TEMP/latest.json"
+
+          ./bin/hashish pipeline run products/fixtures/ready.json --root "$root" > "$RUNNER_TEMP/ready.json"
+          ./bin/hashish pipeline latest --root "$root" > "$RUNNER_TEMP/latest.json"
+          cmp "$RUNNER_TEMP/ready.json" "$RUNNER_TEMP/latest.json"
+
+      - name: Test the shared board with two viewers
+        if: runner.os == 'Linux'
+        run: node --experimental-sqlite --test test/integration/pipeline-board.test.mjs
 
       - name: Verify plans and reject unauthenticated execution
         shell: bash

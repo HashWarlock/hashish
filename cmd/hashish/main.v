@@ -14,6 +14,9 @@ Operator commands
   hashish sync
   hashish pin
   hashish review [--policy harness.json]
+  hashish pipeline inventory <portfolio.json> | delivery <inventory.json>
+  hashish pipeline run <portfolio.json> | latest | history | show <digest>
+  hashish pipeline export <board.html>                Save the latest snapshot
   hashish standards [query]
   hashish rules <workflow> <node> [--stage stage] [--policy harness.json]
 
@@ -78,6 +81,8 @@ fn parse(args []string) !Arguments {
 	}
 	if command == 'vroom' {
 		if !contracts.vroom_command(positional[0] or { '' }, positional.len) { return error(usage) }
+	} else if command == 'pipeline' {
+		if !contracts.pipeline_command(positional[0] or { '' }, positional.len) { return error(usage) }
 	} else if command == 'standards' {
 		if positional.len > 1 { return error(usage) }
 	} else if positional.len != arity { return error(usage) }
@@ -122,6 +127,7 @@ fn execute(cmd Arguments) !json2.Any {
 		'skills' { return hashish.list_skills(root, opts['policy'])! }
 		'vroom' { return hashish.vroom(root, opts['policy'], cmd.args)! }
 		'run' { return hashish.run_request(root, opts['policy'], first)! }
+		'pipeline' { return hashish.pipeline(root, cmd.args)! }
 		'standards' { return hashish.standards(first)! }
 		'rules' { return hashish.review_stage(root, opts['policy'], first, cmd.args[1], opts['stage'])! }
 		'pin' { return hashish.pin(root)! }
@@ -154,6 +160,9 @@ fn run(args []string) !int {
 		print(hashish.prometheus(result)!)
 	} else {
 		print(hashish.pretty(result))
+	}
+	if cmd.command == 'pipeline' {
+		return contracts.pipeline_status(cmd.args[0], (result.as_map()['ready'] or { json2.Any(true) }).bool())
 	}
 	if cmd.command == 'check' && !result.as_map()['ok']!.bool() { return 1 }
 	return 0

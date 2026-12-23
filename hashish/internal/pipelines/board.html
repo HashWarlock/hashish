@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pipeline board · Hashish</title>
+<style>
+:root{--ink:#142e3d;--teal:#086761;--muted:#4e6574;--line:#d9e3e8;--red:#99400a;--amber:#fff1e0;--tint:#e1f4ef;--paper:#fff;font:16px/1.46 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:var(--ink);background:#f5f8fa}
+*{box-sizing:border-box}body{margin:0}h1,h2,h3,p{margin:0}h1{font-size:clamp(1.7rem,3.5vw,2.35rem);letter-spacing:-.042em}h2{font-size:1.16rem;letter-spacing:-.018em}h3{font-size:1rem}button,input,select,textarea{font:inherit;color:inherit;border:1px solid #c9d7df;background:white;border-radius:8px;padding:9px 13px;max-width:100%}button,select{cursor:pointer}button{font-size:.91rem;font-weight:600}button:hover,select:hover{border-color:var(--teal);background:#f1f9f8}button:disabled{opacity:.6;cursor:default}button:focus-visible,input:focus,select:focus,summary:focus-visible{outline:3px solid #69b3ab;outline-offset:2px}button.primary,.switch button[aria-pressed=true]{color:white;background:var(--teal);border-color:var(--teal)}.primary:hover{background:#085450}header{background:var(--paper);border-bottom:1px solid var(--line)}.bar,main{width:min(1540px,94%);margin:auto}.bar,.row,.switch,.group{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.bar{padding:15px 0}.brand{display:flex;align-items:center;gap:10px;font-size:1.27rem;font-weight:750;letter-spacing:-.04em}.brand svg{width:36px;height:36px}.divider{height:24px;border-left:1px solid #cddbe1;margin:0 5px}.spacer{flex:1}.tag,.small,small{font-size:.88rem;color:var(--muted)}.tag{font-weight:550}.hero{margin:30px 0 22px}.subtitle{margin-top:5px;color:var(--muted)}.switch{gap:4px;padding:4px;border-radius:11px;background:#e7eef2}.switch button{background:transparent;border-color:transparent}.flow{display:grid;grid-template-columns:1fr 34px 1fr;align-items:center;margin-bottom:20px}.product,.panel{background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 2px 4px #13374905;min-width:0}.product{padding:18px 23px;display:flex;align-items:center;gap:28px}.product svg{width:42px;height:42px;flex-shrink:0;color:var(--teal)}.bridge{height:2px;background:#8ab3b4;position:relative}.bridge:after,.bridge:before{content:'';display:block;border-radius:50%;width:7px;height:7px;position:absolute;top:-3px;background:#488684}.bridge:after{right:-2px}.bridge:before{left:-2px}.metric{border-left:1px solid var(--line);padding-left:22px}.metric strong{display:block;font-size:1.48rem;letter-spacing:-.04em;line-height:1.18;font-variant-numeric:tabular-nums}.good{color:var(--teal)}.warn{color:var(--red)}.layout{display:grid;grid-template-columns:minmax(0,2.25fr) minmax(350px,1fr);gap:20px;align-items:start}.toolbar{padding:19px;gap:8px}input[type=search]{min-width:130px;flex:1;font-size:.94rem}select{appearance:none;padding-right:32px;font-size:.94rem;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath fill='none' stroke='%23486270' stroke-width='1.6' d='M1 1l5 5 5-5'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center}select:hover{background-color:white}.scroll{overflow-x:auto}table{border-collapse:collapse;text-align:left;width:100%;font-size:.91rem;white-space:nowrap}td,th{border-block:1px solid #e4ebee;padding:13px 9px}th{font-size:.86rem;font-weight:600;background:#f7fafb;color:var(--muted)}th:first-child,td:first-child{padding-left:17px}tbody tr{cursor:pointer}tbody tr:hover{background:#f6fafb}tr.active{background:#eaf6f4;box-shadow:inset 3px 0 var(--teal)}.service{background:none;border:0;padding:1px 0;color:#143c4b;font-size:.95rem;display:block}.service:hover{text-decoration:underline}.handle{color:#78919a;cursor:grab;font-size:1.12rem}.pill{display:inline-flex;align-items:center;gap:5px;font-weight:650;border-radius:6px;background:var(--tint);color:var(--teal);padding:4px 8px;font-size:.85rem}.pill.blocked{color:var(--red);background:var(--amber)}.reviewed{font-size:.8rem;margin-left:6px;color:var(--teal)}.bottom{padding:15px 20px}.panelTitle{padding:20px}.detail{overflow:hidden}.detail>section{border-top:1px solid var(--line);padding:17px 20px}.detail p{overflow-wrap:anywhere}.issue{background:#fff7ed;border-left:3px solid #db8b4f;padding:9px 12px;margin-top:10px;color:#813806;border-radius:0 8px 8px 0;font-size:.93rem}.issue b{display:block}.review{padding:10px 0 2px}.review input{accent-color:var(--teal);width:17px;height:17px;margin:0 8px 0 0}details{border-top:1px solid #e4ebee;padding:0 20px}summary{cursor:pointer;font-weight:620;font-size:.95rem;padding:14px 0}summary .badge{float:right;font-size:.85rem;font-weight:550}.pair{display:grid;grid-template-columns:110px minmax(0,1fr);gap:12px;margin-bottom:10px;font-size:.91rem;overflow-wrap:anywhere}.pair span:first-child{color:var(--muted)}.pair ol{margin:0;padding-left:16px}code{font-size:.85rem;overflow-wrap:anywhere}footer{margin:20px 0 32px;overflow-wrap:anywhere}#notice{color:var(--red);font-weight:600;margin:10px 0}.group{gap:6px}.row .grow{flex:1}#move button{padding:5px 11px}.compact{font-weight:500;font-size:.84rem}.status{text-align:right}.status .small{display:block;padding:3px 6px 0}.product h2{margin-bottom:2px}.pad{padding:23px}.product .name{flex:1}.pill:before{content:'✓'}.blocked:before{content:'!';font-weight:800} [hidden]{display:none!important}
+@media(max-width:1220px){.layout{grid-template-columns:minmax(0,1fr) 355px}.product{gap:13px;padding:16px}.metric{padding-left:12px}.product svg{display:none}td,th{padding:10px 6px}}
+@media(max-width:1070px){.layout{grid-template-columns:1fr}.detail{margin-bottom:12px}.flow{grid-template-columns:1fr 20px 1fr}.product{flex-wrap:wrap}.product .name{flex-basis:100%}.metric{border:0;padding:0;flex:1}.product svg{display:none}.toolbar h2{width:100%}}
+@media(max-width:680px){.bar,main{width:94%}.bar{gap:7px}.bar .tag,.bar .divider,.bar .title{display:none}.bar button{font-size:.86rem;padding:8px}.hero{margin:19px 0 16px}.status{text-align:left}.switch{flex-wrap:nowrap}.switch button{font-size:.86rem;padding:8px}.flow{grid-template-columns:1fr}.bridge{height:18px;width:2px;margin:auto}.bridge:before,.bridge:after{top:-2px;left:-2px}.bridge:after{top:auto;bottom:-2px}.product .name{flex-basis:100%}.product{padding:14px 16px}.toolbar{padding:14px}.toolbar input[type=search]{min-width:100%}thead{display:none}tbody,tr{display:block}tr{display:grid;grid-template-columns:1fr 1fr;gap:8px;border-top:1px solid var(--line);padding:13px 16px}td{padding:0;border:0;white-space:normal;overflow-wrap:anywhere}td:first-child{display:none}td:nth-child(2){grid-column:1}td:last-child{grid-column:2;grid-row:1;text-align:right}td[data-label]:before{content:attr(data-label);display:block;font-size:.8rem;color:var(--muted)}.bottom{padding:13px}.bar .spacer{min-width:0}}
+</style>
+</head>
+<body>
+<header><div class="bar">
+<div class="brand"><svg viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="10" fill="#086761"/><path d="M8 12l10-5 10 5-10 5zM8 18l10 5 10-5M8 24l10 5 10-5" fill="none" stroke="white" stroke-linejoin="round" stroke-linecap="round" stroke-width="2"/></svg>Hashish</div><div class="divider"></div><strong class="title">Pipeline board</strong>
+<div class="spacer"></div><span id="audience" class="tag"></span><button id="reload" hidden>Refresh</button><button id="download">Download JSON</button>
+</div></header>
+<main>
+<div class="hero row"><div class="grow"><h1>Service delivery</h1><p class="subtitle" id="subtitle"></p></div><div class="status"><div id="runs" class="switch" aria-label="Saved runs"></div><span id="save" role="status" class="small"></span></div></div>
+<div class="flow">
+<section class="product">
+<svg viewBox="0 0 40 40" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="20" cy="9" rx="14" ry="5"/><path d="M6 9v22c0 7 28 7 28 0V9m-28 10c0 7 28 7 28 0"/></svg>
+<div class="name"><h2>System Inventory</h2><div class="small">Normalized interfaces</div></div>
+<div class="metric"><strong id="services"></strong><span class="small">Services</span></div><div class="metric"><strong id="ops"></strong><span class="small">Operations</span></div>
+</section><div class="bridge"></div>
+<section class="product">
+<svg viewBox="0 0 40 40" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="12" height="12" rx="3"/><rect x="24" y="24" width="12" height="12" rx="3"/><path d="M10 16v9q0 5 5 5h9m6-6v-9q0-5-5-5h-9"/></svg>
+<div class="name"><h2>Delivery Pipeline</h2><div class="small">Security and quality gates</div></div>
+<div class="metric good"><strong id="ready"></strong><span class="small">Ready</span></div><div class="metric warn"><strong id="blocked"></strong><span class="small">Blocked</span></div>
+</section></div>
+<div id="notice" role="alert"></div>
+<div class="layout">
+<section class="panel">
+<div class="row toolbar"><h2>Service matrix</h2><div class="spacer"></div>
+<input type="search" id="query" aria-label="Search services" placeholder="Find a service or stack">
+<select id="state" aria-label="Filter by readiness"><option value="">All statuses</option><option>Ready</option><option>Blocked</option></select>
+<select id="protocol" aria-label="Filter by API type"><option value="">All APIs</option></select></div>
+<div class="scroll"><table><thead><tr><th></th><th>Service</th><th>API</th><th>Gateway</th><th>Backend</th><th>Coverage</th><th>Exit</th></tr></thead><tbody id="rows"></tbody></table></div>
+<div class="row bottom small"><span id="count" class="grow"></span><div class="group" id="move" hidden>Move selected <button id="up">Up</button><button id="down">Down</button></div></div>
+</section>
+<aside id="detail" class="panel detail" aria-label="Selected service"></aside>
+</div>
+<footer class="small" id="foot"></footer>
+</main>
+<script type="application/json" id="snapshots">%%HASHISH_DATA%%</script>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+function el(tag,text,cls){const n=document.createElement(tag);if(text!=null)n.textContent=text;if(cls)n.className=cls;return n}
+const data=JSON.parse($('snapshots').textContent), shared=Array.isArray(data), snapshots=shared?data:[data];
+let index=0,selected='',layout,busy=false,drag='',generation=0,online=false;
+const current=()=>snapshots[index],services=()=>current().delivery.services;
+const fields={api:'API',gateway:'Gateway',backend:'Backend',security:'Security',quality:'Quality',exit:'Exit criteria'};
+const stages=s=>Object.fromEntries(s.stages.map(t=>[t.id,t]));
+const names=new Map(Object.entries({
+  'aws-api-gateway':'AWS API Gateway','azure-apim':'Azure APIM','api-gateway':'API gateway',
+  'sql-server':'SQL Server',nginx:'NGINX',postgresql:'PostgreSQL',mysql:'MySQL',sqlite:'SQLite',
+  mongodb:'MongoDB',dynamodb:'DynamoDB',tls:'TLS'
+}));
+const label=value=>names.get(value)??String(value).replace(/([A-Z])/g,' $1').replace(/[-_]/g,' ').replace(/^./,l=>l.toUpperCase());
+const stacks={v:'V',node:'Node.js',go:'Go',dotnet:'.NET',php:'PHP'};
+const stackName=v=>stacks[v]||label(v);
+const apiName=v=>({openapi:'OpenAPI',rest:'REST',asyncapi:'AsyncAPI',grpc:'gRPC',graphql:'GraphQL',soap:'SOAP',event:'Event',websocket:'WebSocket'})[v]||v;
+const pill=s=>el('span',s.ready?'Ready':'Blocked','pill'+(s.ready?'':' blocked'));
+function control(title,action){const b=el('button',title);b.onclick=action;return b}
+function pair(box,key,value){
+  const row=el('div',null,'pair');row.append(el('span',key),el('span',String(value)));box.append(row);
+}
+function details(s){
+  const d=$('detail');d.replaceChildren();
+  if(!s){d.append(el('p','Select a matching service to see its delivery checks.','pad'));return}
+  const title=el('div',null,'panelTitle'),h=el('div',null,'row');
+  h.append(el('h2',label(s.id),'grow'),pill(s));
+  title.append(h,el('p',stackName(s.stack)+' · '+s.stages.length+' stages','small'));
+  if(shared){
+    const l=el('label',null,'row review'),check=el('input');check.type='checkbox';check.checked=layout.reviewed.includes(s.id);check.disabled=!online||busy;
+    check.onchange=()=>persist({reviewed:check.checked?[...layout.reviewed,s.id]:layout.reviewed.filter(id=>id!==s.id)});
+    l.append(check,el('span','Reviewed by team'));title.append(l)
+  }
+  d.append(title);
+  const issues=el('section');issues.append(el('h3',s.issues.length?'Resolve before release':'All exit checks passed'));
+  for(const issue of s.issues){
+    const note=el('div',null,'issue');note.append(el('b',fields[issue.stage]||label(issue.stage)),el('span',issue.action));issues.append(note)
+  }
+  if(!s.issues.length)issues.append(el('p','All declared measurements meet this run’s thresholds.','small'));
+  d.append(issues);
+  for(const stage of s.stages){
+    const box=el('details'),summary=el('summary',fields[stage.id]||label(stage.id)),r=stage.result;
+    const badge=stage.id==='api'?apiName(r.type):stage.id==='gateway'?label(r.type):stage.id==='backend'?label(r.store):r.ready?'Pass':'Blocked';
+    summary.append(el('span',badge,'badge '+(r.ready===false?'warn':'good')));box.append(summary);
+    if(stage.id==='api'){
+      pair(box,'Contract',r.contract);pair(box,'Request',r.requestSchema);pair(box,'Response',r.responseSchema);
+      for(const op of r.operations)pair(box,op.method,op.target)
+    }else if(stage.id==='gateway'){
+      pair(box,'Family',label(r.family));pair(box,'Exposure',r.public?'Public':'Internal');pair(box,'Transport',r.transport);pair(box,'Routing',r.routeKind);pair(box,'Config',r.configuration)
+    }else if(stage.id==='backend'){
+      pair(box,'Adapter',r.adapter);pair(box,'Binding',r.integration);pair(box,'Storage',r.storage);
+      for(const binding of r.bindings)pair(box,binding.handler,binding.operations.length+' operations')
+    }else{
+      if(stage.id==='quality'){pair(box,'Tests',r.tests+' run · '+r.failed+' failed');pair(box,'Coverage',r.coverage+'%');pair(box,'Latency',r.latencyMs+' ms')}
+      if(stage.id==='security'){pair(box,'Auth',r.auth);pair(box,'Critical',r.critical)}
+      for(const [key,ok] of Object.entries(r.checks||r.criteria||{}))pair(box,label(key),ok?'Pass':'Blocked')
+    }
+    if(stage.guidance?.controlIds?.length)pair(box,'Guidance',stage.guidance.controlIds.join(', '));
+    pair(box,'Digest',stage.outputDigest);d.append(box)
+  }
+}
+function render(){
+  const report=current(),m=report.delivery.summary;
+  $('audience').textContent=shared?'Private test board':'Saved snapshot';
+  $('subtitle').textContent=shared?'Explore the sample services. Review marks and row order are shared.':'Inspect the saved inventory, generated routes and release checks.';
+  $('foot').textContent=(shared?'Synthetic test data · Review marks never change release checks. ':'')+'Run '+report.digest;
+  for(const [id,n] of Object.entries({services:m.services,ops:m.operations,ready:m.ready,blocked:m.blocked}))$(id).textContent=n;
+  const query=$('query').value.trim().toLowerCase(),status=$('state').value,api=$('protocol').value;
+  const map=new Map(services().map(s=>[s.id,s]));
+  const filtered=layout.order.map(id=>map.get(id)).filter(s=>{
+    const t=stages(s),a=t.api.result,g=t.gateway.result,b=t.backend.result;
+    return (!api||api===a.type)&&(!status||(status==='Reviewed'?layout.reviewed.includes(s.id):s.ready===(status==='Ready')))
+      &&[s.id,s.stack,stackName(s.stack),apiName(a.type),g.type,label(g.type),b.type,b.store,label(b.store),a.contract].join(' ').toLowerCase().includes(query)
+  });
+  if(!filtered.some(s=>s.id===selected))selected=filtered[0]?.id||'';
+  const rows=$('rows');rows.replaceChildren();
+  for(const s of filtered){
+    const t=stages(s),tr=el('tr'),active=selected===s.id;tr.className=active?'active':'';
+    const choose=()=>{selected=s.id;render();if(innerWidth<1071)$('detail').scrollIntoView({block:'start'})};
+    const link=control(label(s.id),choose);link.className='service';link.setAttribute('aria-pressed',String(active));
+    const name=el('td');name.append(link,el('small',stackName(s.stack)));
+    if(layout.reviewed.includes(s.id))name.append(el('span','Reviewed','reviewed'));
+    const move=el('td',shared?'⠿':'','handle');tr.append(move,name);
+    for(const [key,val] of [['API',apiName(t.api.result.type)],['Gateway',label(t.gateway.result.type)],['Backend',label(t.backend.result.store)],['Coverage',t.quality.result.coverage+'%']]){
+      const td=el('td',val);td.dataset.label=key;tr.append(td)
+    }
+    const badge=el('td');badge.append(pill(s));tr.append(badge);tr.onclick=e=>{if(!e.target.closest('button'))choose()};
+    tr.draggable=shared&&online&&!busy;
+    tr.ondragstart=e=>{drag=s.id;e.dataTransfer.setData('text/plain',s.id)};
+    tr.ondragover=e=>{if(drag)e.preventDefault()};
+    tr.ondragend=()=>{drag=''};
+    tr.ondrop=e=>{e.preventDefault();if(drag)reorder(drag,layout.order.indexOf(s.id));drag=''};
+    rows.append(tr)
+  }
+  if(!filtered.length){const row=el('tr'),cell=el('td','No services match these filters.','pad');cell.colSpan=7;cell.style.display='table-cell';row.append(cell);rows.append(row)}
+  $('count').textContent=filtered.length+' of '+m.services+' services'+(shared?' · '+layout.reviewed.length+' reviewed':'');
+  $('move').hidden=!shared||!selected;
+  $('up').disabled=busy||!online||layout.order.indexOf(selected)<=0;
+  $('down').disabled=busy||!online||layout.order.indexOf(selected)>=layout.order.length-1;
+  $('reload').hidden=!shared;$('reload').disabled=busy;
+  details(map.get(selected))
+}
+function reorder(id,pos){
+  const order=layout.order.filter(x=>x!==id);
+  if(pos<0||pos>order.length)return;
+  order.splice(pos,0,id);selected=id;persist({order})
+}
+async function syncBoard(update){
+  if(busy||!shared)return;
+  const ticket=++generation;busy=true;
+  $('notice').textContent='';$('save').textContent=update?'Saving changes…':'Loading shared reviews…';
+  render();
+  try{
+    const options=update?{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({...layout,...update})}:{};
+    const response=await fetch('/api/board/'+current().digest.slice(7),{...options,cache:'no-store'});
+    if(ticket!==generation)return;
+    if(!response.ok&&response.status!==409)throw Error();
+    layout=await response.json();online=true;
+    if(response.status===409)$('notice').textContent='Another viewer changed the board. The latest version is shown. Please retry your edit.';
+    $('save').textContent='Shared version '+layout.revision;
+  }catch{
+    if(ticket===generation){online=false;$('notice').textContent='Shared reviews are unavailable. Refresh to reconnect.';$('save').textContent='Read only'}
+  }finally{if(ticket===generation){busy=false;render()}}
+}
+function persist(values){if(shared&&online&&!busy)syncBoard(values)}
+function openRun(i){
+  if(busy)return;
+  index=i;const ids=services().map(s=>s.id);layout={order:ids,reviewed:[],revision:0};online=false;
+  if(!selected)selected=services().find(s=>!s.ready)?.id||ids[0];
+  $('protocol').replaceChildren(new Option('All APIs',''));
+  for(const kind of [...new Set(services().map(s=>stages(s).api.result.type))].sort())$('protocol').add(new Option(apiName(kind),kind));
+  $('query').value='';$('state').value='';
+  [...$('runs').children].forEach((button,j)=>button.setAttribute('aria-pressed',String(j===i)));
+  render();syncBoard()
+}
+if(shared){
+  $('state').add(new Option('Reviewed','Reviewed'));
+  snapshots.forEach((s,i)=>$('runs').append(control(s.ready?'After fixes':'Initial run',()=>openRun(i))));
+}else $('runs').hidden=true;
+$('up').onclick=()=>reorder(selected,layout.order.indexOf(selected)-1);
+$('down').onclick=()=>reorder(selected,layout.order.indexOf(selected)+1);
+$('reload').onclick=()=>syncBoard();
+$('query').oninput=render;$('state').onchange=render;$('protocol').onchange=render;
+$('download').onclick=()=>{const a=el('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(current(),null,2)],{type:'application/json'}));a.download='pipeline-'+current().digest.slice(7,19)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)};
+openRun(0);
+</script></body></html>

@@ -1,0 +1,318 @@
+{
+  "version": 1,
+  "services": [
+    {
+      "id": "orders",
+      "stack": "java",
+      "api": {
+        "type": "openapi",
+        "contract": "contracts/orders.openapi.yaml",
+        "operations": [
+          "POST /orders",
+          "GET /orders/{id}",
+          "POST /orders/{id}/cancel"
+        ]
+      },
+      "gateway": {
+        "type": "kong",
+        "public": true,
+        "tls": true
+      },
+      "backend": {
+        "type": "http",
+        "store": "postgresql"
+      },
+      "security": {
+        "auth": "oauth2",
+        "critical": 0
+      },
+      "quality": {
+        "coverage": 94,
+        "tests": 203,
+        "failed": 0,
+        "latencyMs": 180
+      }
+    },
+    {
+      "id": "checkout",
+      "stack": "node",
+      "api": {
+        "type": "graphql",
+        "contract": "contracts/checkout.graphql",
+        "operations": [
+          "Query.cart",
+          "Mutation.checkout",
+          "Query.receipt"
+        ]
+      },
+      "gateway": {
+        "type": "aws-api-gateway",
+        "public": true,
+        "tls": true
+      },
+      "backend": {
+        "type": "function",
+        "store": "dynamodb"
+      },
+      "security": {
+        "auth": "oidc",
+        "critical": 0
+      },
+      "quality": {
+        "coverage": 88,
+        "tests": 145,
+        "failed": 0,
+        "latencyMs": 242
+      }
+    },
+    {
+      "id": "shipping",
+      "stack": "go",
+      "api": {
+        "type": "grpc",
+        "contract": "contracts/shipping.proto",
+        "operations": [
+          "Shipping/Quote",
+          "Shipping/Reserve"
+        ]
+      },
+      "gateway": {
+        "type": "istio",
+        "public": false,
+        "tls": true
+      },
+      "backend": {
+        "type": "rpc",
+        "store": "redis"
+      },
+      "security": {
+        "auth": "mtls",
+        "critical": 0
+      },
+      "quality": {
+        "coverage": 91,
+        "tests": 124,
+        "failed": 0,
+        "latencyMs": 69
+      }
+    },
+    {
+      "id": "tracking",
+      "stack": "v",
+      "api": {
+        "type": "websocket",
+        "contract": "contracts/tracking.ws.json",
+        "operations": [
+          "CONNECT /tracking",
+          "SUBSCRIBE parcel.updated",
+          "SEND parcel.location"
+        ]
+      },
+      "gateway": {
+        "type": "envoy",
+        "public": true,
+        "tls": true
+      },
+      "backend": {
+        "type": "http",
+        "store": "sqlite"
+      },
+      "security": {
+        "auth": "oauth2",
+        "critical": 0
+      },
+      "quality": {
+        "coverage": 97,
+        "tests": 86,
+        "failed": 0,
+        "latencyMs": 96
+      }
+    },
+    {
+      "id": "billing",
+      "stack": "dotnet",
+      "api": {
+        "type": "soap",
+        "contract": "contracts/billing.wsdl",
+        "operations": [
+          "CreateInvoice",
+          "GetInvoice"
+        ]
+      },
+      "gateway": {
+        "type": "azure-apim",
+        "public": true,
+        "tls": true
+      },
+      "backend": {
+        "type": "http",
+        "store": "sql-server"
+      },
+      "security": {
+        "auth": "mtls",
+        "critical": 1
+      },
+      "quality": {
+        "coverage": 85,
+        "tests": 126,
+        "failed": 0,
+        "latencyMs": 320
+      }
+    },
+    {
+      "id": "fulfillment",
+      "stack": "python",
+      "api": {
+        "type": "asyncapi",
+        "contract": "contracts/fulfillment.asyncapi.json",
+        "operations": [
+          "SUBSCRIBE order.paid",
+          "PUBLISH order.packed"
+        ]
+      },
+      "gateway": {
+        "type": "none",
+        "public": false,
+        "tls": true
+      },
+      "backend": {
+        "type": "worker",
+        "store": "mongodb"
+      },
+      "security": {
+        "auth": "mtls",
+        "critical": 0
+      },
+      "quality": {
+        "coverage": 72,
+        "tests": 64,
+        "failed": 2,
+        "latencyMs": 650
+      }
+    },
+    {
+      "id": "catalog",
+      "stack": "rust",
+      "api": {
+        "type": "rest",
+        "contract": "contracts/catalog.json",
+        "operations": [
+          "GET /products",
+          "GET /products/{sku}"
+        ]
+      },
+      "gateway": {
+        "type": "nginx",
+        "public": true,
+        "tls": true
+      },
+      "backend": {
+        "type": "http",
+        "store": "postgresql"
+      },
+      "security": {
+        "auth": "api-key",
+        "critical": 0
+      },
+      "quality": {
+        "coverage": 90,
+        "tests": 152,
+        "failed": 0,
+        "latencyMs": 122
+      }
+    },
+    {
+      "id": "notifications",
+      "stack": "kotlin",
+      "api": {
+        "type": "event",
+        "contract": "contracts/notifications.avsc",
+        "operations": [
+          "CONSUME shipment.created",
+          "PUBLISH notification.sent"
+        ]
+      },
+      "gateway": {
+        "type": "linkerd",
+        "public": false,
+        "tls": true
+      },
+      "backend": {
+        "type": "worker",
+        "store": "kafka"
+      },
+      "security": {
+        "auth": "mtls",
+        "critical": 0
+      },
+      "quality": {
+        "coverage": 86,
+        "tests": 53,
+        "failed": 0,
+        "latencyMs": 243
+      }
+    },
+    {
+      "id": "returns",
+      "stack": "ruby",
+      "api": {
+        "type": "rest",
+        "contract": "contracts/returns.yaml",
+        "operations": [
+          "POST /returns",
+          "GET /returns/{id}"
+        ]
+      },
+      "gateway": {
+        "type": "none",
+        "public": true,
+        "tls": false
+      },
+      "backend": {
+        "type": "http",
+        "store": "mysql"
+      },
+      "security": {
+        "auth": "none",
+        "critical": 0
+      },
+      "quality": {
+        "coverage": 90,
+        "tests": 45,
+        "failed": 0,
+        "latencyMs": 160
+      }
+    },
+    {
+      "id": "support",
+      "stack": "php",
+      "api": {
+        "type": "openapi",
+        "contract": "contracts/support.openapi.yaml",
+        "operations": [
+          "GET /cases",
+          "POST /cases"
+        ]
+      },
+      "gateway": {
+        "type": "apigee",
+        "public": true,
+        "tls": true
+      },
+      "backend": {
+        "type": "http",
+        "store": "mysql"
+      },
+      "security": {
+        "auth": "oidc",
+        "critical": 0
+      },
+      "quality": {
+        "coverage": 84,
+        "tests": 96,
+        "failed": 0,
+        "latencyMs": 294
+      }
+    }
+  ]
+}

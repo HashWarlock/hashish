@@ -19,6 +19,15 @@ The [sample policy](harness.json) defines an `inspect` workflow. The `result` no
 
 Use [stage guidance](docs/standards-guidance.md) to review the evidence needed at each step. The [weekly publication check](docs/standards-sources.md) proposes updates to a searchable catalog of more than 1,000 active controls, enhancements and citations. Review any new catalog digest before updating the trusted launcher.
 
+## Run the two pipeline products
+
+[System Inventory and Delivery Pipeline](products/README.md) transform a service manifest into API, gateway and backend mappings. Security and quality gates evaluate each service. Run the corrected example below from the repository root. Reopen the saved result with `pipeline latest`.
+
+```sh
+./bin/hashish pipeline run products/fixtures/ready.json --root products/delivery-pipeline
+./bin/hashish pipeline export delivery.html --root products/delivery-pipeline
+```
+
 ## Run a workflow
 
 1. [Register an OAuth device client](docs/authentication.md) with a compatible OpenID Connect provider and sign in using `hashish login`. The example registries initially grant access to nobody.

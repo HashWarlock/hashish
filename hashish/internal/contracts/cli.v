@@ -10,7 +10,7 @@ pub fn cli_command(command string) (arity int, scope int)
 		(arity == -1) == (scope == 0)
 		scope >= 0 && scope <= 5
 		(scope == 1) == (command == 'credential' || command == 'login' || command == 'logout' || command == 'whoami'
-			|| command == 'pin' || command == 'sync' || command == 'check' || command == 'standards')
+			|| command == 'pin' || command == 'sync' || command == 'check' || command == 'standards' || command == 'pipeline')
 		(scope == 2) == (command == 'review' || command == 'run'
 			|| command == 'skills' || command == 'harness-mcp' || command == 'map' || command == 'vroom')
 		(scope == 3) == (command == 'activity')
@@ -20,7 +20,7 @@ pub fn cli_command(command string) (arity int, scope int)
 	mut count := 0
 	mut options := 0
 	if command == 'login' || command == 'logout' || command == 'whoami' || command == 'pin'
-		|| command == 'sync' || command == 'check' || command == 'standards' {
+		|| command == 'sync' || command == 'check' || command == 'standards' || command == 'pipeline' {
 		options = 1
 	} else if command == 'credential' {
 		count = 2

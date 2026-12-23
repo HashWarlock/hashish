@@ -1,0 +1,14 @@
+flowchart LR
+    source["Service team export"] -->|Local UTF-8 JSON| read
+    subgraph local["Operator workstation or CI runner"]
+        read["Hashish CLI"] --> validate{"Valid manifest?"}
+        validate -->|No| stop["Reject batch and report field"]
+        validate -->|Yes| normalize["Normalize services and derive protocol families"]
+        normalize --> seal["Compute service and inventory digests"]
+        seal -->|inventory| stdout["JSON on standard output"]
+        seal -->|integrated run| delivery["Delivery Pipeline module"]
+        delivery --> history[("Selected product run history")]
+    end
+    stdout -->|Operator passes local report| consumer["Delivery Pipeline CLI"]
+    %% API contracts, gateway names and operations are declarations only.
+    %% This transformation makes no outbound calls.

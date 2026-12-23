@@ -1,0 +1,116 @@
+{
+  "philosophy": [
+    "Validate the inventory before planning a service.",
+    "Treat contract paths and operation names as data. Never fetch a contract or run an operation.",
+    "Explain a blocked decision with per-service findings and a corrective action.",
+    "Use digests to detect changed content. Verify the origin of evidence separately."
+  ],
+  "apply": [
+    "identity",
+    "ownership",
+    "architecture",
+    "data-classification"
+  ],
+  "rules": {
+    "identity": {
+      "statement": "Make the product discoverable by purpose and portfolio.",
+      "requires": [
+        "identity.name",
+        "identity.description",
+        "classification.portfolio",
+        "classification.productFamily",
+        "classification.productTopic",
+        "classification.tier",
+        "classification.lifecycle",
+        "classification.sourcing"
+      ]
+    },
+    "ownership": {
+      "statement": "Name accountable owners, support and the approver.",
+      "requires": [
+        "people.productOwner.id",
+        "people.productOwner.name",
+        "people.technicalOwner.id",
+        "people.technicalOwner.name",
+        "people.supportTeam.id",
+        "people.supportTeam.name",
+        "approver.id",
+        "approver.name"
+      ]
+    },
+    "architecture": {
+      "statement": "Keep solution and technical design discoverable.",
+      "requires": [
+        "documents.sad",
+        "documents.tad"
+      ]
+    },
+    "data-classification": {
+      "statement": "Classify stored data and specify retention.",
+      "requires": [
+        "dataObjects",
+        "dataObjects.*.classification",
+        "dataObjects.*.retention"
+      ]
+    },
+    "api-contract": {
+      "statement": "Publish an API contract for consumers.",
+      "requires": [
+        "apis.exposes",
+        "apis.exposes.*.contract"
+      ]
+    },
+    "native-runtime": {
+      "statement": "Locate the native implementation, reviewed compiler revision and execution boundary.",
+      "requires": [
+        "components",
+        "components.*.repoUrl",
+        "components.*.language",
+        "components.*.description",
+        "technology",
+        "technology.*.pinFile",
+        "hosting.type",
+        "hosting.environments",
+        "documents.networkDiagram"
+      ]
+    },
+    "input-contract": {
+      "statement": "Describe the exact inventory accepted by delivery planning.",
+      "requires": [
+        "apis.consumes",
+        "apis.consumes.*.contract",
+        "apis.consumes.*.protocol"
+      ]
+    },
+    "inventory-handoff": {
+      "statement": "Identify the inventory producer and the document exchanged.",
+      "requires": [
+        "integrations",
+        "integrations.*.targetId",
+        "integrations.*.via",
+        "integrations.*.purpose"
+      ]
+    }
+  },
+  "traits": {
+    "native-module": {
+      "description": "Runs inside the shared Hashish executable.",
+      "rules": [
+        "native-runtime"
+      ]
+    },
+    "api": {
+      "description": "Exchanges versioned JSON documents with callers.",
+      "rules": [
+        "api-contract",
+        "input-contract"
+      ]
+    },
+    "inventory-consumer": {
+      "description": "Consumes a verified inventory from System Inventory.",
+      "rules": [
+        "inventory-handoff"
+      ]
+    }
+  }
+}
