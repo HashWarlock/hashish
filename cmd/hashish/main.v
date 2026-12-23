@@ -29,6 +29,8 @@ User commands
   hashish vroom plugin-scan <folder> [plan.json] [shared-folder]
   hashish vroom plugin-watch <folder> [plan.json] [shared-folder]
   hashish vroom list | stats | create <title> | show <id>
+  hashish vroom tui [id]                              Browse rooms and messages with the keyboard
+  hashish vroom terminal [id]                         Preview rooms or the latest messages
   hashish vroom search <query> | history <id> <query> [before-revision]
   hashish vroom entries <args.json>                    Page through messages at a fixed revision
   hashish vroom files <id> [revision] | file <id> <stage/name.md> [revision]
@@ -165,8 +167,18 @@ fn run(args []string) !int {
 		hashish.serve_harness(cmd.root, cmd.values['policy'])!
 		return 0
 	}
+	if cmd.command == 'vroom' && cmd.args[0] == 'tui' {
+		terminal_loop(cmd)!
+		return 0
+	}
 	result := execute(cmd)!
 	if cmd.command == 'vroom' && (cmd.args[0] in ['link', 'supervise'] || (cmd.args[0] == 'worker' && cmd.args.len > 1)) { return 0 }
+	if cmd.command == 'vroom' && cmd.args[0] == 'terminal' {
+		mode := os.getenv('TERM')
+		color := mode !in ['', 'dumb'] && os.getenv('NO_COLOR') == '' && os.is_atty(1) > 0
+		print(hashish.terminal_view(result, color, os.getenv('COLORTERM') in ['truecolor', '24bit'])!)
+		return 0
+	}
 	if cmd.prometheus {
 		print(hashish.prometheus(result)!)
 	} else {

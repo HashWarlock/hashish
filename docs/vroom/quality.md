@@ -314,3 +314,9 @@ The API run completed 250 measured requests. The V server reached a process high
 [Storage measurements](../chord.md) isolate document writes, receipt lookup, projections and change replay. [Session measurements](../durable.md) exercise 1,024 messages and 110 recovery tasks, including a bounded context read at the same revision as a full transcript. These three experiments have different timing boundaries and contention.
 
 The numbers are single-run baselines for regression investigation. Repeat under equivalent load before drawing performance conclusions. Comparative Pi results, simultaneous client capacity, sustained load, fault injection at the OS boundary, wide-area latency, model cost and first-token timing remain unmeasured.
+
+## Interactive terminal
+
+The [keyboard reader](terminal.md) uses [native navigation](navigation.md), the V transcript reader and [output filtering](terminal-filter.md). Reproduce the [navigation timing](terminal.md#measure-a-navigation-step) separately from the [signed-in terminal check](../../test/integration/vroom-terminal.py). The latter requires the Linux integration environment, Python 3 with its standard library and a pseudo-terminal. Run it via the OAuth suite so it has a disposable identity, an isolated keyring and a synthetic product. It never prints the terminal recording.
+
+The [launcher protocol](pipe.md), [channel](channel.md) and [prompt controller](terminal-prompts.md) can be replayed independently. A successful protocol test grants no authority to open a URL, read a file, use the clipboard or run a plugin. The V contracts cover [page progression and live following](../../hashish/internal/contracts/terminal.v) alongside the existing argument and access decisions. Native keyboard handling, the protocol and the renderer are covered by tests.

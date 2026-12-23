@@ -181,7 +181,12 @@ fn (h Harness) dispatch(host Host, op Operation, access UserAccess) !json2.Any {
 			if tool == 'vroom.read' && op.path != '' && 'entries' !in args {
 				return error('Expected an entries query')
 			}
-			return h.invoke(host, name, args)!
+			result := h.invoke(host, name, args)!
+			// Like a message page, a directory scan can outlive a sign-in or grant.
+			if tool == 'vroom.read' && args.len == 0 {
+				h.recheck_room_read(host)!
+			}
+			return result
 		}
 		'mcp.connect' { return json2.Any(host.user) }
 		'cli.telemetry' { return metrics(h.root, op.filter_user, op.filter_trace)! }

@@ -35,6 +35,12 @@ Read positions are personal. The canvas sends `vroom.seen` with the product, roo
 
 An inherited answer occupies local revision 1 in a fork. Your marks never transfer to a fork. Reset hides earlier answers and prevents acknowledging them from an old tab. A failure to save a mark leaves the conversation available. Refresh the room to retry. The offline sample has no signed-in readers.
 
+## Terminal access
+
+Run `hashish vroom tui` to [browse rooms with the keyboard](terminal.md#browse-interactively). Press **Enter** to open a message, **←** or **→** for earlier or later pages, and **R** to return to the latest messages. The reader follows new messages while you are at the end.
+
+Run `hashish vroom terminal` to list recent rooms or `hashish vroom terminal <id>` to show the latest 20 messages as plain text. This [read-only view](terminal.md) works without a browser and leaves personal reading positions unchanged.
+
 ## CLI and broker
 
 All entry points recheck identity, product, policy digest and grants. Use `--root` and `--policy` when working outside a product directory. These commands use the launcher's primary product.

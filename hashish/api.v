@@ -5,6 +5,7 @@ import hashish.internal.engine
 import hashish.internal.github
 import hashish.internal.model
 import hashish.internal.pipelines
+import hashish.internal.roomterminal
 import hashish.internal.storage
 import hashish.internal.telemetry as observations
 import json2
@@ -93,6 +94,19 @@ pub fn list_skills(root string, policy string) !json2.Any {
 // Vroom subcommand under the same authenticated agent and policy.
 pub fn vroom(root string, policy string, args []string) !json2.Any {
 	return engine.vroom_command(root, policy, args)!
+}
+
+// Open a read-only terminal browser with a fresh grant check per data request.
+pub fn open_terminal(root string, policy string, room string) !roomterminal.Browser {
+	source := engine.terminal_source(root, policy)!
+	return roomterminal.open(room, fn [source] (id string, revision int, last int) !json2.Any {
+		return source.read(id, revision, last)!
+	})
+}
+
+// Render only an authorized vroom terminal result. Piped output is plain text.
+pub fn terminal_view(result json2.Any, color bool, truecolor bool) !string {
+	return roomterminal.render(result, color, truecolor)
 }
 
 pub fn serve_map(root string, policy string) ! {

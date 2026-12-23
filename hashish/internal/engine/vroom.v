@@ -66,6 +66,14 @@ pub fn vroom_command(root string, policy string, args []string) !json2.Any {
 			tool = 'vroom.write'
 			path = args[1]
 		}
+		'tui' { return error('Use the interactive terminal reader') }
+		'terminal' {
+			if args.len == 2 {
+				if args[1] == '' { return error('Expected a Vroom ID') }
+				input['id'] = args[1]
+				input['entries'] = json2.Any({'limit': json2.Any(20)})
+			}
+		}
 		'show' { input['id'] = args[1] }
 		'entries' {
 			if args[1] == '' { return error('Expected a Vroom entries request path') }

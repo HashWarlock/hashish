@@ -5,6 +5,7 @@ import { exerciseRoomSupervisor } from './vroom-supervisor.mjs';
 import { exerciseRoomViews } from './vroom-views.mjs';
 import { measureVroom } from './vroom-quality.mjs';
 import { exerciseVroom } from './vroom.mjs';
+import { exerciseTerminal, exerciseTerminalBrowser } from './terminal.mjs';
 import { exerciseVroomLink } from './vroom-link.mjs';
 import assert from 'node:assert/strict';
 import { execFile, spawn } from 'node:child_process';
@@ -202,6 +203,7 @@ export async function exerciseMap(t, cli, home, session, user, secrets) {
 
     await measureVroom(mapper, root);
     await exerciseGeneration(cli, root, command, first, peer, mapper, curator, model, file, policy, user);
+    const checkTerminalRevoked = await exerciseTerminal({cli, root, first, mapper, fork, secrets});
 
     const blockWorker = blocked => {
       const current = structuredClone(policy);
@@ -212,11 +214,14 @@ export async function exerciseMap(t, cli, home, session, user, secrets) {
     await exerciseRoomSupervisor(cli, root, command, first, mapper, model, secrets, blockWorker);
     await exerciseRoomViews({ start, first, mapper, curator, model, block: blockWorker });
 
+    await exerciseTerminalBrowser({cli, root, first, mapper, block:blockWorker});
+
     // Existing sessions must respect a changed policy on the next call.
     await exerciseVroomLink(cli, root, first, mapper, curator, fork, secrets, () => {
       policy.principals[user].workflowOnly = true;
       writeFileSync(file, JSON.stringify(policy));
     });
+    await checkTerminalRevoked();
     await mapper.post('vroom.read', { id:fork }, 403);
     await mapper.post('vroom.seen', {id:fork,answerRevision:1},403);
     await mapper.post('vroom.read', { query:'handoff' }, 403);

@@ -1,0 +1,2197 @@
+{
+  "revision": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "cases": [
+    {
+      "name": "terminal input and resize",
+      "steps": [
+        {
+          "event": {
+            "kind": "dispatch",
+            "message": {
+              "kind": "input",
+              "data": "discarded"
+            }
+          },
+          "columns": 80,
+          "rows": 24,
+          "observations": []
+        },
+        {
+          "event": {
+            "kind": "bind_input",
+            "label": "a"
+          },
+          "columns": 80,
+          "rows": 24,
+          "observations": []
+        },
+        {
+          "event": {
+            "kind": "bind_input",
+            "label": "b"
+          },
+          "columns": 80,
+          "rows": 24,
+          "observations": []
+        },
+        {
+          "event": {
+            "kind": "dispatch",
+            "message": {
+              "kind": "input",
+              "data": "\u001b[A"
+            }
+          },
+          "columns": 80,
+          "rows": 24,
+          "observations": [
+            {
+              "kind": "input",
+              "label": "a",
+              "data": "\u001b[A"
+            },
+            {
+              "kind": "input",
+              "label": "b",
+              "data": "\u001b[A"
+            }
+          ]
+        },
+        {
+          "event": {
+            "kind": "remove",
+            "label": "a"
+          },
+          "columns": 80,
+          "rows": 24,
+          "observations": []
+        },
+        {
+          "event": {
+            "kind": "dispatch",
+            "message": {
+              "kind": "input",
+              "data": "é🙂\r\n"
+            }
+          },
+          "columns": 80,
+          "rows": 24,
+          "observations": [
+            {
+              "kind": "input",
+              "label": "b",
+              "data": "é🙂\r\n"
+            }
+          ]
+        },
+        {
+          "event": {
+            "kind": "remove",
+            "label": "a"
+          },
+          "columns": 80,
+          "rows": 24,
+          "observations": []
+        },
+        {
+          "event": {
+            "kind": "bind_input",
+            "label": "c"
+          },
+          "columns": 80,
+          "rows": 24,
+          "observations": []
+        },
+        {
+          "event": {
+            "kind": "dispatch",
+            "message": {
+              "kind": "input",
+              "data": ""
+            }
+          },
+          "columns": 80,
+          "rows": 24,
+          "observations": [
+            {
+              "kind": "input",
+              "label": "b",
+              "data": ""
+            },
+            {
+              "kind": "input",
+              "label": "c",
+              "data": ""
+            }
+          ]
+        },
+        {
+          "event": {
+            "kind": "remove",
+            "label": "b"
+          },
+          "columns": 80,
+          "rows": 24,
+          "observations": []
+        },
+        {
+          "event": {
+            "kind": "remove",
+            "label": "c"
+          },
+          "columns": 80,
+          "rows": 24,
+          "observations": []
+        },
+        {
+          "event": {
+            "kind": "dispatch",
+            "message": {
+              "kind": "input",
+              "data": "q"
+            }
+          },
+          "columns": 80,
+          "rows": 24,
+          "observations": []
+        },
+        {
+          "event": {
+            "kind": "dispatch",
+            "message": {
+              "kind": "resize",
+              "columns": 40,
+              "rows": 20
+            }
+          },
+          "columns": 40,
+          "rows": 20,
+          "observations": []
+        },
+        {
+          "event": {
+            "kind": "bind_resize",
+            "label": "x"
+          },
+          "columns": 40,
+          "rows": 20,
+          "observations": []
+        },
+        {
+          "event": {
+            "kind": "bind_resize",
+            "label": "y"
+          },
+          "columns": 40,
+          "rows": 20,
+          "observations": []
+        },
+        {
+          "event": {
+            "kind": "dispatch",
+            "message": {
+              "kind": "resize",
+              "columns": 100,
+              "rows": 60
+            }
+          },
+          "columns": 100,
+          "rows": 60,
+          "observations": [
+            {
+              "kind": "resize",
+              "label": "x",
+              "columns": 100,
+              "rows": 60
+            },
+            {
+              "kind": "resize",
+              "label": "y",
+              "columns": 100,
+              "rows": 60
+            }
+          ]
+        },
+        {
+          "event": {
+            "kind": "dispatch",
+            "message": {
+              "kind": "resize",
+              "columns": 100,
+              "rows": 60
+            }
+          },
+          "columns": 100,
+          "rows": 60,
+          "observations": [
+            {
+              "kind": "resize",
+              "label": "x",
+              "columns": 100,
+              "rows": 60
+            },
+            {
+              "kind": "resize",
+              "label": "y",
+              "columns": 100,
+              "rows": 60
+            }
+          ]
+        },
+        {
+          "event": {
+            "kind": "remove",
+            "label": "x"
+          },
+          "columns": 100,
+          "rows": 60,
+          "observations": []
+        },
+        {
+          "event": {
+            "kind": "dispatch",
+            "message": {
+              "kind": "resize",
+              "columns": 1,
+              "rows": 1
+            }
+          },
+          "columns": 1,
+          "rows": 1,
+          "observations": [
+            {
+              "kind": "resize",
+              "label": "y",
+              "columns": 1,
+              "rows": 1
+            }
+          ]
+        },
+        {
+          "event": {
+            "kind": "remove",
+            "label": "y"
+          },
+          "columns": 1,
+          "rows": 1,
+          "observations": []
+        },
+        {
+          "event": {
+            "kind": "dispatch",
+            "message": {
+              "kind": "resize",
+              "columns": 120,
+              "rows": 38
+            }
+          },
+          "columns": 120,
+          "rows": 38,
+          "observations": []
+        },
+        {
+          "event": {
+            "kind": "write",
+            "data": ""
+          },
+          "columns": 120,
+          "rows": 38,
+          "observations": [
+            {
+              "kind": "send",
+              "sent": {
+                "kind": "write",
+                "data": ""
+              }
+            }
+          ]
+        },
+        {
+          "event": {
+            "kind": "write",
+            "data": "\u001b[32mBuild ✓\u001b[0m"
+          },
+          "columns": 120,
+          "rows": 38,
+          "observations": [
+            {
+              "kind": "send",
+              "sent": {
+                "kind": "write",
+                "data": "\u001b[32mBuild ✓\u001b[0m"
+              }
+            }
+          ]
+        },
+        {
+          "event": {
+            "kind": "outdated"
+          },
+          "columns": 120,
+          "rows": 38,
+          "observations": [
+            {
+              "kind": "send",
+              "sent": {
+                "kind": "outdated"
+              }
+            }
+          ]
+        },
+        {
+          "event": {
+            "kind": "exit",
+            "code": 130
+          },
+          "columns": 120,
+          "rows": 38,
+          "observations": [
+            {
+              "kind": "send",
+              "sent": {
+                "kind": "exit",
+                "code": 130
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "interleaved request and socket identifiers",
+      "steps": [
+        {
+          "event": {
+            "kind": "request",
+            "label": "hash",
+            "request": {
+              "kind": "base"
+            }
+          },
+          "columns": 80,
+          "rows": 24,
+          "observations": [
+            {
+              "kind": "send",
+              "sent": {
+                "kind": "request",
+                "id": 1,
+                "request": {
+                  "kind": "base"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "event": {
+            "kind": "open",
+            "socket": 2,
+            "label": "link2"
+          },
+          "columns": 80,
+          "rows": 24,
+          "observations": [
+            {
+              "kind": "send",
+              "sent": {
+                "kind": "socket_open",
+                "socket": 2
+              }
+            }
+          ]
+        },
+        {
+          "event": {
+            "kind": "request",
+            "label": "script",
+            "request": {
+              "kind": "fetch",
+              "path": "/bundle.js"
+            }
+          },
+          "columns": 80,
+          "rows": 24,
+          "observations": [
+            {
+              "kind": "send",
+              "sent": {
+                "kind": "request",
+                "id": 3,
+                "request": {
+                  "kind": "fetch",
+                  "path": "/bundle.js"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "event": {
+            "kind": "request",
+            "label": "file",
+            "request": {
+              "kind": "attach",
+              "path": "notes.txt"
+            }
+          },
+          "columns": 80,
+          "rows": 24,
+          "observations": [
+            {
+              "kind": "send",
+              "sent": {
+                "kind": "request",
+                "id": 4,
+                "request": {
+                  "kind": "attach",
+                  "path": "notes.txt"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "event": {
+            "kind": "open",
+            "socket": 5,
+            "label": "link5"
+          },
+          "columns": 80,
+          "rows": 24,
+          "observations": [
+            {
+              "kind": "send",
+              "sent": {
+                "kind": "socket_open",
+                "socket": 5
+              }
+            }
+          ]
+        },
+        {
+          "event": {
+            "kind": "request",
+            "label": "clip",
+            "request": {
+              "kind": "copy",
+              "text": "a\nb"
+            }
+          },
+          "columns": 80,
+          "rows": 24,
+          "observations": [
+            {
+              "kind": "send",
+              "sent": {
+                "kind": "request",
+                "id": 6,
+                "request": {
+                  "kind": "copy",
+                  "text": "a\nb"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "event": {
+            "kind": "request",
+            "label": "url",
+            "request": {
+              "kind": "open",
+              "url": "https://example.invalid"
+            }
+          },
+          "columns": 80,
+          "rows": 24,
+          "observations": [
+            {
+              "kind": "send",
+              "sent": {
+                "kind": "request",
+                "id": 7,
+                "request": {
+                  "kind": "open",
+                  "url": "https://example.invalid"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "event": {
+            "kind": "dispatch",
+            "message": {
+              "kind": "reply",
+              "id": 2,
+              "value": true
+            }
+          },
+          "columns": 80,
+          "rows": 24,
+          "observations": []
+        },
+        {
+          "event": {
+            "kind": "dispatch",
+            "message": {
+              "kind": "attached",
+              "id": 4,
+              "name": "notes.txt",
+              "bytes": [
+                0,
+                127,
+                255
+              ]
+            }
+          },
+          "columns": 80,
+          "rows": 24,
+          "observations": [
+            {
+              "kind": "settle",
+              "label": "file",
+              "reply": {
+                "kind": "attached",
+                "id": 4,
+                "name": "notes.txt",
+                "bytes": [
+                  0,
+                  127,
+                  255
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "event": {
+            "kind": "dispatch",
+            "message": {
+              "kind": "socket_opened",
+              "socket": 5
+            }
+          },
+          "columns": 80,
+          "rows": 24,
+          "observations": [
+            {
+              "kind": "opened",
+              "label": "link5"
+            }
+          ]
+        },
+        {
+          "event": {
+            "kind": "dispatch",
+            "message": {
+              "kind": "reply",
+              "id": 6,
+              "value": true
+            }
+          },
+          "columns": 80,
+          "rows": 24,
+          "observations": [
+            {
+              "kind": "settle",
+              "label": "clip",
+              "reply": {
+                "kind": "reply",
+                "id": 6,
+                "value": true
+              }
+            }
+          ]
+        },
+        {
+          "event": {
+            "kind": "dispatch",
+            "message": {
+              "kind": "refused",
+              "id": 7,
+              "message": "Cancelled"
+            }
+          },
+          "columns": 80,
+          "rows": 24,
+          "observations": [
+            {
+              "kind": "settle",
+              "label": "url",
+              "reply": {
+                "kind": "refused",
+                "id": 7,
+                "message": "Cancelled"
+              }
+            }
+          ]
+        },
+        {
+          "event": {
+            "kind": "dispatch",
+            "message": {
+              "kind": "reply",
+              "id": 1,
+              "value": "v2"
+            }
+          },
+          "columns": 80,
+          "rows": 24,
+          "observations": [
+            {
+              "kind": "settle",
+              "label": "hash",
+              "reply": {
+                "kind": "reply",
+                "id": 1,
+                "value": "v2"
+              }
+            }
+          ]
+        },
+        {
+          "event": {
+            "kind": "dispatch",
+            "message": {
+              "kind": "reply",
+              "id": 1,
+              "value": "stale"
+            }
+          },
+          "columns": 80,
+          "rows": 24,
+          "observations": []
+        },
+        {
+          "event": {
+            "kind": "dispatch",
+            "message": {
+              "kind": "refused",
+              "id": 4,
+              "message": "stale"
+            }
+          },
+          "columns": 80,
+          "rows": 24,
+          "observations": []
+        },
+        {
+          "event": {
+            "kind": "dispatch",
+            "message": {
+              "kind": "reply",
+              "id": 3,
+              "value": {
+                "text": "inert"
+              }
+            }
+          },
+          "columns": 80,
+          "rows": 24,
+          "observations": [
+            {
+              "kind": "settle",
+              "label": "script",
+              "reply": {
+                "kind": "reply",
+                "id": 3,
+                "value": {
+                  "text": "inert"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "event": {
+            "kind": "dispatch",
+            "message": {
+              "kind": "reply",
+              "id": 50,
+              "value": false
+            }
+          },
+          "columns": 80,
+          "rows": 24,
+          "observations": []
+        },
+        {
+          "event": {
+            "kind": "request",
+            "label": "declined",
+            "request": {
+              "kind": "attach",
+              "path": "missing"
+            }
+          },
+          "columns": 80,
+          "rows": 24,
+          "observations": [
+            {
+              "kind": "send",
+              "sent": {
+                "kind": "request",
+                "id": 8,
+                "request": {
+                  "kind": "attach",
+                  "path": "missing"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "event": {
+            "kind": "dispatch",
+            "message": {
+              "kind": "reply",
+              "id": 8,
+              "value": null
+            }
+          },
+          "columns": 80,
+          "rows": 24,
+          "observations": [
+            {
+              "kind": "settle",
+              "label": "declined",
+              "reply": {
+                "kind": "reply",
+                "id": 8,
+                "value": null
+              }
+            }
+          ]
+        },
+        {
+          "event": {
+            "kind": "dispatch",
+            "message": {
+              "kind": "socket_closed",
+              "socket": 2
+            }
+          },
+          "columns": 80,
+          "rows": 24,
+          "observations": []
+        },
+        {
+          "event": {
+            "kind": "close",
+            "socket": 5
+          },
+          "columns": 80,
+          "rows": 24,
+          "observations": [
+            {
+              "kind": "send",
+              "sent": {
+                "kind": "socket_close",
+                "socket": 5
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "buffer until open and delivery until listeners",
+      "steps": [
+        {
+          "event": {
+            "kind": "open",
+            "socket": 1,
+            "label": "link1"
+          },
+          "columns": 80,
+          "rows": 24,
+          "observations": [
+            {
+              "kind": "send",
+              "sent": {
+                "kind": "socket_open",
+                "socket": 1
+              }
+            }
+          ]
+        },
+        {
+          "event": {
+            "kind": "send",
+            "socket": 1,
+            "bytes": [
+              1,
+              2
+            ]
+          },
+          "columns": 80,
+          "rows": 24,
+          "observations": []
+        },
+        {
+          "event": {
+            "kind": "send",
+            "socket": 1,
+            "bytes": []
+          },
+          "columns": 80,
+          "rows": 24,
+          "observations": []
+        },
+        {
+          "event": {
+            "kind": "send",
+            "socket": 1,
+            "bytes": [
+              255
+            ]
+          },
+          "columns": 80,
+          "rows": 24,
+          "observations": []
+        },
+        {
+          "event": {
+            "kind": "dispatch",
+            "message": {
+              "kind": "socket_message",
+              "socket": 1,
+              "bytes": [
+                10
+              ]
+            }
+          },
+          "columns": 80,
+          "rows": 24,
+          "observations": [
+            {
+              "kind": "received",
+              "label": "link1"
+            }
+          ]
+        },
+        {
+          "event": {
+            "kind": "dispatch",
+            "message": {
+              "kind": "socket_message",
+              "socket": 1,
+              "bytes": [
+                11
+              ]
+            }
+          },
+          "columns": 80,
+          "rows": 24,
+          "observations": [
+            {
+              "kind": "received",
+              "label": "link1"
+            }
+          ]
+        },
+        {
+          "event": {
+            "kind": "dispatch",
+            "message": {
+              "kind": "socket_opened",
+              "socket": 1
+            }
+          },
+          "columns": 80,
+          "rows": 24,
+          "observations": [
+            {
+              "kind": "opened",
+              "label": "link1"
+            },
+            {
+              "kind": "send",
+              "sent": {
+                "kind": "socket_send",
+                "socket": 1,
+                "bytes": [
+                  1,
+                  2
+                ]
+              }
+            },
+            {
+              "kind": "send",
+              "sent": {
+                "kind": "socket_send",
+                "socket": 1,
+                "bytes": []
+              }
+            },
+            {
+              "kind": "send",
+              "sent": {
+                "kind": "socket_send",
+                "socket": 1,
+                "bytes": [
+                  255
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "event": {
+            "kind": "listen",
+            "socket": 1,
+            "label": "a",
+            "abort": false
+          },
+          "columns": 80,
+          "rows": 24,
+          "observations": [
+            {
+              "kind": "deliver",
+              "label": "a",
+              "bytes": [
+                10
+              ]
+            },
+            {
+              "kind": "deliver",
+              "label": "a",
+              "bytes": [
+                11
+              ]
+            }
+          ]
+        },
+        {
+          "event": {
+            "kind": "dispatch",
+            "message": {
+              "kind": "socket_message",
+              "socket": 1,
+              "bytes": [
+                12
+              ]
+            }
+          },
+          "columns": 80,
+          "rows": 24,
+          "observations": [
+            {
+              "kind": "received",
+              "label": "link1"
+            },
+            {
+              "kind": "deliver",
+              "label": "a",
+              "bytes": [
+                12
+              ]
+            }
+          ]
+        },
+        {
+          "event": {
+            "kind": "listen",
+            "socket": 1,
+            "label": "b",
+            "abort": false
+          },
+          "columns": 80,
+          "rows": 24,
+          "observations": []
+        },
+        {
+          "event": {
+            "kind": "dispatch",
+            "message": {
+              "kind": "socket_message",
+              "socket": 1,
+              "bytes": []
+            }
+          },
+          "columns": 80,
+          "rows": 24,
+          "observations": [
+            {
+              "kind": "received",
+              "label": "link1"
+            },
+            {
+              "kind": "deliver",
+              "label": "b",
+              "bytes": []
+            }
+          ]
+        },
+        {
+          "event": {
+            "kind": "send",
+            "socket": 1,
+            "bytes": [
+              3
+            ]
+          },
+          "columns": 80,
+          "rows": 24,
+          "observations": [
+            {
+              "kind": "send",
+              "sent": {
+                "kind": "socket_send",
+                "socket": 1,
+                "bytes": [
+                  3
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "event": {
+            "kind": "dispatch",
+            "message": {
+              "kind": "socket_opened",
+              "socket": 1
+            }
+          },
+          "columns": 80,
+          "rows": 24,
+          "observations": [
+            {
+              "kind": "opened",
+              "label": "link1"
+            }
+          ]
+        },
+        {
+          "event": {
+            "kind": "watch",
+            "socket": 1,
+            "label": "x"
+          },
+          "columns": 80,
+          "rows": 24,
+          "observations": []
+        },
+        {
+          "event": {
+            "kind": "watch",
+            "socket": 1,
+            "label": "y"
+          },
+          "columns": 80,
+          "rows": 24,
+          "observations": []
+        },
+        {
+          "event": {
+            "kind": "close",
+            "socket": 1
+          },
+          "columns": 80,
+          "rows": 24,
+          "observations": [
+            {
+              "kind": "send",
+              "sent": {
+                "kind": "socket_close",
+                "socket": 1
+              }
+            },
+            {
+              "kind": "closed",
+              "label": "y"
+            }
+          ]
+        },
+        {
+          "event": {
+            "kind": "send",
+            "socket": 1,
+            "bytes": [
+              90
+            ]
+          },
+          "columns": 80,
+          "rows": 24,
+          "observations": []
+        },
+        {
+          "event": {
+            "kind": "dispatch",
+            "message": {
+              "kind": "socket_message",
+              "socket": 1,
+              "bytes": [
+                90
+              ]
+            }
+          },
+          "columns": 80,
+          "rows": 24,
+          "observations": []
+        },
+        {
+          "event": {
+            "kind": "dispatch",
+            "message": {
+              "kind": "socket_opened",
+              "socket": 1
+            }
+          },
+          "columns": 80,
+          "rows": 24,
+          "observations": []
+        },
+        {
+          "event": {
+            "kind": "dispatch",
+            "message": {
+              "kind": "socket_closed",
+              "socket": 1
+            }
+          },
+          "columns": 80,
+          "rows": 24,
+          "observations": []
+        },
+        {
+          "event": {
+            "kind": "close",
+            "socket": 1
+          },
+          "columns": 80,
+          "rows": 24,
+          "observations": []
+        },
+        {
+          "event": {
+            "kind": "watch",
+            "socket": 1,
+            "label": "late"
+          },
+          "columns": 80,
+          "rows": 24,
+          "observations": [
+            {
+              "kind": "closed",
+              "label": "late"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "remote loss, late callbacks and replacement",
+      "steps": [
+        {
+          "event": {
+            "kind": "open",
+            "socket": 1,
+            "label": "link1"
+          },
+          "columns": 80,
+          "rows": 24,
+          "observations": [
+            {
+              "kind": "send",
+              "sent": {
+                "kind": "socket_open",
+                "socket": 1
+              }
+            }
+          ]
+        },
+        {
+          "event": {
+            "kind": "watch",
+            "socket": 1,
+            "label": "old"
+          },
+          "columns": 80,
+          "rows": 24,
+          "observations": []
+        },
+        {
+          "event": {
+            "kind": "send",
+            "socket": 1,
+            "bytes": [
+              1
+            ]
+          },
+          "columns": 80,
+          "rows": 24,
+          "observations": []
+        },
+        {
+          "event": {
+            "kind": "dispatch",
+            "message": {
+              "kind": "socket_message",
+              "socket": 1,
+              "bytes": [
+                2
+              ]
+            }
+          },
+          "columns": 80,
+          "rows": 24,
+          "observations": [
+            {
+              "kind": "received",
+              "label": "link1"
+            }
+          ]
+        },
+        {
+          "event": {
+            "kind": "dispatch",
+            "message": {
+              "kind": "socket_closed",
+              "socket": 1
+            }
+          },
+          "columns": 80,
+          "rows": 24,
+          "observations": [
+            {
+              "kind": "closed",
+              "label": "old"
+            }
+          ]
+        },
+        {
+          "event": {
+            "kind": "listen",
+            "socket": 1,
+            "label": "old",
+            "abort": false
+          },
+          "columns": 80,
+          "rows": 24,
+          "observations": []
+        },
+        {
+          "event": {
+            "kind": "watch",
+            "socket": 1,
+            "label": "late"
+          },
+          "columns": 80,
+          "rows": 24,
+          "observations": [
+            {
+              "kind": "closed",
+              "label": "late"
+            }
+          ]
+        },
+        {
+          "event": {
+            "kind": "open",
+            "socket": 2,
+            "label": "link2"
+          },
+          "columns": 80,
+          "rows": 24,
+          "observations": [
+            {
+              "kind": "send",
+              "sent": {
+                "kind": "socket_open",
+                "socket": 2
+              }
+            }
+          ]
+        },
+        {
+          "event": {
+            "kind": "watch",
+            "socket": 2,
+            "label": "current"
+          },
+          "columns": 80,
+          "rows": 24,
+          "observations": []
+        },
+        {
+          "event": {
+            "kind": "dispatch",
+            "message": {
+              "kind": "socket_opened",
+              "socket": 1
+            }
+          },
+          "columns": 80,
+          "rows": 24,
+          "observations": []
+        },
+        {
+          "event": {
+            "kind": "dispatch",
+            "message": {
+              "kind": "socket_message",
+              "socket": 1,
+              "bytes": [
+                1
+              ]
+            }
+          },
+          "columns": 80,
+          "rows": 24,
+          "observations": []
+        },
+        {
+          "event": {
+            "kind": "dispatch",
+            "message": {
+              "kind": "socket_closed",
+              "socket": 1
+            }
+          },
+          "columns": 80,
+          "rows": 24,
+          "observations": []
+        },
+        {
+          "event": {
+            "kind": "dispatch",
+            "message": {
+              "kind": "socket_opened",
+              "socket": 2
+            }
+          },
+          "columns": 80,
+          "rows": 24,
+          "observations": [
+            {
+              "kind": "opened",
+              "label": "link2"
+            }
+          ]
+        },
+        {
+          "event": {
+            "kind": "listen",
+            "socket": 2,
+            "label": "current",
+            "abort": false
+          },
+          "columns": 80,
+          "rows": 24,
+          "observations": []
+        },
+        {
+          "event": {
+            "kind": "dispatch",
+            "message": {
+              "kind": "socket_message",
+              "socket": 2,
+              "bytes": [
+                4
+              ]
+            }
+          },
+          "columns": 80,
+          "rows": 24,
+          "observations": [
+            {
+              "kind": "received",
+              "label": "link2"
+            },
+            {
+              "kind": "deliver",
+              "label": "current",
+              "bytes": [
+                4
+              ]
+            }
+          ]
+        },
+        {
+          "event": {
+            "kind": "send",
+            "socket": 2,
+            "bytes": [
+              5
+            ]
+          },
+          "columns": 80,
+          "rows": 24,
+          "observations": [
+            {
+              "kind": "send",
+              "sent": {
+                "kind": "socket_send",
+                "socket": 2,
+                "bytes": [
+                  5
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "event": {
+            "kind": "dispatch",
+            "message": {
+              "kind": "socket_closed",
+              "socket": 2
+            }
+          },
+          "columns": 80,
+          "rows": 24,
+          "observations": [
+            {
+              "kind": "closed",
+              "label": "current"
+            }
+          ]
+        },
+        {
+          "event": {
+            "kind": "dispatch",
+            "message": {
+              "kind": "socket_closed",
+              "socket": 2
+            }
+          },
+          "columns": 80,
+          "rows": 24,
+          "observations": []
+        },
+        {
+          "event": {
+            "kind": "close",
+            "socket": 2
+          },
+          "columns": 80,
+          "rows": 24,
+          "observations": []
+        }
+      ]
+    },
+    {
+      "name": "simultaneous relays",
+      "steps": [
+        {
+          "event": {
+            "kind": "open",
+            "socket": 1,
+            "label": "link1"
+          },
+          "columns": 80,
+          "rows": 24,
+          "observations": [
+            {
+              "kind": "send",
+              "sent": {
+                "kind": "socket_open",
+                "socket": 1
+              }
+            }
+          ]
+        },
+        {
+          "event": {
+            "kind": "open",
+            "socket": 2,
+            "label": "link2"
+          },
+          "columns": 80,
+          "rows": 24,
+          "observations": [
+            {
+              "kind": "send",
+              "sent": {
+                "kind": "socket_open",
+                "socket": 2
+              }
+            }
+          ]
+        },
+        {
+          "event": {
+            "kind": "send",
+            "socket": 1,
+            "bytes": [
+              1
+            ]
+          },
+          "columns": 80,
+          "rows": 24,
+          "observations": []
+        },
+        {
+          "event": {
+            "kind": "send",
+            "socket": 2,
+            "bytes": [
+              2
+            ]
+          },
+          "columns": 80,
+          "rows": 24,
+          "observations": []
+        },
+        {
+          "event": {
+            "kind": "dispatch",
+            "message": {
+              "kind": "socket_message",
+              "socket": 2,
+              "bytes": [
+                3
+              ]
+            }
+          },
+          "columns": 80,
+          "rows": 24,
+          "observations": [
+            {
+              "kind": "received",
+              "label": "link2"
+            }
+          ]
+        },
+        {
+          "event": {
+            "kind": "dispatch",
+            "message": {
+              "kind": "socket_opened",
+              "socket": 2
+            }
+          },
+          "columns": 80,
+          "rows": 24,
+          "observations": [
+            {
+              "kind": "opened",
+              "label": "link2"
+            },
+            {
+              "kind": "send",
+              "sent": {
+                "kind": "socket_send",
+                "socket": 2,
+                "bytes": [
+                  2
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "event": {
+            "kind": "send",
+            "socket": 2,
+            "bytes": [
+              4
+            ]
+          },
+          "columns": 80,
+          "rows": 24,
+          "observations": [
+            {
+              "kind": "send",
+              "sent": {
+                "kind": "socket_send",
+                "socket": 2,
+                "bytes": [
+                  4
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "event": {
+            "kind": "dispatch",
+            "message": {
+              "kind": "socket_opened",
+              "socket": 1
+            }
+          },
+          "columns": 80,
+          "rows": 24,
+          "observations": [
+            {
+              "kind": "opened",
+              "label": "link1"
+            },
+            {
+              "kind": "send",
+              "sent": {
+                "kind": "socket_send",
+                "socket": 1,
+                "bytes": [
+                  1
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "event": {
+            "kind": "dispatch",
+            "message": {
+              "kind": "socket_message",
+              "socket": 1,
+              "bytes": [
+                5
+              ]
+            }
+          },
+          "columns": 80,
+          "rows": 24,
+          "observations": [
+            {
+              "kind": "received",
+              "label": "link1"
+            }
+          ]
+        },
+        {
+          "event": {
+            "kind": "listen",
+            "socket": 1,
+            "label": "a",
+            "abort": false
+          },
+          "columns": 80,
+          "rows": 24,
+          "observations": [
+            {
+              "kind": "deliver",
+              "label": "a",
+              "bytes": [
+                5
+              ]
+            }
+          ]
+        },
+        {
+          "event": {
+            "kind": "listen",
+            "socket": 2,
+            "label": "b",
+            "abort": false
+          },
+          "columns": 80,
+          "rows": 24,
+          "observations": [
+            {
+              "kind": "deliver",
+              "label": "b",
+              "bytes": [
+                3
+              ]
+            }
+          ]
+        },
+        {
+          "event": {
+            "kind": "close",
+            "socket": 1
+          },
+          "columns": 80,
+          "rows": 24,
+          "observations": [
+            {
+              "kind": "send",
+              "sent": {
+                "kind": "socket_close",
+                "socket": 1
+              }
+            }
+          ]
+        },
+        {
+          "event": {
+            "kind": "send",
+            "socket": 2,
+            "bytes": [
+              6
+            ]
+          },
+          "columns": 80,
+          "rows": 24,
+          "observations": [
+            {
+              "kind": "send",
+              "sent": {
+                "kind": "socket_send",
+                "socket": 2,
+                "bytes": [
+                  6
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "event": {
+            "kind": "close",
+            "socket": 2
+          },
+          "columns": 80,
+          "rows": 24,
+          "observations": [
+            {
+              "kind": "send",
+              "sent": {
+                "kind": "socket_close",
+                "socket": 2
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "reentrant early on opened",
+      "steps": [
+        {
+          "event": {
+            "kind": "open",
+            "socket": 1,
+            "label": "link1",
+            "early": true
+          },
+          "columns": 80,
+          "rows": 24,
+          "observations": [
+            {
+              "kind": "send",
+              "sent": {
+                "kind": "socket_open",
+                "socket": 1
+              }
+            }
+          ]
+        },
+        {
+          "event": {
+            "kind": "send",
+            "socket": 1,
+            "bytes": [
+              1
+            ]
+          },
+          "columns": 80,
+          "rows": 24,
+          "observations": []
+        },
+        {
+          "event": {
+            "kind": "send",
+            "socket": 1,
+            "bytes": [
+              2
+            ]
+          },
+          "columns": 80,
+          "rows": 24,
+          "observations": []
+        },
+        {
+          "event": {
+            "kind": "watch",
+            "socket": 1,
+            "label": "x"
+          },
+          "columns": 80,
+          "rows": 24,
+          "observations": []
+        },
+        {
+          "event": {
+            "kind": "dispatch",
+            "message": {
+              "kind": "socket_opened",
+              "socket": 1
+            }
+          },
+          "columns": 80,
+          "rows": 24,
+          "observations": [
+            {
+              "kind": "opened",
+              "label": "link1"
+            },
+            {
+              "kind": "send",
+              "sent": {
+                "kind": "socket_send",
+                "socket": 1,
+                "bytes": [
+                  20
+                ]
+              }
+            },
+            {
+              "kind": "send",
+              "sent": {
+                "kind": "socket_send",
+                "socket": 1,
+                "bytes": [
+                  1
+                ]
+              }
+            },
+            {
+              "kind": "send",
+              "sent": {
+                "kind": "socket_send",
+                "socket": 1,
+                "bytes": [
+                  2
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "event": {
+            "kind": "send",
+            "socket": 1,
+            "bytes": [
+              3
+            ]
+          },
+          "columns": 80,
+          "rows": 24,
+          "observations": [
+            {
+              "kind": "send",
+              "sent": {
+                "kind": "socket_send",
+                "socket": 1,
+                "bytes": [
+                  3
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "event": {
+            "kind": "close",
+            "socket": 1
+          },
+          "columns": 80,
+          "rows": 24,
+          "observations": [
+            {
+              "kind": "send",
+              "sent": {
+                "kind": "socket_close",
+                "socket": 1
+              }
+            },
+            {
+              "kind": "closed",
+              "label": "x"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "reentrant abort on opened",
+      "steps": [
+        {
+          "event": {
+            "kind": "open",
+            "socket": 1,
+            "label": "link1",
+            "abort": true
+          },
+          "columns": 80,
+          "rows": 24,
+          "observations": [
+            {
+              "kind": "send",
+              "sent": {
+                "kind": "socket_open",
+                "socket": 1
+              }
+            }
+          ]
+        },
+        {
+          "event": {
+            "kind": "send",
+            "socket": 1,
+            "bytes": [
+              1
+            ]
+          },
+          "columns": 80,
+          "rows": 24,
+          "observations": []
+        },
+        {
+          "event": {
+            "kind": "send",
+            "socket": 1,
+            "bytes": [
+              2
+            ]
+          },
+          "columns": 80,
+          "rows": 24,
+          "observations": []
+        },
+        {
+          "event": {
+            "kind": "watch",
+            "socket": 1,
+            "label": "x"
+          },
+          "columns": 80,
+          "rows": 24,
+          "observations": []
+        },
+        {
+          "event": {
+            "kind": "dispatch",
+            "message": {
+              "kind": "socket_opened",
+              "socket": 1
+            }
+          },
+          "columns": 80,
+          "rows": 24,
+          "observations": [
+            {
+              "kind": "opened",
+              "label": "link1"
+            },
+            {
+              "kind": "send",
+              "sent": {
+                "kind": "socket_close",
+                "socket": 1
+              }
+            },
+            {
+              "kind": "closed",
+              "label": "x"
+            }
+          ]
+        },
+        {
+          "event": {
+            "kind": "send",
+            "socket": 1,
+            "bytes": [
+              3
+            ]
+          },
+          "columns": 80,
+          "rows": 24,
+          "observations": []
+        },
+        {
+          "event": {
+            "kind": "close",
+            "socket": 1
+          },
+          "columns": 80,
+          "rows": 24,
+          "observations": []
+        }
+      ]
+    },
+    {
+      "name": "close during backlog delivery",
+      "steps": [
+        {
+          "event": {
+            "kind": "open",
+            "socket": 1,
+            "label": "link1"
+          },
+          "columns": 80,
+          "rows": 24,
+          "observations": [
+            {
+              "kind": "send",
+              "sent": {
+                "kind": "socket_open",
+                "socket": 1
+              }
+            }
+          ]
+        },
+        {
+          "event": {
+            "kind": "dispatch",
+            "message": {
+              "kind": "socket_opened",
+              "socket": 1
+            }
+          },
+          "columns": 80,
+          "rows": 24,
+          "observations": [
+            {
+              "kind": "opened",
+              "label": "link1"
+            }
+          ]
+        },
+        {
+          "event": {
+            "kind": "watch",
+            "socket": 1,
+            "label": "x"
+          },
+          "columns": 80,
+          "rows": 24,
+          "observations": []
+        },
+        {
+          "event": {
+            "kind": "dispatch",
+            "message": {
+              "kind": "socket_message",
+              "socket": 1,
+              "bytes": [
+                1
+              ]
+            }
+          },
+          "columns": 80,
+          "rows": 24,
+          "observations": [
+            {
+              "kind": "received",
+              "label": "link1"
+            }
+          ]
+        },
+        {
+          "event": {
+            "kind": "dispatch",
+            "message": {
+              "kind": "socket_message",
+              "socket": 1,
+              "bytes": [
+                2
+              ]
+            }
+          },
+          "columns": 80,
+          "rows": 24,
+          "observations": [
+            {
+              "kind": "received",
+              "label": "link1"
+            }
+          ]
+        },
+        {
+          "event": {
+            "kind": "listen",
+            "socket": 1,
+            "label": "first",
+            "abort": true
+          },
+          "columns": 80,
+          "rows": 24,
+          "observations": [
+            {
+              "kind": "deliver",
+              "label": "first",
+              "bytes": [
+                1
+              ]
+            },
+            {
+              "kind": "send",
+              "sent": {
+                "kind": "socket_close",
+                "socket": 1
+              }
+            },
+            {
+              "kind": "closed",
+              "label": "x"
+            }
+          ]
+        },
+        {
+          "event": {
+            "kind": "dispatch",
+            "message": {
+              "kind": "socket_message",
+              "socket": 1,
+              "bytes": [
+                3
+              ]
+            }
+          },
+          "columns": 80,
+          "rows": 24,
+          "observations": []
+        },
+        {
+          "event": {
+            "kind": "close",
+            "socket": 1
+          },
+          "columns": 80,
+          "rows": 24,
+          "observations": []
+        }
+      ]
+    }
+  ],
+  "packets": [
+    "00000014000000107b226b696e64223a227772697465227d",
+    "00000026000000107b226b696e64223a227772697465227d1b5b33326d4275696c6420e29c931b5b306d",
+    "00000017000000137b226b696e64223a226f75746461746564227d",
+    "0000001e0000001a7b226b696e64223a2265786974222c22636f6465223a3133307d",
+    "00000037000000337b226b696e64223a2272657175657374222c226964223a312c2272657175657374223a7b226b696e64223a2262617365227d7d",
+    "00000025000000217b226b696e64223a22736f636b65745f6f70656e222c22736f636b6574223a327d",
+    "0000004c000000487b226b696e64223a2272657175657374222c226964223a332c2272657175657374223a7b226b696e64223a226665746368222c2270617468223a222f62756e646c652e6a73227d7d",
+    "0000004c000000487b226b696e64223a2272657175657374222c226964223a342c2272657175657374223a7b226b696e64223a22617474616368222c2270617468223a226e6f7465732e747874227d7d",
+    "00000025000000217b226b696e64223a22736f636b65745f6f70656e222c22736f636b6574223a357d",
+    "00000045000000417b226b696e64223a2272657175657374222c226964223a362c2272657175657374223a7b226b696e64223a22636f7079222c2274657874223a22615c6e62227d7d",
+    "00000057000000537b226b696e64223a2272657175657374222c226964223a372c2272657175657374223a7b226b696e64223a226f70656e222c2275726c223a2268747470733a2f2f6578616d706c652e696e76616c6964227d7d",
+    "0000004a000000467b226b696e64223a2272657175657374222c226964223a382c2272657175657374223a7b226b696e64223a22617474616368222c2270617468223a226d697373696e67227d7d",
+    "00000026000000227b226b696e64223a22736f636b65745f636c6f7365222c22736f636b6574223a357d",
+    "00000025000000217b226b696e64223a22736f636b65745f6f70656e222c22736f636b6574223a317d",
+    "00000027000000217b226b696e64223a22736f636b65745f73656e64222c22736f636b6574223a317d0102",
+    "00000025000000217b226b696e64223a22736f636b65745f73656e64222c22736f636b6574223a317d",
+    "00000026000000217b226b696e64223a22736f636b65745f73656e64222c22736f636b6574223a317dff",
+    "00000026000000217b226b696e64223a22736f636b65745f73656e64222c22736f636b6574223a317d03",
+    "00000026000000227b226b696e64223a22736f636b65745f636c6f7365222c22736f636b6574223a317d",
+    "00000025000000217b226b696e64223a22736f636b65745f6f70656e222c22736f636b6574223a317d",
+    "00000025000000217b226b696e64223a22736f636b65745f6f70656e222c22736f636b6574223a327d",
+    "00000026000000217b226b696e64223a22736f636b65745f73656e64222c22736f636b6574223a327d05",
+    "00000025000000217b226b696e64223a22736f636b65745f6f70656e222c22736f636b6574223a317d",
+    "00000025000000217b226b696e64223a22736f636b65745f6f70656e222c22736f636b6574223a327d",
+    "00000026000000217b226b696e64223a22736f636b65745f73656e64222c22736f636b6574223a327d02",
+    "00000026000000217b226b696e64223a22736f636b65745f73656e64222c22736f636b6574223a327d04",
+    "00000026000000217b226b696e64223a22736f636b65745f73656e64222c22736f636b6574223a317d01",
+    "00000026000000227b226b696e64223a22736f636b65745f636c6f7365222c22736f636b6574223a317d",
+    "00000026000000217b226b696e64223a22736f636b65745f73656e64222c22736f636b6574223a327d06",
+    "00000026000000227b226b696e64223a22736f636b65745f636c6f7365222c22736f636b6574223a327d",
+    "00000025000000217b226b696e64223a22736f636b65745f6f70656e222c22736f636b6574223a317d",
+    "00000026000000217b226b696e64223a22736f636b65745f73656e64222c22736f636b6574223a317d14",
+    "00000026000000217b226b696e64223a22736f636b65745f73656e64222c22736f636b6574223a317d01",
+    "00000026000000217b226b696e64223a22736f636b65745f73656e64222c22736f636b6574223a317d02",
+    "00000026000000217b226b696e64223a22736f636b65745f73656e64222c22736f636b6574223a317d03",
+    "00000026000000227b226b696e64223a22736f636b65745f636c6f7365222c22736f636b6574223a317d",
+    "00000025000000217b226b696e64223a22736f636b65745f6f70656e222c22736f636b6574223a317d",
+    "00000026000000227b226b696e64223a22736f636b65745f636c6f7365222c22736f636b6574223a317d",
+    "00000025000000217b226b696e64223a22736f636b65745f6f70656e222c22736f636b6574223a317d",
+    "00000026000000227b226b696e64223a22736f636b65745f636c6f7365222c22736f636b6574223a317d"
+  ]
+}
