@@ -220,6 +220,301 @@ function fileControl(id,title,click,cls = '') {
   return control;
 }
 
+// Textareas normalize line endings. The file API uses UTF-16 offsets in
+// the original source, and the server derives the quote from that source.
+function savedRange(source,area) {
+  if (source.replace(/\r\n?/g,'\n') !== area.value) return;
+  const offset = index => {
+    let at = 0;
+    while (index-- > 0) {
+      if (source[at] === '\r' && source[at+1] === '\n') at++;
+      at++;
+    }
+    return at;
+  };
+  const start = offset(area.selectionStart), end = offset(area.selectionEnd);
+  const split = i => /[\uDC00-\uDFFF]/.test(source[i]);
+  if (start < end && !split(start) && !split(end)) return {start,end};
+}
+
+function reviewQuote(text) {
+  if (text.length <= 2000) return text;
+  return text.slice(0,/[\uDC00-\uDFFF]/.test(text[2000]) ? 1999 : 2000) + '…';
+}
+
+// This estimate includes the escaped wrapper the server adds for agents.
+// Send only the ranges and comments, never client-asserted quotes.
+function reviewBytes(room,path,comments) {
+  const escape = text => text.replaceAll('&','&amp;').replaceAll('"','&quot;')
+    .replaceAll('<','&lt;').replaceAll('>','&gt;');
+  const rows = comments.map(c => '<comment>\n<quote>' + escape(c.quote) + '</quote>\n<text>' +
+    escape(c.text) + '</text>\n</comment>');
+  const xml = '<document-comments document="' + escape(fileAddress(room,path)) + '" name="' + escape(path) +
+    '">\n' + rows.join('\n') + '\n</document-comments>';
+  return new TextEncoder().encode(xml).length;
+}
+
+// A historical read must match the posted review, including the body rather
+// than just the returned digest. Leave the dialog empty until all checks pass.
+async function verifiedReview(file,source,doc) {
+  if (file?.product !== source.product || file.id !== source.id || file.path !== doc.path ||
+      file.revision !== source.revision || file.digest !== doc.hash || typeof file.content !== 'string' ||
+      file.bytes < 1 || file.bytes > 4096 || file.content.length > 4096) return false;
+  const bytes = new TextEncoder().encode(file.content);
+  if (file.bytes !== bytes.length) return false;
+  const digest = new Uint8Array(await crypto.subtle.digest('SHA-256',bytes));
+  if ('sha256:' + Array.from(digest,n => n.toString(16).padStart(2,'0')).join('') !== doc.hash) return false;
+  const boundary = i => Number.isSafeInteger(i) && i >= 0 && i <= file.content.length &&
+    !/[\uDC00-\uDFFF]/.test(file.content[i]);
+  return doc.comments.every(c => boundary(c.start) && boundary(c.end) && c.start < c.end &&
+    reviewQuote(file.content.slice(c.start,c.end)) === c.quote);
+}
+
+function markedSource(text,comments) {
+  const pre = node('pre');
+  pre.id = 'reviewed-source';
+  pre.tabIndex = 0;
+  pre.setAttribute('aria-label','Reviewed Markdown with highlighted selections');
+  // Split at every boundary so overlapping selections share the same text.
+  const edges = [...new Set([0,text.length,...comments.flatMap(c => [c.start,c.end])])].sort((a,b) => a-b);
+  const notes = node('ol','reviewed-notes stack');
+  const starts = new Map();
+  for (let i = 1; i < edges.length; i++) {
+    const start = edges[i-1], end = edges[i];
+    const selected = comments.flatMap((c,n) => c.start <= start && c.end >= end ? [n+1] : []);
+    const part = text.slice(start,end);
+    if (!selected.length) { pre.append(part); continue }
+    const mark = node('mark','',part);
+    mark.title = (selected.length === 1 ? 'Comment ' : 'Comments ') + selected.join(', ');
+    mark.setAttribute('aria-describedby',selected.map(n => 'review-note-' + n).join(' '));
+    starts.set(start,mark);
+    pre.append(mark);
+  }
+  comments.forEach((c,i) => {
+    const note = node('p','body',c.text);
+    note.id = 'review-note-' + (i+1);
+    const jump = button('Passage ' + (i+1),() => {
+      const mark = starts.get(c.start);
+      pre.focus({preventScroll:true});
+      mark.scrollIntoView({block:'center'});
+    },'link');
+    notes.append(node('li','',jump,note));
+  });
+  return [pre,notes];
+}
+
+async function openReviewedVersion(room,entry) {
+  if (busy || dialog.open || vrooms.current !== room) return;
+  const doc = entry.document, owner = product;
+  const source = {product:room.product,id:entry.inherited ? entry.sourceId : room.id,revision:doc.revision};
+  const permitted = () => owner === product && owner.id === source.product && canReadRooms(owner) &&
+    owner.vrooms?.some(s => s.product === source.product && s.id === source.id && s.revision >= entry.revision);
+  const status = muted('Checking the saved revision…');
+  status.setAttribute('role','status');
+  const view = node('div','stack',status);
+  view.id = 'reviewed-version';
+  modal('Reviewed version',view);
+  const controller = new AbortController();
+  const live = () => dialog.open && view.isConnected && vrooms.current === room && mode === 'vroom';
+  dialog.addEventListener('close',() => {
+    if (!live()) controller.abort();
+  },{signal:controller.signal});
+  window.addEventListener('pagehide',() => {
+    if (live()) dialog.close();
+    controller.abort();
+  },{signal:controller.signal});
+  const unavailable = () => { status.textContent = 'This reviewed version is unavailable.' };
+  if (!permitted() || source.revision < 1 || source.revision !== entry.revision - 1 ||
+      !doc.path.endsWith('.md') || !/^sha256:[0-9a-f]{64}$/.test(doc.hash)) return unavailable();
+  try {
+    const args = {id:source.id,path:doc.path,revision:source.revision};
+    const file = await request('vroom.read',args,source.product,controller.signal);
+    if (!live()) return;
+    const verified = await verifiedReview(file,source,doc);
+    if (!live()) return;
+    if (!verified || !permitted()) return unavailable();
+    const heading = node('div','row',node('code','',doc.path),muted('Revision ' + doc.revision + ' · Read only'));
+    const notice = node('div','handoff-note muted');
+    notice.setAttribute('role','status');
+    if (allow('vroom.handoff')) {
+      const copy = copyButton('Copy file reference',fileAddress(source,doc.path));
+      const click = copy.onclick;
+      copy.onclick = () => { if (live() && permitted() && allow('vroom.handoff')) click() };
+      heading.append(copy);
+    }
+    view.replaceChildren(heading,notice,...markedSource(file.content,doc.comments));
+  } catch {
+    if (!live()) return;
+    unavailable();
+    refresh(active,true);
+  }
+}
+
+function documentComments(room,entry) {
+  const doc = entry.document;
+  if (entry.action !== 'message' || !validFilePath(doc?.path) || !Number.isSafeInteger(doc.revision) ||
+      !Array.isArray(doc.comments) || !doc.comments.length || doc.comments.length > 50 ||
+      doc.comments.some(c => typeof c?.quote !== 'string' || typeof c?.text !== 'string')) {
+    return node('p','body',entry.message);
+  }
+  const open = button('Open reviewed version',() => openReviewedVersion(room,entry),'link review-open');
+  open.setAttribute('aria-haspopup','dialog');
+  const view = node('div','document-comments stack',node('div','byline',node('code','',doc.path),
+    'Revision ' + doc.revision,open));
+  for (const c of doc.comments) view.append(node('div','stack',
+    node('blockquote','review-quote',c.quote),node('p','body',c.text)));
+  return view;
+}
+
+// A review can survive navigation in this signed-in tab. Never re-anchor a
+// draft to another file version, even if the same words occur in it.
+function reviewSelection(editor,file,area,move,remove) {
+  const room = editor.room, {path,digest:hash} = file;
+  const view = node('section','file-comments stack');
+  view.setAttribute('aria-label','Review saved Markdown');
+  editor.panel.append(view);
+  const state = editor.reviews.get(path) || {revision:room.revision,hash,comments:[]};
+  const current = () => state.revision === room.revision && state.hash === hash;
+  const canWrite = () => !busy && view.isConnected && editor.editable && editor.room === room &&
+    vrooms.files === editor && allow('vroom.write') && !editor.drafts.has(path);
+  const privateLink = text => text.includes(key) || /https?:\/\/(?:127\.0\.0\.1|localhost):\d+\/#/i.test(text);
+  const problem = node('p','file-error');
+  problem.setAttribute('role','alert');
+  const error = text => { problem.textContent = text; problem.scrollIntoView({block:'nearest'}) };
+  const queued = () => state.pending || state.comments.length;
+  const changed = () => {
+    const previous = editor.reviews.has(path);
+    if (queued()) editor.reviews.set(path,state);
+    else {
+      editor.reviews.delete(path);
+      state.hash = hash;
+      state.revision = room.revision;
+    }
+    if (previous !== editor.reviews.has(path)) editor.drawTree();
+    state.requestId = crypto.randomUUID();
+    problem.textContent = '';
+    draw();
+  };
+  function begin(replace) {
+    if (!canWrite() || !current() || state.pending) return;
+    const range = savedRange(file.content,area);
+    if (!range) {
+      area.focus();
+      return error('Select saved text in File content first.');
+    }
+    const old = file.content.slice(range.start,range.end);
+    if (privateLink(old)) return error('Keep private session links out of reviews.');
+    if (replace && file.content.indexOf(old) !== file.content.lastIndexOf(old)) {
+      return error('This text appears more than once. Select a longer, unique passage.');
+    }
+    state.pending = {...range,replace,old,text:replace ? old : ''};
+    changed();
+    const field = view.querySelector('textarea');
+    field.focus();
+    if (replace) field.select();
+  }
+  function submit() {
+    if (!canWrite() || !current() || !state.pending) return;
+    const {start,end,old,text,replace} = state.pending;
+    if (privateLink(text)) return error('Keep private session links out of reviews.');
+    if (replace) {
+      if (old === text) return error('Change the selected text before applying.');
+      const next = file.content.slice(0,start) + text + file.content.slice(end);
+      if (privateLink(next)) return error('Keep private session links out of files.');
+      if (!next.trim() || new TextEncoder().encode(next).length > 4096) {
+        return error('The resulting file must contain text and fit within 4,096 bytes.');
+      }
+      return editor.write('edit_file',{path,hash,edits:[{old,new:text}],requestId:state.requestId});
+    }
+    if (!text.trim() || [...text].length > 4000) return error('Enter a comment of 1 to 4,000 characters.');
+    const item = {start,end,text,quote:reviewQuote(old)};
+    if (reviewBytes(room,path,[...state.comments,item]) > 4096) {
+      return error('The quotes and comments exceed 4,096 bytes. Shorten your comment or select less text.');
+    }
+    state.comments.push(item);
+    state.pending = null;
+    changed();
+    view.querySelector('#lifecycle-comment-send').focus();
+  }
+  function send() {
+    if (!canWrite() || !current() || state.pending || !state.comments.length) return;
+    const comments = state.comments.map(({start,end,text}) => ({start,end,text}));
+    if (reviewBytes(room,path,state.comments) > 4096) return error('Remove a comment to fit within 4,096 bytes.');
+    editor.write('comment_file',{path,hash,comments,requestId:state.requestId});
+  }
+  function compose(pending,blocked) {
+    const field = node('textarea');
+    field.id = pending.replace ? 'lifecycle-replacement' : 'lifecycle-comment-text';
+    field.autocomplete = 'off';
+    field.spellcheck = false;
+    field.rows = 3;
+    field.readOnly = blocked;
+    field.value = pending.text;
+    field.oninput = () => {
+      pending.text = field.value;
+      state.requestId = crypto.randomUUID();
+      problem.textContent = '';
+    };
+    const apply = pending.replace ? fileControl('replace-apply','Apply replacement',submit,'primary') :
+      fileControl('comment-add','Add comment',submit,'primary');
+    apply.disabled = blocked;
+    const cancel = button('Cancel',() => { state.pending = null; changed(); area.focus() },'link');
+    view.append(node('blockquote','review-quote',pending.replace ? pending.old : reviewQuote(pending.old)),
+      node('label','',pending.replace ? 'Replacement text' : 'Your comment',field),
+      node('div','row',muted(pending.replace ? 'Applying saves a new revision. Empty text deletes the selection.' :
+        'Drafts stay in this tab until sent.'),node('div','actions',cancel,apply)));
+  }
+  function draw() {
+    const dirty = editor.drafts.has(path), stale = !current(), blocked = dirty || stale;
+    move.disabled = remove.disabled = Boolean(dirty || queued());
+    const comment = fileControl('comment','Comment',() => begin(false));
+    comment.prepend(icon(paths.comment));
+    comment.disabled = Boolean(blocked || state.pending || state.comments.length >= 50);
+    const replace = fileControl('replace','Replace',() => begin(true));
+    replace.disabled = Boolean(blocked || queued());
+    view.replaceChildren(node('div','row',muted('Select saved text to review it.'),node('div','actions',comment,replace)));
+    if (stale) {
+      const warning = node('div','file-review stack');
+      if (state.hash !== hash) {
+        warning.append('The saved text changed. Copy your notes, discard the drafts and select the passage again.');
+      } else {
+        const accept = button('Use revision ' + room.revision,() => {
+          if (!canWrite()) return;
+          state.revision = room.revision;
+          changed();
+        });
+        accept.disabled = dirty;
+        warning.append('The Vroom changed. This file still matches your selection. Check the quotes before continuing.',accept);
+      }
+      view.append(warning);
+    }
+    if (state.pending) compose(state.pending,blocked);
+    if (state.comments.length) {
+      const list = node('ol','review-list stack');
+      state.comments.forEach((c,index) => {
+        const discard = button('Remove',() => { state.comments.splice(index,1); changed() },'link');
+        discard.setAttribute('aria-label','Remove comment ' + (index+1));
+        list.append(node('li','stack',node('blockquote','review-quote',c.quote),
+          node('div','row',node('p','body',c.text),discard)));
+      });
+      const clear = button('Clear comments',() => { state.comments.length = 0; changed() },'link');
+      const post = fileControl('comment-send','Send comments',send,'primary');
+      post.disabled = Boolean(blocked || state.pending);
+      const bytes = reviewBytes(room,path,state.comments);
+      view.append(list,node('p','room-disclosure','Quotes and comments become a searchable message shared with product readers. Agents can use them as context.'),
+        node('div','row',muted(bytes + ' / 4,096 bytes'),node('div','actions',clear,post)));
+    }
+    view.append(problem);
+  }
+  // Rebuild controls when the file switches between a draft and its saved
+  // contents, not for every keystroke in the editor.
+  let wasDirty;
+  return dirty => {
+    if (wasDirty !== dirty) draw();
+    wasDirty = dirty;
+  };
+}
+
 // Keep unsaved work only in the signed-in tab. Each editor is bound to a
 // room snapshot. A newer revision needs review before a draft can replace it.
 class LifecycleFiles {
@@ -229,9 +524,13 @@ class LifecycleFiles {
 
   constructor(room) {
     this.address = roomAddress(room);
-    const key = vrooms.draftKey(room,'files');
-    if (!vrooms.drafts.has(key)) vrooms.drafts.set(key,new Map());
-    this.drafts = vrooms.drafts.get(key);
+    const notes = action => {
+      const key = vrooms.draftKey(room,action);
+      if (!vrooms.drafts.has(key)) vrooms.drafts.set(key,new Map());
+      return vrooms.drafts.get(key);
+    };
+    this.drafts = notes('files');
+    this.reviews = notes('reviews');
   }
 
   live(ticket) {
@@ -250,8 +549,9 @@ class LifecycleFiles {
     // Keep the selection local to this file and never override new focus.
     const active = document.activeElement;
     const cursor = !this.operation && this.root?.contains(active) && !active.readOnly &&
-      active.matches('#lifecycle-content, #lifecycle-path') ? {
+      active.matches('#lifecycle-content, #lifecycle-path, #lifecycle-comment-text, #lifecycle-replacement') ? {
         id:active.id, slot:this.selected, start:active.selectionStart, end:active.selectionEnd,
+        digest:this.files?.get(this.selected)?.digest,
         direction:active.selectionDirection, top:active.scrollTop, left:active.scrollLeft,
         boardTop:board.scrollTop
       } : null;
@@ -292,18 +592,22 @@ class LifecycleFiles {
     this.report('');
     if (op) {
       const confirmed = op.revision <= room.revision || room.entries.some(e =>
-        !e.inherited && e.requestId === op.requestId && e.action === op.action);
+        !e.inherited && e.requestId === op.requestId && (e.action === op.action ||
+          (op.action === 'comment_file' && e.action === 'message' && e.document?.path === op.path &&
+            e.document.hash === op.hash)));
       if (confirmed) {
+        if (['comment_file','edit_file'].includes(op.action)) this.reviews.delete(op.path);
         this.drafts.delete(this.selected);
         this.selected = op.action === 'remove_file' ? '' : op.destination || op.path;
         this.stage = (this.selected || op.path).split('/')[0];
-        this.report(({put_file:'File saved.',move_file:'File moved.',remove_file:'File removed.'})[op.action]);
+        this.report(({put_file:'File saved.',move_file:'File moved.',remove_file:'File removed.',
+          comment_file:'Comments sent to the conversation.',edit_file:'Replacement saved.'})[op.action]);
       } else {
         this.report('Change not confirmed. Review the current revision and your access.',true);
       }
     }
     if (!this.stage) {
-      this.selected = this.editable && this.drafts.keys().next().value || '';
+      this.selected = this.editable && (this.drafts.keys().next().value || this.reviews.keys().next().value) || '';
       this.stage = this.selected.replace(/^new:/,'').split('/')[0] ||
         Object.keys(lifecycleStages).find(stage => this.paths(stage).length) || 'plan';
     }
@@ -332,7 +636,7 @@ class LifecycleFiles {
       },'lifecycle-stage');
       item.append(label,node('small','',String(paths.length)));
       item.setAttribute('aria-pressed',String(current));
-      if (this.editable && [...this.drafts.keys()].some(k => k === 'new:' + stage || k.startsWith(stage + '/'))) {
+      if (this.editable && [...this.drafts.keys(),...this.reviews.keys()].some(k => k === 'new:' + stage || k.startsWith(stage + '/'))) {
         item.lastChild.append(' •');
         item.title = 'Unsaved changes';
       }
@@ -352,6 +656,7 @@ class LifecycleFiles {
         link.dataset.path = path;
         if (path === this.selected) link.setAttribute('aria-current','true');
         if (this.editable && this.drafts.has(path)) link.append(node('small','','Draft'));
+        else if (this.editable && this.reviews.has(path)) link.append(node('small','','Review'));
         list.append(link);
       }
       if (paths.length) this.tree.append(list);
@@ -404,6 +709,7 @@ class LifecycleFiles {
     }
     this.panel.append(muted(this.files.size + ' of 64 files · Shared with product readers'));
     if (cursor && this.selected === cursor.slot && this.editable &&
+        (this.drafts.has(this.selected) || this.files.get(this.selected)?.digest === cursor.digest) &&
         document.activeElement === document.body && !dialog.open) {
       const field = this.panel.querySelector('#' + cursor.id);
       if (!field || field.readOnly) return;
@@ -466,6 +772,7 @@ class LifecycleFiles {
     const remove = fileControl('remove','Remove',() => this.manage(file,false),'file-remove');
     if (file) actions.append(edit,remove);
     actions.append(discard,save);
+    const comments = file?.path.endsWith('.md') ? reviewSelection(this,file,content,edit,remove) : null;
     const update = () => {
       const value = this.drafts.get(slot);
       const size = new TextEncoder().encode(content.value).length;
@@ -473,7 +780,8 @@ class LifecycleFiles {
       meter.textContent = size.toLocaleString() + ' / 4,096 bytes' + (value ? ' · Draft' : '');
       meter.classList.toggle('file-error',size > 4096);
       discard.hidden = !value;
-      edit.disabled = remove.disabled = Boolean(value);
+      if (comments) comments(Boolean(value));
+      else edit.disabled = remove.disabled = Boolean(value);
       for (const control of tools.children) control.disabled = Boolean(value);
       sharingHint.hidden = !value || !tools.childElementCount;
       save.disabled = !value || stale;
@@ -544,7 +852,7 @@ class LifecycleFiles {
     if (busy || !this.editable || vrooms.files !== this) return;
     const {id,product,revision} = this.room;
     const args = {id,revision,action,...fields,requestId:fields.requestId || crypto.randomUUID()};
-    this.operation = {requestId:args.requestId,action,path:fields.path,destination:fields.destination};
+    this.operation = {requestId:args.requestId,action,path:fields.path,destination:fields.destination,hash:fields.hash};
     this.report('Saving…');
     lock(true);
     try {
@@ -1313,7 +1621,7 @@ class Vrooms {
             post.append(muted('Prompt to ' + entry.provider));
           }
         }
-        post.append(node('p','body',entry.message));
+        post.append(documentComments(room,entry));
         if (allow('vroom.handoff')) {
           post.firstChild.append(copyButton('Copy entry ' + entry.revision + ' reference',entryAddress(room,entry),true));
         }
@@ -1325,7 +1633,7 @@ class Vrooms {
         } : {
           create:'Created the Vroom',fork:'Forked the conversation',rename:'Renamed the Vroom',
           archive:'Archived the Vroom',restore:'Restored the Vroom',reset:'Started a new context',
-          put_file:'Saved a file',move_file:'Moved a file',remove_file:'Removed a file',
+          put_file:'Saved a file',edit_file:'Edited a file',move_file:'Moved a file',remove_file:'Removed a file',
           pin:'Pinned a record',unpin:'Removed a pin',submit:'Queued a check',abort:'Aborted a check',
           claim:'Started a check',complete:'Completed a check',fail:'Check failed',
         })[entry.action] || entry.action;

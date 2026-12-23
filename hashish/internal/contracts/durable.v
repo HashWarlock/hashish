@@ -9,6 +9,7 @@ pub fn durable_transition(action string, revision int, archived bool, busy bool)
 			|| (revision > 0 && !archived && ((!busy && (action == 'reset' || action == 'archive'))
 				|| action == 'message' || action == 'rename' || action == 'pin' || action == 'unpin'
 				|| action == 'put_file' || action == 'move_file' || action == 'remove_file'
+				|| action == 'edit_file' || action == 'comment_file'
 				|| action == 'submit' || action == 'generate' || action == 'abort')))
 {
 	if revision == 0 { return action == 'create' || action == 'fork' }
@@ -17,7 +18,21 @@ pub fn durable_transition(action string, revision int, archived bool, busy bool)
 	if action == 'reset' || action == 'archive' { return !busy }
 	return action == 'message' || action == 'rename' || action == 'pin' || action == 'unpin'
 		|| action == 'put_file' || action == 'move_file' || action == 'remove_file'
+		|| action == 'edit_file' || action == 'comment_file'
 		|| action == 'submit' || action == 'generate' || action == 'abort'
+}
+
+// A review or exact edit must address a saved Markdown file at the
+// requested digest. The enclosing room revision is checked separately.
+pub fn durable_document(action string, markdown bool, matches bool, count int) bool
+	ensures
+		result == (markdown && matches && count > 0
+			&& ((action == 'comment_file' && count <= 50)
+				|| (action == 'edit_file' && count <= 100)))
+{
+	if !markdown || !matches || count < 1 { return false }
+	if action == 'edit_file' { return count <= 100 }
+	return action == 'comment_file' && count <= 50
 }
 
 // Updating an existing file does not consume another slot. A move must

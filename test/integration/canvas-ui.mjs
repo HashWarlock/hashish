@@ -1,6 +1,7 @@
-// Optional browser suite: node --test test/integration/canvas-ui.mjs
+// Run the browser suite with npm test --prefix test/integration.
 // Requires Playwright and its Chromium build, or CHROMIUM_PATH to a local browser.
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import test from 'node:test';
@@ -1325,9 +1326,16 @@ async function openFileRoom(t,mobile = false) {
   const {room,product,page,btn,add} = setup;
   const files = new Map(), requests = [];
   product.permissions.push('vroom.handoff');
-  const commit = ({action,path,content,destination,requestId}) => {
+  const commit = ({action,path,content,destination,requestId,hash,comments,edits}) => {
+    if (action === 'comment_file') {
+      const document = {path,hash,revision:room.revision,comments:comments.map(c => ({
+        ...c,quote:files.get(path).content.slice(c.start,c.end),
+      }))};
+      return add(room,{action:'message',requestId,document,message:'<document-comments />'});
+    }
     add(room,{action,path,destination,requestId});
-    if (action === 'put_file') {
+    if (action === 'edit_file') content = files.get(path).content.replace(edits[0].old,() => edits[0].new);
+    if (action === 'put_file' || action === 'edit_file') {
       files.set(path,{path,content,bytes:Buffer.byteLength(content),digest:digest((room.revision % 16).toString(16)),
         revision:room.revision});
     } else if (action === 'move_file') {
@@ -1353,8 +1361,9 @@ async function openFileRoom(t,mobile = false) {
       return route.fulfill({json:{...file,...snapshot}});
     }
     if (room.archived || !args.requestId) return deny();
+    if (['comment_file','edit_file'].includes(args.action) && args.hash !== files.get(args.path)?.digest) return deny();
     commit(args);
-    if (args.content === 'Lost response') return route.abort();
+    if (args.content === 'Lost response' || args.comments?.[0].text === 'Lost response') return route.abort();
     return route.fulfill({json:{id,revision:room.revision}});
   });
   await page.evaluate(() => Object.defineProperty(navigator,'clipboard',{
@@ -1567,4 +1576,262 @@ test('lifecycle files in a handoff use the selected source snapshot and accept h
   await btn('Preview handoff').click();
   await page.locator('#handoff-prompt').waitFor();
   assert.deepEqual(calls.at(-1).args.references,[latest,historical]);
+});
+
+async function openMarkdown(t,content,mobile = false) {
+  const setup = await openFileRoom(t,mobile);
+  const {page,commit} = setup;
+  const path = 'plan/outcome.md';
+  commit({action:'put_file',path,content});
+  await page.locator('#refresh').click();
+  const el = name => page.locator('#lifecycle-' + name);
+  await el('files').click();
+  await el('comment').waitFor();
+  const select = (start,end) => el('content').evaluate((field,[start,end]) => {
+    field.focus();
+    field.setSelectionRange(start,end);
+  },[start,end]);
+  const comment = async (start,end,text) => {
+    await select(start,end);
+    await el('comment').click();
+    await el('comment-text').fill(text);
+    await el('comment-add').click();
+  };
+  return {...setup,path,el,select,comment};
+}
+
+test('Markdown comments send only source ranges, reconcile a lost reply and render the server quotes',async t => {
+  const source = '# Goal\r\n🚚\r\n<img src=x>\rReview 🚚';
+  const {page,path,room,files,el,comment,requests} = await openMarkdown(t,source);
+  const hash = files.get(path).digest;
+  const normalized = await el('content').inputValue();
+  const start = normalized.indexOf('🚚'), end = normalized.indexOf('>') + 1;
+  const selected = source.slice(source.indexOf('🚚'),source.indexOf('>')+1);
+  await comment(start,end,'Lost response');
+  await el('stage-design').click();
+  await el('stage-plan').click();
+  assert.equal(await page.locator('.review-list .review-quote').textContent(),selected);
+  const note = 'Review <svg onload=alert(1)> & "status"';
+  await comment(normalized.lastIndexOf('🚚'),normalized.length,note);
+  assert.equal(await page.locator('.review-list li').count(),2);
+  assert.equal(requests.filter(r=>r.tool==='vroom.write').length,0);
+  assert.match(await page.locator('.file-comments .room-disclosure').textContent(),/searchable.*Agents/);
+  await el('comment-send').click();
+  await page.getByText('Comments sent to the conversation.').waitFor();
+  assert.equal(await el('comment-send').count(),0);
+  const writes = requests.filter(r=>r.tool==='vroom.write').map(r=>r.args);
+  assert.equal(writes.length,1);
+  assert.deepEqual(writes[0],{id:room.id,path,hash,revision:2,requestId:writes[0].requestId,
+    action:'comment_file',comments:[
+      {start:source.indexOf('🚚'),end:source.indexOf('>')+1,text:'Lost response'},
+      {start:source.lastIndexOf('🚚'),end:source.length,text:note},
+    ]});
+  assert.equal(files.get(path).content,source);
+  await el('back').click();
+  const post = page.locator('.room-post .document-comments');
+  await post.waitFor();
+  assert.deepEqual(await post.locator('blockquote').allTextContents(),[selected,'🚚']);
+  assert.deepEqual(await post.locator('.body').allTextContents(),['Lost response',note]);
+  assert.equal(await post.locator('img,svg').count(),0);
+  assert.doesNotMatch(await post.textContent(),/document-comments/);
+});
+
+test('Markdown review anchors stay bound to a saved version through concurrent edits and revocation',async t => {
+  const {page,room,product,el,comment,commit,add,path,requests} = await openMarkdown(t,'Review costs');
+  await comment(7,12,'Is this funded?');
+  await el('content').fill('Unsaved change');
+  for (const control of ['comment','replace','comment-send']) assert.ok(await el(control).isDisabled());
+  await page.getByRole('button',{name:'Discard draft'}).click();
+  add(room,{action:'message',message:'Next steps'});
+  const refresh = () => page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  await refresh();
+  const consent = page.getByRole('button',{name:'Use revision 3'});
+  await consent.waitFor();
+  assert.ok(await el('comment-send').isDisabled());
+  await consent.click();
+  assert.ok(await el('comment-send').isEnabled());
+  commit({action:'put_file',path,content:'New questions about costs'});
+  await refresh();
+  await page.getByText(/The saved text changed/).waitFor();
+  assert.ok(await el('comment-send').isDisabled());
+  assert.equal(await consent.count(),0);
+  assert.equal(await page.locator('.review-list .review-quote').textContent(),'costs');
+  await page.getByRole('button',{name:'Clear comments'}).click();
+  await comment(0,3,'Another draft');
+  const stale = await el('comment-send').elementHandle();
+  product.permissions = product.permissions.filter(p=>p!=='vroom.write');
+  await refresh();
+  await page.locator('#lifecycle-content').waitFor({state:'detached'});
+  await stale.evaluate(button=>button.click());
+  assert.equal(requests.filter(r=>r.tool==='vroom.write').length,0);
+  assert.doesNotMatch(await page.locator('body').textContent(),/Another draft/);
+  await el('files').click();
+  await page.locator('#lifecycle-content[readonly]').waitFor();
+  assert.equal(await page.locator('.file-comments').count(),0);
+});
+
+test('mobile Markdown reviews bound XML, protect the session link and avoid splitting surrogate pairs',async t => {
+  const source = 'X'.repeat(1999) + '🚚' + 'Y'.repeat(20);
+  const {page,el,select,requests} = await openMarkdown(t,source,true);
+  const error = page.locator('.file-comments [role=alert]');
+  await select(0,2000);
+  await el('comment').tap();
+  assert.match(await error.textContent(),/Select saved text/);
+  await select(0,source.length);
+  await el('comment').tap();
+  assert.equal(await page.locator('.file-comments .review-quote').textContent(),'X'.repeat(1999)+'…');
+  for (const [text,expected] of [[secret,/private session/],[' '.repeat(12),/4,000 characters/],
+    ['&'.repeat(800),/4,096 bytes/],['x'.repeat(4001),/4,000 characters/]]) {
+    await el('comment-text').fill(text);
+    await el('comment-add').tap();
+    assert.match(await error.textContent(),expected);
+  }
+  await el('comment-text').fill('Verify dispatch');
+  await el('comment-add').tap();
+  await el('comment-send').waitFor();
+  assert.ok(await page.locator('#board').evaluate(board => board.scrollWidth <= board.clientWidth));
+  assert.equal(requests.filter(r=>r.tool==='vroom.write').length,0);
+});
+
+test('Markdown selection edits reject repeated text and replace one exact source passage',async t => {
+  const source = 'Verify each queue\r\nVerify each route';
+  const {page,path,files,el,select,requests} = await openMarkdown(t,source);
+  const hash = files.get(path).digest;
+  await select(0,6);
+  await el('replace').click();
+  assert.match(await page.locator('.file-comments [role=alert]').textContent(),/appears more than once/);
+  const old = 'queue\r\nVerify', value = 'owner $1\nInspect';
+  await select(source.indexOf('queue'),source.lastIndexOf('Verify')+5);
+  await el('replace').click();
+  await el('replacement').fill('a'.repeat(4097));
+  await el('replace-apply').click();
+  assert.equal(requests.filter(r=>r.tool==='vroom.write').length,0);
+  await el('replacement').fill(value);
+  await el('replace-apply').click();
+  await page.getByText('Replacement saved.').waitFor();
+  const writes = requests.filter(r=>r.tool==='vroom.write').map(r=>r.args);
+  assert.equal(writes.length,1);
+  assert.equal(writes[0].action,'edit_file');
+  assert.equal(writes[0].path,path);
+  assert.equal(writes[0].hash,hash);
+  assert.deepEqual(writes[0].edits,[{old,new:value}]);
+  assert.equal(await el('content').inputValue(),'Verify each owner $1\nInspect each route');
+  await el('back').click();
+  assert.match(await page.locator('.vroom-log').textContent(),/Edited a file · plan\/outcome.md/);
+});
+
+async function reviewedVersion(t,{inherited=false,copy=true,mobile=false,invalidQuote=false}={}) {
+  const {page,room,add,product} = await openVroom(t,mobile);
+  if (mobile) await page.setViewportSize({width:320,height:810});
+  if (copy) product.permissions.push('vroom.handoff');
+  const path = 'plan/goal.md';
+  const id = inherited ? '8147abcd-8147-4147-8147-000000001234' : room.id;
+  const content = '# Dispatch\r\n🚚 weekend cutoff\n<img src=x>\nOwner elsewhere';
+  const hash = 'sha256:'+createHash('sha256').update(content).digest('hex');
+  const file = {product:room.product,id,path,revision:2,content,bytes:Buffer.byteLength(content),digest:hash};
+  const comments = ['🚚 weekend','weekend cutoff','<img src=x>'].map((quote,index)=>{
+    const start = content.indexOf(quote);
+    return {start,end:start+quote.length,quote,text:'Note '+(index+1)};
+  });
+  if(invalidQuote) comments[0].quote='Not from the source';
+  add(room,{action:'put_file',path});
+  add(room,{action:'message',message:'<document-comments/>',document:{path,revision:2,hash,comments},
+    ...(inherited ? {inherited:true,sourceId:id} : {})});
+  add(room,{action:'move_file',path,destination:'verify/approved.md'});
+  if(inherited) product.vrooms.push({...product.vrooms[0],id,title:'Original conversation'});
+  const replies={file},requests=[];
+  await page.route(origin + '/api',async route=>{
+    const payload=route.request().postDataJSON();
+    if (payload.tool!=='vroom.read'||!payload.args.path) return route.fallback();
+    requests.push(payload);
+    if (replies.wait) await replies.wait;
+    if (replies.file) return route.fulfill({json:replies.file});
+    return route.fulfill({status:403,json:{error:'Private source error'}});
+  });
+  await page.evaluate(()=>Object.defineProperty(navigator,'clipboard',{value:{writeText:async value=>window.copied=value}}));
+  await page.locator('#refresh').click();
+  const open=page.getByRole('button',{name:'Open reviewed version'});
+  await open.waitFor();
+  assert.deepEqual(requests,[]);
+  return {page,room,product,open,file,replies,requests};
+}
+
+test('Markdown review opens the exact saved revision after a move and marks overlapping ranges safely',async t=>{
+  const {page,room,open,file,requests}=await reviewedVersion(t,{mobile:true});
+  await open.tap();
+  const source=page.locator('#reviewed-source');
+  await source.waitFor();
+  assert.deepEqual(requests,[{tool:'vroom.read',product:room.product,args:{id:room.id,path:file.path,revision:2}}]);
+  assert.equal(await source.textContent(),file.content);
+  assert.equal(await source.locator('img').count(),0);
+  assert.deepEqual(await source.locator('mark').allTextContents(),['🚚 ','weekend',' cutoff','<img src=x>']);
+  const dialog=page.getByRole('dialog',{name:'Reviewed version'});
+  assert.ok(await dialog.evaluate(el=>el.scrollWidth<=el.clientWidth));
+  await dialog.getByRole('button',{name:'Passage 2'}).tap();
+  assert.ok(await source.evaluate(el=>el===document.activeElement));
+  await dialog.getByRole('button',{name:'Copy file reference'}).tap();
+  assert.equal(await page.evaluate(()=>window.copied),'vroom://dispatch/'+room.id+'/file/2/'+file.path);
+  await page.keyboard.press('Escape');
+  await source.waitFor({state:'detached'});
+  assert.equal(requests.length,1);
+});
+
+test('inherited Markdown reviews read only the original source and close when that room disappears',async t=>{
+  const {page,room,open,file,product,requests}=await reviewedVersion(t,{inherited:true,copy:false});
+  assert.notEqual(file.id,room.id);
+  await open.click();
+  await page.locator('#reviewed-source').waitFor();
+  assert.equal(requests[0].args.id,file.id);
+  assert.equal(await page.locator('#reviewed-version').getByRole('button',{name:'Copy file reference'}).count(),0);
+  product.vrooms=product.vrooms.filter(r=>r.id!==file.id);
+  await page.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));
+  await page.locator('#reviewed-source').waitFor({state:'detached'});
+  assert.doesNotMatch(await page.locator('body').textContent(),/Owner elsewhere/);
+  await open.click();
+  await page.getByText('This reviewed version is unavailable.').waitFor();
+  assert.equal(requests.length,1);
+});
+
+test('Markdown review refuses mismatched bodies, identity fields and read denials without falling back',async t=>{
+  const {page,open,file,replies,requests}=await reviewedVersion(t);
+  // Same UTF-8 length, same claimed digest, changed text beyond the quotes.
+  const forged=file.content.replace('elsewhere','somewhere');
+  const changes=[{id:'other'},{product:'wrong'},{path:'plan/other.md'},{revision:4},
+    {digest:digest('1')},{bytes:file.bytes+1},{content:forged},null];
+  for (const change of changes) {
+    replies.file=change?{...file,...change}:null;
+    await open.click();
+    await page.getByText('This reviewed version is unavailable.').waitFor();
+    assert.equal(await page.locator('#reviewed-source').count(),0);
+    assert.doesNotMatch(await page.locator('dialog').textContent(),/Owner|Private source error/);
+    await page.locator('#dismiss').click();
+  }
+  assert.equal(requests.length,changes.length);
+  assert.ok(requests.every(r=>r.args.revision===file.revision && r.args.path===file.path));
+});
+
+test('Markdown review refuses a mismatched quote even when the file itself verifies',async t=>{
+  const {page,open}=await reviewedVersion(t,{invalidQuote:true});
+  await open.click();
+  await page.getByText('This reviewed version is unavailable.').waitFor();
+  assert.equal(await page.locator('#reviewed-source').count(),0);
+});
+
+test('a late Markdown review cannot reopen the dialog after access is revoked',async t=>{
+  const {page,product,open,replies}=await reviewedVersion(t);
+  let release;
+  replies.wait=new Promise(resolve=>{ release=resolve });
+  const start=page.waitForRequest(req=>req.method()==='POST' && req.postDataJSON().args.path==='plan/goal.md');
+  await open.click();
+  await start;
+  try {
+    product.permissions=['map.view'];
+    await page.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));
+    await page.locator('#reviewed-version').waitFor({state:'detached'});
+    await open.waitFor({state:'detached'});
+  } finally {release()}
+  await page.locator('#refresh').click();
+  await page.locator('#canvas[aria-pressed=true]').waitFor();
+  assert.equal(await page.locator('#reviewed-source').count(),0);
+  assert.doesNotMatch(await page.locator('body').textContent(),/Owner elsewhere/);
 });

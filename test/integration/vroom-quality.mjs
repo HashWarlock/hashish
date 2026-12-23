@@ -88,12 +88,15 @@ async function browserCheck({ href, post }) {
   const { chromium } = createRequire(import.meta.url)('playwright');
   const browser = await chromium.launch({ executablePath:process.env.CHROMIUM_PATH });
   try {
-    const page = await browser.newPage({ viewport:{ width:1440, height:920 } });
+    const page = await browser.newPage({ viewport:{ width:1440, height:920 }, serviceWorkers:'block' });
     page.setDefaultTimeout(8000);
     const errors = [];
     page.on('pageerror', e => errors.push(e.name));
-    page.on('request', request => {
-      if (new URL(request.url()).origin !== new URL(href).origin) errors.push('Unexpected external request');
+    const host = new URL(href).origin;
+    await page.context().route('**/*', route => {
+      if (new URL(route.request().url()).origin === host) return route.continue();
+      errors.push('Unexpected external request');
+      return route.abort();
     });
     const button = name => page.getByRole('button', { name, exact:true });
     const capture = async name => {
@@ -101,7 +104,9 @@ async function browserCheck({ href, post }) {
         await page.screenshot({ path:join(process.env.HASHISH_VROOM_SCREENSHOTS, name + '.png'), animations:'disabled' });
       }
     };
-    await page.goto(href);
+    // Playwright's navigation log includes the launcher fragment on failure.
+    try { await page.goto(href); }
+    catch { throw new Error('Could not open signed-in Vroom'); }
     await page.locator('.product-node[data-product="dispatch"] .node-main').click();
     await button('New Vroom').click();
     await page.getByLabel('Vroom title').fill('Weekend handoffs');
@@ -191,7 +196,44 @@ async function browserCheck({ href, post }) {
     await page.locator('#lifecycle-copy').waitFor();
     assert.equal(await page.locator('#lifecycle-content').inputValue(),text);
     await capture('vroom-lifecycle');
+    const selectText = async selection => page.locator('#lifecycle-content').evaluate((area,words)=>{
+      const at=area.value.indexOf(words);
+      if (at<0) throw Error('Missing saved review selection');
+      area.focus();
+      area.setSelectionRange(at,at+words.length);
+    },selection);
+    await selectText('15 minutes');
+    await page.locator('#lifecycle-replace').click();
+    await page.locator('#lifecycle-replacement').fill('10 minutes');
+    await page.locator('#lifecycle-replace-apply').click();
+    await page.waitForFunction(()=>document.querySelector('#lifecycle-content')?.value.includes('10 minutes'));
+    await page.setViewportSize({width:1440,height:1280});
+    const reviews = [['Parcel Support','Confirm weekend staffing.'],['10 minutes','Measure from the first missed cutoff.']];
+    for (const [selection,note] of reviews) {
+      await selectText(selection);
+      await page.locator('#lifecycle-comment').click();
+      await page.locator('#lifecycle-comment-text').fill(note);
+      await page.locator('#lifecycle-comment-add').click();
+    }
+    await page.locator('#lifecycle-comment-send').scrollIntoViewIfNeeded();
+    await page.locator('#board').evaluate(node=>{node.scrollTop=0});
+    await capture('vroom-review');
+    await page.locator('#lifecycle-comment-send').click();
+    await page.getByText('Comments sent to the conversation.',{exact:true}).waitFor();
     await page.locator('#lifecycle-back').click();
+    await page.setViewportSize({width:1440,height:920});
+    const review = page.locator('.room-post .document-comments');
+    await review.waitFor();
+    assert.deepEqual(await review.locator('blockquote').allTextContents(),reviews.map(([s])=>s));
+    assert.deepEqual(await review.locator('p.body').allTextContents(),reviews.map(([,n])=>n));
+    await capture('vroom-reviewed');
+    await review.locator('.review-open').click();
+    const source = page.locator('#reviewed-source');
+    await source.waitFor();
+    assert.equal(await source.textContent(),text.replace('15 minutes','10 minutes'));
+    assert.deepEqual(await source.locator('mark').allTextContents(),reviews.map(([s])=>s));
+    await capture('vroom-review-source');
+    await button('Close dialog').click();
     await page.locator('#dashboard').click();
     await page.locator('#dashboard-host .tile').first().waitFor();
     await capture('vroom-dashboard');

@@ -1,7 +1,7 @@
 module durable
 
 import encoding.utf8
-import hashish.internal.model { field, str_field, valid_digest, valid_principal }
+import hashish.internal.model { field, parse_json, str_field, valid_digest, valid_principal }
 import hashish.internal.roomfs
 import hashish.internal.schema { catalog_blank, schema_integer }
 import hashish.internal.security { outcome_matches }
@@ -31,10 +31,33 @@ fn number(value json2.Any) !int {
 	return int(n)
 }
 
-fn text_ok(value string, limit int, multiline bool) bool {
-	return value.len <= limit && utf8.validate_str(value) && !catalog_blank(value)
+fn safe_text(value string, limit int, multiline bool) bool {
+	return value.len <= limit && utf8.validate_str(value)
 		&& !value.bytes().any(it == 127 || (it < 32 && !(multiline && it in [`\n`, `\t`, `\r`])))
 		&& outcome_matches('noCredentials', json2.Any(json2.null), value)
+}
+
+// Inspect both the supplied bytes and decoded keys and values. A JSON
+// payload can also arrive as a regular chat message, prompt or comment.
+fn validate_text(value string, limit int, multiline bool, require_json bool) ! {
+	if !safe_text(value, limit, multiline) || catalog_blank(value) {
+		return error('Expected nonblank UTF-8 text within the byte limit without credentials')
+	}
+	decoded := parse_json(value) or {
+		if require_json { return error('Invalid Vroom JSON file') }
+		return
+	}
+	// Plain text may be the word "null". The outcome checker treats an
+	// actual null input as missing evidence for a required JSON document.
+	if decoded is json2.Null && !require_json { return }
+	if !outcome_matches('noCredentials', json2.Any(json2.null), decoded) {
+		return error('Vroom content cannot contain credentials')
+	}
+}
+
+fn text_ok(value string, limit int, multiline bool) bool {
+	validate_text(value, limit, multiline, false) or { return false }
+	return true
 }
 
 // The broker binds the actor and product. Never let a submitted record
@@ -50,6 +73,8 @@ fn validate(args map[string]json2.Any, operation string) !int {
 		'fork' { ['title', 'sourceId', 'sourceRevision'] }
 		'message' { ['message'] }
 		'put_file' { ['path', 'content'] }
+		'edit_file' { ['path', 'hash', 'edits'] }
+		'comment_file' { ['path', 'hash', 'comments'] }
 		'move_file' { ['path', 'destination'] }
 		'remove_file' { ['path'] }
 		'pin' { ['target', 'hash'] }
@@ -77,7 +102,7 @@ fn validate(args map[string]json2.Any, operation string) !int {
 		return error('Expected a catalog target')
 	}
 	if 'hash' in fields && !valid_digest(str_field(args, 'hash')) {
-		return error('Expected a catalog revision')
+		return error('Expected a SHA-256 revision digest')
 	}
 	if action == 'fork' {
 		source := str_field(args, 'sourceId')

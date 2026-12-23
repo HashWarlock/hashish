@@ -4,7 +4,7 @@ Vroom is a shared workspace inside one Hashish product. Start it from My Map, di
 
 The V executable owns authorization, persistence, replay, context selection, task execution and metrics. It serves an embedded HTML, CSS and JavaScript interface over loopback. It runs without a Pi checkout, Node server or model key. This is an initial port. [Compare the implemented behavior with Roam, Durable and Chord](parity.md).
 
-Open [Lifecycle files](files.md) in any Vroom to store product work from planning through retirement. Share individual versions by reference.
+Open [Lifecycle files](files.md) in any Vroom to store product work from planning through retirement. Share individual versions by reference or [review selected Markdown passages](files.md#review-a-markdown-file) in the conversation.
 
 Use the [personal dashboard](dashboard.md) to pin products, rooms and metrics. Navigate or rearrange tiles with arrow keys, typed commands and optional voice input.
 

@@ -134,5 +134,53 @@ export async function exerciseVroom(root, command, first, peer, mapper, curator,
   assert.deepEqual(filePacket.references.map(r=>[r.uri,r.text,r.trust]),[[ref,content,'untrusted']]);
   assert.ok(filePacket.guidance.considerations.some(item=>item.id==='nist.mp-6'));
   assert.ok(!readFileSync(join(root,'.hashstack/audit.sqlite'),'latin1').includes(content));
+  // Lost receipts, stale hashes and rollback are checked over the same
+  // authenticated routes used by the file editor. Only saved excerpts
+  // chosen by the reviewer should enter the searchable conversation.
+  const docPath = 'verify/review.md';
+  const edits = [{old:'one business day',new:'24 hours'},{old:'24 hours',new:'12 hours'}];
+  const edit = write('edit_file',moved.revision,{path:docPath,hash:read.digest,edits});
+  await mapper.post('vroom.write',{...edit,edits:[edits[0],{old:'missing',new:''}]},403);
+  await mapper.post('vroom.write',{...edit,edits:[{...edits[0],content:'unexpected'}]},403);
+  await mapper.post('vroom.write',{...edit,hash:'sha256:'+'0'.repeat(64)},403);
+  assert.equal((await curator.post('vroom.read',{id,path:docPath})).content,content);
+  writeFileSync(file, JSON.stringify(edit));
+  const update = await command(first,'vroom','write',file);
+  assert.equal(update.revision,moved.revision+1);
+  assert.deepEqual(await mapper.post('vroom.write',edit),update);
+  const updated = await curator.post('vroom.read',{id,path:docPath});
+  assert.equal(updated.content,'Review courier exceptions within 12 hours.');
+  const note = 'Check the response objective before release';
+  const quote = '12 hours';
+  const start = updated.content.indexOf(quote);
+  const comments = [{start,end:start+quote.length,text:note}];
+  const review = write('comment_file',update.revision,{path:docPath,hash:updated.digest,comments});
+  await mapper.post('vroom.write',{...review,comments:[{...comments[0],quote:'forged'}]},403);
+  await mapper.post('vroom.write',{...review,comments:[{...comments[0],text:'password=example-credential'}]},403);
+  await mapper.post('vroom.write',{...review,hash:read.digest},403);
+  const posted = await mapper.post('vroom.write',review);
+  assert.equal(posted.revision,update.revision+1);
+  assert.deepEqual(await mapper.post('vroom.write',review),posted);
+  await curator.post('vroom.write',review,403);
+  const feed = await command(peer,'vroom','watch',id,String(moved.revision));
+  assert.deepEqual(feed.entries.map(e=>e.action),['edit_file','message']);
+  assert.ok(!JSON.stringify(feed).includes('courier exceptions'));
+  assert.ok(!JSON.stringify(feed).includes('24 hours'));
+  const sent = feed.entries.at(-1);
+  assert.deepEqual(sent.document,{path:docPath,revision:update.revision,hash:updated.digest,
+    comments:[{...comments[0],quote}]});
+  assert.ok(sent.message.includes('<quote>12 hours</quote>'));
+  const reviewContext = await mapper.post('vroom.context',{id,revision:posted.revision});
+  assert.deepEqual(reviewContext.entries.map(e=>[e.role,e.trust,e.message]),[['user','untrusted',sent.message]]);
+  const reviewed = await mapper.post('vroom.handoff',{...recipe,revision:posted.revision,
+    references:[address + '/entry/' + posted.revision]});
+  assert.deepEqual(reviewed.references.map(r=>[r.text,r.trust]),[[sent.message,'untrusted']]);
+  const commentHits = await curator.post('vroom.read',{id,query:'response objective'});
+  assert.deepEqual(commentHits.hits.map(h=>h.revision),[posted.revision]);
+  const reviewStats = await command(first,'vroom','stats');
+  for (const action of ['vroom.edit_file','vroom.comment_file']) {
+    assert.ok(reviewStats.operations.some(m=>m.action===action && m.success>=1));
+  }
+  assert.ok(!readFileSync(join(root,'.hashstack/audit.sqlite'),'latin1').includes(note));
   return sibling.id;
 }

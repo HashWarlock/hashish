@@ -1,0 +1,1680 @@
+{
+  "revision": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "document": "vroom://catalog/room/file/2/design/plan.md",
+  "name": "design/plan.md",
+  "note": "Ship <now> & \"review\"?",
+  "replacements": [
+    {
+      "content": "# Plan\n\nShip the **first** step.\n",
+      "edits": [
+        {
+          "old": "**first**",
+          "new": "**second** and **second**"
+        },
+        {
+          "old": "# Plan",
+          "new": "# The plan"
+        }
+      ],
+      "result": "# The plan\n\nShip the **second** and **second** step.\n",
+      "refused": false
+    },
+    {
+      "content": "# The plan\n\nShip the **second** and **second** step.\n",
+      "edits": [
+        {
+          "old": "**second**",
+          "new": ""
+        }
+      ],
+      "result": "",
+      "refused": true
+    },
+    {
+      "content": "# The plan\n\nShip the **second** and **second** step.\n",
+      "edits": [
+        {
+          "old": "# The plan",
+          "new": ""
+        },
+        {
+          "old": "absent",
+          "new": ""
+        }
+      ],
+      "result": "",
+      "refused": true
+    },
+    {
+      "content": "one\ntwo\nthree",
+      "edits": [
+        {
+          "old": "one\n",
+          "new": ""
+        },
+        {
+          "old": "\nthree",
+          "new": ""
+        },
+        {
+          "old": "two",
+          "new": ""
+        }
+      ],
+      "result": "",
+      "refused": false
+    },
+    {
+      "content": "a-b-c",
+      "edits": [
+        {
+          "old": "-b-",
+          "new": "😀"
+        },
+        {
+          "old": "a😀c",
+          "new": "ready"
+        }
+      ],
+      "result": "ready",
+      "refused": false
+    },
+    {
+      "content": "start",
+      "edits": [
+        {
+          "old": "start",
+          "new": "again"
+        },
+        {
+          "old": "again",
+          "new": "next"
+        },
+        {
+          "old": "next",
+          "new": "start"
+        }
+      ],
+      "result": "start",
+      "refused": false
+    },
+    {
+      "content": "end",
+      "edits": [
+        {
+          "old": "end",
+          "new": "end"
+        }
+      ],
+      "result": "end",
+      "refused": false
+    },
+    {
+      "content": "Case",
+      "edits": [
+        {
+          "old": "case",
+          "new": "Case"
+        }
+      ],
+      "result": "",
+      "refused": true
+    },
+    {
+      "content": "a\nb",
+      "edits": [
+        {
+          "old": "\r\n",
+          "new": "-"
+        }
+      ],
+      "result": "",
+      "refused": true
+    },
+    {
+      "content": "OLD",
+      "edits": [
+        {
+          "old": "OLD",
+          "new": "$1$&$'\\<test>"
+        }
+      ],
+      "result": "$1$&$'\\<test>",
+      "refused": false
+    },
+    {
+      "content": "a",
+      "edits": [
+        {
+          "old": "a",
+          "new": "aba"
+        },
+        {
+          "old": "a",
+          "new": "b"
+        }
+      ],
+      "result": "",
+      "refused": true
+    },
+    {
+      "content": "a",
+      "edits": [
+        {
+          "old": "a",
+          "new": "abc"
+        },
+        {
+          "old": "b",
+          "new": "c"
+        },
+        {
+          "old": "bc",
+          "new": "next"
+        }
+      ],
+      "result": "",
+      "refused": true
+    },
+    {
+      "content": "1",
+      "edits": [
+        {
+          "old": "1",
+          "new": "2"
+        },
+        {
+          "old": "2",
+          "new": "3"
+        },
+        {
+          "old": "3",
+          "new": "4"
+        },
+        {
+          "old": "4",
+          "new": "5"
+        },
+        {
+          "old": "5",
+          "new": "6"
+        },
+        {
+          "old": "6",
+          "new": "7"
+        },
+        {
+          "old": "7",
+          "new": "8"
+        },
+        {
+          "old": "8",
+          "new": "9"
+        },
+        {
+          "old": "9",
+          "new": "10"
+        },
+        {
+          "old": "10",
+          "new": "11"
+        },
+        {
+          "old": "11",
+          "new": "12"
+        },
+        {
+          "old": "12",
+          "new": "13"
+        },
+        {
+          "old": "13",
+          "new": "14"
+        },
+        {
+          "old": "14",
+          "new": "15"
+        },
+        {
+          "old": "15",
+          "new": "16"
+        },
+        {
+          "old": "16",
+          "new": "17"
+        },
+        {
+          "old": "17",
+          "new": "18"
+        },
+        {
+          "old": "18",
+          "new": "19"
+        },
+        {
+          "old": "19",
+          "new": "20"
+        },
+        {
+          "old": "20",
+          "new": "21"
+        },
+        {
+          "old": "21",
+          "new": "22"
+        },
+        {
+          "old": "22",
+          "new": "23"
+        },
+        {
+          "old": "23",
+          "new": "24"
+        },
+        {
+          "old": "24",
+          "new": "25"
+        },
+        {
+          "old": "25",
+          "new": "26"
+        },
+        {
+          "old": "26",
+          "new": "27"
+        },
+        {
+          "old": "27",
+          "new": "28"
+        },
+        {
+          "old": "28",
+          "new": "29"
+        },
+        {
+          "old": "29",
+          "new": "30"
+        },
+        {
+          "old": "30",
+          "new": "31"
+        },
+        {
+          "old": "31",
+          "new": "32"
+        },
+        {
+          "old": "32",
+          "new": "33"
+        },
+        {
+          "old": "33",
+          "new": "34"
+        },
+        {
+          "old": "34",
+          "new": "35"
+        },
+        {
+          "old": "35",
+          "new": "36"
+        },
+        {
+          "old": "36",
+          "new": "37"
+        },
+        {
+          "old": "37",
+          "new": "38"
+        },
+        {
+          "old": "38",
+          "new": "39"
+        },
+        {
+          "old": "39",
+          "new": "40"
+        },
+        {
+          "old": "40",
+          "new": "41"
+        },
+        {
+          "old": "41",
+          "new": "42"
+        },
+        {
+          "old": "42",
+          "new": "43"
+        },
+        {
+          "old": "43",
+          "new": "44"
+        },
+        {
+          "old": "44",
+          "new": "45"
+        },
+        {
+          "old": "45",
+          "new": "46"
+        },
+        {
+          "old": "46",
+          "new": "47"
+        },
+        {
+          "old": "47",
+          "new": "48"
+        },
+        {
+          "old": "48",
+          "new": "49"
+        },
+        {
+          "old": "49",
+          "new": "50"
+        },
+        {
+          "old": "50",
+          "new": "51"
+        },
+        {
+          "old": "51",
+          "new": "52"
+        },
+        {
+          "old": "52",
+          "new": "53"
+        },
+        {
+          "old": "53",
+          "new": "54"
+        },
+        {
+          "old": "54",
+          "new": "55"
+        },
+        {
+          "old": "55",
+          "new": "56"
+        },
+        {
+          "old": "56",
+          "new": "57"
+        },
+        {
+          "old": "57",
+          "new": "58"
+        },
+        {
+          "old": "58",
+          "new": "59"
+        },
+        {
+          "old": "59",
+          "new": "60"
+        },
+        {
+          "old": "60",
+          "new": "61"
+        },
+        {
+          "old": "61",
+          "new": "62"
+        },
+        {
+          "old": "62",
+          "new": "63"
+        },
+        {
+          "old": "63",
+          "new": "64"
+        },
+        {
+          "old": "64",
+          "new": "65"
+        },
+        {
+          "old": "65",
+          "new": "66"
+        },
+        {
+          "old": "66",
+          "new": "67"
+        },
+        {
+          "old": "67",
+          "new": "68"
+        },
+        {
+          "old": "68",
+          "new": "69"
+        },
+        {
+          "old": "69",
+          "new": "70"
+        },
+        {
+          "old": "70",
+          "new": "71"
+        },
+        {
+          "old": "71",
+          "new": "72"
+        },
+        {
+          "old": "72",
+          "new": "73"
+        },
+        {
+          "old": "73",
+          "new": "74"
+        },
+        {
+          "old": "74",
+          "new": "75"
+        },
+        {
+          "old": "75",
+          "new": "76"
+        },
+        {
+          "old": "76",
+          "new": "77"
+        },
+        {
+          "old": "77",
+          "new": "78"
+        },
+        {
+          "old": "78",
+          "new": "79"
+        },
+        {
+          "old": "79",
+          "new": "80"
+        },
+        {
+          "old": "80",
+          "new": "81"
+        },
+        {
+          "old": "81",
+          "new": "82"
+        },
+        {
+          "old": "82",
+          "new": "83"
+        },
+        {
+          "old": "83",
+          "new": "84"
+        },
+        {
+          "old": "84",
+          "new": "85"
+        },
+        {
+          "old": "85",
+          "new": "86"
+        },
+        {
+          "old": "86",
+          "new": "87"
+        },
+        {
+          "old": "87",
+          "new": "88"
+        },
+        {
+          "old": "88",
+          "new": "89"
+        },
+        {
+          "old": "89",
+          "new": "90"
+        },
+        {
+          "old": "90",
+          "new": "91"
+        },
+        {
+          "old": "91",
+          "new": "92"
+        },
+        {
+          "old": "92",
+          "new": "93"
+        },
+        {
+          "old": "93",
+          "new": "94"
+        },
+        {
+          "old": "94",
+          "new": "95"
+        },
+        {
+          "old": "95",
+          "new": "96"
+        },
+        {
+          "old": "96",
+          "new": "97"
+        },
+        {
+          "old": "97",
+          "new": "98"
+        },
+        {
+          "old": "98",
+          "new": "99"
+        },
+        {
+          "old": "99",
+          "new": "100"
+        },
+        {
+          "old": "100",
+          "new": "101"
+        }
+      ],
+      "result": "101",
+      "refused": false
+    },
+    {
+      "content": "xxx",
+      "edits": [
+        {
+          "old": "xx",
+          "new": "overlap"
+        }
+      ],
+      "result": "",
+      "refused": true
+    },
+    {
+      "content": "xx",
+      "edits": [
+        {
+          "old": "xx",
+          "new": "replacement"
+        }
+      ],
+      "result": "replacement",
+      "refused": false
+    },
+    {
+      "content": "x!x",
+      "edits": [
+        {
+          "old": "x",
+          "new": "duplicate"
+        }
+      ],
+      "result": "",
+      "refused": true
+    },
+    {
+      "content": "x!x",
+      "edits": [
+        {
+          "old": "!x",
+          "new": "?"
+        },
+        {
+          "old": "x",
+          "new": "next"
+        }
+      ],
+      "result": "next?",
+      "refused": false
+    },
+    {
+      "content": "αxω",
+      "edits": [
+        {
+          "old": "x",
+          "new": ""
+        },
+        {
+          "old": "αω",
+          "new": "done"
+        }
+      ],
+      "result": "done",
+      "refused": false
+    },
+    {
+      "content": "ééé",
+      "edits": [
+        {
+          "old": "éé",
+          "new": "overlap"
+        }
+      ],
+      "result": "",
+      "refused": true
+    },
+    {
+      "content": "éé",
+      "edits": [
+        {
+          "old": "éé",
+          "new": "replacement"
+        }
+      ],
+      "result": "replacement",
+      "refused": false
+    },
+    {
+      "content": "é!é",
+      "edits": [
+        {
+          "old": "é",
+          "new": "duplicate"
+        }
+      ],
+      "result": "",
+      "refused": true
+    },
+    {
+      "content": "é!é",
+      "edits": [
+        {
+          "old": "!é",
+          "new": "?"
+        },
+        {
+          "old": "é",
+          "new": "next"
+        }
+      ],
+      "result": "next?",
+      "refused": false
+    },
+    {
+      "content": "αéω",
+      "edits": [
+        {
+          "old": "é",
+          "new": ""
+        },
+        {
+          "old": "αω",
+          "new": "done"
+        }
+      ],
+      "result": "done",
+      "refused": false
+    },
+    {
+      "content": "𠀀𠀀𠀀",
+      "edits": [
+        {
+          "old": "𠀀𠀀",
+          "new": "overlap"
+        }
+      ],
+      "result": "",
+      "refused": true
+    },
+    {
+      "content": "𠀀𠀀",
+      "edits": [
+        {
+          "old": "𠀀𠀀",
+          "new": "replacement"
+        }
+      ],
+      "result": "replacement",
+      "refused": false
+    },
+    {
+      "content": "𠀀!𠀀",
+      "edits": [
+        {
+          "old": "𠀀",
+          "new": "duplicate"
+        }
+      ],
+      "result": "",
+      "refused": true
+    },
+    {
+      "content": "𠀀!𠀀",
+      "edits": [
+        {
+          "old": "!𠀀",
+          "new": "?"
+        },
+        {
+          "old": "𠀀",
+          "new": "next"
+        }
+      ],
+      "result": "next?",
+      "refused": false
+    },
+    {
+      "content": "α𠀀ω",
+      "edits": [
+        {
+          "old": "𠀀",
+          "new": ""
+        },
+        {
+          "old": "αω",
+          "new": "done"
+        }
+      ],
+      "result": "done",
+      "refused": false
+    },
+    {
+      "content": "👩‍🔧👩‍🔧👩‍🔧",
+      "edits": [
+        {
+          "old": "👩‍🔧👩‍🔧",
+          "new": "overlap"
+        }
+      ],
+      "result": "",
+      "refused": true
+    },
+    {
+      "content": "👩‍🔧👩‍🔧",
+      "edits": [
+        {
+          "old": "👩‍🔧👩‍🔧",
+          "new": "replacement"
+        }
+      ],
+      "result": "replacement",
+      "refused": false
+    },
+    {
+      "content": "👩‍🔧!👩‍🔧",
+      "edits": [
+        {
+          "old": "👩‍🔧",
+          "new": "duplicate"
+        }
+      ],
+      "result": "",
+      "refused": true
+    },
+    {
+      "content": "👩‍🔧!👩‍🔧",
+      "edits": [
+        {
+          "old": "!👩‍🔧",
+          "new": "?"
+        },
+        {
+          "old": "👩‍🔧",
+          "new": "next"
+        }
+      ],
+      "result": "next?",
+      "refused": false
+    },
+    {
+      "content": "α👩‍🔧ω",
+      "edits": [
+        {
+          "old": "👩‍🔧",
+          "new": ""
+        },
+        {
+          "old": "αω",
+          "new": "done"
+        }
+      ],
+      "result": "done",
+      "refused": false
+    },
+    {
+      "content": "ááá",
+      "edits": [
+        {
+          "old": "áá",
+          "new": "overlap"
+        }
+      ],
+      "result": "",
+      "refused": true
+    },
+    {
+      "content": "áá",
+      "edits": [
+        {
+          "old": "áá",
+          "new": "replacement"
+        }
+      ],
+      "result": "replacement",
+      "refused": false
+    },
+    {
+      "content": "á!á",
+      "edits": [
+        {
+          "old": "á",
+          "new": "duplicate"
+        }
+      ],
+      "result": "",
+      "refused": true
+    },
+    {
+      "content": "á!á",
+      "edits": [
+        {
+          "old": "!á",
+          "new": "?"
+        },
+        {
+          "old": "á",
+          "new": "next"
+        }
+      ],
+      "result": "next?",
+      "refused": false
+    },
+    {
+      "content": "αáω",
+      "edits": [
+        {
+          "old": "á",
+          "new": ""
+        },
+        {
+          "old": "αω",
+          "new": "done"
+        }
+      ],
+      "result": "done",
+      "refused": false
+    },
+    {
+      "content": "\r\n\r\n\r\n",
+      "edits": [
+        {
+          "old": "\r\n\r\n",
+          "new": "overlap"
+        }
+      ],
+      "result": "",
+      "refused": true
+    },
+    {
+      "content": "\r\n\r\n",
+      "edits": [
+        {
+          "old": "\r\n\r\n",
+          "new": "replacement"
+        }
+      ],
+      "result": "replacement",
+      "refused": false
+    },
+    {
+      "content": "\r\n!\r\n",
+      "edits": [
+        {
+          "old": "\r\n",
+          "new": "duplicate"
+        }
+      ],
+      "result": "",
+      "refused": true
+    },
+    {
+      "content": "\r\n!\r\n",
+      "edits": [
+        {
+          "old": "!\r\n",
+          "new": "?"
+        },
+        {
+          "old": "\r\n",
+          "new": "next"
+        }
+      ],
+      "result": "next?",
+      "refused": false
+    },
+    {
+      "content": "α\r\nω",
+      "edits": [
+        {
+          "old": "\r\n",
+          "new": ""
+        },
+        {
+          "old": "αω",
+          "new": "done"
+        }
+      ],
+      "result": "done",
+      "refused": false
+    },
+    {
+      "content": "<b><b><b>",
+      "edits": [
+        {
+          "old": "<b><b>",
+          "new": "overlap"
+        }
+      ],
+      "result": "",
+      "refused": true
+    },
+    {
+      "content": "<b><b>",
+      "edits": [
+        {
+          "old": "<b><b>",
+          "new": "replacement"
+        }
+      ],
+      "result": "replacement",
+      "refused": false
+    },
+    {
+      "content": "<b>!<b>",
+      "edits": [
+        {
+          "old": "<b>",
+          "new": "duplicate"
+        }
+      ],
+      "result": "",
+      "refused": true
+    },
+    {
+      "content": "<b>!<b>",
+      "edits": [
+        {
+          "old": "!<b>",
+          "new": "?"
+        },
+        {
+          "old": "<b>",
+          "new": "next"
+        }
+      ],
+      "result": "next?",
+      "refused": false
+    },
+    {
+      "content": "α<b>ω",
+      "edits": [
+        {
+          "old": "<b>",
+          "new": ""
+        },
+        {
+          "old": "αω",
+          "new": "done"
+        }
+      ],
+      "result": "done",
+      "refused": false
+    },
+    {
+      "content": " $  $  $ ",
+      "edits": [
+        {
+          "old": " $  $ ",
+          "new": "overlap"
+        }
+      ],
+      "result": "",
+      "refused": true
+    },
+    {
+      "content": " $  $ ",
+      "edits": [
+        {
+          "old": " $  $ ",
+          "new": "replacement"
+        }
+      ],
+      "result": "replacement",
+      "refused": false
+    },
+    {
+      "content": " $ ! $ ",
+      "edits": [
+        {
+          "old": " $ ",
+          "new": "duplicate"
+        }
+      ],
+      "result": "",
+      "refused": true
+    },
+    {
+      "content": " $ ! $ ",
+      "edits": [
+        {
+          "old": "! $ ",
+          "new": "?"
+        },
+        {
+          "old": " $ ",
+          "new": "next"
+        }
+      ],
+      "result": "next?",
+      "refused": false
+    },
+    {
+      "content": "α $ ω",
+      "edits": [
+        {
+          "old": " $ ",
+          "new": ""
+        },
+        {
+          "old": "αω",
+          "new": "done"
+        }
+      ],
+      "result": "done",
+      "refused": false
+    }
+  ],
+  "intervals": 273,
+  "split_pairs": 59,
+  "sweeps": [
+    {
+      "content": "ababa",
+      "units": 5,
+      "digest": "5eb532a1f73d7270b6ab112a8bd1eae5897b6cb01e6cb789a4d62a3d4f4b9037"
+    },
+    {
+      "content": "\r\n## Name\t\n",
+      "units": 11,
+      "digest": "369a1e8d523415a78b62aa510a179bc7a384df8f3169de364cbc4c89af8f9410"
+    },
+    {
+      "content": "a😀b👋",
+      "units": 6,
+      "digest": "d38f5555fe97ea94136c86f5ded302c1bf3f0d5d866ded0feb7f97f30d81c752"
+    },
+    {
+      "content": "👩‍🔧🏗️",
+      "units": 8,
+      "digest": "3bf12d7addc67113c9dea977f4a7f44caff729b1d36d73b638963a1b74b33b00"
+    },
+    {
+      "content": "áé & ",
+      "units": 6,
+      "digest": "fa1a8f07067936ae9dfcee4e4d234cb510ec07308e9312cfcfe30727e82e559b"
+    },
+    {
+      "content": "\"'<tag> & 🚲",
+      "units": 12,
+      "digest": "eb4a7d497b7f290ff3817f91cce904611889075f72c7e9159fc2d98d57391bc8"
+    },
+    {
+      "content": "A中𐐷B😀C",
+      "units": 8,
+      "digest": "a5a2c07eaeba4032eba0e0c9330b8d1ff90aac369b83de785d601a4b5afbcf08"
+    }
+  ],
+  "batches": [
+    {
+      "content": "<tag> & \"quotes\" '\n",
+      "document": "d<&\">",
+      "name": "Name \"</document-comments> &",
+      "comments": [
+        {
+          "start": 0,
+          "end": 19,
+          "text": "Ship <now> & \"review\"?"
+        }
+      ],
+      "quotes": [
+        "47b8fef11d859fed815863a7bb0e73d15ad0ec0b2a00749d0bef789b5362e569"
+      ],
+      "xml": "1ccdafcb0d7fdac36ce94040fe4163effcdfc93b02cd9ba133b3124ea6a31665"
+    },
+    {
+      "content": "one\r\ntwo 😀 three",
+      "document": "vroom://catalog/room/file/2/design/plan.md",
+      "name": "design/plan.md",
+      "comments": [
+        {
+          "start": 5,
+          "end": 11,
+          "text": "Second & \"third\"\n</text>"
+        },
+        {
+          "start": 0,
+          "end": 3,
+          "text": "First < 'second'"
+        },
+        {
+          "start": 3,
+          "end": 7,
+          "text": "Overlapping"
+        },
+        {
+          "start": 0,
+          "end": 3,
+          "text": "Again"
+        }
+      ],
+      "quotes": [
+        "4d8c5333f35e14d46713f058d96a90f99d41339d8909486159f6991089bac507",
+        "7692c3ad3540bb803c020b3aee66cd8887123234ea0c6e7143c0add73ff431ed",
+        "3676ccaf0b48475b02b50369d1f5fbaa772752d9f70b0ac0d019adf317cec7a1",
+        "7692c3ad3540bb803c020b3aee66cd8887123234ea0c6e7143c0add73ff431ed"
+      ],
+      "xml": "1c68170ba5bb98a58fcf2e72b05ecc5ebce63f661910181943298faa7f0f5790"
+    },
+    {
+      "content": "a",
+      "document": "vroom://catalog/room/file/2/design/plan.md",
+      "name": "design/plan.md",
+      "comments": [
+        {
+          "start": 0,
+          "end": 1,
+          "text": "0"
+        },
+        {
+          "start": 0,
+          "end": 1,
+          "text": "1"
+        },
+        {
+          "start": 0,
+          "end": 1,
+          "text": "2"
+        },
+        {
+          "start": 0,
+          "end": 1,
+          "text": "3"
+        },
+        {
+          "start": 0,
+          "end": 1,
+          "text": "4"
+        },
+        {
+          "start": 0,
+          "end": 1,
+          "text": "5"
+        },
+        {
+          "start": 0,
+          "end": 1,
+          "text": "6"
+        },
+        {
+          "start": 0,
+          "end": 1,
+          "text": "7"
+        },
+        {
+          "start": 0,
+          "end": 1,
+          "text": "8"
+        },
+        {
+          "start": 0,
+          "end": 1,
+          "text": "9"
+        },
+        {
+          "start": 0,
+          "end": 1,
+          "text": "10"
+        },
+        {
+          "start": 0,
+          "end": 1,
+          "text": "11"
+        },
+        {
+          "start": 0,
+          "end": 1,
+          "text": "12"
+        },
+        {
+          "start": 0,
+          "end": 1,
+          "text": "13"
+        },
+        {
+          "start": 0,
+          "end": 1,
+          "text": "14"
+        },
+        {
+          "start": 0,
+          "end": 1,
+          "text": "15"
+        },
+        {
+          "start": 0,
+          "end": 1,
+          "text": "16"
+        },
+        {
+          "start": 0,
+          "end": 1,
+          "text": "17"
+        },
+        {
+          "start": 0,
+          "end": 1,
+          "text": "18"
+        },
+        {
+          "start": 0,
+          "end": 1,
+          "text": "19"
+        },
+        {
+          "start": 0,
+          "end": 1,
+          "text": "20"
+        },
+        {
+          "start": 0,
+          "end": 1,
+          "text": "21"
+        },
+        {
+          "start": 0,
+          "end": 1,
+          "text": "22"
+        },
+        {
+          "start": 0,
+          "end": 1,
+          "text": "23"
+        },
+        {
+          "start": 0,
+          "end": 1,
+          "text": "24"
+        },
+        {
+          "start": 0,
+          "end": 1,
+          "text": "25"
+        },
+        {
+          "start": 0,
+          "end": 1,
+          "text": "26"
+        },
+        {
+          "start": 0,
+          "end": 1,
+          "text": "27"
+        },
+        {
+          "start": 0,
+          "end": 1,
+          "text": "28"
+        },
+        {
+          "start": 0,
+          "end": 1,
+          "text": "29"
+        },
+        {
+          "start": 0,
+          "end": 1,
+          "text": "30"
+        },
+        {
+          "start": 0,
+          "end": 1,
+          "text": "31"
+        },
+        {
+          "start": 0,
+          "end": 1,
+          "text": "32"
+        },
+        {
+          "start": 0,
+          "end": 1,
+          "text": "33"
+        },
+        {
+          "start": 0,
+          "end": 1,
+          "text": "34"
+        },
+        {
+          "start": 0,
+          "end": 1,
+          "text": "35"
+        },
+        {
+          "start": 0,
+          "end": 1,
+          "text": "36"
+        },
+        {
+          "start": 0,
+          "end": 1,
+          "text": "37"
+        },
+        {
+          "start": 0,
+          "end": 1,
+          "text": "38"
+        },
+        {
+          "start": 0,
+          "end": 1,
+          "text": "39"
+        },
+        {
+          "start": 0,
+          "end": 1,
+          "text": "40"
+        },
+        {
+          "start": 0,
+          "end": 1,
+          "text": "41"
+        },
+        {
+          "start": 0,
+          "end": 1,
+          "text": "42"
+        },
+        {
+          "start": 0,
+          "end": 1,
+          "text": "43"
+        },
+        {
+          "start": 0,
+          "end": 1,
+          "text": "44"
+        },
+        {
+          "start": 0,
+          "end": 1,
+          "text": "45"
+        },
+        {
+          "start": 0,
+          "end": 1,
+          "text": "46"
+        },
+        {
+          "start": 0,
+          "end": 1,
+          "text": "47"
+        },
+        {
+          "start": 0,
+          "end": 1,
+          "text": "48"
+        },
+        {
+          "start": 0,
+          "end": 1,
+          "text": "49"
+        }
+      ],
+      "quotes": [
+        "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb",
+        "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb",
+        "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb",
+        "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb",
+        "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb",
+        "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb",
+        "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb",
+        "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb",
+        "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb",
+        "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb",
+        "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb",
+        "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb",
+        "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb",
+        "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb",
+        "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb",
+        "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb",
+        "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb",
+        "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb",
+        "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb",
+        "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb",
+        "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb",
+        "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb",
+        "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb",
+        "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb",
+        "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb",
+        "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb",
+        "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb",
+        "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb",
+        "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb",
+        "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb",
+        "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb",
+        "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb",
+        "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb",
+        "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb",
+        "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb",
+        "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb",
+        "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb",
+        "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb",
+        "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb",
+        "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb",
+        "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb",
+        "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb",
+        "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb",
+        "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb",
+        "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb",
+        "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb",
+        "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb",
+        "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb",
+        "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb",
+        "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb"
+      ],
+      "xml": "5aac8120074c64770d38deea1458b5a673afb8f51eb2f56a444d64a0e7f47cc8"
+    },
+    {
+      "content": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "document": "vroom://catalog/room/file/2/design/plan.md",
+      "name": "design/plan.md",
+      "comments": [
+        {
+          "start": 0,
+          "end": 2000,
+          "text": "Ship <now> & \"review\"?"
+        }
+      ],
+      "quotes": [
+        "c4a700f85b7e9e5cdbdc51170409ee2ad48bebe2f2f0957a067937531a0a3c42"
+      ],
+      "xml": "e7629e58767cbd5cde97cebe19e8ff61d70c74b2e8d9ff09ff8c3944a3c3a1fe"
+    },
+    {
+      "content": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa😀",
+      "document": "vroom://catalog/room/file/2/design/plan.md",
+      "name": "design/plan.md",
+      "comments": [
+        {
+          "start": 0,
+          "end": 2001,
+          "text": "Ship <now> & \"review\"?"
+        }
+      ],
+      "quotes": [
+        "7d9d51c9f35225920bfe14418146806604e3110fd39ece74682613f44d6f479d"
+      ],
+      "xml": "047d9afd9eecb4b3ee37bba3189268540bd44090a843446ac1ae54d27b270948"
+    },
+    {
+      "content": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀\r\n",
+      "document": "vroom://catalog/room/file/2/design/plan.md",
+      "name": "design/plan.md",
+      "comments": [
+        {
+          "start": 0,
+          "end": 2002,
+          "text": "Ship <now> & \"review\"?"
+        }
+      ],
+      "quotes": [
+        "22e82eec04d99ade26c19871975ed7664f88a7882422ce6b396ee40b7aa3f349"
+      ],
+      "xml": "994fba111230d1791330721731adfd2c411d29f08b9d4302dce21fcc59782f2b"
+    },
+    {
+      "content": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀a😃Z",
+      "document": "vroom://catalog/room/file/2/design/plan.md",
+      "name": "design/plan.md",
+      "comments": [
+        {
+          "start": 0,
+          "end": 2002,
+          "text": "Ship <now> & \"review\"?"
+        }
+      ],
+      "quotes": [
+        "608ce4c43e46f30718ff46994738040ba7a5b5aa564c9f811cef1586326b6058"
+      ],
+      "xml": "b583cfc73a7b077fc89ee3bdfeb9500c3713b8f82e9e2246599e9ad266137d31"
+    },
+    {
+      "content": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "document": "vroom://catalog/room/file/2/design/plan.md",
+      "name": "design/plan.md",
+      "comments": [
+        {
+          "start": 0,
+          "end": 2001,
+          "text": "Ship <now> & \"review\"?"
+        }
+      ],
+      "quotes": [
+        "270de263e0f71450fa8d3680c649b0a86963b914b895cccf5514841dfe6b55c6"
+      ],
+      "xml": "2cb40203e46067d5f65cb4eb48b0100500dd71cc785f773fd6a3830d3bb3b8a9"
+    }
+  ],
+  "workload": {
+    "content": "Step 00 • café 👩‍🔧 → review & \"approve\"\r\nStep 01 • café 👩‍🔧 → review & \"approve\"\r\nStep 02 • café 👩‍🔧 → review & \"approve\"\r\nStep 03 • café 👩‍🔧 → review & \"approve\"\r\nStep 04 • café 👩‍🔧 → review & \"approve\"\r\nStep 05 • café 👩‍🔧 → review & \"approve\"\r\nStep 06 • café 👩‍🔧 → review & \"approve\"\r\nStep 07 • café 👩‍🔧 → review & \"approve\"\r\nStep 08 • café 👩‍🔧 → review & \"approve\"\r\nStep 09 • café 👩‍🔧 → review & \"approve\"\r\nStep 10 • café 👩‍🔧 → review & \"approve\"\r\nStep 11 • café 👩‍🔧 → review & \"approve\"\r\nStep 12 • café 👩‍🔧 → review & \"approve\"\r\nStep 13 • café 👩‍🔧 → review & \"approve\"\r\nStep 14 • café 👩‍🔧 → review & \"approve\"\r\nStep 15 • café 👩‍🔧 → review & \"approve\"\r\nStep 16 • café 👩‍🔧 → review & \"approve\"\r\nStep 17 • café 👩‍🔧 → review & \"approve\"\r\nStep 18 • café 👩‍🔧 → review & \"approve\"\r\nStep 19 • café 👩‍🔧 → review & \"approve\"\r\nStep 20 • café 👩‍🔧 → review & \"approve\"\r\nStep 21 • café 👩‍🔧 → review & \"approve\"\r\nStep 22 • café 👩‍🔧 → review & \"approve\"\r\nStep 23 • café 👩‍🔧 → review & \"approve\"\r\nStep 24 • café 👩‍🔧 → review & \"approve\"\r\nStep 25 • café 👩‍🔧 → review & \"approve\"\r\nStep 26 • café 👩‍🔧 → review & \"approve\"\r\nStep 27 • café 👩‍🔧 → review & \"approve\"\r\nStep 28 • café 👩‍🔧 → review & \"approve\"\r\nStep 29 • café 👩‍🔧 → review & \"approve\"\r\nStep 30 • café 👩‍🔧 → review & \"approve\"\r\nStep 31 • café 👩‍🔧 → review & \"approve\"\r\nStep 32 • café 👩‍🔧 → review & \"approve\"\r\nStep 33 • café 👩‍🔧 → review & \"approve\"\r\nStep 34 • café 👩‍🔧 → review & \"approve\"\r\nStep 35 • café 👩‍🔧 → review & \"approve\"\r\nStep 36 • café 👩‍🔧 → review & \"approve\"\r\nStep 37 • café 👩‍🔧 → review & \"approve\"\r\nStep 38 • café 👩‍🔧 → review & \"approve\"\r\nStep 39 • café 👩‍🔧 → review & \"approve\"\r\nStep 40 • café 👩‍🔧 → review & \"approve\"\r\nStep 41 • café 👩‍🔧 → review & \"approve\"\r\nStep 42 • café 👩‍🔧 → review & \"approve\"\r\nStep 43 • café 👩‍🔧 → review & \"approve\"\r\nStep 44 • café 👩‍🔧 → review & \"approve\"\r\nStep 45 • café 👩‍🔧 → review & \"approve\"\r\nStep 46 • café 👩‍🔧 → review & \"approve\"\r\nStep 47 • café 👩‍🔧 → review & \"approve\"\r\nStep 48 • café 👩‍🔧 → review & \"approve\"\r\nStep 49 • café 👩‍🔧 → review & \"approve\"\r\nStep 50 • café 👩‍🔧 → review & \"approve\"\r\nStep 51 • café 👩‍🔧 → review & \"approve\"\r\nStep 52 • café 👩‍🔧 → review & \"approve\"\r\nStep 53 • café 👩‍🔧 → review & \"approve\"\r\n",
+    "edits": [
+      {
+        "old": "Step 00 • café 👩‍🔧 → review & \"approve\"\r\n",
+        "new": "Step 00 • café 👩‍🔧 → test & \"approve\"\r\n"
+      },
+      {
+        "old": "Step 05 • café 👩‍🔧 → review & \"approve\"\r\n",
+        "new": "Step 05 • café 👩‍🔧 → test & \"approve\"\r\n"
+      },
+      {
+        "old": "Step 10 • café 👩‍🔧 → review & \"approve\"\r\n",
+        "new": "Step 10 • café 👩‍🔧 → test & \"approve\"\r\n"
+      },
+      {
+        "old": "Step 15 • café 👩‍🔧 → review & \"approve\"\r\n",
+        "new": "Step 15 • café 👩‍🔧 → test & \"approve\"\r\n"
+      },
+      {
+        "old": "Step 20 • café 👩‍🔧 → review & \"approve\"\r\n",
+        "new": "Step 20 • café 👩‍🔧 → test & \"approve\"\r\n"
+      },
+      {
+        "old": "Step 25 • café 👩‍🔧 → review & \"approve\"\r\n",
+        "new": "Step 25 • café 👩‍🔧 → test & \"approve\"\r\n"
+      },
+      {
+        "old": "Step 30 • café 👩‍🔧 → review & \"approve\"\r\n",
+        "new": "Step 30 • café 👩‍🔧 → test & \"approve\"\r\n"
+      },
+      {
+        "old": "Step 35 • café 👩‍🔧 → review & \"approve\"\r\n",
+        "new": "Step 35 • café 👩‍🔧 → test & \"approve\"\r\n"
+      },
+      {
+        "old": "Step 40 • café 👩‍🔧 → review & \"approve\"\r\n",
+        "new": "Step 40 • café 👩‍🔧 → test & \"approve\"\r\n"
+      },
+      {
+        "old": "Step 45 • café 👩‍🔧 → review & \"approve\"\r\n",
+        "new": "Step 45 • café 👩‍🔧 → test & \"approve\"\r\n"
+      },
+      {
+        "old": "Step 50 • café 👩‍🔧 → review & \"approve\"\r\n",
+        "new": "Step 50 • café 👩‍🔧 → test & \"approve\"\r\n"
+      }
+    ],
+    "comments": [
+      {
+        "start": 0,
+        "end": 43,
+        "text": "Ship <now> & \"review\"?"
+      },
+      {
+        "start": 215,
+        "end": 258,
+        "text": "Ship <now> & \"review\"?"
+      },
+      {
+        "start": 430,
+        "end": 473,
+        "text": "Ship <now> & \"review\"?"
+      },
+      {
+        "start": 645,
+        "end": 688,
+        "text": "Ship <now> & \"review\"?"
+      },
+      {
+        "start": 860,
+        "end": 903,
+        "text": "Ship <now> & \"review\"?"
+      },
+      {
+        "start": 1075,
+        "end": 1118,
+        "text": "Ship <now> & \"review\"?"
+      },
+      {
+        "start": 1290,
+        "end": 1333,
+        "text": "Ship <now> & \"review\"?"
+      },
+      {
+        "start": 1505,
+        "end": 1548,
+        "text": "Ship <now> & \"review\"?"
+      },
+      {
+        "start": 1720,
+        "end": 1763,
+        "text": "Ship <now> & \"review\"?"
+      },
+      {
+        "start": 1935,
+        "end": 1978,
+        "text": "Ship <now> & \"review\"?"
+      },
+      {
+        "start": 2150,
+        "end": 2193,
+        "text": "Ship <now> & \"review\"?"
+      }
+    ],
+    "edit": "ee5c66dfef0085263c79d23e64f6733f9f1cee1c0df6e781dda48ca79c25bdf7",
+    "review": "01cafc6c80d8915ca87dd82ce18f8819db4e16808a456a48e4808f6ef0f98101"
+  }
+}

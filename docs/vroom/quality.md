@@ -16,6 +16,32 @@ HASHISH_DASHBOARD_BENCH=1 node --experimental-sqlite --test --test-reporter=tap 
 
 On Linux x86-64 with headless Chromium 156 at 1,470 × 940, moving focus between the two top windows of the six-pane demo took 2.2 ms at the median, 7.5 ms at p95 and 16.5 ms at p99. The [250 samples](dashboard-measurements.json) follow 10 warmups and are rounded to hundredths of a millisecond. Each sample dispatches a synthetic arrow key, locates the new selection and forces layout by reading its bounds. The interval excludes input delivery, painting, persistence and network time.
 
+The [checkout measurements](checkout-measurements.json) compare reading and verifying 64 files individually with reading and verifying them in one Chord selection. Each file was 4,096 bytes. The test requested revision 65 with the head at 66, checked every result and alternated the order across 5 warmup pairs and 50 measured pairs. On Linux x86-64 with V 0.5.3 (396bde5) and GCC, the median dropped from 309.55 ms to 51.48 ms, a 6.01× speedup. The p95 dropped from 578.29 ms to 131.59 ms and p99 from 650.33 ms to 155.11 ms. These timings exclude authorization, manifest listing and filesystem export.
+
+## Markdown documents
+
+The [reference comparison](../../scripts/vroom-document-conformance.mjs) loads the Markdown and text functions directly from the [pinned Pi revision](https://github.com/earendil-works/pi/tree/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam). It supplies a single writer, a fixed string, numeric positions and a mutation replay adapter. The [V test](../../hashish/internal/roomfs/document_conformance_test.v) checks the saved results for 53 ordered edits (31 accepted, 22 rejected), 273 nonempty UTF-16 ranges (214 accepted, 59 splitting surrogate pairs) and eight batches containing 60 comments. This covers unique matches, overlapping occurrences, Unicode ranges, quote truncation and escaped messages. Concurrent document merging and live anchor tracking remain open.
+
+The [timing samples](document-measurements.json) cover 11 replacements or 11 comments on a 2,916-byte document with CRLF line endings and emoji. Each implementation ran 10 warmups and 100 measured iterations on Linux x86-64 using Node 24.22.3 or V 0.5.3 (396bde5) with GCC. Output digests were compared outside the timer. All figures below are in microseconds.
+
+| Work | Implementation | Median | p95 | p99 |
+| --- | --- | ---: | ---: | ---: |
+| Ordered edits | Pi | 43.168 | 315.933 | 836.367 |
+| Ordered edits | V | 37.716 | 401.928 | 821.891 |
+| Quotes and comment text | Pi | 19.942 | 148.377 | 439.614 |
+| Quotes and comment text | V | 38.508 | 443.378 | 891.829 |
+
+The V review path took about twice as long at the median. Tail timings varied widely on the shared host. These are in-memory operations. Storage, permissions, network transfer and browser rendering are measured separately or excluded. The signed-in scenario checks [saved selections](files.md#review-a-markdown-file), message replay and opening the exact reviewed file through the authenticated API.
+
+To reproduce, use Node 24 and a trusted local clone containing the pinned Pi revision. The ordinary V tests use committed fixtures and work offline.
+
+```sh
+node scripts/vroom-inventory.mjs ../pi --check
+HASHISH_DOCUMENT_BENCH=1 node scripts/vroom-document-conformance.mjs ../pi --check
+HASHISH_DOCUMENT_BENCH=1 .tools/v/v -cc gcc hashish/internal/roomfs/document_conformance_test.v
+HASHISH_CHECKOUT_BENCH=1 .tools/v/v -cc gcc hashish/internal/durable/checkout_test.v
+```
+
 ## Chord output streams
 
 The [V buffer](../../hashish/internal/chord/output_buffer.v) retains the first or last lines of tool output within byte and line limits. It decodes split UTF-8 sequences, accounts for omitted chunks, and strips terminal control sequences from the displayed snapshot. The [progress scheduler](../../hashish/internal/chord/progress.v) coalesces pending changes, paces callbacks at 100 KiB/s with a configurable minimum interval, and lets a final writer settle pending waiters on stop. These primitives run in the Chord library. The existing model protocol still commits a complete reply.
@@ -39,7 +65,7 @@ The V buffer can reuse a full head snapshot. Keeping the end requires reprocessi
 
 ## Reproduce from the repository root
 
-Build the [pinned compiler](../../README.md#inspect-a-workflow-offline) first. These examples use Linux, GCC, SQLite with FTS5, Z3, curl, OpenSSL, Node, libsecret, dbus-daemon and GNOME Keyring. Chromium checks also need Playwright with its Chromium build or a `CHROMIUM_PATH` executable. All test identities, messages and products are disposable. No production tenant or model key is required.
+Build the [pinned compiler](../../README.md#inspect-a-workflow-offline) first. These examples use Linux, GCC, SQLite with FTS5, Z3, curl, OpenSSL, Node, libsecret, dbus-daemon and GNOME Keyring. Ubuntu x64 CI uses the test-only Playwright dependency with the runner’s Chrome installation. For local browser checks, set `CHROMIUM_PATH` to the installed Chrome or Chromium executable. All test identities, messages and products are disposable. No production tenant or model key is required.
 
 ```sh
 .tools/v/v -cc gcc -o bin/hashish cmd/hashish
@@ -48,7 +74,9 @@ bash scripts/verify.sh
 bin/hashish check
 bin/hashish review
 node --test test/integration/oauth.test.mjs
-node --test test/integration/canvas-ui.mjs
+npm ci --prefix test/integration --ignore-scripts --no-audit --no-fund
+export CHROMIUM_PATH=/path/to/chromium
+npm test --prefix test/integration
 node --test test/integration/standards.test.mjs
 HASHISH_VROOM_BROWSER=1 HASHISH_VROOM_BENCH=1 node --test test/integration/oauth.test.mjs
 HASHISH_DURABLE_TURN_BENCH=1 .tools/v/v -cc gcc hashish/internal/durable/bench_test.v
@@ -56,7 +84,7 @@ HASHISH_DURABLE_BENCH=1 .tools/v/v -cc gcc hashish/internal/durable/bench_test.v
 HASHISH_CHORD_BENCH=1 .tools/v/v -cc gcc hashish/internal/chord/bench_test.v
 ```
 
-The browser suite tests the embedded assets with isolated responses, including narrow screens, keyboard and touch interaction, denied access, draft preservation, room management and directory filtering. The additional browser flag runs Chromium against the real V binary and disposable HTTPS issuer. Set `HASHISH_VROOM_SCREENSHOTS` to an existing private directory to capture the room map, create dialog, workspace, context, reference picker, handoff, synthetic model response, search results, targeted entry and metrics views. The launcher URL contains a secret. Never publish it.
+The browser suite tests the embedded assets with isolated responses, including narrow screens, keyboard and touch interaction, denied access, draft preservation, room management and directory filtering. The additional browser flag runs Chromium against the real V binary and disposable HTTPS issuer. Set `HASHISH_VROOM_SCREENSHOTS` to an existing private directory to capture the room map, create dialog, workspace, Markdown review, reviewed passages, context, reference picker, handoff, synthetic model response, search results, targeted entry and metrics views. The launcher URL contains a secret. Never publish it.
 
 ## What the checks establish
 

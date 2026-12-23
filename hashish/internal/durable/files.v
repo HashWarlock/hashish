@@ -2,9 +2,8 @@ module durable
 
 import hashish.internal.chord
 import hashish.internal.contracts
-import hashish.internal.model { field, parse_json, sha, sorted_keys, str_field, strings_any, valid_digest }
+import hashish.internal.model { field, sha, sorted_keys, str_field, strings_any, valid_digest }
 import hashish.internal.roomfs
-import hashish.internal.security { outcome_matches }
 import json2
 
 // A manifest maps logical paths to the last edit revision, byte length and
@@ -23,19 +22,7 @@ fn validate_file_path(path string) ! {
 }
 
 fn validate_file_content(path string, content string) ! {
-	if !text_ok(content, 4096, true) {
-		return error('Expected nonblank UTF-8 file content up to 4096 bytes without credentials')
-	}
-	// Check decoded JSON too. Escapes can conceal credential names and
-	// values from a scan of the original bytes. Preserve the original text.
-	// A JSON document saved with a text extension gets the same scan.
-	value := parse_json(content) or {
-		if path.ends_with('.json') { return error('Invalid Vroom JSON file') }
-		return
-	}
-	if !outcome_matches('noCredentials', json2.Any(json2.null), value) {
-		return error('Vroom files cannot contain credentials')
-	}
+	validate_text(content, 4096, true, path.ends_with('.json'))!
 }
 
 fn file_metadata(revision int, content string) json2.Any {
@@ -102,14 +89,23 @@ fn edit_files(snapshot chord.Snapshot, args map[string]json2.Any, mut put map[st
 	put[manifest_key] = manifest
 }
 
+// A checkout and a fork both require *every* live file at one revision.
+// Iterate the trusted manifest so a missing body fails the entire read.
+fn verified_contents(snapshot chord.Snapshot, manifest map[string]json2.Any) !map[string]string {
+	mut contents := map[string]string{}
+	for path, record in manifest {
+		contents[path] = file_content(snapshot, path, record.as_map())!
+	}
+	return contents
+}
+
 fn fork_files(root string, product string, source chord.Snapshot, mut put map[string]json2.Any) ! {
 	manifest := file_manifest(source)!
 	if manifest.len == 0 { return }
 	names := manifest.keys().map(file_key(it))
 	bodies := chord.select_at(root, product, source.id, source.revision, names)!
 	mut child := map[string]json2.Any{}
-	for path, record in manifest {
-		content := file_content(bodies, path, record.as_map())!
+	for path, content in verified_contents(bodies, manifest)! {
 		child[path] = file_metadata(1, content)
 		put[file_key(path)] = content
 	}
@@ -153,6 +149,22 @@ pub fn files(root string, product string, id string, revision int) !json2.Any {
 	result['directories'] = strings_any(roomfs.stages)
 	result['files'] = entries
 	return result
+}
+
+// Read the complete checkout in one SQLite snapshot pinned to the revision
+// returned by files(). Paths select documents, never their expected digests.
+// The materializer also checks the bytes against the caller's original list.
+pub fn checkout_files(root string, product string, id string, revision int, paths []string) !map[string]string {
+	if revision <= 0 || paths.len > 64 { return error('Invalid Vroom checkout request') }
+	mut names := ['summary', manifest_key]
+	for path in paths {
+		validate_file_path(path)!
+		names << file_key(path)
+	}
+	snapshot, _ := file_snapshot(root, product, id, revision, names)!
+	manifest := file_manifest(snapshot)!
+	if manifest.len != paths.len { return error('Incomplete Vroom checkout') }
+	return verified_contents(snapshot, manifest)!
 }
 
 // file returns a verified body from exactly one room snapshot. Revision

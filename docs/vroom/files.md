@@ -43,7 +43,57 @@ hashish vroom checkout a7accbea-b029-4701-a1cb-bb1e335c67b4 4
 
 Use `move_file` with `path` and `destination` to rename a file or change its stage. Use `remove_file` with just `path` alongside the operation metadata. A concurrent update invalidates stale writes. Review the new revision before resubmitting. A reset preserves files. A fork copies the selected revision. Archived rooms are read-only.
 
-Use `vroom.read` with `id` and `files: true` to get the manifest, or `id` and `path` to get one body. Both reads and all three CLI read commands accept an optional revision and default to the current revision. The manifest lists paths, byte counts, last change revisions and digests. File bodies stay out of ordinary transcript reads, message search and telemetry.
+Use `vroom.read` with `id` and `files: true` to get the manifest, or `id` and `path` to get one body. Both reads and all three CLI read commands accept an optional revision and default to the current revision. The manifest lists paths, byte counts, last change revisions and digests. Saving a file does not publish its contents in the transcript or message search. Sending comments explicitly shares the selected passages. Telemetry records the action name, timing and outcome.
+
+## Review a Markdown file
+
+1. Open a saved `.md` file and select a passage in **File content**.
+2. Choose **Comment**, write your note and choose **Add comment**. Repeat for other passages. Review drafts stay in the open tab. Closing or reloading the tab can discard them.
+3. Choose **Send comments** to post one searchable message to the Vroom. Product readers see the passages and notes. They can enter agent context like other untrusted messages. This action makes no model request.
+4. In the conversation select **Open reviewed version**. Vroom reads the original file at the reviewed revision and highlights the selections. A comment inherited from a fork opens the source room’s version. If the source is unavailable, the dialog withholds the file.
+
+To change a saved passage, select it and choose **Replace**. Choose enough surrounding text to make the match unique. **Apply replacement** writes a new revision. An empty replacement removes that passage. Save or discard ordinary file edits before reviewing. If someone edits the file while you write a comment, select the passage again on the new version. When only the room revision changed, check the draft before accepting the newer revision.
+
+### Requests for tools and the CLI
+
+Use the existing `vroom.write` broker skill or `hashish vroom write request.json`. Both actions require the current room revision and the saved file’s `digest` as `hash`. The examples continue the `plan/outcome.md` example above. Replace the example values with your own room ID, current revision, file digest and fresh request UUID.
+
+```json
+{
+  "id": "a7accbea-b029-4701-a1cb-bb1e335c67b4",
+  "revision": 4,
+  "requestId": "069c4087-7e97-402c-b786-d27e76eb7339",
+  "action": "edit_file",
+  "path": "plan/outcome.md",
+  "hash": "sha256:86dcf64bc9764e7d45d757ca57606bd914c502f3db6138a3d109aaa75ea2afd1",
+  "edits": [
+    {"old": "one business day", "new": "24 hours"},
+    {"old": "24 hours", "new": "12 hours"}
+  ]
+}
+```
+
+Between 1 and 100 replacements run in order. Every `old` must occur exactly once in the text produced by preceding edits. Overlapping matches count. For example, `ana` occurs twice in `banana`. Each intermediate result must fit in 4,096 UTF-8 bytes, and the final file must pass the normal file checks. Failure leaves the room, file and transcript unchanged. Edit events carry the path and digests without the replacement text.
+
+```json
+{
+  "id": "a7accbea-b029-4701-a1cb-bb1e335c67b4",
+  "revision": 5,
+  "requestId": "bdce6cbc-ce9e-4ec5-b23a-808d88cbb50a",
+  "action": "comment_file",
+  "path": "plan/outcome.md",
+  "hash": "sha256:0591cd2483bf5db523d3bb177afb8f0a8f243c4e2760ffd3699e5fc82882d174",
+  "comments": [
+    {"start": 33, "end": 41, "text": "Does this include weekends?"}
+  ]
+}
+```
+
+The example quotes “12 hours”. Offsets are zero-based UTF-16 code units in the stored source, including both characters of a CRLF line ending. The start is inclusive and the end exclusive. The server reads the quote and rejects offsets inside a surrogate pair, client-supplied quotes and stale selections.
+
+Each batch accepts 1–50 notes of up to 4,000 Unicode code points each. Quotes longer than 2,000 UTF-16 units end with an ellipsis and retain their full selection bounds. The complete escaped `<document-comments>` message, including its reference and all notes, must fit within 4,096 UTF-8 bytes. Split a longer review into separate batches, rereading the room revision between sends.
+
+A successful send returns a `comment_file` receipt. Watchers see a single `message` entry with the server-generated `message` text and structured `document` data. Repeating the original request under the same identity returns the receipt without adding a second entry. New actions need fresh request IDs.
 
 ## Refer to one saved version
 

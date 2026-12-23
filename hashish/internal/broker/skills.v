@@ -77,7 +77,17 @@ pub fn (s Skill) input_schema() map[string]json2.Any {
 		properties['action'] = json2.Any({
 			'type': json2.Any('string')
 			'enum': json2.Any(strings_any(['create', 'message', 'rename', 'pin', 'unpin',
-				'archive', 'restore', 'reset', 'fork', 'submit', 'abort', 'put_file', 'move_file', 'remove_file']))
+				'archive', 'restore', 'reset', 'fork', 'submit', 'abort', 'put_file', 'move_file', 'remove_file',
+				'edit_file', 'comment_file']))
+		})
+		properties['edits'] = document_items(100, ['old', 'new'], {
+			'old': json2.Any({'type': json2.Any('string'), 'minLength': 1, 'maxLength': 4096})
+			'new': json2.Any({'type': json2.Any('string'), 'maxLength': 4096})
+		})
+		properties['comments'] = document_items(50, ['start', 'end', 'text'], {
+			'start': integer_schema(0, 4095)
+			'end': integer_schema(1, 4096)
+			'text': json2.Any({'type': json2.Any('string'), 'pattern': r'\S', 'maxLength': 4000})
 		})
 		for key in ['title', 'message', 'target', 'hash', 'sourceId', 'taskId', 'path', 'content', 'destination'] { properties[key] = text }
 		properties['revision'] = integer_schema(0, 2147483647)
@@ -147,6 +157,20 @@ pub fn (s Skill) input_schema() map[string]json2.Any {
 		'properties':           json2.Any(properties)
 		'required':             json2.Any(strings_any(required))
 		'additionalProperties': json2.Any(false)
+	}
+}
+
+fn document_items(limit int, required []string, fields map[string]json2.Any) json2.Any {
+	return {
+		'type': json2.Any('array')
+		'minItems': 1
+		'maxItems': limit
+		'items': json2.Any({
+			'type': json2.Any('object')
+			'required': strings_any(required)
+			'properties': fields
+			'additionalProperties': false
+		})
 	}
 }
 

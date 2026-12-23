@@ -1,0 +1,11 @@
+{
+  "name": "hashish-browser-tests",
+  "private": true,
+  "description": "Local browser checks for the embedded Vroom workspace and sample dashboard",
+  "devDependencies": {
+    "playwright": "1.62.1"
+  },
+  "scripts": {
+    "test": "cd ../.. && node --experimental-sqlite --test --test-concurrency=1 test/integration/canvas-ui.mjs test/integration/dashboard-ui.mjs test/integration/pipeline-ui.mjs"
+  }
+}

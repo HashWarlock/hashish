@@ -128,8 +128,10 @@ fn write(root string, product string, actor string, args map[string]json2.Any, o
 	// Read only the working set. A long transcript does not increase the
 	// amount of history read to append a message.
 	mut names := ['summary']
-	if action in ['put_file', 'move_file', 'remove_file'] { names << manifest_key }
-	if action in ['move_file', 'remove_file'] { names << file_key(str_field(args, 'path')) }
+	if action in ['put_file', 'move_file', 'remove_file', 'edit_file', 'comment_file'] {
+		names << manifest_key
+		if action != 'put_file' { names << file_key(str_field(args, 'path')) }
+	}
 	if action in ['pin', 'unpin'] { names << 'pins' }
 	if action == 'abort' { names << 'task-' + str_field(args, 'taskId') }
 	snapshot := chord.select_docs(root, product, id, names)!
@@ -151,7 +153,7 @@ fn write(root string, product string, actor string, args map[string]json2.Any, o
 	for key, value in args {
 		// File content belongs only to its versioned document. The request
 		// fingerprint still covers it to reject altered retries.
-		if key !in ['id', 'content'] { entry[key] = value }
+		if key !in ['id', 'content', 'edits', 'comments'] { entry[key] = value }
 	}
 	entry['actor'] = actor
 	entry['at'] = at
@@ -170,6 +172,9 @@ fn write(root string, product string, actor string, args map[string]json2.Any, o
 		'message' {}
 		'put_file', 'move_file', 'remove_file' {
 			edit_files(snapshot, args, mut put)!
+		}
+		'edit_file', 'comment_file' {
+			review_document(product, snapshot, args, mut entry, mut put)!
 		}
 		'pin', 'unpin' {
 			pins := edit_pins(field(snapshot.docs, 'pins').as_array(), entry)!

@@ -130,9 +130,9 @@ async function refresh(next = active, quiet = false, pick = null, openRoom = nul
       // fresh summaries without redrawing the active view or losing focus.
       if (dialog.open && $('#message-search')) return result.products;
       const unchanged = source?.vrooms?.some(s => s.id === destination?.id && s.revision === destination.revision);
-      // A handoff can include references to any other product on this map.
-      // A change to a source must invalidate the preview, too.
-      if (!destination || (!$('.handoff') && unchanged && source.catalogDigest === product.catalogDigest &&
+      // Handoffs can depend on other products, and inherited document
+      // reviews on a parent room. Invalidate both when the source changes.
+      if (!destination || (!$('.handoff, #reviewed-version') && unchanged && source.catalogDigest === product.catalogDigest &&
           JSON.stringify(source.providers) === JSON.stringify(product.providers))) return;
     }
     if (revoked) {

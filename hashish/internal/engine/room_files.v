@@ -47,12 +47,8 @@ fn (h Harness) checkout(host Host, access UserAccess, args map[string]json2.Any)
 	product := h.broker.product_id
 	id := str_field(manifest, 'id')
 	revision := field(manifest, 'revision').int()
-	mut contents := map[string]string{}
-	for row in field(manifest, 'files').as_array() {
-		path := str_field(row.as_map(), 'path')
-		file := durable.file(h.root, product, id, path, revision)!
-		contents[path] = str_field(file.as_map(), 'content')
-	}
+	paths := field(manifest, 'files').as_array().map(str_field(it.as_map(), 'path'))
+	contents := durable.checkout_files(h.root, product, id, revision, paths)!
 	h.recheck_room_read(host)!
 	directory := roomcheckout.materialize(h.root, manifest, contents)!
 	return {

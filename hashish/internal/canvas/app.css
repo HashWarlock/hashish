@@ -656,6 +656,29 @@ dialog:has(.handoff) { width: min(690px,94vw) }
 .file-review { padding: 14px; border-radius: 10px; background: var(--cream); color: var(--amber); font-size: 13px }
 .file-review pre { color: var(--ink); max-height: 28dvh; overflow: auto }
 .file-review button { justify-self: start }
+.file-comments { margin-top: 16px; border-top: 1px solid var(--line); padding-top: 14px }
+.file-comments textarea { font-size: 14px; line-height: 1.5 }
+.file-comments .file-error:empty { display: none }
+.file-comments button:disabled { cursor: not-allowed }
+.review-quote {
+  margin: 0; border-left: 3px solid #d4a321; border-radius: 0 7px 7px 0; padding: 8px 12px;
+  background: var(--wash); font: 13px/1.55 ui-monospace,monospace; white-space: pre-wrap;
+  overflow-wrap: anywhere; max-height: 22dvh; overflow: auto
+}
+.review-list { list-style: none; padding: 0; margin: 0 }
+.review-list li, .document-comments > .stack { gap: 6px }
+.review-list .body { min-width: 0; flex: 1 }
+.document-comments { min-width: 0; overflow-wrap: anywhere }
+.document-comments .review-open { margin-left: auto }
+dialog:has(#reviewed-version) { width: min(740px,94vw) }
+#reviewed-version { margin-top: 14px; overflow-wrap: anywhere }
+#reviewed-source {
+  margin: 0; max-height: 45dvh; overflow: auto; font: 14px/1.65 ui-monospace,monospace; tab-size: 2
+}
+#reviewed-source:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px }
+#reviewed-source mark { color: #15120a; background: #f6d551 }
+.reviewed-notes { margin: 0; padding: 0; list-style: none }
+.reviewed-notes li { display: grid; grid-template-columns: auto minmax(0,1fr); align-items: baseline; gap: 10px }
 @media (max-width: 780px) {
   .lifecycle { padding: 14px 12px }
   .lifecycle-layout { grid-template-columns: minmax(0,1fr); gap: 12px; margin-top: 12px }
@@ -664,7 +687,7 @@ dialog:has(.handoff) { width: min(690px,94vw) }
   .lifecycle-stage strong { font-size: 12px }
   .lifecycle-stage svg, .lifecycle-stage span small { display: none }
   .lifecycle-list { order: 1; grid-column: 1 / -1; margin: 4px 0 0; padding: 4px 0 0; border-left: none; border-top: 1px solid var(--line); max-height: 24dvh }
-  .file-editor :is(textarea,input), #lifecycle-destination { font-size: 16px }
+  .file-editor :is(textarea,input), .file-comments textarea, #lifecycle-destination { font-size: 16px }
   .lifecycle .actions button { min-height: 42px; padding: 6px 9px }
   .lifecycle-panel h3 { font-size: 15px }
 }

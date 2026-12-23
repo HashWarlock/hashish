@@ -166,6 +166,16 @@ jobs:
           if ./bin/hashish run examples/harness/inspect.json --root examples/dispatch --policy examples/harness/dispatch.json; then
             exit 1
           fi
+      - name: Test the map, Vroom editor, desktop panes and service board in Chromium
+        if: matrix.os == 'ubuntu-24.04'
+        shell: bash
+        run: |
+          npm ci --prefix test/integration --ignore-scripts --no-audit --no-fund
+          chrome="$(command -v google-chrome)"
+          "$chrome" --version
+          CHROMIUM_PATH="$chrome" npm test --prefix test/integration
+          echo "CHROMIUM_PATH=$chrome" >> "$GITHUB_ENV"
+          echo "HASHISH_VROOM_BROWSER=1" >> "$GITHUB_ENV"
       - name: Test sign-in, workflow traces and live MCP revocation over HTTPS
         if: runner.os == 'Linux'
         run: node --test test/integration/oauth.test.mjs

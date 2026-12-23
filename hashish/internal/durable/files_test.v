@@ -233,3 +233,133 @@ fn test_corrupt_file_cannot_be_read_or_forked() ! {
 		assert false
 	}
 }
+
+// The caller nominates offsets. The durable writer supplies both the
+// selected text and the authenticated author, even for lost replies.
+fn document_request(id string, revision int, path string, hash string, action string, payload string) !map[string]json2.Any {
+	mut op := fs_action(id, revision, action, '', '')
+	op['path'] = path
+	op['hash'] = hash
+	op[if action == 'edit_file' { 'edits' } else { 'comments' }] = parse_json(payload)!
+	return op
+}
+
+fn test_reviews_are_atomic_bound_to_one_file_version_and_replayed_once() ! {
+	root := os.join_path(os.temp_dir(), 'hs-review-' + rand.uuid_v4())
+	defer { os.rmdir_all(root) or {} }
+	id := fs_create(root)!
+	path := 'plan/decision.md'
+	body := '🔎\r\nA&B <x>\nPrivate remainder'
+	fs_apply(root, fs_action(id, 1, 'put_file', path, body))!
+	edit := document_request(id, 2, path, sha(body), 'edit_file',
+		'[{"old":"remainder","new":"notes"},{"old":"Private notes","new":"Unquoted details"}]')!
+	edited := fs_apply(root, edit)!
+	changed := '🔎\r\nA&B <x>\nUnquoted details'
+	assert str_field(file(root, 'shop', id, path, 3)!.as_map(), 'content') == changed
+	assert str_field(file(root, 'shop', id, path, 2)!.as_map(), 'content') == body
+	assert !encode(read(root, 'shop', id)!).contains('Unquoted details')
+	assert !encode(read(root, 'shop', id)!).contains('Private')
+	comments := '[{"start":4,"end":7,"text":"Confirm <scope> & owner."},{"start":8,"end":11,"text":"Are these final?"}]'
+	op := document_request(id, 3, path, sha(changed), 'comment_file', comments)!
+	sent := fs_apply(root, op)!
+	assert str_field(sent.as_map(), 'action') == 'comment_file'
+	assert field(sent.as_map(), 'revision').int() == 4
+	assert !encode(sent).contains('Confirm')
+	assert fs_apply(root, op)! == sent
+	assert fs_apply(root, edit)! == edited
+	entries := watch(root, 'shop', id, 2, 10)!
+	assert entries.len == 2
+	update := entries.first().as_map()
+	assert str_field(update, 'action') == 'edit_file'
+	assert 'edits' !in update && 'content' !in update
+	assert str_field(update, 'editDigest') == sha(changed)
+	review := entries.last().as_map()
+	assert str_field(review, 'actor') == 'mapper@' + sha('author')
+	assert str_field(review, 'action') == 'message'
+	assert 'comments' !in review && 'hash' !in review && 'path' !in review
+	document := field(review, 'document').as_map()
+	assert str_field(document, 'path') == path && str_field(document, 'hash') == sha(changed)
+	assert field(document, 'revision').int() == 3
+	quotes := field(document, 'comments').as_array()
+	assert quotes.len == 2
+	assert str_field(quotes[0].as_map(), 'quote') == 'A&B'
+	assert str_field(quotes[1].as_map(), 'quote') == '<x>'
+	message := str_field(review, 'message')
+	assert message.contains('vroom://shop/' + id + '/file/3/plan/decision.md')
+	assert message.contains('<quote>A&amp;B</quote>')
+	assert message.contains('<text>Confirm &lt;scope&gt; &amp; owner.</text>')
+	assert !message.contains('Unquoted') && !encode(review).contains('Unquoted')
+	assert reference_text(root, 'shop', id, 'entry', 4)! == message
+	assert field(read(root, 'shop', id)!.as_map(), 'messageCount').int() == 1
+	assert field(read_context_at(root, 'shop', id, 3, 8192)!.as_map(), 'entries').as_array().len == 0
+	assert field(read_context_at(root, 'shop', id, 4, 8192)!.as_map(), 'entries').as_array().len == 1
+	fs_apply(root, fs_action(id, 4, 'remove_file', path, ''))!
+	assert fs_apply(root, op)! == sent
+	mut tampered := op.clone()
+	tampered['comments'] = parse_json('[{"start":0,"end":2,"text":"Altered"}]')!
+	fs_reject(root, tampered)
+	if _ := apply(root, 'shop', 'mapper@' + sha('someone else'), op) { assert false }
+	assert reference_text(root, 'shop', id, 'entry', 4)! == message
+	child := rand.uuid_v4()
+	fs_apply(root, fs_action(child, 0, 'fork', id, '4'))!
+	forked := field(read_context_at(root, 'shop', child, 1, 8192)!.as_map(), 'entries').as_array()
+	assert forked.len == 1 && str_field(forked.first().as_map(), 'message') == message
+	assert str_field(forked.first().as_map(), 'sourceId') == id
+	fs_apply(root, fs_action(id, 5, 'reset', '', ''))!
+	assert field(read_context_at(root, 'shop', id, 6, 8192)!.as_map(), 'entries').as_array().len == 0
+}
+
+fn test_markdown_review_failure_rolls_back_every_edit_and_message() ! {
+	root := os.join_path(os.temp_dir(), 'hs-review-deny-' + rand.uuid_v4())
+	defer { os.rmdir_all(root) or {} }
+	id := fs_create(root)!
+	path := 'build/release.md'
+	body := '📦 Review banana'
+	hash := sha(body)
+	fs_apply(root, fs_action(id, 1, 'put_file', path, body))!
+	fs_apply(root, fs_action(id, 2, 'put_file', 'build/release.txt', body))!
+	before := read(root, 'shop', id)!
+	for bad in ['null', '[]', '{}', '[null]', '[{"old":"Review"}]', '[{"old":1,"new":"one"}]',
+		'[{"old":"Review","new":null}]', '[{"old":"Review","new":"A","ignored":false}]',
+		'[{"old":"Review","new":"OK"},{"old":"ana","new":"one"}]',
+		'[{"old":"Review","new":"ok"},{"old":"missing","new":"one"}]',
+		'[{"old":"Review","new":"password=example-secret"}]',
+		'[{"old":"📦 Review banana","new":" "}]', '[{"old":"Review","new":"\\u0000"}]',
+		'[{"old":"Review","new":"' + 'a'.repeat(4096) + '"}]'] {
+		fs_reject(root, document_request(id, 3, path, hash, 'edit_file', bad)!)
+	}
+	for bad in ['[]','{}','null','[null]', '[{"start":1,"end":3,"text":"Split emoji"}]',
+		'[{"start":-1,"end":2,"text":"Negative"}]', '[{"start":0.5,"end":3,"text":"Fraction"}]',
+		'[{"start":1,"end":500,"text":"Too far"}]', '[{"start":2,"end":2,"text":"Empty"}]',
+		'[{"start":0,"end":2,"text":"  "}]', '[{"start":0,"end":2,"text":"Bearer sampletoken"}]',
+		'[{"start":0,"end":2,"text":"a"},{"start":4,"end":3,"text":"Reversed"}]',
+		'[{"start":0,"end":2,"text":"a","quote":"Forged"}]', '[{"start":0,"end":2,"text":true}]',
+		'[{"start":0,"end":2,"text":"' + '&'.repeat(1000) + '"}]'] {
+		fs_reject(root, document_request(id, 3, path, hash, 'comment_file', bad)!)
+	}
+	for pasted in [r'{"pass\u0077ord":"private"}', r'{"value":"Be\u0061rer aaa.bbb.ccc"}'] {
+		bad := '[{"start":0,"end":2,"text":' + encode(pasted) + '}]'
+		fs_reject(root, document_request(id, 3, path, hash, 'comment_file', bad)!)
+		mut message := fs_action(id, 3, 'message', '', '')
+		message['message'] = pasted
+		fs_reject(root, message)
+	}
+	assert text_ok('null', 4096, true)
+	assert text_ok('{"description":"Review this document"}', 4096, true)
+	for action in ['edit_file', 'comment_file'] {
+		payload := if action == 'edit_file' { '[{"old":"Review","new":"Check"}]' }
+			else { '[{"start":0,"end":2,"text":"Check"}]' }
+		fs_reject(root, document_request(id, 2, path, hash, action, payload)!)
+		fs_reject(root, document_request(id, 3, path, sha('other'), action, payload)!)
+		fs_reject(root, document_request(id, 3, 'build/release.txt', hash, action, payload)!)
+		fs_reject(root, document_request(id, 3, 'build/missing.md', hash, action, payload)!)
+		mut extra := document_request(id, 3, path, hash, action, payload)!
+		extra['message'] = 'Forged'
+		fs_reject(root, extra)
+	}
+	assert read(root, 'shop', id)! == before
+	assert str_field(file(root, 'shop', id, path, 0)!.as_map(), 'content') == body
+	fs_apply(root, fs_action(id, 3, 'archive', '', ''))!
+	fs_reject(root, document_request(id, 4, path, hash, 'edit_file', '[{"old":"Review","new":"Check"}]')!)
+	fs_reject(root, document_request(id, 4, path, hash, 'comment_file', '[{"start":0,"end":2,"text":"Check"}]')!)
+}
