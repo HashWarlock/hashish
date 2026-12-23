@@ -1311,10 +1311,119 @@ class Handoff {
   }
 }
 
+// One visible room owns one view ID. Keep the lease independent of transcript
+// revisions so a redraw, a write or a quiet poll never acquires a second hold.
+class RoomWorkerView {
+  view = crypto.randomUUID();
+
+  constructor(room,user) {
+    this.id = room.id;
+    this.product = room.product;
+    this.user = user;
+    this.label = node('span','room-worker-status');
+    this.label.setAttribute('role','status');
+    this.retry = button('',() => {
+      if (!busy) this.send(this.status === 'unavailable' ? 'reconnect' : 'retry');
+    },'link');
+    this.element = node('div','room-worker',this.label,this.retry);
+    this.show('starting');
+  }
+
+  show(status) {
+    if (this.status === status) return;
+    this.status = status;
+    this.label.textContent = 'Worker ' + status;
+    this.retry.hidden = !['failed','stopped','unavailable'].includes(status);
+    this.retry.textContent = status === 'unavailable' ? 'Reconnect worker' : 'Retry worker';
+  }
+
+  live() {
+    return vrooms.worker === this && !document.hidden && !vrooms.pageHidden && vrooms.supervised() &&
+      this.product === product.id && this.user === product.user && this.id === vrooms.current.id;
+  }
+
+  start() {
+    this.send('attach');
+    this.renewal = setInterval(() => {
+      if (this.status !== 'unavailable') this.send('renew');
+    },10000);
+    this.poll = setInterval(async () => {
+      const room = vrooms.current;
+      if (!this.live()) return;
+      // Reconcile startup promptly. Ordinary renewals stay on the slower timer.
+      if (['starting','stopping'].includes(this.status)) this.send('renew');
+      const actor = product.capabilities?.agents?.[0]?.name + '@' + product.user;
+      if (busy || dialog.open || this.reading || ['failed','unavailable','stopped'].includes(this.status) ||
+          !room.tasks?.some(t => t.actor === actor && ['pending','running'].includes(t.status) &&
+            (t.kind !== 'generation' || vrooms.providers().some(p => p.name === t.provider)))) return;
+      this.reading = true;
+      try { await refresh(active,true) }
+      finally { this.reading = false }
+    },2000);
+  }
+
+  request(action) {
+    const args = {id:this.id,view:this.view,action};
+    return request('vroom.worker',args,this.product,action === 'release' ? undefined : AbortSignal.timeout(15000));
+  }
+
+  async send(action) {
+    if (!this.live() || this.pending) return;
+    this.pending = true;
+    this.retry.disabled = true;
+    try {
+      if (action === 'retry') this.show('starting');
+      let reply = action === 'reconnect' ? null : await this.request(action);
+      // Renewals never create leases. Recheck the signed-in map before
+      // reattaching, including when the host forgot a view during a retry.
+      if (action === 'reconnect' || (action !== 'attach' && reply?.expired === true)) {
+        if (!this.live()) return;
+        const scope = await refresh(active,true);
+        if (!this.live()) return;
+        if (!scope) return this.show('unavailable');
+        this.show('starting');
+        action = 'attach';
+        reply = await this.request(action);
+      }
+      if (!this.live()) return;
+      if (reply?.kind !== 'state' || reply.id !== this.id ||
+          !['starting','running','stopping','stopped','failed'].includes(reply.status)) {
+        throw Error('Invalid worker state');
+      }
+      this.show(reply.status);
+    } catch {
+      if (!this.live()) return;
+      this.show('unavailable');
+      // The host can deny a worker because a grant changed. Reconcile the
+      // whole scope and let the usual refresh path clear unauthorized data.
+      await refresh(active,true);
+    } finally {
+      this.pending = false;
+      this.retry.disabled = false;
+      // The first release may have reached the host before a delayed attach.
+      if (action === 'attach' && !this.live()) this.release();
+    }
+  }
+
+  release() {
+    // A closing tab cannot wait for delivery. The host also expires lost views.
+    this.request('release').catch(() => {});
+  }
+
+  close() {
+    clearInterval(this.renewal);
+    clearInterval(this.poll);
+    this.element.remove();
+    this.release();
+  }
+}
+
 // Room projections come from the V host. Keep only the open transcript in
 // memory, and never make a local message look like a committed entry.
 class Vrooms {
   current = null;
+  worker = null;
+  pageHidden = false;
   files = null;
   drafts = new Map();
   search = {};
@@ -1322,7 +1431,31 @@ class Vrooms {
   pageSize = 50;
   visible = this.pageSize;
 
+  supervised() {
+    const room = this.current;
+    return data?.roomWorkers === true && mode === 'vroom' && !!room && !room.archived &&
+      product?.id === room.product && canReadRooms(product) && allow('vroom.run');
+  }
+
+  detachWorker() {
+    this.worker?.close();
+    this.worker = null;
+  }
+
+  syncWorker() {
+    const heading = board.querySelector('.room-heading');
+    if (!heading || document.hidden || this.pageHidden || !this.supervised()) return this.detachWorker();
+    const room = this.current;
+    if (!this.worker || this.worker.id !== room.id || this.worker.product !== room.product || this.worker.user !== product.user) {
+      this.detachWorker();
+      this.worker = new RoomWorkerView(room,product.user);
+      this.worker.start();
+    }
+    if (this.worker.element.parentNode !== heading) heading.append(this.worker.element);
+  }
+
   clear() {
+    this.detachWorker();
     this.current = null;
     this.files = null;
     this.drafts.clear();
@@ -1343,6 +1476,7 @@ class Vrooms {
   }
 
   open(p,id) {
+    if (this.current && (this.current.id !== id || this.current.product !== p.id)) this.detachWorker();
     this.files = null;
     filters.reset();
     return refresh({},false,null,{product:p.id,id});
@@ -1418,6 +1552,7 @@ class Vrooms {
     if (busy) return;
     const room = this.current;
     const generating = action === 'generate';
+    const supervised = this.supervised();
     const args = {id:room?.id,revision:room?.revision,requestId:crypto.randomUUID(),...fields};
     if (!generating) args.action = action;
     let problem = '', saved = false;
@@ -1428,7 +1563,7 @@ class Vrooms {
       saved = true;
       if (action === 'submit' || generating) {
         if (!receipt.taskId) throw Error('Could not confirm the queued task.');
-        await request('vroom.run',{id:args.id,taskId:receipt.taskId},p.id);
+        if (!supervised) await request('vroom.run',{id:args.id,taskId:receipt.taskId},p.id);
       }
     } catch (err) {
       problem = err.message;
@@ -1471,7 +1606,7 @@ class Vrooms {
   }
 
   async run(task) {
-    if (busy) return;
+    if (busy || this.supervised()) return;
     let problem;
     lock(true);
     try {
@@ -1994,7 +2129,7 @@ class Vrooms {
       if (editable && task.actor === actor && ['pending','running'].includes(task.status)) {
         const actions = node('div','actions');
         const approved = generation ? this.providers().some(p => p.name === task.provider) : allow('vroom.run');
-        if (approved && (task.status === 'pending' || Date.now() >= task.leaseUntil)) {
+        if (!this.supervised() && approved && (task.status === 'pending' || Date.now() >= task.leaseUntil)) {
           actions.append(button(generation ? 'Resume generation' : 'Resume check',() => this.run(task)));
         }
         actions.append(button(generation ? 'Abort generation' : 'Abort check',() => this.write(product,'abort',{taskId:task.id})));
@@ -2014,11 +2149,13 @@ class Vrooms {
     const room = this.current;
     if (room && this.files?.address === roomAddress(room)) {
       this.files.render(room);
+      this.syncWorker();
       return;
     }
     this.files = null;
     board.setAttribute('aria-label',room ? 'Vroom workspace' : 'Product Vrooms');
     if (!room) {
+      this.detachWorker();
       const searching = document.activeElement.matches('.room-search input');
       const range = searching && [document.activeElement.selectionStart,document.activeElement.selectionEnd];
       board.replaceChildren(this.directory());
@@ -2066,15 +2203,18 @@ class Vrooms {
     const entry = document.activeElement;
     workspace.append(dialogue,info);
     board.replaceChildren(workspace);
+    this.syncWorker();
     if (same) {
       if (picker && $('#vroom-record') && product.nodes.some(n => n.id === picker.value)) {
         $('#vroom-record').value = picker.value;
         $('#vroom-record').onchange();
+        if (entry === picker) $('#vroom-record').focus({preventScroll:true});
       }
       if (editable && entry === focus) {
         const input = $('#vroom-message');
         input.focus({preventScroll:true});
-        input.setSelectionRange(focus.selectionStart,focus.selectionEnd);
+        input.setSelectionRange(focus.selectionStart,focus.selectionEnd,focus.selectionDirection);
+        input.scrollTop = focus.scrollTop;
       }
     } else board.scrollTop = 0;
     if (bottom) this.scrollToEnd();

@@ -2,6 +2,7 @@ import { isolatedKeyring } from './keyring.mjs';
 import { modelFixture, exerciseGeneration } from './generation.mjs';
 import { exerciseRoomWorker } from './vroom-worker.mjs';
 import { exerciseRoomSupervisor } from './vroom-supervisor.mjs';
+import { exerciseRoomViews } from './vroom-views.mjs';
 import { measureVroom } from './vroom-quality.mjs';
 import { exerciseVroom } from './vroom.mjs';
 import { exerciseVroomLink } from './vroom-link.mjs';
@@ -34,7 +35,8 @@ export async function exerciseMap(t, cli, home, session, user, secrets) {
   assert.notEqual(reviewer, user);
   const policy = JSON.parse(readFileSync('examples/harness/dispatch.json', 'utf8'));
   const file = join(root, 'harness.json');
-  policy.principals[user] = { agents: ['mapper'], workflowOnly: false, audit: false };
+  policy.agents.room_reader = ['map_view','vroom_read'];
+  policy.principals[user] = { agents: ['mapper','room_reader'], workflowOnly: false, audit: false };
   policy.principals[reviewer] = { agents: ['curator'], workflowOnly: false, audit: false };
   const model = await modelFixture(home, policy, first);
   t.after(() => model.close());
@@ -55,8 +57,8 @@ export async function exerciseMap(t, cli, home, session, user, secrets) {
     assert.ok(value, diagnostics || 'No map session URL');
     assert.match(value, /^http:\/\/127\.0\.0\.1:\d+\/#[a-f0-9]{64}$/);
     const url = new URL(value);
-    async function post(tool, args = {}, status = 200, headers = {}) {
-      const request = ['map.view','map.layout'].includes(tool) ? { tool, args } : { tool, product: 'dispatch', args };
+    async function post(tool, args = {}, status = 200, headers = {}, product = 'dispatch') {
+      const request = ['map.view','map.layout'].includes(tool) ? { tool, args } : { tool, product, args };
       const res = await fetch(url.origin + '/api', {
         method: 'POST', body: JSON.stringify(request), signal: AbortSignal.timeout(10000),
         headers: { 'content-type': 'application/json', origin: url.origin,
@@ -208,6 +210,7 @@ export async function exerciseMap(t, cli, home, session, user, secrets) {
     };
     await exerciseRoomWorker(cli, root, command, first, peer, mapper, model, secrets, blockWorker);
     await exerciseRoomSupervisor(cli, root, command, first, mapper, model, secrets, blockWorker);
+    await exerciseRoomViews({ start, first, mapper, curator, model, block: blockWorker });
 
     // Existing sessions must respect a changed policy on the next call.
     await exerciseVroomLink(cli, root, first, mapper, curator, fork, secrets, () => {

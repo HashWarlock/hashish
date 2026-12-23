@@ -2,6 +2,7 @@ module engine
 
 import hashish.internal.auth { oauth_identity, oauth_login, oauth_logout }
 import hashish.internal.contracts
+import hashish.internal.durable
 import hashish.internal.keystore
 import hashish.internal.model { field, registry_entries, str_field, string_list }
 import hashish.internal.storage { read_object }
@@ -147,6 +148,15 @@ fn (h Harness) dispatch(host Host, op Operation, access UserAccess) !json2.Any {
 		}
 		'vroom.link' { return h.link_read(host, access, op.request)! }
 		'vroom.resolve' { return h.resolve_batch(host, access, op)! }
+		'vroom.view' {
+			room := str_field(op.request, 'room')
+			if str_field(op.request, 'product') != h.broker.product_id
+				|| 'vroom.run' !in h.map_skills(host.actor, access.workflow_only)
+				|| !durable.room_open(h.root, h.broker.product_id, room)! {
+				return error('Vroom view unavailable')
+			}
+			return json2.Any(true)
+		}
 		'vroom.admit' {
 			if str_field(op.request, 'product') != h.broker.product_id
 				|| 'vroom.run' !in h.map_skills(host.actor, access.workflow_only) {

@@ -85,6 +85,16 @@ pub fn pending_for(root string, product string, actor string, limit int, allowed
 	return discover(root, product, actor, limit, true, allowed_providers, '')!
 }
 
+// Check the current summary only. A browser view must not launch workers
+// for an archived room, an unknown address, or an ambiguous summary.
+pub fn room_open(root string, product string, id string) !bool {
+	validate_scope(product)!
+	validate_id(id)!
+	snapshot := chord.select_docs(root, product, id, ['summary'])!
+	summary := checked_summary(snapshot, product)!
+	return field(summary, 'archived') == json2.Any(false)
+}
+
 // A room worker must never fall back to a product-wide scan. Read exactly
 // this room, even when another room has an older task or a broken queue.
 pub fn pending_in_room(root string, product string, actor string, id string, limit int,

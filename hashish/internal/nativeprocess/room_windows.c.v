@@ -101,6 +101,11 @@ mut:
 	code     int = -1
 }
 
+// Both owners use the explicit PROC_THREAD_ATTRIBUTE_HANDLE_LIST below.
+pub fn launch_map_room(args []string, env map[string]string) !&RoomProcess {
+	return launch_room(args, env)!
+}
+
 // launch_room starts only this executable. No command shell, PATH lookup,
 // process-global environment edits or inheritable parent control handles.
 pub fn launch_room(args []string, env map[string]string) !&RoomProcess {

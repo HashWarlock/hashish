@@ -49,6 +49,27 @@ fn test_worker_route_rechecks_before_idle_exit_without_claiming_or_extending_sto
 	assert route.tick(15000)! == .kill
 }
 
+fn test_worker_route_retains_held_failures_until_a_minute_after_release_and_reap() ! {
+	for release in [1, 100000] {
+		mut route := worker_route(1000)
+		route.request('hold', 0)!
+		route_activate(mut route, 1, 0, true)!
+		if release == 1 { route.request('release', 1)! }
+		route.reaped(1, 1, 10)!
+		assert route.view().status == .failed
+		if release > 1 {
+			assert !route.abandoned(release)
+			route.request('release', release)!
+		}
+		last := if release == 1 { 10 } else { release }
+		assert !route.abandoned(last + 59999)
+		assert route.abandoned(last + 60000)
+		assert !route.forgettable(last + 60000)
+		route.request('hold', last + 60000)!
+		assert !route.abandoned(last + 120000) && !route.wants_worker()
+	}
+}
+
 fn test_worker_route_capacity_hold_and_launch_gates() ! {
 	// Eight reserved addresses and 64 retained addresses are distinct limits.
 	assert contracts.worker_capacity(7, 63, false, false)

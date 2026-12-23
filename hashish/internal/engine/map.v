@@ -284,5 +284,8 @@ fn (session MapSession) handle(request map[string]json2.Any) !json2.Any {
 
 pub fn serve_map(root string, path string) ! {
 	session := map_session(root, harness_host(path), os.getenv('HASHISH_MAP_PORTFOLIO'))!
+	if os.getenv('HASHISH_VROOM_WORKERS') == '1' {
+		return serve_worker_map(session)
+	}
 	canvas.serve(session)!
 }

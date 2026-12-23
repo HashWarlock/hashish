@@ -19,7 +19,7 @@ test.after(() => browser?.close());
 
 // Intercept all requests. Exercise the actual embedded UI, with no listener,
 // credential cache or writes to the operator's local product directories.
-async function openMap(t, { editable = true, mobile = false, prepare } = {}) {
+async function openMap(t, { editable = true, mobile = false, prepare, roomWorkers } = {}) {
   const page = await browser.newPage(mobile ?
     { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true } :
     { viewport: { width: 1360, height: 880 } });
@@ -58,7 +58,7 @@ async function openMap(t, { editable = true, mobile = false, prepare } = {}) {
     }
     if (url.pathname !== '/api' || req.headers()['x-hashish-map'] !== secret) return route.abort();
     const request = req.postDataJSON(), { tool, args, product } = request;
-    if (tool === 'map.view') return route.fulfill({ json: { products, index, layout } });
+    if (tool === 'map.view') return route.fulfill({ json: { products, index, layout, roomWorkers } });
     writes.push(request);
     if (editable && tool === 'map.layout' && Object.keys(request).length === 2) {
       const { action, id, x, y, from, to } = args;
@@ -306,9 +306,9 @@ test('touch users can inspect a component, discuss it and return to the overview
 
 // Keep room transcripts out of map.view. The mock intentionally uses the
 // same stale-write and lost-response paths as a second signed-in product user.
-async function openVroom(t, mobile = false, providers = []) {
+async function openVroom(t, mobile = false, providers = [], worker) {
   let product;
-  const { page, open } = await openMap(t, { mobile, prepare: products => {
+  const { page, open } = await openMap(t, { mobile, roomWorkers: worker ? true : undefined, prepare: products => {
     product = products[0];
     product.permissions.push('case.get','vroom.read','vroom.write','vroom.context','vroom.run','vroom.stats');
     if (providers.length) product.permissions.push('vroom.generate');
@@ -316,6 +316,7 @@ async function openVroom(t, mobile = false, providers = []) {
     product.capabilities = {agents:[{name:'mapper',skills:[]}]};
     product.vrooms = [];
   } });
+  if (worker) await page.clock.install();
   const calls = [], rooms = new Map();
   const usage = {responses:0,inputTokens:0,outputTokens:0};
   const actor = 'mapper@' + product.user;
@@ -343,6 +344,10 @@ async function openVroom(t, mobile = false, providers = []) {
     calls.push(request);
     const json = value => route.fulfill({json:value});
     const deny = () => route.fulfill({status:403,json:{error:'Vroom request declined'}});
+    if (worker && tool === 'vroom.worker') {
+      const result = await worker(args);
+      return result ? json(result) : deny();
+    }
     if (request.product !== product.id || !product.permissions.includes(tool)) return deny();
     if (tool === 'vroom.stats') return json({product:product.id,usage,
       storage:{objects:1,commits:4,versions:12,liveBytes:1024,storedBytes:2048},
@@ -611,6 +616,7 @@ test('mobile dashboard reconciles a stale revision and opens a scoped metric', a
 
 test('create, use, archive, reopen and restore a product Vroom', async t => {
   const { page, open, room, calls, btn } = await openVroom(t);
+  assert.equal(await page.locator('.room-worker').count(),0);
   assert.equal(await btn('Ask model').count(),0);
   await page.locator('#vroom-message').fill('Who owns <queue> alerts?');
   await btn('Post message').click();
@@ -657,6 +663,7 @@ test('create, use, archive, reopen and restore a product Vroom', async t => {
   await page.locator(returns + ' .node-main').click();
   assert.equal(await page.locator('.room-preview').count(),0);
   assert.ok(calls.every(c => c.product === 'dispatch'));
+  assert.ok(!calls.some(c => c.tool === 'vroom.worker'));
 });
 
 test('stale revisions preserve drafts, ambiguous writes reconcile, revocation discards private data', async t => {
@@ -740,6 +747,178 @@ const modelProviders = [
   {name:'worker.summary',description:'Summarize approved product context.'},
   {name:'worker.operations',description:'Review operations evidence.'},
 ];
+
+function workerState(id,status='running',generation=1) {
+  return {kind:'state',id,status,generation,idle:status === 'running',holds:1};
+}
+
+async function openWorkerRoom(t,answer = ({id}) => workerState(id)) {
+  const fixture = await openVroom(t,false,[modelProviders[0]],args =>
+    args.action === 'release' ? {released:true} : answer(args));
+  const {page,calls} = fixture;
+  const requests = () => calls.filter(r => r.tool === 'vroom.worker');
+  const status = state => page.locator('.room-worker-status[role=status]').filter({hasText:'Worker ' + state}).waitFor();
+  const until = action => page.waitForResponse(res => {
+    if (res.url() !== origin + '/api') return false;
+    const request = res.request().postDataJSON();
+    return request.tool === 'vroom.worker' && request.args.action === action;
+  });
+  return {...fixture,requests,status,until};
+}
+
+test('supervised room renews one view and releases on hide, page exit and navigation', async t => {
+  const {page,room,requests,status,until,btn} = await openWorkerRoom(t);
+  await status('running');
+  const {view} = requests()[0].args;
+  assert.match(view,/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/);
+  const message = (action,key=view) => ({tool:'vroom.worker',product:'dispatch',args:{id:room.id,view:key,action}});
+  const renewed = until('renew');
+  await page.clock.fastForward(10000);
+  await renewed;
+  assert.deepEqual(requests(),[message('attach'),message('renew')]);
+  const visibility = hidden => page.evaluate(hidden => {
+    Object.defineProperty(document,'hidden',{configurable:true,value:hidden});
+    document.dispatchEvent(new Event('visibilitychange'));
+  },hidden);
+  const released = until('release');
+  await visibility(true);
+  await released;
+  await page.clock.fastForward(40000);
+  assert.deepEqual(requests().slice(2),[message('release')]);
+  const reopened = until('attach');
+  await visibility(false);
+  await reopened;
+  await status('running');
+  const next = requests().at(-1).args.view;
+  assert.notEqual(next,view);
+  const left = until('release');
+  await btn('Back to map').click();
+  await left;
+  assert.deepEqual(requests().slice(3),[message('attach',next),message('release',next)]);
+  await page.locator('.room-preview [data-room]').click();
+  await status('running');
+  const third = requests().at(-1).args.view;
+  assert.ok(![view,next].includes(third));
+  const closed = until('release');
+  await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent('pagehide')));
+  await closed;
+  assert.deepEqual(requests().slice(5),[message('attach',third),message('release',third)]);
+});
+
+test('supervised room releases on archive or revoked permission and never attaches to a read-only view', async t => {
+  const {page,product,requests,status,until,btn} = await openWorkerRoom(t);
+  await status('running');
+  const archived = until('release');
+  await page.locator('.vroom-settings summary').click();
+  await btn('Archive').click();
+  await btn('Archive Vroom').click();
+  await archived;
+  await page.getByText('This Vroom is archived.').waitFor();
+  assert.equal(await page.locator('.room-worker').count(),0);
+  await page.locator('.vroom-settings summary').click();
+  await btn('Restore').click();
+  await btn('Restore Vroom').click();
+  await status('running');
+  const revoked = until('release');
+  product.permissions = ['map.view','vroom.read'];
+  await page.evaluate(() => refresh(active,true));
+  await revoked;
+  await page.getByText('Read-only access').waitFor();
+  await page.clock.fastForward(15000);
+  assert.equal(await page.locator('.room-worker').count(),0);
+  assert.deepEqual(requests().map(r => r.args.action),['attach','release','attach','release']);
+});
+
+test('supervised room reconnects, recovers an expired view and retries failed workers only by request', async t => {
+  let denied = false, attaches = 0, retried = false;
+  const {page,requests,status,btn,until} = await openWorkerRoom(t,({id,action}) => {
+    if (!denied) { denied = true; return null }
+    if (action === 'attach') attaches++;
+    if (action === 'renew' && attaches === 1) return {expired:true};
+    if (action === 'retry') {
+      retried = true;
+      return workerState(id,'starting',3);
+    }
+    return workerState(id,attaches === 1 || retried ? 'running' : 'failed',retried ? 3 : attaches);
+  });
+  await status('unavailable');
+  await page.clock.fastForward(10000);
+  assert.deepEqual(requests().map(r=>r.args.action),['attach']);
+  await btn('Reconnect worker').click();
+  await status('running');
+  await page.clock.fastForward(10000);
+  await status('failed');
+  assert.deepEqual(requests().map(r=>r.args.action),['attach','attach','renew','attach']);
+  const renewed = until('renew');
+  await page.clock.fastForward(10000);
+  await renewed;
+  assert.ok(!retried);
+  await btn('Retry worker').click();
+  await status('starting');
+  await page.clock.fastForward(2100);
+  await status('running');
+  assert.equal(requests().filter(r => r.args.action === 'retry').length,1);
+  assert.equal(new Set(requests().map(r => r.args.view)).size,1);
+});
+
+test('supervised room releases a late attachment without disturbing a newer view of the same room', async t => {
+  const first = Promise.withResolvers();
+  const delayed = Promise.withResolvers();
+  let initial = true;
+  const {page,btn,status,requests,until} = await openWorkerRoom(t,async ({id,view}) => {
+    if (!initial) return workerState(id);
+    initial = false;
+    first.resolve(view);
+    await delayed.promise;
+    return workerState(id,'failed');
+  });
+  await status('starting');
+  const prior = await first.promise;
+  const left = until('release');
+  let cleanup;
+  try {
+    await btn('Back to map').click();
+    await left;
+    await page.locator('.room-preview [data-room]').click();
+    await status('running');
+    assert.notEqual(requests().at(-1).args.view,prior);
+    // Release can reach the server before the original attach commits.
+    cleanup = until('release');
+  } finally { delayed.resolve() }
+  await cleanup;
+  assert.deepEqual(requests().filter(r => r.args.action === 'release').map(r => r.args.view),[prior,prior]);
+  await status('running');
+  assert.equal(await btn('Retry worker').count(),0);
+});
+
+test('supervised room queues prompts and checks once, then refreshes results without losing focus', async t => {
+  const {page,room,btn,status,requests,calls,add} = await openWorkerRoom(t);
+  await status('running');
+  await btn('Run context check').click();
+  await btn('Abort check').waitFor();
+  assert.equal(await btn('Resume check').count(),0);
+  await btn('Ask model').click();
+  await page.locator('#vroom-prompt').fill('Review alert ownership.');
+  await btn('Generate response').click();
+  await btn('Abort generation').waitFor();
+  assert.equal(await btn('Resume generation').count(),0);
+  assert.equal(calls.filter(c => c.args.action === 'submit').length,1);
+  assert.equal(calls.filter(c => c.tool === 'vroom.generate').length,1);
+  assert.equal(room.tasks.length,2);
+  assert.ok(room.tasks.every(task => task.status === 'pending'));
+  const input = page.locator('#vroom-message');
+  await input.fill('Local draft');
+  for (const task of room.tasks) Object.assign(task,{status:'completed',attempt:1});
+  const task = room.tasks[1];
+  add(room,{action:'respond',taskId:task.id,provider:task.provider,model:'fixture-model',message:'Review the queue.'});
+  await page.clock.fastForward(2200);
+  await page.locator('.room-response').waitFor();
+  assert.equal(await input.inputValue(),'Local draft');
+  assert.ok(await input.evaluate(el => el === document.activeElement));
+  assert.equal(await page.locator('.room-task').filter({hasText:'completed'}).count(),2);
+  assert.ok(!calls.some(c => c.tool === 'vroom.run'));
+  assert.equal(requests().filter(r => r.args.action === 'attach').length,1);
+});
 
 test('Vroom model prompts use a selected worker and leave ordinary messages independent', async t => {
   const {page,room,btn,calls} = await openVroom(t,true,modelProviders);

@@ -4,6 +4,8 @@ import encoding.utf8
 import os
 
 #flag linux -D_GNU_SOURCE
+#flag linux -ldl
+#include <dlfcn.h>
 #include <errno.h>
 #include <fcntl.h>
 #include <signal.h>
@@ -41,6 +43,7 @@ fn C.waitpid(i32, &i32, i32) i32
 fn C.WIFEXITED(i32) i32
 fn C.WEXITSTATUS(i32) i32
 fn C.pipe2(&i32, i32) i32
+fn C.dlsym(voidptr, &char) voidptr
 
 const room_launch_failed = 'Room worker launch failed'
 
@@ -110,8 +113,50 @@ fn room_nonblocking(fd int) ! {
 	}
 }
 
-// Only re-execute this binary. No shell, PATH search or implicit environment.
+type RoomCloseFrom = fn (&C.posix_spawn_file_actions_t, i32) i32
+
+// Resolve the libc extension at runtime. This keeps the standalone CLI
+// loadable on Linux distributions predating glibc 2.34.
+fn room_closefrom() voidptr {
+	return C.dlsym(voidptr(C.RTLD_DEFAULT), c'posix_spawn_file_actions_addclosefrom_np')
+}
+
+fn room_close_descriptors(actions &C.posix_spawn_file_actions_t, embedded bool) ! {
+	symbol := room_closefrom()
+	if !isnil(symbol) {
+		// This action runs in the child *after* the three dup2 actions.
+		// It also covers sockets accepted by a concurrent browser thread
+		// between preparation of the actions and the actual spawn.
+		close_from := RoomCloseFrom(symbol)
+		if close_from(actions, 3) != 0 { return error(room_launch_failed) }
+		return
+	}
+	// Only the standalone serial owner can use a descriptor snapshot.
+	if embedded { return error(room_launch_failed) }
+	descriptors := os.ls('/proc/self/fd') or { return error(room_launch_failed) }
+	for name in descriptors {
+		fd := name.i32()
+		if fd < 3 { continue }
+		state := C.fcntl(fd, C.F_GETFD)
+		// The directory handle used by ls itself is closed by now.
+		if state < 0 && C.errno == C.EBADF { continue }
+		if state < 0 || (state & C.FD_CLOEXEC == 0
+			&& C.posix_spawn_file_actions_addclose(actions, fd) != 0) {
+			return error(room_launch_failed)
+		}
+	}
+}
+
+pub fn launch_map_room(args []string, env map[string]string) !&RoomProcess {
+	return spawn_room(args, env, true)!
+}
+
 pub fn launch_room(args []string, env map[string]string) !&RoomProcess {
+	return spawn_room(args, env, false)!
+}
+
+// Only re-execute this binary. No shell, PATH search or implicit environment.
+fn spawn_room(args []string, env map[string]string, embedded bool) !&RoomProcess {
 	exe := os.executable()
 	if !os.is_abs_path(exe) { return error(room_launch_failed) }
 	mut argv := []&char{cap: args.len + 2}
@@ -154,21 +199,9 @@ pub fn launch_room(args []string, env map[string]string) !&RoomProcess {
 	$if macos {
 		flags |= i16(C.POSIX_SPAWN_CLOEXEC_DEFAULT)
 	} $else $if linux {
-		// closefrom_np requires glibc 2.34. Explicit actions work with
-		// older libc. All room pipe ends (including those concurrently
-		// created by a sibling) are already atomic O_CLOEXEC.
-		descriptors := os.ls('/proc/self/fd') or { return error(room_launch_failed) }
-		for name in descriptors {
-			fd := name.i32()
-			if fd < 3 { continue }
-			state := C.fcntl(fd, C.F_GETFD)
-			// The directory handle used by ls itself is closed by now.
-			if state < 0 && C.errno == C.EBADF { continue }
-			if state < 0 || (state & C.FD_CLOEXEC == 0
-				&& C.posix_spawn_file_actions_addclose(&actions, fd) != 0) {
-				return error(room_launch_failed)
-			}
-		}
+		room_close_descriptors(&actions, embedded)!
+	} $else {
+		if embedded { return error(room_launch_failed) }
 	}
 	if C.posix_spawnattr_setpgroup(&attr, 0) != 0 || C.posix_spawnattr_setflags(&attr, flags) != 0 {
 		return error(room_launch_failed)

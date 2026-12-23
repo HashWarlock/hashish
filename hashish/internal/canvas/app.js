@@ -51,6 +51,7 @@ async function request(tool, args, productId = product?.id, signal) {
   const portfolio = ['map.view','map.layout','dashboard.read','dashboard.save'].includes(tool);
   const payload = portfolio ? {tool,args} : {tool,args,product:productId};
   const res = await fetch('/api', {method:'POST', credentials:'omit', cache:'no-store',signal,
+    keepalive:tool === 'vroom.worker' && args.action === 'release',
     headers:{'Content-Type':'application/json', 'X-Hashish-Map':key}, body:JSON.stringify(payload)});
   const value = await res.json();
   if (!res.ok) throw new Error(value.error || 'Map request failed');
@@ -103,7 +104,7 @@ function updateFilters() {
   $('#count').textContent = (truncated ? 'First 500 · ' : '') + matched + ' of ' + total + (total === 1 ? ' case' : ' cases');
 }
 function snapshotToken(result,next) {
-  return JSON.stringify([next,result.index.root,result.layout,...result.products.map(p =>
+  return JSON.stringify([next,result.index.root,result.layout,result.roomWorkers,...result.products.map(p =>
     [p.id,p.catalogDigest,p.discussionDigest,p.permissions,p.capabilities,p.user,p.vrooms,p.providers,p.plugins])]);
 }
 async function refresh(next = active, quiet = false, pick = null, openRoom = null) {
@@ -116,7 +117,11 @@ async function refresh(next = active, quiet = false, pick = null, openRoom = nul
     const result = await request('map.view', next);
     if (ticket !== generation) return;
     const token = snapshotToken(result,next);
-    if (quiet && token === signature) return result.products;
+    if (quiet && token === signature) {
+      // A returning tab can have an unchanged transcript and no active lease.
+      if (mode === 'vroom' && !vrooms.worker) vrooms.syncWorker();
+      return result.products;
+    }
     const prior = selected, previous = product?.id;
     const destination = openRoom || vrooms.current;
     const source = result.products.find(p => p.id === (destination?.product || previous));
@@ -191,6 +196,7 @@ async function refresh(next = active, quiet = false, pick = null, openRoom = nul
     updateFilters();
     paint();
     tell(settingsChanged ? 'Plugin settings changed. Reopen settings to review them.' : '');
+    return result.products;
   } catch (err) {
     if (ticket !== generation) return;
     // On an authorization or transport failure, leave no previous scope on screen.
@@ -249,6 +255,7 @@ async function applyLayout(args) {
 function paint() {
   const inRooms = mode === 'rooms' || mode === 'vroom';
   const inDashboard = mode === 'dashboard';
+  if (mode !== 'vroom') vrooms.detachWorker();
   $('#search-messages').hidden = !data.products.some(canSearchMessages);
   if (!inDashboard) dashboardView.destroy();
   for (const id of ['canvas','rooms','dashboard','decisions','index','overview','discussion','decision']) {
@@ -807,6 +814,7 @@ for (const id of ['canvas','rooms','dashboard','decisions','index']) $('#' + id)
   if (dashboardView.view?.saving) return dashboardView.view.alert('Wait for your layout to save, then try again.');
   generation++;
   studio?.cancel();
+  vrooms.detachWorker();
   vrooms.current = null;
   vrooms.files = null;
   panel = '';
@@ -825,4 +833,17 @@ for (const id of ['overview','discussion','decision']) $('#' + id).onclick = () 
 if (/^[0-9a-f]{64}$/.test(key)) refresh();
 else tell('Open the full private link from your hashish vroom or hashish map command.',true);
 setInterval(() => { if (data && !document.hidden) refresh(active,true) },20000);
-document.addEventListener('visibilitychange',() => { if (data && !document.hidden) refresh(active,true) });
+function roomVisibility() {
+  if (document.hidden || vrooms.pageHidden) return vrooms.detachWorker();
+  if (data) refresh(active,true);
+}
+document.addEventListener('visibilitychange',roomVisibility);
+window.addEventListener('pagehide',() => {
+  vrooms.pageHidden = true;
+  vrooms.detachWorker();
+});
+window.addEventListener('pageshow',() => {
+  if (!vrooms.pageHidden) return;
+  vrooms.pageHidden = false;
+  roomVisibility();
+});

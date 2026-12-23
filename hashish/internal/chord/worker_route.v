@@ -17,6 +17,7 @@ pub struct WorkerRoute {
 mut:
 	slot       WorkerSlot
 	holds      int
+	released   i64
 	suspended  bool
 	idle       bool
 	generation u64
@@ -44,6 +45,14 @@ pub fn (r &WorkerRoute) reserved() bool {
 pub fn (r &WorkerRoute) forgettable(now i64) bool {
 	return r.holds == 0 && r.slot.status() == .empty && now >= r.slot.now_ms
 		&& now - r.slot.now_ms >= 60_000
+}
+
+// Browser tabs can disappear without ever issuing retry. Retain an
+// abandoned failure for one minute after both release and settlement,
+// then free its address. A held failure still requires explicit retry.
+pub fn (r &WorkerRoute) abandoned(now i64) bool {
+	return r.holds == 0 && r.slot.status() == .failed && now >= r.slot.now_ms
+		&& now >= r.released && now - r.slot.now_ms >= 60_000 && now - r.released >= 60_000
 }
 
 pub fn (r &WorkerRoute) wants_worker() bool {
@@ -89,7 +98,10 @@ pub fn (mut r WorkerRoute) request(kind string, now i64) !WorkerAction {
 				})!
 			}
 			r.holds = next
-			if next == 0 { r.suspended = false }
+			if next == 0 {
+				r.suspended = false
+				r.released = now
+			}
 		}
 		'stop' {
 			r.suspended = r.holds > 0

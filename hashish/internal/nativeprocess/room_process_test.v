@@ -39,6 +39,13 @@ fn testsuite_begin() {
 	}
 	if os.args.len < 3 || os.args[1] != room_child { return }
 	match os.args[2] {
+		'descriptors' {
+			$if !windows {
+				if os.fd_dup(os.args[3].int()) >= 0 { exit(26) }
+			}
+			os.fd_write(1, 'isolated')
+			exit(0)
+		}
 		'argv' {
 			if os.args[1..] != room_test_args() { exit(11) }
 			if os.getenv('HASHISH_TEST_ROOM_VISIBLE') != 'allowed = 7' { exit(12) }
@@ -143,6 +150,42 @@ fn test_room_process_executes_literal_argv_and_an_explicit_environment() ! {
 	out, diagnostics := drain_room_test_child(mut child)!
 	assert child.finish() == 0
 	assert out == 'ok' && diagnostics == 0
+}
+
+fn test_map_room_requires_atomic_descriptor_isolation() ! {
+	$if linux {
+		if isnil(room_closefrom()) {
+			if mut unexpected := launch_map_room(room_test_args(), room_test_env()) {
+				unexpected.close()
+				assert false, 'A descriptor snapshot is unsafe for the threaded host'
+			}
+			return
+		}
+	}
+	// POSIX dup deliberately clears FD_CLOEXEC. Keep the descriptor well
+	// above any reused by the runtime before the child reaches this test.
+	mut extra := []int{}
+	defer {
+		for fd in extra { os.fd_close(fd) }
+	}
+	mut probe := -1
+	$if !windows {
+		for probe < 32 {
+			probe = os.fd_dup(1)
+			assert probe >= 0
+			extra << probe
+		}
+	}
+	mut child := launch_map_room([room_child, 'descriptors', probe.str()], room_test_env())!
+	defer { child.close() }
+	out, diagnostics := drain_room_test_child(mut child)!
+	assert child.finish() == 0 && out == 'isolated' && diagnostics == 0
+	$if !windows {
+		// Only the child closes these descriptors.
+		copy := os.fd_dup(probe)
+		assert copy >= 0
+		os.fd_close(copy)
+	}
 }
 
 fn test_room_process_reports_early_exit_and_drains_diagnostics_as_counts() ! {

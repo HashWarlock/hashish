@@ -40,7 +40,8 @@ fn supervisor_args(source MapSource, id string) []string {
 }
 
 struct SupervisedRoom {
-	id string
+	id       string
+	embedded bool
 mut:
 	route       chord.WorkerRoute
 	process     ?&nativeprocess.RoomProcess
@@ -50,6 +51,7 @@ mut:
 }
 
 fn (room &SupervisedRoom) publish() ! {
+	if room.embedded { return }
 	supervisor_emit(supervisor_state(room.id, room.route.view()).as_map())!
 }
 
@@ -65,7 +67,8 @@ fn (mut room SupervisedRoom) launch(source MapSource, admitted bool, closing boo
 	room.input = stage
 	mut env := supervisor_env(source, room.id)
 	env['HASHISH_ROOM_INPUT_ID'] = stage.id
-	room.process = nativeprocess.launch_room(supervisor_args(source, room.id), env) or {
+	launch := if room.embedded { nativeprocess.launch_map_room } else { nativeprocess.launch_room }
+	room.process = launch(supervisor_args(source, room.id), env) or {
 		room.dispose()
 		room.route.reaped(room.route.view().generation, 1, now)!
 		return

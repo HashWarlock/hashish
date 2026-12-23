@@ -11,6 +11,34 @@ Use a room worker when a local application needs to process queued work for one 
 
 `<id>` is the lowercase UUID from `hashish vroom list`. The optional idle interval accepts 1 through 86,400 whole seconds. Select the product with `--root` and its reviewed policy with `--policy` as needed. Keep the existing OAuth session in the OS credential store. The caller needs the [grants for Vroom execution](README.md#cli-and-broker). Provider-specific grants also apply to generation.
 
+## Run work from the browser
+
+To let a visible Vroom process your queued checks and approved model prompts, set `HASHISH_VROOM_WORKERS=1` when starting `hashish vroom` or `hashish map`. The setting is off by default. Use it only if you want opening a room to resume eligible pending work, including tasks submitted earlier. The offline demo has no worker.
+
+On Linux or macOS, run the following in the signed-in, approved product directory.
+
+```sh
+HASHISH_VROOM_WORKERS=1 hashish vroom
+```
+
+In a new Windows PowerShell session, use the following commands.
+
+```powershell
+$env:HASHISH_VROOM_WORKERS = '1'
+hashish vroom
+```
+
+Open the private link, select **Vrooms**, then open an active room. The room heading shows **Worker starting** and then **Worker running**. Use **Run context check** or **Ask model** if the product allows it. The browser submits the task once and refreshes the transcript while work is pending. Closing a view releases its reference. To cancel work, use the task’s abort action.
+
+- **Retry worker** requests recovery after a failed start or stop. Check for another supervisor running the same user, agent and room, then check the product policy. **Reconnect worker** rechecks the map after a lost request. Switching back to the regular launcher leaves existing tasks available for manual recovery.
+- Opening the same room in two tabs of one map session shares the worker. Each visible tab renews a separate reference every 10 seconds. Switching away, hiding the tab or closing the page requests release. A lost reference expires after 35 seconds without renewal. After the final release the supervisor waits for five idle seconds and rechecks the queue before stopping.
+- Admission requires a fresh matching principal, the reviewed product, an unarchived room and the direct grants for `vroom.run`, including `vroom.read`. Each renewal and retry checks admission again. Losing admission removes that view's hold. The child separately verifies the session, checks grants on scans and claims, and runs only the submitting user and agent’s eligible tasks. The OS keystore remains the credential source.
+- One map session supports 256 browser views, eight reserved or live workers and 64 retained addresses across all configured products. A failed worker stays failed while held. After both exit and last release, an abandoned failure expires in one minute. Browser controls cannot choose a process, script, policy, principal or agent, or stop another tab’s worker.
+- On Linux, this mode requires `posix_spawn_file_actions_addclosefrom_np`, available in glibc 2.34 and newer. On older systems use the standalone CLI. The browser host must close inherited sockets atomically when starting a process.
+- Before exiting the map, close the views and allow active tasks to finish. Terminating the map process can bypass cleanup. On Unix a running task can outlive its map host until the next control check. Windows closes the process job with the host. A temporary input directory can remain after abrupt termination. Reopen the app to inspect the durable task status and outstanding leases.
+
+The internal `vroom.worker` endpoint is available only through the authenticated loopback map API when this setting is enabled. It accepts a configured product and exactly three arguments, `id`, `view` and `action`. Each view uses a fresh UUID. `attach` is idempotent on a matching address. `renew` and `retry` never create a missing view. `release` can discard a matching reference even after revocation. Reusing a live view ID at a different room or product is denied. A view ID grants no access. The host returns state metadata only. Admission appears as `vroom.view` in `hashish vroom stats`.
+
 ## Supervise several rooms
 
 A local application can use one supervisor to keep its open rooms available for queued checks and model turns. Start `hashish vroom supervise 60 --root <product>` with redirected input and output pipes. Use the same launcher, reviewed policy and signed-in user as for the map. Wait for `{"kind":"ready"}`, then send one JSON object per line. Read stdout continuously.
@@ -42,7 +70,7 @@ Each command except `shutdown` takes exactly one `id` alongside `kind`. Rejected
 
 The parent binds the product, user, agent, policy digest and room at launch. The child independently verifies the OS session and the binding. It rechecks access on each scan and claim. Control messages cannot select an executable, environment, provider or credential. `vroom stats` reports `vroom.supervise` lifetime separately from `vroom.worker`. A fatal error or crash requires explicit retry. An unexpected clean exit from a running worker permits one recovery per minute while held, subject to fresh authorization.
 
-On shutdown the parent closes child input. A running claim has five seconds of grace before forced termination. Normal lease and retry rules apply to interrupted work. The supervisor cleans up the room’s private temporary model input after it reaps the worker. A crash of the supervisor itself can still leave a staging directory in the OS temporary folder. The controller checks deadlines between synchronous operations, so a slow credential check can delay a timer. Windows uses a job object. Linux and macOS use dedicated process groups. Linux requires readable `/proc/self/fd` to isolate file descriptors. On Unix, cleanup covers descendants that stay in the group. Install only trusted extensions.
+On shutdown the parent closes child input. A running claim has five seconds of grace before forced termination. Normal lease and retry rules apply to interrupted work. The supervisor cleans up the room’s private temporary model input after it reaps the worker. A crash of the supervisor itself can still leave a staging directory in the OS temporary folder. The controller checks deadlines between synchronous operations, so a slow credential check can delay a timer. Windows uses a job object. Linux and macOS use dedicated process groups. On Linux the standalone CLI uses atomic descriptor closure when available. Its older libc fallback requires readable `/proc/self/fd`. On Unix, cleanup covers descendants that stay in the group. Install only trusted extensions.
 
 ## Launch from a local application
 
@@ -95,7 +123,7 @@ Input lines are limited to 1,024 bytes before the newline. A partial line has fi
 
 The [pinned inventory](worker-api.json) covers both [Chord worker entry points](https://github.com/earendil-works/pi/tree/24110871cb139a4a4cfb77fcec32cc6ceb147708/packages/chord/src/node/workers). The [V slot](../../hashish/internal/chord/worker_slot.v) takes serialized events for one address. It distinguishes a 60-second connection deadline from readiness, tracks idle time, applies a five-second stop grace, and separates process exit from publication after outstanding commits settle. Stale incarnation numbers are rejected. One running-link loss can recover per minute. A crash or repeated loss leaves the address failed until retry or rollout.
 
-The [held address](../../hashish/internal/chord/worker_route.v) and [foreground supervisor](../../hashish/internal/engine/supervisor.v) use the same state machine. [Native tests](../../hashish/internal/engine/supervisor_host_test.v) exercise process exit and replacement. [Signed-in tests](../../test/integration/vroom-supervisor.mjs) cover two queues, competing supervisors, release, retry and revocation. Build memoization, general host routes, cross-process watches, reading lock state without taking it, executable plugin hosting and hot reload remain open.
+The [held address](../../hashish/internal/chord/worker_route.v) and [foreground supervisor](../../hashish/internal/engine/supervisor.v) use the same state machine. [Native tests](../../hashish/internal/engine/supervisor_host_test.v) exercise process exit and replacement. [Signed-in tests](../../test/integration/vroom-supervisor.mjs) cover two queues, competing supervisors, release, retry and revocation. The [browser workflow](../../test/integration/vroom-views.mjs) covers shared tabs, a single model invocation per prompt, room and user isolation, release and access loss. Build memoization, general host routes, cross-process watches, reading lock state without taking it, executable plugin hosting and hot reload remain open.
 
 The comparison reads Git objects from the pinned commit. It runs reviewed definitions for build set comparisons, error handling and message conversion. It never imports a plugin or launches a Pi worker.
 
