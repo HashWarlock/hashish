@@ -175,6 +175,27 @@ The browser suite tests the embedded assets with isolated responses, including n
 - Formal checks prove postconditions for selected pure functions including [storage](../../hashish/internal/contracts/chord.v), [room transitions](../../hashish/internal/contracts/durable.v), [Vroom authorization and context](../../hashish/internal/contracts/vroom.v), [reference authorization](../../hashish/internal/contracts/references.v), [guidance bounds](../../hashish/internal/contracts/guidance.v) and [map routing](../../hashish/internal/contracts/productmap.v). SQLite, network behavior, native bindings, rendering and the entire executable remain outside those proofs.
 - `hashish vroom stats` measures product-specific logical storage and the signed-in user's terminal Vroom operations. It groups by action and reports counts, outcomes, elapsed sum, min, max and nearest-rank p50, p95 and p99 in whole milliseconds. It excludes the stats call itself. These internal action spans start after authentication, broker admission and argument validation. Earlier denials appear in the host or broker audit trail. Trace the complete request with [activity and telemetry](../observability.md).
 
+## Streaming checkpoints
+
+The [source comparison](../../scripts/vroom-partial-conformance.mjs) runs the pinned Durable progress, interruption, retry and context logic against Chord's change tracker. Provider events, the timer and storage are simulated. [Seven traces](../../hashish/internal/durable/testdata/pi-partial.json) cover 13 intermediate text states, completion with and without an unsaved suffix, abort and lease recovery. The [V tests](../../hashish/internal/durable/durable_test.v) check the same saved text, final context and absence of duplicate usage against SQLite. Pi's deferred flush policy, exact retry timing, thinking blocks, tools and provider billing remain outside this comparison.
+
+The signed-in [generation](../../test/integration/generation.mjs) and [browser](../../test/integration/vroom-views.mjs) fixtures compile the streaming example and use a loopback SSE server. The server waits for an independent CLI read before cancellation and for Chromium to render a prefix before sending the final response. A separate revocation occurs before the first progress write. These tests use synthetic responses without a model download. In `vroom stats`, `vroom.preview` covers each attempted publication, including reauthorization and persistence. A denied identity or policy check counts as denied. Invalid text, lost leases and storage errors count as failures. The metrics exclude prompt and response text and remain scoped to the signed-in subject.
+
+The [persistence benchmark](../../hashish/internal/durable/bench_test.v) alternates two rooms for 55 turns each, dropping the first five timings per room. Both store the same 256-byte prompts and 1,024-byte answers. The streaming room saves four prefixes per answer at 256-byte intervals. Timings exclude provider latency, throttling, identity and policy checks, and display. The native jobs compile the streaming worker and print `Vroom preview batch` for each platform.
+
+| Linux x64 with V 0.5.3 and GCC | Samples | Median ms | p95 ms | p99 ms |
+| --- | ---: | ---: | ---: | ---: |
+| Save one prefix | 200 | 6.16 | 14.06 | 19.12 |
+| Submit, claim and settle | 50 | 22.07 | 33.91 | 143.48 |
+| Same turn with four saved prefixes | 50 | 49.04 | 82.06 | 94.19 |
+
+In this [local run](preview-measurements.json) the room with no previews used 372,121 logical bytes across 166 commits. Saving four prefixes used 896,027 bytes across 386 commits. Both rooms retained 110 messages and charged 55 responses. The counts include warmup. Actual SQLite files include additional data and page overhead.
+
+```sh
+node scripts/vroom-partial-conformance.mjs /path/to/pi --check
+HASHISH_PREVIEW_BENCH=1 .tools/v/v -cc gcc hashish/internal/durable/bench_test.v
+```
+
 ## Local turn measurements
 
 The [provider integration](../../test/integration/generation.mjs) checks a real compiled worker against a deterministic HTTP fixture, including an interrupted request, a retry, revocation during inference, rejection of a credential-shaped response and per-user token totals. The authentication test uses isolated Secret Service buses and synthetic credentials. It checks login, migration, unavailable storage and verified logout.

@@ -2,6 +2,7 @@ module engine
 
 import hashish.internal.auth { Identity, oauth_identity }
 import hashish.internal.discussion
+import hashish.internal.extensions
 import hashish.internal.memory { memory_graph }
 import hashish.internal.model { Graph }
 import hashish.internal.telemetry { RunTrace }
@@ -20,6 +21,7 @@ struct Host {
 	node     string
 	// Set only for the approved generation worker after acquiring a durable lease.
 	model_turn bool
+	preview extensions.PublishPreview = extensions.ignore_preview
 	// Set only by MapSession after checking each portfolio member.
 	map_products []string
 	reference_sources []ReferenceSource

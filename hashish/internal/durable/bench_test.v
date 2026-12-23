@@ -251,3 +251,62 @@ fn test_generation_benchmark() ! {
 		'queueStorage': chord.metrics(root, 'queue')!
 	})))
 }
+
+// Alternate which product runs first. Both perform exactly the same
+// generation, claim and settlement with and without four progress commits.
+fn test_preview_benchmark() ! {
+	if os.getenv('HASHISH_PREVIEW_BENCH') != '1' { return }
+	root := os.join_path(os.temp_dir(), 'preview-bench-' + rand.uuid_v4())
+	defer { os.rmdir_all(root) or {} }
+	actor := 'mapper@' + sha('demo')
+	products := ['plain', 'streamed']
+	ids := [rand.uuid_v4(), rand.uuid_v4()]
+	for index, product in products {
+		mut start := bench_edit(ids[index], 0, 'create')
+		start['title'] = 'Turn progress'
+		apply(root, product, actor, start)!
+	}
+	content := 'a'.repeat(1024)
+	reply := {
+		'text': json2.Any(content)
+		'model': json2.Any('fixture:1')
+		'inputTokens': json2.Any(8192)
+		'outputTokens': json2.Any(256)
+	}
+	mut timings := [][]i64{len:2}
+	mut updates := []i64{}
+	mut total := time.new_stopwatch()
+	mut timer := time.new_stopwatch()
+	for i in 0 .. 55 {
+		for j in 0 .. 2 {
+			index := (i + j) % 2
+			id := ids[index]
+			product := products[index]
+			args := bench_turn(id, 1 + i * (3 + 4 * index), 'model.local')
+			total.restart()
+			task_id := str_field(generate(root, product, actor, args)!.as_map(), 'taskId')
+			lease := str_field(claim(root, product, actor, id, task_id)!.as_map(), 'lease')
+			if index == 1 {
+				for size in [256, 512, 768, 1024] {
+					timer.restart()
+					preview(root, product, actor, id, task_id, lease, 'fixture:1', content[..size])!
+					if i >= 5 { updates << timer.elapsed().nanoseconds() }
+				}
+			}
+			done := respond(root, product, actor, id, task_id, lease, reply)!
+			if i >= 5 { timings[index] << total.elapsed().nanoseconds() }
+			assert str_field(done.as_map(), 'status') == 'completed' && 'preview' !in done.as_map()
+		}
+	}
+	mut result := {'checkpoint': sample_stats(updates)}
+	for index, product in products {
+		result[product] = sample_stats(timings[index])
+		stats := chord.metrics(root, product)!
+		assert field(stats.as_map(), 'commits').int() == 1 + 55 * (3 + 4 * index)
+		assert field(usage(root, product, sha('demo'))!.as_map(), 'responses').i64() == 55
+		room := read(root, product, ids[index])!.as_map()
+		assert field(room, 'messageCount').int() == 110
+		result[product + 'Storage'] = stats
+	}
+	println(encode(json2.Any(result)))
+}

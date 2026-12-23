@@ -1,0 +1,160 @@
+module main
+
+import json2
+import time
+
+const stream_head = 'HTTP/1.1 200 OK\r\nContent-Type: text/event-stream; charset=utf-8\r\nTransfer-Encoding: chunked\r\n\r\n'
+const first_event = 'data: {"model":"qwen3:0.6b","choices":[{"index":0,"delta":{"role":"assistant","content":"First 🌅"},"finish_reason":null}]}\n\n'
+const next_event = 'data: {"model":"qwen3:0.6b","choices":[{"index":0,"delta":{"content":" second."},"finish_reason":null}],"usage":null}\n\n'
+const stop_event = 'data: {"model":"qwen3:0.6b","choices":[{"index":0,"delta":{},"finish_reason":"stop"}]}\n\n'
+const usage_event = 'data: {"model":"qwen3:0.6b","choices":[],"usage":{"prompt_tokens":11,"completion_tokens":2}}\n\n'
+const end_event = 'data: [DONE]\n\n'
+const complete_stream = first_event + next_event + stop_event + usage_event + end_event
+
+fn test_stream_request_keeps_fixed_model_and_network_limits() ! {
+	id := 'd7f72a44-a6f0-4c0b-a7e8-ac25c182d0c6'
+	request := model_request(Prompt{id, 'Test', {}}, true)!
+	assert request.url == 'http://127.0.0.1:' + port.str() + '/v1/chat/completions'
+	assert (request.header.get(.accept) or { '' }) == 'text/event-stream'
+	assert (request.header.get_custom('Idempotency-Key') or { '' }) == id
+	assert !request.allow_redirect && request.max_retries == 0 && request.disable_connection_reuse
+	assert request.stop_receiving_limit == wire_limit && request.stop_copying_limit == body_limit + 1
+	assert request.read_timeout == 55 * time.second
+	body := json2.decode[map[string]json2.Any](request.data, strict: true)!
+	assert body.len == 5 && body['stream']! == json2.Any(true) && body['model']! == json2.Any(model)
+	assert body['stream_options']!.as_map()['include_usage']! == json2.Any(true)
+}
+
+struct Updates {
+mut:
+	items []string
+}
+
+fn test_receive_fragments_split_inside_utf8_crlf_and_json() ! {
+	mut updates := &Updates{}
+	mut stream := CompletionStream{
+		forward: fn [mut updates] (name string, selected string, fragment string) ! {
+			assert name == provider && selected == model
+			updates.items << fragment
+		}
+	}
+	for i, b in stream_head { stream.wire([b], u64(i + 1))! }
+	for b in first_event.replace('\n', '\r\n') { stream.body([b], 200)! }
+	assert updates.items == ['First 🌅']
+	if _ := stream.finish() { assert false, 'Partial text was accepted as a response' }
+	stream.body((': heartbeat\r\n\r\n' + next_event + stop_event + usage_event + end_event).bytes(), 200)!
+	assert updates.items == ['First 🌅', ' second.']
+	assert stream.finish()! == Answer{'First 🌅 second.', model, 11, 2}
+}
+
+fn discard(_ string, _ string, _ string) ! {}
+
+fn read_stream(head string, status int, raw string) !Answer {
+	mut stream := CompletionStream{forward: discard}
+	stream.wire((head + raw).bytes(), u64(head.len + raw.len))!
+	stream.body(raw.bytes(), status)!
+	return stream.finish()!
+}
+
+fn test_stream_rejects_invalid_headers_status_or_length_before_progress() ! {
+	for bad in [
+		stream_head.replace('200', '201'),
+		stream_head.replace('200', '301'),
+		stream_head.replace('200', '401'),
+		stream_head.replace('200', '503'),
+		stream_head.replace('text/event-stream', 'application/json'),
+		stream_head.replace('utf-8', 'utf-16'),
+		stream_head.replace('Content-Type:', 'Content-Type: text/event-stream\r\nContent-Type:'),
+		stream_head.replace('Content-Type:', 'Content-Type :'),
+		stream_head.replace('Transfer-Encoding:', 'Content-Encoding: gzip\r\nTransfer-Encoding:'),
+		stream_head.replace('Transfer-Encoding:', 'Content-Length: 12\r\nTransfer-Encoding:'),
+		stream_head.replace('chunked', 'gzip, chunked'),
+		stream_head.replace('Transfer-Encoding: chunked', 'Content-Length: 65537'),
+		stream_head.replace('Transfer-Encoding: chunked', 'Content-Length: 1'),
+		stream_head.replace('Transfer-Encoding: chunked', 'Content-Length: x'),
+		stream_head.replace('200 OK', '200 OK\r\nX: ' + 'x'.repeat(16384)),
+		stream_head.replace('200 OK', '200 OK\nX: x'),
+		'',
+	] {
+		mut stream := CompletionStream{
+			forward: fn (_ string, _ string, _ string) ! {
+				assert false, 'Offered a preview with invalid headers'
+			}
+		}
+		stream.wire(bad.bytes(), u64(bad.len)) or { continue }
+		stream.body(first_event.bytes(), 200) or { continue }
+		assert false, 'Accepted malformed stream headers'
+	}
+	if _ := read_stream(stream_head, 401, complete_stream) { assert false }
+	if _ := read_stream(stream_head, 200, ' '.repeat(wire_limit)) { assert false }
+	if _ := read_stream(stream_head, 200, ' '.repeat(body_limit + 1)) { assert false }
+	length := stream_head.replace('Transfer-Encoding: chunked', 'Content-Length: ' + complete_stream.len.str())
+	assert read_stream(length, 200, complete_stream)!.text == 'First 🌅 second.'
+	if _ := read_stream(length, 200, complete_stream.replace('First', 'F')) { assert false }
+}
+
+fn test_stream_requires_one_complete_assistant_reply_and_token_accounting() ! {
+	for bad in [
+		'',
+		first_event,
+		first_event + end_event,
+		complete_stream.replace(stop_event, ''),
+		complete_stream.replace(usage_event, ''),
+		complete_stream.replace(end_event, ''),
+		complete_stream.replace(end_event, 'data: [DONE]\n'),
+		complete_stream + 'x',
+		complete_stream + first_event,
+		first_event + usage_event + stop_event + end_event,
+		first_event + stop_event + next_event + usage_event + end_event,
+		complete_stream.replace('data: {', 'event: message\ndata: {'),
+		complete_stream.replace('data: {', 'data: {}\ndata: {'),
+		complete_stream.replace('data: {', 'data: {"error":null,'),
+		complete_stream.replace('data: {', 'data: {"model":"other",'),
+		complete_stream.replace('data: {', 'data: {"m\\u006fdel":"other",'),
+		complete_stream.replace(model, 'other-model'),
+		complete_stream.replace('"index":0', '"index":1'),
+		complete_stream.replace('"index":0', '"index":"0"'),
+		complete_stream.replace('choices":[', 'choices":[{},'),
+		complete_stream.replace('"role":"assistant",', ''),
+		complete_stream.replace('"assistant"', '"user"'),
+		complete_stream.replace('"content":', '"tool_calls":[{}],"content":'),
+		complete_stream.replace('"content":', '"function_call":{},"content":'),
+		complete_stream.replace('"content":', '"refusal":"no","content":'),
+		complete_stream.replace('"content":', '"content":"other","content":'),
+		complete_stream.replace('First', '\xff'),
+		complete_stream.replace('First', '\\u0000'),
+		complete_stream.replace('First', '\\u007f'),
+		complete_stream.replace('First', 'a'.repeat(4097)),
+		complete_stream.replace('"First 🌅"', 'true'),
+		complete_stream.replace('"stop"', '"length"'),
+		complete_stream.replace('11', '-1'),
+		complete_stream.replace('11', '1.25'),
+		complete_stream.replace('11', '10000001'),
+		complete_stream.replace('11', '"11"'),
+		complete_stream.replace('11', 'true'),
+		complete_stream.replace('completion_tokens', 'other'),
+	] {
+		if _ := read_stream(stream_head, 200, bad) {
+			assert false, 'Unexpectedly accepted ' + bad.limit(180)
+		}
+	}
+	combined := stop_event.replace('}]}', '}],"usage":{"prompt_tokens":0,"completion_tokens":0}}')
+	single := first_event.replace('First 🌅', '🌅'.repeat(1024)) + combined + end_event
+	assert read_stream(stream_head, 200, single)!.text.len == 4096
+	allowed := first_event + next_event.repeat(299) + stop_event + usage_event + end_event
+	assert read_stream(stream_head, 200, allowed)!.text.starts_with('First')
+	if _ := read_stream(stream_head, 200, first_event + allowed) { assert false }
+}
+
+fn test_preview_failure_stops_consuming_stream() ! {
+	mut stream := CompletionStream{
+		forward: fn (_ string, _ string, _ string) ! { return error('Preview denied') }
+	}
+	stream.wire(stream_head.bytes(), u64(stream_head.len))!
+	stream.body(complete_stream.bytes(), 200) or {
+		assert err.msg() == 'Preview denied'
+		assert !stream.done && !stream.metered
+		return
+	}
+	assert false, 'Expected preview failure'
+}

@@ -77,7 +77,7 @@ Merge these entries into a [registry](../schemas/harness.schema.json), preservin
 
 ## Protocol 1
 
-One process handles one request. Hashish supplies a compact UTF-8 JSON object, LF and EOF on standard input. The worker returns one UTF-8 JSON object on standard output, exits with status zero and writes no other stdout text. Use unique keys. This pair illustrates a call and its response.
+One process handles one request. Hashish supplies a compact UTF-8 JSON object, LF and EOF on standard input. The worker returns one final UTF-8 JSON object on standard output and exits with status zero. Only model workers may emit the progress records described below. Use unique keys. This pair illustrates a call and its response.
 
 ```json
 {"protocol":1,"kind":"tool","name":"ext.score","input":{"priority":5}}
@@ -88,6 +88,16 @@ One process handles one request. Hashish supplies a compact UTF-8 JSON object, L
 ```
 
 Each request body, stdout and stderr is independently limited to 65,536 bytes. The launch and exchange budget is five seconds for direct calls. An approved [Vroom generation](../examples/vroom/README.md) with an active task lease has a 60-second budget for its model worker. The frame limits still apply. Hashish rejects mismatched names, versions, fields or types, nonzero exits and oversized responses. Diagnostics stay out of public errors. Agent results are subject to [node rules](security.md) before they can feed downstream steps. Check `hashish activity --trace <id>` for the delegated actor and step. Metrics use fixed categories such as `extension` and `connector`.
+
+### Model progress
+
+An approved `ext.model-*` tool with the exact Vroom model interface can use [`extension.preview`](../sdk/extension/preview.v) before returning its usual reply. Each record starts with byte `0x1e`, followed by one compact JSON object and LF. For example, the object for a single increment could be
+
+```json
+{"protocol":1,"name":"ext.model-local","model":"qwen3:0.6b","delta":"Parcel Support"}
+```
+
+Send each new piece once. The launcher accepts up to 300 nonempty UTF-8 increments, a combined 4,096 text bytes and one stable model name. All increments and the final reply together must fit the original 65,536-byte stdout limit. The final text must start with all the increments in order. Only a leased [Vroom turn](durable.md#streaming-text) can publish a prefix. Direct calls validate the same frames and return only the final result. Existing single-response workers need no changes.
 
 ## Installation and trust
 

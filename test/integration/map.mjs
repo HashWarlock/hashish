@@ -38,7 +38,7 @@ export async function exerciseMap(t, cli, home, session, user, secrets) {
   policy.agents.room_reader = ['map_view','vroom_read'];
   policy.principals[user] = { agents: ['mapper','room_reader'], workflowOnly: false, audit: false };
   policy.principals[reviewer] = { agents: ['curator'], workflowOnly: false, audit: false };
-  const model = await modelFixture(home, policy, first);
+  const model = await modelFixture(home, policy, first, true);
   t.after(() => model.close());
   writeFileSync(file, JSON.stringify(policy));
   const { approvalDigest } = await command(first, 'review');

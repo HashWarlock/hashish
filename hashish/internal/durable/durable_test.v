@@ -743,3 +743,143 @@ fn test_exact_room_references_and_current_pins() ! {
 	apply(root,'shop',user,edit(id, 5,'unpin'))!
 	assert !reference_pins(root,'shop',id)!.allows('component:Queue',sha('queue'))
 }
+
+fn test_pinned_generation_previews_recovery_and_context() ! {
+	raw := $embed_file('@VMODROOT/hashish/internal/durable/testdata/pi-partial.json').to_string()
+	traces := field(parse_json(raw)!.as_map(), 'traces').as_array()
+	assert traces.len == 7
+	for value in traces {
+		row := value.as_map()
+		root := sample_root()
+		defer { os.rmdir_all(root) or {} }
+		a := person('a')
+		id := create(root)!
+		mut args := inference(id, 1)
+		args['prompt'] = field(row, 'prompt')
+		task_id := str_field(generate(root, 'shop', a, args)!.as_map(), 'taskId')
+		first := claim(root, 'shop', a, id, task_id)!.as_map()
+		mut lease := str_field(first, 'lease')
+		model_name := str_field(response(), 'model')
+		mut prefix := ''
+		expected := field(row, 'previews').as_array()
+		for i, delta in field(row, 'deltas').as_array() {
+			prefix += delta.str()
+			preview(root, 'shop', a, id, task_id, lease, model_name, prefix)!
+			live := read(root, 'shop', id)!.as_map()
+			task := field(live, 'tasks').as_array()[0].as_map()
+			assert 'lease' !in task && 'result' !in task
+			assert field(field(task, 'preview').as_map(), 'text') == expected[i]
+			assert field(live, 'messageCount').int() == 1 && field(live, 'activeTasks').int() == 1
+			assert field(read_context(root, 'shop', id, 32768)!.as_map(), 'entries').as_array().len == 1
+			assert_meter(root, sha('a'), 0)!
+		}
+		end := str_field(row, 'end')
+		if end == 'restart' {
+			latest := checkpoint(root, 'shop', a, id, task_id, .claim, '', {}, false,
+				field(first, 'leaseUntil').i64())!.as_map()
+			assert 'preview' !in latest && field(latest, 'attempt').int() == 2
+			if _ := preview(root, 'shop', a, id, task_id, lease, model_name, prefix + ' late') { assert false }
+			lease = str_field(latest, 'lease')
+		}
+		if end == 'abort' {
+			mut cancel := edit(id, 3 + expected.len, 'abort')
+			cancel['taskId'] = task_id
+			ack := abort(root, 'shop', a, cancel)!
+			assert abort(root, 'shop', a, cancel)! == ack
+			assert_meter(root, sha('a'), 0)!
+		} else {
+			mut answer := response()
+			answer['text'] = field(row, 'answer')
+			respond(root, 'shop', a, id, task_id, lease, answer)!
+			assert_meter(root, sha('a'), 1)!
+		}
+		if _ := preview(root, 'shop', a, id, task_id, lease, model_name, prefix + ' late') { assert false }
+		assert 'preview' !in task_info(root, 'shop', id, task_id)!.as_map()
+		events := watch(root, 'shop', id, 0, 100)!
+		assert events.filter(str_field(it.as_map(), 'action') == 'preview').len == expected.len
+		saved := events.filter('interrupted' in it.as_map())
+		if str_field(row, 'aborted') == '' {
+			assert saved.len == 0
+		} else {
+			assert saved.len == 1
+			assert field(field(saved[0].as_map(), 'interrupted').as_map(), 'text') == field(row, 'aborted')
+			assert 'message' !in saved[0].as_map()
+		}
+		window := read_context(root, 'shop', id, 32768)!.as_map()
+		assert field(window, 'entries').as_array().map(str_field(it.as_map(), 'message')) ==
+			field(row, 'context').as_array().map(it.str())
+	}
+}
+
+fn test_generation_progress_rejects_unsafe_content_rewrites_and_lost_leases() ! {
+	root := sample_root()
+	defer { os.rmdir_all(root) or {} }
+	a := person('a')
+	id := create(root)!
+	task_id := str_field(generate(root, 'shop', a, inference(id, 1))!.as_map(), 'taskId')
+	task := claim(root, 'shop', a, id, task_id)!.as_map()
+	lease := str_field(task, 'lease')
+	name := str_field(response(), 'model')
+	for bad in ['', ' ', 'Bearer aaa.bbb.ccc', 'GH_TOKEN=synthetic', '{"password":"example"}',
+		'\xff','bad\x1b[31m','a'.repeat(4097)] {
+		if _ := preview(root, 'shop', a, id, task_id, lease, name, bad) { assert false, bad }
+	}
+	if _ := preview(root, 'shop', a, id, task_id, lease, 'bad model', 'A') { assert false }
+	if _ := preview(root, 'shop', person('b'), id, task_id, lease, name, 'A') { assert false }
+	if _ := preview(root, 'shop', a, id, task_id, '', name, 'A') { assert false }
+	if _ := checkpoint(root, 'shop', a, id, task_id, .preview, lease, {
+		'model':json2.Any(name), 'text':json2.Any('A')
+	}, false, field(task, 'leaseUntil').i64()) { assert false }
+	preview(root, 'shop', a, id, task_id, lease, name, 'A draft')!
+	for rewrite in ['A', 'A draft', 'B draft'] {
+		if _ := preview(root, 'shop', a, id, task_id, lease, name, rewrite) { assert false }
+	}
+	if _ := preview(root, 'shop', a, id, task_id, lease, 'different', 'A draft!') { assert false }
+	if _ := respond(root, 'shop', a, id, task_id, lease, response()) { assert false }
+	assert field(read(root, 'shop', id)!.as_map(), 'revision').int() == 4
+	fail(root, 'shop', a, id, task_id, lease, true)!
+	second := str_field(claim(root, 'shop', a, id, task_id)!.as_map(), 'lease')
+	preview(root, 'shop', a, id, task_id, second, name, 'Other preview')!
+	fail(root, 'shop', a, id, task_id, second, false)!
+	room := read(root, 'shop', id)!
+	assert !encode(room).contains('Other preview')
+	assert encode(room).count('A draft') == 1
+	assert_meter(root, sha('a'), 0)!
+	mut input := edit(id, 8, 'submit')
+	ack := submit(root, 'shop', a, input)!
+	check := str_field(ack.as_map(), 'taskId')
+	other := str_field(claim(root, 'shop', a, id, check)!.as_map(), 'lease')
+	if _ := preview(root, 'shop', a, id, check, other, name, 'A draft') { assert false }
+}
+
+fn test_cancellation_tolerates_only_intervening_previews_of_the_same_task() ! {
+	root := sample_root()
+	defer { os.rmdir_all(root) or {} }
+	id := create(root)!
+	a := person('a')
+	task_id := str_field(generate(root, 'shop', a, inference(id, 1))!.as_map(), 'taskId')
+	other := str_field(generate(root, 'shop', a, inference(id, 2))!.as_map(), 'taskId')
+	lease := str_field(claim(root, 'shop', a, id, task_id)!.as_map(), 'lease')
+	preview(root, 'shop', a, id, task_id, lease, 'local', 'A')!
+	mut cancel := edit(id, 4, 'abort')
+	cancel['taskId'] = other
+	if _ := abort(root, 'shop', a, cancel) { assert false }
+	cancel['taskId'] = task_id
+	cancel['revision'] = 3
+	if _ := abort(root, 'shop', a, cancel) { assert false }
+	apply(root, 'shop', a, edit(id, 5, 'message'))!
+	preview(root, 'shop', a, id, task_id, lease, 'local', 'AB')!
+	preview(root, 'shop', a, id, task_id, lease, 'local', 'ABC')!
+	cancel['revision'] = 4
+	if _ := abort(root, 'shop', a, cancel) { assert false }
+	cancel['revision'] = 6
+	if _ := abort(root, 'shop', person('b'), cancel) { assert false }
+	deny(root, edit(id, 6, 'message'))
+	ack := abort(root, 'shop', a, cancel)!
+	assert field(ack.as_map(), 'revision').int() == 9
+	assert abort(root, 'shop', a, cancel)! == ack
+	last := watch(root, 'shop', id, 8, 1)![0].as_map()
+	assert str_field(field(last, 'interrupted').as_map(), 'text') == 'ABC'
+	cancel['revision'] = 8
+	if _ := abort(root, 'shop', a, cancel) { assert false }
+}

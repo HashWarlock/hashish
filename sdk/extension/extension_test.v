@@ -84,3 +84,12 @@ fn test_framing_requires_one_line_and_eof() ! {
 		}
 	}
 }
+
+fn test_preview_frame_preserves_text_with_no_embedded_record_breaks() ! {
+	line := preview_frame('ext.model-local', 'local:1', '📦\nnext')!
+	assert line == '\x1e{"protocol":1,"name":"ext.model-local","model":"local:1","delta":"📦\\nnext"}\n'
+	for invalid in ['','\xff','bad\x00data','x'.repeat(4097)] {
+		if _ := preview_frame('ext.model-local', 'local', invalid) { assert false }
+	}
+	if _ := preview_frame('ext.other', 'local', 'text') { assert false }
+}

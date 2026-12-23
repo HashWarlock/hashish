@@ -2,6 +2,7 @@ module engine
 
 import hashish.internal.contracts
 import hashish.internal.durable
+import hashish.internal.extensions
 import hashish.internal.model { Graph, field, sorted_keys, str_field }
 import hashish.internal.vroom
 import json2
@@ -87,11 +88,35 @@ fn (h Harness) run_generation(host Host, id string, task_id string, info map[str
 			return error('Generation context or policy changed')
 		}
 		span := host.trace.start(host.actor, 'vroom.inference', '')!
-		reply := h.invoke(Host{ ...host, model_turn: true }, provider, {
+		publish := fn [h, host, task, product, actor, id, task_id, lease] (model_name string, text string) ! {
+			progress := host.trace.start(host.actor, 'vroom.preview', '')!
+			h.verify_release(host, id, task) or {
+				progress.finish('denied')!
+				return err
+			}
+			durable.preview(h.root, product, actor, id, task_id, lease, model_name, text) or {
+				progress.finish('failure')!
+				return err
+			}
+			progress.finish('success')!
+		}
+		reply := h.invoke(Host{ ...host, model_turn: true, preview: publish }, provider, {
 			'requestId': json2.Any(task_id)
 			'prompt':    field(task, 'prompt')
 			'context':   packet
 		}) or {
+			// A rejected prefix is terminal, even if a subsequent check
+			// would pass. A transport failure may still be retried.
+			if err is extensions.PreviewDenied {
+				span.finish('denied')!
+				durable.fail(h.root, product, actor, id, task_id, lease, false)!
+				return error('Generation preview withheld')
+			}
+			h.verify_release(host, id, task) or {
+				span.finish('denied')!
+				durable.fail(h.root, product, actor, id, task_id, lease, false)!
+				return error('Generation response withheld')
+			}
 			span.finish('failure')!
 			durable.fail(h.root, product, actor, id, task_id, lease, true)!
 			return error('Generation worker did not return a valid response')

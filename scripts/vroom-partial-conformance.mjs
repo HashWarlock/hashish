@@ -1,0 +1,172 @@
+// Node 24. Replay text-only streams through pinned Durable and Chord sources.
+// The provider, timer and transactions run in memory. No npm dependencies.
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { readFileSync, writeFileSync } from 'node:fs';
+import { registerHooks, stripTypeScriptTypes } from 'node:module';
+import { setImmediate } from 'node:timers/promises';
+
+const [repo, mode] = process.argv.slice(2);
+if (!repo || !['--check','--write'].includes(mode) || process.argv.length !== 4)
+  throw Error('Usage: node scripts/vroom-partial-conformance.mjs <pi-repository> --check|--write');
+const { revision } = JSON.parse(readFileSync(new URL('../docs/vroom/upstream.json', import.meta.url)));
+assert.match(revision,/^[0-9a-f]{40}$/);
+function blob(path) {
+  return execFileSync('git',['--no-replace-objects','-C',repo,'cat-file','blob',
+    revision+':packages/'+path],{encoding:'utf8'});
+}
+function excerpt(source, marker, end='\n}') {
+  const start=source.indexOf(marker);
+  const last=source.indexOf(end,start);
+  assert.ok(start>=0 && last>start,'Missing pinned source for '+marker);
+  return source.slice(start,last+end.length);
+}
+const harness = name => blob('durable/src/harness/'+name+'.ts');
+const generation=harness('generation'), context=harness('context'), agent=harness('agent');
+const usage=harness('usage'), live=harness('live'), json=harness('json');
+// Keep the text path intact. Only tool calls require Pi's separate JSON parser.
+const oracle = [
+  'import { appendText, track } from "./chord/src/delta/index.ts";',
+  'import { copyJson } from "./chord/src/json.ts";',
+  'import { retryDelayMs } from "./ai/src/utils/retry.ts";',
+  'export const LiveDoc="pi.live", UsageDoc="pi.usage", AssistantEntry="pi.assistant";',
+  excerpt(agent,'export const DEFAULT_PROGRESS_POLICY:','\n};'),
+  excerpt(agent,'export const DEFAULT_RETRY_POLICY:','\n};'),
+  excerpt(live,'export const PROGRESS_COMMIT:',';'),
+  excerpt(live,'export async function endRun('),
+  excerpt(json,'export function assignJson<'),
+  excerpt(json,'function isRecord('),
+  excerpt(harness('partial-changes'),'export class PartialChanges {'),
+  excerpt(generation,'async function streamResponse('),
+  excerpt(generation,'async function interrupted('),
+  excerpt(generation,'export async function convertPartial('),
+  excerpt(generation,'async function appendAssistant('),
+  excerpt(usage,'export async function recordUsage('),
+  excerpt(usage,'export function addUsage('),
+  excerpt(context,'const EXCLUDED_STOP_REASONS:',';'),
+  excerpt(context,'function contribute('),
+  'export { track, streamResponse, interrupted, appendAssistant, contribute };',
+].join('\n');
+
+// Load the tracker's circular imports from the same Git pin as the excerpts.
+const sources = new Map([['pin:/oracle.ts',oracle]]);
+for (const file of ['ai/src/utils/retry','chord/src/json',
+  ...['index','diff','pending','tracker','apply-immutable-trusted'].map(name=>'chord/src/delta/'+name)])
+  sources.set('pin:/'+file+'.ts',blob(file+'.ts'));
+const hooks = registerHooks({
+  resolve(specifier,{parentURL}) {
+    const url=new URL(specifier,parentURL).href;
+    assert.ok(sources.has(url),'Unexpected oracle dependency '+url);
+    return {url,shortCircuit:true};
+  },
+  load(url) {
+    return {format:'module',source:stripTypeScriptTypes(sources.get(url)),shortCircuit:true};
+  },
+});
+const pi = await import('pin:/oracle.ts').finally(()=>hooks.deregister());
+
+const prompt='Summarize the rollout.';
+const textOf=message=>message.content[0].text;
+const assistant=(text,stopReason)=>({
+  role:'assistant',provider:'local',model:'demo',stopReason,
+  content:text ? [{type:'text',text}] : [],
+  usage:{input:0,output:0,totalTokens:0,cacheRead:0,cacheWrite:0,
+    cost:{input:0,output:0,total:0,cacheRead:0,cacheWrite:0}},
+});
+async function trace(name,deltas,end,answer='') {
+  const entries=[{model:[{role:'user',content:[{type:'text',text:prompt}]}]}];
+  const tracker=pi.track({generation:{attempt:1}});
+  const ledger={models:{}}, previews=[], errors=[];
+  const partial=assistant('','pending');
+  const terminal=assistant(end==='complete' ? answer : '',end==='complete' ? 'stop' : 'aborted');
+  let tick, next;
+  const events={
+    async *[Symbol.asyncIterator]() {
+      yield {type:'start',partial};
+      assert.equal(tick,undefined);
+      partial.content.push({type:'text',text:''});
+      for (const update of deltas) {
+        // Several provider events share a timer. Advance it once per preview.
+        for (const delta of update) {
+          partial.content[0].text+=delta;
+          yield {type:'text_delta',contentIndex:0,delta,partial};
+        }
+        const flush=tick;
+        tick=undefined;
+        flush();
+        await setImmediate();
+        assert.deepEqual(errors,[]);
+        previews.push(textOf(tracker.value.generation.message));
+      }
+      if (end==='complete') {
+        // The terminal message may overtake a pending preview. Its timer
+        // must be cancelled before we can commit the final entry.
+        const prefix=partial.content[0].text;
+        assert.ok(answer.startsWith(prefix));
+        if (prefix && answer.length>prefix.length) {
+          partial.content[0].text=answer;
+          yield {type:'text_delta',contentIndex:0,delta:answer.slice(prefix.length),partial};
+          assert.equal(typeof tick,'function');
+        }
+        yield {type:'done',reason:'stop',message:terminal};
+      } else {
+        yield {type:'error',reason:'aborted',error:terminal};
+      }
+    },
+    result:()=>terminal,
+  };
+  const runtime={
+    conversationId:1, signal:new AbortController().signal, now:()=>0,
+    settings:{progress:pi.DEFAULT_PROGRESS_POLICY,retry:pi.DEFAULT_RETRY_POLICY},
+    models:{streamSimple:()=>events}, report:error=>errors.push(error),
+    setTimer(callback,ms) {
+      assert.equal(ms,100);
+      assert.equal(tick,undefined);
+      tick=callback;
+      return ()=>{tick=undefined;};
+    },
+    async commit(write) {
+      const change=tracker.beginChange();
+      next=await write({
+        doc:kind=>kind===pi.LiveDoc ? change.state : ledger,
+        appendEntry:(kind,id,entry)=>{assert.equal(kind,pi.AssistantEntry);entries.push(entry);},
+      });
+      tracker.adopt(change.prepare());
+    },
+  };
+  const result=await pi.streamResponse(runtime,{},entries[0].model,{},1,{});
+  assert.equal(tick,undefined);
+  if (end==='restart') {
+    await pi.interrupted(runtime,{phase:'request',attempt:1},{});
+    assert.equal(next.checkpoint.phase,'retry');
+    assert.equal(tracker.value.generation.message,undefined);
+  }
+  // Project only the assistant entry and the live generation. No run hooks,
+  // inbox or scheduler are needed to settle these isolated text examples.
+  await runtime.commit(async tx=>{
+    const state=tx.doc(pi.LiveDoc);
+    if (end==='abort') await pi.convertPartial(tx,state,1);
+    else await pi.appendAssistant(tx,1,end==='restart' ? assistant(answer,'stop') : result);
+    await pi.endRun(tx,state,1,1,{});
+  });
+  assert.equal(tracker.value.generation,undefined);
+  const aborted=entries.flatMap(entry=>entry.model).filter(m=>m.stopReason==='aborted').map(textOf);
+  assert.equal(aborted.length,end!=='complete' && previews.length ? 1 : 0);
+  const context=entries.flatMap(entry=>pi.contribute(entry)).map(textOf);
+  assert.deepEqual(context,answer ? [prompt,answer] : [prompt]);
+  return {name,prompt,deltas,previews,end,answer,aborted:aborted[0]??'',context};
+}
+const traces=[
+  await trace('complete immediately',[],'complete','Ready.'),
+  await trace('complete at preview',['Roll','out',' ready.'],'complete','Rollout ready.'),
+  await trace('extend preview',['Tests',' passed.','\nDeploy'],'complete','Tests passed.\nDeploy on Friday.'),
+  await trace('abort before progress',[],'abort'),
+  await trace('abort after progress',['Verify',' Montréal',' 📦'],'abort'),
+  await trace('restart before progress',[],'restart','Review complete.'),
+  await trace('restart after progress',['Review',' 東京',' 🚦','\nPhase 2'],'restart','New review pending.'),
+];
+const path=new URL('../hashish/internal/durable/testdata/pi-partial.json',import.meta.url);
+const content=JSON.stringify({revision,traces},null,2)+'\n';
+if (mode==='--write') writeFileSync(path,content);
+else assert.equal(readFileSync(path,'utf8'),content,'Durable partial oracle changed');
+console.log('Durable partials:',traces.length,'traces and',traces.flatMap(t=>t.previews).length,'previews',mode);

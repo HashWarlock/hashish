@@ -113,10 +113,37 @@ fn fork(root string, product string, entry map[string]json2.Any, mut summary map
 	return field(source.docs, 'pins').as_array()
 }
 
+// A reader may be several previews behind a live worker. Cancellation is
+// valid only across progress events for that same attempt. A new claim,
+// unrelated edit or settlement still requires a fresh room revision.
+fn only_previews(root string, product string, id string, task_id string, since int, head int) !bool {
+	if since < 1 || since >= head || head - since > 300 { return false }
+	mut offset := since
+	for offset < head {
+		count := if head - offset > 256 { 256 } else { head - offset }
+		mut keys := []string{cap: count}
+		for i in 1 .. count + 1 { keys << 'entry-' + (offset + i).str() }
+		snapshot := chord.select_at(root, product, id, head, keys)!
+		for i in 1 .. count + 1 {
+			event := committed_entry(snapshot.docs, offset + i)!
+			if str_field(event, 'action') != 'preview' || str_field(event, 'taskId') != task_id {
+				return false
+			}
+		}
+		offset += count
+	}
+	return true
+}
+
 fn write(root string, product string, actor string, args map[string]json2.Any, operation string) !json2.Any {
+	return write_attempt(root, product, actor, args, operation, 7)!
+}
+
+fn write_attempt(root string, product string, actor string, args map[string]json2.Any, operation string,
+	retries int) !json2.Any {
 	validate_scope(product)!
 	validate_actor(actor)!
-	revision := validate(args, operation)!
+	requested := validate(args, operation)!
 	id := str_field(args, 'id')
 	request := str_field(args, 'requestId')
 	action := str_field(args, 'action')
@@ -135,12 +162,15 @@ fn write(root string, product string, actor string, args map[string]json2.Any, o
 	if action in ['pin', 'unpin'] { names << 'pins' }
 	if action == 'abort' { names << 'task-' + str_field(args, 'taskId') }
 	snapshot := chord.select_docs(root, product, id, names)!
-	if snapshot.revision != revision {
+	revision := snapshot.revision
+	if revision != requested {
 		// A lost reply is replayable after other writers have advanced the
 		// revision. Chord checks again inside the transaction for races.
 		prior := chord.lookup(root, product, id, request, fingerprint)!
 		if prior.duplicate { return receipt(product, args, prior.revision) }
-		return error('Revision conflict')
+		if action != 'abort' || !only_previews(root, product, id, str_field(args, 'taskId'), requested, revision)! {
+			return error('Revision conflict')
+		}
 	}
 	if revision == max_int { return error('Vroom revision exhausted') }
 	at := timestamp()
@@ -195,7 +225,12 @@ fn write(root string, product string, actor string, args map[string]json2.Any, o
 		}
 		else { return error('Unsupported Vroom operation') }
 	}
-	committed := commit_entry(root, product, fingerprint, revision, mut summary, mut entry, mut put)!
+	committed := commit_entry(root, product, fingerprint, revision, mut summary, mut entry, mut put) or {
+		if action == 'abort' && retries > 0 && err.msg() == 'Revision conflict' {
+			return write_attempt(root, product, actor, args, operation, retries - 1)!
+		}
+		return err
+	}
 	return receipt(product, args, committed)
 }
 

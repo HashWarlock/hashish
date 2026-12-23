@@ -1,6 +1,6 @@
 # Local Vroom model worker
 
-`ext.model-local` connects one approved Vroom generation to a local OpenAI-compatible chat server. The worker makes one HTTP POST to `http://127.0.0.1:11434/v1/chat/completions` using `qwen3:0.6b` and a 256-token completion budget. It sends no credentials and uses no proxy, redirect, tool definitions, streaming or automatic retries.
+`ext.model-local` connects one approved Vroom generation to a local OpenAI-compatible chat server. The worker makes one HTTP POST to `http://127.0.0.1:11434/v1/chat/completions` using `qwen3:0.6b` and a 256-token completion budget. It sends no credentials and uses no proxy, redirect, tool definitions or automatic retries. The default build requests a single JSON completion.
 
 The operator must run a trusted local server with that model available. Review its network access and logging policy before handling private product data. Loopback restricts where the worker connects. Any process able to own that port can receive shared room history, selected product evidence and the question. The worker neither installs a model nor starts the server.
 
@@ -28,6 +28,19 @@ $worker = Join-Path $dir.FullName 'ext.model-local.exe'
 ```
 
 These commands stage a temporary build. Install production workers in a persistent, operator-controlled directory. Set `HASHISH_EXTENSIONS_DIR` in the trusted launcher to that absolute path. Follow the [extension installation checks](../../../docs/extensions.md#installation-and-trust).
+
+### Enable streaming
+
+For a provider with Chat Completions streaming and usage reporting, add `-d local_model_stream` to the worker build command. Compute the new executable digest and review the updated registry before using it. The operator chooses this mode at build time.
+
+```sh
+.tools/v/v -cc gcc -d local_model_stream test examples/extensions/local-model
+.tools/v/v -cc gcc -d local_model_stream -o "$HASHISH_EXTENSIONS_DIR/ext.model-local" examples/extensions/local-model
+```
+
+This build requests `stream: true` and `stream_options.include_usage: true`. The server must return HTTP 200 with uncompressed UTF-8 `text/event-stream`. Each event uses one `data:` line followed by a blank line. Use LF or CRLF. The first delta must identify the assistant. Each choice must use index zero and set `finish_reason` to null until `stop`. Supply usage with the stop event or in a subsequent event with empty `choices`, then send `[DONE]`. Every JSON event must identify the configured model.
+
+The worker forwards up to 300 nonempty text fragments to the host for provisional display. A later failure can interrupt a preview. Only the completed, validated answer supplies final token counts. The same text and wire limits apply across the entire stream. Missing usage, missing completion markers, duplicate JSON fields or unsupported deltas fail the request. There is no automatic fallback to a second inference.
 
 ## Register and use
 
@@ -62,7 +75,7 @@ The worker encodes the context without `entries` as a JSON object under `untrust
 
 The request body is limited to 128 KiB. The connection uses a one-second write timeout and a 55-second read timeout. The broker caps generation at 60 seconds. For tests, build with `-d local_model_port=12345` using the port assigned to a disposable loopback fixture. This setting cannot change the host and is unavailable to runtime callers.
 
-The server must return HTTP 200 with JSON, the configured model, one completed assistant text and nonnegative integer token counts. Responses exceeding 80 KiB on the wire or 64 KiB decoded fail. Tool calls, truncation and refusals also fail. Only the following fields enter the SDK output.
+The default build requires HTTP 200 with JSON, the configured model, one completed assistant text and nonnegative integer token counts. Responses exceeding 80 KiB on the wire or 64 KiB decoded fail. Tool calls, truncation and refusals also fail. Both modes return the same final SDK output.
 
 ```json
 {"text":"The handoff lacks an owner.","model":"qwen3:0.6b","inputTokens":113,"outputTokens":7}

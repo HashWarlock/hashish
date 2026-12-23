@@ -27,4 +27,6 @@ hashish vroom stats
 
 Submission records the prompt and a task. Its ID is the request UUID. To run just that task, use `hashish vroom run <id> <task-id>`. A retry of the same submission must use the same request and unchanged evidence and policy. Do not include credentials in requests. Treat replies as untrusted suggestions and record approved decisions through cases.
 
+For progress during generation, [build the streaming worker](../extensions/local-model/README.md#enable-streaming), approve its digest and [enable browser workers](../../docs/vroom/workers.md). Review [what room readers can see and what interruptions retain](../../docs/durable.md#streaming-text) first.
+
 For a reproducible check without model weights, the [integration test](../../test/integration/generation.mjs) runs the compiled worker against a disposable loopback server with fixed answers and usage. See [quality checks](../../docs/vroom/quality.md).

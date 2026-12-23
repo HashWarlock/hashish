@@ -162,6 +162,24 @@ jobs:
       - name: Check the Vroom link client over pipes
         shell: bash
         run: node --test test/integration/vroom-follow.test.mjs
+      - name: Compile streaming model worker and measure preview persistence
+        shell: bash
+        env:
+          HASHISH_PREVIEW_BENCH: '1'
+        run: |
+          .tools/v/v -cc ${{ matrix.cc }} -d local_model_stream -o "$RUNNER_TEMP/stream-worker" examples/extensions/local-model
+          .tools/v/v -cc ${{ matrix.cc }} hashish/internal/durable/bench_test.v > "$RUNNER_TEMP/preview-timing.json"
+          node - "$RUNNER_TEMP/preview-timing.json" <<'NODE'
+          const assert = require('node:assert/strict');
+          const batch = require(process.argv[2]);
+          for (const [key,samples] of [['plain',50],['streamed',50],['checkpoint',200]]) {
+            const run = batch[key];
+            assert.equal(run.samples,samples);
+            assert.ok(run.p50Us > 0 && run.p50Us <= run.p95Us && run.p95Us <= run.p99Us && run.p99Us <= run.maxUs);
+          }
+          assert.deepEqual([batch.plainStorage.commits,batch.streamedStorage.commits],[166,386]);
+          console.log('Vroom preview batch', JSON.stringify(batch));
+          NODE
       - name: Measure Chord worker lifecycle decisions
         shell: bash
         env:

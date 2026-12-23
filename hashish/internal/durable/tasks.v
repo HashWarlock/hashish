@@ -63,6 +63,10 @@ fn edit_task(root string, product string, snapshot chord.Snapshot, mut summary m
 		|| str_field(task, 'status') !in ['pending', 'running'] {
 		return error('Cannot abort Vroom task')
 	}
+	if 'preview' in task {
+		entry['interrupted'] = field(task, 'preview')
+		task.delete('preview')
+	}
 	task.delete('lease')
 	task['status'] = 'aborted'
 	task['updatedAt'] = field(entry, 'at')
@@ -96,6 +100,7 @@ pub fn fail(root string, product string, actor string, id string, task_id string
 enum Operation {
 	claim
 	complete
+	preview
 	respond
 	fail
 }
@@ -144,13 +149,18 @@ fn checkpoint(root string, product string, actor string, id string, task_id stri
 			if !contracts.durable_settle(owner, status == 'running', matches, !expired) {
 				return error('Vroom task lease lost')
 			}
-			if operation in [.complete, .respond] {
+			if operation in [.preview, .respond] && !progress_matches(task, result, operation == .respond) {
+				return error('Invalid Vroom generation progress')
+			}
+			if operation == .preview {
+				task['preview'] = result
+			} else if operation in [.complete, .respond] {
 				if !contracts.durable_completion(str_field(task, 'kind'), action) {
 					return error('Wrong result type for Vroom task')
 				}
 				task['status'] = 'completed'
 				mut metadata := result.clone()
-				// The immutable response entry is the only copy of model text.
+				// Keep the final text on the immutable response entry.
 				if operation == .respond { metadata.delete('text') }
 				task['result'] = metadata
 			} else if contracts.durable_retry(retryable, attempt) {
@@ -175,6 +185,14 @@ fn checkpoint(root string, product string, actor string, id string, task_id stri
 			'taskId':    json2.Any(task_id)
 			'status':    field(task, 'status')
 			'attempt':   field(task, 'attempt')
+		}
+		if operation != .preview && 'preview' in task {
+			// Preserve only a previously released prefix. Revocation and
+			// rejected results clear the live view without an extra copy.
+			if operation == .claim || (operation == .fail && retryable) {
+				entry['interrupted'] = field(task, 'preview')
+			}
+			task.delete('preview')
 		}
 		if operation == .respond {
 			entry['role'] = 'assistant'

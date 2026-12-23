@@ -8,6 +8,9 @@ const entryAddress = (room,entry) => roomAddress(entry.inherited ?
 const recordAddress = (room,hash) => roomAddress(room) + '/record/' + hash.slice(7);
 const fileAddress = (room,path) => roomAddress(room) + '/file/' + room.revision + '/' + path;
 const turn = entry => ['message','generate','respond'].includes(entry.action);
+// A checkpoint advances the room revision but does not occupy a transcript
+// row. Search, paging and display must all count the same visible entries.
+const timelineEntries = room => room.entries.filter(entry => entry.action !== 'preview');
 const canReadRooms = p => p?.permissions.includes('map.view') && p.permissions.includes('vroom.read');
 
 // A switch is a private display preference. Product permissions still gate
@@ -1488,15 +1491,17 @@ class Vrooms {
     await this.open(p,id);
     const room = this.current;
     if (!data) return;
-    const index = room?.product === p.id && room.id === id ?
-      room.entries.findIndex(e => !e.inherited && turn(e) && e.revision === revision) : -1;
+    const entries = room?.product === p.id && room.id === id ? timelineEntries(room) : [];
+    const index = entries.findIndex(e => !e.inherited && turn(e) && e.revision === revision);
     if (index < 0) return tell('This message is no longer available.',true);
-    if (index < room.entries.length - this.visible) {
+    const selector = '.vroom-log [data-entry-revision="' + revision + '"]';
+    if (!$(selector)) {
       this.visible = this.pageSize;
-      const end = Math.min(room.entries.length,index + Math.ceil(this.pageSize / 2));
-      $('.vroom-log').replaceWith(this.timeline(room,end));
+      const end = Math.min(entries.length,index + Math.ceil(this.pageSize / 2));
+      $('.vroom-log').replaceWith(this.timeline(room,entries,end));
     }
-    const post = $('.vroom-log [data-entry-revision="' + revision + '"]');
+    const post = $(selector);
+    $('.vroom-log .search-target')?.classList.remove('search-target');
     post.classList.add('search-target');
     post.tabIndex = -1;
     post.focus({preventScroll:true});
@@ -1900,20 +1905,34 @@ class Vrooms {
     return node('details','vroom-settings',node('summary','','Manage'),actions);
   }
 
-  timeline(room,end = room.entries.length) {
+  // Partial output is never a message, reference or document. Render it as
+  // literal text, with no actions, even when the model returns markup.
+  partial(preview,live) {
+    const label = live ? 'Generating' : 'Interrupted';
+    const card = node('article','room-partial ' + (live ? 'room-live-preview' : 'room-interrupted'),
+      node('div','byline',node('strong','',label + ' · ' + preview.model)),
+      muted('Partial response · Untrusted model output'),node('p','body',preview.text));
+    card.setAttribute('aria-label',label + ' response');
+    if (live) card.setAttribute('aria-live','off');
+    return card;
+  }
+
+  timeline(room,entries,end = entries.length) {
     const transcript = node('div','vroom-log');
     transcript.setAttribute('aria-label','Vroom transcript');
     transcript.setAttribute('role','log');
+    transcript.dataset.total = entries.length;
+    transcript.dataset.end = end;
     const first = Math.max(0,end - this.visible);
     const generations = new Set(room.tasks?.filter(t => t.kind === 'generation').map(t => t.id));
     if (first) transcript.append(button('Load earlier entries · ' + first,() => {
       const before = transcript.scrollHeight - transcript.scrollTop;
       this.visible += this.pageSize;
-      const replacement = this.timeline(room,end);
+      const replacement = this.timeline(room,entries,end);
       transcript.replaceWith(replacement);
       replacement.scrollTop = replacement.scrollHeight - before;
     },'link'));
-    for (const entry of room.entries.slice(first,end)) {
+    for (const entry of entries.slice(first,end)) {
       if (turn(entry)) {
         const post = node('article','room-post');
         if (!entry.inherited) post.dataset.entryRevision = entry.revision;
@@ -1935,7 +1954,9 @@ class Vrooms {
         if (entry.inherited) post.append(muted('From original Vroom'));
         transcript.append(post);
       } else {
-        const title = (generations.has(entry.taskId) ? {
+        const interrupted = entry.interrupted && ['abort','fail','claim'].includes(entry.action);
+        if (interrupted) transcript.append(this.partial(entry.interrupted,false));
+        const title = (interrupted || generations.has(entry.taskId) ? {
           claim:'Started generation',fail:'Generation failed',abort:'Aborted generation',
         } : {
           create:'Created the Vroom',fork:'Forked the conversation',rename:'Renamed the Vroom',
@@ -1949,18 +1970,25 @@ class Vrooms {
           node('span','',title + (item ? ' · ' + item : '')),byline(entry.actor,entry.at)));
       }
     }
-    if (end < room.entries.length) {
-      transcript.append(button('Load later entries · ' + (room.entries.length - end),() => {
-        const next = Math.min(room.entries.length,end + this.pageSize);
+    if (end < entries.length) {
+      transcript.append(button('Load later entries · ' + (entries.length - end),() => {
+        const next = Math.min(entries.length,end + this.pageSize);
         this.visible = next - first;
         const top = transcript.scrollTop;
-        const replacement = this.timeline(room,next);
+        const replacement = this.timeline(room,entries,next);
         transcript.replaceWith(replacement);
         replacement.scrollTop = top;
       },'link'));
-    } else if (!room.archived && !room.messageCount && allow('vroom.write')) {
-      transcript.append(node('div','room-prompt',icon(paths.comment),node('h3','','Start the conversation'),
-        muted('Describe the outcome you need, then pin relevant catalog records.')));
+    } else if (!room.archived) {
+      for (const task of room.tasks || []) {
+        if (task.kind === 'generation' && task.status === 'running' && task.preview) {
+          transcript.append(this.partial(task.preview,true));
+        }
+      }
+      if (!room.messageCount && allow('vroom.write')) {
+        transcript.append(node('div','room-prompt',icon(paths.comment),node('h3','','Start the conversation'),
+          muted('Describe the outcome you need, then pin relevant catalog records.')));
+      }
     }
     return transcript;
   }
@@ -2008,7 +2036,7 @@ class Vrooms {
     const form = node('form','form room-ask',
       muted(product.name + ' · ' + room.title + ' · Revision ' + room.revision),
       node('label','','Provider',worker),description,node('label','','Prompt',prompt),
-      node('p','room-disclosure','The selected worker receives your prompt and a bounded context packet. Your prompt and the response are shared with product readers.'),
+      node('p','room-disclosure','The selected worker receives your prompt and a bounded context packet. Product readers can see your prompt and responses, including partial responses.'),
       node('div','row',muted('4,096 bytes max'),submit));
     form.onsubmit = e => {
       e.preventDefault();
@@ -2170,6 +2198,7 @@ class Vrooms {
     const same = previous?.dataset.room === room.id && previous.dataset.product === room.product;
     const old = $('.vroom-log');
     const oldTop = old?.scrollTop;
+    const searchTarget = same && old.querySelector('.search-target');
     const bottom = !same || old.scrollHeight - old.scrollTop - old.clientHeight < 16;
     const focus = $('#vroom-message'), picker = $('#vroom-record');
     if (!same) this.visible = this.pageSize;
@@ -2184,7 +2213,11 @@ class Vrooms {
     const title = node('div','row',node('h2','',room.title));
     const writable = allow('vroom.write'), editable = writable && !room.archived;
     if (writable) title.append(this.settings(room));
-    const transcript = this.timeline(room);
+    const entries = timelineEntries(room);
+    // A live preview can advance the revision while a reader is looking at
+    // an earlier search result. Keep their page when the rows are unchanged.
+    const end = same && Number(old.dataset.total) === entries.length ? Number(old.dataset.end) : entries.length;
+    const transcript = this.timeline(room,entries,end);
     const dialogue = node('section','room-conversation',node('div','room-header',heading,title),transcript);
     if (editable) dialogue.append(this.composer(room));
     else dialogue.append(node('div','room-readonly',muted(room.archived ? 'This Vroom is archived.' : 'Read-only access')));
@@ -2205,6 +2238,14 @@ class Vrooms {
     board.replaceChildren(workspace);
     this.syncWorker();
     if (same) {
+      if (searchTarget) {
+        const marker = transcript.querySelector('[data-entry-revision="' + searchTarget.dataset.entryRevision + '"]');
+        if (marker) {
+          marker.classList.add('search-target');
+          marker.tabIndex = -1;
+          if (entry === searchTarget) marker.focus({preventScroll:true});
+        }
+      }
       if (picker && $('#vroom-record') && product.nodes.some(n => n.id === picker.value)) {
         $('#vroom-record').value = picker.value;
         $('#vroom-record').onchange();

@@ -53,8 +53,19 @@ async function browserView(app, model, id, generation) {
     await page.locator('#vroom-provider').selectOption('local_reply');
     const prompt = 'Summarize the next action for the dashboard team.';
     await page.locator('#vroom-prompt').fill(prompt);
+    const preview = page.locator('.vroom-log .room-live-preview .body');
+    if (model.streaming) model.afterPrefix(async prefix => {
+      await preview.waitFor();
+      assert.equal(await preview.innerText(), prefix);
+      assert.equal(await replies.count(), 1);
+      if (process.env.HASHISH_VROOM_SCREENSHOTS) {
+        await page.screenshot({ path:join(process.env.HASHISH_VROOM_SCREENSHOTS, 'vroom-stream.png'), animations:'disabled' });
+      }
+    });
     await button('Generate response').click();
     await replies.nth(1).waitFor({ timeout:20000 });
+    model.check();
+    assert.equal(await preview.count(), 0);
     assert.equal(await page.locator('.room-generation .body').last().innerText(), prompt);
     assert.equal(await replies.nth(1).innerText(),
       'Parcel Support owns the missed handoff. Confirm the cutoff with the Delivery team.');
@@ -168,6 +179,48 @@ export async function exerciseRoomViews({ start, first, mapper, curator, model, 
     if (process.env.HASHISH_VROOM_BROWSER === '1') {
       await browserView(app, model, id, generation);
       await state('renew', two, 1);
+    }
+
+    if (model.streaming) {
+      // Let a second timed preview arrive *after* the user aborts. The
+      // process must drain the provider and still handle the next task.
+      const requestId = randomUUID();
+      model.afterPrefix(async prefix => {
+        const deadline = performance.now() + 7000;
+        for (;;) {
+          const room = await read(id);
+          const task = room.tasks.at(-1);
+          assert.equal(task.id, requestId);
+          if (task.preview) {
+            assert.equal(task.preview.text,prefix);
+            await abort(mapper, {id,revision:room.revision-1}, requestId);
+            break;
+          }
+          assert.ok(performance.now() < deadline, 'Expected a checkpoint before cancellation');
+          await delay(80);
+        }
+      });
+      const previous = model.calls.length;
+      await mapper.post('vroom.generate', { id, revision:(await read(id)).revision,
+        provider:'local_reply', requestId, prompt:'Cancel during supervised inference' });
+      const deadline = performance.now() + 16000;
+      for (;;) {
+        model.check();
+        const room = await read(id);
+        if (room.tasks.at(-1).status === 'aborted') {
+          assert.equal(room.entries.at(-1).interrupted.text, 'Parcel Support');
+          await check(mapper,id,room.revision);
+          break;
+        }
+        assert.ok(performance.now() < deadline);
+        await delay(100);
+      }
+      while ((await read(id)).tasks.at(-1).status !== 'completed') {
+        assert.ok(performance.now() < deadline, 'The same supervised worker must drain the next task');
+        await delay(100);
+      }
+      await state('renew', two, 1);
+      assert.deepEqual(model.calls.slice(previous).map(call => call.key), [requestId]);
     }
 
     // Revoke after two successful holds. A denied renewal loses its hold,

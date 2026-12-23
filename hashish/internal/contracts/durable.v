@@ -100,6 +100,21 @@ pub fn durable_completion(kind string, action string) bool
 	return action == 'complete' && kind == ''
 }
 
+// The same live lease is checked for every update. An accepted prefix
+// cannot be rewritten by a later update or a different model.
+pub fn durable_progress(generation bool, same_model bool, prefix bool, previous int, size int,
+	final_reply bool) bool
+	ensures
+		result == (generation && same_model && prefix && previous >= 0 && size > 0
+			&& size <= 4096 && (size > previous || (final_reply && size == previous)))
+{
+	if !generation || !same_model || !prefix || previous < 0 || size < 1 || size > 4096 {
+		return false
+	}
+	if final_reply { return size >= previous }
+	return size > previous
+}
+
 pub fn durable_usage(input_tokens int, output_tokens int) bool
 	ensures
 		result == (input_tokens >= 0 && input_tokens <= 10000000

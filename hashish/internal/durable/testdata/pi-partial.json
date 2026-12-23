@@ -1,0 +1,128 @@
+{
+  "revision": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "traces": [
+    {
+      "name": "complete immediately",
+      "prompt": "Summarize the rollout.",
+      "deltas": [],
+      "previews": [],
+      "end": "complete",
+      "answer": "Ready.",
+      "aborted": "",
+      "context": [
+        "Summarize the rollout.",
+        "Ready."
+      ]
+    },
+    {
+      "name": "complete at preview",
+      "prompt": "Summarize the rollout.",
+      "deltas": [
+        "Roll",
+        "out",
+        " ready."
+      ],
+      "previews": [
+        "Roll",
+        "Rollout",
+        "Rollout ready."
+      ],
+      "end": "complete",
+      "answer": "Rollout ready.",
+      "aborted": "",
+      "context": [
+        "Summarize the rollout.",
+        "Rollout ready."
+      ]
+    },
+    {
+      "name": "extend preview",
+      "prompt": "Summarize the rollout.",
+      "deltas": [
+        "Tests",
+        " passed.",
+        "\nDeploy"
+      ],
+      "previews": [
+        "Tests",
+        "Tests passed.",
+        "Tests passed.\nDeploy"
+      ],
+      "end": "complete",
+      "answer": "Tests passed.\nDeploy on Friday.",
+      "aborted": "",
+      "context": [
+        "Summarize the rollout.",
+        "Tests passed.\nDeploy on Friday."
+      ]
+    },
+    {
+      "name": "abort before progress",
+      "prompt": "Summarize the rollout.",
+      "deltas": [],
+      "previews": [],
+      "end": "abort",
+      "answer": "",
+      "aborted": "",
+      "context": [
+        "Summarize the rollout."
+      ]
+    },
+    {
+      "name": "abort after progress",
+      "prompt": "Summarize the rollout.",
+      "deltas": [
+        "Verify",
+        " Montréal",
+        " 📦"
+      ],
+      "previews": [
+        "Verify",
+        "Verify Montréal",
+        "Verify Montréal 📦"
+      ],
+      "end": "abort",
+      "answer": "",
+      "aborted": "Verify Montréal 📦",
+      "context": [
+        "Summarize the rollout."
+      ]
+    },
+    {
+      "name": "restart before progress",
+      "prompt": "Summarize the rollout.",
+      "deltas": [],
+      "previews": [],
+      "end": "restart",
+      "answer": "Review complete.",
+      "aborted": "",
+      "context": [
+        "Summarize the rollout.",
+        "Review complete."
+      ]
+    },
+    {
+      "name": "restart after progress",
+      "prompt": "Summarize the rollout.",
+      "deltas": [
+        "Review",
+        " 東京",
+        " 🚦",
+        "\nPhase 2"
+      ],
+      "previews": [
+        "Review",
+        "Review 東京",
+        "Review 東京 🚦",
+        "Review 東京 🚦\nPhase 2"
+      ],
+      "end": "restart",
+      "answer": "New review pending.",
+      "aborted": "Review 東京 🚦\nPhase 2",
+      "context": [
+        "Summarize the rollout.",
+        "New review pending."
+      ]
+    }
+  ]
+}

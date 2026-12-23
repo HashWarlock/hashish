@@ -1,0 +1,44 @@
+{
+  "checkpoint": {
+    "samples": 200,
+    "p50Us": 6160.128,
+    "p95Us": 14058.515,
+    "p99Us": 19124.409,
+    "maxUs": 21801.137,
+    "opsPerSecond": 137.63111587389704
+  },
+  "plain": {
+    "samples": 50,
+    "p50Us": 22071.586,
+    "p95Us": 33914.892,
+    "p99Us": 143478.725,
+    "maxUs": 143478.725,
+    "opsPerSecond": 41.48376898131437
+  },
+  "plainStorage": {
+    "objects": 1,
+    "commits": 166,
+    "versions": 663,
+    "storedBytes": 372121,
+    "liveDocuments": 334,
+    "liveBytes": 188632,
+    "retiredDocuments": 0
+  },
+  "streamed": {
+    "samples": 50,
+    "p50Us": 49039.612,
+    "p95Us": 82062.388,
+    "p99Us": 94191.831,
+    "maxUs": 94191.831,
+    "opsPerSecond": 18.656635386852276
+  },
+  "streamedStorage": {
+    "objects": 1,
+    "commits": 386,
+    "versions": 1323,
+    "storedBytes": 896027,
+    "liveDocuments": 554,
+    "liveBytes": 253593,
+    "retiredDocuments": 0
+  }
+}

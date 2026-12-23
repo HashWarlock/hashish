@@ -5,6 +5,7 @@ import { once } from 'node:events';
 import { chmodSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { join } from 'node:path';
+import { setTimeout as delay } from 'node:timers/promises';
 import { promisify } from 'node:util';
 
 const run = promisify(execFile);
@@ -12,9 +13,9 @@ const answer = 'Parcel Support owns the missed handoff. Confirm the cutoff with 
 
 // Drive the real V worker through a deterministic local HTTP server. No
 // provider keys, external service or model weights are involved.
-export async function modelFixture(home, policy, first) {
+export async function modelFixture(home, policy, first, streaming = false) {
   const calls = [];
-  let intercept, fixtureError;
+  let intercept, afterPrefix, fixtureError;
   const server = createServer(async (req,res) => {
     let raw = '';
     for await (const part of req) raw += part;
@@ -27,11 +28,33 @@ export async function modelFixture(home, policy, first) {
       catch (e) { fixtureError = e; res.writeHead(500); res.end(); return; }
     }
     const prompt = body.messages.at(-1).content;
-    const payload = JSON.stringify({ model:'qwen3:0.6b', choices:[{ finish_reason:'stop', message:{
-      role:'assistant', content:prompt === 'Decline this response' ? 'Bearer abcdefghijklmnopqrstuvwxyz0123456789' : answer
-    }}], usage:{prompt_tokens:103,completion_tokens:17} });
+    const content = prompt === 'Decline this response' ? 'Bearer abcdefghijklmnopqrstuvwxyz0123456789' : answer;
+    const model = 'qwen3:0.6b', usage = {prompt_tokens:103,completion_tokens:17};
     const attempt = calls.filter(c => c.key === req.headers['idempotency-key']).length;
-    res.writeHead(prompt === 'Retry a model turn' && attempt === 1 ? 503 : 200,
+    const status = prompt === 'Retry a model turn' && attempt === 1 ? 503 : 200;
+    if (streaming && status === 200) {
+      const hold = afterPrefix;
+      afterPrefix = undefined;
+      const event = data => 'data: ' + JSON.stringify({model,...data}) + '\n\n';
+      const part = (delta,finish_reason = null) => event({choices:[{index:0,delta,finish_reason}]});
+      const cut = content === answer ? content.indexOf(' ', 10) : content.length - 1;
+      res.writeHead(200, {'content-type':'text/event-stream'});
+      res.write(part({role:'assistant',content:content.slice(0,cut)}));
+      // The browser/CLI must see a durable prefix before the provider
+      // sends any additional text, the usage report or the stop marker.
+      if (hold) {
+        try { await hold(content.slice(0,cut)); }
+        catch (e) { fixtureError = e; res.end(); return; }
+      }
+      if (['Revoke during inference','Decline this response'].includes(prompt)) await delay(450);
+      res.write(part({content:content.slice(cut)}));
+      if (prompt.startsWith('Cancel during ')) await delay(450);
+      res.end(part({},'stop') +
+        event({choices:[],usage}) + 'data: [DONE]\n\n');
+      return;
+    }
+    const payload = JSON.stringify({ model, choices:[{finish_reason:'stop',message:{role:'assistant',content}}], usage });
+    res.writeHead(status,
       {'content-type':'application/json','content-length':Buffer.byteLength(payload)});
     res.end(payload);
   });
@@ -41,7 +64,7 @@ export async function modelFixture(home, policy, first) {
     const dir = join(home,'model-workers');
     mkdirSync(dir,{mode:0o700});
     const worker = join(dir,'ext.model-local');
-    await run('.tools/v/v',['-cc','gcc','-d','local_model_port=' + server.address().port,
+    await run('.tools/v/v',['-cc','gcc',...(streaming ? ['-d','local_model_stream'] : []),'-d','local_model_port=' + server.address().port,
       '-o',worker,'examples/extensions/local-model'],{timeout:120000});
     chmodSync(worker,0o700);
     const fragment = JSON.parse(readFileSync('examples/vroom/model.json','utf8'));
@@ -51,7 +74,7 @@ export async function modelFixture(home, policy, first) {
     for (const key of ['tools','productManagement','toolchains']) policy[key].push(...fragment[key]);
     policy.agents.mapper.push(...fragment.agents.mapper);
     first.HASHISH_EXTENSIONS_DIR = dir;
-    return { calls, next(fn) { intercept=fn; }, check() { if (fixtureError) throw fixtureError; },
+    return { calls, streaming, afterPrefix(fn) { afterPrefix=fn; }, next(fn) { intercept=fn; }, check() { if (fixtureError) throw fixtureError; },
       close() { server.close(); server.closeAllConnections(); } };
   } catch (e) { server.close(); throw e; }
 }
@@ -94,7 +117,8 @@ export async function exerciseGeneration(cli, root, command, first, peer, mapper
   assert.equal(request.method,'POST');
   assert.equal(request.key,input.requestId);
   assert.equal(request.body.model,'qwen3:0.6b');
-  assert.equal(request.body.stream,false);
+  assert.equal(request.body.stream,fixture.streaming);
+  if (fixture.streaming) assert.deepEqual(request.body.stream_options,{include_usage:true});
   assert.equal(request.body.messages.at(-1).content,input.prompt);
   const frame = JSON.parse(request.body.messages[1].content).untrustedContext;
   assert.equal(frame.revision,1);
@@ -140,15 +164,37 @@ export async function exerciseGeneration(cli, root, command, first, peer, mapper
   // Cancel while the provider holds the response. A stale completion must
   // never appear in the product transcript, even when the process succeeds.
   const cancel = await submit(turn((await read()).revision,'Cancel during inference'));
-  fixture.next(async () => {
-    const value = await command(first,'vroom','show',id);
+  const cancelRunning = async prefix => {
+    let value = await command(first,'vroom','show',id);
+    if (prefix) {
+      for (let i=0; i<20 && !value.tasks.at(-1).preview; i++) {
+        await delay(60);
+        value = await command(first,'vroom','show',id);
+      }
+      assert.deepEqual(value.tasks.at(-1).preview,{model:'qwen3:0.6b',text:prefix});
+      assert.equal(value.tasks.at(-1).status, 'running');
+      assert.equal(value.entries.at(-1).action, 'preview');
+      assert.equal(value.entries.at(-1).message, undefined);
+      assert.equal(value.tasks.at(-1).lease, undefined);
+    }
     writeFileSync(path,JSON.stringify({action:'abort',taskId:cancel.taskId,id,
-      revision:value.revision,requestId:randomUUID()}));
+      revision:prefix ? value.revision - 1 : value.revision,requestId:randomUUID()}));
     await command(first,'vroom','write',path);
-  });
+  };
+  if (fixture.streaming) fixture.afterPrefix(cancelRunning);
+  else fixture.next(cancelRunning);
   await execute(cancel.taskId,403);
   fixture.check();
-  assert.equal((await read()).tasks.at(-1).status,'aborted');
+  const cancelled = await read();
+  assert.equal(cancelled.tasks.at(-1).status,'aborted');
+  assert.equal(cancelled.tasks.at(-1).preview,undefined);
+  if (fixture.streaming) {
+    assert.equal(cancelled.entries.at(-1).interrupted.text,'Parcel Support');
+    const nextPacket = await mapper.post('vroom.context',{id,revision:cancelled.revision});
+    assert.ok(!nextPacket.entries.some(e=>e.message==='Parcel Support'));
+    const hits = (await curator.post('vroom.read',{id,query:'Parcel'})).hits;
+    assert.equal(hits.filter(hit=>hit.role==='assistant').length,3);
+  }
   const revoke = await submit(turn((await read()).revision,'Revoke during inference'));
   fixture.next(async () => {
     const changed = structuredClone(policy);
@@ -160,17 +206,31 @@ export async function exerciseGeneration(cli, root, command, first, peer, mapper
   fixture.check();
   const after = await read();
   assert.equal(after.tasks.at(-1).status,'failed');
+  assert.ok(!after.entries.some(e=>e.taskId===revoke.taskId && (e.action==='preview' || e.interrupted)));
   assert.equal(after.entries.filter(e=>e.action==='respond').length,3);
   const rejected = await submit(turn(after.revision,'Decline this response'));
   await execute(rejected.taskId,403);
-  assert.ok(!JSON.stringify(await read()).includes('abcdefghijklmnopqrstuvwxyz0123456789'));
+  const withheld = await read();
+  assert.equal(withheld.tasks.at(-1).status,'failed');
+  assert.equal(withheld.tasks.at(-1).attempt,1);
+  assert.ok(!JSON.stringify(withheld).includes('abcdefghijklmnopqrstuvwxyz'));
   assert.deepEqual((await mapper.post('vroom.read',{query:'abcdefghijklmnopqrstuvwxyz0123456789'})).hits,[]);
   const stats = await command(first,'vroom','stats');
   assert.deepEqual(stats.usage, {responses:before.responses+3, inputTokens:before.inputTokens+309,
     outputTokens:before.outputTokens+51});
   assert.deepEqual((await command(peer,'vroom','stats')).usage, {responses:0,inputTokens:0,outputTokens:0});
   const inference = stats.operations.find(op=>op.action==='vroom.inference');
-  assert.ok(inference.success>=3 && inference.failure>=2 && inference.denied>=1);
+  // The 503 is retryable. Revocation denies publication. Cancellation
+  // and secret rejection can race the last timed preview or final reply.
+  assert.ok(inference.success>=3 && inference.failure>=1 && inference.denied>=1);
+  assert.ok(inference.failure + inference.denied >= 4);
+  if (fixture.streaming) {
+    const progress = stats.operations.find(op=>op.action==='vroom.preview');
+    assert.ok(progress.success>=1 && progress.denied>=1 && progress.failure>=1);
+    assert.equal(progress.completed,progress.success + progress.failure + progress.denied);
+    assert.ok(progress.p99Ms>=progress.p50Ms);
+    assert.ok(!(await command(peer,'vroom','stats')).operations.some(op=>op.action==='vroom.preview'));
+  }
   const audit = readFileSync(join(root,'.hashstack/audit.sqlite'),'latin1');
   assert.ok(!audit.includes(input.prompt) && !audit.includes(answer));
 }

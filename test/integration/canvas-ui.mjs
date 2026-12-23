@@ -920,6 +920,85 @@ test('supervised room queues prompts and checks once, then refreshes results wit
   assert.equal(requests().filter(r => r.args.action === 'attach').length,1);
 });
 
+test('live generation checkpoints show one plain-text preview and preserve the focused draft', async t => {
+  const {page,product,room,btn,status,requests,calls,add} = await openWorkerRoom(t);
+  await status('running');
+  product.permissions.push('vroom.handoff');
+  await btn('Ask model').click();
+  await page.getByText(/including partial responses/).waitFor();
+  await page.locator('#vroom-prompt').fill('Review alert ownership.');
+  await btn('Generate response').click();
+  await btn('Abort generation').waitFor();
+  const input = page.locator('#vroom-message');
+  await input.fill('Local draft');
+  await input.evaluate(el => el.setSelectionRange(2,7,'backward'));
+  const task = room.tasks[0];
+  const model = 'fixture-model', text = '<img src=x> Review the queue.';
+  Object.assign(task,{status:'running',attempt:1,preview:{model,text}});
+  add(room,{action:'claim',taskId:task.id,attempt:1});
+  add(room,{action:'preview',taskId:task.id,attempt:1});
+  await page.clock.fastForward(2200);
+  const preview = page.locator('.room-live-preview');
+  await preview.waitFor();
+  assert.match(await preview.textContent(),/Generating · fixture-model.*Partial response · Untrusted model output/);
+  assert.equal(await preview.locator('.body').innerText(),text);
+  assert.equal(await page.locator('.room-partial img, .room-partial button, .room-partial[data-entry-revision], .room-response').count(),0);
+  assert.equal(await page.locator('.room-generation .copy-reference').count(),1);
+  task.preview.text += '\nConfirm the owner.';
+  for (let i=0; i<55; i++) add(room,{action:'preview',taskId:task.id,attempt:1});
+  await page.clock.fastForward(2200);
+  await preview.filter({hasText:'Confirm the owner.'}).waitFor();
+  assert.equal(await preview.locator('.body').innerText(),task.preview.text);
+  assert.equal(await page.locator('.room-event').count(),2);
+  assert.equal(await page.getByRole('button',{name:/Load earlier entries/}).count(),0);
+  assert.equal(await input.inputValue(),'Local draft');
+  assert.deepEqual(await input.evaluate(el => [el === document.activeElement,
+    el.selectionStart,el.selectionEnd,el.selectionDirection]),[true,2,7,'backward']);
+  task.status = 'completed';
+  const message = task.preview.text + ' Ready for review.';
+  delete task.preview;
+  add(room,{action:'respond',taskId:task.id,provider:task.provider,model,message});
+  await page.clock.fastForward(2200);
+  await page.locator('.room-response').waitFor();
+  assert.equal(await page.locator('.room-response .body').innerText(),message);
+  assert.equal(await page.locator('.room-partial').count(),0);
+  assert.ok(!calls.some(c => c.tool === 'vroom.run'));
+  assert.equal(requests().filter(r => r.args.action === 'attach').length,1);
+});
+
+test('mobile interrupted generation snapshots remain separate from new attempts and accepted messages', async t => {
+  const {page,room,product,btn,add} = await openVroom(t,true,modelProviders);
+  await page.setViewportSize({width:320,height:810});
+  product.permissions.push('vroom.handoff');
+  const task = {id:'fixture',actor:'mapper@' + product.user,kind:'generation',provider:'worker.summary',
+    status:'running',attempt:3,preview:{model:'model-3',text:'<img src=x> ' + 'x'.repeat(200)}};
+  room.tasks.push(task);
+  const event = (action,attempt,interrupted) => add(room,{action,taskId:task.id,attempt,interrupted});
+  add(room,{action:'generate',taskId:task.id,provider:task.provider,message:'Review alert ownership.'});
+  event('claim',1);
+  event('preview',1);
+  event('fail',1,{model:'model-1',text:'<b>Earlier attempt</b>'});
+  event('claim',2);
+  event('preview',2);
+  event('claim',3,{model:'model-2',text:'Second attempt'});
+  event('preview',3);
+  await btn('Refresh').tap();
+  const history = page.locator('.room-interrupted .body');
+  await page.locator('.room-live-preview').waitFor();
+  assert.deepEqual(await history.allTextContents(),['<b>Earlier attempt</b>','Second attempt']);
+  assert.equal(await page.locator('.room-live-preview .body').textContent(),task.preview.text);
+  assert.ok(await page.locator('.vroom-log').evaluate(el => el.scrollWidth <= el.clientWidth));
+  event('abort',3,task.preview);
+  delete task.preview;
+  await page.evaluate(() => refresh(active,true));
+  assert.deepEqual(await history.allTextContents(),['<b>Earlier attempt</b>','Second attempt','<img src=x> ' + 'x'.repeat(200)]);
+  assert.equal(await page.locator('.room-interrupted').filter({hasText:'Interrupted'}).count(),3);
+  assert.equal(await page.locator('.room-partial :is(b,img,button), .room-live-preview, .room-response').count(),0);
+  assert.equal(await page.locator('.vroom-log [data-entry-revision]').count(),1);
+  assert.equal(await page.locator('.vroom-log .copy-reference').count(),1);
+  assert.ok(await page.locator('.vroom-log').evaluate(el => el.scrollWidth <= el.clientWidth));
+});
+
 test('Vroom model prompts use a selected worker and leave ordinary messages independent', async t => {
   const {page,room,btn,calls} = await openVroom(t,true,modelProviders);
   await page.setViewportSize({width:320,height:810});
@@ -1457,6 +1536,43 @@ test('message search opens exact cross-product turns and safely copies handoff r
   await btn('Search messages').click();
   await input.fill('no hits');
   await page.getByText('No messages found.').waitFor();
+});
+
+test('preview-only refreshes preserve a searched page and keep the live snapshot at the end', async t => {
+  const {page,room,add,btn} = await openVroom(t);
+  const task = {id:'fixture',kind:'generation',status:'running',provider:'worker.summary',
+    attempt:1,preview:{model:'fixture-model',text:'Draft'}};
+  room.tasks.push(task);
+  add(room,{action:'generate',taskId:task.id,provider:task.provider,message:'Review alert ownership.'});
+  add(room,{action:'claim',taskId:task.id,attempt:1});
+  const advance = () => add(room,{action:'preview',taskId:task.id,attempt:1});
+  for (let i=0; i<25; i++) advance();
+  add(room,{action:'message',message:'Earlier decision'});
+  const earlier = room.revision;
+  for (let i=0; i<60; i++) add(room,{action:'message',message:'Update ' + i});
+  const latest = room.revision;
+  advance();
+  await btn('Refresh').click();
+  await page.locator('.room-live-preview').waitFor();
+  await interceptSearch(page,(_,query) => ({hits:[messageHit(room,query,query === 'Earlier decision' ? earlier : latest)]}));
+  const search = async text => {
+    await btn('Search messages').click();
+    await page.locator('#message-search').fill(text);
+    await page.locator('.message-result').click();
+    await page.locator('.search-target:focus').filter({hasText:text}).waitFor();
+  };
+  await search('Earlier decision');
+  await btn('Load later entries · 36').waitFor();
+  assert.equal(await page.locator('.room-live-preview').count(),0);
+  task.preview.text += ' in progress';
+  advance();
+  await page.evaluate(() => refresh(active,true));
+  await btn('Load later entries · 36').waitFor();
+  assert.equal(await page.locator('.search-target:focus .body').innerText(),'Earlier decision');
+  assert.equal(await page.locator('.room-live-preview').count(),0);
+  await search('Update 59');
+  assert.equal(await page.locator('.room-live-preview .body').innerText(),task.preview.text);
+  assert.equal(await page.locator('.search-target').count(),1);
 });
 
 test('mobile message search locates archived pre-reset history in a bounded transcript window', async t => {

@@ -149,10 +149,11 @@ fn worker_input(body string) !string {
 // exchange runs one trusted worker with no arguments or inherited credentials.
 // The protocol layer validates the returned JSON before it can reach a caller.
 pub fn exchange(name string, digest string, request string) !string {
-	return exchange_bounded(name, digest, request, false)!
+	mut stream := ModelStream{}
+	return exchange_bounded(name, digest, request, false, mut stream)!
 }
 
-fn exchange_bounded(name string, digest string, request string, inference bool) !string {
+fn exchange_bounded(name string, digest string, request string, inference bool, mut stream ModelStream) !string {
 	if !contracts.worker_frame_allowed(0, request.len) || request.contains_any('\r\n\x00')
 		|| !utf8.validate_str(request) {
 		return error(worker_error)
@@ -165,19 +166,36 @@ fn exchange_bounded(name string, digest string, request string, inference bool) 
 	defer { child.close() }
 	mut output := strings.new_builder(1024)
 	mut diagnostics := 0
+	mut received := 0
+	mut rejected := false
+	mut status := -1
 	for {
-		alive, block, dropped := child.poll() or { return error(worker_error) }
+		alive, block, dropped := child.poll() or { break }
 		diagnostics += dropped
-		if !contracts.worker_runtime_budget(inference, timer.elapsed().nanoseconds(), output.len + block.len, diagnostics) {
-			return error(worker_error)
+		received += block.len
+		now := timer.elapsed()
+		if !contracts.worker_runtime_budget(inference, now.nanoseconds(), received, diagnostics) {
+			break
+		}
+		// A cancelled turn may still have output in flight. Drain under
+		// the original limits, without publishing or accepting a reply.
+		// Early process termination would retire a whole supervised room.
+		if !rejected {
+			data := stream.consume(block, now) or {
+				rejected = true
+				continue
+			}
+			if data.len > 0 { output.write_string(data) }
 		}
 		if block.len == 0 && dropped == 0 {
-			if !alive { break }
+			if !alive {
+				status = child.finish()
+				break
+			}
 			time.sleep(2 * time.millisecond)
-		} else {
-			output.write_string(block)
 		}
 	}
-	if !contracts.worker_frame_allowed(child.finish(), output.len) { return error(worker_error) }
+	if rejected { return PreviewDenied{} }
+	if !contracts.worker_frame_allowed(status, output.len) { return error(worker_error) }
 	return output.str()
 }
