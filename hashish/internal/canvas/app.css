@@ -675,8 +675,28 @@ dialog:has(.handoff) { width: min(690px,94vw) }
   .in-rooms :is(button,select,summary), .room-preview button { min-height: 44px }
 }
 
+/* Browse a fixed revision without changing the scroll position of the room. */
+.browse-messages, .open-lifecycle { width: 100%; padding: 11px 12px; gap: 9px; margin-bottom: 8px; color: var(--accent) }
+.browse-messages { margin-bottom: 20px }
+dialog:has(.message-browser) { width: min(690px,94vw) }
+.message-browser { display: grid; grid-template-columns: minmax(0,1fr); gap: 6px }
+.message-paging { display: grid; grid-template-columns: minmax(0,1fr) auto auto; align-items: center; gap: 8px; margin-block: 6px }
+.message-range { font-variant-numeric: tabular-nums }
+.message-browser button { min-height: 44px }
+.message-browser button:disabled { cursor: not-allowed }
+.message-browser .copy-reference { width: 44px }
+.message-page { list-style: none; max-height: min(54dvh,max(140px,90dvh - 270px)); overflow-y: auto; overscroll-behavior: contain; padding: 0; margin: 0 }
+.message-page li { display: grid; gap: 6px; padding: 12px 14px 6px; border-top: 1px solid var(--line) }
+.message-page .room-response { border-color: transparent }
+.message-page .body { font-size: 15px; line-height: 1.55; unicode-bidi: plaintext }
+@media (max-width: 520px) {
+  dialog:has(.message-browser) { padding: 14px }
+  .message-paging { grid-template-columns: 1fr 1fr }
+  .message-range { grid-column: 1 / -1 }
+}
+
 /* Each product room has the same lifecycle directories. */
-.open-lifecycle { width: 100%; padding: 11px 12px; gap: 9px; margin-bottom: 20px; color: var(--accent); background: var(--mint); border-color: transparent }
+.open-lifecycle { background: var(--mint); border-color: transparent }
 .open-lifecycle svg:last-child { margin-left: auto }
 .lifecycle { max-width: 1170px; margin: auto; padding: 24px; overflow-wrap: anywhere }
 .lifecycle > .room-heading { margin-bottom: 14px }

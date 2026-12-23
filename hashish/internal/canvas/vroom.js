@@ -376,6 +376,110 @@ function searchMessages() {
   input.focus();
 }
 
+// Browse the active conversation at one revision. Page ordinals skip task
+// events and start over on reset. Links always use original room revisions.
+function browseMessages(room) {
+  const p = product, limit = 20;
+  if (busy || dialog.open || !canReadRooms(p) || vrooms.current !== room) return;
+  const range = node('p','message-range muted');
+  range.setAttribute('role','status');
+  range.tabIndex = -1;
+  const notice = node('div','search-note muted');
+  notice.setAttribute('role','status');
+  const list = node('ol','message-page');
+  list.setAttribute('role','list');
+  list.setAttribute('aria-label','Conversation messages');
+  const earlier = button('Earlier',() => load({maxEntry:first-1},earlier));
+  const later = button('Later',() => load({minEntry:last+1,order:'ascending'},later));
+  earlier.disabled = later.disabled = true;
+  const view = node('div','message-browser',node('strong','',room.title),
+    muted('Messages since the last reset · Revision ' + room.revision),
+    node('div','message-paging',range,earlier,later),notice,list);
+  const cancel = new AbortController();
+  const live = () => dialog.open && view.isConnected && !cancel.signal.aborted &&
+    vrooms.current === room && product === p && canReadRooms(p);
+  let first, last, loading = false;
+
+  function row(item) {
+    const inherited = item.sourceId !== room.id;
+    const assistant = item.role === 'assistant';
+    const by = node('div','byline',node('strong','',item.id + ' · ' + (assistant ? 'Assistant' : 'User')),
+      (inherited ? 'Original Vroom · ' : '') + 'Entry ' + item.revision);
+    const post = node('li',assistant ? 'room-response' : '',by);
+    post.setAttribute('aria-posinset',item.id);
+    post.setAttribute('aria-setsize',room.messageCount);
+    if (assistant) post.append(muted('Untrusted model output'));
+    const show = button(inherited ? 'Open original message' : 'Show in conversation',() => {
+      if (!live() || loading) return;
+      dialog.close();
+      vrooms.openEntry(p,item.sourceId,item.revision);
+    },'link');
+    const actions = node('div','row',show);
+    if (p.permissions.includes('vroom.handoff')) {
+      const address = entryAddress({product:p.id,id:item.sourceId},item);
+      actions.append(copyButton('Copy message ' + item.id + ' reference',address,true));
+    }
+    post.append(node('p','body',item.message),actions);
+    return post;
+  }
+
+  async function load(bounds={},trigger) {
+    if (!live() || loading) return;
+    loading = true;
+    notice.replaceChildren();
+    list.replaceChildren();
+    list.setAttribute('aria-busy','true');
+    range.textContent = 'Loading messages…';
+    for (const control of [earlier,later]) control.setAttribute('aria-disabled','true');
+    try {
+      const entries = {limit,atRevision:room.revision,...bounds};
+      const page = await request('vroom.read',{id:room.id,entries},p.id,cancel.signal);
+      if (!live()) return;
+      const start = bounds.minEntry || Math.max(1,(bounds.maxEntry || room.messageCount) - limit + 1);
+      const end = Math.min(room.messageCount,bounds.maxEntry || start + limit - 1);
+      if (page.id !== room.id || page.product !== p.id || page.revision !== room.revision ||
+          page.total !== room.messageCount || !Array.isArray(page.items) || page.items.length !== end-start+1 ||
+          page.more !== (bounds.minEntry ? end < page.total : start > 1) ||
+          page.items.some((item,i) => item.id !== start+i || !Number.isSafeInteger(item.revision) ||
+            item.revision < 1 || !['assistant','user'].includes(item.role) || typeof item.message !== 'string' ||
+            !p.vrooms.some(s => s.id === item.sourceId && s.product === p.id))) throw Error();
+      first = start;
+      last = end;
+      list.start = first;
+      list.replaceChildren(...page.items.map(row));
+      list.scrollTop = 0;
+      range.textContent = page.total ? first + '–' + last + ' of ' + page.total : 'No messages yet.';
+      if (document.activeElement === trigger &&
+          ((trigger === earlier && first <= 1) || (trigger === later && last >= page.total))) range.focus();
+      earlier.disabled = first <= 1;
+      later.disabled = last >= page.total;
+    } catch {
+      if (!live()) return;
+      if (document.activeElement === trigger) range.focus();
+      earlier.disabled = later.disabled = true;
+      range.textContent = 'Messages unavailable.';
+      notice.replaceChildren(button('Retry',() => {
+        range.focus();
+        load(bounds);
+      },'link'));
+      refresh(active,true);
+    } finally {
+      loading = false;
+      list.removeAttribute('aria-busy');
+      for (const control of [earlier,later]) control.removeAttribute('aria-disabled');
+    }
+  }
+  function closed() {
+    if (live()) return;
+    cancel.abort();
+    dialog.removeEventListener('close',closed);
+  }
+  dialog.addEventListener('close',closed);
+  modal('Browse messages',view);
+  range.focus();
+  load();
+}
+
 const folderPath = 'M3 5h6l2 2h10v12H3ZM3 10h18';
 const lifecycleStages = {
   plan:['Outcomes','outcome.md','Define the customer need, baseline and measurable outcome.'],
@@ -2304,7 +2408,10 @@ class Vrooms {
     },'open-lifecycle');
     files.id = 'lifecycle-files';
     files.append('Lifecycle files',icon('m9 5 7 7-7 7'));
-    const info = node('div','room-sidebar',files,this.records(room,editable));
+    const browse = button(icon(paths.comment),() => browseMessages(room),'browse-messages');
+    browse.append('Browse messages');
+    browse.setAttribute('aria-haspopup','dialog');
+    const info = node('div','room-sidebar',files,browse,this.records(room,editable));
     if (room.tasks?.length) info.append(this.checks(room,editable));
     const links = node('div','actions',button('Product overview',() => this.back(product)));
     if (allow('case.get')) links.append(button('Cases',() => this.back(product,'decision')));

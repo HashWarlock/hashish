@@ -4,6 +4,14 @@ on:
   push:
   pull_request:
   workflow_dispatch:
+    inputs:
+      apple_silicon:
+        description: Apple Silicon runner
+        type: choice
+        default: macos-15
+        options:
+          - macos-15
+          - macos-26
 
 permissions:
   contents: read
@@ -29,7 +37,9 @@ jobs:
             cc: clang
             archive: v_macos_x86_64.zip
             sha256: 22b8c87942dd16db86e8fe6a57b88772ec1b23448fe13f06c02f81ea8d1464db
-          - os: macos-26
+          # Keep ARM64 native on every push. Use the manual selector for
+          # coverage on macOS 26 when that runner pool has capacity.
+          - os: ${{ inputs.apple_silicon || 'macos-15' }}
             cc: clang
             archive: v_macos_arm64.zip
             sha256: ba779ccacf2badc0299147b12e0e69feb7d483264999be2fc9fec9b6f852ae58

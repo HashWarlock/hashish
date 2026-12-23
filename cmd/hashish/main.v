@@ -30,6 +30,7 @@ User commands
   hashish vroom plugin-watch <folder> [plan.json] [shared-folder]
   hashish vroom list | stats | create <title> | show <id>
   hashish vroom search <query> | history <id> <query> [before-revision]
+  hashish vroom entries <args.json>                    Page through messages at a fixed revision
   hashish vroom files <id> [revision] | file <id> <stage/name.md> [revision]
   hashish vroom checkout <id> [revision]
   hashish vroom write <args.json> | watch <id> <after>

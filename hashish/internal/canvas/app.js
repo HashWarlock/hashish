@@ -153,6 +153,10 @@ async function refresh(next = active, quiet = false, pick = null, openRoom = nul
       // Search may have seen a room created since the map opened. Give it
       // fresh summaries without redrawing the active view or losing focus.
       if (dialog.open && $('#message-search')) return result.products;
+      // Message pages are pinned to the open revision. Later writes must
+      // not move the reader, but loss of room access still closes the view.
+      if (dialog.open && $('.message-browser') && canReadRooms(source) &&
+          source.vrooms?.some(s => s.id === destination?.id && s.product === source.id)) return;
       const unchanged = source?.vrooms?.some(s => s.id === destination?.id && s.revision === destination.revision);
       // Handoffs can depend on other products, and inherited document
       // reviews on a parent room. Invalidate both when the source changes.

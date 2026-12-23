@@ -121,6 +121,15 @@ async function browserCheck({ href, post }) {
     await button('Run context check').click();
     await page.getByText(/records · \d+ omitted/).waitFor();
     await capture('vroom-room');
+    await button('Browse messages').click();
+    const messages = page.locator('.message-browser');
+    await messages.locator('.message-page li').first().waitFor();
+    assert.equal(await messages.locator('.message-page li').count(),1);
+    assert.match(await messages.locator('.message-page .body').innerText(),/weekend cutoff/);
+    assert.equal(await messages.locator('.message-range').innerText(),'1–1 of 1');
+    await capture('vroom-messages');
+    await page.keyboard.press('Escape');
+    await messages.waitFor({state:'hidden'});
     // Check saved choices through the compiled V server as well as through
     // the browser fixtures. A change to this profile leaves the room intact.
     const toggle = name => page.getByRole('switch',{name,exact:true});

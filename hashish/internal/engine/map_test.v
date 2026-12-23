@@ -359,6 +359,21 @@ fn test_vroom_is_scoped_to_product_and_direct_reader() ! {
 	map_denied(viewer, '{"tool":"vroom.read","product":"dispatch","args":{"id":"${id}","query":"sensitive"}}')!
 	assert !os.exists(os.join_path(first, roomsearch.database('dispatch')))
 	session.handle(parse_json('{"tool":"vroom.write","product":"dispatch","args":{"id":"${id}","action":"message","requestId":"${rand.uuid_v4()}","revision":1,"message":"The manifest arrived early"}}')!.as_map())!
+	page_request := '{"tool":"vroom.read","product":"dispatch","args":{"id":"${id}","entries":{"limit":1}}}'
+	map_denied(viewer, page_request)!
+	map_denied(session, page_request.replace('dispatch','returns'))!
+	for malformed in ['"limit":0','"limit":101','"limit":1.5','"limit":"5"','"order":"ascending"',
+		'"limit":1,"order":"random"','"limit":1,"atRevision":3','"limit":1,"actor":"viewer"'] {
+		map_denied(session, page_request.replace('"limit":1',malformed))!
+	}
+	for mixed in ['"query":"manifest"','"files":true','"since":1','"limit":3','"revision":2'] {
+		map_denied(session, page_request.replace('"entries":',mixed + ',"entries":'))!
+	}
+	page := session.handle(parse_json(page_request)!.as_map())!.as_map()
+	assert field(page, 'revision').int() == 2 && field(page, 'total').int() == 1
+	items := field(page, 'items').as_array()
+	assert items.len == 1 && str_field(items[0].as_map(), 'message') == 'The manifest arrived early'
+	assert 'actor' !in items[0].as_map() && 'tasks' !in page
 	search := '{"tool":"vroom.read","product":"dispatch","args":{"query":"manifest"}}'
 	hits := field(session.handle(parse_json(search)!.as_map())!.as_map(), 'hits').as_array()
 	assert hits.len == 1 && str_field(hits[0].as_map(), 'id') == id
@@ -372,15 +387,18 @@ fn test_vroom_is_scoped_to_product_and_direct_reader() ! {
 	}
 	// Even a different principal with the same grants cannot take over
 	// the signed-in session between the scan and publication.
-	mut checks := 0
-	switch_user := fn [mut checks] () !Identity {
-		checks++
-		if checks == 1 { return map_identity()! }
-		return teammate_identity()!
-	}
 	source := session.sources[0]
-	switched := MapSession{[MapSource{first, Host{...source.host, identify: switch_user}, 'dispatch'}]}
-	map_denied(switched, search)!
+	for request in [search, page_request] {
+		checks := chan bool{cap: 8}
+		switch_user := fn [checks] () !Identity {
+			checks <- true
+			if checks.len == 1 { return map_identity()! }
+			return teammate_identity()!
+		}
+		switched := MapSession{[MapSource{first, Host{...source.host, identify: switch_user}, 'dispatch'}]}
+		map_denied(switched, request)!
+		assert checks.len >= 2
+	}
 }
 
 fn handoff_fixture_write(session MapSession, product string, id string, revision int, text string) ! {

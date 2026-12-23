@@ -67,6 +67,10 @@ pub fn vroom_command(root string, policy string, args []string) !json2.Any {
 			path = args[1]
 		}
 		'show' { input['id'] = args[1] }
+		'entries' {
+			if args[1] == '' { return error('Expected a Vroom entries request path') }
+			path = args[1]
+		}
 		'files', 'file', 'checkout' {
 			input['id'] = args[1]
 			single := args[0] == 'file'
@@ -130,6 +134,7 @@ fn (h Harness) vroom_tool(host Host, tool string, args map[string]json2.Any) !js
 	if tool !in skills || host.user == '' { return error('Vroom access denied') }
 	// Only stable, schema-checked action labels enter metrics.
 	action := if tool == 'vroom.write' { 'vroom.' + str_field(args, 'action') }
+		else if tool == 'vroom.read' && 'entries' in args { 'vroom.entries' }
 		else if tool == 'vroom.read' && 'files' in args { 'vroom.files' }
 		else if tool == 'vroom.read' && 'path' in args { 'vroom.file' }
 		else if tool == 'vroom.read' && 'query' in args && 'id' in args { 'vroom.history' }
@@ -162,6 +167,14 @@ fn (h Harness) vroom_request(host Host, tool string, args map[string]json2.Any, 
 		'vroom.read' {
 			if args.len == 0 {
 				return { 'vrooms': json2.Any(durable.list(h.root, product)!) }
+			}
+			if 'entries' in args {
+				if args.len != 2 || id == '' || field(args, 'entries') !is map[string]json2.Any {
+					return error('Expected a room ID and an entries query')
+				}
+				page := durable.transcript_page(h.root, product, id, field(args, 'entries').as_map())!
+				h.recheck_room_read(host)!
+				return page
 			}
 			if 'files' in args || 'path' in args || 'revision' in args {
 				return h.room_files(host, args)!

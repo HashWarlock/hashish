@@ -196,6 +196,12 @@ node scripts/vroom-partial-conformance.mjs /path/to/pi --check
 HASHISH_PREVIEW_BENCH=1 .tools/v/v -cc gcc hashish/internal/durable/bench_test.v
 ```
 
+## Message pages
+
+Run `node scripts/vroom-page-conformance.mjs /path/to/pi --check` with Node 24. The [pinned comparison](../../scripts/vroom-page-conformance.mjs) uses Roam’s entries query validator and message projection with Durable’s in-memory storage. It covers 39 pages of text entries, empty and forked conversations, both directions, inclusive bounds and 15 invalid queries. It normalizes sparse upstream IDs to visible ordinal positions. The [V tests](../../hashish/internal/durable/page_test.v) account for the separate creation event in Vroom, verify the original source of each message, and check resets, nested forks and snapshot reads against SQLite. This comparison excludes attachments and tool-call payloads.
+
+The [map checks](../../hashish/internal/engine/map_test.v) exercise cross-product denial, mixed requests, missing read access and changes in the signed-in principal. The [browser checks](../../test/integration/canvas-ui.mjs) exercise the dialog, keyboard navigation and recovery. Only the operation label `vroom.entries` and timing and outcome metrics enter the telemetry summary.
+
 ## Scheduled model retries
 
 The [pinned comparison](../../scripts/vroom-retry-conformance.mjs) executes Pi’s Durable request, interruption and retry phases with a simulated clock. It covers every HTTP status from 400 through 599 and 52 timing cases. Of those, 32 schedule another attempt and 20 finish. Run `node scripts/vroom-retry-conformance.mjs /path/to/pi --check` with Node 24. The [V tests](../../hashish/internal/durable/retry_test.v) compare the classifier, timestamps, terminal reasons and next attempt against the [fixture](../../hashish/internal/durable/testdata/pi-retry.json). These results cover bare status codes and interrupted requests. Provider error text, delay headers and context overflow recovery remain outside this comparison.

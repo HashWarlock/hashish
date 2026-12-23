@@ -67,6 +67,19 @@ export async function exerciseVroom(root, command, first, peer, mapper, curator,
   const copy = await mapper.post('vroom.read', { id: sibling.id });
   assert.equal(copy.tasks.length, 0);
   assert.ok(copy.entries.some(e => e.inherited && e.message === message.message));
+  const browse = {id:sibling.id,entries:{limit:1,atRevision:1}};
+  const expected = {id:sibling.id,product:'dispatch',revision:1,total:1,more:false,
+    items:[{id:1,sourceId:id,revision:2,role:'user',message:message.message}]};
+  assert.deepEqual(await mapper.post('vroom.read',browse),expected);
+  assert.deepEqual(await curator.post('vroom.read',browse),expected);
+  const entriesPath = join(root,'entries.json');
+  writeFileSync(entriesPath,JSON.stringify(browse));
+  assert.deepEqual(await command(first,'vroom','entries',entriesPath),expected);
+  writeFileSync(entriesPath,JSON.stringify({id}));
+  await assert.rejects(command(first,'vroom','entries',entriesPath));
+  for (const entries of [{},{limit:0},{limit:101},{limit:1,atRevision:2},{limit:1,order:'sideways'}]) {
+    await mapper.post('vroom.read',{id:sibling.id,entries},403);
+  }
   const query = 'missed handoff';
   const matches = await command(first, 'vroom', 'search', query);
   assert.equal(matches.product, 'dispatch');
@@ -96,7 +109,7 @@ export async function exerciseVroom(root, command, first, peer, mapper, curator,
   assert.ok(!JSON.stringify(stats).includes(id));
   assert.ok(!readFileSync(join(root,'.hashstack/audit.sqlite'),'latin1').includes(message.message));
   assert.ok(stats.operations.some(m => m.action === 'vroom.handoff' && m.success >= 2));
-  for (const action of ['vroom.search','vroom.history']) {
+  for (const action of ['vroom.search','vroom.history','vroom.entries']) {
     assert.ok(stats.operations.some(m => m.action === action && m.success >= 2));
   }
   assert.ok(!readFileSync(join(root,'.hashstack/audit.sqlite'),'latin1').includes(privateQuery));

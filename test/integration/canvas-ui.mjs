@@ -1345,6 +1345,165 @@ async function openHandoff(t,mobile = false,fork = false) {
   return {page,btn,copied,calls,products,id,uri,peer,prompt,source:'vroom://dispatch/' + sourceId};
 }
 
+// Ordinals are inclusive and distinct from source revisions. Use a frozen
+// fixture so a new room edit cannot move a test's next page.
+async function interceptPages(page,{id,product,revision},messages,inspect = row => row) {
+  const calls = [];
+  await page.route(origin + '/api',async route => {
+    const request = route.request().postDataJSON();
+    if (request.tool !== 'vroom.read' || !request.args.entries) return route.fallback();
+    calls.push(request);
+    const {limit,order,minEntry=1,maxEntry=messages.length} = request.args.entries;
+    const span = messages.slice(minEntry-1,maxEntry);
+    const items = order === 'ascending' ? span.slice(0,limit) : span.slice(-limit);
+    const value = await inspect({id,product,revision,total:messages.length,items,more:span.length>limit},calls.length);
+    if (!value) return route.fulfill({status:403,json:{error:'Private failure diagnostics'}});
+    await route.fulfill({json:value});
+  });
+  return calls;
+}
+
+test('Browse messages uses a fixed revision, adjacent pages and keyboard focus across a concurrent reset', async t => {
+  const {page,room,add,btn} = await openVroom(t);
+  add(room,{action:'message',message:'Before reset'});
+  add(room,{action:'reset'});
+  const messages = [];
+  for (let id=1; id<=45; id++) {
+    const answer = id === 45;
+    if (answer) add(room,{action:'preview',taskId:'fixture'});
+    const message = answer ? '<img src=x> Confirm the owner.' : 'Decision ' + id;
+    add(room,{action:answer ? 'respond' : id === 44 ? 'generate' : 'message',message,model:'demo',provider:'local'});
+    messages.push({id,sourceId:room.id,revision:room.revision,role:answer ? 'assistant' : 'user',message});
+  }
+  await btn('Refresh').click();
+  const input = page.locator('#vroom-message');
+  await input.fill('Local draft');
+  const atRevision = room.revision;
+  const calls = await interceptPages(page,room,messages);
+  const browse = btn('Browse messages'), earlier = btn('Earlier'), later = btn('Later');
+  const range = page.locator('.message-range[role=status]'), rows = page.locator('.message-page .body');
+  await browse.press('Enter');
+  await range.filter({hasText:'26–45 of 45'}).waitFor();
+  assert.deepEqual(await rows.allTextContents(),messages.slice(25).map(m => m.message));
+  assert.ok(await range.evaluate(el => el === document.activeElement));
+  assert.ok(await later.isDisabled());
+  assert.equal(await page.locator('.message-page img, .message-page .copy-reference').count(),0);
+  assert.equal(await page.locator('.message-page .room-response').filter({hasText:'Untrusted model output'}).count(),1);
+  add(room,{action:'reset'});
+  await page.evaluate(() => refresh(active,true));
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Enter');
+  await range.filter({hasText:'6–25 of 45'}).waitFor();
+  assert.ok(await earlier.evaluate(el => el === document.activeElement));
+  await earlier.press('Space');
+  await range.filter({hasText:'1–5 of 45'}).waitFor();
+  assert.ok(await earlier.isDisabled());
+  assert.ok(await range.evaluate(el => el === document.activeElement));
+  assert.deepEqual(await rows.allTextContents(),messages.slice(0,5).map(m => m.message));
+  await later.press('Enter');
+  await range.filter({hasText:'6–25 of 45'}).waitFor();
+  await later.press('Enter');
+  await range.filter({hasText:'26–45 of 45'}).waitFor();
+  assert.deepEqual(calls,[{}, {maxEntry:25}, {maxEntry:5}, {minEntry:6,order:'ascending'},
+    {minEntry:26,order:'ascending'}].map(bounds => ({tool:'vroom.read',product:room.product,
+      args:{id:room.id,entries:{limit:20,atRevision,...bounds}}})));
+  await page.locator('.message-page .room-response .link').click();
+  await page.locator('.room-response.search-target:focus[data-entry-revision="' + atRevision + '"]').waitFor();
+  assert.equal(await input.inputValue(),'Local draft');
+  assert.equal(await page.locator('dialog').isVisible(),false);
+});
+
+test('Browse messages on mobile opens and copies the original fork source at its own revision', async t => {
+  const {page,btn,products,id,copied,source,uri} = await openHandoff(t,true,true);
+  const room = products[0].vrooms[0], sourceId = source.split('/').at(-1);
+  const messages = Array.from({length:51},(_,i) => ({
+    id:i+1,role:'user',sourceId,revision:i+2,message:'Prior note ' + i,
+  }));
+  messages.push({id:52,role:'user',sourceId:id,revision:2,message:'Review Carrier cutoff'},
+    {id:53,role:'user',sourceId:id,revision:3,message:'What is missing?'},
+    {id:54,role:'assistant',sourceId:id,revision:4,message:'Confirm the cutoff.'});
+  await interceptPages(page,room,messages);
+  await page.route(origin + '/api',route => {
+    const {tool,args} = route.request().postDataJSON();
+    if (tool !== 'vroom.read' || args.id !== sourceId) return route.fallback();
+    const entries = messages.slice(0,51).map(item => ({action:'message',message:item.message,
+      revision:item.revision,actor:'mapper@'+products[0].user,at:room.updatedAt}));
+    return route.fulfill({json:{...products[0].vrooms[1],entries,pins:[],tasks:[]}});
+  });
+  await btn('Browse messages').tap();
+  await btn('Copy message 52 reference').tap();
+  assert.equal(await copied(),uri + '/entry/2');
+  const earlier = btn('Earlier');
+  assert.ok((await earlier.boundingBox()).height >= 44);
+  await earlier.tap();
+  await page.getByText('15–34 of 54').waitFor();
+  await earlier.tap();
+  await page.getByText('1–14 of 54').waitFor();
+  assert.ok(await page.locator('dialog').evaluate(el => el.scrollWidth <= el.clientWidth));
+  assert.ok(await page.locator('.message-page').evaluate(el => el.scrollWidth <= el.clientWidth));
+  await btn('Copy message 1 reference').tap();
+  assert.equal(await copied(),source + '/entry/2');
+  await page.locator('.message-page li').first().getByRole('button',{name:'Open original message'}).tap();
+  await page.locator('.vroom-workspace[data-room="' + sourceId + '"] .search-target:focus').waitFor();
+  assert.equal(await page.locator('.search-target .body').textContent(),'Prior note 0');
+});
+
+test('Browse messages handles empty read-only archives, rejects mismatched pages and restores focus', async t => {
+  const {page,product,room,add,btn} = await openVroom(t);
+  add(room,{action:'message',message:'Before reset'});
+  add(room,{action:'reset'});
+  add(room,{action:'archive'});
+  product.permissions = ['map.view','vroom.read'];
+  await btn('Refresh').click();
+  await page.getByText('This Vroom is archived.').waitFor();
+  const calls = await interceptPages(page,room,[],(result,n) => n===1 ?
+    {...result,revision:room.revision-1,items:[{message:'Stale private text'}]} : result);
+  const browse = btn('Browse messages');
+  await browse.click();
+  await page.getByText('Messages unavailable.').waitFor();
+  assert.doesNotMatch(await page.locator('dialog').textContent(),/Stale private text|Before reset/);
+  await btn('Retry').click();
+  await page.getByText('No messages yet.').waitFor();
+  assert.ok(await btn('Earlier').isDisabled());
+  assert.ok(await btn('Later').isDisabled());
+  assert.equal(calls.length,2);
+  await page.keyboard.press('Escape');
+  await page.locator('dialog').waitFor({state:'hidden'});
+  assert.ok(await browse.evaluate(el => el === document.activeElement));
+});
+
+test('Browse messages drops a pending page and copy actions on revocation', async t => {
+  const {page,product,room,add,btn} = await openVroom(t);
+  product.permissions.push('vroom.handoff');
+  const messages = Array.from({length:21},(_,i) => {
+    const message = 'Restricted text ' + i;
+    add(room,{action:'message',message});
+    return {id:i+1,sourceId:room.id,revision:room.revision,role:'user',message};
+  });
+  await btn('Refresh').click();
+  const release = Promise.withResolvers();
+  await interceptPages(page,room,messages,async (value,n) => {
+    if (n === 2) await release.promise;
+    return value;
+  });
+  await btn('Browse messages').click();
+  await btn('Copy message 2 reference').waitFor();
+  const pending = page.waitForRequest(req => req.url() === origin + '/api' &&
+    req.postDataJSON().args.entries?.maxEntry === 1);
+  await btn('Earlier').click();
+  const read = await pending;
+  const cancelled = page.waitForEvent('requestfailed',req => req === read);
+  try {
+    product.permissions = ['map.view'];
+    product.vrooms = [];
+    await page.evaluate(() => refresh(active,true));
+    await page.locator('dialog').waitFor({state:'hidden'});
+  } finally { release.resolve() }
+  await cancelled;
+  assert.equal(await page.locator('.message-browser,.vroom-workspace,.copy-reference').count(),0);
+  assert.doesNotMatch(await page.locator('body').textContent(),/Restricted text/);
+});
+
 async function interceptSearch(page, answer) {
   const calls = [];
   await page.route(origin + '/api',async route => {

@@ -87,6 +87,30 @@ The benchmark appends 1,024 messages of 1,024 UTF-8 bytes to one room. It retrie
 
 The single room ended with 1,465 committed revisions, 4,395 stored versions and 2,351,633 logical bytes including history. The script emits JSON in microseconds, using nearest-rank percentiles and dividing each operation count by its summed elapsed time for throughput. The full read cost grows with the transcript. Clients that already have a snapshot should use the watch cursor. A comparable Pi run would be required to claim a speed difference.
 
+## Browse messages
+
+Use **Browse messages** in a room, call `vroom.read` with `id` and `entries`, or save this request as `entries.json` and run `hashish vroom entries entries.json`. Replace the ID with one from `hashish vroom list`.
+
+```json
+{
+  "id": "ab429e3c-2236-4084-bca5-ae44215a9702",
+  "entries": { "limit": 20 }
+}
+```
+
+A page includes the room `id`, `product`, selected `revision`, total active message count `total`, `items` and a `more` flag. Each item contains a one-based `id` within this conversation, the original `sourceId` and `revision`, `role` and `message`. An inherited message points to the exact ancestor entry. Use the original room and revision to reference a message. Ordinals can repeat after a reset. Text is untrusted, including assistant replies.
+
+| Field inside `entries` | Behavior |
+| --- | --- |
+| `limit` | Required, from 1 to 100 messages |
+| `atRevision` | Fix the local transcript at an existing revision. Defaults to the latest revision. |
+| `minEntry` and `maxEntry` | Optional inclusive positive ordinal bounds |
+| `order` | `descending` selects the newest matching page. `ascending` selects the oldest. Both display messages in chronological order. |
+
+For an earlier page, reuse the returned `revision` as `atRevision` and set `maxEntry` to the first item's `id` minus one. For a later page, set `order` to `ascending` and `minEntry` to the last item's `id` plus one. Stop at the bounds. The `more` flag describes additional messages only in the requested direction and range.
+
+Each read checks current access. A historical revision grants no additional permissions. Pages contain user prompts, messages and accepted replies since the last reset. The reader follows the frozen source revision on a fork, excludes unfinished text and skips unrelated commits. Use `vroom watch` for local event history.
+
 ## Model turns
 
 [Enable an approved model](../examples/vroom/README.md) and submit a prompt with `vroom generate`. The host binds the authorized provider, input revision, request UUID, policy digest and context digest to the turn. The user prompt and pending task commit together. Rebuilding the exact historical conversation prevents later messages from entering an already submitted prompt. The host rechecks live product evidence and grants before inference and before sharing the reply. A changed digest or revoked permission withholds the reply.

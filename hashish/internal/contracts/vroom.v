@@ -7,7 +7,7 @@ pub fn vroom_command(action string, argc int) bool
 			|| ((action == 'list' || action == 'stats' || action == 'drain') && argc == 1)
 			|| (action == 'worker' && argc >= 1 && argc <= 3)
 			|| (action == 'supervise' && (argc == 1 || argc == 2))
-			|| ((action == 'show' || action == 'search' || action == 'handoff' || action == 'generate' || action == 'write' || action == 'create') && argc == 2)
+			|| ((action == 'show' || action == 'entries' || action == 'search' || action == 'handoff' || action == 'generate' || action == 'write' || action == 'create') && argc == 2)
 			|| ((action == 'watch' || action == 'context' || action == 'run' || action == 'link') && argc == 3)
 			|| ((action == 'history' || action == 'file') && (argc == 3 || argc == 4))
 			|| ((action == 'files' || action == 'checkout') && (argc == 2 || argc == 3)))
@@ -18,7 +18,7 @@ pub fn vroom_command(action string, argc int) bool
 	if action == 'worker' { return argc >= 1 && argc <= 3 }
 	if action == 'supervise' { return argc == 1 || argc == 2 }
 	if action == 'list' || action == 'stats' || action == 'drain' { return argc == 1 }
-	if action == 'show' || action == 'search' || action == 'handoff' || action == 'generate' || action == 'write' || action == 'create' { return argc == 2 }
+	if action == 'show' || action == 'entries' || action == 'search' || action == 'handoff' || action == 'generate' || action == 'write' || action == 'create' { return argc == 2 }
 	if action == 'files' || action == 'checkout' { return argc == 2 || argc == 3 }
 	if action == 'history' || action == 'file' { return argc == 3 || argc == 4 }
 	return argc == 3 && (action == 'watch' || action == 'context' || action == 'run' || action == 'link')
@@ -75,4 +75,36 @@ pub fn vroom_publish(same_user bool, same_agent bool, authorized bool, policy_ma
 {
 	if !same_user || !same_agent || !authorized { return false }
 	return policy_matches && context_matches && product_matches
+}
+
+// Take a page at either end of the inclusive query range. Return ordinals
+// in display order so a reverse scan never reverses a conversation.
+pub fn transcript_range(total int, minimum int, maximum int, limit int, ascending bool) (first int, last int, more bool)
+	requires
+		total >= 0 && total <= 2147483647
+		minimum > 0 && minimum <= 2147483647
+		maximum > 0 && maximum <= 2147483647
+		limit >= 1 && limit <= 100
+	ensures
+		(first == 0) == (total < minimum || maximum < minimum)
+		(first == 0) == (last == 0)
+		first >= 0 && first <= last
+		last <= total
+		last <= maximum
+		first == 0 || (minimum <= first && last - first < limit)
+		first == 0 || !ascending || first == minimum
+		first == 0 || ascending || last == total || last == maximum
+		!ascending || (more == (first > 0 && last < total && last < maximum))
+		ascending || (more == (first > minimum))
+		!more || last - first == limit - 1
+{
+	if total < minimum || maximum < minimum { return 0, 0, false }
+	if maximum < total {
+		if minimum > maximum - limit { return minimum, maximum, false }
+		if ascending { return minimum, minimum + (limit - 1), true }
+		return maximum - (limit - 1), maximum, true
+	}
+	if minimum > total - limit { return minimum, total, false }
+	if ascending { return minimum, minimum + (limit - 1), true }
+	return total - (limit - 1), total, true
 }

@@ -178,6 +178,9 @@ fn (h Harness) dispatch(host Host, op Operation, access UserAccess) !json2.Any {
 			name := skills[tool] or { return error('Vroom access denied') }
 			if !tool.starts_with('vroom.') { return error('Unknown Vroom command') }
 			args := if op.path != '' { read_object(op.path)! } else { field(op.request, 'args').as_map() }
+			if tool == 'vroom.read' && op.path != '' && 'entries' !in args {
+				return error('Expected an entries query')
+			}
 			return h.invoke(host, name, args)!
 		}
 		'mcp.connect' { return json2.Any(host.user) }
