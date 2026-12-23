@@ -5,7 +5,7 @@ import hashish.internal.contracts
 import hashish.internal.knowledge
 import hashish.internal.model { Graph, encode, field, str_field }
 import hashish.internal.schema { catalog_blank }
-import hashish.internal.storage { connect_sqlite, local, object_from, write_new }
+import hashish.internal.storage { object_from, private_sqlite_path, private_sqlite_reader, private_sqlite_writer }
 import json2
 import os
 import time
@@ -25,10 +25,7 @@ CREATE UNIQUE INDEX IF NOT EXISTS once_per_entity ON events(product, entity, act
 "
 
 fn lifecycle_path(root string) !string {
-	for suffix in ['-journal', '-wal', '-shm'] {
-		local(root, lifecycle_database + suffix)!
-	}
-	return local(root, lifecycle_database)!
+	return private_sqlite_path(root, lifecycle_database)!
 }
 
 pub fn lifecycle_required(tool string) []string {
@@ -174,7 +171,7 @@ pub fn memory_tool(root string, product_id string, actor string, tool string, ar
 		return error('Case not found')
 	}
 	if tool == 'case.get' {
-		mut db := connect_sqlite(path, storage.sqlite_read_only)!
+		mut db := private_sqlite_reader(root, lifecycle_database)!
 		defer { db.close() }
 		db.exec(lifecycle_pragmas)!
 		rows := db.query(lifecycle_select + ' AND entity = ? ORDER BY seq', [
@@ -183,10 +180,7 @@ pub fn memory_tool(root string, product_id string, actor string, tool string, ar
 		])!
 		return lifecycle_record(rows)!
 	}
-	os.mkdir_all(os.dir(path), mode: 0o700)!
-	ignore := local(root, '.hashstack/.gitignore')!
-	if !os.exists(ignore) { write_new(ignore, '*\n')! }
-	mut db := connect_sqlite(path, storage.sqlite_read_write_create)!
+	mut db := private_sqlite_writer(root, lifecycle_database)!
 	defer { db.close() }
 	db.exec(lifecycle_pragmas)!
 	db.exec(lifecycle_schema)!
@@ -217,7 +211,7 @@ pub fn memory_tool(root string, product_id string, actor string, tool string, ar
 pub fn memory_graph(root string, product_id string) !Graph {
 	path := lifecycle_path(root)!
 	if !os.exists(path) { return Graph{} }
-	mut db := connect_sqlite(path, storage.sqlite_read_only)!
+	mut db := private_sqlite_reader(root, lifecycle_database)!
 	defer { db.close() }
 	db.exec(lifecycle_pragmas)!
 	rows := db.query(lifecycle_select + ' ORDER BY entity, seq', [product_id])!

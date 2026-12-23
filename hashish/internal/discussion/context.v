@@ -3,7 +3,7 @@ module discussion
 import hashish.internal.catalog { GraphBuilder }
 import hashish.internal.contracts
 import hashish.internal.model { Graph, field, str_field, valid_digest }
-import hashish.internal.storage { connect_sqlite }
+import hashish.internal.storage { private_sqlite_reader }
 import json2
 import os
 
@@ -13,7 +13,7 @@ pub fn list(root string, product string, graph Graph) ![]json2.Any {
 	path := db_path(root)!
 	if !os.exists(path) { return []json2.Any{} }
 	hashes := targets(product, graph)!
-	mut db := connect_sqlite(path, storage.sqlite_read_only)!
+	mut db := private_sqlite_reader(root, database)!
 	defer { db.close() }
 	db.exec(pragmas)!
 	// A first writer can create the file before its initial transaction

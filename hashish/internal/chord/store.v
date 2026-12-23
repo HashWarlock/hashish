@@ -4,7 +4,7 @@ import encoding.utf8
 import hashish.internal.contracts
 import hashish.internal.model { encode, parse_json, sorted_keys, valid_digest }
 import hashish.internal.sqlite
-import hashish.internal.storage { connect_sqlite, private_sqlite_path, private_sqlite_writer }
+import hashish.internal.storage { private_sqlite_path, private_sqlite_reader, private_sqlite_writer }
 import json2
 import math
 import time
@@ -103,11 +103,11 @@ fn initialized(db &sqlite.Connection) !bool {
 	return error('Unsupported Chord database version')
 }
 
-fn reader(path string) !(&sqlite.Connection, bool) {
-	mut db := connect_sqlite(path, storage.sqlite_read_only)!
+fn reader(root string) !(&sqlite.Connection, bool) {
+	mut db := private_sqlite_reader(root, database)!
 	mut ready := false
 	defer { if !ready { db.close() } }
-	db.exec(pragmas + 'BEGIN;')!
+	db.exec('PRAGMA foreign_keys = ON; BEGIN;')!
 	exists := initialized(db)!
 	ready = true
 	return db, exists
@@ -135,7 +135,7 @@ pub fn lookup(root string, scope string, id string, request_id string, fingerpri
 	request(request_id, fingerprint)!
 	path := private_sqlite_path(root, database)!
 	if !os.exists(path) { return Receipt{} }
-	mut db, exists := reader(path)!
+	mut db, exists := reader(root)!
 	defer { db.close() }
 	if !exists { return Receipt{} }
 	prior, same := prior_write(db, scope, id, request_id, fingerprint)!

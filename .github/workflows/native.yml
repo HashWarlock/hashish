@@ -61,6 +61,14 @@ jobs:
           }
           if ($IsWindows) {
             Expand-Archive v.zip -DestinationPath .
+          } elseif ($IsMacOS -and '${{ matrix.archive }}' -eq 'v_macos_arm64.zip') {
+            # Clang uses the system SDK and the bundled static collector.
+            # The TCC archive includes an absolute symlink into /System,
+            # which the macOS 26 extractor refuses to create.
+            unzip -q v.zip -x 'v/thirdparty/tcc/lib/*.dylib' 'v/thirdparty/tcc/lib/*.la'
+            if ($LASTEXITCODE -or !(Test-Path 'v/thirdparty/tcc/lib/libgc.a')) {
+              throw 'Failed to extract the static V toolchain'
+            }
           } else {
             unzip -q v.zip
             if ($LASTEXITCODE) { throw 'Failed to extract V' }

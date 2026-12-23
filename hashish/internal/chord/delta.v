@@ -145,11 +145,23 @@ fn edit_path(value json2.Any, path []json2.Any, verb string, args []json2.Any, m
 // Apply one independently encoded Pi wire batch without mutating the base.
 // A malformed tuple aborts the entire replay, including earlier edits.
 pub fn apply_delta(base json2.Any, ops []json2.Any) !json2.Any {
+	mut decoder := DeltaDecoder{}
+	return decoder.apply(base, ops)!
+}
+
+// Explicit path IDs survive successful batches within one ordered stream.
+// Short tuples always refer to an earlier path in this same batch.
+pub struct DeltaDecoder {
+mut:
+	paths map[int][]json2.Any
+}
+
+pub fn (mut decoder DeltaDecoder) apply(base json2.Any, ops []json2.Any) !json2.Any {
 	if ops.len > 512 { return error('Too many delta operations') }
 	json_budget(base, -1, 2097152)!
 	json_budget(json2.Any(ops), -4, 2097152)!
 	mut value := base
-	mut refs := map[int][]json2.Any{}
+	mut refs := decoder.paths.clone()
 	mut previous := []json2.Any{}
 	mut known := false
 	mut budget := [4194304]
@@ -167,7 +179,8 @@ pub fn apply_delta(base json2.Any, ops []json2.Any) !json2.Any {
 		}
 		if verb == '#' {
 			if op.len != 3 { return error('Invalid delta path definition') }
-			refs[index_of(op[1])!] = path_of(op[2])!
+			refs[index_of(op[1])!] = path_of(op[2])!.clone()
+			if refs.len > 4096 { return error('Delta dictionary full. Request a replacement.') }
 			continue
 		}
 		arity := match verb {
@@ -190,6 +203,11 @@ pub fn apply_delta(base json2.Any, ops []json2.Any) !json2.Any {
 		value = edit_path(value, previous, verb, op[op.len - arity + 2..], mut budget)!
 	}
 	json_budget(value, -1, 2097152)!
+	mut left := 2097152
+	for _, path in refs {
+		left = json_budget(json2.Any(path), 0, left)!
+	}
+	decoder.paths = refs.move()
 	return value
 }
 

@@ -16,6 +16,8 @@ Use `hashish vroom create "Missed pickups"` from the enrolled product to create 
 }
 ```
 
+The convenience command `vroom create` generates fresh IDs each time. If you lose the response, check `vroom list` first. For automated creation use `vroom write` with a saved request containing a new room ID, request ID, revision zero, action `create` and a title.
+
 Run `hashish vroom write request.json`. Reuse the identical file if the reply gets lost. Once committed, the same actor and request within that product and Vroom resolve to the original receipt even after further edits. A request ID reused for a different payload or actor is rejected. Every retry still requires current authorization and applicable catalog checks. If another edit won the race, read the room again, reconcile the change and use a new request ID.
 
 In a single SQLite transaction, the host checks the expected revision, stores one immutable entry and updates the summary and any changed documents. A write is visible after commit. Creating a room or fork requires revision zero and an unused ID. Subsequent writes use the last committed revision. The host supplies the product, actor and timestamp. Unknown fields are rejected.
@@ -52,7 +54,7 @@ A fork inherits active pins and the source transcript from after its latest rese
 
 A context check is committed as `pending` before work starts. Run `hashish vroom run <id> <taskId>` as the submitting actor, or use the map. A claim records the running attempt and a 30-second lease. The host rechecks the grant, skill and catalog revision before invoking the deterministic read. A completion stores a digest, encoded byte count, evidence count and omission count. Raw context stays out of the task result.
 
-Reopen the product and run the task again to recover pending work or an expired claim. A stale worker cannot publish after a replacement claim or an abort. The third interrupted or retryable attempt exhausts the budget. A permanent denial fails immediately. Repeating a terminal task returns its stored status. Running work is limited to 32 unfinished tasks per room. Settle or abort unfinished tasks before resetting or archiving. Recovery is initiated by the host or user, without a background daemon. An external read can repeat after a crash. The transaction guarantees one accepted result.
+Reopen the product and run the task again to recover pending work or an expired claim. A stale worker cannot publish after a replacement claim or an abort. The third interrupted or retryable attempt exhausts the budget. A permanent denial fails immediately. Repeating a terminal task returns its stored status. Running work is limited to 32 unfinished tasks per room. Settle or abort unfinished tasks before resetting or archiving. Revoking the submitter's access leaves their pending tasks in place. A separately authorized reader with write access can fork at a known revision to keep working. Only the original actor can settle the pending task after an operator restores the required grants. Recovery is initiated by the host or user, without a background daemon. An external read can repeat after a crash. The transaction guarantees one accepted result.
 
 ## Compatibility and verification
 

@@ -2,7 +2,7 @@
 
 Hashish uses [Chord](../hashish/internal/chord) to keep each Vroom's transcript, pins, task checkpoints and room summary consistent across process exits. Each write changes one object. The engine authenticates the caller and selects the product directory and scope before using the store. Never accept those values from a browser or agent.
 
-This port follows the [document](https://github.com/earendil-works/pi/tree/24110871cb139a4a4cfb77fcec32cc6ceb147708/packages/chord/src/documents) and [store](https://github.com/earendil-works/pi/tree/24110871cb139a4a4cfb77fcec32cc6ceb147708/packages/chord/src/store) designs in Pi. See the [upstream license](vroom/PI-LICENSE). The V store has its own SQLite format, per-object revisions and pull-based change feed. It retains all document versions for fork history. Pi's host and plugin runtime, generic table/query engine, live subscriptions, cross-batch delta dictionaries, outbox trimming and cross-host synchronization remain outside this implementation.
+This port follows the [document](https://github.com/earendil-works/pi/tree/24110871cb139a4a4cfb77fcec32cc6ceb147708/packages/chord/src/documents) and [store](https://github.com/earendil-works/pi/tree/24110871cb139a4a4cfb77fcec32cc6ceb147708/packages/chord/src/store) designs in Pi. See the [upstream license](vroom/PI-LICENSE). The V store has its own SQLite format, per-object revisions and pull-based change feed. It retains all document versions for fork history. Pi's host and plugin runtime, generic table/query engine, live subscriptions, outbox trimming and cross-host synchronization remain outside this implementation.
 
 ## Storage behavior
 
@@ -24,6 +24,8 @@ A Vroom is an object. Its product ID, room ID and document name form the complet
 Each commit carries an expected revision, request ID and fingerprint of the authenticated request. The durable layer computes that fingerprint over the actor, product and original arguments. A retry with the same fingerprint returns the original revision even after subsequent writes. A different fingerprint with the same ID fails. A different ID at an obsolete revision fails with `Revision conflict`. Read the latest state before proposing another edit.
 
 The connection takes a SQLite `BEGIN IMMEDIATE` lock and repeats the request and revision checks. It writes a receipt, all new immutable versions and their current pointers in one transaction with `synchronous=FULL`. The caller receives success only after commit. An error closes the transaction without publication. Readers use one SQLite snapshot and never create a missing database. The store refuses unknown schema versions.
+
+If a writer exits before commit, its rollback journal can contain the only copy of the last committed pages. The next lookup uses the [private SQLite reader](../hashish/internal/storage/store_sqlite.v). It validates the database and sidecars, opens the existing file with `SQLITE_OPEN_READWRITE` and sets `PRAGMA query_only=ON` for application statements. This lets SQLite perform recovery before returning a receipt. The database directory must permit recovery. Leave the journal in place if recovery fails and restore the original file permissions before retrying.
 
 - One commit carries 1 to 256 distinct document edits totaling at most 1 MiB of UTF-8 names and encoded bodies. An object revision ranges from zero through 2,147,483,647.
 - A watch page returns up to the requested 1 to 100 commits, limited to 4 MiB of logical data. Store the last successfully applied revision and query again until the page is empty. A short page may still have a successor.
@@ -47,6 +49,12 @@ A live document appears as `{"value": ...}`. Its retirement leaves `{}`. Even an
 
 The producer emits inline paths, sets, deletes, text appends, front truncations and array splices. It can send a replacement when cheaper or when a path is reserved. The consumer also handles root array edits, permutations, short tuples and path definitions referenced within the same batch. It rejects unknown verbs, sparse writes, prototype paths, invalid permutations, unresolved references and UTF-16 offsets that split a surrogate pair. It limits each batch to 512 tuples, 65 path segments, signed 32-bit nonnegative indices and bounded JSON and copy work. A fresh batch has no dictionary state. A Pi sender that retains path IDs across batches must provide the definitions again. The V port does not implement JavaScript draft proxies, the Pi diff optimizer or the network transport.
 
+### Compress an ordered stream
+
+By default each change from `watch_delta` can be applied independently. For repeated paths, keep a `DeltaEncoder` per subscriber and document. Pass the explicit change operations to `sender.batch(change.ops)!`. On the receiving side keep one `DeltaDecoder` for that stream and use `receiver.apply(replica, wire)!`. Send batches in revision order. Discard the old stream state after a gap and resume from a full replacement or a newly hydrated replica with fresh codecs.
+
+The first use of a path carries its segments. The second nonconsecutive use defines a numeric ID. Consecutive uses can omit the path only within one batch. A replacement clears both dictionaries, and an invalid batch leaves the receiving dictionary and replica unchanged. Dictionaries are bounded at 4,096 paths with a 2 MiB budget. Restart with a replacement before exceeding these limits. The encoder accepts canonical operations emitted by the V producer. The decoder validates received paths, tuple shapes and edits.
+
 ## Checks and measurements
 
 Run these commands from the repository root with the pinned compiler and Z3 available.
@@ -57,7 +65,7 @@ Run these commands from the repository root with the pinned compiler and Z3 avai
 HASHISH_CHORD_BENCH=1 .tools/v/v -cc gcc hashish/internal/chord/bench_test.v
 ```
 
-Tests exercise concurrent writers, identifier collisions, exact-revision forks, explicit nulls, retirements, scope isolation, rollback after an injected failed write, malformed inputs, schema rejection, truncated history and page boundaries. The four [pure contracts](../hashish/internal/contracts/chord.v) cover commit admission, watch cursor bounds, page sizes and counter invariants. The pinned verifier proved 28 obligations with no skips. The SQLite adapter and operating system remain outside these proofs.
+The [recovery test](../hashish/internal/chord/recovery_test.v) exits a child process after SQLite spills uncommitted pages. It checks that a read-only handle cannot read the hot journal, that the first receipt lookup recovers the committed state and that a retry returns the same revision. Other tests exercise concurrent writers, identifier collisions, exact-revision forks, explicit nulls, retirements, scope isolation, rollback after an injected failed write, malformed inputs, schema rejection, truncated history and page boundaries. The four [pure contracts](../hashish/internal/contracts/chord.v) cover commit admission, watch cursor bounds, page sizes and counter invariants. The pinned verifier proved 28 obligations with no skips. The SQLite adapter and operating system remain outside these proofs.
 
 The benchmark uses a new temporary database and one serial caller. It warms up for 16 iterations and records 256 iterations. Each writes a summary and a new 1,024-byte text entry, looks up the receipt, selects the summary, reads the latest commit and reads all current documents. The workload ends with 272 commits, 544 document versions, 285,218 logical stored bytes and 281,424 live bytes. Each timed call includes opening and closing its connection. The script reports nearest-rank percentiles in microseconds and operation counts divided by the measured time for each operation.
 

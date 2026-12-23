@@ -4,7 +4,7 @@ import hashish.internal.contracts
 import hashish.internal.model { digest, field, sorted_keys, str_field, strings_any, valid_principal }
 import hashish.internal.schema { catalog_blank, schema_integer }
 import hashish.internal.sqlite
-import hashish.internal.storage { connect_sqlite, private_sqlite_path, private_sqlite_writer }
+import hashish.internal.storage { private_sqlite_reader, private_sqlite_path, private_sqlite_writer }
 import json2
 import os
 import time
@@ -108,7 +108,7 @@ pub fn read(root string, products []string) !json2.Any {
 	board := scope(products)!
 	path := private_sqlite_path(root, database)!
 	if !os.exists(path) { return empty() }
-	mut db := connect_sqlite(path, storage.sqlite_read_only)!
+	mut db := private_sqlite_reader(root, database)!
 	defer { db.close() }
 	db.exec(pragmas + 'BEGIN;')!
 	// A first writer may still be committing both the schema and the edit.

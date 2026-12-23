@@ -131,3 +131,43 @@ fn test_pi_delta_reference_conformance() ! {
 	}
 	assert rejections == 8
 }
+
+// Path IDs persist across pages. Short forms do not. A failed page cannot
+// poison the next decode and a fresh reader can start at any replacement.
+fn test_pi_stream_dictionary_replay_and_restart() ! {
+	mut sender := DeltaEncoder{}
+	mut receiver := DeltaDecoder{}
+	mut state := parse_json('{"s":""}')!
+	for data in [
+		['[["a",["s"],"a"],["a",["s"],"b"]]', '[["a",["s"],"a"],["a","b"]]'],
+		['[["a",["s"],"c"]]', '[["#",0,["s"]],["a",0,"c"]]'],
+		['[["a",["s"],"d"]]', '[["a",0,"d"]]'],
+	] {
+		ops := sender.batch(wire(data[0])!)!
+		assert encode(ops) == data[1]
+		state = receiver.apply(state, ops)!
+	}
+	assert encode(state) == '{"s":"abcd"}'
+	if _ := receiver.apply(state, wire('[["a","e"]]')!) { assert false }
+	if _ := receiver.apply(state, wire('[["#",0,["missing"]],["a",0,"e"]]')!) { assert false }
+	assert encode(receiver.apply(state, wire('[["a",0,"e"]]')!)!) == '{"s":"abcde"}'
+	if _ := sender.batch(wire('[["r",{}],["unknown",[]]]')!) { assert false }
+	assert encode(sender.batch(wire('[["a",["s"],"x"]]')!)!) == '[["a",0,"x"]]'
+	restart := sender.batch(wire('[["r",{"s":"new"}],["a",["s"],"!"]]')!)!
+	assert encode(restart) == '[["r",{"s":"new"}],["a",["s"],"!"]]'
+	state = receiver.apply(state, restart)!
+	assert state == apply_delta(json2.Any(json2.null), restart)!
+	if _ := receiver.apply(state, wire('[["a",0,"x"]]')!) { assert false }
+}
+
+fn test_delta_encoder_keeps_nested_arguments_and_distinct_paths() ! {
+	mut sender := DeltaEncoder{}
+	mut receiver := DeltaDecoder{}
+	mut base := parse_json('{"items":[0,1],"k":false}')!
+	canonical := wire('[["p",["items"],1,0,[4,5]],["m",["items"],[3,2,1,0]],["s",["k"],true],["d",["k"]]]')!
+	encoded := sender.batch(canonical)!
+	assert encode(encoded) == '[["p",["items"],1,0,[4,5]],["m",[3,2,1,0]],["s",["k"],true],["d"]]'
+	base = receiver.apply(base, encoded)!
+	assert encode(base) == '{"items":[1,5,4,0]}'
+	assert encode(sender.batch(wire('[["s",["k"],null]]')!)!) == '[["#",0,["k"]],["s",0,null]]'
+}

@@ -4,7 +4,8 @@ import hashish.internal.sqlite
 import os
 
 pub const sqlite_read_only = 1
-pub const sqlite_read_write_create = 2 | 4
+pub const sqlite_read_write = 2
+pub const sqlite_read_write_create = sqlite_read_write | 4
 
 pub fn connect_sqlite(path string, mode int) !&sqlite.Connection {
 	return sqlite.open(path, mode)
@@ -32,6 +33,19 @@ pub fn private_sqlite_path(root string, database string) !string {
 		}
 	}
 	return path
+}
+
+// The first read after an interrupted commit may need to roll back a hot
+// journal. Let SQLite recover existing files without granting CREATE. Keep
+// application SQL read-only. Callers choose their snapshot transaction.
+pub fn private_sqlite_reader(root string, database string) !&sqlite.Connection {
+	path := private_sqlite_path(root, database)!
+	mut db := connect_sqlite(path, sqlite_read_write)!
+	db.exec('PRAGMA trusted_schema = OFF; PRAGMA busy_timeout = 5000; PRAGMA query_only = ON;') or {
+		db.close()
+		return err
+	}
+	return db
 }
 
 pub fn private_sqlite_writer(root string, database string) !&sqlite.Connection {

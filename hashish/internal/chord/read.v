@@ -43,7 +43,7 @@ fn snapshot(root string, scope string, id string, point int, names []string) !Sn
 	address(scope, id)!
 	path := private_sqlite_path(root, database)!
 	if !os.exists(path) || point == 0 { return empty(id, point) }
-	mut db, exists := reader(path)!
+	mut db, exists := reader(root)!
 	defer { db.close() }
 	if !exists { return empty(id, point) }
 	head := latest(db, scope, id)!
@@ -82,7 +82,7 @@ pub fn list(root string, scope string, doc string) ![]Snapshot {
 	mut result := []Snapshot{}
 	path := private_sqlite_path(root, database)!
 	if !os.exists(path) { return result }
-	mut db, exists := reader(path)!
+	mut db, exists := reader(root)!
 	defer { db.close() }
 	if !exists { return result }
 	for row in db.query('SELECT h.object_id,
@@ -155,7 +155,7 @@ pub fn watch(root string, scope string, id string, since int, limit int) ![]Chan
 	address(scope, id)!
 	path := private_sqlite_path(root, database)!
 	if os.exists(path) {
-		mut db, exists := reader(path)!
+		mut db, exists := reader(root)!
 		defer { db.close() }
 		if exists { return page(db, scope, id, since, latest(db, scope, id)!, limit) }
 	}

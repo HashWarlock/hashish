@@ -27,7 +27,7 @@ pub fn metrics(root string, scope string) !json2.Any {
 	key(scope)!
 	path := private_sqlite_path(root, database)!
 	if !os.exists(path) { return store_counts(0, 0, 0, 0, 0, 0, 0)! }
-	mut db, exists := reader(path)!
+	mut db, exists := reader(root)!
 	defer { db.close() }
 	if !exists { return store_counts(0, 0, 0, 0, 0, 0, 0)! }
 	history := db.query('SELECT COUNT(DISTINCT object_id),COUNT(*),

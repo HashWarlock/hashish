@@ -1,18 +1,19 @@
 module contracts
 
-// Only the two storage modes used by Hashish are accepted. SQLite treats
-// an empty name as a temporary file and a NUL ends the native path early.
+// Accept read-only, read/write existing and read/write with creation.
+// SQLite treats an empty name as a temporary file and a NUL ends the native path early.
 // A zero result denies the open before calling SQLite.
 pub fn sqlite_open_flags(mode int, path_bytes int, has_nul bool) i32
 	ensures
-		result == 0 || result == 1 || result == 6
+		result == 0 || result == 1 || result == 2 || result == 6
 		(result == 1) == (mode == 1 && path_bytes > 0 && !has_nul)
+		(result == 2) == (mode == 2 && path_bytes > 0 && !has_nul)
 		(result == 6) == (mode == 6 && path_bytes > 0 && !has_nul)
 {
 	if path_bytes <= 0 || has_nul {
 		return 0
 	}
-	if mode == 1 || mode == 6 {
+	if mode == 1 || mode == 2 || mode == 6 {
 		return i32(mode)
 	}
 	return 0
