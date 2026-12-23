@@ -49,6 +49,7 @@ fn check_link_pair(label string, tuple string, split bool, segments [][]u8, bina
 	}
 	as_text := encode_text(frame) or { return error(label + ' encode_text ' + err.msg()) }
 	assert as_text == text, label
+	assert describe_message(frame)! == tuple, label
 	as_binary := encode_binary(frame) or { return error(label + ' encode_binary ' + err.msg()) }
 	assert as_binary == binary, label
 	from_text := decode_text(text) or { return error(label + ' decode_text ' + err.msg()) }

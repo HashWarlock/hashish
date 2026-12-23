@@ -2,6 +2,7 @@ module engine
 
 import hashish.internal.auth { Identity }
 import hashish.internal.catalog { init_catalog }
+import hashish.internal.chord
 import hashish.internal.model { encode, field, parse_json, pretty, str_field, string_list, strings_any }
 import hashish.internal.roomsearch
 import hashish.internal.storage { local, read_object, write_new }
@@ -612,4 +613,82 @@ fn test_dashboard_checks_each_launchers_grants_and_active_rooms_on_every_read() 
 	assert field(after, 'tiles').as_array().len == 3
 	assert !encode(after).contains(id)
 	map_denied(session, save.replace('"revision":0', '"revision":1'))!
+}
+
+struct MapLinkLog {
+mut:
+	frames []string
+	finished bool
+	lost bool
+}
+
+// The same signed-in execution path runs on any ordered byte transport.
+// Use the map fixture to exercise the actual broker, durable reader and
+// product boundary on every OS, without requiring a live OAuth server.
+fn test_map_subscription_uses_the_selected_product_over_memory() ! {
+	base := os.join_path(os.temp_dir(), 'hs-stream-' + rand.uuid_v4())
+	defer { os.rmdir_all(base) or {} }
+	first := os.join_path(base, 'dispatch')
+	second := os.join_path(base, 'returns')
+	host := map_fixture(first, 'dispatch')!
+	other := map_fixture(second, 'returns')!
+	sources := [map_source(first, host)!, map_source(second, other)!]
+	session := MapSession{sources}
+	id := rand.uuid_v4()
+	handoff_fixture_write(session, 'dispatch', id, 0, 'Packing line')!
+	handoff_fixture_write(session, 'returns', id, 0, 'Different product')!
+	handoff_fixture_write(session, 'dispatch', id, 1, 'Confirm the manifest')!
+	for allowed in [true, false] {
+		origin := if allowed {
+			sources[0]
+		} else {
+			map_source(first, Host{ ...host, actor: 'viewer' })!
+		}
+		mut stream := RoomLink{
+			room: id
+			source: origin
+			channel: chord.link_channel(chord.LinkChannelOptions{
+				codec: .text
+				incarnation: rand.uuid_v4()
+				calls: i64(1)
+			}, 0)!
+		}
+		mut local, mut client := chord.memory_link_pair()
+		mut log := &MapLinkLog{}
+		mut connection := chord.telling_link(mut local, chord.TellingLinkEvents{
+			link_lost: fn [mut log] () { log.lost = true }
+			link_closed: fn [mut log] () { log.finished = true }
+		})
+		client.on_message(fn [mut client, mut log] (bytes []u8) {
+			log.frames << bytes.bytestr()
+			match log.frames.len {
+				1 {
+					client.send('["h",5,"00000000-0000-4000-8000-000000000001",1]'.bytes())
+					client.send('["H",1,"hashish.vroom.watch",1,"8bb526bc07a20964",[0,{"since":0}],["hashish",{}]]'.bytes())
+				}
+				2 {
+					client.send('["a"]'.bytes())
+					client.send('["R",1]'.bytes())
+				}
+				else {}
+			}
+		})
+		mut failed := false
+		stream.run(mut connection, fn [mut client] () ! {
+			if client.pump(16) == 0 { return error('Stalled Vroom test reader') }
+		}) or { failed = true }
+		client.pump(16)
+		assert client.is_closed() && local.is_closed() && log.lost && !log.finished
+		assert failed == !allowed
+		assert log.frames[0].starts_with('["h",5,')
+		if allowed {
+			assert log.frames.len == 2
+			assert log.frames[1].starts_with('["b",')
+			assert log.frames[1].contains('Confirm the manifest')
+			assert !log.frames[1].contains('Different product')
+			assert stream.cursor == 2 && !stream.outstanding
+		} else {
+			assert log.frames.len == 1 && stream.cursor == 0
+		}
+	}
 }

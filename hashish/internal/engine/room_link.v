@@ -1,14 +1,11 @@
 module engine
 
-import encoding.base64
 import hashish.internal.chord
 import hashish.internal.contracts
 import hashish.internal.model { field, str_field }
-import hashish.internal.nativeprocess
 import hashish.internal.roomfs
 import hashish.internal.schema { schema_integer }
 import json2
-import os
 import rand
 import time
 
@@ -149,41 +146,12 @@ fn (mut link RoomLink) poll(now_ms i64) ![]chord.LinkEffect {
 	return emitted
 }
 
-// stdin carries one base64 frame per line in either mode. Bound the input
-// before the decoder sees it. Only tiny control frames are valid here.
-struct LinkInput {
-mut:
-	buffer string
-}
-
-fn (mut input LinkInput) next() !([]u8, bool) {
-	if !input.buffer.contains('\n') {
-		chunk, eof := nativeprocess.link_input()!
-		if eof {
-			if input.buffer != '' { return error('Unterminated link frame') }
-			return []u8{}, true
-		}
-		input.buffer += chunk
-	}
-	line := input.buffer.index('\n') or {
-		if input.buffer.len > 8193 { return error('Oversized link frame') }
-		return []u8{}, false
-	}
-	raw := input.buffer[..line].trim_string_right('\r')
-	input.buffer = input.buffer[line + 1..]
-	if raw.len == 0 || raw.len > 8192 { return error('Invalid link frame length') }
-	data := base64.decode_strict(raw)!
-	if base64.encode(data) != raw { return error('Malformed link input') }
-	return data, false
-}
-
-fn (mut link RoomLink) dispatch(effects []chord.LinkEffect) !bool {
-	mut output := os.stdout()
+fn (mut link RoomLink) dispatch(mut wire chord.ByteLink, inbox &RoomInbox, effects []chord.LinkEffect) !bool {
 	for effect in effects {
 		match effect.kind {
 			.write {
-				output.writeln(base64.encode(effect.data))!
-				output.flush()
+				wire.send(effect.data)
+				if inbox.ended || inbox.rejected { return error('Vroom output failed') }
 			}
 			.message {
 				release := link.accept(effect.frame)!
@@ -199,12 +167,64 @@ fn (mut link RoomLink) dispatch(effects []chord.LinkEffect) !bool {
 	return false
 }
 
+// A port may already have buffered messages when the owner registers its
+// listener. Never process a nested send or read product data in a callback.
+struct RoomInbox {
+mut:
+	messages [][]u8
+	rejected bool
+	ended    bool
+}
+
+fn (mut inbox RoomInbox) accept(data []u8) {
+	if inbox.ended || inbox.rejected { return }
+	if data.len == 0 || data.len > 6144 || inbox.messages.len >= 32 {
+		inbox.rejected = true
+		inbox.messages = [][]u8{}
+		return
+	}
+	inbox.messages << data[..data.len].clone()
+}
+
+// The owner controls when one turn ends. The peer only supplies frames.
+// The launcher sets the identity and room before the first byte is sent.
+fn (mut link RoomLink) run(mut wire chord.ByteLink, advance fn () !) ! {
+	clock := time.new_stopwatch()
+	mut inbox := &RoomInbox{}
+	defer { wire.close() }
+	wire.on_close(fn [mut inbox] () { inbox.ended = true })
+	wire.on_message(fn [mut inbox] (data []u8) { inbox.accept(data) })
+	if inbox.ended || inbox.rejected { return error('Vroom link unavailable') }
+	greeting := link.channel.start()!
+	link.dispatch(mut wire, inbox, greeting)!
+	for {
+		if !inbox.rejected && !inbox.ended && inbox.messages.len == 0 { advance()! }
+		if inbox.rejected { return error('Unexpected Vroom link backlog') }
+		if inbox.ended {
+			link.channel.peer_closed()!
+			return
+		}
+		if inbox.messages.len > 0 {
+			data := inbox.messages.pop_left()
+			events := link.channel.receive(data, clock.elapsed().milliseconds())!
+			if link.dispatch(mut wire, inbox, events)! {
+				link.channel.close()!
+				return
+			}
+		}
+		now := clock.elapsed().milliseconds()
+		control := link.channel.tick(now, 0)!
+		link.dispatch(mut wire, inbox, control)!
+		changes := link.poll(now)!
+		link.dispatch(mut wire, inbox, changes)!
+	}
+}
+
 fn serve_room_link(root string, policy string, room string, codec string) ! {
 	if !roomfs.valid_room(room) || codec !in ['text', 'binary', 'text+deflate', 'binary+deflate'] {
 		return error('Expected a room ID and link codec')
 	}
 	source := map_source(root, harness_host(policy))!
-	clock := time.new_stopwatch()
 	mut link := RoomLink{
 		source:      source
 		room:        room
@@ -219,26 +239,7 @@ fn serve_room_link(root string, policy string, room string, codec string) ! {
 			calls:       i64(1)
 		}, 0)!
 	}
-	greeting := link.channel.start()!
-	link.dispatch(greeting)!
-	mut input := LinkInput{}
-	for {
-		data, eof := input.next()!
-		if eof {
-			link.channel.peer_closed()!
-			return
-		}
-		if data.len > 0 {
-			events := link.channel.receive(data, clock.elapsed().milliseconds())!
-			if link.dispatch(events)! {
-				link.channel.close()!
-				return
-			}
-		}
-		now := clock.elapsed().milliseconds()
-		control := link.channel.tick(now, 0)!
-		link.dispatch(control)!
-		changes := link.poll(now)!
-		link.dispatch(changes)!
-	}
+	mut pipe := &RoomPipe{}
+	mut wire := chord.ipc_link(mut pipe)
+	link.run(mut wire, fn [mut pipe] () ! { pipe.advance()! })!
 }

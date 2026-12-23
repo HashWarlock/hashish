@@ -51,6 +51,10 @@ Only choose `text+deflate` or `binary+deflate` when the client supports raw DEFL
 
 Hashish caps a frame, a wire part and a decoded part at 4 MiB each. Use bounded inflation. The [owner implementation](../../hashish/internal/chord/link_part.v) rejects corrupt or trailing streams. The decoder also limits JSON depth and element count. Pi allows larger untrusted parts and can defer opening malformed plain parts until delivery. Hashish validates plain parts during decoding.
 
+## Transport adapters
+
+The [transport guide](transports.md) covers V memory links, close notifications, IPC and WebSocket adapters. It includes the source inventory and commands for the real child and loopback tests.
+
 ## Verify the port
 
 [Source pin](upstream.json) · [Pi link sources](https://github.com/earendil-works/pi/tree/24110871cb139a4a4cfb77fcec32cc6ceb147708/packages/chord/src/link) · [License](PI-LICENSE) · [Measurements](quality.md#chord-link-codecs)
@@ -65,4 +69,4 @@ The comparison reads the pinned Git objects with Node 24. The V tests use a [che
 
 The [Linux integration](../../test/integration/vroom-link.mjs) uses disposable OAuth accounts, the native keystore and a second writer. It checks replay, pressure from unacknowledged pages, compression with an independent inflater, live commits, invalid input, release and permission loss.
 
-This local subscription is specific to Hashish. The browser continues using its existing signed-in loopback API. Network transports, worker links, general remote calls and multi-host synchronization remain [open work](parity.md).
+This local subscription is specific to Hashish. The browser continues using its existing signed-in loopback API. Production network sessions, worker hosting, general remote calls and multi-host synchronization remain [open work](parity.md).

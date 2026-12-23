@@ -1,0 +1,166 @@
+{
+  "revision": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "entry": "packages/chord/src/link/index.ts",
+  "api": [
+    {
+      "symbol": "binaryCodec",
+      "file": "binary.ts",
+      "implementation": "encode_binary",
+      "source": "link_binary.v",
+      "test": "link_conformance_test.v",
+      "status": "Partial",
+      "behavior": "Binary envelopes, segments and compressed bytes match all 85 fixtures and four length cases.",
+      "scope": "Hashish rejects invalid plain JSON during decode. Pi can defer parsing."
+    },
+    {
+      "symbol": "IpcPort",
+      "file": "ipc.ts",
+      "implementation": "IpcPort",
+      "source": "link_ipc.v",
+      "test": "link_ipc_test.v",
+      "status": "Adapted",
+      "behavior": "One token binds a pair of receive and disconnect callbacks. A missing payload marks a non-byte event.",
+      "scope": "V returns a token for detaching both callbacks. Node uses listener identity."
+    },
+    {
+      "symbol": "ipcLink",
+      "file": "ipc.ts",
+      "implementation": "ipc_link",
+      "source": "link_ipc.v",
+      "test": "link_ipc_child_test.v",
+      "status": "Adapted",
+      "behavior": "Backpressure preserves the link. Send failures and disconnects terminate once. A forked test child exits mid-send.",
+      "scope": "Node advanced serialization uses a test bridge. The production CLI uses local pipes."
+    },
+    {
+      "symbol": "Link",
+      "file": "link.ts",
+      "implementation": "ByteLink",
+      "source": "link_end.v",
+      "test": "link_transport_test.v",
+      "status": "Adapted",
+      "behavior": "One receiver and one close callback per endpoint. Late registration and closure during delivery are replayed.",
+      "scope": "Queues and frames have local limits. Each adapter requires serialized calls."
+    },
+    {
+      "symbol": "memoryLinkPair",
+      "file": "link.ts",
+      "implementation": "memory_link_pair",
+      "source": "link_memory.v",
+      "test": "link_memory_test.v",
+      "status": "Adapted",
+      "behavior": "Two directions share a FIFO. Closing an endpoint is immediate and peer termination is deferred.",
+      "scope": "The V owner explicitly pumps the loop. Send snapshots the active bytes."
+    },
+    {
+      "symbol": "Codec",
+      "file": "message.ts",
+      "implementation": "LinkCodec",
+      "source": "link_channel.v",
+      "test": "link_conformance_test.v",
+      "status": "Partial",
+      "behavior": "Protocol 5 text and binary conversions use one validated envelope.",
+      "scope": "The V channel currently selects between built-in codecs only."
+    },
+    {
+      "symbol": "Message",
+      "file": "message.ts",
+      "implementation": "LinkFrame",
+      "source": "link_text.v",
+      "test": "link_conformance_test.v",
+      "status": "Partial",
+      "behavior": "All 20 message kinds use validated tuples with separate byte segments.",
+      "scope": "Typed application payloads and multi-host forwarding remain incomplete."
+    },
+    {
+      "symbol": "Compression",
+      "file": "part.ts",
+      "implementation": "origin_part",
+      "source": "link_part.v",
+      "test": "link_part_test.v",
+      "status": "Partial",
+      "behavior": "The owner tries raw DEFLATE level 1 above 16 KiB and keeps only smaller results.",
+      "scope": "Host-supplied compression implementations and Pi counter integration remain open."
+    },
+    {
+      "symbol": "Inflated",
+      "file": "part.ts",
+      "implementation": "open_part",
+      "source": "link_part.v",
+      "test": "link_part_test.v",
+      "status": "Partial",
+      "behavior": "Corrupt, oversized, valid and trailing streams are tested independently.",
+      "scope": "V returns an error or value. Upstream also caches an inflation result."
+    },
+    {
+      "symbol": "PartLimits",
+      "file": "part.ts",
+      "implementation": "LinkPartLimits",
+      "source": "link_part.v",
+      "test": "link_part_test.v",
+      "status": "Adapted",
+      "behavior": "Wire and decoded part budgets are enforced independently.",
+      "scope": "Hashish caps both at 4 MiB, including for local transports."
+    },
+    {
+      "symbol": "TellingLink",
+      "file": "telling.ts",
+      "implementation": "TellingLink",
+      "source": "link_telling.v",
+      "test": "link_memory_test.v",
+      "status": "Matched",
+      "behavior": "Owner notices distinguish local loss from peer closure. A silent end still calls the close listener.",
+      "scope": "The caller must retain exclusive control of the inner close listener."
+    },
+    {
+      "symbol": "TellingLinkEvents",
+      "file": "telling.ts",
+      "implementation": "TellingLinkEvents",
+      "source": "link_telling.v",
+      "test": "link_transport_test.v",
+      "status": "Matched",
+      "behavior": "Local loss precedes the listener. A peer notification follows it. Reentry does not notify twice.",
+      "scope": "A silent end assumes the caller already knows the termination reason."
+    },
+    {
+      "symbol": "describeMessage",
+      "file": "text.ts",
+      "implementation": "describe_message",
+      "source": "link_text.v",
+      "test": "link_conformance_test.v",
+      "status": "Adapted",
+      "behavior": "All pinned tuples are reproduced without their attached binary payloads.",
+      "scope": "The returned tuple can contain sensitive JSON and must stay out of logs."
+    },
+    {
+      "symbol": "textCodec",
+      "file": "text.ts",
+      "implementation": "encode_text",
+      "source": "link_text.v",
+      "test": "link_conformance_test.v",
+      "status": "Partial",
+      "behavior": "Byte-bearing text tuples, explicit segment sizes and deferred compressed parts match the corpus.",
+      "scope": "Number formatting outside the corpus and alternate spellings need more comparisons."
+    },
+    {
+      "symbol": "WebSocketLike",
+      "file": "websocket.ts",
+      "implementation": "WebSocketLike",
+      "source": "link_socket.v",
+      "test": "link_socket_test.v",
+      "status": "Adapted",
+      "behavior": "The owner supplies the socket. Callback tokens support detachment and no-op removal.",
+      "scope": "V models binary buffers as byte arrays and other frames as strings."
+    },
+    {
+      "symbol": "webSocketLink",
+      "file": "websocket.ts",
+      "implementation": "web_socket_link",
+      "source": "link_socket.v",
+      "test": "link_socket_loopback_test.v",
+      "status": "Adapted",
+      "behavior": "Buffered sends, open, text rejection, error and close ordering are replayed. A real loopback covers code 1009.",
+      "scope": "No production dialer, server or remote product authorization is enabled."
+    }
+  ]
+}

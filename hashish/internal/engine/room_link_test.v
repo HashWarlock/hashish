@@ -194,3 +194,33 @@ fn test_vroom_link_rejects_malformed_line_buffers() {
 		}
 	}
 }
+
+fn test_room_link_control_queue_refuses_unbounded_or_invalid_input() {
+	mut inbox := RoomInbox{}
+	large := []u8{len: 6144, cap: 60000}
+	for _ in 0 .. 32 { inbox.accept(large) }
+	assert !inbox.rejected && inbox.messages.len == 32
+	assert inbox.messages[0].cap == 6144
+	inbox.accept([u8(1)])
+	assert inbox.rejected && inbox.messages.len == 0
+	inbox.accept([u8(2)])
+	assert inbox.messages.len == 0
+	for n in [0, 6145] {
+		mut bad := RoomInbox{}
+		bad.accept([]u8{len: n})
+		assert bad.rejected && bad.messages.len == 0
+	}
+}
+
+fn test_room_link_initial_backlog_never_bypasses_the_input_limit() ! {
+	mut local, mut peer := chord.memory_link_pair()
+	for _ in 0 .. 33 { peer.send('["p"]'.bytes()) }
+	assert peer.pump(33) == 33
+	mut room := room_link_fixture()!
+	if _ := room.run(mut local, fn () ! { return error('Unexpected advance') }) {
+		assert false
+	} else {
+		assert err.msg() == 'Vroom link unavailable'
+	}
+	assert local.is_closed() && peer.pump(2) == 1 && peer.is_closed()
+}

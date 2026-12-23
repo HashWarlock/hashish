@@ -2,6 +2,21 @@
 
 For transcript search, see the [pinned comparisons and benchmark](search.md#reference-checks-and-timings) and [raw samples](search-measurements.json).
 
+## In-memory link transport
+
+The [transport benchmark](../../hashish/internal/chord/link_transport_bench_test.v) sends one batch over a native V memory pair. Each request triggers one echo. Two pump calls drain the requests and replies. The timer covers both byte copies, queue operations and callbacks. Payload generation and byte-by-byte reply verification are outside the timed interval, as are codecs, authentication, storage, pipes and network activity.
+
+| Linux x64 per batch | Total bytes in both directions | Median µs | p95 µs | p99 µs |
+| --- | ---: | ---: | ---: | ---: |
+| 256 requests of 64 B and replies | 32,768 | 86.069 | 670.451 | 842.402 |
+| 8 requests of 64 KiB and replies | 1,048,576 | 306.095 | 697.277 | 1,119.302 |
+
+[Raw timing batches](transport-measurements.json) use GCC 14.2 and V 0.5.3 at 396bde5. Each workload starts with 10 warmups and measures 100 batches. Native CI records each runner separately and verifies counts, bytes and nearest-rank percentiles. These measurements describe one machine and workload. See the [transport guide](transports.md) for ordering, failure and real child and socket checks.
+
+```sh
+HASHISH_TRANSPORT_BENCH=1 .tools/v/v -cc gcc hashish/internal/chord/link_transport_bench_test.v
+```
+
 ## Chord link codecs
 
 The [protocol comparison](link.md#verify-the-port) checks 20 message kinds against the pinned Chord source. The [benchmark](../../hashish/internal/chord/link_bench_test.v) decodes and re-encodes the same 85 frames and verifies every output byte after each timed batch. It runs 10 warmups followed by 100 measured batches per codec. The additional four length boundary cases run in conformance tests only.

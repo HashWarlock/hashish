@@ -114,6 +114,8 @@ jobs:
           # Linux exercises Secret Service on two private buses in the TLS test.
           # macOS exercises its disposable Keychain in the preceding step.
           HASHISH_TEST_KEYSTORE: ${{ runner.os == 'Windows' && '1' || '0' }}
+          HASHISH_LINK_IPC_TEST: '1'
+          HASHISH_LINK_SOCKET_TEST: ${{ runner.os == 'Linux' && '1' || '0' }}
         run: |
           .tools/v/v -cc ${{ matrix.cc }} -o bin/hashish cmd/hashish
           .tools/v/v -cc ${{ matrix.cc }} test hashish cmd/hashish sdk/extension examples/extensions
@@ -160,6 +162,27 @@ jobs:
       - name: Check the Vroom link client over pipes
         shell: bash
         run: node --test test/integration/vroom-follow.test.mjs
+      - name: Measure in-memory Chord transport
+        shell: bash
+        env:
+          HASHISH_TRANSPORT_BENCH: '1'
+        run: |
+          .tools/v/v -cc ${{ matrix.cc }} hashish/internal/chord/link_transport_bench_test.v > "$RUNNER_TEMP/transport-timing.json"
+          node - "$RUNNER_TEMP/transport-timing.json" <<'NODE'
+          const assert = require('node:assert/strict');
+          const batch = require(process.argv[2]);
+          assert.equal(batch.revision, require('./docs/vroom/upstream.json').revision);
+          assert.deepEqual([batch.warmup,batch.samples], [10,100]);
+          for (const [key,n,size] of [['small',256,64],['large',8,65536]]) {
+            const run = batch[key];
+            assert.deepEqual([run.requests,run.frameBytes,run.bytes], [n,size,2*n*size]);
+            assert.equal(run.ns.length, batch.samples);
+            assert.ok(run.ns.every(t => Number.isSafeInteger(t) && t > 0));
+            const sorted = [...run.ns].sort((a,b) => a-b);
+            for (const p of [50,95,99]) assert.equal(run['p'+p+'Ns'], sorted[p-1]);
+          }
+          console.log('Vroom transport batch', JSON.stringify(batch));
+          NODE
       - name: Measure protocol 5 link codecs
         shell: bash
         env:

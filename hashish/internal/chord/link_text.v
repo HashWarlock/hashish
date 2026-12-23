@@ -161,3 +161,10 @@ pub fn encode_text(frame LinkFrame) ![]u8 {
 	}
 	return out
 }
+
+// describe_message returns the tuple without its byte suffix. Like Pi's
+// describeMessage it can contain private JSON. Never include it in telemetry.
+pub fn describe_message(frame LinkFrame) !string {
+	validate_frame(frame)!
+	return link_json(json2.Any(frame.tuple))
+}
