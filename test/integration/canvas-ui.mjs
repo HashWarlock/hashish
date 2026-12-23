@@ -959,8 +959,12 @@ test('plugin settings preview related changes, cancel and apply only the confirm
   product.permissions.push('vroom.handoff');
   product.plugins = pluginInventory(product);
   const requests = await pluginFixture(page,product);
-  await btn('Refresh').click();
   await page.locator('#vroom-message').fill('Keep this local draft');
+  await btn('Refresh').click();
+  // Refresh replaces the inert composer. The settings button only exists
+  // in the new snapshot, so wait for it before checking the restored draft.
+  await btn('Plugin settings').waitFor();
+  assert.equal(await page.locator('#vroom-message').inputValue(),'Keep this local draft');
   await btn('Plugin settings').click();
   const toggle = name => page.getByRole('switch',{name,exact:true});
   assert.equal(await toggle('Search messages').getAttribute('aria-checked'),'true');
