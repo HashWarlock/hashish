@@ -48,7 +48,7 @@ async function openMap(t, { editable = true, mobile = false, prepare } = {}) {
   await page.route('**/*', async route => {
     const req = route.request(), url = new URL(req.url());
     if (url.origin !== origin) return route.abort();
-    if (['/', '/app.js', '/freeform.js', '/app.css'].includes(url.pathname)) {
+    if (['/', '/app.js', '/freeform.js', '/vroom.js', '/app.css'].includes(url.pathname)) {
       return route.fulfill({
         path: fileURLToPath(new URL(url.pathname.slice(1) || 'index.html', assets)),
         headers: { 'Content-Security-Policy': "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self'" },
@@ -300,4 +300,273 @@ test('touch users can inspect a component, discuss it and return to the overview
   await page.locator('#overview').tap();
   await page.getByRole('button', { name:'Discuss Queue' }).waitFor();
   assert.ok(await page.locator('aside').evaluate(el => el.scrollWidth <= el.clientWidth));
+});
+
+// Keep room transcripts out of map.view. The mock intentionally uses the
+// same stale-write and lost-response paths as a second signed-in product user.
+async function openVroom(t, mobile = false) {
+  let product;
+  const { page, open } = await openMap(t, { mobile, prepare: products => {
+    product = products[0];
+    product.permissions.push('case.get','vroom.read','vroom.write','vroom.context','vroom.run','vroom.stats');
+    product.capabilities = {agents:[{name:'mapper',skills:[]}]};
+    product.vrooms = [];
+  } });
+  const calls = [], rooms = new Map();
+  const actor = 'mapper@' + product.user;
+  const add = (room, args) => {
+    const at = new Date().toISOString();
+    room.updatedAt = at;
+    room.revision++;
+    if (args.title) room.title = args.title;
+    if (args.action === 'message') room.messageCount++;
+    if (args.action === 'archive') room.archived = true;
+    if (args.action === 'restore') room.archived = false;
+    if (['pin','unpin'].includes(args.action)) room.pins = room.pins.filter(pin => pin.target !== args.target);
+    if (args.action === 'pin') room.pins.push({ target:args.target, hash:args.hash });
+    if (args.action === 'reset') { room.pins = []; room.messageCount = 0 }
+    if (args.action === 'abort') room.tasks.find(t => t.id === args.taskId).status = 'aborted';
+    room.activeTasks = room.tasks.filter(t => ['pending','running'].includes(t.status)).length;
+    room.pinCount = room.pins.length;
+    room.entries.push({ ...args, actor, at, revision: room.revision });
+    product.vrooms = [...rooms.values()].map(({entries, pins, tasks, ...summary}) => summary);
+  };
+  await page.route(origin + '/api', async route => {
+    const request = route.request().postDataJSON();
+    const { tool, args } = request;
+    if (!tool.startsWith('vroom.')) return route.fallback();
+    calls.push(request);
+    const json = value => route.fulfill({json:value});
+    const deny = () => route.fulfill({status:403,json:{error:'Vroom request declined'}});
+    if (request.product !== product.id || !product.permissions.includes(tool)) return deny();
+    if (tool === 'vroom.stats') return json({product:product.id,
+      storage:{objects:1,commits:4,versions:12,liveBytes:1024,storedBytes:2048},
+      operations:[{action:'vroom.read',completed:12,failure:2,denied:0,p50Ms:3,p95Ms:10,p99Ms:11}]});
+    if (['create','fork'].includes(args.action) && !rooms.has(args.id)) {
+      rooms.set(args.id,{id:args.id, product:product.id, archived:false, pins:[], tasks:[],
+        revision:0, messageCount:0, entries:[]});
+    }
+    const room = rooms.get(args.id);
+    if (!room) return deny();
+    if (tool === 'vroom.read') return json(room);
+    if (tool === 'vroom.run') {
+      const task = room.tasks.find(item => item.id === args.taskId);
+      task.status = 'completed';
+      task.attempt++;
+      task.result = {digest:digest('b'),bytes:1200,evidenceCount:3,omitted:0};
+      add(room,{action:'complete'});
+      return json(room);
+    }
+    if (args.revision !== room.revision) return deny();
+    if (tool === 'vroom.context') return json({id:room.id,product:room.product,revision:room.revision,
+      entries:room.entries.filter(e => e.action === 'message'),evidence:[{title:'Queue',snippet:'Bounded queue'}],
+      rules:[],bytes:700,digest:digest('a'),omitted:0,stale:[]});
+    if (args.action === 'submit') room.tasks.push({id:args.requestId,actor,target:args.target,status:'pending',attempt:0});
+    add(room,args);
+    if (args.message === 'Lost response') return route.abort();
+    return json({id:room.id,revision:room.revision,requestId:args.requestId,taskId:args.requestId});
+  });
+  const btn = name => page.getByRole('button',{name,exact:true});
+  await page.locator(dispatch + ' .node-main').click();
+  await btn('New Vroom').click();
+  await page.getByLabel('Vroom title').fill('Queue reliability');
+  await btn('Create Vroom').click();
+  await page.locator('.vroom-workspace').waitFor();
+  const room = [...rooms.values()][0];
+  assert.equal(calls[0].product,'dispatch');
+  assert.equal(calls[0].args.revision,0);
+  assert.match(room.id,/^[0-9a-f-]{36}$/);
+  return { page, open, product, room, calls, btn, add };
+}
+
+test('create, use, archive, reopen and restore a product Vroom', async t => {
+  const { page, open, room, calls, btn } = await openVroom(t);
+  await page.locator('#vroom-message').fill('Who owns <queue> alerts?');
+  await btn('Post message').click();
+  await page.locator('.room-post').waitFor();
+  assert.equal(await page.locator('.room-post .body').innerText(),'Who owns <queue> alerts?');
+  await page.locator('#vroom-record').selectOption('component:queue');
+  await btn('Pin record').click();
+  await btn('Unpin Queue').waitFor();
+  const pin = calls.find(c => c.args.action === 'pin');
+  assert.equal(pin.args.hash,digest('d'));
+  assert.equal(pin.args.revision,2);
+  assert.equal(calls.filter(c => c.tool === 'vroom.context').length,0);
+  await btn('Build Vroom context').click();
+  await page.getByText('Untrusted room messages').waitFor();
+  assert.deepEqual(calls.at(-1).args,{id:room.id,revision:3});
+  await btn('Close dialog').click();
+  await btn('Run context check').click();
+  await page.getByText(/3 records · 0 omitted/).waitFor();
+  assert.equal(calls.find(c => c.tool === 'vroom.run').args.taskId,calls.find(c => c.args.action === 'submit').args.requestId);
+  await btn('Metrics').click();
+  await page.getByText(/1024 live bytes/).waitFor();
+  assert.deepEqual(await page.locator('.room-metrics tbody td').allTextContents(),['12','2','0','3','10','11']);
+  await btn('Close dialog').click();
+  await btn('Unpin Queue').click();
+  await page.getByText('Pinned records · 0').waitFor();
+  await page.locator('.vroom-settings summary').click();
+  await btn('Archive').click();
+  await btn('Archive Vroom').click();
+  await page.getByText('This Vroom is archived.').waitFor();
+  assert.equal(await page.locator('#vroom-message').count(),0);
+  await open();
+  await btn('Vrooms').click();
+  await page.locator('.room-index summary').click();
+  await page.locator('[data-room]').click();
+  await page.locator('.room-post').waitFor();
+  await page.locator('.vroom-settings summary').click();
+  await btn('Restore').click();
+  await btn('Restore Vroom').click();
+  await page.locator('#vroom-message').waitFor();
+  await btn('Back to map').click();
+  await page.locator('.room-preview [data-room]').waitFor();
+  await btn('Close panel').click();
+  await page.locator(returns + ' .node-main').click();
+  assert.equal(await page.locator('.room-preview').count(),0);
+  assert.ok(calls.every(c => c.product === 'dispatch'));
+});
+
+test('stale revisions preserve drafts, ambiguous writes reconcile, revocation discards private data', async t => {
+  const { page, product, room, add, btn } = await openVroom(t,true);
+  const input = page.locator('#vroom-message');
+  await input.fill('Keep my draft');
+  add(room,{action:'message',message:'A concurrent edit'});
+  await btn('Post message').tap();
+  await page.getByText('A concurrent edit').waitFor();
+  assert.equal(await input.inputValue(),'Keep my draft');
+  await input.fill('Lost response');
+  await btn('Post message').tap();
+  await page.getByText('Lost response',{exact:true}).waitFor();
+  assert.equal(await input.inputValue(),'');
+  assert.equal(room.messageCount,2);
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth &&
+    document.querySelector('#board').scrollWidth <= innerWidth));
+  await btn('Build Vroom context').tap();
+  await page.getByText('Untrusted room messages').waitFor();
+  product.permissions = ['map.view'];
+  product.vrooms = [];
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  await page.locator(dispatch).waitFor();
+  assert.equal(await page.locator('.vroom-workspace, #content > *, .room-preview').count(),0);
+  assert.equal(await btn('Vrooms').count(),0);
+});
+
+test('Vroom checks require the submitting actor and active checks block archiving', async t => {
+  const {page,product,room,add,btn,calls} = await openVroom(t);
+  const task = {id:'queue-check',actor:'mapper@' + product.user,target:'component:queue',attempt:1};
+  room.tasks.push({...task,status:'running',leaseUntil:Date.now()-1000},
+    {...task,id:'other-check',actor:'curator@' + product.user,status:'pending'},
+    {...task,id:'abort-me',status:'running',leaseUntil:Date.now()+60000});
+  add(room,{action:'submit'});
+  await btn('Refresh').click();
+  await btn('Resume check').waitFor();
+  assert.equal(await btn('Abort check').count(),2);
+  await page.locator('.vroom-settings summary').click();
+  await page.getByText(/Finish or abort/).waitFor();
+  assert.equal(await btn('Archive').count(),0);
+  await btn('Resume check').click();
+  await page.getByText(/completed · Attempt 2/).waitFor();
+  assert.equal(calls.find(c => c.tool === 'vroom.run').args.taskId,task.id);
+  await btn('Abort check').click();
+  await page.getByText(/aborted · Attempt 1/).waitFor();
+  assert.equal(calls.find(c => c.args.action === 'abort').args.taskId,'abort-me');
+  product.permissions = ['map.view','vroom.read'];
+  await btn('Refresh').click();
+  await page.getByText('Read-only access').waitFor();
+  assert.equal(await page.locator('#vroom-message, #vroom-record, .vroom-settings').count(),0);
+  assert.equal(await btn('Build Vroom context').count(),0);
+  assert.equal(await btn('Metrics').count(),0);
+});
+
+test('Vroom fork uses the selected source revision and isolates edits', async t => {
+  const {page,room,btn,calls} = await openVroom(t);
+  const manage = page.locator('.vroom-settings summary');
+  await manage.click();
+  await btn('Fork').click();
+  await btn('Fork Vroom').click();
+  await page.getByRole('heading',{name:'Copy of Queue reliability'}).waitFor();
+  const fork = calls.find(c => c.args.action === 'fork').args;
+  assert.equal(fork.sourceId,room.id);
+  assert.equal(fork.sourceRevision,room.revision);
+  assert.equal(fork.revision,0);
+  assert.notEqual(fork.id,room.id);
+  await manage.click();
+  await btn('Rename').click();
+  await page.getByLabel('Vroom title').fill('Retry policy');
+  await btn('Rename Vroom').click();
+  await page.getByRole('heading',{name:'Retry policy'}).waitFor();
+  await manage.click();
+  await btn('Reset context').click();
+  await page.locator('dialog').getByRole('button',{name:'Reset context'}).click();
+  await page.getByText('Started a new context').waitFor();
+  assert.equal(calls.find(c => c.args.action === 'reset').args.id,fork.id);
+  assert.equal(room.revision,1);
+});
+
+function withVroomDirectory(products) {
+  const [dispatch,returns] = products;
+  const summary = (product,id,title,archived = false) => ({
+    product,id,title,archived,revision:1,messageCount:1,pinCount:0,updatedAt:'2026-01-01T00:00:00Z',
+  });
+  dispatch.permissions.push('vroom.read');
+  returns.permissions.push('vroom.read');
+  dispatch.vrooms = [summary('dispatch','8147-abcd','Missed alerts'),
+    summary('dispatch','2248-efab','Queue review',true),
+    summary('other','1111-aaaa','Wrong product')];
+  returns.vrooms = [summary('returns','8491-beef','Queue delays')];
+}
+
+test('Vroom directory searches only authorized summaries without fetching transcripts', async t => {
+  let products;
+  const {page} = await openMap(t,{prepare:items => { products = items; withVroomDirectory(items) }});
+  await page.locator('#rooms').click();
+  const links = page.locator('.room-index .room-link strong');
+  const query = page.getByRole('searchbox',{name:'Search Vrooms'});
+  const scope = page.getByLabel('Vroom product');
+  const status = page.getByLabel('Vroom status');
+  const calls = [];
+  page.on('request', req => { if (req.method() === 'POST') calls.push(req.postDataJSON().tool) });
+  assert.deepEqual(await links.allTextContents(),['Missed alerts','Queue review','Queue delays']);
+  await query.fill(' DISPATCH   qUEue ');
+  await page.getByText('Queue review').waitFor();
+  assert.deepEqual(await links.allTextContents(),['Queue review']);
+  await query.fill('8147-ABC');
+  assert.deepEqual(await links.allTextContents(),['Missed alerts']);
+  await query.fill('queue');
+  await scope.selectOption('returns');
+  assert.deepEqual(await links.allTextContents(),['Queue delays']);
+  await status.selectOption('archived');
+  await page.getByText('No Vrooms match these filters.').waitFor();
+  await page.getByRole('button',{name:'Clear filters'}).click();
+  await status.selectOption('active');
+  assert.deepEqual(await links.allTextContents(),['Missed alerts','Queue delays']);
+  assert.deepEqual(calls,[]);
+  await query.fill('returns');
+  products[1].permissions = ['map.view'];
+  await page.locator('#refresh').click();
+  await scope.waitFor({state:'hidden'});
+  assert.equal(await query.inputValue(),'');
+  assert.deepEqual(await links.allTextContents(),['Missed alerts','Queue review']);
+  assert.deepEqual(calls,['map.view']);
+});
+
+test('mobile Vroom directory pages large lists and finds archived rooms beyond the first page', async t => {
+  const {page} = await openMap(t,{mobile:true,prepare:products => {
+    withVroomDirectory(products);
+    const seed = products[0].vrooms[1];
+    products[0].vrooms = Array.from({length:60},(_,i) => ({...seed,title:'Operations ' + i,id:String(i)}));
+  }});
+  await page.setViewportSize({width:320,height:810});
+  await page.locator('#rooms').tap();
+  await page.getByLabel('Vroom product').selectOption('dispatch');
+  await page.getByLabel('Vroom status').selectOption('archived');
+  const links = page.locator('.room-index .room-link');
+  assert.equal(await links.count(),50);
+  await page.getByRole('button',{name:'Show more Vrooms'}).tap();
+  assert.equal(await links.count(),60);
+  await page.getByRole('searchbox',{name:'Search Vrooms'}).fill('operations 59');
+  assert.equal(await links.count(),1);
+  await page.getByText('Operations 59').waitFor();
+  assert.ok(await page.locator('#board').evaluate(el => el.scrollWidth <= el.clientWidth));
 });

@@ -318,3 +318,39 @@ fn test_map_comments_need_a_second_principal_before_becoming_context() ! {
 	assert after['index']! == before['index']!
 	assert str_field(after['products']!.as_array()[0].as_map(), 'discussionDigest') != str_field(product, 'discussionDigest')
 }
+
+fn test_vroom_is_scoped_to_product_and_direct_reader() ! {
+	base := os.join_path(os.temp_dir(), 'hs-vroom-' + rand.uuid_v4())
+	defer { os.rmdir_all(base) or {} }
+	first := os.join_path(base, 'dispatch')
+	second := os.join_path(base, 'returns')
+	host := map_fixture(first, 'dispatch')!
+	other := map_fixture(second, 'returns')!
+	session := MapSession{[map_source(first, host)!, map_source(second, other)!]}
+	id := rand.uuid_v4()
+	req := rand.uuid_v4()
+	room := session.handle({
+		'tool': json2.Any('vroom.write')
+		'product': 'dispatch'
+		'args': parse_json('{"action":"create","id":"${id}","requestId":"${req}","revision":0,"title":"Exceptions"}')!
+	})!.as_map()
+	assert str_field(room, 'id') == id
+	view := map_read(session, '{}')!
+	for p in field(view, 'products').as_array() {
+		rooms := field(p.as_map(), 'vrooms').as_array()
+		assert rooms.len == if str_field(p.as_map(), 'id') == 'dispatch' { 1 } else { 0 }
+	}
+	for product in ['returns', 'unknown'] {
+		map_denied(session, '{"tool":"vroom.read","product":"${product}","args":{"id":"${id}"}}')!
+		map_denied(session, '{"tool":"vroom.context","product":"${product}","args":{"id":"${id}","revision":1}}')!
+		map_denied(session, '{"tool":"vroom.write","product":"${product}","args":{"action":"fork","id":"${rand.uuid_v4()}","requestId":"${rand.uuid_v4()}","revision":0,"sourceId":"${id}","sourceRevision":1,"title":"Copy"}}')!
+	}
+	viewer := MapSession{[map_source(first, Host{ ...host, actor: 'viewer' })!]}
+	snapshot := field(map_read(viewer, '{}')!, 'products').as_array().first().as_map()
+	assert 'vrooms' !in snapshot
+	assert !encode(snapshot).contains('Exceptions')
+	for tool in ['vroom.read', 'vroom.stats'] {
+		map_denied(viewer, '{"tool":"${tool}","product":"dispatch","args":{}}')!
+	}
+	map_denied(viewer, '{"tool":"vroom.read","product":"dispatch","args":{"id":"${id}"}}')!
+}

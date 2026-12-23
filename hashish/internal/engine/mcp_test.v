@@ -15,6 +15,10 @@ fn mcp_identity() !Identity {
 }
 
 fn mcp_fixture() !McpSession {
+	return mcp_fixture_as('analyst')!
+}
+
+fn mcp_fixture_as(agent string) !McpSession {
 	root := os.join_path(os.temp_dir(), 'hs-mcp-' + rand.uuid_v4())
 	init_catalog(root, {
 		'seed': os.join_path(@VMODROOT, 'examples', 'dispatch.seed.json')
@@ -23,13 +27,13 @@ fn mcp_fixture() !McpSession {
 	user := mcp_identity()!.principal()!
 	policy['principals'] = json2.Any({
 		user: json2.Any({
-			'agents': json2.Any(strings_any(['analyst']))
+			'agents': json2.Any(strings_any([agent]))
 			'audit': false
 		})
 	})
 	write_new(local(root, 'harness.json')!, pretty(policy))!
 	h := load_harness(root, '')!
-	return new_mcp_session(root, Host{ actor: 'analyst', approval: h.broker.pin, identify: mcp_identity })!
+	return new_mcp_session(root, Host{ actor: agent, approval: h.broker.pin, identify: mcp_identity })!
 }
 
 fn mcp_reply(mut session McpSession, line string) !map[string]json2.Any {
@@ -192,4 +196,35 @@ fn test_mcp_only_valid_requests_change_state_or_reach_the_host() ! {
 	assert mcp_code(mcp_request(mut session, 'tools/call/extra', '{}')!) == -32601
 	assert session.protocol.initialized
 	assert encode(audit_report(session.root, '', '', 10)!) == encode(before)
+}
+
+fn test_mcp_vroom_skills_cannot_impersonate_another_member() ! {
+	mut session := mcp_fixture_as('mapper')!
+	defer { os.rmdir_all(session.root) or {} }
+	mcp_init(mut session, '2025-11-25')!
+	list := mcp_request(mut session, 'tools/list', '{}')!
+	tools := field(field(list, 'result').as_map(), 'tools').as_array()
+	mut found := []string{}
+	for tool in tools {
+		name := str_field(tool.as_map(), 'name')
+		if !name.starts_with('vroom_') { continue }
+		found << name
+		assert field(field(tool.as_map(), 'annotations').as_map(), 'readOnlyHint').bool() == (name !in ['vroom_run', 'vroom_write'])
+	}
+	assert found == ['vroom_context', 'vroom_read', 'vroom_run', 'vroom_stats', 'vroom_write']
+	id := rand.uuid_v4()
+	req := rand.uuid_v4()
+	args := '{"id":"${id}","requestId":"${req}","revision":0,"action":"create","title":"On call"}'
+	ack := mcp_call(mut session, 'vroom_write', args)!
+	assert field(ack.as_map(), 'revision').int() == 1
+	assert mcp_call(mut session, 'vroom_write', args)! == ack
+	if _ := mcp_call(mut session, 'vroom_write',
+		'{"id":"${id}","requestId":"${rand.uuid_v4()}","revision":1,"actor":"curator","action":"message","message":"Injected"}') {
+		assert false
+	}
+	room := mcp_call(mut session, 'vroom_read', '{"id":"${id}"}')!.as_map()
+	assert field(room, 'entries').as_array().len == 1
+	packet := mcp_call(mut session, 'vroom_context', '{"id":"${id}","revision":1,"budgetBytes":2048}')!.as_map()
+	assert field(packet, 'bytes').int() <= 2048
+	assert field(packet, 'evidence').as_array().len > 0
 }

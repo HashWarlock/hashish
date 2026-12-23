@@ -23,6 +23,9 @@ pub fn (s Skill) input_schema() map[string]json2.Any {
 			'map.comment' { required << ['target', 'hash', 'message'] }
 			'map.review' { required << ['id', 'verdict'] }
 			'map.layout' { required << 'action' }
+			'vroom.write' { required << ['id', 'action', 'requestId', 'revision'] }
+			'vroom.context' { required << ['id', 'revision'] }
+			'vroom.run' { required << ['id', 'taskId'] }
 			'context.get' { required << 'id' }
 			'context.build', 'context.query' { required << 'query' }
 			'catalog.compare' {
@@ -54,6 +57,25 @@ pub fn (s Skill) input_schema() map[string]json2.Any {
 		for key in ['topic', 'intent', 'outcome', 'check', 'alternative'] {
 			properties[key] = text
 		}
+	}
+	if last == 'vroom.read' {
+		properties['id'] = text
+		properties['since'] = integer_schema(0, 2147483647)
+		properties['limit'] = integer_schema(1, 100)
+	}
+	if last == 'vroom.write' {
+		properties['action'] = json2.Any({
+			'type': json2.Any('string')
+			'enum': json2.Any(strings_any(['create', 'message', 'rename', 'pin', 'unpin',
+				'archive', 'restore', 'reset', 'fork', 'submit', 'abort']))
+		})
+		for key in ['title', 'message', 'target', 'hash', 'sourceId', 'taskId'] { properties[key] = text }
+		properties['revision'] = integer_schema(0, 2147483647)
+		properties['sourceRevision'] = integer_schema(1, 2147483647)
+	}
+	if last == 'vroom.context' {
+		properties['revision'] = integer_schema(1, 2147483647)
+		properties['budgetBytes'] = integer_schema(2048, 65536)
 	}
 	if last == 'map.view' {
 		for key in ['prefix', 'stage', 'topic', 'intent', 'product', 'status', 'owner', 'outcome', 'query'] {

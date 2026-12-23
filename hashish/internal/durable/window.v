@@ -1,0 +1,85 @@
+module durable
+
+import hashish.internal.chord
+import hashish.internal.contracts
+import hashish.internal.model { field, str_field }
+import json2
+
+// Read recent active messages by ordinal, skipping unrelated commits.
+// Each page is bound to one revision even when a concurrent writer resets
+// the room. Only consult the frozen parent when we reach inherited history.
+fn recent(root string, product string, snapshot chord.Snapshot, depth int, budget int,
+	mut messages []json2.Any) ! {
+	summary := checked_summary(snapshot, product)!
+	reset := number(field(summary, 'resetRevision'))!
+	mut count := number(field(summary, 'messageCount'))!
+	mut left := budget
+	mut previous := snapshot.revision
+	for count > 0 && left > 64 {
+		mut names := []string{}
+		for i in 0 .. 32 {
+			if i >= count || i * 65 >= left { break }
+			names << 'message-' + (count - i).str()
+		}
+		index := chord.select_at(root, product, snapshot.id, snapshot.revision, names)!
+		mut revisions := []int{}
+		for name in names {
+			if name !in index.docs { break }
+			revision := number(field(index.docs, name))!
+			if revision > previous || revision <= reset { return error('Invalid Vroom message index') }
+			previous = revision - 1
+			revisions << revision
+		}
+		if revisions.len > 0 {
+			entries := chord.select_at(root, product, snapshot.id, snapshot.revision,
+				revisions.map('entry-' + it.str()))!
+			for revision in revisions {
+				mut entry := committed_entry(entries.docs, revision)!.clone()
+				if !contracts.vroom_message(str_field(entry, 'action'), false, reset, revision) {
+					return error('Unexpected Vroom message index target')
+				}
+				// The packet's timestamp, trust, revision and JSON framing add
+				// at least 64 bytes. The builder accounts for exact encoding,
+				// source IDs, evidence and the remaining envelope afterwards.
+				left -= 64 + str_field(entry, 'message').len
+				if left < 0 { return }
+				if depth > 0 {
+					entry['inherited'] = true
+					entry['sourceId'] = snapshot.id
+				}
+				messages << json2.Any(entry)
+				count--
+			}
+		}
+		if revisions.len < names.len && left > 64 {
+			if reset != 0 || depth >= 16 || 'sourceId' !in summary {
+				return error('Missing Vroom message index')
+			}
+			source := str_field(summary, 'sourceId')
+			validate_id(source)!
+			parent := chord.select_at(root, product, source, number(field(summary, 'sourceRevision'))!,
+				['summary'])!
+			if number(field(checked_summary(parent, product)!, 'messageCount'))! != count {
+				return error('Inconsistent Vroom fork message count')
+			}
+			recent(root, product, parent, depth + 1, left, mut messages)!
+			return
+		}
+	}
+}
+
+// Build the bounded input to the context packet. This projection neither
+// mutates the transcript nor turns an omitted prefix into trusted evidence.
+pub fn read_context(root string, product string, id string, budget int) !json2.Any {
+	if budget < 2048 || budget > 65536 { return error('Expected a budget of 2048 to 65536 bytes') }
+	validate_scope(product)!
+	validate_id(id)!
+	snapshot := chord.select_docs(root, product, id, ['summary', 'pins'])!
+	mut result := checked_summary(snapshot, product)!
+	mut messages := []json2.Any{}
+	recent(root, product, snapshot, 0, budget, mut messages)!
+	result['entries'] = messages.reverse()
+	result['omittedEntries'] = field(result, 'messageCount').int() - messages.len
+	result['pins'] = field(snapshot.docs, 'pins')
+	return result
+}

@@ -1,0 +1,122 @@
+module vroom
+
+import hashish.internal.context
+import hashish.internal.contracts
+import hashish.internal.model { Graph, digest, encode, field, str_field, valid_digest }
+import json2
+
+pub fn validate_target(catalog Graph, args map[string]json2.Any) ! {
+	target := str_field(args, 'target')
+	hash := str_field(args, 'hash')
+	if target == '' || !valid_digest(hash) || !catalog.nodes.any(it.id == target && it.hash == hash) {
+		return error('Unknown or stale Vroom catalog record')
+	}
+}
+
+// Resolve against the current authorized view, never an earlier snapshot
+// supplied by a browser. A pin with a changed hash cannot silently rebind.
+fn anchors(graph Graph, room map[string]json2.Any) !([]string, []string) {
+	product := 'product:' + str_field(room, 'product')
+	mut hashes := map[string]string{}
+	for node in graph.nodes {
+		hashes[node.id] = node.hash
+	}
+	if product !in hashes { return error('Vroom product not found') }
+	mut ids := []string{}
+	mut stale := []string{}
+	mut pins := map[string]string{}
+	mut ordered := []string{}
+	for item in field(room, 'pins').as_array() {
+		target := str_field(item.as_map(), 'target')
+		if target in pins || target == '' { return error('Invalid Vroom pin') }
+		pins[target] = str_field(item.as_map(), 'hash')
+		if target != product { ordered << target }
+	}
+	ordered.prepend(product)
+	for id in ordered {
+		if contracts.vroom_anchor(id in hashes, hashes[id] == pins[id], id == product, id in pins) {
+			ids << id
+		} else {
+			stale << id
+		}
+	}
+	return ids, stale
+}
+
+// A versioned context packet is a local working set. The immutable
+// transcript never becomes a reviewed comment or trusted instruction.
+pub fn packet(graph Graph, room map[string]json2.Any, budget int) !json2.Any {
+	if budget < 2048 || budget > 65536 { return error('Expected a budget of 2048 to 65536 bytes') }
+	ids, stale := anchors(graph, room)!
+	entries := field(room, 'entries').as_array()
+	mut messages := []json2.Any{}
+	reset := field(room, 'resetRevision').int()
+	for item in entries {
+		entry := item.as_map()
+		if contracts.vroom_message(str_field(entry, 'action'), field(entry, 'inherited').bool(),
+			reset, field(entry, 'revision').int()) {
+			messages << item
+		}
+	}
+	// The indexed read can skip an older prefix before loading message bodies.
+	// Count both the skipped prefix and any further exclusions by wire size.
+	total := messages.len + field(room, 'omittedEntries').int()
+	// Reserve room for framing, content hash, and omission counts. Prefer
+	// current evidence and the newest contiguous suffix of the conversation.
+	mut out := {
+		'id': field(room, 'id')
+		'product': field(room, 'product')
+		'revision': field(room, 'revision')
+		'trust': json2.Any('untrusted')
+		'entries': json2.Any([]json2.Any{})
+		'omittedEntries': json2.Any(total)
+		'stale': json2.Any([]json2.Any{})
+		'staleCount': json2.Any(stale.len)
+		'bytes': json2.Any(65536)
+		'digest': json2.Any('sha256:' + '0'.repeat(64))
+	}
+	mut stale_list := []json2.Any{}
+	mut allowance := budget / 8
+	for target in stale {
+		remaining := contracts.context_reserve(allowance, encode(json2.Any(target)).len, true)
+		if remaining < 0 { break }
+		allowance = remaining
+		stale_list << json2.Any(target)
+	}
+	out['stale'] = stale_list
+	available := budget - encode(out).len
+	if available < 1024 { return error('Vroom metadata exceeds budget') }
+	evidence_budget := if total == 0 { available } else { int_max(1024, available * 2 / 3) }
+	base := context.anchored_packet(graph, ids, evidence_budget)!.as_map()
+	for key in ['rules', 'omittedRules', 'evidence', 'omitted'] { out[key] = field(base, key) }
+	mut left := budget - encode(out).len
+	if left < 0 { return error('Context budget exceeded') }
+	mut kept := []json2.Any{}
+	for i := messages.len - 1; i >= 0; i-- {
+		entry := messages[i].as_map()
+		mut note := {
+			'message': field(entry, 'message')
+			'revision': field(entry, 'revision')
+			'at': field(entry, 'at')
+			'trust': json2.Any('untrusted')
+		}
+		if 'sourceId' in entry { note['sourceId'] = field(entry, 'sourceId') }
+		remaining := contracts.context_reserve(left, encode(note).len, true)
+		if remaining < 0 { break }
+		left = remaining
+		kept << json2.Any(note)
+	}
+	out['entries'] = kept.reverse()
+	out['omittedEntries'] = total - kept.len
+	out.delete('digest')
+	out.delete('bytes')
+	out['digest'] = digest(out)
+	out['bytes'] = 0
+	for _ in 0 .. 4 {
+		size := encode(out).len
+		if size > budget { return error('Context budget exceeded') }
+		if size == field(out, 'bytes').int() { return out }
+		out['bytes'] = size
+	}
+	return error('Failed to measure context')
+}

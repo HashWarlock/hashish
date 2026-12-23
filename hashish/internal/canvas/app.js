@@ -8,6 +8,7 @@ const filters = $('#filters'), dialog = $('dialog'), board = $('#board');
 let data, product, selected, target, mode = 'canvas', pane = 'overview', busy = false;
 let active = {}, signature = '', facets = {}, draft = new Map(), generation = 0;
 let studio, panel = '', expanded = '';
+const vrooms = new Vrooms();
 const allow = name => product.permissions.includes(name);
 const productFor = id => data.products.find(p => p.id === id);
 const label = value => value.replaceAll('-', ' ');
@@ -45,8 +46,8 @@ function tell(message = '', error = false) {
   $('#notice').className = error ? 'error' : '';
   $('#notice').textContent = message;
 }
-async function request(tool, args) {
-  const payload = ['map.view','map.layout'].includes(tool) ? {tool,args} : {tool,args,product:product.id};
+async function request(tool, args, productId = product?.id) {
+  const payload = ['map.view','map.layout'].includes(tool) ? {tool,args} : {tool,args,product:productId};
   const res = await fetch('/api', {method:'POST', credentials:'omit', cache:'no-store',
     headers:{'Content-Type':'application/json', 'X-Hashish-Map':key}, body:JSON.stringify(payload)});
   const value = await res.json();
@@ -64,6 +65,9 @@ function clearData() {
   studio?.destroy();
   studio = null;
   panel = '';
+  vrooms.clear();
+  $('#rooms').hidden = true;
+  if (mode === 'rooms' || mode === 'vroom') mode = 'canvas';
   $('main').hidden = filters.hidden = true;
   for (const s of ['#summary','#inspector','#identity','#board','footer','#content','#count']) $(s).replaceChildren();
   for (const select of filters.querySelectorAll('select')) select.replaceChildren();
@@ -97,9 +101,9 @@ function updateFilters() {
 }
 function snapshotToken(result,next) {
   return JSON.stringify([next,result.index.root,result.layout,...result.products.map(p =>
-    [p.id,p.catalogDigest,p.discussionDigest,p.permissions,p.capabilities,p.user])]);
+    [p.id,p.catalogDigest,p.discussionDigest,p.permissions,p.capabilities,p.user,p.vrooms])]);
 }
-async function refresh(next = active, quiet = false, pick = null) {
+async function refresh(next = active, quiet = false, pick = null, openRoom = null) {
   if (busy || (dialog.open && !quiet)) return;
   // Background reads must never steal focus from a draft or win a race
   // against a newer filter or a write. Recheck access even inside a dialog.
@@ -109,12 +113,38 @@ async function refresh(next = active, quiet = false, pick = null) {
     const result = await request('map.view', next);
     if (ticket !== generation) return;
     const token = snapshotToken(result,next);
-    if (quiet && (token === signature || dialog.open || studio?.gesture)) return;
+    if (quiet && token === signature) return;
     const prior = selected, previous = product?.id;
+    const destination = openRoom || vrooms.current;
+    const source = result.products.find(p => p.id === (destination?.product || previous));
+    // A revoked capability takes precedence over an open modal or a gesture.
+    const revoked = product && data.products.some(p => {
+      const update = result.products.find(q => p.id === q.id);
+      return !update || p.user !== update.user || p.permissions.some(t => !update.permissions.includes(t));
+    });
+    if (quiet && !revoked && (dialog.open || studio?.gesture)) {
+      const unchanged = source?.vrooms?.some(s => s.id === destination?.id && s.revision === destination.revision);
+      if (!destination || (unchanged && source.catalogDigest === product.catalogDigest)) return;
+    }
+    if (revoked) {
+      if (dialog.open) dialog.close();
+      draft.clear();
+      vrooms.clear();
+    }
+    if (destination) {
+      const room = await vrooms.read(source,destination.id,!quiet);
+      if (ticket !== generation) return;
+      if (dialog.open) dialog.close();
+      vrooms.current = room;
+      mode = room ? 'vroom' : 'rooms';
+      panel = '';
+    }
+    $('#rooms').hidden = !result.products.some(p => p.permissions.includes('vroom.read'));
+    if ($('#rooms').hidden && mode === 'rooms') mode = 'canvas';
     data = result;
     active = next;
     signature = token;
-    const id = next.product || product?.id;
+    const id = destination?.product || next.product || product?.id;
     product = productFor(id) || data.products[0];
     if (previous !== product.id) expanded = '';
     selected = data.index.items.find(row => row.product === product.id && row.id === (pick || (previous === product.id && prior?.id)));
@@ -125,7 +155,7 @@ async function refresh(next = active, quiet = false, pick = null) {
     if (!selected && pane === 'decision' && !allow('case.get')) pane = 'discussion';
     target = product.nodes.find(n => previous === product.id && n.id === target?.id) || defaultTarget();
     $('main').hidden = filters.hidden = false;
-    $('#scope').textContent = data.products.length === 1 ? 'Product catalog · ' + product.name : 'Portfolio · ' + data.products.length + ' products';
+    $('#scope').textContent = data.products.length === 1 ? 'Product catalog · ' + product.name : 'Organization map · ' + data.products.length + ' products';
     $('#identity').textContent = 'Signed in · ' + short(product.user);
     updateFilters();
     paint();
@@ -186,14 +216,23 @@ async function applyLayout(args) {
   if (args.id && data) studio.focusProduct(args.id);
 }
 function paint() {
-  for (const id of ['canvas','decisions','index','overview','discussion','decision']) {
-    $('#' + id).setAttribute('aria-pressed',String(id === mode || id === pane));
+  const inRooms = mode === 'rooms' || mode === 'vroom';
+  for (const id of ['canvas','rooms','decisions','index','overview','discussion','decision']) {
+    $('#' + id).setAttribute('aria-pressed',String(id === mode || id === pane || id === 'rooms' && inRooms));
   }
   const items = data.index.items;
   const visible = data.products.filter(p => !active.product || active.product === p.id);
   const free = mode === 'canvas', inline = free && panel === 'thread';
   $('main').classList.toggle('freeform',free);
-  filters.hidden = $('footer').hidden = free;
+  $('main').classList.toggle('in-rooms',inRooms);
+  filters.hidden = $('footer').hidden = free || inRooms;
+  if (inRooms) {
+    $('aside').hidden = true;
+    for (const selector of ['#summary','#inspector','footer']) $(selector).replaceChildren();
+    vrooms.render();
+    return;
+  }
+  board.setAttribute('aria-label','Product map');
   $('aside').hidden = free && !panel;
   $('aside').classList.toggle('floating-thread',inline);
   $('#panes').hidden = inline;
@@ -244,6 +283,7 @@ function paint() {
       discuss: n => { target = n || defaultTarget(); showPane('discussion') },
       chooseCase: c => choose(product,c,'decision'),
     }));
+    if (allow('vroom.read')) inspector.prepend(vrooms.preview(product));
   } else inspector.replaceChildren(pane === 'discussion' ? discussion(inline) : decision());
   if (free) studio.placePanel();
   if (range && focus.id === 'message' && $('#message')) {
@@ -711,12 +751,14 @@ $('#more').onclick = () => {
 $('#refresh').onclick = () => refresh();
 $('#dismiss').onclick = () => dialog.close();
 dialog.onclose = () => { if (!dialog.open) $('#content').replaceChildren() };
-for (const id of ['canvas','decisions','index']) $('#' + id).onclick = () => {
+for (const id of ['canvas','rooms','decisions','index']) $('#' + id).onclick = () => {
   if (!data || busy || id === mode) return;
+  generation++;
   studio?.cancel();
+  vrooms.current = null;
   panel = '';
   mode = id;
-  if (id === 'canvas' && Object.keys(active).length) {
+  if ((id === 'canvas' || id === 'rooms') && Object.keys(active).length) {
     filters.reset();
     refresh({});
   } else paint();
@@ -728,6 +770,6 @@ function showPane(id) {
 }
 for (const id of ['overview','discussion','decision']) $('#' + id).onclick = () => showPane(id);
 if (/^[0-9a-f]{64}$/.test(key)) refresh();
-else tell('Open the full private link from your hashish map command.',true);
+else tell('Open the full private link from your hashish vroom or hashish map command.',true);
 setInterval(() => { if (data && !document.hidden) refresh(active,true) },20000);
 document.addEventListener('visibilitychange',() => { if (data && !document.hidden) refresh(active,true) });

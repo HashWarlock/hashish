@@ -110,6 +110,9 @@ fn (h Harness) local_tool(host Host, tool string, input map[string]json2.Any, ev
 	if tool.starts_with('context.') {
 		return context_tool(h.view(host.actor, evidence)!, tool, input)!
 	}
+	if tool.starts_with('vroom.') {
+		return h.vroom_tool(host, tool, input)!
+	}
 	if tool.starts_with('map.') {
 		return h.map_tool(host, tool, input)!
 	}

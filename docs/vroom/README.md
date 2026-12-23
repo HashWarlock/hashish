@@ -1,0 +1,50 @@
+# Vroom
+
+Vroom is a shared workspace inside one Hashish product. Start it from My Map, discuss a business outcome, pin specific catalog revisions and build a bounded context packet for the next decision. Everyone with room read access on that product can see the transcript. Treat room content as shared business data.
+
+The V executable owns authorization, persistence, replay, context selection, task execution and metrics. It serves an embedded HTML, CSS and JavaScript interface over loopback. It runs without a Pi checkout, Node server or model key. This is an initial port. [Compare the implemented behavior with Roam, Durable and Chord](parity.md).
+
+## Launch from a product
+
+1. [Build the CLI](../../README.md#inspect-a-workflow-offline) and [configure sign-in](../authentication.md). Run `hashish login`. The bundled registries grant access to no principals by default.
+2. Bind the verified principal to an approved direct agent such as `mapper` in the product policy. Review the grants and run `hashish review` for that product. Configure the trusted launcher with `HASHSTACK_AGENT` and the reviewed `HASHSTACK_POLICY_SHA256`. Changing grants requires a new review and digest. The [Dispatch registry](../../examples/harness/dispatch.json) demonstrates the skills.
+3. Run `hashish vroom` in the product directory. The existing `hashish map` command opens the same app. Open the private loopback URL printed by the launcher on that computer. Keep the fragment private. Each collaborator signs in separately. Use a shared, SQLite-compatible product directory for a shared transcript.
+4. Select a product on **My Map**, choose **New Vroom**, enter a title and select **Create Vroom**. To include more products, [configure the organization map](../map.md#add-products-to-the-canvas). Each product uses its own registry, approval and database.
+5. Post a question or decision proposal. Select a catalog record and choose **Pin record**. A pinned chat or design space includes the catalog metadata. Vroom does not fetch private messages or remote design contents.
+6. Choose **Build Vroom context** for the current product, fresh pins, related reviewed discussion, active rules and recent conversation. Check the stale and omission counts. Refresh changed pins explicitly. **Run context check** queues and executes the approved context skill against the selected record. **Metrics** shows operation timings and storage.
+7. Return through **Vrooms** to reopen work. Use **Manage** to rename, fork, reset or archive. A reset starts a new working context and keeps the immutable transcript. Record formal outcomes as cases on the product. Messages alone cannot change policy or approve evidence.
+
+## CLI and broker
+
+All entry points recheck identity, product, policy digest and grants. Use `--root` and `--policy` when working outside a product directory. These commands use the launcher's primary product.
+
+```sh
+hashish vroom create "Weekend handoffs"
+hashish vroom list
+hashish vroom show <id>
+hashish vroom write request.json
+hashish vroom watch <id> <after-revision>
+hashish vroom context <id> <current-revision>
+hashish vroom run <id> <task-id>
+hashish vroom stats
+```
+
+See [request examples, retry semantics and task recovery](../durable.md). The CLI prints JSON. In the bundled registries the native steps map to the following skills. Custom registries may use different skill names. Each must be a single approved native step. A direct `map.view` grant is required throughout.
+
+| Skill | Required steps beyond its own | Behavior |
+| --- | --- | --- |
+| `vroom_read` | None | List summaries, read one transcript or watch up to 100 local revisions after a cursor |
+| `vroom_stats` | `vroom.read` | Show product storage counts and the current user's action metrics |
+| `vroom_write` | `vroom.read` | Change a room at a known revision. Submitting a check also requires execution access |
+| `vroom_context` | `vroom.read`, `context.build` | Resolve an exact room revision against the current authorized product view |
+| `vroom_run` | `vroom.read`, `vroom.write`, `vroom.context`, `context.build` | Claim or resume the requesting actor's check |
+
+Register the dotted tool names in `tools` and both `vroom.write` and `vroom.run` in `productManagement` when enabling writes and execution. Workflow-only principals cannot open the app. The broker disallows Vroom operations as workflow steps. A map-only reader receives no room summaries.
+
+## Data boundaries
+
+- [Chord](../chord.md) stores documents, history and retry receipts in the product's private `.hashstack/vroom.sqlite`. Use SQLite backups, protect file access and back up the lifecycle, discussion and audit stores with it. Room content is readable to anyone with direct database access.
+- The [context builder](../../hashish/internal/vroom/context.v) defaults to 32,768 encoded JSON bytes. The broker accepts `budgetBytes` from 2,048 to 65,536. It prioritizes rules and evidence, keeps a contiguous suffix of messages and reports omitted items. Room messages and reviewed comments retain their untrusted designation. A stale pin cannot silently select replacement evidence.
+- The packet digest covers canonical content before adding `bytes` and `digest`. Rebuilding at the same room revision may produce a different digest after the catalog or approved discussion changes.
+- A task stores the result digest and counts. Its lease stays internal. Reopen a room and resume an interrupted check as the same user and agent. There is no automatic background worker or model-generated reply in this version.
+- [Quality and performance](quality.md) explains timing scope, regression checks and how to reproduce the measurements.

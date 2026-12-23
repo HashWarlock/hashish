@@ -1,0 +1,184 @@
+module durable
+
+import hashish.internal.chord
+import hashish.internal.contracts
+import hashish.internal.model { digest, field, str_field }
+import json2
+import time
+
+fn timestamp() string {
+	return time.utc().format_ss_milli().replace(' ', 'T') + 'Z'
+}
+
+fn checked_summary(snapshot chord.Snapshot, product string) !map[string]json2.Any {
+	if snapshot.revision == 0 { return error('Unknown Vroom') }
+	summary := field(snapshot.docs, 'summary').as_map()
+	if str_field(summary, 'product') != product || str_field(summary, 'id') != snapshot.id
+		|| number(field(summary, 'revision'))! != snapshot.revision {
+		return error('Inconsistent Vroom snapshot')
+	}
+	return summary.clone()
+}
+
+fn initial(product string, id string, actor string, at string) map[string]json2.Any {
+	return {
+		'id':            json2.Any(id)
+		'product':       json2.Any(product)
+		'createdAt':     json2.Any(at)
+		'createdBy':     json2.Any(actor)
+		'archived':      json2.Any(false)
+		'resetRevision': json2.Any(0)
+		'messageCount':  json2.Any(0)
+		'pinCount':      json2.Any(0)
+		'activeTasks':   json2.Any(0)
+	}
+}
+
+// One immutable entry per successful commit, including intermediate task
+// checkpoints. Neither failed proposals nor uncommitted work reach readers.
+fn commit_entry(root string, product string, fingerprint string, revision int, mut summary map[string]json2.Any,
+	mut entry map[string]json2.Any, mut put map[string]json2.Any) !int {
+	if revision >= 2147483647 { return error('Vroom revision exhausted') }
+	next := revision + 1
+	entry['revision'] = next
+	summary['revision'] = next
+	summary['entryCount'] = next
+	summary['updatedAt'] = field(entry, 'at')
+	summary['updatedBy'] = field(entry, 'actor')
+	put['entry-' + next.str()] = entry
+	put['summary'] = summary
+	committed := chord.commit(root, product, str_field(summary, 'id'), revision, str_field(entry, 'requestId'),
+		fingerprint, put, [])!
+	return committed.revision
+}
+
+fn receipt(product string, args map[string]json2.Any, revision int) json2.Any {
+	mut value := {
+		'id':        field(args, 'id')
+		'product':   json2.Any(product)
+		'requestId': field(args, 'requestId')
+		'action':    field(args, 'action')
+		'revision':  json2.Any(revision)
+	}
+	if str_field(args, 'action') == 'submit' {
+		value['taskId'] = field(args, 'requestId')
+	} else if 'taskId' in args {
+		value['taskId'] = field(args, 'taskId')
+	}
+	return value
+}
+
+fn edit_pins(current []json2.Any, entry map[string]json2.Any) ![]json2.Any {
+	target := str_field(entry, 'target')
+	mut pins := current.filter(str_field(it.as_map(), 'target') != target)
+	if str_field(entry, 'action') == 'pin' {
+		if pins.len >= 64 { return error('Vroom pin limit reached') }
+		pins << json2.Any({
+			'target': json2.Any(target)
+			'hash':   field(entry, 'hash')
+		})
+	} else if pins.len == current.len {
+		return error('Target is not pinned')
+	}
+	return pins
+}
+
+// Fork history stays immutable in the source. Pin an exact source revision
+// and snapshot only its active pins. Running tasks never change owners.
+fn fork(root string, product string, entry map[string]json2.Any, mut summary map[string]json2.Any) ![]json2.Any {
+	source_id := str_field(entry, 'sourceId')
+	source_revision := number(field(entry, 'sourceRevision'))!
+	source := chord.select_at(root, product, source_id, source_revision, ['summary', 'pins'])!
+	parent := checked_summary(source, product)!
+	depth := field(parent, 'forkDepth').int()
+	if depth >= 16 { return error('Vroom fork depth exceeded') }
+	summary['forkDepth'] = depth + 1
+	summary['sourceId'] = source_id
+	summary['sourceRevision'] = source_revision
+	summary['messageCount'] = field(parent, 'messageCount')
+	return field(source.docs, 'pins').as_array()
+}
+
+fn write(root string, product string, actor string, args map[string]json2.Any, operation string) !json2.Any {
+	validate_scope(product)!
+	validate_actor(actor)!
+	revision := validate(args, operation)!
+	id := str_field(args, 'id')
+	request := str_field(args, 'requestId')
+	action := str_field(args, 'action')
+	fingerprint := digest(json2.Any({
+		'actor':   json2.Any(actor)
+		'product': json2.Any(product)
+		'args':    json2.Any(args)
+	}))
+	// Read only the working set. A long transcript does not increase the
+	// amount of history read to append a message.
+	mut names := ['summary']
+	if action in ['pin', 'unpin'] { names << 'pins' }
+	if action == 'abort' { names << 'task-' + str_field(args, 'taskId') }
+	snapshot := chord.select_docs(root, product, id, names)!
+	if snapshot.revision != revision {
+		// A lost reply is replayable after other writers have advanced the
+		// revision. Chord checks again inside the transaction for races.
+		prior := chord.lookup(root, product, id, request, fingerprint)!
+		if prior.duplicate { return receipt(product, args, prior.revision) }
+		return error('Revision conflict')
+	}
+	at := timestamp()
+	mut summary := if revision == 0 { initial(product, id, actor, at) } else { checked_summary(snapshot, product)! }
+	busy := field(summary, 'activeTasks').int() > 0
+	if !contracts.durable_transition(action, revision, field(summary, 'archived').bool(), busy) {
+		return error('Invalid Vroom state for operation')
+	}
+	mut entry := map[string]json2.Any{}
+	for key, value in args {
+		if key != 'id' { entry[key] = value }
+	}
+	entry['actor'] = actor
+	entry['at'] = at
+	mut put := map[string]json2.Any{}
+	match action {
+		'create', 'fork', 'rename' {
+			summary['title'] = field(entry, 'title')
+			if action == 'fork' {
+				pins := fork(root, product, entry, mut summary)!
+				summary['pinCount'] = pins.len
+				put['pins'] = pins
+			} else if action == 'create' {
+				put['pins'] = []json2.Any{}
+			}
+		}
+		'message' {
+			count := number(field(summary, 'messageCount'))!
+			if count == 2147483647 { return error('Vroom message count exhausted') }
+			summary['messageCount'] = count + 1
+			// Map the active message ordinal to its immutable local entry. Chord
+			// preserves older bindings when a reset starts the ordinal over.
+			put['message-' + (count + 1).str()] = revision + 1
+		}
+		'pin', 'unpin' {
+			pins := edit_pins(field(snapshot.docs, 'pins').as_array(), entry)!
+			summary['pinCount'] = pins.len
+			put['pins'] = pins
+		}
+		'reset' {
+			summary['resetRevision'] = revision + 1
+			summary['messageCount'] = 0
+			summary['pinCount'] = 0
+			put['pins'] = []json2.Any{}
+		}
+		'archive', 'restore' {
+			summary['archived'] = action == 'archive'
+		}
+		'submit', 'abort' {
+			edit_task(snapshot, mut summary, mut entry, mut put)!
+		}
+		else { return error('Unsupported Vroom operation') }
+	}
+	committed := commit_entry(root, product, fingerprint, revision, mut summary, mut entry, mut put)!
+	return receipt(product, args, committed)
+}
+
+pub fn apply(root string, product string, actor string, args map[string]json2.Any) !json2.Any {
+	return write(root, product, actor, args, 'apply')!
+}

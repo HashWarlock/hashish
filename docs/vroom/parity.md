@@ -1,0 +1,41 @@
+# Vroom parity ledger
+
+Reference [earendil-works/pi at 2411087](https://github.com/earendil-works/pi/tree/24110871cb139a4a4cfb77fcec32cc6ceb147708) contains version 1.11.0 of all three projects. The [MIT notice](PI-LICENSE) accompanies this port. Hashish uses native V modules and its existing authenticated browser host. Pi clients, plugins and storage files are not interchangeable with Vroom.
+
+The [machine-readable inventory](upstream.json) records immutable Git tree IDs, package exports, source entries, plugin directories and digests of test path lists. To verify, run `node scripts/vroom-inventory.mjs /path/to/pi --check` against a local Git repository containing the pinned commit. For a deliberate upgrade, update the pin and regenerate with `--write`, review the diff and reconcile this ledger.
+
+| Reference tree | TS and TSX files | Test files | Export keys |
+| --- | ---: | ---: | ---: |
+| [Roam](https://github.com/earendil-works/pi/tree/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam) | 4,338 | 1,486 | 14 |
+| [Durable](https://github.com/earendil-works/pi/tree/24110871cb139a4a4cfb77fcec32cc6ceb147708/packages/durable) | 326 | 121 | 23 |
+| [Chord](https://github.com/earendil-works/pi/tree/24110871cb139a4a4cfb77fcec32cc6ceb147708/packages/chord) | 1,112 | 342 | 28 |
+
+Test counts include paths ending in `.test.ts(x)` or `.spec.ts(x)`. These counts describe source scope. They do not measure functional coverage. The V tests exercise local equivalents. The upstream suites have not been run against V. All unlisted behaviors remain open.
+
+## Coverage by behavior
+
+A partial row has working V behavior and outstanding differences. Open rows require a port. A Hashish addition is a product-specific feature with its own acceptance tests.
+
+| Area | State | Implemented and tested | Remaining work |
+| --- | --- | --- | --- |
+| Roam command and server | Partial | Foreground loopback app, private session link and CLI via [engine](../../hashish/internal/engine/vroom.v) | Background service, worker per session, status, restart, apply, configuration layers and migration |
+| Roam sign-in and access | Partial | OAuth device sign-in, fresh grants per request, principal isolation and live revocation in [integration](../../test/integration/map.mjs) | Radius, remote access, device pairing, delegated sharing and remote host bridge |
+| Sessions, transcript and workspace | Partial | Shared rooms, pins, task controls, branches, archive/restore, scoped directory search, filters and mobile UI in [browser tests](../../test/integration/canvas-ui.mjs) | Rich prompt editing, attachments, model selector, streaming, custom layouts, preferences, translations and TUI |
+| Plugin lifecycle and toolkit | Open | Existing Hashish worker SDK remains separate | Plugin discovery, install, selection, reload, registries, UI contributions, test APIs and each of the 44 listed plugin directories |
+| Roam work tools | Open | No room shell or filesystem access | Governed files, SSH, terminals, Git, browser, ports, coding, environments, MCP client, subagents and backup |
+| Durable sessions | Partial | [SQLite transcript](../../hashish/internal/durable), exact-revision forks, reset, history, retry receipts and task records | Settings, checkpoints for model turns, handoff, model summaries, hook lifecycle and portable transcripts |
+| Durable execution | Partial | Bounded claims, cancellation, fencing, retry after interruption and terminal replay for an approved read | Automatic scheduler, provider requests, streaming, tool loops, child jobs, steering, queued follow-ups, timers, signals and recovery across providers |
+| Durable environments and storage | Open | Hashish uses a product-local SQLite schema | Pi storage adapters and migrations, IndexedDB, JSONL, memory and Cloudflare stores, images, codemode, tool search and environments |
+| Chord state and documents | Partial | [Versioned documents](../../hashish/internal/chord), atomic multi-document writes, conditional revisions, selected reads, history, cursor replay and [delta conformance](../../hashish/internal/chord/testdata/pi-delta.json) | Cross-batch dictionaries, document contracts, registries, jobs, reactive state and upstream persistence adapters |
+| Chord links and workers | Open | Local polling and signed-in HTTP operate through Hashish | Live sync, reconnect, remote watches, compression, worker transports and plugin hosts |
+| Chord application surfaces | Open | Embedded Hashish canvas | Chord web, React, TUI, launcher, link APIs and surface lifecycle |
+| Observability | Partial | [Local telemetry](../../hashish/internal/telemetry/vroom.v), outcomes, operation percentiles and logical storage | Chord ingestion compatibility, distributed traces, provider usage, pricing, time to first token and stream quality |
+| Organization map and catalog | Hashish addition | [Portfolio isolation](../../hashish/internal/engine/map_test.v), product creation of rooms, approved evidence and stale-pin rejection | Expand performance and accessibility coverage across large portfolios |
+| Context and security | Hashish addition | [Byte budget and trust tests](../../hashish/internal/vroom/context_test.v), approved task execution and [decision contracts](../../hashish/internal/contracts/vroom.v) | Extend verification as new capabilities arrive |
+
+## Acceptance for the port
+
+1. Map each reference behavior and plugin to a runnable test. Compare normalized outputs, ordering, denial and error semantics against the pin. Record intentional product-specific differences separately.
+2. Exercise interruption before and after every external effect, multiple clients, cancellation, duplicate delivery and credential revocation. Reject unapproved execution even on replay.
+3. Run equivalent [quality workloads](quality.md) on the same hardware and data sizes for Pi and Vroom. Publish raw distributions, environment, failures and resource consumption with each comparison.
+4. Pass the supported operating system matrix, browser and accessibility tests, integration tests and contract checks before closing the relevant row. No upstream row is marked complete yet.

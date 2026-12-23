@@ -1,0 +1,269 @@
+{
+  "browserAndApi": {
+    "platform": "linux",
+    "arch": "x64",
+    "node": "v24.22.3",
+    "warmup": 5,
+    "samples": 50,
+    "resources": {
+      "processPeakKiB": 17328,
+      "readBytesDelta": 0,
+      "writeBytesDelta": 92184576,
+      "roomDbBytesDelta": 114688,
+      "auditDbBytesDelta": 581632
+    },
+    "results": {
+      "append": {
+        "n": 50,
+        "minMs": 91.588,
+        "p50Ms": 163.515,
+        "p95Ms": 453.577,
+        "p99Ms": 2059.199,
+        "maxMs": 2059.199,
+        "meanMs": 238.534,
+        "opsPerSecond": 4.192,
+        "meanJsonBytes": 149.94
+      },
+      "retry": {
+        "n": 50,
+        "minMs": 95.631,
+        "p50Ms": 186.746,
+        "p95Ms": 435.425,
+        "p99Ms": 1106.916,
+        "maxMs": 1106.916,
+        "meanMs": 222.935,
+        "opsPerSecond": 4.486,
+        "meanJsonBytes": 149.94
+      },
+      "watchOne": {
+        "n": 50,
+        "minMs": 92.559,
+        "p50Ms": 188.326,
+        "p95Ms": 319.405,
+        "p99Ms": 726.243,
+        "maxMs": 726.243,
+        "meanMs": 202.219,
+        "opsPerSecond": 4.945,
+        "meanJsonBytes": 332.76
+      },
+      "read": {
+        "n": 50,
+        "minMs": 95.126,
+        "p50Ms": 176.735,
+        "p95Ms": 463.147,
+        "p99Ms": 647.881,
+        "maxMs": 647.881,
+        "meanMs": 201.298,
+        "opsPerSecond": 4.968,
+        "meanJsonBytes": 8156.06
+      },
+      "context": {
+        "n": 50,
+        "minMs": 99.508,
+        "p50Ms": 189.781,
+        "p95Ms": 450.328,
+        "p99Ms": 524.194,
+        "maxMs": 524.194,
+        "meanMs": 219.642,
+        "opsPerSecond": 4.553,
+        "meanJsonBytes": 11135.42
+      }
+    }
+  },
+  "apiOnly": {
+    "platform": "linux",
+    "arch": "x64",
+    "node": "v24.22.3",
+    "warmup": 5,
+    "samples": 50,
+    "resources": {
+      "processPeakKiB": 18016,
+      "serverCpuTicksDelta": 1058,
+      "readBytesDelta": 0,
+      "writeBytesDelta": 88576000,
+      "roomDbBytesDelta": 106496,
+      "auditDbBytesDelta": 577536
+    },
+    "results": {
+      "append": {
+        "n": 50,
+        "minMs": 92.052,
+        "p50Ms": 124.885,
+        "p95Ms": 207.961,
+        "p99Ms": 338.544,
+        "maxMs": 338.544,
+        "meanMs": 135.686,
+        "opsPerSecond": 7.37,
+        "meanJsonBytes": 149.94
+      },
+      "retry": {
+        "n": 50,
+        "minMs": 87.925,
+        "p50Ms": 125.129,
+        "p95Ms": 202.941,
+        "p99Ms": 254.748,
+        "maxMs": 254.748,
+        "meanMs": 134.958,
+        "opsPerSecond": 7.41,
+        "meanJsonBytes": 149.94
+      },
+      "watchOne": {
+        "n": 50,
+        "minMs": 86.694,
+        "p50Ms": 114.467,
+        "p95Ms": 195.284,
+        "p99Ms": 214.332,
+        "maxMs": 214.332,
+        "meanMs": 125.272,
+        "opsPerSecond": 7.983,
+        "meanJsonBytes": 332.76
+      },
+      "read": {
+        "n": 50,
+        "minMs": 86.019,
+        "p50Ms": 113.609,
+        "p95Ms": 189.145,
+        "p99Ms": 240.958,
+        "maxMs": 240.958,
+        "meanMs": 125.403,
+        "opsPerSecond": 7.974,
+        "meanJsonBytes": 8156.06
+      },
+      "context": {
+        "n": 50,
+        "minMs": 94.964,
+        "p50Ms": 130.25,
+        "p95Ms": 229.712,
+        "p99Ms": 323.24,
+        "maxMs": 323.24,
+        "meanMs": 140.483,
+        "opsPerSecond": 7.118,
+        "meanJsonBytes": 11135.42
+      }
+    }
+  },
+  "chord": {
+    "samples": 256,
+    "warmup": 16,
+    "commit": {
+      "p50Us": 2933.701,
+      "p95Us": 6575.399,
+      "p99Us": 12117.313,
+      "maxUs": 19047.867,
+      "opsPerSecond": 285
+    },
+    "lookup": {
+      "p50Us": 248.391,
+      "p95Us": 611.325,
+      "p99Us": 1433.952,
+      "maxUs": 5011.797,
+      "opsPerSecond": 3014
+    },
+    "selectOne": {
+      "p50Us": 238.794,
+      "p95Us": 695.554,
+      "p99Us": 1836.149,
+      "maxUs": 6179.55,
+      "opsPerSecond": 2961
+    },
+    "watchOne": {
+      "p50Us": 218.622,
+      "p95Us": 788.371,
+      "p99Us": 1657.804,
+      "maxUs": 1813.298,
+      "opsPerSecond": 3173
+    },
+    "readAll": {
+      "p50Us": 4115.65,
+      "p95Us": 8730.638,
+      "p99Us": 11288.267,
+      "maxUs": 20924.154,
+      "opsPerSecond": 228
+    },
+    "readAllToSelectOneMedianRatio": 17.235148286807874,
+    "store": {
+      "objects": 1,
+      "commits": 272,
+      "versions": 544,
+      "storedBytes": 285218,
+      "liveDocuments": 273,
+      "liveBytes": 281424,
+      "retiredDocuments": 0
+    }
+  },
+  "durable": {
+    "appendEarly": {
+      "samples": 100,
+      "p50Us": 16361.507,
+      "p95Us": 48718.895,
+      "p99Us": 72507.285,
+      "maxUs": 95152.463,
+      "opsPerSecond": 46.12885259764146
+    },
+    "appendLate": {
+      "samples": 100,
+      "p50Us": 17745.279,
+      "p95Us": 56203.526,
+      "p99Us": 118531.586,
+      "maxUs": 131124.331,
+      "opsPerSecond": 42.460565572398096
+    },
+    "duplicate": {
+      "samples": 100,
+      "p50Us": 1967.038,
+      "p95Us": 19466.16,
+      "p99Us": 32604.212,
+      "maxUs": 39088.661,
+      "opsPerSecond": 231.9768180369455
+    },
+    "watch100": {
+      "samples": 100,
+      "p50Us": 18036.343,
+      "p95Us": 58484.416,
+      "p99Us": 175974.693,
+      "maxUs": 192233.38,
+      "opsPerSecond": 38.163817559460824
+    },
+    "read1025": {
+      "samples": 100,
+      "p50Us": 168252.78,
+      "p95Us": 347675.567,
+      "p99Us": 470297.72,
+      "maxUs": 565303.783,
+      "opsPerSecond": 5.691061422701707
+    },
+    "context32KiB": {
+      "samples": 100,
+      "p50Us": 6961.6,
+      "p95Us": 28293.038,
+      "p99Us": 43615.968,
+      "maxUs": 43684.691,
+      "opsPerSecond": 100.86558050070633
+    },
+    "reclaimExpired": {
+      "samples": 100,
+      "p50Us": 14388.592,
+      "p95Us": 103266.87,
+      "p99Us": 188441.341,
+      "maxUs": 309328.211,
+      "opsPerSecond": 30.983791475501643
+    },
+    "settle": {
+      "samples": 100,
+      "p50Us": 17152.707,
+      "p95Us": 75837.79,
+      "p99Us": 168177.858,
+      "maxUs": 221135.69,
+      "opsPerSecond": 34.07202678794808
+    },
+    "storage": {
+      "objects": 1,
+      "commits": 1465,
+      "versions": 4395,
+      "storedBytes": 2351633,
+      "liveDocuments": 2601,
+      "liveBytes": 1514713,
+      "retiredDocuments": 0
+    }
+  }
+}

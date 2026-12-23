@@ -1,0 +1,96 @@
+module durable
+
+import encoding.utf8
+import hashish.internal.model { field, str_field, valid_digest, valid_principal }
+import hashish.internal.schema { catalog_blank, schema_integer }
+import hashish.internal.security { outcome_matches }
+import json2
+
+fn valid_name(value string) bool {
+	return value.len in 1 .. 65 && value[0] >= `a` && value[0] <= `z`
+		&& value.bytes().all((it >= `a` && it <= `z`) || it.is_digit() || it in [`.`, `_`, `-`])
+}
+
+fn validate_actor(actor string) ! {
+	agent, user := actor.split_once('@') or { return error('Expected signed-in actor') }
+	if !valid_name(agent) || !valid_principal(user) { return error('Invalid Vroom actor') }
+}
+
+fn validate_scope(product string) ! {
+	if product.len !in 1 .. 129 || product.starts_with('-') || product.ends_with('-')
+		|| product.contains('--') || !product.bytes().all((it >= `a` && it <= `z`) || it.is_digit() || it == `-`) {
+		return error('Invalid Vroom product')
+	}
+}
+
+fn validate_id(id string) ! {
+	if id.len != 36 { return error('Expected a Vroom UUID') }
+	for i, c in id {
+		if i in [8, 13, 18, 23] {
+			if c != `-` { return error('Expected a Vroom UUID') }
+		} else if !c.is_digit() && (c < `a` || c > `f`) {
+			return error('Expected a lowercase Vroom UUID')
+		}
+	}
+}
+
+fn number(value json2.Any) !int {
+	n, outside := schema_integer(value)
+	if outside != 0 || n < 0 || n > 2147483647 { return error('Expected a nonnegative integer') }
+	return int(n)
+}
+
+fn text_ok(value string, limit int, multiline bool) bool {
+	return value.len <= limit && utf8.validate_str(value) && !catalog_blank(value)
+		&& !value.bytes().any(it == 127 || (it < 32 && !(multiline && it in [`\n`, `\t`, `\r`])))
+		&& outcome_matches('noCredentials', json2.Any(json2.null), value)
+}
+
+// The broker binds the actor and product. Never let a submitted record
+// assign its own author, lease, timestamps, result or arbitrary metadata.
+fn validate(args map[string]json2.Any, operation string) !int {
+	id := str_field(args, 'id')
+	validate_id(id)!
+	validate_id(str_field(args, 'requestId'))!
+	revision := number(field(args, 'revision'))!
+	action := str_field(args, 'action')
+	fields := match action {
+		'create', 'rename' { ['title'] }
+		'fork' { ['title', 'sourceId', 'sourceRevision'] }
+		'message' { ['message'] }
+		'pin' { ['target', 'hash'] }
+		'unpin' { ['target'] }
+		'archive', 'restore', 'reset' { []string{} }
+		'submit' { ['skill', 'target', 'hash'] }
+		'abort' { ['taskId'] }
+		else { return error('Unknown Vroom operation') }
+	}
+	expected := if action in ['submit', 'abort'] { action } else { 'apply' }
+	if operation != expected || args.len != 4 + fields.len || fields.any(it !in args) {
+		return error('Unexpected Vroom request fields')
+	}
+	if 'title' in fields && !text_ok(str_field(args, 'title'), 160, false) {
+		return error('Expected a nonblank title up to 160 UTF-8 bytes without credentials')
+	}
+	if 'message' in fields && !text_ok(str_field(args, 'message'), 4096, true) {
+		return error('Expected a nonblank message up to 4096 UTF-8 bytes without credentials')
+	}
+	if 'target' in fields && !text_ok(str_field(args, 'target'), 2048, false) {
+		return error('Expected a catalog target')
+	}
+	if 'hash' in fields && !valid_digest(str_field(args, 'hash')) {
+		return error('Expected a catalog revision')
+	}
+	if action == 'fork' {
+		source := str_field(args, 'sourceId')
+		validate_id(source)!
+		if source == id || number(field(args, 'sourceRevision'))! == 0 {
+			return error('Expected another Vroom and a committed revision')
+		}
+	}
+	if action == 'submit' && !valid_name(str_field(args, 'skill')) {
+		return error('Expected an authorized skill name')
+	}
+	if action == 'abort' { validate_id(str_field(args, 'taskId'))! }
+	return revision
+}

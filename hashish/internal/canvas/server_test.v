@@ -40,6 +40,7 @@ fn test_only_embedded_assets_are_served() {
 	for path, mime in {
 		'/':        'text/html'
 		'/app.js':  'text/javascript'
+		'/vroom.js':    'text/javascript'
 		'/freeform.js': 'text/javascript'
 		'/app.css': 'text/css'
 	} {
@@ -54,7 +55,7 @@ fn test_only_embedded_assets_are_served() {
 		}
 		assert !policy.contains('unsafe-')
 	}
-	for path in ['/../server.v', '/index.html', '/api', '/app.js?key=value'] {
+	for path in ['/../server.v', '/index.html', '/api', '/app.js?key=value', '/vroom.js?product=other'] {
 		assert send('GET ' + path + ' HTTP/1.1\r\nHost: ' + test_address + '\r\n\r\n').status_code == 404
 	}
 	assert send('GET / HTTP/1.1\r\nHost: localhost:12345\r\n\r\n').status_code == 404

@@ -4,12 +4,13 @@ module contracts
 // only a POST to the exact API path can reach the session checks.
 pub fn canvas_route(host_ok bool, method string, path string) int
 	ensures
-		result >= 0 && result <= 5
+		result >= 0 && result <= 6
 		(result == 1) == (host_ok && method == 'GET' && path == '/')
 		(result == 2) == (host_ok && method == 'GET' && path == '/app.js')
 		(result == 3) == (host_ok && method == 'GET' && path == '/app.css')
 		(result == 4) == (host_ok && method == 'POST' && path == '/api')
 		(result == 5) == (host_ok && method == 'GET' && path == '/freeform.js')
+		(result == 6) == (host_ok && method == 'GET' && path == '/vroom.js')
 {
 	if !host_ok {
 		return 0
@@ -23,6 +24,9 @@ pub fn canvas_route(host_ok bool, method string, path string) int
 		}
 		if path == '/app.css' {
 			return 3
+		}
+		if path == '/vroom.js' {
+			return 6
 		}
 		if path == '/freeform.js' {
 			return 5

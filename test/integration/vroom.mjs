@@ -1,0 +1,61 @@
+import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
+import { readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+// A real two-principal session plus independent CLI processes. Keep this
+// fixture offline and on a disposable product. Never require provider keys.
+export async function exerciseVroom(root, command, first, peer, mapper, curator, product) {
+  const room = await command(first, 'vroom', 'create', 'Dispatch operations');
+  const { id } = room;
+  assert.equal(room.revision, 1);
+  assert.equal((await command(peer, 'vroom', 'list')).vrooms[0].id, id);
+  const write = (action, revision, fields = {}) => ({ id, requestId: randomUUID(), revision, action, ...fields });
+  const message = write('message', 1, { message: 'How do we handle a missed handoff?' });
+  const ack = await mapper.post('vroom.write', message);
+  assert.equal(ack.revision, 2);
+  assert.deepEqual(await mapper.post('vroom.write', message), ack);
+  await mapper.post('vroom.write', { ...message, message: 'Different request' }, 403);
+  await curator.post('vroom.write', message, 403);
+  await mapper.post('vroom.write', write('message', 2, { message: 'Bypass', actor: 'guard' }), 403);
+  const target = product.nodes.find(n => n.id === 'product:dispatch');
+  const pin = { target: target.id, hash: target.hash };
+  await mapper.post('vroom.write', write('pin', 2, { ...pin, hash: 'sha256:' + '1'.repeat(64) }), 403);
+  const file = join(root, 'write.json');
+  writeFileSync(file, JSON.stringify(write('pin', 2, pin)));
+  assert.equal((await command(peer, 'vroom', 'write', file)).revision, 3);
+  const watch = await command(first, 'vroom', 'watch', id, '1');
+  assert.deepEqual(watch.entries.map(e => e.action), ['message', 'pin']);
+  assert.equal((await command(peer, 'vroom', 'show', id)).pins[0].hash, target.hash);
+  const packet = await command(first, 'vroom', 'context', id, '3');
+  assert.equal(packet.entries[0].message, message.message);
+  assert.equal(packet.entries[0].trust, 'untrusted');
+  assert.ok(packet.evidence.some(e => e.hash === target.hash));
+  assert.ok(packet.rules.length > 0 && packet.bytes <= 32768);
+  assert.deepEqual(await mapper.post('vroom.context', { id, revision: 3 }), packet);
+  await curator.post('vroom.context', { id, revision: 2 }, 403);
+  const task = await mapper.post('vroom.write', write('submit', 3, pin));
+  await curator.post('vroom.run', { id, taskId: task.taskId }, 403);
+  // A separate process picks up the committed submission.
+  const completed = await command(first, 'vroom', 'run', id, task.taskId);
+  assert.equal(completed.tasks[0].status, 'completed');
+  assert.ok(completed.tasks[0].result.evidenceCount > 0);
+  assert.equal(completed.tasks[0].lease, undefined);
+  assert.deepEqual(await mapper.post('vroom.run', { id, taskId: task.taskId }), completed);
+  const sibling = { ...write('fork', 0), id: randomUUID(), title: 'Alternative',
+    sourceId: id, sourceRevision: 3 };
+  await curator.post('vroom.write', sibling);
+  const copy = await mapper.post('vroom.read', { id: sibling.id });
+  assert.equal(copy.tasks.length, 0);
+  assert.ok(copy.entries.some(e => e.inherited && e.message === message.message));
+  const reset = await mapper.post('vroom.write', write('reset', completed.revision));
+  assert.deepEqual((await mapper.post('vroom.context', { id, revision: reset.revision })).entries, []);
+  const stats = await command(first, 'vroom', 'stats');
+  assert.equal(stats.storage.objects, 2);
+  assert.ok(stats.storage.commits >= 8);
+  assert.ok(stats.operations.some(m => m.action === 'vroom.message' && m.success === 2));
+  assert.ok(!stats.operations.some(m => m.action === 'vroom.pin' && m.success > 0));
+  assert.ok(!JSON.stringify(stats).includes(id));
+  assert.ok(!readFileSync(join(root,'.hashstack/audit.sqlite'),'latin1').includes(message.message));
+  return sibling.id;
+}

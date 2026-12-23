@@ -1,0 +1,127 @@
+// Optional checks against the compiled app and disposable signed-in product.
+// Never print the browser URL or any request payload.
+import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
+import { readFileSync, statSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { join } from 'node:path';
+import { performance } from 'node:perf_hooks';
+
+function distribution(samples) {
+  const sorted = samples.map(s => s.ms).sort((a,b) => a - b);
+  const sum = sorted.reduce((a,b) => a + b);
+  const round = n => Math.round(n * 1000) / 1000;
+  const rank = p => round(sorted[Math.ceil(p * samples.length) - 1]);
+  return { n: sorted.length, minMs: round(sorted[0]), p50Ms: rank(.50), p95Ms: rank(.95),
+    p99Ms: rank(.99), maxMs: rank(1), meanMs: round(sum / sorted.length),
+    opsPerSecond: round(1000 * sorted.length / sum),
+    meanJsonBytes: round(samples.reduce((n,s) => n + s.bytes, 0) / sorted.length) };
+}
+
+// Linux only. Use kernel counters of the foreground V server, never sample
+// command lines or process environments. A missing procfs counter is optional.
+function counters(pid, root) {
+  const read = file => {
+    try { return readFileSync('/proc/' + pid + '/' + file, 'utf8'); }
+    catch { return ''; }
+  };
+  const io = read('io');
+  // /proc/PID/stat fields 14 and 15 aggregate the process's threads.
+  // Skip the parenthesized command field before indexing from field 3.
+  const stat = read('stat');
+  const fields = stat.slice(stat.lastIndexOf(')') + 2).trim().split(/\s+/);
+  return {
+    serverCpuTicks: Number(fields[11]) + Number(fields[12]),
+    readBytes: Number(io.match(/^read_bytes: *(\d+)/m)?.[1]),
+    writeBytes: Number(io.match(/^write_bytes: *(\d+)/m)?.[1]),
+    highWaterKiB: Number(read('status').match(/^VmHWM:\s*(\d+)/m)?.[1]),
+    roomDbBytes:statSync(join(root,'.hashstack','vroom.sqlite')).size,
+    auditDbBytes:statSync(join(root,'.hashstack','audit.sqlite')).size,
+  };
+}
+
+async function benchmark({ post, pid }, root) {
+  const warmup = 5, samples = 50;
+  const id = randomUUID();
+  await post('vroom.write', { action:'create', title:'Local benchmark', id, revision:0, requestId:randomUUID() });
+  const timings = {};
+  let before;
+  async function measure(index, name, tool, args) {
+    const start = performance.now();
+    const value = await post(tool, args);
+    const ms = performance.now() - start;
+    if (index >= warmup) (timings[name] ??= []).push({ ms, bytes:Buffer.byteLength(JSON.stringify(value)) });
+    return value;
+  }
+  for (let i = 0; i < samples + warmup; i++) {
+    if (i === warmup) before = counters(pid, root);
+    const message = 'Test dispatch handoff ' + i;
+    const args = { action:'message', id, revision:i+1, requestId:randomUUID(), message };
+    const receipt = await measure(i, 'append', 'vroom.write', args);
+    assert.equal(receipt.revision, i+2);
+    assert.deepEqual(await measure(i, 'retry', 'vroom.write', args), receipt);
+    const feed = await measure(i, 'watchOne', 'vroom.read', { id, since:i+1 });
+    assert.deepEqual(feed.entries.map(e => e.message), [message]);
+    const room = await measure(i, 'read', 'vroom.read', { id });
+    assert.equal(room.entries.length, i+2);
+    const packet = await measure(i, 'context', 'vroom.context', { id, revision:i+2 });
+    assert.equal(packet.entries.at(-1).message, message);
+    assert.ok(packet.bytes <= 32768);
+    assert.equal(packet.entries.length + packet.omittedEntries, i+1);
+  }
+  const after = counters(pid, root);
+  const resources = { processPeakKiB:after.highWaterKiB };
+  for (const key of ['serverCpuTicks','readBytes','writeBytes','roomDbBytes','auditDbBytes']) {
+    if (Number.isFinite(after[key] - before[key])) resources[key + 'Delta'] = after[key] - before[key];
+  }
+  const results = Object.fromEntries(Object.entries(timings).map(([name,data]) => [name, distribution(data)]));
+  console.log('Vroom loopback benchmark', JSON.stringify({ platform:process.platform, arch:process.arch,
+    node:process.version, warmup, samples, resources, results }));
+}
+
+async function browserCheck({ href }) {
+  const { chromium } = createRequire(import.meta.url)('playwright');
+  const browser = await chromium.launch({ executablePath:process.env.CHROMIUM_PATH });
+  try {
+    const page = await browser.newPage({ viewport:{ width:1440, height:920 } });
+    page.setDefaultTimeout(8000);
+    const errors = [];
+    page.on('pageerror', e => errors.push(e.name));
+    const button = name => page.getByRole('button', { name, exact:true });
+    const capture = async name => {
+      if (process.env.HASHISH_VROOM_SCREENSHOTS) {
+        await page.screenshot({ path:join(process.env.HASHISH_VROOM_SCREENSHOTS, name + '.png'), animations:'disabled' });
+      }
+    };
+    await page.goto(href);
+    await page.locator('.product-node[data-product="dispatch"] .node-main').click();
+    await button('New Vroom').click();
+    await page.getByLabel('Vroom title').fill('Weekend handoffs');
+    await capture('vroom-create');
+    await button('Create Vroom').click();
+    await page.locator('#vroom-message').fill('Which team should follow up when a carrier misses the weekend cutoff?');
+    await button('Post message').click();
+    await page.locator('.room-post').waitFor();
+    await page.locator('#vroom-record').selectOption('chat:Delivery');
+    await button('Pin record').click();
+    await page.getByText('Pinned records · 1').waitFor();
+    await button('Run context check').click();
+    await page.getByText(/records · \d+ omitted/).waitFor();
+    await capture('vroom-room');
+    await button('Build Vroom context').click();
+    await page.getByText('Untrusted room messages').waitFor();
+    await capture('vroom-context');
+    await button('Close dialog').click();
+    await button('Metrics').click();
+    await page.locator('.room-metrics').getByText('message', { exact:true }).waitFor();
+    await capture('vroom-metrics');
+    assert.deepEqual(errors, []);
+  } finally {
+    await browser.close();
+  }
+}
+
+export async function measureVroom(session, root) {
+  if (process.env.HASHISH_VROOM_BROWSER === '1') await browserCheck(session);
+  if (process.env.HASHISH_VROOM_BENCH === '1') await benchmark(session, root);
+}

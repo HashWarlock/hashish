@@ -2,6 +2,10 @@
 
 Use `hashish activity` from the product directory after [signing in](authentication.md) and selecting an approved agent. Each protected request receives a trace ID. Follow that ID across the request, skills and workflow nodes to find which step took time or rejected the work.
 
+## Inspect a Vroom
+
+Run `hashish vroom stats` with the product's approved statistics skill. It reports storage for that product and timings for your own room operations. Use **Metrics** in a room to see the same data. The [measurement guide](vroom/quality.md) explains which events contribute to each percentile. Use the outer request trace to investigate admission failures or sign-in latency.
+
 ## Read telemetry
 
 ```sh

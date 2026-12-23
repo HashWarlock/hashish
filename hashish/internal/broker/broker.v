@@ -10,10 +10,10 @@ import json2
 
 const harness_tools = ['context.query', 'context.get', 'context.build', 'case.get', 'case.open',
 	'case.message', 'case.decide', 'case.close', 'memory.record', 'catalog.compare', 'catalog.review',
-	'catalog.publish', 'map.view', 'map.comment', 'map.review', 'map.layout']
+	'catalog.publish', 'vroom.read', 'vroom.stats', 'vroom.write', 'vroom.context', 'vroom.run', 'map.view', 'map.comment', 'map.review', 'map.layout']
 
 pub const management_tools = ['case.open', 'case.message', 'case.decide', 'case.close', 'memory.record',
-	'catalog.publish', 'map.comment', 'map.review', 'map.layout']
+	'catalog.publish', 'vroom.write', 'vroom.run', 'map.comment', 'map.review', 'map.layout']
 
 pub struct Skill {
 pub:

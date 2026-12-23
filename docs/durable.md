@@ -1,0 +1,86 @@
+# Durable Vroom conversations
+
+A Vroom is a conversation shared by authorized readers of one catalog product. The V implementation in [internal/durable](../hashish/internal/durable) stores a revisioned transcript, pinned catalog records and resumable context checks in [Chord](chord.md). The store lives in `.hashstack/vroom.sqlite` beside the product. Keep this file in private storage and include it in SQLite backups. Rebuilding the catalog leaves conversations intact.
+
+## Commit and retry
+
+Use `hashish vroom create "Missed pickups"` from the enrolled product to create a conversation. The receipt includes a generated room ID and revision 1. The map and the CLI use the same broker-authorized operations. Use `hashish vroom show <id>` to read the current revision before editing. For example, save a request like this in a file with your actual room ID, the revision you read and a fresh lowercase UUID for `requestId`.
+
+```json
+{
+  "id": "307f13d0-c1f2-4528-90a3-a9d29a38c0ae",
+  "requestId": "da00ae0d-9168-42c3-83cf-083390ec9fea",
+  "revision": 1,
+  "action": "message",
+  "message": "Does a second failed pickup go to the same support team?"
+}
+```
+
+Run `hashish vroom write request.json`. Reuse the identical file if the reply gets lost. Once committed, the same actor and request within that product and Vroom resolve to the original receipt even after further edits. A request ID reused for a different payload or actor is rejected. Every retry still requires current authorization and applicable catalog checks. If another edit won the race, read the room again, reconcile the change and use a new request ID.
+
+In a single SQLite transaction, the host checks the expected revision, stores one immutable entry and updates the summary and any changed documents. A write is visible after commit. Creating a room or fork requires revision zero and an unused ID. Subsequent writes use the last committed revision. The host supplies the product, actor and timestamp. Unknown fields are rejected.
+
+| Action | Additional fields | Effect |
+| --- | --- | --- |
+| `create`, `rename` | `title` | Set a nonblank, single-line title of up to 160 UTF-8 bytes. |
+| `message` | `message` | Append up to 4,096 UTF-8 bytes. The credential screen is best effort. Keep secrets out of rooms. |
+| `pin` | `target`, `hash` | Remember a current catalog revision. Pin again to replace a binding. Up to 64 distinct targets. |
+| `unpin` | `target` | Remove the binding even if the record has changed or disappeared. |
+| `reset` | None | Clear pins and start a new context. History remains readable. |
+| `archive`, `restore` | None | Freeze or reopen a room. An archived room accepts only restore. |
+| `fork` | `sourceId`, `sourceRevision`, `title` | Branch from an exact committed revision in the same product. Use a new room ID. |
+| `submit` | `target`, `hash` | Admit a read-only context check. The host resolves the authorized skill. The receipt's `taskId` equals the request ID. |
+| `abort` | `taskId` | Cancel a pending or running check owned by the same signed-in actor. |
+
+## Reading, watching and branching
+
+`hashish vroom list` reads summaries, newest updates first. `entryCount` counts local commits, including checkpoints. `messageCount` counts messages in the active context, including inherited messages. `resetRevision` marks the latest local reset. The context builder treats messages as untrusted. Refreshing a catalog cannot silently update a pin to a different record revision.
+
+`hashish vroom watch <id> <revision>` reads a bounded page of committed local entries after a revision. Continue at the last returned revision until a page is empty. The default page limit is 100. Hydrate a new client with `show` first. The watch feed excludes unchanged inherited history and never exposes worker lease tokens.
+
+A fork inherits active pins and the source transcript from after its latest reset through the chosen revision. The source history remains immutable. A fork references its source and records its own changes independently. Inherited entries carry `inherited: true`, `sourceId` and their original revision. Local numbering starts at 1. Edits on either branch leave the other unchanged. Forks do not transfer ownership of tasks. The maximum ancestry depth is 16.
+
+## Compact context for long conversations
+
+`hashish vroom context <id> <revision>` builds a context packet with a 32 KiB limit from the requested current revision. The `vroom.context` tool accepts a `budgetBytes` value of 2,048 to 65,536 bytes. This operation never rewrites history. Each message commit adds one small index record mapping its position in the active conversation to the immutable entry revision. A reset starts numbering over while Chord preserves the earlier mappings for forks.
+
+`durable.read_context` reads the summary and pins once, then walks the index newest first in pages of up to 32 messages at the chosen revision. It visits a frozen parent only when reaching inherited messages. A conservative lower bound of 64 framing bytes plus the UTF-8 message length limits how many messages it retrieves. The packet builder applies the exact encoded byte limit after resolving current evidence. It returns the retained messages in chronological order and reports the total number of older active messages excluded in `omittedEntries`. If the newest message alone exceeds the available space, the packet omits the entire active transcript. Use `show` to inspect the full history.
+
+[Pi Durable compaction](https://github.com/earendil-works/pi/tree/24110871cb139a4a4cfb77fcec32cc6ceb147708/packages/durable#compaction) can generate a summary of the old prefix with a model. Vroom uses a deterministic recent suffix and an omission count. It does not generate summaries or accept caller-supplied summaries as evidence.
+
+## Recovery and limits
+
+A context check is committed as `pending` before work starts. Run `hashish vroom run <id> <taskId>` as the submitting actor, or use the map. A claim records the running attempt and a 30-second lease. The host rechecks the grant, skill and catalog revision before invoking the deterministic read. A completion stores a digest, encoded byte count, evidence count and omission count. Raw context stays out of the task result.
+
+Reopen the product and run the task again to recover pending work or an expired claim. A stale worker cannot publish after a replacement claim or an abort. The third interrupted or retryable attempt exhausts the budget. A permanent denial fails immediately. Repeating a terminal task returns its stored status. Running work is limited to 32 unfinished tasks per room. Settle or abort unfinished tasks before resetting or archiving. Recovery is initiated by the host or user, without a background daemon. An external read can repeat after a crash. The transaction guarantees one accepted result.
+
+## Compatibility and verification
+
+This is a native V implementation of selected [Pi Durable concepts](https://github.com/earendil-works/pi/tree/24110871cb139a4a4cfb77fcec32cc6ceb147708/packages/durable) for Hashish. The schemas and storage format are specific to Vroom. A missing message index stops context construction. Full transcript reads remain available. For experimental rooms created before indexing, start a new room or reset the active context to begin indexing new messages. This implementation does not run model generations, load Pi extensions, schedule arbitrary child tasks, stream model output or import Pi storage files.
+
+Run `.tools/v/v -cc gcc test hashish/internal/durable` for replay, validation, bounded context reads, forks, fencing, crash recovery and retry limits. `bash scripts/verify.sh` checks the contracts for allowed room transitions, claim decisions, settlement authority and retry bounds. The host, SQLite implementation and execution of external work remain outside those proofs.
+
+## Recovery and transcript measurements
+
+Run the [opt-in benchmark](../hashish/internal/durable/bench_test.v) from the repository root.
+
+```sh
+HASHISH_DURABLE_BENCH=1 .tools/v/v -cc gcc hashish/internal/durable/bench_test.v
+```
+
+One local run on shared Debian 13 x86-64 used V 0.5.3 at `396bde5`, GCC 14.2, system SQLite and a four-core CPU quota. This is a single-client baseline on a temporary, fully synchronous database. Other jobs were active. Each row contains 100 samples. Timings include the V runtime logic and opening and closing SQLite connections. They exclude request construction, transport, authorization and the work performed by a skill.
+
+| Operation | p50 ms | p95 ms | p99 ms | Max ms | Ops/s |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Append messages 25–124 | 16.362 | 48.719 | 72.507 | 95.152 | 46.1 |
+| Append messages 925–1,024 | 17.745 | 56.204 | 118.532 | 131.124 | 42.5 |
+| Replay the same late write | 1.967 | 19.466 | 32.604 | 39.089 | 232.0 |
+| Watch the last 100 entries | 18.036 | 58.484 | 175.975 | 192.233 | 38.2 |
+| Read all 1,025 entries | 168.253 | 347.676 | 470.298 | 565.304 | 5.7 |
+| Read the 32 KiB context input | 6.962 | 28.293 | 43.616 | 43.685 | 100.9 |
+| Reclaim an expired attempt | 14.389 | 103.267 | 188.441 | 309.328 | 31.0 |
+| Commit a result summary | 17.153 | 75.838 | 168.178 | 221.136 | 34.1 |
+
+The benchmark appends 1,024 messages of 1,024 UTF-8 bytes to one room. It retries the final 100 writes and checks each receipt. It measures a full read, a watch page and the bounded context input at the same final revision. The 32 KiB input retains 30 messages and skips 994 before evidence selection and final packet encoding. For recovery it submits 110 tasks, discarding the first ten timings. It simulates an interrupted first worker by committing a claim with an expired lease using a test clock. The measured interval begins when the replacement worker starts its claim. Real recovery also depends on the 30-second lease and when the next worker runs. The benchmark checks that each new worker claims attempt two and completes successfully. It does not simulate a power loss.
+
+The single room ended with 1,465 committed revisions, 4,395 stored versions and 2,351,633 logical bytes including history. The script emits JSON in microseconds, using nearest-rank percentiles and dividing each operation count by its summed elapsed time for throughput. The full read cost grows with the transcript. Clients that already have a snapshot should use the watch cursor. A comparable Pi run would be required to claim a speed difference.

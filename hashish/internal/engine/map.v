@@ -3,6 +3,7 @@ module engine
 import hashish.internal.canvas
 import hashish.internal.contracts
 import hashish.internal.discussion
+import hashish.internal.durable
 import hashish.internal.layout
 import hashish.internal.memory { memory_graph }
 import hashish.internal.model { Graph, field, sorted_keys, str_field, string_list, strings_any, valid_digest }
@@ -28,6 +29,14 @@ fn (h Harness) map_skills(actor string, workflow_only bool) map[string]string {
 		lifecycle := tool.starts_with('case.') || tool == 'memory.record'
 		if contracts.map_admission(workflow_only, view, granted, lifecycle, case_read) && tool !in allowed {
 			allowed[tool] = name
+		}
+	}
+	// Permissions may be registered independently. Resolve prerequisites
+	// after scanning the registry so alphabetical skill order is irrelevant.
+	for tool in ['vroom.read', 'vroom.stats', 'vroom.write', 'vroom.context', 'vroom.run'] {
+		if !contracts.vroom_granted(tool, 'map.view' in allowed, 'vroom.read' in allowed,
+			'vroom.write' in allowed, 'vroom.context' in allowed, 'context.build' in allowed) {
+			allowed.delete(tool)
 		}
 	}
 	return allowed
@@ -62,6 +71,9 @@ fn (h Harness) map_snapshot(host Host, skills map[string]string) !json2.Any {
 		sorted_keys(skills.keys())).as_map().clone()
 	mut entry := field(snapshot, 'product').as_map().clone()
 	entry['capabilities'] = h.map_capabilities(host.actor)
+	if 'vroom.read' in skills {
+		entry['vrooms'] = durable.list(h.root, product)!
+	}
 	snapshot['product'] = entry
 	return snapshot
 }
@@ -238,6 +250,9 @@ fn (session MapSession) handle(request map[string]json2.Any) !json2.Any {
 			action := if route == 2 { 'map.context' } else { 'map.write' }
 			return source.host.call(source.root, Operation{ action: action, request: request }) or {
 				// Never echo user-controlled arguments or internal paths to the browser.
+				if tool.starts_with('vroom.') {
+					return error('Vroom request declined. Refresh the room and check the revision, access and input.')
+				}
 				return error('Request declined. Check permissions, fields and the latest revision.')
 			}
 		}

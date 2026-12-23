@@ -56,6 +56,7 @@ fn plan_skill(b Broker, node map[string]json2.Any, ancestors u32, sources PlanSo
 	name := str_field(node, 'skill')
 	skill := b.skills[name] or { Skill{} }
 	// Direct map discovery includes pending, rejected and stale discussion.
+	if skill.steps.any(it.starts_with('vroom.')) { return error('Vroom sessions require direct access') }
 	if 'map.view' in skill.steps { return error('Raw map discussion cannot enter a workflow') }
 	worker := contracts.PlanWorker{
 		registered: actor in b.agents

@@ -2,11 +2,11 @@
   "meta": {
     "id": "hashish",
     "status": "draft",
-    "lastGenerated": "2026-12-23T02:33:36.361Z",
+    "lastGenerated": "2026-12-23T03:41:22.166Z",
     "sources": [
       "https://github.com/HashWarlock/hashstack"
     ],
-    "digest": "sha256:6fa77a34487bad997d3e28e13d0687151c84897e451dfc8eab37974b867df623"
+    "digest": "sha256:d8585b9326edc48755b43075fd7827a8aebfd520f7a28ac21c914ac06b77191b"
   },
   "identity": {
     "name": "hashish",
@@ -60,6 +60,9 @@
     "other": [
       "docs/harness.md",
       "docs/map.md",
+      "docs/vroom/README.md",
+      "docs/durable.md",
+      "docs/chord.md",
       "docs/connectors.md",
       "docs/platforms.md",
       "docs/workflows.md",

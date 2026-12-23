@@ -26,6 +26,12 @@ The [Dispatch routing example](examples/extensions/README.md) shows how to send 
 
 For an external product, [try Dispatch](docs/harness.md). Authorized direct skills can also manage cases, record lifecycle observations and [reconcile source records](docs/connectors.md) with MongoDB or Neo4j. Direct skills have separate grants and do not run through the workflow graph.
 
+## Start a Vroom
+
+Run `hashish vroom` with an approved, signed-in mapper. Select a product in **My Map** and choose **New Vroom**. Post messages, pin catalog records, run a context check and build a packet of current evidence. Reopen or fork the room from **Vrooms**.
+
+[Get started with Vroom](docs/vroom/README.md) · [Durable transcripts](docs/durable.md) · [Chord storage](docs/chord.md) · [Port coverage](docs/vroom/parity.md) · [Quality measurements](docs/vroom/quality.md)
+
 ## Collaborate on a product map
 
 Run `hashish map` with a signed-in, approved `mapper` or `curator` agent. On the [shared canvas](docs/map.md), drag products into place, pull a connector between them and open a discussion from any product. Use **Decisions** to follow cases to business outcomes and **Knowledge index** to compare decisions by stage, topic and intent. The [Dispatch walkthrough](examples/map) covers layout and comment review from the CLI.
@@ -42,7 +48,7 @@ The [security guide](docs/security.md) describes how to add organization-specifi
 
 ## Repository boundaries
 
-This independent repository includes the native catalog, graph and SQLite code it needs from [Hashstack](https://github.com/HashWarlock/hashstack). It requires no sibling checkout. The source extraction started from local commit `551cdc3` on the upstream harness development branch. Historical design records are retained for provenance. Use Hashstack for product scaffolding and catalog administration. The hashish CLI exposes only operator checks, sync and pin operations, sign-in, activity, telemetry, My Map and the governed agent interfaces.
+This independent repository includes the native catalog, graph and SQLite code it needs from [Hashstack](https://github.com/HashWarlock/hashstack). It requires no sibling checkout. The source extraction started from local commit `551cdc3` on the upstream harness development branch. Historical design records are retained for provenance. Use Hashstack for product scaffolding and catalog administration. The hashish CLI exposes only operator checks, sync and pin operations, sign-in, activity, telemetry, Vroom, My Map and the governed agent interfaces.
 
 Existing integrations retain their `HASHSTACK_*` settings, `hashstack.harness` transport grant, `.hashstack/` data directory and `.hashstack-auth/` credential cache. Existing workflow policies need an outcome on every node and an explicit pack selection. Review and pin the new digest before execution. Keep the original product ID when migrating a product with lifecycle history.
 

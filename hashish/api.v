@@ -82,6 +82,12 @@ pub fn list_skills(root string, policy string) !json2.Any {
 	return engine.list_skills(root, policy)
 }
 
+// Launch the product-scoped Vroom app using serve_map, or run a native
+// Vroom subcommand under the same authenticated agent and policy.
+pub fn vroom(root string, policy string, args []string) !json2.Any {
+	return engine.vroom_command(root, policy, args)!
+}
+
 pub fn serve_map(root string, policy string) ! {
 	engine.serve_map(root, policy)!
 }

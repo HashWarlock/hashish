@@ -270,3 +270,28 @@ pub fn context_tool(graph Graph, tool string, args map[string]json2.Any) !json2.
 	context_expand(graph, mut hits, depth, limit)
 	return context_packet(nodes, hits, query, terms, limit, budget)!
 }
+
+// Build from exact, already authorized addresses. Free-text matching here
+// could silently replace a missing pin with unrelated evidence.
+pub fn anchored_packet(graph Graph, ids []string, budget int) !json2.Any {
+	if budget < 1024 || budget > 65536 { return error('Invalid context budget') }
+	mut nodes := map[string]Node{}
+	mut selected := map[string]bool{}
+	mut hits := []ContextHit{}
+	for node in graph.nodes {
+		nodes[node.id] = node
+	}
+	for id in ids {
+		if id !in nodes { return error('Missing context anchor') }
+		if id in selected { continue }
+		selected[id] = true
+		hits << ContextHit{ id: id }
+	}
+	// Only comments projected through independent review reach this view.
+	for node in graph.nodes {
+		if node.kind == 'comment' && str_field(node.data.as_map(), 'target') in selected {
+			hits << ContextHit{ id: node.id }
+		}
+	}
+	return context_packet(nodes, hits, '', [], hits.len, budget)!
+}

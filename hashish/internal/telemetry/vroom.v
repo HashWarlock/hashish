@@ -1,0 +1,36 @@
+module telemetry
+
+import hashish.internal.model { valid_principal }
+import json2
+
+// Each terminal action contributes one duration to the signed-in subject's
+// distribution. Nearest rank includes slow outliers and needs no extension.
+// Never group by session IDs, catalog targets, inputs, or agent-supplied names.
+pub fn vroom_metrics(root string, user string) !json2.Any {
+	if !valid_principal(user) { return error('Signed-in Vroom principal required') }
+	mut db, source, args := audit_snapshot(root, user, '')!
+	defer { db.close() }
+	sql := "WITH completed AS (
+		SELECT action, outcome, duration_ms,
+			ROW_NUMBER() OVER (PARTITION BY action ORDER BY duration_ms) AS position,
+			COUNT(*) OVER (PARTITION BY action) AS n" + source + "
+		AND action IN ('vroom.create','vroom.rename','vroom.message','vroom.pin','vroom.unpin',
+			'vroom.reset','vroom.fork','vroom.archive','vroom.restore','vroom.read','vroom.watch',
+			'vroom.submit','vroom.run','vroom.abort','vroom.context','vroom.list')
+		AND outcome != 'started')
+		SELECT action, COUNT(*), SUM(outcome='success'), SUM(outcome='failure'), SUM(outcome='denied'),
+			SUM(duration_ms), MIN(duration_ms), MAX(duration_ms),
+			MAX(CASE WHEN position = (n*50+99)/100 THEN duration_ms END),
+			MAX(CASE WHEN position = (n*95+99)/100 THEN duration_ms END),
+			MAX(CASE WHEN position = (n*99+99)/100 THEN duration_ms END)
+		FROM completed GROUP BY action ORDER BY action"
+	mut results := []json2.Any{}
+	for row in db.query(sql, args)! {
+		mut measurement := { 'action': json2.Any(row[0]) }
+		for i, key in ['completed','success','failure','denied','durationSumMs','minMs','maxMs','p50Ms','p95Ms','p99Ms'] {
+			measurement[key] = row[i+1].i64()
+		}
+		results << json2.Any(measurement)
+	}
+	return results
+}

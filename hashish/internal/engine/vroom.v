@@ -1,0 +1,176 @@
+module engine
+
+import hashish.internal.chord
+import hashish.internal.contracts
+import hashish.internal.telemetry
+import hashish.internal.durable
+import hashish.internal.model { Graph, digest, encode, field, str_field }
+import hashish.internal.vroom
+import json2
+import rand
+import strconv
+
+pub fn vroom_command(root string, policy string, args []string) !json2.Any {
+	if args.len == 0 || !contracts.vroom_command(args[0], args.len) {
+		return error('Expected a Vroom subcommand')
+	}
+	mut input := map[string]json2.Any{}
+	mut tool := 'vroom.read'
+	mut path := ''
+	match args[0] {
+		'stats' { tool = 'vroom.stats' }
+		'create' {
+			tool = 'vroom.write'
+			input['action'] = 'create'
+			input['title'] = args[1]
+			input['id'] = rand.uuid_v4()
+			input['requestId'] = rand.uuid_v4()
+			input['revision'] = 0
+		}
+		'write' {
+			tool = 'vroom.write'
+			path = args[1]
+		}
+		'show' { input['id'] = args[1] }
+		'run' {
+			tool = 'vroom.run'
+			input['id'] = args[1]
+			input['taskId'] = args[2]
+		}
+		'watch', 'context' {
+			input['id'] = args[1]
+			if args[2].len == 0 || !args[2].bytes().all(it.is_digit()) {
+				return error('Expected a nonnegative revision')
+			}
+			revision := strconv.parse_int(args[2], 10, 32)!
+			if args[0] == 'context' {
+				tool = 'vroom.context'
+				input['revision'] = int(revision)
+			} else {
+				input['since'] = int(revision)
+			}
+		}
+		else {}
+	}
+	return harness_host(policy).call(root, Operation{
+		action: 'vroom.cli'
+		path: path
+		request: {
+			'tool': json2.Any(tool)
+			'args': input
+		}
+	})!
+}
+
+fn (h Harness) vroom_tool(host Host, tool string, args map[string]json2.Any) !json2.Any {
+	skills := h.map_skills(host.actor, false)
+	if tool !in skills || host.user == '' { return error('Vroom access denied') }
+	// Only stable, schema-checked action labels enter metrics.
+	action := if tool == 'vroom.write' { 'vroom.' + str_field(args, 'action') }
+		else if tool == 'vroom.read' && 'since' in args { 'vroom.watch' }
+		else if tool == 'vroom.read' && args.len == 0 { 'vroom.list' }
+		else { tool }
+	span := host.trace.start(host.actor, action, '')!
+	result := h.vroom_request(host, tool, args, skills) or {
+		span.finish('failure')!
+		return err
+	}
+	span.finish('success')!
+	return result
+}
+
+fn (h Harness) vroom_request(host Host, tool string, args map[string]json2.Any, skills map[string]string) !json2.Any {
+	product := h.broker.product_id
+	actor := host.actor + '@' + host.user
+	id := str_field(args, 'id')
+	match tool {
+		'vroom.stats' {
+			return {
+				'product': json2.Any(product)
+				'storage': chord.metrics(h.root, product)!
+				'operations': telemetry.vroom_metrics(h.root, host.user)!
+			}
+		}
+		'vroom.read' {
+			if args.len == 0 {
+				return { 'vrooms': json2.Any(durable.list(h.root, product)!) }
+			}
+			if id == '' { return error('Missing room ID') }
+			if 'since' in args {
+				since := field(args, 'since').int()
+				limit := if 'limit' in args { field(args, 'limit').int() } else { 100 }
+				entries := durable.watch(h.root, product, id, since, limit)!
+				return {
+					'id': json2.Any(id)
+					'product': product
+					'since': since
+					'entries': entries
+				}
+			}
+			if 'limit' in args { return error('Replay limit requires a starting revision') }
+			return durable.read(h.root, product, id)!
+		}
+		'vroom.context' {
+			budget := if 'budgetBytes' in args { field(args, 'budgetBytes').int() } else { 32768 }
+			room := durable.read_context(h.root, product, id, budget)!.as_map()
+			if field(room, 'revision').int() != field(args, 'revision').int() {
+				return error('Vroom revision changed')
+			}
+			return vroom.packet(h.view(host.actor, Graph{})!, room, budget)!
+		}
+		'vroom.write' {
+			action := str_field(args, 'action')
+			if action in ['pin', 'submit'] {
+				vroom.validate_target(h.graph, args)!
+			}
+			if action == 'submit' {
+				if 'vroom.run' !in skills { return error('Vroom execution denied') }
+				mut submission := args.clone()
+				submission['skill'] = skills['context.build']
+				return durable.submit(h.root, product, actor, submission)!
+			}
+			if action == 'abort' { return durable.abort(h.root, product, actor, args)! }
+			return durable.apply(h.root, product, actor, args)!
+		}
+		'vroom.run' {
+			return h.run_check(host, id, str_field(args, 'taskId'), skills['context.build'])!
+		}
+		else { return error('Unknown Vroom tool') }
+	}
+}
+
+// The claim is durable before any work starts. Only an approved, deterministic
+// read is retryable. Never persist a capability, lease or private evidence in
+// the public transcript. Revalidate both the pinned target and skill on resume.
+fn (h Harness) run_check(host Host, id string, task_id string, skill string) !json2.Any {
+	product := h.broker.product_id
+	actor := host.actor + '@' + host.user
+	task := durable.claim(h.root, product, actor, id, task_id)!.as_map()
+	lease := str_field(task, 'lease')
+	if str_field(task, 'status') == 'running' && lease != '' {
+		if str_field(task, 'skill') != skill {
+			durable.fail(h.root, product, actor, id, task_id, lease, false)!
+			return error('Approved context skill changed')
+		}
+		vroom.validate_target(h.graph, task) or {
+			durable.fail(h.root, product, actor, id, task_id, lease, false)!
+			return err
+		}
+		packet := h.invoke(host, skill, {
+			'query': json2.Any(str_field(task, 'hash'))
+			'depth': 1
+			'limit': 50
+			'budgetBytes': 32768
+		}) or {
+			durable.fail(h.root, product, actor, id, task_id, lease, true)!
+			return err
+		}
+		durable.complete(h.root, product, actor, id, task_id, lease, {
+			'digest': json2.Any(digest(packet))
+			'bytes': encode(packet).len
+			'evidenceCount': field(packet.as_map(), 'evidence').as_array().len
+			'omitted': field(packet.as_map(), 'omitted').int()
+		})!
+	}
+	return durable.read(h.root, product, id)!
+}

@@ -19,6 +19,10 @@ User commands
   hashish login | whoami | logout
   hashish skills [--policy harness.json]
   hashish run <request.json> [--policy harness.json]
+  hashish vroom [--policy harness.json]                Launch Vroom and My Map
+  hashish vroom list | stats | create <title> | show <id>
+  hashish vroom write <args.json> | watch <id> <after>
+  hashish vroom context <id> <revision> | run <id> <taskId>
   hashish map [--policy harness.json]
   hashish harness-mcp [--policy harness.json]
   hashish activity [--user sha256:...] [--trace uuid] [--limit 50] [--policy harness.json]
@@ -68,7 +72,9 @@ fn parse(args []string) !Arguments {
 			positional << arg
 		}
 	}
-	if positional.len != arity { return error(usage) }
+	if command == 'vroom' {
+		if !contracts.vroom_command(positional[0] or { '' }, positional.len) { return error(usage) }
+	} else if positional.len != arity { return error(usage) }
 	valid, prometheus := contracts.cli_format(options['format'] or { 'json' })
 	if !valid { return error('Expected --format json or prometheus') }
 	return Arguments{
@@ -104,6 +110,7 @@ fn execute(cmd Arguments) !json2.Any {
 		}
 		'review' { return hashish.review_policy(root, opts['policy'])! }
 		'skills' { return hashish.list_skills(root, opts['policy'])! }
+		'vroom' { return hashish.vroom(root, opts['policy'], cmd.args)! }
 		'run' { return hashish.run_request(root, opts['policy'], first)! }
 		'rules' { return hashish.review_rules(root, opts['policy'], first, cmd.args[1])! }
 		'pin' { return hashish.pin(root)! }
@@ -123,7 +130,7 @@ fn run(args []string) !int {
 		return 0
 	}
 	cmd := parse(args)!
-	if cmd.command == 'map' {
+	if cmd.command == 'map' || (cmd.command == 'vroom' && cmd.args.len == 0) {
 		hashish.serve_map(cmd.root, cmd.values['policy'])!
 		return 0
 	}

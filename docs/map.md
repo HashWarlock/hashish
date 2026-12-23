@@ -2,6 +2,8 @@
 
 Use `hashish map` to arrange products on a shared canvas, connect related products and discuss a catalog record. The browser uses the same approved V skills as the CLI. Every authorized product appears even if it has no cases.
 
+Select a product and choose **New Vroom** to build context with your team. [Vroom](vroom/README.md) keeps a transcript, pinned catalog revisions and resumable checks under that product. The **Vrooms** tab reopens rooms across authorized products.
+
 ## Work on the canvas
 
 - Drag a card to move it, or open **Products** and drag a product to its new location. Selecting a product in that list centers the view on it. Each product has one card.
@@ -122,7 +124,7 @@ Each product authorizes the same signed-in person independently. If a source fai
 
 The [example requests](../examples/map) use the same skills through `hashish run` or the harness MCP server. `map_view` returns one product's catalog labels, profile, authorized capabilities, permissions, discussion and filtered case index. The browser combines products locally. For a retryable `map_comment` include a unique lowercase UUID in `id` and reuse it only for the identical submission.
 
-Back up `.hashstack/layout.sqlite`, `.hashstack/discussion.sqlite`, `.hashstack/lifecycle.sqlite` and `.hashstack/audit.sqlite` using SQLite backup tools or while all writers are stopped. Protect backups as personal and business data. The catalog text index is disposable. The map rebuilds its compressed decision index from authorized history on each read. It uses no external search service.
+Back up `.hashstack/vroom.sqlite`, `.hashstack/layout.sqlite`, `.hashstack/discussion.sqlite`, `.hashstack/lifecycle.sqlite` and `.hashstack/audit.sqlite` using SQLite backup tools or while all writers are stopped. Protect backups as personal and business data. The catalog text index is disposable. The map rebuilds its compressed decision index from authorized history on each read. It uses no external search service.
 
 Run `node --test test/integration/oauth.test.mjs` on Linux with the compiled CLI, Node, curl and OpenSSL. The [two-user test](../test/integration/map.mjs) creates separate synthetic identities and a disposable shared catalog, exercises approval and context visibility and checks revocation.
 

@@ -126,6 +126,14 @@ fn (h Harness) dispatch(host Host, op Operation, access UserAccess) !json2.Any {
 		'map.connect', 'map.read', 'map.write', 'map.context', 'map.layout.check' {
 			return h.map_request(host, op, access)!
 		}
+		'vroom.cli' {
+			skills := h.map_skills(host.actor, access.workflow_only)
+			tool := str_field(op.request, 'tool')
+			name := skills[tool] or { return error('Vroom access denied') }
+			if !tool.starts_with('vroom.') { return error('Unknown Vroom command') }
+			args := if op.path != '' { read_object(op.path)! } else { field(op.request, 'args').as_map() }
+			return h.invoke(host, name, args)!
+		}
 		'mcp.connect' { return json2.Any(host.user) }
 		'cli.telemetry' { return metrics(h.root, op.filter_user, op.filter_trace)! }
 		'cli.activity' {

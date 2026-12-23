@@ -1,3 +1,5 @@
+import { measureVroom } from './vroom-quality.mjs';
+import { exerciseVroom } from './vroom.mjs';
 import assert from 'node:assert/strict';
 import { execFile, spawn } from 'node:child_process';
 import { once } from 'node:events';
@@ -34,7 +36,7 @@ export async function exerciseMap(cli, home, session, user, secrets) {
 
   const cleanup = [];
   async function start(env) {
-    const child = spawn(cli, ['map', '--root', root], { env, timeout: 60000 });
+    const child = spawn(cli, [env === first ? 'vroom' : 'map', '--root', root], { env, timeout: 150000 });
     const finished = once(child, 'close');
     cleanup.push(() => { child.kill(); return finished; });
     let diagnostics = '';
@@ -59,7 +61,7 @@ export async function exerciseMap(cli, home, session, user, secrets) {
       assert.equal(res.status, status, body.error || tool);
       return body;
     }
-    return { href: url.href, post };
+    return { href: url.href, post, pid:child.pid };
   }
 
   try {
@@ -90,6 +92,7 @@ export async function exerciseMap(cli, home, session, user, secrets) {
     await curator.post('map.layout', { ...move, x: 0.5 }, 403);
     assert.deepEqual((await mapper.post('map.view')).layout, layout);
     const { id: target, hash } = product.nodes.find(n => n.id === 'product:dispatch');
+    const fork = await exerciseVroom(root, command, first, peer, mapper, curator, product);
     const message = 'Review dispatch grace periods before the next rollout.';
     const posted = await mapper.post('map.comment', { target, hash, message });
     assert.equal(posted.status, 'pending');
@@ -165,6 +168,9 @@ export async function exerciseMap(cli, home, session, user, secrets) {
     writeFileSync(catalog, JSON.stringify(edited));
     await command(first, 'sync');
     const updated = (await mapper.post('map.view')).products[0];
+    const branch = await mapper.post('vroom.context', {id:fork, revision:1});
+    assert.deepEqual(branch.stale, ['product:dispatch']);
+    assert.ok(!branch.evidence.some(e => e.id === 'product:dispatch'));
     assert.ok(updated.comments.every(c => c.stale));
     const chat = updated.nodes.find(n => n.id === 'chat:Delivery');
     assert.equal(chat.url, edited.collaboration.chats[0].url);
@@ -176,9 +182,12 @@ export async function exerciseMap(cli, home, session, user, secrets) {
     assert.deepEqual((await example(first, 'context')).evidence, []);
     await mapper.post('map.comment', { target, hash, message: 'This revision is obsolete.' }, 403);
 
+    await measureVroom(mapper, root);
+
     // Existing sessions must respect a changed policy on the next call.
     policy.principals[user].workflowOnly = true;
     writeFileSync(file, JSON.stringify(policy));
+    await mapper.post('vroom.read', { id:fork }, 403);
     await mapper.post('map.layout', move, 403);
     await mapper.post('map.view', {}, 403);
   } finally {
