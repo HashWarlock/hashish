@@ -125,12 +125,20 @@ const mib = 1024 * 1024;
 
 // Every target is a constant or a validated release name or commit in the
 // official repository. Never follow URLs supplied in HTML, JSON or redirects.
-export async function download(url, max, get = fetch) {
+export async function download(url, max, get = fetch, token = process.env.HASHISH_STANDARDS_GITHUB_TOKEN) {
+  const headers = { 'User-Agent': 'Hashish-standards/1.0' };
+  // Hosted runners share the unauthenticated REST quota. Restrict the
+  // ephemeral job token to our official API endpoints. Do not forward it
+  // to raw file hosts, publication sites, or a redirect target.
+  const target = new URL(url);
+  const officialAPI = url === cisaIndex || (target.origin === 'https://api.github.com' &&
+    target.href === url && url.startsWith(api + '/') && !target.search && !target.hash);
+  if (token && officialAPI) headers.Authorization = 'Bearer ' + token;
   const response = await get(url, {
     signal: AbortSignal.timeout(30_000), redirect: 'error', credentials: 'omit',
-    headers: { 'User-Agent': 'Hashish-standards/1.0' },
+    headers,
   });
-  requireFact(response.status === 200 && response.body && !response.redirected, 'Source unavailable: ' + url);
+  requireFact(response.status === 200 && response.body && !response.redirected, 'HTTP ' + response.status + ' fetching ' + url);
   const chunks = [];
   let size = 0;
   for await (const chunk of response.body) {

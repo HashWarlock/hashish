@@ -134,6 +134,22 @@ test('only bounded successful HTTP responses can be consumed', async () => {
   }
 });
 
+test('temporary runner credentials only go to official GitHub API reads', async () => {
+  const api = 'https://api.github.com/repos/usnistgov/oscal-content';
+  const allowed = [api + '/releases/latest', api + '/git/ref/tags/v1.6.0',
+    reviewed.manifest.sources.find(s=>s.kind === 'cset').url];
+  const others = [reviewed.manifest.oscal.url, 'https://www.nsa.gov/', 'https://www.rfc-editor.org/',
+    'https://api.github.com.invalid/repos/usnistgov/oscal-content/releases/latest',
+    'https://api.github.com/repos/unrelated/project',api + '/../somewhere',api.replace('https:', 'http:') + '/releases/latest'];
+  for (const url of [...allowed,...others]) {
+    await download(url, 5, (_, options) => {
+      assert.equal(options.redirect,'error');
+      assert.equal(options.headers.Authorization,allowed.includes(url) ? 'Bearer local-test' : undefined);
+      return new Response('ok');
+    }, 'local-test');
+  }
+});
+
 test('no-op and failed refreshes leave both files untouched, source-only changes update one file', async t => {
   const dir = mkdtempSync(join(tmpdir(), 'standards-test-'));
   t.after(() => rmSync(dir, { recursive: true }));

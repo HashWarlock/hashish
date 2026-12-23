@@ -29,6 +29,8 @@ GitHub may suppress additional workflow triggers for pushes and PRs made with `G
 
 If permitted by the organization, enable **Settings → Actions → General → Workflow permissions → Allow GitHub Actions to create and approve pull requests** for automatic PR creation. The bot never approves or merges a PR. If GitHub denies creation after the push, the run reports an error and keeps the review branch. Use the comparison link in the step summary to open the PR manually. A later run can retry creation without another commit.
 
+The hosted job uses its temporary GitHub token for the NIST and CISA GitHub API lookups. Publication sites and raw file downloads receive no credential. Redirects are rejected. Local refreshes do not require an account.
+
 ## Reproduce the checks
 
 From the repository root use Node.js 24 and the [pinned V compiler](platforms.md). The first three commands work offline with the toolchain installed. The final command fetches public sources and updates only the local snapshots when they change.

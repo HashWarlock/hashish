@@ -29,8 +29,12 @@ jobs:
           node --test test/integration/standards.test.mjs
       - name: Check official publications
         id: refresh
+        env:
+          HASHISH_STANDARDS_GITHUB_TOKEN: ${{ github.token }}
+        run: node scripts/standards.mjs refresh
+      - name: Verify candidate publication data
+        id: candidate
         run: |
-          node scripts/standards.mjs refresh
           node --test test/integration/standards.test.mjs
           if ! git diff --quiet -- security/standards/catalog.json security/standards/manifest.json; then
             echo 'changed=true' >> "$GITHUB_OUTPUT"
@@ -38,7 +42,7 @@ jobs:
       # A PR created with GITHUB_TOKEN may not trigger pull_request workflows.
       # Test the candidate with the same bootstrap digest as native Linux CI.
       - name: Compile and test V guidance against the proposed snapshot
-        if: steps.refresh.outputs.changed == 'true'
+        if: steps.candidate.outputs.changed == 'true'
         shell: bash
         run: |
           archive="$RUNNER_TEMP/v_linux.zip"
@@ -49,7 +53,7 @@ jobs:
           PATH="$RUNNER_TEMP/v:$PATH" bash scripts/bootstrap-v.sh
           .tools/v/v -cc gcc test hashish/internal/guidance
       - name: Propose the two data files for human review
-        if: steps.refresh.outputs.changed == 'true'
+        if: steps.candidate.outputs.changed == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: bash scripts/standards-pr.sh
