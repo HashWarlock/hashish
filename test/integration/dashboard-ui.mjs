@@ -14,7 +14,7 @@ const fixture=demo();
 const worker=createBoard(fixture.page,fixture.services,fixture.dashboard);
 const host='https://test.invalid/';
 const db=new DatabaseSync(':memory:');
-for(const f of ['0000_board','0001_dashboard'])db.exec(readFileSync('products/board/'+f+'.sql','utf8'));
+for(const f of ['0000_board','0001_dashboard','0002_system_theme'])db.exec(readFileSync('products/board/'+f+'.sql','utf8'));
 const env={DB:{prepare(sql){
   const stmt=db.prepare(sql);
   return {bind(...values){return {first:()=>stmt.get(...values),run:()=>({meta:stmt.run(...values)})}}};
@@ -373,4 +373,59 @@ if (process.env.HASHISH_DASHBOARD_BENCH==='1') test('keyboard pane selection tim
   t.diagnostic(JSON.stringify({browser:browser.version(),viewport:p.viewportSize(),
     operation:'select-pane',warmup:10,unit:'ms',p50:percentile(.50),p95:percentile(.95),
     p99:percentile(.99),samples}));
+});
+
+test('system palette follows the device without losing focus, drafts or writing revisions',async t=>{
+  const p=await open(t,'follow-device');
+  const chat=p.getByRole('textbox',{name:'Dashboard command'});
+  await p.emulateMedia({colorScheme:'light'});
+  await chat.fill('theme system');
+  await chat.press('Enter');
+  await saved(p);
+  const original=await layout(p);
+  assert.equal(original.theme,'system');
+  await chat.fill('split right');
+  await chat.press('ArrowLeft');
+  await p.emulateMedia({colorScheme:'dark'});
+  await p.locator('.frame[data-theme=midnight]').waitFor();
+  assert.equal(await p.locator('body').getAttribute('data-theme'),'midnight');
+  assert.deepEqual(await chat.evaluate(e=>[e.value,e.selectionStart,e===e.getRootNode().activeElement]),
+    ['split right',10,true]);
+  await p.emulateMedia({colorScheme:'light'});
+  await p.locator('.frame[data-theme=paper]').waitFor();
+  assert.deepEqual(await layout(p),original);
+  await p.reload();
+  await p.locator('.frame[data-preference=system]').waitFor();
+  await p.emulateMedia({colorScheme:'dark'});
+  await p.locator('.frame[data-theme=midnight]').waitFor();
+  assert.deepEqual(await layout(p),original);
+});
+
+test('mobile system Grove survives reload, switching modes and explicit theme undo',async t=>{
+  const p=await open(t,'follow-mobile',320);
+  await p.emulateMedia({colorScheme:'light'});
+  await p.locator('.themes').tap();
+  await p.getByRole('button',{name:'System · Grove',exact:true}).tap();
+  await saved(p);
+  await p.locator('.frame[data-theme=grove]').waitFor();
+  assert.equal((await layout(p)).theme,'system-grove');
+  await p.emulateMedia({colorScheme:'dark'});
+  await p.locator('.frame[data-theme=midnight]').waitFor();
+  await p.reload();
+  await p.locator('.frame[data-preference=system-grove][data-theme=midnight]').waitFor();
+  await p.locator('.themes').tap();
+  const choice=p.locator('.swatch[data-pick=system-grove]');
+  assert.equal(await choice.getAttribute('aria-pressed'),'true');
+  await p.emulateMedia({colorScheme:'light'});
+  await p.locator('.swatch[data-pick=system-grove][data-theme=grove]').waitFor();
+  await p.getByRole('button',{name:'Paper',exact:true}).tap();
+  await saved(p);
+  await p.emulateMedia({colorScheme:'dark'});
+  await p.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done))));
+  assert.equal(await p.locator('.frame').getAttribute('data-theme'),'paper');
+  assert.equal((await layout(p)).theme,'paper');
+  await p.locator('.undo').tap();
+  await saved(p);
+  await p.locator('.frame[data-preference=system-grove][data-theme=midnight]').waitFor();
+  assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
 });

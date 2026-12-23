@@ -21,6 +21,12 @@ Press **Ctrl + K** or **Command + K** to [search messages](search.md) across rea
 7. Return through **Vrooms** to reopen work. Use **Manage** to rename, fork, reset or archive. A reset starts a new working context and keeps the immutable transcript. Record formal outcomes as cases on the product. Messages alone cannot change policy or approve evidence.
 8. In **Vrooms**, switch to **Room map** or paste a copied Vroom link in search. Open the destination room and select **Build handoff** to [attach exact references, select stage guidance and export a recipe](handoffs.md).
 
+## Read and post
+
+In the conversation, **Enter** inserts a newline. **Ctrl + Enter** or **⌘ + Enter** posts a shared message once. Completing a character with an input method, holding the shortcut and using other modifier combinations cannot trigger a post. **Ask model** is a separate action.
+
+New replies follow the end of the conversation until you scroll up. A new answer can arrive while you read an earlier page or a search result. Select **Scroll to the end** to return to the latest entries and resume following. Use **Load earlier entries** and **Load later entries** for adjacent history. These controls keep the first visible message in place when the page grows. Reading positions within a page last for the current view. The separate unread indicator persists between sessions.
+
 ## Room status
 
 The room list, product map and dashboard show **Failed**, **Working** or **Unread**, in that order of priority. A new viewer starts without a badge. Once you have seen a final answer, another answer in the same room shows as unread until you view it. Open the conversation and scroll the latest answer into view. The tab must be visible and focused. Search results, background tabs, partial output and the message browser leave your position unchanged.

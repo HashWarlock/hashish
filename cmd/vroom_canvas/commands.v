@@ -56,6 +56,8 @@ const cmd_about = 50
 const cmd_show = 51
 const cmd_pin = 52
 const cmd_blocked = 53
+const cmd_system = 54
+const cmd_systemgrove = 55
 
 // The four result bytes are the action, optional argument, number of prefix
 // words to skip and number of suffix words to skip. The browser resolves the
@@ -65,7 +67,7 @@ fn command_target(action int, argument int, first int, trailing int) int {
 }
 
 fn command_token(word int) bool {
-	return word >= 0 && word <= cmd_blocked
+	return word >= 0 && word <= cmd_systemgrove
 }
 
 fn command_direction(word int) bool {
@@ -77,7 +79,7 @@ fn command_size(word int) bool {
 }
 
 fn command_theme(word int) bool {
-	return word >= cmd_paper && word <= cmd_midnight
+	return (word >= cmd_paper && word <= cmd_midnight) || word == cmd_system || word == cmd_systemgrove
 }
 
 // An unrecognized command can still be an exact catalog name. Zero is
@@ -124,6 +126,11 @@ pub fn pane_command(count int, a int, b int, c int, last int, zoomed int, curren
 	if count >= 2 && a == cmd_split && (b == cmd_right || b == cmd_down) {
 		skip := if count > 3 && c == cmd_with { 3 } else { 2 }
 		return command_target(cmd_split, b, skip, 0)
+	}
+	if (count == 3 && a == cmd_theme && b == cmd_system && c == cmd_grove)
+		|| (count == 4 && ((a == cmd_switch && b == cmd_to) || (a == cmd_set && b == cmd_theme))
+		&& c == cmd_system && last == cmd_grove) {
+		return command_target(cmd_theme, cmd_systemgrove, 0, 0)
 	}
 	if a == cmd_theme && command_theme(b) && (count == 2 || (count == 3 && c == cmd_theme)) {
 		return command_target(cmd_theme, b, 0, 0)

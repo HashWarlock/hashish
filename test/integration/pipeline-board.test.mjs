@@ -14,6 +14,7 @@ const worker=createWorker();
 const db=new DatabaseSync(':memory:');
 db.exec(readFileSync('products/board/0000_board.sql','utf8'));
 db.exec(readFileSync('products/board/0001_dashboard.sql','utf8'));
+db.exec(readFileSync('products/board/0002_system_theme.sql','utf8'));
 const env={DB:{prepare(sql){
  const stmt=db.prepare(sql);
  return {bind(...values){return {
@@ -237,4 +238,26 @@ test('split layouts persist only complete, bounded pane trees', async()=>{
   assert.equal((await request(layoutPath,who,split)).status,200);
   assert.deepEqual(await (await request(layoutPath,who)).json(),{...split,revision:1});
   assert.equal((await request(layoutPath,who,{...layout,revision:1,tiles:rows([''])})).status,200);
+});
+
+test('the system theme migration preserves fixed palettes and rejects inconsistent settings',async()=>{
+  const source=new DatabaseSync(':memory:');
+  try {
+    source.exec(readFileSync('products/board/0001_dashboard.sql','utf8'));
+    const viewer='a'.repeat(64);
+    const tiles=JSON.stringify(layout.tiles);
+    source.prepare('INSERT INTO dashboard_state VALUES(?,42,?,?)').run(viewer,'midnight',tiles);
+    source.exec(readFileSync('products/board/0002_system_theme.sql','utf8'));
+    assert.deepEqual({...source.prepare('SELECT * FROM dashboard_state').get()},
+      {viewer,revision:42,theme:'midnight',tiles,follow_system:0});
+    assert.throws(()=>source.exec('UPDATE dashboard_state SET follow_system=1'),/CHECK/);
+  } finally {source.close()}
+  const who='auto';
+  for(const [revision,theme] of ['system-grove','system','midnight'].entries()){
+    const res=await request(layoutPath,who,{...layout,revision,theme});
+    assert.equal(res.status,200);
+    const saved=await request(layoutPath,who,undefined,host,createWorker());
+    assert.deepEqual(await saved.json(),{...layout,revision:revision+1,theme});
+  }
+  assert.equal((await request(layoutPath,who,{...layout,revision:3,theme:'system-midnight'})).status,400);
 });

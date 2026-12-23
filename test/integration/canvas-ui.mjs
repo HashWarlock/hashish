@@ -751,6 +751,47 @@ const modelProviders = [
   {name:'worker.operations',description:'Review operations evidence.'},
 ];
 
+// A key delivered while confirming text can have isComposing=false in
+// WebKit. Dispatch it as a keyboard event so Chromium exercises the same
+// field and document handlers. Real presses below also check native editing.
+async function dispatchRoomKey(field,options) {
+  return field.evaluate((el,{consumed,...options}) => {
+    const event = new KeyboardEvent('keydown',{
+      bubbles:true,cancelable:true,key:'Enter',keyCode:13,...options,
+    });
+    if (consumed) event.preventDefault();
+    el.dispatchEvent(event);
+    return event.defaultPrevented;
+  },options);
+}
+
+test('composer reserves input-method keys and posts exactly once per explicit shortcut', async t => {
+  const {page,calls,room} = await openVroom(t,false,modelProviders);
+  const input = page.locator('#vroom-message');
+  const posts = () => calls.filter(c => c.args.action === 'message').map(c => c.args.message);
+  await input.fill('入力');
+  for (const held of [{ctrlKey:true},{metaKey:true}]) {
+    for (const options of [{keyCode:229,isComposing:false},{isComposing:true},{consumed:true},{repeat:true}]) {
+      assert.equal(await dispatchRoomKey(input,{...held,...options}),!!(options.consumed || options.repeat));
+    }
+  }
+  assert.equal(await input.inputValue(),'入力');
+  assert.deepEqual(posts(),[]);
+  await input.press('Enter');
+  assert.equal(await input.inputValue(),'入力\n');
+  await input.pressSequentially('Ready');
+  await input.press('Control+Enter');
+  await page.locator('.room-post').waitFor();
+  assert.deepEqual(posts(),['入力\nReady']);
+  assert.equal(await input.inputValue(),'');
+  await input.fill('Second message');
+  await input.press('Meta+Enter');
+  await page.locator('.room-post').nth(1).waitFor();
+  assert.deepEqual(posts(),['入力\nReady','Second message']);
+  assert.equal(room.messageCount,2);
+  assert.ok(!calls.some(c => c.tool === 'vroom.generate' || c.tool === 'vroom.run'));
+});
+
 function workerState(id,status='running',generation=1) {
   return {kind:'state',id,status,generation,idle:status === 'running',holds:1};
 }
@@ -2034,6 +2075,41 @@ test('plugin settings reject unexpected companions and invalidate open previews 
   assert.equal(await btn('Vrooms').isVisible(),true);
 });
 
+test('IME confirmation leaves Vroom links, search navigation and handoff references untouched', async t => {
+  const {page,btn,uri,products,calls} = await openHandoff(t);
+  const entry = uri + '/entry/2';
+  await btn('Build handoff').click();
+  const manual = page.locator('#handoff-uri');
+  await manual.fill(entry);
+  assert.equal(await dispatchRoomKey(manual,{keyCode:229}),false);
+  assert.equal(await manual.inputValue(),entry);
+  assert.equal(await page.locator('.handoff-list li').count(),0);
+  await manual.press('Enter');
+  assert.equal(await page.locator('.handoff-list li').count(),1);
+  await btn('Close dialog').click();
+  await btn('Back to map').click();
+  await btn('Vrooms').click();
+  const directory = page.getByRole('searchbox',{name:'Search Vrooms'});
+  await directory.fill(uri);
+  assert.equal(await dispatchRoomKey(directory,{keyCode:229}),false);
+  assert.equal(await dispatchRoomKey(directory,{key:'k',ctrlKey:true,keyCode:229}),false);
+  assert.equal(await page.locator('#message-search').count(),0);
+  await directory.press('Control+k');
+  const search = page.locator('#message-search');
+  await interceptSearch(page,product => ({hits:product === 'dispatch'
+    ? [messageHit(products[0].vrooms[0],'Review the cutoff')] : []}));
+  await search.fill('cutoff');
+  const result = page.locator('.message-result');
+  await result.waitFor();
+  assert.equal(await dispatchRoomKey(search,{key:'ArrowDown',keyCode:229}),false);
+  assert.equal(await dispatchRoomKey(search,{keyCode:229}),false);
+  assert.ok(await search.evaluate(el => document.activeElement === el));
+  await search.press('ArrowDown');
+  assert.equal(await dispatchRoomKey(result,{key:'ArrowUp',isComposing:true}),false);
+  assert.ok(await result.evaluate(el => document.activeElement === el));
+  assert.equal(calls.length,1);
+});
+
 test('message search opens exact cross-product turns and safely copies handoff references', async t => {
   const {page,btn,copied,products,calls,peer} = await openHandoff(t,false,true);
   const [local,other] = products.map(p => p.vrooms[0]);
@@ -2080,6 +2156,117 @@ test('message search opens exact cross-product turns and safely copies handoff r
   await page.getByText('No messages found.').waitFor();
 });
 
+async function transcriptFixture(t,mobile=false) {
+  const fixture = await openVroom(t,mobile);
+  const {page,add,room,btn} = fixture;
+  for (let i=1; i<=75; i++) add(room,{action:'message',message:'Note ' + i});
+  const log = page.locator('.vroom-log');
+  const refresh = () => page.evaluate(() => refresh(active,true));
+  const tail = () => log.evaluate(el => el.scrollHeight - el.clientHeight - el.scrollTop);
+  const jump = btn('Scroll to the end');
+  await refresh();
+  await nextFrames(page);
+  assert.ok(await tail() <= 1);
+  return {...fixture,log,refresh,tail,jump};
+}
+
+test('transcript keeps a two pixel move up during streaming and can resume from the composer',async t => {
+  const {page,room,add,log,refresh,tail,jump} = await transcriptFixture(t);
+  const task = {id:'new',kind:'generation',status:'running',attempt:1,
+    preview:{text:'First paragraph',model:'test'}};
+  room.tasks.push(task);
+  const advance = () => add(room,{action:'preview',taskId:task.id,attempt:1});
+  advance();
+  await refresh();
+  assert.ok(await tail() <= 1);
+  const input = page.locator('#vroom-message');
+  await input.fill('Keep my draft');
+  await input.evaluate(el => el.setSelectionRange(2,5));
+  const top = await log.evaluate(el => {
+    el.dispatchEvent(new WheelEvent('wheel',{deltaY:-2}));
+    el.scrollTop -= 2;
+    return el.scrollTop;
+  });
+  await jump.waitFor();
+  task.preview.text += '\nSecond paragraph'.repeat(8);
+  advance();
+  await refresh();
+  await nextFrames(page);
+  assert.ok(Math.abs(await log.evaluate(el => el.scrollTop) - top) <= 1);
+  assert.ok(await tail() > 100);
+  await jump.click();
+  assert.ok(await tail() <= 1);
+  assert.equal(await jump.count(),0);
+  assert.deepEqual(await input.evaluate(el => [el===document.activeElement,el.value,el.selectionStart,el.selectionEnd]),
+    [true,'Keep my draft',2,5]);
+  task.status = 'completed';
+  delete task.preview;
+  add(room,{action:'respond',role:'assistant',model:'test',provider:'worker',taskId:task.id,message:'Done.'});
+  await refresh();
+  assert.ok(await tail() <= 1);
+});
+
+test('transcript follows a growing end after small downward wheel steps',async t => {
+  const {page,log,jump} = await transcriptFixture(t);
+  for (let i=1; i<=5; i++) {
+    await log.evaluate((el,i) => {
+      el.querySelector('.room-post:last-child').style.paddingBottom = (30*i + 15) + 'px';
+      el.dispatchEvent(new WheelEvent('wheel',{deltaY:3}));
+      el.scrollTop += 3;
+    },i);
+    await nextFrames(page);
+  }
+  await page.waitForFunction(() => {
+    const log = document.querySelector('.vroom-log');
+    return log.scrollHeight - log.clientHeight - log.scrollTop <= 1;
+  });
+  assert.equal(await jump.count(),0);
+});
+
+test('transcript holds a revealed row across new answers without marking them read',async t => {
+  const fixture = await transcriptFixture(t);
+  const {page,room,add,log,refresh,jump,tail} = fixture;
+  const writes = await interceptSeen(page);
+  const row = page.getByText('Note 28',{exact:true});
+  const top = () => row.evaluate(el => el.getBoundingClientRect().top);
+  await row.evaluate(el => el.scrollIntoView({block:'start'}));
+  await jump.waitFor();
+  const before = await top();
+  addAnswer(fixture,'A new answer');
+  await refresh();
+  await nextFrames(page);
+  assert.ok(Math.abs(await top()-before) <= 1);
+  assert.equal(await log.locator('.room-response').count(),1);
+  for (let i=0; i<100; i++) add(room,{action:'message',message:'Later ' + i});
+  const newest = addAnswer(fixture,'Latest answer');
+  await refresh();
+  await nextFrames(page);
+  assert.ok(Math.abs(await top()-before) <= 1);
+  assert.ok(await log.locator('.room-post').count() <= 100);
+  assert.deepEqual(writes,[]);
+  await jump.press('Enter');
+  await page.locator('.room-header [data-session-mark=idle]').waitFor();
+  assert.deepEqual(writes.map(w => w.args.answerRevision),[newest]);
+  assert.ok(await tail() <= 1);
+  assert.equal(await log.evaluate(el => el===document.activeElement),true);
+});
+
+test('mobile transcript retains the first visible row while earlier history loads',async t => {
+  const {page,log,jump,room,add,refresh} = await transcriptFixture(t,true);
+  await log.evaluate(el => { el.scrollTop = 0 });
+  await jump.waitFor();
+  const row = page.getByText('Note 26',{exact:true});
+  const top = () => row.evaluate(el => el.getBoundingClientRect().top);
+  const before = await top();
+  await page.getByRole('button',{name:/Load earlier entries/}).tap();
+  await nextFrames(page);
+  assert.ok(Math.abs(await top()-before) <= 1);
+  add(room,{action:'message',message:'Later'});
+  await refresh();
+  await nextFrames(page);
+  assert.ok(Math.abs(await top()-before) <= 1);
+});
+
 test('preview-only refreshes preserve a searched page and keep the live snapshot at the end', async t => {
   const {page,room,add,btn} = await openVroom(t);
   const task = {id:'fixture',kind:'generation',status:'running',provider:'worker.summary',
@@ -2110,6 +2297,14 @@ test('preview-only refreshes preserve a searched page and keep the live snapshot
   advance();
   await page.evaluate(() => refresh(active,true));
   await btn('Load later entries · 36').waitFor();
+  assert.equal(await page.locator('.search-target:focus .body').innerText(),'Earlier decision');
+  assert.equal(await page.locator('.room-live-preview').count(),0);
+  const y = () => page.locator('.search-target:focus').evaluate(el => el.getBoundingClientRect().top);
+  const before = await y();
+  add(room,{action:'respond',role:'assistant',model:'fixture',provider:'worker',message:'Another answer'});
+  await page.evaluate(() => refresh(active,true));
+  await btn('Load later entries · 37').waitFor();
+  assert.ok(Math.abs(await y()-before) <= 1);
   assert.equal(await page.locator('.search-target:focus .body').innerText(),'Earlier decision');
   assert.equal(await page.locator('.room-live-preview').count(),0);
   await search('Update 59');

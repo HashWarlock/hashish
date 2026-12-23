@@ -52,7 +52,7 @@ export function createBoard(page,services,dashboard={}) {
     return complete(rows.map(t=>t.pane));
   }
   function validDashboard(body) {
-    return exact(body,['revision','theme','tiles']) && ['paper','midnight','grove'].includes(body.theme) &&
+    return exact(body,['revision','theme','tiles']) && ['paper','midnight','grove','system','system-grove'].includes(body.theme) &&
       Array.isArray(body.tiles) && body.tiles.length>=1 && body.tiles.length<=48 &&
       validPanes(body.tiles) && body.tiles.every(t=>tiles.has(t.id) && ['small','wide','large'].includes(t.size)) &&
       new Set(body.tiles.map(t=>t.id)).size===body.tiles.length;
@@ -101,9 +101,10 @@ export function createBoard(page,services,dashboard={}) {
       : {revision:0,order:services[key],reviewed:[]};
   }
   async function readDashboard(db,key) {
-    const row=await db.prepare('SELECT revision, theme, tiles FROM dashboard_state WHERE viewer=?').bind(key).first();
+    const row=await db.prepare('SELECT revision, theme, tiles, follow_system FROM dashboard_state WHERE viewer=?').bind(key).first();
     if (!row) return {revision:0,theme:'paper',tiles:[]};
-    const result={revision:row.revision,theme:row.theme,tiles:JSON.parse(row.tiles)};
+    const theme=row.follow_system ? (row.theme==='grove'?'system-grove':'system') : row.theme;
+    const result={revision:row.revision,theme,tiles:JSON.parse(row.tiles)};
     if (!validDashboard(result)) throw Error('Invalid dashboard');
     return result;
   }
@@ -115,9 +116,11 @@ export function createBoard(page,services,dashboard={}) {
   }
   function writeDashboard(db,key,body) {
     const entries=JSON.stringify(body.tiles);
+    const follow=Number(body.theme==='system'||body.theme==='system-grove');
+    const light=follow?(body.theme==='system-grove'?'grove':'paper'):body.theme;
     return body.revision===0 ?
-      db.prepare('INSERT INTO dashboard_state(viewer,revision,theme,tiles) VALUES(?,1,?,?) ON CONFLICT(viewer) DO NOTHING').bind(key,body.theme,entries) :
-      db.prepare('UPDATE dashboard_state SET revision=revision+1, theme=?, tiles=? WHERE viewer=? AND revision=?').bind(body.theme,entries,key,body.revision);
+      db.prepare('INSERT INTO dashboard_state(viewer,revision,theme,tiles,follow_system) VALUES(?,1,?,?,?) ON CONFLICT(viewer) DO NOTHING').bind(key,light,entries,follow) :
+      db.prepare('UPDATE dashboard_state SET revision=revision+1, theme=?, tiles=?, follow_system=? WHERE viewer=? AND revision=?').bind(light,entries,follow,key,body.revision);
   }
   async function handle(request,env) {
     const viewer=request.headers.get('oai-authenticated-user-id');

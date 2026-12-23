@@ -54,7 +54,7 @@ Choose **Vroom dashboard** in the shared board or open the hosted `/dashboard` r
 
 The [board adapter](board/worker.mjs) requires a trusted, private Sites sign-in boundary. The platform supplies the authenticated user header. Never expose this adapter directly to arbitrary clients that can set identity headers. Only the configured audience can see the page. No personal addresses, access policy, project identifiers, hosted data or credentials are part of this repository. Local CLI submissions are never uploaded automatically.
 
-To reproduce the demo Worker from the two sample inputs, build Hashish first, then use `node products/board/build.mjs /path/to/new-worker.mjs`. The output embeds the two V-generated reports. The host needs a D1 binding named `DB` and the [board](board/0000_board.sql) and [dashboard](board/0001_dashboard.sql) migrations. Keep the deployment private. A local export can be opened without a server and has no live collaboration.
+To reproduce the demo Worker from the two sample inputs, build Hashish first, then use `node products/board/build.mjs /path/to/new-worker.mjs`. The output embeds the two V-generated reports. The host needs a D1 binding named `DB` and three migrations in order. Apply [board](board/0000_board.sql), [dashboard](board/0001_dashboard.sql), then [system theme](board/0002_system_theme.sql). Existing deployments that have applied the first two need only the third before updating the Worker. It preserves the saved theme, layout and revision. Keep the deployment private. A local export can be opened without a server and has no live collaboration.
 
 ## Verify
 

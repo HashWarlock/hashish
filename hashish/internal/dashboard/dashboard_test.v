@@ -131,3 +131,23 @@ fn test_dashboard_checks_tile_limit_and_all_metric_kinds() ! {
 	}
 	assert encode(first) == encode(read(root, user, cards)!)
 }
+
+fn test_system_theme_retains_the_preference_across_modes_and_rejects_unknown_choices() ! {
+	root := os.join_path(os.temp_dir(), 'hs-dashboard-' + rand.uuid_v4())
+	defer { os.rmdir_all(root) or {} }
+	user := sha('mode test')
+	cards := [product_card('first')]
+	tiles := parse_json('[{"id":"product:first","size":"small"}]')!.as_array()
+	for index, choice in ['paper', 'system', 'system-grove', 'midnight', 'grove'] {
+		args := response(index, choice, tiles).as_map()
+		save(root, user, cards, args)!
+		assert encode(read(root, user, cards)!) == encode(response(index + 1, choice, tiles))
+	}
+	for invalid in ['system-midnight', 'system-grove ', 'System', 'system\x00', ''] {
+		if _ := save(root, user, cards, response(5, invalid, tiles).as_map()) {
+			assert false
+		}
+	}
+	assert encode(read(root, user, cards)!) == encode(response(5, 'grove', tiles))
+	assert encode(read(root, sha('other user'), cards)!) == encode(response(0, 'paper', []))
+}

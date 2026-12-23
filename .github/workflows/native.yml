@@ -200,6 +200,22 @@ jobs:
           assert.deepEqual([batch.plainStorage.commits,batch.streamedStorage.commits],[166,386]);
           console.log('Vroom preview batch', JSON.stringify(batch));
           NODE
+      - name: Measure Chord terminal framing
+        shell: bash
+        env:
+          HASHISH_FRAME_BENCH: '1'
+        run: |
+          .tools/v/v -cc ${{ matrix.cc }} hashish/internal/chord/tui_frames_test.v > "$RUNNER_TEMP/frame-timing.json"
+          node - "$RUNNER_TEMP/frame-timing.json" <<'NODE'
+          const batch = require(process.argv[2]);
+          const assert = require('node:assert/strict');
+          assert.deepEqual([batch.bytes,batch.frames,batch.warmup,batch.samples],[397094,23,10,100]);
+          const ns = batch.ns.toSorted((a,b)=>a-b);
+          assert.equal(ns.length,100);
+          assert.ok(ns.every(n=>Number.isSafeInteger(n) && n>0));
+          assert.deepEqual([ns[49],ns[94],ns[98]],[batch.p50Ns,batch.p95Ns,batch.p99Ns]);
+          console.log('Vroom frame batch', JSON.stringify(batch));
+          NODE
       - name: Measure Chord worker lifecycle decisions
         shell: bash
         env:

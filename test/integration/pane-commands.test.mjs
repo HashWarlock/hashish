@@ -71,7 +71,8 @@ test('simple commands, aliases, layout and zoom honor the current view',()=>{
 });
 
 test('theme, size, motion and divider phrases keep distinct actions',()=>{
-  for (const theme of ['paper','grove','midnight']) {
+  for (const prefix of ['theme','set theme','switch to']) check(prefix+' system grove',[['theme','system-grove']]);
+  for (const theme of ['paper','grove','midnight','system','system-grove']) {
     for (const prefix of ['theme','set theme','switch to']) {
       for (const suffix of ['',' theme']) check(prefix+' '+theme+suffix,[['theme',theme]]);
     }

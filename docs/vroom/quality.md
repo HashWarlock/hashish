@@ -96,9 +96,23 @@ For a repeatable selection benchmark, run the following from the repository root
 HASHISH_DASHBOARD_BENCH=1 node --experimental-sqlite --test --test-reporter=tap --test-name-pattern='keyboard pane selection timing' test/integration/dashboard-ui.mjs
 ```
 
-On Linux x86-64 with headless Chromium 156 at 1,470 × 940, moving focus between the two top windows of the six-pane demo with the V WebAssembly engine took 2.0 ms at the median, 3.7 ms at p95 and 4.5 ms at p99. The [250 samples](dashboard-measurements.json) follow 10 warmups and are rounded to hundredths of a millisecond. Each sample dispatches a synthetic arrow key, locates the new selection and forces layout by reading its bounds. The interval excludes input delivery, painting, persistence and network time.
+On Linux x86-64 with headless Chromium 156 at 1,470 × 940, moving focus between the two top windows of the six-pane demo with the V WebAssembly engine took 1.7 ms at the median, 2.6 ms at p95 and 3.6 ms at p99. The [250 samples](dashboard-measurements.json) follow 10 warmups and are rounded to hundredths of a millisecond. Each sample dispatches a synthetic arrow key, locates the new selection and forces layout by reading its bounds. The interval excludes input delivery, painting, persistence and network time.
 
 The [checkout measurements](checkout-measurements.json) compare reading and verifying 64 files individually with reading and verifying them in one Chord selection. Each file was 4,096 bytes. The test requested revision 65 with the head at 66, checked every result and alternated the order across 5 warmup pairs and 50 measured pairs. On Linux x86-64 with V 0.5.3 (396bde5) and GCC, the median dropped from 309.55 ms to 51.48 ms, a 6.01× speedup. The p95 dropped from 578.29 ms to 131.59 ms and p99 from 650.33 ms to 155.11 ms. These timings exclude authorization, manifest listing and filesystem export.
+
+## Reading and application surfaces
+
+The [scroll comparison](../../scripts/vroom-scroll-conformance.mjs) executes the pinned Roam list handlers with synthetic geometry and gesture state. The [V WebAssembly replay](../../test/integration/pane-scroll.test.mjs) checks 48 transitions across conventional and reversed coordinates. Nineteen keep the reader in place, 24 follow the end and five restore a pinned position. Browser checks separately cover partial replies, search, paging and mobile anchoring. The [composer tests](../../test/integration/pane-composer.test.mjs) exercise 768 combinations of keys and input states. The browser tests use synthetic composition events. Physical input methods, Safari inertia, animated return to the end and automatic list virtualization remain outside this comparison.
+
+The [Chord connection comparison](connection.md) replays timeouts, delayed authorization decisions, network wakes and stale callbacks against the native V state machine. It uses a simulated clock and in-memory connections. The [theme tests](themes.md) share selection cases with the browser engine. [Frame tests](frames.md) check boundaries, Unicode preservation and allocation timing separately from terminal filtering.
+
+To reproduce the four source comparisons, use Node 24 and the local [pinned Pi checkout](upstream.json).
+
+```sh
+for target in scroll themes connection frames; do
+  node "scripts/vroom-$target-conformance.mjs" /path/to/pi --check || exit 1
+done
+```
 
 ## Markdown documents
 

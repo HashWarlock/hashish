@@ -268,6 +268,7 @@ function paint() {
   const inDashboard = mode === 'dashboard';
   if (mode !== 'vroom') {
     vrooms.reader.stop();
+    vrooms.scroll.stop();
     vrooms.detachWorker();
   }
   $('#search-messages').hidden = !data.products.some(canSearchMessages);
@@ -812,7 +813,7 @@ $('#refresh').onclick = () => refresh();
 $('#search-messages').onclick = searchMessages;
 document.addEventListener('keydown',e => {
   if (!(e.ctrlKey || e.metaKey) || e.key.toLowerCase() !== 'k' || e.altKey || e.shiftKey ||
-      e.isComposing || e.defaultPrevented || busy || studio?.gesture || $('#search-messages').hidden) return;
+      !acceptsRoomKey(e) || busy || studio?.gesture || $('#search-messages').hidden) return;
   // Dashboard commands and dialogs live inside a shadow root.
   if (e.target.id === 'dashboard-host' && e.composedPath().some(el =>
       el.matches?.('dialog,input,textarea,select,[contenteditable]'))) return;

@@ -23,10 +23,12 @@ pub fn dashboard_metric(kind string, cases bool, rooms bool) bool
 pub fn dashboard_settings(fields int, theme string, count int) bool
 	ensures
 		result == (fields == 3 && count > 0 && count <= 48
-			&& (theme == 'paper' || theme == 'midnight' || theme == 'grove'))
+			&& (theme == 'paper' || theme == 'midnight' || theme == 'grove'
+				|| theme == 'system' || theme == 'system-grove'))
 {
 	if fields != 3 || count < 1 || count > 48 { return false }
 	return theme == 'paper' || theme == 'midnight' || theme == 'grove'
+		|| theme == 'system' || theme == 'system-grove'
 }
 
 // Invisible tiles are suppressed on read and prohibited on save.

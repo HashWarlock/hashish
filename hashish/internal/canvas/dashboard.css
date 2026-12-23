@@ -2,6 +2,7 @@
 *,*::before,*::after{box-sizing:border-box}
 [hidden]{display:none!important}
 [data-theme=paper]{
+  color-scheme:light;
   --bg:#f6f5f2;--card:#fff;--ink:#161614;--muted:#625f58;--line:#dedbd4;
   --accent:#905009;--wash:#fff1c6;--good:#23634f;--warn:#a4520a;--tint:#f4f3ef;
   --secondary:#353530;--chart:#d4a321;--on:#18160f;--round:14px;
@@ -14,6 +15,7 @@
   --gold:#f6d551;--edge:#d4a321;--solid:#f6d551;--inverse:#161614;--handle:#807d73
 }
 [data-theme=grove]{
+  color-scheme:light;
   --bg:#edf1e9;--card:#fcfdf9;--ink:#172f25;--muted:#516657;--line:#cfdac9;
   --accent:#215b45;--wash:#e1efdf;--good:#20664e;--warn:#934c12;--tint:#edf3e9;
   --secondary:#c79214;--chart:#39785d;--on:#182516;--round:14px;

@@ -1,0 +1,6024 @@
+{
+  "revision": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "cases": [
+    {
+      "name": "growing pause and cap",
+      "steps": [
+        {
+          "event": {
+            "kind": "start",
+            "at_ms": 0
+          },
+          "intents": [
+            {
+              "kind": "watch"
+            },
+            {
+              "kind": "report",
+              "state": "connecting"
+            },
+            {
+              "kind": "open",
+              "id": 1
+            },
+            {
+              "kind": "schedule",
+              "id": 2,
+              "due_ms": 20000
+            }
+          ],
+          "status": "connecting",
+          "stopped": false,
+          "link": 1,
+          "timer": 2
+        },
+        {
+          "event": {
+            "kind": "closed",
+            "at_ms": 0,
+            "id": 1
+          },
+          "intents": [
+            {
+              "kind": "cancel",
+              "id": 2
+            },
+            {
+              "kind": "report",
+              "state": "waiting"
+            },
+            {
+              "kind": "schedule",
+              "id": 3,
+              "due_ms": 250
+            },
+            {
+              "kind": "can_retry",
+              "id": 4
+            }
+          ],
+          "status": "waiting",
+          "stopped": false,
+          "link": 0,
+          "timer": 3
+        },
+        {
+          "event": {
+            "kind": "retry_allowed",
+            "at_ms": 0,
+            "id": 4
+          },
+          "intents": [],
+          "status": "waiting",
+          "stopped": false,
+          "link": 0,
+          "timer": 3
+        },
+        {
+          "event": {
+            "kind": "timer",
+            "at_ms": 250,
+            "id": 3
+          },
+          "intents": [
+            {
+              "kind": "report",
+              "state": "connecting"
+            },
+            {
+              "kind": "open",
+              "id": 5
+            },
+            {
+              "kind": "schedule",
+              "id": 6,
+              "due_ms": 20250
+            }
+          ],
+          "status": "connecting",
+          "stopped": false,
+          "link": 5,
+          "timer": 6
+        },
+        {
+          "event": {
+            "kind": "closed",
+            "at_ms": 250,
+            "id": 5
+          },
+          "intents": [
+            {
+              "kind": "cancel",
+              "id": 6
+            },
+            {
+              "kind": "report",
+              "state": "waiting"
+            },
+            {
+              "kind": "schedule",
+              "id": 7,
+              "due_ms": 750
+            },
+            {
+              "kind": "can_retry",
+              "id": 8
+            }
+          ],
+          "status": "waiting",
+          "stopped": false,
+          "link": 0,
+          "timer": 7
+        },
+        {
+          "event": {
+            "kind": "retry_allowed",
+            "at_ms": 250,
+            "id": 8
+          },
+          "intents": [],
+          "status": "waiting",
+          "stopped": false,
+          "link": 0,
+          "timer": 7
+        },
+        {
+          "event": {
+            "kind": "timer",
+            "at_ms": 750,
+            "id": 7
+          },
+          "intents": [
+            {
+              "kind": "report",
+              "state": "connecting"
+            },
+            {
+              "kind": "open",
+              "id": 9
+            },
+            {
+              "kind": "schedule",
+              "id": 10,
+              "due_ms": 20750
+            }
+          ],
+          "status": "connecting",
+          "stopped": false,
+          "link": 9,
+          "timer": 10
+        },
+        {
+          "event": {
+            "kind": "closed",
+            "at_ms": 750,
+            "id": 9
+          },
+          "intents": [
+            {
+              "kind": "cancel",
+              "id": 10
+            },
+            {
+              "kind": "report",
+              "state": "waiting"
+            },
+            {
+              "kind": "schedule",
+              "id": 11,
+              "due_ms": 1750
+            },
+            {
+              "kind": "can_retry",
+              "id": 12
+            }
+          ],
+          "status": "waiting",
+          "stopped": false,
+          "link": 0,
+          "timer": 11
+        },
+        {
+          "event": {
+            "kind": "retry_allowed",
+            "at_ms": 750,
+            "id": 12
+          },
+          "intents": [],
+          "status": "waiting",
+          "stopped": false,
+          "link": 0,
+          "timer": 11
+        },
+        {
+          "event": {
+            "kind": "timer",
+            "at_ms": 1750,
+            "id": 11
+          },
+          "intents": [
+            {
+              "kind": "report",
+              "state": "connecting"
+            },
+            {
+              "kind": "open",
+              "id": 13
+            },
+            {
+              "kind": "schedule",
+              "id": 14,
+              "due_ms": 21750
+            }
+          ],
+          "status": "connecting",
+          "stopped": false,
+          "link": 13,
+          "timer": 14
+        },
+        {
+          "event": {
+            "kind": "closed",
+            "at_ms": 1750,
+            "id": 13
+          },
+          "intents": [
+            {
+              "kind": "cancel",
+              "id": 14
+            },
+            {
+              "kind": "report",
+              "state": "waiting"
+            },
+            {
+              "kind": "schedule",
+              "id": 15,
+              "due_ms": 3750
+            },
+            {
+              "kind": "can_retry",
+              "id": 16
+            }
+          ],
+          "status": "waiting",
+          "stopped": false,
+          "link": 0,
+          "timer": 15
+        },
+        {
+          "event": {
+            "kind": "retry_allowed",
+            "at_ms": 1750,
+            "id": 16
+          },
+          "intents": [],
+          "status": "waiting",
+          "stopped": false,
+          "link": 0,
+          "timer": 15
+        },
+        {
+          "event": {
+            "kind": "timer",
+            "at_ms": 3750,
+            "id": 15
+          },
+          "intents": [
+            {
+              "kind": "report",
+              "state": "connecting"
+            },
+            {
+              "kind": "open",
+              "id": 17
+            },
+            {
+              "kind": "schedule",
+              "id": 18,
+              "due_ms": 23750
+            }
+          ],
+          "status": "connecting",
+          "stopped": false,
+          "link": 17,
+          "timer": 18
+        },
+        {
+          "event": {
+            "kind": "closed",
+            "at_ms": 3750,
+            "id": 17
+          },
+          "intents": [
+            {
+              "kind": "cancel",
+              "id": 18
+            },
+            {
+              "kind": "report",
+              "state": "waiting"
+            },
+            {
+              "kind": "schedule",
+              "id": 19,
+              "due_ms": 7750
+            },
+            {
+              "kind": "can_retry",
+              "id": 20
+            }
+          ],
+          "status": "waiting",
+          "stopped": false,
+          "link": 0,
+          "timer": 19
+        },
+        {
+          "event": {
+            "kind": "retry_allowed",
+            "at_ms": 3750,
+            "id": 20
+          },
+          "intents": [],
+          "status": "waiting",
+          "stopped": false,
+          "link": 0,
+          "timer": 19
+        },
+        {
+          "event": {
+            "kind": "timer",
+            "at_ms": 7750,
+            "id": 19
+          },
+          "intents": [
+            {
+              "kind": "report",
+              "state": "connecting"
+            },
+            {
+              "kind": "open",
+              "id": 21
+            },
+            {
+              "kind": "schedule",
+              "id": 22,
+              "due_ms": 27750
+            }
+          ],
+          "status": "connecting",
+          "stopped": false,
+          "link": 21,
+          "timer": 22
+        },
+        {
+          "event": {
+            "kind": "closed",
+            "at_ms": 7750,
+            "id": 21
+          },
+          "intents": [
+            {
+              "kind": "cancel",
+              "id": 22
+            },
+            {
+              "kind": "report",
+              "state": "waiting"
+            },
+            {
+              "kind": "schedule",
+              "id": 23,
+              "due_ms": 12750
+            },
+            {
+              "kind": "can_retry",
+              "id": 24
+            }
+          ],
+          "status": "waiting",
+          "stopped": false,
+          "link": 0,
+          "timer": 23
+        },
+        {
+          "event": {
+            "kind": "retry_allowed",
+            "at_ms": 7750,
+            "id": 24
+          },
+          "intents": [],
+          "status": "waiting",
+          "stopped": false,
+          "link": 0,
+          "timer": 23
+        },
+        {
+          "event": {
+            "kind": "timer",
+            "at_ms": 12750,
+            "id": 23
+          },
+          "intents": [
+            {
+              "kind": "report",
+              "state": "connecting"
+            },
+            {
+              "kind": "open",
+              "id": 25
+            },
+            {
+              "kind": "schedule",
+              "id": 26,
+              "due_ms": 32750
+            }
+          ],
+          "status": "connecting",
+          "stopped": false,
+          "link": 25,
+          "timer": 26
+        },
+        {
+          "event": {
+            "kind": "closed",
+            "at_ms": 12750,
+            "id": 25
+          },
+          "intents": [
+            {
+              "kind": "cancel",
+              "id": 26
+            },
+            {
+              "kind": "report",
+              "state": "waiting"
+            },
+            {
+              "kind": "schedule",
+              "id": 27,
+              "due_ms": 17750
+            },
+            {
+              "kind": "can_retry",
+              "id": 28
+            }
+          ],
+          "status": "waiting",
+          "stopped": false,
+          "link": 0,
+          "timer": 27
+        },
+        {
+          "event": {
+            "kind": "retry_allowed",
+            "at_ms": 12750,
+            "id": 28
+          },
+          "intents": [],
+          "status": "waiting",
+          "stopped": false,
+          "link": 0,
+          "timer": 27
+        },
+        {
+          "event": {
+            "kind": "timer",
+            "at_ms": 17750,
+            "id": 27
+          },
+          "intents": [
+            {
+              "kind": "report",
+              "state": "connecting"
+            },
+            {
+              "kind": "open",
+              "id": 29
+            },
+            {
+              "kind": "schedule",
+              "id": 30,
+              "due_ms": 37750
+            }
+          ],
+          "status": "connecting",
+          "stopped": false,
+          "link": 29,
+          "timer": 30
+        },
+        {
+          "event": {
+            "kind": "closed",
+            "at_ms": 17750,
+            "id": 29
+          },
+          "intents": [
+            {
+              "kind": "cancel",
+              "id": 30
+            },
+            {
+              "kind": "report",
+              "state": "waiting"
+            },
+            {
+              "kind": "schedule",
+              "id": 31,
+              "due_ms": 22750
+            },
+            {
+              "kind": "can_retry",
+              "id": 32
+            }
+          ],
+          "status": "waiting",
+          "stopped": false,
+          "link": 0,
+          "timer": 31
+        },
+        {
+          "event": {
+            "kind": "retry_allowed",
+            "at_ms": 17750,
+            "id": 32
+          },
+          "intents": [],
+          "status": "waiting",
+          "stopped": false,
+          "link": 0,
+          "timer": 31
+        },
+        {
+          "event": {
+            "kind": "timer",
+            "at_ms": 22750,
+            "id": 31
+          },
+          "intents": [
+            {
+              "kind": "report",
+              "state": "connecting"
+            },
+            {
+              "kind": "open",
+              "id": 33
+            },
+            {
+              "kind": "schedule",
+              "id": 34,
+              "due_ms": 42750
+            }
+          ],
+          "status": "connecting",
+          "stopped": false,
+          "link": 33,
+          "timer": 34
+        },
+        {
+          "event": {
+            "kind": "stop",
+            "at_ms": 22750
+          },
+          "intents": [
+            {
+              "kind": "unwatch"
+            },
+            {
+              "kind": "close",
+              "id": 33
+            },
+            {
+              "kind": "cancel",
+              "id": 34
+            },
+            {
+              "kind": "report",
+              "state": "waiting"
+            }
+          ],
+          "status": "waiting",
+          "stopped": true,
+          "link": 0,
+          "timer": 0
+        }
+      ]
+    },
+    {
+      "name": "one pending question across drops",
+      "steps": [
+        {
+          "event": {
+            "kind": "start",
+            "at_ms": 0
+          },
+          "intents": [
+            {
+              "kind": "watch"
+            },
+            {
+              "kind": "report",
+              "state": "connecting"
+            },
+            {
+              "kind": "open",
+              "id": 1
+            },
+            {
+              "kind": "schedule",
+              "id": 2,
+              "due_ms": 20000
+            }
+          ],
+          "status": "connecting",
+          "stopped": false,
+          "link": 1,
+          "timer": 2
+        },
+        {
+          "event": {
+            "kind": "closed",
+            "at_ms": 0,
+            "id": 1
+          },
+          "intents": [
+            {
+              "kind": "cancel",
+              "id": 2
+            },
+            {
+              "kind": "report",
+              "state": "waiting"
+            },
+            {
+              "kind": "schedule",
+              "id": 3,
+              "due_ms": 250
+            },
+            {
+              "kind": "can_retry",
+              "id": 4
+            }
+          ],
+          "status": "waiting",
+          "stopped": false,
+          "link": 0,
+          "timer": 3
+        },
+        {
+          "event": {
+            "kind": "timer",
+            "at_ms": 250,
+            "id": 3
+          },
+          "intents": [
+            {
+              "kind": "report",
+              "state": "connecting"
+            },
+            {
+              "kind": "open",
+              "id": 5
+            },
+            {
+              "kind": "schedule",
+              "id": 6,
+              "due_ms": 20250
+            }
+          ],
+          "status": "connecting",
+          "stopped": false,
+          "link": 5,
+          "timer": 6
+        },
+        {
+          "event": {
+            "kind": "closed",
+            "at_ms": 250,
+            "id": 5
+          },
+          "intents": [
+            {
+              "kind": "cancel",
+              "id": 6
+            },
+            {
+              "kind": "report",
+              "state": "waiting"
+            },
+            {
+              "kind": "schedule",
+              "id": 7,
+              "due_ms": 750
+            }
+          ],
+          "status": "waiting",
+          "stopped": false,
+          "link": 0,
+          "timer": 7
+        },
+        {
+          "event": {
+            "kind": "timer",
+            "at_ms": 750,
+            "id": 7
+          },
+          "intents": [
+            {
+              "kind": "report",
+              "state": "connecting"
+            },
+            {
+              "kind": "open",
+              "id": 8
+            },
+            {
+              "kind": "schedule",
+              "id": 9,
+              "due_ms": 20750
+            }
+          ],
+          "status": "connecting",
+          "stopped": false,
+          "link": 8,
+          "timer": 9
+        },
+        {
+          "event": {
+            "kind": "closed",
+            "at_ms": 750,
+            "id": 8
+          },
+          "intents": [
+            {
+              "kind": "cancel",
+              "id": 9
+            },
+            {
+              "kind": "report",
+              "state": "waiting"
+            },
+            {
+              "kind": "schedule",
+              "id": 10,
+              "due_ms": 1750
+            }
+          ],
+          "status": "waiting",
+          "stopped": false,
+          "link": 0,
+          "timer": 10
+        },
+        {
+          "event": {
+            "kind": "timer",
+            "at_ms": 1750,
+            "id": 10
+          },
+          "intents": [
+            {
+              "kind": "report",
+              "state": "connecting"
+            },
+            {
+              "kind": "open",
+              "id": 11
+            },
+            {
+              "kind": "schedule",
+              "id": 12,
+              "due_ms": 21750
+            }
+          ],
+          "status": "connecting",
+          "stopped": false,
+          "link": 11,
+          "timer": 12
+        },
+        {
+          "event": {
+            "kind": "closed",
+            "at_ms": 1750,
+            "id": 11
+          },
+          "intents": [
+            {
+              "kind": "cancel",
+              "id": 12
+            },
+            {
+              "kind": "report",
+              "state": "waiting"
+            },
+            {
+              "kind": "schedule",
+              "id": 13,
+              "due_ms": 3750
+            }
+          ],
+          "status": "waiting",
+          "stopped": false,
+          "link": 0,
+          "timer": 13
+        },
+        {
+          "event": {
+            "kind": "timer",
+            "at_ms": 3750,
+            "id": 13
+          },
+          "intents": [
+            {
+              "kind": "report",
+              "state": "connecting"
+            },
+            {
+              "kind": "open",
+              "id": 14
+            },
+            {
+              "kind": "schedule",
+              "id": 15,
+              "due_ms": 23750
+            }
+          ],
+          "status": "connecting",
+          "stopped": false,
+          "link": 14,
+          "timer": 15
+        },
+        {
+          "event": {
+            "kind": "closed",
+            "at_ms": 3750,
+            "id": 14
+          },
+          "intents": [
+            {
+              "kind": "cancel",
+              "id": 15
+            },
+            {
+              "kind": "report",
+              "state": "waiting"
+            },
+            {
+              "kind": "schedule",
+              "id": 16,
+              "due_ms": 7750
+            }
+          ],
+          "status": "waiting",
+          "stopped": false,
+          "link": 0,
+          "timer": 16
+        },
+        {
+          "event": {
+            "kind": "timer",
+            "at_ms": 7750,
+            "id": 16
+          },
+          "intents": [
+            {
+              "kind": "report",
+              "state": "connecting"
+            },
+            {
+              "kind": "open",
+              "id": 17
+            },
+            {
+              "kind": "schedule",
+              "id": 18,
+              "due_ms": 27750
+            }
+          ],
+          "status": "connecting",
+          "stopped": false,
+          "link": 17,
+          "timer": 18
+        },
+        {
+          "event": {
+            "kind": "closed",
+            "at_ms": 7750,
+            "id": 17
+          },
+          "intents": [
+            {
+              "kind": "cancel",
+              "id": 18
+            },
+            {
+              "kind": "report",
+              "state": "waiting"
+            },
+            {
+              "kind": "schedule",
+              "id": 19,
+              "due_ms": 12750
+            }
+          ],
+          "status": "waiting",
+          "stopped": false,
+          "link": 0,
+          "timer": 19
+        },
+        {
+          "event": {
+            "kind": "timer",
+            "at_ms": 12750,
+            "id": 19
+          },
+          "intents": [
+            {
+              "kind": "report",
+              "state": "connecting"
+            },
+            {
+              "kind": "open",
+              "id": 20
+            },
+            {
+              "kind": "schedule",
+              "id": 21,
+              "due_ms": 32750
+            }
+          ],
+          "status": "connecting",
+          "stopped": false,
+          "link": 20,
+          "timer": 21
+        },
+        {
+          "event": {
+            "kind": "closed",
+            "at_ms": 12750,
+            "id": 20
+          },
+          "intents": [
+            {
+              "kind": "cancel",
+              "id": 21
+            },
+            {
+              "kind": "report",
+              "state": "waiting"
+            },
+            {
+              "kind": "schedule",
+              "id": 22,
+              "due_ms": 17750
+            }
+          ],
+          "status": "waiting",
+          "stopped": false,
+          "link": 0,
+          "timer": 22
+        },
+        {
+          "event": {
+            "kind": "timer",
+            "at_ms": 17750,
+            "id": 22
+          },
+          "intents": [
+            {
+              "kind": "report",
+              "state": "connecting"
+            },
+            {
+              "kind": "open",
+              "id": 23
+            },
+            {
+              "kind": "schedule",
+              "id": 24,
+              "due_ms": 37750
+            }
+          ],
+          "status": "connecting",
+          "stopped": false,
+          "link": 23,
+          "timer": 24
+        },
+        {
+          "event": {
+            "kind": "closed",
+            "at_ms": 17750,
+            "id": 23
+          },
+          "intents": [
+            {
+              "kind": "cancel",
+              "id": 24
+            },
+            {
+              "kind": "report",
+              "state": "waiting"
+            },
+            {
+              "kind": "schedule",
+              "id": 25,
+              "due_ms": 22750
+            }
+          ],
+          "status": "waiting",
+          "stopped": false,
+          "link": 0,
+          "timer": 25
+        },
+        {
+          "event": {
+            "kind": "timer",
+            "at_ms": 22750,
+            "id": 25
+          },
+          "intents": [
+            {
+              "kind": "report",
+              "state": "connecting"
+            },
+            {
+              "kind": "open",
+              "id": 26
+            },
+            {
+              "kind": "schedule",
+              "id": 27,
+              "due_ms": 42750
+            }
+          ],
+          "status": "connecting",
+          "stopped": false,
+          "link": 26,
+          "timer": 27
+        },
+        {
+          "event": {
+            "kind": "retry_allowed",
+            "at_ms": 22750,
+            "id": 4
+          },
+          "intents": [],
+          "status": "connecting",
+          "stopped": false,
+          "link": 26,
+          "timer": 27
+        },
+        {
+          "event": {
+            "kind": "closed",
+            "at_ms": 22750,
+            "id": 26
+          },
+          "intents": [
+            {
+              "kind": "cancel",
+              "id": 27
+            },
+            {
+              "kind": "report",
+              "state": "waiting"
+            },
+            {
+              "kind": "schedule",
+              "id": 28,
+              "due_ms": 27750
+            },
+            {
+              "kind": "can_retry",
+              "id": 29
+            }
+          ],
+          "status": "waiting",
+          "stopped": false,
+          "link": 0,
+          "timer": 28
+        },
+        {
+          "event": {
+            "kind": "retry_denied",
+            "at_ms": 22750,
+            "id": 29
+          },
+          "intents": [
+            {
+              "kind": "unwatch"
+            },
+            {
+              "kind": "cancel",
+              "id": 28
+            }
+          ],
+          "status": "waiting",
+          "stopped": true,
+          "link": 0,
+          "timer": 0
+        },
+        {
+          "event": {
+            "kind": "stop",
+            "at_ms": 22750
+          },
+          "intents": [],
+          "status": "waiting",
+          "stopped": true,
+          "link": 0,
+          "timer": 0
+        }
+      ]
+    },
+    {
+      "name": "stable after opening 9999",
+      "steps": [
+        {
+          "event": {
+            "kind": "start",
+            "at_ms": 0
+          },
+          "intents": [
+            {
+              "kind": "watch"
+            },
+            {
+              "kind": "report",
+              "state": "connecting"
+            },
+            {
+              "kind": "open",
+              "id": 1
+            },
+            {
+              "kind": "schedule",
+              "id": 2,
+              "due_ms": 20000
+            }
+          ],
+          "status": "connecting",
+          "stopped": false,
+          "link": 1,
+          "timer": 2
+        },
+        {
+          "event": {
+            "kind": "closed",
+            "at_ms": 0,
+            "id": 1
+          },
+          "intents": [
+            {
+              "kind": "cancel",
+              "id": 2
+            },
+            {
+              "kind": "report",
+              "state": "waiting"
+            },
+            {
+              "kind": "schedule",
+              "id": 3,
+              "due_ms": 250
+            },
+            {
+              "kind": "can_retry",
+              "id": 4
+            }
+          ],
+          "status": "waiting",
+          "stopped": false,
+          "link": 0,
+          "timer": 3
+        },
+        {
+          "event": {
+            "kind": "retry_allowed",
+            "at_ms": 0,
+            "id": 4
+          },
+          "intents": [],
+          "status": "waiting",
+          "stopped": false,
+          "link": 0,
+          "timer": 3
+        },
+        {
+          "event": {
+            "kind": "timer",
+            "at_ms": 250,
+            "id": 3
+          },
+          "intents": [
+            {
+              "kind": "report",
+              "state": "connecting"
+            },
+            {
+              "kind": "open",
+              "id": 5
+            },
+            {
+              "kind": "schedule",
+              "id": 6,
+              "due_ms": 20250
+            }
+          ],
+          "status": "connecting",
+          "stopped": false,
+          "link": 5,
+          "timer": 6
+        },
+        {
+          "event": {
+            "kind": "opened",
+            "at_ms": 8000,
+            "id": 5
+          },
+          "intents": [
+            {
+              "kind": "cancel",
+              "id": 6
+            },
+            {
+              "kind": "report",
+              "state": "connected"
+            }
+          ],
+          "status": "connected",
+          "stopped": false,
+          "link": 5,
+          "timer": 0
+        },
+        {
+          "event": {
+            "kind": "closed",
+            "at_ms": 17999,
+            "id": 5
+          },
+          "intents": [
+            {
+              "kind": "report",
+              "state": "waiting"
+            },
+            {
+              "kind": "schedule",
+              "id": 7,
+              "due_ms": 18499
+            },
+            {
+              "kind": "can_retry",
+              "id": 8
+            }
+          ],
+          "status": "waiting",
+          "stopped": false,
+          "link": 0,
+          "timer": 7
+        },
+        {
+          "event": {
+            "kind": "timer",
+            "at_ms": 18499,
+            "id": 7
+          },
+          "intents": [
+            {
+              "kind": "report",
+              "state": "connecting"
+            },
+            {
+              "kind": "open",
+              "id": 9
+            },
+            {
+              "kind": "schedule",
+              "id": 10,
+              "due_ms": 38499
+            }
+          ],
+          "status": "connecting",
+          "stopped": false,
+          "link": 9,
+          "timer": 10
+        },
+        {
+          "event": {
+            "kind": "stop",
+            "at_ms": 18499
+          },
+          "intents": [
+            {
+              "kind": "unwatch"
+            },
+            {
+              "kind": "close",
+              "id": 9
+            },
+            {
+              "kind": "cancel",
+              "id": 10
+            },
+            {
+              "kind": "report",
+              "state": "waiting"
+            }
+          ],
+          "status": "waiting",
+          "stopped": true,
+          "link": 0,
+          "timer": 0
+        }
+      ]
+    },
+    {
+      "name": "stable after opening 10000",
+      "steps": [
+        {
+          "event": {
+            "kind": "start",
+            "at_ms": 0
+          },
+          "intents": [
+            {
+              "kind": "watch"
+            },
+            {
+              "kind": "report",
+              "state": "connecting"
+            },
+            {
+              "kind": "open",
+              "id": 1
+            },
+            {
+              "kind": "schedule",
+              "id": 2,
+              "due_ms": 20000
+            }
+          ],
+          "status": "connecting",
+          "stopped": false,
+          "link": 1,
+          "timer": 2
+        },
+        {
+          "event": {
+            "kind": "closed",
+            "at_ms": 0,
+            "id": 1
+          },
+          "intents": [
+            {
+              "kind": "cancel",
+              "id": 2
+            },
+            {
+              "kind": "report",
+              "state": "waiting"
+            },
+            {
+              "kind": "schedule",
+              "id": 3,
+              "due_ms": 250
+            },
+            {
+              "kind": "can_retry",
+              "id": 4
+            }
+          ],
+          "status": "waiting",
+          "stopped": false,
+          "link": 0,
+          "timer": 3
+        },
+        {
+          "event": {
+            "kind": "retry_allowed",
+            "at_ms": 0,
+            "id": 4
+          },
+          "intents": [],
+          "status": "waiting",
+          "stopped": false,
+          "link": 0,
+          "timer": 3
+        },
+        {
+          "event": {
+            "kind": "timer",
+            "at_ms": 250,
+            "id": 3
+          },
+          "intents": [
+            {
+              "kind": "report",
+              "state": "connecting"
+            },
+            {
+              "kind": "open",
+              "id": 5
+            },
+            {
+              "kind": "schedule",
+              "id": 6,
+              "due_ms": 20250
+            }
+          ],
+          "status": "connecting",
+          "stopped": false,
+          "link": 5,
+          "timer": 6
+        },
+        {
+          "event": {
+            "kind": "opened",
+            "at_ms": 8000,
+            "id": 5
+          },
+          "intents": [
+            {
+              "kind": "cancel",
+              "id": 6
+            },
+            {
+              "kind": "report",
+              "state": "connected"
+            }
+          ],
+          "status": "connected",
+          "stopped": false,
+          "link": 5,
+          "timer": 0
+        },
+        {
+          "event": {
+            "kind": "closed",
+            "at_ms": 18000,
+            "id": 5
+          },
+          "intents": [
+            {
+              "kind": "report",
+              "state": "waiting"
+            },
+            {
+              "kind": "schedule",
+              "id": 7,
+              "due_ms": 18250
+            },
+            {
+              "kind": "can_retry",
+              "id": 8
+            }
+          ],
+          "status": "waiting",
+          "stopped": false,
+          "link": 0,
+          "timer": 7
+        },
+        {
+          "event": {
+            "kind": "timer",
+            "at_ms": 18250,
+            "id": 7
+          },
+          "intents": [
+            {
+              "kind": "report",
+              "state": "connecting"
+            },
+            {
+              "kind": "open",
+              "id": 9
+            },
+            {
+              "kind": "schedule",
+              "id": 10,
+              "due_ms": 38250
+            }
+          ],
+          "status": "connecting",
+          "stopped": false,
+          "link": 9,
+          "timer": 10
+        },
+        {
+          "event": {
+            "kind": "stop",
+            "at_ms": 18250
+          },
+          "intents": [
+            {
+              "kind": "unwatch"
+            },
+            {
+              "kind": "close",
+              "id": 9
+            },
+            {
+              "kind": "cancel",
+              "id": 10
+            },
+            {
+              "kind": "report",
+              "state": "waiting"
+            }
+          ],
+          "status": "waiting",
+          "stopped": true,
+          "link": 0,
+          "timer": 0
+        }
+      ]
+    },
+    {
+      "name": "stable after opening 10001",
+      "steps": [
+        {
+          "event": {
+            "kind": "start",
+            "at_ms": 0
+          },
+          "intents": [
+            {
+              "kind": "watch"
+            },
+            {
+              "kind": "report",
+              "state": "connecting"
+            },
+            {
+              "kind": "open",
+              "id": 1
+            },
+            {
+              "kind": "schedule",
+              "id": 2,
+              "due_ms": 20000
+            }
+          ],
+          "status": "connecting",
+          "stopped": false,
+          "link": 1,
+          "timer": 2
+        },
+        {
+          "event": {
+            "kind": "closed",
+            "at_ms": 0,
+            "id": 1
+          },
+          "intents": [
+            {
+              "kind": "cancel",
+              "id": 2
+            },
+            {
+              "kind": "report",
+              "state": "waiting"
+            },
+            {
+              "kind": "schedule",
+              "id": 3,
+              "due_ms": 250
+            },
+            {
+              "kind": "can_retry",
+              "id": 4
+            }
+          ],
+          "status": "waiting",
+          "stopped": false,
+          "link": 0,
+          "timer": 3
+        },
+        {
+          "event": {
+            "kind": "retry_allowed",
+            "at_ms": 0,
+            "id": 4
+          },
+          "intents": [],
+          "status": "waiting",
+          "stopped": false,
+          "link": 0,
+          "timer": 3
+        },
+        {
+          "event": {
+            "kind": "timer",
+            "at_ms": 250,
+            "id": 3
+          },
+          "intents": [
+            {
+              "kind": "report",
+              "state": "connecting"
+            },
+            {
+              "kind": "open",
+              "id": 5
+            },
+            {
+              "kind": "schedule",
+              "id": 6,
+              "due_ms": 20250
+            }
+          ],
+          "status": "connecting",
+          "stopped": false,
+          "link": 5,
+          "timer": 6
+        },
+        {
+          "event": {
+            "kind": "opened",
+            "at_ms": 8000,
+            "id": 5
+          },
+          "intents": [
+            {
+              "kind": "cancel",
+              "id": 6
+            },
+            {
+              "kind": "report",
+              "state": "connected"
+            }
+          ],
+          "status": "connected",
+          "stopped": false,
+          "link": 5,
+          "timer": 0
+        },
+        {
+          "event": {
+            "kind": "closed",
+            "at_ms": 18001,
+            "id": 5
+          },
+          "intents": [
+            {
+              "kind": "report",
+              "state": "waiting"
+            },
+            {
+              "kind": "schedule",
+              "id": 7,
+              "due_ms": 18251
+            },
+            {
+              "kind": "can_retry",
+              "id": 8
+            }
+          ],
+          "status": "waiting",
+          "stopped": false,
+          "link": 0,
+          "timer": 7
+        },
+        {
+          "event": {
+            "kind": "timer",
+            "at_ms": 18251,
+            "id": 7
+          },
+          "intents": [
+            {
+              "kind": "report",
+              "state": "connecting"
+            },
+            {
+              "kind": "open",
+              "id": 9
+            },
+            {
+              "kind": "schedule",
+              "id": 10,
+              "due_ms": 38251
+            }
+          ],
+          "status": "connecting",
+          "stopped": false,
+          "link": 9,
+          "timer": 10
+        },
+        {
+          "event": {
+            "kind": "stop",
+            "at_ms": 18251
+          },
+          "intents": [
+            {
+              "kind": "unwatch"
+            },
+            {
+              "kind": "close",
+              "id": 9
+            },
+            {
+              "kind": "cancel",
+              "id": 10
+            },
+            {
+              "kind": "report",
+              "state": "waiting"
+            }
+          ],
+          "status": "waiting",
+          "stopped": true,
+          "link": 0,
+          "timer": 0
+        }
+      ]
+    },
+    {
+      "name": "offline timer and next pause",
+      "steps": [
+        {
+          "event": {
+            "kind": "start",
+            "at_ms": 0
+          },
+          "intents": [
+            {
+              "kind": "watch"
+            },
+            {
+              "kind": "report",
+              "state": "connecting"
+            },
+            {
+              "kind": "open",
+              "id": 1
+            },
+            {
+              "kind": "schedule",
+              "id": 2,
+              "due_ms": 20000
+            }
+          ],
+          "status": "connecting",
+          "stopped": false,
+          "link": 1,
+          "timer": 2
+        },
+        {
+          "event": {
+            "kind": "closed",
+            "at_ms": 0,
+            "id": 1,
+            "offline": true
+          },
+          "intents": [
+            {
+              "kind": "cancel",
+              "id": 2
+            },
+            {
+              "kind": "report",
+              "state": "waiting"
+            },
+            {
+              "kind": "schedule",
+              "id": 3,
+              "due_ms": 5000
+            },
+            {
+              "kind": "can_retry",
+              "id": 4
+            }
+          ],
+          "status": "waiting",
+          "stopped": false,
+          "link": 0,
+          "timer": 3
+        },
+        {
+          "event": {
+            "kind": "retry_allowed",
+            "at_ms": 0,
+            "id": 4
+          },
+          "intents": [],
+          "status": "waiting",
+          "stopped": false,
+          "link": 0,
+          "timer": 3
+        },
+        {
+          "event": {
+            "kind": "timer",
+            "at_ms": 5000,
+            "id": 3
+          },
+          "intents": [
+            {
+              "kind": "report",
+              "state": "connecting"
+            },
+            {
+              "kind": "open",
+              "id": 5
+            },
+            {
+              "kind": "schedule",
+              "id": 6,
+              "due_ms": 25000
+            }
+          ],
+          "status": "connecting",
+          "stopped": false,
+          "link": 5,
+          "timer": 6
+        },
+        {
+          "event": {
+            "kind": "closed",
+            "at_ms": 5000,
+            "id": 5
+          },
+          "intents": [
+            {
+              "kind": "cancel",
+              "id": 6
+            },
+            {
+              "kind": "report",
+              "state": "waiting"
+            },
+            {
+              "kind": "schedule",
+              "id": 7,
+              "due_ms": 5500
+            },
+            {
+              "kind": "can_retry",
+              "id": 8
+            }
+          ],
+          "status": "waiting",
+          "stopped": false,
+          "link": 0,
+          "timer": 7
+        },
+        {
+          "event": {
+            "kind": "timer",
+            "at_ms": 5500,
+            "id": 7
+          },
+          "intents": [
+            {
+              "kind": "report",
+              "state": "connecting"
+            },
+            {
+              "kind": "open",
+              "id": 9
+            },
+            {
+              "kind": "schedule",
+              "id": 10,
+              "due_ms": 25500
+            }
+          ],
+          "status": "connecting",
+          "stopped": false,
+          "link": 9,
+          "timer": 10
+        },
+        {
+          "event": {
+            "kind": "stop",
+            "at_ms": 5500
+          },
+          "intents": [
+            {
+              "kind": "unwatch"
+            },
+            {
+              "kind": "close",
+              "id": 9
+            },
+            {
+              "kind": "cancel",
+              "id": 10
+            },
+            {
+              "kind": "report",
+              "state": "waiting"
+            }
+          ],
+          "status": "waiting",
+          "stopped": true,
+          "link": 0,
+          "timer": 0
+        }
+      ]
+    },
+    {
+      "name": "wake bypasses offline delay",
+      "steps": [
+        {
+          "event": {
+            "kind": "start",
+            "at_ms": 0
+          },
+          "intents": [
+            {
+              "kind": "watch"
+            },
+            {
+              "kind": "report",
+              "state": "connecting"
+            },
+            {
+              "kind": "open",
+              "id": 1
+            },
+            {
+              "kind": "schedule",
+              "id": 2,
+              "due_ms": 20000
+            }
+          ],
+          "status": "connecting",
+          "stopped": false,
+          "link": 1,
+          "timer": 2
+        },
+        {
+          "event": {
+            "kind": "closed",
+            "at_ms": 0,
+            "id": 1,
+            "offline": true
+          },
+          "intents": [
+            {
+              "kind": "cancel",
+              "id": 2
+            },
+            {
+              "kind": "report",
+              "state": "waiting"
+            },
+            {
+              "kind": "schedule",
+              "id": 3,
+              "due_ms": 5000
+            },
+            {
+              "kind": "can_retry",
+              "id": 4
+            }
+          ],
+          "status": "waiting",
+          "stopped": false,
+          "link": 0,
+          "timer": 3
+        },
+        {
+          "event": {
+            "kind": "wake",
+            "at_ms": 1000
+          },
+          "intents": [
+            {
+              "kind": "cancel",
+              "id": 3
+            },
+            {
+              "kind": "report",
+              "state": "connecting"
+            },
+            {
+              "kind": "open",
+              "id": 5
+            },
+            {
+              "kind": "schedule",
+              "id": 6,
+              "due_ms": 21000
+            }
+          ],
+          "status": "connecting",
+          "stopped": false,
+          "link": 5,
+          "timer": 6
+        },
+        {
+          "event": {
+            "kind": "timer",
+            "at_ms": 5000,
+            "id": 3
+          },
+          "intents": [],
+          "status": "connecting",
+          "stopped": false,
+          "link": 5,
+          "timer": 6
+        },
+        {
+          "event": {
+            "kind": "closed",
+            "at_ms": 5000,
+            "id": 5
+          },
+          "intents": [
+            {
+              "kind": "cancel",
+              "id": 6
+            },
+            {
+              "kind": "report",
+              "state": "waiting"
+            },
+            {
+              "kind": "schedule",
+              "id": 7,
+              "due_ms": 5000
+            }
+          ],
+          "status": "waiting",
+          "stopped": false,
+          "link": 0,
+          "timer": 7
+        },
+        {
+          "event": {
+            "kind": "timer",
+            "at_ms": 5000,
+            "id": 7
+          },
+          "intents": [
+            {
+              "kind": "report",
+              "state": "connecting"
+            },
+            {
+              "kind": "open",
+              "id": 8
+            },
+            {
+              "kind": "schedule",
+              "id": 9,
+              "due_ms": 25000
+            }
+          ],
+          "status": "connecting",
+          "stopped": false,
+          "link": 8,
+          "timer": 9
+        },
+        {
+          "event": {
+            "kind": "closed",
+            "at_ms": 5000,
+            "id": 8
+          },
+          "intents": [
+            {
+              "kind": "cancel",
+              "id": 9
+            },
+            {
+              "kind": "report",
+              "state": "waiting"
+            },
+            {
+              "kind": "schedule",
+              "id": 10,
+              "due_ms": 6000
+            }
+          ],
+          "status": "waiting",
+          "stopped": false,
+          "link": 0,
+          "timer": 10
+        },
+        {
+          "event": {
+            "kind": "timer",
+            "at_ms": 6000,
+            "id": 10
+          },
+          "intents": [
+            {
+              "kind": "report",
+              "state": "connecting"
+            },
+            {
+              "kind": "open",
+              "id": 11
+            },
+            {
+              "kind": "schedule",
+              "id": 12,
+              "due_ms": 26000
+            }
+          ],
+          "status": "connecting",
+          "stopped": false,
+          "link": 11,
+          "timer": 12
+        },
+        {
+          "event": {
+            "kind": "stop",
+            "at_ms": 6000
+          },
+          "intents": [
+            {
+              "kind": "unwatch"
+            },
+            {
+              "kind": "close",
+              "id": 11
+            },
+            {
+              "kind": "cancel",
+              "id": 12
+            },
+            {
+              "kind": "report",
+              "state": "waiting"
+            }
+          ],
+          "status": "waiting",
+          "stopped": true,
+          "link": 0,
+          "timer": 0
+        }
+      ]
+    },
+    {
+      "name": "handshake deadline",
+      "steps": [
+        {
+          "event": {
+            "kind": "start",
+            "at_ms": 0
+          },
+          "intents": [
+            {
+              "kind": "watch"
+            },
+            {
+              "kind": "report",
+              "state": "connecting"
+            },
+            {
+              "kind": "open",
+              "id": 1
+            },
+            {
+              "kind": "schedule",
+              "id": 2,
+              "due_ms": 20000
+            }
+          ],
+          "status": "connecting",
+          "stopped": false,
+          "link": 1,
+          "timer": 2
+        },
+        {
+          "event": {
+            "kind": "timer",
+            "at_ms": 19999,
+            "id": 2
+          },
+          "intents": [],
+          "status": "connecting",
+          "stopped": false,
+          "link": 1,
+          "timer": 2
+        },
+        {
+          "event": {
+            "kind": "timer",
+            "at_ms": 20000,
+            "id": 2
+          },
+          "intents": [
+            {
+              "kind": "close",
+              "id": 1
+            },
+            {
+              "kind": "report",
+              "state": "waiting"
+            },
+            {
+              "kind": "schedule",
+              "id": 3,
+              "due_ms": 20250
+            },
+            {
+              "kind": "can_retry",
+              "id": 4
+            }
+          ],
+          "status": "waiting",
+          "stopped": false,
+          "link": 0,
+          "timer": 3
+        },
+        {
+          "event": {
+            "kind": "retry_allowed",
+            "at_ms": 20000,
+            "id": 4
+          },
+          "intents": [],
+          "status": "waiting",
+          "stopped": false,
+          "link": 0,
+          "timer": 3
+        },
+        {
+          "event": {
+            "kind": "timer",
+            "at_ms": 20250,
+            "id": 3
+          },
+          "intents": [
+            {
+              "kind": "report",
+              "state": "connecting"
+            },
+            {
+              "kind": "open",
+              "id": 5
+            },
+            {
+              "kind": "schedule",
+              "id": 6,
+              "due_ms": 40250
+            }
+          ],
+          "status": "connecting",
+          "stopped": false,
+          "link": 5,
+          "timer": 6
+        },
+        {
+          "event": {
+            "kind": "opened",
+            "at_ms": 20250,
+            "id": 5
+          },
+          "intents": [
+            {
+              "kind": "cancel",
+              "id": 6
+            },
+            {
+              "kind": "report",
+              "state": "connected"
+            }
+          ],
+          "status": "connected",
+          "stopped": false,
+          "link": 5,
+          "timer": 0
+        },
+        {
+          "event": {
+            "kind": "stop",
+            "at_ms": 20250
+          },
+          "intents": [
+            {
+              "kind": "unwatch"
+            },
+            {
+              "kind": "close",
+              "id": 5
+            },
+            {
+              "kind": "report",
+              "state": "waiting"
+            }
+          ],
+          "status": "waiting",
+          "stopped": true,
+          "link": 0,
+          "timer": 0
+        }
+      ]
+    },
+    {
+      "name": "open wins at deadline",
+      "steps": [
+        {
+          "event": {
+            "kind": "start",
+            "at_ms": 0
+          },
+          "intents": [
+            {
+              "kind": "watch"
+            },
+            {
+              "kind": "report",
+              "state": "connecting"
+            },
+            {
+              "kind": "open",
+              "id": 1
+            },
+            {
+              "kind": "schedule",
+              "id": 2,
+              "due_ms": 20000
+            }
+          ],
+          "status": "connecting",
+          "stopped": false,
+          "link": 1,
+          "timer": 2
+        },
+        {
+          "event": {
+            "kind": "opened",
+            "at_ms": 20000,
+            "id": 1
+          },
+          "intents": [
+            {
+              "kind": "cancel",
+              "id": 2
+            },
+            {
+              "kind": "report",
+              "state": "connected"
+            }
+          ],
+          "status": "connected",
+          "stopped": false,
+          "link": 1,
+          "timer": 0
+        },
+        {
+          "event": {
+            "kind": "timer",
+            "at_ms": 20000,
+            "id": 2
+          },
+          "intents": [],
+          "status": "connected",
+          "stopped": false,
+          "link": 1,
+          "timer": 0
+        },
+        {
+          "event": {
+            "kind": "received",
+            "at_ms": 20000,
+            "id": 1
+          },
+          "intents": [],
+          "status": "connected",
+          "stopped": false,
+          "link": 1,
+          "timer": 0
+        },
+        {
+          "event": {
+            "kind": "stop",
+            "at_ms": 20000
+          },
+          "intents": [
+            {
+              "kind": "unwatch"
+            },
+            {
+              "kind": "close",
+              "id": 1
+            },
+            {
+              "kind": "report",
+              "state": "waiting"
+            }
+          ],
+          "status": "waiting",
+          "stopped": true,
+          "link": 0,
+          "timer": 0
+        }
+      ]
+    },
+    {
+      "name": "timeout wins at deadline",
+      "steps": [
+        {
+          "event": {
+            "kind": "start",
+            "at_ms": 0
+          },
+          "intents": [
+            {
+              "kind": "watch"
+            },
+            {
+              "kind": "report",
+              "state": "connecting"
+            },
+            {
+              "kind": "open",
+              "id": 1
+            },
+            {
+              "kind": "schedule",
+              "id": 2,
+              "due_ms": 20000
+            }
+          ],
+          "status": "connecting",
+          "stopped": false,
+          "link": 1,
+          "timer": 2
+        },
+        {
+          "event": {
+            "kind": "timer",
+            "at_ms": 20000,
+            "id": 2
+          },
+          "intents": [
+            {
+              "kind": "close",
+              "id": 1
+            },
+            {
+              "kind": "report",
+              "state": "waiting"
+            },
+            {
+              "kind": "schedule",
+              "id": 3,
+              "due_ms": 20250
+            },
+            {
+              "kind": "can_retry",
+              "id": 4
+            }
+          ],
+          "status": "waiting",
+          "stopped": false,
+          "link": 0,
+          "timer": 3
+        },
+        {
+          "event": {
+            "kind": "opened",
+            "at_ms": 20000,
+            "id": 1
+          },
+          "intents": [],
+          "status": "waiting",
+          "stopped": false,
+          "link": 0,
+          "timer": 3
+        },
+        {
+          "event": {
+            "kind": "timer",
+            "at_ms": 20250,
+            "id": 3
+          },
+          "intents": [
+            {
+              "kind": "report",
+              "state": "connecting"
+            },
+            {
+              "kind": "open",
+              "id": 5
+            },
+            {
+              "kind": "schedule",
+              "id": 6,
+              "due_ms": 40250
+            }
+          ],
+          "status": "connecting",
+          "stopped": false,
+          "link": 5,
+          "timer": 6
+        },
+        {
+          "event": {
+            "kind": "received",
+            "at_ms": 20251,
+            "id": 1
+          },
+          "intents": [],
+          "status": "connecting",
+          "stopped": false,
+          "link": 5,
+          "timer": 6
+        },
+        {
+          "event": {
+            "kind": "opened",
+            "at_ms": 20251,
+            "id": 5
+          },
+          "intents": [
+            {
+              "kind": "cancel",
+              "id": 6
+            },
+            {
+              "kind": "report",
+              "state": "connected"
+            }
+          ],
+          "status": "connected",
+          "stopped": false,
+          "link": 5,
+          "timer": 0
+        },
+        {
+          "event": {
+            "kind": "stop",
+            "at_ms": 20251
+          },
+          "intents": [
+            {
+              "kind": "unwatch"
+            },
+            {
+              "kind": "close",
+              "id": 5
+            },
+            {
+              "kind": "report",
+              "state": "waiting"
+            }
+          ],
+          "status": "waiting",
+          "stopped": true,
+          "link": 0,
+          "timer": 0
+        }
+      ]
+    },
+    {
+      "name": "offline handshake timeout",
+      "steps": [
+        {
+          "event": {
+            "kind": "start",
+            "at_ms": 0
+          },
+          "intents": [
+            {
+              "kind": "watch"
+            },
+            {
+              "kind": "report",
+              "state": "connecting"
+            },
+            {
+              "kind": "open",
+              "id": 1
+            },
+            {
+              "kind": "schedule",
+              "id": 2,
+              "due_ms": 20000
+            }
+          ],
+          "status": "connecting",
+          "stopped": false,
+          "link": 1,
+          "timer": 2
+        },
+        {
+          "event": {
+            "kind": "timer",
+            "at_ms": 20000,
+            "id": 2,
+            "offline": true
+          },
+          "intents": [
+            {
+              "kind": "close",
+              "id": 1
+            },
+            {
+              "kind": "report",
+              "state": "waiting"
+            },
+            {
+              "kind": "schedule",
+              "id": 3,
+              "due_ms": 25000
+            },
+            {
+              "kind": "can_retry",
+              "id": 4
+            }
+          ],
+          "status": "waiting",
+          "stopped": false,
+          "link": 0,
+          "timer": 3
+        },
+        {
+          "event": {
+            "kind": "timer",
+            "at_ms": 25000,
+            "id": 3
+          },
+          "intents": [
+            {
+              "kind": "report",
+              "state": "connecting"
+            },
+            {
+              "kind": "open",
+              "id": 5
+            },
+            {
+              "kind": "schedule",
+              "id": 6,
+              "due_ms": 45000
+            }
+          ],
+          "status": "connecting",
+          "stopped": false,
+          "link": 5,
+          "timer": 6
+        },
+        {
+          "event": {
+            "kind": "stop",
+            "at_ms": 25000
+          },
+          "intents": [
+            {
+              "kind": "unwatch"
+            },
+            {
+              "kind": "close",
+              "id": 5
+            },
+            {
+              "kind": "cancel",
+              "id": 6
+            },
+            {
+              "kind": "report",
+              "state": "waiting"
+            }
+          ],
+          "status": "waiting",
+          "stopped": true,
+          "link": 0,
+          "timer": 0
+        }
+      ]
+    },
+    {
+      "name": "permission denied while waiting",
+      "steps": [
+        {
+          "event": {
+            "kind": "start",
+            "at_ms": 0
+          },
+          "intents": [
+            {
+              "kind": "watch"
+            },
+            {
+              "kind": "report",
+              "state": "connecting"
+            },
+            {
+              "kind": "open",
+              "id": 1
+            },
+            {
+              "kind": "schedule",
+              "id": 2,
+              "due_ms": 20000
+            }
+          ],
+          "status": "connecting",
+          "stopped": false,
+          "link": 1,
+          "timer": 2
+        },
+        {
+          "event": {
+            "kind": "closed",
+            "at_ms": 0,
+            "id": 1
+          },
+          "intents": [
+            {
+              "kind": "cancel",
+              "id": 2
+            },
+            {
+              "kind": "report",
+              "state": "waiting"
+            },
+            {
+              "kind": "schedule",
+              "id": 3,
+              "due_ms": 250
+            },
+            {
+              "kind": "can_retry",
+              "id": 4
+            }
+          ],
+          "status": "waiting",
+          "stopped": false,
+          "link": 0,
+          "timer": 3
+        },
+        {
+          "event": {
+            "kind": "retry_denied",
+            "at_ms": 0,
+            "id": 4
+          },
+          "intents": [
+            {
+              "kind": "unwatch"
+            },
+            {
+              "kind": "cancel",
+              "id": 3
+            }
+          ],
+          "status": "waiting",
+          "stopped": true,
+          "link": 0,
+          "timer": 0
+        },
+        {
+          "event": {
+            "kind": "timer",
+            "at_ms": 250,
+            "id": 3
+          },
+          "intents": [],
+          "status": "waiting",
+          "stopped": true,
+          "link": 0,
+          "timer": 0
+        },
+        {
+          "event": {
+            "kind": "wake",
+            "at_ms": 250
+          },
+          "intents": [],
+          "status": "waiting",
+          "stopped": true,
+          "link": 0,
+          "timer": 0
+        },
+        {
+          "event": {
+            "kind": "stop",
+            "at_ms": 250
+          },
+          "intents": [],
+          "status": "waiting",
+          "stopped": true,
+          "link": 0,
+          "timer": 0
+        }
+      ]
+    },
+    {
+      "name": "permission denied during reconnect",
+      "steps": [
+        {
+          "event": {
+            "kind": "start",
+            "at_ms": 0
+          },
+          "intents": [
+            {
+              "kind": "watch"
+            },
+            {
+              "kind": "report",
+              "state": "connecting"
+            },
+            {
+              "kind": "open",
+              "id": 1
+            },
+            {
+              "kind": "schedule",
+              "id": 2,
+              "due_ms": 20000
+            }
+          ],
+          "status": "connecting",
+          "stopped": false,
+          "link": 1,
+          "timer": 2
+        },
+        {
+          "event": {
+            "kind": "closed",
+            "at_ms": 0,
+            "id": 1
+          },
+          "intents": [
+            {
+              "kind": "cancel",
+              "id": 2
+            },
+            {
+              "kind": "report",
+              "state": "waiting"
+            },
+            {
+              "kind": "schedule",
+              "id": 3,
+              "due_ms": 250
+            },
+            {
+              "kind": "can_retry",
+              "id": 4
+            }
+          ],
+          "status": "waiting",
+          "stopped": false,
+          "link": 0,
+          "timer": 3
+        },
+        {
+          "event": {
+            "kind": "timer",
+            "at_ms": 250,
+            "id": 3
+          },
+          "intents": [
+            {
+              "kind": "report",
+              "state": "connecting"
+            },
+            {
+              "kind": "open",
+              "id": 5
+            },
+            {
+              "kind": "schedule",
+              "id": 6,
+              "due_ms": 20250
+            }
+          ],
+          "status": "connecting",
+          "stopped": false,
+          "link": 5,
+          "timer": 6
+        },
+        {
+          "event": {
+            "kind": "retry_denied",
+            "at_ms": 250,
+            "id": 4
+          },
+          "intents": [
+            {
+              "kind": "unwatch"
+            },
+            {
+              "kind": "close",
+              "id": 5
+            },
+            {
+              "kind": "cancel",
+              "id": 6
+            },
+            {
+              "kind": "report",
+              "state": "waiting"
+            }
+          ],
+          "status": "waiting",
+          "stopped": true,
+          "link": 0,
+          "timer": 0
+        },
+        {
+          "event": {
+            "kind": "wake",
+            "at_ms": 250
+          },
+          "intents": [],
+          "status": "waiting",
+          "stopped": true,
+          "link": 0,
+          "timer": 0
+        },
+        {
+          "event": {
+            "kind": "stop",
+            "at_ms": 250
+          },
+          "intents": [],
+          "status": "waiting",
+          "stopped": true,
+          "link": 0,
+          "timer": 0
+        }
+      ]
+    },
+    {
+      "name": "permission denied after reconnect",
+      "steps": [
+        {
+          "event": {
+            "kind": "start",
+            "at_ms": 0
+          },
+          "intents": [
+            {
+              "kind": "watch"
+            },
+            {
+              "kind": "report",
+              "state": "connecting"
+            },
+            {
+              "kind": "open",
+              "id": 1
+            },
+            {
+              "kind": "schedule",
+              "id": 2,
+              "due_ms": 20000
+            }
+          ],
+          "status": "connecting",
+          "stopped": false,
+          "link": 1,
+          "timer": 2
+        },
+        {
+          "event": {
+            "kind": "closed",
+            "at_ms": 0,
+            "id": 1
+          },
+          "intents": [
+            {
+              "kind": "cancel",
+              "id": 2
+            },
+            {
+              "kind": "report",
+              "state": "waiting"
+            },
+            {
+              "kind": "schedule",
+              "id": 3,
+              "due_ms": 250
+            },
+            {
+              "kind": "can_retry",
+              "id": 4
+            }
+          ],
+          "status": "waiting",
+          "stopped": false,
+          "link": 0,
+          "timer": 3
+        },
+        {
+          "event": {
+            "kind": "timer",
+            "at_ms": 250,
+            "id": 3
+          },
+          "intents": [
+            {
+              "kind": "report",
+              "state": "connecting"
+            },
+            {
+              "kind": "open",
+              "id": 5
+            },
+            {
+              "kind": "schedule",
+              "id": 6,
+              "due_ms": 20250
+            }
+          ],
+          "status": "connecting",
+          "stopped": false,
+          "link": 5,
+          "timer": 6
+        },
+        {
+          "event": {
+            "kind": "opened",
+            "at_ms": 250,
+            "id": 5
+          },
+          "intents": [
+            {
+              "kind": "cancel",
+              "id": 6
+            },
+            {
+              "kind": "report",
+              "state": "connected"
+            }
+          ],
+          "status": "connected",
+          "stopped": false,
+          "link": 5,
+          "timer": 0
+        },
+        {
+          "event": {
+            "kind": "wake",
+            "at_ms": 250
+          },
+          "intents": [
+            {
+              "kind": "schedule",
+              "id": 7,
+              "due_ms": 25251
+            }
+          ],
+          "status": "connected",
+          "stopped": false,
+          "link": 5,
+          "timer": 7
+        },
+        {
+          "event": {
+            "kind": "retry_denied",
+            "at_ms": 250,
+            "id": 4
+          },
+          "intents": [
+            {
+              "kind": "unwatch"
+            },
+            {
+              "kind": "close",
+              "id": 5
+            },
+            {
+              "kind": "cancel",
+              "id": 7
+            },
+            {
+              "kind": "report",
+              "state": "waiting"
+            }
+          ],
+          "status": "waiting",
+          "stopped": true,
+          "link": 0,
+          "timer": 0
+        },
+        {
+          "event": {
+            "kind": "stop",
+            "at_ms": 250
+          },
+          "intents": [],
+          "status": "waiting",
+          "stopped": true,
+          "link": 0,
+          "timer": 0
+        }
+      ]
+    },
+    {
+      "name": "permission check rejected",
+      "steps": [
+        {
+          "event": {
+            "kind": "start",
+            "at_ms": 0
+          },
+          "intents": [
+            {
+              "kind": "watch"
+            },
+            {
+              "kind": "report",
+              "state": "connecting"
+            },
+            {
+              "kind": "open",
+              "id": 1
+            },
+            {
+              "kind": "schedule",
+              "id": 2,
+              "due_ms": 20000
+            }
+          ],
+          "status": "connecting",
+          "stopped": false,
+          "link": 1,
+          "timer": 2
+        },
+        {
+          "event": {
+            "kind": "closed",
+            "at_ms": 0,
+            "id": 1
+          },
+          "intents": [
+            {
+              "kind": "cancel",
+              "id": 2
+            },
+            {
+              "kind": "report",
+              "state": "waiting"
+            },
+            {
+              "kind": "schedule",
+              "id": 3,
+              "due_ms": 250
+            },
+            {
+              "kind": "can_retry",
+              "id": 4
+            }
+          ],
+          "status": "waiting",
+          "stopped": false,
+          "link": 0,
+          "timer": 3
+        },
+        {
+          "event": {
+            "kind": "retry_rejected",
+            "at_ms": 0,
+            "id": 4
+          },
+          "intents": [],
+          "status": "waiting",
+          "stopped": false,
+          "link": 0,
+          "timer": 3
+        },
+        {
+          "event": {
+            "kind": "timer",
+            "at_ms": 250,
+            "id": 3
+          },
+          "intents": [
+            {
+              "kind": "report",
+              "state": "connecting"
+            },
+            {
+              "kind": "open",
+              "id": 5
+            },
+            {
+              "kind": "schedule",
+              "id": 6,
+              "due_ms": 20250
+            }
+          ],
+          "status": "connecting",
+          "stopped": false,
+          "link": 5,
+          "timer": 6
+        },
+        {
+          "event": {
+            "kind": "closed",
+            "at_ms": 250,
+            "id": 5
+          },
+          "intents": [
+            {
+              "kind": "cancel",
+              "id": 6
+            },
+            {
+              "kind": "report",
+              "state": "waiting"
+            },
+            {
+              "kind": "schedule",
+              "id": 7,
+              "due_ms": 750
+            },
+            {
+              "kind": "can_retry",
+              "id": 8
+            }
+          ],
+          "status": "waiting",
+          "stopped": false,
+          "link": 0,
+          "timer": 7
+        },
+        {
+          "event": {
+            "kind": "retry_allowed",
+            "at_ms": 250,
+            "id": 8
+          },
+          "intents": [],
+          "status": "waiting",
+          "stopped": false,
+          "link": 0,
+          "timer": 7
+        },
+        {
+          "event": {
+            "kind": "timer",
+            "at_ms": 750,
+            "id": 7
+          },
+          "intents": [
+            {
+              "kind": "report",
+              "state": "connecting"
+            },
+            {
+              "kind": "open",
+              "id": 9
+            },
+            {
+              "kind": "schedule",
+              "id": 10,
+              "due_ms": 20750
+            }
+          ],
+          "status": "connecting",
+          "stopped": false,
+          "link": 9,
+          "timer": 10
+        },
+        {
+          "event": {
+            "kind": "stop",
+            "at_ms": 750
+          },
+          "intents": [
+            {
+              "kind": "unwatch"
+            },
+            {
+              "kind": "close",
+              "id": 9
+            },
+            {
+              "kind": "cancel",
+              "id": 10
+            },
+            {
+              "kind": "report",
+              "state": "waiting"
+            }
+          ],
+          "status": "waiting",
+          "stopped": true,
+          "link": 0,
+          "timer": 0
+        }
+      ]
+    },
+    {
+      "name": "earlier answer cannot stop later question",
+      "steps": [
+        {
+          "event": {
+            "kind": "start",
+            "at_ms": 0
+          },
+          "intents": [
+            {
+              "kind": "watch"
+            },
+            {
+              "kind": "report",
+              "state": "connecting"
+            },
+            {
+              "kind": "open",
+              "id": 1
+            },
+            {
+              "kind": "schedule",
+              "id": 2,
+              "due_ms": 20000
+            }
+          ],
+          "status": "connecting",
+          "stopped": false,
+          "link": 1,
+          "timer": 2
+        },
+        {
+          "event": {
+            "kind": "closed",
+            "at_ms": 0,
+            "id": 1
+          },
+          "intents": [
+            {
+              "kind": "cancel",
+              "id": 2
+            },
+            {
+              "kind": "report",
+              "state": "waiting"
+            },
+            {
+              "kind": "schedule",
+              "id": 3,
+              "due_ms": 250
+            },
+            {
+              "kind": "can_retry",
+              "id": 4
+            }
+          ],
+          "status": "waiting",
+          "stopped": false,
+          "link": 0,
+          "timer": 3
+        },
+        {
+          "event": {
+            "kind": "retry_allowed",
+            "at_ms": 0,
+            "id": 4
+          },
+          "intents": [],
+          "status": "waiting",
+          "stopped": false,
+          "link": 0,
+          "timer": 3
+        },
+        {
+          "event": {
+            "kind": "timer",
+            "at_ms": 250,
+            "id": 3
+          },
+          "intents": [
+            {
+              "kind": "report",
+              "state": "connecting"
+            },
+            {
+              "kind": "open",
+              "id": 5
+            },
+            {
+              "kind": "schedule",
+              "id": 6,
+              "due_ms": 20250
+            }
+          ],
+          "status": "connecting",
+          "stopped": false,
+          "link": 5,
+          "timer": 6
+        },
+        {
+          "event": {
+            "kind": "closed",
+            "at_ms": 250,
+            "id": 5
+          },
+          "intents": [
+            {
+              "kind": "cancel",
+              "id": 6
+            },
+            {
+              "kind": "report",
+              "state": "waiting"
+            },
+            {
+              "kind": "schedule",
+              "id": 7,
+              "due_ms": 750
+            },
+            {
+              "kind": "can_retry",
+              "id": 8
+            }
+          ],
+          "status": "waiting",
+          "stopped": false,
+          "link": 0,
+          "timer": 7
+        },
+        {
+          "event": {
+            "kind": "retry_denied",
+            "at_ms": 250,
+            "id": 4
+          },
+          "intents": [],
+          "status": "waiting",
+          "stopped": false,
+          "link": 0,
+          "timer": 7
+        },
+        {
+          "event": {
+            "kind": "timer",
+            "at_ms": 750,
+            "id": 7
+          },
+          "intents": [
+            {
+              "kind": "report",
+              "state": "connecting"
+            },
+            {
+              "kind": "open",
+              "id": 9
+            },
+            {
+              "kind": "schedule",
+              "id": 10,
+              "due_ms": 20750
+            }
+          ],
+          "status": "connecting",
+          "stopped": false,
+          "link": 9,
+          "timer": 10
+        },
+        {
+          "event": {
+            "kind": "retry_denied",
+            "at_ms": 750,
+            "id": 8
+          },
+          "intents": [
+            {
+              "kind": "unwatch"
+            },
+            {
+              "kind": "close",
+              "id": 9
+            },
+            {
+              "kind": "cancel",
+              "id": 10
+            },
+            {
+              "kind": "report",
+              "state": "waiting"
+            }
+          ],
+          "status": "waiting",
+          "stopped": true,
+          "link": 0,
+          "timer": 0
+        },
+        {
+          "event": {
+            "kind": "stop",
+            "at_ms": 750
+          },
+          "intents": [],
+          "status": "waiting",
+          "stopped": true,
+          "link": 0,
+          "timer": 0
+        }
+      ]
+    },
+    {
+      "name": "wake buys one immediate retry",
+      "steps": [
+        {
+          "event": {
+            "kind": "start",
+            "at_ms": 0
+          },
+          "intents": [
+            {
+              "kind": "watch"
+            },
+            {
+              "kind": "report",
+              "state": "connecting"
+            },
+            {
+              "kind": "open",
+              "id": 1
+            },
+            {
+              "kind": "schedule",
+              "id": 2,
+              "due_ms": 20000
+            }
+          ],
+          "status": "connecting",
+          "stopped": false,
+          "link": 1,
+          "timer": 2
+        },
+        {
+          "event": {
+            "kind": "opened",
+            "at_ms": 0,
+            "id": 1
+          },
+          "intents": [
+            {
+              "kind": "cancel",
+              "id": 2
+            },
+            {
+              "kind": "report",
+              "state": "connected"
+            }
+          ],
+          "status": "connected",
+          "stopped": false,
+          "link": 1,
+          "timer": 0
+        },
+        {
+          "event": {
+            "kind": "wake",
+            "at_ms": 10000
+          },
+          "intents": [
+            {
+              "kind": "schedule",
+              "id": 3,
+              "due_ms": 25001
+            }
+          ],
+          "status": "connected",
+          "stopped": false,
+          "link": 1,
+          "timer": 3
+        },
+        {
+          "event": {
+            "kind": "closed",
+            "at_ms": 10000,
+            "id": 1
+          },
+          "intents": [
+            {
+              "kind": "cancel",
+              "id": 3
+            },
+            {
+              "kind": "report",
+              "state": "waiting"
+            },
+            {
+              "kind": "schedule",
+              "id": 4,
+              "due_ms": 10000
+            },
+            {
+              "kind": "can_retry",
+              "id": 5
+            }
+          ],
+          "status": "waiting",
+          "stopped": false,
+          "link": 0,
+          "timer": 4
+        },
+        {
+          "event": {
+            "kind": "timer",
+            "at_ms": 10000,
+            "id": 4
+          },
+          "intents": [
+            {
+              "kind": "report",
+              "state": "connecting"
+            },
+            {
+              "kind": "open",
+              "id": 6
+            },
+            {
+              "kind": "schedule",
+              "id": 7,
+              "due_ms": 30000
+            }
+          ],
+          "status": "connecting",
+          "stopped": false,
+          "link": 6,
+          "timer": 7
+        },
+        {
+          "event": {
+            "kind": "closed",
+            "at_ms": 10000,
+            "id": 6
+          },
+          "intents": [
+            {
+              "kind": "cancel",
+              "id": 7
+            },
+            {
+              "kind": "report",
+              "state": "waiting"
+            },
+            {
+              "kind": "schedule",
+              "id": 8,
+              "due_ms": 10500
+            }
+          ],
+          "status": "waiting",
+          "stopped": false,
+          "link": 0,
+          "timer": 8
+        },
+        {
+          "event": {
+            "kind": "timer",
+            "at_ms": 10500,
+            "id": 8
+          },
+          "intents": [
+            {
+              "kind": "report",
+              "state": "connecting"
+            },
+            {
+              "kind": "open",
+              "id": 9
+            },
+            {
+              "kind": "schedule",
+              "id": 10,
+              "due_ms": 30500
+            }
+          ],
+          "status": "connecting",
+          "stopped": false,
+          "link": 9,
+          "timer": 10
+        },
+        {
+          "event": {
+            "kind": "stop",
+            "at_ms": 10500
+          },
+          "intents": [
+            {
+              "kind": "unwatch"
+            },
+            {
+              "kind": "close",
+              "id": 9
+            },
+            {
+              "kind": "cancel",
+              "id": 10
+            },
+            {
+              "kind": "report",
+              "state": "waiting"
+            }
+          ],
+          "status": "waiting",
+          "stopped": true,
+          "link": 0,
+          "timer": 0
+        }
+      ]
+    },
+    {
+      "name": "wake during handshake",
+      "steps": [
+        {
+          "event": {
+            "kind": "start",
+            "at_ms": 0
+          },
+          "intents": [
+            {
+              "kind": "watch"
+            },
+            {
+              "kind": "report",
+              "state": "connecting"
+            },
+            {
+              "kind": "open",
+              "id": 1
+            },
+            {
+              "kind": "schedule",
+              "id": 2,
+              "due_ms": 20000
+            }
+          ],
+          "status": "connecting",
+          "stopped": false,
+          "link": 1,
+          "timer": 2
+        },
+        {
+          "event": {
+            "kind": "wake",
+            "at_ms": 0
+          },
+          "intents": [],
+          "status": "connecting",
+          "stopped": false,
+          "link": 1,
+          "timer": 2
+        },
+        {
+          "event": {
+            "kind": "timer",
+            "at_ms": 20000,
+            "id": 2
+          },
+          "intents": [
+            {
+              "kind": "close",
+              "id": 1
+            },
+            {
+              "kind": "report",
+              "state": "waiting"
+            },
+            {
+              "kind": "schedule",
+              "id": 3,
+              "due_ms": 20000
+            },
+            {
+              "kind": "can_retry",
+              "id": 4
+            }
+          ],
+          "status": "waiting",
+          "stopped": false,
+          "link": 0,
+          "timer": 3
+        },
+        {
+          "event": {
+            "kind": "timer",
+            "at_ms": 20000,
+            "id": 3
+          },
+          "intents": [
+            {
+              "kind": "report",
+              "state": "connecting"
+            },
+            {
+              "kind": "open",
+              "id": 5
+            },
+            {
+              "kind": "schedule",
+              "id": 6,
+              "due_ms": 40000
+            }
+          ],
+          "status": "connecting",
+          "stopped": false,
+          "link": 5,
+          "timer": 6
+        },
+        {
+          "event": {
+            "kind": "opened",
+            "at_ms": 20000,
+            "id": 5
+          },
+          "intents": [
+            {
+              "kind": "cancel",
+              "id": 6
+            },
+            {
+              "kind": "report",
+              "state": "connected"
+            }
+          ],
+          "status": "connected",
+          "stopped": false,
+          "link": 5,
+          "timer": 0
+        },
+        {
+          "event": {
+            "kind": "stop",
+            "at_ms": 20000
+          },
+          "intents": [
+            {
+              "kind": "unwatch"
+            },
+            {
+              "kind": "close",
+              "id": 5
+            },
+            {
+              "kind": "report",
+              "state": "waiting"
+            }
+          ],
+          "status": "waiting",
+          "stopped": true,
+          "link": 0,
+          "timer": 0
+        }
+      ]
+    },
+    {
+      "name": "wake grace for overdue ping",
+      "steps": [
+        {
+          "event": {
+            "kind": "start",
+            "at_ms": 0
+          },
+          "intents": [
+            {
+              "kind": "watch"
+            },
+            {
+              "kind": "report",
+              "state": "connecting"
+            },
+            {
+              "kind": "open",
+              "id": 1
+            },
+            {
+              "kind": "schedule",
+              "id": 2,
+              "due_ms": 20000
+            }
+          ],
+          "status": "connecting",
+          "stopped": false,
+          "link": 1,
+          "timer": 2
+        },
+        {
+          "event": {
+            "kind": "opened",
+            "at_ms": 0,
+            "id": 1
+          },
+          "intents": [
+            {
+              "kind": "cancel",
+              "id": 2
+            },
+            {
+              "kind": "report",
+              "state": "connected"
+            }
+          ],
+          "status": "connected",
+          "stopped": false,
+          "link": 1,
+          "timer": 0
+        },
+        {
+          "event": {
+            "kind": "wake",
+            "at_ms": 30000
+          },
+          "intents": [
+            {
+              "kind": "schedule",
+              "id": 3,
+              "due_ms": 31000
+            }
+          ],
+          "status": "connected",
+          "stopped": false,
+          "link": 1,
+          "timer": 3
+        },
+        {
+          "event": {
+            "kind": "timer",
+            "at_ms": 30999,
+            "id": 3
+          },
+          "intents": [],
+          "status": "connected",
+          "stopped": false,
+          "link": 1,
+          "timer": 3
+        },
+        {
+          "event": {
+            "kind": "timer",
+            "at_ms": 31000,
+            "id": 3
+          },
+          "intents": [
+            {
+              "kind": "close",
+              "id": 1
+            },
+            {
+              "kind": "report",
+              "state": "waiting"
+            },
+            {
+              "kind": "schedule",
+              "id": 4,
+              "due_ms": 31000
+            },
+            {
+              "kind": "can_retry",
+              "id": 5
+            }
+          ],
+          "status": "waiting",
+          "stopped": false,
+          "link": 0,
+          "timer": 4
+        },
+        {
+          "event": {
+            "kind": "timer",
+            "at_ms": 31000,
+            "id": 4
+          },
+          "intents": [
+            {
+              "kind": "report",
+              "state": "connecting"
+            },
+            {
+              "kind": "open",
+              "id": 6
+            },
+            {
+              "kind": "schedule",
+              "id": 7,
+              "due_ms": 51000
+            }
+          ],
+          "status": "connecting",
+          "stopped": false,
+          "link": 6,
+          "timer": 7
+        },
+        {
+          "event": {
+            "kind": "stop",
+            "at_ms": 31000
+          },
+          "intents": [
+            {
+              "kind": "unwatch"
+            },
+            {
+              "kind": "close",
+              "id": 6
+            },
+            {
+              "kind": "cancel",
+              "id": 7
+            },
+            {
+              "kind": "report",
+              "state": "waiting"
+            }
+          ],
+          "status": "waiting",
+          "stopped": true,
+          "link": 0,
+          "timer": 0
+        }
+      ]
+    },
+    {
+      "name": "frame during wake grace",
+      "steps": [
+        {
+          "event": {
+            "kind": "start",
+            "at_ms": 0
+          },
+          "intents": [
+            {
+              "kind": "watch"
+            },
+            {
+              "kind": "report",
+              "state": "connecting"
+            },
+            {
+              "kind": "open",
+              "id": 1
+            },
+            {
+              "kind": "schedule",
+              "id": 2,
+              "due_ms": 20000
+            }
+          ],
+          "status": "connecting",
+          "stopped": false,
+          "link": 1,
+          "timer": 2
+        },
+        {
+          "event": {
+            "kind": "opened",
+            "at_ms": 0,
+            "id": 1
+          },
+          "intents": [
+            {
+              "kind": "cancel",
+              "id": 2
+            },
+            {
+              "kind": "report",
+              "state": "connected"
+            }
+          ],
+          "status": "connected",
+          "stopped": false,
+          "link": 1,
+          "timer": 0
+        },
+        {
+          "event": {
+            "kind": "wake",
+            "at_ms": 30000
+          },
+          "intents": [
+            {
+              "kind": "schedule",
+              "id": 3,
+              "due_ms": 31000
+            }
+          ],
+          "status": "connected",
+          "stopped": false,
+          "link": 1,
+          "timer": 3
+        },
+        {
+          "event": {
+            "kind": "received",
+            "at_ms": 30999,
+            "id": 1
+          },
+          "intents": [],
+          "status": "connected",
+          "stopped": false,
+          "link": 1,
+          "timer": 3
+        },
+        {
+          "event": {
+            "kind": "timer",
+            "at_ms": 31000,
+            "id": 3
+          },
+          "intents": [],
+          "status": "connected",
+          "stopped": false,
+          "link": 1,
+          "timer": 0
+        },
+        {
+          "event": {
+            "kind": "stop",
+            "at_ms": 31000
+          },
+          "intents": [
+            {
+              "kind": "unwatch"
+            },
+            {
+              "kind": "close",
+              "id": 1
+            },
+            {
+              "kind": "report",
+              "state": "waiting"
+            }
+          ],
+          "status": "waiting",
+          "stopped": true,
+          "link": 0,
+          "timer": 0
+        }
+      ]
+    },
+    {
+      "name": "ping still fresh at exact boundary",
+      "steps": [
+        {
+          "event": {
+            "kind": "start",
+            "at_ms": 0
+          },
+          "intents": [
+            {
+              "kind": "watch"
+            },
+            {
+              "kind": "report",
+              "state": "connecting"
+            },
+            {
+              "kind": "open",
+              "id": 1
+            },
+            {
+              "kind": "schedule",
+              "id": 2,
+              "due_ms": 20000
+            }
+          ],
+          "status": "connecting",
+          "stopped": false,
+          "link": 1,
+          "timer": 2
+        },
+        {
+          "event": {
+            "kind": "opened",
+            "at_ms": 0,
+            "id": 1
+          },
+          "intents": [
+            {
+              "kind": "cancel",
+              "id": 2
+            },
+            {
+              "kind": "report",
+              "state": "connected"
+            }
+          ],
+          "status": "connected",
+          "stopped": false,
+          "link": 1,
+          "timer": 0
+        },
+        {
+          "event": {
+            "kind": "wake",
+            "at_ms": 0
+          },
+          "intents": [
+            {
+              "kind": "schedule",
+              "id": 3,
+              "due_ms": 25001
+            }
+          ],
+          "status": "connected",
+          "stopped": false,
+          "link": 1,
+          "timer": 3
+        },
+        {
+          "event": {
+            "kind": "received",
+            "at_ms": 1,
+            "id": 1
+          },
+          "intents": [],
+          "status": "connected",
+          "stopped": false,
+          "link": 1,
+          "timer": 3
+        },
+        {
+          "event": {
+            "kind": "timer",
+            "at_ms": 25001,
+            "id": 3
+          },
+          "intents": [],
+          "status": "connected",
+          "stopped": false,
+          "link": 1,
+          "timer": 0
+        },
+        {
+          "event": {
+            "kind": "stop",
+            "at_ms": 25001
+          },
+          "intents": [
+            {
+              "kind": "unwatch"
+            },
+            {
+              "kind": "close",
+              "id": 1
+            },
+            {
+              "kind": "report",
+              "state": "waiting"
+            }
+          ],
+          "status": "waiting",
+          "stopped": true,
+          "link": 0,
+          "timer": 0
+        }
+      ]
+    },
+    {
+      "name": "silence beyond boundary",
+      "steps": [
+        {
+          "event": {
+            "kind": "start",
+            "at_ms": 0
+          },
+          "intents": [
+            {
+              "kind": "watch"
+            },
+            {
+              "kind": "report",
+              "state": "connecting"
+            },
+            {
+              "kind": "open",
+              "id": 1
+            },
+            {
+              "kind": "schedule",
+              "id": 2,
+              "due_ms": 20000
+            }
+          ],
+          "status": "connecting",
+          "stopped": false,
+          "link": 1,
+          "timer": 2
+        },
+        {
+          "event": {
+            "kind": "opened",
+            "at_ms": 0,
+            "id": 1
+          },
+          "intents": [
+            {
+              "kind": "cancel",
+              "id": 2
+            },
+            {
+              "kind": "report",
+              "state": "connected"
+            }
+          ],
+          "status": "connected",
+          "stopped": false,
+          "link": 1,
+          "timer": 0
+        },
+        {
+          "event": {
+            "kind": "wake",
+            "at_ms": 0
+          },
+          "intents": [
+            {
+              "kind": "schedule",
+              "id": 3,
+              "due_ms": 25001
+            }
+          ],
+          "status": "connected",
+          "stopped": false,
+          "link": 1,
+          "timer": 3
+        },
+        {
+          "event": {
+            "kind": "timer",
+            "at_ms": 25000,
+            "id": 3
+          },
+          "intents": [],
+          "status": "connected",
+          "stopped": false,
+          "link": 1,
+          "timer": 3
+        },
+        {
+          "event": {
+            "kind": "timer",
+            "at_ms": 25001,
+            "id": 3
+          },
+          "intents": [
+            {
+              "kind": "close",
+              "id": 1
+            },
+            {
+              "kind": "report",
+              "state": "waiting"
+            },
+            {
+              "kind": "schedule",
+              "id": 4,
+              "due_ms": 25001
+            },
+            {
+              "kind": "can_retry",
+              "id": 5
+            }
+          ],
+          "status": "waiting",
+          "stopped": false,
+          "link": 0,
+          "timer": 4
+        },
+        {
+          "event": {
+            "kind": "timer",
+            "at_ms": 25001,
+            "id": 4
+          },
+          "intents": [
+            {
+              "kind": "report",
+              "state": "connecting"
+            },
+            {
+              "kind": "open",
+              "id": 6
+            },
+            {
+              "kind": "schedule",
+              "id": 7,
+              "due_ms": 45001
+            }
+          ],
+          "status": "connecting",
+          "stopped": false,
+          "link": 6,
+          "timer": 7
+        },
+        {
+          "event": {
+            "kind": "stop",
+            "at_ms": 25001
+          },
+          "intents": [
+            {
+              "kind": "unwatch"
+            },
+            {
+              "kind": "close",
+              "id": 6
+            },
+            {
+              "kind": "cancel",
+              "id": 7
+            },
+            {
+              "kind": "report",
+              "state": "waiting"
+            }
+          ],
+          "status": "waiting",
+          "stopped": true,
+          "link": 0,
+          "timer": 0
+        }
+      ]
+    },
+    {
+      "name": "second wake replaces earlier timer",
+      "steps": [
+        {
+          "event": {
+            "kind": "start",
+            "at_ms": 0
+          },
+          "intents": [
+            {
+              "kind": "watch"
+            },
+            {
+              "kind": "report",
+              "state": "connecting"
+            },
+            {
+              "kind": "open",
+              "id": 1
+            },
+            {
+              "kind": "schedule",
+              "id": 2,
+              "due_ms": 20000
+            }
+          ],
+          "status": "connecting",
+          "stopped": false,
+          "link": 1,
+          "timer": 2
+        },
+        {
+          "event": {
+            "kind": "opened",
+            "at_ms": 0,
+            "id": 1
+          },
+          "intents": [
+            {
+              "kind": "cancel",
+              "id": 2
+            },
+            {
+              "kind": "report",
+              "state": "connected"
+            }
+          ],
+          "status": "connected",
+          "stopped": false,
+          "link": 1,
+          "timer": 0
+        },
+        {
+          "event": {
+            "kind": "received",
+            "at_ms": 10000,
+            "id": 1
+          },
+          "intents": [],
+          "status": "connected",
+          "stopped": false,
+          "link": 1,
+          "timer": 0
+        },
+        {
+          "event": {
+            "kind": "wake",
+            "at_ms": 10000
+          },
+          "intents": [
+            {
+              "kind": "schedule",
+              "id": 3,
+              "due_ms": 35001
+            }
+          ],
+          "status": "connected",
+          "stopped": false,
+          "link": 1,
+          "timer": 3
+        },
+        {
+          "event": {
+            "kind": "wake",
+            "at_ms": 35000
+          },
+          "intents": [
+            {
+              "kind": "cancel",
+              "id": 3
+            },
+            {
+              "kind": "schedule",
+              "id": 4,
+              "due_ms": 36000
+            }
+          ],
+          "status": "connected",
+          "stopped": false,
+          "link": 1,
+          "timer": 4
+        },
+        {
+          "event": {
+            "kind": "timer",
+            "at_ms": 35001,
+            "id": 3
+          },
+          "intents": [],
+          "status": "connected",
+          "stopped": false,
+          "link": 1,
+          "timer": 4
+        },
+        {
+          "event": {
+            "kind": "timer",
+            "at_ms": 36000,
+            "id": 4
+          },
+          "intents": [
+            {
+              "kind": "close",
+              "id": 1
+            },
+            {
+              "kind": "report",
+              "state": "waiting"
+            },
+            {
+              "kind": "schedule",
+              "id": 5,
+              "due_ms": 36000
+            },
+            {
+              "kind": "can_retry",
+              "id": 6
+            }
+          ],
+          "status": "waiting",
+          "stopped": false,
+          "link": 0,
+          "timer": 5
+        },
+        {
+          "event": {
+            "kind": "timer",
+            "at_ms": 36000,
+            "id": 5
+          },
+          "intents": [
+            {
+              "kind": "report",
+              "state": "connecting"
+            },
+            {
+              "kind": "open",
+              "id": 7
+            },
+            {
+              "kind": "schedule",
+              "id": 8,
+              "due_ms": 56000
+            }
+          ],
+          "status": "connecting",
+          "stopped": false,
+          "link": 7,
+          "timer": 8
+        },
+        {
+          "event": {
+            "kind": "stop",
+            "at_ms": 36000
+          },
+          "intents": [
+            {
+              "kind": "unwatch"
+            },
+            {
+              "kind": "close",
+              "id": 7
+            },
+            {
+              "kind": "cancel",
+              "id": 8
+            },
+            {
+              "kind": "report",
+              "state": "waiting"
+            }
+          ],
+          "status": "waiting",
+          "stopped": true,
+          "link": 0,
+          "timer": 0
+        }
+      ]
+    },
+    {
+      "name": "drop after wake 25999",
+      "steps": [
+        {
+          "event": {
+            "kind": "start",
+            "at_ms": 0
+          },
+          "intents": [
+            {
+              "kind": "watch"
+            },
+            {
+              "kind": "report",
+              "state": "connecting"
+            },
+            {
+              "kind": "open",
+              "id": 1
+            },
+            {
+              "kind": "schedule",
+              "id": 2,
+              "due_ms": 20000
+            }
+          ],
+          "status": "connecting",
+          "stopped": false,
+          "link": 1,
+          "timer": 2
+        },
+        {
+          "event": {
+            "kind": "opened",
+            "at_ms": 0,
+            "id": 1
+          },
+          "intents": [
+            {
+              "kind": "cancel",
+              "id": 2
+            },
+            {
+              "kind": "report",
+              "state": "connected"
+            }
+          ],
+          "status": "connected",
+          "stopped": false,
+          "link": 1,
+          "timer": 0
+        },
+        {
+          "event": {
+            "kind": "wake",
+            "at_ms": 0
+          },
+          "intents": [
+            {
+              "kind": "schedule",
+              "id": 3,
+              "due_ms": 25001
+            }
+          ],
+          "status": "connected",
+          "stopped": false,
+          "link": 1,
+          "timer": 3
+        },
+        {
+          "event": {
+            "kind": "received",
+            "at_ms": 10000,
+            "id": 1
+          },
+          "intents": [],
+          "status": "connected",
+          "stopped": false,
+          "link": 1,
+          "timer": 3
+        },
+        {
+          "event": {
+            "kind": "timer",
+            "at_ms": 25001,
+            "id": 3
+          },
+          "intents": [],
+          "status": "connected",
+          "stopped": false,
+          "link": 1,
+          "timer": 0
+        },
+        {
+          "event": {
+            "kind": "closed",
+            "at_ms": 25999,
+            "id": 1
+          },
+          "intents": [
+            {
+              "kind": "report",
+              "state": "waiting"
+            },
+            {
+              "kind": "schedule",
+              "id": 4,
+              "due_ms": 25999
+            },
+            {
+              "kind": "can_retry",
+              "id": 5
+            }
+          ],
+          "status": "waiting",
+          "stopped": false,
+          "link": 0,
+          "timer": 4
+        },
+        {
+          "event": {
+            "kind": "timer",
+            "at_ms": 25999,
+            "id": 4
+          },
+          "intents": [
+            {
+              "kind": "report",
+              "state": "connecting"
+            },
+            {
+              "kind": "open",
+              "id": 6
+            },
+            {
+              "kind": "schedule",
+              "id": 7,
+              "due_ms": 45999
+            }
+          ],
+          "status": "connecting",
+          "stopped": false,
+          "link": 6,
+          "timer": 7
+        },
+        {
+          "event": {
+            "kind": "stop",
+            "at_ms": 25999
+          },
+          "intents": [
+            {
+              "kind": "unwatch"
+            },
+            {
+              "kind": "close",
+              "id": 6
+            },
+            {
+              "kind": "cancel",
+              "id": 7
+            },
+            {
+              "kind": "report",
+              "state": "waiting"
+            }
+          ],
+          "status": "waiting",
+          "stopped": true,
+          "link": 0,
+          "timer": 0
+        }
+      ]
+    },
+    {
+      "name": "drop after wake 26000",
+      "steps": [
+        {
+          "event": {
+            "kind": "start",
+            "at_ms": 0
+          },
+          "intents": [
+            {
+              "kind": "watch"
+            },
+            {
+              "kind": "report",
+              "state": "connecting"
+            },
+            {
+              "kind": "open",
+              "id": 1
+            },
+            {
+              "kind": "schedule",
+              "id": 2,
+              "due_ms": 20000
+            }
+          ],
+          "status": "connecting",
+          "stopped": false,
+          "link": 1,
+          "timer": 2
+        },
+        {
+          "event": {
+            "kind": "opened",
+            "at_ms": 0,
+            "id": 1
+          },
+          "intents": [
+            {
+              "kind": "cancel",
+              "id": 2
+            },
+            {
+              "kind": "report",
+              "state": "connected"
+            }
+          ],
+          "status": "connected",
+          "stopped": false,
+          "link": 1,
+          "timer": 0
+        },
+        {
+          "event": {
+            "kind": "wake",
+            "at_ms": 0
+          },
+          "intents": [
+            {
+              "kind": "schedule",
+              "id": 3,
+              "due_ms": 25001
+            }
+          ],
+          "status": "connected",
+          "stopped": false,
+          "link": 1,
+          "timer": 3
+        },
+        {
+          "event": {
+            "kind": "received",
+            "at_ms": 10000,
+            "id": 1
+          },
+          "intents": [],
+          "status": "connected",
+          "stopped": false,
+          "link": 1,
+          "timer": 3
+        },
+        {
+          "event": {
+            "kind": "timer",
+            "at_ms": 25001,
+            "id": 3
+          },
+          "intents": [],
+          "status": "connected",
+          "stopped": false,
+          "link": 1,
+          "timer": 0
+        },
+        {
+          "event": {
+            "kind": "closed",
+            "at_ms": 26000,
+            "id": 1
+          },
+          "intents": [
+            {
+              "kind": "report",
+              "state": "waiting"
+            },
+            {
+              "kind": "schedule",
+              "id": 4,
+              "due_ms": 26000
+            },
+            {
+              "kind": "can_retry",
+              "id": 5
+            }
+          ],
+          "status": "waiting",
+          "stopped": false,
+          "link": 0,
+          "timer": 4
+        },
+        {
+          "event": {
+            "kind": "timer",
+            "at_ms": 26000,
+            "id": 4
+          },
+          "intents": [
+            {
+              "kind": "report",
+              "state": "connecting"
+            },
+            {
+              "kind": "open",
+              "id": 6
+            },
+            {
+              "kind": "schedule",
+              "id": 7,
+              "due_ms": 46000
+            }
+          ],
+          "status": "connecting",
+          "stopped": false,
+          "link": 6,
+          "timer": 7
+        },
+        {
+          "event": {
+            "kind": "stop",
+            "at_ms": 26000
+          },
+          "intents": [
+            {
+              "kind": "unwatch"
+            },
+            {
+              "kind": "close",
+              "id": 6
+            },
+            {
+              "kind": "cancel",
+              "id": 7
+            },
+            {
+              "kind": "report",
+              "state": "waiting"
+            }
+          ],
+          "status": "waiting",
+          "stopped": true,
+          "link": 0,
+          "timer": 0
+        }
+      ]
+    },
+    {
+      "name": "drop after wake 26001",
+      "steps": [
+        {
+          "event": {
+            "kind": "start",
+            "at_ms": 0
+          },
+          "intents": [
+            {
+              "kind": "watch"
+            },
+            {
+              "kind": "report",
+              "state": "connecting"
+            },
+            {
+              "kind": "open",
+              "id": 1
+            },
+            {
+              "kind": "schedule",
+              "id": 2,
+              "due_ms": 20000
+            }
+          ],
+          "status": "connecting",
+          "stopped": false,
+          "link": 1,
+          "timer": 2
+        },
+        {
+          "event": {
+            "kind": "opened",
+            "at_ms": 0,
+            "id": 1
+          },
+          "intents": [
+            {
+              "kind": "cancel",
+              "id": 2
+            },
+            {
+              "kind": "report",
+              "state": "connected"
+            }
+          ],
+          "status": "connected",
+          "stopped": false,
+          "link": 1,
+          "timer": 0
+        },
+        {
+          "event": {
+            "kind": "wake",
+            "at_ms": 0
+          },
+          "intents": [
+            {
+              "kind": "schedule",
+              "id": 3,
+              "due_ms": 25001
+            }
+          ],
+          "status": "connected",
+          "stopped": false,
+          "link": 1,
+          "timer": 3
+        },
+        {
+          "event": {
+            "kind": "received",
+            "at_ms": 10000,
+            "id": 1
+          },
+          "intents": [],
+          "status": "connected",
+          "stopped": false,
+          "link": 1,
+          "timer": 3
+        },
+        {
+          "event": {
+            "kind": "timer",
+            "at_ms": 25001,
+            "id": 3
+          },
+          "intents": [],
+          "status": "connected",
+          "stopped": false,
+          "link": 1,
+          "timer": 0
+        },
+        {
+          "event": {
+            "kind": "closed",
+            "at_ms": 26001,
+            "id": 1
+          },
+          "intents": [
+            {
+              "kind": "report",
+              "state": "waiting"
+            },
+            {
+              "kind": "schedule",
+              "id": 4,
+              "due_ms": 26251
+            },
+            {
+              "kind": "can_retry",
+              "id": 5
+            }
+          ],
+          "status": "waiting",
+          "stopped": false,
+          "link": 0,
+          "timer": 4
+        },
+        {
+          "event": {
+            "kind": "timer",
+            "at_ms": 26251,
+            "id": 4
+          },
+          "intents": [
+            {
+              "kind": "report",
+              "state": "connecting"
+            },
+            {
+              "kind": "open",
+              "id": 6
+            },
+            {
+              "kind": "schedule",
+              "id": 7,
+              "due_ms": 46251
+            }
+          ],
+          "status": "connecting",
+          "stopped": false,
+          "link": 6,
+          "timer": 7
+        },
+        {
+          "event": {
+            "kind": "stop",
+            "at_ms": 26251
+          },
+          "intents": [
+            {
+              "kind": "unwatch"
+            },
+            {
+              "kind": "close",
+              "id": 6
+            },
+            {
+              "kind": "cancel",
+              "id": 7
+            },
+            {
+              "kind": "report",
+              "state": "waiting"
+            }
+          ],
+          "status": "waiting",
+          "stopped": true,
+          "link": 0,
+          "timer": 0
+        }
+      ]
+    },
+    {
+      "name": "old frames cannot refresh a new link",
+      "steps": [
+        {
+          "event": {
+            "kind": "start",
+            "at_ms": 0
+          },
+          "intents": [
+            {
+              "kind": "watch"
+            },
+            {
+              "kind": "report",
+              "state": "connecting"
+            },
+            {
+              "kind": "open",
+              "id": 1
+            },
+            {
+              "kind": "schedule",
+              "id": 2,
+              "due_ms": 20000
+            }
+          ],
+          "status": "connecting",
+          "stopped": false,
+          "link": 1,
+          "timer": 2
+        },
+        {
+          "event": {
+            "kind": "closed",
+            "at_ms": 0,
+            "id": 1
+          },
+          "intents": [
+            {
+              "kind": "cancel",
+              "id": 2
+            },
+            {
+              "kind": "report",
+              "state": "waiting"
+            },
+            {
+              "kind": "schedule",
+              "id": 3,
+              "due_ms": 250
+            },
+            {
+              "kind": "can_retry",
+              "id": 4
+            }
+          ],
+          "status": "waiting",
+          "stopped": false,
+          "link": 0,
+          "timer": 3
+        },
+        {
+          "event": {
+            "kind": "timer",
+            "at_ms": 250,
+            "id": 3
+          },
+          "intents": [
+            {
+              "kind": "report",
+              "state": "connecting"
+            },
+            {
+              "kind": "open",
+              "id": 5
+            },
+            {
+              "kind": "schedule",
+              "id": 6,
+              "due_ms": 20250
+            }
+          ],
+          "status": "connecting",
+          "stopped": false,
+          "link": 5,
+          "timer": 6
+        },
+        {
+          "event": {
+            "kind": "opened",
+            "at_ms": 250,
+            "id": 5
+          },
+          "intents": [
+            {
+              "kind": "cancel",
+              "id": 6
+            },
+            {
+              "kind": "report",
+              "state": "connected"
+            }
+          ],
+          "status": "connected",
+          "stopped": false,
+          "link": 5,
+          "timer": 0
+        },
+        {
+          "event": {
+            "kind": "wake",
+            "at_ms": 250
+          },
+          "intents": [
+            {
+              "kind": "schedule",
+              "id": 7,
+              "due_ms": 25251
+            }
+          ],
+          "status": "connected",
+          "stopped": false,
+          "link": 5,
+          "timer": 7
+        },
+        {
+          "event": {
+            "kind": "opened",
+            "at_ms": 2000,
+            "id": 1
+          },
+          "intents": [],
+          "status": "connected",
+          "stopped": false,
+          "link": 5,
+          "timer": 7
+        },
+        {
+          "event": {
+            "kind": "received",
+            "at_ms": 23000,
+            "id": 1
+          },
+          "intents": [],
+          "status": "connected",
+          "stopped": false,
+          "link": 5,
+          "timer": 7
+        },
+        {
+          "event": {
+            "kind": "closed",
+            "at_ms": 23000,
+            "id": 1
+          },
+          "intents": [],
+          "status": "connected",
+          "stopped": false,
+          "link": 5,
+          "timer": 7
+        },
+        {
+          "event": {
+            "kind": "timer",
+            "at_ms": 25251,
+            "id": 7
+          },
+          "intents": [
+            {
+              "kind": "close",
+              "id": 5
+            },
+            {
+              "kind": "report",
+              "state": "waiting"
+            },
+            {
+              "kind": "schedule",
+              "id": 8,
+              "due_ms": 25251
+            }
+          ],
+          "status": "waiting",
+          "stopped": false,
+          "link": 0,
+          "timer": 8
+        },
+        {
+          "event": {
+            "kind": "timer",
+            "at_ms": 25251,
+            "id": 8
+          },
+          "intents": [
+            {
+              "kind": "report",
+              "state": "connecting"
+            },
+            {
+              "kind": "open",
+              "id": 9
+            },
+            {
+              "kind": "schedule",
+              "id": 10,
+              "due_ms": 45251
+            }
+          ],
+          "status": "connecting",
+          "stopped": false,
+          "link": 9,
+          "timer": 10
+        },
+        {
+          "event": {
+            "kind": "stop",
+            "at_ms": 25251
+          },
+          "intents": [
+            {
+              "kind": "unwatch"
+            },
+            {
+              "kind": "close",
+              "id": 9
+            },
+            {
+              "kind": "cancel",
+              "id": 10
+            },
+            {
+              "kind": "report",
+              "state": "waiting"
+            }
+          ],
+          "status": "waiting",
+          "stopped": true,
+          "link": 0,
+          "timer": 0
+        }
+      ]
+    },
+    {
+      "name": "timer cancellation on stop",
+      "steps": [
+        {
+          "event": {
+            "kind": "start",
+            "at_ms": 0
+          },
+          "intents": [
+            {
+              "kind": "watch"
+            },
+            {
+              "kind": "report",
+              "state": "connecting"
+            },
+            {
+              "kind": "open",
+              "id": 1
+            },
+            {
+              "kind": "schedule",
+              "id": 2,
+              "due_ms": 20000
+            }
+          ],
+          "status": "connecting",
+          "stopped": false,
+          "link": 1,
+          "timer": 2
+        },
+        {
+          "event": {
+            "kind": "stop",
+            "at_ms": 0
+          },
+          "intents": [
+            {
+              "kind": "unwatch"
+            },
+            {
+              "kind": "close",
+              "id": 1
+            },
+            {
+              "kind": "cancel",
+              "id": 2
+            },
+            {
+              "kind": "report",
+              "state": "waiting"
+            }
+          ],
+          "status": "waiting",
+          "stopped": true,
+          "link": 0,
+          "timer": 0
+        },
+        {
+          "event": {
+            "kind": "opened",
+            "at_ms": 1,
+            "id": 1
+          },
+          "intents": [],
+          "status": "waiting",
+          "stopped": true,
+          "link": 0,
+          "timer": 0
+        },
+        {
+          "event": {
+            "kind": "timer",
+            "at_ms": 20000,
+            "id": 2
+          },
+          "intents": [],
+          "status": "waiting",
+          "stopped": true,
+          "link": 0,
+          "timer": 0
+        },
+        {
+          "event": {
+            "kind": "wake",
+            "at_ms": 20000
+          },
+          "intents": [],
+          "status": "waiting",
+          "stopped": true,
+          "link": 0,
+          "timer": 0
+        },
+        {
+          "event": {
+            "kind": "stop",
+            "at_ms": 20000
+          },
+          "intents": [],
+          "status": "waiting",
+          "stopped": true,
+          "link": 0,
+          "timer": 0
+        }
+      ]
+    },
+    {
+      "name": "stop during stale check",
+      "steps": [
+        {
+          "event": {
+            "kind": "start",
+            "at_ms": 0
+          },
+          "intents": [
+            {
+              "kind": "watch"
+            },
+            {
+              "kind": "report",
+              "state": "connecting"
+            },
+            {
+              "kind": "open",
+              "id": 1
+            },
+            {
+              "kind": "schedule",
+              "id": 2,
+              "due_ms": 20000
+            }
+          ],
+          "status": "connecting",
+          "stopped": false,
+          "link": 1,
+          "timer": 2
+        },
+        {
+          "event": {
+            "kind": "opened",
+            "at_ms": 0,
+            "id": 1
+          },
+          "intents": [
+            {
+              "kind": "cancel",
+              "id": 2
+            },
+            {
+              "kind": "report",
+              "state": "connected"
+            }
+          ],
+          "status": "connected",
+          "stopped": false,
+          "link": 1,
+          "timer": 0
+        },
+        {
+          "event": {
+            "kind": "wake",
+            "at_ms": 0
+          },
+          "intents": [
+            {
+              "kind": "schedule",
+              "id": 3,
+              "due_ms": 25001
+            }
+          ],
+          "status": "connected",
+          "stopped": false,
+          "link": 1,
+          "timer": 3
+        },
+        {
+          "event": {
+            "kind": "stop",
+            "at_ms": 0
+          },
+          "intents": [
+            {
+              "kind": "unwatch"
+            },
+            {
+              "kind": "close",
+              "id": 1
+            },
+            {
+              "kind": "cancel",
+              "id": 3
+            },
+            {
+              "kind": "report",
+              "state": "waiting"
+            }
+          ],
+          "status": "waiting",
+          "stopped": true,
+          "link": 0,
+          "timer": 0
+        },
+        {
+          "event": {
+            "kind": "timer",
+            "at_ms": 25001,
+            "id": 3
+          },
+          "intents": [],
+          "status": "waiting",
+          "stopped": true,
+          "link": 0,
+          "timer": 0
+        },
+        {
+          "event": {
+            "kind": "wake",
+            "at_ms": 25001
+          },
+          "intents": [],
+          "status": "waiting",
+          "stopped": true,
+          "link": 0,
+          "timer": 0
+        },
+        {
+          "event": {
+            "kind": "stop",
+            "at_ms": 25001
+          },
+          "intents": [],
+          "status": "waiting",
+          "stopped": true,
+          "link": 0,
+          "timer": 0
+        }
+      ]
+    },
+    {
+      "name": "stop during retry",
+      "steps": [
+        {
+          "event": {
+            "kind": "start",
+            "at_ms": 0
+          },
+          "intents": [
+            {
+              "kind": "watch"
+            },
+            {
+              "kind": "report",
+              "state": "connecting"
+            },
+            {
+              "kind": "open",
+              "id": 1
+            },
+            {
+              "kind": "schedule",
+              "id": 2,
+              "due_ms": 20000
+            }
+          ],
+          "status": "connecting",
+          "stopped": false,
+          "link": 1,
+          "timer": 2
+        },
+        {
+          "event": {
+            "kind": "closed",
+            "at_ms": 0,
+            "id": 1
+          },
+          "intents": [
+            {
+              "kind": "cancel",
+              "id": 2
+            },
+            {
+              "kind": "report",
+              "state": "waiting"
+            },
+            {
+              "kind": "schedule",
+              "id": 3,
+              "due_ms": 250
+            },
+            {
+              "kind": "can_retry",
+              "id": 4
+            }
+          ],
+          "status": "waiting",
+          "stopped": false,
+          "link": 0,
+          "timer": 3
+        },
+        {
+          "event": {
+            "kind": "stop",
+            "at_ms": 0
+          },
+          "intents": [
+            {
+              "kind": "unwatch"
+            },
+            {
+              "kind": "cancel",
+              "id": 3
+            }
+          ],
+          "status": "waiting",
+          "stopped": true,
+          "link": 0,
+          "timer": 0
+        },
+        {
+          "event": {
+            "kind": "retry_denied",
+            "at_ms": 0,
+            "id": 4
+          },
+          "intents": [],
+          "status": "waiting",
+          "stopped": true,
+          "link": 0,
+          "timer": 0
+        },
+        {
+          "event": {
+            "kind": "timer",
+            "at_ms": 250,
+            "id": 3
+          },
+          "intents": [],
+          "status": "waiting",
+          "stopped": true,
+          "link": 0,
+          "timer": 0
+        },
+        {
+          "event": {
+            "kind": "stop",
+            "at_ms": 250
+          },
+          "intents": [],
+          "status": "waiting",
+          "stopped": true,
+          "link": 0,
+          "timer": 0
+        }
+      ]
+    },
+    {
+      "name": "deny before zero delay callback",
+      "steps": [
+        {
+          "event": {
+            "kind": "start",
+            "at_ms": 0
+          },
+          "intents": [
+            {
+              "kind": "watch"
+            },
+            {
+              "kind": "report",
+              "state": "connecting"
+            },
+            {
+              "kind": "open",
+              "id": 1
+            },
+            {
+              "kind": "schedule",
+              "id": 2,
+              "due_ms": 20000
+            }
+          ],
+          "status": "connecting",
+          "stopped": false,
+          "link": 1,
+          "timer": 2
+        },
+        {
+          "event": {
+            "kind": "wake",
+            "at_ms": 0
+          },
+          "intents": [],
+          "status": "connecting",
+          "stopped": false,
+          "link": 1,
+          "timer": 2
+        },
+        {
+          "event": {
+            "kind": "closed",
+            "at_ms": 0,
+            "id": 1
+          },
+          "intents": [
+            {
+              "kind": "cancel",
+              "id": 2
+            },
+            {
+              "kind": "report",
+              "state": "waiting"
+            },
+            {
+              "kind": "schedule",
+              "id": 3,
+              "due_ms": 0
+            },
+            {
+              "kind": "can_retry",
+              "id": 4
+            }
+          ],
+          "status": "waiting",
+          "stopped": false,
+          "link": 0,
+          "timer": 3
+        },
+        {
+          "event": {
+            "kind": "retry_denied",
+            "at_ms": 0,
+            "id": 4
+          },
+          "intents": [
+            {
+              "kind": "unwatch"
+            },
+            {
+              "kind": "cancel",
+              "id": 3
+            }
+          ],
+          "status": "waiting",
+          "stopped": true,
+          "link": 0,
+          "timer": 0
+        },
+        {
+          "event": {
+            "kind": "timer",
+            "at_ms": 0,
+            "id": 3
+          },
+          "intents": [],
+          "status": "waiting",
+          "stopped": true,
+          "link": 0,
+          "timer": 0
+        },
+        {
+          "event": {
+            "kind": "stop",
+            "at_ms": 0
+          },
+          "intents": [],
+          "status": "waiting",
+          "stopped": true,
+          "link": 0,
+          "timer": 0
+        }
+      ]
+    },
+    {
+      "name": "late timer at large time",
+      "steps": [
+        {
+          "event": {
+            "kind": "start",
+            "at_ms": 1900000000000
+          },
+          "intents": [
+            {
+              "kind": "watch"
+            },
+            {
+              "kind": "report",
+              "state": "connecting"
+            },
+            {
+              "kind": "open",
+              "id": 1
+            },
+            {
+              "kind": "schedule",
+              "id": 2,
+              "due_ms": 1900000020000
+            }
+          ],
+          "status": "connecting",
+          "stopped": false,
+          "link": 1,
+          "timer": 2
+        },
+        {
+          "event": {
+            "kind": "opened",
+            "at_ms": 1900000000000,
+            "id": 1
+          },
+          "intents": [
+            {
+              "kind": "cancel",
+              "id": 2
+            },
+            {
+              "kind": "report",
+              "state": "connected"
+            }
+          ],
+          "status": "connected",
+          "stopped": false,
+          "link": 1,
+          "timer": 0
+        },
+        {
+          "event": {
+            "kind": "wake",
+            "at_ms": 1900000000000
+          },
+          "intents": [
+            {
+              "kind": "schedule",
+              "id": 3,
+              "due_ms": 1900000025001
+            }
+          ],
+          "status": "connected",
+          "stopped": false,
+          "link": 1,
+          "timer": 3
+        },
+        {
+          "event": {
+            "kind": "timer",
+            "at_ms": 1900000060000,
+            "id": 3
+          },
+          "intents": [
+            {
+              "kind": "close",
+              "id": 1
+            },
+            {
+              "kind": "report",
+              "state": "waiting"
+            },
+            {
+              "kind": "schedule",
+              "id": 4,
+              "due_ms": 1900000060250
+            },
+            {
+              "kind": "can_retry",
+              "id": 5
+            }
+          ],
+          "status": "waiting",
+          "stopped": false,
+          "link": 0,
+          "timer": 4
+        },
+        {
+          "event": {
+            "kind": "timer",
+            "at_ms": 1900000060250,
+            "id": 4
+          },
+          "intents": [
+            {
+              "kind": "report",
+              "state": "connecting"
+            },
+            {
+              "kind": "open",
+              "id": 6
+            },
+            {
+              "kind": "schedule",
+              "id": 7,
+              "due_ms": 1900000080250
+            }
+          ],
+          "status": "connecting",
+          "stopped": false,
+          "link": 6,
+          "timer": 7
+        },
+        {
+          "event": {
+            "kind": "stop",
+            "at_ms": 1900000060250
+          },
+          "intents": [
+            {
+              "kind": "unwatch"
+            },
+            {
+              "kind": "close",
+              "id": 6
+            },
+            {
+              "kind": "cancel",
+              "id": 7
+            },
+            {
+              "kind": "report",
+              "state": "waiting"
+            }
+          ],
+          "status": "waiting",
+          "stopped": true,
+          "link": 0,
+          "timer": 0
+        }
+      ]
+    }
+  ]
+}

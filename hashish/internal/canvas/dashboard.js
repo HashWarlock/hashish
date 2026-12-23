@@ -3,6 +3,7 @@
 // The renderer passes slot numbers and path characters to the V module.
 // Labels, catalog IDs and the DOM stay in this adapter.
 const paneEngine=globalThis.VroomPanes;
+const themeLabels={paper:'Paper',midnight:'Midnight',grove:'Grove',system:'System','system-grove':'System · Grove'};
 const paneSizes=['','small','wide','large'];
 const paneDirections=['','left','right','up','down'];
 const paneOps={validate:0,arrange:1,keep:2,split:3,balance:4,ratio:5,move:6,shift:7,grid:8};
@@ -134,6 +135,8 @@ window.VroomDashboard = class VroomDashboard {
     $('.chat-toggle').onclick = () => this.toggleChat(this.chat.hidden);
     $('.hide-chat').onclick = () => {this.toggleChat(false);this.input.focus()};
     const signal=this.cancel.signal;
+    this.scheme=matchMedia('(prefers-color-scheme: dark)');
+    this.scheme.addEventListener('change',()=>{if(this.alive&&this.state)this.paintTheme()},{signal});
     document.addEventListener('pointerdown',e=>{
       if (!this.chat.hidden && !e.composedPath().includes(this.dock)) this.toggleChat(false);
     },{signal});
@@ -262,6 +265,7 @@ window.VroomDashboard = class VroomDashboard {
     }
   }
   hydrate(state) {
+    if (!Object.hasOwn(themeLabels,state.theme)) throw Error('Invalid theme');
     this.zoomed=false;
     this.state = {revision:state.revision,theme:state.theme,tiles:keepTiles(state.tiles,t=>this.catalog.has(t.id))};
     if (!this.state.tiles.length) this.state.tiles = this.defaults();
@@ -595,16 +599,29 @@ window.VroomDashboard = class VroomDashboard {
     return {view,width:paneEngine.pane_minimum(x?1:2,1,a.width,b.width),
       height:paneEngine.pane_minimum(x?1:2,2,a.height,b.height)};
   }
+  paintTheme() {
+    const {theme}=this.state;
+    const resolve=id=>paneEngine.words[paneEngine.pane_theme(paneEngine.words.indexOf(id),this.scheme.matches)];
+    const active=resolve(theme),frame=this.$('.frame');
+    if (frame.dataset.preference!==theme || frame.dataset.theme!==active) {
+      frame.dataset.preference=theme;
+      frame.dataset.theme=active;
+      this.$('.themes span').textContent=themeLabels[theme];
+      this.$('.themes').title='Change theme (T) · '+themeLabels[active];
+      this.options.onTheme?.(active);
+    }
+    for (const option of this.root.querySelectorAll('.swatch[data-pick]')) {
+      option.dataset.theme=resolve(option.dataset.pick);
+    }
+  }
   render() {
-    const {theme,tiles}=this.state;
+    const {tiles}=this.state;
     const active=this.root.activeElement;
     const restore = active?.matches('.tile,.divider');
     const inDock=this.dock.contains(active);
     const caret=active===this.input?[this.input.selectionStart,this.input.selectionEnd]:null;
     const $=this.$;
-    $('.frame').dataset.theme=theme;
-    this.options.onTheme?.(theme);
-    $('.themes span').textContent=theme[0].toUpperCase()+theme.slice(1);
+    this.paintTheme();
     $('.undo').disabled=!this.history.length;
     $('.grid-mode').setAttribute('aria-pressed',String(!this.tiled));
     $('.pane-mode').setAttribute('aria-pressed',String(this.tiled));
@@ -770,19 +787,22 @@ window.VroomDashboard = class VroomDashboard {
   themePicker() {
     if (!this.state) return;
     const choices=this.el('div','choices');
-    for (const theme of ['Paper','Midnight','Grove']) {
-      const b=this.button(theme,()=>{this.modal.close();this.theme(theme.toLowerCase())},'swatch');
-      b.dataset.theme=theme.toLowerCase();b.prepend(this.el('i'));
-      b.setAttribute('aria-pressed',String(this.state.theme===b.dataset.theme));
+    for (const [pick,label] of Object.entries(themeLabels)) {
+      const b=this.button(label,()=>{this.modal.close();this.theme(pick)},'swatch');
+      b.dataset.pick=pick;b.prepend(this.el('i'));
+      b.setAttribute('aria-pressed',String(this.state.theme===pick));
       choices.append(b);
     }
-    this.show('Choose a theme',choices);
+    this.show('Choose a theme',choices,this.el('p','picker-note',
+      'System uses Paper or Grove in light mode and Midnight in dark mode.'));
+    this.paintTheme();
   }
   theme(name) {
     if (!this.state) return;
-    const theme=name||({paper:'midnight',midnight:'grove',grove:'paper'})[this.state.theme];
+    const theme=name||paneEngine.words[paneEngine.next_theme(paneEngine.words.indexOf(this.state.theme))];
+    if (!Object.hasOwn(themeLabels,theme)) return;
     if (theme!==this.state.theme) this.change(this.state.tiles,theme);
-    this.say('Theme set to '+theme+'.');
+    this.say('Theme set to '+themeLabels[theme]+'.');
   }
   help() {
     const items=[
@@ -797,7 +817,7 @@ window.VroomDashboard = class VroomDashboard {
       this.el('p','','Type or dictate “split right”, “split down”, “resize left”, “balance”, “zoom”, “grid” or “undo”. Review voice input before sending. Chat stays in this view.'));
   }
   key(e) {
-    if (this.modal.open || e.isComposing || !this.state || e.defaultPrevented) return;
+    if (this.modal.open || !this.state || !paneEngine.key_available(e.isComposing,e.keyCode,e.defaultPrevented)) return;
     const key=e.key.toLowerCase();
     if (key==='escape' && !this.chat.hidden) {
       e.preventDefault();this.toggleChat(false);this.stopVoice();this.focus();return;

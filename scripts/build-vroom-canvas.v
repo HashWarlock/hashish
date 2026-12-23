@@ -17,7 +17,11 @@ fn command_words() !string {
 		if name == '' || !name.bytes().all(it >= `a` && it <= `z`) || id != words.len.str() {
 			return error('Unexpected Vroom command index')
 		}
-		words << if name == 'whats' { "what's" } else { name }
+		words << match name {
+			'whats' { "what's" }
+			'systemgrove' { 'system-grove' }
+			else { name }
+		}
 	}
 	if words.len <= 1 || words.len > 256 { return error('Invalid command count') }
 	return json2.encode(words)

@@ -15,6 +15,12 @@ The chat recognizes a limited set of commands and tile questions locally. Type `
 
 Speech recognition needs a supported browser, a secure context and microphone access. A browser can send audio to its speech recognition provider. Avoid speaking sensitive information. Hashish stores no audio or command transcripts. Keyboard, touch and typed commands work without microphone access.
 
+## Choose a theme
+
+Select the palette beside the saved indicator, or press **T** with a pane focused to cycle the five choices. **Paper**, **Midnight** and **Grove** stay fixed. Choose **System** to use Paper in light mode or **System · Grove** to use Grove. Both follow the device to Midnight in dark mode. Try `theme system` or `theme system grove` in the command bar.
+
+Vroom saves the preference. Changing device mode updates the colors in place without writing a layout, adding an undo step or disturbing a draft. **Undo** can restore the previous preference. The [theme comparison](themes.md) covers Chord’s selection rules.
+
 ## Shortcuts
 
 Click a tile to give the dashboard keyboard focus. Text fields retain their normal editing keys. When a pane cannot move or resize, Vroom shows a brief explanation and announces it to screen readers. Metric names include the product in the details view and screen-reader labels.
@@ -59,7 +65,7 @@ The [two-product demo](../../products/README.md#board-storage-and-access) has a 
 
 ## Browser code in V
 
-The browser runs the [V canvas engine](../../cmd/vroom_canvas) as WebAssembly. It computes tree validation, grid conversion, splits, sibling promotion, divider limits, movement, directional focus, the chat command grammar, map coordinates, camera movement, link geometry, pointer gestures and read-position merging. A split tree accepts up to 48 tiles and 12 levels. The native V host independently validates saved layouts and product grants. Browser state never grants access.
+The browser runs the [V canvas engine](../../cmd/vroom_canvas) as WebAssembly. It computes tree validation, grid conversion, splits, sibling promotion, divider limits, movement, directional focus, the chat command grammar, map coordinates, camera movement, link geometry, pointer gestures, theme selection, conversation scrolling, message shortcuts and read-position merging. A split tree accepts up to 48 tiles and 12 levels. The native V host independently validates saved layouts and product grants. Browser state never grants access.
 
 The JavaScript adapter still renders HTML and SVG, handles focus and speech APIs, measures the viewport, normalizes text, resolves tile names against the visible catalog, and coordinates requests and UI state. The transcript, file editor and several other views still use handwritten JavaScript. The private two-product demo also has a separate worker. The WebAssembly module exchanges numeric fields through two scratch-buffer functions. It has no network, credential or filesystem imports.
 
