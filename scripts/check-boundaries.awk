@@ -28,7 +28,7 @@ BEGIN {
     imports["context"]    = "contracts model schema storage"
     imports["contracts"]  = ""
     imports["dpapi"]      = ""
-    imports["engine"]     = "auth broker canvas catalog chord connectors context contracts dashboard discussion durable extensions guidance keystore layout mcp memory messaging model productmap references roomcheckout roomfs roomplugins roomsearch routing schema security storage telemetry vroom workflow"
+    imports["engine"]     = "auth broker canvas catalog chord connectors context contracts dashboard discussion durable extensions guidance keystore layout mcp memory messaging model nativeprocess productmap references roomcheckout roomfs roomplugins roomsearch routing schema security storage telemetry vroom workflow"
     imports["extensions"] = "contracts model nativefs nativeprocess schema"
     imports["github"]     = "contracts keystore model"
     imports["mcp"]        = "contracts model schema"

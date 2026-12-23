@@ -2,6 +2,23 @@
 
 For transcript search, see the [pinned comparisons and benchmark](search.md#reference-checks-and-timings) and [raw samples](search-measurements.json).
 
+## Chord link codecs
+
+The [protocol comparison](link.md#verify-the-port) checks 20 message kinds against the pinned Chord source. The [benchmark](../../hashish/internal/chord/link_bench_test.v) decodes and re-encodes the same 85 frames and verifies every output byte after each timed batch. It runs 10 warmups followed by 100 measured batches per codec. The additional four length boundary cases run in conformance tests only.
+
+| Linux x64 per 85 frames | Wire bytes | Median ms | p95 ms | p99 ms |
+| --- | ---: | ---: | ---: | ---: |
+| Text | 5,225 | 6.471 | 13.860 | 17.824 |
+| Binary | 3,315 | 2.850 | 6.330 | 7.760 |
+
+[Raw samples](link-measurements.json) use V 0.5.3 at 396bde5 and GCC. Timings cover codec validation and conversion. They exclude pipe framing, live compression and inflation, storage, authentication, network and display. The six precompressed parts remain opaque during this measurement. Each native CI job records a separate sample set and verifies the nearest-rank percentiles.
+
+```sh
+HASHISH_LINK_BENCH=1 .tools/v/v -cc gcc hashish/internal/chord/link_bench_test.v
+```
+
+The signed-in test checks the [Vroom subscription](link.md) with a second writer and a revoked permission. To inspect live page reads, use `hashish vroom stats`. The `vroom.link` row counts completed read requests, including empty polls at the live edge. It groups durations by signed-in user and omits entries and room IDs.
+
 ## Private plugin preferences
 
 The [storage benchmark](../../hashish/internal/roomplugins/preference_bench_test.v) runs 10 warmup cycles and 100 measured cycles with a synthetic principal and one private SQLite database. Each cycle reads the three settings, proposes turning search off or context previews on, saves both switches in one transaction and checks whether context preview is enabled. Each operation opens, validates and closes its own connection. Saves include the commit with SQLite synchronous mode set to FULL.

@@ -145,6 +145,7 @@ fn (h Harness) dispatch(host Host, op Operation, access UserAccess) !json2.Any {
 		'map.plugins.read', 'map.plugins.preview', 'map.plugins.save' {
 			return h.map_request(host, op, access)!
 		}
+		'vroom.link' { return h.link_read(host, access, op.request)! }
 		'vroom.resolve' { return h.resolve_batch(host, access, op)! }
 		'vroom.scan' { return h.pending_turns(host, access)! }
 		'vroom.checkout' { return h.checkout(host, access, field(op.request, 'args').as_map())! }

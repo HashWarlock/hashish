@@ -2,7 +2,7 @@
 
 Hashish uses [Chord](../hashish/internal/chord) to keep each Vroom's transcript, pins, task checkpoints and room summary consistent across process exits. Each write changes one object. The engine authenticates the caller and selects the product directory and scope before using the store. Never accept those values from a browser or agent.
 
-This port follows the [document](https://github.com/earendil-works/pi/tree/24110871cb139a4a4cfb77fcec32cc6ceb147708/packages/chord/src/documents) and [store](https://github.com/earendil-works/pi/tree/24110871cb139a4a4cfb77fcec32cc6ceb147708/packages/chord/src/store) designs in Pi. See the [upstream license](vroom/PI-LICENSE). The V store has its own SQLite format, per-object revisions and pull-based change feed. It retains all document versions for fork history. Pi's host and plugin runtime, generic table/query engine, live subscriptions, outbox trimming and cross-host synchronization remain outside this implementation.
+This port follows the [document](https://github.com/earendil-works/pi/tree/24110871cb139a4a4cfb77fcec32cc6ceb147708/packages/chord/src/documents) and [store](https://github.com/earendil-works/pi/tree/24110871cb139a4a4cfb77fcec32cc6ceb147708/packages/chord/src/store) designs in Pi. See the [upstream license](vroom/PI-LICENSE). The V store has its own SQLite format, per-object revisions and pull-based change feed. It retains all document versions for fork history. The [Vroom link](vroom/link.md) subscribes to one authorized transcript by polling the change feed. Pi's host and plugin runtime, generic table/query engine, subscription routing between hosts, outbox trimming and cross-host synchronization remain outside this implementation.
 
 ## Storage behavior
 

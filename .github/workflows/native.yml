@@ -157,6 +157,30 @@ jobs:
           console.log('Vroom discovery ms', JSON.stringify({p50, p95, p99}));
           console.log('Vroom discovery batch', JSON.stringify(batch));
           NODE
+      - name: Check the Vroom link client over pipes
+        shell: bash
+        run: node --test test/integration/vroom-follow.test.mjs
+      - name: Measure protocol 5 link codecs
+        shell: bash
+        env:
+          HASHISH_LINK_BENCH: '1'
+        run: |
+          .tools/v/v -cc ${{ matrix.cc }} hashish/internal/chord/link_bench_test.v > "$RUNNER_TEMP/link-timing.json"
+          node - "$RUNNER_TEMP/link-timing.json" <<'NODE'
+          const assert = require('node:assert/strict');
+          const batch = require(process.argv[2]);
+          assert.equal(batch.revision, require('./docs/vroom/upstream.json').revision);
+          assert.deepEqual([batch.count,batch.warmup,batch.samples], [85,10,100]);
+          for (const [codec,bytes] of [['text',5225],['binary',3315]]) {
+            const run = batch[codec];
+            assert.equal(run.bytes, bytes);
+            assert.equal(run.ns.length, batch.samples);
+            assert.ok(run.ns.every(n => Number.isSafeInteger(n) && n > 0));
+            const sorted = [...run.ns].sort((a,b) => a-b);
+            for (const p of [50,95,99]) assert.equal(run['p'+p+'Ns'], sorted[p-1]);
+          }
+          console.log('Vroom link batch', JSON.stringify(batch));
+          NODE
       - name: Measure private Vroom plugin preferences
         shell: bash
         env:

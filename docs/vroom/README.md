@@ -36,6 +36,7 @@ hashish vroom search "dispatch approval"
 hashish vroom history <id> "dispatch appro*" 42
 hashish vroom write request.json
 hashish vroom watch <id> <after-revision>
+hashish vroom link <id> <text|binary>[+deflate]
 hashish vroom context <id> <current-revision>
 hashish vroom handoff vroom-handoff.json
 hashish vroom generate request.json
@@ -45,7 +46,7 @@ hashish vroom worker
 hashish vroom stats
 ```
 
-See [request examples, retry semantics and task recovery](../durable.md). The CLI prints JSON. In the bundled registries the native steps map to the following skills. Custom registries may use different skill names. Each must be a single approved native step. A direct `map.view` grant is required throughout.
+See [request examples, retry semantics and task recovery](../durable.md). For live updates, use the [follow example and local link protocol](link.md). The link streams base64 frames. The other commands above print JSON. In the bundled registries the native steps map to the following skills. Custom registries may use different skill names. Each must be a single approved native step. A direct `map.view` grant is required throughout.
 
 | Skill | Required steps beyond its own | Behavior |
 | --- | --- | --- |

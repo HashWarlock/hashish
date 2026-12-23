@@ -6,7 +6,7 @@ pub fn vroom_command(action string, argc int) bool
 			|| ((action == 'plugin-scan' || action == 'plugin-watch') && argc >= 2 && argc <= 4)
 			|| ((action == 'list' || action == 'stats' || action == 'worker' || action == 'drain') && argc == 1)
 			|| ((action == 'show' || action == 'search' || action == 'handoff' || action == 'generate' || action == 'write' || action == 'create') && argc == 2)
-			|| ((action == 'watch' || action == 'context' || action == 'run') && argc == 3)
+			|| ((action == 'watch' || action == 'context' || action == 'run' || action == 'link') && argc == 3)
 			|| ((action == 'history' || action == 'file') && (argc == 3 || argc == 4))
 			|| ((action == 'files' || action == 'checkout') && (argc == 2 || argc == 3)))
 {
@@ -17,7 +17,7 @@ pub fn vroom_command(action string, argc int) bool
 	if action == 'show' || action == 'search' || action == 'handoff' || action == 'generate' || action == 'write' || action == 'create' { return argc == 2 }
 	if action == 'files' || action == 'checkout' { return argc == 2 || argc == 3 }
 	if action == 'history' || action == 'file' { return argc == 3 || argc == 4 }
-	return argc == 3 && (action == 'watch' || action == 'context' || action == 'run')
+	return argc == 3 && (action == 'watch' || action == 'context' || action == 'run' || action == 'link')
 }
 
 // A tool must itself be granted separately. Reading the product map and

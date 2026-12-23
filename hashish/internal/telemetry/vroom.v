@@ -15,7 +15,7 @@ pub fn vroom_metrics(root string, user string) !json2.Any {
 			ROW_NUMBER() OVER (PARTITION BY action ORDER BY duration_ms) AS position,
 			COUNT(*) OVER (PARTITION BY action) AS n" + source + "
 		AND action IN ('vroom.create','vroom.rename','vroom.message','vroom.pin','vroom.unpin',
-			'vroom.reset','vroom.fork','vroom.archive','vroom.restore','vroom.read','vroom.watch','vroom.search','vroom.history',
+			'vroom.reset','vroom.fork','vroom.archive','vroom.restore','vroom.read','vroom.watch','vroom.link','vroom.search','vroom.history',
 			'vroom.files','vroom.file','vroom.put_file','vroom.move_file','vroom.remove_file','vroom.checkout',
 			'vroom.edit_file','vroom.comment_file',
 			'vroom.submit','vroom.run','vroom.generate','vroom.inference','vroom.abort','vroom.context','vroom.list','vroom.handoff','vroom.resolve')

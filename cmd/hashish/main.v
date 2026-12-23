@@ -33,6 +33,7 @@ User commands
   hashish vroom files <id> [revision] | file <id> <stage/name.md> [revision]
   hashish vroom checkout <id> [revision]
   hashish vroom write <args.json> | watch <id> <after>
+  hashish vroom link <id> <text|binary>[+deflate]     Follow a room over framed standard I/O
   hashish vroom context <id> <revision> | run <id> <taskId>
   hashish vroom handoff <args.json>
   hashish vroom generate <args.json> | drain | worker
@@ -162,6 +163,7 @@ fn run(args []string) !int {
 		return 0
 	}
 	result := execute(cmd)!
+	if cmd.command == 'vroom' && cmd.args[0] == 'link' { return 0 }
 	if cmd.prometheus {
 		print(hashish.prometheus(result)!)
 	} else {

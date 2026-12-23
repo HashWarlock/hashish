@@ -2,6 +2,7 @@ import { isolatedKeyring } from './keyring.mjs';
 import { modelFixture, exerciseGeneration } from './generation.mjs';
 import { measureVroom } from './vroom-quality.mjs';
 import { exerciseVroom } from './vroom.mjs';
+import { exerciseVroomLink } from './vroom-link.mjs';
 import assert from 'node:assert/strict';
 import { execFile, spawn } from 'node:child_process';
 import { once } from 'node:events';
@@ -199,8 +200,10 @@ export async function exerciseMap(t, cli, home, session, user, secrets) {
     await exerciseGeneration(cli, root, command, first, peer, mapper, curator, model, file, policy, user);
 
     // Existing sessions must respect a changed policy on the next call.
-    policy.principals[user].workflowOnly = true;
-    writeFileSync(file, JSON.stringify(policy));
+    await exerciseVroomLink(cli, root, first, mapper, curator, fork, secrets, () => {
+      policy.principals[user].workflowOnly = true;
+      writeFileSync(file, JSON.stringify(policy));
+    });
     await mapper.post('vroom.read', { id:fork }, 403);
     await mapper.post('vroom.read', { query:'handoff' }, 403);
     await mapper.post('plugins.read', {}, 403);

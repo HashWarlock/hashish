@@ -21,6 +21,12 @@ pub fn vroom_command(root string, policy string, args []string) !json2.Any {
 	mut tool := 'vroom.read'
 	mut path := ''
 	match args[0] {
+		'link' {
+			serve_room_link(root, policy, args[1], args[2]) or {
+				return error('Vroom link closed. Check access, protocol and revision.')
+			}
+			return json2.Any(json2.null)
+		}
 		'plugin-scan', 'plugin-watch' {
 			if policy != '' { return error('Local plugin scans use a plan file. Omit --policy.') }
 			return roomplugins.local_report(root, args[1..], args[0] == 'plugin-watch')!
