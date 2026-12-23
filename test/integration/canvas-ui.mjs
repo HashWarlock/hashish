@@ -1313,10 +1313,27 @@ test('mobile handoff rejects unsafe inputs and clears the preview after a source
   await btn('Build handoff').tap();
   assert.equal(await page.locator('#handoff-source option').count(),1);
   assert.equal(await objective.inputValue(),'');
+  // Hold the replacement room read. A modal makes background buttons
+  // inaccessible, so a role-based wait for the button alone can pass
+  // before the new map response has even arrived.
+  let release;
+  const held = new Promise(resolve => { release=resolve });
+  await page.route(origin + '/api',async route => {
+    if (route.request().postDataJSON().tool === 'vroom.read') await held;
+    return route.fallback();
+  });
+  const reading = page.waitForRequest(req=>req.method()==='POST' && req.postDataJSON().tool==='vroom.read');
   products[0].permissions = ['map.view','vroom.read'];
-  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
-  await btn('Build handoff').waitFor({state:'detached'});
+  try {
+    await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+    await reading;
+    assert.equal(await page.locator('.handoff,.vroom-workspace').count(),0);
+    assert.equal(await page.locator('dialog[open]').count(),0);
+    assert.doesNotMatch(await page.locator('body').textContent(),/Confirm the cutoff/);
+  } finally { release() }
+  await page.locator('.vroom-workspace').waitFor();
   assert.equal(await page.locator('.handoff').count(),0);
+  assert.equal(await btn('Build handoff').count(),0);
 });
 
 const lifecycleStages = ['plan','design','build','verify','release','operate','respond','retire'];

@@ -72,7 +72,7 @@ function clearData() {
   $('#search-messages').hidden = $('#rooms').hidden = true;
   if (mode === 'rooms' || mode === 'vroom' || mode === 'dashboard') mode = 'canvas';
   $('main').hidden = filters.hidden = true;
-  for (const s of ['#summary','#inspector','#identity','#board','footer','#content','#count']) $(s).replaceChildren();
+  for (const s of ['#summary','#inspector','#identity','#board','footer','#content','#heading','#problem','#count']) $(s).replaceChildren();
   for (const select of filters.querySelectorAll('select')) select.replaceChildren();
   filters.reset();
   $('#scope').textContent = 'Hashish · Product catalog';
@@ -136,10 +136,12 @@ async function refresh(next = active, quiet = false, pick = null, openRoom = nul
           JSON.stringify(source.providers) === JSON.stringify(product.providers))) return;
     }
     if (revoked) {
-      if (dialog.open) dialog.close();
-      draft.clear();
-      vrooms.clear();
-      dashboardView.destroy();
+      // The dialog's close event is asynchronous. Drop all prior data
+      // before awaiting another room read, including the map used by
+      // navigation, so a slow response cannot expose the previous scope.
+      const view = mode;
+      clearData();
+      if (!destination) mode = view;
     }
     if (destination) {
       const room = await vrooms.read(source,destination.id,!quiet);
@@ -154,7 +156,7 @@ async function refresh(next = active, quiet = false, pick = null, openRoom = nul
     data = result;
     active = next;
     signature = token;
-    const id = destination?.product || next.product || product?.id;
+    const id = destination?.product || next.product || previous;
     product = productFor(id) || data.products[0];
     if (previous !== product.id) expanded = '';
     selected = data.index.items.find(row => row.product === product.id && row.id === (pick || (previous === product.id && prior?.id)));
