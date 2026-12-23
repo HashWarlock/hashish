@@ -12,6 +12,52 @@ Use `hashish map` to arrange products on a shared canvas, connect related produc
 
 The launcher defines which products appear. [Add a second product](#add-products-to-the-canvas) to draw a connection. A shared layout belongs to the primary product directory and the exact set of product IDs. Changing that set opens a separate layout. Returning to the same set restores the prior one. Each drop or connection edit saves automatically. Different products and connections can change independently. For concurrent edits to the same card or pair, the last committed edit wins. Use **Refresh** to see a teammate's edits immediately or wait for the next 20-second refresh.
 
+## Explore a product
+
+Select **Details** on a product card to open **Overview**. Expand a row to see its records. Select **Discuss** beside a record to open the thread for that revision, build context or open a linked case, subject to your grants.
+
+| Section | What you can inspect |
+| --- | --- |
+| Product profile | Description, owner, technical owner, support team, approver, portfolio, family, topic, lifecycle, tier, sourcing, stack and catalog status |
+| Components | The product's components, including type, language, description and archive status |
+| Chat connectors | Named team channels and their providers |
+| Design spaces | Linked design workspaces and the catalog's solution architecture, technical architecture and network diagram |
+| Standards & traits | Active catalog rules and the traits that activate them |
+| Cases | Matching cases and their statuses. Select one to see its decision, rationale, log and observations |
+| Agents, skills & tools | The agent selected for this product, its broker-approved skills and the tools in each skill, in order |
+
+Each product uses its own grants. `map.view` shows labels and the selected agent's capabilities. Direct `context.get` access also shows catalog classification, component details, provider links and the rule names activated by each trait. Cases require `case.get`. The capability list is read-only. Tool access still goes through the broker. The separate **Discussion** tab includes every catalog record.
+
+### Add chat and design connectors
+
+Add the optional `collaboration` object to the product's `product.json`. Use stable names unique within each list. For example, the following entries point to two sample destinations.
+
+```json
+{
+  "collaboration": {
+    "chats": [
+      {
+        "name": "Dispatch support",
+        "provider": "Slack",
+        "url": "https://app.slack.com/client/T123/C456",
+        "description": "Coordinate delivery exceptions."
+      }
+    ],
+    "designSpaces": [
+      {
+        "name": "Parcel tracking",
+        "provider": "Figma",
+        "url": "https://www.figma.com/design/example/Parcel-tracking"
+      }
+    ]
+  }
+}
+```
+
+Use an HTTPS permalink without credentials, queries, fragments, invite tokens or secrets. Each name and URL becomes part of the catalog. Only link resources appropriate for that product's readers. Run `hashish sync` and refresh My Map. The example creates two independent records, `chat:Dispatch support` and `designSpace:Parcel tracking`. Changing the URL changes its record revision. Renaming the entry creates a new record.
+
+Select the hostname to open a destination in a new tab. Its provider controls sign-in and access. Hashish stores the link and local discussion. It never fetches chat messages or design files and never posts comments to those services.
+
 ## Start a shared map
 
 1. Follow [sign-in and enrollment](authentication.md) for two different people. Use a trusted launcher with a separate OAuth session and protected profile for each person. Both processes must use the **same local product directory**. The bundled policies grant no users access.
@@ -74,7 +120,7 @@ Each product authorizes the same signed-in person independently. If a source fai
 
 ## Automation and recovery
 
-The [example requests](../examples/map) use the same skills through `hashish run` or the harness MCP server. `map_view` returns one product's catalog labels, permissions, discussion and filtered case index. The browser combines products locally. For a retryable `map_comment` include a unique lowercase UUID in `id` and reuse it only for the identical submission.
+The [example requests](../examples/map) use the same skills through `hashish run` or the harness MCP server. `map_view` returns one product's catalog labels, profile, authorized capabilities, permissions, discussion and filtered case index. The browser combines products locally. For a retryable `map_comment` include a unique lowercase UUID in `id` and reuse it only for the identical submission.
 
 Back up `.hashstack/layout.sqlite`, `.hashstack/discussion.sqlite`, `.hashstack/lifecycle.sqlite` and `.hashstack/audit.sqlite` using SQLite backup tools or while all writers are stopped. Protect backups as personal and business data. The catalog text index is disposable. The map rebuilds its compressed decision index from authorized history on each read. It uses no external search service.
 

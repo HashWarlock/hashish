@@ -11,6 +11,7 @@
     "supportTeam": { "id": "", "name": "", "source": "GitHub" }
   },
   "components": [],
+  "collaboration": { "chats": [], "designSpaces": [] },
   "documents": { "sad": "docs/SAD.md", "tad": "docs/TAD.md", "networkDiagram": "docs/network.mmd", "other": [] },
   "apis": { "exposes": [], "consumes": [] },
   "mcps": { "exposes": [], "consumes": [] },

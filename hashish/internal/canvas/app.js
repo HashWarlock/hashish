@@ -5,9 +5,9 @@ const key = location.hash.slice(1);
 history.replaceState(null, '', '/');
 const $ = selector => document.querySelector(selector);
 const filters = $('#filters'), dialog = $('dialog'), board = $('#board');
-let data, product, selected, target, mode = 'canvas', pane = 'discussion', busy = false;
+let data, product, selected, target, mode = 'canvas', pane = 'overview', busy = false;
 let active = {}, signature = '', facets = {}, draft = new Map(), generation = 0;
-let studio, panel = '';
+let studio, panel = '', expanded = '';
 const allow = name => product.permissions.includes(name);
 const productFor = id => data.products.find(p => p.id === id);
 const label = value => value.replaceAll('-', ' ');
@@ -70,6 +70,7 @@ function clearData() {
   filters.reset();
   $('#scope').textContent = 'Hashish · Product catalog';
   draft.clear();
+  expanded = '';
   data = product = selected = target = null;
   signature = '';
   facets = {};
@@ -96,7 +97,7 @@ function updateFilters() {
 }
 function snapshotToken(result,next) {
   return JSON.stringify([next,result.index.root,result.layout,...result.products.map(p =>
-    [p.id,p.catalogDigest,p.discussionDigest,p.permissions,p.user])]);
+    [p.id,p.catalogDigest,p.discussionDigest,p.permissions,p.capabilities,p.user])]);
 }
 async function refresh(next = active, quiet = false, pick = null) {
   if (busy || (dialog.open && !quiet)) return;
@@ -115,6 +116,7 @@ async function refresh(next = active, quiet = false, pick = null) {
     signature = token;
     const id = next.product || product?.id;
     product = productFor(id) || data.products[0];
+    if (previous !== product.id) expanded = '';
     selected = data.index.items.find(row => row.product === product.id && row.id === (pick || (previous === product.id && prior?.id)));
     if (pick && selected) {
       pane = 'decision';
@@ -139,6 +141,7 @@ function defaultTarget() {
   return product.nodes.find(n => n.id === 'product:' + product.id) || product.nodes[0];
 }
 function choose(p, row, tab) {
+  if (p.id !== product.id) expanded = '';
   product = p;
   selected = row;
   target = product.nodes.find(n => row?.links.includes(n.id)) || defaultTarget();
@@ -150,7 +153,8 @@ function choose(p, row, tab) {
 function openProduct(id, kind) {
   const p = productFor(id);
   panel = kind;
-  choose(p, null, kind === 'cases' && p.permissions.includes('case.get') ? 'decision' : 'discussion');
+  const tab = kind === 'cases' && p.permissions.includes('case.get') ? 'decision' : 'overview';
+  choose(p, null, kind === 'thread' ? 'discussion' : tab);
   if (kind === 'thread') $('#message')?.focus({preventScroll:true});
 }
 function closePanel() {
@@ -182,7 +186,7 @@ async function applyLayout(args) {
   if (args.id && data) studio.focusProduct(args.id);
 }
 function paint() {
-  for (const id of ['canvas','decisions','index','discussion','decision']) {
+  for (const id of ['canvas','decisions','index','overview','discussion','decision']) {
     $('#' + id).setAttribute('aria-pressed',String(id === mode || id === pane));
   }
   const items = data.index.items;
@@ -218,10 +222,29 @@ function paint() {
     $('#summary').replaceChildren(node('div','eyebrow','Comments'),node('h2','',product.name),
       button('View product',() => openProduct(product.id,'details'),'link'));
   }
-  $('#decision').textContent = selected ? 'Decision' : 'Cases';
+  const rows = items.filter(c => c.product === product.id);
+  $('#decision').textContent = selected ? 'Decision' : 'Cases · ' + rows.length;
   const inspector = $('#inspector'), focus = document.activeElement;
   const range = focus.tagName === 'TEXTAREA' ? [focus.selectionStart,focus.selectionEnd] : null;
-  inspector.replaceChildren(pane === 'discussion' ? discussion(inline) : decision());
+  if (pane === 'overview') {
+    inspector.replaceChildren(productOverview(product, rows, {
+      expanded, truncated:data.index.truncated,
+      onExpand: key => {
+        expanded = key;
+        if (!key) return;
+        const group = inspector.querySelector('details[open]');
+        const aside = $('aside');
+        if (!group || !free) return;
+        const area = aside.getBoundingClientRect(), rect = group.getBoundingClientRect();
+        // Keep the section title and the first records visible on short screens.
+        if (rect.top < area.top || rect.bottom > area.bottom) {
+          aside.scrollTop += Math.min(rect.top - area.top - 8, rect.bottom - area.bottom + 12);
+        }
+      },
+      discuss: n => { target = n || defaultTarget(); showPane('discussion') },
+      chooseCase: c => choose(product,c,'decision'),
+    }));
+  } else inspector.replaceChildren(pane === 'discussion' ? discussion(inline) : decision());
   if (free) studio.placePanel();
   if (range && focus.id === 'message' && $('#message')) {
     $('#message').focus({preventScroll:true});
@@ -232,6 +255,135 @@ function paint() {
     node('span','','Index root · ' + short(data.index.root)));
   $('footer span').title = data.index.root;
 }
+// The overview navigates to the same revision-aware discussion and case
+// views as the rest of the map. A capability is a label, never an action.
+function productOverview(p, rows, {discuss, chooseCase, expanded, onExpand, truncated}) {
+  const view = node('div','product-overview');
+  const info = p.profile || {};
+  const commentCounts = new Map();
+  for (const c of p.comments) commentCounts.set(c.target,(commentCounts.get(c.target) || 0) + 1);
+  const kinds = kind => p.nodes.filter(n => n.kind === kind);
+  const join = parts => parts.filter(Boolean).join(' · ');
+  const count = (n, noun) => n + ' ' + noun + (n === 1 ? '' : 's');
+  const names = items => join([...new Set(items.map(n => n.provider || n.title))]);
+  const sections = {
+    profile: 'M4 5h16v14H4zM8 10h2m4 0h2M8 14h8',
+    components: box,
+    chats: paths.comment,
+    design: 'm4 16 12-12 4 4L8 20H4ZM13 7l4 4M4 4l4 4m8 8 4 4',
+    standards: 'M12 2 4 5v6q0 7 8 11 8-4 8-11V5ZM8 12l3 3 5-6',
+    cases: paths.cases,
+    agents: 'M12 3v4M5 7h14q2 0 2 2v9q0 2-2 2H5q-2 0-2-2V9q0-2 2-2M8 12v2m8-2v2M1 12h2m18 0h2',
+  };
+  function section(key, title, preview, total, body) {
+    const text = node('span','section-label',node('strong','',title),node('small','',preview));
+    const summary = node('summary','',icon(sections[key]),text);
+    if (total != null) summary.append(node('span','section-count',String(total)));
+    summary.append(icon('m6 9 6 6 6-6'));
+    const group = node('details','product-section',summary,body);
+    group.name = 'product-sections';
+    group.dataset.section = key;
+    group.open = key === expanded;
+    group.ontoggle = () => {
+      if (!group.isConnected) return;
+      const next = view.querySelector('details[open]')?.dataset.section || '';
+      if (next === expanded) return;
+      expanded = next;
+      onExpand(next);
+    };
+    view.append(group);
+  }
+  function record(n) {
+    const meta = join([n.provider, n.componentKind, n.language, n.archived && 'Archived',
+      {sad:'Solution architecture',tad:'Technical architecture',networkDiagram:'Network diagram'}[n.designRole]]);
+    const standard = n.kind === 'trait' || n.kind === 'rule';
+    const label = standard ? n.id.slice(n.kind.length + 1) : n.title;
+    const item = node('div','record');
+    const open = button(node('strong','',label),() => discuss(n),'record-open');
+    open.setAttribute('aria-label','Discuss ' + label);
+    const notes = commentCounts.get(n.id);
+    open.append(node('span','record-chat',icon(paths.comment),notes ? String(notes) : 'Discuss'));
+    item.append(open);
+    if (meta) item.append(muted(meta));
+    if (standard || n.description) item.append(node('p','',standard ? n.title : n.description));
+    if (n.rules?.length) item.append(muted('Activates ' + n.rules.join(', ')));
+    if (['chat','designSpace'].includes(n.kind) && n.url) {
+      // Never navigate on selection, or embed or fetch private destinations.
+      let url;
+      try { url = new URL(n.url) } catch { return item }
+      if (url.protocol === 'https:' && !url.username && !url.password && !url.search && !url.hash) {
+        const link = node('a','space-link',url.host,icon('M14 4h6v6M20 4 9 15M10 5H4v15h15v-6'));
+        link.href = url.href;
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+        link.setAttribute('aria-label','Open ' + n.title + ' on ' + url.host + ' in a new tab');
+        item.append(link);
+      }
+    }
+    return item;
+  }
+  const profile = node('dl','profile-fields');
+  const fields = {portfolio:'Portfolio',productFamily:'Product family',productTopic:'Topic',
+    lifecycle:'Lifecycle',tier:'Tier',sourcing:'Sourcing',stack:'Stack',status:'Catalog status',
+    technicalOwner:'Technical owner',supportTeam:'Support team',approver:'Approver'};
+  for (const [key,title] of Object.entries(fields)) {
+    if (info[key]) profile.append(node('dt','',title),node('dd','',info[key]));
+  }
+  const profileBody = node('div','section-content',profile,
+    button('Discuss product',() => discuss(p.nodes.find(n => n.id === 'product:' + p.id)),'link'));
+  section('profile','Product profile',join([info.portfolio,info.productFamily,info.lifecycle]) || p.id,null,profileBody);
+
+  const spaces = [...kinds('designSpace'),...kinds('document').filter(n => n.designRole)];
+  for (const [key,title,items,empty] of [
+    ['components','Components',kinds('component'),'No components listed'],
+    ['chats','Chat connectors',kinds('chat'),'No chats linked'],
+    ['design','Design spaces',spaces,'No spaces or design documents linked'],
+  ]) {
+    const body = node('div','section-content',...items.map(record));
+    if (!items.length) body.append(muted(empty + ' in this product’s catalog.'));
+    section(key,title,names(items) || empty,items.length,body);
+  }
+
+  const traits = kinds('trait'), rules = kinds('rule');
+  const standards = node('div','section-content');
+  if (traits.length) standards.append(node('h3','eyebrow','Traits'),...traits.map(record));
+  if (rules.length) standards.append(node('h3','eyebrow','Active rules'),...rules.map(record));
+  if (!standards.childElementCount) standards.append(muted('No rules or traits listed.'));
+  section('standards','Standards & traits',join([count(rules.length,'active rule'),count(traits.length,'trait')]),null,standards);
+
+  if (p.permissions.includes('case.get')) {
+    const cases = node('div','section-content');
+    const totals = ['open','decided','closed'].map(s => {
+      const n = rows.filter(c => c.status === s).length;
+      return n ? n + ' ' + s : '';
+    });
+    for (const c of rows) {
+      const entry = button(c.title,() => chooseCase(c),'case-link');
+      entry.append(badge(c.status));
+      cases.append(entry);
+    }
+    if (truncated) cases.append(muted('Only the first 500 matches are shown. Narrow the search in Decisions.'));
+    else if (!rows.length) cases.append(muted('No matching cases for this product.'));
+    section('cases','Cases',join(totals) || (truncated ? 'Partial results' : 'No matching cases'),rows.length,cases);
+  }
+
+  const agents = p.capabilities?.agents || [];
+  const skills = agents.flatMap(a => a.skills);
+  const tools = new Set(skills.flatMap(s => s.tools));
+  const grants = node('div','section-content');
+  for (const agent of agents) {
+    grants.append(node('h3','agent-name',node('span','eyebrow','Agent'),agent.name));
+    const matrix = node('dl','skill-matrix',node('dt','caption','Skill'),node('dd','caption','Tools'));
+    for (const skill of agent.skills) {
+      matrix.append(node('dt','',skill.name),node('dd','',skill.tools.join(' → ') || 'No tools'));
+    }
+    grants.append(matrix);
+  }
+  if (!agents.length) grants.append(muted('No agent details available.'));
+  section('agents','Agents, skills & tools',join([count(agents.length,'agent'),count(skills.length,'skill'),count(tools.size,'tool')]),null,grants);
+  return view;
+}
+
 function card(title, detail, action, cls, symbol) {
   const el = button(node('strong','',title), action, 'card ' + cls);
   if (symbol) el.prepend(symbol);
@@ -255,7 +407,7 @@ function decisionGraph(products, rows) {
     const count = cases.length + (cases.length === 1 ? ' case' : ' cases');
     const detail = p.permissions.includes('case.get') ? [count] : [];
     detail.push(p.comments.length + (p.comments.length === 1 ? ' comment' : ' comments'));
-    const item = card(p.name,node('small','',detail.join(' · ')),() => choose(p,null,'discussion'),
+    const item = card(p.name,node('small','',detail.join(' · ')),() => choose(p,null,'overview'),
       p === product ? 'selected' : '',node('span','tile',icon(box)));
     start.set(p.id,item);
     left.append(item);
@@ -511,6 +663,7 @@ function decision() {
     for (const c of rows) view.append(card(c.title,badge(c.status),() => choose(product,c,'decision'),'case'));
     return view;
   }
+  view.append(button('All cases',() => choose(product,null,'decision'),'link'));
   view.append(node('div','byline',badge(row.status),row.id,' · ',short(row.revision)),node('h3','',row.title));
   for (const [key,heading] of Object.entries({outcome:'Business outcome',alternative:'Alternative',
     decision:'Decision',reason:'Reason',why:'Business rationale',check:'Verification plan'})) {
@@ -568,7 +721,12 @@ for (const id of ['canvas','decisions','index']) $('#' + id).onclick = () => {
     refresh({});
   } else paint();
 };
-for (const id of ['discussion','decision']) $('#' + id).onclick = () => { pane = id; paint() };
+function showPane(id) {
+  pane = id;
+  paint();
+  $('aside').scrollTop = 0;
+}
+for (const id of ['overview','discussion','decision']) $('#' + id).onclick = () => showPane(id);
 if (/^[0-9a-f]{64}$/.test(key)) refresh();
 else tell('Open the full private link from your hashish map command.',true);
 setInterval(() => { if (data && !document.hidden) refresh(active,true) },20000);

@@ -223,7 +223,6 @@ main.freeform { position: relative; display: block; overflow: hidden }
   align-items: stretch; cursor: grab; text-align: left; justify-content: flex-start; gap: 10px; min-height: 0 }
 .node-main:hover { color: var(--ink) }
 .node-title { display: flex; align-items: center; gap: 12px }
-.node-title > span:last-child { display: grid; min-width: 0; gap: 1px }
 .node-title strong, .node-title small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
 .node-title strong { font-size: 18px; line-height: 1.35; letter-spacing: -.035em }
 .node-title small { font-weight: 450 }
@@ -307,4 +306,71 @@ main.freeform { position: relative; display: block; overflow: hidden }
   .tray-toggle { min-height: 52px; gap: 6px }
   .tray-toggle svg:last-child { display: none }
   .tools button { width: 38px; min-width: 0 }
+}
+
+/* Product overview. The labels are visible before any section is opened. */
+.node-title > span:nth-child(2) { display: grid; min-width: 0; gap: 1px }
+.node-title .node-details {
+  display: inline-flex; align-items: center; gap: 1px; margin-left: auto;
+  color: var(--accent); font-size: 11px; font-weight: 600; flex-shrink: 0
+}
+.node-details svg { width: 13px; height: 13px }
+.compact .node-details { display: none }
+.product-overview { min-width: 0; color: var(--ink); font-size: 13px; overflow-wrap: anywhere }
+.product-section { border-bottom: 1px solid var(--line) }
+.product-section:last-child { border-bottom: 0 }
+.product-section summary {
+  display: flex; align-items: center; gap: 10px; padding: 11px 0;
+  cursor: pointer; list-style: none; border-radius: 5px
+}
+.product-section summary::-webkit-details-marker { display: none }
+.product-section summary > svg { flex-shrink: 0; width: 17px; height: 17px; color: var(--soft) }
+.product-section summary > svg:first-child { color: var(--accent); width: 19px; height: 19px }
+.product-section summary:hover, .product-section[open] summary { color: var(--accent) }
+.product-section[open] summary > svg:last-child { transform: rotate(180deg) }
+.section-label { flex: 1; display: grid; gap: 2px; min-width: 0 }
+.section-label strong { font-size: 14px; font-weight: 620 }
+.section-label small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.section-count { color: var(--soft); background: var(--wash); padding: 2px 7px; border-radius: 6px; font-size: 12px; font-weight: 600 }
+.section-content { display: grid; grid-template-columns: minmax(0,1fr); gap: 12px; padding: 3px 0 15px 29px }
+.section-content > .link { justify-self: start; padding-left: 0 }
+.profile-fields, .skill-matrix {
+  display: grid; grid-template-columns: minmax(0,45fr) minmax(0,55fr); gap: 7px 12px; margin: 0
+}
+.profile-fields dt, .skill-matrix dt { color: var(--soft) }
+.profile-fields dd, .skill-matrix dd { margin: 0 }
+.agent-name { display: flex; gap: 9px; align-items: baseline; font-size: 14px }
+.skill-matrix { font-size: 12px; gap: 9px 10px }
+.skill-matrix .caption { padding-bottom: 5px; border-bottom: 1px solid var(--line) }
+.record { display: grid; gap: 3px; grid-template-columns: minmax(0,1fr) }
+.record + .record { border-top: 1px dashed var(--line); padding-top: 10px }
+.section-content .record-open, .section-content .case-link {
+  width: 100%; padding: 2px 0; border: 0; text-align: left; justify-content: space-between; gap: 8px;
+  background: transparent
+}
+.record-chat, .space-link { display: inline-flex; align-items: center; gap: 4px; color: var(--accent); font-size: 12px; font-weight: 550 }
+.record-chat, .case-link .badge { flex-shrink: 0 }
+.record-chat svg, .space-link svg { width: 14px; height: 14px; flex-shrink: 0 }
+.space-link { justify-self: start; padding-block: 4px; text-underline-offset: 3px; max-width: 100% }
+@media (pointer:coarse) {
+  .section-content :is(button,a) { min-height: 44px }
+}
+@media (max-width: 380px) {
+  #panes { gap: 10px }
+  #panes button { font-size: 12px }
+  .section-content { padding-left: 8px }
+}
+/* Keep the whole canvas available alongside the inspector on larger screens. */
+@media (min-width: 981px) {
+  main.freeform { --inspector-width: clamp(365px,30vw,430px) }
+  .freeform:has(aside:not(.floating-thread,[hidden])) #board { right: var(--inspector-width) }
+  .freeform aside:not(.floating-thread) {
+    inset: 0 0 0 auto !important; width: var(--inspector-width); max-height: none;
+    border-radius: 0; box-shadow: none; border-width: 0 0 0 1px; padding: 22px
+  }
+  .freeform #board { container: board / inline-size }
+  @container board (max-width: 900px) {
+    .studio .save-state, .tools button span { display: none }
+    .studio .canvas-hint { left: 68px; transform: none; max-width: calc(100% - 290px) }
+  }
 }

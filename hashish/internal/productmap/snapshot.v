@@ -11,16 +11,7 @@ pub fn snapshot(product map[string]json2.Any, catalog Graph, history Graph, comm
 	id := str_field(field(product, 'meta').as_map(), 'id')
 	identity := field(product, 'identity').as_map()
 	owner := field(field(product, 'people').as_map(), 'productOwner').as_map()
-	mut nodes := []json2.Any{}
-	for node in catalog.nodes {
-		nodes << json2.Any({
-			'id':     json2.Any(node.id)
-			'title':  node.title
-			'kind':   node.kind
-			'source': node.source
-			'hash':   node.hash
-		})
-	}
+	readable := 'context.get' in permissions
 	mut observations := map[string][]json2.Any{}
 	for node in history.nodes {
 		if node.kind != 'memory' { continue }
@@ -48,7 +39,8 @@ pub fn snapshot(product map[string]json2.Any, catalog Graph, history Graph, comm
 			'name':             str_field(identity, 'name')
 			'description':      str_field(identity, 'description')
 			'owner':            str_field(owner, 'name')
-			'nodes':            json2.Any(nodes)
+			'profile':          profile(product, readable)
+			'nodes':            json2.Any(catalog_records(catalog, id, readable))
 			'catalogDigest':    catalog.digest
 			'discussionDigest': digest(comments)
 			'comments':         json2.Any(comments)

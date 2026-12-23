@@ -106,6 +106,12 @@ fn test_portfolio_routes_same_case_id_under_separate_product_permissions() ! {
 	assert products.map(str_field(it.as_map(), 'id')) == ['dispatch', 'returns']
 	assert 'case.decide' !in string_list(products[0].as_map(), 'permissions')
 	assert 'case.decide' in string_list(products[1].as_map(), 'permissions')
+	for i, actor in ['mapper', 'curator'] {
+		agents := products[i].as_map()['capabilities']!.as_map()['agents']!.as_array()
+		assert agents.len == 1 && str_field(agents[0].as_map(), 'name') == actor
+		skills := agents[0].as_map()['skills']!.as_array()
+		assert skills.any(str_field(it.as_map(), 'name') == 'decide') == (actor == 'curator')
+	}
 	index := view['index']!.as_map()
 	items := index['items']!.as_array()
 	assert items.len == 2 && items.all(str_field(it.as_map(), 'id') == 'delivery-31')
@@ -147,6 +153,9 @@ fn test_map_access_filters_cases_and_rejects_untrusted_fields() ! {
 	assert view['index']!.as_map()['total']!.int() == 0
 	assert !encode(view).contains('delivery-31')
 	assert string_list(view['products']!.as_array()[0].as_map(), 'permissions') == ['map.view']
+	assert view['products']!.as_array()[0].as_map()['capabilities']! == parse_json('{
+		"agents":[{"name":"viewer","skills":[{"name":"map_view","tools":["map.view"]}]}]
+	}')!
 	assert !view['layout']!.as_map()['editable']!.bool()
 	map_denied(viewer, '{"tool":"map.layout","args":{"action":"move","id":"dispatch","x":0,"y":0}}')!
 	map_denied(viewer, '{"tool":"case.message","product":"dispatch","args":{"id":"delivery-31","message":"Unauthorized"}}')!
@@ -174,6 +183,38 @@ fn test_map_access_filters_cases_and_rejects_untrusted_fields() ! {
 	assert after['index']!.as_map()['total']!.int() == 1
 	for text in ['Unauthorized', 'Wrong product', 'Impersonate', 'Changed session'] {
 		assert !encode(after).contains(text)
+	}
+}
+
+fn test_map_shows_authorized_skills_without_granting_their_tools() ! {
+	root := os.join_path(os.temp_dir(), 'hs-map-capabilities-' + rand.uuid_v4())
+	defer { os.rmdir_all(root) or {} }
+	host := map_fixture(root, 'dispatch')!
+	mut policy := read_object(local(root, 'harness.json')!)!
+	mut agents := field(policy, 'agents').as_map().clone()
+	agents['mapper'] = strings_any(['outcome', 'map_view', 'compare'])
+	policy['agents'] = agents
+	for denied in [false, true] {
+		if denied {
+			policy['directives'] = parse_json('[{"id":"local","standard":"Demo","statement":"Local only",
+				"requires":[],"deny":["catalog.compare"],"denyIfMissing":[]}]')!
+		}
+		path := local(root, 'scoped-${denied}.json')!
+		write_new(path, pretty(policy))!
+		approved := Host{ ...host, path: path, approval: load_harness(root, path)!.broker.pin }
+		session := map_session(root, approved, '')!
+		view := map_read(session, '{}')!
+		entry := view['products']!.as_array()[0].as_map()
+		assert string_list(entry, 'permissions') == ['map.view']
+		agent := entry['capabilities']!.as_map()['agents']!.as_array()[0].as_map()
+		skills := agent['skills']!.as_array()
+		if denied {
+			assert skills.map(str_field(it.as_map(), 'name')) == ['map_view']
+		} else {
+			assert skills.map(str_field(it.as_map(), 'name')) == ['compare', 'map_view', 'outcome']
+			assert string_list(skills[2].as_map(), 'tools') == ['catalog.compare', 'context.build']
+		}
+		map_denied(session, '{"tool":"context.build","product":"dispatch","args":{"query":"parcel"}}')!
 	}
 }
 

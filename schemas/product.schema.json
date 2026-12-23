@@ -55,6 +55,13 @@
         }
       }
     },
+    "collaboration": {
+      "type": "object", "additionalProperties": false,
+      "properties": {
+        "chats": { "$ref": "#/definitions/spaces" },
+        "designSpaces": { "$ref": "#/definitions/spaces" }
+      }
+    },
     "documents": {
       "type": "object", "additionalProperties": false,
       "required": ["sad","tad","networkDiagram","other"],
@@ -132,6 +139,19 @@
       "required": ["id","name","source"],
       "properties": {
         "id": { "type": "string" }, "name": { "type": "string" }, "source": { "$ref": "#/definitions/text" }
+      }
+    },
+    "spaces": {
+      "type": "array",
+      "items": {
+        "type": "object", "additionalProperties": false,
+        "required": ["name","provider","url"],
+        "properties": {
+          "name": { "type": "string", "pattern": "\\S", "maxLength": 128 },
+          "provider": { "type": "string", "pattern": "\\S", "maxLength": 64 },
+          "url": { "type": "string", "pattern": "^https://[A-Za-z0-9.-]+(:[0-9]+)?(/[A-Za-z0-9%_+~@.:/-]*)?$", "maxLength": 2048 },
+          "description": { "type": "string", "maxLength": 512 }
+        }
       }
     },
     "interfaces": {

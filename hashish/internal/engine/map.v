@@ -5,7 +5,7 @@ import hashish.internal.contracts
 import hashish.internal.discussion
 import hashish.internal.layout
 import hashish.internal.memory { memory_graph }
-import hashish.internal.model { Graph, field, sorted_keys, str_field, string_list, valid_digest }
+import hashish.internal.model { Graph, field, sorted_keys, str_field, string_list, strings_any, valid_digest }
 import hashish.internal.productmap
 import hashish.internal.storage { read_object }
 import json2
@@ -33,11 +33,37 @@ fn (h Harness) map_skills(actor string, workflow_only bool) map[string]string {
 	return allowed
 }
 
+// Only describe the agent admitted for this product. Keep each tool under
+// its authorized skill in execution order. This does not grant the browser
+// new actions: map_skills still governs every operation.
+fn (h Harness) map_capabilities(actor string) json2.Any {
+	mut skills := []json2.Any{}
+	for name in sorted_keys(h.broker.skills.keys()) {
+		skill := h.broker.authorize(actor, name) or { continue }
+		skills << json2.Any({
+			'name':  json2.Any(name)
+			'tools': json2.Any(strings_any(skill.steps))
+		})
+	}
+	agent := json2.Any({
+		'name':   json2.Any(actor)
+		'skills': json2.Any(skills)
+	})
+	return {
+		'agents': json2.Any([agent])
+	}
+}
+
 fn (h Harness) map_snapshot(host Host, skills map[string]string) !json2.Any {
 	product := h.broker.product_id
 	comments := discussion.list(h.root, product, h.graph)!
 	history := if 'case.get' in skills { memory_graph(h.root, product)! } else { Graph{} }
-	return productmap.snapshot(h.product, h.graph, history, comments, host.user, sorted_keys(skills.keys()))
+	mut snapshot := productmap.snapshot(h.product, h.graph, history, comments, host.user,
+		sorted_keys(skills.keys())).as_map().clone()
+	mut entry := field(snapshot, 'product').as_map().clone()
+	entry['capabilities'] = h.map_capabilities(host.actor)
+	snapshot['product'] = entry
+	return snapshot
 }
 
 fn board_state(value json2.Any, editable bool) json2.Any {

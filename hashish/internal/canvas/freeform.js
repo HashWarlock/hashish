@@ -124,7 +124,7 @@ class Freeform {
     document.addEventListener('keydown',this.key);
     this.observer = new ResizeObserver(() => {
       if (!this.element.clientWidth) return;
-      if (this.autoFit) this.fit();
+      if (this.autoFit && !this.gesture) this.fit();
       else this.transform();
     });
     this.observer.observe(this.element);
@@ -179,6 +179,8 @@ class Freeform {
     const body = button(node('span','node-title',productIcon(p),
       node('span','',node('strong','',p.name),node('small','',p.owner || 'Unassigned'))),
       () => this.activate(p.id,'details'),'node-main');
+    const details = node('span','node-details','Details',icon('m9 5 7 7-7 7'));
+    body.firstChild.append(details);
     body.setAttribute('aria-label',p.name + ' · View product');
     body.append(node('span','description',p.description));
     const bar = node('div','node-bar');
@@ -430,6 +432,7 @@ class Freeform {
     if (!this.dragged && Math.hypot(dx,dy) < 4) return;
     if (!this.dragged) {
       this.dragged = true;
+      if (this.active && this.element.closest('main')?.clientWidth > this.element.clientWidth) this.autoFit = false;
       this.close();
       this.element.dataset.drag = g.kind;
       this.source = this.edge = null;

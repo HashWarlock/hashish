@@ -18,7 +18,7 @@ test.after(() => browser?.close());
 
 // Intercept all requests. Exercise the actual embedded UI, with no listener,
 // credential cache or writes to the operator's local product directories.
-async function openMap(t, { editable = true, mobile = false } = {}) {
+async function openMap(t, { editable = true, mobile = false, prepare } = {}) {
   const page = await browser.newPage(mobile ?
     { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true } :
     { viewport: { width: 1360, height: 880 } });
@@ -41,6 +41,7 @@ async function openMap(t, { editable = true, mobile = false } = {}) {
     ],
   }));
   const index = { root: digest('0'), total: 0, matched: 0, items: [] };
+  prepare?.(products, index);
   const layout = { editable, connections: [], positions: [
     { id: 'dispatch', x: 0, y: 0 }, { id: 'returns', x: 450, y: 100 },
   ] };
@@ -227,4 +228,76 @@ test('view-only users can inspect discussions without editing the layout', async
   await page.locator('#refresh').click();
   await page.getByText(/Revoked/).waitFor();
   assert.equal(await page.locator('.product-node, #inspector > *').count(), 0);
+});
+
+function withDetails([product], index) {
+  product.permissions.push('case.get', 'context.get');
+  product.profile = { portfolio: 'Freight', lifecycle: 'Pilot', supportTeam: 'Parcel support' };
+  product.capabilities = { agents: [{ name: 'mapper', skills: [
+    { name: 'brief', tools: ['context.build'] }, { name: 'read', tools: ['context.get'] },
+  ] }] };
+  product.nodes.push(
+    { id: 'chat:delivery', kind: 'chat', title: '#delivery', provider: 'Slack',
+      url: 'https://example.org/channel/ops', hash: digest('7') },
+    { id: 'designSpace:studio', kind: 'designSpace', title: 'Prototype', provider: 'Figma',
+      url: 'javascript:alert(1)', hash: digest('8') },
+    { id: 'document:sad', kind: 'document', title: 'Architecture', designRole: 'sad', hash: digest('1') },
+    { id: 'trait:hosted', kind: 'trait', title: 'Managed runtime', rules: ['deployment'], hash: digest('2') },
+    { id: 'rule:deployment', kind: 'rule', title: 'Describe the runtime.', hash: digest('3') },
+  );
+  index.matched = index.total = 1;
+  index.items = [{ id: 'q', product: 'dispatch', title: 'Rotate support?', status: 'open',
+    links: ['component:queue'], revision: digest('4'), observations: [], messageLog: [] }];
+}
+
+test('product details show scoped records, permitted skills, cases and revision-specific discussion', async t => {
+  const { page, writes } = await openMap(t, { prepare: withDetails });
+  await page.locator(dispatch + ' .node-main').click();
+  const summary = name => page.locator('[data-section="' + name + '"] summary');
+  await summary('profile').click();
+  await page.getByText('Parcel support').waitFor();
+  await summary('design').click();
+  await page.getByText('Solution architecture').waitFor();
+  assert.equal(await page.locator('[data-section="design"] a').count(), 0);
+  await summary('standards').click();
+  await page.getByText('Activates deployment').waitFor();
+  await page.getByText('Describe the runtime.').waitFor();
+  await summary('agents').click();
+  await page.getByText('context.build').waitFor();
+  assert.equal(await page.locator('.skill-matrix button').count(), 0);
+  await summary('cases').click();
+  await page.locator('.case-link').click();
+  await page.getByText('Case log').waitFor();
+  await page.getByText('All cases').click();
+  await page.locator('#inspector .case').waitFor();
+  await page.locator('#overview').click();
+  await summary('chats').click();
+  const link = page.locator('.space-link');
+  assert.equal(await link.getAttribute('href'), 'https://example.org/channel/ops');
+  assert.equal(await link.getAttribute('rel'), 'noopener noreferrer');
+  await page.getByRole('button', { name: 'Discuss #delivery' }).click();
+  await page.locator('#message').fill('Confirm the owner.');
+  await page.getByText('Post comment', { exact:true }).click();
+  await page.getByText('Confirm the owner.').waitFor();
+  assert.equal(writes.length, 1);
+  assert.equal(writes[0].product, 'dispatch');
+  assert.equal(writes[0].args.target, 'chat:delivery');
+  assert.equal(writes[0].args.hash, digest('7'));
+  await page.locator('#close-panel').click();
+  await page.locator(returns + ' .node-main').click();
+  assert.equal(await summary('cases').count(), 0);
+  assert.equal(await page.locator('#inspector a,.skill-matrix').count(), 0);
+  await summary('chats').click();
+  await page.getByText(/No chats linked in this product/).waitFor();
+});
+
+test('touch users can inspect a component, discuss it and return to the overview', async t => {
+  const { page } = await openMap(t, { mobile: true, prepare: withDetails });
+  await page.locator(dispatch + ' .node-main').tap();
+  await page.locator('[data-section="components"] summary').tap();
+  await page.getByRole('button', { name:'Discuss Queue' }).tap();
+  assert.equal(await page.locator('#inspector select').inputValue(), 'component:queue');
+  await page.locator('#overview').tap();
+  await page.getByRole('button', { name:'Discuss Queue' }).waitFor();
+  assert.ok(await page.locator('aside').evaluate(el => el.scrollWidth <= el.clientWidth));
 });

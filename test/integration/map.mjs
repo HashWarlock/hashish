@@ -72,6 +72,11 @@ export async function exerciseMap(cli, home, session, user, secrets) {
     const [product] = products;
     assert.equal(product.id, 'dispatch');
     assert.equal(product.user, user);
+    assert.equal(product.profile.portfolio, 'Operations');
+    assert.equal(product.profile.supportTeam, 'Parcel Support');
+    assert.ok(product.nodes.some(n => n.designRole === 'sad'));
+    assert.deepEqual(product.nodes.find(n => n.id === 'trait:api').rules, ['api-contract']);
+    assert.deepEqual(product.capabilities.agents.map(a => a.name), ['mapper']);
     assert.ok(product.permissions.includes('map.comment'));
     assert.ok(!product.permissions.includes('map.review'));
     assert.match(index.root, /^sha256:[a-f0-9]{64}$/);
@@ -152,10 +157,22 @@ export async function exerciseMap(cli, home, session, user, secrets) {
     // A catalog correction leaves a stale thread visible but removes it from context.
     const catalog = join(root, 'product.json');
     const edited = JSON.parse(readFileSync(catalog, 'utf8'));
+    edited.collaboration = {
+      chats: [{ name: 'Delivery', provider: 'Slack', url: 'https://example.org/rooms/dispatch' }],
+      designSpaces: [{ name: 'Journey', provider: 'Figma', url: 'https://example.org/design/dispatch' }],
+    };
     edited.identity.description = 'Track parcels, including weekend handoffs.';
     writeFileSync(catalog, JSON.stringify(edited));
     await command(first, 'sync');
-    assert.ok((await mapper.post('map.view')).products[0].comments.every(c => c.stale));
+    const updated = (await mapper.post('map.view')).products[0];
+    assert.ok(updated.comments.every(c => c.stale));
+    const chat = updated.nodes.find(n => n.id === 'chat:Delivery');
+    assert.equal(chat.url, edited.collaboration.chats[0].url);
+    assert.equal(updated.nodes.find(n => n.id === 'designSpace:Journey').provider, 'Figma');
+    await mapper.post('map.comment', { target: chat.id, hash: chat.hash, message: 'Check the channel owner.' });
+    const last = (await curator.post('map.view')).products[0].comments.at(-1);
+    assert.equal(last.target, chat.id);
+    assert.equal(last.stale, false);
     assert.deepEqual((await example(first, 'context')).evidence, []);
     await mapper.post('map.comment', { target, hash, message: 'This revision is obsolete.' }, 403);
 

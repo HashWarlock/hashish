@@ -212,10 +212,48 @@ fn (mut b GraphBuilder) catalog_nodes(product map[string]json2.Any, technology [
 			b.warnings['Archived component: ' + name] = true
 		}
 	}
+	if spaces := product['collaboration'] {
+		b.collaboration(spaces.as_map())!
+	}
 	b.technologies(technology)!
 	for i, data in field(product, 'dataObjects').as_array() {
 		name := str_field(data.as_map(), 'name')
 		b.own('models', 'data', name, name, data, 'product.json#/dataObjects/${i}')!
+	}
+}
+
+// Catalog permalinks only. The schema excludes user information, queries
+// and fragments. Check the parsed path as well, without fetching the URL.
+fn valid_space_link(link string) bool {
+	if !link.starts_with('https://') || link.contains_any('?#\\') { return false }
+	url := urllib.parse(link) or { return false }
+	if url.host == '' || url.host != link[8..].all_before('/') {
+		return false
+	}
+	for part in url.hostname().split('.') {
+		if part == '' || part.starts_with('-') || part.ends_with('-') { return false }
+	}
+	port := url.port()
+	if port != '' && (port.len > 5 || port.int() < 1 || port.int() > 65535) { return false }
+	return !url.path.contains_any('?#=\\') && url.path.bytes().all(it >= 32 && it != 127)
+}
+
+fn (mut b GraphBuilder) collaboration(spaces map[string]json2.Any) ! {
+	for group, entries in spaces {
+		kind := if group == 'chats' { 'chat' } else { 'designSpace' }
+		for i, entry in entries.as_array() {
+			item := entry.as_map()
+			source := 'product.json#/collaboration/${group}/${i}'
+			if !valid_space_link(str_field(item, 'url')) {
+				return error('Expected an HTTPS permalink at ' + source + '/url')
+			}
+			name := str_field(item, 'name')
+			provider := str_field(item, 'provider')
+			if name.bytes().any(it < 32 || it == 127) || provider.bytes().any(it < 32 || it == 127) {
+				return error('Invalid collaboration name or provider at ' + source)
+			}
+			b.own(group, kind, name, name, entry, source)!
+		}
 	}
 }
 

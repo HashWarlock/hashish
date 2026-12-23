@@ -2,6 +2,7 @@ module catalog
 
 import hashish.internal.model { field, parse_json }
 import hashish.internal.storage { read_object }
+import json2
 import os
 import rand
 
@@ -12,6 +13,72 @@ fn test_dispatch_matches_the_pre_migration_snapshot() ! {
 	assert graph.nodes.len == 33
 	assert graph.edges.len == 49
 	assert graph.digest == 'sha256:8f5ba88a474dbc5bbf483a825cb6f31e7253dab860b05d1ebfbf52a6c3367161'
+}
+
+fn test_collaboration_adds_separate_comment_targets_without_changing_existing_hashes() ! {
+	root := os.join_path(@VMODROOT, 'examples', 'dispatch')
+	mut c := load_catalog(root)!
+	base := build_graph(root, mut c.product, c.standards)!
+	c.product['collaboration'] = parse_json('{"chats":[]}')!
+	assert build_graph(root, mut c.product, c.standards)!.digest == base.digest
+	c.product['collaboration'] = parse_json('{"chats":[{"name":"Room","provider":"Teams","url":"https://teams.microsoft.com/l/channel/19%3Aid@thread.tacv2/Name"}]}')!
+	assert build_graph(root, mut c.product, c.standards)!.nodes.len == base.nodes.len + 1
+	c.product['collaboration'] = parse_json('{
+		"chats":[{"name":"Tracking","provider":"Slack","url":"https://app.slack.com/client/T1/C2"}],
+		"designSpaces":[{"name":"Tracking","provider":"Figma","url":"https://design.example.org:8443/file/Sketch%201","description":"Parcel journey"}]
+	}')!
+	graph := build_graph(root, mut c.product, c.standards)!
+	assert graph.digest != base.digest
+	assert graph.nodes.len == base.nodes.len + 2
+	assert graph.edges.len == base.edges.len + 2
+	assert graph.nodes.filter(it.kind == 'product')[0].hash == base.nodes.filter(it.kind == 'product')[0].hash
+	for group, kind in {'chats': 'chat', 'designSpaces': 'designSpace'} {
+		target := graph.nodes.filter(it.kind == kind)[0]
+		assert target.id == kind + ':Tracking'
+		assert target.title == 'Tracking'
+		assert target.source == 'product.json#/collaboration/' + group + '/0'
+		assert target.data == field(field(c.product, 'collaboration').as_map(), group).as_array()[0]
+		assert graph.edges.any(it.from == 'product:dispatch' && it.relation == group && it.to == target.id)
+	}
+}
+
+fn test_collaboration_rejects_invalid_links_without_echoing_them() ! {
+	root := os.join_path(@VMODROOT, 'examples', 'dispatch')
+	mut c := load_catalog(root)!
+	for short in ['', 'https', 'https:/', 'https://', 'https:///'] { assert !valid_space_link(short) }
+	for link in ['http://chat.example.org/room', 'javascript:alert(1)', 'https://', 'https://:123',
+		'https://chat.example.org/' + 'a'.repeat(2048),
+		'https://chat.example.org:70000/channel', 'https://chat.example.org\\@elsewhere.com',
+		'https://user:private-key@example.org', 'https://chat.example.org/?token=private-key',
+		'https://chat.example.org/#private-key', 'https://chat.example.org/path%0a',
+		'https://chat.example.org/%3ftoken%3dprivate-key', 'https://chat.example.org/%ZZ'] {
+		c.product['collaboration'] = parse_json('{"chats":[{"name":"Desk","provider":"Chat","url":' +
+			json2.encode(link) + '}]}')!
+		build_graph(root, mut c.product, c.standards) or {
+			assert err.msg().contains('collaboration/chats/0/url')
+			assert !err.msg().contains('private-key')
+			continue
+		}
+		assert false, 'Accepted unsafe link: ' + link
+	}
+}
+
+fn test_collaboration_requires_named_links_and_rejects_duplicate_targets() ! {
+	root := os.join_path(@VMODROOT, 'examples', 'dispatch')
+	mut c := load_catalog(root)!
+	for entry in ['{"name":" ","provider":"Chat","url":"https://chat.example.org"}',
+		'{"name":"Desk","provider":"","url":"https://chat.example.org"}',
+		'{"name":"Desk","provider":"Chat"}',
+		'{"name":"Desk","provider":"Chat","url":"https://chat.example.org","token":"private-key"}',
+		'{"name":"Desk","provider":"Chat","url":"https://chat.example.org/a"},
+		 {"name":"Desk","provider":"Chat","url":"https://chat.example.org/b"}'] {
+		c.product['collaboration'] = parse_json('{"chats":[' + entry + ']}')!
+		build_graph(root, mut c.product, c.standards) or {
+			assert err.msg().contains('collaboration/chats') || err.msg() == 'Duplicate graph ID: chat:Desk'
+			continue
+		}
+		assert false, 'Invalid chat entries accepted'
+	}
 }
 
 // Exercise UTF-16 ordering, raw binary hashes, repeated references and
