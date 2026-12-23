@@ -43,6 +43,8 @@ Run `hashish vroom inspect-export main.jsonl --root PATH_TO_FOLDER` without a po
 
 A record ends at LF. If the last message has no LF, inspection excludes it from the count even when the JSON is otherwise complete. The digest covers the **whole** transcript. Partial counts alone cannot establish the integrity of the prefix. A digest can detect accidental changes. Anyone able to rewrite the file can also replace its digest, so authenticity requires a trusted source.
 
+To check an entire directory, including Pi task and document sidecars, use [offline store recovery](jsonl-recovery.md). That command checks the storage structure. Use `inspect-export` to check the Vroom-specific message count and digest.
+
 ## Durable storage format
 
 The [V writer and inspector](../../hashish/internal/durable/portable.v) use [Pi Durable format 1](jsonl-codec.md). Place the file in its own directory for read-only access with Pi's `JsonlStorage`. Each line is a commit marker.

@@ -112,7 +112,8 @@ fn edit_path(value json2.Any, path []json2.Any, verb string, args []json2.Any, m
 	}
 	if value is map[string]json2.Any {
 		budget[0] -= value.len
-		name := path[0].str()
+		// A numeric -0 selects property "0" in Pi. Keep the string "-0" literal.
+		name := if path[0] is string { path[0].str() } else { index_of(path[0])!.str() }
 		mut result := value.as_map().clone()
 		if path.len == 1 && verb == 'd' {
 			result.delete(name)

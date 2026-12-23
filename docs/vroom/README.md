@@ -14,6 +14,8 @@ Press **Ctrl + K** or **Command + K** to [search messages](search.md) across rea
 
 In **Browse messages**, choose **Export transcript** to [save a fixed revision as a Pi Durable JSONL file](portable.md). Anyone who can open the downloaded file can read the messages.
 
+For an existing Pi Durable store, [inspect or recover its JSONL files](jsonl-recovery.md) offline. The recovery command writes to a new directory and preserves the original.
+
 ## Launch from a product
 
 1. [Build the CLI](../../README.md#inspect-a-workflow-offline) and [configure sign-in](../authentication.md). Run `hashish login`. The bundled registries grant access to no principals by default.

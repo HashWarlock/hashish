@@ -166,7 +166,7 @@ fn jsonl_shape(record map[string]json2.Any) bool {
 	}
 }
 
-fn jsonl_decode(line string, kind string) !map[string]json2.Any {
+fn jsonl_decode_counted(line string, kind string) !(map[string]json2.Any, int) {
 	members := jsonl_members(line)!
 	value := parse_json(line) or { return error(jsonl_invalid) }
 	if value !is map[string]json2.Any { return error(jsonl_invalid) }
@@ -175,6 +175,11 @@ fn jsonl_decode(line string, kind string) !map[string]json2.Any {
 		|| !jsonl_shape(value) {
 		return error(jsonl_invalid)
 	}
+	return value, jsonl_max_values - budget.values
+}
+
+fn jsonl_decode(line string, kind string) !map[string]json2.Any {
+	value, _ := jsonl_decode_counted(line, kind)!
 	return value
 }
 

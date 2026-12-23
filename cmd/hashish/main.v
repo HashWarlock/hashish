@@ -31,6 +31,8 @@ User commands
   hashish vroom telemetry [before-ms]
   hashish vroom export <id> <revision>                Write Pi JSONL to stdout
   hashish vroom inspect-export <relative.jsonl>       Verify a Vroom export offline
+  hashish vroom inspect-store <directory>             Check a stopped Pi Durable JSONL store
+  hashish vroom recover-store <directory> <new-name>  Recover a separate copy under --root
   hashish vroom list | stats | create <title> | show <id>
   hashish vroom tui [id]                              Browse rooms and messages with the keyboard
   hashish vroom terminal [id]                         Preview rooms or the latest messages
@@ -203,6 +205,8 @@ fn run(args []string) !int {
 	}
 	if cmd.command == 'vroom' && cmd.args[0] in ['plugin-plan', 'plugin-scan']
 		&& result.as_map()['status']!.str() in ['refused', 'needsCompanions'] { return 2 }
+	if cmd.command == 'vroom' && cmd.args[0] == 'inspect-store'
+		&& result.as_map()['needsRecovery']! == json2.Any(true) { return 2 }
 	if cmd.command == 'vroom' && cmd.args[0] == 'inspect-export'
 		&& result.as_map()['complete']! != json2.Any(true) { return 2 }
 	if cmd.command == 'check' && !result.as_map()['ok']!.bool() { return 1 }

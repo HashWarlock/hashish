@@ -6,13 +6,33 @@ For transcript search, see the [pinned comparisons and benchmark](search.md#refe
 
 [Pi JSONL comparisons](portable.md#verification-and-timing) check byte-for-byte output, read-only scans after interrupted downloads and the cost of a 100-message export and inspection. The [record codec](jsonl-codec.md#local-measurement) measures a 128-entry commit and a 64 KiB sidecar separately. The [two-product test](../../test/integration/portfolio-probe.mjs) compares the browser download with CLI output, reads the same revision after a restart, checks the offline exit codes and verifies denial after revocation.
 
+## Durable store recovery
+
+The [recovery example](jsonl-recovery.md) demonstrates a four-commit store. The benchmark uses a larger store with **256 committed batches** and 257 document records in 64,224 bytes. The last replacement base has no complete commit marker. Both readers keep commits through 256, remove the earlier 128 superseded document records, drop the unconfirmed base and discard 12 torn marker bytes. Both give a current count of 256 after applying 127 deltas to the last confirmed base.
+
+| In-memory operation | p50 | p95 | p99 |
+| --- | ---: | ---: | ---: |
+| V with GCC | 13.179 ms | 19.405 ms | 29.943 ms |
+| V with GCC and `-prod` | 3.063 ms | 4.391 ms | 4.814 ms |
+| Pinned Pi with Node | 2.772 ms | 6.209 ms | 10.024 ms |
+
+[Raw nanoseconds and byte digests](jsonl-recovery-ns.json) cover 10 warmups followed by 100 measured iterations per variant, with nearest-rank percentiles on shared Linux x64. Versions were V 0.5.3 at `396bde5`, GCC 14.2, Node 24.22.3 and [Pi at 2411087](upstream.json). Input and repaired output hashes match across the three runs. The hash covers the main file followed by the document file.
+
+V validates the bounded store, materializes current state and returns the repaired files and report. Pi opens its writable store over a memory-backed filesystem and reads the current document. Each run checks the result outside the timed region. These measurements exclude disk access, publication and process startup. They characterize this workload and the different validation costs. Native CI repeats the first row on every host.
+
+```sh
+HASHISH_JSONL_RECOVERY_BENCH=1 .tools/v/v -cc gcc hashish/internal/durable/jsonl_recovery_test.v
+HASHISH_JSONL_RECOVERY_BENCH=1 .tools/v/v -prod -cc gcc hashish/internal/durable/jsonl_recovery_test.v
+HASHISH_PI_JSONL_RECOVERY_BENCH=1 node --disable-warning=ExperimentalWarning scripts/vroom-jsonl-recovery-conformance.mjs ../pi --check
+```
+
 ## Personal phase telemetry
 
 The [window benchmark](../../hashish/internal/telemetry/phases_test.v) creates 100,000 earlier measurements for the same principal and 810 measurements in the requested window. It times opening the private audit snapshot, selecting the 90 closed intervals, grouping all nine outcome series, producing the Chord batch and validating it in V. Each call checks that all 810 rows survive. Authentication, process startup, rendering and JSON serialization are outside this measurement.
 
 After 10 warmups, [100 samples](phase-window-ns.json) on shared Linux x64 with GCC 14.2 and V 0.5.3 at `396bde5` measured 17.267 ms p50, 45.561 ms p95 and 48.123 ms p99. Use `HASHISH_PHASE_BENCH=1 .tools/v/v -cc gcc hashish/internal/telemetry/phases_test.v` to repeat. These figures describe the fixture on this machine. They do not set latency guarantees.
 
-[Native CI](../../.github/workflows/native.yml) also measures [batch validation](ingest-batch.md), [recorder ingestion and draining](ingest-recorder.md), [local spans](ingest-span.md), [sender dispatch](ingest-sender.md#measurement) and the two JSONL benchmarks on each platform. It checks the sample counts and recalculates all three percentiles from the raw times.
+[Native CI](../../.github/workflows/native.yml) also measures [batch validation](ingest-batch.md), [recorder ingestion and draining](ingest-recorder.md), [local spans](ingest-span.md), [sender dispatch](ingest-sender.md#measurement) and the three JSONL benchmarks on each platform. It checks the sample counts and recalculates all three percentiles from the raw times.
 
 ## Dependent model turns
 

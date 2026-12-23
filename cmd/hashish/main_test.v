@@ -118,7 +118,8 @@ fn test_telemetry_scopes_and_formats() ! {
 }
 
 fn test_vroom_subcommands_reject_ambiguous_arguments() ! {
-	for args in [['vroom'], ['vroom','export','id','4'], ['vroom','inspect-export','main.jsonl'], ['vroom','telemetry'], ['vroom','telemetry','10000'], ['vroom', 'plugin-plan'], ['vroom', 'plugin-plan', 'plan.json'],
+	for args in [['vroom'], ['vroom','export','id','4'], ['vroom','inspect-store','a'], ['vroom','recover-store','a','b'],
+		['vroom','inspect-export','main.jsonl'], ['vroom','telemetry'], ['vroom','telemetry','10000'], ['vroom', 'plugin-plan'], ['vroom', 'plugin-plan', 'plan.json'],
 		['vroom', 'plugin-scan', 'local'], ['vroom', 'plugin-scan', 'local', 'plan.json'],
 		['vroom', 'plugin-watch', 'local', 'plan.json', 'shared'],
 		['vroom', 'list'], ['vroom', 'drain'], ['vroom', 'worker'], ['vroom', 'worker', 'id'], ['vroom', 'worker', 'id', '10'],
@@ -131,6 +132,8 @@ fn test_vroom_subcommands_reject_ambiguous_arguments() ! {
 	}
 	for args in [['vroom','export','id'], ['vroom','export','id',''], ['vroom','export','id','-1'],
 		['vroom','export','id','2','extra'],
+		['vroom','inspect-store'], ['vroom','inspect-store','a','b'],
+		['vroom','recover-store'], ['vroom','recover-store','a'], ['vroom','recover-store','a','b','c'],
 		['vroom','inspect-export'], ['vroom','inspect-export','x','y'], ['vroom','telemetry','10000','other'], ['vroom', 'plugin-plan', 'plan.json', 'other'],
 		['vroom','tasks'], ['vroom','tasks','id','1'], ['vroom','plan-summary','id','5'], ['vroom','plan-summary','id','5','128','extra'],
 		['vroom', 'plugin-watch'], ['vroom', 'plugin-scan'], ['vroom', 'plugin-watch', 'a', 'b', 'c', 'd'], ['vroom', 'write'], ['vroom', 'generate'], ['vroom', 'drain', 'other'], ['vroom', 'worker', 'id', '3', 'extra'],

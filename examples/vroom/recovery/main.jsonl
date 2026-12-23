@@ -1,0 +1,4 @@
+{"format":1,"type":"commit","seq":1,"writes":[{"type":"conversation","value":{"id":1}},{"type":"document.create","record":{"id":3,"kind":"plan","scope":{"kind":"conversation","conversationId":1},"history":"latest","fork":"current"},"ordinal":0}]}
+{"format":1,"type":"commit","seq":2,"writes":[{"type":"document.change","id":3,"ordinal":0}]}
+{"format":1,"type":"commit","seq":3,"writes":[{"type":"document.change","id":3,"ordinal":0}]}
+{"format":1,"type":"commit","seq":4,"writes":[{"type":"document.change","id":3,"ordinal":0}]}

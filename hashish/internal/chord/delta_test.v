@@ -17,6 +17,21 @@ fn test_apply_pi_wire_immutable() ! {
 	assert encode(apply_delta(base, wire('[["r",[1,2]],["p",[],1,0,[3]],["m",[1,2,0]]]')!)!) == '[3,2,1]'
 }
 
+fn test_delta_numeric_property_keys_match_pi_and_preserve_literal_strings() ! {
+	// Pi applies numeric object segments as JavaScript property keys. Raw
+	// JSON preserves a negative zero until the property lookup takes place.
+	base := parse_json('{"0":"zero","-0":"literal","1":"one","nested":{"0":["a"]}}')!
+	for n in ['-0', '-0.0', '-0e10', '0', '0.0'] {
+		ops := wire('[["s",[' + n + '],"set"],["a",["-0"],"!"],["a",["nested",' + n + ',-0],"b"]]')!
+		assert apply_delta(base, ops)! == parse_json('{"0":"set","1":"one","-0":"literal!","nested":{"0":["ab"]}}')!
+	}
+	edits := wire('[["#",0,[-0]],["t",0,1],["a","!"],["s",[1e0],"positive"],["d",["-0"]]]')!
+	assert encode(apply_delta(base, edits)!) == '{"0":"ero!","1":"positive","nested":{"0":["a"]}}'
+	assert apply_delta(base, wire('[["d",[-0]]]')!)! == parse_json('{"1":"one","-0":"literal","nested":{"0":["a"]}}')!
+	assert encode(base) == '{"0":"zero","-0":"literal","1":"one","nested":{"0":["a"]}}'
+	if _ := apply_delta(base, wire('[["d",["nested",0,"-0"]]]')!) { assert false }
+}
+
 fn test_fail_closed_on_unsafe_or_ambiguous_delta() ! {
 	base := parse_json('{"s":"😀hi","l":[1,2,3]}')!
 	for text in [

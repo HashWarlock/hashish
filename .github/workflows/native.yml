@@ -175,6 +175,8 @@ jobs:
           ./bin/hashish sync --root examples/dispatch
           ./bin/hashish check --root examples/dispatch
 
+      - name: Verify Durable JSONL inspection and recovery on disk
+        run: node --test test/integration/jsonl-store.mjs
       - name: Check the offline plugin inventory and dependency proposal
         shell: bash
         run: |
@@ -278,11 +280,12 @@ jobs:
           HASHISH_INGEST_SPAN_BENCH: '1'
           HASHISH_INGEST_SENDER_BENCH: '1'
           HASHISH_JSONL_CODEC_BENCH: '1'
+          HASHISH_JSONL_RECOVERY_BENCH: '1'
           HASHISH_PORTABLE_BENCH: '1'
         run: |
-          for name in phases ingest_batch ingest_recorder ingest_span ingest_sender jsonl_codec portable; do
+          for name in phases ingest_batch ingest_recorder ingest_span ingest_sender jsonl_codec jsonl_recovery portable; do
             domain=telemetry
-            if [[ $name == portable || $name == jsonl_codec ]]; then domain=durable; fi
+            if [[ $name == portable || $name == jsonl_* ]]; then domain=durable; fi
             .tools/v/v -cc ${{ matrix.cc }} "hashish/internal/$domain/${name}_test.v" > "$RUNNER_TEMP/$name.jsonl"
             node - "$name" "$RUNNER_TEMP/$name.jsonl" <<'NODE'
           const assert = require('node:assert/strict');
@@ -291,10 +294,11 @@ jobs:
           assert.equal(runs.length,['ingest_batch','jsonl_codec'].includes(name) ? 2 : 1);
           for (const {ns,...run} of runs) {
             assert.deepEqual([run.warmup,run.samples,ns.length],[10,100,100]);
+            if (name==='jsonl_recovery') assert.deepEqual([run.commits,run.records,run.bytes],[256,257,64224]);
             assert.ok(ns.every(n=>Number.isSafeInteger(n) && n>0));
             ns.sort((a,b)=>a-b);
             assert.deepEqual([run.p50Ns,run.p95Ns,run.p99Ns],[ns[49],ns[94],ns[98]]);
-            console.log(['jsonl_codec','portable'].includes(name) ? 'Vroom JSONL' : 'Vroom telemetry',name,JSON.stringify(run));
+            console.log(['jsonl_codec','jsonl_recovery','portable'].includes(name) ? 'Vroom JSONL' : 'Vroom telemetry',name,JSON.stringify(run));
           }
           NODE
           done

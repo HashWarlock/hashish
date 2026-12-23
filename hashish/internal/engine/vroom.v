@@ -30,6 +30,22 @@ pub fn vroom_command(root string, policy string, args []string) !json2.Any {
 			}
 			return json2.Any(json2.null)
 		}
+		'inspect-store', 'recover-store' {
+			if policy != '' { return error('Durable recovery is offline. Omit --policy.') }
+			source := storage.read_jsonl_store(root, args[1])!
+			recovered := durable.recover_jsonl(source)!
+			if args[0] == 'inspect-store' { return recovered.report }
+			// Reopen in memory before publication. A recovery that would
+			// discard more on its next pass is not safe to copy out.
+			reopened := durable.recover_jsonl(recovered.files)!
+			if reopened.files != recovered.files {
+				return error('Durable recovery did not converge')
+			}
+			storage.publish_jsonl_store(root, args[2], recovered.files)!
+			mut report := recovered.report.as_map().clone()
+			report['copied'] = true
+			return report
+		}
 		'inspect-export' {
 			if policy != '' { return error('Export inspection is offline. Omit --policy.') }
 			return durable.inspect_transcript(storage.read_transcript(root, args[1])!)!

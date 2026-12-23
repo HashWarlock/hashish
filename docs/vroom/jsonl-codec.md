@@ -9,6 +9,8 @@ assert durable.jsonl_line(marker)! == '{"format":1,"type":"commit","seq":1,"writ
 
 Storage callers must enforce authorization, record ordering, cross-file references, document operation semantics, crash recovery and durability. This codec performs no I/O. Failed calls return `Invalid Durable JSONL record` without echoing any input.
 
+Use [offline recovery](jsonl-recovery.md) to match records to commits and recover a directory.
+
 ## Wire contract
 
 The [pinned Pi source](upstream.json) provides the [line writer](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/packages/durable/src/storage/jsonl/storage.ts#L132), [JSON parser](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/packages/durable/src/storage/jsonl/storage.ts#L137), [write validator](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/packages/durable/src/storage/jsonl/storage.ts#L145), [marker parser](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/packages/durable/src/storage/jsonl/storage.ts#L195), [document validator](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/packages/durable/src/storage/jsonl/storage.ts#L216) and [sidecar parser](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/packages/durable/src/storage/jsonl/storage.ts#L225). See the [license](PI-LICENSE).
