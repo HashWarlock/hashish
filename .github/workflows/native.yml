@@ -96,20 +96,24 @@ jobs:
         run: |
           z3 --version
           bash scripts/verify.sh
-      - name: Prepare an isolated test Keychain
+      - name: Verify credential storage in an isolated test Keychain
         if: runner.os == 'macOS'
         shell: bash
         run: |
           keychain="$RUNNER_TEMP/hashish-test.keychain-db"
           security create-keychain -p "" "$keychain"
+          trap 'security lock-keychain "$keychain"' EXIT
           security unlock-keychain -p "" "$keychain"
           security list-keychains -d user -s "$keychain"
           security default-keychain -d user -s "$keychain"
+          # Run before the full build can outlast the default idle lock.
+          HASHISH_TEST_KEYSTORE=1 .tools/v/v -cc ${{ matrix.cc }} hashish/internal/keystore/keystore_test.v
       - name: Build, test and verify a fresh index
         shell: bash
         env:
           # Linux exercises Secret Service on two private buses in the TLS test.
-          HASHISH_TEST_KEYSTORE: ${{ runner.os != 'Linux' && '1' || '0' }}
+          # macOS exercises its disposable Keychain in the preceding step.
+          HASHISH_TEST_KEYSTORE: ${{ runner.os == 'Windows' && '1' || '0' }}
         run: |
           .tools/v/v -cc ${{ matrix.cc }} -o bin/hashish cmd/hashish
           .tools/v/v -cc ${{ matrix.cc }} test hashish cmd/hashish sdk/extension examples/extensions
