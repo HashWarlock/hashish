@@ -1376,20 +1376,40 @@ test('Browse messages uses a fixed revision, adjacent pages and keyboard focus a
     messages.push({id,sourceId:room.id,revision:room.revision,role:answer ? 'assistant' : 'user',message});
   }
   await btn('Refresh').click();
+  // Wait for the updated revision and active controls before using keys.
+  await page.locator('main:not([inert]) .room-heading').getByText('Revision ' + room.revision,{exact:true}).waitFor();
   const input = page.locator('#vroom-message');
   await input.fill('Local draft');
   const atRevision = room.revision;
   const calls = await interceptPages(page,room,messages);
   const browse = btn('Browse messages'), earlier = btn('Earlier'), later = btn('Later');
   const range = page.locator('.message-range[role=status]'), rows = page.locator('.message-page .body');
-  await browse.press('Enter');
-  await range.filter({hasText:'26–45 of 45'}).waitFor();
+  // Open the reader while a quiet poll is waiting for a newer transcript.
+  const resume = Promise.withResolvers();
+  const updating = req => {
+    if (req.url() !== origin + '/api') return false;
+    const {tool,args} = req.postDataJSON();
+    return tool === 'vroom.read' && args.id === room.id && !args.entries;
+  };
+  await page.route(origin + '/api',async route => {
+    if (updating(route.request())) await resume.promise;
+    return route.fallback();
+  });
+  add(room,{action:'reset'});
+  const pending = page.waitForRequest(updating);
+  await page.evaluate(() => { window.roomRefresh = refresh(active,true); });
+  try {
+    await pending;
+    await browse.press('Enter');
+    await range.filter({hasText:'26–45 of 45'}).waitFor();
+  } finally { resume.resolve() }
+  await page.evaluate(() => window.roomRefresh);
+  assert.ok(await range.isVisible());
   assert.deepEqual(await rows.allTextContents(),messages.slice(25).map(m => m.message));
   assert.ok(await range.evaluate(el => el === document.activeElement));
   assert.ok(await later.isDisabled());
   assert.equal(await page.locator('.message-page img, .message-page .copy-reference').count(),0);
   assert.equal(await page.locator('.message-page .room-response').filter({hasText:'Untrusted model output'}).count(),1);
-  add(room,{action:'reset'});
   await page.evaluate(() => refresh(active,true));
   await page.keyboard.press('Tab');
   await page.keyboard.press('Enter');
@@ -1481,6 +1501,7 @@ test('Browse messages drops a pending page and copy actions on revocation', asyn
     return {id:i+1,sourceId:room.id,revision:room.revision,role:'user',message};
   });
   await btn('Refresh').click();
+  await page.locator('main:not([inert]) .room-heading').getByText('Revision ' + room.revision,{exact:true}).waitFor();
   const release = Promise.withResolvers();
   await interceptPages(page,room,messages,async (value,n) => {
     if (n === 2) await release.promise;
@@ -1488,18 +1509,26 @@ test('Browse messages drops a pending page and copy actions on revocation', asyn
   });
   await btn('Browse messages').click();
   await btn('Copy message 2 reference').waitFor();
+  // Observe the signal passed to fetch. An intercepted response can
+  // finish before Chromium emits a network-level failure event.
+  await page.evaluate(() => {
+    const send = window.fetch;
+    window.fetch = (url,options) => {
+      if (JSON.parse(options.body).args?.entries?.maxEntry === 1) window.pageSignal = options.signal;
+      return send(url,options);
+    };
+  });
   const pending = page.waitForRequest(req => req.url() === origin + '/api' &&
     req.postDataJSON().args.entries?.maxEntry === 1);
   await btn('Earlier').click();
-  const read = await pending;
-  const cancelled = page.waitForEvent('requestfailed',req => req === read);
+  await pending;
   try {
     product.permissions = ['map.view'];
     product.vrooms = [];
     await page.evaluate(() => refresh(active,true));
     await page.locator('dialog').waitFor({state:'hidden'});
+    await page.waitForFunction(() => window.pageSignal?.aborted);
   } finally { release.resolve() }
-  await cancelled;
   assert.equal(await page.locator('.message-browser,.vroom-workspace,.copy-reference').count(),0);
   assert.doesNotMatch(await page.locator('body').textContent(),/Restricted text/);
 });

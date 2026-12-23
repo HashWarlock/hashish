@@ -174,6 +174,9 @@ async function refresh(next = active, quiet = false, pick = null, openRoom = nul
     if (destination) {
       const room = await vrooms.read(source,destination.id,!quiet);
       if (ticket !== generation) return;
+      // The reader may have opened while this poll was awaiting the
+      // transcript. Keep its revision only if the room is still readable.
+      if (quiet && !revoked && room && dialog.open && $('.message-browser')) return;
       if (dialog.open) dialog.close();
       vrooms.current = room;
       mode = room ? 'vroom' : 'rooms';
