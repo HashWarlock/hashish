@@ -13,3 +13,16 @@ pub fn read_local_bounded(root string, relative string, limit int) !string {
 	local(root, relative) or { return error('Unsafe local file path') }
 	return nativefs.read_under(root, parts, limit + 1)!
 }
+
+// Offline inspection only. Leave the separate 64 KiB plugin limit intact.
+// Traverse the same protected handles, and detect a file even one byte over.
+pub fn read_transcript(root string, relative string) !string {
+	parts := relative.split('/')
+	if !relative.ends_with('.jsonl') || parts.len !in 1 .. 65 {
+		return error('Expected a local .jsonl file')
+	}
+	local(root, relative) or { return error('Unsafe transcript path') }
+	bytes := nativefs.read_under(root, parts, contracts.portable_max_bytes + 1)!
+	if bytes.len > contracts.portable_max_bytes { return error('Transcript exceeds 4 MiB') }
+	return bytes
+}

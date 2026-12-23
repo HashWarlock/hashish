@@ -559,14 +559,64 @@ function browseMessages(room) {
   list.setAttribute('aria-label','Conversation messages');
   const earlier = button('Earlier',() => load({maxEntry:first-1},earlier));
   const later = button('Later',() => load({minEntry:last+1,order:'ascending'},later));
-  earlier.disabled = later.disabled = true;
-  const view = node('div','message-browser',node('strong','',room.title),
-    muted('Messages since the last reset · Revision ' + room.revision),
-    node('div','message-paging',range,earlier,later),notice,list);
+  const paging = node('div','message-paging',range,earlier,later);
+  const prepare = button('Export transcript',() => {
+    if (!live() || !snapshot) return;
+    prepare.hidden = paging.hidden = list.hidden = true;
+    notice.replaceChildren();
+    review.hidden = false;
+    back.focus();
+  });
+  const back = button('Cancel',() => returnToMessages(''));
+  const download = button('Download main.jsonl',saveTranscript,'primary');
+  const warning = node('p','body','Includes all messages at this revision, even inherited and summarized messages. ' +
+    'Messages before the last reset are excluded. Product access controls do not apply to the downloaded file.');
+  warning.id = 'transcript-warning';
+  const review = node('div','stack',node('strong','','Export this transcript?'),warning,
+    muted('JSONL · Up to 4,096 messages or 4 MiB'),node('div','row',back,download));
+  for (const control of [back,download]) control.setAttribute('aria-describedby',warning.id);
+  review.hidden = prepare.disabled = earlier.disabled = later.disabled = true;
+  const view = node('div','message-browser',node('div','row',node('strong','',room.title),prepare),
+    muted('Messages since the last reset · Revision ' + room.revision),paging,notice,review,list);
   const cancel = new AbortController();
   const live = () => dialog.open && view.isConnected && !cancel.signal.aborted &&
     vrooms.current === room && product === p && canReadRooms(p);
-  let first, last, loading = false;
+  let first, last, snapshot, pending, loading = false;
+
+  function returnToMessages(message) {
+    pending?.abort();
+    pending = null;
+    review.hidden = true;
+    prepare.hidden = paging.hidden = list.hidden = download.disabled = false;
+    notice.textContent = message;
+    prepare.focus();
+  }
+
+  async function saveTranscript() {
+    if (!live() || review.hidden || pending || !snapshot) return;
+    const {id,product:scope,revision,total} = snapshot;
+    const controller = pending = new AbortController();
+    download.disabled = true;
+    notice.textContent = 'Preparing download…';
+    try {
+      const file = await request('vroom.read',{id,exportRevision:revision},scope,controller.signal);
+      if (!live() || pending !== controller) return;
+      if (room.id !== id || p.id !== scope || room.revision !== revision || file.id !== id ||
+          file.product !== scope || file.revision !== revision || file.format !== 'pi.durable.jsonl.v1' ||
+          file.entries !== total || typeof file.jsonl !== 'string' || !file.jsonl) throw Error();
+      // V produces the entire file at the checked revision, independent of the visible page.
+      const link = node('a');
+      link.href = URL.createObjectURL(new Blob([file.jsonl],{type:'application/jsonl'}));
+      link.download = 'main.jsonl';
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(link.href),1000);
+      returnToMessages('Download started · main.jsonl');
+    } catch {
+      if (!live() || pending !== controller) return;
+      returnToMessages('Transcript unavailable. Check access and export limits.');
+      refresh(active,true);
+    }
+  }
 
   function row(item) {
     const inherited = item.sourceId !== room.id;
@@ -592,8 +642,10 @@ function browseMessages(room) {
   }
 
   async function load(bounds={},trigger) {
-    if (!live() || loading) return;
+    if (!live() || loading || !review.hidden) return;
     loading = true;
+    snapshot = null;
+    prepare.disabled = true;
     notice.replaceChildren();
     list.replaceChildren();
     list.setAttribute('aria-busy','true');
@@ -615,6 +667,8 @@ function browseMessages(room) {
       last = end;
       list.start = first;
       list.replaceChildren(...page.items.map(row));
+      snapshot = page;
+      prepare.disabled = false;
       list.scrollTop = 0;
       range.textContent = page.total ? first + '–' + last + ' of ' + page.total : 'No messages yet.';
       if (document.activeElement === trigger &&
@@ -640,6 +694,7 @@ function browseMessages(room) {
   function closed() {
     if (live()) return;
     cancel.abort();
+    pending?.abort();
     dialog.removeEventListener('close',closed);
   }
   dialog.addEventListener('close',closed);

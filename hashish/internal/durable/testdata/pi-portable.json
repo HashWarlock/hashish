@@ -1,0 +1,545 @@
+{
+  "revision": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "cases": [
+    {
+      "messages": [],
+      "jsonl": "{\"format\":1,\"type\":\"commit\",\"seq\":1,\"writes\":[{\"type\":\"conversation\",\"value\":{\"id\":1}},{\"type\":\"entry\",\"value\":{\"id\":2,\"conversationId\":1,\"kind\":\"vroom.transcript\",\"data\":{\"version\":1,\"messages\":0,\"digest\":\"sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}}}]}\n",
+      "cuts": [
+        {
+          "length": 285,
+          "completeBytes": 285,
+          "entries": 0
+        }
+      ]
+    },
+    {
+      "messages": [
+        {
+          "role": "user",
+          "text": "First decision"
+        }
+      ],
+      "jsonl": "{\"format\":1,\"type\":\"commit\",\"seq\":1,\"writes\":[{\"type\":\"conversation\",\"value\":{\"id\":1}},{\"type\":\"entry\",\"value\":{\"id\":2,\"conversationId\":1,\"kind\":\"vroom.transcript\",\"data\":{\"version\":1,\"messages\":1,\"digest\":\"sha256:489a095170279b279b413a8941e823a62aea3597eb7f96883ff48fb5b4e5e676\"}}}]}\n{\"format\":1,\"type\":\"commit\",\"seq\":2,\"writes\":[{\"type\":\"entry\",\"value\":{\"id\":3,\"conversationId\":1,\"kind\":\"vroom.message\",\"data\":{\"role\":\"user\",\"text\":\"First decision\"}}}]}\n",
+      "cuts": [
+        {
+          "length": 456,
+          "completeBytes": 456,
+          "entries": 1
+        },
+        {
+          "length": 285,
+          "completeBytes": 285,
+          "entries": 0
+        },
+        {
+          "length": 286,
+          "completeBytes": 285,
+          "entries": 0
+        },
+        {
+          "length": 455,
+          "completeBytes": 285,
+          "entries": 0
+        }
+      ]
+    },
+    {
+      "messages": [
+        {
+          "role": "user",
+          "text": "Map 🧭\r\ncafé\t東京"
+        },
+        {
+          "role": "assistant",
+          "text": "Review \"scope\" \\ folder\nΔ"
+        },
+        {
+          "role": "user",
+          "text": "{\"status\":\"open\"}"
+        }
+      ],
+      "jsonl": "{\"format\":1,\"type\":\"commit\",\"seq\":1,\"writes\":[{\"type\":\"conversation\",\"value\":{\"id\":1}},{\"type\":\"entry\",\"value\":{\"id\":2,\"conversationId\":1,\"kind\":\"vroom.transcript\",\"data\":{\"version\":1,\"messages\":3,\"digest\":\"sha256:18cda5f2d33517f3ee0a10a99ff93ca96bbdd55e4261ae5a0acd66b8bece60b5\"}}}]}\n{\"format\":1,\"type\":\"commit\",\"seq\":2,\"writes\":[{\"type\":\"entry\",\"value\":{\"id\":3,\"conversationId\":1,\"kind\":\"vroom.message\",\"data\":{\"role\":\"user\",\"text\":\"Map 🧭\\r\\ncafé\\t東京\"}}}]}\n{\"format\":1,\"type\":\"commit\",\"seq\":3,\"writes\":[{\"type\":\"entry\",\"value\":{\"id\":4,\"conversationId\":1,\"kind\":\"vroom.message\",\"data\":{\"role\":\"assistant\",\"text\":\"Review \\\"scope\\\" \\\\ folder\\nΔ\"}}}]}\n{\"format\":1,\"type\":\"commit\",\"seq\":4,\"writes\":[{\"type\":\"entry\",\"value\":{\"id\":5,\"conversationId\":1,\"kind\":\"vroom.message\",\"data\":{\"role\":\"user\",\"text\":\"{\\\"status\\\":\\\"open\\\"}\"}}}]}\n",
+      "cuts": [
+        {
+          "length": 837,
+          "completeBytes": 837,
+          "entries": 3
+        },
+        {
+          "length": 285,
+          "completeBytes": 285,
+          "entries": 0
+        },
+        {
+          "length": 286,
+          "completeBytes": 285,
+          "entries": 0
+        },
+        {
+          "length": 836,
+          "completeBytes": 659,
+          "entries": 2
+        },
+        {
+          "length": 659,
+          "completeBytes": 659,
+          "entries": 2
+        },
+        {
+          "length": 441,
+          "completeBytes": 285,
+          "entries": 0
+        }
+      ]
+    },
+    {
+      "messages": [
+        {
+          "role": "user",
+          "text": "Stage 1"
+        },
+        {
+          "role": "assistant",
+          "text": "Stage 2"
+        },
+        {
+          "role": "user",
+          "text": "Stage 3"
+        },
+        {
+          "role": "assistant",
+          "text": "Stage 4"
+        },
+        {
+          "role": "user",
+          "text": "Stage 5"
+        },
+        {
+          "role": "assistant",
+          "text": "Stage 6"
+        },
+        {
+          "role": "user",
+          "text": "Stage 7"
+        },
+        {
+          "role": "assistant",
+          "text": "Stage 8"
+        },
+        {
+          "role": "user",
+          "text": "Stage 9"
+        },
+        {
+          "role": "assistant",
+          "text": "Stage 10"
+        },
+        {
+          "role": "user",
+          "text": "Stage 11"
+        },
+        {
+          "role": "assistant",
+          "text": "Stage 12"
+        },
+        {
+          "role": "user",
+          "text": "Stage 13"
+        },
+        {
+          "role": "assistant",
+          "text": "Stage 14"
+        },
+        {
+          "role": "user",
+          "text": "Stage 15"
+        },
+        {
+          "role": "assistant",
+          "text": "Stage 16"
+        },
+        {
+          "role": "user",
+          "text": "Stage 17"
+        },
+        {
+          "role": "assistant",
+          "text": "Stage 18"
+        },
+        {
+          "role": "user",
+          "text": "Stage 19"
+        },
+        {
+          "role": "assistant",
+          "text": "Stage 20"
+        },
+        {
+          "role": "user",
+          "text": "Stage 21"
+        },
+        {
+          "role": "assistant",
+          "text": "Stage 22"
+        },
+        {
+          "role": "user",
+          "text": "Stage 23"
+        },
+        {
+          "role": "assistant",
+          "text": "Stage 24"
+        },
+        {
+          "role": "user",
+          "text": "Stage 25"
+        },
+        {
+          "role": "assistant",
+          "text": "Stage 26"
+        },
+        {
+          "role": "user",
+          "text": "Stage 27"
+        },
+        {
+          "role": "assistant",
+          "text": "Stage 28"
+        },
+        {
+          "role": "user",
+          "text": "Stage 29"
+        },
+        {
+          "role": "assistant",
+          "text": "Stage 30"
+        },
+        {
+          "role": "user",
+          "text": "Stage 31"
+        },
+        {
+          "role": "assistant",
+          "text": "Stage 32"
+        },
+        {
+          "role": "user",
+          "text": "Stage 33"
+        },
+        {
+          "role": "assistant",
+          "text": "Stage 34"
+        },
+        {
+          "role": "user",
+          "text": "Stage 35"
+        },
+        {
+          "role": "assistant",
+          "text": "Stage 36"
+        },
+        {
+          "role": "user",
+          "text": "Stage 37"
+        },
+        {
+          "role": "assistant",
+          "text": "Stage 38"
+        },
+        {
+          "role": "user",
+          "text": "Stage 39"
+        },
+        {
+          "role": "assistant",
+          "text": "Stage 40"
+        },
+        {
+          "role": "user",
+          "text": "Stage 41"
+        },
+        {
+          "role": "assistant",
+          "text": "Stage 42"
+        },
+        {
+          "role": "user",
+          "text": "Stage 43"
+        },
+        {
+          "role": "assistant",
+          "text": "Stage 44"
+        },
+        {
+          "role": "user",
+          "text": "Stage 45"
+        },
+        {
+          "role": "assistant",
+          "text": "Stage 46"
+        },
+        {
+          "role": "user",
+          "text": "Stage 47"
+        },
+        {
+          "role": "assistant",
+          "text": "Stage 48"
+        },
+        {
+          "role": "user",
+          "text": "Stage 49"
+        },
+        {
+          "role": "assistant",
+          "text": "Stage 50"
+        },
+        {
+          "role": "user",
+          "text": "Stage 51"
+        },
+        {
+          "role": "assistant",
+          "text": "Stage 52"
+        },
+        {
+          "role": "user",
+          "text": "Stage 53"
+        },
+        {
+          "role": "assistant",
+          "text": "Stage 54"
+        },
+        {
+          "role": "user",
+          "text": "Stage 55"
+        },
+        {
+          "role": "assistant",
+          "text": "Stage 56"
+        },
+        {
+          "role": "user",
+          "text": "Stage 57"
+        },
+        {
+          "role": "assistant",
+          "text": "Stage 58"
+        },
+        {
+          "role": "user",
+          "text": "Stage 59"
+        },
+        {
+          "role": "assistant",
+          "text": "Stage 60"
+        },
+        {
+          "role": "user",
+          "text": "Stage 61"
+        },
+        {
+          "role": "assistant",
+          "text": "Stage 62"
+        },
+        {
+          "role": "user",
+          "text": "Stage 63"
+        },
+        {
+          "role": "assistant",
+          "text": "Stage 64"
+        },
+        {
+          "role": "user",
+          "text": "Stage 65"
+        },
+        {
+          "role": "assistant",
+          "text": "Stage 66"
+        },
+        {
+          "role": "user",
+          "text": "Stage 67"
+        },
+        {
+          "role": "assistant",
+          "text": "Stage 68"
+        },
+        {
+          "role": "user",
+          "text": "Stage 69"
+        },
+        {
+          "role": "assistant",
+          "text": "Stage 70"
+        },
+        {
+          "role": "user",
+          "text": "Stage 71"
+        },
+        {
+          "role": "assistant",
+          "text": "Stage 72"
+        },
+        {
+          "role": "user",
+          "text": "Stage 73"
+        },
+        {
+          "role": "assistant",
+          "text": "Stage 74"
+        },
+        {
+          "role": "user",
+          "text": "Stage 75"
+        },
+        {
+          "role": "assistant",
+          "text": "Stage 76"
+        },
+        {
+          "role": "user",
+          "text": "Stage 77"
+        },
+        {
+          "role": "assistant",
+          "text": "Stage 78"
+        },
+        {
+          "role": "user",
+          "text": "Stage 79"
+        },
+        {
+          "role": "assistant",
+          "text": "Stage 80"
+        },
+        {
+          "role": "user",
+          "text": "Stage 81"
+        },
+        {
+          "role": "assistant",
+          "text": "Stage 82"
+        },
+        {
+          "role": "user",
+          "text": "Stage 83"
+        },
+        {
+          "role": "assistant",
+          "text": "Stage 84"
+        },
+        {
+          "role": "user",
+          "text": "Stage 85"
+        },
+        {
+          "role": "assistant",
+          "text": "Stage 86"
+        },
+        {
+          "role": "user",
+          "text": "Stage 87"
+        },
+        {
+          "role": "assistant",
+          "text": "Stage 88"
+        },
+        {
+          "role": "user",
+          "text": "Stage 89"
+        },
+        {
+          "role": "assistant",
+          "text": "Stage 90"
+        },
+        {
+          "role": "user",
+          "text": "Stage 91"
+        },
+        {
+          "role": "assistant",
+          "text": "Stage 92"
+        },
+        {
+          "role": "user",
+          "text": "Stage 93"
+        },
+        {
+          "role": "assistant",
+          "text": "Stage 94"
+        },
+        {
+          "role": "user",
+          "text": "Stage 95"
+        },
+        {
+          "role": "assistant",
+          "text": "Stage 96"
+        },
+        {
+          "role": "user",
+          "text": "Stage 97"
+        },
+        {
+          "role": "assistant",
+          "text": "Stage 98"
+        },
+        {
+          "role": "user",
+          "text": "Stage 99"
+        },
+        {
+          "role": "assistant",
+          "text": "Stage 100"
+        },
+        {
+          "role": "user",
+          "text": "Stage 101"
+        },
+        {
+          "role": "assistant",
+          "text": "Stage 102"
+        },
+        {
+          "role": "user",
+          "text": "Stage 103"
+        }
+      ],
+      "jsonl": "{\"format\":1,\"type\":\"commit\",\"seq\":1,\"writes\":[{\"type\":\"conversation\",\"value\":{\"id\":1}},{\"type\":\"entry\",\"value\":{\"id\":2,\"conversationId\":1,\"kind\":\"vroom.transcript\",\"data\":{\"version\":1,\"messages\":103,\"digest\":\"sha256:e5a113b516689ecfa14ae3f7858ead67ca0e5b07da2c0047faef59e3ce1b52a9\"}}}]}\n{\"format\":1,\"type\":\"commit\",\"seq\":2,\"writes\":[{\"type\":\"entry\",\"value\":{\"id\":3,\"conversationId\":1,\"kind\":\"vroom.message\",\"data\":{\"role\":\"user\",\"text\":\"Stage 1\"}}}]}\n{\"format\":1,\"type\":\"commit\",\"seq\":3,\"writes\":[{\"type\":\"entry\",\"value\":{\"id\":4,\"conversationId\":1,\"kind\":\"vroom.message\",\"data\":{\"role\":\"assistant\",\"text\":\"Stage 2\"}}}]}\n{\"format\":1,\"type\":\"commit\",\"seq\":4,\"writes\":[{\"type\":\"entry\",\"value\":{\"id\":5,\"conversationId\":1,\"kind\":\"vroom.message\",\"data\":{\"role\":\"user\",\"text\":\"Stage 3\"}}}]}\n{\"format\":1,\"type\":\"commit\",\"seq\":5,\"writes\":[{\"type\":\"entry\",\"value\":{\"id\":6,\"conversationId\":1,\"kind\":\"vroom.message\",\"data\":{\"role\":\"assistant\",\"text\":\"Stage 4\"}}}]}\n{\"format\":1,\"type\":\"commit\",\"seq\":6,\"writes\":[{\"type\":\"entry\",\"value\":{\"id\":7,\"conversationId\":1,\"kind\":\"vroom.message\",\"data\":{\"role\":\"user\",\"text\":\"Stage 5\"}}}]}\n{\"format\":1,\"type\":\"commit\",\"seq\":7,\"writes\":[{\"type\":\"entry\",\"value\":{\"id\":8,\"conversationId\":1,\"kind\":\"vroom.message\",\"data\":{\"role\":\"assistant\",\"text\":\"Stage 6\"}}}]}\n{\"format\":1,\"type\":\"commit\",\"seq\":8,\"writes\":[{\"type\":\"entry\",\"value\":{\"id\":9,\"conversationId\":1,\"kind\":\"vroom.message\",\"data\":{\"role\":\"user\",\"text\":\"Stage 7\"}}}]}\n{\"format\":1,\"type\":\"commit\",\"seq\":9,\"writes\":[{\"type\":\"entry\",\"value\":{\"id\":10,\"conversationId\":1,\"kind\":\"vroom.message\",\"data\":{\"role\":\"assistant\",\"text\":\"Stage 8\"}}}]}\n{\"format\":1,\"type\":\"commit\",\"seq\":10,\"writes\":[{\"type\":\"entry\",\"value\":{\"id\":11,\"conversationId\":1,\"kind\":\"vroom.message\",\"data\":{\"role\":\"user\",\"text\":\"Stage 9\"}}}]}\n{\"format\":1,\"type\":\"commit\",\"seq\":11,\"writes\":[{\"type\":\"entry\",\"value\":{\"id\":12,\"conversationId\":1,\"kind\":\"vroom.message\",\"data\":{\"role\":\"assistant\",\"text\":\"Stage 10\"}}}]}\n{\"format\":1,\"type\":\"commit\",\"seq\":12,\"writes\":[{\"type\":\"entry\",\"value\":{\"id\":13,\"conversationId\":1,\"kind\":\"vroom.message\",\"data\":{\"role\":\"user\",\"text\":\"Stage 11\"}}}]}\n{\"format\":1,\"type\":\"commit\",\"seq\":13,\"writes\":[{\"type\":\"entry\",\"value\":{\"id\":14,\"conversationId\":1,\"kind\":\"vroom.message\",\"data\":{\"role\":\"assistant\",\"text\":\"Stage 12\"}}}]}\n{\"format\":1,\"type\":\"commit\",\"seq\":14,\"writes\":[{\"type\":\"entry\",\"value\":{\"id\":15,\"conversationId\":1,\"kind\":\"vroom.message\",\"data\":{\"role\":\"user\",\"text\":\"Stage 13\"}}}]}\n{\"format\":1,\"type\":\"commit\",\"seq\":15,\"writes\":[{\"type\":\"entry\",\"value\":{\"id\":16,\"conversationId\":1,\"kind\":\"vroom.message\",\"data\":{\"role\":\"assistant\",\"text\":\"Stage 14\"}}}]}\n{\"format\":1,\"type\":\"commit\",\"seq\":16,\"writes\":[{\"type\":\"entry\",\"value\":{\"id\":17,\"conversationId\":1,\"kind\":\"vroom.message\",\"data\":{\"role\":\"user\",\"text\":\"Stage 15\"}}}]}\n{\"format\":1,\"type\":\"commit\",\"seq\":17,\"writes\":[{\"type\":\"entry\",\"value\":{\"id\":18,\"conversationId\":1,\"kind\":\"vroom.message\",\"data\":{\"role\":\"assistant\",\"text\":\"Stage 16\"}}}]}\n{\"format\":1,\"type\":\"commit\",\"seq\":18,\"writes\":[{\"type\":\"entry\",\"value\":{\"id\":19,\"conversationId\":1,\"kind\":\"vroom.message\",\"data\":{\"role\":\"user\",\"text\":\"Stage 17\"}}}]}\n{\"format\":1,\"type\":\"commit\",\"seq\":19,\"writes\":[{\"type\":\"entry\",\"value\":{\"id\":20,\"conversationId\":1,\"kind\":\"vroom.message\",\"data\":{\"role\":\"assistant\",\"text\":\"Stage 18\"}}}]}\n{\"format\":1,\"type\":\"commit\",\"seq\":20,\"writes\":[{\"type\":\"entry\",\"value\":{\"id\":21,\"conversationId\":1,\"kind\":\"vroom.message\",\"data\":{\"role\":\"user\",\"text\":\"Stage 19\"}}}]}\n{\"format\":1,\"type\":\"commit\",\"seq\":21,\"writes\":[{\"type\":\"entry\",\"value\":{\"id\":22,\"conversationId\":1,\"kind\":\"vroom.message\",\"data\":{\"role\":\"assistant\",\"text\":\"Stage 20\"}}}]}\n{\"format\":1,\"type\":\"commit\",\"seq\":22,\"writes\":[{\"type\":\"entry\",\"value\":{\"id\":23,\"conversationId\":1,\"kind\":\"vroom.message\",\"data\":{\"role\":\"user\",\"text\":\"Stage 21\"}}}]}\n{\"format\":1,\"type\":\"commit\",\"seq\":23,\"writes\":[{\"type\":\"entry\",\"value\":{\"id\":24,\"conversationId\":1,\"kind\":\"vroom.message\",\"data\":{\"role\":\"assistant\",\"text\":\"Stage 22\"}}}]}\n{\"format\":1,\"type\":\"commit\",\"seq\":24,\"writes\":[{\"type\":\"entry\",\"value\":{\"id\":25,\"conversationId\":1,\"kind\":\"vroom.message\",\"data\":{\"role\":\"user\",\"text\":\"Stage 23\"}}}]}\n{\"format\":1,\"type\":\"commit\",\"seq\":25,\"writes\":[{\"type\":\"entry\",\"value\":{\"id\":26,\"conversationId\":1,\"kind\":\"vroom.message\",\"data\":{\"role\":\"assistant\",\"text\":\"Stage 24\"}}}]}\n{\"format\":1,\"type\":\"commit\",\"seq\":26,\"writes\":[{\"type\":\"entry\",\"value\":{\"id\":27,\"conversationId\":1,\"kind\":\"vroom.message\",\"data\":{\"role\":\"user\",\"text\":\"Stage 25\"}}}]}\n{\"format\":1,\"type\":\"commit\",\"seq\":27,\"writes\":[{\"type\":\"entry\",\"value\":{\"id\":28,\"conversationId\":1,\"kind\":\"vroom.message\",\"data\":{\"role\":\"assistant\",\"text\":\"Stage 26\"}}}]}\n{\"format\":1,\"type\":\"commit\",\"seq\":28,\"writes\":[{\"type\":\"entry\",\"value\":{\"id\":29,\"conversationId\":1,\"kind\":\"vroom.message\",\"data\":{\"role\":\"user\",\"text\":\"Stage 27\"}}}]}\n{\"format\":1,\"type\":\"commit\",\"seq\":29,\"writes\":[{\"type\":\"entry\",\"value\":{\"id\":30,\"conversationId\":1,\"kind\":\"vroom.message\",\"data\":{\"role\":\"assistant\",\"text\":\"Stage 28\"}}}]}\n{\"format\":1,\"type\":\"commit\",\"seq\":30,\"writes\":[{\"type\":\"entry\",\"value\":{\"id\":31,\"conversationId\":1,\"kind\":\"vroom.message\",\"data\":{\"role\":\"user\",\"text\":\"Stage 29\"}}}]}\n{\"format\":1,\"type\":\"commit\",\"seq\":31,\"writes\":[{\"type\":\"entry\",\"value\":{\"id\":32,\"conversationId\":1,\"kind\":\"vroom.message\",\"data\":{\"role\":\"assistant\",\"text\":\"Stage 30\"}}}]}\n{\"format\":1,\"type\":\"commit\",\"seq\":32,\"writes\":[{\"type\":\"entry\",\"value\":{\"id\":33,\"conversationId\":1,\"kind\":\"vroom.message\",\"data\":{\"role\":\"user\",\"text\":\"Stage 31\"}}}]}\n{\"format\":1,\"type\":\"commit\",\"seq\":33,\"writes\":[{\"type\":\"entry\",\"value\":{\"id\":34,\"conversationId\":1,\"kind\":\"vroom.message\",\"data\":{\"role\":\"assistant\",\"text\":\"Stage 32\"}}}]}\n{\"format\":1,\"type\":\"commit\",\"seq\":34,\"writes\":[{\"type\":\"entry\",\"value\":{\"id\":35,\"conversationId\":1,\"kind\":\"vroom.message\",\"data\":{\"role\":\"user\",\"text\":\"Stage 33\"}}}]}\n{\"format\":1,\"type\":\"commit\",\"seq\":35,\"writes\":[{\"type\":\"entry\",\"value\":{\"id\":36,\"conversationId\":1,\"kind\":\"vroom.message\",\"data\":{\"role\":\"assistant\",\"text\":\"Stage 34\"}}}]}\n{\"format\":1,\"type\":\"commit\",\"seq\":36,\"writes\":[{\"type\":\"entry\",\"value\":{\"id\":37,\"conversationId\":1,\"kind\":\"vroom.message\",\"data\":{\"role\":\"user\",\"text\":\"Stage 35\"}}}]}\n{\"format\":1,\"type\":\"commit\",\"seq\":37,\"writes\":[{\"type\":\"entry\",\"value\":{\"id\":38,\"conversationId\":1,\"kind\":\"vroom.message\",\"data\":{\"role\":\"assistant\",\"text\":\"Stage 36\"}}}]}\n{\"format\":1,\"type\":\"commit\",\"seq\":38,\"writes\":[{\"type\":\"entry\",\"value\":{\"id\":39,\"conversationId\":1,\"kind\":\"vroom.message\",\"data\":{\"role\":\"user\",\"text\":\"Stage 37\"}}}]}\n{\"format\":1,\"type\":\"commit\",\"seq\":39,\"writes\":[{\"type\":\"entry\",\"value\":{\"id\":40,\"conversationId\":1,\"kind\":\"vroom.message\",\"data\":{\"role\":\"assistant\",\"text\":\"Stage 38\"}}}]}\n{\"format\":1,\"type\":\"commit\",\"seq\":40,\"writes\":[{\"type\":\"entry\",\"value\":{\"id\":41,\"conversationId\":1,\"kind\":\"vroom.message\",\"data\":{\"role\":\"user\",\"text\":\"Stage 39\"}}}]}\n{\"format\":1,\"type\":\"commit\",\"seq\":41,\"writes\":[{\"type\":\"entry\",\"value\":{\"id\":42,\"conversationId\":1,\"kind\":\"vroom.message\",\"data\":{\"role\":\"assistant\",\"text\":\"Stage 40\"}}}]}\n{\"format\":1,\"type\":\"commit\",\"seq\":42,\"writes\":[{\"type\":\"entry\",\"value\":{\"id\":43,\"conversationId\":1,\"kind\":\"vroom.message\",\"data\":{\"role\":\"user\",\"text\":\"Stage 41\"}}}]}\n{\"format\":1,\"type\":\"commit\",\"seq\":43,\"writes\":[{\"type\":\"entry\",\"value\":{\"id\":44,\"conversationId\":1,\"kind\":\"vroom.message\",\"data\":{\"role\":\"assistant\",\"text\":\"Stage 42\"}}}]}\n{\"format\":1,\"type\":\"commit\",\"seq\":44,\"writes\":[{\"type\":\"entry\",\"value\":{\"id\":45,\"conversationId\":1,\"kind\":\"vroom.message\",\"data\":{\"role\":\"user\",\"text\":\"Stage 43\"}}}]}\n{\"format\":1,\"type\":\"commit\",\"seq\":45,\"writes\":[{\"type\":\"entry\",\"value\":{\"id\":46,\"conversationId\":1,\"kind\":\"vroom.message\",\"data\":{\"role\":\"assistant\",\"text\":\"Stage 44\"}}}]}\n{\"format\":1,\"type\":\"commit\",\"seq\":46,\"writes\":[{\"type\":\"entry\",\"value\":{\"id\":47,\"conversationId\":1,\"kind\":\"vroom.message\",\"data\":{\"role\":\"user\",\"text\":\"Stage 45\"}}}]}\n{\"format\":1,\"type\":\"commit\",\"seq\":47,\"writes\":[{\"type\":\"entry\",\"value\":{\"id\":48,\"conversationId\":1,\"kind\":\"vroom.message\",\"data\":{\"role\":\"assistant\",\"text\":\"Stage 46\"}}}]}\n{\"format\":1,\"type\":\"commit\",\"seq\":48,\"writes\":[{\"type\":\"entry\",\"value\":{\"id\":49,\"conversationId\":1,\"kind\":\"vroom.message\",\"data\":{\"role\":\"user\",\"text\":\"Stage 47\"}}}]}\n{\"format\":1,\"type\":\"commit\",\"seq\":49,\"writes\":[{\"type\":\"entry\",\"value\":{\"id\":50,\"conversationId\":1,\"kind\":\"vroom.message\",\"data\":{\"role\":\"assistant\",\"text\":\"Stage 48\"}}}]}\n{\"format\":1,\"type\":\"commit\",\"seq\":50,\"writes\":[{\"type\":\"entry\",\"value\":{\"id\":51,\"conversationId\":1,\"kind\":\"vroom.message\",\"data\":{\"role\":\"user\",\"text\":\"Stage 49\"}}}]}\n{\"format\":1,\"type\":\"commit\",\"seq\":51,\"writes\":[{\"type\":\"entry\",\"value\":{\"id\":52,\"conversationId\":1,\"kind\":\"vroom.message\",\"data\":{\"role\":\"assistant\",\"text\":\"Stage 50\"}}}]}\n{\"format\":1,\"type\":\"commit\",\"seq\":52,\"writes\":[{\"type\":\"entry\",\"value\":{\"id\":53,\"conversationId\":1,\"kind\":\"vroom.message\",\"data\":{\"role\":\"user\",\"text\":\"Stage 51\"}}}]}\n{\"format\":1,\"type\":\"commit\",\"seq\":53,\"writes\":[{\"type\":\"entry\",\"value\":{\"id\":54,\"conversationId\":1,\"kind\":\"vroom.message\",\"data\":{\"role\":\"assistant\",\"text\":\"Stage 52\"}}}]}\n{\"format\":1,\"type\":\"commit\",\"seq\":54,\"writes\":[{\"type\":\"entry\",\"value\":{\"id\":55,\"conversationId\":1,\"kind\":\"vroom.message\",\"data\":{\"role\":\"user\",\"text\":\"Stage 53\"}}}]}\n{\"format\":1,\"type\":\"commit\",\"seq\":55,\"writes\":[{\"type\":\"entry\",\"value\":{\"id\":56,\"conversationId\":1,\"kind\":\"vroom.message\",\"data\":{\"role\":\"assistant\",\"text\":\"Stage 54\"}}}]}\n{\"format\":1,\"type\":\"commit\",\"seq\":56,\"writes\":[{\"type\":\"entry\",\"value\":{\"id\":57,\"conversationId\":1,\"kind\":\"vroom.message\",\"data\":{\"role\":\"user\",\"text\":\"Stage 55\"}}}]}\n{\"format\":1,\"type\":\"commit\",\"seq\":57,\"writes\":[{\"type\":\"entry\",\"value\":{\"id\":58,\"conversationId\":1,\"kind\":\"vroom.message\",\"data\":{\"role\":\"assistant\",\"text\":\"Stage 56\"}}}]}\n{\"format\":1,\"type\":\"commit\",\"seq\":58,\"writes\":[{\"type\":\"entry\",\"value\":{\"id\":59,\"conversationId\":1,\"kind\":\"vroom.message\",\"data\":{\"role\":\"user\",\"text\":\"Stage 57\"}}}]}\n{\"format\":1,\"type\":\"commit\",\"seq\":59,\"writes\":[{\"type\":\"entry\",\"value\":{\"id\":60,\"conversationId\":1,\"kind\":\"vroom.message\",\"data\":{\"role\":\"assistant\",\"text\":\"Stage 58\"}}}]}\n{\"format\":1,\"type\":\"commit\",\"seq\":60,\"writes\":[{\"type\":\"entry\",\"value\":{\"id\":61,\"conversationId\":1,\"kind\":\"vroom.message\",\"data\":{\"role\":\"user\",\"text\":\"Stage 59\"}}}]}\n{\"format\":1,\"type\":\"commit\",\"seq\":61,\"writes\":[{\"type\":\"entry\",\"value\":{\"id\":62,\"conversationId\":1,\"kind\":\"vroom.message\",\"data\":{\"role\":\"assistant\",\"text\":\"Stage 60\"}}}]}\n{\"format\":1,\"type\":\"commit\",\"seq\":62,\"writes\":[{\"type\":\"entry\",\"value\":{\"id\":63,\"conversationId\":1,\"kind\":\"vroom.message\",\"data\":{\"role\":\"user\",\"text\":\"Stage 61\"}}}]}\n{\"format\":1,\"type\":\"commit\",\"seq\":63,\"writes\":[{\"type\":\"entry\",\"value\":{\"id\":64,\"conversationId\":1,\"kind\":\"vroom.message\",\"data\":{\"role\":\"assistant\",\"text\":\"Stage 62\"}}}]}\n{\"format\":1,\"type\":\"commit\",\"seq\":64,\"writes\":[{\"type\":\"entry\",\"value\":{\"id\":65,\"conversationId\":1,\"kind\":\"vroom.message\",\"data\":{\"role\":\"user\",\"text\":\"Stage 63\"}}}]}\n{\"format\":1,\"type\":\"commit\",\"seq\":65,\"writes\":[{\"type\":\"entry\",\"value\":{\"id\":66,\"conversationId\":1,\"kind\":\"vroom.message\",\"data\":{\"role\":\"assistant\",\"text\":\"Stage 64\"}}}]}\n{\"format\":1,\"type\":\"commit\",\"seq\":66,\"writes\":[{\"type\":\"entry\",\"value\":{\"id\":67,\"conversationId\":1,\"kind\":\"vroom.message\",\"data\":{\"role\":\"user\",\"text\":\"Stage 65\"}}}]}\n{\"format\":1,\"type\":\"commit\",\"seq\":67,\"writes\":[{\"type\":\"entry\",\"value\":{\"id\":68,\"conversationId\":1,\"kind\":\"vroom.message\",\"data\":{\"role\":\"assistant\",\"text\":\"Stage 66\"}}}]}\n{\"format\":1,\"type\":\"commit\",\"seq\":68,\"writes\":[{\"type\":\"entry\",\"value\":{\"id\":69,\"conversationId\":1,\"kind\":\"vroom.message\",\"data\":{\"role\":\"user\",\"text\":\"Stage 67\"}}}]}\n{\"format\":1,\"type\":\"commit\",\"seq\":69,\"writes\":[{\"type\":\"entry\",\"value\":{\"id\":70,\"conversationId\":1,\"kind\":\"vroom.message\",\"data\":{\"role\":\"assistant\",\"text\":\"Stage 68\"}}}]}\n{\"format\":1,\"type\":\"commit\",\"seq\":70,\"writes\":[{\"type\":\"entry\",\"value\":{\"id\":71,\"conversationId\":1,\"kind\":\"vroom.message\",\"data\":{\"role\":\"user\",\"text\":\"Stage 69\"}}}]}\n{\"format\":1,\"type\":\"commit\",\"seq\":71,\"writes\":[{\"type\":\"entry\",\"value\":{\"id\":72,\"conversationId\":1,\"kind\":\"vroom.message\",\"data\":{\"role\":\"assistant\",\"text\":\"Stage 70\"}}}]}\n{\"format\":1,\"type\":\"commit\",\"seq\":72,\"writes\":[{\"type\":\"entry\",\"value\":{\"id\":73,\"conversationId\":1,\"kind\":\"vroom.message\",\"data\":{\"role\":\"user\",\"text\":\"Stage 71\"}}}]}\n{\"format\":1,\"type\":\"commit\",\"seq\":73,\"writes\":[{\"type\":\"entry\",\"value\":{\"id\":74,\"conversationId\":1,\"kind\":\"vroom.message\",\"data\":{\"role\":\"assistant\",\"text\":\"Stage 72\"}}}]}\n{\"format\":1,\"type\":\"commit\",\"seq\":74,\"writes\":[{\"type\":\"entry\",\"value\":{\"id\":75,\"conversationId\":1,\"kind\":\"vroom.message\",\"data\":{\"role\":\"user\",\"text\":\"Stage 73\"}}}]}\n{\"format\":1,\"type\":\"commit\",\"seq\":75,\"writes\":[{\"type\":\"entry\",\"value\":{\"id\":76,\"conversationId\":1,\"kind\":\"vroom.message\",\"data\":{\"role\":\"assistant\",\"text\":\"Stage 74\"}}}]}\n{\"format\":1,\"type\":\"commit\",\"seq\":76,\"writes\":[{\"type\":\"entry\",\"value\":{\"id\":77,\"conversationId\":1,\"kind\":\"vroom.message\",\"data\":{\"role\":\"user\",\"text\":\"Stage 75\"}}}]}\n{\"format\":1,\"type\":\"commit\",\"seq\":77,\"writes\":[{\"type\":\"entry\",\"value\":{\"id\":78,\"conversationId\":1,\"kind\":\"vroom.message\",\"data\":{\"role\":\"assistant\",\"text\":\"Stage 76\"}}}]}\n{\"format\":1,\"type\":\"commit\",\"seq\":78,\"writes\":[{\"type\":\"entry\",\"value\":{\"id\":79,\"conversationId\":1,\"kind\":\"vroom.message\",\"data\":{\"role\":\"user\",\"text\":\"Stage 77\"}}}]}\n{\"format\":1,\"type\":\"commit\",\"seq\":79,\"writes\":[{\"type\":\"entry\",\"value\":{\"id\":80,\"conversationId\":1,\"kind\":\"vroom.message\",\"data\":{\"role\":\"assistant\",\"text\":\"Stage 78\"}}}]}\n{\"format\":1,\"type\":\"commit\",\"seq\":80,\"writes\":[{\"type\":\"entry\",\"value\":{\"id\":81,\"conversationId\":1,\"kind\":\"vroom.message\",\"data\":{\"role\":\"user\",\"text\":\"Stage 79\"}}}]}\n{\"format\":1,\"type\":\"commit\",\"seq\":81,\"writes\":[{\"type\":\"entry\",\"value\":{\"id\":82,\"conversationId\":1,\"kind\":\"vroom.message\",\"data\":{\"role\":\"assistant\",\"text\":\"Stage 80\"}}}]}\n{\"format\":1,\"type\":\"commit\",\"seq\":82,\"writes\":[{\"type\":\"entry\",\"value\":{\"id\":83,\"conversationId\":1,\"kind\":\"vroom.message\",\"data\":{\"role\":\"user\",\"text\":\"Stage 81\"}}}]}\n{\"format\":1,\"type\":\"commit\",\"seq\":83,\"writes\":[{\"type\":\"entry\",\"value\":{\"id\":84,\"conversationId\":1,\"kind\":\"vroom.message\",\"data\":{\"role\":\"assistant\",\"text\":\"Stage 82\"}}}]}\n{\"format\":1,\"type\":\"commit\",\"seq\":84,\"writes\":[{\"type\":\"entry\",\"value\":{\"id\":85,\"conversationId\":1,\"kind\":\"vroom.message\",\"data\":{\"role\":\"user\",\"text\":\"Stage 83\"}}}]}\n{\"format\":1,\"type\":\"commit\",\"seq\":85,\"writes\":[{\"type\":\"entry\",\"value\":{\"id\":86,\"conversationId\":1,\"kind\":\"vroom.message\",\"data\":{\"role\":\"assistant\",\"text\":\"Stage 84\"}}}]}\n{\"format\":1,\"type\":\"commit\",\"seq\":86,\"writes\":[{\"type\":\"entry\",\"value\":{\"id\":87,\"conversationId\":1,\"kind\":\"vroom.message\",\"data\":{\"role\":\"user\",\"text\":\"Stage 85\"}}}]}\n{\"format\":1,\"type\":\"commit\",\"seq\":87,\"writes\":[{\"type\":\"entry\",\"value\":{\"id\":88,\"conversationId\":1,\"kind\":\"vroom.message\",\"data\":{\"role\":\"assistant\",\"text\":\"Stage 86\"}}}]}\n{\"format\":1,\"type\":\"commit\",\"seq\":88,\"writes\":[{\"type\":\"entry\",\"value\":{\"id\":89,\"conversationId\":1,\"kind\":\"vroom.message\",\"data\":{\"role\":\"user\",\"text\":\"Stage 87\"}}}]}\n{\"format\":1,\"type\":\"commit\",\"seq\":89,\"writes\":[{\"type\":\"entry\",\"value\":{\"id\":90,\"conversationId\":1,\"kind\":\"vroom.message\",\"data\":{\"role\":\"assistant\",\"text\":\"Stage 88\"}}}]}\n{\"format\":1,\"type\":\"commit\",\"seq\":90,\"writes\":[{\"type\":\"entry\",\"value\":{\"id\":91,\"conversationId\":1,\"kind\":\"vroom.message\",\"data\":{\"role\":\"user\",\"text\":\"Stage 89\"}}}]}\n{\"format\":1,\"type\":\"commit\",\"seq\":91,\"writes\":[{\"type\":\"entry\",\"value\":{\"id\":92,\"conversationId\":1,\"kind\":\"vroom.message\",\"data\":{\"role\":\"assistant\",\"text\":\"Stage 90\"}}}]}\n{\"format\":1,\"type\":\"commit\",\"seq\":92,\"writes\":[{\"type\":\"entry\",\"value\":{\"id\":93,\"conversationId\":1,\"kind\":\"vroom.message\",\"data\":{\"role\":\"user\",\"text\":\"Stage 91\"}}}]}\n{\"format\":1,\"type\":\"commit\",\"seq\":93,\"writes\":[{\"type\":\"entry\",\"value\":{\"id\":94,\"conversationId\":1,\"kind\":\"vroom.message\",\"data\":{\"role\":\"assistant\",\"text\":\"Stage 92\"}}}]}\n{\"format\":1,\"type\":\"commit\",\"seq\":94,\"writes\":[{\"type\":\"entry\",\"value\":{\"id\":95,\"conversationId\":1,\"kind\":\"vroom.message\",\"data\":{\"role\":\"user\",\"text\":\"Stage 93\"}}}]}\n{\"format\":1,\"type\":\"commit\",\"seq\":95,\"writes\":[{\"type\":\"entry\",\"value\":{\"id\":96,\"conversationId\":1,\"kind\":\"vroom.message\",\"data\":{\"role\":\"assistant\",\"text\":\"Stage 94\"}}}]}\n{\"format\":1,\"type\":\"commit\",\"seq\":96,\"writes\":[{\"type\":\"entry\",\"value\":{\"id\":97,\"conversationId\":1,\"kind\":\"vroom.message\",\"data\":{\"role\":\"user\",\"text\":\"Stage 95\"}}}]}\n{\"format\":1,\"type\":\"commit\",\"seq\":97,\"writes\":[{\"type\":\"entry\",\"value\":{\"id\":98,\"conversationId\":1,\"kind\":\"vroom.message\",\"data\":{\"role\":\"assistant\",\"text\":\"Stage 96\"}}}]}\n{\"format\":1,\"type\":\"commit\",\"seq\":98,\"writes\":[{\"type\":\"entry\",\"value\":{\"id\":99,\"conversationId\":1,\"kind\":\"vroom.message\",\"data\":{\"role\":\"user\",\"text\":\"Stage 97\"}}}]}\n{\"format\":1,\"type\":\"commit\",\"seq\":99,\"writes\":[{\"type\":\"entry\",\"value\":{\"id\":100,\"conversationId\":1,\"kind\":\"vroom.message\",\"data\":{\"role\":\"assistant\",\"text\":\"Stage 98\"}}}]}\n{\"format\":1,\"type\":\"commit\",\"seq\":100,\"writes\":[{\"type\":\"entry\",\"value\":{\"id\":101,\"conversationId\":1,\"kind\":\"vroom.message\",\"data\":{\"role\":\"user\",\"text\":\"Stage 99\"}}}]}\n{\"format\":1,\"type\":\"commit\",\"seq\":101,\"writes\":[{\"type\":\"entry\",\"value\":{\"id\":102,\"conversationId\":1,\"kind\":\"vroom.message\",\"data\":{\"role\":\"assistant\",\"text\":\"Stage 100\"}}}]}\n{\"format\":1,\"type\":\"commit\",\"seq\":102,\"writes\":[{\"type\":\"entry\",\"value\":{\"id\":103,\"conversationId\":1,\"kind\":\"vroom.message\",\"data\":{\"role\":\"user\",\"text\":\"Stage 101\"}}}]}\n{\"format\":1,\"type\":\"commit\",\"seq\":103,\"writes\":[{\"type\":\"entry\",\"value\":{\"id\":104,\"conversationId\":1,\"kind\":\"vroom.message\",\"data\":{\"role\":\"assistant\",\"text\":\"Stage 102\"}}}]}\n{\"format\":1,\"type\":\"commit\",\"seq\":104,\"writes\":[{\"type\":\"entry\",\"value\":{\"id\":105,\"conversationId\":1,\"kind\":\"vroom.message\",\"data\":{\"role\":\"user\",\"text\":\"Stage 103\"}}}]}\n",
+      "cuts": [
+        {
+          "length": 17734,
+          "completeBytes": 17734,
+          "entries": 103
+        },
+        {
+          "length": 287,
+          "completeBytes": 287,
+          "entries": 0
+        },
+        {
+          "length": 288,
+          "completeBytes": 287,
+          "entries": 0
+        },
+        {
+          "length": 17733,
+          "completeBytes": 17564,
+          "entries": 102
+        },
+        {
+          "length": 17564,
+          "completeBytes": 17564,
+          "entries": 102
+        },
+        {
+          "length": 17375,
+          "completeBytes": 17219,
+          "entries": 100
+        }
+      ]
+    }
+  ]
+}

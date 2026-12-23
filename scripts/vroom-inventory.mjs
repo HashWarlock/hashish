@@ -1,6 +1,6 @@
 // Read git objects only. No checkout, package installation or Pi execution.
 import { execFileSync } from 'node:child_process';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { strict as assert } from 'node:assert';
 
@@ -9,7 +9,7 @@ const repo = process.argv[2];
 if (!repo || !['--write', '--check'].includes(process.argv[3])) {
   throw new Error('Usage: node scripts/vroom-inventory.mjs <pi-repository> --check|--write');
 }
-const git = (...args) => execFileSync('git', ['-C', repo, ...args], { encoding:'utf8', maxBuffer:16*1024*1024 });
+const git = (...args) => execFileSync('git', ['--no-replace-objects', '-C', repo, ...args], { encoding:'utf8', maxBuffer:16*1024*1024 });
 const ls = path => git('ls-tree', '-z', '--name-only', revision + ':' + path).split('\0').filter(Boolean);
 const files = path => git('ls-tree', '-rz', '--name-only', revision + ':' + path).split('\0').filter(Boolean);
 const inventory = { repository:'https://github.com/earendil-works/pi', revision, projects:{} };
@@ -30,4 +30,46 @@ for (const path of ['apps/roam','packages/durable','packages/chord']) {
 const file = new URL('../docs/vroom/upstream.json', import.meta.url);
 const output = JSON.stringify(inventory, null, 2) + '\n';
 if (process.argv[3] === '--write') writeFileSync(file, output);
-else assert.equal(output, readFileSync(file, 'utf8'), 'Reference inventory differs');
+else {
+  assert.equal(output, readFileSync(file, 'utf8'), 'Reference inventory differs');
+  checkComparisons();
+}
+
+// Make a missing comparison, test or stale source location fail the same
+// isolated job as the corresponding behavior check. Never follow a URL.
+function checkComparisons() {
+  const doc = new URL('comparisons.md',file);
+  const text = readFileSync(doc,'utf8');
+  const scripts = readdirSync(new URL('.',import.meta.url)).filter(f=>/^vroom-.*-conformance\.mjs$/.test(f));
+  const linked = [];
+  const used = new Set();
+  for (const line of text.split(/\r?\n/).filter(s=>s.startsWith('| ['))) {
+    const [,generator,source,impl,tests] = line.split('|');
+    const script = generator.match(/\(\.\.\/\.\.\/scripts\/(vroom-.*-conformance\.mjs)\)/)?.[1];
+    assert.ok(script,'Missing comparison script in '+generator);
+    linked.push(script);
+    assert.match(source,/\]\[pi-/,script+' needs a source reference');
+    for (const [,key] of source.matchAll(/\]\[(pi-[^\]]+)\]/g)) used.add(key);
+    assert.match(impl,/\.v(?:#L\d+)?\)/,script+' needs a V implementation');
+    assert.match(tests,/(_test\.v|\.test\.mjs)(?:#L\d+)?\)/,script+' needs a test');
+    for (const [,path] of (impl+tests).matchAll(/\]\((\.\.\/\.\.\/[^)#]+)(?:#[^)]+)?\)/g)) {
+      assert.ok(statSync(new URL(path,doc)).isFile(),path);
+    }
+  }
+  assert.deepEqual(linked.sort(),scripts.sort(),'Every comparison must have exactly one row');
+  assert.ok(text.includes('These '+scripts.length+' comparisons use Pi'), 'Stale comparison count');
+  const prefix = inventory.repository+'/blob/'+revision+'/';
+  const definitions = [];
+  const sources = new Map();
+  for (const [,key,url] of text.matchAll(/^\[(pi-[^\]]+)\]: (\S+)/gm)) {
+    definitions.push(key);
+    assert.ok(url.startsWith(prefix),key+' uses a different revision');
+    const target = url.slice(prefix.length).match(/^((?:apps|packages)\/[^#]+\.tsx?)#L([1-9]\d*)$/);
+    assert.ok(target,'Missing pinned source line for '+key);
+    const [,path,number] = target;
+    if (!sources.has(path)) sources.set(path,git('cat-file','blob',revision+':'+path).split('\n'));
+    assert.ok(sources.get(path)[Number(number)-1]?.trim(),'Missing line for '+key);
+  }
+  assert.deepEqual(definitions.sort(),[...used].sort(),'Source references and definitions differ');
+  console.log('Vroom inventory',linked.length,'comparisons,',used.size,'pinned source references');
+}

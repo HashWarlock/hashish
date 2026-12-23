@@ -1,0 +1,2087 @@
+{
+  "revision": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "limits": {
+    "PAGE_BATCH_SPANS": 100,
+    "WORKER_BATCH_ROWS": 1000
+  },
+  "steps": 105,
+  "calls": 17,
+  "traces": [
+    {
+      "name": "page waits for a span, then omits all eligible metrics",
+      "role": "page",
+      "capacity": 5,
+      "frames": [
+        {
+          "action": {
+            "op": "add",
+            "first": 1,
+            "spans": 0,
+            "metrics": 1,
+            "interval": 0
+          },
+          "active": false,
+          "pending": 0,
+          "releases": 0,
+          "queued": 0,
+          "droppedSpans": 0,
+          "droppedMeasurements": 0,
+          "closed": false,
+          "partial": true,
+          "stopped": false
+        },
+        {
+          "action": {
+            "op": "bind",
+            "state": "live"
+          },
+          "active": false,
+          "pending": 0,
+          "releases": 0,
+          "queued": 0,
+          "droppedSpans": 0,
+          "droppedMeasurements": 0,
+          "closed": false,
+          "partial": true,
+          "stopped": false
+        },
+        {
+          "action": {
+            "op": "send",
+            "partial": [
+              true
+            ]
+          },
+          "active": false,
+          "pending": 0,
+          "releases": 0,
+          "queued": 0,
+          "droppedSpans": 0,
+          "droppedMeasurements": 0,
+          "closed": false,
+          "partial": true,
+          "stopped": false
+        },
+        {
+          "action": {
+            "op": "time",
+            "ms": 10000
+          },
+          "active": false,
+          "pending": 0,
+          "releases": 0,
+          "queued": 0,
+          "droppedSpans": 0,
+          "droppedMeasurements": 0,
+          "closed": true,
+          "partial": true,
+          "stopped": false
+        },
+        {
+          "action": {
+            "op": "send",
+            "partial": [
+              false
+            ]
+          },
+          "active": false,
+          "pending": 0,
+          "releases": 0,
+          "queued": 0,
+          "droppedSpans": 0,
+          "droppedMeasurements": 0,
+          "closed": true,
+          "partial": true,
+          "stopped": false
+        },
+        {
+          "action": {
+            "op": "add",
+            "first": 2,
+            "spans": 1,
+            "metrics": 1,
+            "interval": 10000
+          },
+          "active": false,
+          "pending": 0,
+          "releases": 0,
+          "queued": 1,
+          "droppedSpans": 0,
+          "droppedMeasurements": 0,
+          "closed": true,
+          "partial": true,
+          "stopped": false
+        },
+        {
+          "action": {
+            "op": "send",
+            "partial": [
+              false
+            ]
+          },
+          "output": {
+            "spans": [
+              [
+                2,
+                1
+              ]
+            ]
+          },
+          "active": true,
+          "pending": 1,
+          "releases": 0,
+          "queued": 0,
+          "droppedSpans": 0,
+          "droppedMeasurements": 0,
+          "closed": false,
+          "partial": true,
+          "stopped": false
+        },
+        {
+          "action": {
+            "op": "complete",
+            "result": "ok"
+          },
+          "active": false,
+          "pending": 0,
+          "releases": 0,
+          "queued": 0,
+          "droppedSpans": 0,
+          "droppedMeasurements": 0,
+          "closed": false,
+          "partial": true,
+          "stopped": false
+        },
+        {
+          "action": {
+            "op": "send",
+            "partial": [
+              true
+            ]
+          },
+          "active": false,
+          "pending": 0,
+          "releases": 0,
+          "queued": 0,
+          "droppedSpans": 0,
+          "droppedMeasurements": 0,
+          "closed": false,
+          "partial": true,
+          "stopped": false
+        },
+        {
+          "action": {
+            "op": "add",
+            "first": 3,
+            "spans": 1,
+            "metrics": 0,
+            "interval": 0
+          },
+          "active": false,
+          "pending": 0,
+          "releases": 0,
+          "queued": 1,
+          "droppedSpans": 0,
+          "droppedMeasurements": 0,
+          "closed": true,
+          "partial": true,
+          "stopped": false
+        },
+        {
+          "action": {
+            "op": "send",
+            "partial": [
+              true
+            ]
+          },
+          "output": {
+            "spans": [
+              [
+                3,
+                1
+              ]
+            ]
+          },
+          "active": true,
+          "pending": 1,
+          "releases": 0,
+          "queued": 0,
+          "droppedSpans": 0,
+          "droppedMeasurements": 0,
+          "closed": false,
+          "partial": false,
+          "stopped": false
+        },
+        {
+          "action": {
+            "op": "complete",
+            "result": "ok"
+          },
+          "active": false,
+          "pending": 0,
+          "releases": 0,
+          "queued": 0,
+          "droppedSpans": 0,
+          "droppedMeasurements": 0,
+          "closed": false,
+          "partial": false,
+          "stopped": false
+        },
+        {
+          "action": {
+            "op": "send",
+            "partial": [
+              true
+            ]
+          },
+          "active": false,
+          "pending": 0,
+          "releases": 0,
+          "queued": 0,
+          "droppedSpans": 0,
+          "droppedMeasurements": 0,
+          "closed": false,
+          "partial": false,
+          "stopped": false
+        },
+        {
+          "action": {
+            "op": "stop"
+          },
+          "active": false,
+          "pending": 0,
+          "releases": 1,
+          "queued": 0,
+          "droppedSpans": 0,
+          "droppedMeasurements": 0,
+          "closed": false,
+          "partial": false,
+          "stopped": false
+        }
+      ],
+      "remaining": {
+        "spans": [],
+        "metrics": []
+      }
+    },
+    {
+      "name": "unbound page rotates 100 spans and restores metrics",
+      "role": "page",
+      "capacity": 120,
+      "frames": [
+        {
+          "action": {
+            "op": "add",
+            "first": 1,
+            "spans": 102,
+            "metrics": 2,
+            "interval": 0
+          },
+          "active": false,
+          "pending": 0,
+          "releases": 0,
+          "queued": 102,
+          "droppedSpans": 0,
+          "droppedMeasurements": 0,
+          "closed": true,
+          "partial": true,
+          "stopped": false
+        },
+        {
+          "action": {
+            "op": "send",
+            "partial": [
+              true
+            ]
+          },
+          "active": false,
+          "pending": 0,
+          "releases": 0,
+          "queued": 102,
+          "droppedSpans": 0,
+          "droppedMeasurements": 0,
+          "closed": true,
+          "partial": true,
+          "stopped": false
+        },
+        {
+          "action": {
+            "op": "bind",
+            "state": "live"
+          },
+          "active": false,
+          "pending": 0,
+          "releases": 0,
+          "queued": 102,
+          "droppedSpans": 0,
+          "droppedMeasurements": 0,
+          "closed": true,
+          "partial": true,
+          "stopped": false
+        },
+        {
+          "action": {
+            "op": "send",
+            "partial": [
+              true,
+              true
+            ]
+          },
+          "output": {
+            "spans": [
+              [
+                101,
+                2
+              ],
+              [
+                1,
+                98
+              ]
+            ]
+          },
+          "active": true,
+          "pending": 2,
+          "releases": 0,
+          "queued": 2,
+          "droppedSpans": 0,
+          "droppedMeasurements": 0,
+          "closed": true,
+          "partial": true,
+          "stopped": false
+        },
+        {
+          "action": {
+            "op": "complete",
+            "result": "ok"
+          },
+          "output": {
+            "spans": [
+              [
+                99,
+                2
+              ]
+            ]
+          },
+          "active": true,
+          "pending": 1,
+          "releases": 0,
+          "queued": 0,
+          "droppedSpans": 0,
+          "droppedMeasurements": 0,
+          "closed": false,
+          "partial": false,
+          "stopped": false
+        },
+        {
+          "action": {
+            "op": "complete",
+            "result": "loss"
+          },
+          "active": false,
+          "pending": 0,
+          "releases": 0,
+          "queued": 0,
+          "droppedSpans": 0,
+          "droppedMeasurements": 0,
+          "closed": false,
+          "partial": false,
+          "stopped": false
+        },
+        {
+          "action": {
+            "op": "send",
+            "partial": [
+              false
+            ]
+          },
+          "active": false,
+          "pending": 0,
+          "releases": 0,
+          "queued": 0,
+          "droppedSpans": 0,
+          "droppedMeasurements": 0,
+          "closed": false,
+          "partial": false,
+          "stopped": false
+        },
+        {
+          "action": {
+            "op": "stop"
+          },
+          "active": false,
+          "pending": 0,
+          "releases": 1,
+          "queued": 0,
+          "droppedSpans": 0,
+          "droppedMeasurements": 0,
+          "closed": false,
+          "partial": false,
+          "stopped": false
+        }
+      ],
+      "remaining": {
+        "spans": [],
+        "metrics": []
+      }
+    },
+    {
+      "name": "worker waits through a missing grant and rejected delivery",
+      "role": "worker",
+      "capacity": 4,
+      "frames": [
+        {
+          "action": {
+            "op": "add",
+            "first": 1,
+            "spans": 1,
+            "metrics": 1,
+            "interval": 0
+          },
+          "active": false,
+          "pending": 0,
+          "releases": 0,
+          "queued": 1,
+          "droppedSpans": 0,
+          "droppedMeasurements": 0,
+          "closed": true,
+          "partial": true,
+          "stopped": false
+        },
+        {
+          "action": {
+            "op": "send",
+            "partial": [
+              true
+            ]
+          },
+          "active": false,
+          "pending": 0,
+          "releases": 0,
+          "queued": 1,
+          "droppedSpans": 0,
+          "droppedMeasurements": 0,
+          "closed": true,
+          "partial": true,
+          "stopped": false
+        },
+        {
+          "action": {
+            "op": "bind",
+            "state": "missing"
+          },
+          "active": false,
+          "pending": 0,
+          "releases": 0,
+          "queued": 1,
+          "droppedSpans": 0,
+          "droppedMeasurements": 0,
+          "closed": true,
+          "partial": true,
+          "stopped": false
+        },
+        {
+          "action": {
+            "op": "send",
+            "partial": [
+              true
+            ]
+          },
+          "active": false,
+          "pending": 0,
+          "releases": 0,
+          "queued": 1,
+          "droppedSpans": 0,
+          "droppedMeasurements": 0,
+          "closed": true,
+          "partial": true,
+          "stopped": false
+        },
+        {
+          "action": {
+            "op": "bind",
+            "state": "live"
+          },
+          "active": false,
+          "pending": 0,
+          "releases": 0,
+          "queued": 1,
+          "droppedSpans": 0,
+          "droppedMeasurements": 0,
+          "closed": true,
+          "partial": true,
+          "stopped": false
+        },
+        {
+          "action": {
+            "op": "send",
+            "partial": [
+              true
+            ]
+          },
+          "output": {
+            "spans": [
+              [
+                1,
+                1
+              ]
+            ],
+            "metrics": [
+              [
+                1,
+                1,
+                0,
+                1
+              ]
+            ]
+          },
+          "active": true,
+          "pending": 1,
+          "releases": 0,
+          "queued": 0,
+          "droppedSpans": 0,
+          "droppedMeasurements": 0,
+          "closed": false,
+          "partial": false,
+          "stopped": false
+        },
+        {
+          "action": {
+            "op": "complete",
+            "result": "loss"
+          },
+          "active": false,
+          "pending": 0,
+          "releases": 0,
+          "queued": 0,
+          "droppedSpans": 0,
+          "droppedMeasurements": 0,
+          "closed": false,
+          "partial": false,
+          "stopped": false
+        },
+        {
+          "action": {
+            "op": "send",
+            "partial": [
+              true
+            ]
+          },
+          "active": false,
+          "pending": 0,
+          "releases": 0,
+          "queued": 0,
+          "droppedSpans": 0,
+          "droppedMeasurements": 0,
+          "closed": false,
+          "partial": false,
+          "stopped": false
+        },
+        {
+          "action": {
+            "op": "add",
+            "first": 2,
+            "spans": 1,
+            "metrics": 0,
+            "interval": 0
+          },
+          "active": false,
+          "pending": 0,
+          "releases": 0,
+          "queued": 1,
+          "droppedSpans": 0,
+          "droppedMeasurements": 0,
+          "closed": true,
+          "partial": true,
+          "stopped": false
+        },
+        {
+          "action": {
+            "op": "send",
+            "partial": [
+              true
+            ]
+          },
+          "output": {
+            "spans": [
+              [
+                2,
+                1
+              ]
+            ],
+            "metrics": []
+          },
+          "active": true,
+          "pending": 1,
+          "releases": 0,
+          "queued": 0,
+          "droppedSpans": 0,
+          "droppedMeasurements": 0,
+          "closed": false,
+          "partial": false,
+          "stopped": false
+        },
+        {
+          "action": {
+            "op": "complete",
+            "result": "drop"
+          },
+          "active": false,
+          "pending": 0,
+          "releases": 0,
+          "queued": 0,
+          "droppedSpans": 0,
+          "droppedMeasurements": 0,
+          "closed": false,
+          "partial": false,
+          "stopped": false
+        },
+        {
+          "action": {
+            "op": "send",
+            "partial": [
+              true
+            ]
+          },
+          "active": false,
+          "pending": 0,
+          "releases": 0,
+          "queued": 0,
+          "droppedSpans": 0,
+          "droppedMeasurements": 0,
+          "closed": false,
+          "partial": false,
+          "stopped": false
+        }
+      ],
+      "remaining": {
+        "spans": [],
+        "metrics": []
+      }
+    },
+    {
+      "name": "partial sends include open and future metrics, even after clock rollback",
+      "role": "worker",
+      "capacity": 8,
+      "frames": [
+        {
+          "action": {
+            "op": "bind",
+            "state": "live"
+          },
+          "active": false,
+          "pending": 0,
+          "releases": 0,
+          "queued": 0,
+          "droppedSpans": 0,
+          "droppedMeasurements": 0,
+          "closed": false,
+          "partial": false,
+          "stopped": false
+        },
+        {
+          "action": {
+            "op": "add",
+            "first": 1,
+            "spans": 0,
+            "metrics": 1,
+            "interval": 0
+          },
+          "active": false,
+          "pending": 0,
+          "releases": 0,
+          "queued": 0,
+          "droppedSpans": 0,
+          "droppedMeasurements": 0,
+          "closed": false,
+          "partial": true,
+          "stopped": false
+        },
+        {
+          "action": {
+            "op": "add",
+            "first": 1,
+            "spans": 0,
+            "metrics": 1,
+            "interval": 0
+          },
+          "active": false,
+          "pending": 0,
+          "releases": 0,
+          "queued": 0,
+          "droppedSpans": 0,
+          "droppedMeasurements": 0,
+          "closed": false,
+          "partial": true,
+          "stopped": false
+        },
+        {
+          "action": {
+            "op": "time",
+            "ms": 9999
+          },
+          "active": false,
+          "pending": 0,
+          "releases": 0,
+          "queued": 0,
+          "droppedSpans": 0,
+          "droppedMeasurements": 0,
+          "closed": false,
+          "partial": true,
+          "stopped": false
+        },
+        {
+          "action": {
+            "op": "send",
+            "partial": [
+              false
+            ]
+          },
+          "active": false,
+          "pending": 0,
+          "releases": 0,
+          "queued": 0,
+          "droppedSpans": 0,
+          "droppedMeasurements": 0,
+          "closed": false,
+          "partial": true,
+          "stopped": false
+        },
+        {
+          "action": {
+            "op": "time",
+            "ms": 10000
+          },
+          "active": false,
+          "pending": 0,
+          "releases": 0,
+          "queued": 0,
+          "droppedSpans": 0,
+          "droppedMeasurements": 0,
+          "closed": true,
+          "partial": true,
+          "stopped": false
+        },
+        {
+          "action": {
+            "op": "add",
+            "first": 2,
+            "spans": 0,
+            "metrics": 1,
+            "interval": 10000
+          },
+          "active": false,
+          "pending": 0,
+          "releases": 0,
+          "queued": 0,
+          "droppedSpans": 0,
+          "droppedMeasurements": 0,
+          "closed": true,
+          "partial": true,
+          "stopped": false
+        },
+        {
+          "action": {
+            "op": "add",
+            "first": 3,
+            "spans": 0,
+            "metrics": 1,
+            "interval": 30000
+          },
+          "active": false,
+          "pending": 0,
+          "releases": 0,
+          "queued": 0,
+          "droppedSpans": 0,
+          "droppedMeasurements": 0,
+          "closed": true,
+          "partial": true,
+          "stopped": false
+        },
+        {
+          "action": {
+            "op": "send",
+            "partial": [
+              false
+            ]
+          },
+          "output": {
+            "spans": [],
+            "metrics": [
+              [
+                1,
+                1,
+                0,
+                2
+              ]
+            ]
+          },
+          "active": true,
+          "pending": 1,
+          "releases": 0,
+          "queued": 0,
+          "droppedSpans": 0,
+          "droppedMeasurements": 0,
+          "closed": false,
+          "partial": true,
+          "stopped": false
+        },
+        {
+          "action": {
+            "op": "complete",
+            "result": "ok"
+          },
+          "active": false,
+          "pending": 0,
+          "releases": 0,
+          "queued": 0,
+          "droppedSpans": 0,
+          "droppedMeasurements": 0,
+          "closed": false,
+          "partial": true,
+          "stopped": false
+        },
+        {
+          "action": {
+            "op": "time",
+            "ms": 0
+          },
+          "active": false,
+          "pending": 0,
+          "releases": 0,
+          "queued": 0,
+          "droppedSpans": 0,
+          "droppedMeasurements": 0,
+          "closed": false,
+          "partial": true,
+          "stopped": false
+        },
+        {
+          "action": {
+            "op": "send",
+            "partial": [
+              false
+            ]
+          },
+          "active": false,
+          "pending": 0,
+          "releases": 0,
+          "queued": 0,
+          "droppedSpans": 0,
+          "droppedMeasurements": 0,
+          "closed": false,
+          "partial": true,
+          "stopped": false
+        },
+        {
+          "action": {
+            "op": "send",
+            "partial": [
+              true
+            ]
+          },
+          "output": {
+            "spans": [],
+            "metrics": [
+              [
+                2,
+                1,
+                10000,
+                1
+              ],
+              [
+                3,
+                1,
+                30000,
+                1
+              ]
+            ]
+          },
+          "active": true,
+          "pending": 1,
+          "releases": 0,
+          "queued": 0,
+          "droppedSpans": 0,
+          "droppedMeasurements": 0,
+          "closed": false,
+          "partial": false,
+          "stopped": false
+        },
+        {
+          "action": {
+            "op": "complete",
+            "result": "ok"
+          },
+          "active": false,
+          "pending": 0,
+          "releases": 0,
+          "queued": 0,
+          "droppedSpans": 0,
+          "droppedMeasurements": 0,
+          "closed": false,
+          "partial": false,
+          "stopped": false
+        },
+        {
+          "action": {
+            "op": "send",
+            "partial": [
+              true
+            ]
+          },
+          "active": false,
+          "pending": 0,
+          "releases": 0,
+          "queued": 0,
+          "droppedSpans": 0,
+          "droppedMeasurements": 0,
+          "closed": false,
+          "partial": false,
+          "stopped": false
+        }
+      ],
+      "remaining": {
+        "spans": [],
+        "metrics": []
+      }
+    },
+    {
+      "name": "worker rotates full take offline then discards only surplus live metric rows",
+      "role": "worker",
+      "capacity": 1100,
+      "frames": [
+        {
+          "action": {
+            "op": "add",
+            "first": 1,
+            "spans": 1000,
+            "metrics": 1000,
+            "interval": 0
+          },
+          "active": false,
+          "pending": 0,
+          "releases": 0,
+          "queued": 1000,
+          "droppedSpans": 0,
+          "droppedMeasurements": 0,
+          "closed": true,
+          "partial": true,
+          "stopped": false
+        },
+        {
+          "action": {
+            "op": "add",
+            "first": 1001,
+            "spans": 3,
+            "metrics": 3,
+            "interval": 0
+          },
+          "active": false,
+          "pending": 0,
+          "releases": 0,
+          "queued": 1003,
+          "droppedSpans": 0,
+          "droppedMeasurements": 0,
+          "closed": true,
+          "partial": true,
+          "stopped": false
+        },
+        {
+          "action": {
+            "op": "send",
+            "partial": [
+              true
+            ]
+          },
+          "active": false,
+          "pending": 0,
+          "releases": 0,
+          "queued": 1003,
+          "droppedSpans": 0,
+          "droppedMeasurements": 0,
+          "closed": true,
+          "partial": true,
+          "stopped": false
+        },
+        {
+          "action": {
+            "op": "bind",
+            "state": "live"
+          },
+          "active": false,
+          "pending": 0,
+          "releases": 0,
+          "queued": 1003,
+          "droppedSpans": 0,
+          "droppedMeasurements": 0,
+          "closed": true,
+          "partial": true,
+          "stopped": false
+        },
+        {
+          "action": {
+            "op": "send",
+            "partial": [
+              true,
+              true,
+              true
+            ]
+          },
+          "output": {
+            "spans": [
+              [
+                1001,
+                3
+              ],
+              [
+                1,
+                997
+              ]
+            ],
+            "metrics": [
+              [
+                1,
+                1000,
+                0,
+                1
+              ]
+            ]
+          },
+          "active": true,
+          "pending": 3,
+          "releases": 0,
+          "queued": 3,
+          "droppedSpans": 0,
+          "droppedMeasurements": 0,
+          "closed": true,
+          "partial": true,
+          "stopped": false
+        },
+        {
+          "action": {
+            "op": "complete",
+            "result": "ok"
+          },
+          "output": {
+            "spans": [
+              [
+                998,
+                3
+              ]
+            ],
+            "metrics": []
+          },
+          "active": true,
+          "pending": 2,
+          "releases": 0,
+          "queued": 0,
+          "droppedSpans": 0,
+          "droppedMeasurements": 0,
+          "closed": false,
+          "partial": false,
+          "stopped": false
+        },
+        {
+          "action": {
+            "op": "complete",
+            "result": "ok"
+          },
+          "active": false,
+          "pending": 0,
+          "releases": 0,
+          "queued": 0,
+          "droppedSpans": 0,
+          "droppedMeasurements": 0,
+          "closed": false,
+          "partial": false,
+          "stopped": false
+        },
+        {
+          "action": {
+            "op": "send",
+            "partial": [
+              true
+            ]
+          },
+          "active": false,
+          "pending": 0,
+          "releases": 0,
+          "queued": 0,
+          "droppedSpans": 0,
+          "droppedMeasurements": 0,
+          "closed": false,
+          "partial": false,
+          "stopped": false
+        }
+      ],
+      "remaining": {
+        "spans": [],
+        "metrics": []
+      }
+    },
+    {
+      "name": "sends serialize and reserve both capacities in flight",
+      "role": "worker",
+      "capacity": 3,
+      "frames": [
+        {
+          "action": {
+            "op": "bind",
+            "state": "live"
+          },
+          "active": false,
+          "pending": 0,
+          "releases": 0,
+          "queued": 0,
+          "droppedSpans": 0,
+          "droppedMeasurements": 0,
+          "closed": false,
+          "partial": false,
+          "stopped": false
+        },
+        {
+          "action": {
+            "op": "add",
+            "first": 1,
+            "spans": 2,
+            "metrics": 2,
+            "interval": 0
+          },
+          "active": false,
+          "pending": 0,
+          "releases": 0,
+          "queued": 2,
+          "droppedSpans": 0,
+          "droppedMeasurements": 0,
+          "closed": true,
+          "partial": true,
+          "stopped": false
+        },
+        {
+          "action": {
+            "op": "send",
+            "partial": [
+              false,
+              true
+            ]
+          },
+          "output": {
+            "spans": [
+              [
+                1,
+                2
+              ]
+            ],
+            "metrics": []
+          },
+          "active": true,
+          "pending": 2,
+          "releases": 0,
+          "queued": 0,
+          "droppedSpans": 0,
+          "droppedMeasurements": 0,
+          "closed": false,
+          "partial": true,
+          "stopped": false
+        },
+        {
+          "action": {
+            "op": "add",
+            "first": 3,
+            "spans": 3,
+            "metrics": 2,
+            "interval": 0
+          },
+          "active": true,
+          "pending": 2,
+          "releases": 0,
+          "queued": 1,
+          "droppedSpans": 2,
+          "droppedMeasurements": 1,
+          "closed": true,
+          "partial": true,
+          "stopped": false
+        },
+        {
+          "action": {
+            "op": "time",
+            "ms": 10000
+          },
+          "active": true,
+          "pending": 2,
+          "releases": 0,
+          "queued": 1,
+          "droppedSpans": 2,
+          "droppedMeasurements": 1,
+          "closed": true,
+          "partial": true,
+          "stopped": false
+        },
+        {
+          "action": {
+            "op": "send",
+            "partial": [
+              false
+            ]
+          },
+          "active": true,
+          "pending": 3,
+          "releases": 0,
+          "queued": 1,
+          "droppedSpans": 2,
+          "droppedMeasurements": 1,
+          "closed": true,
+          "partial": true,
+          "stopped": false
+        },
+        {
+          "action": {
+            "op": "complete",
+            "result": "loss"
+          },
+          "output": {
+            "spans": [
+              [
+                3,
+                1
+              ]
+            ],
+            "metrics": [
+              [
+                1,
+                3,
+                0,
+                1
+              ]
+            ]
+          },
+          "active": true,
+          "pending": 2,
+          "releases": 0,
+          "queued": 0,
+          "droppedSpans": 2,
+          "droppedMeasurements": 1,
+          "closed": false,
+          "partial": false,
+          "stopped": false
+        },
+        {
+          "action": {
+            "op": "add",
+            "first": 6,
+            "spans": 1,
+            "metrics": 1,
+            "interval": 10000
+          },
+          "active": true,
+          "pending": 2,
+          "releases": 0,
+          "queued": 1,
+          "droppedSpans": 2,
+          "droppedMeasurements": 2,
+          "closed": true,
+          "partial": true,
+          "stopped": false
+        },
+        {
+          "action": {
+            "op": "complete",
+            "result": "ok"
+          },
+          "output": {
+            "spans": [
+              [
+                6,
+                1
+              ]
+            ],
+            "metrics": []
+          },
+          "active": true,
+          "pending": 1,
+          "releases": 0,
+          "queued": 0,
+          "droppedSpans": 2,
+          "droppedMeasurements": 2,
+          "closed": false,
+          "partial": false,
+          "stopped": false
+        },
+        {
+          "action": {
+            "op": "complete",
+            "result": "ok"
+          },
+          "active": false,
+          "pending": 0,
+          "releases": 0,
+          "queued": 0,
+          "droppedSpans": 2,
+          "droppedMeasurements": 2,
+          "closed": false,
+          "partial": false,
+          "stopped": false
+        },
+        {
+          "action": {
+            "op": "send",
+            "partial": [
+              true
+            ]
+          },
+          "active": false,
+          "pending": 0,
+          "releases": 0,
+          "queued": 0,
+          "droppedSpans": 2,
+          "droppedMeasurements": 2,
+          "closed": false,
+          "partial": false,
+          "stopped": false
+        }
+      ],
+      "remaining": {
+        "spans": [],
+        "metrics": []
+      }
+    },
+    {
+      "name": "queued flags keep their order and inspect the grant at dispatch",
+      "role": "worker",
+      "capacity": 8,
+      "frames": [
+        {
+          "action": {
+            "op": "bind",
+            "state": "live"
+          },
+          "active": false,
+          "pending": 0,
+          "releases": 0,
+          "queued": 0,
+          "droppedSpans": 0,
+          "droppedMeasurements": 0,
+          "closed": false,
+          "partial": false,
+          "stopped": false
+        },
+        {
+          "action": {
+            "op": "add",
+            "first": 1,
+            "spans": 1,
+            "metrics": 1,
+            "interval": 0
+          },
+          "active": false,
+          "pending": 0,
+          "releases": 0,
+          "queued": 1,
+          "droppedSpans": 0,
+          "droppedMeasurements": 0,
+          "closed": true,
+          "partial": true,
+          "stopped": false
+        },
+        {
+          "action": {
+            "op": "send",
+            "partial": [
+              false,
+              true,
+              false
+            ]
+          },
+          "output": {
+            "spans": [
+              [
+                1,
+                1
+              ]
+            ],
+            "metrics": []
+          },
+          "active": true,
+          "pending": 3,
+          "releases": 0,
+          "queued": 0,
+          "droppedSpans": 0,
+          "droppedMeasurements": 0,
+          "closed": false,
+          "partial": true,
+          "stopped": false
+        },
+        {
+          "action": {
+            "op": "add",
+            "first": 2,
+            "spans": 1,
+            "metrics": 0,
+            "interval": 0
+          },
+          "active": true,
+          "pending": 3,
+          "releases": 0,
+          "queued": 1,
+          "droppedSpans": 0,
+          "droppedMeasurements": 0,
+          "closed": true,
+          "partial": true,
+          "stopped": false
+        },
+        {
+          "action": {
+            "op": "bind",
+            "state": "missing"
+          },
+          "active": true,
+          "pending": 3,
+          "releases": 0,
+          "queued": 1,
+          "droppedSpans": 0,
+          "droppedMeasurements": 0,
+          "closed": true,
+          "partial": true,
+          "stopped": false
+        },
+        {
+          "action": {
+            "op": "complete",
+            "result": "ok"
+          },
+          "active": false,
+          "pending": 0,
+          "releases": 0,
+          "queued": 1,
+          "droppedSpans": 0,
+          "droppedMeasurements": 0,
+          "closed": true,
+          "partial": true,
+          "stopped": false
+        },
+        {
+          "action": {
+            "op": "bind",
+            "state": "live"
+          },
+          "active": false,
+          "pending": 0,
+          "releases": 0,
+          "queued": 1,
+          "droppedSpans": 0,
+          "droppedMeasurements": 0,
+          "closed": true,
+          "partial": true,
+          "stopped": false
+        },
+        {
+          "action": {
+            "op": "send",
+            "partial": [
+              true
+            ]
+          },
+          "output": {
+            "spans": [
+              [
+                2,
+                1
+              ]
+            ],
+            "metrics": [
+              [
+                1,
+                1,
+                0,
+                1
+              ]
+            ]
+          },
+          "active": true,
+          "pending": 1,
+          "releases": 0,
+          "queued": 0,
+          "droppedSpans": 0,
+          "droppedMeasurements": 0,
+          "closed": false,
+          "partial": false,
+          "stopped": false
+        },
+        {
+          "action": {
+            "op": "complete",
+            "result": "ok"
+          },
+          "active": false,
+          "pending": 0,
+          "releases": 0,
+          "queued": 0,
+          "droppedSpans": 0,
+          "droppedMeasurements": 0,
+          "closed": false,
+          "partial": false,
+          "stopped": false
+        }
+      ],
+      "remaining": {
+        "spans": [],
+        "metrics": []
+      }
+    },
+    {
+      "name": "stop releases hold while a call and a queued send remain",
+      "role": "page",
+      "capacity": 8,
+      "frames": [
+        {
+          "action": {
+            "op": "bind",
+            "state": "live"
+          },
+          "active": false,
+          "pending": 0,
+          "releases": 0,
+          "queued": 0,
+          "droppedSpans": 0,
+          "droppedMeasurements": 0,
+          "closed": false,
+          "partial": false,
+          "stopped": false
+        },
+        {
+          "action": {
+            "op": "add",
+            "first": 1,
+            "spans": 1,
+            "metrics": 0,
+            "interval": 0
+          },
+          "active": false,
+          "pending": 0,
+          "releases": 0,
+          "queued": 1,
+          "droppedSpans": 0,
+          "droppedMeasurements": 0,
+          "closed": true,
+          "partial": true,
+          "stopped": false
+        },
+        {
+          "action": {
+            "op": "send",
+            "partial": [
+              false,
+              true
+            ]
+          },
+          "output": {
+            "spans": [
+              [
+                1,
+                1
+              ]
+            ]
+          },
+          "active": true,
+          "pending": 2,
+          "releases": 0,
+          "queued": 0,
+          "droppedSpans": 0,
+          "droppedMeasurements": 0,
+          "closed": false,
+          "partial": false,
+          "stopped": false
+        },
+        {
+          "action": {
+            "op": "add",
+            "first": 2,
+            "spans": 1,
+            "metrics": 1,
+            "interval": 0
+          },
+          "active": true,
+          "pending": 2,
+          "releases": 0,
+          "queued": 1,
+          "droppedSpans": 0,
+          "droppedMeasurements": 0,
+          "closed": true,
+          "partial": true,
+          "stopped": false
+        },
+        {
+          "action": {
+            "op": "stop"
+          },
+          "active": true,
+          "pending": 2,
+          "releases": 1,
+          "queued": 1,
+          "droppedSpans": 0,
+          "droppedMeasurements": 0,
+          "closed": true,
+          "partial": true,
+          "stopped": false
+        },
+        {
+          "action": {
+            "op": "send",
+            "partial": [
+              true
+            ]
+          },
+          "active": true,
+          "pending": 2,
+          "releases": 1,
+          "queued": 1,
+          "droppedSpans": 0,
+          "droppedMeasurements": 0,
+          "closed": true,
+          "partial": true,
+          "stopped": false
+        },
+        {
+          "action": {
+            "op": "complete",
+            "result": "ok"
+          },
+          "active": false,
+          "pending": 0,
+          "releases": 1,
+          "queued": 1,
+          "droppedSpans": 0,
+          "droppedMeasurements": 0,
+          "closed": true,
+          "partial": true,
+          "stopped": false
+        },
+        {
+          "action": {
+            "op": "send",
+            "partial": [
+              true
+            ]
+          },
+          "active": false,
+          "pending": 0,
+          "releases": 1,
+          "queued": 1,
+          "droppedSpans": 0,
+          "droppedMeasurements": 0,
+          "closed": true,
+          "partial": true,
+          "stopped": false
+        },
+        {
+          "action": {
+            "op": "stop"
+          },
+          "active": false,
+          "pending": 0,
+          "releases": 2,
+          "queued": 1,
+          "droppedSpans": 0,
+          "droppedMeasurements": 0,
+          "closed": true,
+          "partial": true,
+          "stopped": false
+        }
+      ],
+      "remaining": {
+        "spans": [
+          [
+            2,
+            1
+          ]
+        ],
+        "metrics": [
+          [
+            2,
+            1,
+            0,
+            1
+          ]
+        ]
+      }
+    },
+    {
+      "name": "same-turn stop does not erase a queued request",
+      "role": "worker",
+      "capacity": 3,
+      "frames": [
+        {
+          "action": {
+            "op": "bind",
+            "state": "live"
+          },
+          "active": false,
+          "pending": 0,
+          "releases": 0,
+          "queued": 0,
+          "droppedSpans": 0,
+          "droppedMeasurements": 0,
+          "closed": false,
+          "partial": false,
+          "stopped": false
+        },
+        {
+          "action": {
+            "op": "add",
+            "first": 1,
+            "spans": 1,
+            "metrics": 1,
+            "interval": 0
+          },
+          "active": false,
+          "pending": 0,
+          "releases": 0,
+          "queued": 1,
+          "droppedSpans": 0,
+          "droppedMeasurements": 0,
+          "closed": true,
+          "partial": true,
+          "stopped": false
+        },
+        {
+          "action": {
+            "op": "send",
+            "partial": [
+              true
+            ],
+            "stop": true
+          },
+          "active": false,
+          "pending": 0,
+          "releases": 1,
+          "queued": 1,
+          "droppedSpans": 0,
+          "droppedMeasurements": 0,
+          "closed": true,
+          "partial": true,
+          "stopped": false
+        },
+        {
+          "action": {
+            "op": "send",
+            "partial": [
+              true
+            ]
+          },
+          "active": false,
+          "pending": 0,
+          "releases": 1,
+          "queued": 1,
+          "droppedSpans": 0,
+          "droppedMeasurements": 0,
+          "closed": true,
+          "partial": true,
+          "stopped": false
+        },
+        {
+          "action": {
+            "op": "add",
+            "first": 2,
+            "spans": 1,
+            "metrics": 0,
+            "interval": 0
+          },
+          "active": false,
+          "pending": 0,
+          "releases": 1,
+          "queued": 2,
+          "droppedSpans": 0,
+          "droppedMeasurements": 0,
+          "closed": true,
+          "partial": true,
+          "stopped": false
+        },
+        {
+          "action": {
+            "op": "send",
+            "partial": [
+              false
+            ]
+          },
+          "active": false,
+          "pending": 0,
+          "releases": 1,
+          "queued": 2,
+          "droppedSpans": 0,
+          "droppedMeasurements": 0,
+          "closed": true,
+          "partial": true,
+          "stopped": false
+        }
+      ],
+      "remaining": {
+        "spans": [
+          [
+            1,
+            2
+          ]
+        ],
+        "metrics": [
+          [
+            1,
+            1,
+            0,
+            1
+          ]
+        ]
+      }
+    },
+    {
+      "name": "recorder keep with no binding cannot reingest",
+      "role": "worker",
+      "capacity": 3,
+      "frames": [
+        {
+          "action": {
+            "op": "add",
+            "first": 1,
+            "spans": 1,
+            "metrics": 1,
+            "interval": 0
+          },
+          "active": false,
+          "pending": 0,
+          "releases": 0,
+          "queued": 1,
+          "droppedSpans": 0,
+          "droppedMeasurements": 0,
+          "closed": true,
+          "partial": true,
+          "stopped": false
+        },
+        {
+          "action": {
+            "op": "recorderStop",
+            "discard": false
+          },
+          "active": false,
+          "pending": 0,
+          "releases": 0,
+          "queued": 1,
+          "droppedSpans": 0,
+          "droppedMeasurements": 0,
+          "closed": true,
+          "partial": true,
+          "stopped": true
+        },
+        {
+          "action": {
+            "op": "send",
+            "partial": [
+              true
+            ]
+          },
+          "active": false,
+          "pending": 0,
+          "releases": 0,
+          "queued": 0,
+          "droppedSpans": 0,
+          "droppedMeasurements": 0,
+          "closed": false,
+          "partial": false,
+          "stopped": true
+        },
+        {
+          "action": {
+            "op": "bind",
+            "state": "live"
+          },
+          "active": false,
+          "pending": 0,
+          "releases": 0,
+          "queued": 0,
+          "droppedSpans": 0,
+          "droppedMeasurements": 0,
+          "closed": false,
+          "partial": false,
+          "stopped": true
+        },
+        {
+          "action": {
+            "op": "send",
+            "partial": [
+              true
+            ]
+          },
+          "active": false,
+          "pending": 0,
+          "releases": 0,
+          "queued": 0,
+          "droppedSpans": 0,
+          "droppedMeasurements": 0,
+          "closed": false,
+          "partial": false,
+          "stopped": true
+        }
+      ],
+      "remaining": {
+        "spans": [],
+        "metrics": []
+      }
+    },
+    {
+      "name": "recorder discard leaves an in-flight completion intact",
+      "role": "worker",
+      "capacity": 4,
+      "frames": [
+        {
+          "action": {
+            "op": "bind",
+            "state": "live"
+          },
+          "active": false,
+          "pending": 0,
+          "releases": 0,
+          "queued": 0,
+          "droppedSpans": 0,
+          "droppedMeasurements": 0,
+          "closed": false,
+          "partial": false,
+          "stopped": false
+        },
+        {
+          "action": {
+            "op": "add",
+            "first": 1,
+            "spans": 1,
+            "metrics": 1,
+            "interval": 0
+          },
+          "active": false,
+          "pending": 0,
+          "releases": 0,
+          "queued": 1,
+          "droppedSpans": 0,
+          "droppedMeasurements": 0,
+          "closed": true,
+          "partial": true,
+          "stopped": false
+        },
+        {
+          "action": {
+            "op": "send",
+            "partial": [
+              true
+            ]
+          },
+          "output": {
+            "spans": [
+              [
+                1,
+                1
+              ]
+            ],
+            "metrics": [
+              [
+                1,
+                1,
+                0,
+                1
+              ]
+            ]
+          },
+          "active": true,
+          "pending": 1,
+          "releases": 0,
+          "queued": 0,
+          "droppedSpans": 0,
+          "droppedMeasurements": 0,
+          "closed": false,
+          "partial": false,
+          "stopped": false
+        },
+        {
+          "action": {
+            "op": "add",
+            "first": 2,
+            "spans": 2,
+            "metrics": 2,
+            "interval": 0
+          },
+          "active": true,
+          "pending": 1,
+          "releases": 0,
+          "queued": 2,
+          "droppedSpans": 0,
+          "droppedMeasurements": 0,
+          "closed": true,
+          "partial": true,
+          "stopped": false
+        },
+        {
+          "action": {
+            "op": "recorderStop",
+            "discard": true
+          },
+          "active": true,
+          "pending": 1,
+          "releases": 0,
+          "queued": 0,
+          "droppedSpans": 0,
+          "droppedMeasurements": 0,
+          "closed": false,
+          "partial": false,
+          "stopped": true
+        },
+        {
+          "action": {
+            "op": "add",
+            "first": 3,
+            "spans": 1,
+            "metrics": 1,
+            "interval": 0
+          },
+          "active": true,
+          "pending": 1,
+          "releases": 0,
+          "queued": 0,
+          "droppedSpans": 0,
+          "droppedMeasurements": 0,
+          "closed": false,
+          "partial": false,
+          "stopped": true
+        },
+        {
+          "action": {
+            "op": "complete",
+            "result": "loss"
+          },
+          "active": false,
+          "pending": 0,
+          "releases": 0,
+          "queued": 0,
+          "droppedSpans": 0,
+          "droppedMeasurements": 0,
+          "closed": false,
+          "partial": false,
+          "stopped": true
+        },
+        {
+          "action": {
+            "op": "send",
+            "partial": [
+              true
+            ]
+          },
+          "active": false,
+          "pending": 0,
+          "releases": 0,
+          "queued": 0,
+          "droppedSpans": 0,
+          "droppedMeasurements": 0,
+          "closed": false,
+          "partial": false,
+          "stopped": true
+        }
+      ],
+      "remaining": {
+        "spans": [],
+        "metrics": []
+      }
+    }
+  ]
+}

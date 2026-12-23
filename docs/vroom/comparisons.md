@@ -1,8 +1,8 @@
 # Vroom source comparisons
 
-These 38 comparisons use Pi [`24110871cb139a4a4cfb77fcec32cc6ceb147708`](https://github.com/earendil-works/pi/tree/24110871cb139a4a4cfb77fcec32cc6ceb147708). The [source manifest](upstream.json) records the project trees. See [parity](parity.md) for outstanding work and [quality](quality.md) for measurements.
+These 41 comparisons use Pi [`24110871cb139a4a4cfb77fcec32cc6ceb147708`](https://github.com/earendil-works/pi/tree/24110871cb139a4a4cfb77fcec32cc6ceb147708). The [source manifest](upstream.json) records the project trees. See [parity](parity.md) for outstanding work and [quality](quality.md) for measurements.
 
-Each row links a generator to the relevant Pi declarations, V implementation and tests. The last column describes the behavior covered by that comparison. Passing a row establishes agreement on its examples. Live authorization, persistence, recovery and operating system behavior need separate evidence.
+Each row links a generator to the relevant Pi declarations, V implementation and tests. The [inventory check](../../scripts/vroom-inventory.mjs) requires a row for each generator and checks local implementation and test paths, the Pi revision and source line locations. The last column describes the behavior covered by that comparison. Passing a row establishes agreement on its examples. Live authorization, persistence, recovery and operating system behavior need separate evidence.
 
 To reproduce one row, run its generator with Node 24 and a trusted Pi checkout containing the pinned commit. `--check` rebuilds the expected results from Git objects and compares them with the saved fixtures. Then run the linked tests against those fixtures. This example checks the context range from the Hashish repository root.
 
@@ -47,6 +47,26 @@ The scroll row uses the V canvas compiled for the browser. Its Node test loads [
 | [usage](../../scripts/vroom-usage-conformance.mjs) | [recordUsage][pi-recordUsage], [addUsage][pi-addUsage], [addUsageState][pi-addUsageState] | [usage state](../../hashish/internal/durable/usage_state.v) | [usage state](../../hashish/internal/durable/usage_state_test.v) | Independent counters, costs, optional zeroes and model and tool totals across conversation ledgers. The fixture uses in-memory documents and supplied usage. |
 | [durable-telemetry](../../scripts/vroom-durable-telemetry-conformance.mjs) | [DURABLE_TELEMETRY_SCHEMA][pi-DURABLETELEMETRYSCHEMA], [createTypedMetrics][pi-createTypedMetrics] | [durable schema](../../hashish/internal/telemetry/durable_schema.v) | [durable schema](../../hashish/internal/telemetry/durable_schema_test.v) | Event, span and metric attributes against typed definitions and accepted in-memory observations. Invalid cases check the V validator. Trace IDs, timestamps and network export are excluded. |
 
+## Durable JSONL storage
+
+| Generator | Pinned Pi source | V implementation | Tests | Coverage and limits |
+|---|---|---|---|---|
+| [jsonl-codec](../../scripts/vroom-jsonl-codec-conformance.mjs) | [jsonLine][pi-jsonl-jsonLine], [parseJson][pi-jsonl-parseJson], [validateMainOperation][pi-jsonl-validateMainOperation], [parseMainMarker][pi-jsonl-parseMainMarker], [validateDocumentContent][pi-jsonl-validateDocumentContent], [parseSidecarRecord][pi-jsonl-parseSidecarRecord] | [codec](../../hashish/internal/durable/jsonl_codec.v) | [codec](../../hashish/internal/durable/jsonl_codec_test.v) | [688 probes](jsonl-codec.md#bounds-and-evidence) covering complete records and 14 additional V rejections. |
+| [portable](../../scripts/vroom-portable-conformance.mjs) | [open][pi-jsonl-open], [commit][pi-jsonl-commit], [encodeCommit][pi-jsonl-encodeCommit], [recover][pi-jsonl-recover], [readLines][pi-jsonl-readLines], [scanEntries][pi-jsonl-scanEntries] | [transcript](../../hashish/internal/durable/portable.v) | [format](../../hashish/internal/durable/portable_test.v), [forks](../../hashish/internal/durable/page_test.v) | [Fixed-revision exports](portable.md) compared with Pi writes and 17 read-only scans using an in-memory filesystem. Limited to text entries in a standalone root. |
+
+[pi-jsonl-jsonLine]: https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/packages/durable/src/storage/jsonl/storage.ts#L132
+[pi-jsonl-parseJson]: https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/packages/durable/src/storage/jsonl/storage.ts#L137
+[pi-jsonl-validateMainOperation]: https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/packages/durable/src/storage/jsonl/storage.ts#L145
+[pi-jsonl-parseMainMarker]: https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/packages/durable/src/storage/jsonl/storage.ts#L195
+[pi-jsonl-validateDocumentContent]: https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/packages/durable/src/storage/jsonl/storage.ts#L216
+[pi-jsonl-parseSidecarRecord]: https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/packages/durable/src/storage/jsonl/storage.ts#L225
+[pi-jsonl-open]: https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/packages/durable/src/storage/jsonl/storage.ts#L296
+[pi-jsonl-commit]: https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/packages/durable/src/storage/jsonl/storage.ts#L341
+[pi-jsonl-encodeCommit]: https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/packages/durable/src/storage/jsonl/storage.ts#L503
+[pi-jsonl-recover]: https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/packages/durable/src/storage/jsonl/storage.ts#L661
+[pi-jsonl-readLines]: https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/packages/durable/src/storage/jsonl/storage.ts#L923
+[pi-jsonl-scanEntries]: https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/packages/durable/src/storage/jsonl/storage.ts#L461
+
 ## Chord links, workers and output
 
 | Generator | Pinned Pi source | V implementation | Tests | Coverage and limits |
@@ -64,7 +84,12 @@ The scroll row uses the V canvas compiled for the browser. Its Node test loads [
 | [ingest batch](../../scripts/vroom-ingest-batch-conformance.mjs) | [PageBatch][pi-ingest-PageBatch], [WorkerBatch][pi-ingest-WorkerBatch], [RECEIPT][pi-ingest-RECEIPT] | [batch](../../hashish/internal/telemetry/ingest_batch.v) | [batch](../../hashish/internal/telemetry/ingest_batch_test.v) | Page and worker envelopes, metric and span fields, receipts and [three extra V resource bounds](ingest-batch.md). |
 | [ingest recorder](../../scripts/vroom-ingest-recorder-conformance.mjs) | [TelemetryRecorder][pi-ingest-TelemetryRecorder], [seriesKey][pi-ingest-seriesKey], [telemetryIngestFacet][pi-ingest-telemetryIngestFacet] | [recorder](../../hashish/internal/telemetry/ingest_recorder.v), [facet](../../hashish/internal/telemetry/ingest_recorder_facet.v) | [recorder](../../hashish/internal/telemetry/ingest_recorder_test.v) | [Queue, series, drop counters, page limits and worker grants](ingest-recorder.md#pinned-comparison) with a controlled clock and synthetic grants. |
 | [ingest span](../../scripts/vroom-ingest-span-conformance.mjs) | [startSpan][pi-ingest-startSpan], [inject][pi-ingest-inject], [extract][pi-ingest-extract] | [span](../../hashish/internal/telemetry/ingest_span.v) | [span](../../hashish/internal/telemetry/ingest_span_test.v) | [Local span lifetimes and carriers](ingest-span.md#pinned-comparison) with host-supplied clocks, explicit completion and separate recorders. |
+| [ingest-sender](../../scripts/vroom-ingest-sender-conformance.mjs) | [sendPageTelemetry][pi-ingest-sendPageTelemetry], [sendWorkerTelemetry][pi-ingest-sendWorkerTelemetry], [sender][pi-ingest-sender], [once][pi-ingest-once] | [sender](../../hashish/internal/telemetry/ingest_sender.v) | [sender](../../hashish/internal/telemetry/ingest_sender_test.v) | [11 delivery traces](ingest-sender.md#pinned-comparison) covering queued requests, rebinding, refusal, loss and shutdown with a controlled host. |
 
+[pi-ingest-sendPageTelemetry]: https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/packages/chord/src/telemetry-ingest/sender.ts#L19
+[pi-ingest-sendWorkerTelemetry]: https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/packages/chord/src/telemetry-ingest/sender.ts#L40
+[pi-ingest-sender]: https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/packages/chord/src/telemetry-ingest/sender.ts#L64
+[pi-ingest-once]: https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/packages/chord/src/telemetry-ingest/sender.ts#L73
 [pi-ingest-PageBatch]: https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/packages/chord/src/telemetry-ingest/batch.ts#L108
 [pi-ingest-WorkerBatch]: https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/packages/chord/src/telemetry-ingest/batch.ts#L111
 [pi-ingest-RECEIPT]: https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/packages/chord/src/telemetry-ingest/batch.ts#L105

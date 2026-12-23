@@ -8,7 +8,7 @@ on:
       apple_silicon:
         description: Apple Silicon runner
         type: choice
-        default: macos-15
+        default: macos-26
         options:
           - macos-15
           - macos-26
@@ -68,8 +68,8 @@ jobs:
             archive: v_macos_x86_64.zip
             sha256: 22b8c87942dd16db86e8fe6a57b88772ec1b23448fe13f06c02f81ea8d1464db
           # Keep ARM64 native on every push. Use the manual selector for
-          # coverage on macOS 26 when that runner pool has capacity.
-          - os: ${{ inputs.apple_silicon || 'macos-15' }}
+          # coverage on macOS 15 when that runner pool has capacity.
+          - os: ${{ inputs.apple_silicon || 'macos-26' }}
             cc: clang
             archive: v_macos_arm64.zip
             sha256: ba779ccacf2badc0299147b12e0e69feb7d483264999be2fc9fec9b6f852ae58
@@ -269,27 +269,32 @@ jobs:
           }
           console.log('Vroom terminal batch', JSON.stringify({view,filter}));
           NODE
-      - name: Measure Vroom phase export and Chord telemetry
+      - name: Measure Vroom JSONL, phase export and Chord telemetry
         shell: bash
         env:
           HASHISH_PHASE_BENCH: '1'
           HASHISH_INGEST_BATCH_BENCH: '1'
           HASHISH_INGEST_RECORDER_BENCH: '1'
           HASHISH_INGEST_SPAN_BENCH: '1'
+          HASHISH_INGEST_SENDER_BENCH: '1'
+          HASHISH_JSONL_CODEC_BENCH: '1'
+          HASHISH_PORTABLE_BENCH: '1'
         run: |
-          for name in phases ingest_batch ingest_recorder ingest_span; do
-            .tools/v/v -cc ${{ matrix.cc }} "hashish/internal/telemetry/${name}_test.v" > "$RUNNER_TEMP/$name.jsonl"
+          for name in phases ingest_batch ingest_recorder ingest_span ingest_sender jsonl_codec portable; do
+            domain=telemetry
+            if [[ $name == portable || $name == jsonl_codec ]]; then domain=durable; fi
+            .tools/v/v -cc ${{ matrix.cc }} "hashish/internal/$domain/${name}_test.v" > "$RUNNER_TEMP/$name.jsonl"
             node - "$name" "$RUNNER_TEMP/$name.jsonl" <<'NODE'
           const assert = require('node:assert/strict');
           const [name, file] = process.argv.slice(2);
           const runs = require('node:fs').readFileSync(file,'utf8').trim().split(/\r?\n/).map(line=>JSON.parse(line));
-          assert.equal(runs.length,name === 'ingest_batch' ? 2 : 1);
+          assert.equal(runs.length,['ingest_batch','jsonl_codec'].includes(name) ? 2 : 1);
           for (const {ns,...run} of runs) {
             assert.deepEqual([run.warmup,run.samples,ns.length],[10,100,100]);
             assert.ok(ns.every(n=>Number.isSafeInteger(n) && n>0));
             ns.sort((a,b)=>a-b);
             assert.deepEqual([run.p50Ns,run.p95Ns,run.p99Ns],[ns[49],ns[94],ns[98]]);
-            console.log('Vroom telemetry',name,JSON.stringify(run));
+            console.log(['jsonl_codec','portable'].includes(name) ? 'Vroom JSONL' : 'Vroom telemetry',name,JSON.stringify(run));
           }
           NODE
           done

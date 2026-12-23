@@ -5,7 +5,7 @@ import { execFile, execFileSync, spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { randomUUID } from 'node:crypto';
 import { basename, join, resolve } from 'node:path';
-import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { closeSync, cpSync, mkdtempSync, openSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:https';
 import { createInterface } from 'node:readline';
 import { tmpdir } from 'node:os';
@@ -83,7 +83,27 @@ async function mapSession(env,root,check) {
   }
 }
 
-test('signed-in map creates two product Vrooms, restores context and denies cross-product reads', {
+async function inspectDownload(home,id,bytes) {
+  const file = id + '.jsonl';
+  const inspect = () => run(cli,['vroom','inspect-export',file,'--root',home],{env:{},timeout:15000});
+  const report = {format:'pi.durable.jsonl.v1',complete:true,expected:1,entries:1,
+    userMessages:1,assistantMessages:0,completeBytes:bytes.length,trailingBytes:0};
+  assert.deepEqual(JSON.parse((await inspect()).stdout),report);
+
+  // A torn final commit yields a prefix report. An edited complete message must fail integrity.
+  const prefix = bytes.indexOf(10)+1;
+  writeFileSync(join(home,file),bytes.subarray(0,-5));
+  await assert.rejects(inspect(),error => {
+    assert.equal(error.code,2);
+    assert.deepEqual(JSON.parse(error.stdout),{...report,complete:false,entries:0,userMessages:0,
+      completeBytes:prefix,trailingBytes:bytes.length-5-prefix});
+    return true;
+  });
+  writeFileSync(join(home,file),bytes.toString().replace('Friday','Sunday'));
+  await assert.rejects(inspect(),{code:1,stdout:'',stderr:/Invalid Vroom transcript/});
+}
+
+test('signed-in map creates two product Vrooms, exports transcripts, restores context and denies cross-product reads', {
   timeout:140000, skip:process.platform !== 'linux',
 },async t => {
   const { chromium } = await import('playwright');
@@ -121,6 +141,12 @@ test('signed-in map creates two product Vrooms, restores context and denies cros
       approvals[id] = (await command(id,'review')).approvalDigest;
     }
     env.HASHSTACK_POLICY_SHA256 = approvals.dispatch;
+    async function exportBytes(id,roomId) {
+      const {stdout,stderr} = await run(cli,['vroom','export',roomId,'3','--root',root(id)],
+        {env:{...env,HASHSTACK_POLICY_SHA256:approvals[id]},encoding:'buffer',timeout:15000});
+      assert.doesNotMatch(stdout.toString()+stderr,/fixture-token|fixture-device|fixture-subject/);
+      return stdout;
+    }
     env.HASHISH_MAP_PORTFOLIO = join(home,'portfolio.json');
     writeFileSync(env.HASHISH_MAP_PORTFOLIO,JSON.stringify({products:[
       {root:root('returns'),agent:'mapper',approvalDigest:approvals.returns}]}));
@@ -176,7 +202,38 @@ test('signed-in map creates two product Vrooms, restores context and denies cros
           const context = await post('vroom.context',id,{id:roomId,revision:3});
           assert.equal(context.entries[0].message,message(id));
           assert.ok(context.evidence.some(e => e.hash === target.hash));
-          rooms.set(id,{roomId,context,target});
+          stage = id + ' download at revision 3';
+          await button('Browse messages').click();
+          await button('Export transcript').click();
+          const [download] = await Promise.all([page.waitForEvent('download'),button('Download main.jsonl').click()]);
+          assert.equal(download.suggestedFilename(),'main.jsonl');
+          const file = join(home,id+'.jsonl');
+          await download.saveAs(file);
+          await button('Close dialog').click();
+          const bytes = readFileSync(file);
+          assert.ok(bytes.includes(message(id)));
+          assert.ok(!bytes.includes(roomId) && !bytes.includes(user) && !bytes.includes(target.hash));
+          stage = id + ' CLI export matches download';
+          assert.deepEqual(await exportBytes(id,roomId),bytes);
+          if (process.platform === 'linux' && id === 'dispatch') {
+            stage = 'export reports a full output device';
+            const fd = openSync('/dev/full','w');
+            try {
+              const child = spawn(cli,['vroom','export',roomId,'3','--root',root(id)],
+                {env,stdio:['ignore',fd,'pipe'],timeout:15000});
+              let errors = '';
+              child.stderr.on('data',chunk=>{ errors += chunk; });
+              const [status] = await once(child,'close');
+              assert.equal(status,1);
+              assert.match(errors,/Cannot write transcript/);
+              assert.ok(!errors.includes(message(id)));
+            } finally {
+              closeSync(fd);
+            }
+          }
+          stage = id + ' offline inspection, torn commit and integrity failure';
+          await inspectDownload(home,id,bytes);
+          rooms.set(id,{roomId,context,target,bytes});
           await button('Back to map').click();
           await button('Close panel').click();
         }
@@ -191,7 +248,7 @@ test('signed-in map creates two product Vrooms, restores context and denies cros
       const restored = await authorized(post);
       for (const id of products) {
         stage = id + ' restored room';
-        const {roomId,context,target} = rooms.get(id);
+        const {roomId,context,target,bytes} = rooms.get(id);
         const summaries = restored.find(p => p.id === id).vrooms;
         assert.deepEqual(summaries.map(s => s.id),[roomId]);
         const room = await post('vroom.read',id,{id:roomId});
@@ -211,10 +268,33 @@ test('signed-in map creates two product Vrooms, restores context and denies cros
         stage = id + ' cross-product read denial';
         const denied = await post('vroom.read',other,{id:roomId},403);
         assert.ok(!JSON.stringify(denied).includes(message(id)));
+        stage = id + ' cross-product and mixed export denial';
+        const args = {id:roomId,exportRevision:3};
+        for (const [scope,request] of [[other,args],[id,{...args,entries:{limit:1}}],[id,{...args,revision:3}],
+          [id,{id:roomId,exportRevision:0}],[id,{id:roomId,exportRevision:4}],[id,{id:roomId,exportRevision:'3'}]]) {
+          const refusal = await post('vroom.read',scope,request,403);
+          assert.ok(!('jsonl' in refusal) && !JSON.stringify(refusal).includes(message(id)));
+        }
+        stage = id + ' export after restart, rename and append';
+        await post('vroom.write',id,{id:roomId,action:'rename',revision:3,requestId:randomUUID(),title:id+' review'});
+        await post('vroom.write',id,{id:roomId,action:'message',revision:4,requestId:randomUUID(),message:'Later note.'});
+        const pinned = await post('vroom.read',id,args);
+        assert.deepEqual(pinned,{id:roomId,product:id,revision:3,format:'pi.durable.jsonl.v1',
+          entries:1,jsonl:bytes.toString()});
+        assert.deepEqual(await exportBytes(id,roomId),bytes);
+        assert.equal((await post('vroom.read',id,{id:roomId,exportRevision:5})).entries,2);
+        stage = id + ' private export measurements';
+        const {operations} = await post('vroom.stats',id,{});
+        const record = operations.find(item=>item.action==='vroom.export');
+        assert.ok(record?.success >= 5 && record.completed >= record.success);
+        assert.ok(record.p50Ms >= 0 && record.p95Ms >= record.p50Ms && record.p99Ms >= record.p95Ms);
+        for (const content of [message(id),roomId,target.hash,'vroom.transcript']) {
+          assert.ok(!JSON.stringify(operations).includes(content));
+        }
       }
       stage = 'product-scoped phase history';
       const {roomId,target} = rooms.get('returns');
-      const {taskId} = await post('vroom.write','returns',{id:roomId,action:'submit',revision:3,
+      const {taskId} = await post('vroom.write','returns',{id:roomId,action:'submit',revision:5,
         requestId:randomUUID(),target:target.id,hash:target.hash});
       await post('vroom.run','returns',{id:roomId,taskId});
       const checked = await post('vroom.stats','returns');
@@ -230,6 +310,7 @@ test('signed-in map creates two product Vrooms, restores context and denies cros
       await post('vroom.stats','returns',{},403);
       await post('vroom.stats','returns',{telemetry:true},403);
       await post('vroom.read','returns',{id:roomId},403);
+      await post('vroom.read','returns',{id:roomId,exportRevision:3},403);
     });
   } catch {
     // Browser logs and CLI exceptions may include private session material.

@@ -12,6 +12,8 @@ Open **Metrics** in a Vroom to review your model usage, task outcomes and latenc
 
 Press **Ctrl + K** or **Command + K** to [search messages](search.md) across readable products, jump to an exact entry or copy a reference.
 
+In **Browse messages**, choose **Export transcript** to [save a fixed revision as a Pi Durable JSONL file](portable.md). Anyone who can open the downloaded file can read the messages.
+
 ## Launch from a product
 
 1. [Build the CLI](../../README.md#inspect-a-workflow-offline) and [configure sign-in](../authentication.md). Run `hashish login`. The bundled registries grant access to no principals by default.

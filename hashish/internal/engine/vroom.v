@@ -7,6 +7,7 @@ import hashish.internal.durable
 import hashish.internal.model { Graph, digest, encode, field, str_field }
 import hashish.internal.roomplugins
 import hashish.internal.roomsearch
+import hashish.internal.storage
 import hashish.internal.schema { schema_integer }
 import hashish.internal.vroom
 import json2
@@ -28,6 +29,23 @@ pub fn vroom_command(root string, policy string, args []string) !json2.Any {
 				return error('Vroom link closed. Check access, protocol and revision.')
 			}
 			return json2.Any(json2.null)
+		}
+		'inspect-export' {
+			if policy != '' { return error('Export inspection is offline. Omit --policy.') }
+			return durable.inspect_transcript(storage.read_transcript(root, args[1])!)!
+		}
+		'export' {
+			raw := args[2]
+			if raw.len !in 1 .. 11 || !raw.bytes().all(it.is_digit()) {
+				return error('Expected a positive Vroom revision')
+			}
+			// Parse wide first. V clamps overflowing 32-bit input to the nearest bound.
+			revision := strconv.parse_int(raw, 10, 64)!
+			if revision < 1 || revision > 2147483647 {
+				return error('Expected a positive Vroom revision')
+			}
+			input['id'] = args[1]
+			input['exportRevision'] = int(revision)
 		}
 		'plugin-scan', 'plugin-watch' {
 			if policy != '' { return error('Local plugin scans use a plan file. Omit --policy.') }
@@ -170,6 +188,7 @@ fn (h Harness) vroom_tool(host Host, tool string, args map[string]json2.Any) !js
 	// Only stable, schema-checked action labels enter metrics.
 	action := if tool == 'vroom.write' { 'vroom.' + str_field(args, 'action') }
 		else if tool == 'vroom.context' && 'keepRecentTokens' in args { 'vroom.plan_summary' }
+		else if tool == 'vroom.read' && 'exportRevision' in args { 'vroom.export' }
 		else if tool == 'vroom.read' && 'taskGraph' in args { 'vroom.tasks' }
 		else if tool == 'vroom.read' && 'entries' in args { 'vroom.entries' }
 		else if tool == 'vroom.read' && 'files' in args { 'vroom.files' }
@@ -217,6 +236,16 @@ fn (h Harness) vroom_request(host Host, tool string, args map[string]json2.Any, 
 		'vroom.read' {
 			if args.len == 0 {
 				return { 'vrooms': json2.Any(durable.list(h.root, product)!) }
+			}
+			if 'exportRevision' in args {
+				if args.len != 2 || id == '' { return error('Expected a room and export revision') }
+				point, problem := schema_integer(field(args, 'exportRevision'))
+				if problem != 0 || point < 1 || point > 2147483647 {
+					return error('Expected a positive Vroom revision')
+				}
+				result := durable.export_transcript(h.root, product, id, int(point))!
+				h.recheck_room_read(host)!
+				return result
 			}
 			if 'taskGraph' in args {
 				if args.len != 2 || id == '' || field(args, 'taskGraph') != json2.Any(true) {

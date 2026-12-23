@@ -40,3 +40,35 @@ fn test_bounded_reads_require_regular_unlinked_files() ! {
 		}
 	}
 }
+
+fn test_transcript_reads_enforce_offline_scope_and_size() ! {
+	dir := os.join_path(os.temp_dir(), 'hs-transcript-' + rand.uuid_v4())
+	os.mkdir_all(os.join_path(dir, 'out'))!
+	defer { os.rmdir_all(dir) or {} }
+	file := os.join_path(dir, 'out', 'main.jsonl')
+	full := 'x'.repeat(4194304)
+	os.write_file(file, full + 'x')!
+	if _ := read_transcript(dir, 'out/main.jsonl') {
+		assert false
+	}
+	os.write_file(file, full)!
+	assert read_transcript(dir, 'out/main.jsonl')! == full
+	os.write_file(file, 'ok')!
+	os.write_file(os.join_path(dir, 'other.json'), 'x')!
+	for invalid in [file, 'other.json', 'out/../out/main.jsonl', 'out//main.jsonl',
+		'out/main.jsonl\x00.jsonl', 'out/main.jsonl:stream.jsonl', 'out/'.repeat(65) + 'main.jsonl'] {
+		if _ := read_transcript(dir, invalid) {
+			assert false
+		}
+	}
+	$if !windows {
+		os.symlink(file, os.join_path(dir, 'linked.jsonl'))!
+		if _ := read_transcript(dir, 'linked.jsonl') {
+			assert false
+		}
+	}
+	os.link(file, os.join_path(dir, 'another.jsonl'))!
+	if _ := read_transcript(dir, 'out/main.jsonl') {
+		assert false
+	}
+}

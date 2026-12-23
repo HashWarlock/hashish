@@ -2016,6 +2016,129 @@ async function interceptPages(page,{id,product,revision},messages,inspect = row 
   return calls;
 }
 
+async function openTranscriptExport(t,count,modify = value => value,mobile = false) {
+  const {page,btn,room,product,add} = await openVroom(t,mobile);
+  if (mobile) await page.setViewportSize({width:320,height:720});
+  const messages = Array.from({length:count},(_,i) => {
+    const message = 'Review 📦\nItem ' + (i+1);
+    add(room,{action:'message',message});
+    return {id:i+1,sourceId:room.id,revision:room.revision,role:'user',message};
+  });
+  const {id,revision} = room;
+  await btn('Refresh').click();
+  await page.locator('main:not([inert]) .room-heading').getByText('Revision ' + revision,{exact:true}).waitFor();
+  await interceptPages(page,room,messages);
+  const exports = [], downloads = [];
+  const jsonl = '{"format":1,"type":"commit","seq":1,"writes":[{"type":"conversation","value":{"id":1}}]}\n' +
+    messages.map(({id,message}) => JSON.stringify({format:1,type:'commit',seq:id+1,writes:[
+      {type:'entry',value:{id:id+1,conversationId:1,kind:'text',data:{message}}}]} )+'\n').join('');
+  page.on('download',file => downloads.push(file));
+  await page.route(origin + '/api',async route => {
+    const body = route.request().postDataJSON();
+    if (body.tool !== 'vroom.read' || !('exportRevision' in body.args)) return route.fallback();
+    exports.push(body);
+    const result = await modify({id,revision,product:product.id,entries:count,format:'pi.durable.jsonl.v1',jsonl},exports.length);
+    if (!result) return route.fulfill({status:403,json:{error:'Private failure diagnostics'}});
+    await route.fulfill({json:result});
+  });
+  await btn('Browse messages').click();
+  await page.locator('.message-browser button:enabled').filter({hasText:'Export transcript'}).waitFor();
+  return {page,btn,room,product,add,exports,downloads,jsonl,revision};
+}
+
+async function downloadedTranscript(page,btn,expected) {
+  const loading = page.waitForEvent('download');
+  await btn('Download main.jsonl').click();
+  const file = await loading;
+  assert.equal(file.suggestedFilename(),'main.jsonl');
+  const bytes = [];
+  for await (const chunk of await file.createReadStream()) bytes.push(chunk);
+  assert.deepEqual(Buffer.concat(bytes),Buffer.from(expected));
+}
+
+test('Export transcript confirms the full pinned revision and preserves the exact host bytes', async t => {
+  const {page,btn,room,add,exports,downloads,jsonl,revision} =
+    await openTranscriptExport(t,21,value => ({...value,filename:'ignored.txt'}));
+  await btn('Earlier').click();
+  await page.getByText('1–1 of 21').waitFor();
+  add(room,{action:'reset'});
+  await page.evaluate(() => refresh(active,true));
+  const prepare = btn('Export transcript');
+  await prepare.press('Enter');
+  assert.ok(await btn('Cancel').evaluate(el => el === document.activeElement));
+  assert.match(await page.locator('#transcript-warning').textContent(),/inherited.*summarized.*reset.*access controls/);
+  await btn('Cancel').press('Enter');
+  assert.ok(await prepare.evaluate(el => el === document.activeElement));
+  await prepare.click();
+  assert.equal(exports.length+downloads.length,0);
+  await downloadedTranscript(page,btn,jsonl);
+  assert.deepEqual(exports,[{tool:'vroom.read',product:room.product,args:{id:room.id,exportRevision:revision}}]);
+  assert.equal(downloads.length,1);
+  assert.ok(await page.getByText('1–1 of 21').isVisible());
+});
+
+test('Export transcript supports a 320px viewport and an empty conversation', async t => {
+  const {page,btn,exports,jsonl} = await openTranscriptExport(t,0,undefined,true);
+  await btn('Export transcript').tap();
+  for (const name of ['Cancel','Download main.jsonl']) {
+    assert.ok((await btn(name).boundingBox()).height >= 44);
+  }
+  assert.ok(await page.locator('dialog').evaluate(el => el.scrollWidth <= el.clientWidth));
+  await downloadedTranscript(page,btn,jsonl);
+  assert.equal(exports.length,1);
+});
+
+test('Export transcript refuses denied, stale and mismatched responses without revealing details', async t => {
+  const failures = [null,{product:'returns'},{id:randomUUID()},{revision:42},{entries:0},{format:'other'},{jsonl:''}];
+  const {page,btn,downloads} = await openTranscriptExport(t,1,(value,n) => {
+    const fields = failures[n-1];
+    return fields && {...value,jsonl:'Private text',...fields};
+  });
+  for (const _ of failures) {
+    await btn('Export transcript').click();
+    await btn('Download main.jsonl').click();
+    await page.getByText('Transcript unavailable.',{exact:false}).waitFor();
+    assert.doesNotMatch(await page.locator('dialog').textContent(),/Private/);
+  }
+  assert.equal(downloads.length,0);
+});
+
+test('Export transcript drops a pending download after cancel, close or permission loss', async t => {
+  const {page,btn,product,downloads} = await openTranscriptExport(t,1);
+  // Delay the decoded response to exercise cancellation even after fetch has completed.
+  await page.evaluate(() => {
+    const send = window.fetch;
+    window.fetch = async (url,options) => {
+      const response = await send(url,options);
+      if (!JSON.parse(options.body).args?.exportRevision) return response;
+      const value = await response.json();
+      return {ok:true,json:()=>new Promise(resolve => {
+        window.activeExport = {signal:options.signal,release:() => resolve(value)};
+      })};
+    };
+  });
+  for (const action of ['Cancel','Close dialog','Revoke']) {
+    await btn('Export transcript').click();
+    await btn('Download main.jsonl').click();
+    await page.waitForFunction(() => !!window.activeExport);
+    assert.ok(await btn('Download main.jsonl').isDisabled());
+    if (action === 'Revoke') {
+      product.permissions = ['map.view'];
+      product.vrooms = [];
+      await page.evaluate(() => refresh(active,true));
+    } else await btn(action).click();
+    await page.waitForFunction(() => window.activeExport.signal.aborted);
+    if (action === 'Close dialog') await btn('Browse messages').click();
+    await page.evaluate(() => {
+      window.activeExport.release();
+      delete window.activeExport;
+    });
+    if (action === 'Revoke') assert.equal(await page.locator('.message-browser').count(),0);
+    else await btn('Export transcript').waitFor();
+  }
+  assert.equal(downloads.length,0);
+});
+
 test('Browse messages uses a fixed revision, adjacent pages and keyboard focus across a concurrent reset', async t => {
   const {page,room,add,btn} = await openVroom(t);
   add(room,{action:'message',message:'Before reset'});

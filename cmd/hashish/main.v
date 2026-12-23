@@ -29,6 +29,8 @@ User commands
   hashish vroom plugin-scan <folder> [plan.json] [shared-folder]
   hashish vroom plugin-watch <folder> [plan.json] [shared-folder]
   hashish vroom telemetry [before-ms]
+  hashish vroom export <id> <revision>                Write Pi JSONL to stdout
+  hashish vroom inspect-export <relative.jsonl>       Verify a Vroom export offline
   hashish vroom list | stats | create <title> | show <id>
   hashish vroom tui [id]                              Browse rooms and messages with the keyboard
   hashish vroom terminal [id]                         Preview rooms or the latest messages
@@ -176,6 +178,15 @@ fn run(args []string) !int {
 	}
 	result := execute(cmd)!
 	if cmd.command == 'vroom' && (cmd.args[0] in ['link', 'supervise'] || (cmd.args[0] == 'worker' && cmd.args.len > 1)) { return 0 }
+	if cmd.command == 'vroom' && cmd.args[0] == 'export' {
+		raw := result.as_map()['jsonl'] or { return error('Transcript unavailable') }
+		if raw !is string { return error('Transcript unavailable') }
+		// Report a full output device during the checked write, even for a short header.
+		unbuffer_stdout()
+		mut out := os.stdout()
+		out.write_string(raw) or { return error('Cannot write transcript') }
+		return 0
+	}
 	if cmd.command == 'vroom' && cmd.args[0] == 'terminal' {
 		mode := os.getenv('TERM')
 		color := mode !in ['', 'dumb'] && os.getenv('NO_COLOR') == '' && os.is_atty(1) > 0
@@ -192,6 +203,8 @@ fn run(args []string) !int {
 	}
 	if cmd.command == 'vroom' && cmd.args[0] in ['plugin-plan', 'plugin-scan']
 		&& result.as_map()['status']!.str() in ['refused', 'needsCompanions'] { return 2 }
+	if cmd.command == 'vroom' && cmd.args[0] == 'inspect-export'
+		&& result.as_map()['complete']! != json2.Any(true) { return 2 }
 	if cmd.command == 'check' && !result.as_map()['ok']!.bool() { return 1 }
 	return 0
 }

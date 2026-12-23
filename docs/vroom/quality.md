@@ -2,13 +2,17 @@
 
 For transcript search, see the [pinned comparisons and benchmark](search.md#reference-checks-and-timings) and [raw samples](search-measurements.json).
 
+## Portable transcripts
+
+[Pi JSONL comparisons](portable.md#verification-and-timing) check byte-for-byte output, read-only scans after interrupted downloads and the cost of a 100-message export and inspection. The [record codec](jsonl-codec.md#local-measurement) measures a 128-entry commit and a 64 KiB sidecar separately. The [two-product test](../../test/integration/portfolio-probe.mjs) compares the browser download with CLI output, reads the same revision after a restart, checks the offline exit codes and verifies denial after revocation.
+
 ## Personal phase telemetry
 
 The [window benchmark](../../hashish/internal/telemetry/phases_test.v) creates 100,000 earlier measurements for the same principal and 810 measurements in the requested window. It times opening the private audit snapshot, selecting the 90 closed intervals, grouping all nine outcome series, producing the Chord batch and validating it in V. Each call checks that all 810 rows survive. Authentication, process startup, rendering and JSON serialization are outside this measurement.
 
 After 10 warmups, [100 samples](phase-window-ns.json) on shared Linux x64 with GCC 14.2 and V 0.5.3 at `396bde5` measured 17.267 ms p50, 45.561 ms p95 and 48.123 ms p99. Use `HASHISH_PHASE_BENCH=1 .tools/v/v -cc gcc hashish/internal/telemetry/phases_test.v` to repeat. These figures describe the fixture on this machine. They do not set latency guarantees.
 
-[Native CI](../../.github/workflows/native.yml) also measures [batch validation](ingest-batch.md), [recorder ingestion and draining](ingest-recorder.md) and [local spans](ingest-span.md) on each platform. It checks the sample counts and recalculates all three percentiles from the raw times.
+[Native CI](../../.github/workflows/native.yml) also measures [batch validation](ingest-batch.md), [recorder ingestion and draining](ingest-recorder.md), [local spans](ingest-span.md), [sender dispatch](ingest-sender.md#measurement) and the two JSONL benchmarks on each platform. It checks the sample counts and recalculates all three percentiles from the raw times.
 
 ## Dependent model turns
 

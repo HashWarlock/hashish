@@ -70,6 +70,7 @@ pub fn (s Skill) input_schema() map[string]json2.Any {
 	}
 	if last == 'vroom.read' {
 		properties['id'] = text
+		properties['exportRevision'] = integer_schema(1, 2147483647)
 		properties['taskGraph'] = json2.Any({'type':json2.Any('boolean')})
 		properties['files'] = json2.Any({'type':json2.Any('boolean')})
 		properties['entries'] = json2.Any({

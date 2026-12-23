@@ -118,7 +118,7 @@ fn test_telemetry_scopes_and_formats() ! {
 }
 
 fn test_vroom_subcommands_reject_ambiguous_arguments() ! {
-	for args in [['vroom'], ['vroom','telemetry'], ['vroom','telemetry','10000'], ['vroom', 'plugin-plan'], ['vroom', 'plugin-plan', 'plan.json'],
+	for args in [['vroom'], ['vroom','export','id','4'], ['vroom','inspect-export','main.jsonl'], ['vroom','telemetry'], ['vroom','telemetry','10000'], ['vroom', 'plugin-plan'], ['vroom', 'plugin-plan', 'plan.json'],
 		['vroom', 'plugin-scan', 'local'], ['vroom', 'plugin-scan', 'local', 'plan.json'],
 		['vroom', 'plugin-watch', 'local', 'plan.json', 'shared'],
 		['vroom', 'list'], ['vroom', 'drain'], ['vroom', 'worker'], ['vroom', 'worker', 'id'], ['vroom', 'worker', 'id', '10'],
@@ -129,12 +129,29 @@ fn test_vroom_subcommands_reject_ambiguous_arguments() ! {
 		['vroom', 'watch', 'id', '0'], ['vroom', 'link', 'id', 'text'], ['vroom', 'link', 'id', 'binary'], ['vroom', 'run', 'id', 'task', '--policy', 'test.json']] {
 		assert parse(args)!.command == 'vroom'
 	}
-	for args in [['vroom','telemetry','10000','other'], ['vroom', 'plugin-plan', 'plan.json', 'other'],
+	for args in [['vroom','export','id'], ['vroom','export','id',''], ['vroom','export','id','-1'],
+		['vroom','export','id','2','extra'],
+		['vroom','inspect-export'], ['vroom','inspect-export','x','y'], ['vroom','telemetry','10000','other'], ['vroom', 'plugin-plan', 'plan.json', 'other'],
 		['vroom','tasks'], ['vroom','tasks','id','1'], ['vroom','plan-summary','id','5'], ['vroom','plan-summary','id','5','128','extra'],
 		['vroom', 'plugin-watch'], ['vroom', 'plugin-scan'], ['vroom', 'plugin-watch', 'a', 'b', 'c', 'd'], ['vroom', 'write'], ['vroom', 'generate'], ['vroom', 'drain', 'other'], ['vroom', 'worker', 'id', '3', 'extra'],
 		['vroom', 'supervise', 'one', 'two'], ['vroom', 'terminal', 'one', 'two'], ['vroom', 'tui', 'a', 'b'], ['vroom', 'context', 'id'], ['vroom', 'unknown'],
 		['vroom', 'link', 'id'], ['vroom', 'link', 'id', 'text', 'other'],
 		['vroom', 'show', 'id', 'other'], ['vroom', 'list', '--user', 'x']] {
 		if _ := parse(args) { assert false }
+	}
+}
+
+fn test_offline_transcript_inspection_and_export_require_exact_arguments() ! {
+	for args in [['vroom', 'inspect-export', '../room.jsonl'], ['vroom', 'inspect-export', 'file.jsonl', '--policy', 'test.json']] {
+		if _ := execute(parse(args)!) {
+			assert false
+		}
+	}
+	for rev in ['0', '1.0', '1e1', ' 1', '2147483648', '10000000000'] {
+		if _ := execute(parse(['vroom', 'export', 'id', rev])!) {
+			assert false
+		} else {
+			assert err.msg() == 'Expected a positive Vroom revision'
+		}
 	}
 }
