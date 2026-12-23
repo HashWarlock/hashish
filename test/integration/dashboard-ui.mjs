@@ -203,12 +203,15 @@ test('mobile chat is reachable by touch and keeps controls within the viewport',
   await p.locator('.jump').tap();
   assert.ok(await input.evaluate(el=>el.matches(':focus')));
   await showChat(p);
-  for (const width of [320,390,768]) {
+  for (const width of [320,390,768,820,900,1024,1080,1200]) {
     await p.setViewportSize({width,height:810});
     for (const selector of ['.composer','.arrows','.pad-mode','.pad-resize','.chat-toggle','.log','.suggestions']) {
       const bounds=await p.locator(selector).boundingBox();
       assert.ok(bounds && bounds.x>=-1 && bounds.x+bounds.width<=width+1,selector+' at '+width+'px');
     }
+    const [chat,controls]=await Promise.all(['.composer','.pad-mode'].map(s=>p.locator(s).boundingBox()));
+    assert.ok(chat.y+chat.height<=controls.y || chat.x+chat.width<=controls.x,
+      'Tile controls overlap the chat input at '+width+'px');
     assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
   }
   await p.locator('.chat-toggle').tap();
@@ -339,4 +342,35 @@ test('pane inputs reject incomplete trees, and revoked leaves promote the surviv
   });
   assert.equal(result.reject,true);
   assert.deepEqual(result.survivors,[{id:'b',pane:'y60a'},{id:'c',pane:'y60b'}]);
+});
+
+// Measure the synchronous key handler and forced layout in the same page.
+// Keep browser startup, simulated network, persistence and painting out of the interval.
+if (process.env.HASHISH_DASHBOARD_BENCH==='1') test('keyboard pane selection timing',async t=>{
+  const p=await open(t,'selection-timing');
+  await p.locator('.tiles.tiled').waitFor();
+  await p.evaluate(()=>document.fonts.ready);
+  const samples=await p.evaluate(()=>{
+    const root=document.querySelector('main').shadowRoot;
+    const selected=()=>root.querySelector('.tile[aria-pressed=true]');
+    const ms=[];
+    for (let i=0;i<260;i++) {
+      const before=selected();
+      const key=i%2?'ArrowLeft':'ArrowRight';
+      const event=new KeyboardEvent('keydown',{key,bubbles:true,cancelable:true});
+      const start=performance.now();
+      before.dispatchEvent(event);
+      const after=selected();
+      const bounds=after.getBoundingClientRect();
+      const elapsed=performance.now()-start;
+      if (after===before || bounds.width<=0) throw Error('Expected a visible neighboring pane');
+      if (i>=10) ms.push(elapsed);
+    }
+    return ms;
+  });
+  const sorted=samples.slice().sort((a,b)=>a-b);
+  const percentile=p=>sorted[Math.ceil(sorted.length*p)-1];
+  t.diagnostic(JSON.stringify({browser:browser.version(),viewport:p.viewportSize(),
+    operation:'select-pane',warmup:10,unit:'ms',p50:percentile(.50),p95:percentile(.95),
+    p99:percentile(.99),samples}));
 });

@@ -6,7 +6,15 @@ For transcript search, see the [pinned comparisons and benchmark](search.md#refe
 
 The signed-in Linux test creates a file in a real Vroom, replays the same request, reads it as a second user, checks out a revision, moves the file and resolves the earlier path in a retirement handoff. It also verifies that a transcript read and the audit database omit the test file’s contents. [Filesystem tests](../../hashish/internal/durable/files_test.v) exercise revision, fork, reset and archive behavior. [Checkout tests](../../hashish/internal/roomcheckout/checkout_test.v) cover local export and conflicting paths.
 
-The [dashboard browser checks](../../test/integration/dashboard-ui.mjs) measure the chat bar against the rendered row boundaries, exercise 320, 390 and 768 pixel widths, drag dividers, and reload personal layouts. The signed-in browser scenario also saves a split and verifies its ratios after reopening the dashboard. Speech tests substitute a recognizer. The Rex checks cover status formatting and Linux terminal behavior. Physical microphones, a paired mobile client and a remote Rex server are outside this test run.
+The [dashboard browser checks](../../test/integration/dashboard-ui.mjs) measure the chat bar against the rendered row boundaries, exercise eight phone, tablet and laptop widths from 320 to 1,200 pixels, drag dividers, and reload personal layouts. The signed-in browser scenario also saves a split and verifies its ratios after reopening the dashboard. Speech tests substitute a recognizer. The Rex checks cover status formatting and Linux terminal behavior. Physical microphones, a paired mobile client and a remote Rex server are outside this test run.
+
+For a repeatable selection benchmark, run the following from the repository root after building the CLI and installing Playwright with Chromium.
+
+```sh
+HASHISH_DASHBOARD_BENCH=1 node --experimental-sqlite --test --test-reporter=tap --test-name-pattern='keyboard pane selection timing' test/integration/dashboard-ui.mjs
+```
+
+On Linux x86-64 with headless Chromium 156 at 1,470 × 940, moving focus between the two top windows of the six-pane demo took 2.2 ms at the median, 7.5 ms at p95 and 16.5 ms at p99. The [250 samples](dashboard-measurements.json) follow 10 warmups and are rounded to hundredths of a millisecond. Each sample dispatches a synthetic arrow key, locates the new selection and forces layout by reading its bounds. The interval excludes input delivery, painting, persistence and network time.
 
 ## Chord output streams
 

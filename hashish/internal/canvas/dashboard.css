@@ -253,7 +253,7 @@ aside{position:fixed;z-index:4;display:flex;flex-direction:column;min-width:0;ov
   .tools{gap:6px}
   .jump{display:inline-flex;margin-right:auto}
 }
-@media(max-width:800px){
+@media(max-width:900px){
   .frame{padding:10px}
   .workspace{--dock-height:118px}
   .dock{
