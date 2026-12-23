@@ -1,0 +1,4 @@
+{
+  "private": true,
+  "chord": { "plugins": ["plugins/*", "!plugins/drafts"] }
+}

@@ -1,0 +1,8 @@
+{
+  "name": "sample.review",
+  "title": "Release review",
+  "description": "Review a release with its product context and saved documents.",
+  "version": "1.0.0",
+  "requires": ["pi.context", "pi.markdown-documents"],
+  "default": "off"
+}

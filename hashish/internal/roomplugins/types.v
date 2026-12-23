@@ -9,6 +9,7 @@ pub:
 	facets     []string
 	default_on bool
 	tests      int
+	layer      string
 }
 
 pub struct Base {

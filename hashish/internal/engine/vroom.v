@@ -21,6 +21,10 @@ pub fn vroom_command(root string, policy string, args []string) !json2.Any {
 	mut tool := 'vroom.read'
 	mut path := ''
 	match args[0] {
+		'plugin-scan', 'plugin-watch' {
+			if policy != '' { return error('Local plugin scans use a plan file. Omit --policy.') }
+			return roomplugins.local_report(root, args[1..], args[0] == 'plugin-watch')!
+		}
 		'plugin-plan' {
 			if policy != '' { return error('Plugin previews use a plan file. Omit --policy.') }
 			if args.len == 2 && args[1] == '' { return error('Expected a plugin plan path') }

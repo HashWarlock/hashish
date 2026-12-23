@@ -3,12 +3,12 @@ module roomplugins
 import hashish.internal.model { field, parse_json, str_field, strings_any }
 import hashish.internal.storage
 import json2
-import os
 
 struct Catalog {
 	revision string
 	base     []Base
 	plugins  []Plugin
+	local    bool
 }
 
 fn bundled() !Catalog {
@@ -23,16 +23,20 @@ fn bundled_name(value string) bool {
 		&& value[3..].bytes().all((it >= `a` && it <= `z`) || it.is_digit() || it == `-`)
 }
 
-fn read_names(input map[string]json2.Any, key string) ![]string {
+fn plan_name(name string, local bool) bool {
+	return if local { valid_plugin_name(name) } else { bundled_name(name) }
+}
+
+fn read_names(input map[string]json2.Any, key string, local bool) ![]string {
 	if key !in input { return []string{} }
 	value := field(input, key)
 	if value !is []json2.Any || value.as_array().len > 128 {
-		return error('Expected up to 128 bundled plugin names in ' + key)
+		return error('Expected up to 128 plugin names in ' + key)
 	}
 	mut names := []string{}
 	for item in value.as_array() {
-		if item !is string || !bundled_name(item.str()) {
-			return error('Invalid bundled plugin name in ' + key)
+		if item !is string || !plan_name(item.str(), local) {
+			return error('Invalid plugin name in ' + key)
 		}
 		names << item.str()
 	}
@@ -41,6 +45,7 @@ fn read_names(input map[string]json2.Any, key string) ![]string {
 
 fn read_plan(text string, catalog Catalog) !Plan {
 	if text.len > 65536 { return error('Plugin plan exceeds 64 KiB') }
+	if !discovery_json(text, 65536, 2) { return error('Invalid plugin plan JSON') }
 	raw := parse_json(text) or { return error('Invalid plugin plan JSON') }
 	if raw !is map[string]json2.Any { return error('Expected a plugin plan object') }
 	input := raw.as_map()
@@ -49,7 +54,7 @@ fn read_plan(text string, catalog Catalog) !Plan {
 			return error('Unknown plugin plan field')
 		}
 	}
-	targets := read_names(input, 'plugins')!
+	targets := read_names(input, 'plugins', catalog.local)!
 	if 'plugins' in input {
 		if targets.len == 0 || field(input, 'on') !is bool {
 			return error('Expected plugins and a boolean on value')
@@ -67,8 +72,8 @@ fn read_plan(text string, catalog Catalog) !Plan {
 			return error('Expected a map of up to 128 plugin switches')
 		}
 		for name, value in app.as_map() {
-			if !bundled_name(name) || value !is bool {
-				return error('Expected a bundled plugin name and a boolean switch')
+			if !plan_name(name, catalog.local) || value !is bool {
+				return error('Expected a plugin name and a boolean switch')
 			}
 			switches[name] = value.bool()
 		}
@@ -80,17 +85,17 @@ fn read_plan(text string, catalog Catalog) !Plan {
 	if text.count(':') != input.len + switches.len {
 		return error('Duplicate or unexpected plugin plan field')
 	}
-	deny := read_names(input, 'deny')!
-	file_on := read_names(input, 'fileOn')!
-	file_off := read_names(input, 'fileOff')!
+	deny := read_names(input, 'deny', catalog.local)!
+	file_on := read_names(input, 'fileOn', catalog.local)!
+	file_off := read_names(input, 'fileOff', catalog.local)!
 	// Treat a policy typo as invalid instead of silently dropping it.
 	known := membership(catalog.plugins.map(it.name))
 	for list in [deny, file_on, file_off, switches.keys()] {
-		if list.any(it !in known) { return error('Unknown bundled plugin in switch policy') }
+		if list.any(it !in known) { return error('Unknown plugin in switch policy') }
 	}
 	return Plan{
 		base:     catalog.base
-		required: read_names(input, 'required')!
+		required: read_names(input, 'required', catalog.local)!
 		deny:     deny
 		file_on:  file_on
 		file_off: file_off
@@ -101,20 +106,22 @@ fn read_plan(text string, catalog Catalog) !Plan {
 	}
 }
 
-// Only the public reference metadata and explicit local JSON are inputs.
+fn plan_file(root string, path string, catalog Catalog) !Plan {
+	if path == '' { return read_plan('{}', catalog)! }
+	text := storage.read_local_bounded(root, path, 65536) or {
+		return error('Expected a readable, unlinked local plugin plan')
+	}
+	return read_plan(text, catalog)!
+}
+
 // No room, principal, launcher or broker state participates in this command.
 pub fn report(root string, path string) !json2.Any {
 	catalog := bundled()!
-	mut text := '{}'
-	if path != '' {
-		file := storage.local(root, path)!
-		if !os.is_file(file) || os.file_size(file) > 65536 {
-			return error('Expected a local plugin plan of at most 64 KiB')
-		}
-		text = os.read_file(file)!
-	}
-	plan := read_plan(text, catalog)!
-	result := preview(catalog.plugins, plan)
+	plan := plan_file(root, path, catalog)!
+	return report_plan(catalog, plan, preview(catalog.plugins, plan))
+}
+
+fn report_plan(catalog Catalog, plan Plan, result Preview) map[string]json2.Any {
 	mut states := []json2.Any{}
 	for i, state in result.states {
 		manifest := catalog.plugins[i]
@@ -125,6 +132,10 @@ pub fn report(root string, path string) !json2.Any {
 			'facets':    json2.Any(strings_any(manifest.facets))
 			'requires':  json2.Any(strings_any(manifest.requires))
 			'testFiles': json2.Any(manifest.tests)
+		}
+		if catalog.local {
+			row['origin'] = if manifest.layer == '' { 'shipped' } else { manifest.layer }
+			if manifest.layer != '' { row.delete('testFiles') }
 		}
 		if state.parent != '' {
 			row['parent'] = state.parent

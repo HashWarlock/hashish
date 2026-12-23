@@ -1,0 +1,61 @@
+module nativefs
+
+import os
+
+fn C.GetFileInformationByHandle(handle voidptr, information voidptr) i32
+fn C.GetFileType(handle voidptr) u32
+
+// Keep each checked handle open without delete or write sharing through
+// the read. OPEN_REPARSE_POINT inspects the component itself. Directory
+// handles require BACKUP_SEMANTICS even for ordinary user-mode access.
+fn local_handle(path string, directory bool) !voidptr {
+	wide := path.replace('/', '\\').to_wide()
+	defer {
+		unsafe { free(wide) }
+	}
+	flags := u32(C.FILE_FLAG_OPEN_REPARSE_POINT) | u32(C.FILE_FLAG_BACKUP_SEMANTICS)
+	access := if directory {
+		u32(C.FILE_LIST_DIRECTORY) | u32(C.FILE_READ_ATTRIBUTES)
+	} else {
+		u32(C.GENERIC_READ)
+	}
+	handle := C.CreateFileW(wide, access, u32(C.FILE_SHARE_READ), unsafe { nil },
+		u32(C.OPEN_EXISTING), flags, unsafe { nil })
+	if handle == voidptr(-1) { return error('Cannot open local file') }
+	// BY_HANDLE_FILE_INFORMATION has 13 DWORDs. Word 0 holds attributes
+	// and word 10 the link count, following the two size words.
+	mut info := [13]u32{}
+	if C.GetFileType(handle) != u32(C.FILE_TYPE_DISK)
+		|| C.GetFileInformationByHandle(handle, voidptr(&info[0])) == 0
+		|| info[0] & u32(C.FILE_ATTRIBUTE_REPARSE_POINT) != 0
+		|| (info[0] & u32(C.FILE_ATTRIBUTE_DIRECTORY) != 0) != directory
+		|| (!directory && info[10] != 1) {
+		C.CloseHandle(handle)
+		return error('Expected a regular local path')
+	}
+	return handle
+}
+
+pub fn read_under(root string, parts []string, capacity int) !string {
+	mut path := os.abs_path(root)
+	mut handles := []voidptr{cap: parts.len + 1}
+	defer {
+		for handle in handles { C.CloseHandle(handle) }
+	}
+	handles << local_handle(path, true)!
+	for i, part in parts {
+		path = os.join_path(path, part)
+		handles << local_handle(path, i + 1 < parts.len)!
+	}
+	mut bytes := []u8{len: capacity}
+	mut total := 0
+	for total < capacity {
+		mut got := u32(0)
+		if !C.ReadFile(handles.last(), bytes[total..].data, u32(capacity - total), voidptr(&got), unsafe { nil }) {
+			return error('Cannot read local file')
+		}
+		if got == 0 { break }
+		total += int(got)
+	}
+	return bytes[..total].bytestr()
+}

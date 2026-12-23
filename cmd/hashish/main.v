@@ -26,6 +26,8 @@ User commands
   hashish run <request.json> [--policy harness.json]
   hashish vroom [--policy harness.json]                Launch Vroom and My Map
   hashish vroom plugin-plan [plan.json]                Preview pinned plugin dependencies offline
+  hashish vroom plugin-scan <folder> [plan.json] [shared-folder]
+  hashish vroom plugin-watch <folder> [plan.json] [shared-folder]
   hashish vroom list | stats | create <title> | show <id>
   hashish vroom search <query> | history <id> <query> [before-revision]
   hashish vroom files <id> [revision] | file <id> <stage/name.md> [revision]
@@ -168,8 +170,8 @@ fn run(args []string) !int {
 	if cmd.command == 'pipeline' {
 		return contracts.pipeline_status(cmd.args[0], (result.as_map()['ready'] or { json2.Any(true) }).bool())
 	}
-	if cmd.command == 'vroom' && cmd.args[0] == 'plugin-plan'
-		&& result.as_map()['status']!.str() in ['refused','needsCompanions'] { return 2 }
+	if cmd.command == 'vroom' && cmd.args[0] in ['plugin-plan', 'plugin-scan']
+		&& result.as_map()['status']!.str() in ['refused', 'needsCompanions'] { return 2 }
 	if cmd.command == 'check' && !result.as_map()['ok']!.bool() { return 1 }
 	return 0
 }

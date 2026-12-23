@@ -2,6 +2,23 @@
 
 For transcript search, see the [pinned comparisons and benchmark](search.md#reference-checks-and-timings) and [raw samples](search-measurements.json).
 
+## Plugin discovery
+
+The [pinned comparison](../../scripts/vroom-discovery-conformance.mjs) checks the [folder decisions and package patterns](plugins.md#verify-the-port) before timing one in-memory batch. Each batch parses 44 shipped manifests, reads 43 maker declarations and evaluates name ownership in source order. The translation plugin has no declaration. The two implementations receive the same 14,556 bytes. The script verifies all names outside the timed section.
+
+| Linux x64, milliseconds per batch | Median | p95 | p99 |
+| --- | ---: | ---: | ---: |
+| Pi, Node 24.22.3 | 0.474 | 2.473 | 3.357 |
+| Vroom, V 0.5.3 (396bde5), GCC | 2.544 | 5.554 | 7.560 |
+
+The V median was about 5.4 times the Pi median on this shared machine. The [raw measurements](discovery-measurements.json) contain 100 samples per implementation after 10 warmups. They exclude process startup, filesystem access, policy planning and plugin execution. Use a trusted clone containing the pinned Git objects to reproduce this run.
+
+```sh
+HASHISH_DISCOVERY_BENCH=1 node scripts/vroom-discovery-conformance.mjs ../pi --check
+```
+
+The [native workflow](../../.github/workflows/native.yml) logs the same V workload, percentiles and raw samples on each runner. The hosted jobs use committed fixtures and need no Pi checkout. Runner hardware and background load vary. Compare repeated runs on the same target before interpreting performance changes.
+
 ## Lifecycle files and desktop panes
 
 The signed-in Linux test creates a file in a real Vroom, replays the same request, reads it as a second user, checks out a revision, moves the file and resolves the earlier path in a retirement handoff. It also verifies that a transcript read and the audit database omit the test file’s contents. [Filesystem tests](../../hashish/internal/durable/files_test.v) exercise revision, fork, reset and archive behavior. [Checkout tests](../../hashish/internal/roomcheckout/checkout_test.v) cover local export and conflicting paths.

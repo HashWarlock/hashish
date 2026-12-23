@@ -1,0 +1,48 @@
+module nativefs
+
+#include <sys/stat.h>
+#include <fcntl.h>
+#include <unistd.h>
+
+fn C.openat(parent i32, path &char, flags i32, ...voidptr) i32
+fn C.fstat(fd i32, buf &C.stat) i32
+
+// The caller validates the path components first. Hold the current
+// directory descriptor until the next open so a rename cannot redirect
+// the walk through a symlink. Never block on a FIFO in a plugin folder.
+pub fn read_under(root string, parts []string, capacity int) !string {
+	flags := C.O_RDONLY | C.O_CLOEXEC | C.O_NOFOLLOW | C.O_NONBLOCK
+	mut fd := C.open(&char(root.str), flags | C.O_DIRECTORY)
+	if fd < 0 { return error('Cannot open local directory') }
+	defer { C.close(fd) }
+	for i, part in parts {
+		open_flags := if i + 1 == parts.len { flags } else { flags | C.O_DIRECTORY }
+		next := C.openat(fd, &char(part.str), open_flags)
+		if next < 0 { return error('Cannot open local file') }
+		C.close(fd)
+		fd = next
+	}
+	mut st := C.stat{}
+	if C.fstat(fd, &st) != 0 || (u32(st.st_mode) & u32(C.S_IFMT)) != u32(C.S_IFREG)
+		|| st.st_nlink != 1 || st.st_size < 0 {
+		return error('Expected a regular local file')
+	}
+	mut bytes := []u8{len: capacity}
+	mut total := 0
+	for total < capacity {
+		count := C.read(fd, bytes[total..].data, uint(capacity - total))
+		if count < 0 {
+			if C.errno == C.EINTR { continue }
+			return error('Cannot read local file')
+		}
+		if count == 0 { break }
+		total += count
+	}
+	mut after := C.stat{}
+	if C.fstat(fd, &after) != 0 || after.st_nlink != 1 || after.st_size != st.st_size
+		|| after.st_mtime != st.st_mtime || after.st_ctime != st.st_ctime
+		|| (total < capacity && total != st.st_size) {
+		return error('Local file changed while reading')
+	}
+	return bytes[..total].bytestr()
+}

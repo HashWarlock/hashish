@@ -3,6 +3,7 @@ module contracts
 pub fn vroom_command(action string, argc int) bool
 	ensures
 		result == ((action == '' && argc == 0) || (action == 'plugin-plan' && (argc == 1 || argc == 2))
+			|| ((action == 'plugin-scan' || action == 'plugin-watch') && argc >= 2 && argc <= 4)
 			|| ((action == 'list' || action == 'stats' || action == 'worker' || action == 'drain') && argc == 1)
 			|| ((action == 'show' || action == 'search' || action == 'handoff' || action == 'generate' || action == 'write' || action == 'create') && argc == 2)
 			|| ((action == 'watch' || action == 'context' || action == 'run') && argc == 3)
@@ -11,6 +12,7 @@ pub fn vroom_command(action string, argc int) bool
 {
 	if action == '' { return argc == 0 }
 	if action == 'plugin-plan' { return argc == 1 || argc == 2 }
+	if action == 'plugin-scan' || action == 'plugin-watch' { return argc >= 2 && argc <= 4 }
 	if action == 'list' || action == 'stats' || action == 'worker' || action == 'drain' { return argc == 1 }
 	if action == 'show' || action == 'search' || action == 'handoff' || action == 'generate' || action == 'write' || action == 'create' { return argc == 2 }
 	if action == 'files' || action == 'checkout' { return argc == 2 || argc == 3 }

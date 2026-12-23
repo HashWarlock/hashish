@@ -42,7 +42,6 @@ jobs:
         with:
           persist-credentials: false
       - name: Select Node 24 for SQLite and integration tests
-        if: runner.os == 'Linux'
         uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: '24'
@@ -128,6 +127,32 @@ jobs:
           ./bin/hashish vroom plugin-plan examples/vroom/plugin-plan.json > "$RUNNER_TEMP/plan.json" || status=$?
           test "$status" -eq 2
           grep -q '"needsCompanions"' "$RUNNER_TEMP/plan.json"
+      - name: Verify local plugin discovery, refusal, recovery and watch output
+        shell: bash
+        run: |
+          node --test test/integration/plugin-scan.test.mjs
+          status=0
+          ./bin/hashish vroom plugin-scan examples/vroom/discovery/own examples/vroom/discovery/plan.json > "$RUNNER_TEMP/discovery.json" || status=$?
+          test "$status" -eq 2
+          grep -q '"needsCompanions"' "$RUNNER_TEMP/discovery.json"
+          grep -q '"sample.review"' "$RUNNER_TEMP/discovery.json"
+      - name: Measure local plugin discovery decisions
+        shell: bash
+        env:
+          HASHISH_DISCOVERY_BENCH: '1'
+        run: |
+          .tools/v/v -cc ${{ matrix.cc }} hashish/internal/roomplugins/discovery_test.v > "$RUNNER_TEMP/discovery-timing.json"
+          node - "$RUNNER_TEMP/discovery-timing.json" <<'NODE'
+          const assert = require('node:assert/strict');
+          const batch = require(process.argv[2]);
+          assert.equal(batch.claims.length, 44);
+          assert.equal(batch.ns.length, 100);
+          assert.ok(batch.ns.every(n => Number.isSafeInteger(n) && n >= 0));
+          const sorted = [...batch.ns].sort((a, b) => a - b);
+          const [p50, p95, p99] = [49, 94, 98].map(i => sorted[i] / 1e6);
+          console.log('Vroom discovery ms', JSON.stringify({p50, p95, p99}));
+          console.log('Vroom discovery batch', JSON.stringify(batch));
+          NODE
       - name: Check both service catalogs and review their Vroom policies
         shell: bash
         run: |

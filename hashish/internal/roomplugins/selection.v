@@ -29,9 +29,12 @@ fn required_states(index map[string]Plugin, plan Plan, denied map[string]bool) (
 	for at := 0; at < queue.len; at++ {
 		name := queue[at]
 		mut reason := ''
-		if name in denied {
+		why := required[name]
+		check := contracts.plugin_requirement(name in denied, name in index, why.source == 'admin',
+			index[name].layer in ['own', 'shared'])
+		if check == 1 {
 			reason = 'denied'
-		} else if name !in index {
+		} else if check == 2 {
 			reason = 'missing'
 		} else {
 			for facet in facets[name] {
@@ -45,7 +48,6 @@ fn required_states(index map[string]Plugin, plan Plan, denied map[string]bool) (
 			problems << Problem{ kind: 'discovery', plugin: name, reason: reason }
 			continue
 		}
-		why := required[name]
 		seed := if why.source == 'required_by' { why.seed } else { name }
 		for dependency in index[name].requires {
 			if dependency in required { continue }

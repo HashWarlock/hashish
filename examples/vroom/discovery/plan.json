@@ -1,0 +1,5 @@
+{
+  "plugins": ["sample.review"],
+  "on": true,
+  "switches": { "pi.context": false, "pi.markdown-documents": false }
+}
