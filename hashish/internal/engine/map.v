@@ -66,7 +66,7 @@ fn (h Harness) map_capabilities(actor string) json2.Any {
 	}
 }
 
-fn (h Harness) map_snapshot(host Host, skills map[string]string) !json2.Any {
+fn (h Harness) map_snapshot(host Host, skills map[string]string, interactive bool) !json2.Any {
 	product := h.broker.product_id
 	comments := discussion.list(h.root, product, h.graph)!
 	history := if 'case.get' in skills { memory_graph(h.root, product)! } else { Graph{} }
@@ -79,6 +79,7 @@ fn (h Harness) map_snapshot(host Host, skills map[string]string) !json2.Any {
 	}
 	if 'vroom.read' in skills {
 		entry['vrooms'] = durable.list(h.root, product)!
+		if interactive { entry['plugins'] = h.plugin_settings(host, skills) }
 	}
 	snapshot['product'] = entry
 	return snapshot
@@ -107,7 +108,7 @@ fn (h Harness) map_tool(host Host, tool string, args map[string]json2.Any) !json
 	skills := h.map_skills(host.actor, false)
 	if tool !in skills || host.user == '' { return error('Map access denied') }
 	if tool == 'map.view' {
-		return map_portfolio(h.root, [h.map_snapshot(host, skills)!], args)!
+		return map_portfolio(h.root, [h.map_snapshot(host, skills, false)!], args)!
 	}
 	actor := host.actor + '@' + host.user
 	if tool == 'map.layout' {
@@ -130,7 +131,7 @@ fn (h Harness) map_request(host Host, op Operation, access UserAccess) !json2.An
 	}
 	if op.action == 'map.read' {
 		span := host.trace.start(host.actor, 'tool.map.view', '')!
-		result := h.map_snapshot(host, skills) or {
+		result := h.map_snapshot(host, skills, true) or {
 			span.finish('failure')!
 			return err
 		}
@@ -144,12 +145,17 @@ fn (h Harness) map_request(host Host, op Operation, access UserAccess) !json2.An
 	if op.action.starts_with('map.dashboard.') {
 		return h.dashboard_action(host, op, skills)!
 	}
+	if op.action.starts_with('map.plugins.') {
+		return h.plugin_preferences(host, op, skills)!
+	}
 	name := skills[tool] or { return error('Map operation denied') }
 	if op.action == 'map.layout.check' {
 		if tool != 'map.layout' { return error('Expected layout permission check') }
 		return json2.Any(true)
 	}
-	return h.invoke(host, name, field(op.request, 'args').as_map())!
+	args := field(op.request, 'args').as_map()
+	h.check_interactive_feature(host, tool, args, skills)!
+	return h.invoke(host, name, args)!
 }
 
 struct MapSource {
@@ -232,6 +238,9 @@ fn (session MapSession) handle(request map[string]json2.Any) !json2.Any {
 	tool := str_field(request, 'tool')
 	product := str_field(request, 'product')
 	args := field(request, 'args')
+	if contracts.plugin_preference_route(tool, request.len, args is map[string]json2.Any, product != '') {
+		return session.handle_plugin_settings(tool, product, request)!
+	}
 	if contracts.dashboard_route(tool, request.len, args is map[string]json2.Any) {
 		return session.handle_dashboard(tool, args)!
 	}

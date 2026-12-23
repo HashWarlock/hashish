@@ -104,7 +104,7 @@ function updateFilters() {
 }
 function snapshotToken(result,next) {
   return JSON.stringify([next,result.index.root,result.layout,...result.products.map(p =>
-    [p.id,p.catalogDigest,p.discussionDigest,p.permissions,p.capabilities,p.user,p.vrooms,p.providers])]);
+    [p.id,p.catalogDigest,p.discussionDigest,p.permissions,p.capabilities,p.user,p.vrooms,p.providers,p.plugins])]);
 }
 async function refresh(next = active, quiet = false, pick = null, openRoom = null) {
   if (busy || (dialog.open && !quiet)) return;
@@ -125,7 +125,26 @@ async function refresh(next = active, quiet = false, pick = null, openRoom = nul
       const update = result.products.find(q => p.id === q.id);
       return !update || p.user !== update.user || p.permissions.some(t => !update.permissions.includes(t));
     });
+    let settingsChanged = false;
+    if (quiet && !revoked && dialog.open) {
+      // Invalidate stale proposals before a user can confirm them. A search
+      // or context preview must not show results from a disabled product.
+      const settings = $('#plugin-settings');
+      const changed = data.products.some(p => {
+        const update = result.products.find(q => q.id === p.id);
+        if (settings?.dataset.product === p.id) {
+          return JSON.stringify(p.plugins) !== JSON.stringify(update.plugins);
+        }
+        if ($('#message-search')) return canSearchMessages(p) !== canSearchMessages(update);
+        return $('.context-preview') && p === product && !pluginEnabled(update,'pi.context');
+      });
+      if (changed) {
+        settingsChanged = !!settings;
+        dialog.close();
+      }
+    }
     if (quiet && !revoked && (dialog.open || studio?.gesture)) {
+      if ($('#plugin-settings')) return;
       // Search may have seen a room created since the map opened. Give it
       // fresh summaries without redrawing the active view or losing focus.
       if (dialog.open && $('#message-search')) return result.products;
@@ -151,7 +170,7 @@ async function refresh(next = active, quiet = false, pick = null, openRoom = nul
       mode = room ? 'vroom' : 'rooms';
       panel = '';
     }
-    $('#search-messages').hidden = $('#rooms').hidden = !result.products.some(canReadRooms);
+    $('#rooms').hidden = !result.products.some(canReadRooms);
     if ($('#rooms').hidden && mode === 'rooms') mode = 'canvas';
     data = result;
     active = next;
@@ -171,7 +190,7 @@ async function refresh(next = active, quiet = false, pick = null, openRoom = nul
     $('#identity').textContent = 'Signed in · ' + short(product.user);
     updateFilters();
     paint();
-    tell();
+    tell(settingsChanged ? 'Plugin settings changed. Reopen settings to review them.' : '');
   } catch (err) {
     if (ticket !== generation) return;
     // On an authorization or transport failure, leave no previous scope on screen.
@@ -230,6 +249,7 @@ async function applyLayout(args) {
 function paint() {
   const inRooms = mode === 'rooms' || mode === 'vroom';
   const inDashboard = mode === 'dashboard';
+  $('#search-messages').hidden = !data.products.some(canSearchMessages);
   if (!inDashboard) dashboardView.destroy();
   for (const id of ['canvas','rooms','dashboard','decisions','index','overview','discussion','decision']) {
     $('#' + id).setAttribute('aria-pressed',String(id === mode || id === pane || id === 'rooms' && inRooms));

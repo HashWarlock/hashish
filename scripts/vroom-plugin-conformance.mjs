@@ -36,6 +36,13 @@ function functions(file,names) {
     return src.slice(start,end+2);
   }).join('\n');
 }
+function method(file,signature) {
+  const src=blob('src/'+file+'.ts');
+  const start=src.indexOf('\n\t'+signature);
+  const end=src.indexOf('\n\t}',start);
+  assert.ok(start>=0 && end>start,'Missing Pi method '+signature);
+  return src.slice(start,end+3);
+}
 const source=[
   functions('api/v1/shared/plugin',['kebab','kebabPart','pluginNameMax','pluginNameProblem']),
   functions('api/v1/shared/plugin-state',['switchedOff']),
@@ -46,6 +53,19 @@ const source=[
   'export {requiresOf,defaultOf};',
   moduleBody('required-plugins'),
   moduleBody('plugin-switches'),
+  // Keep Pi's private switch and selection update intact. Stop after
+  // commit, before projection, rollout or any real storage or plugin I/O.
+  functions('plugin-changes',['identityRefusals','identityWords']),
+  'export class Changes {',
+  '  #own; #project() {} #oweNamed() {} #settle(answer) { return answer; }',
+  '  propose(request,loaded) { return this.#switch(request,loaded); }',
+  method('plugin-changes','async #switch('),
+  '}',
+  'export class Selection {',
+  '  #inputs; constructor(inputs) { this.#inputs=inputs; }',
+  method('selection-hook','get inputs()'),
+  method('selection-hook','switched('),
+  '}',
 ].join('\n');
 const js=stripTypeScriptTypes(source,{mode:'strip'});
 const pi=await import('data:text/javascript;base64,'+Buffer.from(js).toString('base64'));
@@ -162,3 +182,86 @@ emit('catalog.json',{base,plugins});
 emit('testdata/pi-plugins.json',{default_states,cases});
 console.log('Roam:',plugins.length,'bundled plugins,',base.length,'base requirements,',
   plugins.reduce((n,p)=>n+p.tests,0),'test files,',cases.length,'selection cases',mode);
+
+// The app exposes just these three names, but Pi judges each request
+// against the full chosen catalog with its base and manifest defaults.
+const features=['pi.search','pi.context','pi.markdown-documents'];
+const policy={required:names([]),deny:names([])};
+const baseline=pi.requiredVerdict(pi.requiredPlugins(policy,rootSet),snapshot,policy,{kind:'all'});
+assert.equal(baseline.kind,'ok');
+const defaults=Object.fromEntries(features.map(name=>{
+  const row=default_states.find(s=>s.name===name);
+  assert.equal(row.source,'default');
+  return [name,row.on];
+}));
+assert.ok(Object.values(defaults).every(Boolean));
+const valid=stored=>!(stored['pi.context']??defaults['pi.context']) ||
+  (stored['pi.search']??defaults['pi.search']);
+
+async function transition(stored,{names,on}) {
+  const changes=new pi.Changes();
+  const selection=new pi.Selection({
+    required:baseline.required,denied:origins(),file:{on:origins(),off:origins()},
+    switches:new Map(Object.entries(stored)),
+  });
+  const initial=pi.selectionOf(listed,selection.inputs);
+  // Every name has one chosen, unmoved shipped holder. Capture the
+  // store's transaction input without publishing or installing anything.
+  const all=snapshot.verdicts.map(row=>({...row,switch:initial.get(row.claim)}));
+  const writes=[];
+  const loaded={selection,rows:()=>({all,scopeOf:()=>({kind:'scope'})}),write:rows=>writes.push(rows)};
+  const propose=plugins=>changes.propose({plugins,on},loaded);
+  let answer=await propose(names);
+  let also=[];
+  if(answer.kind==='refused'){
+    assert.deepEqual(writes,[]);
+    assert.deepEqual(Object.fromEntries(selection.inputs.switches),stored);
+    assert.equal(answer.refusals.length,1);
+    const [proposal]=answer.refusals;
+    assert.equal(proposal.kind,'also');
+    also=on?proposal.on:proposal.off;
+    assert.ok(also.length && also.every(name=>features.includes(name)));
+    // chrome/plugin-switch.tsx AlsoConfirm sends a second full request.
+    answer=await propose([...names,...also]);
+  }
+  const confirmed=[...new Set([...names,...also])].map(plugin=>({plugin,on}));
+  assert.deepEqual(answer.switched,confirmed);
+  assert.deepEqual(writes,[confirmed]);
+  const switches=Object.fromEntries([...selection.inputs.switches].sort(([a],[b])=>a<b?-1:a>b?1:0));
+  assert.ok(valid(switches));
+  return {also,switches};
+}
+
+const requests=[];
+for(let mask=1;mask<1<<features.length;mask++){
+  const names=features.filter((_,i)=>mask&(1<<i));
+  for(const on of [false,true]) requests.push({names,on});
+}
+// Repeated names in non-catalog order, including companion proposals.
+requests.push(
+  {names:[features[2],features[0],features[2],features[0]],on:false},
+  {names:[features[1],features[1],features[2],features[1]],on:true},
+);
+// Reuse exact results to keep the fixture reviewable. Each start indexes
+// one outcome per request in order, including explicit writes of defaults.
+const starts=[],outcomes=[],indexes=new Map();
+for(let code=0;code<3**features.length;code++){
+  const stored={};
+  features.forEach((name,i)=>{
+    const digit=Math.floor(code/(3**i))%3;
+    if(digit!==0) stored[name]=digit===2;
+  });
+  if(!valid(stored)) continue;
+  const expected=[];
+  for(const request of requests){
+    const change=await transition(stored,request);
+    const key=JSON.stringify(change);
+    if(!indexes.has(key)) indexes.set(key,outcomes.push(change)-1);
+    expected.push(indexes.get(key));
+  }
+  starts.push({stored,expected});
+}
+assert.equal(starts.length,21);
+emit('testdata/pi-preferences.json',{requests,outcomes,starts});
+console.log('Roam preferences:',starts.length,'valid starts,',requests.length,'requests,',
+  starts.length*requests.length,'transitions',mode);

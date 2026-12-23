@@ -1,8 +1,46 @@
-# Discover plugins and preview dependencies
+# Vroom plugin settings
+
+## Change your settings
+
+Sign in, open a product on **My Map** and choose **Plugins**. You can also open the settings from the Vroom directory or a room. Choose a switch, check any related changes, then select **Apply changes** or **Cancel**. Your selection follows your account across Vrooms in this product on this installation. Other users and products keep their own choices.
+
+| Switch | Effect in the signed-in app | Required grant |
+| --- | --- | --- |
+| Search messages | Include this product in conversation search and allow transcript queries. Browsing rooms by title and opening saved links remain available. | `vroom.read` |
+| Context preview | Show **Build Vroom context** for the current room. This option depends on Search messages. | `vroom.context` |
+| Markdown reviews | Comment on a saved passage or replace selected text. Reading existing reviews and ordinary lifecycle file editing have their own checks. | `vroom.write` |
+
+All three preferences default to on. The broker checks access independently. A saved preference cannot authorize a tool or a product. A user with direct map and Vroom read access may record a preference for a feature they cannot currently use. The settings dialog flags missing access. These choices apply to the interactive app. CLI, MCP, background work and handoffs continue to use their existing broker policies.
+
+Turning off **Search messages** also turns off **Context preview**. Turning context previews back on requires search. The app lists both changes for confirmation. If another tab saves first, refresh the settings and review the proposal again.
+
+### Data and recovery
+
+The V server stores each user's switches for one product in `.hashstack/plugin-preferences.sqlite` under that product’s root. The key is a digest of the product ID and signed-in principal. The row contains a revision and boolean overrides. This store holds no credentials, room content or executable paths. Protect it with the product's file permissions and use a SQLite backup to preserve the settings. Access to the files on disk can expose preferences.
+
+The server validates the current revision inside the write transaction. An incomplete group produces a new proposal without saving. A stale revision cannot overwrite a later change. If the save response is lost, refresh settings to read the committed state. If the store is unreadable, these three features stay unavailable while the rest of the map can still load.
+
+### App requests
+
+The authenticated canvas sends `plugins.read` with empty arguments or `plugins.preview` and `plugins.save` with the current revision, plugin names and desired boolean. The launcher selects the root and verifies the account on every request. For example, turning off search with the default preferences begins with this request.
+
+```json
+{
+  "tool": "plugins.preview",
+  "product": "dispatch",
+  "args": { "revision": 0, "plugins": ["pi.search"], "on": false }
+}
+```
+
+The response has `status` set to `needsCompanions`, `also` containing `pi.context` and `applied` set to false. After confirmation the app sends `plugins.save` with both names at the same revision. A successful response has status `saved`, the new revision and the updated switches. The UI refreshes on later changes. An explicit switch equal to the default still counts as a saved preference.
+
+The [pinned decision tests](../../hashish/internal/roomplugins/preference_conformance_test.v) check 336 requests across the 21 consistent starting states, including repeated names and 45 requests needing confirmation. The reference comparison uses in-memory storage and ends before host rollout. Separate [persistence tests](../../hashish/internal/roomplugins/preferences_store_test.v) and [signed-in checks](../../test/integration/plugin-preferences.mjs) exercise the V app. See [preference timings](quality.md#private-plugin-preferences).
+
+## Discover plugins and preview dependencies
 
 Use `hashish vroom plugin-plan` to inspect the 44 bundled Roam manifests at [the reference revision](https://github.com/earendil-works/pi/tree/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/plugins). This offline V command reports the effect of a proposed switch before anyone installs or approves code. It reads only the embedded inventory and an optional local plan. It cannot install plugins, change any setting, read a Vroom, run a worker or grant a capability.
 
-## Try a change
+### Try a change
 
 From the repository root, run the inventory, then ask what it takes to enable context when both context and search are off.
 
@@ -23,7 +61,7 @@ The [example plan](../../examples/vroom/plugin-plan.json) contains the following
 
 The result includes `"status": "needsCompanions"` and `"also": ["pi.search"]`. The command exits with code 2. Add `pi.search` to `plugins` to check the combined request. If the plan sets `"deny": ["pi.search"]` instead, the first request is refused. The reported dependency chain starts at `pi.context` and goes through `pi.search`.
 
-## Read the result
+### Read the result
 
 `states` lists each plugin’s **current** switch, source, direct requirements, server, worker and web entry points, and upstream test file count. A required dependency includes its immediate parent and the original seed. When mandatory discovery fails the state list is empty. The bundled planner reports `"mode": "referencePreview"`. All previews report `"applied": false`. Runtime capabilities still require [broker approval](../extensions.md).
 
@@ -101,4 +139,4 @@ The [catalog](../../hashish/internal/roomplugins/catalog.json) covers 53 depende
 
 The [discovery comparisons](../../scripts/vroom-discovery-conformance.mjs) cover 139 manifests, 108 declaration samples and 74 folder verdicts in 50 groups. The [glob cases](../../hashish/internal/roomplugins/testdata/pi-globs.json) compare 600 path matches and 600 decisions about descending into a directory. The [CLI tests](../../test/integration/plugin-scan.test.mjs) use the built binary to exercise exclusions, precedence, refusal, recovery and non-execution. See the [timing results](quality.md#plugin-discovery).
 
-These checks cover metadata and switch decisions. Source trust, installation, runtime activation, live reload and rollback are still open. Test counts describe the upstream inventory. Each plugin’s behavior needs separate verification.
+The app uses native Vroom features for the three switches above. The offline tools cover metadata and switch decisions. Trusting, installing, activating, reloading and rolling back external code remain open. Test counts describe the upstream inventory. Each plugin’s behavior needs separate verification.

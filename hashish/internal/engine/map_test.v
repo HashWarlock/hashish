@@ -482,6 +482,84 @@ fn test_context_reference_releases_only_a_granted_case_field_at_a_known_hash() !
 	map_denied(allowed,request)!
 }
 
+fn test_plugin_settings_are_scoped_to_the_signed_in_reader_and_selected_product() ! {
+	base := os.join_path(os.temp_dir(), 'hs-plugins-' + rand.uuid_v4())
+	defer { os.rmdir_all(base) or {} }
+	first := os.join_path(base, 'dispatch')
+	second := os.join_path(base, 'returns')
+	host := map_fixture(first, 'dispatch')!
+	other := map_fixture(second, 'returns')!
+	primary := map_source(first, host)!
+	secondary := map_source(second, other)!
+	session := MapSession{[primary, secondary]}
+	read := '{"tool":"plugins.read","product":"returns","args":{}}'
+	save := '{"tool":"plugins.save","product":"returns","args":{"revision":0,"plugins":["pi.context"],"on":false}}'
+	request := parse_json(read)!.as_map()
+	start := session.handle(request)!
+	assert field(start.as_map(), 'revision').int() == 0
+	for raw in [
+		read.replace('returns', 'missing'),
+		read.replace(',"product":"returns"', ''),
+		read.replace('{}', '{"user":"someone"}'),
+		read.replace('{}', '[]'),
+		save.replace('pi.context', 'pi.auth'),
+		save.replace('"pi.context"', 'false'),
+		save.replace('"pi.context"', ''),
+		save.replace('false', '"false"'),
+		save.replace('false', 'false,"others":"leave"'),
+		save.replace('false', 'false,"user":"spoofed"'),
+		save.replace('false', 'false,"required":["pi.context"]'),
+		save.replace(':0,', ':-1,'),
+		save.replace(':0,', ':0.5,'),
+		save.replace(':0,', ':4294967296,'),
+		save.replace(':0,', ':"0",'),
+	] {
+		map_denied(session, raw)!
+	}
+	assert encode(session.handle(request)!) == encode(start)
+	change := session.handle(parse_json(save)!.as_map())!.as_map()
+	assert field(change, 'revision').int() == 1 && field(change, 'applied').bool()
+	map_denied(session, save)!
+	products := field(map_read(session, '{}')!, 'products').as_array()
+	assert field(field(products[0].as_map(), 'plugins').as_map(), 'revision').int() == 0
+	assert field(field(products[1].as_map(), 'plugins').as_map(), 'revision').int() == 1
+	peer := map_source(second, Host{ ...other, identify: teammate_identity })!
+	assert encode(MapSession{[peer]}.handle(request)!) == encode(start)
+	map_denied(MapSession{[primary, peer]}, read)!
+	viewer := MapSession{[map_source(second, Host{ ...other, actor: 'viewer' })!]}
+	map_denied(viewer, read)!
+	map_denied(viewer, save.replace(':0,', ':1,'))!
+	assert 'plugins' !in field(map_read(viewer, '{}')!, 'products').as_array()[0].as_map()
+	// A different signed-in principal cannot reuse the launcher's open session.
+	changed := MapSource{ ...secondary, host: Host{ ...secondary.host, identify: teammate_identity } }
+	map_denied(MapSession{[changed]}, read)!
+	map_denied(MapSession{[changed]}, save.replace(':0,', ':1,'))!
+	assert field(session.handle(request)!.as_map(), 'revision').int() == 1
+}
+
+fn test_preferences_failure_disables_only_the_affected_map_controls() ! {
+	root := os.join_path(os.temp_dir(), 'hs-plugin-db-' + rand.uuid_v4())
+	defer { os.rmdir_all(root) or {} }
+	host := map_fixture(root, 'dispatch')!
+	session := MapSession{[map_source(root, host)!]}
+	id := rand.uuid_v4()
+	handoff_fixture_write(session, 'dispatch', id, 0, 'Still readable')!
+	path := os.join_path(root, '.hashstack', 'plugin-preferences.sqlite')
+	os.write_file(path, 'not a preference database')!
+	products := field(map_read(session, '{}')!, 'products').as_array()
+	settings := field(products[0].as_map(), 'plugins').as_map()
+	assert str_field(settings, 'status') == 'unavailable'
+	for row in field(settings, 'states').as_array() {
+		assert !field(row.as_map(), 'on').bool() && !field(row.as_map(), 'available').bool()
+	}
+	map_denied(session, '{"tool":"plugins.read","product":"dispatch","args":{}}')!
+	map_denied(session, '{"tool":"vroom.read","product":"dispatch","args":{"query":"test"}}')!
+	map_denied(session, '{"tool":"vroom.context","product":"dispatch","args":{"id":"${id}","revision":1}}')!
+	data := session.handle(parse_json('{"tool":"vroom.read","product":"dispatch","args":{"id":"${id}"}}')!.as_map())!
+	assert str_field(data.as_map(), 'title') == 'Still readable'
+	assert os.read_file(path)! == 'not a preference database'
+}
+
 fn test_dashboard_checks_each_launchers_grants_and_active_rooms_on_every_read() ! {
 	base := os.join_path(os.temp_dir(), 'hs-dashboard-' + rand.uuid_v4())
 	defer { os.rmdir_all(base) or {} }

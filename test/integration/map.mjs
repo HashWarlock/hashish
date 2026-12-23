@@ -93,6 +93,10 @@ export async function exerciseMap(t, cli, home, session, user, secrets) {
     const move = { action: 'move', id: product.id, x: -85, y: 211 };
     const layout = await mapper.post('map.layout', move);
     assert.deepEqual(layout, { editable: true, connections: [], positions: [{ id: product.id, x: -85, y: 211 }] });
+    // Check the layout receipt before subsequent edits rotate the bounded activity window.
+    const layoutEvents = (await command(first, 'activity', '--limit', '500')).events;
+    assert.ok(layoutEvents.some(e => e.action === 'tool.map.layout' && e.outcome === 'success'
+      && e.agent === 'mapper' && e.user === user));
     const peerView = await curator.post('map.view');
     assert.deepEqual(peerView.layout, layout);
     assert.equal(peerView.index.root, index.root);
@@ -100,7 +104,7 @@ export async function exerciseMap(t, cli, home, session, user, secrets) {
     await curator.post('map.layout', { ...move, x: 0.5 }, 403);
     assert.deepEqual((await mapper.post('map.view')).layout, layout);
     const { id: target, hash } = product.nodes.find(n => n.id === 'product:dispatch');
-    const fork = await exerciseVroom(root, command, first, peer, mapper, curator, product);
+    const fork = await exerciseVroom(root, command, first, peer, mapper, curator, product, () => start(first));
     const message = 'Review dispatch grace periods before the next rollout.';
     const posted = await mapper.post('map.comment', { target, hash, message });
     assert.equal(posted.status, 'pending');
@@ -146,8 +150,9 @@ export async function exerciseMap(t, cli, home, session, user, secrets) {
     assert.ok(events.some(e => e.action === 'tool.map.review' && e.outcome === 'success'
       && e.agent === 'curator' && e.user === reviewer));
     const mapperEvents = (await command(first, 'activity', '--limit', '500')).events;
-    assert.ok(mapperEvents.some(e => e.action === 'tool.map.layout' && e.outcome === 'success'
-      && e.agent === 'mapper' && e.user === user));
+    for (const action of ['map.plugins.preview','map.plugins.save','map.plugins.read']) {
+      assert.ok(mapperEvents.some(e => e.action === action && e.outcome === 'success' && e.user === user));
+    }
     assert.ok(!readFileSync(join(root, '.hashstack/audit.sqlite'), 'latin1').includes(message));
 
     // Exercise the published CLI examples against the exact Dispatch node.
@@ -198,6 +203,8 @@ export async function exerciseMap(t, cli, home, session, user, secrets) {
     writeFileSync(file, JSON.stringify(policy));
     await mapper.post('vroom.read', { id:fork }, 403);
     await mapper.post('vroom.read', { query:'handoff' }, 403);
+    await mapper.post('plugins.read', {}, 403);
+    await mapper.post('plugins.save', {revision:3,plugins:['pi.context'],on:false}, 403);
     await mapper.post('map.layout', move, 403);
     await mapper.post('map.view', {}, 403);
   } finally {

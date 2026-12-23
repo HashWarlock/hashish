@@ -1,3 +1,4 @@
+import { exercisePreferences } from './plugin-preferences.mjs';
 import assert from 'node:assert/strict';
 import { createHash, randomUUID } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -5,7 +6,7 @@ import { join } from 'node:path';
 
 // A real two-principal session plus independent CLI processes. Keep this
 // fixture offline and on a disposable product. Never require provider keys.
-export async function exerciseVroom(root, command, first, peer, mapper, curator, product) {
+export async function exerciseVroom(root, command, first, peer, mapper, curator, product, second) {
   const room = await command(first, 'vroom', 'create', 'Dispatch operations');
   const { id } = room;
   assert.equal(room.revision, 1);
@@ -140,6 +141,15 @@ export async function exerciseVroom(root, command, first, peer, mapper, curator,
   const docPath = 'verify/review.md';
   const edits = [{old:'one business day',new:'24 hours'},{old:'24 hours',new:'12 hours'}];
   const edit = write('edit_file',moved.revision,{path:docPath,hash:read.digest,edits});
+  await exercisePreferences(mapper, curator, second, {id,revision:moved.revision}, product);
+  await mapper.post('vroom.write', edit, 403);
+  const disabledReview = write('comment_file', moved.revision, {path:docPath, hash:read.digest,
+    comments:[{start:0,end:6,text:'Check the objective'}]});
+  await mapper.post('vroom.write', disabledReview, 403);
+  assert.equal((await mapper.post('vroom.read',{id,path:docPath})).content, content);
+  const enabled = await mapper.post('plugins.save',{revision:2,plugins:['pi.markdown-documents'],on:true});
+  assert.equal(enabled.revision,3);
+  assert.ok(enabled.states.every(s=>s.on && s.source==='app'));
   await mapper.post('vroom.write',{...edit,edits:[edits[0],{old:'missing',new:''}]},403);
   await mapper.post('vroom.write',{...edit,edits:[{...edits[0],content:'unexpected'}]},403);
   await mapper.post('vroom.write',{...edit,hash:'sha256:'+'0'.repeat(64)},403);

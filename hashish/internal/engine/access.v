@@ -141,7 +141,8 @@ fn (h Harness) dispatch(host Host, op Operation, access UserAccess) !json2.Any {
 	trace := host.trace
 	match op.action {
 		'map.connect', 'map.read', 'map.write', 'map.context', 'map.layout.check',
-		'map.dashboard.card', 'map.dashboard.read', 'map.dashboard.save' {
+		'map.dashboard.card', 'map.dashboard.read', 'map.dashboard.save',
+		'map.plugins.read', 'map.plugins.preview', 'map.plugins.save' {
 			return h.map_request(host, op, access)!
 		}
 		'vroom.resolve' { return h.resolve_batch(host, access, op)! }

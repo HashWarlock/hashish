@@ -920,6 +920,257 @@ function messageHit(room,snippet,revision = 2,role = 'user') {
   return {id:room.id,title:room.title,archived:room.archived,revision,role,at:room.updatedAt,snippet};
 }
 
+function pluginInventory(product,revision=0,off=[]) {
+  const fields = [['pi.search','vroom.read'],['pi.context','vroom.context'],['pi.markdown-documents','vroom.write']];
+  return {product:product.id,revision,status:'inventory',applied:false,also:[],states:fields.map(([name,grant]) =>
+    ({name,on:!off.includes(name),available:product.permissions.includes(grant),source:'default'}))};
+}
+
+async function pluginFixture(page,product) {
+  const requests = [];
+  await page.route(origin + '/api',async route => {
+    const request = route.request().postDataJSON();
+    const {tool,args} = request;
+    if (!tool.startsWith('plugins.')) return route.fallback();
+    requests.push(request);
+    assert.equal(request.product,product.id);
+    assert.equal(route.request().headers()['x-hashish-map'],secret);
+    const current = product.plugins;
+    if (tool === 'plugins.read') return route.fulfill({json:current});
+    if (args.revision !== current.revision) return route.fulfill({status:409,json:{error:'Plugin revision conflict'}});
+    const enabled = name => current.states.find(row => row.name === name).on;
+    const also = args.plugins.includes('pi.search') && !args.on && enabled('pi.context') ? ['pi.context'] :
+      args.plugins.includes('pi.context') && args.on && !enabled('pi.search') ? ['pi.search'] : [];
+    if (tool === 'plugins.preview') {
+      return route.fulfill({json:{...current,also,status:also.length ? 'needsCompanions' : 'consistent'}});
+    }
+    assert.equal(tool,'plugins.save');
+    assert.ok(also.every(name => args.plugins.includes(name)));
+    product.plugins = {...current,revision:current.revision+1,states:current.states.map(row =>
+      args.plugins.includes(row.name) ? {...row,on:args.on,source:'app'} : row)};
+    return route.fulfill({json:{...product.plugins,status:'saved',applied:true}});
+  });
+  return requests;
+}
+
+test('plugin settings preview related changes, cancel and apply only the confirmed product selection',async t => {
+  const {page,product,btn} = await openVroom(t);
+  assert.equal(await btn('Plugin settings').count(),0);
+  product.permissions.push('vroom.handoff');
+  product.plugins = pluginInventory(product);
+  const requests = await pluginFixture(page,product);
+  await btn('Refresh').click();
+  await page.locator('#vroom-message').fill('Keep this local draft');
+  await btn('Plugin settings').click();
+  const toggle = name => page.getByRole('switch',{name,exact:true});
+  assert.equal(await toggle('Search messages').getAttribute('aria-checked'),'true');
+  assert.equal(await page.getByRole('switch').count(),3);
+  assert.deepEqual(requests,[]);
+  await page.keyboard.press('Space');
+  await btn('Apply changes').waitFor();
+  assert.match(await page.locator('#plugin-summary').textContent(),/Context preview will also turn off/);
+  assert.deepEqual(requests,[{tool:'plugins.preview',product:'dispatch',
+    args:{revision:0,plugins:['pi.search'],on:false}}]);
+  await btn('Cancel').click();
+  assert.equal(requests.length,1);
+  assert.equal(await toggle('Search messages').getAttribute('aria-checked'),'true');
+  await toggle('Search messages').click();
+  await btn('Apply changes').click();
+  await page.getByText('Changes saved.').waitFor();
+  assert.deepEqual(requests.at(-1),{tool:'plugins.save',product:'dispatch',
+    args:{revision:0,plugins:['pi.search','pi.context'],on:false}});
+  assert.equal(await toggle('Context preview').getAttribute('aria-checked'),'false');
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Control+k');
+  assert.equal(await page.locator('dialog').isVisible(),false);
+  assert.equal(await page.locator('#search-messages').isVisible(),false);
+  assert.equal(await btn('Build Vroom context').count(),0);
+  assert.equal(await btn('Run context check').isVisible(),true);
+  assert.equal(await btn('Build handoff').isVisible(),true);
+  assert.equal(await page.locator('#vroom-message').inputValue(),'Keep this local draft');
+  await btn('Plugin settings').click();
+  await toggle('Context preview').click();
+  await page.getByText(/Search messages will also turn on/).waitFor();
+  await btn('Apply changes').click();
+  await page.getByText('Changes saved.').waitFor();
+  assert.deepEqual(requests.at(-1).args,{revision:1,plugins:['pi.context','pi.search'],on:true});
+  await btn('Close dialog').click();
+  assert.equal(await btn('Build Vroom context').isVisible(),true);
+  assert.equal(await page.locator('#search-messages').isVisible(),true);
+});
+
+test('mobile plugin settings separate search preferences from access and summary filtering',async t => {
+  let products;
+  const {page} = await openMap(t,{mobile:true,prepare:list => {
+    withVroomDirectory(list);
+    products = list;
+    list[0].plugins = pluginInventory(list[0],2,['pi.search','pi.context']);
+    list[1].plugins = pluginInventory(list[1]);
+  }});
+  await page.setViewportSize({width:320,height:810});
+  const requests = await pluginFixture(page,products[0]);
+  const search = await interceptSearch(page,()=>({hits:[]}));
+  await page.locator('#search-messages').click();
+  assert.deepEqual(await page.locator('#message-search-product option').allTextContents(),['All searchable products','Returns']);
+  await page.locator('#message-search').fill('queue');
+  await page.getByText('No messages found.').waitFor();
+  assert.deepEqual(search.map(r=>r.product),['returns']);
+  await page.locator('#dismiss').tap();
+  await page.locator(dispatch + ' .node-main').click();
+  await page.locator('.room-preview .plugin-settings').click();
+  await page.getByRole('switch',{name:'Context preview'}).click();
+  await page.getByText(/Search messages will also turn on/).waitFor();
+  assert.equal(await page.locator('.plugin-option .plugin-access').count(),2);
+  await page.getByText('Your preference will be saved. Access is still required.').waitFor();
+  assert.ok(await page.locator('dialog').evaluate(el => el.scrollWidth <= el.clientWidth));
+  await page.keyboard.press('Escape');
+  await page.locator('#rooms').click();
+  await page.setViewportSize({width:320,height:568});
+  await page.getByRole('searchbox',{name:'Search Vrooms'}).fill('alerts');
+  await page.getByText('Missed alerts').waitFor();
+  await page.locator('.room-group .plugin-settings').click();
+  await page.getByRole('switch',{name:'Context preview'}).click();
+  const apply = page.getByRole('button',{name:'Apply changes'});
+  await apply.waitFor();
+  assert.ok(await apply.evaluate(el => {
+    const dialog = el.closest('dialog').getBoundingClientRect(), bounds = el.getBoundingClientRect();
+    return bounds.top >= dialog.top && bounds.bottom <= Math.min(dialog.bottom,innerHeight);
+  }));
+  await apply.tap();
+  await page.getByText('Changes saved.').waitFor();
+  assert.equal(await page.locator('.plugin-access').count(),2);
+  assert.deepEqual(requests.at(-1).args,{revision:2,on:true,plugins:['pi.context','pi.search']});
+  await page.keyboard.press('Escape');
+  assert.equal(await page.getByRole('searchbox',{name:'Search Vrooms'}).inputValue(),'alerts');
+  assert.ok(await page.locator('#board').evaluate(el => el.scrollWidth <= el.clientWidth));
+});
+
+test('plugin settings preserve existing reviews and ordinary file editing when review authoring is disabled',async t => {
+  const {page,product,btn,files,commit} = await openFileRoom(t);
+  const path = 'plan/goal.md';
+  commit({action:'put_file',path,content:'Review me'});
+  commit({action:'comment_file',path,hash:files.get(path).digest,comments:[{start:0,end:6,text:'Existing review'}]});
+  product.plugins = pluginInventory(product);
+  const requests = await pluginFixture(page,product);
+  await btn('Refresh').click();
+  await btn('Plugin settings').click();
+  await page.getByRole('switch',{name:'Markdown reviews'}).click();
+  await btn('Apply changes').click();
+  await page.getByText('Changes saved.').waitFor();
+  assert.deepEqual(requests.at(-1).args,{revision:0,on:false,plugins:['pi.markdown-documents']});
+  await page.keyboard.press('Escape');
+  await page.getByText('Existing review').waitFor();
+  await btn('Open reviewed version').waitFor();
+  await page.locator('#lifecycle-files').click();
+  const area = page.locator('#lifecycle-content');
+  await area.waitFor();
+  assert.ok(await area.isEditable());
+  assert.equal(await page.locator('.file-comments').count(),0);
+  await area.fill('File draft');
+  assert.equal(await page.locator('#lifecycle-save').isEnabled(),true);
+  product.plugins = pluginInventory(product,2);
+  await page.evaluate(()=>refresh(active,true));
+  await page.locator('#lifecycle-comment').waitFor();
+  assert.equal(await area.inputValue(),'File draft');
+  product.plugins = pluginInventory(product,3,['pi.markdown-documents']);
+  await page.evaluate(()=>refresh(active,true));
+  await area.waitFor();
+  assert.equal(await page.locator('#lifecycle-comment,#lifecycle-replace').count(),0);
+  assert.equal(await area.inputValue(),'File draft');
+});
+
+test('plugin settings recover an unavailable store and require a fresh preview after conflicts',async t => {
+  const {page,product,btn} = await openVroom(t);
+  const unavailable = pluginInventory(product);
+  product.plugins = {...unavailable,status:'unavailable',states:unavailable.states.map(row =>
+    ({...row,source:'unavailable',on:false,available:false}))};
+  const requests = await pluginFixture(page,product);
+  await btn('Refresh').click();
+  await btn('Plugin settings').waitFor();
+  assert.equal(await page.locator('#search-messages').isVisible(),false);
+  assert.equal(await btn('Build Vroom context').count(),0);
+  assert.equal(await page.locator('#vroom-message').isEditable(),true);
+  await btn('Plugin settings').click();
+  assert.equal(await page.getByRole('switch').count(),0);
+  product.plugins = pluginInventory(product,4);
+  await btn('Refresh settings').click();
+  const toggle = page.getByRole('switch',{name:'Context preview'});
+  await toggle.click();
+  assert.deepEqual(requests[0],{tool:'plugins.read',product:'dispatch',args:{}});
+  await btn('Apply changes').waitFor();
+  product.plugins = pluginInventory(product,5,['pi.context']);
+  await btn('Apply changes').click();
+  await page.getByText(/Settings changed elsewhere/).waitFor();
+  assert.equal(await btn('Apply changes').count(),0);
+  await btn('Refresh settings').click();
+  await page.getByText('Settings refreshed.').waitFor();
+  assert.equal(await toggle.getAttribute('aria-checked'),'false');
+  assert.deepEqual(requests.map(r=>r.tool),['plugins.read','plugins.preview','plugins.save','plugins.read']);
+});
+
+test('plugin settings invalidate stale confirmations, late responses and revoked access',async t => {
+  const {page,product,btn} = await openVroom(t);
+  product.plugins = pluginInventory(product);
+  const requests = await pluginFixture(page,product);
+  await btn('Refresh').click();
+  await btn('Plugin settings').click();
+  await page.getByRole('switch',{name:'Context preview'}).click();
+  await btn('Apply changes').waitFor();
+  product.plugins = pluginInventory(product,1,['pi.context']);
+  await page.evaluate(()=>refresh(active,true));
+  assert.equal(await page.locator('dialog').isVisible(),false);
+  assert.equal(await btn('Build Vroom context').count(),0);
+  const delayed = Promise.withResolvers();
+  await page.route(origin+'/api',async route=>{
+    if(route.request().postDataJSON().tool!=='plugins.preview') return route.fallback();
+    const packet={...product.plugins,status:'consistent'};
+    await delayed.promise;
+    await route.fulfill({json:packet});
+  });
+  await btn('Plugin settings').click();
+  const wait = page.waitForRequest(req=>req.method()==='POST' && req.postDataJSON().tool==='plugins.preview');
+  await page.getByRole('switch',{name:'Markdown reviews'}).click();
+  await wait;
+  product.permissions = ['map.view'];
+  delete product.plugins;
+  await page.evaluate(()=>refresh(active,true));
+  delayed.resolve();
+  await page.locator(dispatch).waitFor();
+  assert.equal(await page.locator('dialog').isVisible(),false);
+  assert.equal(await page.locator('#plugin-settings,.plugin-settings').count(),0);
+  assert.deepEqual(requests.map(r=>r.tool),['plugins.preview']);
+});
+
+test('plugin settings reject unexpected companions and invalidate open previews when a feature turns off',async t => {
+  const {page,product,btn} = await openVroom(t);
+  product.plugins = pluginInventory(product);
+  const requests = [];
+  await page.route(origin+'/api',async route=>{
+    const request = route.request().postDataJSON();
+    if (!request.tool.startsWith('plugins.')) return route.fallback();
+    requests.push(request);
+    await route.fulfill({json:{...product.plugins,status:'needsCompanions',also:['pi.markdown-documents']}});
+  });
+  await btn('Refresh').click();
+  await btn('Plugin settings').click();
+  await page.getByRole('switch',{name:'Search messages'}).click();
+  await btn('Refresh settings').waitFor();
+  assert.equal(await btn('Apply changes').count(),0);
+  assert.deepEqual(requests.map(r=>r.tool),['plugins.preview']);
+  await btn('Close dialog').click();
+  await btn('Build Vroom context').click();
+  await page.locator('.context-preview').waitFor();
+  product.plugins = pluginInventory(product,1,['pi.context']);
+  await page.evaluate(()=>refresh(active,true));
+  assert.equal(await page.locator('dialog').isVisible(),false);
+  await page.locator('#search-messages').click();
+  product.plugins = pluginInventory(product,2,['pi.search','pi.context']);
+  await page.evaluate(()=>refresh(active,true));
+  assert.equal(await page.locator('dialog').isVisible(),false);
+  assert.equal(await page.locator('#search-messages').isVisible(),false);
+  assert.equal(await btn('Vrooms').isVisible(),true);
+});
+
 test('message search opens exact cross-product turns and safely copies handoff references', async t => {
   const {page,btn,copied,products,calls,peer} = await openHandoff(t,false,true);
   const [local,other] = products.map(p => p.vrooms[0]);

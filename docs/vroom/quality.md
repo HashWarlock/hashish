@@ -2,6 +2,25 @@
 
 For transcript search, see the [pinned comparisons and benchmark](search.md#reference-checks-and-timings) and [raw samples](search-measurements.json).
 
+## Private plugin preferences
+
+The [storage benchmark](../../hashish/internal/roomplugins/preference_bench_test.v) runs 10 warmup cycles and 100 measured cycles with a synthetic principal and one private SQLite database. Each cycle reads the three settings, proposes turning search off or context previews on, saves both switches in one transaction and checks whether context preview is enabled. Each operation opens, validates and closes its own connection. Saves include the commit with SQLite synchronous mode set to FULL.
+
+| Linux x64, milliseconds | Median | p95 | p99 |
+| --- | ---: | ---: | ---: |
+| Read settings | 0.185 | 0.788 | 1.798 |
+| Preview a change | 0.584 | 2.082 | 3.372 |
+| Save two switches | 3.961 | 14.307 | 30.172 |
+| Check an enabled feature | 0.283 | 0.923 | 1.573 |
+
+[Raw timings](preference-measurements.json) use V 0.5.3 at 396bde5 and GCC. These figures exclude OAuth, HTTP, policy loading, audit records and browser rendering. For another run against disposable data, use the pinned compiler.
+
+```sh
+HASHISH_PREFERENCES_BENCH=1 .tools/v/v -cc gcc hashish/internal/roomplugins/preference_bench_test.v
+```
+
+The [signed-in scenario](../../test/integration/plugin-preferences.mjs) checks the compiled app across two accounts and a second process. The [browser scenario](../../test/integration/vroom-quality.mjs) confirms both directions of a dependent change and reads back the saved result from V. The native workflow records timing batches separately on each target.
+
 ## Plugin discovery
 
 The [pinned comparison](../../scripts/vroom-discovery-conformance.mjs) checks the [folder decisions and package patterns](plugins.md#verify-the-port) before timing one in-memory batch. Each batch parses 44 shipped manifests, reads 43 maker declarations and evaluates name ownership in source order. The translation plugin has no declaration. The two implementations receive the same 14,556 bytes. The script verifies all names outside the timed section.

@@ -121,6 +121,31 @@ async function browserCheck({ href, post }) {
     await button('Run context check').click();
     await page.getByText(/records · \d+ omitted/).waitFor();
     await capture('vroom-room');
+    // Check saved choices through the compiled V server as well as through
+    // the browser fixtures. A change to this profile leaves the room intact.
+    const toggle = name => page.getByRole('switch',{name,exact:true});
+    const previous = await post('plugins.read');
+    await button('Plugin settings').click();
+    await capture('vroom-plugins');
+    await toggle('Search messages').click();
+    await page.getByText(/Context preview will also turn off/).waitFor();
+    await capture('vroom-plugins-confirm');
+    await button('Apply changes').click();
+    await page.getByText('Changes saved.').waitFor();
+    assert.equal((await post('plugins.read')).revision,previous.revision + 1);
+    await button('Close dialog').click();
+    assert.ok(await page.locator('#search-messages').isHidden());
+    assert.ok(await button('Build Vroom context').isHidden());
+    await button('Plugin settings').click();
+    await toggle('Context preview').click();
+    await page.getByText(/Search messages will also turn on/).waitFor();
+    await button('Apply changes').click();
+    await page.getByText('Changes saved.').waitFor();
+    await button('Close dialog').click();
+    const restored = await post('plugins.read');
+    assert.equal(restored.revision,previous.revision + 2);
+    assert.deepEqual(restored.states,previous.states);
+    assert.ok(await page.locator('#search-messages').isVisible());
     await button('Build Vroom context').click();
     await page.getByText('Untrusted room messages').waitFor();
     await capture('vroom-context');

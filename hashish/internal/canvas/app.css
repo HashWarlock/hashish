@@ -390,6 +390,55 @@ main.in-dashboard { grid-template-columns: minmax(0,1fr); border-top: 1px solid 
   nav button { flex: 1; padding: 8px 4px; white-space: nowrap }
 }
 
+/* Private, product-specific Vroom preferences. */
+.plugin-settings { color: var(--accent); min-height: 34px; gap: 5px }
+.row > .plugin-settings { margin-left: auto }
+.room-preview .plugin-settings, .room-heading .plugin-settings {
+  font-size: 12px; border-color: transparent; background: transparent; padding: 6px 3px
+}
+.room-heading .plugin-settings { margin-left: auto }
+.plugin-settings:hover { border-color: var(--accent); background: var(--mint) }
+.plugin-panel { display: grid; grid-template-columns: minmax(0,1fr); gap: 16px }
+.plugin-owner { display: flex; align-items: center; gap: 12px; border-radius: 11px; background: var(--wash); padding: 13px }
+.plugin-owner .product-icon { width: 38px; height: 38px; flex: none; color: var(--accent); background: var(--mint) }
+.plugin-option { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: center; gap: 16px; padding: 14px 2px }
+.plugin-option:first-child { padding-top: 4px }
+.plugin-option:last-child { padding-bottom: 4px }
+.plugin-option + .plugin-option { border-top: 1px solid var(--line) }
+.plugin-panel .muted { margin-top: 3px; font-size: 13px }
+.plugin-access { display: block; margin-top: 4px; color: var(--amber); font-weight: 550 }
+.plugin-toggle { border: 0; background: none; padding: 0 4px; min-height: 44px; min-width: 82px; gap: 8px; justify-content: flex-end }
+.plugin-toggle::after {
+  content: ""; width: 40px; height: 24px; border-radius: 14px; background-color: var(--soft);
+  background-image: radial-gradient(circle at 12px 50%,var(--paper) 8px,transparent 9px);
+}
+.plugin-toggle[aria-checked=true]::after {
+  background-color: #efbd32; background-image: radial-gradient(circle at 28px 50%,#15120a 8px,transparent 9px)
+}
+.plugin-toggle:hover:not(:disabled) { background: var(--wash) }
+.plugin-toggle:disabled { opacity: .75; cursor: default }
+.plugin-status { font-size: 13px; font-weight: 550; color: var(--accent) }
+.plugin-status.file-error { color: var(--red) }
+.plugin-status:empty, .plugin-review:empty, dialog:has(.plugin-panel) #problem:empty { display: none }
+.plugin-review { scroll-margin-block-end: 14px }
+.plugin-summary { padding: 13px; border-radius: 10px; background: var(--mint); color: var(--accent) }
+.plugin-summary p { font-size: 13px; margin-top: 4px }
+.plugin-review .actions { margin-top: 14px; justify-content: flex-end; gap: 9px }
+.plugin-review button { font-size: 13px; padding: 9px 14px; min-height: 40px }
+@media (max-width: 600px) {
+  dialog:has(.plugin-panel) { padding: 16px }
+  .plugin-panel { gap: 12px }
+  .plugin-owner { gap: 9px; padding: 10px }
+  .plugin-option { gap: 6px; padding-block: 11px }
+  .plugin-toggle { min-width: 72px; gap: 5px }
+  .plugin-settings, .plugin-review button { min-height: 44px }
+  .plugin-review .actions button { flex: auto }
+}
+@media (forced-colors: active) {
+  .plugin-toggle { border: 1px solid ButtonText }
+  .plugin-toggle::after { display: none }
+}
+
 /* Search works across the readable Vrooms, independently of directory filters. */
 #search-messages { color: var(--accent) }
 dialog:has(.message-search) { width: min(690px,94vw) }

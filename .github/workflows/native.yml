@@ -157,6 +157,21 @@ jobs:
           console.log('Vroom discovery ms', JSON.stringify({p50, p95, p99}));
           console.log('Vroom discovery batch', JSON.stringify(batch));
           NODE
+      - name: Measure private Vroom plugin preferences
+        shell: bash
+        env:
+          HASHISH_PREFERENCES_BENCH: '1'
+        run: |
+          .tools/v/v -cc ${{ matrix.cc }} hashish/internal/roomplugins/preference_bench_test.v > "$RUNNER_TEMP/preferences-timing.json"
+          node - "$RUNNER_TEMP/preferences-timing.json" <<'NODE'
+          const run = require(process.argv[2]);
+          for (const operation of ['inventory','proposal','save','feature']) {
+            const {ns,p50Ns,p95Ns,p99Ns} = run[operation];
+            require('node:assert/strict').equal(ns.length,100);
+            console.log('Vroom preferences',operation,JSON.stringify({p50Ns,p95Ns,p99Ns}));
+          }
+          console.log('Vroom preference batch', JSON.stringify(run));
+          NODE
       - name: Check both service catalogs and review their Vroom policies
         shell: bash
         run: |

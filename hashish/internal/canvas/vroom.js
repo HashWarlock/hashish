@@ -10,6 +10,168 @@ const fileAddress = (room,path) => roomAddress(room) + '/file/' + room.revision 
 const turn = entry => ['message','generate','respond'].includes(entry.action);
 const canReadRooms = p => p?.permissions.includes('map.view') && p.permissions.includes('vroom.read');
 
+// A switch is a private display preference. Product permissions still gate
+// each action. Older maps omit preferences and retain their original UI.
+const roomPlugins = [
+  ['pi.search','Search messages','Find text across Vroom conversations.'],
+  ['pi.context','Context preview','View messages and pins together. Requires Search messages.'],
+  ['pi.markdown-documents','Markdown reviews','Comment on saved passages and replace selected text.'],
+];
+function validPluginSettings(p,value) {
+  return value?.product === p.id && Number.isSafeInteger(value.revision) && value.revision >= 0 &&
+    Array.isArray(value.states) && value.states.length === roomPlugins.length &&
+    roomPlugins.every(([name]) => value.states.some(s => s?.name === name &&
+      typeof s.on === 'boolean' && typeof s.available === 'boolean')) &&
+    (!value.states.find(s => s.name === 'pi.context').on || value.states.find(s => s.name === 'pi.search').on);
+}
+function pluginEnabled(p,name) {
+  if (p.plugins === undefined) return true;
+  return validPluginSettings(p,p.plugins) && p.plugins.status === 'inventory' &&
+    p.plugins.states.some(s => s.name === name && s.on && s.available);
+}
+const canSearchMessages = p => canReadRooms(p) && pluginEnabled(p,'pi.search');
+
+function addPluginSettings(parent,p) {
+  if (!canReadRooms(p) || !p.plugins) return;
+  const open = button(icon('M3 7h4m4 0h10M3 17h10m4 0h4M11 7a2 2 0 1 1-4 0 2 2 0 1 1 4 0M17 17a2 2 0 1 1-4 0 2 2 0 1 1 4 0'),
+    () => pluginSettings(p),'plugin-settings');
+  open.append('Plugins');
+  open.dataset.product = p.id;
+  open.title = 'Plugin settings for ' + p.name;
+  open.setAttribute('aria-label','Plugin settings');
+  open.setAttribute('aria-haspopup','dialog');
+  parent.append(open);
+}
+
+function pluginSettings(p) {
+  if (busy || dialog.open || !canReadRooms(p) || !p.plugins || productFor(p.id) !== p) return;
+  const {id,user} = p, startMode = mode;
+  const owner = node('div','plugin-owner',productIcon(p),
+    node('div','',node('strong','',p.name),muted('Private to you. Permissions stay the same.')));
+  const options = node('div','plugin-options'), review = node('div','plugin-review');
+  const status = node('p','plugin-status');
+  status.setAttribute('role','status');
+  const view = node('section','plugin-panel',owner,options,status,review);
+  view.id = 'plugin-settings';
+  view.dataset.product = id;
+  const cancel = new AbortController();
+  let snapshot = p.plugins, pending = false;
+  const live = () => dialog.open && view.isConnected && !cancel.signal.aborted &&
+    mode === startMode && data && productFor(id) === p && p.user === user && canReadRooms(p) &&
+    p.plugins === snapshot;
+  const state = name => snapshot.states.find(s => s.name === name);
+  const title = name => roomPlugins.find(([key]) => key === name)?.[1];
+  function reset(message = '',focus) {
+    status.textContent = message;
+    status.classList.remove('file-error');
+    options.replaceChildren();
+    review.replaceChildren();
+    for (const [name,label,detail] of roomPlugins) {
+      const {on,available} = state(name);
+      const hint = muted(detail);
+      hint.id = 'plugin-note-' + name.slice(3);
+      if (!available) hint.append(node('span','plugin-access','Access required.'));
+      const toggle = button(node('span','',on ? 'On' : 'Off'),() =>
+        change('preview',{revision:snapshot.revision,plugins:[name],on:!on}),'plugin-toggle');
+      toggle.dataset.plugin = name;
+      toggle.setAttribute('role','switch');
+      toggle.setAttribute('aria-label',label);
+      toggle.setAttribute('aria-describedby',hint.id);
+      toggle.setAttribute('aria-checked',String(on));
+      options.append(node('div','plugin-option',node('div','',node('strong','',label),hint),toggle));
+      if (focus === name) toggle.focus({preventScroll:true});
+    }
+  }
+  function unavailable(message) {
+    options.replaceChildren();
+    status.textContent = message;
+    status.classList.add('file-error');
+    const retry = button('Refresh settings',() => change('read',{}));
+    review.replaceChildren(retry);
+    retry.focus();
+  }
+  function confirm(args,also) {
+    const name = args.plugins[0], direction = args.on ? 'on' : 'off';
+    const label = 'Turn ' + direction + ' ' + title(name) + '?';
+    status.textContent = '';
+    const cancelChange = button('Cancel',() => reset('',name));
+    const apply = button('Apply changes',() => change('save',{...args,plugins:[name,...also]}),'primary');
+    const summary = node('div','plugin-summary',node('strong','',label));
+    summary.id = 'plugin-summary';
+    if (also.length) summary.append(node('p','',title(also[0]) + ' will also turn ' + direction +
+      '. Context preview requires Search messages.'));
+    else summary.append(node('p','','This change applies to your Vrooms in ' + p.name + '.'));
+    if ([name,...also].some(key => !state(key).available)) {
+      summary.append(node('p','plugin-access','Your preference will be saved. Access is still required.'));
+    }
+    for (const control of [cancelChange,apply]) control.setAttribute('aria-describedby',summary.id);
+    review.replaceChildren(summary,node('div','actions',cancelChange,apply));
+    cancelChange.focus();
+    review.scrollIntoView({block:'nearest'});
+  }
+  async function change(operation,args) {
+    if (pending || !live()) return;
+    pending = true;
+    for (const control of options.querySelectorAll('button')) control.disabled = true;
+    review.replaceChildren();
+    status.classList.remove('file-error');
+    status.textContent = {preview:'Checking changes…',save:'Saving…',read:'Refreshing…'}[operation];
+    try {
+      const answer = await request('plugins.' + operation,args,id,operation === 'save' ? undefined : cancel.signal);
+      if (!live()) return;
+      if (!validPluginSettings(p,answer) || !Array.isArray(answer.also)) throw Error();
+      if (operation === 'preview') {
+        const [name] = args.plugins, {also} = answer;
+        const companion = name === 'pi.search' && !args.on ? 'pi.context' :
+          name === 'pi.context' && args.on ? 'pi.search' : null;
+        const needed = companion && state(companion).on !== args.on;
+        if (answer.revision !== snapshot.revision || answer.applied !== false ||
+            answer.status !== (needed ? 'needsCompanions' : 'consistent') ||
+            also.length !== (needed ? 1 : 0) || (needed && also[0] !== companion) ||
+            answer.states.some(s => s.on !== state(s.name).on || s.available !== state(s.name).available)) throw Error();
+        confirm(args,also);
+        return;
+      }
+      const saved = operation === 'save';
+      if (answer.also.length || answer.applied !== saved || answer.status !== (saved ? 'saved' : 'inventory') ||
+          answer.revision < snapshot.revision || (saved && (answer.revision !== snapshot.revision + 1 ||
+            answer.states.some(s => s.on !== (args.plugins.includes(s.name) ? args.on : state(s.name).on))))) throw Error();
+      // Supersede any map read started before this confirmed snapshot.
+      generation++;
+      snapshot = p.plugins = {...answer,status:'inventory',applied:false,also:[]};
+      signature = snapshotToken(data,active);
+      paint();
+      reset(saved ? 'Changes saved.' : 'Settings refreshed.',args.plugins?.[0] || 'pi.search');
+    } catch (err) {
+      if (!live()) return;
+      if (err.message === 'Plugin revision conflict') {
+        unavailable('Settings changed elsewhere. Refresh settings to review the latest changes.');
+      } else {
+        unavailable(operation === 'save' ? 'Save unconfirmed. Refresh settings to check the result.' :
+          'Plugin settings are unavailable.');
+        refresh(active,true);
+      }
+    } finally {
+      pending = false;
+      // Closing a dialog cannot roll back a save already sent to the server.
+      if (operation === 'save' && !live() && data && productFor(id) === p) refresh(active,true);
+    }
+  }
+  function closed() {
+    if (live()) return;
+    dialog.removeEventListener('close',closed);
+    cancel.abort();
+    if (!dialog.open && data && productFor(id) === p && mode === startMode) {
+      [...document.querySelectorAll('.plugin-settings')].find(el => el.dataset.product === id)?.focus({preventScroll:true});
+    }
+  }
+  dialog.addEventListener('close',closed);
+  modal('Plugin settings',view);
+  if (!validPluginSettings(p,snapshot) || snapshot.status !== 'inventory') {
+    unavailable('Plugin settings are unavailable.');
+  } else reset('','pi.search');
+}
+
 function copyButton(label,value,compact=false) {
   const control = button(compact ? icon(paths.link) : label,async () => {
     const notice = $('.handoff-note, .search-note');
@@ -55,12 +217,12 @@ function messageExcerpt(text,words) {
 
 function searchMessages() {
   if (busy || dialog.open || !data) return;
-  const products = data.products.filter(canReadRooms);
+  const products = data.products.filter(canSearchMessages);
   if (!products.length) return;
   // The dashboard's keyboard controls are inactive under a modal. Never
   // leave the browser listening after the user moves into message search.
   dashboardView.view?.stopVoice();
-  const roomIds = list => new Map(list.filter(canReadRooms).map(p =>
+  const roomIds = list => new Map(list.filter(canSearchMessages).map(p =>
     [p.id,new Set((p.vrooms || []).filter(s => s.product === p.id).map(s => s.id))]));
   let readable = roomIds(products);
   const limit = 36;
@@ -73,7 +235,7 @@ function searchMessages() {
   input.setAttribute('aria-label','Search message text');
   scope.id = 'message-search-product';
   scope.setAttribute('aria-label','Search messages in product');
-  scope.add(new Option('All readable products',''));
+  scope.add(new Option('All searchable products',''));
   for (const p of products) scope.add(new Option(p.name,p.id));
   const status = node('div','message-status muted'), notice = node('div','search-note muted');
   status.setAttribute('role','status');
@@ -376,6 +538,7 @@ function reviewSelection(editor,file,area,move,remove) {
   const state = editor.reviews.get(path) || {revision:room.revision,hash,comments:[]};
   const current = () => state.revision === room.revision && state.hash === hash;
   const canWrite = () => !busy && view.isConnected && editor.editable && editor.room === room &&
+    pluginEnabled(product,'pi.markdown-documents') &&
     vrooms.files === editor && allow('vroom.write') && !editor.drafts.has(path);
   const privateLink = text => text.includes(key) || /https?:\/\/(?:127\.0\.0\.1|localhost):\d+\/#/i.test(text);
   const problem = node('p','file-error');
@@ -544,7 +707,9 @@ class LifecycleFiles {
   }
 
   async render(room) {
-    if (this.room === room && this.root?.isConnected && !this.operation) return;
+    const reviewEnabled = pluginEnabled(product,'pi.markdown-documents');
+    if (this.room === room && this.root?.isConnected && !this.operation && this.reviewEnabled === reviewEnabled) return;
+    this.reviewEnabled = reviewEnabled;
     // A teammate can advance the room revision while this editor has focus.
     // Keep the selection local to this file and never override new focus.
     const active = document.activeElement;
@@ -607,7 +772,8 @@ class LifecycleFiles {
       }
     }
     if (!this.stage) {
-      this.selected = this.editable && (this.drafts.keys().next().value || this.reviews.keys().next().value) || '';
+      this.selected = this.editable && (this.drafts.keys().next().value ||
+        this.reviewEnabled && this.reviews.keys().next().value) || '';
       this.stage = this.selected.replace(/^new:/,'').split('/')[0] ||
         Object.keys(lifecycleStages).find(stage => this.paths(stage).length) || 'plan';
     }
@@ -636,7 +802,8 @@ class LifecycleFiles {
       },'lifecycle-stage');
       item.append(label,node('small','',String(paths.length)));
       item.setAttribute('aria-pressed',String(current));
-      if (this.editable && [...this.drafts.keys(),...this.reviews.keys()].some(k => k === 'new:' + stage || k.startsWith(stage + '/'))) {
+      const pending = [...this.drafts.keys(),...(this.reviewEnabled ? this.reviews.keys() : [])];
+      if (this.editable && pending.some(k => k === 'new:' + stage || k.startsWith(stage + '/'))) {
         item.lastChild.append(' •');
         item.title = 'Unsaved changes';
       }
@@ -656,7 +823,7 @@ class LifecycleFiles {
         link.dataset.path = path;
         if (path === this.selected) link.setAttribute('aria-current','true');
         if (this.editable && this.drafts.has(path)) link.append(node('small','','Draft'));
-        else if (this.editable && this.reviews.has(path)) link.append(node('small','','Review'));
+        else if (this.editable && this.reviewEnabled && this.reviews.has(path)) link.append(node('small','','Review'));
         list.append(link);
       }
       if (paths.length) this.tree.append(list);
@@ -772,7 +939,8 @@ class LifecycleFiles {
     const remove = fileControl('remove','Remove',() => this.manage(file,false),'file-remove');
     if (file) actions.append(edit,remove);
     actions.append(discard,save);
-    const comments = file?.path.endsWith('.md') ? reviewSelection(this,file,content,edit,remove) : null;
+    const comments = this.reviewEnabled && file?.path.endsWith('.md') ?
+      reviewSelection(this,file,content,edit,remove) : null;
     const update = () => {
       const value = this.drafts.get(slot);
       const size = new TextEncoder().encode(content.value).length;
@@ -850,6 +1018,7 @@ class LifecycleFiles {
 
   async write(action,fields) {
     if (busy || !this.editable || vrooms.files !== this) return;
+    if (['comment_file','edit_file'].includes(action) && !this.reviewEnabled) return;
     const {id,product,revision} = this.room;
     const args = {id,revision,action,...fields,requestId:fields.requestId || crypto.randomUUID()};
     this.operation = {requestId:args.requestId,action,path:fields.path,destination:fields.destination,hash:fields.hash};
@@ -1332,12 +1501,13 @@ class Vrooms {
   }
 
   context() {
+    if (!allow('vroom.context') || !pluginEnabled(product,'pi.context')) return;
     const {id,revision} = this.current;
     return this.report('vroom.context',{id,revision},'Vroom context',packet => {
       if (packet.id !== id || packet.revision !== revision) {
         throw Error('Could not confirm this context revision.');
       }
-      const view = node('div','stack',
+      const view = node('div','stack context-preview',
         node('h3','',this.current.title),
         muted(product.name + ' · Revision ' + revision + ' · ' + packet.bytes + ' bytes · ' + short(packet.digest)),
         muted(packet.evidence.length + ' evidence records · ' + packet.rules.length + ' rules · ' + packet.entries.length + ' messages'));
@@ -1409,6 +1579,7 @@ class Vrooms {
   preview(p) {
     const rooms = this.summaries(p);
     const heading = node('div','row',node('h3','','Vrooms · ' + rooms.length));
+    addPluginSettings(heading,p);
     if (p.permissions.includes('vroom.write')) heading.append(this.newButton(p));
     const list = node('section','room-preview',heading);
     const recent = rooms.filter(s => !s.archived).slice(0,2);
@@ -1538,6 +1709,7 @@ class Vrooms {
         const title = button(productIcon(p),() => this.back(p),'room-product');
         title.append(p.name);
         const heading = node('div','row',title);
+        addPluginSettings(heading,p);
         if (p.permissions.includes('vroom.write')) heading.append(this.newButton(p));
         const section = node('section',this.mapped ? 'room-branch' : 'room-group',heading);
         if (this.mapped) {
@@ -1790,7 +1962,7 @@ class Vrooms {
       if (allow('vroom.run')) row.append(button('Run context check',() => this.write(product,'submit',fields())));
       records.append(node('label','','Catalog record',picker),row);
     }
-    if (allow('vroom.context')) {
+    if (allow('vroom.context') && pluginEnabled(product,'pi.context')) {
       records.append(button('Build Vroom context',() => this.context(),'primary'),
         muted('Room messages enter the packet as untrusted text. Stale pins are excluded.'));
     }
@@ -1871,6 +2043,7 @@ class Vrooms {
     copy.className = 'link';
     const heading = node('div','room-heading',button('Back to map',() => this.back(product),'link'),
       node('span','',product.name),copy,node('span','',room.archived ? 'Archived' : 'Revision ' + room.revision));
+    addPluginSettings(heading,product);
     const title = node('div','row',node('h2','',room.title));
     const writable = allow('vroom.write'), editable = writable && !room.archived;
     if (writable) title.append(this.settings(room));
