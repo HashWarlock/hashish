@@ -2,6 +2,27 @@
 
 For transcript search, see the [pinned comparisons and benchmark](search.md#reference-checks-and-timings) and [raw samples](search-measurements.json).
 
+## Chord output streams
+
+The [V buffer](../../hashish/internal/chord/output_buffer.v) retains the first or last lines of tool output within byte and line limits. It decodes split UTF-8 sequences, accounts for omitted chunks, and strips terminal control sequences from the displayed snapshot. The [progress scheduler](../../hashish/internal/chord/progress.v) coalesces pending changes, paces callbacks at 100 KiB/s with a configurable minimum interval, and lets a final writer settle pending waiters on stop. These primitives run in the Chord library. The existing model protocol still commits a complete reply.
+
+The [pinned comparison](../../scripts/vroom-output-conformance.mjs) checks 5,642 byte and line windows and 17 streams against Chord. [Offline tests](../../hashish/internal/chord/output_parity_test.v) also compare retained bytes before and after each snapshot, dropped lines and final decoder flush. Separate [scheduler tests](../../hashish/internal/chord/progress_test.v) cover early timer wakeups, commit overlap, error handling and shutdown. A wait requested after stop fails immediately.
+
+```sh
+.tools/v/v -cc gcc test hashish/internal/chord
+node scripts/vroom-output-conformance.mjs /path/to/pi --check
+HASHISH_CHORD_OUTPUT_BENCH=1 node scripts/vroom-output-conformance.mjs /path/to/pi --check
+```
+
+The optional benchmark uses the same trusted checkout and Node 24 setup as [transcript search](search.md#reference-checks-and-timings). Both versions processed 512 chunks totaling 143,360 bytes with snapshots every 16 chunks and a final flush. Limits were 8,192 bytes and 100 lines. Output hashes, peak buffered text, and omitted counts matched. [Raw results](output-measurements.json) include 50 timed samples after five warmups per mode on Linux x86-64 with GCC and V 0.5.3. Peak buffered text counts the decoded chunks before compaction. It excludes allocator and runtime memory.
+
+| Retained output | Peak buffered bytes | Chord p50 / p95 / p99, ms | V p50 / p95 / p99, ms |
+| --- | ---: | ---: | ---: |
+| Start | 3,640 | 2.509 / 6.226 / 7.219 | 1.039 / 2.009 / 2.173 |
+| End | 6,861 | 3.157 / 5.949 / 6.320 | 4.349 / 9.499 / 12.810 |
+
+The V buffer can reuse a full head snapshot. Keeping the end requires reprocessing the changing suffix, which was slower in V on this workload.
+
 ## Reproduce from the repository root
 
 Build the [pinned compiler](../../README.md#inspect-a-workflow-offline) first. These examples use Linux, GCC, SQLite with FTS5, Z3, curl, OpenSSL, Node, libsecret, dbus-daemon and GNOME Keyring. Chromium checks also need Playwright with its Chromium build or a `CHROMIUM_PATH` executable. All test identities, messages and products are disposable. No production tenant or model key is required.
