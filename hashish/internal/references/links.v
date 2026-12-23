@@ -1,6 +1,7 @@
 module references
 
 import hashish.internal.model { field, render, sorted_keys, str_field, valid_digest }
+import hashish.internal.roomfs
 import json2
 import strconv
 
@@ -17,33 +18,17 @@ pub:
 
 const invalid = 'Invalid Vroom reference'
 
-fn product_name(value string) bool {
-	return value.len in 1 .. 129 && !value.starts_with('-') && !value.ends_with('-')
-		&& !value.contains('--') && value.bytes().all((it >= `a` && it <= `z`) || it.is_digit() || it == `-`)
-}
-
-fn room_id(value string) bool {
-	if value.len != 36 { return false }
-	for i, ch in value {
-		if i in [8, 13, 18, 23] {
-			if ch != `-` { return false }
-		} else if !ch.is_digit() && (ch < `a` || ch > `f`) {
-			return false
-		}
-	}
-	return true
-}
-
 // These identifiers never go through URL decoding, a network client or
 // the filesystem. Reject aliases before comparing against an approved link.
 pub fn parse(uri string) !Address {
 	if uri.len > 256 || !uri.starts_with('vroom://') { return error(invalid) }
 	parts := uri[8..].split('/')
-	if (parts.len !in [2, 4] && (parts.len < 5 || parts.len > 12 || parts[2] != 'context')) || !product_name(parts[0]) || !room_id(parts[1]) {
+	if parts.len < 2 || !roomfs.valid_product(parts[0]) || !roomfs.valid_room(parts[1]) {
 		return error(invalid)
 	}
 	address := Address{ uri: uri, product: parts[0], room: parts[1] }
 	if parts.len == 2 { return address }
+	if parts.len < 4 || parts.len > 12 { return error(invalid) }
 	kind := parts[2]
 	if kind == 'context' {
 		hash := 'sha256:' + parts[3]
@@ -55,6 +40,13 @@ pub fn parse(uri string) !Address {
 		}
 		return Address{ ...address, kind: kind, hash: hash, path: parts[4..].clone() }
 	}
+	if kind == 'file' {
+		if parts.len != 6 || !roomfs.valid_path(parts[4..].join('/')) || parts[3].len > 10 { return error(invalid) }
+		n := strconv.parse_int(parts[3], 10, 32) or { return error(invalid) }
+		if n <= 0 || n.str() != parts[3] { return error(invalid) }
+		return Address{ ...address, kind: kind, revision: int(n), path: parts[4..].clone() }
+	}
+	if parts.len != 4 { return error(invalid) }
 	if kind == 'record' {
 		hash := 'sha256:' + parts[3]
 		if !valid_digest(hash) { return error(invalid) }
@@ -67,7 +59,7 @@ pub fn parse(uri string) !Address {
 }
 
 pub fn room(product string, id string) !Address {
-	if !product_name(product) || !room_id(id) { return error(invalid) }
+	if !roomfs.valid_product(product) || !roomfs.valid_room(id) { return error(invalid) }
 	return parse('vroom://' + product + '/' + id)!
 }
 

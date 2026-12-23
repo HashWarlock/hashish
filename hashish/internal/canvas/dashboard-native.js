@@ -53,7 +53,8 @@ class NativeDashboard {
       read:() => preferences('dashboard.read',{}),
       save:({revision,theme,tiles}) => {
         if (!live() || tiles.some(t => !this.ids.has(t.id))) throw Error('Dashboard selection changed');
-        return preferences('dashboard.save',{revision,theme,tiles:tiles.map(({id,size}) => ({id,size}))});
+        return preferences('dashboard.save',{revision,theme,tiles:tiles.map(({id,size,pane}) =>
+          pane === undefined ? {id,size} : {id,size,pane})});
       },
     });
   }
@@ -77,7 +78,12 @@ class NativeDashboard {
       const metric = (kind,title,value,unit,detail,items,section = kind) => {
         const id = 'metric:' + productId + ':' + kind;
         if (String(value) === '1' && unit.endsWith('s')) unit = unit.slice(0,-1);
-        const tile = {id,kind,title,subtitle:p.name,value:String(value),unit,detail,items,
+        const windowColumns = {
+          cases:['Case','Status'],components:['Component','Type'],connectors:['Connector','Provider'],
+          standards:['Standard','Type'],agents:['Agent','Skills'],skills:['Skill','Tools'],
+          tools:['Name','Type'],rooms:['Vroom','Messages']
+        }[kind];
+        const tile = {id,kind,title,subtitle:p.name,value:String(value),unit,detail,items,windowColumns,windowNote:p.name,
           open:() => open(id,productId,section),openLabel:'View ' + title.toLowerCase()};
         metrics.push(tile);
         return tile;
@@ -92,6 +98,8 @@ class NativeDashboard {
           'Counts cover the first 500 cases in the index.' : bars.map(b => b.value + ' ' + b.name.toLowerCase()).join(' · '),
           bars.map(b => item(b.name,b.value)));
         if (rows.length) tile.bars = bars;
+        tile.windowRows = rows.map(c=>({name:c.title,value:c.status,tone:c.status==='open'?'warn':''}));
+        if (data.index.truncated) tile.windowNote = p.name+' · First 500 cases in the index';
         productItems.push(item('Cases',total));
       }
       metric('components','Components',components.length,'components','Components in the product catalog.',
@@ -117,6 +125,9 @@ class NativeDashboard {
           const id = 'room:' + productId + ':' + room.id;
           conversations.push({id,kind:'room',title:room.title,subtitle:p.name,value:String(room.messageCount),
             unit:room.messageCount === 1 ? 'message' : 'messages',detail:'Updated ' + stamp(room.updatedAt),
+            windowColumns:['Vroom','Value'],windowNote:p.name,
+            windowRows:[item('Last updated',stamp(room.updatedAt)),item('Revision',room.revision),
+              item('Pinned records',room.pinCount)],
             items:[item('Revision',room.revision),item('Pinned records',room.pinCount)],
             open:() => open(id,productId,'rooms',room.id),openLabel:'Open Vroom'});
         }
@@ -128,6 +139,8 @@ class NativeDashboard {
       ];
       products.push({id,kind:'product',title:p.name,subtitle:'Product catalog',value:String(p.nodes.length),
         unit:p.nodes.length === 1 ? 'record' : 'records',detail:p.description,items:productItems,defaultSize:'wide',
+        windowColumns:['Product','Value'],windowNote:p.description,
+        windowRows:[...productItems,item('Connectors',chats.length+integrations.length),item('Traits',traits.length)],
         bars:bars.some(b => b.value) ? bars : [],
         open:() => open(id,productId,''),openLabel:'Open product'});
     }

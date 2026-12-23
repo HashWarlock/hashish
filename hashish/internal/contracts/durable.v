@@ -8,6 +8,7 @@ pub fn durable_transition(action string, revision int, archived bool, busy bool)
 			|| (revision > 0 && archived && action == 'restore')
 			|| (revision > 0 && !archived && ((!busy && (action == 'reset' || action == 'archive'))
 				|| action == 'message' || action == 'rename' || action == 'pin' || action == 'unpin'
+				|| action == 'put_file' || action == 'move_file' || action == 'remove_file'
 				|| action == 'submit' || action == 'generate' || action == 'abort')))
 {
 	if revision == 0 { return action == 'create' || action == 'fork' }
@@ -15,7 +16,29 @@ pub fn durable_transition(action string, revision int, archived bool, busy bool)
 	if archived { return action == 'restore' }
 	if action == 'reset' || action == 'archive' { return !busy }
 	return action == 'message' || action == 'rename' || action == 'pin' || action == 'unpin'
+		|| action == 'put_file' || action == 'move_file' || action == 'remove_file'
 		|| action == 'submit' || action == 'generate' || action == 'abort'
+}
+
+// Updating an existing file does not consume another slot. A move must
+// preserve the number of files and never overwrite an existing destination.
+pub fn durable_file_edit(action string, count int, exists bool, occupied bool) bool
+	ensures
+		result == (count >= 0 && count <= 64 && (!exists || count > 0)
+			&& ((action == 'put_file' && (exists || count < 64))
+				|| (action == 'move_file' && exists && !occupied)
+				|| (action == 'remove_file' && exists)))
+{
+	if count < 0 || count > 64 || (exists && count == 0) { return false }
+	if action == 'put_file' { return exists || count < 64 }
+	return exists && (action == 'remove_file' || (action == 'move_file' && !occupied))
+}
+
+pub fn durable_file_version(version int, snapshot int, bytes int) bool
+	ensures
+		result == (version > 0 && version <= snapshot && bytes > 0 && bytes <= 4096)
+{
+	return version >= 1 && version <= snapshot && bytes >= 1 && bytes <= 4096
 }
 
 // Return 0 to deny, 1 to start an attempt, 2 to durably mark an interrupted

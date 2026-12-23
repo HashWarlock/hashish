@@ -27,6 +27,8 @@ User commands
   hashish vroom [--policy harness.json]                Launch Vroom and My Map
   hashish vroom list | stats | create <title> | show <id>
   hashish vroom search <query> | history <id> <query> [before-revision]
+  hashish vroom files <id> [revision] | file <id> <stage/name.md> [revision]
+  hashish vroom checkout <id> [revision]
   hashish vroom write <args.json> | watch <id> <after>
   hashish vroom context <id> <revision> | run <id> <taskId>
   hashish vroom handoff <args.json>
@@ -170,9 +172,13 @@ fn run(args []string) !int {
 }
 
 fn main() {
+	rex := rex_enabled(os.args[1] or { '' })
+	if rex { eprint(rex_status(true, 'working')) }
 	status := run(os.args[1..]) or {
+		if rex { eprint(rex_status(true, 'error')) }
 		eprintln('hashish: ' + err.msg())
 		exit(1)
 	}
+	if rex { eprint(rex_status(true, if status == 0 { 'done' } else { 'error' })) }
 	if status != 0 { exit(status) }
 }

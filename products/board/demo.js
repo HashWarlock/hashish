@@ -17,31 +17,51 @@ function tiles(index) {
   const byService=fn=>services.map(s=>({name:title(s.id),value:fn(s)}));
   const passed=k=>services.filter(s=>stage(s,k).ready).length;
   const checks=k=>byService(s=>stage(s,k).ready?'Pass':'Blocked');
+  // Show blocked services first, retaining the source order within a group.
+  const statusRows=(ready,note,positive='Pass')=>services.map(s=>({
+    name:title(s.id),note:note(s),value:ready(s)?positive:'Blocked',tone:ready(s)?'good':'warn'
+  })).sort((a,b)=>Number(a.tone==='good')-Number(b.tone==='good'));
   const blocked=services.filter(s=>!s.ready).map(s=>title(s.id));
   const common={pinned:true,openLabel:'Open service matrix',open:()=>board()};
   const metrics=[
     {...common,id:'product:system-inventory',kind:'product',subtitle:'Product 01',title:'System Inventory',
       value:summary.services,unit:'services',detail:summary.operations+' operations across '+byApi.length+' API types.',
+      windowColumns:['Service','API · Stack','Ops'],
+      windowRows:services.map(s=>({name:title(s.id),note:api(stage(s,'api').type)+' · '+s.stack,value:stage(s,'api').operations.length})),
       items:byService(s=>api(stage(s,'api').type)+' · '+s.stack),bars:byService(s=>stage(s,'api').operations.length)},
     {...common,id:'product:delivery-pipeline',kind:'product',subtitle:'Product 02',title:'Delivery Pipeline',
       value:summary.ready+' / '+summary.services,unit:'ready',tone:blocked.length?'warn':'good',
       detail:blocked.length?'Blocked by checks on '+blocked.join(', ')+'.':'All services passed their declared checks.',
+      windowColumns:['Service','Blocked at','Status'],
+      windowRows:statusRows(s=>s.ready,s=>[...new Set(s.issues.map(i=>title(i.stage)))].join(', ')||'—','Ready'),
       items:byService(s=>s.ready?'Ready':'Blocked'),bars:byService(s=>s.ready?1:0)},
     {...common,id:'metric:apis',kind:'apis',title:'APIs',subtitle:'Inventory',value:byApi.length,unit:'types',
+      windowColumns:['API','Services'],
       detail:'Service counts grouped by API type.',items:byApi,bars:byApi},
     {...common,id:'metric:gateways',kind:'gateways',title:'Gateways',subtitle:'Inventory',value:byGateway.length,unit:'groups',
+      windowColumns:['Family','Services'],
       detail:'Services grouped by gateway family, including direct connections.',items:byGateway,bars:byGateway},
     {...common,id:'metric:security',kind:'security',title:'Security',subtitle:'Delivery',value:passed('security'),unit:'passing',
       detail:'Security checks cover credentials, transport, critical findings and gateways.',
+      windowColumns:['Service','Critical','Status'],
+      windowRows:statusRows(s=>stage(s,'security').ready,s=>stage(s,'security').critical),
       items:checks('security'),bars:byService(s=>stage(s,'security').ready?1:0)},
     {...common,id:'metric:quality',kind:'quality',title:'Quality',subtitle:'Delivery',value:passed('quality'),unit:'passing',
       detail:'Test coverage by service. Gates include tests and latency.',
+      windowColumns:['Service','Coverage','Status'],
+      windowRows:statusRows(s=>stage(s,'quality').ready,s=>stage(s,'quality').coverage+'%'),
       items:byService(s=>stage(s,'quality').coverage+'% coverage · '+(stage(s,'quality').ready?'Pass':'Blocked')),
       bars:byService(s=>stage(s,'quality').coverage)}
   ];
   const extra=services.map(s=>({
     id:'service:'+s.id,kind:'service',title:title(s.id),subtitle:api(stage(s,'api').type)+' · '+s.stack,
     value:s.ready?'Ready':'Blocked',tone:s.ready?'good':'warn',
+    windowColumns:['Property','Value'],
+    windowNote:s.issues.map(i=>i.action).join(' '),
+    windowRows:[{name:'API',value:api(stage(s,'api').type)},{name:'Stack',value:s.stack},
+      {name:'Gateway',value:stage(s,'gateway').type},{name:'Storage',value:stage(s,'backend').store},
+      {name:'Critical findings',value:stage(s,'security').critical},{name:'Coverage',value:stage(s,'quality').coverage+'%'},
+      {name:'Tests',value:stage(s,'quality').tests},{name:'Latency',value:stage(s,'quality').latencyMs+' ms'}],
     detail:s.issues.map(i=>i.action).join(' ')||'All six stages passed the declared checks.',
     items:[{name:'Gateway',value:stage(s,'gateway').type},{name:'Storage',value:stage(s,'backend').store},
       {name:'Coverage',value:stage(s,'quality').coverage+'%'},{name:'Latency',value:stage(s,'quality').latencyMs+' ms'}],

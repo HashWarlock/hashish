@@ -30,15 +30,46 @@ pub fn dashboard_settings(fields int, theme string, count int) bool
 }
 
 // Invisible tiles are suppressed on read and prohibited on save.
-pub fn dashboard_tile(fields int, size string, duplicate bool, visible bool, saving bool) (valid bool, include bool)
+pub fn dashboard_tile(fields int, size string, duplicate bool, visible bool, saving bool, pane bool) (valid bool, include bool)
 	ensures
-		valid == (fields == 2 && !duplicate && (visible || !saving)
+		valid == (((!pane && fields == 2) || (pane && fields == 3)) && !duplicate && (visible || !saving)
 			&& (size == 'small' || size == 'wide' || size == 'large'))
 		include == (valid && visible)
 {
-	if fields != 2 || duplicate || (saving && !visible) { return false, false }
+	if duplicate || (saving && !visible) { return false, false }
+	if (pane && fields != 3) || (!pane && fields != 2) { return false, false }
 	ok := size == 'small' || size == 'wide' || size == 'large'
 	return ok, ok && visible
+}
+
+// A single pane occupies the root. Each split adds exactly four bytes.
+pub fn dashboard_pane(length int) bool
+	ensures
+		result == (length >= 0 && length <= 48 && length % 4 == 0)
+{
+	if length < 0 || length > 48 { return false }
+	return length % 4 == 0
+}
+
+pub fn dashboard_branch(axis string, percent int, side string) bool
+	ensures
+		result == ((axis == 'x' || axis == 'y') && (side == 'a' || side == 'b')
+			&& percent >= 10 && percent <= 90 && percent % 5 == 0)
+{
+	if axis != 'x' && axis != 'y' { return false }
+	if percent < 10 || percent > 90 || percent % 5 != 0 { return false }
+	return side == 'a' || side == 'b'
+}
+
+// Both branches must exist in storage. Hide the divider whenever only one
+// child has a visible descendant, without revealing the hidden branch.
+pub fn dashboard_siblings(left bool, right bool, visible_left bool, visible_right bool) (valid bool, keep bool)
+	ensures
+		valid == (left && right)
+		keep == (valid && visible_left && visible_right)
+{
+	if !left || !right { return false, false }
+	return true, visible_left && visible_right
 }
 
 // Revision zero represents an absent row. Reject stale and exhausted writes.

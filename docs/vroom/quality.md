@@ -2,6 +2,12 @@
 
 For transcript search, see the [pinned comparisons and benchmark](search.md#reference-checks-and-timings) and [raw samples](search-measurements.json).
 
+## Lifecycle files and desktop panes
+
+The signed-in Linux test creates a file in a real Vroom, replays the same request, reads it as a second user, checks out a revision, moves the file and resolves the earlier path in a retirement handoff. It also verifies that a transcript read and the audit database omit the test file’s contents. [Filesystem tests](../../hashish/internal/durable/files_test.v) exercise revision, fork, reset and archive behavior. [Checkout tests](../../hashish/internal/roomcheckout/checkout_test.v) cover local export and conflicting paths.
+
+The [dashboard browser checks](../../test/integration/dashboard-ui.mjs) measure the chat bar against the rendered row boundaries, exercise 320, 390 and 768 pixel widths, drag dividers, and reload personal layouts. The signed-in browser scenario also saves a split and verifies its ratios after reopening the dashboard. Speech tests substitute a recognizer. The Rex checks cover status formatting and Linux terminal behavior. Physical microphones, a paired mobile client and a remote Rex server are outside this test run.
+
 ## Chord output streams
 
 The [V buffer](../../hashish/internal/chord/output_buffer.v) retains the first or last lines of tool output within byte and line limits. It decodes split UTF-8 sequences, accounts for omitted chunks, and strips terminal control sequences from the displayed snapshot. The [progress scheduler](../../hashish/internal/chord/progress.v) coalesces pending changes, paces callbacks at 100 KiB/s with a configurable minimum interval, and lets a final writer settle pending waiters on stop. These primitives run in the Chord library. The existing model protocol still commits a complete reply.

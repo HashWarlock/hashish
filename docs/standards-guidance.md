@@ -25,6 +25,7 @@ Run `hashish rules <workflow> <node> --stage <stage>` to inspect another stage. 
 | `release` | `output` | Approved change and tested rollback |
 | `operate` | `exit` | Monitoring coverage and alert delivery |
 | `respond` | Select explicitly | Incident ownership, containment and recovery |
+| `retire` | Select explicitly | Record retention approval and media sanitization |
 
 For each applicable question, attach a dated evidence reference, identify its owner and check the proposed guardrail. Record why any item does not apply. If evidence conflicts or is missing, pause the handoff and escalate to the security owner. Escalation is a reviewer responsibility. A short list or a completed review never satisfies a missing policy gate.
 
@@ -87,4 +88,4 @@ The internal `catalog(query, limit)` API accepts up to 256 UTF-8 bytes and a res
 HASHISH_GUIDANCE_BENCH=1 .tools/v/v -cc gcc hashish/internal/guidance/bench_test.v
 ```
 
-Formal contracts cover request bounds, the loop continuation decision, citation precedence, priority selection and the eight-item cap. Tests request every catalog ID individually and check all 49 stage and node combinations, deterministic propagation, ordering and untrusted text handling. The benchmark reports the initial catalog query separately, then 200 measured samples after 20 warmups for catalog search, a three-fact handoff, one request citing the entire catalog and a full 256 KiB fact set. Times are in microseconds and exclude CLI startup, policy loading and JSON serialization.
+Formal contracts cover request bounds, the loop continuation decision, citation precedence, priority selection and the eight-item cap. Tests request every catalog ID individually and check all 56 stage and node combinations, deterministic propagation, ordering and untrusted text handling. The benchmark reports the initial catalog query separately, then 200 measured samples after 20 warmups for catalog search, a three-fact handoff, one request citing the entire catalog and a full 256 KiB fact set. Times are in microseconds and exclude CLI startup, policy loading and JSON serialization.

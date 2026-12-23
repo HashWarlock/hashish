@@ -55,8 +55,12 @@ fn commit_entry(root string, product string, fingerprint string, revision int, m
 	summary['updatedBy'] = field(entry, 'actor')
 	put['entry-' + next.str()] = entry
 	put['summary'] = summary
+	mut remove := []string{}
+	if str_field(entry, 'action') in ['remove_file', 'move_file'] {
+		remove << file_key(str_field(entry, 'path'))
+	}
 	committed := chord.commit(root, product, str_field(summary, 'id'), revision, str_field(entry, 'requestId'),
-		fingerprint, put, [])!
+		fingerprint, put, remove)!
 	return committed.revision
 }
 
@@ -91,12 +95,13 @@ fn edit_pins(current []json2.Any, entry map[string]json2.Any) ![]json2.Any {
 	return pins
 }
 
-// Fork history stays immutable in the source. Pin an exact source revision
-// and snapshot only its active pins. Running tasks never change owners.
-fn fork(root string, product string, entry map[string]json2.Any, mut summary map[string]json2.Any) ![]json2.Any {
+// Fork history stays immutable in the source. Snapshot pins and lifecycle
+// files at the same exact revision. Running tasks never change owners.
+fn fork(root string, product string, entry map[string]json2.Any, mut summary map[string]json2.Any,
+	mut put map[string]json2.Any) ![]json2.Any {
 	source_id := str_field(entry, 'sourceId')
 	source_revision := number(field(entry, 'sourceRevision'))!
-	source := chord.select_at(root, product, source_id, source_revision, ['summary', 'pins'])!
+	source := chord.select_at(root, product, source_id, source_revision, ['summary', 'pins', manifest_key])!
 	parent := checked_summary(source, product)!
 	depth := field(parent, 'forkDepth').int()
 	if depth >= 16 { return error('Vroom fork depth exceeded') }
@@ -104,6 +109,7 @@ fn fork(root string, product string, entry map[string]json2.Any, mut summary map
 	summary['sourceId'] = source_id
 	summary['sourceRevision'] = source_revision
 	summary['messageCount'] = field(parent, 'messageCount')
+	fork_files(root, product, source, mut put)!
 	return field(source.docs, 'pins').as_array()
 }
 
@@ -122,6 +128,8 @@ fn write(root string, product string, actor string, args map[string]json2.Any, o
 	// Read only the working set. A long transcript does not increase the
 	// amount of history read to append a message.
 	mut names := ['summary']
+	if action in ['put_file', 'move_file', 'remove_file'] { names << manifest_key }
+	if action in ['move_file', 'remove_file'] { names << file_key(str_field(args, 'path')) }
 	if action in ['pin', 'unpin'] { names << 'pins' }
 	if action == 'abort' { names << 'task-' + str_field(args, 'taskId') }
 	snapshot := chord.select_docs(root, product, id, names)!
@@ -132,6 +140,7 @@ fn write(root string, product string, actor string, args map[string]json2.Any, o
 		if prior.duplicate { return receipt(product, args, prior.revision) }
 		return error('Revision conflict')
 	}
+	if revision == max_int { return error('Vroom revision exhausted') }
 	at := timestamp()
 	mut summary := if revision == 0 { initial(product, id, actor, at) } else { checked_summary(snapshot, product)! }
 	busy := field(summary, 'activeTasks').int() > 0
@@ -140,7 +149,9 @@ fn write(root string, product string, actor string, args map[string]json2.Any, o
 	}
 	mut entry := map[string]json2.Any{}
 	for key, value in args {
-		if key != 'id' { entry[key] = value }
+		// File content belongs only to its versioned document. The request
+		// fingerprint still covers it to reject altered retries.
+		if key !in ['id', 'content'] { entry[key] = value }
 	}
 	entry['actor'] = actor
 	entry['at'] = at
@@ -149,7 +160,7 @@ fn write(root string, product string, actor string, args map[string]json2.Any, o
 		'create', 'fork', 'rename' {
 			summary['title'] = field(entry, 'title')
 			if action == 'fork' {
-				pins := fork(root, product, entry, mut summary)!
+				pins := fork(root, product, entry, mut summary, mut put)!
 				summary['pinCount'] = pins.len
 				put['pins'] = pins
 			} else if action == 'create' {
@@ -157,6 +168,9 @@ fn write(root string, product string, actor string, args map[string]json2.Any, o
 			}
 		}
 		'message' {}
+		'put_file', 'move_file', 'remove_file' {
+			edit_files(snapshot, args, mut put)!
+		}
 		'pin', 'unpin' {
 			pins := edit_pins(field(snapshot.docs, 'pins').as_array(), entry)!
 			summary['pinCount'] = pins.len

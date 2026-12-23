@@ -2,6 +2,7 @@ module durable
 
 import encoding.utf8
 import hashish.internal.model { field, str_field, valid_digest, valid_principal }
+import hashish.internal.roomfs
 import hashish.internal.schema { catalog_blank, schema_integer }
 import hashish.internal.security { outcome_matches }
 import json2
@@ -17,21 +18,11 @@ fn validate_actor(actor string) ! {
 }
 
 fn validate_scope(product string) ! {
-	if product.len !in 1 .. 129 || product.starts_with('-') || product.ends_with('-')
-		|| product.contains('--') || !product.bytes().all((it >= `a` && it <= `z`) || it.is_digit() || it == `-`) {
-		return error('Invalid Vroom product')
-	}
+	if !roomfs.valid_product(product) { return error('Invalid Vroom product') }
 }
 
 fn validate_id(id string) ! {
-	if id.len != 36 { return error('Expected a Vroom UUID') }
-	for i, c in id {
-		if i in [8, 13, 18, 23] {
-			if c != `-` { return error('Expected a Vroom UUID') }
-		} else if !c.is_digit() && (c < `a` || c > `f`) {
-			return error('Expected a lowercase Vroom UUID')
-		}
-	}
+	if !roomfs.valid_room(id) { return error('Expected a lowercase Vroom UUID') }
 }
 
 fn number(value json2.Any) !int {
@@ -58,6 +49,9 @@ fn validate(args map[string]json2.Any, operation string) !int {
 		'create', 'rename' { ['title'] }
 		'fork' { ['title', 'sourceId', 'sourceRevision'] }
 		'message' { ['message'] }
+		'put_file' { ['path', 'content'] }
+		'move_file' { ['path', 'destination'] }
+		'remove_file' { ['path'] }
 		'pin' { ['target', 'hash'] }
 		'unpin' { ['target'] }
 		'archive', 'restore', 'reset' { []string{} }
@@ -76,6 +70,9 @@ fn validate(args map[string]json2.Any, operation string) !int {
 	if 'message' in fields && !text_ok(str_field(args, 'message'), 4096, true) {
 		return error('Expected a nonblank message up to 4096 UTF-8 bytes without credentials')
 	}
+	if 'path' in fields { validate_file_path(str_field(args, 'path'))! }
+	if 'destination' in fields { validate_file_path(str_field(args, 'destination'))! }
+	if 'content' in fields { validate_file_content(str_field(args, 'path'), str_field(args, 'content'))! }
 	if 'target' in fields && !text_ok(str_field(args, 'target'), 2048, false) {
 		return error('Expected a catalog target')
 	}

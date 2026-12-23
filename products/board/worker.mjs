@@ -34,10 +34,27 @@ export function createBoard(page,services,dashboard={}) {
     return exact(body,['revision','order','reviewed']) && allowedSet(body.order,ids) &&
       body.order.length===ids.length && allowedSet(body.reviewed,ids);
   }
+  // Every visible tile is a leaf. Each split names an axis, a percentage
+  // and a side, e.g. x50a and x50b. Validate the entire split hierarchy.
+  function validPanes(rows) {
+    if (rows.every(t=>exact(t,['id','size']))) return true;
+    if (!rows.every(t=>exact(t,['id','size','pane']) && typeof t.pane==='string' &&
+        t.pane.length<=48 && t.pane.length%4===0 && /^(?:[xy](?:[1-8][05]|90)[ab])*$/.test(t.pane))) return false;
+    function complete(paths) {
+      if (paths.length===1) return paths[0]==='';
+      const split=paths[0].slice(0,3),a=[],b=[];
+      for (const p of paths) {
+        if (!p || p.slice(0,3)!==split) return false;
+        (p[3]==='a'?a:b).push(p.slice(4));
+      }
+      return a.length>0 && b.length>0 && complete(a) && complete(b);
+    }
+    return complete(rows.map(t=>t.pane));
+  }
   function validDashboard(body) {
     return exact(body,['revision','theme','tiles']) && ['paper','midnight','grove'].includes(body.theme) &&
       Array.isArray(body.tiles) && body.tiles.length>=1 && body.tiles.length<=48 &&
-      body.tiles.every(t=>exact(t,['id','size']) && tiles.has(t.id) && ['small','wide','large'].includes(t.size)) &&
+      validPanes(body.tiles) && body.tiles.every(t=>tiles.has(t.id) && ['small','wide','large'].includes(t.size)) &&
       new Set(body.tiles.map(t=>t.id)).size===body.tiles.length;
   }
 
@@ -85,8 +102,10 @@ export function createBoard(page,services,dashboard={}) {
   }
   async function readDashboard(db,key) {
     const row=await db.prepare('SELECT revision, theme, tiles FROM dashboard_state WHERE viewer=?').bind(key).first();
-    return row ? {revision:row.revision,theme:row.theme,tiles:JSON.parse(row.tiles)}
-      : {revision:0,theme:'paper',tiles:[]};
+    if (!row) return {revision:0,theme:'paper',tiles:[]};
+    const result={revision:row.revision,theme:row.theme,tiles:JSON.parse(row.tiles)};
+    if (!validDashboard(result)) throw Error('Invalid dashboard');
+    return result;
   }
   function writeBoard(db,key,body) {
     const order=JSON.stringify(body.order),reviewed=JSON.stringify(body.reviewed);

@@ -97,6 +97,9 @@ fn (h Harness) resolve_references(host Host, access UserAccess, target Address, 
 		}
 		text := if a.kind in ['record', 'context'] {
 			h.reference_record(host.actor, a, mut cache)!
+		} else if a.kind == 'file' {
+			file := durable.file(h.root, a.product, a.room, a.path.join('/'), a.revision)!
+			str_field(file.as_map(), 'content')
 		} else {
 			durable.reference_text(h.root, a.product, a.room, a.kind, a.revision)!
 		}

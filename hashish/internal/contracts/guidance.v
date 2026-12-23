@@ -11,14 +11,14 @@ pub fn guidance_search(query_bytes int, limit int) bool
 pub fn guidance_inputs(stage string, kind string, outcome_bytes int, facts int) bool
 	ensures
 		result == ((stage == 'plan' || stage == 'design' || stage == 'build' || stage == 'verify'
-			|| stage == 'release' || stage == 'operate' || stage == 'respond')
+			|| stage == 'release' || stage == 'operate' || stage == 'respond' || stage == 'retire')
 			&& (kind == 'input' || kind == 'context' || kind == 'security' || kind == 'agent'
 			|| kind == 'output' || kind == 'exit' || kind == 'handoff')
 			&& outcome_bytes >= 1 && outcome_bytes <= 4096 && facts >= 0 && facts <= 64)
 {
 	if facts < 0 || facts > 64 || outcome_bytes <= 0 || outcome_bytes > 4096 { return false }
 	known_stage := stage == 'plan' || stage == 'design' || stage == 'build' || stage == 'verify'
-		|| stage == 'release' || stage == 'operate' || stage == 'respond'
+		|| stage == 'release' || stage == 'operate' || stage == 'respond' || stage == 'retire'
 	return known_stage && (kind == 'input' || kind == 'context' || kind == 'security'
 		|| kind == 'agent' || kind == 'output' || kind == 'exit' || kind == 'handoff')
 }

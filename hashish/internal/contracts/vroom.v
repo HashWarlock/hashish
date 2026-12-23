@@ -5,12 +5,14 @@ pub fn vroom_command(action string, argc int) bool
 		result == ((action == '' && argc == 0) || ((action == 'list' || action == 'stats' || action == 'worker' || action == 'drain') && argc == 1)
 			|| ((action == 'show' || action == 'search' || action == 'handoff' || action == 'generate' || action == 'write' || action == 'create') && argc == 2)
 			|| ((action == 'watch' || action == 'context' || action == 'run') && argc == 3)
-			|| (action == 'history' && (argc == 3 || argc == 4)))
+			|| ((action == 'history' || action == 'file') && (argc == 3 || argc == 4))
+			|| ((action == 'files' || action == 'checkout') && (argc == 2 || argc == 3)))
 {
 	if action == '' { return argc == 0 }
 	if action == 'list' || action == 'stats' || action == 'worker' || action == 'drain' { return argc == 1 }
 	if action == 'show' || action == 'search' || action == 'handoff' || action == 'generate' || action == 'write' || action == 'create' { return argc == 2 }
-	if action == 'history' { return argc == 3 || argc == 4 }
+	if action == 'files' || action == 'checkout' { return argc == 2 || argc == 3 }
+	if action == 'history' || action == 'file' { return argc == 3 || argc == 4 }
 	return argc == 3 && (action == 'watch' || action == 'context' || action == 'run')
 }
 

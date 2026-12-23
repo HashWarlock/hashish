@@ -84,3 +84,14 @@ fn test_exact_scalar_field_paths() ! {
 		}
 	}
 }
+
+fn test_lifecycle_file_links_pin_a_single_path_and_room_revision() ! {
+	base := 'vroom://delivery/' + sample_room + '/file/'
+	selected := parse(base + '2/plan/outcome.md')!
+	assert selected.path == ['plan', 'outcome.md']
+	assert selected.kind == 'file' && selected.revision == 2
+	for path in ['2', '0/plan/outcome.md', '03/build/module.md', '1/plan/../title',
+		'1/verify/a%2eb.md', '1/design/SAMPLE.json', '1/other/file.md', '2/plan/nul.md'] {
+		if _ := parse(base + path) { assert false, path }
+	}
+}

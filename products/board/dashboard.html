@@ -5,23 +5,22 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Product dashboard · Vroom</title>
   <style>
-    body {margin:0;background:#f4f5fa;font:15px system-ui,sans-serif;color:#21253e}
+    body {margin:0;background:#f8f7f3;font:15px system-ui,sans-serif;color:#14130f}
     header,nav,a,button{display:flex;align-items:center;gap:8px}
-    header{flex-wrap:wrap;padding:14px clamp(15px,4vw,80px);gap:20px;background:white;border-bottom:1px solid #dedfea}
-    b{font-size:1.3rem;letter-spacing:-.04em;margin-right:auto;display:flex;align-items:center;gap:9px}
+    header{flex-wrap:wrap;padding:10px 16px;gap:20px;background:white;border-bottom:1px solid #dfdbd2}
+    b{text-transform:lowercase;font-size:1.55rem;letter-spacing:-.04em;margin-right:auto;display:flex;align-items:center;gap:9px}
     a,button{color:inherit;text-decoration:none;cursor:pointer;font:600 14px system-ui,sans-serif;padding:8px 12px;border-radius:8px;border:0;background:none}
-    a:hover,button:hover{background:#e6e5fc}
-    nav{background:#f1f2f8;padding:4px;gap:3px;border-radius:10px}
-    [aria-pressed=true]{color:#4d41b0;background:white;box-shadow:0 1px 4px #14153c1a}
-    [data-theme=midnight]{background:#111525;color:#f2f4fe}
-    [data-theme=midnight] header{background:#1d2338;border-color:#363e5a}
-    [data-theme=midnight] :is(nav,button:hover,a:hover){background:#303753}
-    [data-theme=midnight] [aria-pressed=true]{color:#17152e;background:#b4acff}
+    a:hover,button:hover{background:#fff2c7}
+    nav{background:#f5f3ee;padding:4px;gap:3px;border-radius:10px}
+    [aria-pressed=true]{color:#14130f;background:white;box-shadow:0 1px 4px #14153c1a}
+    [data-theme=midnight]{background:#151410;color:#f8f6ed}
+    [data-theme=midnight] header{background:#201f1b;border-color:#454239}
+    [data-theme=midnight] :is(nav,button:hover,a:hover){background:#38352c}
+    [data-theme=midnight] [aria-pressed=true]{color:#15120a;background:#f6d551}
     [data-theme=grove]{background:#edf1e7;color:#213a2f}
     [data-theme=grove] header{background:#fcfdf7;border-color:#d2ddcd}
     [data-theme=grove] nav{background:#e3ebdd}
     [data-theme=grove] [aria-pressed=true]{color:#205e46}
-    [data-theme=grove] rect{fill:#205e46}
     @media(max-width:630px){nav{order:3;width:100%}button{flex:1;justify-content:center}header{gap:9px}}
   </style>
   <script src="/dashboard.js" defer></script>
@@ -29,7 +28,21 @@
 </head>
 <body>
 <header>
-  <b><svg width="33" height="33" viewBox="0 0 32 32" fill="none" aria-hidden="true"><rect width="32" height="32" rx="10" fill="#5143ba"/><path d="m7 9 9 14 9-14M12 9l4 6 4-6" stroke="#fff" stroke-linejoin="round" stroke-linecap="round" stroke-width="2.3"/></svg>Vroom</b>
+  <b role="img" aria-label="Vroom"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 378 132" aria-hidden="true" focusable="false" width="126" height="44">
+<g stroke="none" fill-rule="evenodd">
+  <g fill="#D49D16">
+    <path d="M24 44C25 36 13 29 17 26c3-2 7 6 10 5 4-2 4-7 12-7 12 0 8 11 9 18l1 26C57 57 68 35 72 24c2-6-1-13 2-13 3-1 2 9 6 9 6-1 7-12 12-10s-4 8-6 15c2 7 5 11-1 21L56 89c-7 9-11 4-13 15-1 5 2 13-3 13-6 0 2-18-6-22-8-4-8-13-10-27C22 56 8 55 9 51c1-3 14 5 15-7Z"/>
+    <path d="M80 80 94 37c2-5-4-10-1-12s5 3 8 1c8-4 17-1 15 10 7-8 16-13 23-13 6 0 9-7 12-5 2 2-5 6-5 10 2 4 1 8-1 12-5 9-17 3-29 16-12 12-12 29-19 36-6 7-9 3-13 4-6 1-11 8-13 5s7-8 9-21Z"/>
+    <path d="M182 23c9 1 11-10 14-8s-4 8-1 12c9 6 14 17 10 33-3 15-15 31-30 36-8 3-7 10-7 17 0 6 3 15-3 15s-1-11-2-20c-1-13-7-10-13-11-17-3-25-19-19-39 6-21 26-37 51-35Zm-7 19c-11 0-22 17-22 29 0 6 3 8 7 8 11 0 22-17 23-29 0-6-4-8-8-8Z"/>
+    <path d="M250 23c17 0 28 12 28 26-1 20-12 37-29 45-5 2-3 11-6 11-3 0-1-8-6-7-10 2-16-4-20-3-5 2-1 15-6 14-4 0 4-13-2-19-8-9-9-18-5-32 6-18 17-25 26-30 6-3-4-9 0-11 3-1 5 10 20 6Zm-3 19c-11 0-22 17-22 29 0 6 3 8 7 8 11 0 22-17 23-29 0-6-4-8-8-8Z"/>
+    <path d="m272 82 14-46c2-8-4-13-1-14 2-1 4 5 9 3 7-3 13 1 12 10 12-12 24-18 32-2 5-5 10-7 15-9 8-3 9-16 13-15s-5 12-3 16c10 9 1 24-5 39-6 16 10 12 8 17-1 3-7-1-11 5-4 6 0 13-4 13-3 0-2-7-6-8-17-3-11-20-3-42-12 7-17 35-25 43-3 4-15 4-16-3-1-10 8-28 10-40-10 6-16 24-20 37-3 9-8 7-9 14-1 6 2 15-3 15s2-14-4-20c-3-3-5-5-3-13Z"/>
+    <path d="M16 40C1 37-1 27 7 30Zm38-7c6-5 9-20 2-17-5 3-1 9-2 17Zm63-12c8-10 22-13 18-18-5-5-12 7-18 18Zm142-5c6-6 14-8 11-12-4-4-10 5-11 12Zm104 47c5-16 17-17 13-10-2 4-8 6-13 10ZM17 75c-8 0-14 7-10 9 4 2 6-5 10-9Zm112 14c-2 12-16 14-12 7 2-3 9-4 12-7Zm201 6c5 4 10 14 4 15-5 1-2-9-4-15Z"/>
+    <circle cx="28" cy="14" r="3"/><circle cx="66" cy="91" r="2"/><circle cx="97" cy="104" r="3.5"/><circle cx="183" cy="9" r="2.5"/><circle cx="206" cy="31" r="2"/><circle cx="259" cy="102" r="3.7"/><circle cx="312" cy="14" r="3.2"/><circle cx="371" cy="36" r="2.4"/><circle cx="363" cy="96" r="2.6"/>
+  </g>
+  <path fill="#A65E09" d="M26 80q8 15 20 9c12-5 30-39 42-51-3 11-23 37-32 51-7 9-11 4-13 15-1 5 2 13-3 13-6 0 2-18-6-22-5-2-7-7-8-15Zm54 1q8 23 24-12c-5 28-12 26-20 27l-12 6q9-8 8-21Zm51-7c7 25 43 26 68-2-9 22-30 24-31 30-2 8 5 27-3 26-4 0-2-9-2-20-1-13-7-10-13-11-12-2-19-10-19-23Zm73 3q24 32 67-1c-11 17-24 16-25 24-1 8-3 6-4 0-5-7-27-2-26-6-3 3-1 16-5 15-4 0 4-13-2-19q-4-5-5-13Zm69 9c5 10 13 3 19-4-3 13-8 11-10 18-1 6 2 15-3 15s2-14-4-20q-4-4-2-9Zm29-2q5 13 19-1c-3 11-18 19-19 1Zm34-11q7 13 24 6c-8 4-5 21-9 20-3 0-2-7-6-8-7-2-11-7-9-18Z"/>
+  <path fill="#FFE06B" d="M30 47c-4-15 2-22 12-18q-11 2-12 18Zm30 15q8-17 17-32c8-8 4 3 1 7Zm33-6q2-26 15-26c-7 4-10 15-15 26Zm25-15c5-8 22-17 23-12 0 3-9 1-23 12Zm19 20c4-21 30-37 42-32 7 4-24 0-42 32Zm20 19c7 5 19-8 21-11-2 8-14 19-21 11Zm51-14q9-36 41-38c14 4-24 1-41 38Zm23 15c10 2 17-9 21-11-3 9-13 18-21 11Zm50-16c3-10 7-36 14-35 4 0-6 8-14 35Zm28-27q9-11 16-10-3 3-16 10Zm30 1q9-13 18-10c-4 0-11 6-18 10ZM40 104q-3 10 0 10Zm125 7q-3 13 0 13Z"/>
+</g>
+</svg></b>
   <nav aria-label="Saved runs"><button>Initial run</button><button>After fixes</button></nav>
   <a href="/">Service matrix <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M3 13 13 3M4 3h9v9" stroke="currentColor" stroke-width="1.6" fill="none"/></svg></a>
 </header>

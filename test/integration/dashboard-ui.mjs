@@ -23,7 +23,7 @@ let browser;
 test.before(async()=>{browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH})});
 test.after(async()=>{await browser?.close();db.close()});
 async function open(t,who,width=1470) {
-  const page=await browser.newPage({viewport:{width,height:940},serviceWorkers:'block'});
+  const page=await browser.newPage({viewport:{width,height:940},hasTouch:width<=500,serviceWorkers:'block'});
   page.setDefaultTimeout(12000);
   const errors=[];
   t.after(async()=>{await page.close();assert.deepEqual(errors,[])});
@@ -50,6 +50,11 @@ async function open(t,who,width=1470) {
 }
 const saved=p=>p.locator('.saved').getByText('Saved',{exact:true}).or(p.locator('.saved').filter({hasText:/^Saved$/})).first().waitFor();
 const active=p=>p.locator('.tile[aria-pressed=true]').getAttribute('data-id');
+async function showChat(p) {
+  if (!await p.locator('.log').isVisible()) await p.locator('.chat-toggle').click();
+  await p.locator('.log').waitFor();
+  await p.locator('.suggestions').waitFor();
+}
 async function snap(p,name) {
   if(process.env.HASHISH_PIPELINE_SCREENSHOTS)await p.screenshot({
     path:join(process.env.HASHISH_PIPELINE_SCREENSHOTS,'vroom-'+name+'.png'),fullPage:true
@@ -60,11 +65,13 @@ test('arrow selection, keyboard moves, chat, speech confirmation, layout restora
   const p=await open(t,'first');
   const chat=p.getByRole('textbox',{name:'Dashboard command'});
   assert.equal(await p.locator('.tile').count(),6);
+  await control(p,'Grid').click();await saved(p);
   await p.locator('.tile').first().focus();
   await p.keyboard.press('ArrowRight');
   assert.equal(await active(p),'product:delivery-pipeline');
   await p.keyboard.press('/');
   await chat.fill('Why is Billing blocked?');await chat.press('Enter');
+  await showChat(p);
   await p.locator('.message.reply').filter({hasText:/critical findings/}).waitFor();
   await snap(p,'paper');
   await chat.press('Escape');await p.keyboard.press('Shift+ArrowLeft');await saved(p);
@@ -82,8 +89,10 @@ test('arrow selection, keyboard moves, chat, speech confirmation, layout restora
   await p.reload();
   await p.locator('[data-theme=midnight] .tile.wide[data-id="service:billing"]').waitFor();
   await p.locator('[data-id="service:billing"]').click();
+  await showChat(p);
   await p.getByText('What’s here?',{exact:true}).click();
   await snap(p,'midnight');
+  await p.keyboard.press('Escape');
   await p.getByText('After fixes',{exact:true}).click();
   assert.match(await p.locator('[data-id="service:billing"]').textContent(),/Ready/);
   await p.locator('.inspect').click();
@@ -98,6 +107,7 @@ test('arrow selection, keyboard moves, chat, speech confirmation, layout restora
 test('private layouts, touch-sized viewport, library and unavailable voice',async t=>{
   const p=await open(t,'second',320);
   assert.equal(await p.locator('.tile').count(),6);
+  await control(p,'Grid').tap();await saved(p);
   await p.getByRole('button',{name:'Add tile'}).click();
   await p.getByLabel('Find a tile').fill('orders');
   await p.locator('.choices button').click();await saved(p);
@@ -106,6 +116,7 @@ test('private layouts, touch-sized viewport, library and unavailable voice',asyn
   await p.getByRole('button',{name:'Grove',exact:true}).click();await saved(p);
   await p.evaluate(()=>{window.webkitSpeechRecognition=window.SpeechRecognition=undefined});
   await p.getByRole('button',{name:'Voice input'}).click();
+  await showChat(p);
   await p.getByText(/Voice input is unavailable/).waitFor();
   assert.equal(await p.locator('.frame').getAttribute('data-theme'),'grove');
   assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
@@ -122,4 +133,210 @@ test('concurrent sessions recover the newest layout without overwriting it',asyn
   await a.reload();
   await a.locator('.tile').first().waitFor();
   assert.equal(await a.locator('.tile').count(),5);
+});
+
+const layout=p=>p.evaluate(async()=> (await fetch('/api/dashboard')).json());
+const selected=p=>p.locator('.tile[aria-pressed=true]');
+const control=(p,name)=>p.getByRole('button',{name,exact:true});
+async function choose(p,query) {
+  const field=p.getByLabel('Find a tile');
+  await field.fill(query);
+  await field.press('Enter');
+  await saved(p);
+}
+
+test('a new dashboard centers chat between pane rows, preserves saved Grid and resets to Panes',async t=>{
+  const p=await open(t,'centered-panes');
+  assert.equal(await control(p,'Panes').getAttribute('aria-pressed'),'true');
+  assert.equal(await p.locator('.tiles.tiled .tile').count(),6);
+  assert.equal(await p.getByRole('separator').count(),5);
+  assert.equal((await layout(p)).revision,0);
+  const composer=p.locator('.composer');
+  for (const selector of ['.composer','.arrows','.pad-mode','.pad-resize','.chat-toggle']) {
+    assert.ok(await p.locator(selector).isVisible(),selector);
+  }
+  // Measure the rendered tiles so a sidebar or a footer cannot pass as a centered composer.
+  const position=await composer.evaluate(el=>{
+    const box=el.getBoundingClientRect();
+    const tiles=[...el.getRootNode().querySelectorAll('.tile')].map(tile=>tile.getBoundingClientRect());
+    const left=Math.min(...tiles.map(t=>t.left)),right=Math.max(...tiles.map(t=>t.right));
+    const y=box.top+box.height/2;
+    const above=tiles.filter(t=>t.top+t.height/2<y),below=tiles.filter(t=>t.top+t.height/2>=y);
+    return {crossesCenter:box.left<(left+right)/2 && box.right>(left+right)/2,
+      upper:above.length,lower:below.length,y,
+      split:(Math.max(...above.map(t=>t.bottom))+Math.min(...below.map(t=>t.top)))/2};
+  });
+  assert.ok(position.crossesCenter && position.upper && position.lower,JSON.stringify(position));
+  assert.ok(Math.abs(position.y-position.split)<=32,JSON.stringify(position));
+  await snap(p,'centered-chat');
+  const toggle=p.locator('.chat-toggle');
+  for (const selector of ['.log','.suggestions']) assert.ok(!await p.locator(selector).isVisible());
+  await toggle.click();
+  await p.locator('.log').waitFor();
+  await p.locator('.suggestions').waitFor();
+  assert.equal(await toggle.getAttribute('aria-expanded'),'true');
+  const input=p.getByLabel('Dashboard command');
+  await input.fill('Unsent command');await input.press('Escape');
+  await p.locator('.log').waitFor({state:'hidden'});
+  assert.ok(!await p.locator('.suggestions').isVisible());
+  assert.equal(await toggle.getAttribute('aria-expanded'),'false');
+  assert.equal(await input.inputValue(),'Unsent command');
+  assert.equal((await layout(p)).revision,0);
+  await control(p,'Grid').click();await saved(p);
+  await p.reload();
+  await p.locator('.tile').first().waitFor();
+  assert.equal(await control(p,'Grid').getAttribute('aria-pressed'),'true');
+  assert.equal(await p.locator('.tiles.tiled').count(),0);
+  await control(p,'Reset layout').click();await saved(p);
+  assert.equal(await control(p,'Panes').getAttribute('aria-pressed'),'true');
+  const reset=await layout(p);
+  assert.equal(reset.tiles.length,6);
+  assert.ok(reset.tiles.every(tile=>typeof tile.pane==='string'));
+  await p.reload();
+  await p.locator('.tiles.tiled .tile').first().waitFor();
+  assert.deepEqual(await layout(p),reset);
+});
+
+test('mobile chat is reachable by touch and keeps controls within the viewport',async t=>{
+  const p=await open(t,'mobile-chat',320);
+  const input=p.getByLabel('Dashboard command');
+  await p.locator('.jump').tap();
+  assert.ok(await input.evaluate(el=>el.matches(':focus')));
+  await showChat(p);
+  for (const width of [320,390,768]) {
+    await p.setViewportSize({width,height:810});
+    for (const selector of ['.composer','.arrows','.pad-mode','.pad-resize','.chat-toggle','.log','.suggestions']) {
+      const bounds=await p.locator(selector).boundingBox();
+      assert.ok(bounds && bounds.x>=-1 && bounds.x+bounds.width<=width+1,selector+' at '+width+'px');
+    }
+    assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  }
+  await p.locator('.chat-toggle').tap();
+  await p.locator('.log').waitFor({state:'hidden'});
+  assert.ok(await input.isVisible());
+});
+
+test('split, resize, relocate, balance and zoom use the same persisted pane tree',async t=>{
+  const p=await open(t,'panes');
+  await p.locator('.tile').first().press('h');
+  await choose(p,'service:billing');
+  const split=await layout(p);
+  assert.equal(split.tiles.length,7);
+  assert.equal(await active(p),'service:billing');
+  assert.ok(split.tiles.every(r=>typeof r.pane==='string'));
+  const tile=(s,id)=>s.tiles.find(r=>r.id===id);
+  const billing=tile(split,'service:billing').pane;
+  const inventory=tile(split,'product:system-inventory').pane;
+  assert.equal(billing,inventory.slice(0,-4)+'x50b');
+  const box=await selected(p).boundingBox();
+  await selected(p).press('Control+Alt+ArrowRight');await saved(p);
+  assert.equal(tile(await layout(p),'service:billing').pane,billing.slice(0,-4)+'x55b');
+  assert.ok((await selected(p).boundingBox()).width < box.width);
+  await selected(p).press('Control+Alt+Shift+ArrowLeft');await saved(p);
+  assert.equal(tile(await layout(p),'service:billing').pane,billing.slice(0,-4)+'x45b');
+  await selected(p).press('v');
+  await p.getByLabel('Find a tile').fill('metric:security');
+  await p.getByText('Move here',{exact:true}).click();await saved(p);
+  const moved=await layout(p);
+  assert.equal(moved.tiles.length,7);
+  assert.equal(new Set(moved.tiles.map(t=>t.id)).size,7);
+  assert.equal(tile(moved,'metric:security').pane,tile(moved,'service:billing').pane.slice(0,-4)+'y50b');
+  await selected(p).press('Control+Alt+ArrowDown');await saved(p);
+  assert.ok(tile(await layout(p),'metric:security').pane.endsWith('y55b'));
+  await selected(p).press('b');await saved(p);
+  const balanced=await layout(p);
+  assert.ok(balanced.tiles.every(t=>/^(?:[xy]50[ab])*$/.test(t.pane)));
+  await selected(p).press('z');
+  assert.equal(await p.locator('.tile').count(),1);
+  await selected(p).press('Escape');
+  assert.deepEqual(await layout(p),balanced);
+  assert.equal(await p.locator('.tile').count(),7);
+  await snap(p,'panes');
+  await p.reload();
+  await p.locator('.tiles.tiled .tile').first().waitFor();
+  assert.deepEqual(await layout(p),balanced);
+  assert.equal(await p.getByRole('separator').count(),6);
+  await control(p,'Grid').click();await saved(p);
+  assert.ok((await layout(p)).tiles.every(t=>!Object.hasOwn(t,'pane')));
+  await control(p,'Undo layout change').click();await saved(p);
+  assert.deepEqual((await layout(p)).tiles,balanced.tiles);
+});
+
+test('focusable and draggable dividers commit one edit, tile drag swaps panes, commands respect editing',async t=>{
+  const p=await open(t,'divider');
+  const initial=await layout(p);
+  const divider=p.locator('.divider[data-path=""]');
+  assert.equal(await divider.getAttribute('aria-orientation'),'horizontal');
+  await divider.press('ArrowUp');await saved(p);
+  assert.equal(await divider.getAttribute('aria-valuenow'),'45');
+  await divider.press('Enter');await saved(p);
+  assert.equal(await divider.getAttribute('aria-valuenow'),'50');
+  const rect=await divider.boundingBox();
+  const travel=await divider.evaluate(line=>(line.parentElement.clientHeight-line.offsetHeight)/10);
+  const x=rect.x+12,y=rect.y+rect.height/2;
+  await p.mouse.move(x,y);
+  await p.mouse.down();
+  await p.mouse.move(x,y+travel,{steps:4});
+  await p.mouse.up();await saved(p);
+  const dragged=await layout(p);
+  assert.equal(dragged.revision,initial.revision+3);
+  assert.equal(await divider.getAttribute('aria-valuenow'),'60');
+  await p.locator('.tile').nth(0).dragTo(p.locator('.tile').nth(1));await saved(p);
+  const swapped=await layout(p);
+  assert.deepEqual(swapped.tiles.map(t=>t.pane),dragged.tiles.map(t=>t.pane));
+  assert.equal(swapped.tiles[0].id,dragged.tiles[1].id);
+  const input=p.getByLabel('Dashboard command');
+  await input.fill('');await input.pressSequentially('hvbz');
+  await input.press('Control+Alt+ArrowLeft');
+  assert.equal(await input.inputValue(),'hvbz');
+  assert.deepEqual(await layout(p),swapped);
+  for (const cmd of ['balance','split right with Orders','resize left']) {
+    await input.fill(cmd);await input.press('Enter');await saved(p);
+  }
+  assert.equal(await active(p),'service:orders');
+  assert.ok((await layout(p)).tiles.find(t=>t.id==='service:orders').pane.endsWith('x45b'));
+  await input.fill('zoom');await input.press('Enter');
+  assert.equal(await p.locator('.tile').count(),1);
+  await control(p,'Restore layout').click();
+  await p.locator('.keys').click();
+  await p.getByText('Split right / down',{exact:true}).waitFor();
+});
+
+test('touch controls collapse the last sibling, resize and add a split without page overflow',async t=>{
+  const p=await open(t,'touch-panes',320);
+  await p.locator('.tiles.tiled .tile').first().waitFor();
+  for (let i=0;i<5;i++) {await control(p,'Remove selected tile').tap();await saved(p)}
+  assert.equal((await layout(p)).tiles[0].pane,'');
+  await control(p,'Split down').tap();
+  await p.getByLabel('Find a tile').fill('service:orders');
+  await p.locator('.choices button').tap();await saved(p);
+  assert.deepEqual((await layout(p)).tiles.map(t=>t.pane),['y50a','y50b']);
+  await control(p,'Resize').tap();await control(p,'Resize down').tap();await saved(p);
+  assert.deepEqual((await layout(p)).tiles.map(t=>t.pane),['y55a','y55b']);
+  await control(p,'Add tile').tap();
+  await choose(p,'service:billing');
+  assert.equal((await layout(p)).tiles.length,3);
+  assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  await snap(p,'panes-mobile');
+});
+
+test('pane inputs reject incomplete trees, and revoked leaves promote the surviving sibling',async t=>{
+  const p=await open(t,'validation');
+  const result=await p.evaluate(()=>{
+    const invalid=[
+      [{id:'one',pane:'x50a'},{id:'two'}],
+      [{id:'one',pane:'x50a'},{id:'two',pane:'x50a'}],
+      [{id:'one',pane:'x50a'},{id:'two',pane:'x40b'}],
+      [{id:'one',pane:'x50a'},{id:'two',pane:'y50b'}],
+      [{id:'one',pane:''},{id:'two',pane:'x50a'}],
+      [{id:'one',pane:'x55b'}],
+      [{id:'one',pane:'x57a'},{id:'two',pane:'x57b'}],
+      [{id:'one',pane:'x50a'.repeat(13)}],
+    ];
+    const leaves=[{id:'a',pane:'x50a'},{id:'b',pane:'x50by60a'},{id:'c',pane:'x50by60b'}];
+    return {reject:invalid.every(rows=>{try {paneTree(rows);return false} catch {return true}}),
+      survivors:keepTiles(leaves,t=>t.id!=='a')};
+  });
+  assert.equal(result.reject,true);
+  assert.deepEqual(result.survivors,[{id:'b',pane:'y60a'},{id:'c',pane:'y60b'}]);
 });

@@ -1,12 +1,14 @@
 # Vroom dashboard
 
-After [signing in and launching Vroom](README.md#launch-from-a-product), select **Dashboard** at the top of My Map. Choose **Add tile** to pin a product, an active Vroom or a metric. Drag a tile onto another to change the order. Select a tile and choose **Small**, **Wide** or **Large** to change how much it shows. **Details** opens the underlying counts, record links or room shortcut. **Reset layout** restores the starting tiles and keeps your theme.
+After [signing in and launching Vroom](README.md#launch-from-a-product), select **Dashboard** at the top of My Map. New dashboards start in **Panes**. Each window shows authorized product records, room details or metrics. Select a title bar and press **H** to split right or **V** to split down. Choose a tile in the library. Drag a divider to resize or drop one window on another to swap them. **Details** opens counts, record links or the underlying room.
+
+The chat bar sits between the upper and lower panes and moves with the main divider. Use the speech bubble to show recent commands and Escape to dismiss them. In a single row, zoom or **Grid**, the bar sits below the tiles. Existing saved Grid layouts reopen in Grid. Choose **Panes** to switch. Grid supports **Small**, **Wide** and **Large** cards. **Reset layout** restores the default panes and keeps the theme.
 
 ## Try it
 
 1. Choose **Add tile** and search for a product, a room or a measure such as Components. Select an existing tile or add a new one.
 2. Press **/** and enter `summary`. The chat displays the current tile's authorized data. If two products have a tile with the same name, include the product name or use the tile library.
-3. Enter `move right`, `size wide` or `theme midnight`. Try `undo` to reverse one change. On a touch screen, use the directional pad to navigate. Toggle **Move tile** to move the selected tile with the pad.
+3. Enter `split right`, `split down`, `resize left`, `balance`, `zoom` or `theme midnight`. Try `undo` to reverse one change. The touch arrows select a neighbor. Toggle **Move tile** to swap windows or **Resize** to shift a divider.
 4. Press **Alt + V** or the microphone button. Choose **Listen once**, speak one command and review the text. Edit it before pressing Enter. Press Alt + V again to cancel listening.
 
 The chat recognizes a limited set of commands and tile questions locally. Type `help` for examples. The command log lives in the open dashboard and clears when the data changes. It never posts messages to a room, invokes a model, deploys services or approves a release. To talk with teammates, select a room tile and choose **Details → Open Vroom**.
@@ -23,7 +25,13 @@ Click a tile to give the dashboard keyboard focus. Text fields retain their norm
 | Move the selection in that direction | Shift + arrow |
 | Inspect the focused tile | Enter |
 | Add or find a tile | A |
-| Cycle size | R |
+| Split right or down and choose another tile | H or V |
+| Move the nearest divider on that axis by 5 percentage points | Ctrl + Alt + arrow |
+| Move the divider by 10 percentage points | Ctrl + Alt + Shift + arrow |
+| Balance panes | B |
+| Zoom or restore the selected pane | Z |
+| Scroll records inside the selected pane | Page Up, Page Down, Home or End |
+| Cycle size in Grid | R |
 | Cycle Paper, Midnight and Grove | T |
 | Undo a layout change | Ctrl + Z or Command + Z |
 | Focus chat | / |
@@ -31,9 +39,19 @@ Click a tile to give the dashboard keyboard focus. Text fields retain their norm
 | Close a dialog or return from chat | Escape |
 | Show shortcuts | ? |
 
+Tab to a divider and use arrow keys for a 5-point step, Shift + arrow for 10, Home or End for the limits, and Enter to center it. Double-clicking the divider also centers it. Large pane trees scroll within the workspace. Minimum window sizes can limit movement on small screens.
+
+## Rex and mobile
+
+[Rex](https://www.superlogical.com/rex/docs/what-is-rex) keeps terminal sessions on its server. Its [iOS pane actions](https://www.superlogical.com/rex/docs/reference/ios-actions) and [keyboard shortcuts](https://www.superlogical.com/rex/docs/customize/keyboard-shortcuts) informed the split, resize, zoom and balance controls. Vroom renders a browser dashboard. Rex on iPhone or iPad can operate the **CLI** in a terminal on a trusted host.
+
+1. Use a trusted Rex server with an existing [SSH connection](https://www.superlogical.com/rex/docs/linux/remote-access). The host needs Hashish, the product directory, an unlocked system keystore and an authorized signed-in user.
+2. In a shell on that host, run `HASHISH_REX_STATUS=1 hashish vroom files <room-id>`. The optional [Program Status Protocol](https://www.superlogical.com/rex/docs/build/program-status) reports `working` and then `done` or `error` via OSC 7501 on terminal stderr. The only other field is `app=vroom`. Redirection, a dumb terminal or leaving the variable unset disables the records.
+3. Keep room text, credentials and loopback URLs out of shared terminal sessions. Scrollback can persist. Enabling status opens no port and grants no access. For touch controls use the dashboard in a browser.
+
 ## What persists
 
-The native V host stores one personal layout per signed-in user and set of products in `.hashstack/dashboard.sqlite` in the primary product directory. It stores a scope digest, revision, theme and up to 48 unique tile IDs with sizes. Saving personal preferences does not change the shared product map. A stale revision triggers a reload so an older tab cannot silently overwrite the newer layout.
+The native V host stores one personal layout per signed-in user and set of products in `.hashstack/dashboard.sqlite` in the primary product directory. It stores a scope digest, revision, theme and up to 48 unique tile IDs with sizes. Panes also store each tile’s path through a complete binary tree with at most 12 levels. Splits run from 10% through 90% in 5-point steps. Zoom, input drafts and chat history are temporary. Saving personal preferences does not change the shared product map. A stale revision triggers a reload so an older tab cannot silently overwrite the newer layout.
 
 Each request checks every product through its own policy. Room tiles require `vroom.read` and case counts require `case.get`. Archived rooms and inaccessible tiles are hidden. They can return when access is restored unless the filtered layout has been saved in the meantime. Product, room and metric values come from refreshed map data. A saved tile grants no access to a source. Map dashboard operations appear in the normal authenticated trace.
 

@@ -43,6 +43,18 @@ pub fn vroom_command(root string, policy string, args []string) !json2.Any {
 			path = args[1]
 		}
 		'show' { input['id'] = args[1] }
+		'files', 'file', 'checkout' {
+			input['id'] = args[1]
+			single := args[0] == 'file'
+			if single { input['path'] = args[2] } else { input['files'] = true }
+			if args.len == (if single { 4 } else { 3 }) {
+				n := args.last()
+				if n.len == 0 || n.len > 10 || !n.bytes().all(it.is_digit()) {
+					return error('Expected a positive Vroom revision')
+				}
+				input['revision'] = int(strconv.parse_int(n, 10, 32)!)
+			}
+		}
 		'search' { input['query'] = args[1] }
 		'history' {
 			input['id'] = args[1]
@@ -80,7 +92,7 @@ pub fn vroom_command(root string, policy string, args []string) !json2.Any {
 		host = session.portfolio_host(session.sources[0].host)
 	}
 	return host.call(root, Operation{
-		action: 'vroom.cli'
+		action: if args[0] == 'checkout' { 'vroom.checkout' } else { 'vroom.cli' }
 		path: path
 		request: {
 			'tool': json2.Any(tool)
@@ -94,6 +106,8 @@ fn (h Harness) vroom_tool(host Host, tool string, args map[string]json2.Any) !js
 	if tool !in skills || host.user == '' { return error('Vroom access denied') }
 	// Only stable, schema-checked action labels enter metrics.
 	action := if tool == 'vroom.write' { 'vroom.' + str_field(args, 'action') }
+		else if tool == 'vroom.read' && 'files' in args { 'vroom.files' }
+		else if tool == 'vroom.read' && 'path' in args { 'vroom.file' }
 		else if tool == 'vroom.read' && 'query' in args && 'id' in args { 'vroom.history' }
 		else if tool == 'vroom.read' && 'query' in args { 'vroom.search' }
 		else if tool == 'vroom.read' && 'since' in args { 'vroom.watch' }
@@ -125,6 +139,9 @@ fn (h Harness) vroom_request(host Host, tool string, args map[string]json2.Any, 
 			if args.len == 0 {
 				return { 'vrooms': json2.Any(durable.list(h.root, product)!) }
 			}
+			if 'files' in args || 'path' in args || 'revision' in args {
+				return h.room_files(host, args)!
+			}
 			if !contracts.search_shape('query' in args, id != '', 'before' in args, 'since' in args) {
 				return error('History requires a room and query. Search and watch cannot be combined.')
 			}
@@ -134,13 +151,7 @@ fn (h Harness) vroom_request(host Host, tool string, args map[string]json2.Any, 
 				page := roomsearch.search(h.root, product, str_field(args, 'query'), id, before, limit)!
 				// Initial scans can outlive a session or a policy. Recheck both
 				// before releasing any excerpts, including hit counts.
-				if host.identify()!.principal()! != host.user { return error('Vroom account changed') }
-				current := host.open(h.root, false)!
-				access := current.grants(host.user, host.actor)!
-				if current.broker.product_id != product
-					|| 'vroom.read' !in current.map_skills(host.actor, access.workflow_only) {
-					return error('Vroom search access changed')
-				}
+				h.recheck_room_read(host)!
 				return page
 			}
 			if id == '' { return error('Missing room ID') }

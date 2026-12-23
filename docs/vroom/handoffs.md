@@ -19,6 +19,7 @@ Append a selector to a room link. Each selector gives one projection.
 | --- | --- |
 | `/summary/1` | The room title at revision 1 |
 | `/entry/2` | The message or model turn text written at local revision 2. An inherited entry refers to the original room and revision |
+| `/file/4/plan/outcome.md` | The [saved file](files.md) at this path at room revision 4. A later move or removal preserves this revision |
 | `/record/<hash>` | One current catalog record's data, pinned to that digest in the source room. The product itself is an implicit anchor unless an explicit pin is stale |
 | `/context/<hash>/description` | Only the named scalar field from the current authorized context graph, such as a case description. Always requires an explicit grant |
 

@@ -12,6 +12,7 @@ const stage_topic = {
 	'release': 'change'
 	'operate': 'monitoring'
 	'respond': 'incident'
+	'retire':  'sanitization'
 }
 
 const node_topic = {

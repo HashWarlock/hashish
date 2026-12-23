@@ -62,6 +62,9 @@ pub fn (s Skill) input_schema() map[string]json2.Any {
 	}
 	if last == 'vroom.read' {
 		properties['id'] = text
+		properties['files'] = json2.Any({'type':json2.Any('boolean')})
+		properties['path'] = text
+		properties['revision'] = integer_schema(1, 2147483647)
 		properties['query'] = json2.Any({
 			'type': json2.Any('string')
 			'maxLength': 500
@@ -74,9 +77,9 @@ pub fn (s Skill) input_schema() map[string]json2.Any {
 		properties['action'] = json2.Any({
 			'type': json2.Any('string')
 			'enum': json2.Any(strings_any(['create', 'message', 'rename', 'pin', 'unpin',
-				'archive', 'restore', 'reset', 'fork', 'submit', 'abort']))
+				'archive', 'restore', 'reset', 'fork', 'submit', 'abort', 'put_file', 'move_file', 'remove_file']))
 		})
-		for key in ['title', 'message', 'target', 'hash', 'sourceId', 'taskId'] { properties[key] = text }
+		for key in ['title', 'message', 'target', 'hash', 'sourceId', 'taskId', 'path', 'content', 'destination'] { properties[key] = text }
 		properties['revision'] = integer_schema(0, 2147483647)
 		properties['sourceRevision'] = integer_schema(1, 2147483647)
 	}
@@ -93,7 +96,7 @@ pub fn (s Skill) input_schema() map[string]json2.Any {
 		})
 		properties['stage'] = json2.Any({
 			'type': json2.Any('string')
-			'enum': json2.Any(strings_any(['plan', 'design', 'build', 'verify', 'release', 'operate', 'respond']))
+			'enum': json2.Any(strings_any(['plan', 'design', 'build', 'verify', 'release', 'operate', 'respond', 'retire']))
 		})
 	}
 	if last in ['vroom.handoff', 'vroom.generate'] {

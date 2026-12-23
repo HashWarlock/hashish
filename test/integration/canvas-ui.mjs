@@ -433,6 +433,9 @@ test('dashboard saves only personal layout fields and reopens a real room on dem
   assert.equal(await page.locator('main > aside:visible,#filters:visible,footer:visible').count(),0);
   assert.deepEqual(requests,[{tool:'dashboard.read',args:{}}]);
   assert.equal(calls.length,before);
+  assert.equal(await btn('Panes').getAttribute('aria-pressed'),'true');
+  await btn('Grid').click();
+  await page.getByText('Saved',{exact:true}).waitFor();
   // Check the policy and disclosure without requesting a microphone or
   // starting browser speech recognition. Browser support is optional.
   const voice = await page.evaluate(() => ({
@@ -449,12 +452,13 @@ test('dashboard saves only personal layout fields and reopens a real room on dem
   const command = page.getByLabel('Dashboard command');
   await command.fill('Only in this open conversation');
   await command.press('Enter');
+  await command.press('Escape');
   await tile(id).click();
   await btn('Large').click();
   await page.getByText('Saved',{exact:true}).waitFor();
-  assert.equal(state.revision,1);
+  assert.equal(state.revision,2);
   assert.deepEqual(state.tiles.find(t => t.id === id),{id,size:'large'});
-  assert.deepEqual(requests.at(-1),{tool:'dashboard.save',args:{revision:0,theme:'paper',
+  assert.deepEqual(requests.at(-1),{tool:'dashboard.save',args:{revision:1,theme:'paper',
     tiles:state.tiles.map(({id,size}) => ({id,size}))}});
   assert.ok(!JSON.stringify(requests).includes(room.title));
   assert.ok(!JSON.stringify(requests).includes('Only in this'));
@@ -464,6 +468,7 @@ test('dashboard saves only personal layout fields and reopens a real room on dem
   assert.deepEqual(calls.at(-1),{tool:'vroom.read',product:'dispatch',args:{id:room.id}});
   await btn('Dashboard').click();
   await tile(id).waitFor();
+  assert.equal(await btn('Grid').getAttribute('aria-pressed'),'true');
   assert.ok(await tile(id).evaluate(el => el.classList.contains('large')));
   assert.equal(await page.getByText('Only in this open conversation').count(),0);
   await tile('product:returns').click();
@@ -500,6 +505,7 @@ test('dashboard metrics follow map grants, refresh visible counts and discard re
   await tile('metric:dispatch:tools').waitFor();
   assert.equal(await tile('metric:dispatch:tools').locator('strong').first().textContent(),'2');
   await page.getByText('Saved',{exact:true}).waitFor();
+  assert.ok(state.tiles.every(t => typeof t.pane === 'string'));
   products[0].vrooms[0].messageCount = 11;
   products[0].vrooms[0].revision++;
   await btn('Refresh').click();
@@ -529,9 +535,10 @@ test('mobile dashboard reconciles a stale revision and opens a scoped metric', a
   state.theme = 'grove';
   state.tiles = [{id:'metric:dispatch:components',size:'wide'}];
   await parts.tap();
-  await page.getByRole('button',{name:'Large',exact:true}).tap();
+  await page.getByRole('button',{name:'Grid',exact:true}).tap();
   await page.getByText(/latest layout is shown/).waitFor();
   await page.locator('#dashboard-host .frame[data-theme=grove]').waitFor();
+  assert.equal(await page.locator('#dashboard-host .grid-mode').getAttribute('aria-pressed'),'true');
   assert.deepEqual(requests.map(r => r.tool),['dashboard.read','dashboard.save','dashboard.read']);
   for (const selector of ['html','#board']) {
     assert.ok(await page.locator(selector).evaluate(el => el.scrollWidth <= el.clientWidth),selector + ' overflows');
@@ -1091,6 +1098,7 @@ test('message search retains queued layout edits during a slow dashboard save',a
   const {page,room,btn,add} = await openVroom(t);
   add(room,{action:'message',message:'Preserve the layout'});
   const {tile,state,requests} = await dashboardPreferences(page);
+  state.tiles = [{id:'product:dispatch',size:'wide'}];
   let release;
   const gate = new Promise(resolve => { release = resolve });
   t.after(() => release());
@@ -1308,4 +1316,255 @@ test('mobile handoff rejects unsafe inputs and clears the preview after a source
   await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
   await btn('Build handoff').waitFor({state:'detached'});
   assert.equal(await page.locator('.handoff').count(),0);
+});
+
+const lifecycleStages = ['plan','design','build','verify','release','operate','respond','retire'];
+
+async function openFileRoom(t,mobile = false) {
+  const setup = await openVroom(t,mobile);
+  const {room,product,page,btn,add} = setup;
+  const files = new Map(), requests = [];
+  product.permissions.push('vroom.handoff');
+  const commit = ({action,path,content,destination,requestId}) => {
+    add(room,{action,path,destination,requestId});
+    if (action === 'put_file') {
+      files.set(path,{path,content,bytes:Buffer.byteLength(content),digest:digest((room.revision % 16).toString(16)),
+        revision:room.revision});
+    } else if (action === 'move_file') {
+      files.set(destination,{...files.get(path),path:destination,revision:room.revision});
+      files.delete(path);
+    } else files.delete(path);
+  };
+  await page.route(origin + '/api',async route => {
+    const request = route.request().postDataJSON(), {tool,args} = request;
+    if (!((tool === 'vroom.read' && (args.files || args.path)) ||
+        (tool === 'vroom.write' && args.action?.endsWith('_file')))) return route.fallback();
+    requests.push(request);
+    const deny = () => route.fulfill({status:403,json:{error:'Private failure detail'}});
+    if (request.product !== room.product || args.id !== room.id || !product.permissions.includes(tool)) return deny();
+    const {id,revision,archived} = room;
+    const snapshot = {id,revision,archived,product:room.product};
+    if (args.files) return route.fulfill({json:{...snapshot,directories:lifecycleStages,
+      files:[...files.values()].map(({content,...meta}) => meta)}});
+    if (args.revision !== room.revision) return deny();
+    if (tool === 'vroom.read') {
+      const file = files.get(args.path);
+      if (!file) return deny();
+      return route.fulfill({json:{...file,...snapshot}});
+    }
+    if (room.archived || !args.requestId) return deny();
+    commit(args);
+    if (args.content === 'Lost response') return route.abort();
+    return route.fulfill({json:{id,revision:room.revision}});
+  });
+  await page.evaluate(() => Object.defineProperty(navigator,'clipboard',{
+    value:{writeText:async value => { window.copied = value }},
+  }));
+  await page.locator('#refresh').click();
+  await btn('Build handoff').waitFor();
+  if (mobile) await page.setViewportSize({width:320,height:810});
+  return {...setup,commit,files,requests};
+}
+
+test('lifecycle files create, edit, move and confirm removal without rendering markup',async t => {
+  const {room,page,files,requests} = await openFileRoom(t);
+  const el = name => page.locator('#lifecycle-' + name);
+  await page.locator('#vroom-message').fill('Draft conversation');
+  assert.deepEqual(requests,[]);
+  await el('files').click();
+  await el('new').waitFor();
+  assert.equal(await page.locator('.lifecycle-stage').count(),8);
+  assert.equal(await page.locator('.file-empty small').textContent(),'Suggested file');
+  assert.equal(await page.locator('.file-empty code').textContent(),'plan/outcome.md');
+  assert.deepEqual(requests,[{tool:'vroom.read',args:{id:room.id,files:true},product:'dispatch'}]);
+  await el('new').click();
+  assert.equal(await el('path').inputValue(),'plan/outcome.md');
+  const body = 'Improve dispatch by 12%\n<img src=x onerror=alert(1)>\n';
+  await el('content').fill(body);
+  await el('save').click();
+  await el('copy').waitFor();
+  assert.deepEqual(requests.at(-1),{tool:'vroom.read',product:'dispatch',args:{id:room.id,path:'plan/outcome.md',revision:2}});
+  assert.equal(files.get('plan/outcome.md').content,body);
+  assert.equal(await page.locator('.lifecycle img').count(),0);
+  assert.equal(await el('content').inputValue(),body);
+  await el('copy').click();
+  const uri = 'vroom://dispatch/' + room.id + '/file/2/plan/outcome.md';
+  assert.equal(await page.evaluate(() => window.copied),uri);
+  await el('handoff').click();
+  assert.equal(await page.locator('.handoff-list code').textContent(),uri);
+  await page.locator('#dismiss').click();
+  await el('content').fill('Revised target');
+  assert.equal(await el('remove').isDisabled(),true);
+  assert.equal(await el('copy').isDisabled(),true);
+  assert.equal(await el('handoff').isDisabled(),true);
+  await page.getByText('Save to share this draft.').waitFor();
+  await el('content').fill(body);
+  assert.equal(await el('copy').isEnabled(),true);
+  assert.equal(await el('handoff').isEnabled(),true);
+  await el('content').fill('Revised target');
+  await el('save').click();
+  await page.getByText('Revision 3',{exact:true}).waitFor();
+  await el('copy').waitFor();
+  assert.equal(await el('copy').isEnabled(),true);
+  assert.equal(await el('handoff').isEnabled(),true);
+  await el('move').click();
+  await el('destination').fill('design/architecture.md');
+  await el('confirm-move').click();
+  await page.locator('.lifecycle-file[data-path="design/architecture.md"]').waitFor();
+  assert.equal(await el('content').inputValue(),'Revised target');
+  assert.equal(await el('stage-design').getAttribute('aria-pressed'),'true');
+  assert.equal(files.has('plan/outcome.md'),false);
+  await el('remove').click();
+  await page.locator('#dismiss').click();
+  assert.equal(files.size,1);
+  await el('remove').click();
+  await el('confirm-remove').click();
+  await page.getByText('File removed.',{exact:true}).waitFor();
+  assert.equal(files.size,0);
+  await el('back').click();
+  assert.equal(await page.locator('#vroom-message').inputValue(),'Draft conversation');
+  assert.match(await page.locator('.vroom-log').textContent(),/Moved a file.*plan\/outcome.md → design\/architecture.md/);
+  assert.ok(!JSON.stringify(requests).includes(secret));
+});
+
+test('lifecycle files preserve drafts on stale saves and reconcile a lost commit receipt',async t => {
+  const {room,page,files,requests,commit} = await openFileRoom(t);
+  const el = name => page.locator('#lifecycle-' + name);
+  await el('files').click();
+  await el('new').click();
+  await el('content').fill('Baseline');
+  await el('save').click();
+  await el('copy').waitFor();
+  await el('content').fill('My proposal');
+  await el('stage-operate').click();
+  await el('stage-plan').click();
+  assert.equal(await el('content').inputValue(),'My proposal');
+  commit({action:'put_file',path:'plan/outcome.md',content:'Concurrent edit'});
+  await el('save').click();
+  await page.getByText('The Vroom changed. Your draft is preserved.').waitFor();
+  assert.equal(await el('content').inputValue(),'My proposal');
+  assert.equal(await el('save').isDisabled(),true);
+  assert.equal(files.get('plan/outcome.md').content,'Concurrent edit');
+  await page.locator('.file-review summary').click();
+  await page.getByText('Concurrent edit').waitFor();
+  await page.getByRole('button',{name:'Keep my draft'}).click();
+  await el('content').fill('Lost response');
+  await el('save').click();
+  await page.getByText('File saved.',{exact:true}).waitFor();
+  assert.equal(await el('content').inputValue(),'Lost response');
+  assert.equal(await el('save').isDisabled(),true);
+  assert.equal(room.revision,4);
+  const writes = requests.filter(r => r.tool === 'vroom.write');
+  assert.deepEqual(writes.map(r => r.args.revision),[1,2,3]);
+  assert.equal(new Set(writes.map(r => r.args.requestId)).size,3);
+  assert.doesNotMatch(await page.locator('.lifecycle').textContent(),/Private failure detail/);
+});
+
+test('lifecycle files keep the active draft selection and scroll when a teammate posts',async t => {
+  const {room,page,add,commit} = await openFileRoom(t,true);
+  const el = name => page.locator('#lifecycle-' + name);
+  commit({action:'put_file',path:'plan/outcome.md',content:'Published'});
+  await page.locator('#refresh').tap();
+  await el('files').tap();
+  const body = 'My next update\n'.repeat(90);
+  await el('content').fill(body);
+  const before = await el('content').evaluate(field => {
+    field.setSelectionRange(210,216,'backward');
+    field.scrollTop = 180;
+    document.querySelector('#board').scrollTop = 100;
+    return [field.scrollTop,document.querySelector('#board').scrollTop];
+  });
+  assert.ok(before[0] > 0 && before[1] > 0);
+  add(room,{action:'message',message:'Another message'});
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  await page.getByText('The Vroom changed. Your draft is preserved.').waitFor();
+  const cursor = await el('content').evaluate(field => [
+    document.activeElement === field,field.selectionStart,field.selectionEnd,
+    field.selectionDirection,field.scrollTop,document.querySelector('#board').scrollTop]);
+  assert.deepEqual(cursor,[true,210,216,'backward',...before]);
+  assert.equal(await el('content').inputValue(),body);
+  assert.equal(await el('save').isDisabled(),true);
+  assert.equal(await el('copy').isDisabled(),true);
+  await el('stage-build').tap();
+  await el('new').tap();
+  await el('path').fill('build/components.md');
+  await el('path').evaluate(field => field.setSelectionRange(6,16));
+  add(room,{action:'message',message:'A follow-up'});
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  await page.getByText('The Vroom changed. Your draft is preserved.').waitFor();
+  assert.deepEqual(await el('path').evaluate(field => [document.activeElement === field,
+    field.selectionStart,field.selectionEnd,field.value]),[true,6,16,'build/components.md']);
+});
+
+test('mobile lifecycle files validate paths and content, respect archives and clear revoked data',async t => {
+  const {room,product,page,requests,add} = await openFileRoom(t,true);
+  const el = name => page.locator('#lifecycle-' + name);
+  await el('files').tap();
+  await el('stage-retire').tap();
+  await el('new').tap();
+  assert.equal(await el('path').inputValue(),'retire/deprecation.md');
+  await el('content').fill('Draft');
+  for (const path of ['plan/../test.md','plan/con.md','plan/Name.md','other/a.md','retire/a.exe','retire/'+'a'.repeat(56)+'.md']) {
+    await el('path').fill(path);
+    await el('save').tap();
+    assert.match(await page.locator('.file-notice').textContent(),/stage\/name/);
+  }
+  await el('path').fill('retire/archive.json');
+  for (const [value,expected] of [['   ',/Enter file content/],['é'.repeat(2049),/UTF-8/],[secret,/session links/],['{',/valid JSON/]]) {
+    await el('content').fill(value);
+    await el('save').tap();
+    assert.match(await page.locator('.file-notice').textContent(),expected);
+  }
+  assert.equal(requests.filter(r => r.tool === 'vroom.write').length,0);
+  const content = JSON.stringify({archive:'data'.repeat(70)});
+  await el('content').fill(content);
+  await el('save').tap();
+  await el('copy').waitFor();
+  assert.ok(await page.locator('#board').evaluate(el => el.scrollWidth <= el.clientWidth));
+  add(room,{action:'archive'});
+  await page.locator('#refresh').tap();
+  await page.locator('#lifecycle-content[readonly]').waitFor();
+  assert.equal(await el('content').inputValue(),content);
+  assert.equal(await page.locator('#lifecycle-new,#lifecycle-save,#lifecycle-remove,#lifecycle-move').count(),0);
+  await el('copy').tap();
+  assert.match(await page.evaluate(() => window.copied),/\/file\/3\/retire\/archive.json$/);
+  product.permissions = ['map.view'];
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  await el('content').waitFor({state:'detached'});
+  assert.equal(await el('files').count(),0);
+  assert.doesNotMatch(await page.locator('body').textContent(),/archive\.json/);
+});
+
+test('lifecycle files in a handoff use the selected source snapshot and accept historical file URIs',async t => {
+  const {page,products,btn,peer,calls} = await openHandoff(t);
+  const other = products[1].vrooms[0];
+  const path = 'respond/incident.md';
+  await page.route(origin + '/api',async route => {
+    const {tool,args,product} = route.request().postDataJSON();
+    if (tool !== 'vroom.read' || !args.files) return route.fallback();
+    assert.equal(product,'returns');
+    assert.deepEqual(args,{id:other.id,files:true});
+    return route.fulfill({json:{...other,directories:lifecycleStages,
+      files:[{path,bytes:200,digest:digest('f'),revision:2}]}});
+  });
+  await btn('Build handoff').click();
+  await page.locator('#handoff-stage').selectOption('retire');
+  await page.locator('#handoff-template').selectOption('review');
+  await page.locator('#handoff-objective').fill('Confirm retention requirements');
+  await page.locator('#handoff-source').selectOption(peer);
+  await page.locator('#handoff-files').click();
+  const latest = peer + '/file/4/' + path, historical = peer + '/file/2/' + path;
+  await page.locator('#handoff-reference option[value="' + latest + '"]').waitFor({state:'attached'});
+  assert.equal(await page.locator('#handoff-reference').inputValue(),latest);
+  await btn('Add reference').click();
+  for (const invalid of ['5/' + path,'01/' + path,'1/plan/../bad.md']) {
+    await page.locator('#handoff-uri').fill(peer + '/file/' + invalid);
+    await btn('Add reference').click();
+    await page.getByText(/Use an exact file reference/).waitFor();
+  }
+  await page.locator('#handoff-uri').fill(historical);
+  await btn('Add reference').click();
+  await btn('Preview handoff').click();
+  await page.locator('#handoff-prompt').waitFor();
+  assert.deepEqual(calls.at(-1).args.references,[latest,historical]);
 });

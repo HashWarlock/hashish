@@ -102,5 +102,37 @@ export async function exerciseVroom(root, command, first, peer, mapper, curator,
   const corpus = createHash('sha256').update('dispatch').digest('hex');
   assert.ok(!readFileSync(join(root,'.hashstack','roomsearch-' + corpus + '.sqlite'),'latin1').includes(privateQuery));
   assert.ok(!readFileSync(join(root,'.hashstack/audit.sqlite'),'latin1').includes(recipe.objective));
+  const stages = ['plan','design','build','verify','release','operate','respond','retire'];
+  const empty = await command(first,'vroom','files',id);
+  assert.deepEqual(empty.directories,stages);
+  assert.deepEqual(empty.files,[]);
+  const path = 'plan/outcome.md';
+  const content = 'Review courier exceptions within one business day.';
+  const put = write('put_file',reset.revision,{path,content});
+  const saved = await mapper.post('vroom.write',put);
+  assert.deepEqual(await mapper.post('vroom.write',put),saved);
+  const revision = saved.revision;
+  const tree = await curator.post('vroom.read',{id,files:true});
+  assert.deepEqual(tree.files,[{path,revision,bytes:Buffer.byteLength(content),
+    digest:'sha256:' + createHash('sha256').update(content).digest('hex')}]);
+  const read = await command(peer,'vroom','file',id,path,String(revision));
+  assert.equal(read.content,content);
+  assert.ok(!JSON.stringify(await mapper.post('vroom.read',{id})).includes(content));
+  for (const args of [{id,files:false},{id,path,files:true},{id,files:true,since:0},
+    {id,path,query},{id,revision},{id,files:true,revision:0},{id,path:'plan/../config.json'}]) {
+    await mapper.post('vroom.read',args,403);
+  }
+  const checked = await command(first,'vroom','checkout',id,String(revision));
+  assert.equal(checked.files,1);
+  assert.equal(readFileSync(join(root,checked.directory,path),'utf8'),content);
+  assert.deepEqual(JSON.parse(readFileSync(join(root,checked.directory,'vroom.json'))),tree);
+  const moved = await mapper.post('vroom.write',write('move_file',revision,{path,destination:'verify/review.md'}));
+  await mapper.post('vroom.read',{id,path},403);
+  assert.deepEqual(await mapper.post('vroom.read',{id,path,revision}),read);
+  const ref = address + '/file/' + revision + '/' + path;
+  const filePacket = await mapper.post('vroom.handoff',{...recipe,revision:moved.revision,stage:'retire',references:[ref]});
+  assert.deepEqual(filePacket.references.map(r=>[r.uri,r.text,r.trust]),[[ref,content,'untrusted']]);
+  assert.ok(filePacket.guidance.considerations.some(item=>item.id==='nist.mp-6'));
+  assert.ok(!readFileSync(join(root,'.hashstack/audit.sqlite'),'latin1').includes(content));
   return sibling.id;
 }

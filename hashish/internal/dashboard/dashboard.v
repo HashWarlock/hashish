@@ -78,21 +78,39 @@ fn (b Board) project(fields int, theme string, tiles json2.Any, saving bool) ![]
 		return error('Invalid dashboard preferences')
 	}
 	mut seen := map[string]bool{}
+	mut panes := map[string]string{}
 	mut result := []json2.Any{}
 	for item in tiles.as_array() {
 		if item !is map[string]json2.Any { return error('Invalid dashboard tile') }
 		tile := item.as_map()
 		id := str_field(tile, 'id')
 		size := str_field(tile, 'size')
-		valid, include := contracts.dashboard_tile(tile.len, size, id in seen, id in b.visible, saving)
+		has_pane := 'pane' in tile
+		valid, include := contracts.dashboard_tile(tile.len, size, id in seen, id in b.visible, saving,
+			has_pane)
 		if id == '' || !valid { return error('Invalid or inaccessible dashboard tile') }
 		seen[id] = true
+		if has_pane {
+			path := field(tile, 'pane')
+			if path !is string { return error('Invalid dashboard pane') }
+			panes[id] = path
+		}
 		if include {
 			result << json2.Any({
 				'id':   json2.Any(id)
 				'size': size
 			})
 		}
+	}
+	if panes.len == 0 { return result }
+	if panes.len != seen.len { return error('Every split dashboard tile requires a pane') }
+	// Validate all stored leaves before filtering. Rebuild paths in the
+	// caller's tile order so keyboard navigation stays stable.
+	paths := pane_paths(panes, b.visible)!
+	for i, item in result {
+		mut tile := item.as_map().clone()
+		tile['pane'] = paths[str_field(tile, 'id')]!
+		result[i] = json2.Any(tile)
 	}
 	return result
 }

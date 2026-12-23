@@ -146,6 +146,7 @@ fn (h Harness) dispatch(host Host, op Operation, access UserAccess) !json2.Any {
 		}
 		'vroom.resolve' { return h.resolve_batch(host, access, op)! }
 		'vroom.scan' { return h.pending_turns(host, access)! }
+		'vroom.checkout' { return h.checkout(host, access, field(op.request, 'args').as_map())! }
 		'vroom.cli' {
 			skills := h.map_skills(host.actor, access.workflow_only)
 			tool := str_field(op.request, 'tool')

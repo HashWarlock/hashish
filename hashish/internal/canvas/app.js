@@ -786,6 +786,7 @@ for (const id of ['canvas','rooms','dashboard','decisions','index']) $('#' + id)
   generation++;
   studio?.cancel();
   vrooms.current = null;
+  vrooms.files = null;
   panel = '';
   mode = id;
   if (['canvas','rooms','dashboard'].includes(id) && Object.keys(active).length) {

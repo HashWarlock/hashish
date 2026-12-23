@@ -224,3 +224,17 @@ test('all eight API forms transform on each fixture stack with five gateway fami
     }
   }
 });
+
+test('split layouts persist only complete, bounded pane trees', async()=>{
+  const who='split-viewer';
+  const rows=panes=>panes.map((pane,i)=>({id:snapshot.dashboard.ids[i],size:'small',pane}));
+  for (const panes of [
+    ['x50a'],['x50a','x50a'],['x50a','x55b'],['x50a','y50b'],['x50a','x50b','x50bx50a'],
+    ['x50a','x50b',undefined],['x50a','x50b\n'],['x05a','x05b'],['x51a','x51b'],
+    ['x50a','x50by50a'],['x50a','x50by50b'],['x50a','x50b'.repeat(13)],['z50a','z50b']
+  ]) assert.equal((await request(layoutPath,who,{...layout,tiles:rows(panes)})).status,400);
+  const split={...layout,tiles:rows(['x50a','x50by35a','x50by35b'])};
+  assert.equal((await request(layoutPath,who,split)).status,200);
+  assert.deepEqual(await (await request(layoutPath,who)).json(),{...split,revision:1});
+  assert.equal((await request(layoutPath,who,{...layout,revision:1,tiles:rows([''])})).status,200);
+});

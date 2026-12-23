@@ -6,6 +6,7 @@ const roomAddress = room => 'vroom://' + room.product + '/' + room.id;
 const entryAddress = (room,entry) => roomAddress(entry.inherited ?
   {product:room.product,id:entry.sourceId} : room) + '/entry/' + entry.revision;
 const recordAddress = (room,hash) => roomAddress(room) + '/record/' + hash.slice(7);
+const fileAddress = (room,path) => roomAddress(room) + '/file/' + room.revision + '/' + path;
 const turn = entry => ['message','generate','respond'].includes(entry.action);
 const canReadRooms = p => p?.permissions.includes('map.view') && p.permissions.includes('vroom.read');
 
@@ -186,18 +187,391 @@ function searchMessages() {
   input.focus();
 }
 
+const folderPath = 'M3 5h6l2 2h10v12H3ZM3 10h18';
+const lifecycleStages = {
+  plan:['Outcomes','outcome.md','Define the customer need, baseline and measurable outcome.'],
+  design:['Architecture','architecture.md','Describe system boundaries, dependencies and design decisions.'],
+  build:['Components','components.md','Document components, ownership and integration contracts.'],
+  verify:['Testing','testing.md','Record test coverage, acceptance criteria and remaining risks.'],
+  release:['Rollout','rollout.md','Set rollout steps, approval gates and rollback criteria.'],
+  operate:['Monitoring','monitoring.md','Track service objectives, alerts and on-call ownership.'],
+  respond:['Incidents','incident.md','Document impact, response decisions and follow-up actions.'],
+  retire:['Deprecation','deprecation.md','Plan migration, retention and service shutdown.'],
+};
+const stageTitle = stage => stage[0].toUpperCase() + stage.slice(1);
+const pathHelp = 'Use stage/name.md, .txt or .json (64 characters max). Start with a lowercase letter or digit. Add hyphens or underscores as needed.';
+function validFilePath(path) {
+  const match = typeof path === 'string' && path.length <= 64 &&
+    /^([a-z]+)\/([a-z0-9][a-z0-9_-]*)\.(md|txt|json)$/.exec(path);
+  return Boolean(match && Object.hasOwn(lifecycleStages,match[1]) && !/^(con|prn|aux|nul|com\d|lpt\d)$/.test(match[2]));
+}
+function validFileIndex(room,index) {
+  return index?.id === room.id && index.product === room.product && index.revision === room.revision &&
+    index.archived === room.archived && Array.isArray(index.directories) &&
+    Object.keys(lifecycleStages).every(stage => index.directories.includes(stage)) &&
+    Array.isArray(index.files) && index.files.length <= 64 && index.files.every(file =>
+      validFilePath(file?.path) && Number.isInteger(file.revision) && file.revision > 0 && file.revision <= room.revision &&
+      Number.isInteger(file.bytes) && file.bytes > 0 && file.bytes <= 4096 && /^sha256:[0-9a-f]{64}$/.test(file.digest)) &&
+    new Set(index.files.map(file => file.path)).size === index.files.length;
+}
+function fileControl(id,title,click,cls = '') {
+  const control = button(title,click,cls);
+  control.id = 'lifecycle-' + id;
+  return control;
+}
+
+// Keep unsaved work only in the signed-in tab. Each editor is bound to a
+// room snapshot. A newer revision needs review before a draft can replace it.
+class LifecycleFiles {
+  stage = '';
+  selected = '';
+  ticket = 0;
+
+  constructor(room) {
+    this.address = roomAddress(room);
+    const key = vrooms.draftKey(room,'files');
+    if (!vrooms.drafts.has(key)) vrooms.drafts.set(key,new Map());
+    this.drafts = vrooms.drafts.get(key);
+  }
+
+  live(ticket) {
+    return vrooms.files === this && this.root.isConnected && ticket === this.ticket;
+  }
+
+  report(message,error = false) {
+    this.notice.classList.toggle('file-error',error);
+    this.notice.textContent = message;
+    if (error) this.notice.scrollIntoView({block:'nearest'});
+  }
+
+  async render(room) {
+    if (this.room === room && this.root?.isConnected && !this.operation) return;
+    // A teammate can advance the room revision while this editor has focus.
+    // Keep the selection local to this file and never override new focus.
+    const active = document.activeElement;
+    const cursor = !this.operation && this.root?.contains(active) && !active.readOnly &&
+      active.matches('#lifecycle-content, #lifecycle-path') ? {
+        id:active.id, slot:this.selected, start:active.selectionStart, end:active.selectionEnd,
+        direction:active.selectionDirection, top:active.scrollTop, left:active.scrollLeft,
+        boardTop:board.scrollTop
+      } : null;
+    const ticket = ++this.ticket;
+    this.room = room;
+    this.editable = !room.archived && allow('vroom.write');
+    const back = fileControl('back','Back to conversation',() => {
+      vrooms.files = null;
+      vrooms.render();
+      $('#lifecycle-files').focus();
+    },'link');
+    back.prepend(icon('M19 12H5m6-6-6 6 6 6'));
+    const heading = node('h2','','Lifecycle files');
+    heading.tabIndex = -1;
+    this.notice = node('div','file-notice','Loading files…');
+    this.notice.setAttribute('role','status');
+    const trail = node('div','room-heading',back,node('span','',product.name),node('strong','',room.title));
+    const state = node('span','muted','Revision ' + room.revision +
+      (room.archived ? ' · Archived' : this.editable ? '' : ' · Read only'));
+    this.root = node('section','lifecycle',trail,node('div','row',heading,state),this.notice);
+    board.setAttribute('aria-label','Lifecycle files');
+    board.replaceChildren(this.root);
+    board.scrollTop = 0;
+    if (!cursor) heading.focus({preventScroll:true});
+    let index;
+    try { index = await request('vroom.read',{id:room.id,files:true},room.product) } catch {}
+    if (!this.live(ticket)) return;
+    if (!validFileIndex(room,index)) return this.unavailable();
+    this.index = index;
+    this.files = new Map(index.files.map(file => [file.path,file]));
+    this.tree = node('div','lifecycle-tree');
+    this.tree.setAttribute('role','group');
+    this.tree.setAttribute('aria-label','Lifecycle stages');
+    this.panel = node('section','lifecycle-panel');
+    this.root.append(node('div','lifecycle-layout',this.tree,this.panel));
+    const op = this.operation;
+    this.operation = null;
+    this.report('');
+    if (op) {
+      const confirmed = op.revision <= room.revision || room.entries.some(e =>
+        !e.inherited && e.requestId === op.requestId && e.action === op.action);
+      if (confirmed) {
+        this.drafts.delete(this.selected);
+        this.selected = op.action === 'remove_file' ? '' : op.destination || op.path;
+        this.stage = (this.selected || op.path).split('/')[0];
+        this.report(({put_file:'File saved.',move_file:'File moved.',remove_file:'File removed.'})[op.action]);
+      } else {
+        this.report('Change not confirmed. Review the current revision and your access.',true);
+      }
+    }
+    if (!this.stage) {
+      this.selected = this.editable && this.drafts.keys().next().value || '';
+      this.stage = this.selected.replace(/^new:/,'').split('/')[0] ||
+        Object.keys(lifecycleStages).find(stage => this.paths(stage).length) || 'plan';
+    }
+    this.choose(this.stage,this.selected,false,cursor);
+  }
+
+  unavailable() {
+    this.report('Could not verify this revision. Refresh the Vroom to try again.',true);
+    this.notice.append(button('Refresh Vroom',() => refresh(),'link'));
+    refresh(active,true);
+  }
+
+  paths(stage) {
+    return [...this.files.keys()].filter(path => path.startsWith(stage + '/')).sort();
+  }
+
+  drawTree() {
+    this.tree.replaceChildren();
+    for (const [stage,[topic]] of Object.entries(lifecycleStages)) {
+      const paths = this.paths(stage), current = stage === this.stage;
+      const label = node('span','',node('strong','',stageTitle(stage)),node('small','',topic));
+      const item = fileControl('stage-' + stage,icon(folderPath),() => {
+        this.report('');
+        this.choose(stage);
+        $('#lifecycle-stage-' + stage).focus({preventScroll:true});
+      },'lifecycle-stage');
+      item.append(label,node('small','',String(paths.length)));
+      item.setAttribute('aria-pressed',String(current));
+      if (this.editable && [...this.drafts.keys()].some(k => k === 'new:' + stage || k.startsWith(stage + '/'))) {
+        item.lastChild.append(' •');
+        item.title = 'Unsaved changes';
+      }
+      this.tree.append(item);
+      if (!current) continue;
+      if (this.editable) {
+        for (const key of this.drafts.keys()) {
+          if ((key === 'new:' + stage || key.startsWith(stage + '/')) && !paths.includes(key)) paths.push(key);
+        }
+      }
+      const list = node('div','lifecycle-list');
+      for (const path of paths) {
+        const link = button(path.startsWith('new:') ? 'New draft' : path.split('/')[1],() => {
+          this.report('');
+          this.choose(stage,path,true);
+        },'lifecycle-file');
+        link.dataset.path = path;
+        if (path === this.selected) link.setAttribute('aria-current','true');
+        if (this.editable && this.drafts.has(path)) link.append(node('small','','Draft'));
+        list.append(link);
+      }
+      if (paths.length) this.tree.append(list);
+    }
+  }
+
+  async choose(stage,path = '',focus = false,cursor = null) {
+    const ticket = ++this.ticket;
+    const [topic,sample,help] = lifecycleStages[stage];
+    this.stage = stage;
+    this.selected = path && (this.files.has(path) || this.editable && this.drafts.has(path)) ?
+      path : this.paths(stage)[0] || '';
+    this.drawTree();
+    const top = node('div','row',node('h3','',stageTitle(stage) + ' · ' + topic));
+    if (this.editable) {
+      const create = fileControl('new','New file',() => {
+        const slot = 'new:' + stage;
+        if (!this.drafts.has(slot)) {
+          const name = stage + '/' + sample;
+          this.drafts.set(slot,{path:this.files.has(name) ? '' : name,content:'',revision:this.room.revision});
+        }
+        this.report('');
+        this.choose(stage,slot,true);
+      });
+      create.prepend(icon('M12 5v14M5 12h14'));
+      create.disabled = this.files.size >= 64;
+      top.append(create);
+    }
+    this.panel.replaceChildren(top,muted(help));
+    if (!this.selected) {
+      this.panel.append(node('div','file-empty',icon(folderPath),node('strong','','No files in ' + stageTitle(stage)),
+        node('small','','Suggested file'),node('code','',stage + '/' + sample)));
+    } else {
+      const meta = this.files.get(this.selected);
+      let file;
+      if (meta) {
+        const {id,product,revision,archived} = this.room;
+        const loading = muted('Opening file…');
+        this.panel.append(loading);
+        try { file = await request('vroom.read',{id,path:meta.path,revision},product) } catch {}
+        if (!this.live(ticket)) return;
+        loading.remove();
+        if (file?.id !== id || file.product !== product || file.revision !== revision || file.archived !== archived ||
+            file.path !== meta.path || file.digest !== meta.digest || file.bytes !== meta.bytes ||
+            typeof file.content !== 'string' || new TextEncoder().encode(file.content).length !== file.bytes) {
+          return this.unavailable();
+        }
+      }
+      this.editor(file,focus);
+    }
+    this.panel.append(muted(this.files.size + ' of 64 files · Shared with product readers'));
+    if (cursor && this.selected === cursor.slot && this.editable &&
+        document.activeElement === document.body && !dialog.open) {
+      const field = this.panel.querySelector('#' + cursor.id);
+      if (!field || field.readOnly) return;
+      field.focus({preventScroll:true});
+      field.setSelectionRange(cursor.start,cursor.end,cursor.direction);
+      field.scrollTop = cursor.top;
+      field.scrollLeft = cursor.left;
+      board.scrollTop = cursor.boardTop;
+    }
+  }
+
+  editor(file,focus) {
+    const slot = this.selected, room = this.room;
+    const draft = this.editable && this.drafts.get(slot);
+    const path = node('input'), content = node('textarea'), meter = node('small');
+    path.id = 'lifecycle-path';
+    path.readOnly = Boolean(file);
+    path.value = draft?.path ?? file?.path ?? '';
+    path.placeholder = this.stage + '/' + lifecycleStages[this.stage][1];
+    content.id = 'lifecycle-content';
+    content.value = draft?.content ?? file?.content ?? '';
+    content.readOnly = !this.editable;
+    for (const field of [path,content]) {
+      field.autocomplete = 'off';
+      field.spellcheck = false;
+    }
+    const actions = node('div','actions'), tools = node('div','actions');
+    const sharingHint = muted('Save to share this draft.');
+    sharingHint.hidden = true;
+    const form = node('form','file-editor stack',node('label','','File path',path));
+    form.onsubmit = e => e.preventDefault();
+    if (!file) form.append(muted(pathHelp));
+    if (file) {
+      const info = node('code','','Saved · ' + short(file.digest) + ' · ' + file.bytes + ' bytes');
+      info.title = file.digest;
+      if (allow('vroom.handoff')) {
+        const copy = copyButton('Copy file reference',fileAddress(room,file.path));
+        copy.id = 'lifecycle-copy';
+        tools.append(copy,fileControl('handoff','Build handoff',() => new Handoff(room,file.path).edit()));
+      }
+      form.append(node('div','row file-metadata',info,tools,sharingHint));
+    }
+    form.append(node('label','','File content',content),node('div','row',meter,actions));
+    this.panel.append(form);
+    if (focus && file) content.focus();
+    if (!this.editable) {
+      meter.textContent = 'Read only';
+      return;
+    }
+    const review = node('div','file-review stack');
+    form.prepend(review);
+    const save = node('button','primary','Save file');
+    save.id = 'lifecycle-save';
+    const discard = button('Discard draft',() => {
+      this.drafts.delete(slot);
+      this.report('');
+      this.choose(this.stage,file?.path);
+    },'link');
+    const edit = fileControl('move','Move',() => this.manage(file,true));
+    const remove = fileControl('remove','Remove',() => this.manage(file,false),'file-remove');
+    if (file) actions.append(edit,remove);
+    actions.append(discard,save);
+    const update = () => {
+      const value = this.drafts.get(slot);
+      const size = new TextEncoder().encode(content.value).length;
+      const stale = value && value.revision !== room.revision;
+      meter.textContent = size.toLocaleString() + ' / 4,096 bytes' + (value ? ' · Draft' : '');
+      meter.classList.toggle('file-error',size > 4096);
+      discard.hidden = !value;
+      edit.disabled = remove.disabled = Boolean(value);
+      for (const control of tools.children) control.disabled = Boolean(value);
+      sharingHint.hidden = !value || !tools.childElementCount;
+      save.disabled = !value || stale;
+      if (!stale) review.replaceChildren();
+      else if (!review.childElementCount) {
+        review.append(node('strong','','The Vroom changed. Your draft is preserved.'),
+          file ? node('details','',node('summary','','Review saved text at revision ' + room.revision),node('pre','',file.content))
+            : muted('Review the path before saving this draft as a new file.'),
+          button('Keep my draft',() => {
+            this.drafts.set(slot,{...this.drafts.get(slot),revision:room.revision,requestId:crypto.randomUUID()});
+            this.report('');
+            update();
+          }));
+      }
+    };
+    path.oninput = content.oninput = () => {
+      this.report('');
+      const previous = this.drafts.get(slot);
+      if (file && content.value === file.content) this.drafts.delete(slot);
+      else this.drafts.set(slot,{path:path.value,content:content.value,
+        revision:previous?.revision ?? room.revision,requestId:crypto.randomUUID()});
+      if (Boolean(previous) !== this.drafts.has(slot)) this.drawTree();
+      update();
+    };
+    form.onsubmit = e => {
+      e.preventDefault();
+      const value = this.drafts.get(slot);
+      if (!value || value.revision !== room.revision) return;
+      const {path,content,requestId} = value;
+      if (!validFilePath(path)) return this.report(pathHelp,true);
+      if (!file && this.files.has(path)) return this.report('That file exists. Open it to edit its contents.',true);
+      if (!content.trim()) return this.report('Enter file content.',true);
+      if (new TextEncoder().encode(content).length > 4096) return this.report('Limit file content to 4,096 UTF-8 bytes.',true);
+      if (content.includes(key) || /https?:\/\/(?:127\.0\.0\.1|localhost):\d+\/#/i.test(content)) {
+        return this.report('Keep private session links out of files.',true);
+      }
+      if (path.endsWith('.json')) {
+        try { JSON.parse(content) } catch { return this.report('Enter valid JSON.',true) }
+      }
+      this.write('put_file',{path,content,requestId});
+    };
+    update();
+    if (focus && !file) { path.focus(); path.select() }
+  }
+
+  manage(file,moving) {
+    const destination = node('input');
+    destination.id = 'lifecycle-destination';
+    destination.value = file.path;
+    destination.autocomplete = 'off';
+    const confirm = fileControl(moving ? 'confirm-move' : 'confirm-remove',moving ? 'Move file' : 'Remove file',() => {
+      if (!moving) return this.write('remove_file',{path:file.path});
+      if (!validFilePath(destination.value)) return $('#problem').textContent = pathHelp;
+      if (this.files.has(destination.value)) return $('#problem').textContent = 'Choose a new path.';
+      if (destination.value.endsWith('.json')) {
+        try { JSON.parse(file.content) } catch { return $('#problem').textContent = 'This file does not contain valid JSON.' }
+      }
+      this.write('move_file',{path:file.path,destination:destination.value});
+    },moving ? 'primary' : 'file-remove');
+    const view = node('div','stack',node('code','',file.path));
+    if (moving) view.append(node('label','','Destination path',destination),muted(pathHelp));
+    else view.append(node('p','','Remove this file from the current Vroom? Earlier revisions remain available.'));
+    modal(moving ? 'Move file' : 'Remove file',node('div','stack',view,confirm));
+    if (moving) { destination.focus(); destination.select() }
+  }
+
+  async write(action,fields) {
+    if (busy || !this.editable || vrooms.files !== this) return;
+    const {id,product,revision} = this.room;
+    const args = {id,revision,action,...fields,requestId:fields.requestId || crypto.randomUUID()};
+    this.operation = {requestId:args.requestId,action,path:fields.path,destination:fields.destination};
+    this.report('Saving…');
+    lock(true);
+    try {
+      const reply = await request('vroom.write',args,product);
+      if (reply.id === id && reply.revision === revision + 1) this.operation.revision = reply.revision;
+    } catch {
+      // A dropped response can hide a successful commit. Match the request
+      // ID against the current room before presenting a retry.
+    } finally { lock(false) }
+    if (dialog.open) dialog.close();
+    await refresh();
+  }
+}
+
 // A workbench exists only for the lifetime of its dialog. Selection is local.
 // Resolution, authorization, guidance and rendering belong to the V host.
 class Handoff {
   sources = new Map();
   selected = new Map();
 
-  constructor(room) {
+  constructor(room,file) {
     this.room = room;
     for (const p of data.products) {
-      if (!p.permissions.includes('vroom.handoff') || !p.permissions.includes('vroom.read')) continue;
+      if (!p.permissions.includes('vroom.handoff') || !canReadRooms(p)) continue;
       for (const s of vrooms.summaries(p)) this.sources.set(roomAddress(s),{p,s});
     }
+    if (file) this.selected.set(fileAddress(room,file),product.name + ' · ' + file);
   }
 
   problem(message) {
@@ -210,7 +584,8 @@ class Handoff {
     if (busy) return;
     let result, failed = false;
     lock(true);
-    try { result = await request(tool,tool === 'vroom.read' ? {id:args.id} : args,p.id) }
+    const input = tool === 'vroom.read' ? args.files ? {id:args.id,files:true} : {id:args.id} : args;
+    try { result = await request(tool,input,p.id) }
     catch { failed = true }
     finally { lock(false) }
     if (!view.isConnected || !dialog.open || this.room !== vrooms.current) return;
@@ -236,7 +611,7 @@ class Handoff {
       for (const name of values) el.add(new Option(name[0].toUpperCase() + name.slice(1),name));
       return el;
     };
-    const stage = select('stage','Choose stage',['plan','design','build','verify','release','operate','respond']);
+    const stage = select('stage','Choose stage',Object.keys(lifecycleStages));
     const template = select('template','Choose template',['brief','decision','review']);
     const objective = node('textarea');
     objective.id = 'handoff-objective';
@@ -270,7 +645,7 @@ class Handoff {
       const uri = pasted || choice.value;
       if (this.selected.size >= 12) return error('Remove a reference before adding another.');
       if (this.selected.has(uri)) return error('This reference is already included.');
-      const match = /^(vroom:\/\/[^/]+\/[^/]+)\/(summary|entry|record|context)\/(.+)$/.exec(uri);
+      const match = /^(vroom:\/\/[^/]+\/[^/]+)\/(summary|entry|record|context|file)\/(.+)$/.exec(uri);
       const origin = match && this.sources.get(match[1]);
       if (!origin || uri.includes(key)) return error('Choose a source or paste an exact reference from an accessible Vroom.');
       const [,address,kind,value] = match;
@@ -278,7 +653,12 @@ class Handoff {
       const revision = address === roomAddress(room) ? room.revision : s.revision;
       const digestValid = kind === 'context' ? /^[0-9a-f]{64}(\/[a-zA-Z0-9_-]{1,64}){1,8}$/.test(value)
         : /^[0-9a-f]{64}$/.test(value);
-      if (kind === 'record' || kind === 'context' ? !p.permissions.includes('context.get') || !digestValid
+      if (kind === 'file') {
+        const file = /^([1-9][0-9]{0,9})\/(.+)$/.exec(value);
+        if (!file || Number(file[1]) > revision || !validFilePath(file[2])) {
+          return error('Use an exact file reference with a valid room revision and lifecycle path.');
+        }
+      } else if (kind === 'record' || kind === 'context' ? !p.permissions.includes('context.get') || !digestValid
           : !/^[1-9][0-9]{0,9}$/.test(value) || Number(value) > revision) {
         return error('Use an available record hash or a valid entry or summary revision.');
       }
@@ -291,11 +671,29 @@ class Handoff {
       if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); add() }
     };
     const earlier = button('Show earlier messages',null,'link');
+    const files = button('Show lifecycle files',null,'link');
+    files.id = 'handoff-files';
     const picker = node('div','reference-picker',node('label','','Reference',choice),node('span'));
     choice.onchange = () => picker.lastChild.replaceWith(copyButton('Copy reference',choice.value,true));
     const populate = (p,other) => {
       const uri = roomAddress(other);
       choice.replaceChildren(new Option('Room summary · Revision ' + other.revision,uri + '/summary/' + other.revision));
+      files.hidden = false;
+      files.textContent = 'Show lifecycle files';
+      files.onclick = () => this.load(this.form,'vroom.read',{id:other.id,revision:other.revision,files:true},p,index => {
+        if (!validFileIndex(other,index)) return error('Could not verify the lifecycle file list.');
+        if (!index.files.length) {
+          files.textContent = 'No lifecycle files in this Vroom';
+          return;
+        }
+        for (const {path} of index.files) {
+          choice.add(new Option('File · ' + path + ' · Revision ' + other.revision,fileAddress(other,path)));
+        }
+        choice.value = fileAddress(other,index.files[0].path);
+        choice.onchange();
+        files.hidden = true;
+        choice.focus();
+      });
       if (p.permissions.includes('context.get')) {
         const pins = new Map(other.pins.map(pin => [pin.target,pin.hash]));
         for (const n of p.nodes) {
@@ -327,6 +725,7 @@ class Handoff {
       const {p,s} = this.sources.get(source.value);
       choice.replaceChildren();
       choice.disabled = true;
+      files.hidden = true;
       earlier.hidden = true;
       earlier.onclick = null;
       picker.lastChild.hidden = true;
@@ -343,7 +742,7 @@ class Handoff {
       muted('Include a control ID such as [nist.ac-2.1] to request a specific review.'),
       node('section','reference-editor stack',count,
         muted('Add 1 to 12 exact references. Each source product must allow this handoff.'),
-        node('label','','Source Vroom',source),picker,earlier,
+        node('label','','Source Vroom',source),picker,node('div','row',earlier,files),
         node('label','','Or paste a reference',manual),button('Add reference',add),list),
       notice,node('div','row',muted('Preview only. No model is called.'),node('button','primary','Preview handoff')));
     form.autocomplete = 'off';
@@ -439,6 +838,7 @@ class Handoff {
 // memory, and never make a local message look like a committed entry.
 class Vrooms {
   current = null;
+  files = null;
   drafts = new Map();
   search = {};
   mapped = false;
@@ -447,6 +847,7 @@ class Vrooms {
 
   clear() {
     this.current = null;
+    this.files = null;
     this.drafts.clear();
     this.search = {};
     this.mapped = false;
@@ -465,6 +866,7 @@ class Vrooms {
   }
 
   open(p,id) {
+    this.files = null;
     filters.reset();
     return refresh({},false,null,{product:p.id,id});
   }
@@ -923,10 +1325,11 @@ class Vrooms {
         } : {
           create:'Created the Vroom',fork:'Forked the conversation',rename:'Renamed the Vroom',
           archive:'Archived the Vroom',restore:'Restored the Vroom',reset:'Started a new context',
+          put_file:'Saved a file',move_file:'Moved a file',remove_file:'Removed a file',
           pin:'Pinned a record',unpin:'Removed a pin',submit:'Queued a check',abort:'Aborted a check',
           claim:'Started a check',complete:'Completed a check',fail:'Check failed',
         })[entry.action] || entry.action;
-        const item = entry.title || entry.target;
+        const item = entry.title || entry.target || (entry.destination ? entry.path + ' → ' + entry.destination : entry.path);
         transcript.append(node('div','room-event',icon(entry.action === 'pin' ? paths.link : paths.check),
           node('span','',title + (item ? ' · ' + item : '')),byline(entry.actor,entry.at)));
       }
@@ -1129,6 +1532,11 @@ class Vrooms {
 
   render() {
     const room = this.current;
+    if (room && this.files?.address === roomAddress(room)) {
+      this.files.render(room);
+      return;
+    }
+    this.files = null;
     board.setAttribute('aria-label',room ? 'Vroom workspace' : 'Product Vrooms');
     if (!room) {
       const searching = document.activeElement.matches('.room-search input');
@@ -1162,7 +1570,13 @@ class Vrooms {
     const dialogue = node('section','room-conversation',node('div','room-header',heading,title),transcript);
     if (editable) dialogue.append(this.composer(room));
     else dialogue.append(node('div','room-readonly',muted(room.archived ? 'This Vroom is archived.' : 'Read-only access')));
-    const info = node('div','room-sidebar',this.records(room,editable));
+    const files = button(icon(folderPath),() => {
+      this.files = new LifecycleFiles(room);
+      this.render();
+    },'open-lifecycle');
+    files.id = 'lifecycle-files';
+    files.append('Lifecycle files',icon('m9 5 7 7-7 7'));
+    const info = node('div','room-sidebar',files,this.records(room,editable));
     if (room.tasks?.length) info.append(this.checks(room,editable));
     const links = node('div','actions',button('Product overview',() => this.back(product)));
     if (allow('case.get')) links.append(button('Cases',() => this.back(product,'decision')));

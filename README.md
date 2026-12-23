@@ -21,7 +21,7 @@ Use [stage guidance](docs/standards-guidance.md) to review the evidence needed a
 
 ## Build a Vroom dashboard
 
-[Launch Vroom](docs/vroom/README.md#launch-from-a-product) and open **Dashboard**. Pin products, rooms and metrics, rearrange tiles and choose a theme. [Dashboard controls](docs/vroom/dashboard.md) include drag-and-drop, directional shortcuts, local chat commands and opt-in voice transcription.
+[Launch Vroom](docs/vroom/README.md#launch-from-a-product) and open **Dashboard**. Split the focused pane with **H** or **V** and move a divider with **Ctrl + Alt + arrow**. Use the [center chat bar](docs/vroom/dashboard.md) for typed commands and optional voice input. Open a room’s [Lifecycle files](docs/vroom/files.md) to save plans, evidence and decisions or share a specific revision.
 
 ## Run the two pipeline products
 
