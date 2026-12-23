@@ -19,9 +19,15 @@ fn public_summary(snapshot chord.Snapshot, product string) !map[string]json2.Any
 }
 
 pub fn list(root string, product string) ![]json2.Any {
+	mut view := chord.read_view(root)!
+	defer { view.close() }
+	return list_in(view, product)
+}
+
+pub fn list_in(view chord.ReadView, product string) ![]json2.Any {
 	validate_scope(product)!
 	mut rooms := []json2.Any{}
-	for snapshot in chord.list(root, product, 'summary')! {
+	for snapshot in view.list(product, 'summary')! {
 		rooms << json2.Any(public_summary(snapshot, product)!)
 	}
 	rooms.sort_with_compare(newest_first)
@@ -84,10 +90,16 @@ pub fn read(root string, product string, id string) !json2.Any {
 // A watch cursor addresses this room only. Inherited entries cannot change,
 // so clients hydrate them once via read and resume at the local revision.
 pub fn watch(root string, product string, id string, since int, limit int) ![]json2.Any {
+	mut view := chord.read_view(root)!
+	defer { view.close() }
+	return watch_in(view, product, id, since, limit)
+}
+
+pub fn watch_in(view chord.ReadView, product string, id string, since int, limit int) ![]json2.Any {
 	validate_scope(product)!
 	validate_id(id)!
 	mut entries := []json2.Any{}
-	for change in chord.watch(root, product, id, since, limit)! {
+	for change in view.watch(product, id, since, limit)! {
 		entries << json2.Any(committed_entry(change.put, change.revision)!)
 	}
 	return entries

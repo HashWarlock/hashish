@@ -5,6 +5,7 @@ import hashish.internal.contracts
 import hashish.internal.telemetry
 import hashish.internal.durable
 import hashish.internal.model { Graph, digest, encode, field, str_field }
+import hashish.internal.roomsearch
 import hashish.internal.vroom
 import json2
 import os
@@ -42,6 +43,17 @@ pub fn vroom_command(root string, policy string, args []string) !json2.Any {
 			path = args[1]
 		}
 		'show' { input['id'] = args[1] }
+		'search' { input['query'] = args[1] }
+		'history' {
+			input['id'] = args[1]
+			input['query'] = args[2]
+			if args.len == 4 {
+				if args[3] == '' || !args[3].bytes().all(it.is_digit()) {
+					return error('Expected a positive revision for the exclusive history bound')
+				}
+				input['before'] = int(strconv.parse_int(args[3], 10, 32)!)
+			}
+		}
 		'run' {
 			tool = 'vroom.run'
 			input['id'] = args[1]
@@ -82,6 +94,8 @@ fn (h Harness) vroom_tool(host Host, tool string, args map[string]json2.Any) !js
 	if tool !in skills || host.user == '' { return error('Vroom access denied') }
 	// Only stable, schema-checked action labels enter metrics.
 	action := if tool == 'vroom.write' { 'vroom.' + str_field(args, 'action') }
+		else if tool == 'vroom.read' && 'query' in args && 'id' in args { 'vroom.history' }
+		else if tool == 'vroom.read' && 'query' in args { 'vroom.search' }
 		else if tool == 'vroom.read' && 'since' in args { 'vroom.watch' }
 		else if tool == 'vroom.read' && args.len == 0 { 'vroom.list' }
 		else { tool }
@@ -110,6 +124,24 @@ fn (h Harness) vroom_request(host Host, tool string, args map[string]json2.Any, 
 		'vroom.read' {
 			if args.len == 0 {
 				return { 'vrooms': json2.Any(durable.list(h.root, product)!) }
+			}
+			if !contracts.search_shape('query' in args, id != '', 'before' in args, 'since' in args) {
+				return error('History requires a room and query. Search and watch cannot be combined.')
+			}
+			if 'query' in args {
+				limit := if 'limit' in args { field(args, 'limit').int() } else if id != '' { 20 } else { 36 }
+				before := if 'before' in args { field(args, 'before').int() } else { 0 }
+				page := roomsearch.search(h.root, product, str_field(args, 'query'), id, before, limit)!
+				// Initial scans can outlive a session or a policy. Recheck both
+				// before releasing any excerpts, including hit counts.
+				if host.identify()!.principal()! != host.user { return error('Vroom account changed') }
+				current := host.open(h.root, false)!
+				access := current.grants(host.user, host.actor)!
+				if current.broker.product_id != product
+					|| 'vroom.read' !in current.map_skills(host.actor, access.workflow_only) {
+					return error('Vroom search access changed')
+				}
+				return page
 			}
 			if id == '' { return error('Missing room ID') }
 			if 'since' in args {

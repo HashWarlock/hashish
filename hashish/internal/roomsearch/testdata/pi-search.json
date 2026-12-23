@@ -1,0 +1,582 @@
+{
+  "revision": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "sessions": [
+    "aaaaaaaa-abcd-4abc-8abc-0123456789ab",
+    "bbbbbbbb-abcd-4abc-8abc-0123456789ab"
+  ],
+  "rows": [
+    [
+      {
+        "entry": 2,
+        "role": "user",
+        "text": "A weekend handoff needs dispatch approval.",
+        "at": "2026-01-02T00:00:00.000Z"
+      },
+      {
+        "entry": 3,
+        "role": "assistant",
+        "text": "Dispatch approval arrives after the delivery cutoff.",
+        "at": "2026-01-03T00:00:00.000Z"
+      },
+      {
+        "entry": 4,
+        "role": "user",
+        "text": "Please check AC-2(1) and reset the access review.",
+        "at": "2026-01-04T00:00:00.000Z"
+      },
+      {
+        "entry": 5,
+        "role": "user",
+        "text": "north north north north north north north north north north north north north north north north north north north north north north north north north north north north north north north north north north north north north north north north north north north north north north north north dispatch cutoff south south south south south south south south south south south south south south south south south south south south south south south south south south south south south south south south south south south south south south south south south south south south south south south south south south south south south south south south south south south south ",
+        "at": "2026-01-05T00:00:00.000Z"
+      },
+      {
+        "entry": 6,
+        "role": "assistant",
+        "text": "Call the warehouse for a weekend handoff.",
+        "at": "2026-01-06T00:00:00.000Z"
+      },
+      {
+        "entry": 7,
+        "role": "user",
+        "text": "星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星 weekend handoff 星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星",
+        "at": "2026-01-07T00:00:00.000Z"
+      },
+      {
+        "entry": 8,
+        "role": "user",
+        "text": "Release 🚲 with \"phased rollout\" and rollback.",
+        "at": "2026-01-08T00:00:00.000Z"
+      },
+      {
+        "entry": 9,
+        "role": "user",
+        "text": "Audit a shipment and dispatch a courier.",
+        "at": "2026-01-09T00:00:00.000Z"
+      }
+    ],
+    [
+      {
+        "entry": 2,
+        "role": "assistant",
+        "text": "A weekend handoff needs dispatch approval.",
+        "at": "2026-01-02T00:00:00.000Z"
+      },
+      {
+        "entry": 3,
+        "role": "user",
+        "text": "Weekend handoff from the café. 新品 上架",
+        "at": "2026-01-03T00:00:00.000Z"
+      },
+      {
+        "entry": 4,
+        "role": "assistant",
+        "text": "A weekend handoff needs dispatch approval.",
+        "at": "2026-01-04T00:00:00.000Z"
+      }
+    ]
+  ],
+  "queries": [
+    {
+      "query": "weekend handoff",
+      "room": "",
+      "limit": 1,
+      "before": 0,
+      "hits": [
+        {
+          "id": "aaaaaaaa-abcd-4abc-8abc-0123456789ab",
+          "revision": 7,
+          "role": "user",
+          "snippet": "…星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星 weekend handoff 星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星"
+        }
+      ],
+      "more": true
+    },
+    {
+      "query": "weekend handoff",
+      "room": "",
+      "limit": 36,
+      "before": 0,
+      "hits": [
+        {
+          "id": "aaaaaaaa-abcd-4abc-8abc-0123456789ab",
+          "revision": 7,
+          "role": "user",
+          "snippet": "…星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星 weekend handoff 星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星"
+        },
+        {
+          "id": "bbbbbbbb-abcd-4abc-8abc-0123456789ab",
+          "revision": 4,
+          "role": "assistant",
+          "snippet": "A weekend handoff needs dispatch approval."
+        },
+        {
+          "id": "aaaaaaaa-abcd-4abc-8abc-0123456789ab",
+          "revision": 2,
+          "role": "user",
+          "snippet": "A weekend handoff needs dispatch approval."
+        },
+        {
+          "id": "bbbbbbbb-abcd-4abc-8abc-0123456789ab",
+          "revision": 2,
+          "role": "assistant",
+          "snippet": "A weekend handoff needs dispatch approval."
+        },
+        {
+          "id": "aaaaaaaa-abcd-4abc-8abc-0123456789ab",
+          "revision": 6,
+          "role": "assistant",
+          "snippet": "Call the warehouse for a weekend handoff."
+        },
+        {
+          "id": "bbbbbbbb-abcd-4abc-8abc-0123456789ab",
+          "revision": 3,
+          "role": "user",
+          "snippet": "Weekend handoff from the café. 新品 上架"
+        }
+      ],
+      "more": false
+    },
+    {
+      "query": "dispatch approval",
+      "room": "",
+      "limit": 1,
+      "before": 0,
+      "hits": [
+        {
+          "id": "bbbbbbbb-abcd-4abc-8abc-0123456789ab",
+          "revision": 4,
+          "role": "assistant",
+          "snippet": "A weekend handoff needs dispatch approval."
+        }
+      ],
+      "more": true
+    },
+    {
+      "query": "dispatch approval",
+      "room": "",
+      "limit": 36,
+      "before": 0,
+      "hits": [
+        {
+          "id": "bbbbbbbb-abcd-4abc-8abc-0123456789ab",
+          "revision": 4,
+          "role": "assistant",
+          "snippet": "A weekend handoff needs dispatch approval."
+        },
+        {
+          "id": "aaaaaaaa-abcd-4abc-8abc-0123456789ab",
+          "revision": 2,
+          "role": "user",
+          "snippet": "A weekend handoff needs dispatch approval."
+        },
+        {
+          "id": "bbbbbbbb-abcd-4abc-8abc-0123456789ab",
+          "revision": 2,
+          "role": "assistant",
+          "snippet": "A weekend handoff needs dispatch approval."
+        },
+        {
+          "id": "aaaaaaaa-abcd-4abc-8abc-0123456789ab",
+          "revision": 3,
+          "role": "assistant",
+          "snippet": "Dispatch approval arrives after the delivery cutoff."
+        }
+      ],
+      "more": false
+    },
+    {
+      "query": "dispatch cutoff",
+      "room": "",
+      "limit": 1,
+      "before": 0,
+      "hits": [
+        {
+          "id": "aaaaaaaa-abcd-4abc-8abc-0123456789ab",
+          "revision": 3,
+          "role": "assistant",
+          "snippet": "Dispatch approval arrives after the delivery cutoff."
+        }
+      ],
+      "more": true
+    },
+    {
+      "query": "dispatch cutoff",
+      "room": "",
+      "limit": 36,
+      "before": 0,
+      "hits": [
+        {
+          "id": "aaaaaaaa-abcd-4abc-8abc-0123456789ab",
+          "revision": 3,
+          "role": "assistant",
+          "snippet": "Dispatch approval arrives after the delivery cutoff."
+        },
+        {
+          "id": "aaaaaaaa-abcd-4abc-8abc-0123456789ab",
+          "revision": 5,
+          "role": "user",
+          "snippet": "…north north north north north north north north north north north dispatch cutoff south south south south south south south south south south south…"
+        }
+      ],
+      "more": false
+    },
+    {
+      "query": "AC-2(1)",
+      "room": "",
+      "limit": 1,
+      "before": 0,
+      "hits": [
+        {
+          "id": "aaaaaaaa-abcd-4abc-8abc-0123456789ab",
+          "revision": 4,
+          "role": "user",
+          "snippet": "Please check AC-2(1) and reset the access review."
+        }
+      ],
+      "more": false
+    },
+    {
+      "query": "AC-2(1)",
+      "room": "",
+      "limit": 36,
+      "before": 0,
+      "hits": [
+        {
+          "id": "aaaaaaaa-abcd-4abc-8abc-0123456789ab",
+          "revision": 4,
+          "role": "user",
+          "snippet": "Please check AC-2(1) and reset the access review."
+        }
+      ],
+      "more": false
+    },
+    {
+      "query": "cafe",
+      "room": "",
+      "limit": 1,
+      "before": 0,
+      "hits": [
+        {
+          "id": "bbbbbbbb-abcd-4abc-8abc-0123456789ab",
+          "revision": 3,
+          "role": "user",
+          "snippet": "Weekend handoff from the café. 新品 上架"
+        }
+      ],
+      "more": false
+    },
+    {
+      "query": "cafe",
+      "room": "",
+      "limit": 36,
+      "before": 0,
+      "hits": [
+        {
+          "id": "bbbbbbbb-abcd-4abc-8abc-0123456789ab",
+          "revision": 3,
+          "role": "user",
+          "snippet": "Weekend handoff from the café. 新品 上架"
+        }
+      ],
+      "more": false
+    },
+    {
+      "query": "新品",
+      "room": "",
+      "limit": 1,
+      "before": 0,
+      "hits": [
+        {
+          "id": "bbbbbbbb-abcd-4abc-8abc-0123456789ab",
+          "revision": 3,
+          "role": "user",
+          "snippet": "Weekend handoff from the café. 新品 上架"
+        }
+      ],
+      "more": false
+    },
+    {
+      "query": "新品",
+      "room": "",
+      "limit": 36,
+      "before": 0,
+      "hits": [
+        {
+          "id": "bbbbbbbb-abcd-4abc-8abc-0123456789ab",
+          "revision": 3,
+          "role": "user",
+          "snippet": "Weekend handoff from the café. 新品 上架"
+        }
+      ],
+      "more": false
+    },
+    {
+      "query": "\"phased rollout\"",
+      "room": "",
+      "limit": 1,
+      "before": 0,
+      "hits": [
+        {
+          "id": "aaaaaaaa-abcd-4abc-8abc-0123456789ab",
+          "revision": 8,
+          "role": "user",
+          "snippet": "Release 🚲 with \"phased rollout\" and rollback."
+        }
+      ],
+      "more": false
+    },
+    {
+      "query": "\"phased rollout\"",
+      "room": "",
+      "limit": 36,
+      "before": 0,
+      "hits": [
+        {
+          "id": "aaaaaaaa-abcd-4abc-8abc-0123456789ab",
+          "revision": 8,
+          "role": "user",
+          "snippet": "Release 🚲 with \"phased rollout\" and rollback."
+        }
+      ],
+      "more": false
+    },
+    {
+      "query": "a OR b",
+      "room": "",
+      "limit": 1,
+      "before": 0,
+      "hits": [],
+      "more": false
+    },
+    {
+      "query": "a OR b",
+      "room": "",
+      "limit": 36,
+      "before": 0,
+      "hits": [],
+      "more": false
+    },
+    {
+      "query": "---",
+      "room": "",
+      "limit": 1,
+      "before": 0,
+      "hits": [],
+      "more": false
+    },
+    {
+      "query": "---",
+      "room": "",
+      "limit": 36,
+      "before": 0,
+      "hits": [],
+      "more": false
+    },
+    {
+      "query": "  ",
+      "room": "",
+      "limit": 1,
+      "before": 0,
+      "hits": [],
+      "more": false
+    },
+    {
+      "query": "  ",
+      "room": "",
+      "limit": 36,
+      "before": 0,
+      "hits": [],
+      "more": false
+    },
+    {
+      "query": "dispatch\u0000approval",
+      "room": "",
+      "limit": 1,
+      "before": 0,
+      "hits": [
+        {
+          "id": "bbbbbbbb-abcd-4abc-8abc-0123456789ab",
+          "revision": 4,
+          "role": "assistant",
+          "snippet": "A weekend handoff needs dispatch approval."
+        }
+      ],
+      "more": true
+    },
+    {
+      "query": "dispatch\u0000approval",
+      "room": "",
+      "limit": 36,
+      "before": 0,
+      "hits": [
+        {
+          "id": "bbbbbbbb-abcd-4abc-8abc-0123456789ab",
+          "revision": 4,
+          "role": "assistant",
+          "snippet": "A weekend handoff needs dispatch approval."
+        },
+        {
+          "id": "aaaaaaaa-abcd-4abc-8abc-0123456789ab",
+          "revision": 2,
+          "role": "user",
+          "snippet": "A weekend handoff needs dispatch approval."
+        },
+        {
+          "id": "bbbbbbbb-abcd-4abc-8abc-0123456789ab",
+          "revision": 2,
+          "role": "assistant",
+          "snippet": "A weekend handoff needs dispatch approval."
+        },
+        {
+          "id": "aaaaaaaa-abcd-4abc-8abc-0123456789ab",
+          "revision": 3,
+          "role": "assistant",
+          "snippet": "Dispatch approval arrives after the delivery cutoff."
+        }
+      ],
+      "more": false
+    },
+    {
+      "query": "\"weekend handoff\"",
+      "room": "aaaaaaaa-abcd-4abc-8abc-0123456789ab",
+      "limit": 5,
+      "before": 0,
+      "indexedThrough": 9,
+      "more": false,
+      "hits": [
+        {
+          "id": "aaaaaaaa-abcd-4abc-8abc-0123456789ab",
+          "revision": 7,
+          "role": "user",
+          "snippet": "星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星星"
+        },
+        {
+          "id": "aaaaaaaa-abcd-4abc-8abc-0123456789ab",
+          "revision": 2,
+          "role": "user",
+          "snippet": "A weekend handoff needs dispatch approval."
+        },
+        {
+          "id": "aaaaaaaa-abcd-4abc-8abc-0123456789ab",
+          "revision": 6,
+          "role": "assistant",
+          "snippet": "Call the warehouse for a weekend handoff."
+        }
+      ]
+    },
+    {
+      "query": "week*",
+      "room": "aaaaaaaa-abcd-4abc-8abc-0123456789ab",
+      "limit": 1,
+      "before": 7,
+      "indexedThrough": 9,
+      "more": true,
+      "hits": [
+        {
+          "id": "aaaaaaaa-abcd-4abc-8abc-0123456789ab",
+          "revision": 2,
+          "role": "user",
+          "snippet": "A weekend handoff needs dispatch approval."
+        }
+      ]
+    },
+    {
+      "query": "dispatch",
+      "room": "aaaaaaaa-abcd-4abc-8abc-0123456789ab",
+      "limit": 20,
+      "before": 5,
+      "indexedThrough": 9,
+      "more": false,
+      "hits": [
+        {
+          "id": "aaaaaaaa-abcd-4abc-8abc-0123456789ab",
+          "revision": 2,
+          "role": "user",
+          "snippet": "A weekend handoff needs dispatch approval."
+        },
+        {
+          "id": "aaaaaaaa-abcd-4abc-8abc-0123456789ab",
+          "revision": 3,
+          "role": "assistant",
+          "snippet": "Dispatch approval arrives after the delivery cutoff."
+        }
+      ]
+    },
+    {
+      "query": "appro*",
+      "room": "aaaaaaaa-abcd-4abc-8abc-0123456789ab",
+      "limit": 1,
+      "before": 2,
+      "indexedThrough": 9,
+      "more": false,
+      "hits": []
+    },
+    {
+      "query": "dis*",
+      "room": "aaaaaaaa-abcd-4abc-8abc-0123456789ab",
+      "limit": 1,
+      "before": 0,
+      "indexedThrough": 9,
+      "more": true,
+      "hits": [
+        {
+          "id": "aaaaaaaa-abcd-4abc-8abc-0123456789ab",
+          "revision": 2,
+          "role": "user",
+          "snippet": "A weekend handoff needs dispatch approval."
+        }
+      ]
+    },
+    {
+      "query": "AC-2(1)",
+      "room": "aaaaaaaa-abcd-4abc-8abc-0123456789ab",
+      "limit": 20,
+      "before": 0,
+      "indexedThrough": 9,
+      "more": false,
+      "hits": [
+        {
+          "id": "aaaaaaaa-abcd-4abc-8abc-0123456789ab",
+          "revision": 4,
+          "role": "user",
+          "snippet": "Please check AC-2(1) and reset the access review."
+        }
+      ]
+    },
+    {
+      "query": "shipment",
+      "room": "aaaaaaaa-abcd-4abc-8abc-0123456789ab",
+      "limit": 20,
+      "before": 0,
+      "indexedThrough": 9,
+      "more": false,
+      "hits": [
+        {
+          "id": "aaaaaaaa-abcd-4abc-8abc-0123456789ab",
+          "revision": 9,
+          "role": "user",
+          "snippet": "Audit a shipment and dispatch a courier."
+        }
+      ]
+    },
+    {
+      "query": "...",
+      "room": "aaaaaaaa-abcd-4abc-8abc-0123456789ab",
+      "limit": 20,
+      "before": 0,
+      "indexedThrough": 9,
+      "more": false,
+      "hits": []
+    },
+    {
+      "query": "星",
+      "room": "aaaaaaaa-abcd-4abc-8abc-0123456789ab",
+      "limit": 5,
+      "before": 0,
+      "indexedThrough": 9,
+      "more": false,
+      "hits": []
+    }
+  ]
+}

@@ -23,7 +23,14 @@
       <button id="decisions" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><path d="M6 10v5q0 3 3 3h5M10 6h5q3 0 3 3v5"/></svg>Decisions</button>
       <button id="index" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 10 5-10 5L2 8zM2 12l10 5 10-5M2 16l10 5 10-5"/></svg>Knowledge index</button>
     </nav>
-    <div class="session"><span id="identity"></span><button id="refresh" aria-label="Refresh" title="Refresh"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6v5h-5M4 18v-5h5M20 11a8 8 0 0 0-15-3M4 13a8 8 0 0 0 15 3"/></svg></button></div>
+    <div class="session">
+      <button id="search-messages" aria-label="Search messages" aria-keyshortcuts="Control+K Meta+K" aria-haspopup="dialog" title="Search messages (Ctrl or ⌘ + K)" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+        <span>Search messages</span>
+      </button>
+      <span id="identity"></span>
+      <button id="refresh" aria-label="Refresh" title="Refresh"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6v5h-5M4 18v-5h5M20 11a8 8 0 0 0-15-3M4 13a8 8 0 0 0 15 3"/></svg></button>
+    </div>
   </header>
   <form id="filters" hidden>
     <select name="product" aria-label="Product"></select>

@@ -3,6 +3,7 @@ module engine
 import hashish.internal.auth { Identity }
 import hashish.internal.catalog { init_catalog }
 import hashish.internal.model { encode, field, parse_json, pretty, str_field, string_list, strings_any }
+import hashish.internal.roomsearch
 import hashish.internal.storage { local, read_object, write_new }
 import hashish.internal.telemetry { audit_report }
 import json2
@@ -353,6 +354,32 @@ fn test_vroom_is_scoped_to_product_and_direct_reader() ! {
 		map_denied(viewer, '{"tool":"${tool}","product":"dispatch","args":{}}')!
 	}
 	map_denied(viewer, '{"tool":"vroom.read","product":"dispatch","args":{"id":"${id}"}}')!
+	map_denied(viewer, '{"tool":"vroom.read","product":"dispatch","args":{"query":"sensitive"}}')!
+	map_denied(viewer, '{"tool":"vroom.read","product":"dispatch","args":{"id":"${id}","query":"sensitive"}}')!
+	assert !os.exists(os.join_path(first, roomsearch.database('dispatch')))
+	session.handle(parse_json('{"tool":"vroom.write","product":"dispatch","args":{"id":"${id}","action":"message","requestId":"${rand.uuid_v4()}","revision":1,"message":"The manifest arrived early"}}')!.as_map())!
+	search := '{"tool":"vroom.read","product":"dispatch","args":{"query":"manifest"}}'
+	hits := field(session.handle(parse_json(search)!.as_map())!.as_map(), 'hits').as_array()
+	assert hits.len == 1 && str_field(hits[0].as_map(), 'id') == id
+	assert field(session.handle(parse_json(search.replace('dispatch', 'returns'))!.as_map())!.as_map(), 'hits').as_array().len == 0
+	map_denied(session, search.replace('dispatch', 'unknown'))!
+	for args in ['"query":"a","since":1', '"query":"a","before":1', '"before":1,"id":"${id}"',
+		'"query":"a","id":"${id}","before":0', '"query":"a","id":"${id}","limit":21',
+		'"query":"a","limit":101', '"query":"a","id":""', '"query":"a","product":"returns"',
+		'"query":"a","id":"${id}","since":0', '"query":"a","id":"${id}","limit":1.5'] {
+		map_denied(session, '{"tool":"vroom.read","product":"dispatch","args":{'+args+'}}')!
+	}
+	// Even a different principal with the same grants cannot take over
+	// the signed-in session between the scan and publication.
+	mut checks := 0
+	switch_user := fn [mut checks] () !Identity {
+		checks++
+		if checks == 1 { return map_identity()! }
+		return teammate_identity()!
+	}
+	source := session.sources[0]
+	switched := MapSession{[MapSource{first, Host{...source.host, identify: switch_user}, 'dispatch'}]}
+	map_denied(switched, search)!
 }
 
 fn handoff_fixture_write(session MapSession, product string, id string, revision int, text string) ! {

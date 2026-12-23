@@ -46,6 +46,18 @@ fn snapshot(root string, scope string, id string, point int, names []string) !Sn
 	mut db, exists := reader(root)!
 	defer { db.close() }
 	if !exists { return empty(id, point) }
+	return snapshot_in(db, scope, id, point, names)
+}
+
+pub fn (view ReadView) select_docs(scope string, id string, names []string) !Snapshot {
+	address(scope, id)!
+	if names.len !in 1 .. 257 { return error('Expected 1 to 256 document names') }
+	for name in names { key(name)! }
+	if !view.ready { return empty(id, -1) }
+	return snapshot_in(view.db, scope, id, -1, names)
+}
+
+fn snapshot_in(db &sqlite.Connection, scope string, id string, point int, names []string) !Snapshot {
 	head := latest(db, scope, id)!
 	if point > head { return error('Unknown Chord revision') }
 	mut args := [scope, id]
@@ -77,15 +89,17 @@ fn snapshot(root string, scope string, id string, point int, names []string) !Sn
 // A list projects only the requested live document from each object, but
 // the revision is that of the entire object, including later unrelated edits.
 pub fn list(root string, scope string, doc string) ![]Snapshot {
+	mut view := read_view(root)!
+	defer { view.close() }
+	return view.list(scope, doc)
+}
+
+pub fn (view ReadView) list(scope string, doc string) ![]Snapshot {
 	key(scope)!
 	key(doc)!
 	mut result := []Snapshot{}
-	path := private_sqlite_path(root, database)!
-	if !os.exists(path) { return result }
-	mut db, exists := reader(root)!
-	defer { db.close() }
-	if !exists { return result }
-	for row in db.query('SELECT h.object_id,
+	if !view.ready { return result }
+	for row in view.db.query('SELECT h.object_id,
 		(SELECT MAX(revision) FROM chord_commits c WHERE c.scope=h.scope AND c.object_id=h.object_id),
 		v.body FROM chord_heads h LEFT JOIN chord_versions v USING(scope,object_id,revision,name)
 		WHERE h.scope=? AND h.name=? AND (v.retired=0 OR v.retired IS NULL) ORDER BY h.object_id', [scope, doc])! {
@@ -152,12 +166,15 @@ fn page(db &sqlite.Connection, scope string, id string, since int, head int, lim
 // Return a bounded, whole-commit page. Continue from the final revision
 // until an empty page. Retired documents appear only in remove.
 pub fn watch(root string, scope string, id string, since int, limit int) ![]Change {
+	mut view := read_view(root)!
+	defer { view.close() }
+	return view.watch(scope, id, since, limit)
+}
+
+pub fn (view ReadView) watch(scope string, id string, since int, limit int) ![]Change {
 	address(scope, id)!
-	path := private_sqlite_path(root, database)!
-	if os.exists(path) {
-		mut db, exists := reader(root)!
-		defer { db.close() }
-		if exists { return page(db, scope, id, since, latest(db, scope, id)!, limit) }
+	if view.ready {
+		return page(view.db, scope, id, since, latest(view.db, scope, id)!, limit)
 	}
 	if !contracts.chord_watch(since, 0, limit) { return error('Invalid Chord watch cursor or limit') }
 	return []Change{}

@@ -62,6 +62,11 @@ pub fn (s Skill) input_schema() map[string]json2.Any {
 	}
 	if last == 'vroom.read' {
 		properties['id'] = text
+		properties['query'] = json2.Any({
+			'type': json2.Any('string')
+			'maxLength': 500
+		})
+		properties['before'] = integer_schema(1, 2147483647)
 		properties['since'] = integer_schema(0, 2147483647)
 		properties['limit'] = integer_schema(1, 100)
 	}

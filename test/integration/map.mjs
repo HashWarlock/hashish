@@ -197,6 +197,7 @@ export async function exerciseMap(t, cli, home, session, user, secrets) {
     policy.principals[user].workflowOnly = true;
     writeFileSync(file, JSON.stringify(policy));
     await mapper.post('vroom.read', { id:fork }, 403);
+    await mapper.post('vroom.read', { query:'handoff' }, 403);
     await mapper.post('map.layout', move, 403);
     await mapper.post('map.view', {}, 403);
   } finally {

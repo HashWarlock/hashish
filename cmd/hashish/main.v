@@ -26,6 +26,7 @@ User commands
   hashish run <request.json> [--policy harness.json]
   hashish vroom [--policy harness.json]                Launch Vroom and My Map
   hashish vroom list | stats | create <title> | show <id>
+  hashish vroom search <query> | history <id> <query> [before-revision]
   hashish vroom write <args.json> | watch <id> <after>
   hashish vroom context <id> <revision> | run <id> <taskId>
   hashish vroom handoff <args.json>

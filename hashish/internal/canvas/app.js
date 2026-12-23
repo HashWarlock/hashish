@@ -47,10 +47,10 @@ function tell(message = '', error = false) {
   $('#notice').className = error ? 'error' : '';
   $('#notice').textContent = message;
 }
-async function request(tool, args, productId = product?.id) {
+async function request(tool, args, productId = product?.id, signal) {
   const portfolio = ['map.view','map.layout','dashboard.read','dashboard.save'].includes(tool);
   const payload = portfolio ? {tool,args} : {tool,args,product:productId};
-  const res = await fetch('/api', {method:'POST', credentials:'omit', cache:'no-store',
+  const res = await fetch('/api', {method:'POST', credentials:'omit', cache:'no-store',signal,
     headers:{'Content-Type':'application/json', 'X-Hashish-Map':key}, body:JSON.stringify(payload)});
   const value = await res.json();
   if (!res.ok) throw new Error(value.error || 'Map request failed');
@@ -60,7 +60,7 @@ function lock(value) {
   if (value) generation++;
   busy = value;
   $('main').inert = filters.inert = dialog.inert = value;
-  $('#refresh').disabled = value;
+  $('#search-messages').disabled = $('#refresh').disabled = value;
 }
 function clearData() {
   if (dialog.open) dialog.close();
@@ -69,7 +69,7 @@ function clearData() {
   dashboardView.destroy();
   panel = '';
   vrooms.clear();
-  $('#rooms').hidden = true;
+  $('#search-messages').hidden = $('#rooms').hidden = true;
   if (mode === 'rooms' || mode === 'vroom' || mode === 'dashboard') mode = 'canvas';
   $('main').hidden = filters.hidden = true;
   for (const s of ['#summary','#inspector','#identity','#board','footer','#content','#count']) $(s).replaceChildren();
@@ -116,7 +116,7 @@ async function refresh(next = active, quiet = false, pick = null, openRoom = nul
     const result = await request('map.view', next);
     if (ticket !== generation) return;
     const token = snapshotToken(result,next);
-    if (quiet && token === signature) return;
+    if (quiet && token === signature) return result.products;
     const prior = selected, previous = product?.id;
     const destination = openRoom || vrooms.current;
     const source = result.products.find(p => p.id === (destination?.product || previous));
@@ -126,6 +126,9 @@ async function refresh(next = active, quiet = false, pick = null, openRoom = nul
       return !update || p.user !== update.user || p.permissions.some(t => !update.permissions.includes(t));
     });
     if (quiet && !revoked && (dialog.open || studio?.gesture)) {
+      // Search may have seen a room created since the map opened. Give it
+      // fresh summaries without redrawing the active view or losing focus.
+      if (dialog.open && $('#message-search')) return result.products;
       const unchanged = source?.vrooms?.some(s => s.id === destination?.id && s.revision === destination.revision);
       // A handoff can include references to any other product on this map.
       // A change to a source must invalidate the preview, too.
@@ -146,7 +149,7 @@ async function refresh(next = active, quiet = false, pick = null, openRoom = nul
       mode = room ? 'vroom' : 'rooms';
       panel = '';
     }
-    $('#rooms').hidden = !result.products.some(p => p.permissions.includes('vroom.read'));
+    $('#search-messages').hidden = $('#rooms').hidden = !result.products.some(canReadRooms);
     if ($('#rooms').hidden && mode === 'rooms') mode = 'canvas';
     data = result;
     active = next;
@@ -763,10 +766,23 @@ $('#more').onclick = () => {
   $('#more').setAttribute('aria-expanded',String(!$('#advanced').hidden));
 };
 $('#refresh').onclick = () => refresh();
+$('#search-messages').onclick = searchMessages;
+document.addEventListener('keydown',e => {
+  if (!(e.ctrlKey || e.metaKey) || e.key.toLowerCase() !== 'k' || e.altKey || e.shiftKey ||
+      e.isComposing || e.defaultPrevented || busy || studio?.gesture || $('#search-messages').hidden) return;
+  // Dashboard commands and dialogs live inside a shadow root.
+  if (e.target.id === 'dashboard-host' && e.composedPath().some(el =>
+      el.matches?.('dialog,input,textarea,select,[contenteditable]'))) return;
+  if (dialog.open && !$('#message-search')) return;
+  e.preventDefault();
+  if (dialog.open) $('#message-search').focus();
+  else searchMessages();
+});
 $('#dismiss').onclick = () => dialog.close();
 dialog.onclose = () => { if (!dialog.open) $('#content').replaceChildren() };
 for (const id of ['canvas','rooms','dashboard','decisions','index']) $('#' + id).onclick = () => {
   if (!data || busy || id === mode) return;
+  if (dashboardView.view?.saving) return dashboardView.view.alert('Wait for your layout to save, then try again.');
   generation++;
   studio?.cancel();
   vrooms.current = null;

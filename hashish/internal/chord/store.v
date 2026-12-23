@@ -42,6 +42,7 @@ CREATE TABLE chord_commits (
   scope TEXT NOT NULL, object_id TEXT NOT NULL,
   revision INTEGER NOT NULL CHECK (revision BETWEEN 1 AND 2147483647),
   request_id TEXT NOT NULL, fingerprint TEXT NOT NULL,
+  generation TEXT NOT NULL DEFAULT \'\',
   writes INTEGER NOT NULL CHECK (writes BETWEEN 1 AND 256),
   bytes INTEGER NOT NULL CHECK (bytes BETWEEN 1 AND 1048576),
   PRIMARY KEY(scope, object_id, revision),
@@ -240,9 +241,16 @@ pub fn commit(root string, scope string, id string, expected int, request_id str
 			return error('Revision conflict')
 		}
 	}
+	// Extend legacy v1 receipts only inside a successful append. Earlier
+	// writers can still append with the empty default. Readers rebuild
+	// projections at unmarked revisions instead of trusting a stale cursor.
+	if !has_generations(db)! {
+		db.exec("ALTER TABLE chord_commits ADD COLUMN generation TEXT NOT NULL DEFAULT ''")!
+	}
 	next := head + 1
 	stmt := db.prepare('INSERT INTO chord_commits
-		(scope,object_id,revision,request_id,fingerprint,writes,bytes) VALUES (?,?,?,?,?,?,?)')!
+		(scope,object_id,revision,request_id,fingerprint,writes,bytes,generation)
+		VALUES (?,?,?,?,?,?,?,hex(randomblob(16)))')!
 	defer { stmt.close() }
 	stmt.insert_one([scope,id,next.str(),request_id,fingerprint,docs.len.str(),size.str()],
 		'Missing Chord receipt')!

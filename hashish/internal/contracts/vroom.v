@@ -3,12 +3,14 @@ module contracts
 pub fn vroom_command(action string, argc int) bool
 	ensures
 		result == ((action == '' && argc == 0) || ((action == 'list' || action == 'stats' || action == 'worker' || action == 'drain') && argc == 1)
-			|| ((action == 'show' || action == 'handoff' || action == 'generate' || action == 'write' || action == 'create') && argc == 2)
-			|| ((action == 'watch' || action == 'context' || action == 'run') && argc == 3))
+			|| ((action == 'show' || action == 'search' || action == 'handoff' || action == 'generate' || action == 'write' || action == 'create') && argc == 2)
+			|| ((action == 'watch' || action == 'context' || action == 'run') && argc == 3)
+			|| (action == 'history' && (argc == 3 || argc == 4)))
 {
 	if action == '' { return argc == 0 }
 	if action == 'list' || action == 'stats' || action == 'worker' || action == 'drain' { return argc == 1 }
-	if action == 'show' || action == 'handoff' || action == 'generate' || action == 'write' || action == 'create' { return argc == 2 }
+	if action == 'show' || action == 'search' || action == 'handoff' || action == 'generate' || action == 'write' || action == 'create' { return argc == 2 }
+	if action == 'history' { return argc == 3 || argc == 4 }
 	return argc == 3 && (action == 'watch' || action == 'context' || action == 'run')
 }
 

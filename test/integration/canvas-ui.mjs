@@ -895,6 +895,260 @@ async function openHandoff(t,mobile = false,fork = false) {
   return {page,btn,copied,calls,products,id,uri,peer,prompt,source:'vroom://dispatch/' + sourceId};
 }
 
+async function interceptSearch(page, answer) {
+  const calls = [];
+  await page.route(origin + '/api',async route => {
+    const request = route.request().postDataJSON();
+    if (request.tool !== 'vroom.read' || !('query' in request.args)) return route.fallback();
+    calls.push(request);
+    const value = await answer(request.product,request.args.query);
+    if (!value) return route.fulfill({status:403,json:{error:'Private failure diagnostics'}});
+    await route.fulfill({json:{product:request.product,more:false,...value}});
+  });
+  return calls;
+}
+
+function messageHit(room,snippet,revision = 2,role = 'user') {
+  return {id:room.id,title:room.title,archived:room.archived,revision,role,at:room.updatedAt,snippet};
+}
+
+test('message search opens exact cross-product turns and safely copies handoff references', async t => {
+  const {page,btn,copied,products,calls,peer} = await openHandoff(t,false,true);
+  const [local,other] = products.map(p => p.vrooms[0]);
+  const requests = await interceptSearch(page,(product,query) => {
+    if (query !== 'cutoff') return {hits:[]};
+    return {hits:[product === 'dispatch' ? messageHit(local,'Review Carrier cutoff') :
+      messageHit(other,'<img src=x onerror=alert(1)> Confirm the cutoff.',4,'assistant')]};
+  });
+  await page.keyboard.press('Control+k');
+  const input = page.locator('#message-search'), results = page.locator('.message-result');
+  assert.ok(await input.evaluate(el => el === document.activeElement));
+  await input.fill('   ');
+  await page.waitForTimeout(225);
+  assert.equal(requests.length,0);
+  await input.fill('  cutoff ');
+  await results.nth(1).waitFor();
+  assert.deepEqual(requests.map(r => r.product).sort(),['dispatch','returns']);
+  for (const req of requests) assert.deepEqual(req.args,{query:'cutoff',limit:36});
+  assert.equal(calls.length,1); // No transcript requests during search.
+  assert.equal(await page.locator('.search-hit img').count(),0);
+  assert.equal(await results.locator('mark').count(),2);
+  const row = page.locator('.search-hit').filter({hasText:'Assistant'});
+  assert.match(await row.textContent(),/Return windows.*Returns.*<img src=x/);
+  await row.locator('.copy-reference').click();
+  assert.equal(await copied(),peer + '/entry/4');
+  await row.locator('.message-result').click();
+  await page.locator('.room-response.search-target[data-entry-revision="4"]:focus').waitFor();
+  assert.deepEqual(calls.at(-1),{tool:'vroom.read',args:{id:other.id},product:'returns'});
+  await page.keyboard.press('Meta+k');
+  assert.equal(await input.inputValue(),'');
+  await page.locator('#message-search-product').selectOption('dispatch');
+  await input.fill('cutoff');
+  await results.waitFor();
+  assert.equal(requests.length,3);
+  assert.equal(requests.at(-1).product,'dispatch');
+  await input.press('ArrowDown');
+  await page.keyboard.press('Enter');
+  await page.locator('.search-target[data-entry-revision="2"]:focus').waitFor();
+  assert.equal(await page.locator('.search-target .body').textContent(),'Review Carrier cutoff');
+  assert.equal(await page.locator('dialog').isVisible(),false);
+  assert.equal(page.url(),origin + '/');
+  await btn('Search messages').click();
+  await input.fill('no hits');
+  await page.getByText('No messages found.').waitFor();
+});
+
+test('mobile message search locates archived pre-reset history in a bounded transcript window', async t => {
+  const {page,room,add,btn} = await openVroom(t,true);
+  await page.setViewportSize({width:320,height:810});
+  add(room,{action:'message',message:'Exact earlier context'});
+  add(room,{action:'reset'});
+  for (let i = 0; i < 80; i++) add(room,{action:'message',message:'Follow-up ' + i});
+  add(room,{action:'archive'});
+  await btn('Vrooms').tap();
+  await page.locator('#refresh').tap();
+  const requests = await interceptSearch(page,() => ({hits:[messageHit(room,'Exact ' + 'x'.repeat(220))]}));
+  await btn('Search messages').tap();
+  const input = page.locator('#message-search');
+  await input.fill('🚀'.repeat(101));
+  await page.getByText(/Shorten the search/).waitFor();
+  await page.waitForTimeout(240);
+  assert.equal(requests.length,0);
+  await input.fill('exact');
+  const result = page.locator('.message-result');
+  await result.waitFor();
+  assert.deepEqual(requests,[{tool:'vroom.read',product:'dispatch',args:{query:'exact',limit:36}}]);
+  assert.equal(await page.locator('#message-search-product option').count(),2);
+  assert.equal(await page.locator('.search-hit .copy-reference').count(),0);
+  assert.match(await result.textContent(),/Archived/);
+  assert.ok(await page.locator('dialog').evaluate(el => el.scrollWidth <= el.clientWidth));
+  assert.ok(await page.locator('.message-results').evaluate(el => el.scrollWidth <= el.clientWidth));
+  await result.tap();
+  await page.locator('.search-target[data-entry-revision="2"]:focus').waitFor();
+  assert.equal(await page.locator('.search-target .body').textContent(),'Exact earlier context');
+  await page.getByText('Started a new context',{exact:true}).waitFor();
+  assert.ok(await page.locator('.room-post').count() <= 50);
+  assert.equal(await page.locator('#vroom-message').count(),0);
+  await page.getByRole('button',{name:/Load later entries/}).tap();
+  await page.getByText('Follow-up 65',{exact:true}).waitFor();
+});
+
+test('message search supersedes slow responses, limits results, retries failed scopes and clears on revocation', async t => {
+  const {page,products,btn} = await openHandoff(t);
+  let release,fail = true;
+  const delayed = new Promise(resolve => { release = resolve });
+  const requests = await interceptSearch(page,async (product,query) => {
+    const room = products.find(p => p.id === product).vrooms[0];
+    if (query === 'slow') {
+      await delayed;
+      return {hits:[messageHit(room,'Superseded message')]};
+    }
+    if (query === 'latest') return {hits:[messageHit(room,'Latest message')]};
+    if (product === 'returns' && fail) return null;
+    return {hits:Array.from({length:24},(_,i) => messageHit(room,'Retry message ' + i,2+i))};
+  });
+  await btn('Search messages').click();
+  const input = page.locator('#message-search');
+  const started = page.waitForRequest(req => req.method() === 'POST' && req.postDataJSON().args.query === 'slow');
+  await input.fill('to debounce');
+  await input.fill('slow');
+  await started;
+  await input.fill('latest');
+  await page.getByText('Latest message').nth(1).waitFor();
+  release();
+  await page.waitForTimeout(150);
+  assert.equal(await page.getByText('Superseded message').count(),0);
+  assert.equal(requests.filter(r => r.args.query === 'to debounce').length,0);
+  await input.fill('retry');
+  await btn('Retry').waitFor();
+  assert.equal(await page.locator('.message-result').count(),24);
+  assert.doesNotMatch(await page.locator('dialog').textContent(),/Private failure|Latest message/);
+  fail = false;
+  await btn('Retry').click();
+  await page.getByText(/36 messages shown/).waitFor();
+  assert.equal(await page.locator('.message-result').count(),36);
+  products[1].permissions = ['map.view'];
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  await input.waitFor({state:'detached'});
+  assert.equal(await page.getByText(/Retry message/).count(),0);
+  products[0].permissions = ['vroom.read'];
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  await btn('Search messages').waitFor({state:'hidden'});
+  await page.keyboard.press('Control+k');
+  assert.equal(await input.count(),0);
+});
+
+test('message search leaves dashboard controls and other dialogs intact, rechecks access on open',async t => {
+  const {page,room,product,btn,calls} = await openVroom(t);
+  const {tile} = await dashboardPreferences(page);
+  await btn('Dashboard').click();
+  const command = page.getByLabel('Dashboard command');
+  await command.fill('Unsaved edit');
+  await command.press('Control+k');
+  assert.equal(await page.locator('#message-search').count(),0);
+  assert.equal(await command.inputValue(),'Unsaved edit');
+  await tile('product:dispatch').press('Enter');
+  await btn('Open product').waitFor();
+  await page.keyboard.press('Control+k');
+  assert.equal(await page.locator('#message-search').count(),0);
+  await btn('Close').click();
+  await tile('product:dispatch').press('Control+k');
+  await interceptSearch(page,() => ({hits:[messageHit(room,'Read this')]}));
+  await page.locator('#message-search').fill('read');
+  const result = page.locator('.message-result');
+  await result.waitFor();
+  const before = calls.length;
+  product.permissions = ['map.view'];
+  await result.click();
+  await page.getByText(/This message is no longer available/).waitFor();
+  assert.equal(calls.length,before);
+  assert.equal(await page.locator('.vroom-workspace,.search-hit,#message-search').count(),0);
+});
+
+test('message search stops pending dashboard voice input before opening',async t => {
+  const {page,btn} = await openVroom(t);
+  // Use a synthetic recognizer. No microphone permissions or audio required.
+  await page.evaluate(() => {
+    window.voiceEvents = [];
+    window.SpeechRecognition = class {
+      start() { window.voiceEvents.push('start') }
+      abort() { window.voiceEvents.push('abort') }
+    };
+  });
+  const {tile} = await dashboardPreferences(page);
+  await btn('Dashboard').click();
+  await tile('product:dispatch').waitFor();
+  await btn('Voice input').click();
+  await btn('Listen once').click();
+  await page.locator('#dashboard-host .voice.listening').waitFor();
+  await btn('Search messages').click();
+  assert.deepEqual(await page.evaluate(() => window.voiceEvents),['start','abort']);
+  assert.equal(await page.locator('#dashboard-host .voice.listening').count(),0);
+  assert.ok(await page.locator('#message-search').evaluate(el => el === document.activeElement));
+});
+
+test('message search retains queued layout edits during a slow dashboard save',async t => {
+  const {page,room,btn,add} = await openVroom(t);
+  add(room,{action:'message',message:'Preserve the layout'});
+  const {tile,state,requests} = await dashboardPreferences(page);
+  let release;
+  const gate = new Promise(resolve => { release = resolve });
+  t.after(() => release());
+  await page.route(origin + '/api',async route => {
+    const {tool,args} = route.request().postDataJSON();
+    if (tool === 'dashboard.save' && !args.revision) await gate;
+    return route.fallback();
+  });
+  await interceptSearch(page,() => ({hits:[messageHit(room,'Preserve the layout')]}));
+  await btn('Dashboard').click();
+  await tile('product:dispatch').click();
+  await btn('Large').click();
+  await btn('Small').click();
+  await btn('My Map').click();
+  await page.getByText('Wait for your layout to save, then try again.').waitFor();
+  await btn('Search messages').click();
+  await page.locator('#message-search').fill('layout');
+  const result = page.locator('.message-result');
+  await result.click();
+  await page.getByText(/Wait for your layout to save, then open/).waitFor();
+  assert.equal(state.revision,0);
+  release();
+  await page.locator('#dashboard-host .saved').filter({hasText:/^Saved$/}).waitFor();
+  assert.deepEqual(requests.filter(r => r.tool === 'dashboard.save').map(r =>
+    r.args.tiles.find(t => t.id === 'product:dispatch').size),['large','small']);
+  assert.equal(state.revision,2);
+  await result.click();
+  await page.locator('.search-target[data-entry-revision="2"]:focus').waitFor();
+});
+
+test('message search verifies rooms created since the dashboard opened and rejects unknown sources',async t => {
+  const {page,products,btn} = await openHandoff(t);
+  const {tile} = await dashboardPreferences(page);
+  await btn('Dashboard').click();
+  await tile('product:dispatch').waitFor();
+  await btn('Search messages').click();
+  await page.locator('#message-search-product').selectOption('dispatch');
+  const input = page.locator('#message-search');
+  const existing = products[0].vrooms[0];
+  const fresh = {...existing,id:'ab000000-0000-4000-a000-000000000009',title:'Late arrival'};
+  products[0].vrooms.push(fresh);
+  await interceptSearch(page,(_,query) => ({hits:query === 'review' ?
+    [messageHit(fresh,'Review Late arrival'),messageHit(existing,'Review Carrier cutoff')] :
+    [messageHit(products[1].vrooms[0],'Unconfirmed source')]}));
+  await input.fill('review');
+  const results = page.locator('.message-result');
+  await results.nth(1).waitFor();
+  assert.ok(await input.evaluate(el => el === document.activeElement));
+  assert.equal(await btn('Retry').count(),0);
+  await input.fill('unknown');
+  await btn('Retry').waitFor();
+  assert.doesNotMatch(await page.locator('.message-search').textContent(),/Unconfirmed source/);
+  await input.fill('review');
+  await results.first().click();
+  await page.locator('.search-target[data-entry-revision="2"]:focus').waitFor();
+  assert.equal(await page.locator('.search-target .body').textContent(),'Review Late arrival');
+});
+
 test('private Vroom links and cross-product handoff recipes contain no session secret', async t => {
   const {page,btn,copied,calls,id,uri,peer,prompt} = await openHandoff(t);
   await btn('Copy Vroom link').click();

@@ -107,6 +107,12 @@ export async function exerciseGeneration(cli, root, command, first, peer, mapper
   assert.equal(room.entries.at(-1).action,'respond');
   assert.equal(room.entries.at(-1).message,answer);
   assert.equal(room.tasks[0].lease,undefined);
+  const search = await curator.post('vroom.read',{id,query:'handoff'});
+  assert.deepEqual(search.hits.map(h=>[h.role,h.snippet]).sort(),[
+    ['assistant',answer],['user',input.prompt]
+  ]);
+  assert.equal(search.indexedThrough,room.revision);
+  assert.equal(calls.length,start+1);
   const packet = await mapper.post('vroom.context',{id,revision:room.revision});
   assert.deepEqual(packet.entries.map(e=>e.role),['user','user','assistant']);
   assert.ok(packet.entries.every(e=>e.trust==='untrusted'));
@@ -158,6 +164,7 @@ export async function exerciseGeneration(cli, root, command, first, peer, mapper
   const rejected = await submit(turn(after.revision,'Decline this response'));
   await execute(rejected.taskId,403);
   assert.ok(!JSON.stringify(await read()).includes('abcdefghijklmnopqrstuvwxyz0123456789'));
+  assert.deepEqual((await mapper.post('vroom.read',{query:'abcdefghijklmnopqrstuvwxyz0123456789'})).hits,[]);
   const stats = await command(first,'vroom','stats');
   assert.deepEqual(stats.usage, {responses:before.responses+3, inputTokens:before.inputTokens+309,
     outputTokens:before.outputTokens+51});

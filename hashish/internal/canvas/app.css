@@ -385,6 +385,42 @@ main.in-dashboard { grid-template-columns: minmax(0,1fr); border-top: 1px solid 
   nav button { flex: 1; padding: 8px 4px; white-space: nowrap }
 }
 
+/* Search works across the readable Vrooms, independently of directory filters. */
+#search-messages { color: var(--accent) }
+dialog:has(.message-search) { width: min(690px,94vw) }
+.message-search, .message-fields, .message-results { display: grid; gap: 10px; grid-template-columns: minmax(0,1fr) }
+.message-fields { grid-template-columns: minmax(0,1fr) minmax(0,34%) }
+.message-fields select { text-overflow: ellipsis }
+.message-status { display: flex; flex-wrap: wrap; align-items: center; gap: 6px }
+.search-note { color: var(--accent) }
+.message-results:empty, .search-note:empty { display: none }
+.message-results { list-style: none; margin: 0; padding: 4px; max-height: 54dvh; overflow-y: auto; overscroll-behavior: contain }
+.search-hit { display: flex; align-items: center; gap: 5px }
+.message-result { flex: 1; display: grid; justify-content: stretch; text-align: left; gap: 4px; padding: 12px; font-weight: 400 }
+.message-result:hover { background: var(--wash) }
+.message-result strong { font-size: 14px }
+.message-excerpt { unicode-bidi: plaintext; white-space: pre-wrap; color: var(--ink) }
+.message-excerpt mark { background: var(--cream); color: var(--amber); font-weight: 700 }
+.search-hit .copy-reference { width: 38px; height: 42px }
+.vroom-log .search-target { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 8px; background: var(--mint) }
+@media (min-width: 901px) and (max-width: 1260px), (max-width: 465px) {
+  #search-messages span { display: none }
+}
+@media (min-width: 901px) and (max-width: 1120px) {
+  header:has(#search-messages:not([hidden])) #identity { display: none }
+}
+@media (max-width: 600px) {
+  dialog:has(.message-search) { padding: 14px }
+  .message-fields { grid-template-columns: minmax(0,1fr) }
+  .message-fields :is(input,select) { font-size: 16px; height: 44px }
+  .message-results { max-height: 45dvh }
+  .search-hit .copy-reference { width: 40px; height: 44px }
+  .session { gap: 5px }
+  .session button { min-height: 40px }
+  .brand { max-width: calc(100% - 98px); overflow-wrap: anywhere }
+  .brand > svg { flex-shrink: 0 }
+}
+
 /* Vrooms. Transcript and catalog scroll independently on wide screens. */
 main.in-rooms { grid-template-columns: minmax(0,1fr); border-top: 1px solid var(--line) }
 .in-rooms #board { background: var(--wash); max-height: none }

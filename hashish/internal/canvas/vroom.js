@@ -7,10 +7,11 @@ const entryAddress = (room,entry) => roomAddress(entry.inherited ?
   {product:room.product,id:entry.sourceId} : room) + '/entry/' + entry.revision;
 const recordAddress = (room,hash) => roomAddress(room) + '/record/' + hash.slice(7);
 const turn = entry => ['message','generate','respond'].includes(entry.action);
+const canReadRooms = p => p?.permissions.includes('map.view') && p.permissions.includes('vroom.read');
 
 function copyButton(label,value,compact=false) {
   const control = button(compact ? icon(paths.link) : label,async () => {
-    const notice = $('.handoff-note');
+    const notice = $('.handoff-note, .search-note');
     const copied = () => {
       if (notice) notice.textContent = 'Copied to clipboard.';
       else tell('Copied to clipboard.');
@@ -35,6 +36,154 @@ function copyButton(label,value,compact=false) {
   control.setAttribute('aria-label',label);
   if (compact) control.title = label;
   return control;
+}
+
+// Highlight literal words with DOM text nodes. Snippets can contain model
+// output, copied markup and arbitrary punctuation.
+function messageExcerpt(text,words) {
+  const excerpt = node('span','message-excerpt');
+  let start = 0;
+  for (const match of text.matchAll(/[\p{L}\p{N}][\p{L}\p{N}\p{M}]*/gu)) {
+    if (!words.has(match[0].normalize('NFKC').toLowerCase())) continue;
+    excerpt.append(text.slice(start,match.index),node('mark','',match[0]));
+    start = match.index + match[0].length;
+  }
+  excerpt.append(text.slice(start));
+  return excerpt;
+}
+
+function searchMessages() {
+  if (busy || dialog.open || !data) return;
+  const products = data.products.filter(canReadRooms);
+  if (!products.length) return;
+  // The dashboard's keyboard controls are inactive under a modal. Never
+  // leave the browser listening after the user moves into message search.
+  dashboardView.view?.stopVoice();
+  const roomIds = list => new Map(list.filter(canReadRooms).map(p =>
+    [p.id,new Set((p.vrooms || []).filter(s => s.product === p.id).map(s => s.id))]));
+  let readable = roomIds(products);
+  const limit = 36;
+  const input = node('input'), scope = node('select'), results = node('ul','message-results');
+  input.id = 'message-search';
+  input.type = 'search';
+  input.placeholder = 'Find text in Vroom messages';
+  input.autocomplete = 'off';
+  input.spellcheck = false;
+  input.setAttribute('aria-label','Search message text');
+  scope.id = 'message-search-product';
+  scope.setAttribute('aria-label','Search messages in product');
+  scope.add(new Option('All readable products',''));
+  for (const p of products) scope.add(new Option(p.name,p.id));
+  const status = node('div','message-status muted'), notice = node('div','search-note muted');
+  status.setAttribute('role','status');
+  notice.setAttribute('role','status');
+  const view = node('div','message-search',node('div','message-fields',input,scope),status,notice,results);
+  let timer, controller;
+  function cancel() {
+    clearTimeout(timer);
+    controller?.abort();
+  }
+  const live = () => dialog.open && view.isConnected;
+  async function search(query,signal) {
+    if (!live() || signal.aborted) return;
+    const selected = products.filter(p => !scope.value || scope.value === p.id);
+    const responses = await Promise.allSettled(selected.map(async p => {
+      const answer = await request('vroom.read',{query,limit},p.id,signal);
+      if (answer.product !== p.id || !Array.isArray(answer.hits)) throw Error();
+      const hits = answer.hits.slice(0,limit).map((hit,rank) => {
+        if (typeof hit.id !== 'string' || !Number.isSafeInteger(hit.revision) || hit.revision < 1 ||
+            !['assistant','user'].includes(hit.role) || typeof hit.snippet !== 'string') throw Error();
+        return {p,hit,rank};
+      });
+      return {product:p.id,hits,more:answer.more || answer.hits.length > limit};
+    }));
+    if (!live() || signal.aborted) return;
+    const pages = responses.filter(r => r.status === 'fulfilled').map(r => r.value);
+    const known = page => readable.has(page.product) && page.hits.every(({hit}) => readable.get(page.product).has(hit.id));
+    // A new room can be committed between map refreshes. Verify it against
+    // fresh grants before showing its excerpt. Recheck failures as well.
+    if (pages.length !== selected.length || !pages.every(known)) {
+      const current = await refresh(active,true);
+      if (!live() || signal.aborted) return;
+      readable = roomIds(current || []);
+    }
+    const found = pages.filter(known);
+    const failed = found.length !== selected.length;
+    // Preserve each index's relevance order. Scores from separate product
+    // indexes are not comparable, so interleave them by position.
+    const hits = found.flatMap(r => r.hits).sort((a,b) => a.rank - b.rank || Date.parse(b.hit.at) - Date.parse(a.hit.at));
+    const count = Math.min(limit,hits.length);
+    const more = hits.length > limit || found.some(r => r.more);
+    status.textContent = count ? count + (count === 1 ? ' message' : ' messages') +
+      (more ? ' shown. Narrow your search for more precise results.' : '') : failed ? '' : 'No messages found.';
+    if (failed) status.append(node('span','',found.length ? 'Some products are unavailable.' : 'Search unavailable.'),
+      button('Retry',schedule,'link'));
+    const words = new Set(query.normalize('NFKC').toLowerCase().match(/[\p{L}\p{N}][\p{L}\p{N}\p{M}]*/gu));
+    for (const {p,hit} of hits.slice(0,limit)) {
+      const open = button(node('strong','',hit.title),() => {
+        if (!live() || signal.aborted) return;
+        if (dashboardView.view?.saving) {
+          notice.textContent = 'Wait for your layout to save, then open the message again.';
+          return;
+        }
+        dialog.close();
+        vrooms.openEntry(p,hit.id,hit.revision);
+      },'message-result');
+      const role = hit.role === 'assistant' ? 'Assistant' : 'User';
+      open.append(node('small','',p.name + (hit.archived ? ' · Archived' : '') + ' · ' + role +
+        ' · ' + stamp(hit.at) + ' · Entry ' + hit.revision),messageExcerpt(hit.snippet,words));
+      const row = node('li','search-hit',open);
+      if (p.permissions.includes('vroom.handoff')) {
+        const address = entryAddress({product:p.id,id:hit.id},{revision:hit.revision});
+        row.append(copyButton('Copy ' + hit.title + ' entry ' + hit.revision + ' reference',address,true));
+      }
+      results.append(row);
+    }
+  }
+  function schedule(e) {
+    cancel();
+    results.replaceChildren();
+    notice.replaceChildren();
+    const query = input.value.trim();
+    if (!query || e?.isComposing) {
+      status.textContent = 'Find user and assistant messages, including archived Vrooms and earlier contexts.';
+    } else if (query.length > 200) {
+      status.textContent = 'Shorten the search to 200 characters or fewer.';
+    } else if (query.includes(key) || /https?:\/\/(?:127\.0\.0\.1|localhost):\d+\/#/i.test(query)) {
+      status.textContent = 'Keep private session links out of searches.';
+    } else {
+      status.textContent = 'Searching…';
+      controller = new AbortController();
+      timer = setTimeout(search,200,query,controller.signal);
+    }
+  }
+  input.oninput = scope.onchange = schedule;
+  input.oncompositionend = schedule;
+  input.onkeydown = e => {
+    if (e.isComposing || !['Enter','ArrowDown'].includes(e.key)) return;
+    const first = results.querySelector('.message-result');
+    if (!first) return;
+    e.preventDefault();
+    if (e.key === 'Enter') first.click();
+    else first.focus();
+  };
+  results.onkeydown = e => {
+    if (!['ArrowDown','ArrowUp'].includes(e.key)) return;
+    const item = e.target.closest('li');
+    if (!item) return;
+    e.preventDefault();
+    const next = e.key === 'ArrowDown' ? item.nextElementSibling : item.previousElementSibling;
+    (next?.querySelector('.message-result') || input).focus();
+  };
+  function closed() {
+    if (live()) return;
+    cancel();
+    dialog.removeEventListener('close',closed);
+  }
+  dialog.addEventListener('close',closed);
+  schedule();
+  modal('Search messages',view);
+  input.focus();
 }
 
 // A workbench exists only for the lifetime of its dialog. Selection is local.
@@ -305,7 +454,7 @@ class Vrooms {
 
   async read(p,id,force) {
     const summary = p?.vrooms?.find(s => s.id === id && s.product === p.id);
-    if (!p?.permissions.includes('vroom.read') || !summary) return null;
+    if (!canReadRooms(p) || !summary) return null;
     if (!force && this.current?.product === p.id && this.current.id === id &&
         this.current.revision === summary.revision) return this.current;
     const room = await request('vroom.read',{id},p.id);
@@ -318,6 +467,27 @@ class Vrooms {
   open(p,id) {
     filters.reset();
     return refresh({},false,null,{product:p.id,id});
+  }
+
+  async openEntry(p,id,revision) {
+    // Re-read both grants and the full source. A fork can contain several
+    // inherited turns with the same revision as a local message.
+    await this.open(p,id);
+    const room = this.current;
+    if (!data) return;
+    const index = room?.product === p.id && room.id === id ?
+      room.entries.findIndex(e => !e.inherited && turn(e) && e.revision === revision) : -1;
+    if (index < 0) return tell('This message is no longer available.',true);
+    if (index < room.entries.length - this.visible) {
+      this.visible = this.pageSize;
+      const end = Math.min(room.entries.length,index + Math.ceil(this.pageSize / 2));
+      $('.vroom-log').replaceWith(this.timeline(room,end));
+    }
+    const post = $('.vroom-log [data-entry-revision="' + revision + '"]');
+    post.classList.add('search-target');
+    post.tabIndex = -1;
+    post.focus({preventScroll:true});
+    post.scrollIntoView({block:'center'});
   }
 
   back(p,tab='overview',section) {
@@ -595,7 +765,7 @@ class Vrooms {
     // Index only the granted summaries already present in map.view. Typing
     // never fetches, searches, or caches another room's private transcript.
     const fold = value => value.normalize('NFKC').toLowerCase();
-    const products = data.products.filter(p => p.permissions.includes('vroom.read')).map(p => ({
+    const products = data.products.filter(canReadRooms).map(p => ({
       p, name:fold(p.name + ' ' + p.id),
       rows:this.summaries(p).map(s => ({s,uri:roomAddress(s),name:fold(s.title + ' ' + s.id)})),
     }));
@@ -713,22 +883,23 @@ class Vrooms {
     return node('details','vroom-settings',node('summary','','Manage'),actions);
   }
 
-  timeline(room) {
+  timeline(room,end = room.entries.length) {
     const transcript = node('div','vroom-log');
     transcript.setAttribute('aria-label','Vroom transcript');
     transcript.setAttribute('role','log');
-    const first = Math.max(0,room.entries.length - this.visible);
+    const first = Math.max(0,end - this.visible);
     const generations = new Set(room.tasks?.filter(t => t.kind === 'generation').map(t => t.id));
     if (first) transcript.append(button('Load earlier entries · ' + first,() => {
       const before = transcript.scrollHeight - transcript.scrollTop;
       this.visible += this.pageSize;
-      const replacement = this.timeline(room);
+      const replacement = this.timeline(room,end);
       transcript.replaceWith(replacement);
       replacement.scrollTop = replacement.scrollHeight - before;
     },'link'));
-    for (const entry of room.entries.slice(first)) {
+    for (const entry of room.entries.slice(first,end)) {
       if (turn(entry)) {
         const post = node('article','room-post');
+        if (!entry.inherited) post.dataset.entryRevision = entry.revision;
         if (entry.action === 'respond') {
           post.classList.add('room-response');
           post.append(node('div','byline',node('strong','','Assistant · ' + entry.model),entry.provider + ' · ' + stamp(entry.at)),
@@ -760,7 +931,16 @@ class Vrooms {
           node('span','',title + (item ? ' · ' + item : '')),byline(entry.actor,entry.at)));
       }
     }
-    if (!room.archived && !room.messageCount && allow('vroom.write')) {
+    if (end < room.entries.length) {
+      transcript.append(button('Load later entries · ' + (room.entries.length - end),() => {
+        const next = Math.min(room.entries.length,end + this.pageSize);
+        this.visible = next - first;
+        const top = transcript.scrollTop;
+        const replacement = this.timeline(room,next);
+        transcript.replaceWith(replacement);
+        replacement.scrollTop = top;
+      },'link'));
+    } else if (!room.archived && !room.messageCount && allow('vroom.write')) {
       transcript.append(node('div','room-prompt',icon(paths.comment),node('h3','','Start the conversation'),
         muted('Describe the outcome you need, then pin relevant catalog records.')));
     }

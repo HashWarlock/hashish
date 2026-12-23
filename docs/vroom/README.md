@@ -6,6 +6,8 @@ The V executable owns authorization, persistence, replay, context selection, tas
 
 Use the [personal dashboard](dashboard.md) to pin products, rooms and metrics. Navigate or rearrange tiles with arrow keys, typed commands and optional voice input.
 
+Press **Ctrl + K** or **Command + K** to [search messages](search.md) across readable products, jump to an exact entry or copy a reference.
+
 ## Launch from a product
 
 1. [Build the CLI](../../README.md#inspect-a-workflow-offline) and [configure sign-in](../authentication.md). Run `hashish login`. The bundled registries grant access to no principals by default.
@@ -25,6 +27,8 @@ All entry points recheck identity, product, policy digest and grants. Use `--roo
 hashish vroom create "Weekend handoffs"
 hashish vroom list
 hashish vroom show <id>
+hashish vroom search "dispatch approval"
+hashish vroom history <id> "dispatch appro*" 42
 hashish vroom write request.json
 hashish vroom watch <id> <after-revision>
 hashish vroom context <id> <current-revision>
@@ -40,7 +44,7 @@ See [request examples, retry semantics and task recovery](../durable.md). The CL
 
 | Skill | Required steps beyond its own | Behavior |
 | --- | --- | --- |
-| `vroom_read` | None | List summaries, read one transcript or watch up to 100 local revisions after a cursor |
+| `vroom_read` | None | List summaries, read one transcript, search messages and history or watch up to 100 local revisions after a cursor |
 | `vroom_stats` | `vroom.read` | Show product storage counts and the current user's action metrics and accepted response and token counts |
 | `vroom_write` | `vroom.read` | Change a room at a known revision. Submitting a check also requires execution access |
 | `vroom_context` | `vroom.read`, `context.build` | Resolve an exact room revision against the current authorized product view |

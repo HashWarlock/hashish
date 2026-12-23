@@ -1,5 +1,7 @@
 # Vroom quality checks
 
+For transcript search, see the [pinned comparisons and benchmark](search.md#reference-checks-and-timings) and [raw samples](search-measurements.json).
+
 ## Reproduce from the repository root
 
 Build the [pinned compiler](../../README.md#inspect-a-workflow-offline) first. These examples use Linux, GCC, SQLite with FTS5, Z3, curl, OpenSSL, Node, libsecret, dbus-daemon and GNOME Keyring. Chromium checks also need Playwright with its Chromium build or a `CHROMIUM_PATH` executable. All test identities, messages and products are disposable. No production tenant or model key is required.
@@ -19,7 +21,7 @@ HASHISH_DURABLE_BENCH=1 .tools/v/v -cc gcc hashish/internal/durable/bench_test.v
 HASHISH_CHORD_BENCH=1 .tools/v/v -cc gcc hashish/internal/chord/bench_test.v
 ```
 
-The browser suite tests the embedded assets with isolated responses, including narrow screens, keyboard and touch interaction, denied access, draft preservation, room management and directory filtering. The additional browser flag runs Chromium against the real V binary and disposable HTTPS issuer. Set `HASHISH_VROOM_SCREENSHOTS` to an existing private directory to capture the room map, create dialog, workspace, context, reference picker, handoff, synthetic model response and metrics views. The launcher URL contains a secret. Never publish it.
+The browser suite tests the embedded assets with isolated responses, including narrow screens, keyboard and touch interaction, denied access, draft preservation, room management and directory filtering. The additional browser flag runs Chromium against the real V binary and disposable HTTPS issuer. Set `HASHISH_VROOM_SCREENSHOTS` to an existing private directory to capture the room map, create dialog, workspace, context, reference picker, handoff, synthetic model response, search results, targeted entry and metrics views. The launcher URL contains a secret. Never publish it.
 
 ## What the checks establish
 

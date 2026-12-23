@@ -66,8 +66,27 @@ export async function exerciseVroom(root, command, first, peer, mapper, curator,
   const copy = await mapper.post('vroom.read', { id: sibling.id });
   assert.equal(copy.tasks.length, 0);
   assert.ok(copy.entries.some(e => e.inherited && e.message === message.message));
+  const query = 'missed handoff';
+  const matches = await command(first, 'vroom', 'search', query);
+  assert.equal(matches.product, 'dispatch');
+  assert.equal(matches.more, false);
+  assert.deepEqual(matches.hits.map(h => [h.id,h.revision,h.role,h.snippet]), [[id,2,'user',message.message]]);
+  assert.deepEqual(await curator.post('vroom.read',{query}), matches);
+  const prior = await command(first, 'vroom', 'history', id, 'miss*', '3');
+  assert.equal(prior.indexedThrough, completed.revision);
+  assert.deepEqual(prior.hits, matches.hits);
+  assert.deepEqual((await mapper.post('vroom.read',{id,query,before:2})).hits, []);
+  assert.deepEqual((await mapper.post('vroom.read',{id:sibling.id,query})).hits, []);
+  for (const args of [{query,since:0}, {query,before:1}, {query,id,limit:21}, {query,id,before:0},
+    {query:'a'.repeat(201)}, {query:'a'.repeat(501),id}, {query,principal:'other'}]) {
+    await mapper.post('vroom.read',args,403);
+  }
   const reset = await mapper.post('vroom.write', write('reset', completed.revision));
   assert.deepEqual((await mapper.post('vroom.context', { id, revision: reset.revision })).entries, []);
+  // Reset changes active context. The source is still readable as history.
+  assert.deepEqual(await mapper.post('vroom.read',{query}),matches);
+  const privateQuery = 'synthetic-unmatched-phrase-548';
+  assert.deepEqual((await mapper.post('vroom.read',{query:privateQuery})).hits, []);
   const stats = await command(first, 'vroom', 'stats');
   assert.equal(stats.storage.objects, 2);
   assert.ok(stats.storage.commits >= 8);
@@ -76,6 +95,12 @@ export async function exerciseVroom(root, command, first, peer, mapper, curator,
   assert.ok(!JSON.stringify(stats).includes(id));
   assert.ok(!readFileSync(join(root,'.hashstack/audit.sqlite'),'latin1').includes(message.message));
   assert.ok(stats.operations.some(m => m.action === 'vroom.handoff' && m.success >= 2));
+  for (const action of ['vroom.search','vroom.history']) {
+    assert.ok(stats.operations.some(m => m.action === action && m.success >= 2));
+  }
+  assert.ok(!readFileSync(join(root,'.hashstack/audit.sqlite'),'latin1').includes(privateQuery));
+  const corpus = createHash('sha256').update('dispatch').digest('hex');
+  assert.ok(!readFileSync(join(root,'.hashstack','roomsearch-' + corpus + '.sqlite'),'latin1').includes(privateQuery));
   assert.ok(!readFileSync(join(root,'.hashstack/audit.sqlite'),'latin1').includes(recipe.objective));
   return sibling.id;
 }

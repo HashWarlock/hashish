@@ -1,0 +1,492 @@
+{
+  "revision": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "unicode": "17.0",
+  "classes": "1990fc4b909addfbe93d7ca9b5212a563865ffb0f46f7ed3128c0b56f9e8e8db",
+  "cases": [
+    {
+      "query": "",
+      "message": "",
+      "history": ""
+    },
+    {
+      "query": " ",
+      "message": "",
+      "history": ""
+    },
+    {
+      "query": "\t\n\r\u000b\f",
+      "message": "",
+      "history": ""
+    },
+    {
+      "query": "\u0000",
+      "message": "",
+      "history": ""
+    },
+    {
+      "query": "  ... --- ",
+      "message": "\"...\" AND \"---\"",
+      "history": ""
+    },
+    {
+      "query": "tx.draft",
+      "message": "\"tx.draft\"",
+      "history": "\"tx draft\""
+    },
+    {
+      "query": "next/diff.ts R6",
+      "message": "\"next/diff.ts\" AND \"R6\"",
+      "history": "\"next diff ts\" AND \"R6\""
+    },
+    {
+      "query": "compac* reload",
+      "message": "\"compac*\" AND \"reload\"",
+      "history": "\"compac\"* AND \"reload\""
+    },
+    {
+      "query": "\"exact phrase\" other",
+      "message": "\"\"\"exact\" AND \"phrase\"\"\" AND \"other\"",
+      "history": "\"exact phrase\" AND \"other\""
+    },
+    {
+      "query": "a OR b NEAR( \"c",
+      "message": "\"a\" AND \"OR\" AND \"b\" AND \"NEAR(\" AND \"\"\"c\"",
+      "history": "\"a\" AND \"OR\" AND \"b\" AND \"NEAR\" AND \"c\""
+    },
+    {
+      "query": "AND OR NOT",
+      "message": "\"AND\" AND \"OR\" AND \"NOT\"",
+      "history": "\"AND\" AND \"OR\" AND \"NOT\""
+    },
+    {
+      "query": "a: \"b c\"*",
+      "message": "\"a:\" AND \"\"\"b\" AND \"c\"\"*\"",
+      "history": "\"a\" AND \"b c\""
+    },
+    {
+      "query": "co-op*",
+      "message": "\"co-op*\"",
+      "history": "\"co op\"*"
+    },
+    {
+      "query": "a**",
+      "message": "\"a**\"",
+      "history": "\"a\"*"
+    },
+    {
+      "query": "\"a\"b\"c\"",
+      "message": "\"\"\"a\"\"b\"\"c\"\"\"",
+      "history": "\"a\" AND \"b c\""
+    },
+    {
+      "query": "un\"finished *",
+      "message": "\"un\"\"finished\" AND \"*\"",
+      "history": "\"un finished\""
+    },
+    {
+      "query": "\"unmatched  quote*",
+      "message": "\"\"\"unmatched\" AND \"quote*\"",
+      "history": "\"unmatched\" AND \"quote\"*"
+    },
+    {
+      "query": "\"\"\"",
+      "message": "\"\"\"\"\"\"\"\"",
+      "history": ""
+    },
+    {
+      "query": "a\"\"b",
+      "message": "\"a\"\"\"\"b\"",
+      "history": "\"a b\""
+    },
+    {
+      "query": "\"\"*",
+      "message": "\"\"\"\"\"*\"",
+      "history": ""
+    },
+    {
+      "query": "\"  \"term*",
+      "message": "\"\"\"\" AND \"\"\"term*\"",
+      "history": "\"term\"*"
+    },
+    {
+      "query": "col : (one + two) -three",
+      "message": "\"col\" AND \":\" AND \"(one\" AND \"+\" AND \"two)\" AND \"-three\"",
+      "history": "\"col\" AND \"one\" AND \"two\" AND \"three\""
+    },
+    {
+      "query": "a' OR 1=1; --",
+      "message": "\"a'\" AND \"OR\" AND \"1=1;\" AND \"--\"",
+      "history": "\"a\" AND \"OR\" AND \"1 1\""
+    },
+    {
+      "query": "one\u0000two",
+      "message": "\"one\" AND \"two\"",
+      "history": "\"one two\""
+    },
+    {
+      "query": "\"a\u0000b\"",
+      "message": "\"\"\"a\" AND \"b\"\"\"",
+      "history": "\"a b\""
+    },
+    {
+      "query": "x\n\"y\nz\"",
+      "message": "\"x\" AND \"\"\"y\" AND \"z\"\"\"",
+      "history": "\"x\" AND \"y z\""
+    },
+    {
+      "query": "xy﻿z",
+      "message": "\"xy\" AND \"z\"",
+      "history": "\"x y\" AND \"z\""
+    },
+    {
+      "query": "​hidden⁠join",
+      "message": "\"​hidden⁠join\"",
+      "history": "\"hidden join\""
+    },
+    {
+      "query": "a b c",
+      "message": "\"a\" AND \"b\" AND \"c\"",
+      "history": "\"a\" AND \"b\" AND \"c\""
+    },
+    {
+      "query": "é é 日本語",
+      "message": "\"é\" AND \"é\" AND \"日本語\"",
+      "history": "\"é\" AND \"é\" AND \"日本語\""
+    },
+    {
+      "query": "🧑‍💻 ✅ 1️⃣",
+      "message": "\"🧑‍💻\" AND \"✅\" AND \"1️⃣\"",
+      "history": "\"1️⃣\""
+    },
+    {
+      "query": "𠀀٠Ⅳ½_",
+      "message": "\"𠀀٠Ⅳ½_\"",
+      "history": "\"𠀀٠Ⅳ½_\""
+    },
+    {
+      "query": "हिन्दी...العَرَبِيَّة*",
+      "message": "\"हिन्दी...العَرَبِيَّة*\"",
+      "history": "\"हिन्दी العَرَبِيَّة\"*"
+    },
+    {
+      "query": "́ ⃝ ा",
+      "message": "\"́\" AND \"⃝\" AND \"ा\"",
+      "history": "\"́\" AND \"⃝\" AND \"ा\""
+    },
+    {
+      "query": "A𲎰B",
+      "message": "\"A𲎰B\"",
+      "history": "\"A𲎰B\""
+    },
+    {
+      "query": "or*",
+      "message": "\"or*\"",
+      "history": "\"or\"*"
+    },
+    {
+      "query": "or**",
+      "message": "\"or**\"",
+      "history": "\"or\"*"
+    },
+    {
+      "query": "or\"",
+      "message": "\"or\"\"\"",
+      "history": "\"or\""
+    },
+    {
+      "query": "or\"x\"",
+      "message": "\"or\"\"x\"\"\"",
+      "history": "\"or x\""
+    },
+    {
+      "query": "or c*",
+      "message": "\"or\" AND \"c*\"",
+      "history": "\"or\" AND \"c\"*"
+    },
+    {
+      "query": "or.\"x\"",
+      "message": "\"or.\"\"x\"\"\"",
+      "history": "\"or x\""
+    },
+    {
+      "query": "or　x",
+      "message": "\"or\" AND \"x\"",
+      "history": "\"or\" AND \"x\""
+    },
+    {
+      "query": "or\t\u0000_",
+      "message": "\"or\" AND \"_\"",
+      "history": "\"or\" AND \"_\""
+    },
+    {
+      "query": "\"a b\"*",
+      "message": "\"\"\"a\" AND \"b\"\"*\"",
+      "history": "\"a b\""
+    },
+    {
+      "query": "\"a b\"**",
+      "message": "\"\"\"a\" AND \"b\"\"**\"",
+      "history": "\"a b\""
+    },
+    {
+      "query": "\"a b\"\"",
+      "message": "\"\"\"a\" AND \"b\"\"\"\"\"",
+      "history": "\"a b\""
+    },
+    {
+      "query": "\"a b\"\"x\"",
+      "message": "\"\"\"a\" AND \"b\"\"\"\"x\"\"\"",
+      "history": "\"a b\" AND \"x\""
+    },
+    {
+      "query": "\"a b\" c*",
+      "message": "\"\"\"a\" AND \"b\"\"\" AND \"c*\"",
+      "history": "\"a b\" AND \"c\"*"
+    },
+    {
+      "query": "\"a b\".\"x\"",
+      "message": "\"\"\"a\" AND \"b\"\".\"\"x\"\"\"",
+      "history": "\"a b\" AND \"x\""
+    },
+    {
+      "query": "\"a b\"　x",
+      "message": "\"\"\"a\" AND \"b\"\"\" AND \"x\"",
+      "history": "\"a b\" AND \"x\""
+    },
+    {
+      "query": "\"a b\"\t\u0000_",
+      "message": "\"\"\"a\" AND \"b\"\"\" AND \"_\"",
+      "history": "\"a b\" AND \"_\""
+    },
+    {
+      "query": "\"\"**",
+      "message": "\"\"\"\"\"**\"",
+      "history": ""
+    },
+    {
+      "query": "\"\"\"x\"",
+      "message": "\"\"\"\"\"\"\"x\"\"\"",
+      "history": "\"x\""
+    },
+    {
+      "query": "\"\" c*",
+      "message": "\"\"\"\"\"\" AND \"c*\"",
+      "history": "\"c\"*"
+    },
+    {
+      "query": "\"\".\"x\"",
+      "message": "\"\"\"\"\".\"\"x\"\"\"",
+      "history": "\"x\""
+    },
+    {
+      "query": "\"\"　x",
+      "message": "\"\"\"\"\"\" AND \"x\"",
+      "history": "\"x\""
+    },
+    {
+      "query": "\"\"\t\u0000_",
+      "message": "\"\"\"\"\"\" AND \"_\"",
+      "history": "\"_\""
+    },
+    {
+      "query": "\"a*",
+      "message": "\"\"\"a*\"",
+      "history": "\"a\"*"
+    },
+    {
+      "query": "\"a**",
+      "message": "\"\"\"a**\"",
+      "history": "\"a\"*"
+    },
+    {
+      "query": "\"a\"",
+      "message": "\"\"\"a\"\"\"",
+      "history": "\"a\""
+    },
+    {
+      "query": "\"a\"x\"",
+      "message": "\"\"\"a\"\"x\"\"\"",
+      "history": "\"a\" AND \"x\""
+    },
+    {
+      "query": "\"a c*",
+      "message": "\"\"\"a\" AND \"c*\"",
+      "history": "\"a\" AND \"c\"*"
+    },
+    {
+      "query": "\"a.\"x\"",
+      "message": "\"\"\"a.\"\"x\"\"\"",
+      "history": "\"a\" AND \"x\""
+    },
+    {
+      "query": "\"a　x",
+      "message": "\"\"\"a\" AND \"x\"",
+      "history": "\"a\" AND \"x\""
+    },
+    {
+      "query": "\"a\t\u0000_",
+      "message": "\"\"\"a\" AND \"_\"",
+      "history": "\"a\" AND \"_\""
+    },
+    {
+      "query": "**",
+      "message": "\"**\"",
+      "history": ""
+    },
+    {
+      "query": "***",
+      "message": "\"***\"",
+      "history": ""
+    },
+    {
+      "query": "*\"",
+      "message": "\"*\"\"\"",
+      "history": ""
+    },
+    {
+      "query": "*\"x\"",
+      "message": "\"*\"\"x\"\"\"",
+      "history": "\"x\""
+    },
+    {
+      "query": "* c*",
+      "message": "\"*\" AND \"c*\"",
+      "history": "\"c\"*"
+    },
+    {
+      "query": "*.\"x\"",
+      "message": "\"*.\"\"x\"\"\"",
+      "history": "\"x\""
+    },
+    {
+      "query": "*　x",
+      "message": "\"*\" AND \"x\"",
+      "history": "\"x\""
+    },
+    {
+      "query": "*\t\u0000_",
+      "message": "\"*\" AND \"_\"",
+      "history": "\"_\""
+    },
+    {
+      "query": "a\"b*",
+      "message": "\"a\"\"b*\"",
+      "history": "\"a b\"*"
+    },
+    {
+      "query": "a\"b**",
+      "message": "\"a\"\"b**\"",
+      "history": "\"a b\"*"
+    },
+    {
+      "query": "a\"b\"",
+      "message": "\"a\"\"b\"\"\"",
+      "history": "\"a b\""
+    },
+    {
+      "query": "a\"b\"x\"",
+      "message": "\"a\"\"b\"\"x\"\"\"",
+      "history": "\"a b x\""
+    },
+    {
+      "query": "a\"b c*",
+      "message": "\"a\"\"b\" AND \"c*\"",
+      "history": "\"a b\" AND \"c\"*"
+    },
+    {
+      "query": "a\"b.\"x\"",
+      "message": "\"a\"\"b.\"\"x\"\"\"",
+      "history": "\"a b x\""
+    },
+    {
+      "query": "a\"b　x",
+      "message": "\"a\"\"b\" AND \"x\"",
+      "history": "\"a b\" AND \"x\""
+    },
+    {
+      "query": "a\"b\t\u0000_",
+      "message": "\"a\"\"b\" AND \"_\"",
+      "history": "\"a b\" AND \"_\""
+    },
+    {
+      "query": "🍀*",
+      "message": "\"🍀*\"",
+      "history": ""
+    },
+    {
+      "query": "🍀**",
+      "message": "\"🍀**\"",
+      "history": ""
+    },
+    {
+      "query": "🍀\"",
+      "message": "\"🍀\"\"\"",
+      "history": ""
+    },
+    {
+      "query": "🍀\"x\"",
+      "message": "\"🍀\"\"x\"\"\"",
+      "history": "\"x\""
+    },
+    {
+      "query": "🍀 c*",
+      "message": "\"🍀\" AND \"c*\"",
+      "history": "\"c\"*"
+    },
+    {
+      "query": "🍀.\"x\"",
+      "message": "\"🍀.\"\"x\"\"\"",
+      "history": "\"x\""
+    },
+    {
+      "query": "🍀　x",
+      "message": "\"🍀\" AND \"x\"",
+      "history": "\"x\""
+    },
+    {
+      "query": "🍀\t\u0000_",
+      "message": "\"🍀\" AND \"_\"",
+      "history": "\"_\""
+    },
+    {
+      "query": "a\u0000b*",
+      "message": "\"a\" AND \"b*\"",
+      "history": "\"a b\"*"
+    },
+    {
+      "query": "a\u0000b**",
+      "message": "\"a\" AND \"b**\"",
+      "history": "\"a b\"*"
+    },
+    {
+      "query": "a\u0000b\"",
+      "message": "\"a\" AND \"b\"\"\"",
+      "history": "\"a b\""
+    },
+    {
+      "query": "a\u0000b\"x\"",
+      "message": "\"a\" AND \"b\"\"x\"\"\"",
+      "history": "\"a b x\""
+    },
+    {
+      "query": "a\u0000b c*",
+      "message": "\"a\" AND \"b\" AND \"c*\"",
+      "history": "\"a b\" AND \"c\"*"
+    },
+    {
+      "query": "a\u0000b.\"x\"",
+      "message": "\"a\" AND \"b.\"\"x\"\"\"",
+      "history": "\"a b x\""
+    },
+    {
+      "query": "a\u0000b　x",
+      "message": "\"a\" AND \"b\" AND \"x\"",
+      "history": "\"a b\" AND \"x\""
+    },
+    {
+      "query": "a\u0000b\t\u0000_",
+      "message": "\"a\" AND \"b\" AND \"_\"",
+      "history": "\"a b\" AND \"_\""
+    }
+  ]
+}

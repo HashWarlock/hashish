@@ -171,6 +171,17 @@ async function browserCheck({ href, post }) {
     await search.press('Enter');
     await button('Build handoff').waitFor();
     assert.equal(await page.locator('#board h2').first().innerText(),'Weekend handoffs');
+    await page.keyboard.press('Control+k');
+    await page.locator('#message-search').fill('carrier weekend');
+    const match = page.locator('.message-result').filter({hasText:'Weekend handoffs'});
+    await match.first().waitFor();
+    await capture('vroom-search');
+    await match.first().click();
+    const hit = page.locator('.vroom-log .search-target');
+    await hit.waitFor();
+    assert.match(await hit.innerText(),/misses the weekend cutoff/);
+    assert.equal(await hit.getAttribute('data-entry-revision'),'2');
+    await capture('vroom-search-entry');
     assert.deepEqual(errors, []);
   } finally {
     await browser.close();
