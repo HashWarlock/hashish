@@ -17,7 +17,7 @@ Speech recognition needs a supported browser, a secure context and microphone ac
 
 ## Shortcuts
 
-Click a tile to give the dashboard keyboard focus. Text fields retain their normal editing keys.
+Click a tile to give the dashboard keyboard focus. Text fields retain their normal editing keys. When a pane cannot move or resize, Vroom shows a brief explanation and announces it to screen readers. Metric names include the product in the details view and screen-reader labels.
 
 | Action | Keys |
 | --- | --- |

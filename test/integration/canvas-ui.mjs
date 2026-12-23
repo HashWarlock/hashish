@@ -479,6 +479,65 @@ test('dashboard saves only personal layout fields and reopens a real room on dem
   assert.equal(await page.locator('#dashboard-host').count(),0);
 });
 
+test('dashboard names matching metrics by product in panes, details and Grid', async t => {
+  const {page} = await openMap(t);
+  const {state} = await dashboardPreferences(page);
+  state.tiles = [
+    {id:'metric:dispatch:components',size:'wide',pane:'y50a'},
+    {id:'metric:returns:components',size:'wide',pane:'y50b'},
+  ];
+  await page.locator('#dashboard').click();
+  const product = name => page.getByRole('button',{name:'Components · '+name+', 1 component',exact:true});
+  await product('Dispatch').waitFor();
+  await product('Dispatch').press('ArrowDown');
+  assert.equal(await product('Returns').getAttribute('aria-pressed'),'true');
+  await product('Returns').press('Enter');
+  await page.getByRole('dialog',{name:'Components · Returns',exact:true}).waitFor();
+  await page.keyboard.press('Escape');
+  await page.getByRole('button',{name:'Grid',exact:true}).click();
+  await page.locator('#dashboard-host .tiles:not(.tiled)').waitFor();
+  for (const name of ['Dispatch','Returns']) await product(name).waitFor();
+});
+
+test('dashboard announces blocked pane moves and resizes without opening chat or saving', async t => {
+  const {page} = await openMap(t);
+  const {state,tile,requests} = await dashboardPreferences(page);
+  state.tiles = [
+    {id:'product:dispatch',size:'wide',pane:'y90a'},
+    {id:'product:returns',size:'wide',pane:'y90b'},
+  ];
+  await page.locator('#dashboard').click();
+  const first = tile('product:dispatch');
+  const feedback = page.locator('#dashboard-host .pane-feedback[role=status]');
+  const chat = page.getByRole('button',{name:'Vroom chat',exact:true});
+  const draft = page.getByLabel('Dashboard command');
+  await draft.fill('Unsent draft');
+  await first.click();
+  const bar = await draft.boundingBox();
+  for (const [key,text] of [
+    ['ArrowLeft','No tile in that direction.'],
+    ['Control+Alt+ArrowRight','No divider on that axis.'],
+    ['Control+Alt+ArrowDown','Divider limit reached.'],
+  ]) {
+    await first.press(key);
+    assert.ok(await feedback.isVisible());
+    assert.equal(await feedback.textContent(),text);
+    assert.equal(await chat.getAttribute('aria-expanded'),'false');
+    assert.ok(await first.evaluate(el=>el.matches(':focus')));
+    assert.deepEqual(await draft.boundingBox(),bar);
+  }
+  await first.press('ArrowDown');
+  assert.equal(await feedback.textContent(),'');
+  const second = tile('product:returns');
+  assert.equal(await second.getAttribute('aria-pressed'),'true');
+  await second.press('ArrowRight');
+  await chat.click();
+  assert.equal(await feedback.textContent(),'');
+  await page.getByRole('log',{name:'Dashboard conversation'}).getByText('No divider on that axis.').waitFor();
+  assert.equal(await draft.inputValue(),'Unsent draft');
+  assert.deepEqual(requests,[{tool:'dashboard.read',args:{}}]);
+});
+
 test('dashboard metrics follow map grants, refresh visible counts and discard revoked rooms', async t => {
   let products;
   const {page} = await openMap(t,{prepare:(items,index) => {

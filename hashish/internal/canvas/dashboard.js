@@ -106,6 +106,7 @@ window.VroomDashboard = class VroomDashboard {
           </div>
         </div>
         <div class="notice" role="alert" hidden></div>
+        <div class="pane-feedback" role="status" aria-atomic="true"></div>
         <div class="workspace">
           <div class="tiles" role="group" aria-label="Dashboard tiles"></div>
           <div class="sizes" role="group" aria-label="Tile size">
@@ -298,6 +299,7 @@ window.VroomDashboard = class VroomDashboard {
   }
   destroy() {
     this.alive = false;
+    clearTimeout(this.feedbackTimer);
     this.cancel.abort();
     this.stopVoice();
     this.root.replaceChildren();
@@ -310,6 +312,18 @@ window.VroomDashboard = class VroomDashboard {
   alert(text='') {
     this.$('.notice').textContent = text;
     this.$('.notice').hidden = !text;
+  }
+  // Keep the explanation in history. Announce it once even when the log is closed.
+  blocked(text) {
+    this.say(text);
+    if (!this.chat.hidden) return;
+    this.clearFeedback();
+    this.$('.pane-feedback').textContent=text;
+    this.feedbackTimer=setTimeout(()=>this.clearFeedback(),4000);
+  }
+  clearFeedback() {
+    clearTimeout(this.feedbackTimer);
+    this.$('.pane-feedback').textContent='';
   }
   async persist() {
     this.dirty = true;
@@ -338,8 +352,8 @@ window.VroomDashboard = class VroomDashboard {
     } finally { this.saving = false; }
   }
   change(tiles,theme=this.state.theme,record=true,selected=this.selected) {
-    if (!tiles.length) return this.say('Keep at least one tile.');
-    if (tiles.length>48) return this.say('You can pin up to 48 tiles.');
+    if (!tiles.length) return this.blocked('Keep at least one tile.');
+    if (tiles.length>48) return this.blocked('You can pin up to 48 tiles.');
     paneTree(tiles);
     if (record) {
       if (this.history.length >= 30) this.history.shift();
@@ -352,7 +366,7 @@ window.VroomDashboard = class VroomDashboard {
   undo() {
     const prev = this.history.pop();
     if (prev) { this.zoomed=false;this.change(prev.tiles,prev.theme,false,prev.selected) }
-    else this.say('No changes to undo.');
+    else this.blocked('No changes to undo.');
   }
   reset() {
     if (!this.state) return;
@@ -361,10 +375,11 @@ window.VroomDashboard = class VroomDashboard {
     this.say('Default tiles restored.');
   }
   get tile() { return this.catalog.get(this.selected); }
+  tileLabel(t) { return [t.title,t.subtitle].filter(Boolean).join(' · '); }
   drawTile(t,size) {
     const card = this.button('',()=>this.select(t.id),'tile '+size);
     card.dataset.id = t.id;card.dataset.kind = t.kind;card.draggable = true;
-    card.setAttribute('aria-label',t.title + ', ' + t.value + ' ' + (t.unit || ''));
+    card.setAttribute('aria-label',this.tileLabel(t) + ', ' + t.value + ' ' + (t.unit || ''));
     if (this.tiled) this.drawWindow(card,t);
     else this.drawGridCard(card,t,size);
     card.ondblclick=()=>this.inspect();
@@ -484,10 +499,10 @@ window.VroomDashboard = class VroomDashboard {
   split(axis,tile) {
     if (!this.tile || !tile || tile.id===this.selected) return;
     const existing=this.state.tiles.find(t=>t.id===tile.id);
-    if (!existing && this.state.tiles.length>=48) return this.say('This dashboard has 48 tiles. Move an existing tile or remove one.');
+    if (!existing && this.state.tiles.length>=48) return this.blocked('This dashboard has 48 tiles. Move an existing tile or remove one.');
     const tiles=keepTiles(tilePanes(this.state.tiles),t=>t.id!==tile.id);
     const target=tiles.find(t=>t.id===this.selected);
-    if (target.pane.length>=48) return this.say('Maximum split depth reached. Select a larger pane.');
+    if (target.pane.length>=48) return this.blocked('Maximum split depth reached. Select a larger pane.');
     const path=target.pane+axis+'50';
     const next=tiles.flatMap(t=>t===target?[
       {...target,pane:path+'a'},{id:tile.id,size:existing?.size||tile.defaultSize||'small',pane:path+'b'}
@@ -503,7 +518,7 @@ window.VroomDashboard = class VroomDashboard {
     this.render();this.reveal();
   }
   balance() {
-    if (!this.tiled) return this.say('Switch to Panes to balance dividers.');
+    if (!this.tiled) return this.blocked('Switch to Panes to balance dividers.');
     const tiles=this.state.tiles.map(t=>({...t,pane:t.pane.replace(/[0-9]{2}/g,'50')}));
     if (tiles.some((t,i)=>t.pane!==this.state.tiles[i].pane)) this.change(tiles);
     this.say('Panes balanced.');
@@ -513,14 +528,15 @@ window.VroomDashboard = class VroomDashboard {
     const tiles=this.state.tiles.map(t=>!t.pane.startsWith(path)?t:
       {...t,pane:path+t.pane[path.length]+p+t.pane.slice(path.length+3)});
     if (tiles.some((t,i)=>t.pane!==this.state.tiles[i].pane)) this.change(tiles);
+    else if (ratio<10 || ratio>90) this.blocked('Divider limit reached.');
     if (focus) this.grid.querySelector('[data-path="'+path+'"]')?.focus({preventScroll:true});
   }
   shiftDivider(dir,step=5) {
-    if (!this.tiled || this.zoomed) return this.say('Show all panes to resize a divider.');
+    if (!this.tiled || this.zoomed) return this.blocked('Show all panes to resize a divider.');
     const path=this.state.tiles.find(t=>t.id===this.selected).pane;
     const axis=['left','right'].includes(dir)?'x':'y';
     const index=path.lastIndexOf(axis);
-    if (index<0) return this.say('No divider on that axis.');
+    if (index<0) return this.blocked('No divider on that axis.');
     this.setRatio(path.slice(0,index),Number(path.slice(index+1,index+3))+
       (['left','up'].includes(dir)?-step:step));
   }
@@ -645,6 +661,7 @@ window.VroomDashboard = class VroomDashboard {
   select(id) {
     const row=this.state.tiles.find(t=>t.id===id);
     if (!row) return;
+    this.clearFeedback();
     if (this.zoomed && id!==this.selected) { this.selected=id;this.render();return }
     this.selected=id;
     for (const card of this.grid.querySelectorAll('.tile')) {
@@ -676,7 +693,7 @@ window.VroomDashboard = class VroomDashboard {
   }
   step(dir,move=false) {
     if (!this.tile) return;
-    if (this.zoomed) return this.say('Exit zoom to select another tile.');
+    if (this.zoomed) return this.blocked('Exit zoom to select another tile.');
     const horizontal=dir==='left'||dir==='right';
     const sign=dir==='up'||dir==='left'?-1:1;
     const box=this.activeCard.getBoundingClientRect();
@@ -690,14 +707,14 @@ window.VroomDashboard = class VroomDashboard {
       const score=gap*8+primary+offset/4;
       if (score<best) { best=score;target=card.dataset.id; }
     }
-    if (!target) return this.say('No tile in that direction.');
+    if (!target) return this.blocked('No tile in that direction.');
     if (move) this.move(this.selected,target);
     else {this.select(target);this.reveal()}
     return true;
   }
   resize(size) {
     if (!this.tile) return;
-    if (this.tiled || this.zoomed) return this.say('Use a divider to resize panes. Tile sizes apply in Grid.');
+    if (this.tiled || this.zoomed) return this.blocked('Use a divider to resize panes. Tile sizes apply in Grid.');
     const current=this.state.tiles.find(t=>t.id===this.selected).size;
     const value=size || ({small:'wide',wide:'large',large:'small'})[current];
     if (current!==value) this.change(this.state.tiles.map(t=>t.id===this.selected?{...t,size:value}:t));
@@ -705,14 +722,14 @@ window.VroomDashboard = class VroomDashboard {
   remove() {
     if (!this.tile) return;
     const name=this.tile.title;
-    if (this.state.tiles.length<=1) return this.say('Keep at least one tile.');
+    if (this.state.tiles.length<=1) return this.blocked('Keep at least one tile.');
     this.zoomed=false;
     this.change(keepTiles(this.state.tiles,t=>t.id!==this.selected));
     this.say('Removed '+name+'. Undo restores it.');
   }
   add(t) {
     if (!this.state.tiles.some(row=>row.id===t.id)) {
-      if (this.state.tiles.length>=48) return this.say('You can pin up to 48 tiles.');
+      if (this.state.tiles.length>=48) return this.blocked('You can pin up to 48 tiles.');
       if (this.tiled) {
         const box=this.activeCard.getBoundingClientRect();
         return this.split(box.width>=box.height?'x':'y',t);
@@ -736,7 +753,7 @@ window.VroomDashboard = class VroomDashboard {
     if (t.open) parts.push(this.button(t.openLabel||'Open tile',()=>{
       this.modal.close();this.leave(t.open)
     },'primary'));
-    this.show(t.title,...parts);
+    this.show(this.tileLabel(t),...parts);
   }
   library(axis) {
     if (!this.state) return;
@@ -837,6 +854,7 @@ window.VroomDashboard = class VroomDashboard {
       top:top?'auto':anchor.bottom+8+'px',bottom:top?innerHeight-above+8+'px':'auto'});
   }
   toggleChat(show) {
+    this.clearFeedback();
     this.chat.hidden=!show;
     this.$('.chat-toggle').setAttribute('aria-expanded',String(show));
     if (show) {
