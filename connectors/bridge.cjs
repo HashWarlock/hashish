@@ -80,8 +80,33 @@ async function neo4j({ operation, productId, catalog, updates }) {
   }
 }
 
-async function run(line) {
-  const request = JSON.parse(line)
+// The parent keeps stdin open until we exit. Read only through the first
+// LF so an async stream cannot queue another pipe read on Windows. Decode
+// once, after collecting the whole frame, even if a UTF-8 character spans
+// multiple reads. The optional CR and required LF are outside the V limit.
+function readRequest() {
+  const { readSync } = require('node:fs')
+  const limit = 4 * 1024 * 1024
+  const frame = Buffer.allocUnsafe(limit + 2)
+  let offset = 0
+  while (offset < frame.length) {
+    const count = readSync(0, frame, offset, Math.min(4096, frame.length - offset), null)
+    if (!count) throw Error()
+    const lf = frame.subarray(offset, offset + count).indexOf(10)
+    if (lf >= 0) {
+      let end = offset + lf
+      if (end > 0 && frame[end - 1] === 13) end--
+      if (!end || end > limit) throw Error()
+      return new TextDecoder('utf-8', { fatal: true }).decode(frame.subarray(0, end))
+    }
+    offset += count
+    if (offset > limit && frame[limit] !== 13) throw Error()
+  }
+  throw Error()
+}
+
+async function run() {
+  const request = JSON.parse(readRequest())
   if (!['pull', 'publish'].includes(request.operation)) throw Error()
   const adapter = request.backend === 'mongodb' ? mongodb : neo4j
   const body = JSON.stringify(await adapter(request))
@@ -91,6 +116,4 @@ async function run(line) {
   process.stdout.write(Buffer.from(body).toString('base64'), () => process.exit(0))
 }
 
-// One newline-framed request so no platform-specific pipe close is required.
-require('node:readline').createInterface({ input: process.stdin })
-  .once('line', line => run(line).catch(() => process.exit(1)))
+run().catch(() => process.exit(1))

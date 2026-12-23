@@ -1,5 +1,6 @@
 module engine
 
+import encoding.base64
 import hashish.internal.broker { Broker, Skill }
 import hashish.internal.connectors { connector_publish, connector_pull }
 import hashish.internal.model { encode, field, parse_json, sha, str_field, valid_principal }
@@ -7,6 +8,7 @@ import hashish.internal.telemetry { RunTrace, audit_report, metrics, prometheus 
 import json2
 import os
 import rand
+import time
 
 // With Node available, exercise the actual embedded adapter against driver
 // stand-ins. No installed package or database connection is required.
@@ -84,6 +86,7 @@ exports.run = (query,params) => {
   assert.equal(JSON.parse(params.catalogJson).meta.id,params.productId)
   assert.equal(params.updates[0].observed,"😀")
 }')!
+	check_split_connector_frame(node, path)!
 	catalog := parse_json('{"meta":{"id":"orders"}}')!.as_map()
 	update := parse_json('{"productId":"orders","id":"a","observed":"😀"}')!
 	for backend in ['mongodb', 'neo4j'] {
@@ -102,6 +105,41 @@ exports.run = (query,params) => {
 	} else {
 		assert err.msg() == connectors.connector_failure
 	}
+}
+
+// Keep stdin open until the adapter exits, just like connector_call. Force
+// the first byte of a four-byte character to end the first 4096-byte read.
+fn check_split_connector_frame(node string, path string) ! {
+	mut env := {
+		'HASHSTACK_DRIVERS':     path
+		'HASHSTACK_MONGODB_URI': 'mongodb://127.0.0.1:27123'
+	}
+	$if windows { env['SystemRoot'] = os.getenv('SystemRoot') }
+	mut p := os.new_process(node)
+	p.set_args(['--input-type=commonjs', '--eval',
+		$embed_file('@VMODROOT/connectors/bridge.cjs').to_string()])
+	p.set_environment(env)
+	p.set_work_folder(path)
+	p.set_redirect_stdio()
+	p.run()
+	defer { p.close() }
+	assert p.pid > 0
+	prefix := '{"backend":"mongodb","operation":"pull","productId":"'
+	frame := ' '.repeat(4095 - prefix.len) + prefix + '😀"}\r\n'
+	p.stdin_write(frame[..4096])
+	p.stdin_write(frame[4096..])
+	timer := time.new_stopwatch()
+	for p.is_alive() {
+		if timer.elapsed() > 20 * time.second {
+			p.signal_kill()
+			p.wait()
+			return error('Connector did not finish a CRLF frame with stdin open')
+		}
+		time.sleep(5 * time.millisecond)
+	}
+	p.wait()
+	assert p.code == 0
+	assert p.stdout_slurp() == base64.encode_str('[{"productId":"😀"}]')
 }
 
 fn publication_host(root string, approval string) Host {
