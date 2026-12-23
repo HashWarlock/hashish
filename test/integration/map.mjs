@@ -1,6 +1,7 @@
 import { isolatedKeyring } from './keyring.mjs';
 import { modelFixture, exerciseGeneration } from './generation.mjs';
 import { exerciseRoomWorker } from './vroom-worker.mjs';
+import { exerciseRoomSupervisor } from './vroom-supervisor.mjs';
 import { measureVroom } from './vroom-quality.mjs';
 import { exerciseVroom } from './vroom.mjs';
 import { exerciseVroomLink } from './vroom-link.mjs';
@@ -200,11 +201,13 @@ export async function exerciseMap(t, cli, home, session, user, secrets) {
     await measureVroom(mapper, root);
     await exerciseGeneration(cli, root, command, first, peer, mapper, curator, model, file, policy, user);
 
-    await exerciseRoomWorker(cli, root, command, first, peer, mapper, model, secrets, blocked => {
+    const blockWorker = blocked => {
       const current = structuredClone(policy);
       current.principals[user].workflowOnly = blocked;
       writeFileSync(file, JSON.stringify(current));
-    });
+    };
+    await exerciseRoomWorker(cli, root, command, first, peer, mapper, model, secrets, blockWorker);
+    await exerciseRoomSupervisor(cli, root, command, first, mapper, model, secrets, blockWorker);
 
     // Existing sessions must respect a changed policy on the next call.
     await exerciseVroomLink(cli, root, first, mapper, curator, fork, secrets, () => {

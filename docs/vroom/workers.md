@@ -1,4 +1,4 @@
-# Run a worker for one Vroom
+# Run Vroom workers
 
 Use a room worker when a local application needs to process queued work for one room and stop it without abandoning an active turn. The room worker runs in the foreground under the signed-in user's broker grants. A parent process owns its standard input and reads the status stream.
 
@@ -7,8 +7,42 @@ Use a room worker when a local application needs to process queued work for one 
 | `hashish vroom drain` | Current product and actor | Attempt up to eight eligible tasks once, print the counts and exit |
 | `hashish vroom worker` | Current product and actor | Continue scanning with backoff up to 30 seconds |
 | `hashish vroom worker <id> [idle-seconds]` | One room, product, agent and signed-in principal | Stop after 300 idle seconds by default, shutdown or input closure |
+| `hashish vroom supervise [idle-seconds]` | Held rooms in the product | Launch on the first hold, retire idle rooms after release, and stop all workers on shutdown or input closure |
 
 `<id>` is the lowercase UUID from `hashish vroom list`. The optional idle interval accepts 1 through 86,400 whole seconds. Select the product with `--root` and its reviewed policy with `--policy` as needed. Keep the existing OAuth session in the OS credential store. The caller needs the [grants for Vroom execution](README.md#cli-and-broker). Provider-specific grants also apply to generation.
+
+## Supervise several rooms
+
+A local application can use one supervisor to keep its open rooms available for queued checks and model turns. Start `hashish vroom supervise 60 --root <product>` with redirected input and output pipes. Use the same launcher, reviewed policy and signed-in user as for the map. Wait for `{"kind":"ready"}`, then send one JSON object per line. Read stdout continuously.
+
+Replace the ID with a room from `hashish vroom list` and send a hold when the room opens.
+
+```json
+{"kind":"hold","id":"948727f0-d8f1-4dcd-85a7-64251d7824b1"}
+```
+
+A successful first hold reports `starting`, followed by `running` once the child is ready. A typical idle worker with one open view reports this state.
+
+```json
+{"kind":"state","id":"948727f0-d8f1-4dcd-85a7-64251d7824b1","holds":1,"status":"running","idle":true,"generation":1}
+```
+
+`idle` describes queue activity. A held room stays available even when idle. `generation` counts starts during the lifetime of this local address. It has no value as an access token. State changes can interleave across rooms, so match messages by `id`.
+
+| Request kind | Effect |
+| --- | --- |
+| `hold` | Add a reference for an open view. A second view shares the process. Holding a failed or suspended address preserves its state. |
+| `release` | Remove one reference. The last release clears suspension. Once unheld and idle, the worker can stop after the specified interval. |
+| `status` | Read a known address after rechecking access. |
+| `stop` | Ask the room to exit. A held address remains suspended until retry or the last release. |
+| `retry` | Clear suspension or failure. A new process starts only if the room is held and passes admission. |
+| `shutdown` | Omit the ID. Stop all workers and exit. Closing the controller input at a line boundary has the same effect. |
+
+Each command except `shutdown` takes exactly one `id` alongside `kind`. Rejected holds, invalid releases and unknown rooms return `{"kind":"denied","id":"…"}`. Malformed messages close the supervisor. Input lines have a limit of 512 bytes before the newline. The controller accepts up to 256 references per room, eight held or live addresses and 64 retained addresses. A clean, stopped, unheld record expires after one minute. A failed address stays failed until retry. To retire an unheld failure, retry with zero holds.
+
+The parent binds the product, user, agent, policy digest and room at launch. The child independently verifies the OS session and the binding. It rechecks access on each scan and claim. Control messages cannot select an executable, environment, provider or credential. `vroom stats` reports `vroom.supervise` lifetime separately from `vroom.worker`. A fatal error or crash requires explicit retry. An unexpected clean exit from a running worker permits one recovery per minute while held, subject to fresh authorization.
+
+On shutdown the parent closes child input. A running claim has five seconds of grace before forced termination. Normal lease and retry rules apply to interrupted work. The controller checks deadlines between synchronous operations, so a slow credential check can delay a timer. Windows uses a job object. Linux and macOS use dedicated process groups. Linux requires readable `/proc/self/fd` to isolate file descriptors. On Unix, cleanup covers descendants that stay in the group. Install only trusted extensions.
 
 ## Launch from a local application
 
@@ -61,7 +95,7 @@ Input lines are limited to 1,024 bytes before the newline. A partial line has fi
 
 The [pinned inventory](worker-api.json) covers both [Chord worker entry points](https://github.com/earendil-works/pi/tree/24110871cb139a4a4cfb77fcec32cc6ceb147708/packages/chord/src/node/workers). The [V slot](../../hashish/internal/chord/worker_slot.v) takes serialized events for one address. It distinguishes a 60-second connection deadline from readiness, tracks idle time, applies a five-second stop grace, and separates process exit from publication after outstanding commits settle. Stale incarnation numbers are rejected. One running-link loss can recover per minute. A crash or repeated loss leaves the address failed until retry or rollout.
 
-The room CLI uses the start, ready, idle, stop and settlement decisions with synchronous local operations. A parent launching the CLI owns process termination and restart. The other supervisor decisions have [deterministic event tests](../../hashish/internal/chord/worker_slot_test.v). Automatic route holds, build memoization, process tree supervision, cross-process watches, reading lock state without taking it, executable plugin hosting and hot reload remain open.
+The [held address](../../hashish/internal/chord/worker_route.v) and [foreground supervisor](../../hashish/internal/engine/supervisor.v) use the same state machine. [Native tests](../../hashish/internal/engine/supervisor_host_test.v) exercise process exit and replacement. [Signed-in tests](../../test/integration/vroom-supervisor.mjs) cover two queues, competing supervisors, release, retry and revocation. Build memoization, general host routes, cross-process watches, reading lock state without taking it, executable plugin hosting and hot reload remain open.
 
 The comparison reads Git objects from the pinned commit. It runs reviewed definitions for build set comparisons, error handling and message conversion. It never imports a plugin or launches a Pi worker.
 

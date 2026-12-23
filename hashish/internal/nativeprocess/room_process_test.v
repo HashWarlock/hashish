@@ -1,0 +1,262 @@
+module nativeprocess
+
+import os
+import rand
+import time
+
+const room_child = '--test-room-process'
+const room_private = 'HASHISH_TEST_ROOM_PARENT_ONLY'
+
+fn room_test_args() []string {
+	return [room_child, 'argv', '', 'two words', 'trailing slash\\', 'a"b', '\\\\"', 'tab\there',
+		'東京 🪐', '%SystemRoot%', r'$HOME', 'a&b|c']
+}
+
+fn room_test_env() map[string]string {
+	mut env := {
+		'HASHISH_TEST_ROOM_VISIBLE': 'allowed = 7'
+	}
+	$if windows {
+		env['SystemRoot'] = os.getenv('SystemRoot')
+		env['PATH'] = os.getenv('PATH')
+	}
+	return env
+}
+
+// Re-exec the test binary itself. No shell commands or external helpers.
+fn testsuite_begin() {
+	$if !windows {
+		if os.file_name(os.executable()) == 'room-test-extension' {
+			if !room_group_leader() {
+				mut refused := false
+				enter_room_group() or { refused = true }
+				if !refused { exit(24) }
+			}
+			os.fd_write(1, if room_group_leader() { 'own' } else { 'shared' })
+			time.sleep(20 * time.second)
+			exit(18)
+		}
+	}
+	if os.args.len < 3 || os.args[1] != room_child { return }
+	match os.args[2] {
+		'argv' {
+			if os.args[1..] != room_test_args() { exit(11) }
+			if os.getenv('HASHISH_TEST_ROOM_VISIBLE') != 'allowed = 7' { exit(12) }
+			if os.getenv(room_private) != '' { exit(13) }
+			os.fd_write(1, 'ok')
+			exit(0)
+		}
+		'exit' {
+			os.fd_write(1, 'final')
+			os.fd_write(2, 'private')
+			exit(19)
+		}
+		'extension' {
+			$if !windows {
+				if !room_group_leader() || room_interrupted() { exit(21) }
+				if os.args[4] == 'managed' {
+					enter_room_group() or { exit(25) }
+				}
+				mut task := launch(os.args[3], '/dev/null') or { exit(22) }
+				timer := time.new_stopwatch()
+				mut group := ''
+				for timer.elapsed() < 5 * time.second {
+					alive, chunk, _ := task.poll() or { break }
+					group += chunk
+					if !alive || group in ['shared', 'own'] { break }
+					time.sleep(time.millisecond)
+				}
+				// Simulate the extension exchange exhausting its time budget.
+				task.close()
+				os.fd_write(1, group + ':' + room_interrupted().str())
+				exit(0)
+			}
+			exit(23)
+		}
+		'burst' {
+			for _ in 0 .. 17 {
+				os.fd_write(1, 'o'.repeat(8193))
+				os.fd_write(2, 'e'.repeat(8191))
+			}
+			exit(0)
+		}
+		'hold' {
+			os.fd_write(1, 'R')
+			timer := time.new_stopwatch()
+			for timer.elapsed() < 20 * time.second {
+				data, eof := link_input() or { exit(14) }
+				if data != '' { exit(15) }
+				if eof {
+					os.fd_write(1, 'EOF')
+					exit(0)
+				}
+			}
+			exit(16)
+		}
+		else { exit(17) }
+	}
+}
+
+fn drain_room_test_child(mut child RoomProcess) !(string, int) {
+	timer := time.new_stopwatch()
+	mut output := ''
+	mut diagnostics := 0
+	for {
+		if timer.elapsed() > 10 * time.second { return error('Room process did not finish') }
+		alive, chunk, count := child.poll()!
+		assert chunk.len <= 4096 && count >= 0 && count <= 4096
+		output += chunk
+		diagnostics += count
+		if !alive { return output, diagnostics }
+		if chunk.len == 0 && count == 0 { time.sleep(time.millisecond) }
+	}
+	return error('Unexpected end of worker poll')
+}
+
+fn await_room_test_child(mut child RoomProcess) ! {
+	timer := time.new_stopwatch()
+	for {
+		if timer.elapsed() > 10 * time.second { return error('Room process did not start') }
+		alive, chunk, count := child.poll()!
+		assert alive && count == 0
+		if chunk == 'R' { break }
+		assert chunk == ''
+		time.sleep(time.millisecond)
+	}
+	// The child has nothing more to write until it receives EOF.
+	alive, chunk, count := child.poll()!
+	assert alive && chunk == '' && count == 0
+}
+
+fn test_room_process_executes_literal_argv_and_an_explicit_environment() ! {
+	previous := os.getenv_opt(room_private)
+	os.setenv(room_private, 'parent', true)
+	defer {
+		if value := previous {
+			os.setenv(room_private, value, true)
+		} else {
+			os.unsetenv(room_private)
+		}
+	}
+	mut child := launch_room(room_test_args(), room_test_env())!
+	defer { child.close() }
+	out, diagnostics := drain_room_test_child(mut child)!
+	assert child.finish() == 0
+	assert out == 'ok' && diagnostics == 0
+}
+
+fn test_room_process_reports_early_exit_and_drains_diagnostics_as_counts() ! {
+	mut child := launch_room([room_child, 'exit'], room_test_env())!
+	defer { child.close() }
+	out, diagnostics := drain_room_test_child(mut child)!
+	assert out == 'final' && diagnostics == 7
+	assert child.finish() != 0
+	child.shutdown()
+	child.close()
+}
+
+fn test_room_process_polls_full_pipes_in_bounded_chunks() ! {
+	mut child := launch_room([room_child, 'burst'], room_test_env())!
+	defer { child.close() }
+	out, diagnostics := drain_room_test_child(mut child)!
+	assert child.finish() == 0
+	assert out == 'o'.repeat(17 * 8193)
+	assert diagnostics == 17 * 8191
+}
+
+fn test_room_process_sibling_does_not_inherit_control_pipe() ! {
+	mut first := launch_room([room_child, 'hold'], room_test_env())!
+	defer { first.close() }
+	mut second := launch_room([room_child, 'hold'], room_test_env())!
+	defer { second.close() }
+	await_room_test_child(mut first)!
+	await_room_test_child(mut second)!
+	first.shutdown()
+	first.shutdown()
+	out, count := drain_room_test_child(mut first)!
+	assert first.finish() == 0 && out == 'EOF' && count == 0
+	alive, chunk, stderr_count := second.poll()!
+	assert alive && chunk == '' && stderr_count == 0
+	second.shutdown()
+	tail, diagnostics := drain_room_test_child(mut second)!
+	assert second.finish() == 0 && tail == 'EOF' && diagnostics == 0
+}
+
+fn test_room_process_kill_and_early_close_are_idempotent() ! {
+	mut child := launch_room([room_child, 'hold'], room_test_env())!
+	defer { child.close() }
+	mut sibling := launch_room([room_child, 'hold'], room_test_env())!
+	defer { sibling.close() }
+	await_room_test_child(mut child)!
+	await_room_test_child(mut sibling)!
+	child.kill()
+	child.kill()
+	assert child.finish() !in [0, 16], 'Child must be killed before its own timeout'
+	child.shutdown()
+	child.close()
+	if _, _, _ := child.poll() {
+		assert false, 'Polled after close'
+	}
+	sibling.shutdown()
+	out, count := drain_room_test_child(mut sibling)!
+	assert sibling.finish() == 0 && out == 'EOF' && count == 0
+	mut early := launch_room([room_child, 'hold'], room_test_env())!
+	early.close()
+	early.close()
+}
+
+fn test_room_process_rejects_unrepresentable_arguments_and_environment() {
+	bad := [u8(255)].bytestr()
+	for arg in ['bad\x00arg', bad] {
+		if mut child := launch_room([room_child, 'exit', arg], room_test_env()) {
+			child.close()
+			assert false
+		}
+	}
+	mut invalid := [{
+		'': 'value'
+	}, {
+		'a=b': 'c'
+	}, {
+		'a\x00b': 'c'
+	}, {
+		'a': 'b\x00c'
+	}, {
+		'a': bad
+	}, {
+		bad: 'a'
+	}]
+	$if windows {
+		invalid << {
+			'Path': 'one'
+			'PATH': 'two'
+		}
+	}
+	for env in invalid {
+		if mut child := launch_room([room_child, 'exit'], env) {
+			child.close()
+			assert false
+		}
+	}
+}
+
+fn test_room_process_managed_extension_timeout_requests_group_cleanup() ! {
+	$if !windows {
+		root := os.join_path(os.temp_dir(), 'room-group-' + rand.uuid_v4())
+		os.mkdir(root, mode: 0o700)!
+		defer { os.rmdir_all(root) or {} }
+		path := os.join_path(root, 'room-test-extension')
+		os.cp(os.executable(), path)!
+		os.chmod(path, 0o700)!
+		for mode in ['standalone', 'managed'] {
+			mut env := room_test_env()
+			env['HASHISH_ROOM_BINDING'] = 'synthetic'
+			mut child := launch_room([room_child, 'extension', path, mode], env)!
+			defer { child.close() }
+			out, count := drain_room_test_child(mut child)!
+			assert child.finish() == 0 && count == 0
+			assert out == if mode == 'managed' { 'shared:true' } else { 'own:false' }
+		}
+		assert !room_interrupted()
+	}
+}

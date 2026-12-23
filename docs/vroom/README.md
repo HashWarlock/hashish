@@ -44,10 +44,11 @@ hashish vroom run <id> <task-id>
 hashish vroom drain
 hashish vroom worker
 hashish vroom worker <id> [idle-seconds]
+hashish vroom supervise [idle-seconds]
 hashish vroom stats
 ```
 
-See [request examples, retry semantics and task recovery](../durable.md). For live updates, use the [follow example and local link protocol](link.md). The link streams base64 frames. [A worker started with a room ID](workers.md) uses a local control pipe and reports state changes as JSON lines. The product-wide worker continues in the foreground. Other commands print JSON. In the bundled registries the native steps map to the following skills. Custom registries may use different skill names. Each must be a single approved native step. A direct `map.view` grant is required throughout.
+See [request examples, retry semantics and task recovery](../durable.md). For live updates, use the [follow example and local link protocol](link.md). The link streams base64 frames. [A worker started with a room ID](workers.md) uses a local control pipe and reports state changes as JSON lines. [The supervisor](workers.md#supervise-several-rooms) can launch and manage several room workers on demand. The product-wide worker continues in the foreground. Other commands print JSON. In the bundled registries the native steps map to the following skills. Custom registries may use different skill names. Each must be a single approved native step. A direct `map.view` grant is required throughout.
 
 | Skill | Required steps beyond its own | Behavior |
 | --- | --- | --- |

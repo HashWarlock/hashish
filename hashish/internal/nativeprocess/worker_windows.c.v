@@ -90,6 +90,16 @@ pub fn launch(path string, input string) !Worker {
 		|| !C.SetHandleInformation(w.diagnostics, C.HANDLE_FLAG_INHERIT, 0) {
 		return error(failed)
 	}
+	w.job = C.CreateJobObjectW(0, 0)
+	if isnil(w.job) { return error(failed) }
+	w.start_in_job(handles, exe, cmd, env, folder, 0)!
+	ready = true
+	return w
+}
+
+// Both worker types launch suspended with an explicit stream allowlist.
+// The caller owns the stream handles and job, including all failure paths.
+fn (mut w Worker) start_in_job(handles [3]voidptr, exe &u16, cmd &u16, env &u16, folder &u16, extra u32) ! {
 	// Explicitly whitelist only the three child stream ends.
 	mut bytes := uint(0)
 	C.InitializeProcThreadAttributeList(0, 1, 0, &bytes)
@@ -108,10 +118,8 @@ pub fn launch(path string, input string) !Worker {
 	startup.StartupInfo.hStdInput = handles[0]
 	startup.StartupInfo.hStdOutput = handles[1]
 	startup.StartupInfo.hStdError = handles[2]
-	w.job = C.CreateJobObjectW(0, 0)
-	if isnil(w.job) { return error(failed) }
 	mut process := C.PROCESS_INFORMATION{}
-	flags := u32(C.EXTENDED_STARTUPINFO_PRESENT | C.CREATE_UNICODE_ENVIRONMENT | C.CREATE_SUSPENDED)
+	flags := u32(C.EXTENDED_STARTUPINFO_PRESENT | C.CREATE_UNICODE_ENVIRONMENT | C.CREATE_SUSPENDED) | extra
 	if !C.CreateProcessW(exe, cmd, 0, 0, true, flags, env, folder, &startup.StartupInfo, &process) {
 		return error(failed)
 	}
@@ -121,29 +129,38 @@ pub fn launch(path string, input string) !Worker {
 		C.TerminateProcess(w.process, 1)
 		return error(failed)
 	}
-	ready = true
-	return w
 }
 
-fn read_pipe(pipe voidptr) !string {
+// Distinguish a live but idle pipe (-1) from EOF (0), even when the
+// immediate worker has already exited and the job is still closing.
+fn read_pipe(pipe voidptr, buffer voidptr) !int {
 	mut available := C.DWORD(0)
 	if !C.PeekNamedPipe(pipe, 0, 0, 0, &available, 0) {
-		if C.GetLastError() == C.ERROR_BROKEN_PIPE { return '' }
+		if C.GetLastError() == C.ERROR_BROKEN_PIPE { return 0 }
 		return error('Worker pipe failed')
 	}
-	if available == 0 { return '' }
-	mut data := []u8{len: int_min(4096, int(available))}
+	if available == 0 { return -1 }
 	mut size := C.DWORD(0)
-	if !C.ReadFile(pipe, data.data, C.DWORD(data.len), &size, 0) {
+	if !C.ReadFile(pipe, buffer, C.DWORD(int_min(4096, int(available))), &size, 0) {
 		return error('Worker read failed')
 	}
-	return data[..int(size)].bytestr()
+	return int(size)
+}
+
+fn (mut w Worker) poll_streams() !(bool, string, int, bool) {
+	state := C.WaitForSingleObject(w.process, 0)
+	if state != C.WAIT_TIMEOUT && state != C.WAIT_OBJECT_0 { return error('Worker poll failed') }
+	mut buffer := [4096]u8{}
+	n := read_pipe(w.output, &buffer[0])!
+	output := if n > 0 { buffer[..n].bytestr() } else { '' }
+	// Never materialize diagnostic data as a string.
+	count := read_pipe(w.diagnostics, &buffer[0])!
+	return state == C.WAIT_TIMEOUT, output, int_max(0, count), n == 0 && count == 0
 }
 
 pub fn (mut w Worker) poll() !(bool, string, int) {
-	state := C.WaitForSingleObject(w.process, 0)
-	if state != C.WAIT_TIMEOUT && state != C.WAIT_OBJECT_0 { return error('Worker poll failed') }
-	return state == C.WAIT_TIMEOUT, read_pipe(w.output)!, read_pipe(w.diagnostics)!.len
+	alive, output, count, _ := w.poll_streams()!
+	return alive, output, count
 }
 
 pub fn (mut w Worker) finish() int {

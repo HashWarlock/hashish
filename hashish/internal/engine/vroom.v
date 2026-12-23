@@ -36,6 +36,10 @@ pub fn vroom_command(root string, policy string, args []string) !json2.Any {
 			if args.len == 2 && args[1] == '' { return error('Expected a plugin plan path') }
 			return roomplugins.report(root, args[1] or { '' })!
 		}
+		'supervise' {
+			serve_supervisor(root, policy, args[1] or { '300' })!
+			return json2.Any(json2.null)
+		}
 		'worker', 'drain' {
 			if args.len == 1 { return vroom_worker(root, policy, args[0] == 'worker')! }
 			serve_room_worker(root, policy, args[1], args[2] or { '300' })!

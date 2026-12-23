@@ -65,14 +65,15 @@ for (const row of ledger.api) {
   }
   assert.ok(['Matched','Adapted','Partial'].includes(status));
   assert.match(implementation,/^\w+$/);
-  if (row.symbol === 'workerMain') {
-    assert.equal(source,'../engine/room_worker.v');
-    assert.equal(test,'../../../test/integration/vroom-worker.mjs');
-    assert.equal(check,'exerciseRoomWorker');
+  if (row.symbol === 'workerMain' || row.symbol === 'createWorkers') {
+    const parent = row.symbol === 'createWorkers';
+    assert.equal(source, parent ? '../engine/supervisor.v' : '../engine/room_worker.v');
+    assert.equal(test, parent ? '../../../test/integration/vroom-supervisor.mjs' : '../../../test/integration/vroom-worker.mjs');
+    assert.equal(check, parent ? 'exerciseRoomSupervisor' : 'exerciseRoomWorker');
     assert.match(local(source),new RegExp('^fn ' + implementation + '\\(','m'));
     assert.match(local(test),new RegExp('^export async function ' + check + '\\(','m'));
   } else {
-    assert.match(source,/^worker_(?:control|runs|lock|slot)\.v$/);
+    assert.match(source,/^worker_(?:control|runs|lock|slot|route)\.v$/);
     assert.match(test,/^worker_\w+_test\.v$/);
     assert.match(check,/^test_\w+$/);
     assert.match(local(source),new RegExp('^pub (?:fn|struct|enum) ' + implementation + '\\b','m'));

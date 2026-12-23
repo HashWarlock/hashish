@@ -80,9 +80,10 @@ fn send_worker_event(message map[string]json2.Any) ! {
 }
 
 struct RoomWorker {
-	source MapSource
-	room   string
-	clock  time.StopWatch
+	source  MapSource
+	room    string
+	clock   time.StopWatch
+	managed bool
 mut:
 	slot chord.WorkerSlot
 	idle bool
@@ -167,12 +168,12 @@ fn (mut worker RoomWorker) run(initial []json2.Any) ! {
 		}
 		waiting_since = -1
 		reloads = 0
-		if pending.len == 0 && (now >= scan_at || worker.slot.idle_due(now)) {
+		if pending.len == 0 && (now >= scan_at || (!worker.managed && worker.slot.idle_due(now))) {
 			// Recheck access and the queue at the idle boundary. A turn
 			// submitted in the last polling interval keeps the worker up.
 			pending = scan_turns(worker.source, worker.room)!
 			if pending.len == 0 {
-				if worker.advance(.tick)! == .shutdown { break }
+				if !worker.managed && worker.advance(.tick)! == .shutdown { break }
 				delay = int_min(5000, delay * 2)
 				scan_at = worker.clock.elapsed().milliseconds() + delay
 			} else {
@@ -182,6 +183,13 @@ fn (mut worker RoomWorker) run(initial []json2.Any) ! {
 		}
 		if pending.len == 0 { continue }
 		run_candidate(worker.source, pending.pop_left())
+		$if !windows {
+			if worker.managed && nativeprocess.room_interrupted() {
+				// The claim settled. Let the supervisor retire the whole
+				// process group before another task can start.
+				return error('Managed extension interrupted')
+			}
+		}
 		if pending.len == 0 {
 			worker.flip(true)!
 			delay = 1000
@@ -205,16 +213,26 @@ fn start_room_worker(root string, policy string, room string, idle_ms int) ! {
 }
 
 fn run_room_worker(source MapSource, room string, idle_ms int) ! {
+	// The parent binds its signed-in principal and address. A sign-in
+	// change between admission and child startup must fail closed.
+	binding := os.getenv('HASHISH_ROOM_BINDING')
+	if binding != '' && binding != supervisor_binding(source, room) {
+		return error('Worker identity changed')
+	}
+	$if !windows {
+		if binding != '' { nativeprocess.enter_room_group()! }
+	}
 	// Verify the room exists and the principal has permission before
 	// creating any lock file. Claims always recheck this scan's results.
 	initial := scan_turns(source, room)!
 	mut owner := chord.lock_worker(source.root, source.product, room, source.host.actor, source.host.user)!
 	defer { owner.release() }
 	mut worker := RoomWorker{
-		source: source
-		room:   room
-		clock:  time.new_stopwatch()
-		slot:   chord.WorkerSlot{ idle_ms: idle_ms }
+		source:  source
+		room:    room
+		clock:   time.new_stopwatch()
+		slot:    chord.WorkerSlot{ idle_ms: idle_ms }
+		managed: binding != ''
 	}
 	worker.run(initial)!
 }

@@ -6,6 +6,7 @@ pub fn vroom_command(action string, argc int) bool
 			|| ((action == 'plugin-scan' || action == 'plugin-watch') && argc >= 2 && argc <= 4)
 			|| ((action == 'list' || action == 'stats' || action == 'drain') && argc == 1)
 			|| (action == 'worker' && argc >= 1 && argc <= 3)
+			|| (action == 'supervise' && (argc == 1 || argc == 2))
 			|| ((action == 'show' || action == 'search' || action == 'handoff' || action == 'generate' || action == 'write' || action == 'create') && argc == 2)
 			|| ((action == 'watch' || action == 'context' || action == 'run' || action == 'link') && argc == 3)
 			|| ((action == 'history' || action == 'file') && (argc == 3 || argc == 4))
@@ -15,6 +16,7 @@ pub fn vroom_command(action string, argc int) bool
 	if action == 'plugin-plan' { return argc == 1 || argc == 2 }
 	if action == 'plugin-scan' || action == 'plugin-watch' { return argc >= 2 && argc <= 4 }
 	if action == 'worker' { return argc >= 1 && argc <= 3 }
+	if action == 'supervise' { return argc == 1 || argc == 2 }
 	if action == 'list' || action == 'stats' || action == 'drain' { return argc == 1 }
 	if action == 'show' || action == 'search' || action == 'handoff' || action == 'generate' || action == 'write' || action == 'create' { return argc == 2 }
 	if action == 'files' || action == 'checkout' { return argc == 2 || argc == 3 }

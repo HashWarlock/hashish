@@ -285,9 +285,13 @@
       "entries": [
         "./workers"
       ],
-      "status": "Open",
-      "behavior": "Registers a host route and starts workers for requested addresses.",
-      "scope": "General route registration, worker bundling and on-demand process creation remain open."
+      "status": "Partial",
+      "behavior": "A local controller starts one native worker per held Vroom, supervises it and coordinates shutdown across rooms.",
+      "scope": "Custom host kinds, worker base builds and Pi host routing remain open.",
+      "implementation": "serve_supervisor",
+      "source": "../engine/supervisor.v",
+      "test": "../../../test/integration/vroom-supervisor.mjs",
+      "check": "exerciseRoomSupervisor"
     },
     {
       "symbol": "WorkerState",
@@ -295,13 +299,13 @@
       "entries": [
         "./workers"
       ],
-      "implementation": "WorkerStatus",
-      "source": "worker_slot.v",
-      "test": "worker_slot_test.v",
-      "check": "test_worker_slot_start_deadline_ends_at_connection_before_ready",
+      "implementation": "WorkerView",
+      "source": "worker_route.v",
+      "test": "worker_route_test.v",
+      "check": "test_worker_route_failure_persists_across_holds_until_retry",
       "status": "Partial",
-      "behavior": "Tracks starting, running, stopping and failed states for a worker. An empty slot represents absence.",
-      "scope": "The status enum omits process IDs, public failure details and timestamps from the observable state."
+      "behavior": "Streams states, hold counts, activity and a process-local generation for each requested room.",
+      "scope": "The local stream omits process IDs, error details and timestamps. Pi watch subscriptions remain open."
     },
     {
       "symbol": "Workers",
@@ -309,13 +313,13 @@
       "entries": [
         "./workers"
       ],
-      "implementation": "WorkerSlot",
-      "source": "worker_slot.v",
-      "test": "worker_slot_test.v",
-      "check": "test_worker_slot_rollout_before_ready_and_serial_reloads_use_actual_reports",
+      "implementation": "WorkerRoute",
+      "source": "worker_route.v",
+      "test": "worker_route_test.v",
+      "check": "test_worker_route_stop_suspension_lasts_until_retry_or_final_release",
       "status": "Partial",
-      "behavior": "A single slot handles lifecycle decisions, serial reloads, exit settlement and retry.",
-      "scope": "The host-wide state watch, route holders, shared build and coordinated shutdown remain open."
+      "behavior": "Holds share an address. Releasing the last hold starts idle retirement. Stop suspends a held route and retry can resume it.",
+      "scope": "Host state watches, shared builds and coordinated plugin rollouts remain open."
     },
     {
       "symbol": "WorkersBuilt",

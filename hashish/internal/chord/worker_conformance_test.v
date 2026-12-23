@@ -103,8 +103,8 @@ fn test_pinned_worker_export_inventory() ! {
 	assert counts == {
 		'Matched': 1
 		'Adapted': 11
-		'Partial': 4
-		'Open':    10
+		'Partial': 5
+		'Open':    9
 	}
 }
 
