@@ -31,7 +31,7 @@ const terminalErrors = [
   {prompt:'Check the monthly schedule',status:503,chunked:true,
     error:{type:'overloaded',message:'Monthly usage limit reached. provider-private-detail'}},
 ];
-const privateFailure = /provider-private-detail|insufficient_quota|Monthly usage limit reached|rate_limit_exceeded|context_length_exceeded|providerLimit|httpStatus/i;
+const privateFailure = /private-fixture-marker|provider-private-detail|insufficient_quota|Monthly usage limit reached|rate_limit_exceeded|context_length_exceeded|providerLimit|httpStatus/i;
 
 function providerError(prompt, attempt) {
   if (attempt === 1) {
@@ -43,15 +43,20 @@ function providerError(prompt, attempt) {
 }
 
 function assertLocalRequest(body, streaming) {
+  const prompt = body.messages.at(-1).content;
+  const selected = [selectedQuestion,wrongAnswer].includes(prompt);
   const keys = ['max_tokens','messages','model','stream'];
   if (streaming) keys.push('stream_options');
-  assert.deepEqual(Object.keys(body).sort(), keys);
-  const selected = [selectedQuestion,wrongAnswer].includes(body.messages.at(-1).content);
+  if (selected || prompt==='Review one route.') {
+    keys.push('reasoning_effort');
+    assert.equal(body.reasoning_effort,selected ? 'high' : 'none');
+  }
+  assert.deepEqual(Object.keys(body).sort(), keys.sort());
   assert.equal(body.model, choiceIds[selected ? 1 : 0]);
   assert.equal(body.stream, streaming);
   assert.equal(body.max_tokens, 256);
   if (streaming) assert.deepEqual(body.stream_options, {include_usage:true});
-  assert.deepEqual(body.messages[0], {role:'system',content:instructions});
+  assert.deepEqual(body.messages[0], {role:'system',content:selected ? instructions.replace(/ \/no_think$/,'') : instructions});
   assert.equal(body.messages[1].role, 'user');
   assert.equal(body.messages.at(-1).role, 'user');
   for (const turn of body.messages.slice(1)) {
@@ -78,6 +83,7 @@ export async function modelFixture(home, policy, first, streaming = false) {
       catch (e) { fixtureError = e; res.writeHead(500); res.end(); return; }
     }
     const prompt = body.messages.at(-1).content;
+    const privateChannel = prompt===selectedQuestion ? {reasoning_content:'private-fixture-marker'} : {};
     const example = completions.find(c=>c.prompt===prompt);
     const reason = example?.reason ?? 'stop';
     const content = prompt === 'Decline this response' ? 'Bearer abcdefghijklmnopqrstuvwxyz0123456789' : example?.text ?? answer;
@@ -93,6 +99,7 @@ export async function modelFixture(home, policy, first, streaming = false) {
       const part = (delta,finish_reason = null) => event({choices:[{index:0,delta,finish_reason}]});
       const cut = content === answer ? content.indexOf(' ', 10) : content.length - 1;
       res.writeHead(200, {'content-type':'text/event-stream'});
+      if (prompt===selectedQuestion) res.write(part({role:'assistant',...privateChannel}));
       res.write(part({role:'assistant',content:content.slice(0,cut)}));
       // The browser/CLI must see a durable prefix before the provider
       // sends any additional text, the usage report or the stop marker.
@@ -113,7 +120,7 @@ export async function modelFixture(home, policy, first, streaming = false) {
         event({choices:[],usage}) + 'data: [DONE]\n\n');
       return;
     }
-    const payload = JSON.stringify(failure ? {error:failure.error} : { model, choices:[{finish_reason:reason,message:{role:'assistant',content}}], usage });
+    const payload = JSON.stringify(failure ? {error:failure.error} : { model, choices:[{finish_reason:reason,message:{role:'assistant',content,...privateChannel}}], usage });
     if (failure?.chunked) {
       // Split a permanent-limit marker across HTTP chunks, independent of TCP packet boundaries.
       const cut = payload.indexOf('usage') + 2;
@@ -148,7 +155,7 @@ export async function modelFixture(home, policy, first, streaming = false) {
     fragment.tools.push('ext.model-wait');
     fragment.agents.mapper.push('local_wait');
     const choice = join(dir,'ext.model-choice');
-    await run('.tools/v/v',['-cc','gcc','-d','local_model_choices','-d','local_model_finish',
+    await run('.tools/v/v',['-cc','gcc','-d','local_model_choices','-d','local_model_thinking','-d','local_model_finish',
       ...(streaming ? ['-d','local_model_stream'] : []),'-d','local_model_port=' + server.address().port,
       '-o',choice,'examples/extensions/local-model'],{timeout:120000});
     chmodSync(choice,0o700);
@@ -184,6 +191,8 @@ export async function exerciseGeneration(cli, root, command, first, peer, mapper
   const product = (await mapper.post('map.view')).products[0];
   assert.deepEqual(product.providers.map(p => p.name), ['local_reply','local_wait','review_choice']);
   assert.deepEqual(product.providers.map(p=>p.modelIds), [undefined,undefined,choiceIds]);
+  assert.deepEqual(product.providers.map(p=>p.thinkingLevels),[undefined,undefined,{
+    [choiceIds[0]]:['off'],[choiceIds[1]]:['off','high']}]);
   assert.ok(product.permissions.includes('vroom.generate'));
   assert.equal((await curator.post('map.view')).products[0].providers, undefined);
   const { id } = await command(first,'vroom','create','Product owner handoff');
@@ -960,29 +969,43 @@ async function exerciseModelIds(root,command,first,mapper,curator,fixture,policy
   const start = fixture.calls.length;
   const provider = 'review_choice';
   const [fast,review] = choiceIds;
-  const setting = {id,action:'set_provider',revision:1,requestId:randomUUID(),provider,modelId:review};
-  const prompt = {id,revision:2,requestId:randomUUID(),provider,modelId:review,prompt:selectedQuestion};
+  const choice = {provider,modelId:review,thinkingLevel:'medium',runThinkingLevel:'high'};
+  const simple = {provider,modelId:fast,thinkingLevel:'medium',runThinkingLevel:'off'};
+  const setting = {id,action:'set_provider',revision:1,requestId:randomUUID(),...choice};
+  const prompt = {id,revision:2,requestId:randomUUID(),...choice,prompt:selectedQuestion};
   const write = (args,status=200)=>mapper.post('vroom.write',args,status);
   const generate = (args,status=200)=>mapper.post('vroom.generate',args,status);
   const read = ()=>mapper.post('vroom.read',{id});
   const execute = (taskId,status=200)=>mapper.post('vroom.run',{id,taskId},status);
-  const hidden = value=>assert.doesNotMatch(JSON.stringify(value),/review_choice|qwen3:1\.7b|defaultModelId|defaultProvider/);
+  const hidden = value=>assert.doesNotMatch(JSON.stringify(value),/review_choice|qwen3:1\.7b|defaultModelId|defaultProvider|thinkingLevel/i);
   await curator.post('vroom.write',setting,403);
   for (const modelId of [undefined,null,false,1,{},[], '',review.toUpperCase(),review+' ','qwen3:4b']) {
     await write({...setting,modelId},403);
   }
+  // The worker supports both off and high. Substituting off for a
+  // medium request must fail even though off is separately approved.
+  const invalid = [
+    {thinkingLevel:undefined}, {runThinkingLevel:undefined},
+    {thinkingLevel:undefined,runThinkingLevel:undefined},
+    {thinkingLevel:null}, {thinkingLevel:false}, {runThinkingLevel:[]},
+    {thinkingLevel:'LOW'}, {thinkingLevel:'medium '}, {thinkingLevel:'auto'},
+    {runThinkingLevel:'off'}, {runThinkingLevel:'medium'}, {thinkingLevel:'off'}
+  ];
+  for (const change of invalid) await write({...setting,...change},403);
   await write({...setting,provider:''},403);
   await write({...setting,provider:'local_reply'},403);
   assert.equal((await read()).revision,1);
   const accepted = await write(setting);
   assert.equal(accepted.revision,2);
   assert.deepEqual(await write(setting),accepted);
-  await write({...setting,modelId:fast},403);
+  await write({...setting,...simple},403);
+  await write({...setting,thinkingLevel:'low'},403);
   const saved = await read();
   assert.equal(saved.defaultModelId,review);
   assert.equal(saved.defaultProvider,provider);
   assert.deepEqual(await mapper.post('vroom.read',{id,providerSetting:true}),
-    {id,revision:2,product:'dispatch',archived:false,defaultProvider:provider,defaultModelId:review});
+    {id,revision:2,product:'dispatch',archived:false,defaultProvider:provider,defaultModelId:review,
+      defaultThinkingLevel:'medium',defaultRunThinkingLevel:'high'});
   hidden(saved.entries);
   hidden(await mapper.post('vroom.context',{id,revision:2}));
   hidden(await curator.post('vroom.read',{id}));
@@ -991,6 +1014,7 @@ async function exerciseModelIds(root,command,first,mapper,curator,fixture,policy
   // Remove just one ID while keeping the same skill, agent and binary.
   const reduced = structuredClone(policy);
   reduced.extensions['ext.model-choice'].modelIds=[fast];
+  delete reduced.extensions['ext.model-choice'].thinkingLevels[review];
   const file=join(root,'one-model.json');
   writeFileSync(file,JSON.stringify(reduced));
   const {approvalDigest} = await command(first,'review','--policy',file);
@@ -1002,31 +1026,56 @@ async function exerciseModelIds(root,command,first,mapper,curator,fixture,policy
   writeFileSync(replay,JSON.stringify(setting));
   await assert.rejects(command(limited,'vroom','write',replay,'--policy',file),e=>e.code===1 && !e.stdout);
 
+  // Grant changes can also affect the resolution without withdrawing
+  // the ID or the old effective level. The saved approval is then stale.
+  const reranked = structuredClone(policy);
+  reranked.extensions['ext.model-choice'].thinkingLevels[review]=['off','medium','high'];
+  const changedFile=join(root,'new-level.json');
+  writeFileSync(changedFile,JSON.stringify(reranked));
+  const newGrant=await command(first,'review','--policy',changedFile);
+  const changed={...first,HASHSTACK_POLICY_SHA256:newGrant.approvalDigest};
+  const stale=await command(changed,'vroom','show',id,'--policy',changedFile);
+  hidden(stale);
+  assert.equal(stale.providerUnavailable,true);
+  await assert.rejects(command(changed,'vroom','write',replay,'--policy',changedFile),e=>e.code===1 && !e.stdout);
+  for (const change of invalid) await generate({...prompt,...change},403);
+  await generate({...prompt,provider:'local_reply',modelId:undefined},403);
   for (const modelId of [undefined,null,'','qwen3:4b','other']) await generate({...prompt,modelId},403);
   await generate({...prompt,provider:'local_reply'},403);
   const queued=await generate(prompt);
   assert.deepEqual(await generate(prompt),queued);
-  await generate({...prompt,modelId:fast},403);
-  await write({...setting,revision:queued.revision,requestId:randomUUID(),modelId:fast});
+  await generate({...prompt,...simple},403);
+  await generate({...prompt,thinkingLevel:'low'},403);
+  await write({...setting,revision:queued.revision,requestId:randomUUID(),...simple});
   const pending=await read();
   assert.equal(pending.tasks[0].modelId,review);
   assert.equal(pending.defaultModelId,fast);
+  assert.equal(pending.defaultRunThinkingLevel,'off');
+  assert.equal(pending.tasks[0].thinkingLevel,'medium');
+  assert.equal(pending.tasks[0].runThinkingLevel,'high');
+  hidden(pending.entries.filter(e=>e.action==='set_provider'));
+  assert.doesNotMatch(JSON.stringify(pending.entries),/thinkingLevel/i);
   assert.equal(fixture.calls.length,start);
   const skipped=await command(limited,'vroom','drain','--policy',file);
   assert.equal(skipped.selected,0);
+  assert.equal((await command(changed,'vroom','drain','--policy',changedFile)).selected,0);
   assert.equal(fixture.calls.length,start);
   const done=await execute(queued.taskId);
   assert.equal(done.tasks[0].status,'completed');
   assert.equal(done.tasks[0].result.model,review);
+  assert.equal(fixture.calls.at(-1).body.reasoning_effort,'high');
+  assert.doesNotMatch(JSON.stringify(done),/private-fixture-marker|reasoning_content/);
   assert.equal(fixture.calls.at(-1).body.model,review);
   assert.equal(fixture.calls.at(-1).key,queued.taskId);
   assert.ok(!JSON.stringify(fixture.calls.at(-1).body.messages).includes(review));
-  const small=await generate({...prompt,revision:done.revision,requestId:randomUUID(),modelId:fast,prompt:'Review one route.'});
+  const small=await generate({...prompt,revision:done.revision,requestId:randomUUID(),...simple,prompt:'Review one route.'});
   assert.deepEqual(await command(first,'vroom','drain'),{selected:1,completed:1,failed:0});
   const fastDone=await read();
   assert.equal(fastDone.tasks.at(-1).id,small.taskId);
   assert.equal(fastDone.tasks.at(-1).result.model,fast);
   assert.equal(fixture.calls.at(-1).body.model,fast);
+  assert.equal(fixture.calls.at(-1).body.reasoning_effort,'none');
+  assert.doesNotMatch(JSON.stringify(fixture.calls.at(-1).body),/private-fixture-marker|thinkingLevel/i);
   const mismatch=await generate({...prompt,revision:fastDone.revision,requestId:randomUUID(),prompt:wrongAnswer});
   await execute(mismatch.taskId,403);
   const result=await execute(mismatch.taskId);
@@ -1040,5 +1089,6 @@ async function exerciseModelIds(root,command,first,mapper,curator,fixture,policy
   const usage=(await command(first,'vroom','stats')).usageByModel.models.filter(m=>m.provider===provider);
   assert.deepEqual(usage.map(m=>m.model).sort(),choiceIds);
   assert.ok(usage.every(m=>m.responses===1));
+  console.log('Signed-in thinking levels, stale offers, worker effort and private channel isolation passed');
   console.log('Signed-in model IDs, exact replay, registry withdrawal, usage and response mismatch passed');
 }

@@ -286,6 +286,11 @@ fn test_invalid_stored_provider_cannot_be_used_or_forked() ! {
 		parse_json('{"provider":"worker.local","modelId":""}')!,
 		parse_json('{"provider":"worker.local","modelId":23}')!,
 		parse_json('{"provider":"worker.local","modelId":"fast","other":false}')!,
+		parse_json('{"provider":"worker.local","modelId":"fast","thinkingLevel":"high"}')!,
+		parse_json('{"provider":"worker.local","modelId":"fast","runThinkingLevel":"off"}')!,
+		parse_json('{"provider":"worker.local","modelId":"fast","thinkingLevel":1,"runThinkingLevel":"off"}')!,
+		parse_json('{"provider":"worker.local","modelId":"fast","thinkingLevel":"off","runThinkingLevel":"OFF"}')!,
+		parse_json('{"provider":"worker.local","modelId":"fast","thinkingLevel":"off","runThinkingLevel":"off","x":1}')!,
 		parse_json('{"provider":"","modelId":"fast"}')!] {
 		id := create(root)!
 		mut summary := checked_summary(chord.read(root, 'shop', id)!, 'shop')!
@@ -302,6 +307,66 @@ fn test_invalid_stored_provider_cannot_be_used_or_forked() ! {
 		branch['sourceRevision'] = 2
 		deny(root, branch)
 	}
+}
+
+fn test_thinking_levels_require_both_values_and_an_explicit_model() ! {
+	root := sample_root()
+	defer { os.rmdir_all(root) or {} }
+	id := create(root)!
+	for operation in ['set_provider', 'generate'] {
+		mut args := if operation == 'generate' { inference(id, 1) } else { provider_edit(id, 1, 'model.local') }
+		args['thinkingLevel'] = 'medium'
+		args['runThinkingLevel'] = 'high'
+		if _ := validate(args, operation) { assert false, 'Missing model' }
+		args['modelId'] = 'team/model'
+		assert validate(args, operation)! == 1
+		for key in ['thinkingLevel', 'runThinkingLevel'] {
+			mut bad := args.clone()
+			bad.delete(key)
+			if _ := validate(bad, operation) { assert false, 'Missing ${key}' }
+			for value in [json2.Any(json2.null), json2.Any(false), json2.Any(1), json2.Any([]json2.Any{}),
+				json2.Any(map[string]json2.Any{}), json2.Any(''), json2.Any('OFF'), json2.Any('max '),
+				json2.Any(' medium'), json2.Any('low\n'), json2.Any('automatic'), json2.Any('x-high')] {
+				bad[key] = value
+				if _ := validate(bad, operation) { assert false, 'Invalid ${key}' }
+			}
+		}
+		args['provider'] = ''
+		if _ := validate(args, operation) { assert false, 'Levels on a clear' }
+	}
+	assert current_revision(root, 'shop', id)! == 1
+}
+
+fn test_thinking_choice_is_atomic_private_and_bound_to_the_receipt() ! {
+	root := sample_root()
+	defer { os.rmdir_all(root) or {} }
+	actor := person('a')
+	id := create(root)!
+	mut args := provider_edit(id, 1, 'worker.operations')
+	args['modelId'] = 'operations-deep'
+	args['thinkingLevel'] = 'xhigh'
+	args['runThinkingLevel'] = 'high'
+	receipt := set_provider(root, 'shop', actor, args, fn () ! {})!
+	assert set_provider(root, 'shop', actor, args, fn () ! {})! == receipt
+	for key in ['thinkingLevel', 'runThinkingLevel'] {
+		mut changed := args.clone()
+		changed[key] = 'max'
+		if _ := set_provider(root, 'shop', actor, changed, fn () ! {}) { assert false }
+	}
+	for view in [receipt, read(root, 'shop', id)!, json2.Any(list(root, 'shop')!),
+		json2.Any(watch(root, 'shop', id, 0, 10)!), export_transcript(root, 'shop', id, 2)!] {
+		raw := encode(view)
+		for value in ['worker.operations', 'operations-deep', 'xhigh', '"high"', 'thinkingLevel',
+			'runThinkingLevel', 'defaultThinkingLevel', 'defaultRunThinkingLevel'] {
+			assert !raw.contains(value)
+		}
+	}
+	assert chord.read(root, 'shop', id)!.docs[default_provider_key]!.as_map().len == 4
+	set_provider(root, 'shop', actor, provider_edit(id, 2, ''), fn () ! {})!
+	assert set_provider(root, 'shop', actor, args, fn () ! {})! == receipt
+	assert provider_setting(root, 'shop', id)!.as_map().len == 4
+	assert read_with_provider(root, 'shop', id)! == read(root, 'shop', id)!
+	assert current_revision(root, 'shop', id)! == 3
 }
 
 fn test_model_choice_requires_an_exact_pair_and_keeps_both_fields_private() ! {
@@ -1388,4 +1453,50 @@ fn test_withdrawn_model_ids_do_not_starve_approved_work_on_the_same_provider() !
 		assert turns.len == 1
 		assert str_field(turns[0].as_map(), 'taskId') == str_field(approved, 'requestId')
 	}
+}
+
+fn test_queue_filters_both_thinking_levels_before_the_scan_limit() ! {
+	root := sample_root()
+	defer { os.rmdir_all(root) or {} }
+	id := create(root)!
+	actor := person('a')
+	provider := 'model.local'
+	model_id := 'team/review'
+	assert queue_choice(provider, '', '', '') == provider
+	assert queue_choice(provider, model_id, '', '') == queue_model(provider, model_id)
+	// The old approvals allowed a different requested level, a different
+	// effective level, or worker selection without an explicit level.
+	cases := [['high', 'high'], ['medium', 'medium'], ['', ''], ['off', 'off'], ['medium', 'high']]
+	mut tasks := []string{}
+	for i, levels in cases {
+		mut args := inference(id, i + 1)
+		args['modelId'] = model_id
+		if levels[0] != '' {
+			args['thinkingLevel'] = levels[0]
+			args['runThinkingLevel'] = levels[1]
+		}
+		receipt := generate(root, 'shop', actor, args)!
+		tasks << str_field(receipt.as_map(), 'taskId')
+		if i == 4 {
+			assert generate(root, 'shop', actor, args)! == receipt
+			for key in ['thinkingLevel', 'runThinkingLevel'] {
+				mut changed := args.clone()
+				changed[key] = 'low'
+				if _ := generate(root, 'shop', actor, changed) { assert false }
+			}
+		}
+	}
+	for i, levels in cases {
+		allowed := [queue_choice(provider, model_id, levels[0], levels[1])]
+		for found in [pending_for(root, 'shop', actor, 1, allowed)!,
+			pending_in_room(root, 'shop', actor, id, 1, allowed)!] {
+			assert found.len == 1 && str_field(found[0].as_map(), 'taskId') == tasks[i]
+		}
+	}
+	for event in watch(root, 'shop', id, 1, 10)! {
+		assert 'thinkingLevel' !in event.as_map() && 'runThinkingLevel' !in event.as_map()
+	}
+	claimed := claim(root, 'shop', actor, id, tasks.last())!.as_map()
+	assert str_field(claimed, 'thinkingLevel') == 'medium'
+	assert str_field(claimed, 'runThinkingLevel') == 'high'
 }

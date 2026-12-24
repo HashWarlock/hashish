@@ -101,6 +101,50 @@ fn test_follow_up_keeps_the_exact_model_including_legacy_absence() ! {
 	assert current_revision(root, 'shop', legacy)! == 2
 }
 
+fn test_follow_up_keeps_both_thinking_levels_on_the_same_model() ! {
+	root := os.join_path(os.temp_dir(), 'thinking-chain-' + rand.uuid_v4())
+	defer { os.rmdir_all(root) or {} }
+	id := follow_room(root)!
+	mut first := follow_turn(id, 1, '')
+	first['modelId'] = 'local.model'
+	first['thinkingLevel'] = 'medium'
+	first['runThinkingLevel'] = 'high'
+	parent := str_field(generate(root, 'shop', follow_owner, first)!.as_map(), 'taskId')
+	mut next := follow_turn(id, 2, parent)
+	next['modelId'] = 'local.model'
+	if _ := generate(root, 'shop', follow_owner, next) { assert false }
+	for changed in [['high', 'high'], ['medium', 'medium'], ['off', 'off']] {
+		next['thinkingLevel'] = changed[0]
+		next['runThinkingLevel'] = changed[1]
+		if _ := generate(root, 'shop', follow_owner, next) { assert false }
+	}
+	next['thinkingLevel'] = 'medium'
+	next['runThinkingLevel'] = 'high'
+	receipt := generate(root, 'shop', follow_owner, next)!
+	child := str_field(receipt.as_map(), 'taskId')
+	follow_answer(root, id, parent)!
+	ready := follow_info(root, id, child)!
+	place_follow_up(root, 'shop', follow_owner, id, ready, sha('answer'))!
+	follow_answer(root, id, child)!
+	info := follow_info(root, id, child)!
+	assert str_field(info, 'status') == 'completed'
+	assert str_field(info, 'thinkingLevel') == 'medium' && str_field(info, 'runThinkingLevel') == 'high'
+	assert generate(root, 'shop', follow_owner, next)! == receipt
+	for event in watch(root, 'shop', id, 0, 100)! {
+		assert 'thinkingLevel' !in event.as_map() && 'runThinkingLevel' !in event.as_map()
+	}
+	// Even explicit off is a change to a previously unspecified level.
+	legacy := follow_room(root)!
+	mut plain := follow_turn(legacy, 1, '')
+	plain['modelId'] = 'local.model'
+	job := str_field(generate(root, 'shop', follow_owner, plain)!.as_map(), 'taskId')
+	mut extra := follow_turn(legacy, 2, job)
+	extra['modelId'] = 'local.model'
+	extra['thinkingLevel'] = 'off'
+	extra['runThinkingLevel'] = 'off'
+	if _ := generate(root, 'shop', follow_owner, extra) { assert false }
+}
+
 fn test_follow_up_commits_once_at_the_answer_across_retries_and_restarts() ! {
 	root := os.join_path(os.temp_dir(), 'follow-' + rand.uuid_v4())
 	defer { os.rmdir_all(root) or {} }

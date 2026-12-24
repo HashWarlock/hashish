@@ -33,6 +33,37 @@ mut:
 	items []string
 }
 
+fn test_private_reasoning_deltas_never_become_answers_or_previews() ! {
+	for field in ['reasoning', 'reasoning_content', 'thinking'] {
+		mut updates := &Updates{}
+		mut stream := CompletionStream{
+			separate_reasoning: true
+			forward: fn [mut updates] (_ string, _ string, fragment string) ! { updates.items << fragment }
+		}
+		hidden := '"' + field + '":"private-detail"'
+		start := first_event.replace('"content":"First 🌅"', hidden)
+		stream.wire(stream_head.bytes(), u64(stream_head.len))!
+		stream.body(start.bytes(), 200)!
+		assert updates.items.len == 0 && stream.content == '' && stream.deltas == 0
+		body := next_event.replace('"content":', hidden + ',"content":') + stop_event + usage_event + end_event
+		stream.body(body.bytes(), 200)!
+		assert updates.items == [' second.']
+		assert stream.finish()!.text == ' second.'
+		assert !json2.encode(stream.finish()!).contains('private-detail')
+	}
+	for invalid in [first_event.replace('"content":', '"reasoning":{},"content":'),
+		first_event.replace('First 🌅', '<Thi') + next_event.replace(' second.', 'nk>private-detail'),
+		first_event.replace('"content":"First 🌅"', '"thinking":"private-detail"') +
+		stop_event.replace('"stop"', '"length"') + usage_event.replace('tokens":2', 'tokens":0')] {
+		mut stream := CompletionStream{
+			separate_reasoning: true
+			forward: fn (_ string, _ string, fragment string) ! { assert !fragment.contains('private-detail') }
+		}
+		stream.wire(stream_head.bytes(), u64(stream_head.len))!
+		if _ := stream.body(invalid.bytes(), 200) { assert false }
+	}
+}
+
 fn test_receive_fragments_split_inside_utf8_crlf_and_json() ! {
 	mut updates := &Updates{}
 	mut stream := CompletionStream{
@@ -163,8 +194,8 @@ fn test_preview_failure_stops_consuming_stream() ! {
 	assert false, 'Expected preview failure'
 }
 
-const worker_request = '{"protocol":1,"kind":"tool","name":"ext.model-local","input":{"requestId":"d7f72a44-a6f0-4c0b-a7e8-ac25c182d0c6","prompt":"Fixture","context":{}}}'
-const interrupted_reply = '{"protocol":1,"name":"ext.model-local","failure":{"interrupted":true}}'
+const worker_request = '{"protocol":1,"kind":"tool","name":"' + provider + '","input":{"requestId":"d7f72a44-a6f0-4c0b-a7e8-ac25c182d0c6","prompt":"Fixture","context":{}}}'
+const interrupted_reply = '{"protocol":1,"name":"' + provider + '","failure":{"interrupted":true}}'
 
 fn test_stream_finish_reply_and_previews_follow_the_worker_build() ! {
 	first := first_event.replace('First 🌅', 'Answer')
@@ -205,7 +236,7 @@ fn test_stream_finish_reply_and_previews_follow_the_worker_build() ! {
 		expected := if i < 3 { 'Answer' } else { '' }
 		tokens := if i < 3 { '2' } else { '0' }
 		assert previews.items == if i < 3 { ['Answer'] } else { []string{} }
-		assert reply == '{"protocol":1,"name":"ext.model-local","output":{"text":"' + expected +
+		assert reply == '{"protocol":1,"name":"' + provider + '","output":{"text":"' + expected +
 			'","model":"qwen3:0.6b","inputTokens":11,"outputTokens":' + tokens + finish + '}}'
 	}
 }
@@ -263,7 +294,7 @@ fn test_status_is_verified_across_any_header_split_before_streaming() ! {
 				return stream.finish()!
 			}
 			reply := extension.respond[Prompt, Answer](worker_request, .tool, provider, run)!
-			assert reply == '{"protocol":1,"name":"ext.model-local","failure":{"httpStatus":' + status + '}}'
+			assert reply == '{"protocol":1,"name":"' + provider + '","failure":{"httpStatus":' + status + '}}'
 		}
 	}
 	for invalid in ['401x', '40.', '4000', '39x', '300', '600', '503\nBody: fake'] {
@@ -327,7 +358,7 @@ fn test_stream_checks_complete_chunked_error_without_forwarding_fragments() ! {
 		}
 		reply := extension.respond[Prompt, Answer](worker_request, .tool, provider, run)!
 		suffix := if i < 2 { ',"providerLimit":true' } else { '' }
-		assert reply == '{"protocol":1,"name":"ext.model-local","failure":{"httpStatus":503' + suffix + '}}'
+		assert reply == '{"protocol":1,"name":"' + provider + '","failure":{"httpStatus":503' + suffix + '}}'
 	}
 }
 

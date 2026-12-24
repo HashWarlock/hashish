@@ -21,6 +21,7 @@ fn stored_task(snapshot chord.Snapshot, id string) !map[string]json2.Any {
 	record := snapshot.docs['task-' + id] or { return error('Unknown Vroom task') }
 	task := record.as_map()
 	if str_field(task, 'id') != id { return error('Inconsistent Vroom task') }
+	if !valid_thinking_choice(task) { return error('Invalid stored Vroom thinking levels') }
 	if 'modelId' in task {
 		model_id := str_field(task, 'modelId')
 		if str_field(task, 'kind') != 'generation' || !valid_name(str_field(task, 'provider'))
@@ -65,9 +66,11 @@ fn edit_task(root string, product string, snapshot chord.Snapshot, mut summary m
 			for key in ['provider', 'prompt', 'contextDigest', 'policyDigest'] {
 				task[key] = field(entry, key)
 			}
-			if 'modelId' in entry {
-				task['modelId'] = field(entry, 'modelId')
-				entry.delete('modelId')
+			for key in ['modelId', 'thinkingLevel', 'runThinkingLevel'] {
+				if key in entry {
+					task[key] = field(entry, key)
+					entry.delete(key)
+				}
 			}
 			if 'wakeAt' in entry || 'waitForRelease' in entry {
 				hold_generation(mut entry, mut task, time.now().unix_milli())!

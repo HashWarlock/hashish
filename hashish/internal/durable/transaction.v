@@ -223,7 +223,9 @@ fn write_attempt(root string, product string, actor string, args map[string]json
 	for key, value in args {
 		// Settings and file bodies belong only to their versioned documents.
 		// The request fingerprint still covers them to reject altered retries.
-		if action == 'set_provider' && key in ['provider', 'modelId'] { continue }
+		if action == 'set_provider' && key in ['provider', 'modelId', 'thinkingLevel', 'runThinkingLevel'] {
+			continue
+		}
 		if key !in ['id', 'content', 'edits', 'comments'] { entry[key] = value }
 	}
 	entry['actor'] = actor
@@ -244,10 +246,9 @@ fn write_attempt(root string, product string, actor string, args map[string]json
 		'set_provider' {
 			provider := str_field(args, 'provider')
 			if 'modelId' in args {
-				put[default_provider_key] = {
-					'provider': field(args, 'provider')
-					'modelId':  field(args, 'modelId')
-				}
+				mut choice := map[string]json2.Any{}
+				for key in choice_fields(args) { choice[key] = field(args, key) }
+				put[default_provider_key] = choice
 			} else if provider != '' {
 				put[default_provider_key] = provider
 			}

@@ -13,7 +13,7 @@ fn test_provider_settings_match_pi_agent_documents() ! {
 	fixture := parse_json(raw)!.as_map()
 	assert str_field(fixture, 'revision') == '24110871cb139a4a4cfb77fcec32cc6ceb147708'
 	steps := field(fixture, 'steps').as_array()
-	assert steps.len == 65
+	assert steps.len == 100
 	root := os.join_path(os.temp_dir(), 'provider-settings-' + rand.uuid_v4())
 	defer { os.rmdir_all(root) or {} }
 	actor := 'reviewer@' + sha('reviewer')
@@ -21,6 +21,8 @@ fn test_provider_settings_match_pi_agent_documents() ! {
 	mut writes := 0
 	mut clears := 0
 	mut pairs := 0
+	mut levels := 0
+	mut resolved := 0
 	mut resets := 0
 	for i, item in steps {
 		step := item.as_map()
@@ -60,26 +62,33 @@ fn test_provider_settings_match_pi_agent_documents() ! {
 		assert field(narrow, 'archived') == json2.Any(false)
 		assert field(narrow, 'revision').int() == revision
 		assert field(view, 'revision').int() == revision
-		// A provider-only choice has no model ID. Clearing omits both.
+		// Explicit off survives independently of the default when omitted.
 		public_view := read(root, 'shop', id)!.as_map()
-		for key in ['defaultProvider', 'defaultModelId'] {
+		mut choices := 0
+		for key in ['defaultProvider', 'defaultModelId', 'defaultThinkingLevel', 'defaultRunThinkingLevel'] {
 			assert key !in public_view
 			assert (key in narrow) == (key in step) && (key in view) == (key in step)
 			if key in step {
+				choices++
 				assert field(narrow, key) == field(step, key), 'Lookup ${key} at step ${i}'
 				assert field(view, key) == field(step, key), 'Read ${key} at step ${i}'
 			}
 		}
-		choices := int('defaultProvider' in step) + int('defaultModelId' in step)
+		if 'defaultThinkingLevel' in step {
+			levels++
+			if field(step, 'defaultThinkingLevel') != field(step, 'defaultRunThinkingLevel') { resolved++ }
+		}
 		assert narrow.len == 4 + choices && view.len == public_view.len + choices
 		for key, value in public_view {
 			assert value == field(view, key)
 		}
 		for entry in field(public_view, 'entries').as_array() {
 			assert 'provider' !in entry.as_map() && 'modelId' !in entry.as_map()
+			assert 'thinkingLevel' !in entry.as_map() && 'runThinkingLevel' !in entry.as_map()
 		}
 	}
-	assert ids.len == 13 && writes == 22 && clears == 5 && pairs == 6 && resets == 3
+	assert ids.len == 22 && writes == 33 && clears == 6 && pairs == 16 && resets == 4
+	assert levels == 28 && resolved == 13
 }
 
 fn provider_timings(ns []i64) json2.Any {

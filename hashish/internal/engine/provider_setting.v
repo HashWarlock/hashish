@@ -7,10 +7,10 @@ import json2
 
 // A setting changes the initial selection in Ask model. Generation still
 // requires the client to name a worker and submit the reviewed revision.
-fn (h Harness) require_provider_setting(actor string, skills map[string]string, provider string, model_id string) ! {
+fn (h Harness) require_provider_setting(actor string, skills map[string]string, choice TurnChoice) ! {
 	if !contracts.provider_setting('vroom.read' in skills, 'vroom.write' in skills,
-		'vroom.generate' in skills, 'vroom.run' in skills, provider == '',
-		provider != '' && h.approved_model(actor, provider, model_id)) {
+		'vroom.generate' in skills, 'vroom.run' in skills, choice.provider == '',
+		choice.provider != '' && h.approved_model(actor, choice)) {
 		return error('Model provider setting denied')
 	}
 }
@@ -22,8 +22,9 @@ fn (h Harness) save_room_provider(host Host, args map[string]json2.Any, skills m
 	if 'modelId' in args && (provider == '' || !valid_model_id(model_id)) {
 		return error('Invalid Vroom model selection')
 	}
-	h.require_provider_setting(host.actor, skills, provider, model_id)!
-	return durable.set_provider(h.root, h.broker.product_id, host.actor + '@' + host.user, args, fn [h, host, provider, model_id] () ! {
+	choice := turn_choice(args)
+	h.require_provider_setting(host.actor, skills, choice)!
+	return durable.set_provider(h.root, h.broker.product_id, host.actor + '@' + host.user, args, fn [h, host, choice] () ! {
 		if host.identify()!.principal()! != host.user { return error('Vroom account changed') }
 		current := host.open(h.root, false)!
 		access := current.grants(host.user, host.actor)!
@@ -31,7 +32,7 @@ fn (h Harness) save_room_provider(host Host, args map[string]json2.Any, skills m
 			return error('Model provider policy changed')
 		}
 		current.require_provider_setting(host.actor, current.map_skills(host.actor, access.workflow_only),
-			provider, model_id)!
+			choice)!
 	})!
 }
 
@@ -52,13 +53,20 @@ fn (h Harness) room_with_provider(host Host, id string, setting_only bool) !json
 	if current.broker.product_id != h.broker.product_id || current.broker.pin != h.broker.pin
 		|| 'vroom.read' !in skills { return error('Vroom read access changed') }
 	if setting_only && 'vroom.generate' !in skills { return error('Model provider access changed') }
-	model_id := str_field(room.as_map(), 'defaultModelId')
-	if provider == '' || ('vroom.generate' in skills && current.approved_model(host.actor, provider, model_id)) {
+	choice := TurnChoice{
+		provider:     provider
+		model_id:     str_field(room.as_map(), 'defaultModelId')
+		thinking:     str_field(room.as_map(), 'defaultThinkingLevel')
+		run_thinking: str_field(room.as_map(), 'defaultRunThinkingLevel')
+	}
+	if provider == '' || ('vroom.generate' in skills && current.approved_model(host.actor, choice)) {
 		return room
 	}
 	mut result := room.as_map().clone()
 	result.delete('defaultProvider')
 	result.delete('defaultModelId')
+	result.delete('defaultThinkingLevel')
+	result.delete('defaultRunThinkingLevel')
 	if 'vroom.generate' in skills { result['providerUnavailable'] = true }
 	return result
 }

@@ -83,6 +83,60 @@ fn reject_model_input(worker Manifest, args map[string]json2.Any) {
 	}
 }
 
+fn with_thinking(candidate string, levels string) string {
+	return candidate.replace('"input":{', '"thinkingLevels":' + levels + ',"input":{"thinkingLevel":"string",')
+}
+
+fn test_thinking_registry_is_complete_ordered_and_bound_to_each_model() ! {
+	choices := selectable(model_candidate, '["small","large"]')
+	all := ['off', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max']
+	levels := '{"large":' + json2.encode(all) + ',"small":["off"]}'
+	declared := with_thinking(choices, levels)
+	worker := approved_model(declared)!
+	assert worker.model_interface()
+	assert worker.thinking_levels['small']! == ['off']
+	assert worker.thinking_levels['large']! == all
+	assert worker.allows_thinking('small', 'off')
+	assert !worker.allows_thinking('small', 'high')
+	assert !worker.allows_thinking('missing', 'off')
+	assert !worker.allows_thinking('large', '')
+	for level in all { assert worker.allows_thinking('large', level) }
+	for bad in ['null', 'true', '[]', '{}', '{"small":["off"]}', '{"small":["off"],"other":["high"]}',
+		'{"small":["off"],"large":["high"],"third":["low"]}'] {
+		if _ := approved_model(with_thinking(choices, bad)) { assert false, bad }
+	}
+	for bad in ['null', '1', '"off"', '[]', '{}', '[null]', '[1]', '[""]', '["HIGH"]',
+		'["other"]', '["off","off"]', '["high","low"]', '["medium","max","xhigh"]'] {
+		if _ := approved_model(declared.replace('["off"]', bad)) { assert false, bad }
+	}
+	for bad in [with_thinking(model_candidate, levels), declared.replace('"thinkingLevel":"string",', ''),
+		declared.replace('"thinkingLevel":"string"', '"thinkingLevel":"integer"'),
+		declared.replace('"thinkingLevel"', '"runThinkingLevel"'),
+		choices.replace('"input":{', '"input":{"thinkingLevel":"string",')] {
+		if _ := approved_model(bad) { assert false, bad }
+	}
+}
+
+fn test_worker_receives_only_the_reviewed_effective_thinking_level() ! {
+	choices := selectable(model_candidate, '["small","large"]')
+	worker := approved_model(with_thinking(choices, '{"small":["off"],"large":["off","high"]}'))!
+	before := approved_model(choices)!
+	base := '{"requestId":"id","prompt":"Question","context":{},"modelId":"large"}'
+	prefix := base[..base.len - 1] + ',"thinkingLevel":'
+	valid := prefix + '"high"}'
+	assert worker.input_model(parse_json(valid)!.as_map())! == 'large'
+	assert worker.input_model(parse_json(valid.replace('high', 'off').replace('large', 'small'))!.as_map())! == 'small'
+	assert before.input_model(parse_json(base)!.as_map())! == 'large'
+	reject_model_input(before, parse_json(valid)!.as_map())
+	for invalid in [base, valid.replace('large', 'small'), valid.replace('"modelId":"large",', ''),
+		valid.replace('thinkingLevel', 'runThinkingLevel'), prefix + '"high","runThinkingLevel":"off"}'] {
+		reject_model_input(worker, parse_json(invalid)!.as_map())
+	}
+	for bad in ['""', '"High"', '"low"', '"high "', 'true', 'null', '1', '{}', '[]'] {
+		reject_model_input(worker, parse_json(prefix + bad + '}')!.as_map())
+	}
+}
+
 fn test_model_argument_checks_precede_direct_or_generation_launch() ! {
 	legacy := approved_model(model_candidate)!
 	worker := approved_model(selectable(model_candidate, '["local"]'))!

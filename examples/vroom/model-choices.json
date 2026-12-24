@@ -5,8 +5,9 @@
       "kind": "tool",
       "digest": "sha256:REPLACE_WITH_REVIEWED_BINARY_DIGEST",
       "modelIds": ["qwen3:0.6b", "qwen3:1.7b"],
+      "thinkingLevels": { "qwen3:0.6b": ["off"], "qwen3:1.7b": ["off", "high"] },
       "retry": { "enabled": true, "maxRetries": 3, "baseDelayMs": 2000, "maxAgentDelayMs": 60000 },
-      "input": { "requestId": "string", "prompt": "string", "context": "object", "modelId": "string" },
+      "input": { "requestId": "string", "prompt": "string", "context": "object", "modelId": "string", "thinkingLevel": "string" },
       "output": { "text": "string", "model": "string", "inputTokens": "integer", "outputTokens": "integer", "stopReason": "string" }
     }
   },

@@ -330,8 +330,13 @@ async function openVroom(t, mobile = false, providers = [], worker) {
   const usage = {responses:0,inputTokens:0,outputTokens:0};
   const stats = {operations:[{action:'vroom.read',completed:12,failure:2,denied:0,p50Ms:3,p95Ms:10,p99Ms:11}]};
   const actor = 'mapper@' + product.user;
-  const approved = ({provider,modelId}) => product.providers.some(p => p.name === provider &&
-    (p.modelIds ? p.modelIds.includes(modelId) : modelId === undefined));
+  const approved = ({provider,modelId,thinkingLevel,runThinkingLevel}) => product.providers.some(p => {
+    if (p.name !== provider || (p.modelIds ? !p.modelIds.includes(modelId) : modelId !== undefined)) return false;
+    if (!p.thinkingLevels) return thinkingLevel === undefined && runThinkingLevel === undefined;
+    const offered = p.thinkingLevels[modelId], asked = thinkingNames.indexOf(thinkingLevel);
+    return asked >= 0 && offered?.length &&
+      runThinkingLevel === (offered.find(name => thinkingNames.indexOf(name) >= asked) || offered.at(-1));
+  });
   function clearSleep(task) {
     delete task.wakeAt;
     delete task.waitForRelease;
@@ -361,7 +366,8 @@ async function openVroom(t, mobile = false, providers = [], worker) {
     room.activeTasks = room.tasks.filter(t => ['pending','running','sleeping'].includes(t.status)).length;
     room.pinCount = room.pins.length;
     room.entries.push({ ...args, actor, at, revision: room.revision });
-    product.vrooms = [...rooms.values()].map(({entries, pins, tasks, defaultProvider, defaultModelId, providerUnavailable, ...summary}) => summary);
+    product.vrooms = [...rooms.values()].map(({entries, pins, tasks, defaultProvider, defaultModelId,
+      defaultThinkingLevel, defaultRunThinkingLevel, providerUnavailable, ...summary}) => summary);
   };
   await page.route(origin + '/api', async route => {
     const request = route.request().postDataJSON();
@@ -386,8 +392,8 @@ async function openVroom(t, mobile = false, providers = [], worker) {
     const room = rooms.get(args.id);
     if (!room) return deny();
     if (tool === 'vroom.read' && args.providerSetting) {
-      const {id,product,revision,archived,defaultProvider,defaultModelId,providerUnavailable} = room;
-      return json({id,product,revision,archived,defaultProvider,defaultModelId,providerUnavailable});
+      const {id,product,revision,archived,defaultProvider,defaultModelId,defaultThinkingLevel,defaultRunThinkingLevel,providerUnavailable} = room;
+      return json({id,product,revision,archived,defaultProvider,defaultModelId,defaultThinkingLevel,defaultRunThinkingLevel,providerUnavailable});
     }
     if (tool === 'vroom.read') return json(room);
     if (tool === 'vroom.run') {
@@ -430,14 +436,20 @@ async function openVroom(t, mobile = false, providers = [], worker) {
     }
     if (args.revision !== room.revision) return deny();
     if (tool === 'vroom.write' && args.action === 'set_provider') {
-      const {provider,modelId,...entry}=args;
-      if (room.archived || (provider==='' ? modelId!==undefined : !approved(args)) ||
+      const {provider,modelId,thinkingLevel,runThinkingLevel,...entry}=args;
+      const empty = [modelId,thinkingLevel,runThinkingLevel].every(v=>v===undefined);
+      if (room.archived || (provider==='' ? !empty : !approved(args)) ||
           !['vroom.generate','vroom.run'].every(k=>product.permissions.includes(k))) return deny();
       delete room.providerUnavailable;
       if (provider) room.defaultProvider=provider;
       else delete room.defaultProvider;
       if (modelId!==undefined) room.defaultModelId=modelId;
       else delete room.defaultModelId;
+      if (thinkingLevel!==undefined) Object.assign(room,{defaultThinkingLevel:thinkingLevel,defaultRunThinkingLevel:runThinkingLevel});
+      else {
+        delete room.defaultThinkingLevel;
+        delete room.defaultRunThinkingLevel;
+      }
       add(room,entry);
       return json({product:product.id,id:room.id,revision:room.revision,action:args.action,requestId:args.requestId});
     }
@@ -453,9 +465,10 @@ async function openVroom(t, mobile = false, providers = [], worker) {
     }
     if (tool === 'vroom.generate') {
       if (!approved(args)) return deny();
-      const {requestId,provider,modelId,prompt,afterTaskId} = args;
+      const {requestId,provider,modelId,thinkingLevel,runThinkingLevel,prompt,afterTaskId} = args;
       const task = {id:requestId,actor,kind:'generation',provider,prompt,status:'pending',attempt:0};
       if (modelId!==undefined) task.modelId=modelId;
+      if (thinkingLevel!==undefined) Object.assign(task,{thinkingLevel,runThinkingLevel});
       const timing = {};
       if ('wakeAt' in args || 'waitForRelease' in args) {
         if (afterTaskId || ('waitForRelease' in args && args.waitForRelease !== true) ||
@@ -467,6 +480,7 @@ async function openVroom(t, mobile = false, providers = [], worker) {
       if (afterTaskId) {
         const previous = room.tasks.find(t => t.id === afterTaskId);
         if (previous?.actor !== actor || previous.provider !== provider || previous.modelId !== modelId ||
+            previous.thinkingLevel !== thinkingLevel || previous.runThinkingLevel !== runThinkingLevel ||
             !['pending','running'].includes(previous.status) || room.tasks.some(t => t.waitingFor === afterTaskId)) return deny();
         Object.assign(task,{afterTaskId,waitingFor:afterTaskId});
       }
@@ -1098,6 +1112,7 @@ test('Reset context reviews a shared continuation note and sends a single revisi
   assert.equal(room.resetRevision,room.revision);
 });
 
+const thinkingNames = ['off','minimal','low','medium','high','xhigh','max'];
 const modelProviders = [
   {name:'worker.summary',description:'Summarize approved product context.'},
   {name:'worker.operations',description:'Review operations evidence.'},
@@ -5333,5 +5348,192 @@ test('Vroom model IDs recheck a redacted default when its approval returns at th
   assert.equal(await picker.inputValue(),optionB);
   assert.equal(room.revision,revision);
   assert.equal(reads(),before+1);
+  assert.ok(!calls.some(c=>c.tool==='vroom.generate'));
+});
+
+const thinkingProvider=()=>({...multiProvider(),thinkingLevels:{[modelA]:['off'],[modelB]:['off','high']}});
+
+test('mobile thinking menu reviews requested and effective levels, remembers the request and clears both',async t=>{
+  const {room,product,host,writes,command,list}=await modelPanel(t,true,[thinkingProvider(),modelProviders[1]]);
+  const options=await list();
+  assert.ok(options.includes('1. '+optionA+' · Supports off\n2. '+optionB+' · Supports off, high\n3. worker.operations\n'));
+  await command('model 2');
+  await host.getByText(/Thinking · requested medium · effective high/).waitFor();
+  await command('model 1 minimal');
+  await host.getByText(/Thinking · requested minimal · effective off/).waitFor();
+  assert.deepEqual(writes(),[]);
+  await command('model confirm');
+  await host.getByText('Default provider saved for new prompts.').waitFor();
+  assert.deepEqual(writes()[0].args,{id:room.id,revision:1,action:'set_provider',provider:'worker.summary',
+    modelId:modelA,thinkingLevel:'minimal',runThinkingLevel:'off',requestId:writes()[0].args.requestId});
+  assert.ok((await list()).includes('Default provider · '+optionA+' · Thinking · requested minimal · effective off'));
+  await command('model 2');
+  const secondProposal=host.getByText(/Thinking · requested minimal · effective high/);
+  await secondProposal.waitFor();
+  await command('model confirm');
+  // Refresh clears the old log. Wait for it before matching the same save acknowledgement again.
+  await secondProposal.waitFor({state:'detached'});
+  await host.getByText('Default provider saved for new prompts.').waitFor();
+  assert.deepEqual(writes()[1].args,{id:room.id,revision:2,action:'set_provider',provider:'worker.summary',
+    modelId:modelB,thinkingLevel:'minimal',runThinkingLevel:'high',requestId:writes()[1].args.requestId});
+  assert.ok((await list()).includes('Default provider · '+optionB+' · Thinking · requested minimal · effective high'));
+  assert.doesNotMatch(JSON.stringify([product.vrooms,room.entries]),/thinkingLevel|runThinkingLevel/i);
+  await command('model clear');
+  await command('model confirm');
+  await host.getByText('Default provider cleared.').waitFor();
+  assert.deepEqual(writes()[2].args,{id:room.id,revision:3,action:'set_provider',provider:'',requestId:writes()[2].args.requestId});
+  assert.equal(room.defaultThinkingLevel,undefined);
+  assert.equal(room.defaultRunThinkingLevel,undefined);
+});
+
+test('desktop thinking menu refuses malformed commands and invalidates a proposal when offers change',async t=>{
+  const namedOnly={name:'worker.named',modelIds:['named']};
+  const {page,room,product,host,writes,command,list,btn}=await modelPanel(t,false,[thinkingProvider(),modelProviders[1],namedOnly]);
+  for(const invalid of ['model 1 unknown','model 1 off extra','model clear medium','model 3 high','model 4 high']){
+    await list();
+    await command(invalid);
+    await command('model confirm');
+  }
+  assert.deepEqual(writes(),[]);
+  await list();
+  await command('model 2 max');
+  const proposal=host.getByText(/Thinking · requested max · effective high/);
+  await proposal.waitFor();
+  product.providers[0].thinkingLevels[modelB]=['off'];
+  await btn('Refresh').click();
+  await proposal.waitFor({state:'detached'});
+  await command('model confirm');
+  assert.deepEqual(writes(),[]);
+  await list();
+  await command('model 4');
+  await command('model confirm');
+  await host.getByText('Default provider saved for new prompts.').waitFor();
+  assert.deepEqual(writes()[0].args,{id:room.id,revision:1,action:'set_provider',provider:'worker.named',
+    modelId:'named',requestId:writes()[0].args.requestId});
+  await command('open');
+  await btn('Open Vroom').click();
+  await btn('Ask model').click();
+  assert.ok(await page.locator('#vroom-thinking-level').isHidden());
+});
+
+test('mobile thinking picker restores a draft and sends both requested and effective levels',async t=>{
+  const {page,room,host,calls,command,list,btn}=await modelPanel(t,true,[thinkingProvider(),modelProviders[1]]);
+  await list();
+  await command('model 2 medium');
+  await command('model confirm');
+  await host.getByText('Default provider saved for new prompts.').waitFor();
+  await command('open');
+  await btn('Ask model').click();
+  const level=page.getByLabel('Thinking level',{exact:true}), provider=page.locator('#vroom-provider');
+  const note=page.locator('#vroom-thinking-preview');
+  assert.equal(await provider.inputValue(),optionB);
+  assert.equal(await level.inputValue(),'medium');
+  assert.deepEqual(await level.locator('option').allTextContents(),thinkingNames);
+  assert.equal(await note.innerText(),'Thinking · requested medium · effective high · Supports off, high');
+  await level.selectOption('off');
+  assert.match(await note.innerText(),/requested off · effective off/);
+  await level.selectOption('xhigh');
+  await provider.selectOption(optionA);
+  assert.match(await note.innerText(),/requested xhigh · effective off/);
+  await provider.selectOption('worker.operations');
+  assert.ok(await level.isHidden());
+  await provider.selectOption(optionB);
+  assert.match(await note.innerText(),/requested xhigh · effective high/);
+  await page.locator('#vroom-prompt').fill('Review this queue.');
+  await btn('Close dialog').click();
+  await btn('Ask model').click();
+  assert.equal(await level.inputValue(),'xhigh');
+  assert.equal(await page.locator('#vroom-prompt').inputValue(),'Review this queue.');
+  assert.ok(await page.locator('dialog').evaluate(el=>el.scrollWidth<=el.clientWidth));
+  await btn('Generate response').click();
+  await page.locator('.room-response').waitFor();
+  assert.deepEqual(calls.filter(c=>c.tool==='vroom.generate').map(c=>c.args),[{id:room.id,revision:2,
+    requestId:room.tasks[0].id,provider:'worker.summary',modelId:modelB,thinkingLevel:'xhigh',runThinkingLevel:'high',
+    prompt:'Review this queue.'}]);
+  await page.locator('.room-task').getByText(/Thinking · requested xhigh · effective high/).waitFor();
+  assert.equal(room.defaultThinkingLevel,'medium');
+});
+
+test('desktop thinking picker refuses a draft with a stale effective level and keeps legacy calls unchanged',async t=>{
+  const {page,product,calls,room,btn}=await openVroom(t,false,[thinkingProvider(),modelProviders[1]]);
+  const level=page.locator('#vroom-thinking-level'),provider=page.locator('#vroom-provider');
+  await btn('Ask model').click();
+  await provider.selectOption(optionB);
+  assert.equal(await level.inputValue(),'medium');
+  await page.locator('#vroom-prompt').fill('Keep my prompt.');
+  product.providers[0].thinkingLevels[modelB]=['off','medium','high'];
+  await page.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));
+  await provider.waitFor({state:'detached'});
+  await btn('Ask model').click();
+  assert.equal(await provider.inputValue(),'');
+  assert.equal(await page.locator('#vroom-prompt').inputValue(),'Keep my prompt.');
+  await btn('Generate response').click();
+  assert.ok(!calls.some(c=>c.tool==='vroom.generate'));
+  await provider.selectOption(optionB);
+  await page.locator('#vroom-thinking-preview').getByText(/requested medium · effective medium/).waitFor();
+  await level.evaluate(el=>{el.value='high'});
+  await btn('Generate response').click();
+  await page.getByText('Review the provider and thinking level before submitting.').waitFor();
+  assert.ok(!calls.some(c=>c.tool==='vroom.generate'));
+  await provider.selectOption('worker.operations');
+  await btn('Generate response').click();
+  await page.locator('.room-response').waitFor();
+  assert.deepEqual(calls.filter(c=>c.tool==='vroom.generate').map(c=>c.args),[{id:room.id,revision:1,
+    requestId:room.tasks[0].id,provider:'worker.operations',prompt:'Keep my prompt.'}]);
+});
+
+test('thinking follow-ups bind both levels to the parent and lose controls after a changed offer',async t=>{
+  const fixture=await openVroom(t,false,[thinkingProvider()]);
+  const {page,room,btn,calls,product}=fixture;
+  const parent=scheduleRetry(fixture,Date.now(),60000);
+  Object.assign(parent,{modelId:modelB,thinkingLevel:'minimal',runThinkingLevel:'high'});
+  await btn('Refresh').click();
+  await btn('Queue follow-up').click();
+  const level=page.locator('#vroom-thinking-level');
+  assert.ok(await level.isDisabled());
+  assert.equal(await level.inputValue(),'minimal');
+  await page.locator('#vroom-prompt').fill('Same request.');
+  await level.evaluate(el=>{el.value='off'});
+  await page.locator('dialog').getByRole('button',{name:'Queue follow-up'}).click();
+  await page.getByText('Queued follow-up',{exact:true}).waitFor();
+  assert.deepEqual(calls.filter(c=>c.tool==='vroom.generate').map(c=>c.args),[{id:room.id,revision:4,
+    requestId:room.tasks[1].id,provider:parent.provider,modelId:modelB,thinkingLevel:'minimal',runThinkingLevel:'high',
+    prompt:'Same request.',afterTaskId:parent.id}]);
+  await btn('Queue follow-up').click();
+  await page.locator('#vroom-prompt').fill('Preserve without retargeting.');
+  product.providers[0].thinkingLevels[modelB]=['off','medium','high'];
+  await page.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));
+  await level.waitFor({state:'detached'});
+  await page.getByText('Unsent follow-up',{exact:true}).click();
+  await page.getByText('Preserve without retargeting.',{exact:true}).waitFor();
+  assert.equal(await btn('Resume generation').count(),0);
+  assert.equal(await btn('Queue follow-up').count(),0);
+  assert.ok(!calls.some(c=>c.tool==='vroom.run'));
+});
+
+test('thinking offers reject malformed declarations and stale effective defaults without fallback',async t=>{
+  const invalid=[
+    {bad:['off','off']},{bad:['max','off']},{bad:['fast']},{bad:[]},{missing:['off']},{bad:['high'],extra:['low']},null,
+  ].map((thinkingLevels,i)=>({name:'invalid.'+i,modelIds:['bad'],thinkingLevels}));
+  const active={name:'active',modelIds:['approved'],thinkingLevels:{approved:['off','high']}};
+  const {room,host,page,command,list,btn,writes,calls}=await modelPanel(t,true,[...invalid,active]);
+  const rows=await list();
+  assert.match(rows,/1\. active \/ approved · Supports off, high/);
+  assert.doesNotMatch(rows,/invalid\./);
+  Object.assign(room,{defaultProvider:'active',defaultModelId:'approved',defaultThinkingLevel:'medium',
+    defaultRunThinkingLevel:'off'});
+  await command('model');
+  await host.getByText('Provider list unavailable or changed. Type model to check again.').waitFor();
+  await command('model 1 high');
+  await command('model confirm');
+  assert.deepEqual(writes(),[]);
+  await command('open');
+  await btn('Ask model').click();
+  await page.getByText(/saved provider is unavailable/).waitFor();
+  const picker=page.locator('#vroom-provider');
+  assert.equal(await picker.inputValue(),'');
+  assert.deepEqual(await picker.locator('option').allTextContents(),['Choose a provider','active / approved']);
+  await page.locator('#vroom-prompt').fill('No fallback.');
+  await btn('Generate response').click();
   assert.ok(!calls.some(c=>c.tool==='vroom.generate'));
 });

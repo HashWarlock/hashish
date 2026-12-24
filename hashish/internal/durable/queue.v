@@ -97,6 +97,14 @@ pub fn queue_model(provider string, model_id string) string {
 	return provider + '/' + model_id
 }
 
+// Both levels belong to the reviewed choice. The separator is outside
+// the vocabulary of provider names, model IDs and thinking levels.
+pub fn queue_choice(provider string, model_id string, thinking string, run_thinking string) string {
+	key := queue_model(provider, model_id)
+	if thinking == '' && run_thinking == '' { return key }
+	return key + '#' + thinking + '#' + run_thinking
+}
+
 // Filter generations before choosing the oldest tasks. Revoked providers
 // cannot crowd out newer runnable work. An empty list permits checks only.
 pub fn pending_for(root string, product string, actor string, limit int, allowed_providers []string) ![]json2.Any {
@@ -149,7 +157,9 @@ fn discover(root string, product string, actor string, limit int, restrict_provi
 			kind := if str_field(task, 'kind') == 'generation' { 'generation' } else { 'check' }
 			if kind == 'generation' && restrict_providers {
 				provider := str_field(task, 'provider')
-				if !valid_name(provider) || queue_model(provider, str_field(task, 'modelId')) !in allowed {
+				key := queue_choice(provider, str_field(task, 'modelId'), str_field(task, 'thinkingLevel'),
+					str_field(task, 'runThinkingLevel'))
+				if !valid_name(provider) || key !in allowed {
 					continue
 				}
 			}

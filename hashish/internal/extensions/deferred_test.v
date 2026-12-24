@@ -17,6 +17,10 @@ fn selected_input(id string) string {
 	return generate_input[..generate_input.len - 1] + ',"modelId":"' + id + '"}'
 }
 
+fn thinking_input() string {
+	return selected_input('local').replace('"local"}', '"local","thinkingLevel":"off"}')
+}
+
 fn polling_worker() !Manifest {
 	return Manifest{
 		name:      'ext.model-wait'
@@ -182,7 +186,8 @@ fn testsuite_begin() {
 	frame := raw.bytestr()
 	if frame == prefix + '"input":' + generate_input + '}\n' {
 		print(pending.replace('{}', '{"pollAfterMs":0}'))
-	} else if frame == prefix + '"input":' + selected_input('local').replace('Hello', 'Deferred') + '}\n' {
+	} else if frame == prefix + '"input":' + thinking_input() + '}\n'
+		|| frame == prefix + '"input":' + selected_input('local').replace('Hello', 'Deferred') + '}\n' {
 		print(pending)
 	} else if frame == prefix + '"input":' + selected_input('local') + '}\n'
 		|| frame == prefix + '"input":' + selected_input('other') + '}\n' {
@@ -264,8 +269,8 @@ fn test_only_approved_generation_and_poll_receive_a_deferred_signal() ! {
 	}
 }
 
-// The selected ID travels once on start. The exact same legacy poll and
-// cancellation frames above must still work for an opted-in worker.
+// The selected ID and effective level travel once on start. The exact same
+// legacy poll and cancellation frames must still work for either opt-in.
 fn check_model_selection(base Manifest, answer json2.Any) ! {
 	mut fields := base.input.clone()
 	fields['modelId'] = 'string'
@@ -325,4 +330,20 @@ fn check_model_selection(base Manifest, answer json2.Any) ! {
 	assert worker.poll_model(request_id, 'local', ignore_preview, first)! == answer
 	assert seen.len == 1
 	worker.cancel(request_id)!
+
+	mut expanded := fields.clone()
+	expanded['thinkingLevel'] = 'string'
+	thinking := Manifest{
+		...worker
+		input: expanded
+		thinking_levels: {'local': ['off'], 'other': ['off', 'high']}
+	}
+	if _ := thinking.generate(parse_json(thinking_input())!.as_map(), ignore_preview, first) {
+		assert false
+	} else {
+		expect_deferred(err, 5000)
+	}
+	assert thinking.poll_model(request_id, 'local', ignore_preview, first)! == answer
+	assert seen.len == 2
+	thinking.cancel(request_id)!
 }

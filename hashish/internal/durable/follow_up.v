@@ -12,6 +12,8 @@ fn same_model(parent map[string]json2.Any, child map[string]json2.Any) bool {
 	return str_field(parent, 'provider') == str_field(child, 'provider')
 		&& ('modelId' in parent) == ('modelId' in child)
 		&& str_field(parent, 'modelId') == str_field(child, 'modelId')
+		&& str_field(parent, 'thinkingLevel') == str_field(child, 'thinkingLevel')
+		&& str_field(parent, 'runThinkingLevel') == str_field(child, 'runThinkingLevel')
 }
 
 fn same_generation(parent map[string]json2.Any, child map[string]json2.Any, vacant bool) bool {

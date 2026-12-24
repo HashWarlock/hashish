@@ -43,13 +43,15 @@ Speech recognition needs a supported browser, a secure context and microphone ac
 On a signed-in dashboard, swipe to a Vroom panel or select its tile. Choose an individual room such as **Weekend handoffs**. If necessary, type `add Weekend handoffs` to place the panel on your dashboard.
 
 1. Type `/model` to see the current default and a numbered list of approved choices for the selected product. A worker that offers several models has a row for each, such as `review_choice / qwen3:0.6b` and `review_choice / qwen3:1.7b`.
-2. Type `model 2` to propose the second choice. Check the product, room, revision, provider and model ID in the reply. Type `model cancel` to discard it.
+2. Type `model 2` to propose the second choice. Check the product, room, revision, provider and model ID in the reply. For a model with thinking options, add a level as in `model 2 medium`. Review both the requested and effective level. Type `model cancel` to discard the proposal.
 3. Type `model confirm` to save the choice for everyone using this Vroom. On a phone, type `open` and choose **Ask model** to review the preselected choice. No prompt is sent until you submit it.
 4. To remove the preference, type `model`, `model clear`, then `model confirm`. You can omit the leading slash on all these commands.
 
+Supported requests are `off`, `minimal`, `low`, `medium`, `high`, `xhigh` and `max`. The first selection starts at `medium` if you omit the level. A later selection can keep the requested level while the new model runs at another level. The [V decision](../../hashish/internal/contracts/thinking.v) picks the next available level at or above your request. If none is available it uses the highest level offered. For example, requesting `medium` on a model offering only `off` and `high` selects `high`. Check the effective value even when requesting `off`. Use **Thinking level** in **Ask model** to change one prompt without changing the room default. Workers without a level list keep their existing controls.
+
 Numbers refer to the displayed list. Switching panels, sending an unrelated command, closing chat or refreshing the list cancels a proposal. After a conflict or missing reply, type `model` again to check what was saved. Each voice command still requires you to review the text and submit it.
 
-New prompts use the selected default if it is available to you. A withdrawn choice requires a manual selection. Existing drafts keep their own choice and follow-ups keep the parent task’s provider and model ID. A room without a preference preselects a model when exactly one choice is available. If there are several, choose one in **Ask model**.
+New prompts use the selected default if it is available to you. A withdrawn choice requires a manual selection. Existing drafts keep their own choice and follow-ups keep the parent task’s provider, model ID and both thinking levels. A room without a preference preselects a model when exactly one choice is available. If there are several, choose one in **Ask model**.
 
 The [session module](../../cmd/vroom_session/choices.v) resolves the prompt selection and confirmation in V. The dashboard stores only personal layout data. Shared settings follow the [Vroom’s revision and product permissions](../durable.md#shared-model-provider).
 

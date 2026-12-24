@@ -29,3 +29,11 @@ pub fn valid_model_id(value string) bool {
 	return value.len in 1 .. 129 && value[0].is_alnum()
 		&& value.bytes().all(it.is_alnum() || it in [`_`, `-`, `.`, `/`, `:`, `@`])
 }
+
+// Ranked from least to most effort. The Vroom session module uses the
+// same order for its numeric-only browser interface.
+pub const thinking_levels = ['off', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max']
+
+pub fn valid_thinking_level(value string) bool {
+	return value in thinking_levels
+}

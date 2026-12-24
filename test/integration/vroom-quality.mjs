@@ -469,7 +469,8 @@ async function browserCheck({ href, post }) {
     await mobileCommand('/model');
     await dashboard.getByText(/Default provider · None/).waitFor();
     await capture('vroom-model-list');
-    await mobileCommand('model 4');
+    await mobileCommand('model 4 medium');
+    await dashboard.getByText(/Thinking · requested medium · effective high/).waitFor();
     await dashboard.getByText(/Set review_choice \/ qwen3:1\.7b as the default/).waitFor();
     const originalSetting=await post('vroom.read',{id:roomId,providerSetting:true});
     assert.equal(originalSetting.defaultProvider,undefined);
@@ -477,10 +478,12 @@ async function browserCheck({ href, post }) {
     await mobileCommand('model confirm');
     await dashboard.getByText('Default provider saved for new prompts.',{exact:true}).waitFor();
     const selected=await post('vroom.read',{id:roomId,providerSetting:true});
-    assert.deepEqual(selected,{...originalSetting,revision:originalSetting.revision+1,defaultProvider:'review_choice',defaultModelId:'qwen3:1.7b'});
+    assert.deepEqual(selected,{...originalSetting,revision:originalSetting.revision+1,defaultProvider:'review_choice',defaultModelId:'qwen3:1.7b',defaultThinkingLevel:'medium',defaultRunThinkingLevel:'high'});
     await mobileCommand('open');
     await button('Ask model').click();
     assert.equal(await page.locator('#vroom-provider').inputValue(),'review_choice / qwen3:1.7b');
+    assert.equal(await page.locator('#vroom-thinking-level').inputValue(),'medium');
+    assert.match(await page.locator('#vroom-thinking-preview').textContent(),/Thinking · requested medium · effective high/);
     await capture('vroom-model-default');
     const afterSetting=await post('vroom.read',{id:roomId});
     assert.equal(afterSetting.revision,selected.revision);

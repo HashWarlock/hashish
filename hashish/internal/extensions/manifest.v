@@ -1,7 +1,7 @@
 module extensions
 
 import hashish.internal.contracts
-import hashish.internal.model { field, plan_id, registry_entries, sorted_keys, str_field, strings_any, valid_digest, valid_model_id }
+import hashish.internal.model { field, plan_id, registry_entries, sorted_keys, str_field, strings_any, valid_digest, valid_model_id, valid_thinking_level }
 import hashish.internal.schema
 import json2
 
@@ -19,6 +19,7 @@ pub:
 	max_polls       int
 	cancel_deferred bool
 	model_ids       []string
+	thinking_levels map[string][]string
 }
 
 fn approved_model_ids(value json2.Any) ![]string {
@@ -38,6 +39,39 @@ fn approved_model_ids(value json2.Any) ![]string {
 // The empty selector belongs only to the legacy three-field interface.
 pub fn (worker Manifest) allows_model(id string) bool {
 	return contracts.model_grant(worker.model_ids.len, id != '', id in worker.model_ids && valid_model_id(id))
+}
+
+// Each model must declare its own supported levels in increasing order.
+// A missing model never inherits another model's budget.
+fn approved_thinking_levels(value json2.Any, ids []string) !map[string][]string {
+	if value !is map[string]json2.Any || ids.len == 0 || value.as_map().len != ids.len {
+		return error('Expected thinking levels for every approved model')
+	}
+	mut choices := map[string][]string{}
+	for id in ids {
+		items := field(value.as_map(), id)
+		if items !is []json2.Any || items.as_array().len < 1 || items.as_array().len > model.thinking_levels.len {
+			return error('Expected a nonempty model thinking list')
+		}
+		mut previous := -1
+		for item in items.as_array() {
+			if item !is string || !valid_thinking_level(item.str()) {
+				return error('Invalid thinking level')
+			}
+			rank := model.thinking_levels.index(item.str())
+			if rank <= previous { return error('Expected distinct thinking levels in increasing order') }
+			previous = rank
+			choices[id] << item.str()
+		}
+	}
+	return choices
+}
+
+pub fn (worker Manifest) allows_thinking(id string, level string) bool {
+	if !worker.allows_model(id) { return false }
+	if worker.thinking_levels.len == 0 { return level == '' }
+	allowed := worker.thinking_levels[id] or { return false }
+	return valid_thinking_level(level) && level in allowed
 }
 
 // The harness schema validates the protocol number, types and closed shape.
@@ -80,7 +114,24 @@ pub fn registry(policy map[string]json2.Any, tools []string, chains []string) !m
 			cancel_deferred = value.bool()
 		}
 		ids := if value := data['modelIds'] { approved_model_ids(value)! } else { []string{} }
-		worker := Manifest{name, kind, input, output, digest, retry, window, polls, cancel_deferred, ids}
+		levels := if value := data['thinkingLevels'] {
+			approved_thinking_levels(value, ids)!
+		} else {
+			map[string][]string{}
+		}
+		worker := Manifest{
+			name: name
+			kind: kind
+			input: input
+			output: output
+			digest: digest
+			retry: retry
+			context_window: window
+			max_polls: polls
+			cancel_deferred: cancel_deferred
+			model_ids: ids
+			thinking_levels: levels
+		}
 		// A malformed model declaration must not fall back to ordinary tool
 		// execution, which would skip model-specific credential checks.
 		if (name.starts_with('ext.model-') || window != 0 || ids.len > 0) && !worker.model_interface() {
@@ -130,10 +181,13 @@ pub fn fields_schema(fields map[string]json2.Any) map[string]json2.Any {
 // A model worker explicitly opts into this data boundary through its name
 // and closed field signatures. No other tool can receive a Vroom packet.
 pub fn (worker Manifest) model_interface() bool {
+	thinking := worker.thinking_levels.len > 0
 	return worker.name.starts_with('ext.model-') && worker.name.len > 'ext.model-'.len
 		&& worker.kind == 'tool'
+		&& (!thinking || (worker.thinking_levels.len == worker.model_ids.len
+		&& str_field(worker.input, 'thinkingLevel') == 'string'))
 		&& ((worker.model_ids.len == 0 && worker.input.len == 3)
-		|| (worker.model_ids.len in 1 .. 33 && worker.input.len == 4
+		|| (worker.model_ids.len in 1 .. 33 && worker.input.len == 4 + int(thinking)
 		&& str_field(worker.input, 'modelId') == 'string'))
 		&& (worker.output.len == 4
 		|| (worker.output.len == 5 && str_field(worker.output, 'stopReason') == 'string'))

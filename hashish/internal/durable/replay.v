@@ -6,29 +6,42 @@ import json2
 
 const default_provider_key = 'provider-default'
 
-// Keep the original scalar for a worker with no selected model. A pair
-// occupies the same versioned document, so it can only change as a unit.
-// Neither a partial pair nor a malformed value means "unset".
-fn saved_provider(snapshot chord.Snapshot) !(string, string) {
-	if default_provider_key !in snapshot.docs { return '', '' }
+struct ProviderChoice {
+	provider     string
+	model_id     string
+	thinking     string
+	run_thinking string
+}
+
+// Keep the original scalar for a worker with no selected model. A model
+// and its optional levels occupy one versioned document. Missing fields
+// in a partial choice are never inferred from a newer provider policy.
+fn saved_provider(snapshot chord.Snapshot) !ProviderChoice {
+	if default_provider_key !in snapshot.docs { return ProviderChoice{} }
 	value := field(snapshot.docs, default_provider_key)
 	if value is string {
 		provider := str_field(snapshot.docs, default_provider_key)
-		if valid_name(provider) { return provider, '' }
+		if valid_name(provider) { return ProviderChoice{ provider: provider } }
 	} else if value is map[string]json2.Any {
 		provider := str_field(value, 'provider')
 		model_id := str_field(value, 'modelId')
-		if value.len == 2 && valid_name(provider) && valid_model(model_id) {
-			return provider, model_id
+		if value.len == 2 + 2 * int('thinkingLevel' in value) && valid_name(provider)
+			&& valid_model(model_id) && valid_thinking_choice(value) {
+			return ProviderChoice{provider, model_id, str_field(value, 'thinkingLevel'),
+				str_field(value, 'runThinkingLevel')}
 		}
 	}
 	return error('Invalid Vroom provider setting')
 }
 
 fn project_provider(snapshot chord.Snapshot, mut result map[string]json2.Any) ! {
-	provider, model_id := saved_provider(snapshot)!
-	if provider != '' { result['defaultProvider'] = provider }
-	if model_id != '' { result['defaultModelId'] = model_id }
+	choice := saved_provider(snapshot)!
+	if choice.provider != '' { result['defaultProvider'] = choice.provider }
+	if choice.model_id != '' { result['defaultModelId'] = choice.model_id }
+	if choice.thinking != '' {
+		result['defaultThinkingLevel'] = choice.thinking
+		result['defaultRunThinkingLevel'] = choice.run_thinking
+	}
 }
 
 // The authorized settings panel needs the compare-and-swap revision and

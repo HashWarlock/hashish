@@ -165,23 +165,62 @@ class RoomProviderMenu {
   // The same signed-in list drives the dashboard and Ask model. Labels
   // are for display only. Never split opaque IDs on slashes or colons.
   static choices(providers) {
-    return (providers || []).flatMap(({name:provider,description,modelIds})=>{
-      if (modelIds===undefined) return [{provider,description}];
-      if (!Array.isArray(modelIds)) return [];
-      return modelIds.map(modelId=>({provider,modelId,description}));
+    return (providers || []).flatMap(({name:provider,description,modelIds,thinkingLevels})=>{
+      if (thinkingLevels===undefined) {
+        if (modelIds===undefined) return [{provider,description}];
+        return Array.isArray(modelIds) ? modelIds.map(modelId=>({provider,modelId,description})) : [];
+      }
+      // Reject the entire declaration if a model lacks a complete,
+      // ordered offer. No implicit downgrade to an unrestricted worker.
+      if (!Array.isArray(modelIds) || new Set(modelIds).size!==modelIds.length ||
+          !thinkingLevels || typeof thinkingLevels!=='object' || Array.isArray(thinkingLevels) ||
+          Object.keys(thinkingLevels).length!==modelIds.length) return [];
+      const rows=[];
+      for (const modelId of modelIds) {
+        const levels=thinkingLevels[modelId];
+        if (!Object.hasOwn(thinkingLevels,modelId) || !Array.isArray(levels) || !levels.length) return [];
+        let mask=0, prior=-1;
+        for (const level of levels) {
+          const index=globalThis.VroomSession.levels.indexOf(level);
+          if (index<=prior) return [];
+          mask|=1<<index;
+          prior=index;
+        }
+        rows.push({provider,modelId,description,levels,mask});
+      }
+      return rows;
     });
   }
   static label({provider,modelId}) {
     return modelId===undefined ? provider : provider+' / '+modelId;
   }
+  static thinking({thinkingLevel,runThinkingLevel}) {
+    return thinkingLevel===undefined ? '' : 'Thinking · requested '+thinkingLevel+' · effective '+runThinkingLevel;
+  }
+  static detail(choice) {
+    return [this.label(choice),this.thinking(choice)].filter(Boolean).join(' · ');
+  }
   static same(a,b) {
-    return a.provider===b.provider && a.modelId===b.modelId;
+    return a.provider===b.provider && a.modelId===b.modelId &&
+      a.thinkingLevel===b.thinkingLevel && a.runThinkingLevel===b.runThinkingLevel;
   }
-  static fields({provider,modelId}) {
-    return modelId===undefined ? {provider} : {provider,modelId};
+  // V resolves the requested level against this exact model's offer.
+  static resolve({provider,modelId,mask},thinkingLevel) {
+    const pair=modelId===undefined ? {provider} : {provider,modelId};
+    if (!mask) return thinkingLevel===undefined ? pair : null;
+    const {levels,thinking}=globalThis.VroomSession;
+    const rank=thinking(levels.indexOf(thinkingLevel)+1,mask);
+    return rank ? {...pair,thinkingLevel,runThinkingLevel:levels[rank-1]} : null;
   }
-  static saved({defaultProvider,defaultModelId}) {
-    return {provider:defaultProvider,modelId:defaultModelId};
+  static approved(row,target) {
+    if (row.provider!==target.provider || row.modelId!==target.modelId) return false;
+    const current=this.resolve(row,target.thinkingLevel);
+    return !!current && this.same(current,target);
+  }
+  static saved({defaultProvider,defaultModelId,defaultThinkingLevel,defaultRunThinkingLevel}) {
+    const setting={provider:defaultProvider,modelId:defaultModelId,
+      thinkingLevel:defaultThinkingLevel,runThinkingLevel:defaultRunThinkingLevel};
+    return Object.values(setting).some(v=>v!==undefined) ? setting : null;
   }
 
   constructor(live) { this.live=live }
@@ -198,16 +237,26 @@ class RoomProviderMenu {
     }
     const arg=parts[1];
     const number=/^[1-9][0-9]{0,8}$/.test(arg) ? Number(arg) : 0;
-    const verb=parts.length===1 ? 1 : parts.length!==2 ? 0 :
-      number ? 2 : arg==='clear' ? 3 : arg==='confirm' ? 4 : arg==='cancel' ? 5 : 0;
+    const verb=parts.length===1 ? 1 : number && parts.length<=3 ? 2 : parts.length!==2 ? 0 :
+      arg==='clear' ? 3 : arg==='confirm' ? 4 : arg==='cancel' ? 5 : 0;
     const menu=this.menu?.scope===scope ? this.menu : null;
     const action=globalThis.VroomSession.command(verb,number,scope.choices.length,menu?.pending ?? -2);
     switch (action) {
       case 1: return this.list(view,scope);
       case 2: case 3: {
         menu.pending=action===2 ? number : 0;
-        const choice=menu.pending ? 'Set '+RoomProviderMenu.label(scope.choices[number-1])+' as the default' : 'Clear the default provider';
-        return view.say(choice+' for '+menu.title+'? This affects new prompts for everyone in this Vroom. Type model confirm or model cancel.');
+        const row=menu.pending ? scope.choices[menu.pending-1] : null;
+        const asked=parts[2] ?? (row?.levels ? menu.requested : undefined);
+        menu.proposal=row ? RoomProviderMenu.resolve(row,asked) : {provider:''};
+        if (!menu.proposal) {
+          this.cancel();
+          return view.say('Thinking level unavailable. Type model to check the options.');
+        }
+        if (row?.levels) menu.requested=asked;
+        const choice=row ? 'Set '+RoomProviderMenu.label(row)+' as the default' : 'Clear the default provider';
+        const note=RoomProviderMenu.thinking(menu.proposal);
+        return view.say(choice+' for '+menu.title+'? '+(note ? note+'. ' : '')+
+          'This affects new prompts for everyone in this Vroom. Type model confirm or model cancel.');
       }
       case 4: return this.save(view,menu);
       case 5: this.cancel();return view.say('Provider selection canceled.');
@@ -226,14 +275,16 @@ class RoomProviderMenu {
       const setting=RoomProviderMenu.saved(result);
       if (result.id!==scope.id || result.product!==scope.product || result.archived!==false ||
           result.revision!==scope.revision || !Number.isSafeInteger(result.revision) || result.revision<1 ||
-          ((setting.provider!==undefined || setting.modelId!==undefined) &&
-            !scope.choices.some(p=>RoomProviderMenu.same(p,setting)))) throw Error();
+          (setting && (result.providerUnavailable || !scope.choices.some(p=>RoomProviderMenu.approved(p,setting))))) throw Error();
       const title=view.tile.subtitle+' · '+view.tile.title+' · Revision '+result.revision;
-      this.menu={scope,title,pending:-1};
-      const saved=result.providerUnavailable ? 'Unavailable' : RoomProviderMenu.label(setting) || 'None';
-      const rows=scope.choices.map((p,i)=>(i+1)+'. '+RoomProviderMenu.label(p));
+      this.menu={scope,title,pending:-1,requested:setting?.thinkingLevel ?? 'medium'};
+      const saved=result.providerUnavailable ? 'Unavailable' : setting ? RoomProviderMenu.detail(setting) : 'None';
+      const rows=scope.choices.map((p,i)=>(i+1)+'. '+RoomProviderMenu.label(p)+
+        (p.levels ? ' · Supports '+p.levels.join(', ') : ''));
+      const example=scope.choices.findIndex(p=>p.levels)+1;
+      const hint=example ? ' Append a thinking level, e.g. model '+example+' medium.' : '';
       view.say(title+'\nDefault provider · '+saved+'\n'+rows.join('\n')+
-        '\nType model and a number to choose, or model clear.');
+        '\nType model and a number to choose, or model clear.'+hint);
     } catch {
       if (!current()) return;
       this.cancel();
@@ -244,12 +295,11 @@ class RoomProviderMenu {
       }
     } finally { if (this.read===reading) this.read=null }
   }
-  async save(view,{scope,pending}) {
+  async save(view,{scope,proposal}) {
     this.cancel();
     // CAS binds the reviewed revision. The broker repeats the current
     // grant and registry checks immediately before the durable commit.
-    const choice=pending ? RoomProviderMenu.fields(scope.choices[pending-1]) : {provider:''};
-    const args={action:'set_provider',id:scope.id,...choice,
+    const args={action:'set_provider',id:scope.id,...proposal,
       requestId:crypto.randomUUID(),revision:scope.revision};
     let confirmed=false;
     lock(true);

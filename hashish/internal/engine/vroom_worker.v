@@ -16,10 +16,20 @@ fn (h Harness) pending_turns(host Host, access UserAccess, room string) !json2.A
 	if 'vroom.generate' in skills {
 		for item in h.model_providers(host.actor) {
 			provider := str_field(item.as_map(), 'name')
-			ids := h.broker.skills[provider].worker.model_ids
-			if ids.len == 0 { providers << provider }
-			for model_id in ids {
-				providers << durable.queue_model(provider, model_id)
+			worker := h.broker.skills[provider].worker
+			if worker.model_ids.len == 0 { providers << provider }
+			for id in worker.model_ids {
+				if worker.thinking_levels.len == 0 {
+					providers << durable.queue_model(provider, id)
+					continue
+				}
+				mask := thinking_mask(worker.thinking_levels[id])
+				for asked in model.thinking_levels {
+					effective := effective_thinking(asked, mask)
+					if effective != '' {
+						providers << durable.queue_choice(provider, id, asked, effective)
+					}
+				}
 			}
 		}
 	}

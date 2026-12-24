@@ -29,6 +29,19 @@ struct SelectedPrompt {
 	model_id   string               @[json: 'modelId'; required]
 }
 
+struct ThinkingPrompt {
+	request_id     string               @[json: 'requestId'; required]
+	prompt         string               @[required]
+	context        map[string]json2.Any @[required]
+	model_id       string               @[json: 'modelId'; required]
+	thinking_level string               @[json: 'thinkingLevel'; required]
+}
+
+@[params]
+struct RequestOptions {
+	thinking_level ?string
+}
+
 struct Answer {
 	text          string
 	model         string
@@ -48,6 +61,7 @@ struct Chat {
 	stream         bool
 	max_tokens     int
 	stream_options ?StreamOptions
+	reasoning_effort ?string
 }
 
 struct StreamOptions {
@@ -56,7 +70,7 @@ struct StreamOptions {
 
 // Rebuild the complete system turn from compiled sections for every request.
 // No context, history, summary or client fields participate in this render.
-fn system_message() !Message {
+fn system_message(think bool) !Message {
 	sections := system_prompt.render({}, [
 		system_prompt.SectionResult{
 			key:  'task'
@@ -82,6 +96,7 @@ fn system_message() !Message {
 			key:  'mode'
 			text: '/no_think'
 			tag:  false
+			outcome: if think { system_prompt.Outcome.omitted } else { system_prompt.Outcome.text }
 		},
 	])!
 	return Message{'system', sections.desired.values().join(' ')}
@@ -110,13 +125,13 @@ fn text(value string) !string {
 // Never merge untrusted JSON fields into a model request. Only the literal
 // assistant role may supply an assistant history turn. Older Vroom messages
 // without a role default to user. The final prompt stays verbatim.
-fn messages(input Prompt) ![]Message {
+fn messages(input Prompt, think bool) ![]Message {
 	mut context := input.context.clone()
 	history := context['entries'] or { json2.Any([]json2.Any{}) }
 	if history !is []json2.Any { return error('Invalid Vroom history') }
 	context.delete('entries')
 	mut turns := [
-		system_message()!,
+		system_message(think)!,
 		Message{'user', json2.encode({
 			'untrustedContext': json2.Any(context)
 		})},
@@ -137,8 +152,8 @@ fn messages(input Prompt) ![]Message {
 	return turns
 }
 
-fn chat_request_for(input Prompt, selected string) !(http.Request, &ProviderHead) {
-	mut request := request_for(input, selected, false)!
+fn chat_request_for(input Prompt, selected string, options RequestOptions) !(http.Request, &ProviderHead) {
+	mut request := request_for(input, selected, false, options)!
 	mut response := &ProviderHead{}
 	request.on_progress = fn [mut response] (_ &http.Request, raw []u8, received u64) ! {
 		response.accept(raw, received, false)!
@@ -146,16 +161,24 @@ fn chat_request_for(input Prompt, selected string) !(http.Request, &ProviderHead
 	return request, response
 }
 
-fn request_for(input Prompt, selected string, streaming bool) !http.Request {
+fn request_for(input Prompt, selected string, streaming bool, options RequestOptions) !http.Request {
 	if !valid_id(input.request_id) || port !in 1 .. 65536
 		|| selected !in [model, 'qwen3:1.7b'] { return error('Invalid model request') }
+	mut effort := ?string(none)
+	if level := options.thinking_level {
+		if level != 'off' && !(level == 'high' && selected == 'qwen3:1.7b') {
+			return error('Unsupported model thinking level')
+		}
+		effort = if level == 'high' { 'high' } else { 'none' }
+	}
 	mut header := http.new_header(key: .content_type, value: 'application/json')
 	header.set(.accept, if streaming { 'text/event-stream' } else { 'application/json' })
 	header.set(.accept_encoding, 'identity')
 	header.set_custom('Idempotency-Key', input.request_id)!
 	body := json2.encode(Chat{
 		model:          selected
-		messages:       messages(input)!
+		messages:       messages(input, (effort or { '' }) == 'high')!
+		reasoning_effort: effort
 		stream:         streaming
 		max_tokens:     256
 		stream_options: if streaming { StreamOptions{true} } else { none }
@@ -193,6 +216,17 @@ fn finish_reason(value json2.Any) !string {
 		if value == json2.Any('length') { return 'length' }
 	}
 	return error('Incomplete response')
+}
+
+// This adapter accepts reasoning only on a separate provider channel.
+// Refuse inline scratch text, including a tag split across stream events.
+fn check_public_text(content string) ! {
+	if !content.contains('<') { return }
+	lower := content.to_lower()
+	if lower.contains('<think') || lower.contains('</think') || lower.contains('<reasoning')
+		|| lower.contains('</reasoning') {
+		return error('Expected separate assistant content')
+	}
 }
 
 fn measured_answer(selected string, content string, reason string, usage map[string]json2.Any) !Answer {
@@ -238,6 +272,14 @@ fn answer_for(response http.Response, selected string) !Answer {
 	if message['role']! != json2.Any('assistant') || (content !is string && content !is json2.Null) {
 		return error('Expected assistant text')
 	}
+	$if local_model_thinking ? {
+		for field in ['reasoning', 'reasoning_content', 'thinking'] {
+			if detail := message[field] {
+				if detail !is string && detail !is json2.Null { return error('Unexpected reasoning field') }
+			}
+		}
+		if content is string { check_public_text(content)! }
+	}
 	if 'tool_calls' in message && message['tool_calls']! !is json2.Null {
 		calls := message['tool_calls']!
 		if calls !is []json2.Any || calls.as_array().len != 0 {
@@ -262,11 +304,11 @@ fn answer_for(response http.Response, selected string) !Answer {
 	return measured_answer(selected, value, reason, data['usage']!.as_map())!
 }
 
-fn generate_for(input Prompt, selected string) !Answer {
+fn generate_for(input Prompt, selected string, options RequestOptions) !Answer {
 	$if local_model_stream ? {
-		return stream_chat(input, selected, extension.preview)!
+		return stream_chat(input, selected, extension.preview, options)!
 	}
-	request, head := chat_request_for(input, selected)!
+	request, head := chat_request_for(input, selected, options)!
 	response := head.exchange(request)!
 	return answer_for(response, selected)!
 }
@@ -279,8 +321,18 @@ fn generate_selected(input SelectedPrompt) !Answer {
 	return generate_for(Prompt{input.request_id, input.prompt, input.context}, input.model_id)!
 }
 
+fn generate_thinking(input ThinkingPrompt) !Answer {
+	return generate_for(Prompt{input.request_id, input.prompt, input.context}, input.model_id,
+		thinking_level: input.thinking_level)!
+}
+
 fn main() {
-	$if local_model_choices ? {
+	$if local_model_thinking ? {
+		$if !local_model_choices ? {
+			$compile_error('local_model_thinking requires local_model_choices')
+		}
+		extension.serve[ThinkingPrompt, Answer](.tool, provider, generate_thinking) or { exit(1) }
+	} $else $if local_model_choices ? {
 		extension.serve[SelectedPrompt, Answer](.tool, provider, generate_selected) or { exit(1) }
 	} $else {
 		extension.serve[Prompt, Answer](.tool, provider, generate) or { exit(1) }

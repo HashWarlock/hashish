@@ -13,8 +13,46 @@ assert.match(revision,/^[0-9a-f]{40}$/);
 const git=(...args)=>execFileSync('git',['--no-replace-objects','-C',repo,...args],{
   encoding:'utf8',env:{...process.env,GIT_NO_LAZY_FETCH:'1'},
 });
-for(const path of ['packages/durable','packages/chord'])
+for(const path of ['packages/durable','packages/chord','apps/roam'])
   assert.equal(git('rev-parse','--verify',revision+':'+path).trim(),projects[path].tree);
+
+// Durable persists the requested level. Resolve the effective level with
+// Roam's actual picker against one fixed, sparse model offer. Vroom keeps
+// both values to recheck a saved choice if its policy later changes.
+const plugin=file=>git('cat-file','blob',revision+':apps/roam/plugins/'+file);
+const contract=plugin('harness/contract.ts');
+const levels=plugin('providers/thinking-levels.ts');
+const declarations=[
+  contract.match(/^export const THINKING_LEVELS = .+;/m)?.[0],
+  ...['offeredLevels','levelRunAt'].map(name=>{
+    const start=levels.indexOf('export function '+name+'(');
+    const end=levels.indexOf('\n}',start);
+    assert.ok(start>=0 && end>start,'Missing Pi declaration '+name);
+    return levels.slice(start,end+2);
+  }),
+];
+assert.ok(declarations[0]);
+const js=stripTypeScriptTypes(declarations.join('\n'));
+const {THINKING_LEVELS,levelRunAt}=await import('data:text/javascript;base64,'+Buffer.from(js).toString('base64'));
+const offer={model:{thinkingLevels:['off','low','high']}};
+
+// Exercise the shipped V decision for every nonempty subset in rank
+// order. The browser uses one-based ranks, with zero reserved for errors.
+await import('../hashish/internal/canvas/session.js');
+const picker=globalThis.VroomSession;
+assert.deepEqual(picker.levels,THINKING_LEVELS);
+let comparisons=0;
+for(let mask=1;mask<(1<<THINKING_LEVELS.length);mask++) {
+  const thinkingLevels=THINKING_LEVELS.filter((_,rank)=>mask&(1<<rank));
+  for(const [rank,level] of THINKING_LEVELS.entries()) {
+    const effective=levelRunAt(level,{model:{thinkingLevels}});
+    const expected=THINKING_LEVELS.indexOf(effective)+1;
+    assert.ok(expected>0 && thinkingLevels.includes(effective));
+    assert.equal(picker.thinking(rank+1,mask),expected,'Request '+level+' under mask '+mask);
+    comparisons++;
+  }
+}
+assert.equal(comparisons,889);
 
 // Resolve only pinned TypeScript modules, as in the idle reset comparison.
 const aliases=new Map([
@@ -67,13 +105,17 @@ async function current(id) {
   const resolved=agent.resolveAgent(state,{installed:()=>[]},settings,error=>{ throw error; });
   assert.deepEqual(resolved.model,state.model);
   assert.equal(Object.hasOwn(resolved,'model'),Object.hasOwn(state,'model'));
-  return resolved.model;
+  assert.equal(resolved.thinkingLevel,state.thinkingLevel??'off');
+  if(!Object.hasOwn(state,'thinkingLevel')) return resolved.model;
+  assert.ok(resolved.model && resolved.model.modelId!==implicit);
+  return {...resolved.model,thinkingLevel:state.thinkingLevel,
+    runThinkingLevel:levelRunAt(resolved.thinkingLevel,offer)};
 }
 
 // Only user messages serve as fork points. Use Vroom revisions to name
 // those boundaries, independent of Pi's internal entry and commit IDs.
 async function step(room,input) {
-  const {action,provider,modelId,message}=input;
+  const {action,provider,modelId,message,thinkingLevel}=input;
   if(action==='create' || action==='fork') {
     assert.ok(!rooms.has(room));
     const {id}=await session.commit(tx=>action==='create' ? tx.createConversation(ownerless)
@@ -83,11 +125,11 @@ async function step(room,input) {
   const target=rooms.get(room);
   const {id}=target;
   if(action==='set_provider' || action==='read') {
-    // Omitted or undefined leaves the model alone. Vroom reads instead of
-    // submitting a partial write. An explicit empty alias represents null.
+    // Vroom replaces a whole choice. Clear the independent Pi thinking
+    // field when a new choice omits levels. A read leaves both untouched.
     assert.notEqual(modelId,implicit);
-    const change=action==='read' ? {model:undefined} :
-      {model:provider==='' ? null : {provider,modelId:modelId??implicit}};
+    const change=action==='read' ? {model:undefined,thinkingLevel:undefined} :
+      {model:provider==='' ? null : {provider,modelId:modelId??implicit},thinkingLevel:thinkingLevel??null};
     await session.commit(tx=>agent.configure(tx,id,change),context);
   } else if(action==='message' || action==='reset') {
     const model=message===undefined ? {} : {model:[{role:'user',content:message,timestamp:now()}]};
@@ -102,6 +144,10 @@ async function step(room,input) {
   if(choice!==undefined) {
     row.defaultProvider=choice.provider;
     if(choice.modelId!==implicit) row.defaultModelId=choice.modelId;
+    if(choice.thinkingLevel!==undefined) {
+      row.defaultThinkingLevel=choice.thinkingLevel;
+      row.defaultRunThinkingLevel=choice.runThinkingLevel;
+    }
   }
   steps.push(row);
   return target.revision;
@@ -180,6 +226,31 @@ try {
     assert.deepEqual(await current(target.id),target.choice);
     await unchanged(room);
   }
+
+  // Fork every supported request after the source has been cleared.
+  // Explicit off and no saved request must remain distinguishable.
+  const effort='effort', boundaries=new Map();
+  const choose=(room,thinkingLevel)=>step(room,{action:'set_provider',provider:first,modelId:deep,
+    thinkingLevel,runThinkingLevel:levelRunAt(thinkingLevel,offer)});
+  await step(effort,{action:'create',title:effort});
+  for(const level of THINKING_LEVELS) {
+    await choose(effort,level);
+    if(level==='medium') await unchanged(effort);
+    if(level==='high') await step(effort,{action:'reset'});
+    boundaries.set(level,await mark(effort,'Requested '+level));
+  }
+  await set(effort,first,deep);
+  const unspecified=await mark(effort,'No saved effort');
+  await set(effort,'');
+  for(const [level,boundary] of boundaries) await fork(level,effort,boundary);
+  await fork('unspecified',effort,unspecified);
+  await choose('max','off');
+  await choose('medium','high');
+  for(const room of [effort,'max','medium','off','unspecified']) {
+    const target=rooms.get(room);
+    assert.deepEqual(await current(target.id),target.choice);
+    await unchanged(room);
+  }
 } finally {
   await session.close(context);
 }
@@ -189,4 +260,4 @@ if(mode==='--write') writeFileSync(fixture,bytes);
 else assert.equal(readFileSync(fixture,'utf8'),bytes,'Provider settings fixture changed');
 const count=action=>steps.filter(s=>s.input.action===action).length;
 console.log('Provider settings:',steps.length,'views,',count('set_provider'),'writes,',
-  count('fork'),'historical forks,',count('reset'),'resets',mode);
+  count('fork'),'historical forks,',count('reset'),'resets,',comparisons,'thinking choices',mode);

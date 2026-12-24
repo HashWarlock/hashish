@@ -99,7 +99,11 @@ The default request has exactly `requestId`, `prompt` and `context`. To let a si
 
 A direct tool call and a Vroom generation must name exactly one listed ID. The broker publishes this list as the direct tool’s `modelId` enum. A legacy tool still rejects extra input. The reviewed binary should independently restrict IDs to its installed models. Keep endpoints, executables, budgets and credentials under operator control.
 
-Every preview and the final reply must echo the requested ID in `model`. A deferred worker must associate that ID with the host’s request UUID when starting work. The SDK accepts a four-field start with a required `modelId` string. Poll and cancel frames retain the single UUID field. The host verifies the expected model again before releasing text or recording usage.
+For models with reasoning controls, add `thinkingLevels` alongside `modelIds`. Map every listed ID to a nonempty ordered subset of `off`, `minimal`, `low`, `medium`, `high`, `xhigh`, `max`. Each value appears at most once. Declare one extra string field, `thinkingLevel`, in the worker input. A model that only runs with thinking off uses `["off"]`. A worker without the registry entry receives no level.
+
+[Room settings and generation](durable.md#shared-model-provider) carry the requested and effective levels. The broker checks both against the current offer. A direct worker call must supply a single supported effective `thinkingLevel`. An inference worker receives only the effective value. Provider-specific response fields must stay outside public text, stored previews and telemetry. Only use providers that separate private fields from their final answer. The local example checks known tags but cannot detect arbitrary prose that a provider sends as public text.
+
+Every preview and the final reply must echo the requested ID in `model`. A deferred worker must associate that ID with the host’s request UUID when starting work. The SDK accepts a four-field start with a required `modelId` string or a five-field start that also includes the effective `thinkingLevel`. Poll and cancel frames retain the single UUID field. The host verifies the expected model again before releasing text or recording usage.
 
 ### Deferred model replies
 

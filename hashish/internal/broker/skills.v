@@ -3,7 +3,7 @@ module broker
 import hashish.internal.connectors { source_schema }
 import hashish.internal.extensions
 import hashish.internal.memory { lifecycle_required }
-import hashish.internal.model { field, sorted_keys, strings_any }
+import hashish.internal.model { field, sorted_keys, str_field, strings_any }
 import hashish.internal.schema { CatalogSchema }
 import json2
 
@@ -18,6 +18,16 @@ pub fn (s Skill) input_schema() map[string]json2.Any {
 				'type': json2.Any('string')
 				'enum': strings_any(s.worker.model_ids)
 			})
+			if s.worker.thinking_levels.len > 0 {
+				mut levels := []string{}
+				for level in model.thinking_levels {
+					if s.worker.model_ids.any(s.worker.allows_thinking(it, level)) { levels << level }
+				}
+				properties['thinkingLevel'] = json2.Any({
+					'type': json2.Any('string')
+					'enum': strings_any(levels)
+				})
+			}
 			spec['properties'] = json2.Any(properties)
 		}
 		return spec
@@ -158,6 +168,12 @@ pub fn (s Skill) input_schema() map[string]json2.Any {
 			'minLength': 1
 			'maxLength': 128
 		})
+		for key in ['thinkingLevel', 'runThinkingLevel'] {
+			properties[key] = json2.Any({
+				'type': json2.Any('string')
+				'enum': strings_any(model.thinking_levels)
+			})
+		}
 	}
 	if last == 'vroom.generate' {
 		properties['afterTaskId'] = text
@@ -255,6 +271,10 @@ pub fn (s Skill) validate_args(args map[string]json2.Any) ! {
 	mut issues := []string{}
 	CatalogSchema{}.verify(spec, args, 'args', mut issues)!
 	if issues.len > 0 { return error(issues.join('\n')) }
+	if s.worker.thinking_levels.len > 0 && !s.worker.allows_thinking(str_field(args, 'modelId'),
+		str_field(args, 'thinkingLevel')) {
+		return error('Thinking level unavailable for this model')
+	}
 	// CatalogSchema validates the closed item and field types. Its subset
 	// does not include the optional pair declared by the document schema.
 	if 'comments' in args && s.worker.name == '' && s.steps.last() == 'vroom.write' {

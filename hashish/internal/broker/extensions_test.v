@@ -323,3 +323,40 @@ fn test_model_selection_is_bound_to_the_approved_registry_and_tool_contract() ! 
 		if _ := ask.validate_args(input) { assert false, 'Unapproved model ID: ' + id }
 	}
 }
+
+fn test_thinking_choices_are_reviewed_per_model_and_only_effective_values_reach_workers() ! {
+	c := load_catalog(os.join_path(@VMODROOT, 'examples', 'dispatch'))!
+	source := model_candidate.replace('RETRY', retry_settings).replace('"input":{',
+		'"modelIds":["small","large"],"thinkingLevels":{"small":["off"],"large":["off","high"]},"input":{"modelId":"string","thinkingLevel":"string",')
+	b := new_broker(c, extension_policy(source)!)!
+	changed := new_broker(c, extension_policy(source.replace('["off","high"]', '["off","low"]'))!)!
+	assert b.pin != changed.pin
+	ask := b.authorize('worker', 'ask')!
+	spec := ask.input_schema()
+	properties := field(spec, 'properties').as_map()
+	assert field(properties, 'thinkingLevel').as_map()['enum']! == parse_json('["off","high"]')!
+	assert 'runThinkingLevel' !in properties && 'thinkingLevels' !in properties
+	assert !encode(b.contract('other')).contains('thinkingLevel')
+	base := '{"requestId":"id","prompt":"Hello","context":{},"modelId":"large","thinkingLevel":"high"}'
+	ask.validate_args(parse_json(base)!.as_map())!
+	ask.validate_args(parse_json(base.replace('large', 'small').replace('high', 'off'))!.as_map())!
+	for invalid in [base.replace('large', 'small'), base.replace('high', 'medium'),
+		base.replace(',"thinkingLevel":"high"', ''), base.replace('thinkingLevel', 'runThinkingLevel'),
+		base.replace('"high"', '"high","runThinkingLevel":"off"')] {
+		if _ := ask.validate_args(parse_json(invalid)!.as_map()) { assert false, invalid }
+	}
+	for tool in ['vroom.generate', 'vroom.write'] {
+		room := Skill{steps: [tool]}
+		mut args := parse_json('{"id":"room","revision":1,"requestId":"id","provider":"ask","modelId":"large"}')!.as_map()
+		if tool == 'vroom.write' { args['action'] = 'set_provider' } else { args['prompt'] = 'Hello' }
+		room.validate_args(args)!
+		args['thinkingLevel'] = 'medium'
+		args['runThinkingLevel'] = 'high'
+		room.validate_args(args)!
+		for key in ['thinkingLevel', 'runThinkingLevel'] {
+			mut bad := args.clone()
+			bad[key] = 'unknown'
+			if _ := room.validate_args(bad) { assert false, key }
+		}
+	}
+}

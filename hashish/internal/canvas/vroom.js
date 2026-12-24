@@ -2459,7 +2459,7 @@ class Vrooms {
       this.write(product,'release',{taskId:task.id});
     },'primary');
     const cancel = button('Keep on hold',() => dialog.close());
-    modal('Release prompt?',node('div','stack',muted(RoomProviderMenu.label(task)),node('p','body',task.prompt),
+    modal('Release prompt?',node('div','stack',muted(RoomProviderMenu.detail(task)),node('p','body',task.prompt),
       node('p','room-disclosure',this.supervised() ? 'The room worker can start as soon as you release this prompt.' :
         'Release makes this prompt ready. Select Start generation in Vroom tasks to run it.'),
       node('div','row',cancel,confirm)));
@@ -3078,7 +3078,7 @@ class Vrooms {
   }
 
   approved(task) {
-    return this.providers().some(p => RoomProviderMenu.same(p,task));
+    return this.providers().some(p => RoomProviderMenu.approved(p,task));
   }
 
   ask(room,afterTaskId) {
@@ -3090,10 +3090,9 @@ class Vrooms {
       t.actor === taskActor() && ['pending','running'].includes(t.status));
     // Resolve exact pairs from this snapshot. Only indices cross the V
     // boundary. A revoked ID stays unavailable even on a known provider.
-    const position = pair => providers.findIndex(p => RoomProviderMenu.same(p,pair)) + 1 || -1;
+    const position = pair => providers.findIndex(p => RoomProviderMenu.approved(p,pair)) + 1 || -1;
     const setting = RoomProviderMenu.saved(room);
-    const saved = room.providerUnavailable ? -1 :
-      setting.provider !== undefined || setting.modelId !== undefined ? position(setting) : 0;
+    const saved = room.providerUnavailable ? -1 : setting ? position(setting) : 0;
     const choice = globalThis.VroomSession.choice(providers.length,saved,
       draft ? position(draft) : 0,previous ? position(previous) : 0);
     if (afterTaskId && (!previous || choice < 0 || (draft && !RoomProviderMenu.same(draft,previous)) ||
@@ -3114,12 +3113,34 @@ class Vrooms {
     if (choice < 0) return;
     worker.selectedIndex = choice;
     worker.disabled = !!previous;
-    const selected = () => providers.find(p => RoomProviderMenu.label(p) === worker.value);
-    // The disabled picker never supplies a follow-up's identity.
-    const target = () => RoomProviderMenu.fields(previous || selected() || {provider:''});
+    const level = node('select'), levelLabel = node('label','','Thinking level',level), note = muted('');
+    level.id = 'vroom-thinking-level';
+    level.setAttribute('aria-label','Thinking level');
+    note.id = 'vroom-thinking-preview';
+    note.setAttribute('role','status');
+    level.setAttribute('aria-describedby',note.id);
+    for (const name of globalThis.VroomSession.levels) level.add(new Option(name,name));
+    level.value = previous?.thinkingLevel ?? draft?.thinkingLevel ?? (saved > 0 ? setting.thinkingLevel : undefined) ?? 'medium';
+    // Neither disabled picker supplies a follow-up's target. Resolve the
+    // original request again and require the same effective level.
+    const selected = () => previous ? providers[choice-1] :
+      providers.find(p => RoomProviderMenu.label(p) === worker.value);
+    const target = () => {
+      const row = selected();
+      if (!row) return null;
+      const requested = previous ? previous.thinkingLevel : row.levels ? level.value : undefined;
+      return RoomProviderMenu.resolve(row,requested);
+    };
+    let reviewed;
     const describe = () => {
-      description.textContent = selected()?.description || '';
+      const row = selected();
+      reviewed = target();
+      description.textContent = row?.description || '';
       description.hidden = !description.textContent;
+      levelLabel.hidden = note.hidden = !row?.levels;
+      level.disabled = !!previous || levelLabel.hidden;
+      note.textContent = row?.levels && reviewed ? RoomProviderMenu.thinking(reviewed)+
+        ' · Supports '+row.levels.join(', ') : '';
     };
     describe();
     prompt.id = 'vroom-prompt';
@@ -3129,18 +3150,18 @@ class Vrooms {
     prompt.value = draft?.prompt || '';
     prompt.placeholder = 'Ask about this product or the pinned records…';
     const remember = () => {
-      const value = {...target(),prompt:prompt.value,requestId:crypto.randomUUID()};
+      const value = {...(reviewed || {provider:''}),prompt:prompt.value,requestId:crypto.randomUUID()};
       if (timing) value.timing = {...timing.state};
       this.drafts.set(key,value);
       return value;
     };
-    worker.onchange = () => { describe(); remember() };
+    level.onchange = worker.onchange = () => { describe(); remember() };
     prompt.oninput = remember;
     const submit = node('button','primary',previous ? 'Queue follow-up' : 'Generate response');
     const timing = previous ? null : promptTiming(draft,remember,submit,this.supervised());
     const form = node('form','form room-ask',
       muted(product.name + ' · ' + room.title + ' · Revision ' + room.revision),
-      node('label','','Provider',worker),description,node('label','','Prompt',prompt),
+      node('label','','Provider',worker),description,levelLabel,note,node('label','','Prompt',prompt),
       ...(timing ? [timing.view] : []),
       node('p','room-disclosure','The selected worker receives your prompt and a bounded context packet' +
         (timing ? ' from this revision.' : '.') +
@@ -3148,7 +3169,7 @@ class Vrooms {
       node('div','row',muted('4,096 bytes max'),submit));
     if (!previous && saved) {
       form.firstChild.after(muted(saved < 0 ? 'The saved provider is unavailable. Choose a provider for this prompt.' :
-        'Vroom default · ' + RoomProviderMenu.label(setting) + '. Change it with /model on this Vroom’s dashboard panel.'));
+        'Vroom default · ' + RoomProviderMenu.detail(setting) + '. Change it with /model on this Vroom’s dashboard panel.'));
     }
     if (previous) {
       form.firstChild.after(muted('This follow-up waits for the previous answer and uses context through that answer.'),
@@ -3162,7 +3183,11 @@ class Vrooms {
         return;
       }
       const pair = target();
-      if (!form.isConnected || !dialog.open || room !== this.current || !this.approved(pair)) return;
+      if (!form.isConnected || !dialog.open || room !== this.current) return;
+      if (!reviewed || !pair || !RoomProviderMenu.same(reviewed,pair) || !this.approved(pair)) {
+        $('#problem').textContent = 'Review the provider and thinking level before submitting.';
+        return;
+      }
       const fields = previous ? {afterTaskId} : timing.fields();
       if (!fields) return;
       const current = this.drafts.get(key);
@@ -3305,7 +3330,7 @@ class Vrooms {
     for (const task of [...room.tasks].reverse()) {
       const generation = task.kind === 'generation';
       if (generation && task.status === 'sleeping') {
-        const item = node('div','room-task',node('strong','','Model · ' + RoomProviderMenu.label(task)));
+        const item = node('div','room-task',node('strong','','Model · ' + RoomProviderMenu.detail(task)));
         this.sleepingTask(item,task,editable && task.actor === actor);
         tasks.append(item);
         continue;
@@ -3320,7 +3345,7 @@ class Vrooms {
         generation && task.status === 'failed' ? generationIssue(task) : task.status;
       const label = waiting ? 'Waiting for previous answer' : task.readyRevision ? 'Follow-up ready' :
         ['predecessor_withdrawn','release_expired'].includes(task.reason) ? generationIssue(task) : state + ' · Attempt ' + task.attempt;
-      const item = node('div','room-task',node('strong','',generation ? 'Model · ' + RoomProviderMenu.label(task) : task.target),muted(label));
+      const item = node('div','room-task',node('strong','',generation ? 'Model · ' + RoomProviderMenu.detail(task) : task.target),muted(label));
       if (scheduled) {
         const status = node('p',poll ? 'room-poll' : 'room-retry');
         status.dataset.at = generationDeadline(task);
@@ -3342,7 +3367,7 @@ class Vrooms {
       }
       // A background update can close the dialog as the parent finishes.
       // Keep unsent text local and available to copy without retargeting it.
-      const approved = generation ? providers.some(p => RoomProviderMenu.same(p,task)) : allow('vroom.run');
+      const approved = generation ? providers.some(p => RoomProviderMenu.approved(p,task)) : allow('vroom.run');
       if (editable && task.actor === actor && generation && (!active || !approved || followed.has(task.id)) && providers.length) {
         const key = this.draftKey(room,'generate',task.id);
         const draft = this.drafts.get(key);

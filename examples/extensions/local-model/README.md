@@ -31,17 +31,30 @@ These commands stage a temporary build. Install production workers in a persiste
 
 ### Offer two models on one worker
 
-Use the [model selection policy](../../vroom/model-choices.json) with a server that already has both `qwen3:0.6b` and `qwen3:1.7b`. Build this variant in the private extension directory from the setup above.
+Use the [model selection policy](../../vroom/model-choices.json) with a local Ollama server that has both models and supports `reasoning_effort` on `/v1/chat/completions`. Run the tests and build the worker in the private extension directory from the setup above.
 
 ```sh
-.tools/v/v -cc gcc -d local_model_choices -d local_model_finish -o "$HASHISH_EXTENSIONS_DIR/ext.model-choice" examples/extensions/local-model
+.tools/v/v -cc gcc -d local_model_choices -d local_model_thinking -d local_model_finish test examples/extensions/local-model
+.tools/v/v -cc gcc -d local_model_choices -d local_model_thinking -d local_model_finish -o "$HASHISH_EXTENSIONS_DIR/ext.model-choice" examples/extensions/local-model
 chmod 700 "$HASHISH_EXTENSIONS_DIR/ext.model-choice"
 shasum -a 256 "$HASHISH_EXTENSIONS_DIR/ext.model-choice"
 ```
 
-Use Clang on macOS. On Windows, set `$worker = Join-Path $dir.FullName 'ext.model-choice.exe'` and add the same two defines to the PowerShell build. Replace the placeholder digest in the policy, review it and follow [Choose a model on one worker](../../vroom/README.md#choose-a-model-on-one-worker). Add `-d local_model_stream` for the streaming variant and update the digest.
+Use Clang on macOS. On Windows, set `$worker = Join-Path $dir.FullName 'ext.model-choice.exe'` and add the same three defines to the PowerShell build. Replace the placeholder digest in the policy, review it and follow [Choose a model on one worker](../../vroom/README.md#choose-a-model-on-one-worker). Add `-d local_model_stream` for the streaming variant and update the digest.
 
-The binary accepts exactly the two model names compiled into the request builder. The registry can expose either or both. Answer text and token counts must come from the requested model. A mismatched stream event is rejected before forwarding that fragment. The endpoint, prompt template and 256-token cap stay fixed.
+The `local_model_choices` flag enables the required `modelId` field. Adding `local_model_thinking` requires an effective `thinkingLevel` on every start. The policy lists the supported levels for each model in increasing order. If you restrict the registry to one model, keep only that ID in both `modelIds` and `thinkingLevels`.
+
+| Model ID | Effective level | Ollama `reasoning_effort` |
+| --- | --- | --- |
+| `qwen3:0.6b` | `off` | `none` |
+| `qwen3:1.7b` | `off` | `none` |
+| `qwen3:1.7b` | `high` | `high` |
+
+Vroom checks the requested `thinkingLevel` and effective `runThinkingLevel` together. For example, a request for `medium` on `qwen3:1.7b` uses `high`. The worker receives only `thinkingLevel: "high"`. Direct callers must provide an exact supported level. The worker keeps the system prompt’s `/no_think` suffix for `off` and omits it for `high`. The endpoint and 256-token cap stay fixed.
+
+Use a server that separates private reasoning from public answer text. The worker discards `reasoning`, `reasoning_content` and `thinking` fields. It rejects inline thinking tags in assistant text and mismatched model names. Only public answer text can enter previews and conversation history. Verify the server’s own logging policy before handling private data.
+
+An existing four-field worker can continue using `local_model_choices` without `local_model_thinking`. Its policy must omit `thinkingLevels` and `input.thinkingLevel`. That build leaves `reasoning_effort` out of the HTTP request.
 
 ### Enable streaming
 
@@ -87,7 +100,7 @@ hashish vroom show 6df2add0-28e8-46c0-8c99-91c617fc9268
 
 ## Worker contract
 
-The broker supplies a protocol 1 tool frame with exactly `requestId`, `prompt` and `context` in its input. The [SDK](../../../sdk/extension/README.md) bounds each frame at 65,536 bytes. The UUID travels in the `Idempotency-Key` header. A local server may ignore that key, so a resumed task can repeat inference.
+For the default worker the broker supplies a protocol 1 tool frame with exactly `requestId`, `prompt` and `context` in its input. The model selection builds add the fields described above. The [SDK](../../../sdk/extension/README.md) bounds each frame at 65,536 bytes. The UUID travels in the `Idempotency-Key` header. A local server may ignore that key, so a resumed task can repeat inference.
 
 The worker encodes the context without `entries` as a JSON object under `untrustedContext`. Each historical message uses `untrustedMessage` and its original `user` or `assistant` role. A missing role defaults to `user`. Other roles fail validation. The last user turn contains the original prompt. Treat model output as untrusted text and verify it against product records.
 

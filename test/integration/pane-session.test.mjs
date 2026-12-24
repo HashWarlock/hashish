@@ -40,3 +40,18 @@ test('V requires an open provider list to propose and a pending choice to confir
     }
   }
 });
+
+test('the V session resolves every nonempty level offer and rejects invalid ranks and masks',()=>{
+  const {thinking,levels}=globalThis.VroomSession;
+  assert.deepEqual(levels,['off','minimal','low','medium','high','xhigh','max']);
+  assert.ok(Object.isFrozen(levels));
+  for(let mask=1;mask<128;mask++){
+    const offered=levels.map((_,i)=>i+1).filter(rank=>mask&(1<<(rank-1)));
+    for(let rank=1;rank<=7;rank++) {
+      const expected=offered.find(n=>n>=rank)??offered.at(-1);
+      assert.equal(thinking(rank,mask),expected);
+    }
+    for(const rank of [-2147483648,-1,0,8,2147483647]) assert.equal(thinking(rank,mask),0);
+  }
+  for(const mask of [-2147483648,-1,0,128,255,2147483647]) assert.equal(thinking(4,mask),0);
+});

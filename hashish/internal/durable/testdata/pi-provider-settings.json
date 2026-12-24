@@ -597,6 +597,443 @@
       },
       "revision": 1,
       "defaultProvider": "worker.operations"
+    },
+    {
+      "room": "effort",
+      "input": {
+        "action": "create",
+        "title": "effort"
+      },
+      "revision": 1
+    },
+    {
+      "room": "effort",
+      "input": {
+        "action": "set_provider",
+        "provider": "worker.operations",
+        "modelId": "operations-deep",
+        "thinkingLevel": "off",
+        "runThinkingLevel": "off"
+      },
+      "revision": 2,
+      "defaultProvider": "worker.operations",
+      "defaultModelId": "operations-deep",
+      "defaultThinkingLevel": "off",
+      "defaultRunThinkingLevel": "off"
+    },
+    {
+      "room": "effort",
+      "input": {
+        "action": "message",
+        "message": "Requested off"
+      },
+      "revision": 3,
+      "defaultProvider": "worker.operations",
+      "defaultModelId": "operations-deep",
+      "defaultThinkingLevel": "off",
+      "defaultRunThinkingLevel": "off"
+    },
+    {
+      "room": "effort",
+      "input": {
+        "action": "set_provider",
+        "provider": "worker.operations",
+        "modelId": "operations-deep",
+        "thinkingLevel": "minimal",
+        "runThinkingLevel": "low"
+      },
+      "revision": 4,
+      "defaultProvider": "worker.operations",
+      "defaultModelId": "operations-deep",
+      "defaultThinkingLevel": "minimal",
+      "defaultRunThinkingLevel": "low"
+    },
+    {
+      "room": "effort",
+      "input": {
+        "action": "message",
+        "message": "Requested minimal"
+      },
+      "revision": 5,
+      "defaultProvider": "worker.operations",
+      "defaultModelId": "operations-deep",
+      "defaultThinkingLevel": "minimal",
+      "defaultRunThinkingLevel": "low"
+    },
+    {
+      "room": "effort",
+      "input": {
+        "action": "set_provider",
+        "provider": "worker.operations",
+        "modelId": "operations-deep",
+        "thinkingLevel": "low",
+        "runThinkingLevel": "low"
+      },
+      "revision": 6,
+      "defaultProvider": "worker.operations",
+      "defaultModelId": "operations-deep",
+      "defaultThinkingLevel": "low",
+      "defaultRunThinkingLevel": "low"
+    },
+    {
+      "room": "effort",
+      "input": {
+        "action": "message",
+        "message": "Requested low"
+      },
+      "revision": 7,
+      "defaultProvider": "worker.operations",
+      "defaultModelId": "operations-deep",
+      "defaultThinkingLevel": "low",
+      "defaultRunThinkingLevel": "low"
+    },
+    {
+      "room": "effort",
+      "input": {
+        "action": "set_provider",
+        "provider": "worker.operations",
+        "modelId": "operations-deep",
+        "thinkingLevel": "medium",
+        "runThinkingLevel": "high"
+      },
+      "revision": 8,
+      "defaultProvider": "worker.operations",
+      "defaultModelId": "operations-deep",
+      "defaultThinkingLevel": "medium",
+      "defaultRunThinkingLevel": "high"
+    },
+    {
+      "room": "effort",
+      "input": {
+        "action": "read"
+      },
+      "revision": 8,
+      "defaultProvider": "worker.operations",
+      "defaultModelId": "operations-deep",
+      "defaultThinkingLevel": "medium",
+      "defaultRunThinkingLevel": "high"
+    },
+    {
+      "room": "effort",
+      "input": {
+        "action": "message",
+        "message": "Requested medium"
+      },
+      "revision": 9,
+      "defaultProvider": "worker.operations",
+      "defaultModelId": "operations-deep",
+      "defaultThinkingLevel": "medium",
+      "defaultRunThinkingLevel": "high"
+    },
+    {
+      "room": "effort",
+      "input": {
+        "action": "set_provider",
+        "provider": "worker.operations",
+        "modelId": "operations-deep",
+        "thinkingLevel": "high",
+        "runThinkingLevel": "high"
+      },
+      "revision": 10,
+      "defaultProvider": "worker.operations",
+      "defaultModelId": "operations-deep",
+      "defaultThinkingLevel": "high",
+      "defaultRunThinkingLevel": "high"
+    },
+    {
+      "room": "effort",
+      "input": {
+        "action": "reset"
+      },
+      "revision": 11,
+      "defaultProvider": "worker.operations",
+      "defaultModelId": "operations-deep",
+      "defaultThinkingLevel": "high",
+      "defaultRunThinkingLevel": "high"
+    },
+    {
+      "room": "effort",
+      "input": {
+        "action": "message",
+        "message": "Requested high"
+      },
+      "revision": 12,
+      "defaultProvider": "worker.operations",
+      "defaultModelId": "operations-deep",
+      "defaultThinkingLevel": "high",
+      "defaultRunThinkingLevel": "high"
+    },
+    {
+      "room": "effort",
+      "input": {
+        "action": "set_provider",
+        "provider": "worker.operations",
+        "modelId": "operations-deep",
+        "thinkingLevel": "xhigh",
+        "runThinkingLevel": "high"
+      },
+      "revision": 13,
+      "defaultProvider": "worker.operations",
+      "defaultModelId": "operations-deep",
+      "defaultThinkingLevel": "xhigh",
+      "defaultRunThinkingLevel": "high"
+    },
+    {
+      "room": "effort",
+      "input": {
+        "action": "message",
+        "message": "Requested xhigh"
+      },
+      "revision": 14,
+      "defaultProvider": "worker.operations",
+      "defaultModelId": "operations-deep",
+      "defaultThinkingLevel": "xhigh",
+      "defaultRunThinkingLevel": "high"
+    },
+    {
+      "room": "effort",
+      "input": {
+        "action": "set_provider",
+        "provider": "worker.operations",
+        "modelId": "operations-deep",
+        "thinkingLevel": "max",
+        "runThinkingLevel": "high"
+      },
+      "revision": 15,
+      "defaultProvider": "worker.operations",
+      "defaultModelId": "operations-deep",
+      "defaultThinkingLevel": "max",
+      "defaultRunThinkingLevel": "high"
+    },
+    {
+      "room": "effort",
+      "input": {
+        "action": "message",
+        "message": "Requested max"
+      },
+      "revision": 16,
+      "defaultProvider": "worker.operations",
+      "defaultModelId": "operations-deep",
+      "defaultThinkingLevel": "max",
+      "defaultRunThinkingLevel": "high"
+    },
+    {
+      "room": "effort",
+      "input": {
+        "action": "set_provider",
+        "provider": "worker.operations",
+        "modelId": "operations-deep"
+      },
+      "revision": 17,
+      "defaultProvider": "worker.operations",
+      "defaultModelId": "operations-deep"
+    },
+    {
+      "room": "effort",
+      "input": {
+        "action": "message",
+        "message": "No saved effort"
+      },
+      "revision": 18,
+      "defaultProvider": "worker.operations",
+      "defaultModelId": "operations-deep"
+    },
+    {
+      "room": "effort",
+      "input": {
+        "action": "set_provider",
+        "provider": ""
+      },
+      "revision": 19
+    },
+    {
+      "room": "off",
+      "input": {
+        "action": "fork",
+        "title": "off",
+        "sourceId": "effort",
+        "sourceRevision": 3
+      },
+      "revision": 1,
+      "defaultProvider": "worker.operations",
+      "defaultModelId": "operations-deep",
+      "defaultThinkingLevel": "off",
+      "defaultRunThinkingLevel": "off"
+    },
+    {
+      "room": "minimal",
+      "input": {
+        "action": "fork",
+        "title": "minimal",
+        "sourceId": "effort",
+        "sourceRevision": 5
+      },
+      "revision": 1,
+      "defaultProvider": "worker.operations",
+      "defaultModelId": "operations-deep",
+      "defaultThinkingLevel": "minimal",
+      "defaultRunThinkingLevel": "low"
+    },
+    {
+      "room": "low",
+      "input": {
+        "action": "fork",
+        "title": "low",
+        "sourceId": "effort",
+        "sourceRevision": 7
+      },
+      "revision": 1,
+      "defaultProvider": "worker.operations",
+      "defaultModelId": "operations-deep",
+      "defaultThinkingLevel": "low",
+      "defaultRunThinkingLevel": "low"
+    },
+    {
+      "room": "medium",
+      "input": {
+        "action": "fork",
+        "title": "medium",
+        "sourceId": "effort",
+        "sourceRevision": 9
+      },
+      "revision": 1,
+      "defaultProvider": "worker.operations",
+      "defaultModelId": "operations-deep",
+      "defaultThinkingLevel": "medium",
+      "defaultRunThinkingLevel": "high"
+    },
+    {
+      "room": "high",
+      "input": {
+        "action": "fork",
+        "title": "high",
+        "sourceId": "effort",
+        "sourceRevision": 12
+      },
+      "revision": 1,
+      "defaultProvider": "worker.operations",
+      "defaultModelId": "operations-deep",
+      "defaultThinkingLevel": "high",
+      "defaultRunThinkingLevel": "high"
+    },
+    {
+      "room": "xhigh",
+      "input": {
+        "action": "fork",
+        "title": "xhigh",
+        "sourceId": "effort",
+        "sourceRevision": 14
+      },
+      "revision": 1,
+      "defaultProvider": "worker.operations",
+      "defaultModelId": "operations-deep",
+      "defaultThinkingLevel": "xhigh",
+      "defaultRunThinkingLevel": "high"
+    },
+    {
+      "room": "max",
+      "input": {
+        "action": "fork",
+        "title": "max",
+        "sourceId": "effort",
+        "sourceRevision": 16
+      },
+      "revision": 1,
+      "defaultProvider": "worker.operations",
+      "defaultModelId": "operations-deep",
+      "defaultThinkingLevel": "max",
+      "defaultRunThinkingLevel": "high"
+    },
+    {
+      "room": "unspecified",
+      "input": {
+        "action": "fork",
+        "title": "unspecified",
+        "sourceId": "effort",
+        "sourceRevision": 18
+      },
+      "revision": 1,
+      "defaultProvider": "worker.operations",
+      "defaultModelId": "operations-deep"
+    },
+    {
+      "room": "max",
+      "input": {
+        "action": "set_provider",
+        "provider": "worker.operations",
+        "modelId": "operations-deep",
+        "thinkingLevel": "off",
+        "runThinkingLevel": "off"
+      },
+      "revision": 2,
+      "defaultProvider": "worker.operations",
+      "defaultModelId": "operations-deep",
+      "defaultThinkingLevel": "off",
+      "defaultRunThinkingLevel": "off"
+    },
+    {
+      "room": "medium",
+      "input": {
+        "action": "set_provider",
+        "provider": "worker.operations",
+        "modelId": "operations-deep",
+        "thinkingLevel": "high",
+        "runThinkingLevel": "high"
+      },
+      "revision": 2,
+      "defaultProvider": "worker.operations",
+      "defaultModelId": "operations-deep",
+      "defaultThinkingLevel": "high",
+      "defaultRunThinkingLevel": "high"
+    },
+    {
+      "room": "effort",
+      "input": {
+        "action": "read"
+      },
+      "revision": 19
+    },
+    {
+      "room": "max",
+      "input": {
+        "action": "read"
+      },
+      "revision": 2,
+      "defaultProvider": "worker.operations",
+      "defaultModelId": "operations-deep",
+      "defaultThinkingLevel": "off",
+      "defaultRunThinkingLevel": "off"
+    },
+    {
+      "room": "medium",
+      "input": {
+        "action": "read"
+      },
+      "revision": 2,
+      "defaultProvider": "worker.operations",
+      "defaultModelId": "operations-deep",
+      "defaultThinkingLevel": "high",
+      "defaultRunThinkingLevel": "high"
+    },
+    {
+      "room": "off",
+      "input": {
+        "action": "read"
+      },
+      "revision": 1,
+      "defaultProvider": "worker.operations",
+      "defaultModelId": "operations-deep",
+      "defaultThinkingLevel": "off",
+      "defaultRunThinkingLevel": "off"
+    },
+    {
+      "room": "unspecified",
+      "input": {
+        "action": "read"
+      },
+      "revision": 1,
+      "defaultProvider": "worker.operations",
+      "defaultModelId": "operations-deep"
     }
   ]
 }

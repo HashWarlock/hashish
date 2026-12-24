@@ -1,7 +1,7 @@
 module durable
 
 import encoding.utf8
-import hashish.internal.model { field, parse_json, str_field, valid_digest, valid_principal }
+import hashish.internal.model { field, parse_json, str_field, valid_digest, valid_principal, valid_thinking_level }
 import hashish.internal.roomfs
 import hashish.internal.schema { catalog_blank, schema_integer }
 import hashish.internal.security { outcome_matches }
@@ -60,6 +60,22 @@ fn text_ok(value string, limit int, multiline bool) bool {
 	return true
 }
 
+// The engine resolves a requested level against the approved model.
+// A missing pair leaves the worker's original behavior in effect. An
+// explicit "off" is still a choice that must survive an exact retry.
+fn valid_thinking_choice(data map[string]json2.Any) bool {
+	if 'thinkingLevel' !in data && 'runThinkingLevel' !in data { return true }
+	return 'modelId' in data && valid_thinking_level(str_field(data, 'thinkingLevel'))
+		&& valid_thinking_level(str_field(data, 'runThinkingLevel'))
+}
+
+fn choice_fields(args map[string]json2.Any) []string {
+	mut names := ['provider']
+	if 'modelId' in args { names << 'modelId' }
+	if 'thinkingLevel' in args { names << ['thinkingLevel', 'runThinkingLevel'] }
+	return names
+}
+
 // The broker binds the actor and product. Never let a submitted record
 // assign its own author, lease, timestamps, result or arbitrary metadata.
 fn validate(args map[string]json2.Any, operation string) !int {
@@ -73,7 +89,7 @@ fn validate(args map[string]json2.Any, operation string) !int {
 		'fork' { ['title', 'sourceId', 'sourceRevision'] }
 		'message' { ['message'] }
 		'compact' { ['message', 'hash', 'keepRecentTokens'] }
-		'set_provider' { if 'modelId' in args { ['provider', 'modelId'] } else { ['provider'] } }
+		'set_provider' { choice_fields(args) }
 		'put_file' { ['path', 'content'] }
 		'edit_file' { ['path', 'hash', 'edits'] }
 		'comment_file' { ['path', 'hash', 'comments'] }
@@ -85,8 +101,8 @@ fn validate(args map[string]json2.Any, operation string) !int {
 		'archive', 'restore' { []string{} }
 		'submit' { ['skill', 'target', 'hash'] }
 		'generate' {
-			mut names := ['provider', 'prompt', 'contextDigest', 'policyDigest']
-			if 'modelId' in args { names << 'modelId' }
+			mut names := choice_fields(args)
+			names << ['prompt', 'contextDigest', 'policyDigest']
 			if 'wakeAt' in args {
 				start_ms(field(args, 'wakeAt'))!
 				names << 'wakeAt'
@@ -126,6 +142,9 @@ fn validate(args map[string]json2.Any, operation string) !int {
 	}
 	if 'modelId' in args && (str_field(args, 'provider') == '' || !valid_model(str_field(args, 'modelId'))) {
 		return error('Expected a model ID with a provider')
+	}
+	if !valid_thinking_choice(args) {
+		return error('Expected requested and effective thinking levels with a model ID')
 	}
 	if action == 'set_provider' {
 		// Only an explicitly empty string clears the setting. str_field

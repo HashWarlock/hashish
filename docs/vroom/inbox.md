@@ -6,7 +6,7 @@ The [Vroom adapter](../../hashish/internal/durable/follow_up.v) uses the planner
 
 ## Queue a follow-up
 
-Choose **Queue follow-up** on one of your active model tasks. Enter a question and submit it. The provider and model ID stay fixed. You can add another question to the end of the chain or use **Withdraw follow-up** while a question is waiting. Withdrawing a question also withdraws its successors. An unsent draft stays with its original task.
+Choose **Queue follow-up** on one of your active model tasks. Enter a question and submit it. The provider, model ID and both thinking levels stay fixed. You can add another question to the end of the chain or use **Withdraw follow-up** while a question is waiting. Withdrawing a question also withdraws its successors. An unsent draft stays with its original task.
 
 For the CLI, submit a JSON file with `hashish vroom generate turn.json`. Use the current room revision, the preceding generation’s task ID and a fresh request UUID. Here is a synthetic example.
 

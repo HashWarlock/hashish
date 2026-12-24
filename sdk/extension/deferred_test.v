@@ -247,6 +247,47 @@ struct WaitSelectedInput {
 	model_id   string               @[json: 'modelId'; required]
 }
 
+struct WaitThinkingInput {
+	request_id     string               @[json: 'requestId'; required]
+	prompt         string               @[required]
+	context        map[string]json2.Any @[required]
+	model_id       string               @[json: 'modelId'; required]
+	thinking_level string               @[json: 'thinkingLevel'; required]
+}
+
+fn test_deferred_thinking_is_a_typed_start_only_field() ! {
+	selected := wait_start.replace('"prompt":', '"modelId":"demo.wait","prompt":')
+	body := selected.replace('"prompt":', '"thinkingLevel":"high","prompt":')
+	cancel := fn (id string) ! { assert id == wait_id }
+	for level in ['off', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max'] {
+		start := fn [level] (input WaitThinkingInput) !WaitOutput {
+			assert input.model_id == 'demo.wait' && input.thinking_level == level
+			return model_deferred(none)
+		}
+		assert respond_deferred[WaitThinkingInput, WaitOutput](body.replace('high', level),
+			wait_name, start, wait_resume)! == wait_prefix + '"deferred":{}}'
+	}
+	unexpected := fn (_ WaitThinkingInput) !WaitOutput { panic('Unexpected start') }
+	short := fn (_ WaitSelectedInput) !WaitOutput { panic('Unexpected four-field start') }
+	if _ := respond_deferred[WaitSelectedInput, WaitOutput](body, wait_name, short, wait_resume) { assert false }
+	assert respond_deferred[WaitThinkingInput, WaitOutput](wait_poll, wait_name, unexpected, wait_resume)!.contains('"model":"demo.wait"')
+	assert respond_deferred_with_cancel[WaitThinkingInput, WaitOutput](wait_cancel, wait_name, unexpected,
+		wait_resume, cancel)! == wait_prefix + '"cancelled":true}'
+	for invalid in [wait_start, selected, body.replace('"modelId":"demo.wait",', ''),
+		body.replace('thinkingLevel', 'runThinkingLevel'),
+		body.replace('"high"', '"low","thinking\\u004cevel":"high"'),
+		body.replace('"high"', '"low","runThinkingLevel":"high"'),
+		wait_poll.replace('"requestId":', '"thinkingLevel":"high","requestId":'),
+		wait_cancel.replace('"requestId":', '"thinkingLevel":"high","requestId":')] {
+		if _ := respond_deferred_with_cancel[WaitThinkingInput, WaitOutput](invalid, wait_name,
+			unexpected, wait_resume, cancel) { assert false }
+	}
+	for invalid in ['null', 'true', '42', '[]', '{}', '""', '"unknown"', '"High"', '"high "'] {
+		if _ := respond_deferred[WaitThinkingInput, WaitOutput](body.replace('"high"', invalid),
+			wait_name, unexpected, wait_resume) { assert false, invalid }
+	}
+}
+
 fn test_deferred_model_selector_is_opt_in_and_applies_only_to_start() ! {
 	begin := fn (input WaitSelectedInput) !WaitOutput {
 		assert input.request_id == wait_id && input.model_id == 'team/review:v2'

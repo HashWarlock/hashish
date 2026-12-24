@@ -76,12 +76,18 @@ fn dispatch_deferred[I, O](frame map[string]json2.Any, start fn (I) !O, poll fn 
 	args := packet.as_map()
 	mut declared := 0
 	$for field in I.fields { declared++ }
-	// Only a typed, four-field start may name a model. The worker
-	// associates that choice with requestId before the first deferral.
+	// The worker associates the model and optional effective level with
+	// requestId before the first deferral. A poll carries only that ID.
 	if id := args['modelId'] {
 		if id !is string || !model_label(id.str()) { return error('Invalid model identifier') }
 	}
-	if declared != 3 + int('modelId' in args) || args.len != declared
+	if level := args['thinkingLevel'] {
+		if 'modelId' !in args || level !is string
+			|| level.str() !in ['off', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max'] {
+			return error('Invalid model thinking level')
+		}
+	}
+	if declared != 3 + int('modelId' in args) + int('thinkingLevel' in args) || args.len != declared
 		|| args['context']! !is map[string]json2.Any
 		|| args['prompt']! !is string || !valid_model_text(args['prompt']!.str()) {
 		return error('Invalid model input')

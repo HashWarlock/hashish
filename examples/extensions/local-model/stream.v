@@ -11,6 +11,7 @@ type Preview = fn (string, string, string) !
 struct CompletionStream {
 	forward Preview @[required]
 	selected string = model
+	separate_reasoning bool
 	clock   time.StopWatch = time.new_stopwatch()
 mut:
 	response  ProviderHead
@@ -22,6 +23,7 @@ mut:
 	deltas    int
 	reason    string
 	metered   bool
+	private_delta bool
 	done      bool
 	result    Answer
 }
@@ -153,6 +155,11 @@ fn (mut s CompletionStream) event(raw string) ! {
 		for field, value in delta {
 			if field == 'content' && value is string {
 				fragment = value
+			} else if s.separate_reasoning && field in ['reasoning', 'reasoning_content', 'thinking']
+				&& value is string {
+				// Keep only a presence bit for rejecting ambiguous empty replies.
+				if value.len > 0 { s.private_delta = true }
+				continue
 			} else if field == 'tool_calls' && value is []json2.Any && value.len == 0 {
 				continue
 			} else if field != 'role' && value !is json2.Null {
@@ -166,6 +173,7 @@ fn (mut s CompletionStream) event(raw string) ! {
 				return error('Invalid chat fragment')
 			}
 			s.content += fragment
+			if s.separate_reasoning { check_public_text(s.content)! }
 		}
 	} else if choices.len != 0 || 'usage' !in data || data['usage']! is json2.Null {
 		return error('Expected final usage')
@@ -174,6 +182,7 @@ fn (mut s CompletionStream) event(raw string) ! {
 		if s.reason == '' || data['usage']! !is map[string]json2.Any {
 			return error('Invalid stream usage')
 		}
+		if s.private_delta && s.content == '' { return error('Missing public assistant text') }
 		s.result = measured_answer(s.selected, s.content, s.reason, data['usage']!.as_map())!
 		s.metered = true
 	}
@@ -194,9 +203,13 @@ fn (s CompletionStream) finish() !Answer {
 	return s.result
 }
 
-fn stream_chat(input Prompt, selected string, forward Preview) !Answer {
-	mut request := request_for(input, selected, true)!
-	mut stream := &CompletionStream{forward: forward, selected: selected}
+fn stream_chat(input Prompt, selected string, forward Preview, options RequestOptions) !Answer {
+	mut request := request_for(input, selected, true, options)!
+	mut stream := &CompletionStream{
+		forward: forward
+		selected: selected
+		separate_reasoning: options.thinking_level != none
+	}
 	request.on_progress = fn [mut stream] (_ &http.Request, raw []u8, received u64) ! {
 		stream.wire(raw, received)!
 	}

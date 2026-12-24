@@ -18,13 +18,6 @@ fn (h Harness) model_allowed(actor string, provider string) bool {
 		skill.worker.kind, skill.worker.name.starts_with('ext.model-'), skill.worker.model_interface())
 }
 
-// A missing selector is valid only for a legacy worker. Never derive a
-// model from its position in the registry or from a later room revision.
-fn (h Harness) approved_model(actor string, provider string, model_id string) bool {
-	if !h.model_allowed(actor, provider) { return false }
-	return h.broker.skills[provider].worker.allows_model(model_id)
-}
-
 fn (h Harness) model_providers(actor string) []json2.Any {
 	mut providers := []json2.Any{}
 	for name in sorted_keys(h.broker.skills.keys()) {
@@ -35,6 +28,13 @@ fn (h Harness) model_providers(actor string) []json2.Any {
 			'description': json2.Any(skill.description)
 		}
 		if skill.worker.model_ids.len > 0 { item['modelIds'] = strings_any(skill.worker.model_ids) }
+		if skill.worker.thinking_levels.len > 0 {
+			mut levels := map[string]json2.Any{}
+			for id in skill.worker.model_ids {
+				levels[id] = strings_any(skill.worker.thinking_levels[id])
+			}
+			item['thinkingLevels'] = levels
+		}
 		providers << json2.Any(item)
 	}
 	return providers
@@ -52,7 +52,7 @@ fn (h Harness) queue_generation(host Host, args map[string]json2.Any) !json2.Any
 	provider := str_field(args, 'provider')
 	model_id := str_field(args, 'modelId')
 	if 'retryPolicy' in args || 'maxPolls' in args || ('modelId' in args && !valid_model_id(model_id))
-		|| !h.approved_model(host.actor, provider, model_id) {
+		|| !h.approved_model(host.actor, turn_choice(args)) {
 		return error('Model provider not approved')
 	}
 	packet := h.model_context(host.actor, str_field(args, 'id'), field(args, 'revision').int())!
@@ -80,8 +80,7 @@ fn (h Harness) current_request(host Host, id string, task map[string]json2.Any) 
 	current := host.open(h.root, false)!
 	access := current.grants(user, host.actor)!
 	skills := current.map_skills(host.actor, access.workflow_only)
-	provider := str_field(task, 'provider')
-	allowed := 'vroom.generate' in skills && current.approved_model(host.actor, provider, str_field(task, 'modelId'))
+	allowed := 'vroom.generate' in skills && current.approved_model(host.actor, turn_choice(task))
 	if !allowed || user != host.user || host.actor + '@' + user != str_field(task, 'actor')
 		|| current.broker.product_id != h.broker.product_id || current.broker.pin != h.broker.pin {
 		return error('Model response authorization changed')
@@ -121,9 +120,10 @@ fn includes_answer(packet map[string]json2.Any, revision int) bool {
 fn (h Harness) run_generation(host Host, id string, task_id string, info map[string]json2.Any) !json2.Any {
 	product := h.broker.product_id
 	actor := host.actor + '@' + host.user
-	provider := str_field(info, 'provider')
-	model_id := str_field(info, 'modelId')
-	if str_field(info, 'actor') != actor || !h.approved_model(host.actor, provider, model_id) {
+	choice := turn_choice(info)
+	provider := choice.provider
+	model_id := choice.model_id
+	if str_field(info, 'actor') != actor || !h.approved_model(host.actor, choice) {
 		return error('Generation unavailable')
 	}
 	if 'waitingFor' in info {
@@ -168,8 +168,7 @@ fn (h Harness) run_generation(host Host, id string, task_id string, info map[str
 			phase.fail(false)!
 			return error('Generation context unavailable')
 		}
-		if str_field(task, 'kind') != 'generation' || str_field(task, 'provider') != provider
-			|| str_field(task, 'modelId') != model_id
+		if str_field(task, 'kind') != 'generation' || turn_choice(task) != choice
 			|| !same_retry_policy(task, h.broker.skills[provider].worker.retry)
 			|| !same_poll_policy(task, h.broker.skills[provider].worker.max_polls)
 			|| str_field(task, 'policyDigest') != h.broker.pin
@@ -214,6 +213,7 @@ fn (h Harness) run_generation(host Host, id string, task_id string, info map[str
 			'context':   packet
 		}
 		if model_id != '' { input['modelId'] = model_id }
+		if choice.run_thinking != '' { input['thinkingLevel'] = choice.run_thinking }
 		reply := h.invoke(Host{ ...host, model_turn: true, model_poll: polling, preview: publish, first_delta: first_delta }, provider, input) or {
 			// A rejected prefix is terminal, even if a subsequent check
 			// would pass. A transport failure may still be retried.

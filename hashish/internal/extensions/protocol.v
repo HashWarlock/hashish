@@ -100,10 +100,12 @@ fn (worker Manifest) response(raw string) !json2.Any {
 // Also enforce the closed input at the process boundary. In particular an
 // explicit empty modelId must never stand in for an omitted legacy field.
 fn (worker Manifest) input_model(input map[string]json2.Any) !string {
-	if !worker.name.starts_with('ext.model-') && worker.model_ids.len == 0 { return '' }
+	if !worker.name.starts_with('ext.model-') && worker.model_ids.len == 0 && worker.thinking_levels.len == 0 {
+		return ''
+	}
 	if !worker.model_interface() { return error('Invalid model worker') }
 	id := str_field(input, 'modelId')
-	if !worker.allows_model(id) { return error('Invalid model request') }
+	if !worker.allows_thinking(id, str_field(input, 'thinkingLevel')) { return error('Invalid model request') }
 	spec := CatalogSchema{ root: json2.Any(fields_schema(worker.input)) }
 	spec.validate(input, 'input') or { return error('Invalid model request') }
 	return id

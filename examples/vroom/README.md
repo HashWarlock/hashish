@@ -35,9 +35,9 @@ Submission records the prompt and a task. Its ID is the request UUID. To run jus
 
 Build [ext.model-choice](../extensions/local-model/README.md#offer-two-models-on-one-worker) and merge [model-choices.json](model-choices.json) following the same approval steps. If you keep both examples, include shared grants such as `vroom.generate` just once. The product can now use two models on the same local worker.
 
-Open a room panel in the dashboard and type `/model`. Find `review_choice / qwen3:1.7b` in the numbered list, enter `model` followed by its number and review the room and revision. Enter `model confirm` to save the default, then `open` to inspect **Ask model**. No model runs until a prompt is submitted.
+Open a room panel in the dashboard and type `/model`. Find `review_choice / qwen3:1.7b` in the numbered list, enter `model 2 medium` if it is item 2, and review the room, revision and effective level. Here the worker offers `off` and `high`, so `medium` runs at `high`. Enter `model confirm` to save the default, then `open` to inspect **Ask model**. No model runs until a prompt is submitted.
 
-For the CLI, use the current room revision and a new request ID in a file for `hashish vroom generate`. Include the approved pair explicitly, even if it matches the room preference.
+For the CLI, use the current room revision and a new request ID in a file for `hashish vroom generate`. Include the approved provider, model ID and both thinking levels explicitly, even if it matches the room preference.
 
 ```json
 {
@@ -46,11 +46,13 @@ For the CLI, use the current room revision and a new request ID in a file for `h
   "requestId": "e2733017-e012-4b1b-b3a7-1084107ba957",
   "provider": "review_choice",
   "modelId": "qwen3:1.7b",
+  "thinkingLevel": "medium",
+  "runThinkingLevel": "high",
   "prompt": "Which dispatch handoffs still need an owner?"
 }
 ```
 
-A worker with no `modelIds` declaration still accepts the original request shape. Omit `modelId` in that case.
+Omit both thinking fields for workers without `thinkingLevels`. A worker with no `modelIds` declaration still accepts the original request shape. Omit `modelId` in that case.
 
 ## Related examples
 
