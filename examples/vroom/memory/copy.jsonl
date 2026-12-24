@@ -1,0 +1,5 @@
+{"op":"document","id":3,"at":"current"}
+{"op":"commit","batches":[[{"type":"conversation","value":{"id":4}},{"type":"document.copy","record":{"id":5,"kind":"plan","scope":{"kind":"conversation","conversationId":4},"history":"latest","fork":"current"},"source":{"id":3,"at":"current"}}],[{"type":"document.change","id":3,"content":{"kind":"delta","version":2,"ops":[["s",["count"],8]]}}]]}
+{"op":"document","id":3,"at":"current"}
+{"op":"document","id":5,"at":"current"}
+{"op":"close"}

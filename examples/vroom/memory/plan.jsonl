@@ -1,0 +1,8 @@
+{"op":"commit","batches":[[{"type":"conversation","value":{"id":1}}]]}
+{"op":"mintId"}
+{"op":"prepareCommit","seq":7,"writes":[{"type":"entry","value":{"id":2,"conversationId":1,"kind":"note","data":"Release review"}}]}
+{"op":"entry","id":2}
+{"op":"apply"}
+{"op":"apply"}
+{"op":"entry","id":2}
+{"op":"close"}

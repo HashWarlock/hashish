@@ -1,0 +1,8 @@
+{"op":"document","id":3,"at":"current"}
+{"op":"prepareCommit","seq":7,"writes":[{"type":"document.create","record":{"id":4,"kind":"review","scope":{"kind":"conversation","conversationId":1},"history":"rewindable","fork":"asOf"},"content":{"kind":"base","version":1,"value":{"status":"draft"}}}]}
+{"op":"apply"}
+{"op":"apply"}
+{"op":"commit","batches":[[{"type":"document.change","id":4,"content":{"kind":"delta","version":1,"ops":[["s",["status"],"approved"]]}}]]}
+{"op":"document","id":4,"at":7}
+{"op":"document","id":4,"at":"current"}
+{"op":"publish","expectedSequence":8}

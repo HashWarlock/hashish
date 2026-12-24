@@ -30,6 +30,11 @@ pub fn vroom_command(root string, policy string, args []string) !json2.Any {
 			}
 			return json2.Any(json2.null)
 		}
+		'memory-store', 'stage-store' {
+			if policy != '' { return error('Durable store operations are offline. Omit --policy.') }
+			start_memory_store(root, args)!
+			return json2.Any(json2.null)
+		}
 		'query-store', 'commit-store' {
 			if policy != '' { return error('Durable store operations are offline. Omit --policy.') }
 			if !args[2].ends_with('.json') { return error('Expected a local JSON request') }

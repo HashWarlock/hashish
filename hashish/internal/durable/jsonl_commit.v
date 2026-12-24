@@ -23,9 +23,9 @@ pub:
 
 // The decoder uses floating point. Inspect key positions in the already
 // validated request so 0.999999999999999999 cannot satisfy sequence 1.
-// The first four levels are the envelope, batches, batch and write. Keep
+// A write is under batches (depth 4) or prepared writes (depth 3). Keep
 // document values, Chord literals and application data free to use decimals.
-fn check_commit_numbers(text string) ! {
+fn check_commit_numbers(text string, write_depth int) ! {
 	mut keys := []string{len: 7}
 	mut depth := 0
 	mut start := -1
@@ -48,9 +48,9 @@ fn check_commit_numbers(text string) ! {
 				json2.decode[string](text[start..end + 1], strict: true) or { return error(invalid_commit) }
 			} else { key }
 		} else if c == `.` || (c in [`E`, `e`] && i > 0 && text[i - 1].is_digit()) {
-			if depth <= 4 || (depth == 5 && keys[5] in ['id', 'at', 'version', 'conversationId', 'taskId', 'head'])
-				|| (depth == 6 && keys[5] in ['scope', 'parent', 'owner']
-				&& keys[6] in ['conversationId', 'taskId', 'at']) {
+			if depth <= write_depth || (depth == write_depth + 1 && keys[depth] in ['id', 'at', 'version', 'conversationId', 'taskId', 'head'])
+				|| (depth == write_depth + 2 && keys[depth - 1] in ['scope', 'parent', 'owner']
+				&& keys[depth] in ['conversationId', 'taskId', 'at']) {
 				return error(invalid_commit)
 			}
 		}
@@ -69,7 +69,7 @@ fn commit_request(text string) !map[string]json2.Any {
 	}
 	mut budget := JsonlBudget{ bytes: jsonl_request_bytes }
 	if !budget.accepts(data, 0) || budget.members != count { return error(invalid_commit) }
-	check_commit_numbers(text)!
+	check_commit_numbers(text, 4)!
 	return request
 }
 
@@ -160,10 +160,8 @@ fn (mut b JsonlBatch) write(raw json2.Any) ! {
 	}
 }
 
-fn (mut state JsonlState) prepare_batch(raw json2.Any, mut copies JsonlCopyBudget) !JsonlBatch {
-	if raw !is []json2.Any { return error(invalid_commit) }
-	writes := state.resolve_copies(raw.as_array(), mut copies)!
-	mut batch := JsonlBatch{ seq: state.seq + 1 }
+fn encode_jsonl_batch(writes []json2.Any, seq i64) !JsonlBatch {
+	mut batch := JsonlBatch{ seq: seq }
 	for write in writes { batch.write(write)! }
 	batch.add_line('main.jsonl', {
 		'format': json2.Any(1)
@@ -171,6 +169,13 @@ fn (mut state JsonlState) prepare_batch(raw json2.Any, mut copies JsonlCopyBudge
 		'seq':    batch.seq
 		'writes': json2.Any(batch.marker)
 	})!
+	return batch
+}
+
+fn (mut state JsonlState) prepare_batch(raw json2.Any, mut copies JsonlCopyBudget) !JsonlBatch {
+	if raw !is []json2.Any { return error(invalid_commit) }
+	writes := state.resolve_copies(raw.as_array(), mut copies)!
+	batch := encode_jsonl_batch(writes, state.seq + 1)!
 	// This state belongs to this planner alone. If the candidate fails,
 	// abandon it and reconstruct the accepted prefix from its encoded lines.
 	state.replay(writes, batch.seq)!

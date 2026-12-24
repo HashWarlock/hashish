@@ -1,11 +1,11 @@
-// Node 24. Resolve only the pinned Durable and Chord dependencies below.
+// Node 24. Resolve only the pinned Pi sources below.
 // The comparison runners use synthetic stores with no live filesystem adapter.
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { registerHooks, stripTypeScriptTypes } from 'node:module';
 
-export async function reference(repo) {
+export async function reference(repo,{memorySuite=false}={}) {
   const { revision } = JSON.parse(readFileSync(new URL('../docs/vroom/upstream.json',import.meta.url)));
   assert.match(revision,/^[0-9a-f]{40}$/);
   const sources=new Map();
@@ -13,11 +13,17 @@ export async function reference(repo) {
     'durable/src/storage/jsonl/storage','durable/src/errors','durable/src/ids',
     'durable/src/storage/memory','durable/src/storage/scan','chord/src/json',
     ...['index','diff','pending','tracker','apply-immutable-trusted'].map(name=>'chord/src/delta/'+name),
+    ...(memorySuite ? [
+      'durable/src/testing/storage-conformance','durable/src/testing/commit-writes','durable/src/types',
+      'chord/src/context/index','telemetry/src/index','telemetry/src/metrics','telemetry/src/noop','telemetry/src/memory',
+    ] : []),
   ]) sources.set('pin:/'+file+'.ts',execFileSync('git',['--no-replace-objects','-C',repo,
     'cat-file','blob',revision+':packages/'+file+'.ts'],{encoding:'utf8'}));
   const hooks=registerHooks({
     resolve(specifier,{parentURL}) {
       const url=specifier==='@earendil-works/chord/delta'?'pin:/chord/src/delta/index.ts':
+        specifier==='@earendil-works/chord/context'?'pin:/chord/src/context/index.ts':
+        specifier==='@earendil-works/pi-telemetry'?'pin:/telemetry/src/index.ts':
         new URL(specifier,parentURL).href;
       assert.ok(sources.has(url),'Unexpected oracle dependency '+url);
       return {url,shortCircuit:true};
@@ -30,8 +36,11 @@ export async function reference(repo) {
     const {JsonlStorage,JsonlCorruptionError,JsonlStorageReadOnlyError}=
       await import('pin:/durable/src/storage/jsonl/storage.ts');
     const {StorageRequestError}=await import('pin:/durable/src/errors.ts');
+    const {MemoryStorage}=await import('pin:/durable/src/storage/memory.ts');
+    const suite=memorySuite ? await import('pin:/durable/src/testing/storage-conformance.ts') : undefined;
     return {
       revision,JsonlStorage,JsonlCorruptionError,JsonlStorageReadOnlyError,StorageRequestError,
+      MemoryStorage,createStorageConformance:suite?.createStorageConformance,
       commit:(...batches)=>commit(JsonlStorage,...batches),
     };
   } finally {

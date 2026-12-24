@@ -2,6 +2,8 @@
 
 Use these commands with an offline Pi Durable format 1 JSONL directory that you are authorized to read. Stop all writers, back up the store and keep the source, requests, results and copies private. **A query prints record content**, which can contain personal data, prompts or credentials. These local operations use filesystem access. They do not check product grants, run tasks or modify live SQLite rooms.
 
+For several reads or changes in one process, [work in memory and optionally publish a checkpoint](memory.md).
+
 ## Try the sample
 
 [Build Hashish](../../README.md#inspect-a-workflow-offline) and run the following from the repository root. Choose new directory names for both outputs. On Windows use `bin\hashish.exe`.

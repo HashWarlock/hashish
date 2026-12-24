@@ -8,7 +8,7 @@ on:
       apple_silicon:
         description: Apple Silicon runner
         type: choice
-        default: macos-26
+        default: macos-15
         options:
           - macos-15
           - macos-26
@@ -67,9 +67,9 @@ jobs:
             cc: clang
             archive: v_macos_x86_64.zip
             sha256: 22b8c87942dd16db86e8fe6a57b88772ec1b23448fe13f06c02f81ea8d1464db
-          # Keep ARM64 native on every push. Use the manual selector for
-          # coverage on macOS 15 when that runner pool has capacity.
-          - os: ${{ inputs.apple_silicon || 'macos-26' }}
+          # Keep both Macs on version 15 for push jobs. The manual selector
+          # also covers macOS 26 when hosted ARM64 runners are available.
+          - os: ${{ inputs.apple_silicon || 'macos-15' }}
             cc: clang
             archive: v_macos_arm64.zip
             sha256: ba779ccacf2badc0299147b12e0e69feb7d483264999be2fc9fec9b6f852ae58
@@ -165,8 +165,8 @@ jobs:
       - name: Build the native harness
         shell: bash
         run: .tools/v/v -cc ${{ matrix.cc }} -o bin/hashish cmd/hashish
-      - name: Verify Durable JSONL recovery, reads and commits on disk
-        run: node --test test/integration/jsonl-store.mjs test/integration/jsonl-query.mjs test/integration/jsonl-commit.mjs
+      - name: Verify Durable store recovery, volatile sessions and private publication
+        run: node --test --test-isolation=none --test-reporter=spec test/integration/jsonl-store.mjs test/integration/jsonl-query.mjs test/integration/jsonl-commit.mjs test/integration/memory-store.mjs test/integration/stage-store.mjs
       - name: Verify recovery folder and file permissions on Windows
         if: runner.os == 'Windows'
         shell: pwsh
@@ -292,11 +292,12 @@ jobs:
           HASHISH_JSONL_CODEC_BENCH: '1'
           HASHISH_JSONL_RECOVERY_BENCH: '1'
           HASHISH_JSONL_QUERY_BENCH: '1'
+          HASHISH_MEMORY_BENCH: '1'
           HASHISH_PORTABLE_BENCH: '1'
         run: |
-          for name in phases ingest_batch ingest_recorder ingest_span ingest_sender jsonl_codec jsonl_recovery jsonl_query portable; do
+          for name in phases ingest_batch ingest_recorder ingest_span ingest_sender jsonl_codec jsonl_recovery jsonl_query memory portable; do
             domain=telemetry
-            if [[ $name == portable || $name == jsonl_* ]]; then domain=durable; fi
+            if [[ $name == portable || $name == memory || $name == jsonl_* ]]; then domain=durable; fi
             .tools/v/v -cc ${{ matrix.cc }} "hashish/internal/$domain/${name}_test.v" > "$RUNNER_TEMP/$name.jsonl"
             node - "$name" "$RUNNER_TEMP/$name.jsonl" <<'NODE'
           const assert = require('node:assert/strict');
@@ -305,12 +306,13 @@ jobs:
           assert.equal(runs.length,['ingest_batch','jsonl_codec'].includes(name) ? 2 : 1);
           for (const {ns,...run} of runs) {
             assert.deepEqual([run.warmup,run.samples,ns.length],[10,100,100]);
+            if (name==='memory') assert.deepEqual([run.batches,run.writes,run.entries,run.pages],[16,257,256,16]);
             if (name==='jsonl_query') assert.deepEqual([run.stores,run.requests,run.errors,run.missing],[3,175,15,28]);
             if (name==='jsonl_recovery') assert.deepEqual([run.commits,run.records,run.bytes],[256,257,64224]);
             assert.ok(ns.every(n=>Number.isSafeInteger(n) && n>0));
             ns.sort((a,b)=>a-b);
             assert.deepEqual([run.p50Ns,run.p95Ns,run.p99Ns],[ns[49],ns[94],ns[98]]);
-            console.log(['jsonl_codec','jsonl_recovery','jsonl_query','portable'].includes(name) ? 'Vroom JSONL' : 'Vroom telemetry',name,JSON.stringify(run));
+            console.log(name==='memory' ? 'Vroom Durable' : ['jsonl_codec','jsonl_recovery','jsonl_query','portable'].includes(name) ? 'Vroom JSONL' : 'Vroom telemetry',name,JSON.stringify(run));
           }
           NODE
           done
