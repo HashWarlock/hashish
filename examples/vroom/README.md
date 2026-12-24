@@ -33,7 +33,7 @@ Submission records the prompt and a task. Its ID is the request UUID. To run jus
 
 ## Ask about a saved document
 
-In **Ask model**, choose **Attach files**, select `plan/outcome.md`, choose **Add file** and **Preview files**. Try “Which exceptions need a response within one business day?” after [saving the example file](../../docs/vroom/files.md#read-or-update-a-file). Only submitting sends the selected text to the approved worker. The [CLI example](../../docs/vroom/files.md#preview-from-the-cli) shows the same revision and digest checks.
+After [saving the example file](../../docs/vroom/files.md#read-or-update-a-file), choose **Ask model** and type “Which exceptions need a response within one business day? @plan/out”. Tap `plan/outcome.md` or press Enter. Check that the path appears under the prompt and choose **Preview files**. You can also select it through **Attach files** and **Add file**. Only submitting sends the selected text to the approved worker. The [CLI example](../../docs/vroom/files.md#preview-from-the-cli) shows the same revision and digest checks.
 
 ## Choose a model on one worker
 

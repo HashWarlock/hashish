@@ -30,7 +30,7 @@ fn vocabulary(source string, prefix string) !string {
 }
 
 // Generate independent browser modules. Offline dashboards only need
-// the pane engine, while signed-in rooms also load the session module.
+// the pane engine, while signed-in rooms also load session and file suggestions.
 fn main() {
 	if os.args.len != 2 || os.args[1] !in ['--write', '--check'] {
 		eprintln('Use --write to regenerate or --check to verify the browser module.')
@@ -46,6 +46,7 @@ fn main() {
 	words_json := levels.all_after('pub const thinking_levels = ').all_before('\n').trim_space().replace("'", '"')
 	if !words_json.starts_with('[') || !words_json.ends_with(']') { panic('Missing thinking levels') }
 	emit('session.js', browser_module('cmd/vroom_session', 4096).replace('@LEVELS@', words_json))
+	emit('mentions.js', browser_module('cmd/vroom_mentions', 20480))
 }
 
 fn browser_module(dir string, limit int) string {

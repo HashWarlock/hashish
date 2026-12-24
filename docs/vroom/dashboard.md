@@ -118,6 +118,8 @@ An answer marked as read can reach the dashboard through a map refresh or a rece
 
 The [reading module](../../cmd/vroom_canvas/reading.v) selects completion notices for normal stops, limited replies and empty receipts. The native host computes the [window advisory](completions.md) from the approved model policy and reported usage.
 
+The [file mention module](../../cmd/vroom_mentions) runs when composing a model prompt in a room. V recognizes the text after `@`, ranks saved paths and moves the selection. The browser passes at most 66 UTF-16 units around the trigger and up to 64 paths through a numeric interface. The module receives no file bodies.
+
 The JavaScript adapter still renders HTML and SVG, handles focus and speech APIs, measures the viewport, normalizes text, resolves tile names against the visible catalog, and coordinates requests and UI state. The transcript, file editor and several other views still use handwritten JavaScript. The private two-product demo also has a separate worker. The WebAssembly module exchanges numeric fields through two scratch-buffer functions. It has no network, credential or filesystem imports.
 
 The signed-in host serves the module with the dashboard script. Its content security policy permits WebAssembly compilation with `'wasm-unsafe-eval'`. It disallows JavaScript string evaluation, inline scripts and external scripts. Use a browser that supports WebAssembly. The offline dashboard uses the same engine without a server or sign-in.
@@ -135,7 +137,7 @@ node --test test/integration/canvas-ui.mjs
 node --experimental-sqlite --test test/integration/dashboard-ui.mjs
 ```
 
-After changing the V browser sources, regenerate the [pane engine](../../hashish/internal/canvas/tiling.js) and [session decisions](../../hashish/internal/canvas/session.js) with the pinned compiler. Linux CI rebuilds both and rejects drift. Every native job runs the packaged engine tests in Node.
+After changing the V browser sources, regenerate the [pane engine](../../hashish/internal/canvas/tiling.js), [session decisions](../../hashish/internal/canvas/session.js) and [file mentions](../../hashish/internal/canvas/mentions.js) with the pinned compiler. Linux CI rebuilds all three and rejects drift. Every native job runs the packaged engine tests in Node.
 
 ```sh
 .tools/v/v -cc gcc run scripts/build-vroom-canvas.v --write

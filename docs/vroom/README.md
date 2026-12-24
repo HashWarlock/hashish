@@ -105,7 +105,7 @@ Register the dotted tool names in `tools` and both `vroom.write` and `vroom.run`
 
 ## Model replies
 
-You can [attach up to four saved files](files.md#attach-files-to-a-prompt) to one prompt. The Vroom checks the selected revision and digest, then shows the untrusted text each file contributes. The server reads no files from a device or external URL.
+Type `@` in **Ask model** or **Queue follow-up** to [find and attach up to four saved files](files.md#attach-files-to-a-prompt). Try `@plan/out`, select a result and choose **Preview files**. Vroom checks the selected revision and digest, then shows the untrusted text each file contributes. To inspect a saved version later, choose its path in **Vroom tasks**. Searches stay within the selected room.
 
 Choose **Now**, **Schedule** or **Hold** when you [submit a model prompt](signals.md). A scheduled prompt starts on the next authorized run after its due time. A held prompt needs your explicit release. Its optional deadline closes the hold without inference if it passes first.
 

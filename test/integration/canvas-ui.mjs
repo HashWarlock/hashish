@@ -55,7 +55,7 @@ async function openMap(t, { editable = true, mobile = false, prepare, roomWorker
       '/dashboard.js', '/dashboard-native.js', '/dashboard.css'].includes(url.pathname)) {
       const bundle = {
         '/dashboard.js':['tiling.js','dashboard.js'],
-        '/vroom.js':['session.js','reviews.js','vroom.js'],
+        '/vroom.js':['session.js','mentions.js','reviews.js','vroom.js'],
       }[url.pathname];
       return route.fulfill({
         ...(bundle
@@ -5584,6 +5584,293 @@ async function filePrompt(t,mobile=false) {
 }
 
 for(const mobile of [true,false]) test((mobile?'mobile':'desktop')+
+  ' file mentions search locally and add only the explicitly chosen path for review',async t=>{
+  const {page,room,btn,requests,paths,preview,prompt,submit,refs,packets,review,generate}=await filePrompt(t,mobile);
+  const menu=page.getByRole('listbox',{name:'Saved file suggestions'});
+  const rows=menu.getByRole('option');
+  const active=menu.locator('[aria-selected=true]');
+  await btn('Ask model').click();
+  for (const text of ['Mail a@example.org','status@plan','ping @@goal','Do not read @../secrets','Literal @ ']) {
+    await prompt.fill(text);
+    assert.ok(await menu.isHidden());
+  }
+  assert.deepEqual(requests,[]);
+  const prefix='📦 Review ', suffix=', then follow up with a@example.org.';
+  await prompt.fill(prefix+suffix);
+  await prompt.evaluate((el,start)=>el.setSelectionRange(start,start),prefix.length);
+  await page.keyboard.insertText('@');
+  await menu.waitFor();
+  assert.deepEqual(await rows.allTextContents(),[...paths].sort());
+  assert.equal(await prompt.getAttribute('aria-autocomplete'),'list');
+  assert.equal(await prompt.getAttribute('aria-controls'),await menu.getAttribute('id'));
+  assert.equal(await prompt.getAttribute('aria-activedescendant'),await active.getAttribute('id'));
+  assert.equal(await active.textContent(),paths[2]);
+  await prompt.press('ArrowUp');
+  assert.equal(await active.textContent(),paths[3]);
+  await prompt.press('ArrowDown');
+  assert.equal(await active.textContent(),paths[2]);
+  assert.ok(await page.locator('dialog').evaluate(el=>el.scrollWidth<=el.clientWidth));
+  await page.keyboard.insertText('fwt');
+  assert.deepEqual(await rows.allTextContents(),[paths[1]]);
+  assert.deepEqual(requests,[{tool:'vroom.read',args:{id:room.id,files:true},product:room.product}]);
+  if (mobile) await rows.first().tap();
+  else await prompt.press('Enter');
+  await btn('Remove '+paths[1]).waitFor();
+  assert.ok(await menu.isHidden());
+  assert.equal(await prompt.getAttribute('aria-activedescendant'),null);
+  assert.equal(await prompt.inputValue(),prefix+suffix);
+  assert.deepEqual(await prompt.evaluate(el=>[document.activeElement===el,el.selectionStart,el.selectionEnd]),
+    [true,prefix.length,prefix.length]);
+  assert.equal(await preview.locator('pre').count(),0);
+  assert.ok(await submit.isDisabled());
+  assert.deepEqual(packets,[]);
+  assert.deepEqual(generate(),[]);
+  await page.keyboard.insertText('@PLAN/');
+  await menu.waitFor();
+  assert.deepEqual(await rows.allTextContents(),[paths[0]]);
+  await prompt.press('Tab');
+  assert.equal(await prompt.inputValue(),prefix+suffix);
+  await btn('Remove '+paths[0]).waitFor();
+  assert.deepEqual(packets,[]);
+  const attachments=refs(1,0);
+  await review();
+  assert.deepEqual(packets[0].args,{id:room.id,revision:room.revision,attachments});
+  assert.equal(await preview.locator('pre').count(),2);
+  await submit.click();
+  await page.locator('.room-response').waitFor();
+  assert.equal(generate().length,1);
+  assert.equal(generate()[0].prompt,prefix+suffix);
+  assert.deepEqual(generate()[0].attachments,attachments);
+  assert.equal(requests.length,1);
+});
+
+test('file mentions preserve literal text and ignore composition, stale selections and dismissed searches',async t=>{
+  const {page,btn,prompt,paths,requests,packets,generate}=await filePrompt(t,true);
+  const menu=page.locator('#vroom-file-mentions'),status=page.locator('#vroom-mention-status');
+  await btn('Ask model').click();
+  await prompt.focus();
+  await prompt.evaluate(el=>{
+    el.dispatchEvent(new CompositionEvent('compositionstart'));
+    el.value='Hold @plan';
+    el.dispatchEvent(new InputEvent('input',{isComposing:true}));
+  });
+  assert.deepEqual(requests,[]);
+  assert.ok(await menu.isHidden());
+  await prompt.dispatchEvent('compositionend');
+  await menu.waitFor();
+  for (const guard of [{isComposing:true},{keyCode:229},{shiftKey:true},{ctrlKey:true},{metaKey:true}]) {
+    await prompt.dispatchEvent('keydown',{key:'Enter',...guard});
+    assert.ok(await menu.isVisible());
+  }
+  assert.equal(await prompt.inputValue(),'Hold @plan');
+  await prompt.press('Escape');
+  assert.ok(await menu.isHidden());
+  assert.ok(await prompt.isVisible());
+  assert.equal(await prompt.inputValue(),'Hold @plan');
+  await prompt.fill('Hold @plan/');
+  await menu.waitFor();
+  const stale=await menu.getByRole('option').elementHandle();
+  await prompt.evaluate(el=>el.setSelectionRange(0,4));
+  await stale.evaluate(el=>el.click());
+  assert.ok(await menu.isHidden());
+  assert.equal(await prompt.inputValue(),'Hold @plan/');
+  await prompt.fill('Hold @zzz');
+  await status.filter({hasText:'No matching files.'}).waitFor();
+  await btn('Close suggestions').tap();
+  assert.ok(await status.isHidden());
+  assert.equal(await prompt.inputValue(),'Hold @zzz');
+  await prompt.fill('Review @goal');
+  await menu.waitFor();
+  await page.locator('dialog').evaluate(el=>el.requestClose());
+  assert.ok(await menu.isHidden());
+  assert.ok(await prompt.isVisible());
+  assert.equal(await prompt.inputValue(),'Review @goal');
+  assert.equal(await btn('Remove '+paths[0]).count(),0);
+  assert.equal(requests.length,1);
+  assert.deepEqual(packets,[]);
+  assert.deepEqual(generate(),[]);
+});
+
+test('file mentions limit long menus, ignore stale options and retain a single manifest per form',async t=>{
+  const {page,btn,prompt,requests,commit,refresh,packets,generate}=await filePrompt(t,true);
+  for(let i=0;i<22;i++)commit({action:'put_file',path:'plan/review-'+(i+10)+'.md',content:'Note '+i});
+  await refresh();
+  await page.setViewportSize({width:320,height:360});
+  await btn('Ask model').tap();
+  const rows=page.locator('#vroom-file-mentions').getByRole('option');
+  await prompt.fill('Review @plan/');
+  await rows.first().waitFor();
+  assert.equal(await rows.count(),20);
+  assert.ok(await page.locator('dialog').evaluate(el=>el.scrollWidth<=el.clientWidth));
+  assert.ok(await rows.first().evaluate(el=>el.getBoundingClientRect().height>=44));
+  const stale=await rows.first().elementHandle();
+  await prompt.press('ArrowUp');
+  const last=await rows.last().evaluate(el=>{
+    const r=el.getBoundingClientRect(), menu=el.parentNode.getBoundingClientRect();
+    return {selected:el.getAttribute('aria-selected'),bottom:r.bottom,limit:menu.bottom,height:innerHeight};
+  });
+  assert.equal(last.selected,'true');
+  assert.ok(last.bottom<=last.limit+1 && last.bottom<=last.height,JSON.stringify(last));
+  await page.keyboard.insertText('review-31');
+  assert.deepEqual(await rows.allTextContents(),['plan/review-31.md']);
+  await stale.evaluate(el=>el.click());
+  assert.equal(await prompt.inputValue(),'Review @plan/review-31');
+  await prompt.press('Enter');
+  await btn('Remove plan/review-31.md').waitFor();
+  await btn('Remove plan/review-31.md').tap();
+  assert.ok(await btn('Attach files').evaluate(el=>el===document.activeElement));
+  await btn('Attach files').tap();
+  await page.locator('#vroom-attachment').waitFor();
+  assert.equal(requests.length,1);
+  assert.deepEqual(packets,[]);
+  assert.deepEqual(generate(),[]);
+});
+
+test('file mentions recheck the current prefix and cancel slow reads on dismissal',async t=>{
+  const {page,btn,prompt,paths,hooks,submit,packets,generate}=await filePrompt(t);
+  const rows=page.locator('#vroom-file-mentions').getByRole('option');
+  const start=Promise.withResolvers(), release=Promise.withResolvers();
+  let reads=0;
+  hooks.index=async()=>{reads++;start.resolve();await release.promise};
+  await btn('Ask model').click();
+  await prompt.fill('Audit @');
+  await start.promise;
+  try {
+    await prompt.pressSequentially('plan/g');
+    assert.equal(reads,1);
+    assert.ok(await submit.isDisabled());
+  } finally {release.resolve()}
+  await rows.first().waitFor();
+  assert.deepEqual(await rows.allTextContents(),[paths[0]]);
+  await prompt.press('Escape');
+  await btn('Close dialog').click();
+  await btn('Ask model').click();
+  assert.equal(await prompt.inputValue(),'Audit @plan/g');
+  assert.equal(reads,1);
+  assert.equal(await rows.count(),0);
+  const next=Promise.withResolvers(), late=Promise.withResolvers();
+  hooks.index=async()=>{reads++;next.resolve();await late.promise};
+  await prompt.fill('Notes @design');
+  await next.promise;
+  try {
+    await prompt.press('Escape');
+    assert.ok(await submit.isEnabled());
+    hooks.index=null;
+    await prompt.fill('Notes @operate/');
+    await rows.first().waitFor();
+  } finally {late.resolve()}
+  assert.deepEqual(await rows.allTextContents(),[paths[4]]);
+  assert.equal(await prompt.inputValue(),'Notes @operate/');
+  assert.deepEqual(packets,[]);
+  assert.deepEqual(generate(),[]);
+});
+
+test('file mentions stop after invalid manifests and allow explicit recovery through Attach files',async t=>{
+  const {page,btn,prompt,hooks,load,paths,requests,packets,generate}=await filePrompt(t);
+  const rows=page.locator('#vroom-file-mentions').getByRole('option');
+  let reads=0;
+  hooks.index=index=>{reads++;index.revision--};
+  await btn('Ask model').click();
+  await prompt.fill('Audit @');
+  await page.getByText(/File list unavailable/).waitFor();
+  await prompt.pressSequentially('plan/goal');
+  assert.equal(reads,1);
+  assert.equal(await rows.count(),0);
+  assert.equal(await prompt.inputValue(),'Audit @plan/goal');
+  hooks.index=null;
+  await load();
+  await prompt.fill('Audit @goal');
+  assert.deepEqual(await rows.allTextContents(),[paths[0]]);
+  assert.equal(requests.length,1);
+  assert.deepEqual(packets,[]);
+  assert.deepEqual(generate(),[]);
+});
+
+for(const change of ['grant','revision']) test('file mentions discard a late index on '+change+' change',async t=>{
+  const {page,btn,prompt,room,product,add,hooks,requests,packets,generate}=await filePrompt(t,true);
+  const start=Promise.withResolvers(), late=Promise.withResolvers();
+  hooks.index=async()=>{start.resolve();await late.promise};
+  await btn('Ask model').tap();
+  await prompt.fill('Review @plan/');
+  await start.promise;
+  try {
+    if(change==='grant') product.permissions=product.permissions.filter(x=>x!=='vroom.context');
+    else add(room,{action:'message',message:'Advanced'});
+    await page.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));
+    await page.locator('dialog[open]').waitFor({state:'detached'});
+    await page.waitForFunction(({change,revision})=>vrooms.current?.revision===revision &&
+      (change==='revision' || !product.permissions.includes('vroom.context')),{change,revision:room.revision});
+    await btn('Ask model').tap();
+  } finally {late.resolve()}
+  if(change==='grant') {
+    await prompt.fill('Access removed @plan/');
+    assert.equal(await prompt.getAttribute('aria-controls'),null);
+    assert.ok(await btn('Attach files').isHidden());
+  }
+  assert.equal(await page.locator('#vroom-file-mentions [role=option]').count(),0);
+  assert.doesNotMatch(await page.locator('dialog').textContent(),/plan\/goal.md/);
+  assert.deepEqual(requests,[]);
+  assert.deepEqual(packets,[]);
+  assert.deepEqual(generate(),[]);
+});
+
+test('file mentions share manual choices, revoke a previous preview and enforce the four-file limit',async t=>{
+  const {page,btn,prompt,paths,preview,picker,packets,requests,submit,load,pick,review,generate}=await filePrompt(t);
+  const menu=page.locator('#vroom-file-mentions');
+  await btn('Ask model').click();
+  await prompt.fill('Plan a review.');
+  await load();await pick(0);await review();
+  assert.ok(await submit.isEnabled());
+  await prompt.fill('Plan a review. @');
+  await menu.waitFor();
+  assert.equal(await menu.getByRole('option',{name:paths[0]}).count(),0);
+  for (const i of [2,1,4]) {
+    await prompt.fill('Plan a review. @'+paths[i]);
+    await menu.getByRole('option',{name:paths[i]}).click();
+    assert.ok(await submit.isDisabled());
+    assert.equal(await preview.locator('pre').count(),0);
+    assert.equal(await btn('Remove '+paths[i]).count(),1);
+  }
+  await prompt.fill('Plan a review. @verify/');
+  await page.getByText(/Four files selected/).waitFor();
+  assert.equal(await menu.getByRole('option').count(),0);
+  assert.ok(await picker.isDisabled());
+  await prompt.press('Escape');
+  await btn('Remove '+paths[2]).click();
+  await prompt.fill('Plan a review. @verify/r');
+  await menu.waitFor();
+  await prompt.press('Enter');
+  await btn('Remove '+paths[3]).waitFor();
+  assert.equal(requests.length,1);
+  assert.equal(packets.length,1);
+  assert.deepEqual(generate(),[]);
+});
+
+test('queued file mentions choose fresh references without previewing or inheriting the parent files',async t=>{
+  const f=await filePrompt(t,true);
+  const {page,btn,refresh,paths,refs,prompt,packets,review,generate}=f;
+  const parent=scheduleRetry(f,Date.now(),60000);
+  parent.attachments=refs(0);
+  await refresh();
+  await btn('Queue follow-up').click();
+  const send=page.locator('dialog').getByRole('button',{name:'Queue follow-up'});
+  await prompt.fill('@DESIGN/fl');
+  await page.locator('#vroom-file-mentions').getByRole('option',{name:paths[1]}).tap();
+  assert.equal(await prompt.inputValue(),'');
+  await prompt.fill('Check the route.');
+  assert.ok(await send.isDisabled());
+  assert.deepEqual(packets,[]);
+  assert.deepEqual(generate(),[]);
+  await review();
+  const selected=refs(1);
+  assert.deepEqual(packets[0].args.attachments,selected);
+  await send.tap();
+  await page.getByText('Queued follow-up',{exact:true}).waitFor();
+  assert.deepEqual(generate()[0].attachments,selected);
+  assert.equal(generate()[0].afterTaskId,parent.id);
+});
+
+for(const mobile of [true,false]) test((mobile?'mobile':'desktop')+
   ' file attachments require a complete review and submit only ordered current references',async t=>{
   const {page,room,btn,requests,paths,source,picker,preview,prompt,submit,refs,packets,load,pick,review,generate}=await filePrompt(t,mobile);
   await btn('Ask model').click();
@@ -5831,4 +6118,71 @@ test('mobile file attachments show metadata at release and hide task controls wh
   await btn('Release prompt').waitFor({state:'detached'});
   assert.equal(await page.locator('.room-task-files').count(),0);
   await btn('Abort generation').waitFor();
+});
+
+async function attachedVersion(t,mobile=false) {
+  const {page,room,product,paths,btn,refs,files,commit,refresh}=await filePrompt(t,mobile);
+  const [ref]=refs(0),{id,revision}=room;
+  const file={...files.get(ref.path),id,product:room.product,revision};
+  room.tasks.push({id:randomUUID(),kind:'generation',status:'completed',provider:modelProviders[0].name,
+    inputRevision:revision,attachments:[ref],attempt:1});
+  commit({action:'put_file',path:paths[0],content:'Newer and unrelated text.'});
+  const reads=[],replies={file};
+  await page.route(origin+'/api',async route=>{
+    const req=route.request().postDataJSON();
+    if(req.tool!=='vroom.read' || !req.args.path) return route.fallback();
+    reads.push(req);
+    if(replies.wait) await replies.wait;
+    return route.fulfill({json:replies.file});
+  });
+  await refresh();
+  const open=btn('Open attached '+ref.path+' at revision '+revision);
+  await open.waitFor();
+  assert.deepEqual(reads,[]);
+  return {page,room,product,btn,file,open,replies,reads};
+}
+
+test('completed tasks reopen the pinned attachment as text after an edit',async t=>{
+  const {page,room,open,file,reads,btn}=await attachedVersion(t,true);
+  await open.tap();
+  const view=page.getByRole('dialog',{name:'Attached file'}),source=view.locator('#attached-source');
+  await source.waitFor();
+  assert.deepEqual(reads,[{tool:'vroom.read',product:room.product,args:{id:room.id,path:file.path,revision:file.revision}}]);
+  assert.equal(await source.textContent(),file.content);
+  assert.equal(await view.locator('img').count(),0);
+  assert.doesNotMatch(await view.textContent(),/Newer and unrelated/);
+  assert.ok(await view.evaluate(el=>el.scrollWidth<=el.clientWidth));
+  await btn('Close dialog').tap();
+  await source.waitFor({state:'detached'});
+});
+
+test('attachment viewer withholds mismatched sources and corrupted bytes',async t=>{
+  const {page,open,file,replies,btn}=await attachedVersion(t);
+  for(const change of [{id:randomUUID()},{product:'returns'},{path:'plan/other.md'},
+    {revision:file.revision+1},{digest:digest('d')},{bytes:1},{content:file.content.replace('owner','other')}]) {
+    replies.file={...file,...change};
+    await open.click();
+    await page.getByText('This attached file is unavailable.').waitFor();
+    assert.equal(await page.locator('#attached-source').count(),0);
+    assert.doesNotMatch(await page.locator('dialog').textContent(),/Review (owner|other)/);
+    await btn('Close dialog').click();
+  }
+});
+
+test('revoking context during a file read closes the attachment viewer and discards late text',async t=>{
+  const {page,product,open,replies}=await attachedVersion(t);
+  let release;
+  replies.wait=new Promise(resolve=>{release=resolve});
+  const start=page.waitForRequest(req=>req.method()==='POST' && req.postDataJSON().args.path==='plan/goal.md');
+  await open.click();
+  await start;
+  try {
+    product.permissions=product.permissions.filter(p=>p!=='vroom.context');
+    await page.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));
+    await page.locator('#reviewed-version').waitFor({state:'detached'});
+    await open.waitFor({state:'detached'});
+  } finally { release() }
+  await page.locator('#refresh').click();
+  assert.equal(await page.locator('#attached-source').count(),0);
+  assert.doesNotMatch(await page.locator('body').textContent(),/Review owner/);
 });

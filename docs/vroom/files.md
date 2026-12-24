@@ -48,9 +48,16 @@ Use `vroom.read` with `id` and `files: true` to get the manifest, or `id` and `p
 ## Attach files to a prompt
 
 1. Save the files in the Vroom. If you are on the phone dashboard, type `panels`, switch to the room with its number and type `open`.
-2. Choose **Ask model** and **Attach files**. Choose a saved file and select **Add file**. Add up to four distinct paths in the order the model should receive them.
-3. Choose **Preview files**. Check the excerpts, the selected provider and any **Clipped** labels. Adding or removing a selection clears the preview. After a room change, select the files again at the new revision.
-4. Submit the prompt only after reviewing it. Previewing a file does not queue a task or call a model. Later turns need their own selections. A model can quote the evidence in its answer, which other room readers can see.
+2. In **Ask model** or **Queue follow-up**, type `@` at the start of the prompt or after a space. Try `@out` across the Vroom or `@plan/out` within the planning stage.
+3. Tap a result or use ↑ and ↓ then Enter or Tab. The selected path moves out of the prompt and into the attachment list. Escape dismisses the suggestions and keeps the typed text. You can also choose **Attach files**, a path and **Add file**.
+4. Add up to four distinct paths in the order the model should receive them. Choose **Preview files**. Check the excerpts, the provider and any **Clipped** labels. Changing the selection clears the preview. After a room change, select the files again at the new revision.
+5. Submit the prompt after reviewing it. Previewing a file does not queue a task or call a model. Later turns need their own selections. A model can quote the evidence in its answer, which other room readers can see.
+
+The first search loads the saved file list for this room. Vroom ranks names locally and shows up to 20 matches. No search text leaves the browser during completion. Typed text such as `@plan/outcome.md` stays ordinary prompt text unless you choose a suggestion. File contents are read for the preview only after you ask.
+
+### Reopen a task attachment
+
+Under **Vroom tasks**, choose the file path to open the full, read-only version from the original selection. For a queued follow-up, the selected file stays at its original revision even as conversation context advances. The saved file can contain more lines than the model preview. Vroom verifies the room, path, revision, byte length and digest before showing the file. If access changes or verification fails, the viewer withholds the text. It never substitutes a newer version.
 
 The host checks read and context access. Sending also requires generation access and an approved provider. Interactive requests require the context plugin. The browser sends a list of references. The V host reads saved text within the authorized product and room. Local paths, arbitrary uploads, binary files, links to other rooms and unsaved changes are excluded. Use [handoffs](handoffs.md) for scoped cross-room references.
 

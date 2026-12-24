@@ -59,6 +59,7 @@ fn test_only_embedded_assets_are_served() {
 		assert policy.contains("script-src 'self' 'wasm-unsafe-eval';")
 		assert !policy.replace("'wasm-unsafe-eval'", '').contains('unsafe-')
 		if path == '/vroom.js' {
+			assert reply.body.contains($embed_file('@VMODROOT/hashish/internal/canvas/mentions.js').to_string())
 			assert reply.body.contains('class ReviewDrafts extends Map')
 			assert reply.body.contains('class LifecycleFiles')
 		}
@@ -67,9 +68,9 @@ fn test_only_embedded_assets_are_served() {
 			assert reply.body.contains('paneEngine.pane_layout(')
 		}
 	}
-	for path in ['/../server.v', '/index.html', '/api', '/app.js?key=value', '/vroom.js?product=other',
-		'/dashboard.js?user=other', '/dashboard.css?theme=paper', '/dashboard-native.js/',
-		'/dashboard.read'] {
+	for path in ['/../server.v', '/mentions.js', '/index.html', '/api', '/app.js?key=value',
+		'/vroom.js?product=other', '/dashboard.js?user=other', '/dashboard.css?theme=paper',
+		'/dashboard-native.js/', '/dashboard.read'] {
 		assert send('GET ' + path + ' HTTP/1.1\r\nHost: ' + test_address + '\r\n\r\n').status_code == 404
 	}
 	for path in ['/dashboard.js', '/dashboard.css', '/dashboard-native.js'] {

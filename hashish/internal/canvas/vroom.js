@@ -328,13 +328,18 @@ function canAttachFiles(p) {
     p.permissions.includes('vroom.generate') && pluginEnabled(p,'pi.context');
 }
 
-function taskFiles(task) {
+function taskFiles(task,room) {
   if (!canAttachFiles(product) || !Array.isArray(task.attachments) || !task.attachments.length || task.attachments.length > 4) return [];
   const list = node('ul','room-task-files');
   for (const ref of task.attachments) {
     if (!validFilePath(ref?.path) || !Number.isSafeInteger(ref.revision) || ref.revision < 1 ||
         typeof ref.digest !== 'string' || !/^sha256:[0-9a-f]{64}$/.test(ref.digest)) return [];
-    list.append(node('li','',ref.path+' · Revision '+ref.revision+' · '+short(ref.digest)));
+    const name = room ? button(ref.path,() => openAttachment(room,task,ref),'link') : ref.path;
+    if (room) {
+      name.setAttribute('aria-haspopup','dialog');
+      name.setAttribute('aria-label','Open attached '+ref.path+' at revision '+ref.revision);
+    }
+    list.append(node('li','',name,' · Revision '+ref.revision+' · '+short(ref.digest)));
   }
   return [node('div','',node('strong','','Attached files'),list)];
 }
@@ -368,15 +373,15 @@ async function verifiedFiles(packet,room,refs,index) {
   return true;
 }
 
-function promptFiles(room,draft,remember,submit) {
-  const owner = product;
+function promptFiles(room,draft,remember,submit,prompt) {
+  const owner = product, revision = room.revision;
   const copy = ({path,digest,revision}) => ({path,digest,revision});
   let refs = (draft?.attachments || []).map(copy);
   if (!canAttachFiles(owner) && !refs.length) return;
   const view = node('section','stack room-attachments');
   view.setAttribute('aria-label','Lifecycle file attachments');
   const chooser = node('select'), status = muted(''), list = node('div','stack'), previews = node('div','stack');
-  const load = button('Attach files',readIndex), add = button('Add file',addFile);
+  const load = button('Attach files',()=>readIndex(true)), add = button('Add file',()=>addFile(chooser.value));
   const preview = button('Preview files',review);
   const controls = node('div','room-file-picker',node('label','','Saved file',chooser),add);
   load.id = 'vroom-attach-files';
@@ -385,10 +390,25 @@ function promptFiles(room,draft,remember,submit) {
   preview.id = 'vroom-preview-files';
   previews.id = 'vroom-file-previews';
   status.setAttribute('role','status');
+  const engine = canAttachFiles(owner) && globalThis.VroomMentions;
+  const menu = node('div','room-mentions'), suggestions = node('div'), feedback = muted('');
+  const hint = muted('Type @ to find a saved file.');
+  const close = button('Close',()=>{ dismiss(); prompt.focus() },'link');
+  close.setAttribute('aria-label','Close suggestions');
+  suggestions.id = 'vroom-file-mentions';
+  suggestions.tabIndex = -1;
+  suggestions.setAttribute('role','listbox');
+  suggestions.setAttribute('aria-label','Saved file suggestions');
+  feedback.id = 'vroom-mention-status';
+  feedback.setAttribute('role','status');
+  hint.id = 'vroom-mention-help';
+  menu.hidden = true;
+  menu.append(node('div','row',feedback,close),suggestions);
+  if (engine) view.append(menu,hint);
   view.append(load,controls,list,preview,status,previews);
-  let index, pending, reviewed;
+  let index, pending, reviewed, fragment, composing, browsing, unavailable;
   const permitted = p => p?.id === room.product && p.user === owner.user && canAttachFiles(p);
-  const live = () => view.isConnected && dialog.open && owner === product && room === vrooms.current &&
+  const live = () => view.isConnected && dialog.open && owner === product && room === vrooms.current && room.revision === revision &&
     !room.archived && permitted(product);
   const matches = ref => ref.revision === room.revision && index?.get(ref.path)?.digest === ref.digest;
   const valid = () => refs.length > 0 && refs.length <= 4 && new Set(refs.map(r=>r.path)).size === refs.length &&
@@ -396,6 +416,7 @@ function promptFiles(room,draft,remember,submit) {
   const canSubmit = () => !pending && (!refs.length || (live() && valid() && reviewed === refs));
   const metadata = () => refs.length ? {attachments:refs.map(copy)} : {};
   const invalidate = () => {
+    dismiss();
     pending?.abort();
     pending = reviewed = null;
     previews.replaceChildren();
@@ -405,7 +426,7 @@ function promptFiles(room,draft,remember,submit) {
   view.checkScope = products => {
     const p = products.find(p=>p.id===room.product);
     if (!dialog.open || (permitted(p) === permitted(owner) && p?.user === owner.user &&
-        p?.vrooms?.some(s=>s.id===room.id && s.revision===room.revision && !s.archived))) return;
+        p?.vrooms?.some(s=>s.id===room.id && s.revision===revision && !s.archived))) return;
     invalidate();
     submit.disabled = true;
     view.replaceChildren();
@@ -424,15 +445,15 @@ function promptFiles(room,draft,remember,submit) {
         refs = refs.filter(r=>r!==ref);
         remember();
         render();
-        (list.querySelector('button') || (index ? chooser : load)).focus();
+        (list.querySelector('button') || (!controls.hidden ? chooser : load.hidden ? prompt : load)).focus();
       });
       remove.setAttribute('aria-label','Remove '+name);
       list.append(node('div','row',node('span','',name+' · Revision '+ref.revision),remove));
     }
     list.hidden = !refs.length;
-    load.hidden = !canRead || !!index;
+    load.hidden = !canRead || (browsing && !!index);
     load.disabled = !!pending;
-    controls.hidden = !index?.size;
+    controls.hidden = !browsing || !index?.size;
     if (index) {
       chooser.replaceChildren(new Option('Choose a file',''));
       for (const path of index.keys()) {
@@ -450,33 +471,145 @@ function promptFiles(room,draft,remember,submit) {
       stale ? 'Room changed. Remove outdated files and select them again.' :
       refs.length && !index ? 'Load and preview these files again or remove them.' :
       refs.length ? refs.length+' of 4 files selected. Preview before sending.' :
-      index ? index.size ? 'Choose up to 4 saved files.' : 'No saved files in this Vroom.' : '');
+      browsing && index ? index.size ? 'Choose up to 4 saved files.' : 'No saved files in this Vroom.' : '');
     status.hidden = !status.textContent;
   }
-  async function readIndex() {
-    if (!live() || pending || index) return;
+  async function readIndex(manual=false) {
+    if (!live() || pending) return;
+    if (manual) {
+      dismiss();
+      browsing = true;
+      if (index) {
+        render();
+        return (chooser.disabled ? preview : chooser).focus();
+      }
+    }
     const op = pending = new AbortController();
-    render('Loading saved files…');
+    render(manual ? 'Loading saved files…' : '');
     let result;
     try { result = await request('vroom.read',{id:room.id,files:true},room.product,op.signal) } catch {}
     if (op !== pending || !live()) return;
     pending = null;
     if (!validFileIndex(room,result) || result.files.some(f=>typeof f.digest!=='string')) {
+      unavailable = true;
+      dismiss();
       return render('File list unavailable. Check your access and this revision.');
     }
+    unavailable = false;
     index = new Map(result.files.map(({path,digest,bytes})=>[path,{digest,bytes}]));
     render();
-    (chooser.disabled ? preview : chooser).focus();
+    if (fragment) showSuggestions();
+    else if (manual) (chooser.disabled ? preview : chooser).focus();
   }
   chooser.onchange = () => { add.disabled = !chooser.value || chooser.disabled };
-  function addFile() {
-    const path = chooser.value, file = index?.get(path);
+  function addFile(path,mention=false) {
+    const file = index?.get(path);
     if (!live() || !file || refs.length >= 4 || refs.some(r=>r.path===path)) return;
+    if (mention) {
+      if (!currentFragment()) return dismiss();
+      prompt.setRangeText('',fragment.start,fragment.end,'end');
+    }
     invalidate();
     refs = [...refs,{path,digest:file.digest,revision:room.revision}];
     remember();
     render();
-    (chooser.disabled ? preview : chooser).focus();
+    (mention ? prompt : chooser.disabled ? preview : chooser).focus();
+  }
+  // The only read is the same room manifest used by Attach files. Match
+  // locally and keep the textarea in control of its selection and IME.
+  function currentFragment() {
+    return fragment && live() && !composing && prompt.value === fragment.text &&
+      prompt.selectionStart === fragment.end && prompt.selectionEnd === fragment.end;
+  }
+  function dismiss() {
+    if (!fragment) return;
+    fragment = null;
+    dialog.removeEventListener('cancel',cancel);
+    menu.hidden = true;
+    hint.hidden = false;
+    suggestions.replaceChildren();
+    prompt.removeAttribute('aria-activedescendant');
+    if (!index && pending && !browsing) {
+      pending.abort();
+      pending = null;
+      render();
+    }
+  }
+  function cancel(e) {
+    if (!fragment || !view.isConnected) return;
+    e.preventDefault();
+    dismiss();
+  }
+  function highlight(position) {
+    const options = suggestions.children;
+    const selected = options[position];
+    if (!selected) return;
+    for (const item of options) item.setAttribute('aria-selected',String(item === selected));
+    prompt.setAttribute('aria-activedescendant',selected.id);
+    selected.scrollIntoView({block:'nearest'});
+  }
+  function showSuggestions() {
+    if (!currentFragment()) return dismiss();
+    suggestions.replaceChildren();
+    hint.hidden = true;
+    menu.hidden = false;
+    prompt.removeAttribute('aria-activedescendant');
+    suggestions.hidden = true;
+    if (refs.length >= 4) {
+      feedback.textContent = 'Four files selected. Remove one to add another.';
+      return;
+    }
+    if (!index) {
+      feedback.textContent = 'Loading saved files…';
+      if (!pending) readIndex();
+      return;
+    }
+    const paths = [...index.keys()].filter(path=>!refs.some(r=>r.path===path));
+    const matches = engine.complete(fragment.query,paths);
+    feedback.textContent = matches.length ? 'Saved files · Enter or Tab to add' : 'No matching files.';
+    for (const [i,path] of matches.entries()) {
+      const option = node('div','',path);
+      option.id = 'vroom-mention-'+i;
+      option.dataset.path = path;
+      option.setAttribute('role','option');
+      option.onclick = () => { if (option.isConnected) addFile(path,true) };
+      suggestions.append(option);
+    }
+    suggestions.hidden = !matches.length;
+    highlight(0);
+  }
+  function suggest(e) {
+    if (!live() || composing || e.isComposing || unavailable || document.activeElement !== prompt) return dismiss();
+    const token = engine.token(prompt.value,prompt.selectionStart,prompt.selectionEnd);
+    if (!token) return dismiss();
+    fragment = {...token,text:prompt.value};
+    dialog.addEventListener('cancel',cancel);
+    showSuggestions();
+  }
+  if (engine) {
+    prompt.setAttribute('aria-autocomplete','list');
+    prompt.setAttribute('aria-controls',suggestions.id);
+    prompt.setAttribute('aria-describedby',hint.id);
+    prompt.setAttribute('aria-haspopup','listbox');
+    prompt.addEventListener('input',suggest);
+    prompt.addEventListener('compositionstart',()=>{ composing = true; dismiss() });
+    prompt.addEventListener('compositionend',e=>{ composing = false; suggest(e) });
+    prompt.onselectionchange = () => { if (!currentFragment()) dismiss() };
+    prompt.onblur = () => dismiss();
+    menu.onpointerdown = e => e.preventDefault();
+    prompt.onkeydown = e => {
+      if (!fragment || composing || !acceptsRoomKey(e) || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
+      if (e.key === 'Escape') return cancel(e);
+      if (!currentFragment()) return dismiss();
+      const item = suggestions.querySelector('[aria-selected=true]');
+      if (!item || !['ArrowDown','ArrowUp','Tab','Enter'].includes(e.key)) return;
+      e.preventDefault();
+      if (e.key === 'Enter' || e.key === 'Tab') addFile(item.dataset.path,true);
+      else {
+        const rows = suggestions.children;
+        highlight(engine.move([...rows].indexOf(item),rows.length,e.key==='ArrowDown'?1:-1));
+      }
+    };
   }
   async function review() {
     if (!live() || pending || !valid()) return;
@@ -1104,12 +1237,12 @@ async function matchesReviewDigest(file,bytes) {
   return 'sha256:' + Array.from(digest,n => n.toString(16).padStart(2,'0')).join('') === file.digest;
 }
 
-// A historical read must match the posted review, including the body rather
-// than just the returned digest. Leave the dialog empty until all checks pass.
-async function verifiedReview(file,source,doc) {
+// Both a posted review and a task attachment pin a full file. Verify its
+// bytes before rendering any text, including on reads of older revisions.
+async function verifiedSource(file,source,doc) {
   if (file?.product !== source.product || file.id !== source.id || file.path !== doc.path ||
       file.revision !== source.revision || file.digest !== doc.hash || typeof file.content !== 'string' ||
-      file.bytes < 1 || file.bytes > 4096 || file.content.length > 4096) return false;
+      file.bytes < 1 || file.bytes > 4096 || file.content.length > 4096 || /[\0\uD800-\uDFFF]/u.test(file.content)) return false;
   const bytes = new TextEncoder().encode(file.content);
   if (file.bytes !== bytes.length) return false;
   if (!await matchesReviewDigest(file,bytes)) return false;
@@ -1156,17 +1289,31 @@ function markedSource(text,comments) {
   return [pre,notes];
 }
 
-async function openReviewedVersion(room,entry) {
-  if (busy || dialog.open || vrooms.current !== room) return;
+function openAttachment(room,task,ref) {
+  const owner = product;
+  const source = {product:room.product,id:room.id,revision:ref.revision};
+  const permitted = () => owner === product && owner.id === source.product && canAttachFiles(owner) &&
+    owner.vrooms?.some(s => s.product === source.product && s.id === room.id && s.revision >= source.revision) &&
+    room.tasks.includes(task) && task.kind === 'generation' && task.attachments.includes(ref);
+  return openSavedVersion(room,source,{path:ref.path,hash:ref.digest,comments:[]},permitted,true);
+}
+
+function openReviewedVersion(room,entry) {
   const doc = entry.document, owner = product;
   const source = {product:room.product,id:entry.inherited ? entry.sourceId : room.id,revision:doc.revision};
   const permitted = () => owner === product && owner.id === source.product && canReadRooms(owner) &&
-    owner.vrooms?.some(s => s.product === source.product && s.id === source.id && s.revision >= entry.revision);
+    owner.vrooms?.some(s => s.product === source.product && s.id === source.id && s.revision >= entry.revision) &&
+    source.revision === entry.revision - 1 && doc.path.endsWith('.md');
+  return openSavedVersion(room,source,doc,permitted,false);
+}
+
+async function openSavedVersion(room,source,doc,permitted,attached) {
+  if (busy || dialog.open || vrooms.current !== room) return;
   const status = muted('Checking the saved revision…');
   status.setAttribute('role','status');
-  const view = node('div','stack',status);
+  const view = node('div',attached ? 'stack context-preview' : 'stack',status);
   view.id = 'reviewed-version';
-  modal('Reviewed version',view);
+  modal(attached ? 'Attached file' : 'Reviewed version',view);
   const controller = new AbortController();
   const live = () => dialog.open && view.isConnected && vrooms.current === room && mode === 'vroom';
   dialog.addEventListener('close',() => {
@@ -1176,17 +1323,19 @@ async function openReviewedVersion(room,entry) {
     if (live()) dialog.close();
     controller.abort();
   },{signal:controller.signal});
-  const unavailable = () => { status.textContent = 'This reviewed version is unavailable.' };
-  if (!permitted() || source.revision < 1 || source.revision !== entry.revision - 1 ||
-      !doc.path.endsWith('.md') || !/^sha256:[0-9a-f]{64}$/.test(doc.hash)) return unavailable();
+  const unavailable = () => {
+    status.textContent = attached ? 'This attached file is unavailable.' : 'This reviewed version is unavailable.';
+  };
+  if (!permitted() || source.revision < 1 || !validFilePath(doc.path) ||
+      !/^sha256:[0-9a-f]{64}$/.test(doc.hash)) return unavailable();
   try {
     const args = {id:source.id,path:doc.path,revision:source.revision};
     const file = await request('vroom.read',args,source.product,controller.signal);
     if (!live()) return;
-    const verified = await verifiedReview(file,source,doc);
+    const verified = await verifiedSource(file,source,doc);
     if (!live()) return;
     if (!verified || !permitted()) return unavailable();
-    const heading = node('div','row',node('code','',doc.path),muted('Revision ' + doc.revision + ' · Read only'));
+    const heading = node('div','row',node('code','',doc.path),muted('Revision ' + source.revision + ' · Read only'));
     const notice = node('div','handoff-note muted');
     notice.setAttribute('role','status');
     if (allow('vroom.handoff')) {
@@ -1195,7 +1344,13 @@ async function openReviewedVersion(room,entry) {
       copy.onclick = () => { if (live() && permitted() && allow('vroom.handoff')) click() };
       heading.append(copy);
     }
-    view.replaceChildren(heading,notice,...markedSource(file.content,doc.comments));
+    if (attached) {
+      const text = node('pre','',file.content);
+      text.id = 'attached-source';
+      text.tabIndex = 0;
+      text.setAttribute('aria-label','Saved file contents');
+      view.replaceChildren(heading,notice,muted('Untrusted file · Full saved version. The model preview may be shorter.'),text);
+    } else view.replaceChildren(heading,notice,...markedSource(file.content,doc.comments));
   } catch {
     if (!live()) return;
     unavailable();
@@ -3349,7 +3504,7 @@ class Vrooms {
     prompt.oninput = remember;
     const submit = node('button','primary',previous ? 'Queue follow-up' : 'Generate response');
     const timing = previous ? null : promptTiming(draft,remember,submit,this.supervised());
-    const files = promptFiles(room,draft,remember,submit);
+    const files = promptFiles(room,draft,remember,submit,prompt);
     const form = node('form','form room-ask',
       muted(product.name + ' · ' + room.title + ' · Revision ' + room.revision),
       node('label','','Provider',worker),description,levelLabel,note,node('label','','Prompt',prompt),
@@ -3485,7 +3640,7 @@ class Vrooms {
     const at = localTime(task.wakeAt);
     const status = node('p','room-wake');
     status.setAttribute('role','status');
-    item.append(status,...taskFiles(task));
+    item.append(status,...taskFiles(task,this.current));
     if (task.prompt) item.append(node('details','',node('summary','','Review prompt'),node('p','body',task.prompt)));
     const actions = node('div','actions');
     const release = button('Release prompt',() => this.releasePrompt(task));
@@ -3548,7 +3703,7 @@ class Vrooms {
         status.setAttribute('role','status');
         item.append(status);
       } else if (poll && pollLabel(task)) item.append(muted(pollLabel(task)));
-      if (generation && active) item.append(...taskFiles(task));
+      if (generation) item.append(...taskFiles(task,room));
       if (generation && task.prompt && active) {
         item.append(node('details','',node('summary','','Review prompt'),node('p','body',task.prompt)));
       }
