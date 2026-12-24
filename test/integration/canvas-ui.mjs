@@ -5613,8 +5613,15 @@ for(const mobile of [true,false]) test((mobile?'mobile':'desktop')+
   await page.keyboard.insertText('fwt');
   assert.deepEqual(await rows.allTextContents(),[paths[1]]);
   assert.deepEqual(requests,[{tool:'vroom.read',args:{id:room.id,files:true},product:room.product}]);
-  if (mobile) await rows.first().tap();
-  else await prompt.press('Enter');
+  if (mobile) {
+    // A canceled touch pointerdown suppresses the click on WebKit even
+    // when Chromium still dispatches it. Check the native event as well.
+    await page.evaluate(()=>document.addEventListener('pointerdown',event=>{
+      window.touchStart = [event.pointerType,event.defaultPrevented];
+    },{once:true}));
+    await rows.first().tap();
+    assert.deepEqual(await page.evaluate(()=>window.touchStart),['touch',false]);
+  } else await prompt.press('Enter');
   await btn('Remove '+paths[1]).waitFor();
   assert.ok(await menu.isHidden());
   assert.equal(await prompt.getAttribute('aria-activedescendant'),null);

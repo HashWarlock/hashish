@@ -596,7 +596,9 @@ function promptFiles(room,draft,remember,submit,prompt) {
     prompt.addEventListener('compositionend',e=>{ composing = false; suggest(e) });
     prompt.onselectionchange = () => { if (!currentFragment()) dismiss() };
     prompt.onblur = () => dismiss();
-    menu.onpointerdown = e => e.preventDefault();
+    // Keep focus in the prompt. Canceling pointerdown also suppresses the
+    // click synthesized by WebKit for a tap, so only prevent mouse focus.
+    menu.onmousedown = e => e.preventDefault();
     prompt.onkeydown = e => {
       if (!fragment || composing || !acceptsRoomKey(e) || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
       if (e.key === 'Escape') return cancel(e);
