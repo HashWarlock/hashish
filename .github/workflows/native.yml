@@ -253,22 +253,29 @@ jobs:
           assert.deepEqual([batch.p50Ns, batch.p95Ns, batch.p99Ns], [sorted[49], sorted[94], sorted[98]]);
           console.log('Vroom tool search batch', JSON.stringify(batch));
           NODE
-      - name: Measure model tool discovery and sealing a new context packet
+      - name: Measure discovery with and without saved catalog tools
         shell: bash
         env:
           HASHISH_MODEL_DISCOVERY_BENCH: '1'
+          HASHISH_COMBINED_BENCH: '1'
         run: |
           .tools/v/v -cc ${{ matrix.cc }} hashish/internal/engine/model_discovery_test.v > "$RUNNER_TEMP/model-discovery.json"
           node - "$RUNNER_TEMP/model-discovery.json" <<'NODE'
           const assert = require('node:assert/strict');
-          const batch = require(process.argv[2]);
-          assert.deepEqual([batch.eligible, batch.loaded, batch.warmup, batch.samples], [31, 8, 10, 100]);
-          assert.ok(batch.bytes > 0 && batch.bytes <= 32768);
-          assert.equal(batch.ns.length, batch.samples);
-          assert.ok(batch.ns.every(n => Number.isSafeInteger(n) && n > 0));
-          const sorted = [...batch.ns].sort((a, b) => a - b);
-          assert.deepEqual([batch.p50Ns, batch.p95Ns, batch.p99Ns], [sorted[49], sorted[94], sorted[98]]);
-          console.log('Vroom model discovery batch', JSON.stringify(batch));
+          const batches = require('node:fs').readFileSync(process.argv[2],'utf8').trim().split(/\r?\n/).map(line=>JSON.parse(line));
+          assert.equal(batches.length, 2);
+          assert.equal(batches.find(b=>'loaded' in b).loaded, 8);
+          const combined = batches.find(b=>'saved' in b);
+          assert.deepEqual([combined.saved, combined.added], [8, 8]);
+          for (const batch of batches) {
+            assert.deepEqual([batch.eligible, batch.warmup, batch.samples], [31, 10, 100]);
+            assert.ok(batch.bytes > 0 && batch.bytes <= 32768);
+            assert.equal(batch.ns.length, batch.samples);
+            assert.ok(batch.ns.every(n => Number.isSafeInteger(n) && n > 0));
+            const sorted = [...batch.ns].sort((a, b) => a - b);
+            assert.deepEqual([batch.p50Ns, batch.p95Ns, batch.p99Ns], [sorted[49], sorted[94], sorted[98]]);
+            console.log(batch === combined ? 'Vroom combined discovery batch' : 'Vroom model discovery batch', JSON.stringify(batch));
+          }
           NODE
       - name: Measure saving a private batch of discovered tools
         shell: bash

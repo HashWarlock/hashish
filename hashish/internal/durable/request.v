@@ -105,6 +105,7 @@ fn validate(args map[string]json2.Any, operation string) !int {
 			mut names := choice_fields(args)
 			if model.discovery_requested(args)! {
 				names << ['allowToolSearch', 'toolSearchDigest']
+				if 'includeSavedTools' in args { names << 'includeSavedTools' }
 				if 'saveToolMatches' in args { names << 'saveToolMatches' }
 			}
 			names << ['prompt', 'contextDigest', 'policyDigest']

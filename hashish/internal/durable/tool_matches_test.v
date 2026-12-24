@@ -268,3 +268,87 @@ fn test_saved_matches_commit_timing() ! {
 		'p99Ns': sorted[98]
 	}))
 }
+
+fn test_combined_reclaims_a_saved_read_and_appends_only_new_search_results() ! {
+	root := os.join_path(os.temp_dir(), 'combined-' + rand.uuid_v4())
+	defer { os.rmdir_all(root) or {} }
+	allow := fn () ! {}
+	id := rand.uuid_v4()
+	mut create := match_edit(id, 'create', 0)
+	create['title'] = 'Combined recovery'
+	apply(root, 'shop', match_actor, create)!
+	mut save := match_edit(id, 'tool_search', 1)
+	save['query'] = 'catalog'
+	save_tool_names(root, 'shop', match_actor, save, ['find'], json2.null, allow)!
+	mut args := match_edit(id, 'generate', 2)
+	args['prompt'] = 'Read the directory, then find related tools.'
+	args['provider'] = 'local'
+	args['contextDigest'] = sha('combined initial packet')
+	args['policyDigest'] = sha('policy')
+	args['includeTools'] = true
+	args['allowToolCalls'] = true
+	args['allowToolSearch'] = true
+	args['toolCallLimit'] = 2
+	args['toolSearchDigest'] = sha('combined scope')
+	args['includeSavedTools'] = true
+	args['saveToolMatches'] = true
+	job := str_field(args, 'requestId')
+	receipt := generate(root, 'shop', match_actor, args)!
+	mut changed := args.clone()
+	changed.delete('includeSavedTools')
+	if _ := generate(root, 'shop', match_actor, changed) { assert false }
+	started := claim(root, 'shop', match_actor, id, job)!.as_map()
+	lease := str_field(started, 'lease')
+	mut saved_call := match_proposal('saved_read')
+	saved_call['name'] = 'find'
+	first := tool_intent(root, 'shop', match_actor, id, job, lease, saved_call)!.as_map()
+	one := field(first, 'toolIntent').as_map()
+	result := vroom.with_tool_result({
+		'toolMode':         json2.Any('read')
+		'toolCallLimit':    2
+		'toolSearchDigest': sha('combined scope')
+		'initialToolCount': 1
+		'modelTools':       ['tool_search','find'].map(json2.Any({'name': json2.Any(it)}))
+	}, one, 'Directory')!
+	expiry := next_tool_result(root, 'shop', match_actor, id, job, lease, digest(result), str_field(one,'requestId'))!
+	if _ := save_tool_matches(root, 'shop', match_actor, id, job, lease, result.as_map(), allow) {
+		assert false
+	}
+	// Lose the worker between the saved read and the first search.
+	resumed := checkpoint(root, 'shop', match_actor, id, job, .claim, '', {}, false, expiry)!.as_map()
+	assert str_field(resumed, 'toolOutputDigest') == digest(result)
+	assert field(resumed, 'includeSavedTools').bool()
+	assert field(usage(root, 'shop', match_user)!.as_map(), 'responses').int() == 1
+	second_lease := str_field(resumed, 'lease')
+	search := match_proposal('new_search')
+	if _ := next_tool_intent(root, 'shop', match_actor, id, job, lease, search, digest(result)) {
+		assert false
+	}
+	second := next_tool_intent(root, 'shop', match_actor, id, job, second_lease, search, digest(result))!
+	two := field(second.as_map(), 'toolIntent').as_map()
+	mut expanded := result.as_map().clone()
+	expanded['modelTools'] = ['tool_search','find','brief'].map(json2.Any({'name': json2.Any(it)}))
+	answer := vroom.with_tool_result(expanded, two, 'Found the brief.')!
+	end := next_tool_result(root, 'shop', match_actor, id, job, second_lease, digest(answer), str_field(two,'requestId'))!
+	restarted := checkpoint(root, 'shop', match_actor, id, job, .claim, '', {}, false, end)!.as_map()
+	last := str_field(restarted, 'lease')
+	assert match_selection(root, id, match_actor, 0)! == ['find']
+	assert save_tool_matches(root, 'shop', match_actor, id, job, last, answer.as_map(), allow)!
+	assert !save_tool_matches(root, 'shop', match_actor, id, job, last, answer.as_map(), allow)!
+	assert match_selection(root, id, match_actor, 0)! == ['find','brief']
+	if _ := next_tool_intent(root, 'shop', match_actor, id, job, last, match_proposal('extra'), digest(answer)) {
+		assert false
+	}
+	respond(root, 'shop', match_actor, id, job, last, {
+		'model': json2.Any('demo')
+		'text': 'Ready.'
+		'inputTokens': 1
+		'outputTokens': 2
+	})!
+	assert generate(root, 'shop', match_actor, args)! == receipt
+	assert field(usage(root, 'shop', match_user)!.as_map(), 'responses').int() == 3
+	public_record := encode(read(root, 'shop', id)!)
+	for secret in ['includeSavedTools', 'initialToolCount', 'saved_read', 'new_search', 'brief', 'Directory'] {
+		assert !public_record.contains(secret), secret
+	}
+}

@@ -106,7 +106,9 @@ fn check_tool_state(task map[string]json2.Any) ! {
 		}
 		check_proposal(task, intent)!
 		if discovery {
-			if index == 0 && str_field(intent, 'name') != 'tool_search' {
+			// An approved saved prefix can precede the first search. The
+			// engine reconstructs its exact names from the frozen input.
+			if index == 0 && 'includeSavedTools' !in task && str_field(intent, 'name') != 'tool_search' {
 				return error('Expected tool discovery first')
 			}
 			if str_field(intent, 'name') == 'tool_search' {

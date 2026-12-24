@@ -80,6 +80,7 @@ fn validate_call(id string, name string, arguments string) ! {
 fn read_offers(context map[string]json2.Any) ![]ReadTool {
 	if context['toolMode']! != json2.Any('read') || context['modelTools']! !is []json2.Any
 		|| 'allowToolSearch' in context || 'toolSearch' in context || 'saveToolMatches' in context
+		|| 'includeSavedTools' in context || ('initialToolCount' in context && 'toolSearchDigest' !in context)
 		|| json2.encode(context).len > 32768 {
 		return error('Expected a bounded read context')
 	}
@@ -119,7 +120,8 @@ fn checked_result(value json2.Any, tools []ReadTool) !ReadResult {
 
 // read_result accepts only the original single-read continuation.
 pub fn read_result(context map[string]json2.Any, tools []ReadTool) !ReadResult {
-	if 'toolCallLimit' in context || 'toolResults' in context || 'toolSearchDigest' in context {
+	if 'toolCallLimit' in context || 'toolResults' in context || 'toolSearchDigest' in context
+		|| 'initialToolCount' in context || 'includeSavedTools' in context {
 		return error('Expected a single read result')
 	}
 	return checked_result(context['toolResult']!, tools)!
@@ -161,8 +163,8 @@ pub fn read_turn(context map[string]json2.Any) !ReadTurn {
 			results << result
 		}
 	}
-	if marker := context['toolSearchDigest'] {
-		check_discovery(marker, tools, results)!
+	if 'toolSearchDigest' in context {
+		check_discovery(context, tools, results)!
 	}
 	return ReadTurn{tools, results, limit, 'toolSearchDigest' in context}
 }

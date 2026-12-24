@@ -51,7 +51,7 @@ The worker returns at most one protocol 1 `toolCall` proposal per request. The h
 
 The worker replays each completed read as an assistant call followed by a tool message. It treats the output as untrusted evidence. The model may answer early. At the limit the worker sends no functions and requires a text completion. It rejects repeated IDs, mixed result formats and histories beyond the limit.
 
-The entire encoded read context must fit in 32,768 bytes, including all results. The worker removes `toolMode`, `modelTools`, `toolCallLimit`, `toolResult`, `toolResults` and `toolSearchDigest` from the untrusted context message.
+The entire encoded read context must fit in 32,768 bytes, including all results. The worker removes `toolMode`, `modelTools`, `toolCallLimit`, `toolResult`, `toolResults`, `toolSearchDigest` and `initialToolCount` from the untrusted context message.
 
 ### Discover tools for one prompt
 
@@ -59,7 +59,11 @@ To let the model search for tools, approve `allowToolSearch: true` in the worker
 
 For a generation request, set `includeTools`, `allowToolCalls` and `allowToolSearch` to `true`. Copy the current `toolSearch.digest` into `toolSearchDigest` and set `toolCallLimit` from 2 through the approved maximum. A two-call budget allows one search and one read. The model can also answer early.
 
-The provider initially sees only `tool_search`. Its query must be nonblank, single-line text up to 500 UTF-8 bytes. An optional integer `limit` selects one to eight matches and defaults to eight. Vroom returns plain text and appends the matched declarations to the next offer. A miss still consumes a call. The provider receives no review digest, candidate list or search control object. Discovery leaves the saved branch selection unchanged by default. With [explicit approval](../../docs/vroom/tool-search.md#save-matches-for-later), the host saves matched names privately. The provider never receives the save flag.
+The default discovery request offers only `tool_search` at first. Its query must be nonblank, single-line text up to 500 UTF-8 bytes. An optional integer `limit` selects one to eight matches and defaults to eight. Vroom returns plain text and appends the matched declarations to the next offer. A miss still consumes a call. The provider receives no review digest, candidate list or search control object.
+
+To [use saved tools with search](../../../docs/vroom/tool-search.md#use-saved-tools-with-search), review `toolSearch.withSaved.names` and add `"includeSavedTools": true`. Set `toolSearchDigest` to `toolSearch.withSaved.digest`. The provider can call those aliases from the first request. Each call shares the same limit with discovery. Subsequent searches skip aliases that are already available.
+
+Discovery leaves the saved branch selection unchanged by default. With [explicit approval](../../../docs/vroom/tool-search.md#save-matches-for-later), the host saves new matches privately. The host keeps both approval flags out of the worker and provider requests.
 
 ### Offer two models on one worker
 

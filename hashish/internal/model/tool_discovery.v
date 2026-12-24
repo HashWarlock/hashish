@@ -22,10 +22,12 @@ pub fn loaded_tool_names(previous []string, matches []string) []string {
 // Search is a separate, per-prompt grant. Neither a saved selection nor
 // enabling ordinary reads authorizes discovery of any other alias.
 pub fn discovery_requested(request map[string]json2.Any) !bool {
-	if 'allowToolSearch' !in request && 'toolSearchDigest' !in request && 'saveToolMatches' !in request {
+	if 'allowToolSearch' !in request && 'toolSearchDigest' !in request && 'saveToolMatches' !in request
+		&& 'includeSavedTools' !in request {
 		return false
 	}
 	mut approvals := ['allowToolSearch', 'includeTools', 'allowToolCalls']
+	if 'includeSavedTools' in request { approvals << 'includeSavedTools' }
 	if 'saveToolMatches' in request { approvals << 'saveToolMatches' }
 	for key in approvals {
 		consent := field(request, key)
@@ -58,9 +60,19 @@ pub fn discovery_arguments(args map[string]json2.Any) !int {
 	return limit
 }
 
-// No caller-supplied declaration or previously selected alias can be
-// present at the start. The engine verifies exact matches after each read.
-fn check_discovery_packet(packet map[string]json2.Any, limit int) ! {
+// The host derives the saved prefix at the admitted revision. Reject
+// arbitrary wire counts before using one as an array index.
+pub fn initial_tool_count(packet map[string]json2.Any) !int {
+	if 'initialToolCount' !in packet { return 0 }
+	n := encode(field(packet, 'initialToolCount'))
+	if 'toolSearchDigest' !in packet || n.len !in 1 .. 3 || !n.bytes().all(it.is_digit())
+		|| n.int() !in 1 .. 32 {
+		return error('Invalid initial catalog tool count')
+	}
+	return n.int()
+}
+
+fn check_discovery_packet(packet map[string]json2.Any, limit int) !int {
 	offers := field(packet, 'modelTools')
 	if limit < 2 || !valid_digest(str_field(packet, 'toolSearchDigest'))
 		|| offers !is []json2.Any || offers.as_array().len !in 1 .. 33 {
@@ -74,10 +86,9 @@ fn check_discovery_packet(packet map[string]json2.Any, limit int) ! {
 		}
 		seen[name] = true
 	}
-	if 'toolResults' !in packet {
-		if seen.len != 1 { return error('Unexpected initial catalog tools') }
-		return
+	count := initial_tool_count(packet)!
+	if !contracts.discovery_prefix('initialToolCount' in packet, count, seen.len, 'toolResults' !in packet) {
+		return error('Unexpected initial catalog tools')
 	}
-	first := field(packet, 'toolResults').as_array()[0] or { return error('Missing first search') }
-	if str_field(first.as_map(), 'name') != 'tool_search' { return error('Expected search first') }
+	return count
 }

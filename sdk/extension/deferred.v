@@ -88,7 +88,7 @@ fn dispatch_deferred[I, O](frame map[string]json2.Any, start fn (I) !O, poll fn 
 		}
 	}
 	if declared != 3 + int('modelId' in args) + int('thinkingLevel' in args) || args.len != declared
-		|| args['context']! !is map[string]json2.Any
+		|| args['context']! !is map[string]json2.Any || 'initialToolCount' in args['context']!.as_map()
 		|| args['prompt']! !is string || !valid_model_text(args['prompt']!.str()) {
 		return error('Invalid model input')
 	}

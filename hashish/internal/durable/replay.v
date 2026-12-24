@@ -161,6 +161,7 @@ fn read_room(root string, product string, id string, with_provider bool) !json2.
 			task.delete('toolCallLimit')
 			task.delete('allowToolSearch')
 			task.delete('toolSearchDigest')
+			task.delete('includeSavedTools')
 			task.delete('saveToolMatches')
 			tasks << json2.Any(task)
 		}

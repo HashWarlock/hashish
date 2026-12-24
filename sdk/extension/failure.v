@@ -59,10 +59,17 @@ fn check_model_members(body string, exact_protocol bool) ! {
 						return error('Invalid model protocol')
 					}
 				} else if exact_protocol && objects.len == 3 && envelope_key == 'input'
-					&& input_key == 'context' && key == 'toolCallLimit' {
-					limit := scanner.next()!
-					if limit.kind != .int || limit.literal() !in ['2', '3', '4'] {
-						return error('Invalid model tool call limit')
+					&& input_key == 'context' {
+					if key == 'includeSavedTools' { return error('Unexpected model tool approval') }
+					if key == 'toolCallLimit' {
+						limit := scanner.next()!
+						if limit.kind != .int || limit.literal() !in ['2', '3', '4'] {
+							return error('Invalid model tool call limit')
+						}
+					} else if key == 'initialToolCount' {
+						count := scanner.next()!
+						if count.kind != .int { return error('Expected an integer initial tool count') }
+						initial_tool_count(count.literal())!
 					}
 				}
 			}

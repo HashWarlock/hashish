@@ -263,6 +263,12 @@ fn test_catalog_discovery_requires_separate_registry_approval_and_only_search_fi
 	mut leaked := packet.clone()
 	leaked['saveToolMatches'] = true
 	reject_read_frame(approved, request, stream, leaked)
+	leaked.delete('saveToolMatches')
+	leaked['includeSavedTools'] = true
+	reject_read_frame(approved, request, stream, leaked)
+	leaked.delete('includeSavedTools')
+	leaked['initialToolCount'] = 1
+	reject_read_frame(approved, request, stream, leaked)
 	reject_read_frame(ordinary, request, stream, packet)
 	reject_read_frame(approved, one_read_frame, stream, packet)
 	reject_read_frame(approved, request.replace(r'limit\":2', r'limit\":9'), stream, packet)
@@ -274,4 +280,13 @@ fn test_catalog_discovery_requires_separate_registry_approval_and_only_search_fi
 	packet['modelTools'] = [json2.Any({'name': json2.Any('tool_search')}), json2.Any({'name': json2.Any('lookup')})]
 	reject_read_frame(approved, one_read_frame, stream, packet)
 	reject_read_frame(approved, one_read_answer, stream, packet)
+	packet['initialToolCount'] = 1
+	if _ := approved.read_response(one_read_frame, stream, packet) {
+		assert false
+	} else {
+		assert err is ModelToolCall
+	}
+	reject_read_frame(ordinary, one_read_frame, stream, packet)
+	packet.delete('toolSearchDigest')
+	reject_read_frame(approved, one_read_frame, stream, packet)
 }

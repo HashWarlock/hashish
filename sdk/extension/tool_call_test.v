@@ -208,3 +208,66 @@ fn test_discovery_argument_validation_only_applies_to_marked_turns() ! {
 		}
 	}
 }
+
+fn test_saved_catalog_declarations_are_an_explicit_ordered_prefix() ! {
+	offers := discovery_offer + ',' + discovery_lookup
+	other := discovery_lookup.replace('lookup', 'extra')
+	initial := '"initialToolCount":1,'
+	first := '{' + initial + discovery_request(offers, '')[1..]
+	more := '{' + initial + discovery_request(offers + ',' + other, prior_read + ',' + discovered)[1..]
+	for packet in [first, more, first.replace('"toolMode":', '"notes":{"initialToolCount":2.5},"toolMode":')] {
+		reply := respond[ReadInput, ReadAnswer](discovery_frame(packet), .tool, read_worker,
+			propose_read)!
+		assert reply.contains('"name":"lookup"')
+		assert !reply.contains('initialToolCount')
+	}
+	turn := read_turn(json2.decode[map[string]json2.Any](more, strict: true)!)!
+	assert turn.discovery && turn.tools.map(it.name) == ['tool_search', 'lookup', 'extra']
+	assert turn.results.map(it.name) == ['lookup', 'tool_search']
+	assert turn.allows('r2', 'extra')
+	assert !turn.allows('s1', 'extra') && !turn.allows('r2', 'unknown')
+	// The new alias cannot precede its search, nor can an ordinary read
+	// increase the number of available declarations.
+	mut invalid := [
+		first.replace(initial, ''),
+		first.replace(initial, '"initialToolCount":2,'),
+		first.replace('"toolSearchDigest":"' + discovery_marker + '",', ''),
+		first.replace('"toolCallLimit":3,', ''),
+		first.replace(discovery_offer + ',', ''),
+		first.replace(discovery_lookup, discovery_lookup + ',' + other),
+		first.replace(initial, initial + '"includeSavedTools":true,'),
+		first.replace(initial, initial + r'"initialTool\u0043ount":1,'),
+		more.replace(prior_read, prior_read.replace('lookup', 'extra')),
+		more.replace(discovery_lookup, other + ',' + discovery_lookup),
+		more.replace(',' + discovered, ''),
+		more.replace(other, other + ',' + discovery_lookup.replace('lookup', 'third')),
+	]
+	for raw in ['0', '-1', '32', '4294967297', '1.0', '1.0000000000000001', '1e0', '"1"', 'true',
+		'null', '[]', '{}'] {
+		invalid << first.replace(initial, r'"initialTool\u0043ount":' + raw + ',')
+	}
+	for bad in invalid {
+		if _ := respond[ReadInput, ReadAnswer](discovery_frame(bad), .tool, read_worker, propose_read) {
+			assert false, bad
+		}
+	}
+	// The marker is absent in the single-read protocol.
+	for control in ['"initialToolCount":1', '"includeSavedTools":false'] {
+		frame := read_frame_with(control + ',"toolResult":' + prior_read)
+		context := json2.decode[map[string]json2.Any](frame, strict: true)!['input']!.as_map()['context']!.as_map()
+		if _ := read_tools(context) { assert false }
+		if _ := read_result(context, turn.tools) { assert false }
+		if _ := read_turn(context) { assert false }
+		if _ := respond[ReadInput, ReadAnswer](frame, .tool, read_worker, fn (_ ReadInput) !ReadAnswer {
+			return ReadAnswer{'done'}
+		}) { assert false }
+	}
+	mut aliases := [discovery_offer]
+	for n in 1 .. 32 {
+		aliases << discovery_lookup.replace('lookup', 'lookup_' + n.str())
+		packet := '{"initialToolCount":' + n.str() + ',' + discovery_request(aliases.join(','), '')[1..]
+		active := read_turn(json2.decode[map[string]json2.Any](packet, strict: true)!)!
+		assert active.tools.len == n + 1
+		assert active.allows('q1', 'lookup_' + n.str())
+	}
+}

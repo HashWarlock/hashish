@@ -37,6 +37,12 @@ fn wait_resume(id string) !WaitOutput {
 fn test_start_and_poll_have_distinct_arguments_and_one_result() ! {
 	start := respond_deferred[WaitInput, WaitOutput](wait_start, wait_name, wait_begin, wait_resume)!
 	assert start == wait_prefix + '"deferred":{}}'
+	for control in ['"initialToolCount":1', '"includeSavedTools":true'] {
+		frame := wait_start.replace('"evidence":', control + ',"evidence":')
+		if _ := respond_deferred[WaitInput, WaitOutput](frame, wait_name, wait_begin, wait_resume) {
+			assert false
+		}
+	}
 	poll := respond_deferred[WaitInput, WaitOutput](wait_poll, wait_name, wait_begin, wait_resume)!
 	assert poll == wait_prefix + '"output":{"text":"Done.","model":"demo.wait","inputTokens":3,"outputTokens":1}}'
 	immediate := fn (_ WaitInput) !WaitOutput { return WaitOutput{'', 'demo.wait', 1, 0, 'length'} }

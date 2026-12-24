@@ -47,7 +47,16 @@ pub fn respond[I, O](body string, kind Kind, name string, handle fn (I) !O) !str
 		return error('Unexpected extension request')
 	}
 	model := kind == .tool && model_name(name)
-	if model { check_model_members(body, true)! }
+	if model {
+		check_model_members(body, true)!
+		// Check preloaded declarations before handing them to a worker,
+		// even if its handler answers without making a tool call.
+		if context := frame['input']!.as_map()['context'] {
+			if context is map[string]json2.Any && 'initialToolCount' in context {
+				read_turn(context)!
+			}
+		}
+	}
 	// json2 checks each required field and its type. Check the top-level
 	// count as well so undeclared arguments fail before the handler runs.
 	mut fields := 0

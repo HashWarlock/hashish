@@ -1,6 +1,6 @@
 # Find approved tools in a Vroom
 
-Use this feature to ask which approved read skill fits a task, what it accepts or how to prepare a request. Finding a tool does not run it. Select **Include selected tools for this prompt** to share your existing selection. For a model that can discover a tool on demand, use [prompt tool search](#let-the-model-find-a-tool) instead.
+Use this feature to ask which approved read skill fits a task, what it accepts or how to prepare a request. Finding a tool does not run it. Select **Include selected tools for this prompt** to share your existing selection. To find tools on demand, use [prompt tool search](#let-the-model-find-a-tool). You can also [offer saved catalog tools alongside search](#use-saved-tools-with-search).
 
 ## From chat
 
@@ -80,8 +80,9 @@ Use this option when you know the business question but need help choosing a cat
 1. Open **Ask model** in a Vroom. On the phone dashboard, type `open` to enter the room.
 2. Choose a provider, enter the question and leave **Include selected tools for this prompt** unchecked. Select **Review available tools**. The list can include eligible catalog tools outside your saved selection.
 3. Read the names. Check **Allow tool search for this prompt** and choose **Maximum tool calls**. Two calls allow one search and one read. A search with no matches still counts. A larger budget can allow another search or read.
-4. To keep matches for later prompts, check **Save matches to my tools**. Changing the call limit clears this choice.
-5. Submit. Editing the question, changing providers or reopening a draft clears approval. A queued follow-up requires its own approval.
+4. To let the model use eligible saved tools immediately, review the names under **Include saved catalog tools** and check the box. This option appears only when your selection contains eligible catalog tools.
+5. To keep new matches for later prompts, check **Save matches to my tools**. You can choose either option, both or neither. Changing the call limit clears both choices.
+6. Submit. Editing the question, changing providers or reopening a draft clears approval. A queued follow-up requires its own approval.
 
 For CLI or MCP, get the current `toolSearch.names` and `toolSearch.digest` from `hashish vroom tools <id>` or `vroom.read` with `toolSetting` set to `true`. Review the aliases. Use this object's fields alongside the room, revision, fresh request ID, provider and prompt in the [generation example](#allow-one-catalog-read). Replace the placeholder with the exact digest.
 
@@ -95,15 +96,36 @@ For CLI or MCP, get the current `toolSearch.names` and `toolSearch.digest` from 
 }
 ```
 
-The model starts with a single `tool_search` declaration, even if you have saved tools. The host ranks eligible aliases the model has yet to discover in this prompt and returns up to eight matches. A later call can invoke a returned alias. The model can answer at any time. Discovery covers only the native catalog reads `context.query`, `context.get` and `context.build`. By default, matches stay in this prompt.
+This request starts with `tool_search` alone. The host ranks eligible aliases that the model has yet to receive in this prompt and returns up to eight matches. A later call can invoke a returned alias. The model can answer at any time. Discovery covers only the native catalog reads `context.query`, `context.get` and `context.build`. By default, matches stay in this prompt.
 
 The digest binds the product, approved policy, agent and eligible declarations. The broker checks the signed-in principal and current grants again on release and recovery. A changed list invalidates the request. If the list changes before a scheduled prompt runs, the authorized worker retires the prompt without sending it or adding it to the conversation. Model tool descriptions must be nonblank UTF-8 text up to 4,096 bytes. The only supported ASCII control characters are tabs and line breaks. Discovery requires 1 to 31 authorized aliases and reserves the name `tool_search` for this mode. The host declines larger lists in full. Choose individual tools through chat if discovery is unavailable.
 
+## Use saved tools with search
+
+Choose **Include saved catalog tools** to let the model use the listed aliases on the first call. Vroom offers `tool_search` first, followed by eligible saved aliases in branch order. Search skips those aliases and adds new matches at the end. For example, with three calls the model could use a saved `find` tool, search for a way to build a brief, then call the newly discovered `brief` tool. It can also answer early.
+
+For CLI or MCP, review `toolSearch.names` and `toolSearch.withSaved.names` from the same room revision. The second list contains the saved aliases available immediately. If `withSaved` is absent, use [search alone](#let-the-model-find-a-tool). For a worker approved for at least three calls, add these fields to the [generation request](#allow-one-catalog-read).
+
+```json
+{
+  "includeTools": true,
+  "allowToolCalls": true,
+  "allowToolSearch": true,
+  "includeSavedTools": true,
+  "toolSearchDigest": "<copy toolSearch.withSaved.digest>",
+  "toolCallLimit": 3
+}
+```
+
+The combined digest also binds the ordered saved names. Vroom rejects the ordinary `toolSearch.digest` with `includeSavedTools` and rejects the combined digest without it. Only the boolean `true` opts in. Omit the field for ordinary discovery. Submit a fresh request ID if you change the choice. The host derives the declarations from the branch. Never submit tool names, `withSaved` or `initialToolCount` as request fields.
+
+This example leaves the branch unchanged. To keep new matches, add `"saveToolMatches": true` separately.
+
 ## Save matches for later
 
-With **Save matches to my tools** enabled, Vroom adds new names in discovery order to your private selection for this branch and agent. It preserves the order of existing names. Type `/tools` to review the available tools. On your next prompt, check **Include selected tools for this prompt** to share their descriptions and schemas. Authorize catalog reads separately if needed. Choosing discovery again starts with `tool_search` alone.
+With **Save matches to my tools** enabled, Vroom adds new names in discovery order to your private selection for this branch and agent. It preserves the order of existing names. Type `/tools` to review the available tools. On your next prompt, check **Include selected tools for this prompt** to share their descriptions and schemas. Authorize catalog reads separately if needed. To discover other tools in the same prompt, follow [Use saved tools with search](#use-saved-tools-with-search).
 
-For the CLI or MCP, add `"saveToolMatches": true` to the [discovery request](#let-the-model-find-a-tool) above. Omit the field to leave your selection unchanged. Only the boolean `true` is valid, and it requires all five discovery fields. Keep it out of context previews. Changing the choice requires a fresh request ID. The host keeps this choice private and sends it to neither the worker nor the model.
+For the CLI or MCP, add `"saveToolMatches": true` to either discovery request above. Omit the field to leave your selection unchanged. Only the boolean `true` is valid, and it requires all five discovery fields. Keep it out of context previews. Changing the choice requires a fresh request ID. The host keeps this choice private and sends it to neither the worker nor the model.
 
 The branch has 32 slots, including temporarily unavailable names. Before contacting the provider, Vroom checks that every possible addition fits. It counts at most eight new aliases per allowed call, up to the number of eligible aliases missing from your selection. If space runs out, lower the call limit, clear your selection or leave saving off.
 
@@ -130,6 +152,6 @@ Each accepted provider response contributes usage once. Cancellation after a pro
 
 The [pinned comparison](comparisons.md) covers BM25 ranking over deferred names, descriptions and reachable schema text, local schema references, result shape and ordered tool visibility. The [V implementation](../../hashish/internal/toolsearch) uses bounded traversal and never retrieves a remote schema. Ranking is deterministic on the tested catalogs. Dictionary segmentation for unspaced scripts, locale-specific case folding and complete Unicode normalization can differ from JavaScript's ICU implementation.
 
-Pi's model can issue a search and call a discovered tool on a later turn. Vroom supports up to four sequential calls using a signed-in user's selection or a separately reviewed set of catalog tools. Its [discovery comparison](../../scripts/vroom-tool-discovery-conformance.mjs) covers offers after a hit, miss, repeated search or explicit invocation. The [branch comparison](../../scripts/vroom-tool-branches-conformance.mjs) checks load order and tool visibility across prompts, forks and resets. Vroom requires explicit approval to save matches and to share them later.
+Pi's model can issue a search and call a discovered tool on a later turn. Vroom supports up to four sequential calls and can offer approved saved catalog aliases alongside search. Its [discovery comparison](../../scripts/vroom-tool-discovery-conformance.mjs) covers offers after a hit, miss, repeated search or explicit invocation. The [branch comparison](../../scripts/vroom-tool-branches-conformance.mjs) checks load order and tool visibility across prompts, forks and resets. Vroom requires explicit approval to save matches and to share them later.
 
-The [tool loop comparison](../../scripts/vroom-tool-loop-conformance.mjs) records where the behaviors differ. Pi can stop without an answer when it reaches its turn limit. Vroom leaves one text response available after reaching its read limit. Offering saved tools alongside discovery in the same prompt, parallel calls, general tool execution and dynamic external MCP catalogs remain open. See [quality checks](quality.md#model-tool-discovery) and the [parity ledger](parity.md).
+The [tool loop comparison](../../scripts/vroom-tool-loop-conformance.mjs) records where the behaviors differ. Pi can stop without an answer when it reaches its turn limit. Vroom leaves one text response available after reaching its read limit. Parallel calls, general tool execution and dynamic external MCP catalogs remain open. See [quality checks](quality.md#model-tool-discovery) and the [parity ledger](parity.md).

@@ -21,8 +21,8 @@ fn valid_read_description(text string) bool {
 		&& !text.bytes().any(it == 127 || (it < 32 && it !in [`\t`, `\n`, `\r`]))
 }
 
-// The reviewed list is visible to the user. Only the declarations returned
-// by a search become visible to the worker, for this prompt alone.
+// The worker receives only the explicitly approved saved declarations
+// and those returned by a search in this prompt.
 struct DiscoveryCatalog {
 	tools []toolsearch.Tool
 	hash  string
@@ -45,11 +45,37 @@ fn (h Harness) discovery_catalog(actor string) DiscoveryCatalog {
 	}
 }
 
-fn (catalog DiscoveryCatalog) review() json2.Any {
-	return {
+// Filter the actor's branch selection through the same catalog used
+// for discovery. Dormant, non-catalog and reserved names stay private.
+fn (catalog DiscoveryCatalog) saved_selection(tools []json2.Any) toolsearch.Selection {
+	names := tools.map(str_field(it.as_map(), 'name'))
+	saved := toolsearch.Selection{ add: names }
+	return toolsearch.Selection{ add: saved.offered(catalog.tools).map(it.name) }
+}
+
+// Pin the exact order as well as the authorized catalog. A search-only
+// approval cannot be reused to expose a saved tool on the first request.
+fn (catalog DiscoveryCatalog) scope(initial toolsearch.Selection) string {
+	if initial.add.len == 0 || catalog.hash == '' { return catalog.hash }
+	return digest(json2.Any({
+		'catalog': json2.Any(catalog.hash)
+		'initial': strings_any(initial.add)
+	}))
+}
+
+fn (catalog DiscoveryCatalog) review(tools []json2.Any) json2.Any {
+	mut review := {
 		'names':  json2.Any(strings_any(catalog.tools.map(it.name)))
 		'digest': catalog.hash
 	}
+	initial := catalog.saved_selection(tools)
+	if initial.add.len > 0 {
+		review['withSaved'] = json2.Any({
+			'names':  json2.Any(strings_any(initial.add))
+			'digest': catalog.scope(initial)
+		})
+	}
+	return review
 }
 
 fn search_declaration() json2.Any {
@@ -93,12 +119,20 @@ fn (catalog DiscoveryCatalog) declarations(selection toolsearch.Selection) []jso
 // Rebuild the offer from host searches. A call cannot use a later match,
 // a forged tool result, or an alias added by another user or prompt.
 fn (catalog DiscoveryCatalog) selection(packet map[string]json2.Any) !toolsearch.Selection {
+	// Only discovery packets have the mandatory search declaration.
+	if catalog.hash == '' || 'toolSearchDigest' !in packet {
+		return error('Missing tool discovery scope')
+	}
 	limit := model.tool_call_limit(packet, 4)!
-	if catalog.hash == '' || str_field(packet, 'toolSearchDigest') != catalog.hash {
+	model.read_result_ids(packet, limit)!
+	saved := model.initial_tool_count(packet)!
+	offers := field(packet, 'modelTools').as_array()
+	mut selected := toolsearch.Selection{
+		add: offers[1..1 + saved].map(str_field(it.as_map(), 'name'))
+	}
+	if str_field(packet, 'toolSearchDigest') != catalog.scope(selected) {
 		return error('Changed tool discovery scope')
 	}
-	model.read_result_ids(packet, limit)!
-	mut selected := toolsearch.Selection{}
 	if 'toolResults' in packet {
 		for value in field(packet, 'toolResults').as_array() {
 			row := value.as_map()

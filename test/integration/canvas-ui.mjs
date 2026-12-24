@@ -5394,11 +5394,13 @@ test('mobile catalog read limits apply only to the reviewed prompt and never its
 
 const discoveryProvider={...modelProviders[0],allowToolSearch:true,maxToolCalls:4};
 const discoveryOffer={names:['find','delivery_lookup','get-record'],digest:digest('e')};
+const combinedOffer={names:['delivery_lookup','find'],digest:digest('f')};
 function discoveryFields(page,btn) {
   return {
     review:btn('Review available tools'),
     allow:page.getByLabel('Allow tool search for this prompt',{exact:true}),
     limit:page.getByLabel('Maximum tool calls',{exact:true}),
+    saved:page.getByLabel('Include saved catalog tools',{exact:true}),
     save:page.getByLabel('Save matches to my tools',{exact:true}),
     include:page.locator('.room-ask input[name=includeTools]'),
   };
@@ -5543,13 +5545,18 @@ test('model tool discovery defaults to two calls and drops reviewed names on pro
 
 test('model tool discovery invalidates approval on an alias-only refresh',async t=>{
   const {page,btn,state,tool,product,calls,reads}=await toolRoom(t,false,[discoveryProvider]);
-  const {review,allow,limit}=discoveryFields(page,btn);
+  const {review,allow,limit,saved}=discoveryFields(page,btn);
   const agent=product.capabilities.agents[0];
   agent.skills.push({name:'find',tools:['context.query']});
   const refreshScope=()=>page.evaluate(()=>refresh(active,true));
   await refreshScope();
   state.read=result=>{
     result.toolSearch={names:agent.skills.map(skill=>skill.name),digest:digest(agent.skills.length===2?'b':'c')};
+    if(result.toolSearch.names.includes(tool.name)) {
+      result.tools=[tool];
+      result.catalogReads=[tool.name];
+      result.toolSearch.withSaved={names:[tool.name],digest:digest('f')};
+    }
   };
   const prompt=page.locator('#vroom-prompt');
   await btn('Ask model').click();
@@ -5558,8 +5565,10 @@ test('model tool discovery invalidates approval on an alias-only refresh',async 
   await page.getByText('Available tools · delivery_lookup, find',{exact:false}).waitFor();
   await allow.check();
   await limit.selectOption('3');
+  await saved.check();
   await refreshScope();
   assert.ok(await allow.isChecked());
+  assert.ok(await saved.isChecked());
   // Keep the same provider, account, operation permissions and room revision.
   agent.skills=agent.skills.filter(skill=>skill.name!==tool.name);
   await refreshScope();
@@ -5572,14 +5581,18 @@ test('model tool discovery invalidates approval on an alias-only refresh',async 
   await review.click();
   await page.getByText('Available tools · find.',{exact:false}).waitFor();
   assert.ok(!await allow.isChecked());
+  await allow.check();
+  assert.ok(await saved.isHidden());
   assert.equal(reads.length,2);
   assert.ok(!calls.some(c=>c.tool==='vroom.generate'));
 });
 
 test('model tool discovery can save matches only with fresh approval for the reviewed settings',async t=>{
   const {page,room,btn,state,calls,edits}=await toolRoom(t,false,[discoveryProvider]);
-  const {review,allow,save}=discoveryFields(page,btn);
-  state.read=result=>{result.toolSearch=discoveryOffer};
+  const {review,allow,save,saved}=discoveryFields(page,btn);
+  state.tools=combinedOffer.names.map(name=>({name}));
+  state.catalogReads=combinedOffer.names;
+  state.read=result=>{result.toolSearch={...discoveryOffer,withSaved:combinedOffer}};
   await btn('Ask model').click();
   await page.locator('#vroom-prompt').fill('Review depot coverage.');
   await review.click();
@@ -5596,6 +5609,10 @@ test('model tool discovery can save matches only with fresh approval for the rev
   await allow.check();
   assert.ok(!await save.isChecked());
   await save.check();
+  assert.ok(!await saved.isChecked());
+  await saved.check();
+  await saved.uncheck();
+  assert.ok(await save.isChecked());
   await save.uncheck();
   await btn('Generate response').click();
   await page.locator('.room-response').waitFor();
@@ -5606,7 +5623,93 @@ test('model tool discovery can save matches only with fresh approval for the rev
   assert.deepEqual(edits,[]);
 });
 
-async function mobileDiscovery(t,tools=[]) {
+test('model tool discovery excludes inconsistent saved offers without changing ordinary search',async t=>{
+  const {page,room,btn,state,calls}=await toolRoom(t,false,[discoveryProvider]);
+  const {review,allow,saved}=discoveryFields(page,btn);
+  state.tools=[{name:'delivery_lookup'},{name:'private_note'},{name:'find'}];
+  state.catalogReads=combinedOffer.names;
+  await btn('Ask model').click();
+  await page.locator('#vroom-prompt').fill('Review shipping options.');
+  for(const [withSaved,patch] of [
+    [undefined],[null],[{}],
+    ...[null,[],['find'],['delivery_lookup','delivery_lookup'],['find','delivery_lookup'],['private_note'],
+      ['delivery_lookup','find','get-record']].map(names=>[{...combinedOffer,names}]),
+    ...[null,discoveryOffer.digest,digest('F'),digest('f')+'0'].map(digest=>[{...combinedOffer,digest}]),
+    [combinedOffer,{catalogReads:null}],[combinedOffer,{catalogReads:['delivery_lookup']}],
+    [combinedOffer,{catalogReads:['delivery_lookup','find','unknown']}],
+    [combinedOffer,{catalogReads:['delivery_lookup','find','find']}],
+    [combinedOffer,{tools:[...state.tools,{name:'find'}]}],
+    [combinedOffer,{tools:[{name:'find'}]}],
+  ]) {
+    state.read=result=>Object.assign(result,{toolSearch:{...discoveryOffer,withSaved}},patch);
+    await review.click();
+    await allow.check();
+    assert.ok(await saved.isHidden());
+    assert.doesNotMatch(await page.locator('.room-ask').innerText(),/private_note|Available from the first call/);
+  }
+  await btn('Generate response').click();
+  await page.locator('.room-response').waitFor();
+  assert.deepEqual(calls.filter(c=>c.tool==='vroom.generate').map(c=>c.args),[{
+    id:room.id,revision:1,provider:discoveryProvider.name,requestId:room.tasks[0].id,
+    prompt:'Review shipping options.',allowToolSearch:true,toolSearchDigest:discoveryOffer.digest,
+    includeTools:true,allowToolCalls:true,toolCallLimit:2}]);
+});
+
+test('model tool discovery reviews saved aliases separately on each prompt and each edit',async t=>{
+  const {page,room,btn,state,calls,edits}=await toolRoom(t,false,[discoveryProvider]);
+  const {review,allow,limit,saved,save,include}=discoveryFields(page,btn);
+  const prompt=page.locator('#vroom-prompt');
+  state.tools=[{name:'delivery_lookup'},{name:'private_note'},{name:'find'}];
+  state.catalogReads=combinedOffer.names;
+  state.read=result=>{result.toolSearch={...discoveryOffer,withSaved:combinedOffer}};
+  const enable=async()=>{
+    await review.click();
+    await allow.waitFor();
+    assert.ok(await saved.isHidden());
+    await allow.check();
+    assert.ok(!await saved.isChecked());
+    assert.ok(await saved.getAttribute('aria-describedby'));
+    await page.getByText('Available from the first call · delivery_lookup, find',{exact:true}).waitFor();
+    assert.doesNotMatch(await page.locator('.room-ask').innerText(),/private_note/);
+    await saved.check();
+    assert.ok(!await include.isChecked());
+    assert.ok(!await save.isChecked());
+  };
+  await btn('Ask model').click();
+  await prompt.fill('Compare delivery times.');
+  await enable();
+  await save.check();
+  await limit.selectOption('3');
+  assert.ok(!await saved.isChecked());
+  assert.ok(!await save.isChecked());
+  await saved.check();
+  await allow.uncheck();
+  assert.ok(await saved.isHidden());
+  await allow.check();
+  assert.ok(!await saved.isChecked());
+  await saved.check();
+  await prompt.fill('Check delivery times.');
+  assert.ok(await saved.isHidden());
+  await enable();
+  assert.doesNotMatch(await page.evaluate(()=>JSON.stringify([...vrooms.drafts.values()])),
+    /delivery_lookup|toolSearch|allowTool|sha256:|includeTools|includeSavedTools|saveToolMatches/);
+  await btn('Close dialog').click();
+  await btn('Ask model').click();
+  assert.ok(await saved.isHidden());
+  await enable();
+  await save.check();
+  await save.uncheck();
+  assert.ok(await saved.isChecked());
+  await btn('Generate response').click();
+  await page.locator('.room-response').waitFor();
+  assert.deepEqual(calls.filter(c=>c.tool==='vroom.generate').map(c=>c.args),[{
+    id:room.id,revision:1,provider:discoveryProvider.name,requestId:room.tasks[0].id,
+    prompt:'Check delivery times.',allowToolSearch:true,toolSearchDigest:combinedOffer.digest,
+    includeSavedTools:true,includeTools:true,allowToolCalls:true,toolCallLimit:2}]);
+  assert.deepEqual(edits,[]);
+});
+
+async function mobileDiscovery(t,tools=[],withSaved) {
   const f=await filePrompt(t,true,[discoveryProvider]);
   const {page,room}=f;
   const reads=[];
@@ -5614,10 +5717,58 @@ async function mobileDiscovery(t,tools=[]) {
     const {tool,args}=route.request().postDataJSON();
     if(tool!=='vroom.read'||!args.toolSetting) return route.fallback();
     reads.push(args);
-    return route.fulfill({json:{id:room.id,revision:room.revision,tools,toolSearch:discoveryOffer}});
+    return route.fulfill({json:{id:room.id,revision:room.revision,tools,
+      catalogReads:withSaved?.names,toolSearch:{...discoveryOffer,withSaved}}});
   });
   return {...f,reads};
 }
+
+test('mobile model tool discovery can share and save independently under one call limit',async t=>{
+  const {page,room,btn,load,pick,prompt,review,packets,generate,refs,submit}=
+    await mobileDiscovery(t,combinedOffer.names.map(name=>({name})),combinedOffer);
+  const {review:inspect,allow,limit,saved,save}=discoveryFields(page,btn);
+  const text='Compare depot coverage and find related tools.';
+  await btn('Ask model').tap();
+  await prompt.fill(text);
+  await inspect.tap();
+  await allow.tap();
+  await saved.tap();
+  await save.tap();
+  await saved.tap();
+  assert.ok(await save.isChecked());
+  await saved.tap();
+  for(const width of [320,390]) {
+    await page.setViewportSize({width,height:844});
+    assert.ok(await page.locator('dialog[open],.room-ask,.room-attachments').evaluateAll(
+      els=>els.length>=3&&els.every(el=>el.scrollWidth<=el.clientWidth)));
+  }
+  await saved.scrollIntoViewIfNeeded();
+  await wakeCapture(page,'Phone-saved-discovery');
+  await load();
+  await pick(0);
+  assert.ok(await saved.isHidden());
+  await inspect.tap();
+  await allow.tap();
+  await limit.selectOption('3');
+  assert.ok(!await saved.isChecked());
+  assert.ok(!await save.isChecked());
+  await saved.tap();
+  await save.tap();
+  const revision=room.revision,attachments=refs(0);
+  await review();
+  assert.deepEqual(packets.map(r=>r.args),[{id:room.id,revision,attachments}]);
+  await submit.tap();
+  await page.locator('.room-response').waitFor();
+  assert.deepEqual(generate(),[{id:room.id,revision,requestId:room.tasks[0].id,prompt:text,
+    provider:discoveryProvider.name,attachments,allowToolSearch:true,toolSearchDigest:combinedOffer.digest,
+    includeTools:true,allowToolCalls:true,toolCallLimit:3,includeSavedTools:true,saveToolMatches:true}]);
+  await btn('Ask model').tap();
+  assert.ok(await saved.isHidden());
+  await inspect.tap();
+  await allow.tap();
+  assert.ok(!await saved.isChecked());
+  assert.ok(!await save.isChecked());
+});
 
 test('mobile model tool discovery shares one limit without saved tools or private preview fields',async t=>{
   const {page,room,btn,load,pick,prompt,review,packets,generate,refs,submit,reads}=await mobileDiscovery(t);

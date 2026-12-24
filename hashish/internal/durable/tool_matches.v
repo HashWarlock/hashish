@@ -34,6 +34,10 @@ fn matched_names(task map[string]json2.Any, packet map[string]json2.Any) ![]stri
 		return error('Unverified tool discovery budget')
 	}
 	ids := model.read_result_ids(packet, limit)!
+	saved_count := model.initial_tool_count(packet)!
+	if ('includeSavedTools' in task) != (saved_count > 0) {
+		return error('Unverified saved tool offer')
+	}
 	if !contracts.match_receipt('saveToolMatches' in task && model.discovery_requested(task)!,
 		str_field(intent, 'name') == 'tool_search',
 		str_field(task, 'toolSearchDigest') == str_field(packet, 'toolSearchDigest'),
@@ -49,7 +53,7 @@ fn matched_names(task map[string]json2.Any, packet map[string]json2.Any) ![]stri
 	}
 	mut names := []string{}
 	for index, value in field(packet, 'modelTools').as_array() {
-		if index == 0 { continue }
+		if index <= saved_count { continue }
 		name := str_field(value.as_map(), 'name')
 		if !read_alias(name) || name == 'tool_search' || name in names {
 			return error('Invalid saved discovery alias')

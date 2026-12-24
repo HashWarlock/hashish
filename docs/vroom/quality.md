@@ -16,6 +16,12 @@ Run `HASHISH_MODEL_DISCOVERY_BENCH=1 .tools/v/v -cc gcc hashish/internal/engine/
 
 The [integration fixture](../../test/integration/model-tools.mjs) checks consent, replay, usage, a second search after a miss, rejected guesses and unchanged selections when saving is off. It also starts in a fresh room with no saved tools and checks a released prompt after an owner withdraws a grant. The worker must decline it without publishing the prompt, opening a model request or recording usage. [Recovery tests](../../hashish/internal/durable/tool_round_test.v) replace leases after a search proposal and after the read result.
 
+### Saved tools and search in one prompt
+
+The [signed-in fixture](../../test/integration/model-tools.mjs) forks a branch containing a saved catalog read and a statistics tool. Only the catalog read accompanies search. The fixture checks a saved read followed by a search and a newly discovered read under one limit. It also checks swapped digests, independent saving, replay, provider and transcript privacy, and a held prompt after grant revocation. [Browser checks](../../test/integration/canvas-ui.mjs) cover the optional selection and its reset when the approval changes.
+
+Run `HASHISH_COMBINED_BENCH=1 .tools/v/v -cc gcc hashish/internal/engine/model_discovery_test.v` to measure a saved read followed by a search. The catalog has 31 eligible aliases. Eight are available immediately and the search adds eight more. Each sample times both steps together, including sealing both continuations. The benchmark runs ten warmups and 100 measured samples. It excludes sign-in, durable writes and provider latency.
+
 ### Saving matches across prompts
 
 The [pinned branch comparison](../../scripts/vroom-tool-branches-conformance.mjs) runs six Pi sessions in memory. It covers 32 prompts, 26 searches, seven misses, 20 loaded names, 58 offers, 11 historical forks and four resets. The [V replay](../../hashish/internal/toolsearch/tool_branches_conformance_test.v) supplies branch history and checks search results, load order and visibility. In two offers, Pi appends a restored declaration to the transcript while resolving tools in their original order.

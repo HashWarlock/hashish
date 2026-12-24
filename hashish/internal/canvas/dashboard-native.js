@@ -271,11 +271,22 @@ class RoomProviderMenu {
     return result.tools.map(t=>t.name);
   }
   static searchOffer(result,scope) {
-    this.toolNames(result,scope);
-    const {names,digest}=result.toolSearch || {};
+    const saved=this.toolNames(result,scope), reads=result.catalogReads;
+    const {names,digest,withSaved}=result.toolSearch || {};
+    const validDigest=value=>typeof value==='string' && /^sha256:[0-9a-f]{64}$/.test(value);
     if (!Array.isArray(names) || !names.length || names.length>31 || new Set(names).size!==names.length ||
         names.some(n=>typeof n!=='string' || n==='tool_search' || !/^[a-z][a-z0-9_-]{0,63}$/.test(n)) ||
-        typeof digest!=='string' || !/^sha256:[0-9a-f]{64}$/.test(digest)) throw Error();
+        !validDigest(digest)) throw Error();
+    // A combined offer must cover exactly the saved, readable catalog aliases
+    // in branch order. Keep ordinary search available if this review fails.
+    if (Array.isArray(withSaved?.names) && withSaved.names.length && validDigest(withSaved.digest) &&
+        withSaved.digest!==digest && Array.isArray(reads) && reads.length<=saved.length &&
+        new Set(saved).size===saved.length && new Set(reads).size===reads.length &&
+        reads.every(name=>saved.includes(name))) {
+      const eligible=saved.filter(name=>reads.includes(name) && names.includes(name));
+      if (eligible.length===withSaved.names.length && eligible.every((name,i)=>name===withSaved.names[i]))
+        return {names,digest,withSaved:{names:eligible,digest:withSaved.digest}};
+    }
     return {names,digest};
   }
   async saveTools(view,{scope,action,query}) {

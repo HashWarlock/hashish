@@ -79,15 +79,14 @@ pub fn read_packet_limit(graph Graph, room map[string]json2.Any, budget int, fil
 	return source_packet(graph, room, budget / 2, files, tools, catalog_digest, limit, '')!
 }
 
-// Pin the authorized candidate set while exposing only the synthetic
-// search declaration to the first model request.
+// The saved prefix is empty unless the caller approved a combined offer.
 pub fn discovery_packet(graph Graph, room map[string]json2.Any, budget int, files []json2.Any,
-	search json2.Any, catalog_digest string, limit int, search_digest string) !json2.Any {
-	if !valid_digest(catalog_digest) || !valid_digest(search_digest) || budget != 32768
-		|| limit < 2 || !contracts.read_budget(4, limit) || str_field(search.as_map(), 'name') != 'tool_search' {
+	tools []json2.Any, catalog_digest string, limit int, search_digest string) !json2.Any {
+	if tools.len !in 1 .. 33 || !valid_digest(catalog_digest) || !valid_digest(search_digest) || budget != 32768
+		|| limit < 2 || !contracts.read_budget(4, limit) || str_field(tools[0].as_map(), 'name') != 'tool_search' {
 		return error('Invalid catalog search packet')
 	}
-	return source_packet(graph, room, budget / 2, files, [search], catalog_digest, limit, search_digest)!
+	return source_packet(graph, room, budget / 2, files, tools, catalog_digest, limit, search_digest)!
 }
 
 fn source_packet(graph Graph, room map[string]json2.Any, budget int, files []json2.Any,
@@ -125,7 +124,10 @@ fn source_packet(graph Graph, room map[string]json2.Any, budget int, files []jso
 		out['toolMode'] = 'read'
 		out['catalogDigest'] = catalog_digest
 		if limit > 1 { out['toolCallLimit'] = limit }
-		if search_digest != '' { out['toolSearchDigest'] = search_digest }
+		if search_digest != '' {
+			out['toolSearchDigest'] = search_digest
+			if tools.len > 1 { out['initialToolCount'] = tools.len - 1 }
+		}
 	}
 	if tools.len > 0 {
 		if tools.len > 32 { return error('Too many Vroom tools') }
@@ -198,8 +200,13 @@ pub fn with_tool_result(packet map[string]json2.Any, intent map[string]json2.Any
 	} else {
 		mut results := []json2.Any{}
 		if 'toolResults' in packet {
-			model.read_result_ids(packet, limit)!
-			results = field(packet, 'toolResults').as_array().clone()
+			// A search can expand modelTools in this step. Validate the
+			// entire sequence below, after appending that search result.
+			previous := field(packet, 'toolResults')
+			if previous !is []json2.Any || previous.as_array().len !in 1 .. limit {
+				return error('Invalid catalog read history')
+			}
+			results = previous.as_array().clone()
 		}
 		results << result
 		out['toolResults'] = results

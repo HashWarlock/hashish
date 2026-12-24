@@ -31,10 +31,21 @@ fn search_limit(arguments string) !int {
 	return raw.int()
 }
 
-// A search can add at most its requested count of declarations. A read
-// must follow a search that could have supplied its name. The host verifies
-// the exact ordered matches. Never interpret result prose as authorization.
-fn check_discovery(marker json2.Any, tools []ReadTool, results []ReadResult) ! {
+// The search declaration occupies the first of 32 slots. Only explicit
+// positive integer counts can reserve the following slots for saved tools.
+fn initial_tool_count(raw string) !int {
+	if raw.len !in 1 .. 3 || !raw.bytes().all(it.is_digit()) || raw[0] == `0`
+		|| raw.int() > 31 {
+		return error('Invalid initial tool count')
+	}
+	return raw.int()
+}
+
+// A read can use an initially offered tool or one made available by an
+// earlier search. The host verifies the exact ordered matches. Never
+// interpret result prose as authorization.
+fn check_discovery(context map[string]json2.Any, tools []ReadTool, results []ReadResult) ! {
+	marker := context['toolSearchDigest']!
 	if marker !is string { return error('Expected a catalog search digest') }
 	hash := marker.str()
 	if hash.len != 71 || !hash.starts_with('sha256:')
@@ -44,6 +55,10 @@ fn check_discovery(marker json2.Any, tools []ReadTool, results []ReadResult) ! {
 		return error('Invalid catalog search offer')
 	}
 	mut available := 1
+	if raw := context['initialToolCount'] {
+		available += initial_tool_count(json2.encode(raw))!
+		if available > tools.len { return error('Missing initial catalog tools') }
+	}
 	for result in results {
 		if result.name == 'tool_search' {
 			available += search_limit(result.arguments)!

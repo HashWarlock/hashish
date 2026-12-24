@@ -42,6 +42,8 @@ The example teammate keeps the viewer role throughout. During the grant they can
 
 For [model tool discovery](vroom/tool-search.md), give the user access to the approved model, the room operations and only the catalog aliases they need. The agent and the user must both have access. In **Ask model**, the user reviews the available tools and can permit search for one prompt. Search only returns matching declarations. Reading a catalog record requires a separate call. The worker checks current permissions again before each step.
 
+[Include saved catalog tools](vroom/tool-search.md#use-saved-tools-with-search) lets the user offer eligible saved aliases alongside search for one prompt. The list contains only saved catalog reads currently available to both the user and the agent. Revoking a grant can remove an alias from the offer while leaving its stored preference intact. If the approved offer changes, a held prompt cannot run with the old approval.
+
 [Saving matches](vroom/tool-search.md#save-matches-for-later) records a preference for the signed-in person and agent on this branch. Only the user can opt in for a prompt. Saving a name grants no access. Later prompts need fresh approval to share tool descriptions and separate approval to run catalog reads.
 
 Withdrawing an exception removes that skill from the next review if the user has no other access to it. A saved name stays dormant until access returns or the user clears the selection. If the eligible list changes after review, the worker declines the old request. Refresh the map to review the updated list. Removing access cannot recall earlier results already delivered to a model or quoted in shared replies.

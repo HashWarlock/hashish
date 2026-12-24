@@ -373,8 +373,8 @@ async function verifiedFiles(packet,room,refs,index) {
   return true;
 }
 
-// Review the provider's eligible catalog independently of saved tools.
-// The offer, approval and budget belong only to the open prompt.
+// Sharing saved declarations and saving new matches are independent.
+// The offers, approvals and shared budget belong only to the open prompt.
 function promptDiscovery(room,provider,live,remember,updateSubmit) {
   const review=button('Review available tools',load), status=muted('');
   status.setAttribute('role','status');
@@ -386,21 +386,39 @@ function promptDiscovery(room,provider,live,remember,updateSubmit) {
   const limit=node('select'), budget=node('label','','Maximum tool calls',limit);
   limit.setAttribute('aria-label','Maximum tool calls');
   limit.autocomplete='off';
-  const save=node('input'), saveOption=node('label','room-include-tools',save,'Save matches to my tools');
-  const saveNote=muted('Matches are saved privately in this Vroom as they load. Future use requires your approval.');
-  saveNote.id='vroom-save-matches-note';
-  save.type='checkbox';
-  save.name='saveToolMatches';
-  save.autocomplete='off';
-  save.setAttribute('aria-describedby',saveNote.id);
-  const view=node('div','stack',review,status,consent,budget,saveOption,saveNote);
-  let pending, reviewed, approved=0, saveApproved=false;
+  const view=node('div','stack',review,status,consent,budget);
+  let pending, reviewed, approved=0;
   const current=()=>reviewed && reviewed.provider===provider() && live();
   const ready=()=>!pending && (!allow.checked || (current() && approved>=2 &&
     approved<=reviewed.provider.maxToolCalls && String(approved)===limit.value));
-  function resetSave() {
-    save.checked=saveApproved=false;
-    saveOption.hidden=saveNote.hidden=save.disabled=!allow.checked;
+  function option(name,label) {
+    const input=node('input'), choice=node('label','room-include-tools',input,label), note=muted('');
+    let confirmed=false;
+    input.type='checkbox';
+    input.name=name;
+    input.autocomplete='off';
+    note.id='vroom-'+name+'-note';
+    input.setAttribute('aria-describedby',note.id);
+    input.onchange=()=>{
+      if (!allow.checked || !ready() || input.disabled) return reset();
+      confirmed=input.checked;
+      remember();
+    };
+    view.append(choice,note);
+    return {
+      reset(text) {
+        input.checked=confirmed=false;
+        choice.hidden=note.hidden=input.disabled=!allow.checked || !text;
+        note.textContent=input.disabled ? '' : text;
+      },
+      approved:()=>confirmed && input.checked && !input.disabled,
+    };
+  }
+  const includeSaved=option('includeSavedTools','Include saved catalog tools');
+  const save=option('saveToolMatches','Save matches to my tools');
+  function resetOptions() {
+    includeSaved.reset(reviewed?.withSaved && 'Available from the first call · '+reviewed.withSaved.names.join(', '));
+    save.reset('Matches are saved privately in this Vroom as they load. Future use requires your approval.');
   }
   function reset() {
     const op=pending;
@@ -412,7 +430,7 @@ function promptDiscovery(room,provider,live,remember,updateSubmit) {
     status.hidden=consent.hidden=allow.disabled=budget.hidden=limit.disabled=true;
     status.textContent='';
     allow.checked=false;
-    resetSave();
+    resetOptions();
     limit.replaceChildren();
     if (op) updateSubmit();
   }
@@ -434,7 +452,7 @@ function promptDiscovery(room,provider,live,remember,updateSubmit) {
     pending=null;
     review.disabled=false;
     if (offer) {
-      reviewed={provider:row,digest:offer.digest};
+      reviewed={provider:row,digest:offer.digest,withSaved:offer.withSaved};
       status.textContent='Available tools · '+offer.names.join(', ')+
         '. Tool search and catalog reads share one limit. The model receives each result.';
       consent.hidden=allow.disabled=false;
@@ -447,7 +465,7 @@ function promptDiscovery(room,provider,live,remember,updateSubmit) {
     approved=allow.checked ? 2 : 0;
     limit.value='2';
     budget.hidden=limit.disabled=!allow.checked;
-    resetSave();
+    resetOptions();
     remember();
   };
   limit.onchange=()=>{
@@ -455,18 +473,17 @@ function promptDiscovery(room,provider,live,remember,updateSubmit) {
     if (!current() || !allow.checked || !Number.isInteger(n) || n<2 || n>reviewed.provider.maxToolCalls) reset();
     else {
       approved=n;
-      resetSave();
+      resetOptions();
     }
     remember();
   };
-  save.onchange=()=>{
-    if (!allow.checked || !ready() || save.disabled) return reset();
-    saveApproved=save.checked;
-    remember();
+  const permission=()=>{
+    if (!allow.checked || !ready()) return null;
+    const saved=includeSaved.approved() && reviewed.withSaved;
+    return {allowToolSearch:true,toolSearchDigest:saved ? saved.digest : reviewed.digest,
+      includeTools:true,allowToolCalls:true,toolCallLimit:approved,
+      ...(saved ? {includeSavedTools:true} : {}),...(save.approved() ? {saveToolMatches:true} : {})};
   };
-  const permission=()=>allow.checked && ready() ? {allowToolSearch:true,toolSearchDigest:reviewed.digest,
-    includeTools:true,allowToolCalls:true,toolCallLimit:approved,
-    ...(saveApproved && save.checked && !save.disabled ? {saveToolMatches:true} : {})} : null;
   return {view,reset,ready,permission};
 }
 
