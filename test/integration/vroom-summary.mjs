@@ -3,9 +3,9 @@ import { createHash, randomUUID } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-// Independently check that both review windows bind all returned fields,
-// including the archived prefix, the budget and the previous summary.
-function assertPlanHash({ hash, ...plan }) {
+// Provider offers vary with current grants. Only the underlying selection,
+// budget and previous summary belong to the reusable review digest.
+export function assertPlanHash({ hash, draftProviders, ...plan }) {
   const canonical = JSON.stringify(plan, (_, v) => {
     if (!v || typeof v !== 'object' || Array.isArray(v)) return v;
     return Object.fromEntries(Object.keys(v).sort().map(k => [k, v[k]]));

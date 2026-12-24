@@ -204,7 +204,7 @@ fn (h Harness) dispatch_scoped(host Host, op Operation, access UserAccess) !json
 			name := skills[tool] or { return error('Vroom access denied') }
 			if !tool.starts_with('vroom.') { return error('Unknown Vroom command') }
 			args, ambiguous := invocation_request(op)!
-			if tool == 'vroom.generate' && ambiguous { return error('Ambiguous catalog read consent') }
+			if tool in ['vroom.generate', 'vroom.write'] && ambiguous { return error('Ambiguous catalog read consent') }
 			if tool == 'vroom.read' && op.path != '' && 'entries' !in args {
 				return error('Expected an entries query')
 			}
@@ -245,7 +245,7 @@ fn (h Harness) dispatch_scoped(host Host, op Operation, access UserAccess) !json
 		trace.event(host.actor, action, '', 'denied', timer)!
 		return err
 	}
-	if ambiguous && skill.steps == ['vroom.generate'] {
+	if ambiguous && (skill.steps == ['vroom.generate'] || skill.steps == ['vroom.write']) {
 		trace.event(host.actor, action, '', 'denied', timer)!
 		return error('Ambiguous catalog read consent')
 	}

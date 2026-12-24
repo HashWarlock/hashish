@@ -6,6 +6,7 @@ import { chmodSync, cpSync, mkdirSync, readFileSync, writeFileSync } from 'node:
 import { createServer } from 'node:http';
 import { basename, join } from 'node:path';
 import { promisify } from 'node:util';
+import { assertPlanHash } from './vroom-summary.mjs';
 
 const run = promisify(execFile);
 const read = path => JSON.parse(readFileSync(path,'utf8'));
@@ -516,6 +517,101 @@ async function sequentialReads({turn,execute,post,calls,replies,command,revision
   return complete.revision;
 }
 
+// Only the reviewed prefix goes to the worker. The author's private draft
+// stays out of the shared event log until they publish a separate edit.
+async function summaryDraft({command,post,calls,replies,change,user}) {
+  const {id} = await command('vroom','create','Private dispatch review');
+  const messages = ['Bay seven opens at noon.', 'Two vans need space.', 'Retained tail marker.'];
+  for (const [i,message] of messages.entries()) {
+    await post('vroom.write',{id,revision:i+1,requestId:randomUUID(),action:'message',message});
+  }
+  const review = {id,revision:4,keepRecentTokens:1};
+  const preview = await post('vroom.context',review);
+  assert.equal(preview.through,2);
+  assertPlanHash(preview);
+  assert.deepEqual(preview.entries.map(e=>e.message),messages.slice(0,2));
+  assert.deepEqual(preview.draftProviders.map(p=>p.name),[provider]);
+  assert.equal(preview.draftProviders[0].modelIds,undefined);
+  assert.equal(preview.draftProviders[0].thinkingLevels,undefined);
+  const focus = 'Private focus on capacity.';
+  const proposed = 'Unpublished draft for two vans.';
+  const request = {...review,requestId:randomUUID(),action:'draft_summary',hash:preview.hash,provider,focus};
+  const baseline = (await post('vroom.stats')).usage;
+  const offset = calls.length;
+  const privateOnly = value=>{
+    const serialized = JSON.stringify(value);
+    for (const marker of [focus,proposed]) assert.ok(!serialized.includes(marker));
+  };
+  const deny = async args=>privateOnly(await post('vroom.write',args,403));
+  for (const invalid of [{hash:'sha256:'+'0'.repeat(64)},{keepRecentTokens:2},{provider:'find'},
+    {focus:'é'.repeat(129)},{focus:'First\nsecond'},{includeTools:true},{through:3},
+    {modelId:model},{thinkingLevel:'high'}]) {
+    await deny({...request,requestId:randomUUID(),...invalid});
+  }
+  assert.equal(calls.length,offset);
+
+  replies.push(text(proposed));
+  const draft = await post('vroom.write',request);
+  assert.deepEqual(draft,{product:'dispatch',id,revision:4,requestId:request.requestId,
+    hash:preview.hash,through:2,provider,model,text:proposed});
+  const wire = calls.at(-1).body;
+  assert.equal(wire.model,model);
+  assert.equal(wire.tools,undefined);
+  assert.deepEqual(wire.messages.map(m=>m.role),['system','user']);
+  const prompt = wire.messages[1].content;
+  assert.ok(prompt.startsWith('<conversation>\n[User]: '+messages[0]+'\n\n[User]: '+messages[1]+'\n</conversation>\n\n'));
+  assert.ok(prompt.endsWith('Additional focus: '+focus));
+  for (const marker of [id,user,preview.hash,messages[2],'Private dispatch review','untrustedContext']) {
+    assert.ok(!JSON.stringify(wire).includes(marker));
+  }
+  hidden(wire);
+
+  assert.deepEqual(await post('vroom.write',request),draft);
+  await deny({...request,focus:'Change the task.'});
+  const usage = {responses:baseline.responses+1,inputTokens:baseline.inputTokens+24,
+    outputTokens:baseline.outputTokens+7};
+  const stats = await post('vroom.stats');
+  assert.deepEqual(stats.usage,usage);
+  assert.deepEqual(stats.usageByModel.models,[{provider,model,...usage,totalTokens:usage.inputTokens+usage.outputTokens}]);
+  assert.ok(stats.operations.some(row=>row.action==='vroom.draft_summary' && row.success>0));
+  assert.equal(stats.operations.find(row=>row.action==='vroom.summary_inference')?.success,1);
+  privateOnly(stats);
+  const room = await command('vroom','show',id);
+  assert.equal(room.revision,4);
+  assert.equal(room.messageCount,3);
+  assert.deepEqual(room.tasks,[]);
+  privateOnly(room);
+  assert.deepEqual(await post('vroom.context',review),preview);
+  privateOnly(await post('vroom.context',{id,revision:4}));
+  privateOnly(await post('vroom.read',{id,exportRevision:4}));
+
+  // Recheck permission even on cached receipts. Restore access before
+  // publishing so that rejection of a stale replay tests the revision.
+  await change('revoke',provider);
+  assert.equal((await post('vroom.context',review)).draftProviders,undefined);
+  await deny(request);
+  await deny({...request,requestId:randomUUID()});
+  await change('grant',provider);
+  const message = 'Reserve bay seven for both vans at noon.';
+  const saved = await post('vroom.write',{...review,action:'compact',hash:preview.hash,requestId:randomUUID(),message});
+  assert.equal(saved.revision,5);
+  const context = await post('vroom.context',{id,revision:5});
+  assert.equal(context.contextSummary.message,message);
+  assert.deepEqual(context.entries.map(e=>e.message),[messages[2]]);
+  privateOnly(context);
+  privateOnly(await post('vroom.read',{id,since:1}));
+  await deny(request);
+  await deny({...request,requestId:randomUUID(),revision:5});
+  assert.equal(calls.length,offset+1);
+  assert.deepEqual((await post('vroom.stats')).usage,usage);
+  const audit = await command('activity','--limit','500');
+  assert.ok(audit.events.some(e=>e.action==='vroom.draft_summary' && e.outcome==='success'));
+  assert.equal(audit.events.filter(e=>e.action==='vroom.summary_inference' && e.outcome==='success').length,1);
+  privateOnly(audit);
+  hidden(audit);
+  console.log('Signed-in private summary draft, replay, revocation and explicit publication passed');
+}
+
 // Compile the nonstreaming worker against a separate loopback endpoint.
 // The streaming tests retain their original worker, policy and usage.
 export async function exerciseModelTools({cli,home,session,user,peer,reviewer,secrets,start}) {
@@ -553,12 +649,13 @@ export async function exerciseModelTools({cli,home,session,user,peer,reviewer,se
     Object.assign(policy.skills,fragment.skills);
     for(const group of ['tools','toolchains','productManagement']) policy[group].push(...fragment[group]);
     policy.agents.mapper.push(...fragment.agents.mapper);
-    // A different signed-in owner controls the precise read skill used
-    // below. The mapper keeps the other approved operations through a role.
+    // A different signed-in owner controls the read and provider skills.
+    // The mapper keeps the other approved operations through a role.
     policy.owners = [reviewer];
-    policy.roles = {member:policy.agents.mapper.filter(name=>name!=='find'), catalog:['find']};
+    const delegated = ['find',provider];
+    policy.roles = {member:policy.agents.mapper.filter(name=>!delegated.includes(name)), delegated};
     policy.principals[user].roles = ['member'];
-    policy.principals[reviewer] = {agents:['mapper'],roles:['catalog'],audit:false};
+    policy.principals[reviewer] = {agents:['mapper'],roles:['delegated'],audit:false};
     const file = join(root,'harness.json');
     const plain = join(root,'metadata-only.json');
     const command = async (...args)=>{
@@ -583,12 +680,13 @@ export async function exerciseModelTools({cli,home,session,user,peer,reviewer,se
     assert.notEqual(env.HASHSTACK_POLICY_SHA256,plainApproval);
     const owner = {...peer,HASHSTACK_AGENT:'mapper',HASHISH_EXTENSIONS_DIR:directory,
       HASHSTACK_POLICY_SHA256:env.HASHSTACK_POLICY_SHA256};
-    const change = async action=>{
-      const {stdout,stderr} = await run(cli,['access',action,user,'find','--root',root],
+    const change = async (action,skill='find')=>{
+      const {stdout,stderr} = await run(cli,['access',action,user,skill,'--root',root],
         {env:owner,timeout:10000});
       assert.doesNotMatch(stdout+stderr,secrets);
       assert.equal(JSON.parse(stdout).changed,true);
     };
+    await change('grant',provider);
     await change('grant');
     const {id} = await command('vroom','create','Catalog lookup');
     app = await start(env,root);
@@ -798,6 +896,7 @@ export async function exerciseModelTools({cli,home,session,user,peer,reviewer,se
     hidden(await command('activity','--limit','500'));
     assert.equal(replies.length,0);
     console.log('Signed-in catalog tool call, closed second request, usage and replay passed');
+    await summaryDraft({command,post,calls,replies,change,user});
   } finally {
     server.close();
     server.closeAllConnections();

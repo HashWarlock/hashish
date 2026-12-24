@@ -383,7 +383,12 @@ fn (h Harness) vroom_request(host Host, tool string, args map[string]json2.Any, 
 				plan := durable.summary_plan(h.root, product, id, field(args, 'revision').int(),
 					field(args, 'keepRecentTokens').int())!
 				h.recheck_summary_access(host, false)!
-				return plan
+				mut preview := plan.as_map().clone()
+				if durable.can_draft_plan(preview) {
+					offers := h.summary_providers(host, skills)
+					if offers.len > 0 { preview['draftProviders'] = offers }
+				}
+				return preview
 			}
 			budget := if 'budgetBytes' in args { field(args, 'budgetBytes').int() } else { 32768 }
 			room := durable.read_context(h.root, product, id, budget)!.as_map()
@@ -413,6 +418,7 @@ fn (h Harness) vroom_request(host Host, tool string, args map[string]json2.Any, 
 			if action == 'set_provider' {
 				return h.save_room_provider(host, args, skills)!
 			}
+			if action == 'draft_summary' { return h.draft_summary(host, skills, args)! }
 			if action == 'compact' {
 				if 'vroom.context' !in skills { return error('Vroom context access required') }
 				return durable.compact(h.root, product, actor, args, fn [h, host] () ! {
@@ -497,13 +503,19 @@ fn (h Harness) run_check(host Host, id string, task_id string, skill string) !js
 // Never release the selected text or save the proposed summary under a new
 // identity, policy, product or disabled interactive feature.
 fn (h Harness) recheck_summary_access(host Host, writing bool) ! {
+	h.summary_authority(host, writing)!
+}
+
+fn (h Harness) summary_authority(host Host, writing bool) !Harness {
 	if host.identify()!.principal()! != host.user { return error('Vroom account changed') }
 	current := host.open(h.root, false)!
 	access := current.grants(host.user, host.actor)!
 	skills := current.map_skills(host.actor, access.workflow_only)
 	if current.broker.product_id != h.broker.product_id || current.broker.pin != h.broker.pin
+		|| current.broker.denied != h.broker.denied || !current.broker.same_role_scope(h.broker)
 		|| 'vroom.context' !in skills || (writing && 'vroom.write' !in skills) {
 		return error('Vroom summary access changed')
 	}
 	if host.interactive_map { current.check_interactive_feature(host, 'vroom.context', {}, skills)! }
+	return current
 }

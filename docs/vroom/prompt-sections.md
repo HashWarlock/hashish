@@ -4,9 +4,11 @@ The [V prompt module](../../sdk/extension/prompt/sections.v) renders ordered sec
 
 ## Local model requests
 
-The approved [local model worker](../../examples/extensions/local-model/main.v) calls `prompt.render` for each plain or streaming request. Five compiled sections define the task, trust boundary, response to missing evidence, tool restrictions and model mode. The worker joins their text with spaces to produce one system message with the original wording. Changing these instructions requires rebuilding the worker and approving its new digest.
+The approved [local model worker](../../examples/extensions/local-model/main.v) calls `prompt.render` for ordinary plain or streaming chat requests. Five compiled sections define the task, trust boundary, response to missing evidence, tool restrictions and model mode. The worker joins their text with spaces to produce one system message with the original wording. Changing these instructions requires rebuilding the worker and approving its new digest.
 
 The renderer takes no request fields in this path. Product evidence and reviewed summaries stay in the user message under `untrustedContext`. Each history item carries only its validated user or assistant role and an `untrustedMessage` envelope. The final question stays in a user message. The worker sends no tool declarations. It rebuilds the full instruction text on retries and after compaction, without storing system entries.
+
+For a [private summary draft](compaction.md#summary-prompts), the worker verifies the compiled summary template and sends one system message and one user message. The former adds local safety and model-mode instructions. The latter holds the selected transcript, fixed summary instructions and optional focus. The worker offers no tools or live room history in this path.
 
 ## Inputs and results
 

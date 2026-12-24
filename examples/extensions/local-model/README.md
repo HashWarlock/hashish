@@ -4,6 +4,8 @@
 
 The operator must run a trusted local server with that model available. Review its network access and logging policy before handling private product data. Loopback restricts where the worker connects. Any process able to own that port can receive shared room history, selected product evidence and the question. The worker neither installs a model nor starts the server.
 
+For a [private summary draft](../../../docs/vroom/summaries.md#request-a-private-draft), the worker checks the fixed system template and sends the reviewed transcript, instructions and optional focus in one user message. It omits tools even in a build that supports catalog reads. Rebuild and approve the updated executable before enabling this feature. Review the model server’s retention policy. The result remains private in Vroom until the reviewer saves a shared note.
+
 ## Build and test
 
 Run from the Hashish repository root with the [pinned V toolchain](../../../docs/platforms.md). The unit tests use synthetic responses and require no listener.

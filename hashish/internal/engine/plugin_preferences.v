@@ -65,7 +65,7 @@ fn (h Harness) check_interactive_feature(host Host, tool string, args map[string
 	skills map[string]string) ! {
 	name := if tool == 'vroom.read' && 'query' in args {
 		'pi.search'
-	} else if tool == 'vroom.context' || (tool == 'vroom.write' && str_field(args, 'action') == 'compact') {
+	} else if tool == 'vroom.context' || (tool == 'vroom.write' && str_field(args, 'action') in ['compact', 'draft_summary']) {
 		'pi.context'
 	} else if tool == 'vroom.write' && str_field(args, 'action') in ['comment_file', 'edit_file'] {
 		'pi.markdown-documents'

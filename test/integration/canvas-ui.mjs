@@ -830,11 +830,12 @@ test('Vroom metrics handle older hosts, empty phases and streams without saved p
 
 // The host chooses the boundary. A summary review only displays its covered
 // messages, even when the Vroom has older, inherited and retained messages.
-async function openSummary(t,{noCut = false,deny = false,badScope = false} = {}) {
-  const fixture = await openVroom(t,true);
+async function openSummary(t,{noCut = false,deny = false,badScope = false,mobile = true,
+    providers = [],draftProviders} = {}) {
+  const fixture = await openVroom(t,mobile,providers);
   const {page,room,product,add,btn,calls} = fixture;
-  const previous = '<img src=x onerror=alert(1)> Prior decision';
-  const covered = '<script>alert(1)</script> ' + 'a'.repeat(360);
+  const previous = draftProviders ? 'Operations owns queue alerts.' : '<img src=x onerror=alert(1)> Prior decision';
+  const covered = draftProviders ? 'Check delivery retries before the next release.' : '<script>alert(1)</script> ' + 'a'.repeat(360);
   const retained = 'Retained message outside the selection';
   add(room,{action:'message',message:'Original details'});
   room.compactedThrough = 1;
@@ -855,12 +856,12 @@ async function openSummary(t,{noCut = false,deny = false,badScope = false} = {})
     }
     if (deny) return route.fulfill({status:403,json:{error:'Summary access denied'}});
     const empty = noCut && args.keepRecentTokens === 256;
-    return route.fulfill({json:{...base,id:badScope ? 'another-room' : room.id,
+    return route.fulfill({json:{...base,id:badScope ? 'another-room' : room.id,draftProviders,
       keepRecentTokens:args.keepRecentTokens,total:3,through:empty ? 1 : 2,previousThrough:1,
       hash:digest(empty ? 'c' : 'b'),previousSummary:previous,estimatedTokens:empty ? 185 : 486,retainedTokens:empty ? 185 : 271,
       entries:empty ? [] : [{id:2,sourceId:room.id,revision:4,role:'user',message:covered}]}});
   });
-  await btn('Refresh').tap();
+  await btn('Refresh').click();
   await page.getByText('Summarized through message 1').waitFor();
   const writes = () => calls.filter(call => call.args.action === 'compact');
   const confirm = async () => {
@@ -1118,6 +1119,183 @@ const modelProviders = [
   {name:'worker.summary',description:'Summarize approved product context.'},
   {name:'worker.operations',description:'Review operations evidence.'},
 ];
+
+async function openSummaryDraft(t,{mobile = false,plain = false} = {}) {
+  const provider = plain ? modelProviders[0] : {...modelProviders[0],modelIds:['review/v2:fast'],
+    thinkingLevels:{'review/v2:fast':['off','high']}};
+  const fixture = await openSummary(t,{mobile,providers:[provider,modelProviders[1]],draftProviders:[provider]});
+  const {page,btn} = fixture;
+  const drafts = [], reply = {text:'Operations owns alerts. Verify retries before release.'};
+  await page.route(origin+'/api',async route => {
+    const request = route.request().postDataJSON();
+    if (request.args.action !== 'draft_summary') return route.fallback();
+    drafts.push(request);
+    const {id,revision,hash,requestId,provider,modelId} = request.args;
+    const receipt = {product:request.product,id,revision,hash,requestId,through:2,provider,
+      model:modelId || 'queue-model',text:reply.text,...reply.change};
+    if (reply.wait) await reply.wait;
+    if (reply.lost) return route.abort();
+    await route.fulfill({json:receipt});
+  });
+  const panel = page.locator('.summary-draft'), picker = panel.getByLabel('Draft provider');
+  const author = page.getByLabel('Your summary'), focus = panel.getByLabel(/Focus \(optional/);
+  const openDraft = async () => {
+    await btn('Summarize context').click();
+    await panel.locator('summary').click();
+    assert.equal(await picker.locator('option').count(),2);
+    assert.ok(await btn('Send text for draft').isDisabled());
+    await picker.selectOption({index:1});
+  };
+  await openDraft();
+  return {...fixture,drafts,reply,panel,author,focus,picker,openDraft,send:btn('Send text for draft')};
+}
+
+test('desktop context summary sends only approved draft settings and shares only reviewed edits',async t => {
+  const {page,room,btn,calls,author,focus,send,panel,drafts,reply,writes} = await openSummaryDraft(t);
+  const level = panel.getByLabel('Thinking level');
+  assert.deepEqual(await level.locator('option').allTextContents(),['off','high']);
+  await level.selectOption('high');
+  const revision = room.revision;
+  await author.fill('My unsaved work');
+  await focus.fill('📍'.repeat(64)+'a');
+  await send.click();
+  assert.equal(await focus.evaluate(el=>el.validity.valid),false);
+  await focus.fill('📍'.repeat(64));
+  await focus.press('Enter');
+  assert.equal(drafts.length,0);
+  reply.text = '<img src=x onerror=alert(1)> Private model response';
+  await send.click();
+  const use = btn('Replace my text with draft');
+  await use.waitFor();
+  assert.equal(await panel.locator('.body').textContent(),reply.text);
+  assert.equal(await panel.locator('img').count(),0);
+  assert.equal(await author.inputValue(),'My unsaved work');
+  assert.equal(room.revision,revision);
+  const requestId = drafts[0].args.requestId;
+  assert.match(requestId,/^[0-9a-f-]{36}$/);
+  assert.deepEqual(drafts,[{tool:'vroom.write',product:room.product,args:{id:room.id,revision,requestId,
+    action:'draft_summary',hash:digest('b'),keepRecentTokens:256,provider:'worker.summary',
+    modelId:'review/v2:fast',thinkingLevel:'high',focus:'📍'.repeat(64)}}]);
+  assert.deepEqual(writes(),[]);
+  await use.click();
+  assert.equal(await author.inputValue(),reply.text);
+  assert.equal(await btn('Save summary').count(),0);
+  const message = 'Reviewed. Operations will verify retries before release.';
+  await author.fill(message);
+  await btn('Review summary').click();
+  assert.equal(await page.getByRole('dialog').locator('.body').textContent(),message);
+  assert.deepEqual(writes(),[]);
+  await btn('Save summary').click();
+  await page.getByText('Summarized through message 2').waitFor();
+  assert.deepEqual(writes().map(c=>c.args),[{id:room.id,revision,requestId:writes()[0].args.requestId,
+    action:'compact',message,keepRecentTokens:256,hash:digest('b')}]);
+  assert.notEqual(writes()[0].args.requestId,requestId);
+  assert.ok(calls.every(call=>!['vroom.generate','vroom.run'].includes(call.tool)));
+});
+
+test('phone context summary retries an ambiguous draft privately and clears it on dismissal',async t => {
+  const {page,btn,room,author,panel,drafts,reply,send,writes,openDraft} = await openSummaryDraft(t,{mobile:true,plain:true});
+  reply.lost = true;
+  assert.equal(await panel.getByLabel('Thinking level').isVisible(),false);
+  await send.tap();
+  await btn('Retry draft').waitFor();
+  reply.lost = false;
+  await btn('Retry draft').tap();
+  await btn('Use draft').waitFor();
+  assert.deepEqual(drafts.map(d=>d.args),Array(2).fill({action:'draft_summary',provider:'worker.summary',
+    id:room.id,revision:room.revision,hash:digest('b'),keepRecentTokens:256,requestId:drafts[0].args.requestId}));
+  assert.equal(await author.inputValue(),'');
+  assert.ok(await panel.evaluate(el=>el.scrollWidth<=el.clientWidth && el.closest('dialog').scrollWidth<=el.closest('dialog').clientWidth));
+  await page.getByRole('heading',{name:'Messages to summarize · 1'}).evaluate(el=>{
+    el.scrollIntoView({block:'start'});
+    el.closest('dialog').scrollTop -= 8;
+  });
+  await wakeCapture(page,'Phone-summary-draft');
+  await btn('Use draft').tap();
+  assert.equal(await author.inputValue(),reply.text);
+  await btn('Close dialog').tap();
+  await openDraft();
+  assert.equal(await author.inputValue(),'');
+  assert.equal(await panel.locator('.body').count(),0);
+  assert.equal(await page.evaluate(text=>JSON.stringify([localStorage,sessionStorage]).includes(text),reply.text),false);
+  assert.equal(drafts.length,2);
+  assert.deepEqual(writes(),[]);
+});
+
+test('context summary requires a matching provider offer and current run and generation grants',async t => {
+  const offer = [modelProviders[0]];
+  const {page,btn,product,writes} = await openSummary(t,{providers:modelProviders,draftProviders:offer});
+  const permissions = product.permissions;
+  for (const grant of ['vroom.run','vroom.generate','']) {
+    product.permissions = permissions.filter(p=>p!==grant);
+    if (!grant) offer[0] = {...modelProviders[0],modelIds:['unapproved-model']};
+    await btn('Refresh').tap();
+    await btn('Summarize context').tap();
+    await page.getByLabel('Your summary').waitFor();
+    assert.equal(await page.locator('.summary-draft').count(),0);
+    await btn('Close dialog').tap();
+  }
+  assert.deepEqual(writes(),[]);
+});
+
+test('context summary refuses mismatched or invalid draft receipts and never leaks rejected text',async t => {
+  const {page,btn,author,focus,send,panel,reply,drafts,writes} = await openSummaryDraft(t);
+  reply.text = 'Rejected private response';
+  for (const change of [{id:randomUUID()},{revision:42},{product:'returns'},{requestId:randomUUID()},
+       {hash:digest('e')},{through:1},{provider:'worker.operations'},{model:'other'},{text:' '},
+       {text:'📍'.repeat(257)},{text:'contains\x01control'}]) {
+    reply.change = change;
+    await focus.fill('Request '+drafts.length);
+    await send.click();
+    await btn('Retry draft').waitFor();
+    assert.equal(await panel.locator('.body').count(),0);
+    assert.equal(await author.inputValue(),'');
+    assert.ok(!(await page.getByRole('dialog').textContent()).includes(reply.text));
+  }
+  assert.equal(new Set(drafts.map(d=>d.args.requestId)).size,drafts.length);
+  assert.deepEqual(writes(),[]);
+});
+
+test('context summary clears the model choice on budget change and checks provider access before sending',async t => {
+  const {page,product,author,picker,send,panel,drafts,writes} = await openSummaryDraft(t);
+  await author.fill('Keep this work');
+  const budget = page.getByLabel('Recent tokens to keep');
+  await budget.fill('1');
+  await budget.fill('256');
+  await panel.locator('summary').click();
+  assert.equal(await picker.inputValue(),'');
+  assert.ok(await send.isDisabled());
+  assert.equal(await author.inputValue(),'Keep this work');
+  await picker.selectOption({index:1});
+  product.providers = [modelProviders[1]];
+  await send.click();
+  await panel.waitFor({state:'detached'});
+  assert.equal(drafts.length,0);
+  assert.deepEqual(writes(),[]);
+});
+
+test('context summary discards a late draft on dismissal or revoked generation access',async t => {
+  const {page,product,btn,panel,reply,send,drafts,writes,openDraft} = await openSummaryDraft(t);
+  for (const revoke of [false,true]) {
+    let release;
+    reply.wait = new Promise(resolve=>{release=resolve});
+    const sent = page.waitForRequest(r=>r.method()==='POST' && r.postDataJSON().args.action==='draft_summary');
+    await send.click();
+    await sent;
+    try {
+      assert.ok(await send.isDisabled());
+      if (revoke) product.permissions = product.permissions.filter(p=>p!=='vroom.generate');
+      else {
+        await btn('Close dialog').click();
+        await openDraft();
+      }
+    } finally { release() }
+    if (revoke) await panel.waitFor({state:'detached'});
+    assert.ok(!(await page.locator('body').textContent()).includes(reply.text));
+  }
+  assert.equal(drafts.length,2);
+  assert.deepEqual(writes(),[]);
+});
 
 // A key delivered while confirming text can have isComposing=false in
 // WebKit. Dispatch it as a keyboard event so Chromium exercises the same

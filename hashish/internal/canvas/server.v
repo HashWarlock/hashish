@@ -163,7 +163,7 @@ fn (s LocalCanvas) api(request http.Request) http.Response {
 	if value !is map[string]json2.Any {
 		return rejected(.bad_request, 'Expected a JSON object')
 	}
-	if model.str_field(value, 'tool') == 'vroom.generate'
+	if model.str_field(value, 'tool') in ['vroom.generate', 'vroom.write']
 		&& !model.valid_read_consent(request.data, value, model.field(value, 'args').as_map()) {
 		return rejected(.forbidden, 'Ambiguous catalog read consent')
 	}

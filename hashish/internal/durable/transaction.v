@@ -311,7 +311,11 @@ fn write_attempt(root string, product string, actor string, args map[string]json
 		}
 		else { return error('Unsupported Vroom operation') }
 	}
-	committed := commit_entry(root, product, fingerprint, revision, mut summary, mut entry, mut put) or {
+	// Check summary publication again under the writer lock. Other operations
+	// may have mutating guards and must keep them outside the transaction.
+	commit_guard := if action == 'compact' { guard } else { fn () ! {} }
+	committed := commit_entry_checked(root, product, fingerprint, revision, mut summary, mut entry,
+		mut put, commit_guard) or {
 		if action == 'abort' && retries > 0 && err.msg() == 'Revision conflict' {
 			return write_attempt(root, product, actor, args, operation, retries - 1, guard, hooks)!
 		}
@@ -322,7 +326,7 @@ fn write_attempt(root string, product string, actor string, args map[string]json
 	}
 	// Another writer can win with this same request during the first
 	// guard. Reauthorize the resulting replay as on the lookup path.
-	if action in ['set_provider', 'generate'] && committed.duplicate { guard()! }
+	if action in ['compact', 'set_provider', 'generate'] && committed.duplicate { guard()! }
 	return receipt(product, args, committed.revision)
 }
 

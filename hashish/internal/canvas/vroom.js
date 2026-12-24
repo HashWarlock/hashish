@@ -917,6 +917,145 @@ function canSummarize(p,room) {
     room.activeTasks === 0 && p.permissions.includes('vroom.write') && p.permissions.includes('vroom.context') &&
     pluginEnabled(p,'pi.context');
 }
+
+const summaryModel = value => typeof value === 'string' && /^[a-zA-Z0-9][a-zA-Z0-9_./:@-]{0,127}$/.test(value);
+function summaryChoices(owner,plan) {
+  // Only the host can offer drafting for this exact cut. A saved room
+  // default or a general generation grant cannot expand the offer.
+  const {draftProviders,entries,previousThrough,through,hash} = plan;
+  if (!owner.permissions.includes('vroom.generate') || !owner.permissions.includes('vroom.run') ||
+      !Array.isArray(owner.providers) || !Array.isArray(draftProviders) || !draftProviders.length ||
+      !/^sha256:[0-9a-f]{64}$/.test(hash) || !Number.isSafeInteger(previousThrough) || previousThrough < 0 ||
+      !Number.isSafeInteger(plan.total) || through !== previousThrough + entries.length || through >= plan.total ||
+      typeof plan.previousSummary !== 'string' || !!previousThrough !== !!plan.previousSummary ||
+      !entries.every((e,i)=>e.id === previousThrough+i+1 && typeof e.message === 'string')) return [];
+  const names = new Set();
+  for (const provider of draftProviders) {
+    if (typeof provider?.name !== 'string' || !/^[a-z][a-z0-9._-]{0,63}$/.test(provider.name) ||
+        names.has(provider.name) || (provider.modelIds !== undefined &&
+          (!Array.isArray(provider.modelIds) || !provider.modelIds.every(summaryModel) ||
+           new Set(provider.modelIds).size !== provider.modelIds.length))) return [];
+    names.add(provider.name);
+    const approved = owner.providers.filter(p=>p?.name === provider.name);
+    if (approved.length !== 1 || JSON.stringify(approved[0]) !== JSON.stringify(provider)) return [];
+  }
+  return RoomProviderMenu.choices(draftProviders);
+}
+
+function summaryDraftPanel(plan,choices,author,live,verify) {
+  const {product,id,revision,hash,through,keepRecentTokens} = plan;
+  const provider = node('select'), level = node('select'), focus = node('input');
+  const thinking = node('label','','Thinking level',level);
+  provider.add(new Option('Choose a provider',''));
+  for (const row of choices) provider.add(new Option(RoomProviderMenu.label(row),String(provider.length)));
+  Object.assign(focus,{autocomplete:'off',spellcheck:false,placeholder:'Decisions and open questions'});
+  const status = muted(''), result = node('div','stack');
+  status.setAttribute('role','status');
+  const send = button('Send text for draft',generate);
+  const panel = node('details','summary-draft',node('summary','','Draft with a model'),
+    node('div','stack',node('label','','Draft provider',provider),thinking,
+      node('label','','Focus (optional, 256 bytes)',focus),
+      muted('Send only the ' + (plan.previousSummary ? 'previous summary, ' : '') +
+        'listed messages and focus to this provider. No tools or attachments. Review before sharing.'),
+      send,status,result));
+  // Keep the retry ID and private result scoped to this open selection.
+  // The host resolves the text from the plan. Never send the editor contents.
+  let pending, retry, reviewed, use;
+  const selected = () => choices[provider.selectedIndex-1];
+  function reset() {
+    pending?.abort();
+    pending = retry = use = null;
+    status.textContent = '';
+    result.replaceChildren();
+    send.textContent = 'Send text for draft';
+    send.hidden = false;
+    send.disabled = !reviewed;
+  }
+  provider.onchange = () => {
+    reviewed = selected();
+    level.replaceChildren(...(reviewed?.levels || []).map(name=>new Option(name,name)));
+    thinking.hidden = !reviewed?.levels;
+    reset();
+  };
+  provider.onchange();
+  level.onchange = reset;
+  focus.oninput = () => {
+    reset();
+    const value = focus.value.trim();
+    focus.setCustomValidity(new TextEncoder().encode(value).length > 256 || /[\x00-\x1f\x7f\u2028\u2029]/.test(value)
+      ? 'Use one line of up to 256 UTF-8 bytes.' : '');
+  };
+  const labelUse = () => {
+    if (use) use.textContent = author.value ? 'Replace my text with draft' : 'Use draft';
+  };
+  author.addEventListener('input',labelUse);
+  function clear() {
+    panel.open = false;
+    focus.value = provider.value = '';
+    focus.setCustomValidity('');
+    provider.onchange();
+  }
+  panel.ontoggle = () => { if (!panel.open && pending) clear() };
+  async function generate() {
+    if (!panel.open || !live() || pending || !reviewed || reviewed !== selected() || !focus.reportValidity()) return;
+    const {provider:name,modelId,levels} = reviewed;
+    if (levels && !levels.includes(level.value)) return;
+    const args = {action:'draft_summary',id,revision,hash,keepRecentTokens,provider:name};
+    if (modelId) args.modelId = modelId;
+    if (levels) args.thinkingLevel = level.value;
+    if (focus.value.trim()) args.focus = focus.value.trim();
+    const key = JSON.stringify(args);
+    const requestId = retry?.key === key ? retry.requestId : crypto.randomUUID();
+    retry = {key,requestId};
+    const op = pending = new AbortController();
+    const dismiss = () => { if (pending === op) clear() };
+    dialog.addEventListener('close',dismiss);
+    const current = () => pending === op && panel.open && live() && reviewed === selected() &&
+      (!levels || args.thinkingLevel === level.value) && (args.focus || '') === focus.value.trim();
+    send.disabled = true;
+    status.textContent = 'Checking access…';
+    try {
+      if (!(await verify(op.signal)) || !current()) return;
+      status.textContent = 'Drafting…';
+      // A provider rejection and a lost response can both coincide with a
+      // revoked grant. Recheck scope before showing even a retry option.
+      const receipt = await request('vroom.write',{...args,requestId},product,op.signal).catch(()=>null);
+      if (!current() || !(await verify(op.signal)) || !current()) return;
+      if (!receipt) throw Error();
+      const {model,text} = receipt;
+      if (receipt.product !== product || receipt.id !== id || receipt.revision !== revision ||
+          receipt.requestId !== requestId || receipt.hash !== hash || receipt.through !== through ||
+          receipt.provider !== name || !summaryModel(model) || (modelId && modelId !== model) ||
+          typeof text !== 'string' || !text.trim() || new TextEncoder().encode(text).length > 1024 ||
+          /[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/.test(text)) throw Error();
+      retry = null;
+      send.hidden = true;
+      status.textContent = 'Private draft · ' + model + ' · Untrusted text';
+      use = button('',event => {
+        if (!live() || !panel.open || use !== event.currentTarget || !use.isConnected) return;
+        author.value = text;
+        author.oninput();
+        clear();
+        author.focus();
+      });
+      labelUse();
+      result.replaceChildren(node('p','body',text),use);
+      use.focus();
+    } catch {
+      if (!current()) return;
+      status.textContent = 'Draft unavailable. Check access or retry the same request.';
+      send.textContent = 'Retry draft';
+    } finally {
+      dialog.removeEventListener('close',dismiss);
+      if (pending === op) {
+        pending = null;
+        send.disabled = !!use;
+      }
+    }
+  }
+  return {panel,clear};
+}
+
 const canSearchMessages = p => canReadRooms(p) && pluginEnabled(p,'pi.search');
 
 function addPluginSettings(parent,p) {
@@ -2793,6 +2932,7 @@ class Vrooms {
 
   purgeReviews(products) {
     $('.room-attachments')?.checkScope(products);
+    $('.context-review')?.checkScope?.(products);
     for (const [scope,drafts] of this.drafts) {
       if (!(drafts instanceof ReviewDrafts)) continue;
       const [user,id,,,actor] = JSON.parse(scope);
@@ -3090,26 +3230,32 @@ class Vrooms {
     const {id,revision} = room;
     const {user,id:productId} = owner;
     const grants = owner.permissions.slice();
+    const providers = JSON.stringify(owner.providers);
     const sameAccess = p => p?.user === user && p.id === productId &&
       grants.length === p.permissions.length && grants.every(grant => p.permissions.includes(grant));
+    const matches = (products,drafting) => {
+      const p = products.find(item => item.id === productId);
+      const row = p?.vrooms?.find(item => item.id === id && item.product === productId);
+      return sameAccess(p) && row?.revision === revision && canSummarize(p,row) &&
+        (!drafting || (JSON.stringify(p.providers) === providers && owner.catalogDigest === p.catalogDigest &&
+          JSON.stringify(p.capabilities) === JSON.stringify(owner.capabilities)));
+    };
     const scope = () => node('div','stack',node('h3','',room.title),
       muted(owner.name + ' · Revision ' + revision),
-      muted('Shared with product readers. This replaces earlier context and keeps the full transcript.'));
+      muted('Shared with product readers on save. This replaces earlier context and keeps the full transcript.'));
     const current = () => this.current === room && product === owner && mode === 'vroom' &&
       !this.files && sameAccess(owner) && room.id === id && room.revision === revision && canSummarize(owner,room);
     const stale = 'The Vroom or your access changed. Review the latest context before saving.';
 
     // A quiet poll may still be in flight. Confirm the signed-in reader
     // and exact room again without replacing the draft's original scope.
-    const save = async (view,fields) => {
+    const save = async (view,fields,drafting) => {
       if (busy || !dialog.open || !view.isConnected || !current()) return;
       lock(true);
       let valid = false;
       try {
         const map = await request('map.view',active);
-        const p = map.products.find(item => item.id === productId);
-        const row = p?.vrooms?.find(item => item.id === id && item.product === productId);
-        valid = sameAccess(p) && row?.revision === revision && canSummarize(p,row);
+        valid = matches(map.products,drafting);
       } catch {
         // A failed access check cannot authorize the pending write.
       } finally { lock(false) }
@@ -3137,11 +3283,15 @@ class Vrooms {
           packet.retainedTokens + ' retained'));
         const author = node('textarea');
         author.value = draft;
+        author.autocomplete = 'off';
+        author.spellcheck = false;
+        let assistant;
         const hint = muted('Update the preview to review the new selection.');
         hint.setAttribute('role','status');
         view.append(hint,review);
         budget.oninput = () => {
           const changed = budget.valueAsNumber !== keepRecentTokens;
+          if (changed) assistant?.clear();
           hint.hidden = update.disabled = !changed;
           review.hidden = changed;
         };
@@ -3167,8 +3317,32 @@ class Vrooms {
             (entry.sourceId && entry.sourceId !== id ? ' · ' + entry.sourceId : '')),
             node('p','body',entry.message)));
         }
+        const choices = summaryChoices(owner,packet);
         review.append(node('h3','','Messages to summarize · ' + entries.length),
-          muted('Untrusted text. Write your own summary. No model runs.'),list);
+          muted(choices.length ? 'Untrusted text. Check the selection before drafting.' :
+            'Untrusted text. Write your own summary. No model runs.'),list);
+        if (choices.length) {
+          const live = () => !busy && dialog.open && view.isConnected && current() &&
+            budget.valueAsNumber === keepRecentTokens;
+          view.checkScope = products => {
+            if (dialog.open && !matches(products,true)) {
+              assistant.clear();
+              dialog.close();
+            }
+          };
+          const verify = async signal => {
+            const map = await request('map.view',active,productId,signal);
+            if (!live() || signal.aborted) return false;
+            if (matches(map.products,true)) return true;
+            assistant.clear();
+            dialog.close();
+            await refresh();
+            if (data) tell(stale,true);
+            return false;
+          };
+          assistant = summaryDraftPanel(packet,choices,author,live,verify);
+          review.append(assistant.panel);
+        }
         author.rows = 3;
         author.required = true;
         author.setAttribute('aria-describedby','summary-limit');
@@ -3189,6 +3363,7 @@ class Vrooms {
           if (busy || !dialog.open || !view.isConnected || !current() ||
               budget.valueAsNumber !== keepRecentTokens || !author.reportValidity()) return;
           const message = author.value.trim();
+          assistant?.clear();
           const confirmation = node('div','stack context-preview context-review',scope(),
             muted('Through message ' + through + ' of ' + packet.total + ' · ' + packet.retainedTokens + ' tokens retained'),
             node('p','body',message));
@@ -3197,7 +3372,8 @@ class Vrooms {
             modal('Summarize context',view);
             author.focus();
           });
-          const submit = button('Save summary',() => save(confirmation,{message,keepRecentTokens,hash}),'primary');
+          confirmation.checkScope = view.checkScope;
+          const submit = button('Save summary',() => save(confirmation,{message,keepRecentTokens,hash},!!assistant),'primary');
           confirmation.append(submit,edit);
           modal('Share this summary?',confirmation);
           edit.focus({preventScroll:true});

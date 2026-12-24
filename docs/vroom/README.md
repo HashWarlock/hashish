@@ -49,7 +49,7 @@ An inherited answer occupies local revision 1 in a fork. Your marks never transf
 
 Choose **[Queue follow-up](inbox.md#queue-a-follow-up)** on an active generation to ask another question using the preceding answer. The question waits through retries. Stopping a task withdraws the questions that depend on it.
 
-Use [Summarize context](summaries.md) to replace earlier messages in future context packets with a shared note. You can review the selection and keep recent messages while the original discussion remains searchable. [Inspect the task graph](task-graph.md#inspect-a-vroom-queue) to see work that must settle before a review.
+Use [Summarize context](summaries.md) to replace earlier messages in future context packets with a shared note. Review the selected messages, write a note or [request a private model draft](summaries.md#request-a-private-draft), then edit and save the text you want to share. Recent messages stay in context and the original discussion remains searchable. [Inspect the task graph](task-graph.md#inspect-a-vroom-queue) to see work that must settle before a review.
 
 ## Terminal access
 
@@ -96,7 +96,7 @@ See [request examples, retry semantics and task recovery](../durable.md). For li
 | --- | --- | --- |
 | `vroom_read` | None | List summaries, inspect active tasks, read a transcript, list or read files, search messages and history or watch up to 100 local revisions after a cursor |
 | `vroom_stats` | `vroom.read` | Show product storage, your action timings and [accepted responses and tokens by model](quality.md#personal-model-usage) |
-| `vroom_write` | `vroom.read` | Edit room content or change files at a known revision. Checks also require execution access and saving a summary requires context access |
+| `vroom_write` | `vroom.read` | Edit room content or change files at a known revision. Checks require execution access. Saving a summary requires context access. A [private draft](summaries.md#optional-model-request) also requires run, generate and provider access |
 | `vroom_context` | `vroom.read`, `context.build` | Resolve an exact room revision against the current authorized product view or plan a summary |
 | `vroom_handoff` | `vroom.read`, `vroom.context`, `context.build` | Render selected references for one destination. Records and fields require `context.get` at the source |
 | `vroom_run` | `vroom.read`, `vroom.write`, `vroom.context`, `context.build` | Claim or resume the requesting actor's check or authorized generation |

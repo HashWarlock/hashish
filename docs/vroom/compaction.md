@@ -2,7 +2,7 @@
 
 The [V planner](../../hashish/internal/durable/compaction.v) implements the deterministic part of Pi Durable compaction at the [pinned revision](upstream.json). It works on authorized, resolved messages in memory. Provider calls, scheduling, checkpoints, hooks and recovery remain separate responsibilities.
 
-The [Vroom review](summaries.md) uses the cut selection and estimates below for a shared, human-written summary. The automatic policy functions are available to V callers. Vroom does not yet schedule background summaries or call a model to write them.
+The [Vroom review](summaries.md) uses the cut selection and estimates below. A reviewer can write a note or ask an approved model for a private draft. Saving the reviewed text is always a separate action. V callers can evaluate the automatic policy functions. Vroom does not schedule background summaries.
 
 ## Building a plan
 
@@ -14,6 +14,12 @@ The [Vroom review](summaries.md) uses the cut selection and estimates below for 
 [Cut selection](../../hashish/internal/durable/compaction_context.v) walks contributions backward to the recent-token budget, then looks forward for a user or assistant boundary with prior content to summarize. Steering messages before a matching tool result cannot split the exchange. If the final tool result exhausts the budget, the last eligible boundary remains available. `compaction_select_cut` returns the zero-based first kept entry or `none`.
 
 `compaction_summarized_messages(view, cut)` returns an independent copy of the prefix, including any previous marker. Results appear in call order after their assistant. For each call the first matching result before the next assistant wins. Missing results become synthetic errors. Orphans and extra results drop out.
+
+## Summary prompts
+
+[`summary_source(plan, focus)`](../../hashish/internal/durable/summary_prompt.v) accepts a reviewed, nonempty prefix and returns three strings named `system`, `transcript` and `instructions`. It wraps an earlier summary as the first user message, then serializes only the selected user and assistant text. It preserves whitespace and literal tags. An optional focus follows the fixed instructions. Keep these strings separate until rendering. Parsing the transcript for closing tags would let a message alter the prompt boundary.
+
+The [local worker](../../examples/extensions/local-model/main.v) reconstructs Pi’s user message and adds a compiled safety instruction and any model mode suffix to the system message. The provider request omits tools, attachments and the retained tail. The review estimate counts the earlier summary text before wrapping and excludes the instructions. Use the provider's reported usage for [personal metrics](usage-state.md#vroom-integration).
 
 ## Accounting and disclosure
 
@@ -29,7 +35,11 @@ Run these commands at the repository root with a local Pi clone containing the p
 
 ```sh
 node scripts/vroom-compaction-conformance.mjs /path/to/pi --check
+node scripts/vroom-summary-prompt-conformance.mjs /path/to/pi --check
 .tools/v/v -cc gcc hashish/internal/durable/compaction_test.v
+.tools/v/v -cc gcc hashish/internal/durable/summary_prompt_test.v
 ```
 
 The [comparison script](../../scripts/vroom-compaction-conformance.mjs) reads the pinned Git blobs for Durable agent, compaction, context and generation plus AI text and token estimation. It evaluates the original decision functions and compares their outputs with the [fixture](../../hashish/internal/durable/testdata/pi-compaction.json). The V tests replay 56 policy cases, 26 views, 260 cuts, 546 thresholds, 16 serializations, 10 summary outcomes and 40 request limits. Native tests also cover rejected inputs, Unicode boundaries and independent snapshots.
+
+The [prompt comparison](../../scripts/vroom-summary-prompt-conformance.mjs) runs the pinned summary placement and formatting functions with an in-memory append. The [V tests](../../hashish/internal/durable/summary_prompt_test.v) match [eight prompts](../../hashish/internal/durable/testdata/pi-summary-prompt.json) byte for byte, including four updates to earlier summaries and five focused requests. The comparison covers the Pi templates before the local worker adds its safety instruction. It requires no model endpoint.

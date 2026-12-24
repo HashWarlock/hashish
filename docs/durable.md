@@ -20,14 +20,16 @@ Use `hashish vroom create "Missed pickups"` from the enrolled product to create 
 
 The convenience command `vroom create` generates fresh IDs each time. If you lose the response, check `vroom list` first. For automated creation use `vroom write` with a saved request containing a new room ID, request ID, revision zero, action `create` and a title.
 
-Run `hashish vroom write request.json`. Reuse the identical file if the reply gets lost. Once committed, the same actor and request within that product and Vroom resolve to the original receipt even after further edits. A request ID reused for a different payload or actor is rejected. Every retry still requires current authorization and applicable catalog checks. If another edit won the race, read the room again, reconcile the change and use a new request ID.
+Run `hashish vroom write request.json`. Reuse the identical file if the reply gets lost. For shared room writes, the same actor and request resolve to the original receipt even after further edits. A [private summary draft](vroom/summaries.md#recover-a-draft-request) can be replayed only while the reviewed revision and access remain current. A request ID reused for a different payload or actor is rejected. Every retry still requires current authorization and applicable catalog checks. If another edit won the race, read the room again, reconcile the change and use a new request ID.
 
-In a single SQLite transaction, the host checks the expected revision, stores one immutable entry and updates the summary and any changed documents. A write is visible after commit. Creating a room or fork requires revision zero and an unused ID. Subsequent writes use the last committed revision. The host supplies the product, actor and timestamp. Unknown fields are rejected.
+For a shared room write, the host uses one SQLite transaction. It checks the expected revision, stores one immutable entry and updates the summary and any changed documents. A write is visible after commit. Creating a room or fork requires revision zero and an unused ID. Subsequent writes use the last committed revision. The host supplies the product, actor and timestamp. Unknown fields are rejected.
 
 | Action | Additional fields | Effect |
 | --- | --- | --- |
 | `create`, `rename` | `title` | Set a nonblank, single-line title of up to 160 UTF-8 bytes. |
 | `message` | `message` | Append up to 4,096 UTF-8 bytes. The credential screen is best effort. Keep secrets out of rooms. |
+| `draft_summary` | `keepRecentTokens`, `hash`, `provider`, optional `modelId`, `thinkingLevel` and `focus` | [Request a private draft](vroom/summaries.md#optional-model-request) for a reviewed prefix. The room stays at its current revision. |
+| `compact` | `keepRecentTokens`, `hash`, `message` | Save a reviewed shared note at the proposed boundary. The original messages remain available. |
 | `pin` | `target`, `hash` | Remember a current catalog revision. Pin again to replace a binding. Up to 64 distinct targets. |
 | `unpin` | `target` | Remove the binding even if the record has changed or disappeared. |
 | `reset` | Optional `message` | Clear pins and the saved summary. Start empty or use the note as the first user message. History remains readable. |
@@ -68,7 +70,7 @@ A fork inherits active pins and the source transcript from after its latest rese
 
 `durable.read_context` reads the summary and pins once, then walks the index newest first in pages of up to 32 messages at the chosen revision. It visits a frozen parent only when reaching inherited messages. A conservative lower bound of 64 framing bytes plus the UTF-8 message length limits how many messages it retrieves. The packet builder applies the exact encoded byte limit after resolving current evidence. It returns the retained messages in chronological order and reports the total number of older active messages excluded in `omittedEntries`. If the newest message alone exceeds the available space, the packet omits the entire active transcript. Use `show` to inspect the full history.
 
-[Pi Durable compaction](https://github.com/earendil-works/pi/tree/24110871cb139a4a4cfb77fcec32cc6ceb147708/packages/durable#compaction) can generate a summary of the old prefix with a model. Vroom uses a deterministic recent suffix and an omission count. It does not generate summaries or accept caller-supplied summaries as evidence.
+[Review a summary plan](vroom/summaries.md) to carry earlier decisions forward. Vroom uses [Pi Durable compaction decisions](vroom/compaction.md) to select the older messages. An authorized actor can request a private model draft or write the replacement directly. Only a separate `compact` write changes shared context. The saved summary is untrusted and cannot serve as evidence. Background and overflow-triggered compaction remain open.
 
 ## Recovery and limits
 

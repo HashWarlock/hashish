@@ -277,6 +277,24 @@ jobs:
             console.log(batch === combined ? 'Vroom combined discovery batch' : 'Vroom model discovery batch', JSON.stringify(batch));
           }
           NODE
+      - name: Measure private summary drafts and exact replays
+        shell: bash
+        env:
+          HASHISH_SUMMARY_DRAFT_BENCH: '1'
+        run: |
+          .tools/v/v -cc ${{ matrix.cc }} hashish/internal/durable/summary_draft_test.v > "$RUNNER_TEMP/summary-draft.json"
+          node - "$RUNNER_TEMP/summary-draft.json" <<'NODE'
+          const assert = require('node:assert/strict');
+          const batch = require(process.argv[2]);
+          assert.deepEqual([batch.messages, batch.covered, batch.warmup, batch.samples], [4, 3, 10, 100]);
+          for (const series of [batch, batch.replay]) {
+            assert.equal(series.ns.length, batch.samples);
+            assert.ok(series.ns.every(n => Number.isSafeInteger(n) && n > 0));
+            const sorted = [...series.ns].sort((a,b) => a - b);
+            assert.deepEqual([series.p50Ns, series.p95Ns, series.p99Ns], [sorted[49], sorted[94], sorted[98]]);
+          }
+          console.log('Vroom summary draft batch', JSON.stringify(batch));
+          NODE
       - name: Measure saving a private batch of discovered tools
         shell: bash
         env:

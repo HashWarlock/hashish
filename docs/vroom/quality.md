@@ -161,11 +161,17 @@ HASHISH_RESET_BENCH=1 .tools/v/v -cc gcc hashish/internal/durable/idle_reset_tes
 
 ## Context review
 
-The [review benchmark](../../hashish/internal/durable/summary_plan_test.v) opens a committed SQLite room with 128 messages of 42 ASCII bytes each. Each timed plan reads two pages at revision 129, reconstructs the active range, selects 100 messages and retains 28 messages worth 336 estimated tokens. The timer includes snapshot reads, validation, plan encoding and the digest. Room creation, authorization, transport and committing the replacement are outside the timer.
+Run `HASHISH_SUMMARY_DRAFT_BENCH=1 .tools/v/v -cc gcc hashish/internal/durable/summary_draft_test.v` to measure a private draft and an exact replay against the same four-message SQLite room. The first call rebuilds the selection, renders the three covered messages, acquires a lease, validates a fixed synthetic reply and commits the private receipt and usage together. The second call rebuilds the selection and reads that receipt. The test fails if a replay invokes the provider or adds a charge. Sign-in, policy loading, UI rendering and actual provider latency are outside these timings.
+
+After ten warmups, each native job records 100 paired samples in nanoseconds under `Vroom summary draft batch`. It checks the median, p95 and p99 separately for each series.
+
+The [review benchmark](../../hashish/internal/durable/summary_plan_test.v) opens a committed SQLite room with 128 messages of 42 ASCII bytes each. Each timed plan reads two pages at revision 129, reconstructs the active range, selects 100 messages and retains 28 messages worth 336 estimated tokens. The timer includes snapshot reads, validation, plan encoding and the digest. Room creation, authorization, model drafting, transport and committing the replacement are outside the timer.
 
 Run `HASHISH_SUMMARY_BENCH=1 .tools/v/v -cc gcc hashish/internal/durable/summary_plan_test.v` from the repository root. Native CI records 100 samples in nanoseconds after ten warmups and checks nearest-rank p50, p95 and p99 on each runner. It also measures [one context edit](context-range.md), [conversation cache hits](conversation-tails.md) and [task graph traversal](task-graph.md). These workloads have different units and should be compared separately.
 
 [Signed-in checks](../../test/integration/vroom-summary.mjs) exercise denied access, stale plans, retries, historical forks, reset and aggregate metrics. The [generation test](../../test/integration/generation.mjs) inspects a real request to a local test provider. [Native tests](../../hashish/internal/durable/summary_test.v) cover a conflicting append at the authorization boundary, a missing or changed marker and replay under a different actor. [Graph tests](../../hashish/internal/durable/room_graph_test.v) cover snapshot isolation during a claim, the queue bound and malformed records.
+
+The [pinned prompt comparison](compaction.md#reproducing-the-comparison) covers eight exact user prompts, the base system text, earlier-summary markers, Unicode, whitespace and literal tags. The [provider scenario](../../test/integration/model-tools.mjs) checks the two-message request against a local test endpoint, access revocation, stale drafts, replay, private usage and explicit publication. The [map tests](../../test/integration/canvas-ui.mjs) cover draft review and replacement on desktop and mobile. These checks do not measure production model quality or latency.
 
 ## Worker lifecycle
 
@@ -396,8 +402,8 @@ The browser suite tests the embedded assets with isolated responses, including n
 
 Run `hashish vroom stats` from the product root, or open **Metrics** in a room. Both require the approved statistics skill and read access. The server checks the identity and grant again before releasing the report.
 
-- `usage` retains the three original counters for accepted responses across your rooms in the product.
-- `usageByModel.models` separates providers even when they report the same model ID. Each row has `provider`, `model`, `responses`, `inputTokens`, `outputTokens` and their token sum in `totalTokens`. A worker reports the model ID. The host takes the provider name from the authorized task.
+- `usage` counts accepted responses across your rooms in the product, including [private summary drafts](summaries.md#request-a-private-draft) even when you never publish them.
+- `usageByModel.models` separates providers even when they report the same model ID. Each row has `provider`, `model`, `responses`, `inputTokens`, `outputTokens` and their token sum in `totalTokens`. A worker reports the model ID. The host takes the provider name from the authorized task or draft request.
 - `usageByModel.unattributed` accounts for older clients and new model IDs beyond the per-room limit. [The meter](usage-state.md#vroom-integration) updates both documents atomically with the response. Stats read both from one Chord snapshot. Invalid or inconsistent counts fail the request. Use a 64-bit integer parser for large CLI counters. The map sends numbers above 2⁵³ − 1 as decimal strings to preserve every digit in the browser.
 - [Personal phase telemetry](durable-telemetry.md#personal-phase-telemetry) covers leased checks and requests, including retries and observed cancellations. `vroom.first_delta` measures time to first validated streaming text even when the reply finishes before a preview is saved.
 - `vroom.first_preview` measures elapsed time from invoking the worker through the first saved preview of an attempt. It includes buffering, authorization and local storage. Each attempt that publishes a preview contributes one sample even if the stream later fails or is cancelled. Fast replies without previews have no sample. `vroom.preview` measures each publication separately. Neither event contains provider or model names.
