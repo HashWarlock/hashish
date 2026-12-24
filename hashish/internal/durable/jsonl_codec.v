@@ -18,7 +18,7 @@ const jsonl_invalid = 'Invalid Durable JSONL record'
 
 // Check depth and bound the number of tokens before allocating the tree.
 // Count every unquoted colon, including members overwritten during decode.
-fn jsonl_members(line string) !int {
+fn jsonl_members(line string, multiline bool) !int {
 	if line.len == 0 || line.len > jsonl_max_line_bytes || !utf8.validate_str(line) {
 		return error(jsonl_invalid)
 	}
@@ -28,7 +28,7 @@ fn jsonl_members(line string) !int {
 	mut members := 0
 	mut punctuation := 0
 	for c in line {
-		if c < 32 && (quoted || c !in [`\r`, `\t`]) { return error(jsonl_invalid) }
+		if c < 32 && (quoted || (c !in [`\r`, `\t`] && !(multiline && c == `\n`))) { return error(jsonl_invalid) }
 		if escaped {
 			escaped = false
 		} else if c == `"` {
@@ -167,7 +167,7 @@ fn jsonl_shape(record map[string]json2.Any) bool {
 }
 
 fn jsonl_decode_counted(line string, kind string) !(map[string]json2.Any, int) {
-	members := jsonl_members(line)!
+	members := jsonl_members(line, false)!
 	value := parse_json(line) or { return error(jsonl_invalid) }
 	if value !is map[string]json2.Any { return error(jsonl_invalid) }
 	mut budget := JsonlBudget{}

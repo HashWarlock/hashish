@@ -136,3 +136,17 @@ fn test_jsonl_store_observes_edits_between_passes() ! {
 		assert false
 	}
 }
+
+fn test_changed_store_cannot_publish_a_commit() ! {
+	root := snapshot_root()!
+	defer { os.rmdir_all(root) or {} }
+	main := os.join_path(root, 'copy', 'main.jsonl')
+	os.write_file(main, '')!
+	original := read_jsonl_store(root, 'copy')!
+	os.write_file(main, 'concurrent change')!
+	if _ := publish_jsonl_commit(root, 'copy', 'updated', original, original) {
+		assert false
+	}
+	assert os.ls(root)! == ['copy']
+	assert os.read_file(main)! == 'concurrent change'
+}

@@ -1,0 +1,16 @@
+{
+  "expectedSequence": 4,
+  "batches": [
+    [
+      {
+        "type": "document.change",
+        "id": 3,
+        "content": {
+          "kind": "delta",
+          "version": 2,
+          "ops": [["s", ["count"], 4]]
+        }
+      }
+    ]
+  ]
+}

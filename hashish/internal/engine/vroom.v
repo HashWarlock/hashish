@@ -30,6 +30,32 @@ pub fn vroom_command(root string, policy string, args []string) !json2.Any {
 			}
 			return json2.Any(json2.null)
 		}
+		'query-store', 'commit-store' {
+			if policy != '' { return error('Durable store operations are offline. Omit --policy.') }
+			if !args[2].ends_with('.json') { return error('Expected a local JSON request') }
+			request := storage.read_local_bounded(root, args[2], durable.jsonl_request_bytes) or {
+				return error('Cannot read local Durable request')
+			}
+			source := storage.read_jsonl_store(root, args[1])!
+			if args[0] == 'commit-store' {
+				plan := durable.plan_jsonl_commit(source, request)!
+				plan.verify_complete()!
+				storage.publish_jsonl_commit(root, args[1], args[3], source, plan.files)!
+				return json2.Any({
+					'copied': json2.Any(true)
+					'previousSequence': plan.previous
+					'lastSequence': plan.previous + plan.stored
+					'stored': plan.stored
+					'receipts': json2.Any(plan.receipts)
+				})
+			}
+			query := durable.parse_jsonl_request(request)!
+			recovered := durable.recover_jsonl(source)!
+			reader := recovered.reader()
+			return json2.Any({
+				'result': reader.query(query)!
+			})
+		}
 		'inspect-store', 'recover-store' {
 			if policy != '' { return error('Durable recovery is offline. Omit --policy.') }
 			source := storage.read_jsonl_store(root, args[1])!

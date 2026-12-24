@@ -14,7 +14,7 @@ Press **Ctrl + K** or **Command + K** to [search messages](search.md) across rea
 
 In **Browse messages**, choose **Export transcript** to [save a fixed revision as a Pi Durable JSONL file](portable.md). Anyone who can open the downloaded file can read the messages.
 
-For an existing Pi Durable store, [inspect or recover its JSONL files](jsonl-recovery.md) offline. The recovery command writes to a new directory and preserves the original.
+For an existing Pi Durable store, [inspect or recover its JSONL files](jsonl-recovery.md) offline. [Query a record, page through results or commit changes to a new copy](jsonl-queries.md). The original stays unchanged.
 
 ## Launch from a product
 

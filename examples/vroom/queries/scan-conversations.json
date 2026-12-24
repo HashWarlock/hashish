@@ -1,0 +1,5 @@
+{
+  "op": "scanConversations",
+  "query": {},
+  "limit": 1
+}

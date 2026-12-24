@@ -38,3 +38,11 @@ pub fn publish_jsonl_store(root string, destination string, files map[string]str
 		return error(copy_error)
 	}
 }
+
+// Catch a changed input during planning. A stopped source remains necessary
+// because a writer could resume between this check and publication.
+pub fn publish_jsonl_commit(root string, source string, destination string, original map[string]string,
+	updated map[string]string) ! {
+	check_store_snapshot(root, source, original)!
+	publish_jsonl_store(root, destination, updated)!
+}

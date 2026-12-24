@@ -14,6 +14,7 @@ const jsonl_delta_work = 67_108_864
 struct JsonlState {
 mut:
 	seq           i64
+	lookup        JsonlLookup
 	claimed       map[i64]string
 	conversations map[i64]json2.Any
 	entries       map[i64]json2.Any
@@ -21,8 +22,12 @@ mut:
 	submissions   map[i64]json2.Any
 	documents     map[i64]JsonlDocument
 	current       map[string]i64
+	lifetimes     map[i64]JsonlLifetime
+	by_address    map[string][]i64
+	by_scope      map[string][]i64
+	revisions     map[i64][]JsonlRevision
 	budget        JsonlBudget = JsonlBudget{ values: recovery_max_values, bytes: recovery_max_bytes }
-	work          i64         = jsonl_delta_work
+	edits         JsonlEditBudget
 }
 
 struct JsonlDocument {
@@ -89,25 +94,15 @@ fn (mut s JsonlState) store_record(kind string, value json2.Any) ! {
 
 // Address identity is independent of extra scope fields and insertion order.
 // Omission of a family key is distinct from the empty string.
-fn jsonl_address(record map[string]json2.Any) !string {
-	scope := field(record, 'scope')
-	if scope !is map[string]json2.Any || field(record, 'kind') !is string || 'retiredAt' in record {
-		return error(jsonl_bad_state)
-	}
-	kind := str_field(scope, 'kind')
-	mut parts := [field(record, 'kind'), json2.Any(kind)]
-	if kind in ['conversation', 'task'] {
-		name := kind + 'Id'
-		if !jsonl_integer(scope, name, -jsonl_safe_max) { return error(jsonl_bad_state) }
-		parts << json2.Any(field(scope, name).i64())
-	} else if kind != 'session' {
-		return error(jsonl_bad_state)
-	}
+fn jsonl_address(record map[string]json2.Any) !(string, JsonlScope) {
+	if field(record, 'kind') !is string { return error(jsonl_bad_state) }
+	scope := jsonl_scope(field(record, 'scope'))!
+	mut parts := [field(record, 'kind'), json2.Any(scope.kind), json2.Any(scope.owner)]
 	if key := record['key'] {
 		if key !is string { return error(jsonl_bad_state) }
 		parts << key
 	}
-	return encode(parts)
+	return encode(parts), scope
 }
 
 // Durable stores literal Chord Op tuples. The more permissive WireOp
@@ -130,14 +125,19 @@ fn jsonl_literal_op(raw json2.Any) bool {
 // A short append can repeatedly copy a large document. Charge the sum of
 // key/string bytes and JSON nodes of the input tree and edits per operation
 // across the entire replay, including empty batches that traverse the base.
-fn (mut s JsonlState) apply_edits(base json2.Any, ops []json2.Any) !json2.Any {
+struct JsonlEditBudget {
+mut:
+	work i64 = jsonl_delta_work
+}
+
+fn (mut b JsonlEditBudget) apply_edits(base json2.Any, ops []json2.Any) !json2.Any {
 	if ops.len > 512 || !ops.all(jsonl_literal_op(it)) { return error(jsonl_bad_state) }
 	mut budget := JsonlBudget{ values: recovery_max_values, bytes: recovery_max_bytes }
 	if !budget.accepts(base, 0) || !budget.accepts(ops, 0) { return error(jsonl_bad_state) }
 	size := recovery_max_bytes - budget.bytes + recovery_max_values - budget.values
 	cost := i64(size) * int_max(1, ops.len)
-	if cost > s.work { return error(jsonl_bad_state) }
-	s.work -= cost
+	if cost > b.work { return error(jsonl_bad_state) }
+	b.work -= cost
 	result := chord.apply_delta(base, ops) or { return error(jsonl_bad_state) }
 	if result !is map[string]json2.Any { return error(jsonl_bad_state) }
 	return result
@@ -157,28 +157,48 @@ fn (mut s JsonlState) apply_actions(actions map[i64]JsonlDocAction, seq i64) ! {
 		if action.create.len > 0 {
 			doc.record = tail_snapshot(action.create).as_map()
 			doc.record['createdAt'] = seq
-			doc.address = jsonl_address(doc.record)!
+			if 'retiredAt' in doc.record { return error(jsonl_bad_state) }
+			address, scope := jsonl_address(doc.record)!
+			doc.address = address
+			s.lifetimes[id] = JsonlLifetime{
+				created:      seq
+				scope:        scope.key()
+				current_only: scope.kind != 'conversation' || str_field(doc.record, 'history') == 'latest'
+				record:       doc.record
+			}
+			if s.by_scope.len != 0 { s.by_scope = map[string][]i64{} }
 			if !action.retire {
 				if doc.address in s.current { return error(jsonl_bad_state) }
 				s.current[doc.address] = id
+				s.by_address[doc.address] << id
 			}
 		} else {
 			doc = s.documents[id] or { return error(jsonl_bad_state) }
 		}
 		if action.content.len > 0 {
 			version := field(action.content, 'version').i64()
+			rewindable := !s.lifetimes[id].current_only
 			if str_field(action.content, 'kind') == 'base' {
 				doc.version = version
 				doc.value = tail_snapshot(field(action.content, 'value'))
 				doc.deltas = 0
+				if rewindable {
+					s.revisions[id] << JsonlRevision{ seq: seq, version: version, base: doc.value }
+				}
 			} else {
 				if doc.version != version { return error(jsonl_bad_state) }
 				ops := tail_snapshot(field(action.content, 'ops')).as_array()
-				doc.value = s.apply_edits(doc.value, ops)!
+				doc.value = s.edits.apply_edits(doc.value, ops)!
 				doc.deltas++
+				if rewindable {
+					s.revisions[id] << JsonlRevision{ seq: seq, version: version, ops: ops, deltas: doc.deltas }
+				}
 			}
 		}
 		if action.retire {
+			doc.record['retiredAt'] = seq
+			s.lifetimes[id].retired = seq
+			s.lifetimes[id].record = doc.record
 			s.documents.delete(id)
 		} else {
 			s.documents[id] = doc
@@ -195,7 +215,11 @@ fn (mut s JsonlState) replay(writes []json2.Any, seq i64) ! {
 		if raw !is map[string]json2.Any { return error(jsonl_bad_state) }
 		kind := str_field(raw, 'type')
 		if kind in ['conversation', 'entry', 'task', 'submission'] {
-			s.store_record(kind, field(raw, 'value'))!
+			value := field(raw, 'value')
+			if value is map[string]json2.Any {
+				s.lookup.remember(kind, value.as_map(), seq, s.submissions)
+			}
+			s.store_record(kind, value)!
 			continue
 		}
 		creating := kind == 'document.create'
@@ -246,13 +270,7 @@ fn (s JsonlState) snapshot() json2.Any {
 	mut ids := s.documents.keys()
 	ids.sort()
 	for id in ids {
-		doc := s.documents[id]
-		docs << json2.Any({
-			'record':          tail_snapshot(doc.record)
-			'version':         json2.Any(doc.version)
-			'value':           tail_snapshot(doc.value)
-			'deltasSinceBase': json2.Any(doc.deltas)
-		})
+		docs << s.documents[id].detached()
 	}
 	return {
 		'conversations': json2.Any(jsonl_ordered(s.conversations))

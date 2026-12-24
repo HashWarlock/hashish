@@ -8,8 +8,8 @@ pub fn vroom_command(action string, argc int) bool
 			|| (action == 'worker' && argc >= 1 && argc <= 3)
 			|| ((action == 'supervise' || action == 'telemetry') && (argc == 1 || argc == 2))
 			|| ((action == 'show' || action == 'inspect-export' || action == 'inspect-store' || action == 'tasks' || action == 'entries' || action == 'search' || action == 'handoff' || action == 'generate' || action == 'write' || action == 'create') && argc == 2)
-			|| (action == 'plan-summary' && argc == 4)
-			|| ((action == 'watch' || action == 'export' || action == 'recover-store' || action == 'context' || action == 'run' || action == 'link') && argc == 3)
+			|| ((action == 'plan-summary' || action == 'commit-store') && argc == 4)
+			|| ((action == 'watch' || action == 'export' || action == 'recover-store' || action == 'query-store' || action == 'context' || action == 'run' || action == 'link') && argc == 3)
 			|| ((action == 'history' || action == 'file') && (argc == 3 || argc == 4))
 			|| ((action == 'files' || action == 'checkout') && (argc == 2 || argc == 3)))
 {
@@ -21,9 +21,9 @@ pub fn vroom_command(action string, argc int) bool
 	if action == 'list' || action == 'stats' || action == 'drain' { return argc == 1 }
 	if action == 'show' || action == 'inspect-export' || action == 'inspect-store' || action == 'tasks' || action == 'entries' || action == 'search' || action == 'handoff' || action == 'generate' || action == 'write' || action == 'create' { return argc == 2 }
 	if action == 'files' || action == 'checkout' { return argc == 2 || argc == 3 }
-	if action == 'plan-summary' { return argc == 4 }
+	if action == 'plan-summary' || action == 'commit-store' { return argc == 4 }
 	if action == 'history' || action == 'file' { return argc == 3 || argc == 4 }
-	return argc == 3 && (action == 'watch' || action == 'export' || action == 'recover-store' || action == 'context' || action == 'run' || action == 'link')
+	return argc == 3 && (action == 'watch' || action == 'export' || action == 'recover-store' || action == 'query-store' || action == 'context' || action == 'run' || action == 'link')
 }
 
 // A tool must itself be granted separately. Reading the product map and

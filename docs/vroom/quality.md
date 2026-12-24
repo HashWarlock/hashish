@@ -26,13 +26,31 @@ HASHISH_JSONL_RECOVERY_BENCH=1 .tools/v/v -prod -cc gcc hashish/internal/durable
 HASHISH_PI_JSONL_RECOVERY_BENCH=1 node --disable-warning=ExperimentalWarning scripts/vroom-jsonl-recovery-conformance.mjs ../pi --check
 ```
 
+## Durable store queries
+
+The [query and commit examples](jsonl-queries.md) exercise stopped stores. Each timed sample below runs the **same 175 requests** across three preloaded stores, including 28 expected misses and 15 expected errors. A sample includes the full mix of point lookups, paging, fork traversal, historical reads and invalid requests. It excludes process startup, disk I/O, parsing, index construction, printing and the comparison of results. Pi awaits each call. V uses synchronous calls and detaches results. These times describe one shared Linux x64 host.
+
+| Batch of 175 requests | p50 | p95 | p99 |
+| --- | ---: | ---: | ---: |
+| V with GCC | 1.351 ms | 4.845 ms | 5.700 ms |
+| V with GCC and `-prod` | 0.781 ms | 3.633 ms | 3.957 ms |
+| Pinned Pi with Node | 0.578 ms | 1.694 ms | 1.957 ms |
+
+[Raw nanoseconds](jsonl-query-ns.json) include 100 measured batches after 10 warmups per variant, using nearest-rank percentiles and the tool versions listed under recovery. The pinned implementation was faster on this workload at all three percentiles. The native CI job repeats the unoptimized V measurement on each host. The separate [write comparison](../../scripts/vroom-jsonl-commit-conformance.mjs) checks receipt order, refusal boundaries and file contents across 34 cases.
+
+```sh
+HASHISH_JSONL_QUERY_BENCH=1 .tools/v/v -cc gcc hashish/internal/durable/jsonl_query_test.v
+HASHISH_JSONL_QUERY_BENCH=1 .tools/v/v -prod -cc gcc hashish/internal/durable/jsonl_query_test.v
+HASHISH_PI_JSONL_QUERY_BENCH=1 node --disable-warning=ExperimentalWarning scripts/vroom-jsonl-query-conformance.mjs ../pi --check
+```
+
 ## Personal phase telemetry
 
 The [window benchmark](../../hashish/internal/telemetry/phases_test.v) creates 100,000 earlier measurements for the same principal and 810 measurements in the requested window. It times opening the private audit snapshot, selecting the 90 closed intervals, grouping all nine outcome series, producing the Chord batch and validating it in V. Each call checks that all 810 rows survive. Authentication, process startup, rendering and JSON serialization are outside this measurement.
 
 After 10 warmups, [100 samples](phase-window-ns.json) on shared Linux x64 with GCC 14.2 and V 0.5.3 at `396bde5` measured 17.267 ms p50, 45.561 ms p95 and 48.123 ms p99. Use `HASHISH_PHASE_BENCH=1 .tools/v/v -cc gcc hashish/internal/telemetry/phases_test.v` to repeat. These figures describe the fixture on this machine. They do not set latency guarantees.
 
-[Native CI](../../.github/workflows/native.yml) also measures [batch validation](ingest-batch.md), [recorder ingestion and draining](ingest-recorder.md), [local spans](ingest-span.md), [sender dispatch](ingest-sender.md#measurement) and the three JSONL benchmarks on each platform. It checks the sample counts and recalculates all three percentiles from the raw times.
+[Native CI](../../.github/workflows/native.yml) also measures [batch validation](ingest-batch.md), [recorder ingestion and draining](ingest-recorder.md), [local spans](ingest-span.md), [sender dispatch](ingest-sender.md#measurement) and the four JSONL benchmarks on each platform. It checks the sample counts and recalculates all three percentiles from the raw times.
 
 ## Dependent model turns
 

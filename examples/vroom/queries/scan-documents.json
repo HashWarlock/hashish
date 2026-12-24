@@ -1,0 +1,8 @@
+{
+  "op": "scanDocuments",
+  "query": {
+    "scope": { "kind": "conversation", "conversationId": 1 },
+    "at": 2
+  },
+  "limit": 5
+}

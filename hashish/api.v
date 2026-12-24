@@ -12,6 +12,10 @@ import json2
 
 pub const version = model.version
 
+pub fn compact(value json2.Any) string {
+	return model.encode(value)
+}
+
 pub fn pretty(value json2.Any) string {
 	return model.pretty(value)
 }

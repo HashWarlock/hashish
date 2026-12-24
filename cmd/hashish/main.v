@@ -33,6 +33,9 @@ User commands
   hashish vroom inspect-export <relative.jsonl>       Verify a Vroom export offline
   hashish vroom inspect-store <directory>             Check a stopped Pi Durable JSONL store
   hashish vroom recover-store <directory> <new-name>  Recover a separate copy under --root
+  hashish vroom query-store <directory> <query.json>  Read committed records from a stopped store
+  hashish vroom commit-store <directory> <changes.json> <new-name>
+                                                      Save all batches in a new store
   hashish vroom list | stats | create <title> | show <id>
   hashish vroom tui [id]                              Browse rooms and messages with the keyboard
   hashish vroom terminal [id]                         Preview rooms or the latest messages
@@ -180,6 +183,14 @@ fn run(args []string) !int {
 	}
 	result := execute(cmd)!
 	if cmd.command == 'vroom' && (cmd.args[0] in ['link', 'supervise'] || (cmd.args[0] == 'worker' && cmd.args.len > 1)) { return 0 }
+	if cmd.command == 'vroom' && cmd.args[0] == 'query-store' {
+		// Results may include deeply nested records. Avoid indent amplification
+		// and check even a short write to a redirected output device.
+		unbuffer_stdout()
+		mut out := os.stdout()
+		out.write_string(hashish.compact(result) + '\n') or { return error('Cannot write Durable query result') }
+		return 0
+	}
 	if cmd.command == 'vroom' && cmd.args[0] == 'export' {
 		raw := result.as_map()['jsonl'] or { return error('Transcript unavailable') }
 		if raw !is string { return error('Transcript unavailable') }
