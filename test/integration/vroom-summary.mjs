@@ -33,7 +33,16 @@ export async function exerciseVroomSummary({ root, command, first, peer, mapper,
   assert.deepEqual(await entries(id, 4), originals);
   const before = await mapper.post('vroom.stats');
   const preview = await command(first, 'vroom', 'plan-summary', id, '4', '1');
-  assert.deepEqual(await curator.post('vroom.context', plan(4)), preview);
+  // A curator can review and publish the same selection but cannot invoke
+  // a model. The mapper sees only synchronous providers for this revision.
+  const {draftProviders, ...selection} = preview;
+  assert.deepEqual(draftProviders.map(p => p.name), ['local_reply', 'review_choice']);
+  const curatorPreview = await curator.post('vroom.context', plan(4));
+  assert.deepEqual(curatorPreview, selection);
+  assertPlanHash(curatorPreview);
+  await curator.post('vroom.write', write('draft_summary', 4, {
+    hash: preview.hash, keepRecentTokens: 1, provider: 'local_reply'
+  }), 403);
   assert.equal(preview.product, 'dispatch');
   assert.equal(preview.id, id);
   assert.equal(preview.revision, 4);
@@ -77,6 +86,7 @@ export async function exerciseVroomSummary({ root, command, first, peer, mapper,
   const noCut = await mapper.post('vroom.context', plan(4, 20000));
   assert.equal(noCut.through, noCut.previousThrough);
   assert.deepEqual(noCut.entries, []);
+  assert.equal(noCut.draftProviders, undefined);
   await mapper.post('vroom.write', compact(noCut, message), 403);
   for (const value of [0, 20001, 1.5, '1']) {
     await mapper.post('vroom.context', plan(4, value), 403);
