@@ -204,11 +204,21 @@ window.VroomDashboard = class VroomDashboard {
   bindPanels(host,signal) {
     const media=matchMedia('(max-width: 700px)');
     const frame=this.$('.frame');
-    const fit=()=>{
-      if (!this.mobile) return;
+    this.fitMobile=()=>{
       const viewport=window.visualViewport;
       const bottom=viewport?viewport.offsetTop+viewport.height:innerHeight;
       frame.style.setProperty('--mobile-height',Math.max(160,bottom-host.getBoundingClientRect().top)+'px');
+    };
+    const fit=()=>{
+      if (!this.mobile) return;
+      const log=this.$('.log');
+      // Follow the newest reply through a keyboard/viewport resize only
+      // while the reader is still where revealMessage left the log.
+      if (!this.chat.hidden && this.revealedAt===log.scrollTop) this.revealMessage();
+      else {
+        this.revealedAt=null;
+        this.fitMobile();
+      }
     };
     const switchView=()=>{
       this.stopVoice();
@@ -1027,10 +1037,15 @@ window.VroomDashboard = class VroomDashboard {
   revealMessage() {
     const log=this.$('.log');
     const last=log.lastElementChild;
-    // Keep the full reply in view when it fits. On a small screen,
-    // begin at its first line, even when there are actions at the end.
-    if (this.mobile && last && last.offsetHeight>log.clientHeight) {
+    this.revealedAt=null;
+    if (this.chat.hidden) return;
+    if (this.mobile && last) {
+      // Input can arrive before the resize event. Measure the current
+      // viewport first. Align the first line and let the browser clamp
+      // short messages, including the padding below the last row.
+      this.fitMobile();
       log.scrollTop+=last.getBoundingClientRect().top-log.getBoundingClientRect().top;
+      this.revealedAt=log.scrollTop;
     } else log.scrollTop=log.scrollHeight;
   }
   say(text,who='reply') {

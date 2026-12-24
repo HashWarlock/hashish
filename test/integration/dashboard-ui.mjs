@@ -333,13 +333,33 @@ test('mobile dashboard offers only chat controls and uses voice, commands and hi
   await input.fill('initial');await input.press('Enter');
   assert.equal(await progress.innerText(),original);
   await p.setViewportSize({width:320,height:568});
-  const startsInView=async()=>assert.ok(await reply.evaluate(row=>{
-    const box=row.closest('.log').getBoundingClientRect();
-    const first=row.getBoundingClientRect().top;
-    return first>=box.top-1 && first+28<=box.bottom;
-  }));
+  const startsInView=async()=>{
+    const {first,height}=await reply.evaluate(row=>{
+      const box=row.closest('.log').getBoundingClientRect();
+      return {first:row.getBoundingClientRect().top-box.top,height:box.height};
+    });
+    assert.ok(first>=-1 && first+28<=height,JSON.stringify({first,height}));
+  };
   await input.fill('panels');await input.press('Enter');
   await startsInView();
+  const resize=async height=>{
+    await p.setViewportSize({width:320,height});
+    await p.waitForFunction(()=>Math.abs(document.querySelector('main').shadowRoot.querySelector('.frame')
+      .getBoundingClientRect().bottom-visualViewport.height)<1);
+  };
+  // Near the exact-fit boundary, the bottom padding used to cover the
+  // first line. A later resize should follow it unless the user scrolled.
+  await resize(750);
+  await input.fill('panels');await input.press('Enter');
+  await startsInView();
+  await resize(844);
+  await resize(568);
+  await startsInView();
+  const log=p.locator('.log');
+  await log.evaluate(el=>{el.scrollTop=0});
+  await resize(750);
+  assert.equal(await log.evaluate(el=>el.scrollTop),0);
+  await resize(568);
   await control(p,'Voice input').tap();
   assert.equal(await p.locator('dialog[open]').count(),0);
   assert.ok(await p.locator('.log .voice-consent').isVisible());
