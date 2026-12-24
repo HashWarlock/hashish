@@ -9,7 +9,7 @@ Open **Metrics** in a Vroom or run `hashish vroom stats`. The [V host](../../has
 | `pi.generation` | `request` | `done`, `sleeping`, `next=request`, `faulted`, `aborted` |
 | `vroom.context` | `check` | `done`, `next=check`, `faulted`, `aborted` |
 
-A retry with a wake time reports `sleeping`. A retry eligible immediately reports `next=` and its phase. A separate worker attempt gets a new measurement. The [decision contract](../../hashish/internal/contracts/phase.v) excludes unknown states. Running workers count cancellation only when they observe their own attempt was aborted. Replaying a settled task, polling before a retry or cancelling queued work adds no elapsed time.
+A retry with a wake time and a [deferred model reply](deferred.md) both report `sleeping`. Look for `vroom.poll` and `vroom.cancel_deferred` in the operation counts to distinguish remote job checks and cleanup from initial inference. A retry eligible immediately reports `next=` and its phase. A separate worker attempt gets a new measurement. The [decision contract](../../hashish/internal/contracts/phase.v) excludes unknown states. Running workers count cancellation only when they observe their own attempt was aborted. Replaying a settled task, polling before a retry or cancelling queued work adds no elapsed time.
 
 The [phase writer](../../hashish/internal/telemetry/phases.v) validates each histogram sample before writing a fixed audit action. Audit and room commits use separate databases. A crash between them can leave a committed result without a measurement. A missing sample does not justify rerunning a model. Counts cover recorded attempts only. They exclude queue wait and have no historical backfill.
 

@@ -87,6 +87,7 @@ pub fn read(root string, product string, id string) !json2.Any {
 			task_id := str_field(entry, 'taskId')
 			mut task := stored_task(snapshot, task_id)!
 			task.delete('lease')
+			task.delete('providerRequestId')
 			tasks << json2.Any(task)
 		}
 	}

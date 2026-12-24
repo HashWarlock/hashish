@@ -15,6 +15,7 @@
       "additionalProperties": {
         "type": "object", "additionalProperties": false,
         "required": ["protocol", "kind", "digest", "input", "output"],
+        "dependencies": { "cancelDeferred": ["maxPolls"] },
         "properties": {
           "protocol": { "type": "integer", "minimum": 1, "maximum": 1 },
           "kind": { "type": "string", "enum": ["tool", "connector", "exporter"] },
@@ -22,6 +23,8 @@
           "input": { "$ref": "#/definitions/fields" },
           "output": { "$ref": "#/definitions/fields" },
           "contextWindow": { "type": "integer", "minimum": 1, "maximum": 10000000 },
+          "maxPolls": { "type": "integer", "minimum": 1, "maximum": 256 },
+          "cancelDeferred": { "type": "boolean" },
           "retry": {
             "type": "object", "additionalProperties": false,
             "required": ["enabled", "maxRetries", "baseDelayMs", "maxAgentDelayMs"],

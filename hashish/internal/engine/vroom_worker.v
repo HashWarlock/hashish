@@ -46,7 +46,13 @@ fn scan_turns(source MapSource, room string) ![]json2.Any {
 // Reopen each task through the same signed-in broker path as an explicit
 // resume. A concurrent claimant may win. A failed attempt never causes an
 // immediate retry of that same task within this round.
-fn run_candidate(source MapSource, item json2.Any) bool {
+enum TurnOutcome {
+	completed
+	deferred
+	failed
+}
+
+fn run_candidate(source MapSource, item json2.Any) TurnOutcome {
 	room := source.host.call(source.root, Operation{
 		action: 'vroom.cli'
 		request: {
@@ -54,24 +60,36 @@ fn run_candidate(source MapSource, item json2.Any) bool {
 			'tool': json2.Any('vroom.run')
 			'args': item
 		}
-	}) or { return false }
+	}) or { return .failed }
 	task_id := str_field(item.as_map(), 'taskId')
 	tasks := field(room.as_map(), 'tasks').as_array()
-	return tasks.any(str_field(it.as_map(), 'id') == task_id && str_field(it.as_map(), 'status') == 'completed')
+	for raw in tasks {
+		task := raw.as_map()
+		if str_field(task, 'id') != task_id { continue }
+		if str_field(task, 'status') == 'completed' { return .completed }
+		if str_field(task, 'status') == 'pending' && 'deferred' in task { return .deferred }
+	}
+	return .failed
 }
 
 fn drain_turns(source MapSource) !json2.Any {
 	candidates := scan_turns(source, '')!
 	mut completed := 0
+	mut deferred := 0
 	for item in candidates {
-		if run_candidate(source, item) { completed++ }
+		match run_candidate(source, item) {
+			.completed { completed++ }
+			.deferred { deferred++ }
+			.failed {}
+		}
 	}
-	failed := candidates.len - completed
-	return {
+	mut totals := {
 		'completed': json2.Any(completed)
-		'failed':    failed
+		'failed':    candidates.len - completed - deferred
 		'selected':  candidates.len
 	}
+	if deferred > 0 { totals['deferred'] = deferred }
+	return totals
 }
 
 fn vroom_worker(root string, policy string, continuous bool) !json2.Any {

@@ -105,3 +105,32 @@ test('completion notices keep the context advisory separate from the provider st
   assert.equal(notice(true,false,true),4);
   assert.equal(notice(true,true,true),5);
 });
+
+test('deferred generation keeps exact poll deadlines and gives retry backoff precedence',()=>{
+  const {generation_deadline:at,generation_due:due,poll_number:number}=
+    runInNewContext(src+'\n;globalThis.VroomPanes',{atob});
+  const fixture=JSON.parse(readFileSync(
+    new URL('../../hashish/internal/durable/testdata/pi-deferred.json',import.meta.url),'utf8'));
+  for (const {pollAt,earlyFetches,dueFetches} of fixture.cases) {
+    const deadline=at(false,0,pollAt);
+    assert.equal(deadline,pollAt);
+    assert.equal(due(pollAt-1,deadline),earlyFetches);
+    assert.equal(due(pollAt,deadline),dueFetches);
+  }
+  for (const {until,pollAt} of fixture.interruptions) {
+    if (until) assert.equal(at(true,until,pollAt),until);
+  }
+  for (const invalid of [-1,0,1.5,Number.MAX_SAFE_INTEGER+1,NaN,Infinity]) {
+    assert.equal(at(false,500,invalid),0);
+    assert.equal(at(true,invalid,500),0);
+  }
+  assert.equal(due(500,0),0);
+  assert.equal(number(0,1,false),1);
+  assert.equal(number(1,1,true),1);
+  assert.equal(number(1,1,false),0);
+  assert.equal(number(255,256,false),256);
+  for (const [count,limit] of [[-1,1],[0,0],[1,257],[3,2]]) {
+    assert.equal(number(count,limit,true),0);
+    assert.equal(number(count,limit,false),0);
+  }
+});

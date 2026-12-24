@@ -47,7 +47,7 @@ pub fn respond[I, O](body string, kind Kind, name string, handle fn (I) !O) !str
 		return error('Unexpected extension request')
 	}
 	model := kind == .tool && model_name(name)
-	if model { check_model_members(body)! }
+	if model { check_model_members(body, false)! }
 	// json2 checks each required field and its type. Check the top-level
 	// count as well so undeclared arguments fail before the handler runs.
 	mut fields := 0
@@ -64,6 +64,10 @@ pub fn respond[I, O](body string, kind Kind, name string, handle fn (I) !O) !str
 		}
 		return err
 	}
+	return encode_reply[O](name, output)!
+}
+
+fn encode_reply[O](name string, output O) !string {
 	reply := json2.encode(Reply[O]{ name: name, output: output }, escape_unicode: true)
 	if reply.len > max_bytes {
 		return error('Extension reply too large')
@@ -75,6 +79,10 @@ pub fn respond[I, O](body string, kind Kind, name string, handle fn (I) !O) !str
 pub fn serve[I, O](kind Kind, name string, handle fn (I) !O) ! {
 	body := read_request(os.stdin())!
 	reply := respond[I, O](body, kind, name, handle)!
+	write_reply(reply)!
+}
+
+fn write_reply(reply string) ! {
 	mut output := os.stdout()
 	if output.write_string(reply)! != reply.len { return error('Incomplete extension reply') }
 	output.flush()

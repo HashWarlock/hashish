@@ -2,11 +2,29 @@ module extensions
 
 import encoding.utf8
 import hashish.internal.contracts
-import hashish.internal.model { ModelFailure, encode, field, json_member_count, parse_json, str_field }
+import hashish.internal.model { ModelDeferred, ModelFailure, encode, field, json_member_count, parse_json, str_field, valid_uuid }
 import hashish.internal.schema { CatalogSchema }
 import json2
 
 const invalid_response = 'Invalid extension response'
+
+// Accept only a delay. A second field or even a duplicate spelling of an
+// existing key would otherwise be hidden by decoding the object to a map.
+fn model_deferred(raw string, name string, reply map[string]json2.Any) IError {
+	deferred := field(reply, 'deferred')
+	if !contracts.extension_reply(reply.len, encode(field(reply, 'protocol')) == '1',
+		str_field(reply, 'name') == name, deferred is map[string]json2.Any) {
+		return error(invalid_response)
+	}
+	detail := deferred.as_map()
+	if detail.len > 1 || json_member_count(raw, true) != 3 + detail.len {
+		return error(invalid_response)
+	}
+	if detail.len == 0 { return ModelDeferred{poll_after_ms: 5000} }
+	delay, invalid := schema.schema_integer(field(detail, 'pollAfterMs'))
+	if invalid != 0 || delay < 0 || delay > 600000 { return error(invalid_response) }
+	return ModelDeferred{poll_after_ms: int(delay)}
+}
 
 // Check both raw and decoded member counts. Duplicate keys, even escaped
 // ones, must never turn a limit into a transient HTTP failure.
@@ -61,6 +79,10 @@ fn (worker Manifest) response(raw string) !json2.Any {
 	reply := value.as_map()
 	model_worker := worker.model_interface()
 	if model_worker {
+		if 'deferred' in reply {
+			if !worker.can_poll() { return error(invalid_response) }
+			return model_deferred(raw, worker.name, reply)
+		}
 		if 'failure' in reply { return model_failure(raw, worker.name, reply) }
 		if json_member_count(raw, true) != 3 + worker.output.len { return error(invalid_response) }
 	}
@@ -76,29 +98,77 @@ fn (worker Manifest) response(raw string) !json2.Any {
 }
 
 pub fn (worker Manifest) invoke(input map[string]json2.Any) !json2.Any {
-	return worker.execute(input, false, ignore_preview, ignore_delta)!
+	if worker.max_polls != 0 { return error('Deferred model requires a Vroom generation') }
+	return worker.execute(input, .direct, ignore_preview, ignore_delta)!
 }
 
 // A longer deadline is reserved for model inference after broker admission.
 // Direct tool calls always retain the normal five-second bound.
 pub fn (worker Manifest) generate(input map[string]json2.Any, publish PublishPreview, first_delta ObserveDelta) !json2.Any {
 	if !worker.model_interface() { return error('Invalid model worker') }
-	return worker.execute(input, true, publish, first_delta)!
+	if worker.max_polls != 0 && (!worker.can_poll() || !valid_uuid(str_field(input, 'requestId'))) {
+		return error('Invalid deferred model request')
+	}
+	return worker.execute(input, .generate, publish, first_delta)!
 }
 
-fn (worker Manifest) execute(input map[string]json2.Any, inference bool, publish PublishPreview, first_delta ObserveDelta) !json2.Any {
-	request := encode(json2.Any({
+// Reuse the private host-generated request ID. Never resend the prompt or
+// the context packet, and never accept an external handle from a worker.
+pub fn (worker Manifest) poll(request_id string, publish PublishPreview, first_delta ObserveDelta) !json2.Any {
+	if !worker.can_poll() || !valid_uuid(request_id) {
+		return error('Invalid deferred model poll')
+	}
+	return worker.execute({'requestId': json2.Any(request_id)}, .poll, publish, first_delta)!
+}
+
+// Cancellation is separately reviewed. Use the five-second exchange with
+// no preview stream and send only the host's private request ID.
+pub fn (worker Manifest) cancel(request_id string) ! {
+	if !worker.cancel_deferred || !worker.can_poll() || !valid_uuid(request_id) {
+		return error('Invalid deferred model cancellation')
+	}
+	envelope := {
 		'protocol': json2.Any(1)
 		'kind':     worker.kind
 		'name':     worker.name
-		'input':    json2.Any(input)
-	}))
+		'cancel':   {'requestId': json2.Any(request_id)}
+	}
+	raw := exchange(worker.name, worker.digest, encode(envelope))!
+	worker.cancellation_receipt(raw)!
+}
+
+fn (worker Manifest) cancellation_receipt(raw string) ! {
+	if !utf8.validate_str(raw) || json_member_count(raw, true) != 3 {
+		return error(invalid_response)
+	}
+	value := parse_json(raw) or { return error(invalid_response) }
+	if value !is map[string]json2.Any { return error(invalid_response) }
+	reply := value.as_map()
+	if !contracts.extension_reply(reply.len, encode(field(reply, 'protocol')) == '1',
+		str_field(reply, 'name') == worker.name, field(reply, 'cancelled') == json2.Any(true)) {
+		return error(invalid_response)
+	}
+}
+
+enum WorkerMode {
+	direct
+	generate
+	poll
+}
+
+fn (worker Manifest) execute(input map[string]json2.Any, mode WorkerMode, publish PublishPreview, first_delta ObserveDelta) !json2.Any {
+	mut envelope := {
+		'protocol': json2.Any(1)
+		'kind':     worker.kind
+		'name':     worker.name
+	}
+	envelope[if mode == .poll { 'poll' } else { 'input' }] = input
 	mut stream := ModelStream{
 		name: if worker.model_interface() { worker.name } else { '' }
 		publish: publish
 		first_delta: first_delta
 	}
-	raw := exchange_bounded(worker.name, worker.digest, request, inference, mut stream)!
+	raw := exchange_bounded(worker.name, worker.digest, encode(envelope), mode != .direct, mut stream)!
 	return worker.finish_response(raw, stream)!
 }
 
@@ -107,8 +177,9 @@ fn (worker Manifest) finish_response(raw string, stream ModelStream) !json2.Any 
 	output := worker.response(raw) or {
 		// A provider status precedes the body. Once a delta is accepted
 		// only interruption can describe an unfinished response.
-		if err is ModelFailure && stream.count > 0 && !err.interrupted {
-			return error(invalid_response)
+		if stream.count > 0 {
+			if err is ModelDeferred { return error(invalid_response) }
+			if err is ModelFailure && !err.interrupted { return error(invalid_response) }
 		}
 		return err
 	}

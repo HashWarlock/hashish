@@ -376,7 +376,7 @@ fn (h Harness) vroom_request(host Host, tool string, args map[string]json2.Any, 
 				submission['skill'] = skills['context.build']
 				return durable.submit(h.root, product, actor, submission)!
 			}
-			if action == 'abort' { return durable.abort(h.root, product, actor, args)! }
+			if action == 'abort' { return durable.abort(h.root, product, actor, args, h.generation_hooks(host, id))! }
 			return durable.apply(h.root, product, actor, args)!
 		}
 		'vroom.run' {

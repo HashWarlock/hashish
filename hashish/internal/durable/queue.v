@@ -15,6 +15,7 @@ pub fn task_info(root string, product string, id string, task_id string) !json2.
 	checked_summary(snapshot, product)!
 	mut task := stored_task(snapshot, task_id)!
 	task.delete('lease')
+	task.delete('providerRequestId')
 	return task
 }
 

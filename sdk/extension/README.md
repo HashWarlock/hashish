@@ -15,6 +15,22 @@ Hashish supplies the product ID to a connector and the scoped metrics snapshot t
 
 The [local model example](../../examples/extensions/local-model/main.v) shows how to build a worker that reports a final `stopReason`. Review the [manifest and output contract](../../docs/vroom/completions.md) before enabling that field. A worker must never set the host's overflow advisory.
 
+## Deferring a model answer
+
+An approved `ext.model-*` tool can use `extension.serve_deferred[Prompt, Answer](name, start, poll)`. The [deferred example](../../examples/extensions/deferred-model/README.md) runs without a provider. Use `extension.respond_deferred[Prompt, Answer](body, name, start, poll)` to test one frame in memory.
+
+- `fn start(input Prompt) !Answer` receives the initial `requestId`, `prompt` and `context`.
+- `fn poll(request_id string) !Answer` receives only the same lowercase UUID. The host decides when to poll. The worker gets a fresh process each time.
+- Either handler can return an ordinary model answer, a typed model failure or `extension.model_deferred(delay)`. The SDK encodes the pending result separately from failures. Pass an integer from 0 through 600,000 milliseconds. Zero requests an immediate poll. Pass `none` to omit the delay and use the host default of 5,000 ms.
+
+Do not send previews before deferring. Keep provider job handles and credentials out of the protocol. Use the request ID to correlate work and make both handlers safe to repeat after an interruption. The host validates authorization and the registered answer schema independently. Existing `serve` and `respond` workers accept only their original input frame.
+
+### Optional cancellation
+
+Use `extension.serve_deferred_with_cancel[Prompt, Answer](name, start, poll, cancel)` when the provider supports cancellation. For an in-memory test, call `extension.respond_deferred_with_cancel[Prompt, Answer](body, name, start, poll, cancel)`. The original deferred methods reject cancellation requests.
+
+Implement `fn cancel(request_id string) !`. The host sends only the original UUID inside `cancel`. Make this operation safe to repeat. Return successfully to acknowledge cancellation. Any error exits without an acknowledgement, model failure frame or pending result. A cancellation cannot return text, usage or provider data. See the [example exchange](../../examples/extensions/deferred-model/README.md#cancel-a-request).
+
 ## Reporting model failures
 
 An approved `ext.model-*` tool can return `extension.model_http_error(status)` after observing HTTP 400 through 599, or `extension.model_interrupted()` after a transport interruption. Never infer either result from provider text. Use an ordinary error for malformed data, unsupported content, redirects or failed validation.

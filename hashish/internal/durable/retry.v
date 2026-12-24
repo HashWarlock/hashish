@@ -8,13 +8,13 @@ import json2
 // Only trusted model adapters call this function. Neither a diagnostic nor
 // a raw response is a retry request. The status itself stays out of storage.
 pub fn model_failed(root string, product string, actor string, id string, task_id string,
-	lease string, failure ModelFailure) !json2.Any {
+	lease string, failure ModelFailure, hooks GenerationHooks) !json2.Any {
 	if failure.interrupted && (failure.http_status != 0 || failure.provider_limit) {
 		return error('Ambiguous model failure')
 	}
 	operation := if failure.interrupted { Operation.interrupt } else { Operation.provider_error }
 	retryable := failure.interrupted || contracts.retry_http(failure.http_status, failure.provider_limit)
-	return checkpoint(root, product, actor, id, task_id, operation, lease, {}, retryable, 0)!
+	return checkpoint(root, product, actor, id, task_id, operation, lease, {}, retryable, 0, hooks)!
 }
 
 fn delay_for(policy schema.RetryPolicy, attempt int) int {
@@ -25,7 +25,7 @@ fn delay_for(policy schema.RetryPolicy, attempt int) int {
 // checkpoint. The task keeps its reviewed policy across process restarts.
 fn retry_at(task map[string]json2.Any, policy schema.RetryPolicy, attempt int) !i64 {
 	if 'retry' !in task {
-		if attempt != 0 && str_field(task, 'status') == 'pending' {
+		if attempt != 0 && str_field(task, 'status') == 'pending' && 'deferred' !in task {
 			return error('Missing generation retry deadline')
 		}
 		return 0
@@ -49,6 +49,7 @@ fn claim_decision(task map[string]json2.Any, owner bool, now i64) !int {
 	status := str_field(task, 'status')
 	attempt := number(field(task, 'attempt'))!
 	expired := now >= field(task, 'leaseUntil').i64()
+	wake := poll_at(task, attempt)!
 	if 'retryPolicy' !in task {
 		if 'retry' in task { return error('Missing generation retry policy') }
 		return contracts.durable_claim(status, owner, expired, attempt)
@@ -59,7 +60,7 @@ fn claim_decision(task map[string]json2.Any, owner bool, now i64) !int {
 		return error('Invalid scheduled generation attempt')
 	}
 	deadline := retry_at(task, policy, attempt)!
-	return contracts.scheduled_claim(status, owner, expired, now, deadline)
+	return contracts.scheduled_claim(status, owner, expired, now, if deadline > 0 { deadline } else { wake })
 }
 
 // Expired workers and interrupted transports pay for the attempt that
@@ -72,6 +73,7 @@ fn schedule_generation(mut task map[string]json2.Any, now i64, retryable bool, i
 		task['reason'] = if interrupted { 'interrupted' } else { 'model_error' }
 		return
 	}
+	if poll_exhausted(mut task)! { return }
 	deadline := contracts.retry_deadline(now, delay_for(policy, attempt))
 	if deadline <= now { return error('Generation retry deadline out of range') }
 	task['status'] = 'pending'

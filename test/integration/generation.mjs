@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { execFile, spawn } from 'node:child_process';
 import { createHash, randomUUID } from 'node:crypto';
 import { once } from 'node:events';
-import { chmodSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { chmodSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
@@ -135,7 +135,15 @@ export async function modelFixture(home, policy, first, streaming = false) {
     fragment.extensions['ext.model-local'].digest = 'sha256:' + createHash('sha256').update(readFileSync(worker)).digest('hex');
     fragment.extensions['ext.model-local'].contextWindow = 1000;
     fragment.extensions['ext.model-local'].output.stopReason = 'string';
-    policy.extensions = fragment.extensions;
+    const wait = join(dir,'ext.model-wait');
+    await run('.tools/v/v',['-cc','gcc','-o',wait,'examples/extensions/deferred-model'],{timeout:120000});
+    chmodSync(wait,0o700);
+    const extra = JSON.parse(readFileSync('examples/vroom/deferred-model.json','utf8'));
+    extra.extensions['ext.model-wait'].digest = 'sha256:' + createHash('sha256').update(readFileSync(wait)).digest('hex');
+    Object.assign(fragment.skills,extra.skills);
+    fragment.tools.push('ext.model-wait');
+    fragment.agents.mapper.push('local_wait');
+    policy.extensions = {...fragment.extensions,...extra.extensions};
     Object.assign(policy.skills,fragment.skills);
     for (const key of ['tools','productManagement','toolchains']) policy[key].push(...fragment[key]);
     policy.agents.mapper.push(...fragment.agents.mapper);
@@ -160,7 +168,7 @@ export async function exerciseGeneration(cli, root, command, first, peer, mapper
   const firstDeltas = info => info.operations.find(op=>op.action==='vroom.first_delta')?.success || 0;
   const firstPreviews = info => info.operations.find(op=>op.action==='vroom.first_preview')?.success || 0;
   const product = (await mapper.post('map.view')).products[0];
-  assert.deepEqual(product.providers.map(p => p.name), ['local_reply']);
+  assert.deepEqual(product.providers.map(p => p.name), ['local_reply','local_wait']);
   assert.ok(product.permissions.includes('vroom.generate'));
   assert.equal((await curator.post('map.view')).products[0].providers, undefined);
   const { id } = await command(first,'vroom','create','Product owner handoff');
@@ -502,6 +510,7 @@ export async function exerciseGeneration(cli, root, command, first, peer, mapper
   fixture.check();
   await exerciseFollowUp(command,first,mapper,curator,fixture);
   await exerciseCompletions(command,first,mapper,fixture);
+  await exerciseDeferred(command,first,mapper,curator,file,policy,user);
   const audit = readFileSync(join(root,'.hashstack/audit.sqlite'),'latin1');
   assert.ok(!audit.includes(summaryText));
   assert.ok(!audit.includes(note));
@@ -606,4 +615,99 @@ async function exerciseCompletions(command,first,mapper,fixture) {
   const hits=await mapper.post('vroom.read',{id,query:'courier'});
   assert.ok(hits.hits.some(row=>row.id===id && row.role==='assistant'));
   fixture.check();
+}
+
+// A delayed reply spans distinct signed-in CLI invocations. A later edit
+// cannot replace the frozen prompt or wake a dependent turn before settlement.
+async function exerciseDeferred(command,first,mapper,curator,file,policy,user) {
+  const {id}=await command(first,'vroom','create','Asynchronous review');
+  const read=()=>command(first,'vroom','show',id);
+  const stats=()=>command(first,'vroom','stats');
+  const drain=()=>command(first,'vroom','drain');
+  const input={id,revision:1,requestId:randomUUID(),provider:'local_wait',prompt:'Review the shipping plan.'};
+  for (const bad of [{maxPolls:7},{poll:true},{deferred:{}},{pollAt:1},{providerRequestId:randomUUID()}]) {
+    await mapper.post('vroom.generate',{...input,...bad},403);
+  }
+  const before=await stats();
+  const polls=s=>s.operations.find(row=>row.action==='vroom.poll')?.success ?? 0;
+  const submit=args=>mapper.post('vroom.generate',args);
+  const receipt=await submit(input);
+  const taskId=receipt.taskId;
+  const child=await submit({...input,revision:2,requestId:randomUUID(),prompt:'Confirm dispatch.',afterTaskId:taskId});
+  assert.deepEqual(await drain(),{selected:1,completed:0,failed:0,deferred:1});
+  const room=await read();
+  const [pending,waiting]=room.tasks;
+  assert.equal(pending.status,'pending');
+  assert.equal(pending.attempt,1);
+  assert.equal(pending.deferred.count,0);
+  assert.equal(pending.deferred.at,pending.deferred.from+2000);
+  assert.equal(room.entries.at(-1).action,'deferred');
+  assert.equal(room.entries.at(-1).pollAt,pending.deferred.at);
+  assert.equal(room.messageCount,1);
+  assert.equal(waiting.waitingFor,taskId);
+  assert.equal(waiting.readyRevision,undefined);
+  assert.doesNotMatch(JSON.stringify(room),/providerRequestId|"lease"/);
+  const graph=await mapper.post('vroom.read',{id,taskGraph:true});
+  assert.equal(graph.nodes.find(t=>t.id===taskId).pollAt,pending.deferred.at);
+  assert.deepEqual(graph.edges,[{from:taskId,to:child.taskId}]);
+  assert.deepEqual((await stats()).usage,before.usage);
+  assert.deepEqual(await submit(input),receipt);
+  await mapper.post('vroom.run',{id,taskId:child.taskId},403);
+  await mapper.post('vroom.write',{id,action:'message',requestId:randomUUID(),revision:room.revision,
+    message:'Hold the dispatch until Friday.'});
+  assert.equal((await read()).tasks[1].readyRevision,undefined);
+  await delay(Math.max(0,pending.deferred.at-Date.now()));
+  await curator.post('vroom.run',{id,taskId},403);
+  const changed=structuredClone(policy);
+  changed.principals[user].workflowOnly=true;
+  writeFileSync(file,JSON.stringify(changed));
+  try { await mapper.post('vroom.run',{id,taskId},403); }
+  finally { writeFileSync(file,JSON.stringify(policy)); }
+  assert.equal((await read()).revision,room.revision+1);
+  assert.deepEqual(await drain(),{selected:1,completed:1,failed:0});
+  const answer=await read();
+  assert.equal(answer.entries.at(-2).poll,true);
+  assert.equal(answer.entries.at(-1).message,'Deferred review complete.');
+  assert.equal(answer.tasks[0].status,'completed');
+  assert.equal(answer.tasks[0].attempt,1);
+  assert.equal(answer.tasks[0].deferred,undefined);
+  assert.equal(answer.tasks[1].readyRevision,answer.revision);
+  assert.equal(answer.messageCount,3);
+  assert.equal((await mapper.post('vroom.run',{id,taskId})).revision,answer.revision);
+  assert.deepEqual(await drain(),{selected:1,completed:0,failed:0,deferred:1});
+  const active=await read();
+  assert.equal(active.tasks[1].deferred.count,0);
+  const abort={id,action:'abort',revision:active.revision,taskId:child.taskId,requestId:randomUUID()};
+  const stopped=await mapper.post('vroom.write',abort);
+  assert.deepEqual(await mapper.post('vroom.write',abort),stopped);
+  const closed=await read();
+  assert.equal(closed.activeTasks,0);
+  assert.equal(closed.tasks[1].status,'aborted');
+  assert.equal(closed.tasks[1].deferred,undefined);
+  assert.doesNotMatch(JSON.stringify(closed),/providerRequestId|"lease"/);
+  const after=await stats();
+  assert.equal(polls(after)-polls(before),1);
+  const cancellations=s=>s.operations.find(row=>row.action==='vroom.cancel_deferred')?.success ?? 0;
+  assert.equal(cancellations(after)-cancellations(before),1);
+  assert.deepEqual(after.usage,{responses:before.usage.responses+1,inputTokens:before.usage.inputTokens+10,
+    outputTokens:before.usage.outputTokens+3});
+  // Removing the installed image after submission must leave the local
+  // abort final, with one failed cleanup attempt even on a receipt replay.
+  const missing=await submit({...input,requestId:randomUUID(),revision:closed.revision});
+  assert.deepEqual(await drain(),{selected:1,completed:0,failed:0,deferred:1});
+  const drop={...abort,taskId:missing.taskId,requestId:randomUUID(),revision:(await read()).revision};
+  const worker=join(first.HASHISH_EXTENSIONS_DIR,'ext.model-wait');
+  renameSync(worker,worker+'.offline');
+  try { await mapper.post('vroom.write',drop); }
+  finally { renameSync(worker+'.offline',worker); }
+  await mapper.post('vroom.write',drop);
+  const retired=await read();
+  assert.equal(retired.tasks.at(-1).status,'aborted');
+  assert.equal(retired.activeTasks,0);
+  const final=await stats();
+  const failed=s=>s.operations.find(row=>row.action==='vroom.cancel_deferred')?.failure ?? 0;
+  assert.equal(failed(final)-failed(after),1);
+  assert.equal(cancellations(final),cancellations(after));
+  assert.deepEqual(final.usage,after.usage);
+  console.log('Signed-in deferred reply passed');
 }

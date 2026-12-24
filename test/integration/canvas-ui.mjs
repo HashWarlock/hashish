@@ -1423,6 +1423,144 @@ function scheduleRetry({product,room,add},from,delay,reason='transient') {
   return task;
 }
 
+function scheduleReply({product,room,add},from,delayMs=5000) {
+  const task = {id:randomUUID(),actor:'mapper@' + product.user,provider:product.providers[0].name,
+    kind:'generation',prompt:'Review queue reliability.',attempt:1,maxPolls:3,status:'pending',
+    deferred:{from,at:from+delayMs,delayMs,count:0,previousAt:0}};
+  room.tasks.push(task);
+  add(room,{action:'generate',provider:task.provider,message:task.prompt,taskId:task.id});
+  add(room,{action:'claim',taskId:task.id,attempt:1});
+  add(room,{action:'deferred',taskId:task.id,status:'pending',attempt:1,pollAt:task.deferred.at});
+  return task;
+}
+
+for (const mobile of [false,true]) test((mobile ? 'mobile' : 'desktop') +
+  ' deferred reply checks wait for explicit action and preserve the original prompt', async t => {
+  const fixture = await openVroom(t,mobile,[modelProviders[0]]);
+  const {page,room,btn,calls,add,product} = fixture;
+  if (mobile) await page.setViewportSize({width:320,height:810});
+  product.permissions.push('vroom.handoff');
+  const from = Date.parse('2026-01-20T14:00:00Z');
+  await page.clock.install({time:new Date(from - 60000)});
+  await page.clock.pauseAt(new Date(from));
+  const task = scheduleReply(fixture,from);
+  const checks = [];
+  await page.route(origin + '/api',route => {
+    const request = route.request().postDataJSON();
+    if (request.tool !== 'vroom.run') return route.fallback();
+    checks.push(request);
+    add(room,{action:'claim',taskId:task.id,attempt:1,poll:true});
+    if (checks.length === 1) {
+      const previousAt = task.deferred.at;
+      task.deferred = {from:previousAt,previousAt,at:previousAt+1,delayMs:0,count:1};
+      add(room,{action:'deferred',taskId:task.id,status:'pending',attempt:1,pollAt:task.deferred.at});
+      // The task advanced before the connection dropped.
+      return route.abort();
+    }
+    delete task.deferred;
+    task.status = 'completed';
+    task.result = {model:'fixture-model',inputTokens:20,outputTokens:0,stopReason:'length'};
+    add(room,{action:'respond',taskId:task.id,provider:task.provider,model:task.result.model,
+      role:'assistant',status:'completed',result:task.result});
+    return route.fulfill({json:room});
+  });
+  const check = btn('Check for reply'), log = page.locator('.vroom-log');
+  const click = mobile ? 'tap' : 'click';
+  await btn('Refresh')[click]();
+  const status = page.locator('.room-poll[role=status]');
+  await status.filter({hasText:'Check 1 of 3 at'}).waitFor();
+  await log.getByText(/Reply check scheduled for/).waitFor();
+  await page.getByText('Waiting for reply · Attempt 1').waitFor();
+  assert.equal(await btn('Resume generation').count(),0);
+  assert.ok(await btn('Queue follow-up').isEnabled());
+  assert.ok(await btn('Abort generation').isEnabled());
+  assert.ok(await page.locator('#board').evaluate(el => el.scrollWidth <= el.clientWidth));
+  const input = page.locator('#vroom-message');
+  await input.fill('A separate draft');
+  await page.clock.runFor(4999);
+  assert.ok(await check.isDisabled());
+  await check.dispatchEvent('click');
+  await page.clock.runFor(1);
+  assert.equal(await status.textContent(),'Check 1 of 3 due');
+  assert.ok(await check.isEnabled());
+  assert.equal(checks.length,0);
+  assert.ok(await input.evaluate(el => el === document.activeElement));
+  await check[click]();
+  await page.getByText('Waiting for a reply. See Vroom tasks for details.').waitFor();
+  assert.equal(await page.locator('#notice.error').count(),0);
+  assert.ok(await check.isDisabled());
+  await page.clock.runFor(1);
+  assert.equal(await status.textContent(),'Check 2 of 3 due');
+  assert.equal(checks.length,1);
+  await check[click]();
+  await log.locator('.room-receipt').filter({hasText:'No text returned.'}).waitFor();
+  assert.deepEqual(checks,Array(2).fill({tool:'vroom.run',product:product.id,args:{id:room.id,taskId:task.id}}));
+  assert.equal(await log.getByText('Checking for reply',{exact:true}).count(),2);
+  assert.equal(await log.locator('.room-response').count(),0);
+  assert.equal(await log.locator('.copy-reference').count(),1);
+  assert.equal(await status.count(),0);
+  assert.equal(await check.count(),0);
+  assert.equal(await input.inputValue(),'A separate draft');
+  assert.ok(!calls.some(c => c.tool === 'vroom.generate' || c.tool === 'vroom.seen'));
+});
+
+test('mobile deferred reply retry uses its own deadline and permits local abort', async t => {
+  const fixture = await openVroom(t,true,[modelProviders[0]]);
+  const {page,room,btn,calls,add} = fixture;
+  const from = Date.parse('2026-01-20T14:00:00Z');
+  await page.clock.install({time:new Date(from - 60000)});
+  await page.clock.pauseAt(new Date(from));
+  const task = scheduleReply(fixture,from);
+  // An interrupted fetch reopened on a host with an earlier clock.
+  task.deferred.count = 1;
+  add(room,{action:'claim',taskId:task.id,attempt:1,poll:true});
+  task.retry = {from,at:from+2000,reason:'interrupted'};
+  add(room,{action:'fail',taskId:task.id,status:'pending',attempt:1,retry:task.retry});
+  await btn('Refresh').tap();
+  await page.getByText('Retrying reply check · Attempt 1').waitFor();
+  await page.clock.runFor(1999);
+  assert.ok(await btn('Check for reply').isDisabled());
+  await page.clock.runFor(1);
+  assert.ok(await btn('Check for reply').isEnabled());
+  await btn('Abort generation').tap();
+  await page.getByText('Aborted generation',{exact:true}).waitFor();
+  await page.clock.runFor(3000);
+  assert.equal(await page.locator('.room-poll').count(),0);
+  assert.equal(await btn('Check for reply').count(),0);
+  assert.equal(task.status,'aborted');
+  assert.ok(!calls.some(c => c.tool === 'vroom.run' || c.tool === 'vroom.generate'));
+});
+
+test('supervised deferred replies leave polling to the worker and report the limit', async t => {
+  const fixture = await openWorkerRoom(t);
+  const {page,room,btn,add,calls,status} = fixture;
+  await status('running');
+  const from = await page.evaluate(() => Date.now());
+  const task = scheduleReply(fixture,from);
+  task.maxPolls = 1;
+  await btn('Refresh').click();
+  await page.locator('.room-poll').waitFor();
+  await page.clock.fastForward(5100);
+  assert.equal(await btn('Check for reply').count(),0);
+  assert.equal(await btn('Resume generation').count(),0);
+  assert.ok(await btn('Abort generation').isEnabled());
+  task.status = 'running';
+  task.deferred.count++;
+  add(room,{action:'claim',taskId:task.id,attempt:1,poll:true});
+  await page.evaluate(() => refresh(active,true));
+  await page.getByText('Checking for reply · Attempt 1').waitFor();
+  await page.getByText('Check 1 of 1',{exact:true}).waitFor();
+  delete task.deferred;
+  Object.assign(task,{status:'failed',reason:'poll_limit'});
+  add(room,{action:'fail',taskId:task.id,status:'failed',reason:'poll_limit'});
+  await page.evaluate(() => refresh(active,true));
+  for (const selector of ['.room-task','.room-event']) {
+    await page.locator(selector).filter({hasText:'Reply check limit reached'}).waitFor();
+  }
+  assert.equal(await page.locator('.room-poll').count(),0);
+  assert.ok(!calls.some(c => c.tool === 'vroom.run' || c.tool === 'vroom.generate'));
+});
+
 test('queued follow-up binds to one retry, reconciles a lost receipt and waits for activation', async t => {
   const fixture = await openVroom(t,false,modelProviders);
   const {page,room,btn,calls,add} = fixture;

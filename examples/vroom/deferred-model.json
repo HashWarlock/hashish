@@ -1,0 +1,24 @@
+{
+  "extensions": {
+    "ext.model-wait": {
+      "protocol": 1,
+      "kind": "tool",
+      "digest": "sha256:REPLACE_WITH_REVIEWED_BINARY_DIGEST",
+      "maxPolls": 4,
+      "cancelDeferred": true,
+      "retry": { "enabled": true, "maxRetries": 2, "baseDelayMs": 2000, "maxAgentDelayMs": 60000 },
+      "input": { "requestId": "string", "prompt": "string", "context": "object" },
+      "output": { "text": "string", "model": "string", "inputTokens": "integer", "outputTokens": "integer" }
+    }
+  },
+  "tools": ["vroom.generate", "ext.model-wait"],
+  "productManagement": ["vroom.generate"],
+  "toolchains": ["extension-v1"],
+  "skills": {
+    "vroom_generate": { "description": "Queue a model turn at an exact room revision.", "steps": ["vroom.generate"] },
+    "local_wait": { "description": "Demonstrate a deferred review with synthetic data.", "steps": ["ext.model-wait"] }
+  },
+  "agents": {
+    "mapper": ["vroom_generate", "local_wait"]
+  }
+}

@@ -33,7 +33,7 @@ fn model_name(name string) bool {
 
 // A decoded map hides duplicate members. Check the already parsed request
 // before calling the provider so no ambiguous input can elicit a retry.
-fn check_model_members(body string) ! {
+fn check_model_members(body string, exact_protocol bool) ! {
 	mut scanner := json2.new_scanner(body)
 	mut objects := []map[string]bool{}
 	mut previous := json2.Token{}
@@ -47,6 +47,13 @@ fn check_model_members(body string) ! {
 				key := previous.literal()
 				if key in objects.last() { return error('Ambiguous model request') }
 				objects[objects.len - 1][key] = true
+				// A floating-point version can round to 1 in json2.Any.
+				if exact_protocol && objects.len == 1 && key == 'protocol' {
+					version := scanner.next()!
+					if version.kind != .int || version.literal() != '1' {
+						return error('Invalid model protocol')
+					}
+				}
 			}
 			else {}
 		}

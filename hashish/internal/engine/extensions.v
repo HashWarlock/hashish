@@ -3,7 +3,7 @@ module engine
 import hashish.internal.connectors { reconcile }
 import hashish.internal.contracts
 import hashish.internal.extensions { Manifest }
-import hashish.internal.model { field, valid_principal }
+import hashish.internal.model { ModelDeferred, field, str_field, valid_principal }
 import hashish.internal.security { outcome_matches }
 import hashish.internal.telemetry { metrics }
 import json2
@@ -31,8 +31,8 @@ fn (h Harness) invoke_worker(host Host, worker Manifest, args map[string]json2.A
 		'extension.' + worker.name
 	}
 	span := host.trace.start(host.actor, action, host.node)!
-	output := execute_worker(worker, input, host.model_turn, host.preview, host.first_delta) or {
-		span.finish('failure')!
+	output := invoke_model_or_worker(host, worker, input) or {
+		span.finish(if err is ModelDeferred { 'success' } else { 'failure' })!
 		return err
 	}
 	span.finish('success')!
@@ -53,11 +53,21 @@ fn (h Harness) invoke_extension(host Host, operation string, worker Manifest, ar
 	tool := if worker.kind == 'connector' { 'catalog.review' } else { operation }
 	span := host.trace.start(host.actor, 'tool.' + tool, host.node)!
 	result := h.invoke_worker(host, worker, args) or {
-		span.finish('failure')!
+		span.finish(if err is ModelDeferred { 'success' } else { 'failure' })!
 		return err
 	}
 	span.finish('success')!
 	return result
+}
+
+// The broker still validates the frozen packet on each invocation.
+// Only the host-issued request ID is sent across a poll boundary.
+fn invoke_model_or_worker(host Host, worker Manifest, input map[string]json2.Any) !json2.Any {
+	if host.model_poll {
+		if !host.model_turn { return error('Generation lease required') }
+		return worker.poll(str_field(input, 'requestId'), host.preview, host.first_delta)!
+	}
+	return execute_worker(worker, input, host.model_turn, host.preview, host.first_delta)!
 }
 
 fn execute_worker(worker Manifest, input map[string]json2.Any, inference bool, publish extensions.PublishPreview, first_delta extensions.ObserveDelta) !json2.Any {

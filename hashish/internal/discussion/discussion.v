@@ -1,7 +1,7 @@
 module discussion
 
 import hashish.internal.contracts
-import hashish.internal.model { Graph, str_field, valid_digest, valid_principal }
+import hashish.internal.model { Graph, str_field, valid_digest, valid_principal, valid_uuid }
 import hashish.internal.schema { catalog_blank }
 import hashish.internal.security { outcome_matches }
 import hashish.internal.sqlite
@@ -44,18 +44,6 @@ fn principal(actor string) !string {
 	return user
 }
 
-fn uuid(id string) bool {
-	if id.len != 36 { return false }
-	for i, c in id {
-		if i in [8, 13, 18, 23] {
-			if c != `-` { return false }
-		} else if !c.is_digit() && (c < `a` || c > `f`) {
-			return false
-		}
-	}
-	return true
-}
-
 // The engine supplies its reviewed catalog graph, before adding any cases,
 // security rulesets, discussion or request-specific evidence.
 fn targets(product string, catalog Graph) !map[string]string {
@@ -96,7 +84,7 @@ fn submission(args map[string]json2.Any, hashes map[string]string) !Comment {
 	revision := str_field(args, 'hash')
 	parent := str_field(args, 'replyTo')
 	text := str_field(args, 'message')
-	if !uuid(id) || ('replyTo' in args && !uuid(parent)) || parent == id {
+	if !valid_uuid(id) || ('replyTo' in args && !valid_uuid(parent)) || parent == id {
 		return error('Invalid comment or reply ID')
 	}
 	current := valid_digest(revision) && target in hashes && hashes[target] == revision
@@ -166,7 +154,7 @@ pub fn append(root string, product string, actor string, tool string, args map[s
 		entry = submission(args, hashes)!
 	} else if tool == 'map.review' {
 		id := str_field(args, 'id')
-		if args.len != 2 || !uuid(id) || verdict !in ['accept', 'reject'] {
+		if args.len != 2 || !valid_uuid(id) || verdict !in ['accept', 'reject'] {
 			return error('Expected a comment ID and an accept or reject verdict')
 		}
 		entry = Comment{ id: id }

@@ -13,6 +13,7 @@ fn same_generation(parent map[string]json2.Any, child map[string]json2.Any, vaca
 		str_field(parent, 'actor') == str_field(child, 'actor'),
 		str_field(parent, 'provider') == str_field(child, 'provider'),
 		str_field(parent, 'policyDigest') == str_field(child, 'policyDigest')
+			&& digest(field(parent, 'maxPolls')) == digest(field(child, 'maxPolls'))
 			&& digest(field(parent, 'retryPolicy')) == digest(field(child, 'retryPolicy')), vacant)
 }
 
@@ -25,6 +26,7 @@ fn follow_up_inbox(task map[string]json2.Any) !Inbox {
 		|| !text_ok(prompt, 4096, true) || str_field(task, 'status') != 'pending'
 		|| str_field(task, 'kind') != 'generation' || number(field(task, 'attempt'))! != 0
 		|| number(field(task, 'leaseUntil'))! != 0 || 'lease' in task || 'retry' in task
+		|| 'deferred' in task || 'providerRequestId' in task
 		|| str_field(task, 'waitingFor') != str_field(task, 'afterTaskId') {
 		return error('Invalid queued Vroom follow-up')
 	}

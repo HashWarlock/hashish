@@ -35,3 +35,25 @@ pub fn completion_notice(length bool, overflow bool, empty_receipt bool) int {
 	if overflow { return 3 }
 	return 2
 }
+
+// A retry replaces the original poll deadline, even if a replacement
+// worker's clock moved backwards. Zero keeps a malformed wait disabled.
+// JS millisecond timestamps must survive the WebAssembly boundary intact.
+pub fn generation_deadline(retrying bool, retry_at f64, poll_at f64) f64 {
+	at := if retrying { retry_at } else { poll_at }
+	if !(at >= 1 && at <= 9007199254740991.0) || f64(i64(at)) != at { return 0 }
+	return at
+}
+
+pub fn generation_due(now f64, deadline f64) bool {
+	return deadline > 0 && now >= deadline
+}
+
+// A running poll already consumed its place in the budget. A pending one
+// shows the next check, without increasing the generation attempt.
+pub fn poll_number(count int, limit int, running bool) int {
+	if count < 0 || limit < 1 || limit > 256 || count > limit { return 0 }
+	if running { return count }
+	if count == limit { return 0 }
+	return count + 1
+}

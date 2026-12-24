@@ -9,6 +9,8 @@ Use a room worker when a local application needs to process queued work for one 
 | `hashish vroom worker <id> [idle-seconds]` | One room, product, agent and signed-in principal | Stop after 300 idle seconds by default, shutdown or input closure |
 | `hashish vroom supervise [idle-seconds]` | Held rooms in the product | Launch on the first hold, retire idle rooms after release, and stop all workers on shutdown or input closure |
 
+A [deferred reply](deferred.md) releases the lease until its deadline. `vroom drain` includes a `deferred` count when a worker schedules another poll. Each drain makes a single pass. Keep a foreground worker active or run another drain when the job is due.
+
 `<id>` is the lowercase UUID from `hashish vroom list`. The optional idle interval accepts 1 through 86,400 whole seconds. Select the product with `--root` and its reviewed policy with `--policy` as needed. Keep the existing OAuth session in the OS credential store. The caller needs the [grants for Vroom execution](README.md#cli-and-broker). Provider-specific grants also apply to generation.
 
 ## Run work from the browser

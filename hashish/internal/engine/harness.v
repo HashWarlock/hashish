@@ -21,6 +21,8 @@ struct Host {
 	node     string
 	// Set only for the approved generation worker after acquiring a durable lease.
 	model_turn bool
+	// Never derived from CLI or browser input. Set only on a leased poll.
+	model_poll bool
 	preview extensions.PublishPreview = extensions.ignore_preview
 	first_delta extensions.ObserveDelta = extensions.ignore_delta
 	// Set only by MapSession after checking each portfolio member.

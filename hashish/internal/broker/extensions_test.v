@@ -187,6 +187,79 @@ fn test_model_window_and_completion_signature_require_independent_approval() ! {
 	assert pins[0] == original.pin
 }
 
+fn test_model_poll_budget_is_reviewed_and_never_a_caller_option() ! {
+	c := load_catalog(os.join_path(@VMODROOT, 'examples', 'dispatch'))!
+	source := model_candidate.replace('RETRY', retry_settings)
+	legacy := new_broker(c, extension_policy(source)!)!
+	assert legacy.authorize('worker', 'ask')!.worker.max_polls == 0
+	mut pins := [legacy.pin]
+	for limit in [1, 256] {
+		config := source.replace('"protocol":1,', '"protocol":1,"maxPolls":' + limit.str() + ',')
+		reviewed := new_broker(c, extension_policy(config)!)!
+		assert reviewed.pin !in pins
+		pins << reviewed.pin
+		ask := reviewed.authorize('worker', 'ask')!
+		assert ask.worker.digest == sha('fixture') && ask.worker.max_polls == limit
+		assert reviewed.contract('worker') == legacy.contract('worker')
+		mut input := parse_json('{"requestId":"id","prompt":"Hello","context":{}}')!.as_map()
+		ask.validate_args(input)!
+		for key in ['maxPolls', 'poll', 'deferred', 'pollAfterMs'] {
+			input[key] = json2.Any(1)
+			if _ := ask.validate_args(input) { assert false, key }
+			input.delete(key)
+		}
+	}
+	for limit in ['null', '[]', '{}', 'true', '"1"', '0', '-1', '257', '4294967297', '1.25'] {
+		config := source.replace('"protocol":1,', '"protocol":1,"maxPolls":' + limit + ',')
+		if _ := new_broker(c, extension_policy(config)!) { assert false, limit }
+	}
+	config := source.replace('"protocol":1,', '"protocol":1,"maxPolls":1,')
+	// A reviewed policy can permit polls while explicitly disabling retries.
+	disabled := new_broker(c, extension_policy(config.replace('true', 'false'))!)!
+	assert disabled.authorize('worker', 'ask')!.worker.max_polls == 1
+	for bad in [config.replace(',"retry":' + retry_settings, ''), config.replace(retry_settings, '{}'),
+		config.replace('ext.model-local', 'ext.local'), config.replace('"context":"object"', '"context":"string"')] {
+		assert bad != config
+		if _ := new_broker(c, extension_policy(bad)!) { assert false }
+	}
+}
+
+fn test_deferred_cancellation_requires_separate_review_and_is_never_an_argument() ! {
+	c := load_catalog(os.join_path(@VMODROOT, 'examples', 'dispatch'))!
+	source := model_candidate.replace('RETRY', retry_settings)
+	polling := source.replace('"protocol":1,', '"protocol":1,"maxPolls":2,')
+	legacy := new_broker(c, extension_policy(polling)!)!
+	assert !legacy.authorize('worker', 'ask')!.worker.cancel_deferred
+	mut pins := [legacy.pin]
+	for enabled in [true, false] {
+		flag := '"cancelDeferred":' + enabled.str() + ','
+		config := polling.replace('"protocol":1,', '"protocol":1,' + flag)
+		reviewed := new_broker(c, extension_policy(config)!)!
+		assert reviewed.pin !in pins
+		pins << reviewed.pin
+		ask := reviewed.authorize('worker', 'ask')!
+		assert ask.worker.cancel_deferred == enabled && ask.worker.max_polls == 2
+		assert ask.worker.digest == sha('fixture')
+		assert reviewed.contract('worker') == legacy.contract('worker')
+		mut input := parse_json('{"requestId":"id","prompt":"Hello","context":{}}')!.as_map()
+		ask.validate_args(input)!
+		for key in ['cancelDeferred', 'cancel', 'cancelled'] {
+			input[key] = json2.Any(true)
+			if _ := ask.validate_args(input) { assert false, key }
+			input.delete(key)
+		}
+		for invalid in [config.replace('"maxPolls":2,', ''), config.replace('"maxPolls":2,', '"maxPolls":0,'),
+			config.replace(',"retry":' + retry_settings, ''), config.replace('ext.model-local', 'ext.local'),
+			candidate.replace('"protocol":1,', '"protocol":1,' + flag)] {
+			if _ := new_broker(c, extension_policy(invalid)!) { assert false, invalid }
+		}
+	}
+	for bad in ['null', '0', '1', '"true"', '"false"', '[]', '{}'] {
+		config := polling.replace('"protocol":1,', '"protocol":1,"cancelDeferred":' + bad + ',')
+		if _ := new_broker(c, extension_policy(config)!) { assert false, bad }
+	}
+}
+
 fn test_retry_registry_requires_approved_model_signature_and_closed_policy() ! {
 	c := load_catalog(os.join_path(@VMODROOT, 'examples', 'dispatch'))!
 	source := model_candidate.replace('RETRY', retry_settings)

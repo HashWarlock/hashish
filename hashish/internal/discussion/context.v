@@ -2,7 +2,7 @@ module discussion
 
 import hashish.internal.catalog { GraphBuilder }
 import hashish.internal.contracts
-import hashish.internal.model { Graph, field, str_field, valid_digest }
+import hashish.internal.model { Graph, field, str_field, valid_digest, valid_uuid }
 import hashish.internal.storage { private_sqlite_reader }
 import json2
 import os
@@ -28,7 +28,7 @@ pub fn list(root string, product string, graph Graph) ![]json2.Any {
 	mut results := []json2.Any{cap: rows.len}
 	for row in rows {
 		user := principal(row[5])!
-		if !uuid(row[0]) || row[1] == '' || !valid_digest(row[2]) || (row[3] != '' && !uuid(row[3]))
+		if !valid_uuid(row[0]) || row[1] == '' || !valid_digest(row[2]) || (row[3] != '' && !valid_uuid(row[3]))
 			|| !safe_message(row[4]) || row[6] == '' || row[7] !in ['pending', 'accepted', 'rejected'] {
 			return error('Invalid stored comment')
 		}

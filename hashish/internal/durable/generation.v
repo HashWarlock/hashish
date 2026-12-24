@@ -55,8 +55,8 @@ pub fn respond(root string, product string, actor string, id string, task_id str
 // another attempt. Keep plain four-field receipts unchanged by default.
 pub fn respond_in_window(root string, product string, actor string, id string, task_id string,
 	lease string, result map[string]json2.Any, window int) !json2.Any {
-	response := completion_result(result, window)!
-	return checkpoint(root, product, actor, id, task_id, .respond, lease, response, false, 0)!
+	accepted := completion_result(result, window)!
+	return checkpoint(root, product, actor, id, task_id, .respond, lease, accepted, false, 0)!
 }
 
 fn completion_result(result map[string]json2.Any, window int) !map[string]json2.Any {
@@ -75,9 +75,9 @@ fn completion_result(result map[string]json2.Any, window int) !map[string]json2.
 	if !contracts.completion_text(reason, text.len, output_tokens, text_ok(text, 4096, true)) {
 		return error('Invalid Vroom generation completion')
 	}
-	mut response := result.clone()
+	mut accepted := result.clone()
 	if contracts.completion_overflow(reason, input_tokens, output_tokens, window) {
-		response['contextOverflow'] = true
+		accepted['contextOverflow'] = true
 	}
-	return response
+	return accepted
 }

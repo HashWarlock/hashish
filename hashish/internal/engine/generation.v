@@ -3,7 +3,7 @@ module engine
 import hashish.internal.contracts
 import hashish.internal.durable
 import hashish.internal.extensions
-import hashish.internal.model { Graph, ModelFailure, field, sorted_keys, str_field }
+import hashish.internal.model { Graph, ModelDeferred, ModelFailure, field, sorted_keys, str_field }
 import hashish.internal.schema
 import hashish.internal.vroom
 import json2
@@ -40,7 +40,7 @@ fn (h Harness) model_context(actor string, id string, revision int) !json2.Any {
 
 fn (h Harness) queue_generation(host Host, args map[string]json2.Any) !json2.Any {
 	provider := str_field(args, 'provider')
-	if 'retryPolicy' in args || !h.model_allowed(host.actor, provider) {
+	if 'retryPolicy' in args || 'maxPolls' in args || !h.model_allowed(host.actor, provider) {
 		return error('Model provider not approved')
 	}
 	packet := h.model_context(host.actor, str_field(args, 'id'), field(args, 'revision').int())!
@@ -48,8 +48,9 @@ fn (h Harness) queue_generation(host Host, args map[string]json2.Any) !json2.Any
 	submission['action'] = 'generate'
 	submission['contextDigest'] = field(packet.as_map(), 'digest')
 	submission['policyDigest'] = h.broker.pin
-	retry := h.broker.skills[provider].worker.retry
-	if retry.len > 0 { submission['retryPolicy'] = retry }
+	worker := h.broker.skills[provider].worker
+	if worker.retry.len > 0 { submission['retryPolicy'] = worker.retry }
+	if worker.max_polls > 0 { submission['maxPolls'] = worker.max_polls }
 	return durable.generate(h.root, h.broker.product_id, host.actor + '@' + host.user, submission)!
 }
 
@@ -81,6 +82,12 @@ fn same_retry_policy(task map[string]json2.Any, approved map[string]json2.Any) b
 	return actual == expected
 }
 
+fn same_poll_policy(task map[string]json2.Any, approved int) bool {
+	if approved == 0 { return 'maxPolls' !in task && 'deferred' !in task }
+	limit, invalid := schema.schema_integer(field(task, 'maxPolls'))
+	return invalid == 0 && limit == approved
+}
+
 // The packet builder can omit even the newest entry when evidence or
 // escaped text consumes its byte budget. Never infer an answer from a cut.
 fn includes_answer(packet map[string]json2.Any, revision int) bool {
@@ -102,6 +109,7 @@ fn (h Harness) run_generation(host Host, id string, task_id string, info map[str
 		ready := field(info, 'readyRevision').int()
 		if ready <= 0 { return error('Vroom follow-up waiting for an answer') }
 		if !same_retry_policy(info, h.broker.skills[provider].worker.retry)
+			|| !same_poll_policy(info, h.broker.skills[provider].worker.max_polls)
 			|| str_field(info, 'policyDigest') != h.broker.pin {
 			durable.decline_follow_up(h.root, product, actor, id, info)!
 			return error('Generation policy changed')
@@ -130,7 +138,8 @@ fn (h Harness) run_generation(host Host, id string, task_id string, info map[str
 		h.verify_release(host, id, release)!
 		durable.place_follow_up(h.root, product, actor, id, info, str_field(release, 'contextDigest'))!
 	}
-	task := durable.claim(h.root, product, actor, id, task_id)!.as_map()
+	hooks := h.generation_hooks(host, id)
+	task := durable.claim(h.root, product, actor, id, task_id, hooks)!.as_map()
 	lease := str_field(task, 'lease')
 	if str_field(task, 'status') == 'running' && lease != '' {
 		phase := h.room_phase(host, .request, id, task_id, task)
@@ -140,12 +149,25 @@ fn (h Harness) run_generation(host Host, id string, task_id string, info map[str
 		}
 		if str_field(task, 'kind') != 'generation' || str_field(task, 'provider') != provider
 			|| !same_retry_policy(task, h.broker.skills[provider].worker.retry)
+			|| !same_poll_policy(task, h.broker.skills[provider].worker.max_polls)
 			|| str_field(task, 'policyDigest') != h.broker.pin
 			|| str_field(task, 'contextDigest') != str_field(packet.as_map(), 'digest') {
 			phase.fail(false)!
 			return error('Generation context or policy changed')
 		}
-		span := host.trace.start(host.actor, 'vroom.inference', '')!
+		polling := 'deferred' in task
+		request_id := if 'maxPolls' in task { str_field(task, 'providerRequestId') } else { task_id }
+		if 'maxPolls' in task {
+			h.verify_release(host, id, task) or {
+				phase.fail(false)!
+				return error('Generation worker authorization changed')
+			}
+			durable.check_generation_lease(h.root, product, actor, id, task_id, lease) or {
+				phase.record_abort()!
+				return err
+			}
+		}
+		span := host.trace.start(host.actor, if polling { 'vroom.poll' } else { 'vroom.inference' }, '')!
 		// The stream invokes this callback serially. Measure the first
 		// committed preview per attempt, not the first unverified byte.
 		timer := time.new_stopwatch()
@@ -164,8 +186,8 @@ fn (h Harness) run_generation(host Host, id string, task_id string, info map[str
 			timings.preview(timer)
 			progress.finish('success')!
 		}
-		reply := h.invoke(Host{ ...host, model_turn: true, preview: publish, first_delta: first_delta }, provider, {
-			'requestId': json2.Any(task_id)
+		reply := h.invoke(Host{ ...host, model_turn: true, model_poll: polling, preview: publish, first_delta: first_delta }, provider, {
+			'requestId': json2.Any(request_id)
 			'prompt':    field(task, 'prompt')
 			'context':   packet
 		}) or {
@@ -181,13 +203,24 @@ fn (h Harness) run_generation(host Host, id string, task_id string, info map[str
 				phase.fail(false)!
 				return error('Generation response withheld')
 			}
+			if err is ModelDeferred {
+				delay := err.poll_after_ms
+				saved := durable.defer_generation(h.root, product, actor, id, task_id, lease, delay, hooks) or {
+					span.finish('failure')!
+					phase.fail(false)!
+					return error('Generation deferral rejected')
+				}
+				phase.record(saved)!
+				span.finish(if str_field(saved.as_map(), 'status') == 'pending' { 'success' } else { 'failure' })!
+				return durable.read(h.root, product, id)!
+			}
 			span.finish('failure')!
 			if err is ModelFailure {
-				phase.model_failed(err)!
+				phase.model_failed(err, hooks)!
 			} else if 'retryPolicy' in task {
 				// An invalid output, failed digest check or unknown worker
 				// failure is not a provider signal to spend another attempt.
-				phase.model_failed(ModelFailure{})!
+				phase.model_failed(ModelFailure{}, hooks)!
 			} else {
 				phase.fail(true)!
 			}

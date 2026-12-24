@@ -43,7 +43,8 @@ function applyRead(row,receipt,poll) {
   row.sessionStatus=sessionStates[code];
 }
 const sessionFailures = new Map([['model_error','Model request failed'],['declined','Request declined'],
-  ['interrupted','Generation interrupted'],['retry_limit','Retry limit reached'],['restart_limit','Restart limit reached']]);
+  ['interrupted','Generation interrupted'],['retry_limit','Retry limit reached'],['restart_limit','Restart limit reached'],
+  ['poll_limit','Reply check limit reached']]);
 function sessionMark(room) {
   const status = room.sessionStatus;
   if (!sessionStates.includes(status)) return null;
@@ -187,23 +188,31 @@ class AnswerReader {
   }
 }
 
-function retryAt(task) {
-  const at = task.retry?.at;
-  return Number.isSafeInteger(at) && at > 0 && Number.isFinite(new Date(at).getTime()) ? at : 0;
+function pollLabel(task) {
+  const count = task.deferred?.count, limit = task.maxPolls;
+  if (!markNumber(count) || !markNumber(limit)) return '';
+  const n = globalThis.VroomPanes.poll_number(count,limit,task.status === 'running');
+  return n ? 'Check ' + n + ' of ' + limit : '';
+}
+
+function generationDeadline(task) {
+  if (task.deferred && !pollLabel(task)) return 0;
+  const ms = value => Number.isSafeInteger(value) ? value : 0;
+  return globalThis.VroomPanes.generation_deadline(!!task.retry,ms(task.retry?.at),ms(task.deferred?.at));
 }
 
 const waitingForAnswer = task => task.kind === 'generation' && task.status === 'pending' &&
   task.waitingFor && !(Number.isSafeInteger(task.readyRevision) && task.readyRevision > 0);
 const taskActor = () => product.capabilities?.agents?.[0]?.name + '@' + product.user;
 
-const retryTime = at => new Date(at).toLocaleString([],{
+const deadlineTime = at => Number.isSafeInteger(at) && at > 0 && at <= 8640000000000000 && new Date(at).toLocaleString([],{
   month:'short',day:'numeric',hour:'numeric',minute:'2-digit',second:'2-digit',
 });
 
 function generationIssue(task) {
   if (task.status === 'pending') {
-    const at = retryAt(task);
-    return at ? 'Retry scheduled for ' + retryTime(at) : 'Retry pending';
+    const time = deadlineTime(generationDeadline(task));
+    return time ? 'Retry scheduled for ' + time : 'Retry pending';
   }
   switch (task.reason) {
     case 'predecessor_withdrawn': return 'Follow-up withdrawn';
@@ -211,6 +220,7 @@ function generationIssue(task) {
     case 'interrupted': return 'Generation interrupted';
     case 'declined': return 'Generation declined';
     case 'retry_limit': return 'Retry limit reached';
+    case 'poll_limit': return 'Reply check limit reached';
     case 'restart_limit': return 'Restart limit reached';
     default: return 'Generation failed';
   }
@@ -1917,7 +1927,7 @@ class Vrooms {
   worker = null;
   reader = new AnswerReader();
   scroll = new TranscriptScroll();
-  retryTimer = null;
+  deadlineTimer = null;
   pageHidden = false;
   files = null;
   drafts = new Map();
@@ -1933,8 +1943,8 @@ class Vrooms {
   }
 
   detachWorker() {
-    clearTimeout(this.retryTimer);
-    this.retryTimer = null;
+    clearTimeout(this.deadlineTimer);
+    this.deadlineTimer = null;
     this.worker?.close();
     this.worker = null;
   }
@@ -1951,28 +1961,29 @@ class Vrooms {
       this.worker.start();
     }
     if (this.worker && this.worker.element.parentNode !== heading) heading.append(this.worker.element);
-    this.syncRetries();
+    this.syncDeadlines();
   }
 
   // One timer for the visible room. A deadline only changes the local
-  // controls. A worker or an explicit Resume still has to claim the task.
-  syncRetries() {
-    clearTimeout(this.retryTimer);
-    this.retryTimer = null;
+  // controls. A worker or an explicit action still has to claim the task.
+  syncDeadlines() {
+    clearTimeout(this.deadlineTimer);
+    this.deadlineTimer = null;
     if (!this.current || mode !== 'vroom' || document.hidden || this.pageHidden) return;
     const now = Date.now();
     let next = Infinity;
-    for (const status of board.querySelectorAll('.room-retry')) {
+    for (const status of board.querySelectorAll('.room-retry, .room-poll')) {
       const at = Number(status.dataset.at);
-      const ready = at > 0 && now >= at;
-      const message = ready ? 'Retry due' : at ? 'Retry at ' + retryTime(at) : 'Retry pending';
+      const ready = globalThis.VroomPanes.generation_due(now,at);
+      const label = status.dataset.label, time = deadlineTime(at);
+      const message = label + (ready ? ' due' : time ? ' at ' + time : ' pending');
       if (status.textContent !== message) status.textContent = message;
       const resume = status.closest('.room-task').querySelector('.room-resume');
       if (resume) resume.disabled = !ready;
       if (at > now) next = Math.min(next,at);
     }
     if (Number.isFinite(next)) {
-      this.retryTimer = setTimeout(() => this.syncRetries(),Math.min(next - now,2147483647));
+      this.deadlineTimer = setTimeout(() => this.syncDeadlines(),Math.min(next - now,2147483647));
     }
   }
 
@@ -2179,6 +2190,7 @@ class Vrooms {
   taskProblem(id,fallback) {
     const task = this.current?.tasks?.find(t => t.id === id && t.kind === 'generation');
     if (task?.status === 'completed') return;
+    if (task?.status === 'pending' && task.deferred) return tell('Waiting for a reply. See Vroom tasks for details.');
     if (task?.status === 'pending' && task.retry) return tell('Retry scheduled. See Vroom tasks for details.');
     if (task?.status === 'failed') return tell(generationIssue(task) + '.',true);
     tell(fallback,true);
@@ -2186,10 +2198,8 @@ class Vrooms {
 
   async run(task) {
     if (busy || this.supervised() || !this.current?.tasks?.includes(task) || waitingForAnswer(task)) return;
-    if (task.kind === 'generation' && task.status === 'pending' && task.retry) {
-      const at = retryAt(task);
-      if (!at || Date.now() < at) return;
-    }
+    if (task.kind === 'generation' && task.status === 'pending' && (task.retry || task.deferred) &&
+        !globalThis.VroomPanes.generation_due(Date.now(),generationDeadline(task))) return;
     let problem;
     lock(true);
     try {
@@ -2725,7 +2735,10 @@ class Vrooms {
       } else {
         const interrupted = entry.interrupted && ['abort','fail','claim'].includes(entry.action);
         if (interrupted) content.append(this.partial(entry.interrupted,false));
+        const pollTime = deadlineTime(entry.pollAt);
         const title = entry.action === 'respond' ? (completionNotice(entry.result,true) || 'No text returned.') :
+          entry.action === 'deferred' ? (pollTime ? 'Reply check scheduled for ' + pollTime : 'Waiting for reply') :
+          entry.action === 'claim' && entry.poll === true ? 'Checking for reply' :
           entry.action === 'queue' ? 'Queued follow-up' : (interrupted || entry.retry || generations.has(entry.taskId) ? {
           claim:'Started generation',fail:generationIssue(entry),abort:'Aborted generation',
         } : {
@@ -2943,17 +2956,21 @@ class Vrooms {
       const active = ['pending','running'].includes(task.status);
       const waiting = waitingForAnswer(task);
       const retry = generation && task.status === 'pending' && task.retry;
-      const state = retry ? (retry.reason === 'interrupted' ? 'Generation interrupted' : 'Temporary error') :
+      const poll = generation && active && task.deferred;
+      const scheduled = retry || (poll && task.status === 'pending');
+      const state = poll ? (retry ? 'Retrying reply check' : scheduled ? 'Waiting for reply' : 'Checking for reply') :
+        retry ? (retry.reason === 'interrupted' ? 'Generation interrupted' : 'Temporary error') :
         generation && task.status === 'failed' ? generationIssue(task) : task.status;
       const label = waiting ? 'Waiting for previous answer' : task.readyRevision ? 'Follow-up ready' :
         task.reason === 'predecessor_withdrawn' ? generationIssue(task) : state + ' · Attempt ' + task.attempt;
       const item = node('div','room-task',node('strong','',generation ? 'Model · ' + task.provider : task.target),muted(label));
-      if (retry) {
-        const status = node('p','room-retry');
-        status.dataset.at = retryAt(task);
+      if (scheduled) {
+        const status = node('p',poll ? 'room-poll' : 'room-retry');
+        status.dataset.at = generationDeadline(task);
+        status.dataset.label = poll ? pollLabel(task) || 'Reply check' : 'Retry';
         status.setAttribute('role','status');
         item.append(status);
-      }
+      } else if (poll && pollLabel(task)) item.append(muted(pollLabel(task)));
       if (generation && task.prompt && active) {
         item.append(node('details','',node('summary','','Review prompt'),node('p','body',task.prompt)));
       }
@@ -2987,8 +3004,9 @@ class Vrooms {
         }
         if (followed.has(task.id)) item.append(muted('Stopping this task also withdraws its follow-ups.'));
         if (!waiting && !this.supervised() && approved && (task.status === 'pending' || Date.now() >= task.leaseUntil)) {
-          const resume = button(generation ? 'Resume generation' : 'Resume check',() => this.run(task),'room-resume');
-          resume.disabled = !!retry;
+          const resume = button(poll ? 'Check for reply' : generation ? 'Resume generation' : 'Resume check',
+            () => this.run(task),'room-resume');
+          resume.disabled = !!scheduled;
           actions.append(resume);
         }
         actions.append(button(waiting ? 'Withdraw follow-up' : generation ? 'Abort generation' : 'Abort check',

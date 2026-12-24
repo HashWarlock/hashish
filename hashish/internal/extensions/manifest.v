@@ -9,13 +9,15 @@ import json2
 // by capability name, never by a path, command, URL or caller-supplied option.
 pub struct Manifest {
 pub:
-	name           string
-	kind           string
-	input          map[string]json2.Any
-	output         map[string]json2.Any
-	digest         string
-	retry          map[string]json2.Any
-	context_window int
+	name            string
+	kind            string
+	input           map[string]json2.Any
+	output          map[string]json2.Any
+	digest          string
+	retry           map[string]json2.Any
+	context_window  int
+	max_polls       int
+	cancel_deferred bool
 }
 
 // The harness schema validates the protocol number, types and closed shape.
@@ -42,7 +44,22 @@ pub fn registry(policy map[string]json2.Any, tools []string, chains []string) !m
 			}
 			window = int(tokens)
 		}
-		worker := Manifest{name, kind, input, output, digest, retry, window}
+		mut polls := 0
+		if value := data['maxPolls'] {
+			limit, outside := schema.schema_integer(value)
+			if outside != 0 || limit < 1 || limit > 256 || 'retry' !in data {
+				return error('Model polling requires a bounded limit and a retry policy')
+			}
+			polls = int(limit)
+		}
+		mut cancel_deferred := false
+		if value := data['cancelDeferred'] {
+			if value !is bool || polls == 0 {
+				return error('Deferred cancellation requires a boolean and an approved poll limit')
+			}
+			cancel_deferred = value.bool()
+		}
+		worker := Manifest{name, kind, input, output, digest, retry, window, polls, cancel_deferred}
 		// A malformed model declaration must not fall back to ordinary tool
 		// execution, which would skip model-specific credential checks.
 		if (name.starts_with('ext.model-') || window != 0) && !worker.model_interface() {
@@ -55,6 +72,16 @@ pub fn registry(policy map[string]json2.Any, tools []string, chains []string) !m
 		workers[name] = worker
 	}
 	return workers
+}
+
+// Every deferred response and poll must use the reviewed model shape and
+// an explicit retry policy, even if that policy disables retries.
+fn (worker Manifest) can_poll() bool {
+	if worker.max_polls < 1 || worker.max_polls > 256 || !worker.model_interface() {
+		return false
+	}
+	schema.retry_policy(worker.retry) or { return false }
+	return true
 }
 
 // The caller sees only declared fields. Product identity for a connector

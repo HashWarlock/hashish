@@ -94,6 +94,10 @@ fn validate(args map[string]json2.Any, operation string) !int {
 			if 'retryPolicy' in args {
 				schema.retry_policy(field(args, 'retryPolicy'))!
 				names << 'retryPolicy'
+				if 'maxPolls' in args {
+					poll_limit(field(args, 'maxPolls'))!
+					names << 'maxPolls'
+				}
 			}
 			names
 		}

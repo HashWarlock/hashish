@@ -45,7 +45,7 @@ fn (h Harness) room_phase(host Host, phase telemetry.TaskPhase, id string, task_
 
 fn (p RoomPhase) record(checkpoint json2.Any) ! {
 	task := checkpoint.as_map()
-	p.trace.record_phase(p.agent, p.phase, str_field(task, 'status'), 'retry' in task, p.timer)!
+	p.trace.record_phase(p.agent, p.phase, str_field(task, 'status'), 'retry' in task || 'deferred' in task, p.timer)!
 	if p.phase == .request { p.stream.record(p.trace, p.agent)! }
 }
 
@@ -77,8 +77,8 @@ fn (p RoomPhase) fail(retryable bool) ! {
 	p.record(task)!
 }
 
-fn (p RoomPhase) model_failed(failure ModelFailure) ! {
-	task := durable.model_failed(p.root, p.product, p.actor, p.id, p.task_id, p.lease, failure) or {
+fn (p RoomPhase) model_failed(failure ModelFailure, hooks durable.GenerationHooks) ! {
+	task := durable.model_failed(p.root, p.product, p.actor, p.id, p.task_id, p.lease, failure, hooks) or {
 		p.record_abort()!
 		return err
 	}

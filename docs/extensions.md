@@ -93,6 +93,10 @@ Each request body, stdout and stderr is independently limited to 65,536 bytes. T
 
 The `ext.model-*` prefix requires a model tool with the closed request and reply shapes. An operator can approve an additional `stopReason` output and an optional `contextWindow` token count. Each changes the registry fingerprint. See [completion signals](vroom/completions.md) for the upgrade order, limits and zero-output receipts.
 
+### Deferred model replies
+
+A reviewed `maxPolls` limit from 1 through 256 enables [deferred replies](vroom/deferred.md). Include a retry policy even when retries are disabled. The host restricts this interface to leased Vroom generations. Initial requests include a host-issued request UUID. Later polls carry only this UUID. Set `cancelDeferred` to `true` to approve a separate five-second cancellation exchange after local settlement. See the [V example](../examples/extensions/deferred-model/README.md).
+
 ### Model progress
 
 An approved `ext.model-*` tool with the exact Vroom model interface can use [`extension.preview`](../sdk/extension/preview.v) before returning its usual reply. Each record starts with byte `0x1e`, followed by one compact JSON object and LF. For example, the object for a single increment could be

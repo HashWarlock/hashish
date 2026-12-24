@@ -13,8 +13,8 @@ pub fn submit(root string, product string, actor string, args map[string]json2.A
 	return write(root, product, actor, args, 'submit')!
 }
 
-pub fn abort(root string, product string, actor string, args map[string]json2.Any) !json2.Any {
-	return write(root, product, actor, args, 'abort')!
+pub fn abort(root string, product string, actor string, args map[string]json2.Any, hooks GenerationHooks) !json2.Any {
+	return write_attempt(root, product, actor, args, 'abort', 7, fn () ! {}, hooks)!
 }
 
 fn stored_task(snapshot chord.Snapshot, id string) !map[string]json2.Any {
@@ -44,6 +44,10 @@ fn edit_task(root string, product string, snapshot chord.Snapshot, mut summary m
 			if 'retryPolicy' in entry {
 				task['retryPolicy'] = field(entry, 'retryPolicy')
 				entry.delete('retryPolicy')
+			}
+			if 'maxPolls' in entry {
+				task['maxPolls'] = field(entry, 'maxPolls')
+				entry.delete('maxPolls')
 			}
 			task['inputRevision'] = snapshot.revision
 			for key in ['provider', 'prompt', 'contextDigest', 'policyDigest'] {
@@ -77,6 +81,8 @@ fn edit_task(root string, product string, snapshot chord.Snapshot, mut summary m
 	}
 	task.delete('lease')
 	task.delete('retry')
+	task.delete('providerRequestId')
+	task.delete('deferred')
 	task.delete('waitingFor')
 	task.delete('readyRevision')
 	task['status'] = 'aborted'
@@ -87,8 +93,8 @@ fn edit_task(root string, product string, snapshot chord.Snapshot, mut summary m
 	put['task-' + id] = task
 }
 
-pub fn claim(root string, product string, actor string, id string, task_id string) !json2.Any {
-	return checkpoint(root, product, actor, id, task_id, .claim, '', {}, false, 0)!
+pub fn claim(root string, product string, actor string, id string, task_id string, hooks GenerationHooks) !json2.Any {
+	return checkpoint(root, product, actor, id, task_id, .claim, '', {}, false, 0, hooks)!
 }
 
 pub fn complete(root string, product string, actor string, id string, task_id string, lease string,
@@ -117,6 +123,7 @@ enum Operation {
 	respond
 	fail
 	provider_error
+	deferred
 	interrupt
 }
 
@@ -124,7 +131,7 @@ enum Operation {
 // transaction, never execute a skill inside this loop. A fresh lease fences
 // every previous worker. A crash consumes one approved attempt.
 fn checkpoint(root string, product string, actor string, id string, task_id string, operation Operation,
-	lease string, result map[string]json2.Any, retryable bool, clock_ms i64) !json2.Any {
+	lease string, result map[string]json2.Any, retryable bool, clock_ms i64, hooks GenerationHooks) !json2.Any {
 	validate_scope(product)!
 	validate_actor(actor)!
 	validate_id(id)!
@@ -157,11 +164,10 @@ fn checkpoint(root string, product string, actor string, id string, task_id stri
 			if 'waitingFor' in task { return error('Vroom follow-up not placed') }
 			match claim_decision(task, owner, now)! {
 				1 {
-					task.delete('retry')
+					start_attempt(mut task, attempt, now)!
 					task['status'] = 'running'
 					task['lease'] = rand.uuid_v4()
 					task['leaseUntil'] = now + contracts.durable_lease(str_field(task, 'kind') == 'generation')
-					task['attempt'] = attempt + 1
 				}
 				2 {
 					if 'retryPolicy' in task {
@@ -189,7 +195,10 @@ fn checkpoint(root string, product string, actor string, id string, task_id stri
 			if operation in [.preview, .respond] && !progress_matches(task, result, operation == .respond) {
 				return error('Invalid Vroom generation progress')
 			}
-			if operation == .preview {
+			if operation == .deferred {
+				schedule_poll(mut task, now, number(field(result, 'delayMs'))!)!
+				if str_field(task, 'status') == 'failed' { action = 'fail' }
+			} else if operation == .preview {
 				task['preview'] = result
 			} else if operation in [.complete, .respond] {
 				if !contracts.durable_completion(str_field(task, 'kind'), action) {
@@ -212,6 +221,10 @@ fn checkpoint(root string, product string, actor string, id string, task_id stri
 		if str_field(task, 'status') != 'running' {
 			task.delete('lease')
 			task['leaseUntil'] = i64(0)
+		}
+		if str_field(task, 'status') !in ['running', 'pending'] {
+			task.delete('providerRequestId')
+			task.delete('deferred')
 		}
 		at := timestamp()
 		task['updatedAt'] = at
@@ -240,6 +253,8 @@ fn checkpoint(root string, product string, actor string, id string, task_id stri
 			entry['model'] = field(result, 'model')
 			entry['provider'] = field(task, 'provider')
 		}
+		if action == 'deferred' { entry['pollAt'] = field(field(task, 'deferred').as_map(), 'at') }
+		if action == 'claim' && 'deferred' in task { entry['poll'] = true }
 		if 'result' in task { entry['result'] = field(task, 'result') }
 		if 'reason' in task { entry['reason'] = field(task, 'reason') }
 		if 'retry' in task { entry['retry'] = field(task, 'retry') }
@@ -248,9 +263,12 @@ fn checkpoint(root string, product string, actor string, id string, task_id stri
 		update_queue(root, product, mut summary, task)!
 		// Retry a raced meter update against the same snapshot as the task.
 		if operation == .respond { put_usage(snapshot, meter, str_field(task, 'provider'), result, mut put)! }
-		commit_entry(root, product, digest(entry), snapshot.revision, mut summary, mut entry, mut put) or {
+		committed := commit_entry(root, product, digest(entry), snapshot.revision, mut summary, mut entry, mut put) or {
 			if err.msg() == 'Revision conflict' { continue }
 			return err
+		}
+		if !committed.duplicate && action == 'fail' && str_field(task, 'reason') in ['interrupted', 'poll_limit'] {
+			hooks.cancel_previous(snapshot, task_id)
 		}
 		return task
 	}

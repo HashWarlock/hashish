@@ -347,6 +347,16 @@ The [loopback check](../../test/integration/provider-completions.mjs) starts one
 
 [Raw samples](completion-ns.json) are in fixture order. Percentiles use nearest rank. These sequential runs shared the host with compiler work, so relative times reflect different workloads. Each native CI job records its own samples. Run `node test/integration/provider-completions.mjs` with Node 24 and the pinned V toolchain.
 
+## Deferred model turns
+
+The [source-pinned comparison](../../scripts/vroom-deferred-conformance.mjs) covers 56 poll schedules, 28 interrupted polls and six cancellation cases. [Durable tests](../../hashish/internal/durable/deferred_test.v) compare wake times and recovery decisions and check lease expiry, duplicate abort receipts and metering. The [signed-in flow](../../test/integration/generation.mjs) exercises a follow-up, a later edit, revoked access and an unavailable worker during cleanup.
+
+| Synthetic worker on Linux x86-64 | Pairs | p50 | p95 | p99 |
+| --- | ---: | ---: | ---: | ---: |
+| Start and poll | 32 | 14.370 ms | 53.715 ms | 56.673 ms |
+
+[Raw nanoseconds](deferred-ns.json) include two V processes, pipe I/O and scheduling on a shared host. The requested two-second wait, authorization, durable storage and provider latency fall outside the timed window. Percentiles use the nearest rank. With 32 pairs, p99 is the slowest pair. The [process test](../../test/integration/deferred-worker.mjs) also checks three cancellation receipts and 90 malformed requests separately. See the [setup and reproduction guide](deferred.md#observe-and-verify).
+
 ## Scheduled model retries
 
 The [pinned comparison](../../scripts/vroom-retry-conformance.mjs) executes Pi’s Durable request, interruption and retry phases with a simulated clock. It covers every HTTP status from 400 through 599 and 52 timing cases. Of those, 32 schedule another attempt and 20 finish. Run `node scripts/vroom-retry-conformance.mjs /path/to/pi --check` with Node 24. The [V tests](../../hashish/internal/durable/retry_test.v) compare the classifier, timestamps, terminal reasons and next attempt against the [fixture](../../hashish/internal/durable/testdata/pi-retry.json). The comparison also passes the status and a synthetic JSON diagnostic to the pinned Durable classifier with automatic compaction disabled.

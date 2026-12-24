@@ -29,7 +29,7 @@ fn update_attention(mut summary map[string]json2.Any, entry map[string]json2.Any
 	}
 	if action == 'fail' && str_field(entry, 'status') == 'failed' {
 		code := str_field(entry, 'reason')
-		summary['failureCode'] = if code in ['retry_limit', 'restart_limit', 'declined', 'interrupted', 'model_error'] {
+		summary['failureCode'] = if code in ['retry_limit', 'restart_limit', 'declined', 'interrupted', 'model_error', 'poll_limit'] {
 			code
 		} else {
 			'failed'

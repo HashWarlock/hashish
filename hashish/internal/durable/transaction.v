@@ -43,7 +43,7 @@ fn initial(product string, id string, actor string, at string) map[string]json2.
 // One immutable entry per successful commit, including intermediate task
 // checkpoints. Neither failed proposals nor uncommitted work reach readers.
 fn commit_entry(root string, product string, fingerprint string, revision int, mut summary map[string]json2.Any,
-	mut entry map[string]json2.Any, mut put map[string]json2.Any) !int {
+	mut entry map[string]json2.Any, mut put map[string]json2.Any) !chord.Receipt {
 	if revision >= 2147483647 { return error('Vroom revision exhausted') }
 	next := revision + 1
 	ensure_attention(root, product, mut summary)!
@@ -79,9 +79,8 @@ fn commit_entry(root string, product string, fingerprint string, revision int, m
 	if str_field(entry, 'action') in ['remove_file', 'move_file'] {
 		remove << file_key(str_field(entry, 'path'))
 	}
-	committed := chord.commit(root, product, str_field(summary, 'id'), revision, str_field(entry, 'requestId'),
+	return chord.commit(root, product, str_field(summary, 'id'), revision, str_field(entry, 'requestId'),
 		fingerprint, put, remove)!
-	return committed.revision
 }
 
 fn receipt(product string, args map[string]json2.Any, revision int) json2.Any {
@@ -169,7 +168,7 @@ fn write(root string, product string, actor string, args map[string]json2.Any, o
 }
 
 fn write_attempt(root string, product string, actor string, args map[string]json2.Any, operation string,
-	retries int, guard fn () !) !json2.Any {
+	retries int, guard fn () !, hooks GenerationHooks) !json2.Any {
 	validate_scope(product)!
 	validate_actor(actor)!
 	requested := validate(args, operation)!
@@ -268,11 +267,14 @@ fn write_attempt(root string, product string, actor string, args map[string]json
 	}
 	committed := commit_entry(root, product, fingerprint, revision, mut summary, mut entry, mut put) or {
 		if action == 'abort' && retries > 0 && err.msg() == 'Revision conflict' {
-			return write_attempt(root, product, actor, args, operation, retries - 1, guard)!
+			return write_attempt(root, product, actor, args, operation, retries - 1, guard, hooks)!
 		}
 		return err
 	}
-	return receipt(product, args, committed)
+	if action == 'abort' && !committed.duplicate {
+		hooks.cancel_previous(snapshot, str_field(args, 'taskId'))
+	}
+	return receipt(product, args, committed.revision)
 }
 
 pub fn apply(root string, product string, actor string, args map[string]json2.Any) !json2.Any {
