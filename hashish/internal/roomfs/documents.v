@@ -1,5 +1,6 @@
 module roomfs
 
+import encoding.utf16
 import encoding.utf8
 import hashish.internal.contracts
 import strings
@@ -10,10 +11,73 @@ pub:
 	new string
 }
 
+// All positions and lengths are in UTF-16 code units. Each half-open
+// interval refers to the text produced by the preceding steps.
+pub struct ChangeStep {
+pub:
+	start    int
+	end      int
+	inserted int
+}
+
+pub struct DocumentChange {
+pub:
+	units       int
+	after_units int
+	steps       []ChangeStep
+}
+
+// Count only validated UTF-8 and whole-scalar prefixes. Supplementary
+// characters have four bytes in UTF-8 and two code units in UTF-16.
+fn document_units(content string) int {
+	mut units := 0
+	mut pos := 0
+	for pos < content.len {
+		width := utf8_char_len(content[pos])
+		units += 1 + int(width == 4)
+		pos += width
+	}
+	return units
+}
+
+// Match Roam's commonStretch and changeOf in things/text-mutations.ts.
+// Find both runs before rounding either to a scalar boundary. A shared
+// high surrogate can constrain the suffix even when the prefix shrinks.
+pub fn whole_change(before string, after string) !DocumentChange {
+	if before.len > 4096 || after.len > 4096 || !utf8.validate_str(before) || !utf8.validate_str(after) {
+		return error('Invalid document source')
+	}
+	if before == after {
+		units := document_units(before)
+		return DocumentChange{units, units, []ChangeStep{}}
+	}
+	a := utf16.encode(before)
+	b := utf16.encode(after)
+	shorter := if a.len < b.len { a.len } else { b.len }
+	mut head := 0
+	for head < shorter && a[head] == b[head] { head++ }
+	mut tail := 0
+	for tail < shorter - head && a[a.len - 1 - tail] == b[b.len - 1 - tail] { tail++ }
+	if head > 0 && a[head - 1] >= 0xd800 && a[head - 1] <= 0xdbff { head-- }
+	if tail > 0 && a[a.len - tail] >= 0xdc00 && a[a.len - tail] <= 0xdfff { tail-- }
+	return DocumentChange{a.len, b.len, [ChangeStep{head, a.len - tail, b.len - tail - head}]}
+}
+
+pub fn replace_exact(content string, edits []Edit) !string {
+	result, _ := replace_edits(content, edits, false)!
+	return result
+}
+
+// Keep the exact edit intervals even when the final text could be
+// described by a shorter common stretch.
+pub fn replace_with_changes(content string, edits []Edit) !(string, DocumentChange) {
+	return replace_edits(content, edits, true)
+}
+
 // Each edit targets the text left by its predecessors. Search again one
 // byte after the match starts so overlapping matches also count. Valid
 // UTF-8 guarantees a complete needle never starts on a continuation byte.
-pub fn replace_exact(content string, edits []Edit) !string {
+fn replace_edits(content string, edits []Edit, track bool) !(string, DocumentChange) {
 	if !contracts.document_batch(true, edits.len) {
 		return error('Expected 1 to 100 document edits')
 	}
@@ -21,6 +85,7 @@ pub fn replace_exact(content string, edits []Edit) !string {
 		return error('Invalid document source')
 	}
 	mut result := content
+	mut steps := []ChangeStep{cap: if track { edits.len } else { 0 }}
 	for edit in edits {
 		if !contracts.document_replace(result.len, edit.old.len, edit.new.len)
 			|| !utf8.validate_str(edit.old) || !utf8.validate_str(edit.new) {
@@ -30,9 +95,15 @@ pub fn replace_exact(content string, edits []Edit) !string {
 		if _ := result.index_after(edit.old, at + 1) {
 			return error('Document text occurs more than once')
 		}
-		result = result[..at] + edit.new + result[at + edit.old.len..]
+		prefix := result[..at]
+		if track {
+			start := document_units(prefix)
+			steps << ChangeStep{start, start + document_units(edit.old), document_units(edit.new)}
+		}
+		result = prefix + edit.new + result[at + edit.old.len..]
 	}
-	return result
+	if !track { return result, DocumentChange{} }
+	return result, DocumentChange{document_units(content), document_units(result), steps}
 }
 
 pub struct Comment {

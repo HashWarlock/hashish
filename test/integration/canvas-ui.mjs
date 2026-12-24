@@ -3766,10 +3766,12 @@ async function openFileRoom(t,mobile = false) {
       return add(room,{action:'message',requestId,document,message:'<document-comments />'});
     }
     add(room,{action,path,destination,requestId});
-    if (action === 'edit_file') content = files.get(path).content.replace(edits[0].old,() => edits[0].new);
+    if (action === 'edit_file') {
+      content = edits.reduce((text,edit)=>text.replace(edit.old,()=>edit.new),files.get(path).content);
+    }
     if (action === 'put_file' || action === 'edit_file') {
-      files.set(path,{path,content,bytes:Buffer.byteLength(content),digest:digest((room.revision % 16).toString(16)),
-        revision:room.revision});
+      const digest = 'sha256:'+createHash('sha256').update(content).digest('hex');
+      files.set(path,{path,content,bytes:Buffer.byteLength(content),digest,revision:room.revision});
     } else if (action === 'move_file') {
       files.set(destination,{...files.get(path),path:destination,revision:room.revision});
       files.delete(path);
@@ -4410,6 +4412,262 @@ test('Markdown review anchors stay bound to a saved version through concurrent e
   await el('files').click();
   await page.locator('#lifecycle-content[readonly]').waitFor();
   assert.equal(await page.locator('.file-comments').count(),0);
+});
+
+// Supply tracking metadata only for these saves. The fixtures above also
+// exercise older file history with no change records.
+function changePassage({commit,files,room,path},action,...changes) {
+  const before = files.get(path);
+  let content = before.content;
+  const edits = [], steps = [];
+  for(const [from,to,inserted] of changes) {
+    const old = content.slice(from,to);
+    if(action==='edit_file') {
+      assert.ok(old && content.indexOf(old)===from && content.lastIndexOf(old)===from);
+      edits.push({old,new:inserted});
+    }
+    steps.push([from,to,inserted.length]);
+    content = content.slice(0,from) + inserted + content.slice(to);
+  }
+  if(action === 'edit_file') {
+    commit({action,path,hash:before.digest,edits});
+  } else {
+    assert.equal(action,'put_file');
+    assert.equal(steps.length,1);
+    commit({action,path,content});
+  }
+  const after = files.get(path), entry = room.entries.at(-1);
+  assert.equal(after.content,content);
+  entry.anchorChange = {before:before.revision,fromHash:before.digest,toHash:after.digest,
+    units:before.content.length,afterUnits:content.length,steps};
+  if(action === 'edit_file') Object.assign(entry,{hash:before.digest,editDigest:after.digest});
+  return entry;
+}
+
+async function blockedPassages({page,el}) {
+  assert.ok(await el('comment-send').isDisabled());
+  assert.equal(await page.locator('#lifecycle-comment-reanchor:enabled').count(),0);
+  assert.equal(await page.locator('.file-comments button:enabled').filter({hasText:/^Use revision /}).count(),0);
+}
+
+test('Markdown passage tracking previews UTF-16 ranges across revisions before explicit mobile consent',async t=>{
+  const source = 'Cutoff\r\nRoute 🚚 north by Friday.\r\nOwner Zoë';
+  const f = await openMarkdown(t,source,true);
+  const {page,room,comment,el,files,path,add,reopen,requests} = f;
+  const displayed = await el('content').inputValue();
+  await comment(displayed.indexOf('Route'),displayed.indexOf('.')+1,'Check the route');
+  const [,first] = await storedReview(page);
+  await comment(displayed.indexOf('Zoë'),displayed.length,'Confirm the owner');
+  const [,original] = await storedReview(page,first);
+  changePassage(f,'put_file',[0,0,'Dispatch 📦\r\n']);
+  add(room,{action:'message',message:'Owner confirmed'});
+  const north = files.get(path).content.indexOf('north');
+  changePassage(f,'edit_file',[north,north+5,'west 🧭']);
+  add(room,{action:'message',message:'Updated the itinerary'});
+  // The saved review already identifies the original file. Only the
+  // consecutive later entries through the most recent file save are needed.
+  room.entries = room.entries.filter(e=>e.revision>2);
+  await reopen();
+  const updated = 'Route 🚚 west 🧭 by Friday.';
+  const accept = el('comment-reanchor');
+  await accept.waitFor();
+  assert.equal(await accept.innerText(),'Use updated passages');
+  assert.ok(await el('comment-send').isDisabled());
+  assert.deepEqual(await page.locator('.review-list .review-quote').allTextContents(),[updated,'Zoë']);
+  await page.getByRole('button',{name:/Show passage/}).first().tap();
+  const selection = await el('content').evaluate(field=>[field.selectionStart,field.selectionEnd]);
+  const start = (await el('content').inputValue()).indexOf(updated);
+  assert.deepEqual(selection,[start,start+updated.length]);
+  assert.ok(await el('comment-send').isDisabled());
+  assert.ok(await page.locator('#board').evaluate(board=>board.scrollWidth<=board.clientWidth));
+  await accept.tap();
+  await storedReview(page,original);
+  await reopen();
+  assert.equal(await accept.count(),0);
+  assert.ok(await el('comment-send').isEnabled());
+  assert.equal(requests.filter(r=>r.tool==='vroom.write').length,0);
+  const {content,digest:hash} = files.get(path), revision = room.revision;
+  await el('comment-send').tap();
+  await page.getByText('Comments sent to the conversation.').waitFor();
+  const writes = requests.filter(r=>r.tool==='vroom.write');
+  assert.equal(writes.length,1);
+  assert.deepEqual(writes[0].args,{id:room.id,path,action:'comment_file',hash,revision,
+    requestId:writes[0].args.requestId,comments:[
+      {start:content.indexOf(updated),end:content.indexOf(updated)+updated.length,text:'Check the route'},
+      {start:content.indexOf('Zoë'),end:content.length,text:'Confirm the owner'},
+    ]});
+  await noStoredReviews(page);
+});
+
+test('Markdown passage tracking keeps deleted notes detached after identical text returns',async t=>{
+  const f = await openMarkdown(t,'Drop this\nKeep Friday');
+  const {page,comment,btn,el,reopen,requests} = f;
+  await comment(0,9,'Copy this before deleting');
+  const [,first] = await storedReview(page);
+  await comment(10,21,'Confirm the date');
+  await storedReview(page,first);
+  changePassage(f,'edit_file',[0,9,'']);
+  changePassage(f,'put_file',[0,0,'Drop this']);
+  await reopen();
+  const deleted = page.locator('.review-list li').first();
+  await deleted.getByText(/Passage deleted/).waitFor();
+  assert.equal(await deleted.locator('.review-quote').textContent(),'Drop this');
+  assert.equal(await deleted.locator('.body').textContent(),'Copy this before deleting');
+  await blockedPassages(f);
+  await btn('Remove comment 1').click();
+  assert.equal(await page.locator('.review-list li').count(),1);
+  assert.equal(await page.locator('.review-list .review-quote').textContent(),'Keep Friday');
+  assert.ok(await el('comment-send').isDisabled());
+  await el('comment-reanchor').click();
+  await el('comment-send').click();
+  await page.getByText('Comments sent to the conversation.').waitFor();
+  const writes = requests.filter(r=>r.tool==='vroom.write');
+  assert.equal(writes.length,1);
+  assert.deepEqual(writes[0].args.comments,[{start:10,end:21,text:'Confirm the date'}]);
+  await noStoredReviews(page);
+});
+
+test('Markdown passage tracking follows a shortened suffix through ordered replacements and an edge insertion',async t=>{
+  const f = await openMarkdown(t,'Route west!\nOwner');
+  const {page,comment,reopen,el,requests} = f;
+  await comment(0,10,'Check the direction');
+  await storedReview(page);
+  // The second replacement targets the new end of the first. The next
+  // save inserts text at that end before the reviewer accepts either edit.
+  changePassage(f,'edit_file',[5,10,''],[5,6,' east']);
+  await reopen();
+  assert.equal(await page.locator('.review-list .review-quote').textContent(),'Route east');
+  assert.ok(await el('comment-send').isDisabled());
+  changePassage(f,'put_file',[10,10,' 🧭']);
+  await reopen();
+  assert.equal(await page.locator('.review-list .review-quote').textContent(),'Route east 🧭');
+  await el('comment-reanchor').click();
+  await el('comment-send').click();
+  await page.getByText('Comments sent to the conversation.').waitFor();
+  const writes = requests.filter(r=>r.tool==='vroom.write');
+  assert.equal(writes.length,1);
+  assert.deepEqual(writes[0].args.comments,[{start:0,end:13,text:'Check the direction'}]);
+});
+
+test('Markdown passage tracking blocks an oversized updated review until the large quote is removed',async t=>{
+  const f = await openMarkdown(t,'Cost forecast\nOwner');
+  const {page,comment,reopen,el,btn,requests} = f;
+  await comment(0,13,'Budget check');
+  const [,first] = await storedReview(page);
+  await comment(14,19,'Confirm the owner');
+  await storedReview(page,first);
+  // The source fits in the file limit. XML escaping expands the quote.
+  const expanded = '&'.repeat(800);
+  changePassage(f,'edit_file',[5,13,expanded]);
+  await reopen();
+  await page.getByText(/updated review exceeds 4,096 bytes/).waitFor();
+  assert.equal(await page.locator('.review-list .review-quote').first().textContent(),'Cost '+expanded);
+  await blockedPassages(f);
+  await btn('Remove comment 1').click();
+  assert.ok(await el('comment-send').isDisabled());
+  await el('comment-reanchor').click();
+  await el('comment-send').click();
+  await page.getByText('Comments sent to the conversation.').waitFor();
+  const writes = requests.filter(r=>r.tool==='vroom.write');
+  assert.equal(writes.length,1);
+  assert.deepEqual(writes[0].args.comments,[{start:806,end:811,text:'Confirm the owner'}]);
+});
+
+test('Markdown passage tracking refuses a moved or recreated file even when its path and digest match',async t=>{
+  const source = 'Owner review';
+  const f = await openMarkdown(t,source);
+  const {page,files,path,comment,commit,reopen,el,btn,requests} = f;
+  const hash = files.get(path).digest;
+  await comment(0,5,'Who is the owner?');
+  await storedReview(page);
+  const other = 'design/owner.md';
+  commit({action:'move_file',path,destination:other});
+  commit({action:'move_file',path:other,destination:path});
+  await reopen();
+  await blockedPassages(f);
+  assert.equal(await page.locator('.review-list .body').textContent(),'Who is the owner?');
+  commit({action:'remove_file',path});
+  commit({action:'put_file',path,content:source});
+  assert.equal(files.get(path).digest,hash);
+  await reopen();
+  await blockedPassages(f);
+  assert.equal(await page.locator('.review-list .review-quote').textContent(),'Owner');
+  await btn('Clear comments').click();
+  await noStoredReviews(page);
+  await reopen();
+  assert.equal(await el('comment-send').count(),0);
+  assert.ok(await el('comment').isEnabled());
+  assert.equal(requests.filter(r=>r.tool==='vroom.write').length,0);
+});
+
+test('Markdown passage tracking rejects missing history and malformed changes without replacing the saved quote',async t=>{
+  const f = await openMarkdown(t,'Check arrival');
+  const {page,room,comment,add,reopen,requests} = f;
+  await comment(0,13,'Confirm arrival');
+  const saved = await storedReview(page);
+  add(room,{action:'message',message:'Next shift'});
+  changePassage(f,'edit_file',[6,13,'departure']);
+  const chain = room.entries.filter(e=>e.revision>2);
+  for(const damage of [
+    rows=>rows.shift(),
+    (_,e)=>delete e.anchorChange,
+    (_,e)=>{e.anchorChange.before=3},
+    (_,e)=>{e.anchorChange.fromHash=digest('a')},
+    (_,e)=>{e.editDigest=digest('b')},
+    (_,e)=>{e.anchorChange.afterUnits++},
+    (_,e)=>{e.anchorChange.steps=[[6,19,15]]},
+  ]) {
+    room.entries = structuredClone(chain);
+    damage(room.entries,room.entries.at(-1));
+    await reopen();
+    await blockedPassages(f);
+    assert.equal(await page.locator('.review-list .review-quote').textContent(),'Check arrival');
+    assert.deepEqual(await storedReview(page),saved);
+  }
+  room.entries = chain;
+  f.files.get(f.path).content = 'Check different';
+  await reopen();
+  await blockedPassages(f);
+  assert.equal(await page.locator('.review-list .review-quote').textContent(),'Check arrival');
+  assert.equal(requests.filter(r=>r.tool==='vroom.write').length,0);
+});
+
+test('Markdown passage tracking revokes stale preview controls and erases drafts on access loss',async t=>{
+  const f = await openMarkdown(t,'Check costs');
+  const {page,product,comment,el,requests} = f;
+  await comment(0,11,'Review forecast');
+  await storedReview(page);
+  changePassage(f,'edit_file',[6,11,'budget']);
+  await page.locator('#refresh').click();
+  const stale = await el('comment-reanchor').elementHandle();
+  assert.equal(await page.locator('.review-list .review-quote').textContent(),'Check budget');
+  product.permissions = product.permissions.filter(p=>p!=='vroom.write');
+  await page.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));
+  await el('content').waitFor({state:'detached'});
+  await stale.evaluate(button=>button.click());
+  await noStoredReviews(page);
+  assert.doesNotMatch(await page.locator('body').textContent(),/Review forecast/);
+  await el('files').click();
+  await page.locator('#lifecycle-content[readonly]').waitFor();
+  assert.equal(await page.locator('.file-comments').count(),0);
+  assert.equal(requests.filter(r=>r.tool==='vroom.write').length,0);
+});
+
+test('Markdown passage tracking keeps an unconfirmed send frozen across later edits',async t=>{
+  const f = await unconfirmedReview(t);
+  const {page,room,add,reopen,retry,request,requests,el} = f;
+  add(room,{action:'message',message:'An unavailable entry'});
+  room.entries.pop();
+  changePassage(f,'edit_file',[6,7,'8']);
+  await reopen();
+  await retry.waitFor();
+  assert.ok(await retry.isEnabled());
+  assert.equal(await el('comment-reanchor').count(),0);
+  assert.deepEqual(await page.locator('.review-list .review-quote').allTextContents(),['Truck 4','Route B']);
+  await retry.click();
+  await page.getByText(/Change not confirmed/).waitFor();
+  assert.deepEqual(requests.filter(r=>r.tool==='vroom.write'),[request]);
+  assert.ok(await retry.isEnabled());
 });
 
 test('mobile Markdown reviews bound XML, protect the session link and avoid splitting surrogate pairs',async t => {

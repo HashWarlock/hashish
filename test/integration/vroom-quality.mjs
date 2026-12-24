@@ -277,7 +277,7 @@ async function browserCheck({ href, post }) {
     await page.waitForFunction(()=>document.querySelector('#lifecycle-content')?.value.includes('10 minutes'));
     await page.setViewportSize({width:1440,height:1280});
     const reviews = [['Parcel Support','Confirm weekend staffing.'],['10 minutes','Measure from the first missed cutoff.']];
-    for (const [selection,note] of reviews) {
+    for (const [selection,note] of [...reviews,['Delivery operations','Confirm the owner.']]) {
       await selectText(selection);
       await page.locator('#lifecycle-comment').click();
       await page.locator('#lifecycle-comment-text').fill(note);
@@ -286,7 +286,19 @@ async function browserCheck({ href, post }) {
       await page.waitForFunction(old=>sessionStorage.length === 1 &&
         sessionStorage.getItem(sessionStorage.key(0)) !== old,previous);
     }
-    const originalRevision = (await post('vroom.read',{id:roomId})).revision;
+    // A second authorized client commits a full save and an ordered
+    // edit. The browser has the old offsets in its private review.
+    const priorFile = (await post('vroom.read',{id:roomId})).revision;
+    const path = 'plan/outcome.md';
+    const content = '🚚 Weekend handoffs\n\n' + text.replace('15 minutes','10 minutes');
+    await post('vroom.write',{action:'put_file',id:roomId,path,content,revision:priorFile,requestId:randomUUID()});
+    const version = await post('vroom.read',{id:roomId,path,revision:priorFile+1});
+    const edits = [{old:' Support',new:' Weekend Support'},{old:'Delivery operations',new:'Field operations'}];
+    await post('vroom.write',{action:'edit_file',id:roomId,path,edits,hash:version.digest,
+      revision:priorFile+1,requestId:randomUUID()});
+    const originalRevision = priorFile+2;
+    const updated = edits.reduce((s,e)=>s.replace(e.old,e.new),content);
+    reviews[0][0] = 'Parcel Weekend Support';
     // Reload the real V host. A stripped link alone grants no access.
     await page.reload();
     await page.locator('#notice').filter({hasText:/private link/i}).waitFor();
@@ -296,6 +308,17 @@ async function browserCheck({ href, post }) {
     await search.fill(roomAddress);
     await search.press('Enter');
     await page.locator('#lifecycle-files').click();
+    const consent = page.locator('#lifecycle-comment-reanchor');
+    await consent.waitFor();
+    assert.ok(await page.locator('#lifecycle-comment-send').isDisabled());
+    assert.ok(await consent.isDisabled());
+    await page.getByText('Passage deleted',{exact:true}).waitFor();
+    assert.deepEqual(await page.locator('.review-list .review-quote').allTextContents(),
+      ['Parcel Weekend Support','10 minutes','Delivery operations']);
+    await page.locator('.review-list').scrollIntoViewIfNeeded();
+    await capture('vroom-review-moved');
+    await button('Remove comment 3').click();
+    await consent.click();
     await page.locator('#lifecycle-comment-send').scrollIntoViewIfNeeded();
     assert.deepEqual(await page.locator('.review-list .body').allTextContents(),reviews.map(([,n])=>n));
     assert.equal((await post('vroom.read',{id:roomId})).revision,originalRevision);
@@ -307,6 +330,9 @@ async function browserCheck({ href, post }) {
     await page.getByText('Comments sent to the conversation.',{exact:true}).waitFor();
     assert.equal(await page.evaluate(()=>sessionStorage.length),0);
     const sent = (await write).postDataJSON().args;
+    assert.deepEqual(sent.comments,reviews.map(([words,note])=>({
+      start:updated.indexOf(words),end:updated.indexOf(words)+words.length,text:note,
+    })));
     const replay = await post('vroom.write',sent);
     assert.equal(replay.requestId,sent.requestId);
     assert.equal(replay.revision,originalRevision+1);
@@ -322,7 +348,8 @@ async function browserCheck({ href, post }) {
     await review.locator('.review-open').click();
     const source = page.locator('#reviewed-source');
     await source.waitFor();
-    assert.equal(await source.textContent(),text.replace('15 minutes','10 minutes'));
+    assert.equal(await source.textContent(),updated);
+    console.log('Signed-in Markdown movement, deletion and reviewed version passed');
     assert.deepEqual(await source.locator('mark').allTextContents(),reviews.map(([s])=>s));
     await capture('vroom-review-source');
     await button('Close dialog').click();

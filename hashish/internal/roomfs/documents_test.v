@@ -1,5 +1,60 @@
 module roomfs
 
+import encoding.utf16
+import json2
+
+struct AnchorExample {
+	before string
+	after  string
+	edits  []Edit
+	steps  []ChangeStep
+}
+
+// Read the two source-to-span sections of the shared browser fixture.
+struct AnchorExamples {
+	revision string
+	whole    []AnchorExample
+	replace  []AnchorExample
+}
+
+fn test_pinned_markdown_change_coordinates() ! {
+	raw := $embed_file('@VMODROOT/hashish/internal/roomfs/testdata/pi-anchors.json').to_string()
+	examples := json2.decode[AnchorExamples](raw)!
+	assert examples.revision == '24110871cb139a4a4cfb77fcec32cc6ceb147708'
+	assert examples.whole.len == 15 && examples.replace.len == 7
+	for sample in examples.whole {
+		change := whole_change(sample.before, sample.after)!
+		assert change.units == utf16.encode(sample.before).len
+		assert change.after_units == utf16.encode(sample.after).len
+		assert change.steps == sample.steps
+	}
+	for sample in examples.replace {
+		result, change := replace_with_changes(sample.before, sample.edits)!
+		assert result == sample.after
+		assert change.units == utf16.encode(sample.before).len
+		assert change.after_units == utf16.encode(sample.after).len
+		assert change.steps == sample.steps
+	}
+}
+
+fn test_markdown_changes_preserve_whole_scalars_and_bound_the_source() ! {
+	for invalid in ['x'.repeat(4097), [u8(0xed), 0xa0, 0x80].bytestr()] {
+		if _ := whole_change(invalid, 'ok') { assert false }
+		if _ := whole_change('ok', invalid) { assert false }
+	}
+	full := '🌕'.repeat(1024)
+	assert whole_change(full, full)! == DocumentChange{2048, 2048, []ChangeStep{}}
+	assert whole_change('🗻', '🗼🗻')!.steps == [ChangeStep{0, 2, 4}]
+	assert whole_change('A🌕A', 'AA')!.steps == [ChangeStep{1, 3, 0}]
+	assert whole_change('e\u0301', 'é')!.steps == [ChangeStep{0, 2, 1}]
+	edits := []Edit{len: 100, init: Edit{'🌕', 'a🌕'}}
+	result, change := replace_with_changes('🌕', edits)!
+	assert result == 'a'.repeat(100) + '🌕'
+	assert change.units == 2 && change.after_units == 102
+	assert change.steps.len == 100
+	assert change.steps[99] == ChangeStep{99, 101, 3}
+}
+
 fn edits_refused(source string, edits []Edit) {
 	if _ := replace_exact(source, edits) {
 		assert false, 'Unexpected document edit'

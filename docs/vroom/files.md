@@ -52,11 +52,25 @@ Use `vroom.read` with `id` and `files: true` to get the manifest, or `id` and `p
 3. Choose **Send comments** to post one searchable message to the Vroom. Product readers see the passages and notes. They can enter agent context like other untrusted messages. This action makes no model request.
 4. In the conversation select **Open reviewed version**. Vroom reads the original file at the reviewed revision and highlights the selections. A comment inherited from a fork opens the source room’s version. If the source is unavailable, the dialog withholds the file.
 
-To change a saved passage, select it and choose **Replace**. Choose enough surrounding text to make the match unique. **Apply replacement** writes a new revision. An empty replacement removes that passage. Save or discard ordinary file edits before reviewing. If someone edits the file while you write a comment, select the passage again on the new version. When only the room revision changed, check the draft before accepting the newer revision.
+To change a saved passage, select it and choose **Replace**. Choose enough surrounding text to make the match unique. **Apply replacement** writes a new revision. An empty replacement removes that passage. Save or discard ordinary file edits before reviewing. When only the room revision changed, check the draft before accepting the newer revision.
+
+### Review updated passages
+
+If someone changes the saved file after you choose **Add comment**, Vroom checks where your passages moved. Follow the steps below before sending.
+
+1. Review the updated quotes. Choose **Show passage** to select the corresponding text in the saved file.
+2. If a passage was deleted, copy any note you want to keep. Remove that comment and select a new passage if necessary. Reintroducing identical words cannot restore a deleted selection.
+3. Choose **Use updated passages** to apply the preview to your private draft. This does not publish it. Choose **Send comments** to share the updated quotes.
+
+A whole-file save treats the span between the common prefix and suffix as one replacement. Editing distant parts in a single save can therefore remove an intervening selection. Exact replacements follow the supplied changes in order. For example, replacing the final word in “Parcel Support” with “Weekend Support” updates the preview to “Parcel Weekend Support”. Replacing the entire passage deletes its original selection.
+
+Tracking requires a verified file and a continuous sequence of saved changes in the same room at the same path. After a move, removal, recreation or a save from an older host without edit positions, copy the notes and select the passages again. An unconfirmed send retains the original offsets and request ID.
+
+The V host records `anchorChange` on updates to existing Markdown files. Each entry identifies the previous file revision, both digests, both UTF-16 lengths and the ordered changes. A step stores the start, exclusive end and inserted length in UTF-16 units at that point. The coordinates disclose edit positions and sizes to authorized transcript readers. They contain no file text, replacement strings or private notes.
 
 ### Recover a Markdown review
 
-If you reload the page, reopen the **original private link** from the running map command in the same browser tab. Open the Vroom and choose **Lifecycle files**. Access is checked again. A draft belongs to the original user, agent, product, room and file. An unchanged file may need your consent to use a later room revision. If the saved file changed, copy your notes and select the passages again.
+If you reload the page, reopen the **original private link** from the running map command in the same browser tab. Open the Vroom and choose **Lifecycle files**. Access is checked again. A draft belongs to the original user, agent, product, room and file. An unchanged file may need your consent to use a later room revision. If the saved file changed, [review the updated passages](#review-updated-passages).
 
 * **Retry send** repeats the exact request, including its original revision. Vroom never posts recovered notes automatically. A matching local entry or receipt clears the draft. A competing commit at the expected revision lets you edit the notes again.
 * **Clear comments** removes the local copy. It cannot recall a posted message. A send with no confirmation stays locked until you retry it, clear it or Vroom verifies what happened.

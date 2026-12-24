@@ -1,0 +1,59 @@
+{
+  "revision": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "whole": [
+    {"before":"abc","after":"abc","steps":[]},
+    {"before":"","after":"","steps":[]},
+    {"before":"","after":"first","steps":[{"start":0,"end":0,"inserted":5}]},
+    {"before":"last","after":"","steps":[{"start":0,"end":4,"inserted":0}]},
+    {"before":"abc","after":"xabc","steps":[{"start":0,"end":0,"inserted":1}]},
+    {"before":"abc","after":"abcx","steps":[{"start":3,"end":3,"inserted":1}]},
+    {"before":"abc","after":"axc","steps":[{"start":1,"end":2,"inserted":1}]},
+    {"before":"ababa","after":"abXaba","steps":[{"start":2,"end":2,"inserted":1}]},
+    {"before":"one\r\ntwo","after":"one\ntwo","steps":[{"start":3,"end":4,"inserted":0}]},
+    {"before":"a😀b","after":"a🧩b","steps":[{"start":1,"end":3,"inserted":2}]},
+    {"before":"🗻","after":"🗼🗻","steps":[{"start":0,"end":2,"inserted":4}]},
+    {"before":"𐀏x","after":"𐐏x","steps":[{"start":0,"end":2,"inserted":2}]},
+    {"before":"x👩‍🔧y","after":"x👩‍✈️y","steps":[{"start":4,"end":6,"inserted":2}]},
+    {"before":"é","after":"é","steps":[{"start":0,"end":2,"inserted":1}]},
+    {"before":"a\tb","after":"a中\tb","steps":[{"start":1,"end":1,"inserted":1}]}
+  ],
+  "replace": [
+    {"before":"abc","edits":[{"old":"b","new":"b"}],"after":"abc","steps":[{"start":1,"end":2,"inserted":1}]},
+    {"before":"abc","edits":[{"old":"abc","new":""}],"after":"","steps":[{"start":0,"end":3,"inserted":0}]},
+    {"before":"# Plan\r\nShip","edits":[{"old":"Ship","new":"Test"},{"old":"Plan","new":"Draft"}],"after":"# Draft\r\nTest","steps":[{"start":8,"end":12,"inserted":4},{"start":2,"end":6,"inserted":5}]},
+    {"before":"a😀b","edits":[{"old":"😀","new":"x"},{"old":"xb","new":"🙂!"},{"old":"a","new":""}],"after":"🙂!","steps":[{"start":1,"end":3,"inserted":1},{"start":1,"end":3,"inserted":3},{"start":0,"end":1,"inserted":0}]},
+    {"before":"abcde","edits":[{"old":"d","new":"xy"},{"old":"e","new":"!"},{"old":"a","new":"🐝"}],"after":"🐝bcxy!","steps":[{"start":3,"end":4,"inserted":2},{"start":5,"end":6,"inserted":1},{"start":0,"end":1,"inserted":2}]},
+    {"before":"abcde","edits":[{"old":"bcd","new":""},{"old":"a","new":"abcd"}],"after":"abcde","steps":[{"start":1,"end":4,"inserted":0},{"start":0,"end":1,"inserted":4}]},
+    {"before":"éxy","edits":[{"old":"é","new":"é"},{"old":"xy","new":"\n"},{"old":"\n","new":"xy"},{"old":"é","new":"é"}],"after":"éxy","steps":[{"start":0,"end":1,"inserted":2},{"start":2,"end":4,"inserted":1},{"start":2,"end":3,"inserted":2},{"start":0,"end":2,"inserted":1}]}
+  ],
+  "walks": [
+    {"name":"insert before first and after last","units":5,"start":1,"end":4,"steps":[{"from":1,"to":1,"inserted":2,"expected":24582},{"from":6,"to":6,"inserted":2,"expected":24582}]},
+    {"name":"insert and remove inside","units":5,"start":1,"end":4,"steps":[{"from":2,"to":2,"inserted":2,"expected":8198},{"from":2,"to":4,"inserted":0,"expected":8196}]},
+    {"name":"replace first and insert at new start","units":5,"start":1,"end":4,"steps":[{"from":1,"to":2,"inserted":2,"expected":24581},{"from":3,"to":3,"inserted":1,"expected":32774}]},
+    {"name":"replace last and append twice","units":5,"start":1,"end":4,"steps":[{"from":3,"to":4,"inserted":2,"expected":33562629},{"from":5,"to":5,"inserted":1,"expected":33562630},{"from":6,"to":6,"inserted":1,"expected":33562631}]},
+    {"name":"delete final ID then replace outside","units":5,"start":1,"end":4,"steps":[{"from":3,"to":4,"inserted":0,"expected":33562627},{"from":3,"to":4,"inserted":2,"expected":33562629}]},
+    {"name":"delete then reinsert identical length","units":5,"start":1,"end":4,"steps":[{"from":1,"to":4,"inserted":0,"expected":0},{"from":1,"to":1,"inserted":3,"expected":0}]},
+    {"name":"replace entire selection","units":5,"start":1,"end":4,"steps":[{"from":1,"to":4,"inserted":3,"expected":0}]},
+    {"name":"new interior text survives both original boundaries","units":5,"start":1,"end":4,"steps":[{"from":2,"to":2,"inserted":2,"expected":8198},{"from":1,"to":2,"inserted":0,"expected":8197},{"from":3,"to":5,"inserted":0,"expected":33562627},{"from":3,"to":3,"inserted":1,"expected":33562628}]},
+    {"name":"live last unit at limit","units":4096,"start":4095,"end":4096,"steps":[{"from":0,"to":0,"inserted":0,"expected":33550336},{"from":4095,"to":4096,"inserted":0,"expected":0}]},
+    {"name":"deleted edge at limit","units":4096,"start":4094,"end":4096,"steps":[{"from":4095,"to":4096,"inserted":0,"expected":67096575},{"from":0,"to":0,"inserted":1,"expected":67104768},{"from":4096,"to":4096,"inserted":0,"expected":67104768}]}
+  ],
+  "sweeps": [
+    {"units":1,"gone":0,"count":9,"deleted":3,"marked":0,"sha256":"557d458313d382971381966f10e9dae7c3e6bc33d5ade8d5008b3c02038ef045"},
+    {"units":1,"gone":1,"count":9,"deleted":3,"marked":6,"sha256":"87aeb8ab2304fc63e7f296538cfdb5c9b2f773d5480837db6173707731cc36bd"},
+    {"units":2,"gone":0,"count":54,"deleted":15,"marked":3,"sha256":"9ae2b01621ec0e005a5e7c7a7e6a89c41c2f37f95785cbf44ed21571a09c92df"},
+    {"units":2,"gone":1,"count":54,"deleted":15,"marked":39,"sha256":"9a35a953c7ec15955e428a083c512152d154977da0cae7d108c40e55b8d45e10"},
+    {"units":3,"gone":0,"count":180,"deleted":45,"marked":15,"sha256":"6f84980566397d40e365826ec4d09b064d0a156bac9951d0e37e30047021bd39"},
+    {"units":3,"gone":1,"count":180,"deleted":45,"marked":135,"sha256":"19fb634e2c5b52e07e413177569e979c6f6f670749a859b1117652aec95750b7"},
+    {"units":4,"gone":0,"count":450,"deleted":105,"marked":45,"sha256":"e5057c610bca9911eaee67d4f7371303b77eb85726edfaf1d7fe2ac7046ef2cb"},
+    {"units":4,"gone":1,"count":450,"deleted":105,"marked":345,"sha256":"8a9e09189720ac752eff1584ab9760700d4396f35fb7ecc1ec3fbec5d3f57efc"},
+    {"units":5,"gone":0,"count":945,"deleted":210,"marked":105,"sha256":"e216a3c4167115da918c46fd09e175b08397b034d239824115024a80e1f50ad3"},
+    {"units":5,"gone":1,"count":945,"deleted":210,"marked":735,"sha256":"faf71b880357d98ac05f41d0af487f6f4d15b1a9be5537f8f82cde9feac50589"},
+    {"units":6,"gone":0,"count":1764,"deleted":378,"marked":210,"sha256":"a4d6b756e37fa8718421d163a4bc5bfa475415946fcc017ace348ce068d140f1"},
+    {"units":6,"gone":1,"count":1764,"deleted":378,"marked":1386,"sha256":"f029c0e1bf699c090666563933b51a06911f618a572c0985340d8517abf59f92"},
+    {"units":7,"gone":0,"count":3024,"deleted":630,"marked":378,"sha256":"868999a864f5eab23c9974da3465e2f46c43d8f09813f917267fed54494fdc15"},
+    {"units":7,"gone":1,"count":3024,"deleted":630,"marked":2394,"sha256":"38c562a2de1ba279e4b819b6c62c65c690909ee3bf48e1cb6e946d204e2468f4"},
+    {"units":8,"gone":0,"count":4860,"deleted":990,"marked":630,"sha256":"2f5b5aeedf3d4585a43cb298fb001a1442ba917ac7ebaeb576138a2674d164a4"},
+    {"units":8,"gone":1,"count":4860,"deleted":990,"marked":3870,"sha256":"02086c9b234cb6da56f5498b4c187fc07b8aa29b53a4e5c279bf0251f2701548"}
+  ]
+}

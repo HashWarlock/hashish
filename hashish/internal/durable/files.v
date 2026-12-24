@@ -63,7 +63,8 @@ fn file_content(snapshot chord.Snapshot, path string, meta map[string]json2.Any)
 	return content
 }
 
-fn edit_files(snapshot chord.Snapshot, args map[string]json2.Any, mut put map[string]json2.Any) ! {
+fn edit_files(snapshot chord.Snapshot, args map[string]json2.Any, mut entry map[string]json2.Any,
+	mut put map[string]json2.Any) ! {
 	mut manifest := file_manifest(snapshot)!
 	action := str_field(args, 'action')
 	path := str_field(args, 'path')
@@ -74,7 +75,14 @@ fn edit_files(snapshot chord.Snapshot, args map[string]json2.Any, mut put map[st
 	next := snapshot.revision + 1
 	if action == 'put_file' {
 		content := str_field(args, 'content')
-		manifest[path] = file_metadata(next, content)
+		updated := file_metadata(next, content)
+		if path.ends_with('.md') && path in manifest {
+			meta := manifest[path]!.as_map()
+			source := file_content(snapshot, path, meta)!
+			change := roomfs.whole_change(source, content)!
+			entry['anchorChange'] = anchor_change(meta, str_field(updated.as_map(), 'digest'), change)
+		}
+		manifest[path] = updated
 		put[file_key(path)] = content
 	} else {
 		// commit_entry retires the source document in this same transaction.

@@ -911,6 +911,11 @@ function reviewBytes(room,path,comments) {
   return new TextEncoder().encode(xml).length;
 }
 
+async function matchesReviewDigest(file,bytes) {
+  const digest = new Uint8Array(await crypto.subtle.digest('SHA-256',bytes));
+  return 'sha256:' + Array.from(digest,n => n.toString(16).padStart(2,'0')).join('') === file.digest;
+}
+
 // A historical read must match the posted review, including the body rather
 // than just the returned digest. Leave the dialog empty until all checks pass.
 async function verifiedReview(file,source,doc) {
@@ -919,8 +924,7 @@ async function verifiedReview(file,source,doc) {
       file.bytes < 1 || file.bytes > 4096 || file.content.length > 4096) return false;
   const bytes = new TextEncoder().encode(file.content);
   if (file.bytes !== bytes.length) return false;
-  const digest = new Uint8Array(await crypto.subtle.digest('SHA-256',bytes));
-  if ('sha256:' + Array.from(digest,n => n.toString(16).padStart(2,'0')).join('') !== doc.hash) return false;
+  if (!await matchesReviewDigest(file,bytes)) return false;
   const boundary = i => Number.isSafeInteger(i) && i >= 0 && i <= file.content.length &&
     !/[\uDC00-\uDFFF]/.test(file.content[i]);
   return doc.comments.every(c => boundary(c.start) && boundary(c.end) && c.start < c.end &&
@@ -1138,8 +1142,17 @@ function reviewSelection(editor,file,area,move,remove) {
       node('div','row',muted(pending.replace ? 'Applying saves a new revision. Empty text deletes the selection.' :
         'Drafts stay in this tab until sent.'),node('div','actions',cancel,apply)));
   }
+  function showPassage(c) {
+    if (!canWrite()) return;
+    // The host measures UTF-16 offsets before textarea CRLF normalization.
+    const displayed = i => file.content.slice(0,i).replace(/\r\n?/g,'\n').length;
+    area.focus();
+    area.setSelectionRange(displayed(c.start),displayed(c.end));
+    area.scrollIntoView({block:'nearest'});
+  }
   function draw() {
     const dirty = editor.drafts.has(path), placement = anchor(), locked = placement === 3;
+    const preview = placement === 2 && reviewPassages(room,file,fileRevision,state);
     const blocked = dirty || placement !== 0;
     move.disabled = remove.disabled = Boolean(dirty || queued());
     const comment = fileControl('comment','Comment',() => begin(false));
@@ -1152,6 +1165,19 @@ function reviewSelection(editor,file,area,move,remove) {
       const warning = node('div','file-review stack');
       if (locked) {
         warning.append('Delivery unconfirmed. Retry the original send or clear these local comments. Clearing cannot recall a message.');
+      } else if (preview) {
+        const deleted = preview.includes(null);
+        const tooLarge = !deleted && reviewBytes(room,path,preview) > 4096;
+        const accept = fileControl('comment-reanchor','Use updated passages',() => {
+          if (!canWrite() || !accept.isConnected || deleted || tooLarge || state.sending || state.pending) return;
+          Object.assign(state,{revision:room.revision,fileRevision,hash,comments:preview});
+          changed(true);
+          view.querySelector('#lifecycle-comment-send').focus();
+        });
+        accept.disabled = dirty || deleted || tooLarge;
+        warning.append(deleted ? 'Copy any notes you need, then remove comments on deleted passages.' :
+          tooLarge ? 'The updated review exceeds 4,096 bytes. Remove a comment to continue.' :
+          'The saved text changed. Check the passages at revision ' + room.revision + ' before continuing.',accept);
       } else if (placement === 2) {
         warning.append('The saved text changed. Copy your notes, discard the drafts and select the passage again.');
       } else {
@@ -1170,14 +1196,27 @@ function reviewSelection(editor,file,area,move,remove) {
       const list = node('ol','review-list stack');
       state.comments.forEach((c,index) => {
         const discard = button('Remove',() => {
-          if (!canWrite() || state.sending) return;
+          if (!canWrite() || !discard.isConnected || state.sending) return;
           state.comments.splice(index,1);
           changed(true);
         },'link');
         discard.disabled = locked || dirty;
         discard.setAttribute('aria-label','Remove comment ' + (index+1));
-        list.append(node('li','stack',node('blockquote','review-quote',c.quote),
-          node('div','row',node('p','body',c.text),discard)));
+        const item = node('li','stack');
+        if (preview) {
+          const mapped = preview[index];
+          if (mapped) {
+            const show = button('Show passage',() => showPassage(mapped),'link');
+            show.disabled = dirty;
+            show.setAttribute('aria-label','Show passage ' + (index+1));
+            item.append(node('div','row',muted('Passage ' + (index+1)),show));
+          } else {
+            item.append(node('strong','file-error','Passage deleted'));
+          }
+        }
+        item.append(node('blockquote','review-quote',preview?.[index]?.quote ?? c.quote),
+          node('div','row',node('p','body',c.text),discard));
+        list.append(item);
       });
       const clear = button('Clear comments',() => {
         if (!canWrite()) return;
@@ -1188,7 +1227,8 @@ function reviewSelection(editor,file,area,move,remove) {
       clear.disabled = dirty;
       const post = fileControl('comment-send',locked ? 'Retry send' : 'Send comments',send,'primary');
       post.disabled = Boolean(dirty || (!locked && blocked) || state.pending);
-      const bytes = reviewBytes({...room,revision:state.revision},path,state.comments);
+      const bytes = preview && !preview.includes(null) ? reviewBytes(room,path,preview) :
+        reviewBytes({...room,revision:state.revision},path,state.comments);
       view.append(list,node('p','room-disclosure','Quotes and comments become a searchable message shared with product readers. Agents can use them as context.'),
         node('div','row',muted(bytes + ' / 4,096 bytes'),node('div','actions',clear,post)));
     }
@@ -1407,6 +1447,13 @@ class LifecycleFiles {
             file.path !== meta.path || file.digest !== meta.digest || file.bytes !== meta.bytes ||
             typeof file.content !== 'string' || new TextEncoder().encode(file.content).length !== file.bytes) {
           return this.unavailable();
+        }
+        const review = this.reviews.get(meta.path);
+        if (this.editable && this.reviewEnabled && review && review.fileRevision !== meta.revision) {
+          // Only a trusted chain ending at these exact bytes may move a note.
+          file.verified = false;
+          try { file.verified = await matchesReviewDigest(file,new TextEncoder().encode(file.content)) } catch {}
+          if (!this.live(ticket)) return;
         }
       }
       this.editor(file,focus);

@@ -185,7 +185,8 @@ fn write_attempt(root string, product string, actor string, args map[string]json
 	mut names := ['summary']
 	if action in ['put_file', 'move_file', 'remove_file', 'edit_file', 'comment_file'] {
 		names << manifest_key
-		if action != 'put_file' { names << file_key(str_field(args, 'path')) }
+		path := str_field(args, 'path')
+		if action != 'put_file' || path.ends_with('.md') { names << file_key(path) }
 	}
 	if action in ['pin', 'unpin'] { names << 'pins' }
 	if action in ['abort', 'release'] { names << 'task-' + str_field(args, 'taskId') }
@@ -236,7 +237,7 @@ fn write_attempt(root string, product string, actor string, args map[string]json
 			guard()!
 		}
 		'put_file', 'move_file', 'remove_file' {
-			edit_files(snapshot, args, mut put)!
+			edit_files(snapshot, args, mut entry, mut put)!
 		}
 		'edit_file', 'comment_file' {
 			review_document(product, snapshot, args, mut entry, mut put)!

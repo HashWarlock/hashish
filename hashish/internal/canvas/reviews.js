@@ -37,6 +37,62 @@ function validReviewDraft(state,room,path) {
     reviewBytes({...room,revision},path,comments) <= 4096;
 }
 
+// Replay only this room's consecutive, committed file versions. An
+// unrelated copy of the selected words is never a recovery hint. Null
+// means a proven deletion. Undefined means we could not verify the chain.
+function reviewPassages(room,file,fileRevision,state) {
+  if (!state.comments.length || state.pending || state.sending || !file.verified ||
+      state.revision >= fileRevision || fileRevision > room.revision) return;
+  const ranges = state.comments.map(c => ({start:c.start,end:c.end,gone:0}));
+  let version = state.fileRevision, hash = state.hash, expected = state.revision + 1, units;
+  for (const entry of room.entries) {
+    if (entry.inherited || entry.revision <= state.revision) continue;
+    if (entry.revision > fileRevision) break;
+    if (entry.revision !== expected++ || typeof entry.action !== 'string') return;
+    if (entry.destination === file.path) return;
+    if (entry.path !== file.path) continue;
+    const c = entry.anchorChange;
+    if (!['put_file','edit_file'].includes(entry.action) || !c || c.before !== version ||
+        c.fromHash !== hash || !/^sha256:[0-9a-f]{64}$/.test(c.toHash) ||
+        !Array.isArray(c.steps) || c.steps.length > 100 ||
+        !markNumber(c.units) || c.units < 1 || c.units > 4096 ||
+        !markNumber(c.afterUnits) || c.afterUnits < 1 || c.afterUnits > 4096 ||
+        (units !== undefined && units !== c.units)) return;
+    if (entry.action === 'edit_file') {
+      if (!c.steps.length || entry.hash !== hash || entry.editDigest !== c.toHash) return;
+    } else if (c.steps.length > 1 || (!c.steps.length && c.fromHash !== c.toHash)) return;
+    units = c.units;
+    if (ranges.some(r => r && r.end > units)) return;
+    for (const step of c.steps) {
+      if (!Array.isArray(step) || step.length !== 3 || !step.every(markNumber)) return;
+      const [left,right,inserted] = step;
+      for (let i = 0; i < ranges.length; i++) {
+        const r = ranges[i];
+        if (!r) continue;
+        const result = globalThis.VroomPanes.review_shift(r.start,r.end,left,right,inserted,units,r.gone);
+        if (result < 0) return;
+        ranges[i] = result === 0 ? null :
+          {start:(result >>> 13) & 4095,end:result & 8191,gone:result >>> 25};
+      }
+      units += inserted - (right - left);
+    }
+    if (units !== c.afterUnits) return;
+    version = entry.revision;
+    hash = c.toHash;
+  }
+  if (version !== fileRevision || hash !== file.digest || units !== file.content.length) return;
+  const split = offset => /[\uDC00-\uDFFF]/.test(file.content[offset]);
+  const notes = [];
+  for (const [i,r] of ranges.entries()) {
+    if (!r) { notes.push(null); continue }
+    if (split(r.start) || split(r.end)) return;
+    const quote = reviewQuote(file.content.slice(r.start,r.end));
+    if (privateReview(quote)) return;
+    notes.push({start:r.start,end:r.end,quote,text:state.comments[i].text});
+  }
+  return notes;
+}
+
 function sameReview(doc,path,state) {
   return doc?.path === path && doc.hash === state.hash && doc.revision === state.revision &&
     Array.isArray(doc.comments) && doc.comments.length === state.comments.length &&

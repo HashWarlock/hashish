@@ -221,6 +221,8 @@ fn test_corrupt_file_cannot_be_read_or_forked() ! {
 	if _ := file(root, 'shop', id, path, 3) {
 		assert false
 	}
+	// A replacement must not mint an anchor against an unverified prior body.
+	fs_reject(root, fs_action(id, 3, 'put_file', path, 'Overwrite'))
 	fs_reject(root, fs_action(rand.uuid_v4(), 0, 'fork', id, '3'))
 	mut manifest := file_manifest(snapshot)!
 	manifest[path] = file_metadata(5, 'changed')
@@ -242,6 +244,76 @@ fn document_request(id string, revision int, path string, hash string, action st
 	op['hash'] = hash
 	op[if action == 'edit_file' { 'edits' } else { 'comments' }] = parse_json(payload)!
 	return op
+}
+
+fn check_anchor(entry json2.Any, before int, source string, updated string, units int, after_units int,
+	steps string) {
+	change := field(entry.as_map(), 'anchorChange').as_map()
+	assert change.len == 6
+	assert field(change, 'before').int() == before
+	assert str_field(change, 'fromHash') == sha(source)
+	assert str_field(change, 'toHash') == sha(updated)
+	assert field(change, 'units').int() == units
+	assert field(change, 'afterUnits').int() == after_units
+	assert encode(field(change, 'steps')) == steps
+}
+
+fn test_markdown_anchors_use_file_revisions_and_never_echo_edits() ! {
+	root := os.join_path(os.temp_dir(), 'hs-anchors-' + rand.uuid_v4())
+	defer { os.rmdir_all(root) or {} }
+	id := fs_create(root)!
+	path := 'plan/decision.md'
+	plain := 'plan/other.txt'
+	moved := 'verify/review.md'
+	source := '📌\r\nalpha tail'
+	extended := '📌\r\nalpha β🗺 tail'
+	changed := '📌\r\n🚗'
+	fs_apply(root, fs_action(id, 1, 'put_file', path, source))!
+	fs_apply(root, fs_action(id, 2, 'put_file', plain, source))!
+	// The prior file revision is 2, even though the room is at revision 3.
+	put := fs_action(id, 3, 'put_file', path, extended)
+	mut forged := put.clone()
+	forged['anchorChange'] = parse_json('{"before":1,"steps":[]}')!
+	fs_reject(root, forged)
+	saved := fs_apply(root, put)!
+	fs_apply(root, fs_action(id, 4, 'put_file', path, extended))!
+	edit := document_request(id, 5, path, sha(extended), 'edit_file',
+		'[{"old":"alpha","new":"Ω"},{"old":"Ω β🗺","new":"🚗"},{"old":" tail","new":""}]')!
+	mut supplied := edit.clone()
+	supplied['anchorChange'] = forged['anchorChange']!
+	fs_reject(root, supplied)
+	edited := fs_apply(root, edit)!
+	fs_apply(root, fs_action(id, 6, 'move_file', path, moved))!
+	fs_apply(root, fs_action(id, 7, 'remove_file', moved, ''))!
+	fs_apply(root, fs_action(id, 8, 'put_file', path, source))!
+	fs_apply(root, fs_action(id, 9, 'put_file', plain, changed))!
+	assert fs_apply(root, put)! == saved
+	assert fs_apply(root, edit)! == edited
+	entries := watch(root, 'shop', id, 0, 20)!
+	assert entries.len == 10
+	for i in [0, 1, 2, 6, 7, 8, 9] {
+		assert 'anchorChange' !in entries[i].as_map()
+	}
+	check_anchor(entries[3], 2, source, extended, 14, 18, '[[10,10,4]]')
+	check_anchor(entries[4], 4, extended, extended, 18, 18, '[]')
+	check_anchor(entries[5], 5, extended, changed, 18, 6, '[[4,9,1],[4,9,2],[6,11,0]]')
+	assert str_field(file(root, 'shop', id, path, 6)!.as_map(), 'content') == changed
+	assert field(read(root, 'shop', id)!.as_map(), 'entries').as_array() == entries
+	for projection in [encode(entries), encode(read(root, 'shop', id)!)] {
+		for forbidden in ['alpha', 'tail', 'Ω', '🚗', '"edits"', '"content"'] {
+			assert !projection.contains(forbidden)
+		}
+	}
+	for projection in [saved, edited, read_context(root, 'shop', id, 8192)!,
+		files(root, 'shop', id, 6)!, file(root, 'shop', id, path, 6)!] {
+		assert !encode(projection).contains('anchorChange')
+	}
+	child := rand.uuid_v4()
+	fs_apply(root, fs_action(child, 0, 'fork', id, '6'))!
+	fs_apply(root, fs_action(child, 1, 'put_file', path, changed + '!'))!
+	child_entries := watch(root, 'shop', child, 0, 10)!
+	assert child_entries.len == 2
+	check_anchor(child_entries[1], 1, changed, changed + '!', 6, 7, '[[6,6,1]]')
 }
 
 fn test_reviews_are_atomic_bound_to_one_file_version_and_replayed_once() ! {
@@ -276,7 +348,7 @@ fn test_reviews_are_atomic_bound_to_one_file_version_and_replayed_once() ! {
 	review := entries.last().as_map()
 	assert str_field(review, 'actor') == 'mapper@' + sha('author')
 	assert str_field(review, 'action') == 'message'
-	assert 'comments' !in review && 'hash' !in review && 'path' !in review
+	assert 'comments' !in review && 'hash' !in review && 'path' !in review && 'anchorChange' !in review
 	document := field(review, 'document').as_map()
 	assert str_field(document, 'path') == path && str_field(document, 'hash') == sha(changed)
 	assert field(document, 'revision').int() == 3

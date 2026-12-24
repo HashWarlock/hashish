@@ -6,6 +6,23 @@ import hashish.internal.model { field, str_field }
 import hashish.internal.roomfs
 import json2
 
+// Change coordinates are derived by the host inside the file's revision
+// check. The entry carries no source, replacement, comment or file body.
+fn anchor_change(meta map[string]json2.Any, to_hash string, change roomfs.DocumentChange) json2.Any {
+	mut steps := []json2.Any{cap: change.steps.len}
+	for step in change.steps {
+		steps << json2.Any([json2.Any(step.start), json2.Any(step.end), json2.Any(step.inserted)])
+	}
+	return {
+		'before':     field(meta, 'revision')
+		'fromHash':   field(meta, 'digest')
+		'toHash':     json2.Any(to_hash)
+		'units':      json2.Any(change.units)
+		'afterUnits': json2.Any(change.after_units)
+		'steps':      json2.Any(steps)
+	}
+}
+
 // The request never supplies rendered markup, a quote, an actor or a file
 // body. Read the exact document protected by the same CAS as the entry.
 fn review_document(product string, snapshot chord.Snapshot, args map[string]json2.Any,
@@ -40,12 +57,14 @@ fn review_document(product string, snapshot chord.Snapshot, args map[string]json
 			}
 			edits << roomfs.Edit{ old: old, new: replacement }
 		}
-		updated := roomfs.replace_exact(source, edits)!
+		updated, change := roomfs.replace_with_changes(source, edits)!
 		validate_file_content(path, updated)!
 		manifest[path] = file_metadata(snapshot.revision + 1, updated)
 		put[manifest_key] = manifest
 		put[file_key(path)] = updated
-		entry['editDigest'] = str_field(manifest[path]!.as_map(), 'digest')
+		digest := str_field(manifest[path]!.as_map(), 'digest')
+		entry['editDigest'] = digest
+		entry['anchorChange'] = anchor_change(meta, digest, change)
 		return
 	}
 	mut comments := []roomfs.Comment{cap: items.len}
