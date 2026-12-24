@@ -112,7 +112,7 @@ pub fn (s Skill) input_schema() map[string]json2.Any {
 			'old': json2.Any({'type': json2.Any('string'), 'minLength': 1, 'maxLength': 4096})
 			'new': json2.Any({'type': json2.Any('string'), 'maxLength': 4096})
 		})
-		properties['comments'] = document_items(50, ['start', 'end', 'text'], {
+		properties['comments'] = document_items(50, ['text'], {
 			'start': integer_schema(0, 4095)
 			'end': integer_schema(1, 4096)
 			'text': json2.Any({'type': json2.Any('string'), 'pattern': r'\S', 'maxLength': 4000})
@@ -198,16 +198,24 @@ pub fn (s Skill) input_schema() map[string]json2.Any {
 }
 
 fn document_items(limit int, required []string, fields map[string]json2.Any) json2.Any {
+	mut item := {
+		'type': json2.Any('object')
+		'required': strings_any(required)
+		'properties': fields
+		'additionalProperties': false
+	}
+	if 'start' in fields {
+		// Draft-07 property dependencies keep both offsets together.
+		item['dependencies'] = json2.Any({
+			'start': json2.Any(strings_any(['end']))
+			'end': strings_any(['start'])
+		})
+	}
 	return {
 		'type': json2.Any('array')
 		'minItems': 1
 		'maxItems': limit
-		'items': json2.Any({
-			'type': json2.Any('object')
-			'required': strings_any(required)
-			'properties': fields
-			'additionalProperties': false
-		})
+		'items': item
 	}
 }
 
@@ -220,10 +228,21 @@ fn integer_schema(low int, high int) json2.Any {
 }
 
 pub fn (s Skill) validate_args(args map[string]json2.Any) ! {
+	if s.worker.name == '' && s.steps.len == 0 { return error('Expected a registered skill step') }
 	spec := s.input_schema()
 	mut issues := []string{}
 	CatalogSchema{}.verify(spec, args, 'args', mut issues)!
 	if issues.len > 0 { return error(issues.join('\n')) }
+	// CatalogSchema validates the closed item and field types. Its subset
+	// does not include the optional pair declared by the document schema.
+	if 'comments' in args && s.worker.name == '' && s.steps.last() == 'vroom.write' {
+		for i, row in args['comments']!.as_array() {
+			item := row.as_map()
+			if ('start' in item) != ('end' in item) {
+				return error('args/comments/${i} must supply both selection offsets or neither')
+			}
+		}
+	}
 }
 
 pub fn (b Broker) contract(actor string) json2.Any {

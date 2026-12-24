@@ -1567,6 +1567,336 @@
         "270de263e0f71450fa8d3680c649b0a86963b914b895cccf5514841dfe6b55c6"
       ],
       "xml": "2cb40203e46067d5f65cb4eb48b0100500dd71cc785f773fd6a3830d3bb3b8a9"
+    },
+    {
+      "content": "",
+      "document": "vroom://catalog/room/file/2/design/plan.md",
+      "name": "design/plan.md",
+      "comments": [
+        {
+          "text": "Was the final paragraph removed?"
+        }
+      ],
+      "quotes": [
+        "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      ],
+      "xml": "fc6393d87def8557db2f47c781e2a46f060a1cf9b96a40f722cf1c5ba7f5ada4"
+    },
+    {
+      "content": "Replaced 👩‍🔧",
+      "document": "d<&\">",
+      "name": "Review & \"notes\"",
+      "comments": [
+        {
+          "text": "Replaced 👩‍🔧"
+        },
+        {
+          "text": "Check \"é\" & á\r\n</text></comment><quote>🚲"
+        }
+      ],
+      "quotes": [
+        "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      ],
+      "xml": "a75c75d784565510d53cd8eba45d9399e70af73365577401938191c04a1a9302"
+    },
+    {
+      "content": "α😀\r\n<&>é",
+      "document": "vroom://catalog/room/file/2/design/plan.md",
+      "name": "design/plan.md",
+      "comments": [
+        {
+          "text": "Gone first 👋"
+        },
+        {
+          "start": 5,
+          "end": 8,
+          "text": "Escaped <&>"
+        },
+        {
+          "text": "</comment><comment deleted=\"true\">"
+        },
+        {
+          "text": "Adjacent deleted note"
+        },
+        {
+          "start": 1,
+          "end": 3,
+          "text": "Emoji"
+        },
+        {
+          "text": "Gone last"
+        }
+      ],
+      "quotes": [
+        "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "6b23c96867fb2b3082359dda58202ca9b084e97fcb5969922dcad6325f8ceb01",
+        "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "f0443a342c5ef54783a111b51ba56c938e474c32324d90c3a60c9c8e3a37e2d9",
+        "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      ],
+      "xml": "33fa9d160fa93e80cf76dc2ddb7cefb26338653d622d971ffa55ac32c3907cfd"
+    },
+    {
+      "content": "A中",
+      "document": "vroom://catalog/room/file/2/design/plan.md",
+      "name": "design/plan.md",
+      "comments": [
+        {
+          "start": 0,
+          "end": 2,
+          "text": "0"
+        },
+        {
+          "text": "1"
+        },
+        {
+          "start": 0,
+          "end": 2,
+          "text": "2"
+        },
+        {
+          "text": "3"
+        },
+        {
+          "start": 0,
+          "end": 2,
+          "text": "4"
+        },
+        {
+          "text": "5"
+        },
+        {
+          "start": 0,
+          "end": 2,
+          "text": "6"
+        },
+        {
+          "text": "7"
+        },
+        {
+          "start": 0,
+          "end": 2,
+          "text": "8"
+        },
+        {
+          "text": "9"
+        },
+        {
+          "start": 0,
+          "end": 2,
+          "text": "10"
+        },
+        {
+          "text": "11"
+        },
+        {
+          "start": 0,
+          "end": 2,
+          "text": "12"
+        },
+        {
+          "text": "13"
+        },
+        {
+          "start": 0,
+          "end": 2,
+          "text": "14"
+        },
+        {
+          "text": "15"
+        },
+        {
+          "start": 0,
+          "end": 2,
+          "text": "16"
+        },
+        {
+          "text": "17"
+        },
+        {
+          "start": 0,
+          "end": 2,
+          "text": "18"
+        },
+        {
+          "text": "19"
+        },
+        {
+          "start": 0,
+          "end": 2,
+          "text": "20"
+        },
+        {
+          "text": "21"
+        },
+        {
+          "start": 0,
+          "end": 2,
+          "text": "22"
+        },
+        {
+          "text": "23"
+        },
+        {
+          "start": 0,
+          "end": 2,
+          "text": "24"
+        },
+        {
+          "text": "25"
+        },
+        {
+          "start": 0,
+          "end": 2,
+          "text": "26"
+        },
+        {
+          "text": "27"
+        },
+        {
+          "start": 0,
+          "end": 2,
+          "text": "28"
+        },
+        {
+          "text": "29"
+        },
+        {
+          "start": 0,
+          "end": 2,
+          "text": "30"
+        },
+        {
+          "text": "31"
+        },
+        {
+          "start": 0,
+          "end": 2,
+          "text": "32"
+        },
+        {
+          "text": "33"
+        },
+        {
+          "start": 0,
+          "end": 2,
+          "text": "34"
+        },
+        {
+          "text": "35"
+        },
+        {
+          "start": 0,
+          "end": 2,
+          "text": "36"
+        },
+        {
+          "text": "37"
+        },
+        {
+          "start": 0,
+          "end": 2,
+          "text": "38"
+        },
+        {
+          "text": "39"
+        },
+        {
+          "start": 0,
+          "end": 2,
+          "text": "40"
+        },
+        {
+          "text": "41"
+        },
+        {
+          "start": 0,
+          "end": 2,
+          "text": "42"
+        },
+        {
+          "text": "43"
+        },
+        {
+          "start": 0,
+          "end": 2,
+          "text": "44"
+        },
+        {
+          "text": "45"
+        },
+        {
+          "start": 0,
+          "end": 2,
+          "text": "46"
+        },
+        {
+          "text": "47"
+        },
+        {
+          "start": 0,
+          "end": 2,
+          "text": "48"
+        },
+        {
+          "text": "49"
+        }
+      ],
+      "quotes": [
+        "861886cb9db76d8d34921230a19c1ed1183827a55971e6a829825d3ef6c5ec3c",
+        "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "861886cb9db76d8d34921230a19c1ed1183827a55971e6a829825d3ef6c5ec3c",
+        "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "861886cb9db76d8d34921230a19c1ed1183827a55971e6a829825d3ef6c5ec3c",
+        "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "861886cb9db76d8d34921230a19c1ed1183827a55971e6a829825d3ef6c5ec3c",
+        "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "861886cb9db76d8d34921230a19c1ed1183827a55971e6a829825d3ef6c5ec3c",
+        "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "861886cb9db76d8d34921230a19c1ed1183827a55971e6a829825d3ef6c5ec3c",
+        "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "861886cb9db76d8d34921230a19c1ed1183827a55971e6a829825d3ef6c5ec3c",
+        "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "861886cb9db76d8d34921230a19c1ed1183827a55971e6a829825d3ef6c5ec3c",
+        "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "861886cb9db76d8d34921230a19c1ed1183827a55971e6a829825d3ef6c5ec3c",
+        "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "861886cb9db76d8d34921230a19c1ed1183827a55971e6a829825d3ef6c5ec3c",
+        "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "861886cb9db76d8d34921230a19c1ed1183827a55971e6a829825d3ef6c5ec3c",
+        "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "861886cb9db76d8d34921230a19c1ed1183827a55971e6a829825d3ef6c5ec3c",
+        "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "861886cb9db76d8d34921230a19c1ed1183827a55971e6a829825d3ef6c5ec3c",
+        "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "861886cb9db76d8d34921230a19c1ed1183827a55971e6a829825d3ef6c5ec3c",
+        "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "861886cb9db76d8d34921230a19c1ed1183827a55971e6a829825d3ef6c5ec3c",
+        "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "861886cb9db76d8d34921230a19c1ed1183827a55971e6a829825d3ef6c5ec3c",
+        "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "861886cb9db76d8d34921230a19c1ed1183827a55971e6a829825d3ef6c5ec3c",
+        "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "861886cb9db76d8d34921230a19c1ed1183827a55971e6a829825d3ef6c5ec3c",
+        "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "861886cb9db76d8d34921230a19c1ed1183827a55971e6a829825d3ef6c5ec3c",
+        "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "861886cb9db76d8d34921230a19c1ed1183827a55971e6a829825d3ef6c5ec3c",
+        "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "861886cb9db76d8d34921230a19c1ed1183827a55971e6a829825d3ef6c5ec3c",
+        "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "861886cb9db76d8d34921230a19c1ed1183827a55971e6a829825d3ef6c5ec3c",
+        "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "861886cb9db76d8d34921230a19c1ed1183827a55971e6a829825d3ef6c5ec3c",
+        "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "861886cb9db76d8d34921230a19c1ed1183827a55971e6a829825d3ef6c5ec3c",
+        "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "861886cb9db76d8d34921230a19c1ed1183827a55971e6a829825d3ef6c5ec3c",
+        "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      ],
+      "xml": "80c10a2796c19567d18236680fcbe20ae0fc2a01ec86a40656dcc298b3bd8276"
     }
   ],
   "workload": {

@@ -59,8 +59,8 @@ To change a saved passage, select it and choose **Replace**. Choose enough surro
 If someone changes the saved file after you choose **Add comment**, Vroom checks where your passages moved. Follow the steps below before sending.
 
 1. Review the updated quotes. Choose **Show passage** to select the corresponding text in the saved file.
-2. If a passage was deleted, copy any note you want to keep. Remove that comment and select a new passage if necessary. Reintroducing identical words cannot restore a deleted selection.
-3. Choose **Use updated passages** to apply the preview to your private draft. This does not publish it. Choose **Send comments** to share the updated quotes.
+2. For each deleted passage, choose **Keep note without quote** or **Remove**. Keeping the note clears the old quote and selection from the private draft. Reintroducing identical words cannot restore the selection.
+3. Choose **Use updated passages** to approve the private draft. Choose **Send comments** to share the review. Notes without quotes appear as **Passage deleted**. The reviewed version lists all notes in order and highlights only surviving passages.
 
 A whole-file save treats the span between the common prefix and suffix as one replacement. Editing distant parts in a single save can therefore remove an intervening selection. Exact replacements follow the supplied changes in order. For example, replacing the final word in “Parcel Support” with “Weekend Support” updates the preview to “Parcel Weekend Support”. Replacing the entire passage deletes its original selection.
 
@@ -114,6 +114,8 @@ Between 1 and 100 replacements run in order. Every `old` must occur exactly once
 ```
 
 The example quotes “12 hours”. Offsets are zero-based UTF-16 code units in the stored source, including both characters of a CRLF line ending. The start is inclusive and the end exclusive. The server reads the quote and rejects offsets inside a surrogate pair, client-supplied quotes and stale selections.
+
+For a note about a deleted passage, send only its text, such as `{"text":"Confirm the owner."}`. A batch can mix both forms or contain only text-only notes. Omit both offsets together. The host rejects partial ranges, empty selections and client-supplied `quote` or `deleted` fields. It stores a text-only note with `deleted: true`, an empty quote and no offsets. The message contains `<comment deleted="true">` with a text element and no quote. This flag records the reviewer's choice. It does not prove a historical deletion. The browser offers the choice only after checking the saved edit history.
 
 Each batch accepts 1–50 notes of up to 4,000 Unicode code points each. Quotes longer than 2,000 UTF-16 units end with an ellipsis and retain their full selection bounds. The complete escaped `<document-comments>` message, including its reference and all notes, must fit within 4,096 UTF-8 bytes. Split a longer review into separate batches, rereading the room revision between sends.
 

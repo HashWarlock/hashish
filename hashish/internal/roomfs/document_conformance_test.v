@@ -19,11 +19,19 @@ struct DocumentSweep {
 	digest  string
 }
 
+// A Pi input with no anchor contains just the text. An explicit zero
+// start still names an attached selection.
+struct DocumentNote {
+	start ?int
+	end   ?int
+	text  string
+}
+
 struct CommentBatch {
 	content  string
 	document string
 	name     string
-	comments []Comment
+	comments []DocumentNote
 	quotes   []string
 	xml      string
 }
@@ -80,12 +88,12 @@ fn test_pinned_quote_intervals() ! {
 		for start in 0 .. sweep.units {
 			for end in start + 1 .. sweep.units + 1 {
 				intervals++
-				result := quote_comments(sweep.content, [Comment{start, end, fixture.note}]) or {
+				result := quote_comments(sweep.content, [Comment{start, end, fixture.note, false}]) or {
 					records.writeln('${start},${end},refused')
 					splits++
 					continue
 				}
-				assert result.len == 1
+				assert result.len == 1 && !result[0].deleted
 				quote := result[0].quote.bytes().hex()
 				digest := sha256.hexhash(comments_text(fixture.document, fixture.name, result))
 				records.writeln('${start},${end},${quote},${digest}')
@@ -99,17 +107,33 @@ fn test_pinned_quote_intervals() ! {
 
 fn test_pinned_batched_quotes_and_markup() ! {
 	fixture := document_fixture()!
-	assert fixture.batches.len == 8
+	assert fixture.batches.len == 12
+	mut detached := 0
 	for i, batch in fixture.batches {
-		result := quote_comments(batch.content, batch.comments)!
-		assert result.len == batch.comments.len && result.len == batch.quotes.len
+		mut comments := []Comment{cap: batch.comments.len}
+		for note in batch.comments {
+			if note.start == none {
+				assert note.end == none
+				comments << Comment{text: note.text, deleted: true}
+			} else {
+				comments << Comment{note.start?, note.end?, note.text, false}
+			}
+		}
+		result := quote_comments(batch.content, comments)!
+		assert result.len == comments.len && result.len == batch.quotes.len
 		for j, quoted in result {
-			input := batch.comments[j]
+			input := comments[j]
 			assert quoted.start == input.start && quoted.end == input.end && quoted.text == input.text
+			assert quoted.deleted == input.deleted, 'Batch ${i}, deletion ${j}'
+			if quoted.deleted {
+				assert quoted.quote == ''
+				detached++
+			}
 			assert sha256.hexhash(quoted.quote) == batch.quotes[j], 'Batch ${i}, quote ${j}'
 		}
 		assert sha256.hexhash(comments_text(batch.document, batch.name, result)) == batch.xml, 'Batch ${i}'
 	}
+	assert detached == 32
 }
 
 // Always verify the workload, then optionally measure each operation. The

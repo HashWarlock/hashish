@@ -3760,9 +3760,10 @@ async function openFileRoom(t,mobile = false) {
   product.permissions.push('vroom.handoff');
   const commit = ({action,path,content,destination,requestId,hash,comments,edits}) => {
     if (action === 'comment_file') {
-      const document = {path,hash,revision:room.revision,comments:comments.map(c => ({
-        ...c,quote:files.get(path).content.slice(c.start,c.end),
-      }))};
+      const document = {path,hash,revision:room.revision,comments:comments.map(c =>
+        Object.keys(c).length===1 && typeof c.text==='string'
+          ? {text:c.text,quote:'',deleted:true}
+          : {...c,quote:files.get(path).content.slice(c.start,c.end)})};
       return add(room,{action:'message',requestId,document,message:'<document-comments />'});
     }
     add(room,{action,path,destination,requestId});
@@ -4525,6 +4526,166 @@ test('Markdown passage tracking keeps deleted notes detached after identical tex
   assert.equal(writes.length,1);
   assert.deepEqual(writes[0].args.comments,[{start:10,end:21,text:'Confirm the date'}]);
   await noStoredReviews(page);
+});
+
+async function deletedPassages(t,{all=false,mobile=false}={}) {
+  const f = await openMarkdown(t,'North depot\nSouth depot\nActive plan',mobile);
+  const {page,comment} = f;
+  const notes = [all ? 'Check northern stops' : 'Lost response','Confirm the southern cutoff'];
+  await comment(0,11,notes[0]);
+  const [,first] = await storedReview(page);
+  await comment(12,23,notes[1]);
+  await storedReview(page,first);
+  const changes = all ? [[12,24,''],[0,12,'']] : [[0,12,'']];
+  const entry = changePassage(f,'edit_file',...changes);
+  return {...f,notes,entry};
+}
+
+async function checkDetachedHistory({room,files,path,page,el,btn},comments) {
+  const {id,product} = room, file = files.get(path);
+  const revision = room.revision-1;
+  assert.deepEqual(room.entries.at(-1).document,{path,revision,hash:file.digest,comments});
+  await noStoredReviews(page);
+  await el('back').click();
+  const post = page.locator('.room-post .document-comments');
+  await post.waitFor();
+  const quoted = comments.filter(c=>!c.deleted).map(c=>c.quote);
+  const notes = comments.map(c=>c.text);
+  assert.deepEqual(await post.locator('.body').allTextContents(),notes);
+  assert.deepEqual(await post.locator('blockquote').allTextContents(),quoted);
+  assert.equal(await post.getByText('Passage deleted',{exact:true}).count(),notes.length-quoted.length);
+  // The shared message is one revision newer than the file it references.
+  const reads = [];
+  await page.route(origin+'/api',route=>{
+    const req = route.request().postDataJSON();
+    if(req.tool!=='vroom.read' || !req.args.path) return route.fallback();
+    reads.push(req);
+    return route.fulfill({json:{...file,id,product}});
+  });
+  await btn('Open reviewed version').click();
+  const source = page.locator('#reviewed-source');
+  await source.waitFor();
+  assert.deepEqual(reads,[{tool:'vroom.read',product,args:{id,path,revision}}]);
+  assert.equal(await source.textContent(),file.content);
+  assert.deepEqual(await source.locator('mark').allTextContents(),quoted);
+  const list = page.locator('.reviewed-notes');
+  assert.deepEqual(await list.locator('.body').allTextContents(),notes);
+  assert.deepEqual(await list.getByRole('button').allTextContents(),
+    comments.flatMap((c,i)=>c.deleted ? [] : ['Passage '+(i+1)]));
+  assert.equal(await list.getByText('Passage deleted',{exact:true}).count(),notes.length-quoted.length);
+}
+
+test('Markdown detached notes recover on mobile and share only surviving quotes after a lost reply',async t=>{
+  const f = await deletedPassages(t,{mobile:true});
+  const {page,el,btn,notes,reopen,requests,path,room} = f;
+  await reopen();
+  const keep = btn('Keep note 1 without quote');
+  assert.equal(await keep.innerText(),'Keep note without quote');
+  assert.ok(await btn('Remove comment 1').isEnabled());
+  assert.equal(await btn('Keep note 2 without quote').count(),0);
+  await blockedPassages(f);
+  await keep.tap();
+  assert.ok(await el('comment-reanchor').isEnabled());
+  assert.ok(await el('comment-send').isDisabled());
+  const [,before] = await storedReview(page);
+  await el('comment-reanchor').tap();
+  const [key,value] = await storedReview(page,before);
+  const exposed = [key,value,Buffer.from(value,'base64').toString()].join('\n');
+  for(const text of [...notes,'North depot','South depot',path,room.id,secret]) assert.ok(!exposed.includes(text));
+  await reopen();
+  const list = page.locator('.review-list');
+  assert.deepEqual(await list.locator('.body').allTextContents(),notes);
+  assert.deepEqual(await list.locator('.review-quote').allTextContents(),['South depot']);
+  assert.equal(await list.getByText('Passage deleted',{exact:true}).count(),1);
+  assert.doesNotMatch(await list.textContent(),/North depot/);
+  assert.equal(await btn('Show passage 1').count(),0);
+  assert.equal(await keep.count(),0);
+  assert.equal(await el('comment-reanchor').count(),0);
+  assert.equal(requests.filter(r=>r.tool==='vroom.write').length,0);
+  assert.ok(await page.locator('#board').evaluate(board=>board.scrollWidth<=board.clientWidth));
+  // The fixture commits "Lost response" and drops the receipt. The matching
+  // document in the refreshed transcript must settle the original request.
+  await el('comment-send').tap();
+  await page.getByText('Comments sent to the conversation.').waitFor();
+  const second = {start:0,end:11,text:notes[1]};
+  const writes = requests.filter(r=>r.tool==='vroom.write');
+  assert.equal(writes.length,1);
+  assert.deepEqual(writes[0].args.comments,[{text:notes[0]},second]);
+  await checkDetachedHistory(f,[{text:notes[0],deleted:true,quote:''},{...second,quote:'South depot'}]);
+});
+
+test('Markdown detached notes require each choice and retry the exact all-deleted request after reentry',async t=>{
+  const f = await deletedPassages(t,{all:true});
+  const {page,el,btn,notes,reopen,room,path,files,requests} = f;
+  await reopen();
+  await btn('Keep note 1 without quote').click();
+  await blockedPassages(f);
+  await btn('Keep note 2 without quote').click();
+  assert.ok(await el('comment-send').isDisabled());
+  assert.ok(await el('comment-reanchor').isEnabled());
+  await el('comment-reanchor').click();
+  const dropped = [];
+  const drop = route=>{
+    const request = route.request().postDataJSON();
+    if(request.args?.action!=='comment_file') return route.fallback();
+    dropped.push(request);
+    return route.abort();
+  };
+  await page.route(origin+'/api',drop);
+  await el('comment-send').click();
+  const retry = el('comment-send').filter({hasText:/^Retry send$/});
+  await retry.waitFor();
+  await page.unroute(origin+'/api',drop);
+  assert.equal(dropped.length,1);
+  const {requestId} = dropped[0].args;
+  assert.match(requestId,/^[0-9a-f-]{36}$/);
+  assert.deepEqual(dropped[0],{tool:'vroom.write',product:room.product,args:{
+    id:room.id,revision:room.revision,path,hash:files.get(path).digest,action:'comment_file',requestId,
+    comments:notes.map(text=>({text})),
+  }});
+  await reopen();
+  await retry.waitFor();
+  assert.deepEqual(await page.locator('.review-list .body').allTextContents(),notes);
+  assert.equal(await page.locator('.review-list .review-quote').count(),0);
+  assert.equal(await page.locator('.review-list').getByText('Passage deleted',{exact:true}).count(),2);
+  assert.equal(await page.getByRole('button',{name:/^Keep note |^Show passage /}).count(),0);
+  assert.ok(await btn('Remove comment 1').isDisabled());
+  await retry.click();
+  await page.getByText('Comments sent to the conversation.').waitFor();
+  assert.deepEqual(requests.filter(r=>r.tool==='vroom.write'),dropped);
+  await checkDetachedHistory(f,notes.map(text=>({text,quote:'',deleted:true})));
+});
+
+test('Markdown detached notes require verified deletion history before offering a choice',async t=>{
+  const f = await deletedPassages(t);
+  const {page,entry,reopen,requests} = f;
+  entry.anchorChange.fromHash = digest('a');
+  await reopen();
+  await blockedPassages(f);
+  assert.equal(await page.getByRole('button',{name:/^Keep note /}).count(),0);
+  assert.equal(await page.locator('.review-list').getByText('Passage deleted',{exact:true}).count(),0);
+  assert.deepEqual(await page.locator('.review-list .review-quote').allTextContents(),['North depot','South depot']);
+  assert.equal(requests.filter(r=>r.tool==='vroom.write').length,0);
+});
+
+test('Markdown detached notes cannot be kept by stale controls after review access is revoked',async t=>{
+  const {page,el,btn,reopen,product,requests} = await deletedPassages(t,{all:true});
+  await reopen();
+  await btn('Keep note 1 without quote').click();
+  const stale = await btn('Keep note 2 without quote').elementHandle();
+  product.permissions = product.permissions.filter(p=>p!=='vroom.write');
+  await page.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));
+  await el('content').waitFor({state:'detached'});
+  await stale.evaluate(control=>control.click());
+  await noStoredReviews(page);
+  assert.doesNotMatch(await page.locator('body').textContent(),/Check northern stops|Confirm the southern cutoff/);
+  await el('files').click();
+  await page.locator('#lifecycle-content[readonly]').waitFor();
+  assert.equal(await page.locator('.file-comments').count(),0);
+  product.permissions.push('vroom.write');
+  await reopen();
+  assert.equal(await el('comment-send').count(),0);
+  assert.equal(requests.filter(r=>r.tool==='vroom.write').length,0);
 });
 
 test('Markdown passage tracking follows a shortened suffix through ordered replacements and an edge insertion',async t=>{

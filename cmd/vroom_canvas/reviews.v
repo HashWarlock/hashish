@@ -36,8 +36,8 @@ pub fn review_batch(count int, changed int, sending int, confirmed int, refused 
 }
 
 // Vroom reviews refer to saved file snapshots. A new room revision with
-// identical bytes needs explicit consent. Changed bytes require a fresh
-// selection. An unresolved send always keeps its original coordinates.
+// identical bytes needs explicit consent. Changed bytes require a verified
+// projection or a fresh selection. Unresolved sends keep their original ranges.
 pub fn review_anchor(same_revision int, same_hash int, sending int) int
 // verify 	ensures
 // verify 		result >= -1 && result <= 3
@@ -152,4 +152,23 @@ pub fn review_shift(start int, end int, left int, right int, inserted int, units
 		return pack_review(start, base, 1)
 	}
 	return pack_review(start, end, gone)
+}
+
+// Browser adapters supply -1 only for absent offsets. A deleted note
+// must carry neither a range nor an old quote, including on recovery.
+// Return 0 for invalid, 1 for a passage and 2 for a note without a quote.
+pub fn review_note(start int, end int, quote_units int, deleted int) int
+// verify 	ensures
+// verify 		result >= 0 && result <= 2
+// verify 		(result == 1) == (deleted == 0 && start >= 0 && start < end && end <= 4096
+// verify 			&& quote_units > 0 && quote_units <= 2001)
+// verify 		(result == 2) == (deleted == 1 && start == -1 && end == -1 && quote_units == 0)
+{
+	if deleted == 1 {
+		// Both absent offsets have all bits set. Neither may be carried over.
+		return 2 * int((~start | ~end | quote_units) == 0)
+	}
+	if (start | quote_units) < 0 || start >= end || end > 4096 { return 0 }
+	if quote_units == 0 || quote_units > 2001 { return 0 }
+	return int(deleted == 0)
 }

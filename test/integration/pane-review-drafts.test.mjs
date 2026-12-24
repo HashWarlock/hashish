@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import test from 'node:test';
 import {runInNewContext} from 'node:vm';
@@ -153,4 +154,75 @@ test('review storage benchmark round-trips 20 comments with fresh encryption', a
   };
   console.log('Vroom review storage',JSON.stringify({warmup:10,samples:100,comments:20,
     save:stats(save),recover:stats(recover)}));
+});
+
+test('V rejects missing endpoints, deleted quotes and out-of-bounds review shapes',()=>{
+  const note=globalThis.VroomPanes.review_note;
+  const offsets=[-2147483648,-2,-1,0,1,4095,4096,4097,2147483647];
+  for(const start of offsets) for(const end of offsets) {
+    for(const quote of [-1,0,1,2000,2001,2002]) for(const deleted of [-1,0,1,2]) {
+      const attached=!deleted && start>=0 && start<end && end<=4096 && quote>0 && quote<=2001;
+      const removed=deleted===1 && start===-1 && end===-1 && quote===0;
+      assert.equal(note(start,end,quote,deleted),removed?2:attached?1:0);
+    }
+  }
+});
+
+test('encrypted deleted notes require an empty quote, no offsets and an exact matching receipt',async()=>{
+  const {Drafts,records}=sandbox(),sender=new Drafts(scope);
+  await sender.restore(room,files,()=>true);
+  const note={deleted:true,quote:'',text:'Confirm the owner'};
+  const state={...draft(),comments:[note]};
+  for(const change of [{quote:'obsolete'},{start:0},{end:1},{start:-1,end:-1},
+      {start:null,end:null},{deleted:1},{deleted:false},{deleted:undefined}]) {
+    sender.set(path,{...state,comments:[{...note,...change}]});
+    await sender.save(path);
+    const restored=new Drafts(scope);
+    await restored.restore(room,files,()=>true);
+    assert.equal(restored.size,0);
+    assert.equal(restored.slots.get(path).failed,true);
+  }
+  sender.set(path,state);
+  await sender.save(path);
+  const restored=new Drafts(scope);
+  await restored.restore(room,files,()=>true);
+  assert.equal(restored.get(path).requestId,state.requestId);
+  const reconcile=c=>restored.reconcile({...room,revision:3,entries:[{
+    revision:3,action:'message',actor:'mapper@test-viewer',requestId:state.requestId,
+    document:{path,revision:2,hash:state.hash,comments:[c]},
+  }]});
+  await reconcile({text:note.text,quote:''});
+  assert.equal(restored.get(path).sending,true);
+  assert.equal(records.size,1);
+  await reconcile(note);
+  assert.equal(records.size,0);
+});
+
+test('browser review budgets count the exact pinned XML including notes without quotes',()=>{
+  const fixture=json('hashish/internal/roomfs/testdata/pi-documents.json');
+  const src=readFileSync(new URL('../../hashish/internal/canvas/vroom.js',import.meta.url),'utf8');
+  const {reviewQuote,reviewBytes}=runInNewContext(src+'\n;({reviewQuote,reviewBytes})');
+  let xml;
+  // Two adversarial fixture addresses cannot be issued by Vroom. Supply
+  // all addresses directly, then capture the exact bytes used by the UI.
+  const budget=runInNewContext('('+reviewBytes.toString()+')',{
+    fileAddress:row=>row.document,
+    TextEncoder:class {
+      encode(text) { xml=Buffer.from(text); return xml }
+    },
+  });
+  const digest=value=>createHash('sha256').update(value).digest('hex');
+  let detached=0;
+  for(const row of fixture.batches) {
+    const notes=row.comments.map(c=>{
+      if ('start' in c) return {...c,quote:reviewQuote(row.content.slice(c.start,c.end))};
+      detached++;
+      return {...c,deleted:true,quote:''};
+    });
+    assert.deepEqual(notes.map(c=>digest(c.quote)),row.quotes);
+    const bytes=budget(row,row.name,notes);
+    assert.equal(bytes,xml.length);
+    assert.equal(digest(xml),row.xml);
+  }
+  assert.equal(detached,32);
 });

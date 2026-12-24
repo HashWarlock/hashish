@@ -381,6 +381,78 @@ fn test_reviews_are_atomic_bound_to_one_file_version_and_replayed_once() ! {
 	assert field(read_context_at(root, 'shop', id, 6, 8192)!.as_map(), 'entries').as_array().len == 0
 }
 
+fn test_comments_without_offsets_keep_the_note_without_republishing_deleted_text() ! {
+	root := os.join_path(os.temp_dir(), 'hs-deleted-review-' + rand.uuid_v4())
+	defer { os.rmdir_all(root) or {} }
+	id := fs_create(root)!
+	path := 'plan/route.md'
+	body := '🧭 Route only'
+	fs_apply(root, fs_action(id, 1, 'put_file', path, 'Removed passage\n' + body))!
+	fs_apply(root, fs_action(id, 2, 'put_file', path, body))!
+	mixed := '[{"text":"Keep <this> & that"},{"start":0,"end":2,"text":"Direction?"},{"text":"Last"}]'
+	op := document_request(id, 3, path, sha(body), 'comment_file', mixed)!
+	receipt := fs_apply(root, op)!
+	assert !encode(receipt).contains('Keep')
+	assert fs_apply(root, parse_json(encode(op))!.as_map())! == receipt
+	entries := watch(root, 'shop', id, 3, 10)!
+	assert entries.len == 1
+	review := entries[0].as_map()
+	assert str_field(review, 'action') == 'message'
+	assert !encode(review).contains('Removed passage') && !encode(review).contains('Route only')
+	doc := field(review, 'document').as_map()
+	assert str_field(doc, 'hash') == sha(body) && field(doc, 'revision').int() == 3
+	assert field(doc, 'comments') == parse_json('[{"text":"Keep <this> & that","quote":"","deleted":true},' +
+		'{"start":0,"end":2,"text":"Direction?","quote":"🧭"},{"text":"Last","quote":"","deleted":true}]')!
+	message := '<document-comments document="vroom://shop/' + id + '/file/3/' + path + '" name="' + path + '">\n' +
+		'<comment deleted="true">\n<text>Keep &lt;this&gt; &amp; that</text>\n</comment>\n' +
+		'<comment>\n<quote>🧭</quote>\n<text>Direction?</text>\n</comment>\n' +
+		'<comment deleted="true">\n<text>Last</text>\n</comment>\n</document-comments>'
+	assert str_field(review, 'message') == message
+	assert reference_text(root, 'shop', id, 'entry', 4)! == message
+	mut changed := op.clone()
+	changed['comments'] = parse_json('[{"text":"Changed"}]')!
+	fs_reject(root, changed)
+	if _ := apply(root, 'shop', 'mapper@' + sha('other'), op) { assert false }
+	all := '[{"text":"Keep one"},{"text":"Keep two"}]'
+	fs_reject(root, document_request(id, 3, path, sha(body), 'comment_file', all)!)
+	fs_reject(root, document_request(id, 4, path, sha('other'), 'comment_file', all)!)
+	second := document_request(id, 4, path, sha(body), 'comment_file', all)!
+	second_receipt := fs_apply(root, second)!
+	posted := watch(root, 'shop', id, 4, 10)!
+	assert posted.len == 1
+	notes := field(posted[0].as_map(), 'document').as_map()
+	assert field(notes, 'comments') == parse_json('[{"text":"Keep one","quote":"","deleted":true},' +
+		'{"text":"Keep two","quote":"","deleted":true}]')!
+	assert !encode(posted[0]).contains('🧭') && !encode(posted[0]).contains('<quote>')
+	fs_apply(root, fs_action(id, 5, 'remove_file', path, ''))!
+	assert fs_apply(root, second)! == second_receipt
+	assert fs_apply(root, op)! == receipt
+	assert field(read(root, 'shop', id)!.as_map(), 'messageCount').int() == 2
+}
+
+fn test_deleted_comments_use_the_escaped_message_byte_budget() ! {
+	root := os.join_path(os.temp_dir(), 'hs-review-budget-' + rand.uuid_v4())
+	defer { os.rmdir_all(root) or {} }
+	id := fs_create(root)!
+	path := 'plan/budget.md'
+	fs_apply(root, fs_action(id, 1, 'put_file', path, 'Current'))!
+	prefix := '<document-comments document="vroom://shop/' + id + '/file/2/' + path + '" name="' + path +
+		'">\n<comment deleted="true">\n<text>🧭 &amp; '
+	suffix := '</text>\n</comment>\n</document-comments>'
+	padding := 'x'.repeat(4096 - prefix.len - suffix.len)
+	for extra in ['x', ''] {
+		payload := '[{"text":"🧭 & ' + padding + extra + '"}]'
+		op := document_request(id, 2, path, sha('Current'), 'comment_file', payload)!
+		if extra.len > 0 {
+			fs_reject(root, op)
+		} else {
+			fs_apply(root, op)!
+		}
+	}
+	actual := reference_text(root, 'shop', id, 'entry', 3)!
+	assert actual.len == 4096 && actual == prefix + padding + suffix
+}
+
 fn test_markdown_review_failure_rolls_back_every_edit_and_message() ! {
 	root := os.join_path(os.temp_dir(), 'hs-review-deny-' + rand.uuid_v4())
 	defer { os.rmdir_all(root) or {} }
@@ -401,6 +473,15 @@ fn test_markdown_review_failure_rolls_back_every_edit_and_message() ! {
 		fs_reject(root, document_request(id, 3, path, hash, 'edit_file', bad)!)
 	}
 	for bad in ['[]','{}','null','[null]', '[{"start":1,"end":3,"text":"Split emoji"}]',
+		'[{}]', '[{"text":null}]', '[{"text":7}]', '[{"text":"   "}]', '[{"text":"Bearer sampletoken"}]',
+		'[{"text":"Note","start":0}]', '[{"text":"Note","end":2}]', '[{"text":"Note","quote":""}]',
+		'[{"text":"Note","deleted":true}]', '[{"text":"Note","quote":"","deleted":true}]',
+		'[{"text":"Note","start":null,"end":null}]', '[{"text":"Note","start":0,"end":0}]',
+		'[{"text":"Note","start":0,"end":2,"deleted":true}]',
+		'[{"text":"Good"},{"text":"Note","start":0,"quote":"Forged"}]',
+		'[{"text":"Good"},{"text":"Note","actor":"other","end":2}]',
+		'[{"text":"' + '&'.repeat(1000) + '"}]', '[{"text":"' + 'a'.repeat(4001) + '"}]',
+		'[' + '{"text":"x"},'.repeat(50) + '{"text":"x"}]',
 		'[{"start":-1,"end":2,"text":"Negative"}]', '[{"start":0.5,"end":3,"text":"Fraction"}]',
 		'[{"start":1,"end":500,"text":"Too far"}]', '[{"start":2,"end":2,"text":"Empty"}]',
 		'[{"start":0,"end":2,"text":"  "}]', '[{"start":0,"end":2,"text":"Bearer sampletoken"}]',
@@ -412,6 +493,7 @@ fn test_markdown_review_failure_rolls_back_every_edit_and_message() ! {
 	for pasted in [r'{"pass\u0077ord":"private"}', r'{"value":"Be\u0061rer aaa.bbb.ccc"}'] {
 		bad := '[{"start":0,"end":2,"text":' + encode(pasted) + '}]'
 		fs_reject(root, document_request(id, 3, path, hash, 'comment_file', bad)!)
+		fs_reject(root, document_request(id, 3, path, hash, 'comment_file', '[{"text":' + encode(pasted) + '}]')!)
 		mut message := fs_action(id, 3, 'message', '', '')
 		message['message'] = pasted
 		fs_reject(root, message)
@@ -434,4 +516,5 @@ fn test_markdown_review_failure_rolls_back_every_edit_and_message() ! {
 	fs_apply(root, fs_action(id, 3, 'archive', '', ''))!
 	fs_reject(root, document_request(id, 4, path, hash, 'edit_file', '[{"old":"Review","new":"Check"}]')!)
 	fs_reject(root, document_request(id, 4, path, hash, 'comment_file', '[{"start":0,"end":2,"text":"Check"}]')!)
+	fs_reject(root, document_request(id, 4, path, hash, 'comment_file', '[{"text":"Check"}]')!)
 }

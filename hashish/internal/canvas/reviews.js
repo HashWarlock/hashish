@@ -23,6 +23,15 @@ function privateReview(text) {
     /\b(?:(?:proxy[-_ ]?)?authorization|(?:set[-_ ]?)?cookie|(?:access|refresh|id|bearer|github|gh)?[-_ ]?token|device[-_ ]?code|passw(?:or)?d|(?:client[-_ ]?)?secret|api[-_ ]?key|private[-_ ]?key|secret[-_ ]?access[-_ ]?key|hashstack[-_ ]?(?:mongodb|neo4j)[-_ ]?(?:uri|password))['"]?\s*[:=]/i.test(value);
 }
 
+// V distinguishes an attached passage from a note whose quote was
+// deliberately removed. Never coerce an invalid offset to the absent value.
+function reviewNote(c) {
+  if (typeof c?.quote !== 'string' || (c.deleted !== undefined && c.deleted !== true) ||
+      (c.start !== undefined && !markNumber(c.start)) ||
+      (c.end !== undefined && !markNumber(c.end))) return 0;
+  return globalThis.VroomPanes.review_note(c.start ?? -1,c.end ?? -1,c.quote.length,c.deleted === true);
+}
+
 function validReviewDraft(state,room,path) {
   const {revision,fileRevision,hash,requestId,sending,comments} = state;
   return state.version === 1 && markNumber(revision) && revision > 0 && revision <= room.revision &&
@@ -30,9 +39,8 @@ function validReviewDraft(state,room,path) {
     /^sha256:[0-9a-f]{64}$/.test(hash) && /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(requestId) &&
     typeof sending === 'boolean' && Array.isArray(comments) && comments.length > 0 &&
     globalThis.VroomPanes.review_batch(comments.length,0,sending,0,0) > 0 &&
-    comments.every(c => markNumber(c.start) && markNumber(c.end) && c.start < c.end && c.end <= 4096 &&
+    comments.every(c => reviewNote(c) &&
       typeof c.text === 'string' && c.text.trim() && [...c.text].length <= 4000 &&
-      typeof c.quote === 'string' && c.quote.length > 0 && c.quote.length <= 2001 &&
       !privateReview(c.text) && !privateReview(c.quote)) &&
     reviewBytes({...room,revision},path,comments) <= 4096;
 }
@@ -43,7 +51,7 @@ function validReviewDraft(state,room,path) {
 function reviewPassages(room,file,fileRevision,state) {
   if (!state.comments.length || state.pending || state.sending || !file.verified ||
       state.revision >= fileRevision || fileRevision > room.revision) return;
-  const ranges = state.comments.map(c => ({start:c.start,end:c.end,gone:0}));
+  const ranges = state.comments.map(c => c.deleted ? null : {start:c.start,end:c.end,gone:0});
   let version = state.fileRevision, hash = state.hash, expected = state.revision + 1, units;
   for (const entry of room.entries) {
     if (entry.inherited || entry.revision <= state.revision) continue;
@@ -60,12 +68,17 @@ function reviewPassages(room,file,fileRevision,state) {
         (units !== undefined && units !== c.units)) return;
     if (entry.action === 'edit_file') {
       if (!c.steps.length || entry.hash !== hash || entry.editDigest !== c.toHash) return;
-    } else if (c.steps.length > 1 || (!c.steps.length && c.fromHash !== c.toHash)) return;
+    } else if (c.steps.length !== Number(c.fromHash !== c.toHash)) return;
     units = c.units;
     if (ranges.some(r => r && r.end > units)) return;
     for (const step of c.steps) {
       if (!Array.isArray(step) || step.length !== 3 || !step.every(markNumber)) return;
       const [left,right,inserted] = step;
+      // Validate even once every selection is gone. No surviving range
+      // would otherwise invoke review_shift for the rest of the batch.
+      if (left > right || right > units || inserted > 4096 ||
+          (left === right && (entry.action === 'edit_file' || !inserted)) ||
+          units + inserted - (right - left) > 4096) return;
       for (let i = 0; i < ranges.length; i++) {
         const r = ranges[i];
         if (!r) continue;
@@ -84,7 +97,11 @@ function reviewPassages(room,file,fileRevision,state) {
   const split = offset => /[\uDC00-\uDFFF]/.test(file.content[offset]);
   const notes = [];
   for (const [i,r] of ranges.entries()) {
-    if (!r) { notes.push(null); continue }
+    if (!r) {
+      const note = state.comments[i];
+      notes.push(note.deleted ? note : null);
+      continue;
+    }
     if (split(r.start) || split(r.end)) return;
     const quote = reviewQuote(file.content.slice(r.start,r.end));
     if (privateReview(quote)) return;
@@ -96,7 +113,7 @@ function reviewPassages(room,file,fileRevision,state) {
 function sameReview(doc,path,state) {
   return doc?.path === path && doc.hash === state.hash && doc.revision === state.revision &&
     Array.isArray(doc.comments) && doc.comments.length === state.comments.length &&
-    doc.comments.every((c,i) => ['start','end','quote','text'].every(k => c?.[k] === state.comments[i][k]));
+    doc.comments.every((c,i) => ['start','end','quote','text','deleted'].every(k => c?.[k] === state.comments[i][k]));
 }
 
 // An editor can be replaced during navigation or polling. Keep one ordered

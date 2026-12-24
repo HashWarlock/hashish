@@ -904,8 +904,10 @@ function reviewQuote(text) {
 function reviewBytes(room,path,comments) {
   const escape = text => text.replaceAll('&','&amp;').replaceAll('"','&quot;')
     .replaceAll('<','&lt;').replaceAll('>','&gt;');
-  const rows = comments.map(c => '<comment>\n<quote>' + escape(c.quote) + '</quote>\n<text>' +
-    escape(c.text) + '</text>\n</comment>');
+  const rows = comments.map(c => {
+    const tag = c.deleted ? '<comment deleted="true">' : '<comment>\n<quote>' + escape(c.quote) + '</quote>';
+    return tag + '\n<text>' + escape(c.text) + '</text>\n</comment>';
+  });
   const xml = '<document-comments document="' + escape(fileAddress(room,path)) + '" name="' + escape(path) +
     '">\n' + rows.join('\n') + '\n</document-comments>';
   return new TextEncoder().encode(xml).length;
@@ -927,8 +929,8 @@ async function verifiedReview(file,source,doc) {
   if (!await matchesReviewDigest(file,bytes)) return false;
   const boundary = i => Number.isSafeInteger(i) && i >= 0 && i <= file.content.length &&
     !/[\uDC00-\uDFFF]/.test(file.content[i]);
-  return doc.comments.every(c => boundary(c.start) && boundary(c.end) && c.start < c.end &&
-    reviewQuote(file.content.slice(c.start,c.end)) === c.quote);
+  return doc.comments.every(c => reviewNote(c) && (c.deleted ||
+    (boundary(c.start) && boundary(c.end) && reviewQuote(file.content.slice(c.start,c.end)) === c.quote)));
 }
 
 function markedSource(text,comments) {
@@ -937,12 +939,12 @@ function markedSource(text,comments) {
   pre.tabIndex = 0;
   pre.setAttribute('aria-label','Reviewed Markdown with highlighted selections');
   // Split at every boundary so overlapping selections share the same text.
-  const edges = [...new Set([0,text.length,...comments.flatMap(c => [c.start,c.end])])].sort((a,b) => a-b);
+  const edges = [...new Set([0,text.length,...comments.flatMap(c => c.deleted ? [] : [c.start,c.end])])].sort((a,b) => a-b);
   const notes = node('ol','reviewed-notes stack');
   const starts = new Map();
   for (let i = 1; i < edges.length; i++) {
     const start = edges[i-1], end = edges[i];
-    const selected = comments.flatMap((c,n) => c.start <= start && c.end >= end ? [n+1] : []);
+    const selected = comments.flatMap((c,n) => !c.deleted && c.start <= start && c.end >= end ? [n+1] : []);
     const part = text.slice(start,end);
     if (!selected.length) { pre.append(part); continue }
     const mark = node('mark','',part);
@@ -954,6 +956,10 @@ function markedSource(text,comments) {
   comments.forEach((c,i) => {
     const note = node('p','body',c.text);
     note.id = 'review-note-' + (i+1);
+    if (c.deleted) {
+      notes.append(node('li','',muted('Passage deleted'),note));
+      return;
+    }
     const jump = button('Passage ' + (i+1),() => {
       const mark = starts.get(c.start);
       pre.focus({preventScroll:true});
@@ -1023,7 +1029,7 @@ function documentComments(room,entry) {
   const view = node('div','document-comments stack',node('div','byline',node('code','',doc.path),
     'Revision ' + doc.revision,open));
   for (const c of doc.comments) view.append(node('div','stack',
-    node('blockquote','review-quote',c.quote),node('p','body',c.text)));
+    c.deleted ? muted('Passage deleted') : node('blockquote','review-quote',c.quote),node('p','body',c.text)));
   return view;
 }
 
@@ -1038,7 +1044,7 @@ function reviewSelection(editor,file,area,move,remove) {
   const state = editor.reviews.get(path) || {revision:room.revision,fileRevision,hash,comments:[]};
   const anchor = () => globalThis.VroomPanes.review_anchor(state.revision === room.revision,
     state.fileRevision === fileRevision && state.hash === hash && state.comments.every(c =>
-      c.end <= file.content.length && reviewQuote(file.content.slice(c.start,c.end)) === c.quote),!!state.sending);
+      c.deleted || (c.end <= file.content.length && reviewQuote(file.content.slice(c.start,c.end)) === c.quote)),!!state.sending);
   const current = () => anchor() === 0;
   const canWrite = () => !busy && view.isConnected && editor.editable && editor.room === room &&
     pluginEnabled(product,'pi.markdown-documents') &&
@@ -1113,7 +1119,7 @@ function reviewSelection(editor,file,area,move,remove) {
   }
   function send() {
     if (!canWrite() || ![0,3].includes(anchor()) || state.pending || !state.comments.length) return;
-    const comments = state.comments.map(({start,end,text}) => ({start,end,text}));
+    const comments = state.comments.map(({start,end,text,deleted}) => deleted ? {text} : {start,end,text});
     if (reviewBytes({...room,revision:state.revision},path,state.comments) > 4096) {
       return error('Remove a comment to fit within 4,096 bytes.');
     }
@@ -1175,7 +1181,7 @@ function reviewSelection(editor,file,area,move,remove) {
           view.querySelector('#lifecycle-comment-send').focus();
         });
         accept.disabled = dirty || deleted || tooLarge;
-        warning.append(deleted ? 'Copy any notes you need, then remove comments on deleted passages.' :
+        warning.append(deleted ? 'Keep each note on a deleted passage without its quote, or remove the note.' :
           tooLarge ? 'The updated review exceeds 4,096 bytes. Remove a comment to continue.' :
           'The saved text changed. Check the passages at revision ' + room.revision + ' before continuing.',accept);
       } else if (placement === 2) {
@@ -1203,7 +1209,9 @@ function reviewSelection(editor,file,area,move,remove) {
         discard.disabled = locked || dirty;
         discard.setAttribute('aria-label','Remove comment ' + (index+1));
         const item = node('li','stack');
-        if (preview) {
+        if (c.deleted) {
+          item.append(muted('Passage deleted'));
+        } else if (preview) {
           const mapped = preview[index];
           if (mapped) {
             const show = button('Show passage',() => showPassage(mapped),'link');
@@ -1211,11 +1219,19 @@ function reviewSelection(editor,file,area,move,remove) {
             show.setAttribute('aria-label','Show passage ' + (index+1));
             item.append(node('div','row',muted('Passage ' + (index+1)),show));
           } else {
-            item.append(node('strong','file-error','Passage deleted'));
+            const keep = button('Keep note without quote',() => {
+              if (!canWrite() || !keep.isConnected || state.sending || state.pending) return;
+              state.comments[index] = {text:c.text,quote:'',deleted:true};
+              changed(true);
+              view.querySelector('#lifecycle-comment-reanchor')?.focus();
+            },'link');
+            keep.disabled = dirty;
+            keep.setAttribute('aria-label','Keep note ' + (index+1) + ' without quote');
+            item.append(node('div','row',node('strong','file-error','Passage deleted'),keep));
           }
         }
-        item.append(node('blockquote','review-quote',preview?.[index]?.quote ?? c.quote),
-          node('div','row',node('p','body',c.text),discard));
+        if (!c.deleted) item.append(node('blockquote','review-quote',preview?.[index]?.quote ?? c.quote));
+        item.append(node('div','row',node('p','body',c.text),discard));
         list.append(item);
       });
       const clear = button('Clear comments',() => {

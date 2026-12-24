@@ -1,6 +1,6 @@
 module broker
 
-import hashish.internal.model { parse_json, sha }
+import hashish.internal.model { encode, field, parse_json, sha }
 import json2
 
 fn test_document_tool_schema_has_closed_nested_items_and_accepts_deletions() ! {
@@ -27,9 +27,26 @@ fn test_document_tool_schema_has_closed_nested_items_and_accepts_deletions() ! {
 	op.delete('edits')
 	op['action'] = 'comment_file'
 	comment := parse_json('{"start":0,"end":2,"text":"Check owner."}')!
+	deleted := parse_json('{"text":"Retain this note."}')!
 	op['comments'] = []json2.Any{len: 50, init: comment}
 	skill.validate_args(op)!
+	op['comments'] = []json2.Any{len: 50, init: deleted}
+	skill.validate_args(op)!
+	op['comments'] = [deleted, comment, deleted]
+	skill.validate_args(op)!
+	// The last step selects the input schema even for a composite skill.
+	composite := Skill{ steps: ['vroom.read', 'vroom.write'] }
+	composite.validate_args(op)!
+	op['comments'] = parse_json('[{"text":"Missing endpoint","start":0}]')!
+	if _ := composite.validate_args(op) {
+		assert false, 'An unpaired offset passed the composite skill schema'
+	}
 	for bad in [json2.Any([]json2.Any{len: 51, init: comment}), parse_json('[]')!,
+		json2.Any([]json2.Any{len: 51, init: deleted}),
+		parse_json('[{"text":"Check","start":0}]')!, parse_json('[{"text":"Check","end":2}]')!,
+		parse_json('[{"text":"Check","quote":""}]')!, parse_json('[{"text":"Check","deleted":true}]')!,
+		parse_json('[{"text":"Check","start":null,"end":null}]')!,
+		parse_json('[{"text":"  "}]')!, parse_json('[{"text":false}]')!,
 		parse_json('[{"start":-1,"end":3,"text":"Check"}]')!,
 		parse_json('[{"start":0,"end":4097,"text":"Check"}]')!,
 		parse_json('[{"start":0,"end":3,"text":"Check","quote":"four"}]')!,
@@ -39,4 +56,30 @@ fn test_document_tool_schema_has_closed_nested_items_and_accepts_deletions() ! {
 			assert false, 'Invalid comment shape accepted'
 		}
 	}
+}
+
+fn test_review_tool_discovery_pairs_optional_offsets_only_on_comments() ! {
+	if _ := Skill{}.validate_args(map[string]json2.Any{}) { assert false }
+	b := Broker{
+		master: 'master'
+		agents: { 'master': []string{} }
+		skills: { 'write': Skill{ steps: ['vroom.write'] } }
+	}
+	contract := parse_json(encode(b.contract('master')))!
+	tools := field(contract.as_map(), 'tools').as_array()
+	assert tools.len == 1
+	schema := field(tools[0].as_map(), 'inputSchema').as_map()
+	properties := field(schema, 'properties').as_map()
+	comments := field(properties, 'comments').as_map()
+	assert field(comments, 'minItems').int() == 1 && field(comments, 'maxItems').int() == 50
+	item := field(comments, 'items').as_map()
+	assert field(item, 'additionalProperties') == json2.Any(false)
+	assert field(item, 'required') == parse_json('["text"]')!
+	assert field(item, 'dependencies') == parse_json('{"start":["end"],"end":["start"]}')!
+	assert field(item, 'properties') == parse_json('{"start":{"type":"integer","minimum":0,"maximum":4095},' +
+		'"end":{"type":"integer","minimum":1,"maximum":4096},' +
+		'"text":{"type":"string","pattern":"\\\\S","maxLength":4000}}')!
+	edits := field(field(properties, 'edits').as_map(), 'items').as_map()
+	assert 'dependencies' !in edits
+	assert field(edits, 'required') == parse_json('["old","new"]')!
 }

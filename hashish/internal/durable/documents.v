@@ -72,11 +72,20 @@ fn review_document(product string, snapshot chord.Snapshot, args map[string]json
 	for row in items {
 		if row !is map[string]json2.Any { return error('Invalid document comment') }
 		item := row.as_map()
-		if item.len != 3 { return error('Invalid document comment') }
+		if field(item, 'text') !is string || (item.len != 1
+			&& (item.len != 3 || 'start' !in item || 'end' !in item)) {
+			return error('Expected comment text alone or with both selection offsets')
+		}
 		text := str_field(item, 'text')
 		bytes += text.len
 		if bytes > 4096 || !text_ok(text, 4096, true) {
 			return error('Expected nonblank comment text within the Vroom message budget')
+		}
+		// As in Roam, absence of an anchor describes the reviewer's note.
+		// It is not independent evidence of a file deletion.
+		if item.len == 1 {
+			comments << roomfs.Comment{ text: text, deleted: true }
+			continue
 		}
 		comments << roomfs.Comment{
 			start: number(field(item, 'start'))!
@@ -92,6 +101,14 @@ fn review_document(product string, snapshot chord.Snapshot, args map[string]json
 	}
 	mut sent := []json2.Any{cap: quoted.len}
 	for comment in quoted {
+		if comment.deleted {
+			sent << json2.Any({
+				'text':    json2.Any(comment.text)
+				'quote':   ''
+				'deleted': true
+			})
+			continue
+		}
 		sent << json2.Any({
 			'start': json2.Any(comment.start)
 			'end':   comment.end

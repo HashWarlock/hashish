@@ -277,7 +277,9 @@ async function browserCheck({ href, post }) {
     await page.waitForFunction(()=>document.querySelector('#lifecycle-content')?.value.includes('10 minutes'));
     await page.setViewportSize({width:1440,height:1280});
     const reviews = [['Parcel Support','Confirm weekend staffing.'],['10 minutes','Measure from the first missed cutoff.']];
-    for (const [selection,note] of [...reviews,['Delivery operations','Confirm the owner.']]) {
+    const detached = 'Confirm the owner.';
+    const allNotes = [...reviews.map(([,n])=>n),detached];
+    for (const [selection,note] of [...reviews,['Delivery operations',detached]]) {
       await selectText(selection);
       await page.locator('#lifecycle-comment').click();
       await page.locator('#lifecycle-comment-text').fill(note);
@@ -317,10 +319,12 @@ async function browserCheck({ href, post }) {
       ['Parcel Weekend Support','10 minutes','Delivery operations']);
     await page.locator('.review-list').scrollIntoViewIfNeeded();
     await capture('vroom-review-moved');
-    await button('Remove comment 3').click();
+    await button('Keep note 3 without quote').click();
+    assert.deepEqual(await page.locator('.review-list .review-quote').allTextContents(),reviews.map(([s])=>s));
+    assert.ok(await page.locator('#lifecycle-comment-send').isDisabled());
     await consent.click();
     await page.locator('#lifecycle-comment-send').scrollIntoViewIfNeeded();
-    assert.deepEqual(await page.locator('.review-list .body').allTextContents(),reviews.map(([,n])=>n));
+    assert.deepEqual(await page.locator('.review-list .body').allTextContents(),allNotes);
     assert.equal((await post('vroom.read',{id:roomId})).revision,originalRevision);
     await page.locator('#board').evaluate(node=>{node.scrollTop=0});
     await capture('vroom-review');
@@ -330,9 +334,9 @@ async function browserCheck({ href, post }) {
     await page.getByText('Comments sent to the conversation.',{exact:true}).waitFor();
     assert.equal(await page.evaluate(()=>sessionStorage.length),0);
     const sent = (await write).postDataJSON().args;
-    assert.deepEqual(sent.comments,reviews.map(([words,note])=>({
+    assert.deepEqual(sent.comments,[...reviews.map(([words,note])=>({
       start:updated.indexOf(words),end:updated.indexOf(words)+words.length,text:note,
-    })));
+    })),{text:detached}]);
     const replay = await post('vroom.write',sent);
     assert.equal(replay.requestId,sent.requestId);
     assert.equal(replay.revision,originalRevision+1);
@@ -343,7 +347,9 @@ async function browserCheck({ href, post }) {
     const review = page.locator('.room-post .document-comments');
     await review.waitFor();
     assert.deepEqual(await review.locator('blockquote').allTextContents(),reviews.map(([s])=>s));
-    assert.deepEqual(await review.locator('p.body').allTextContents(),reviews.map(([,n])=>n));
+    assert.deepEqual(await review.locator('p.body').allTextContents(),allNotes);
+    await review.getByText('Passage deleted',{exact:true}).waitFor();
+    assert.ok(!(await review.textContent()).includes('Delivery operations'));
     await capture('vroom-reviewed');
     await review.locator('.review-open').click();
     const source = page.locator('#reviewed-source');
@@ -351,6 +357,9 @@ async function browserCheck({ href, post }) {
     assert.equal(await source.textContent(),updated);
     console.log('Signed-in Markdown movement, deletion and reviewed version passed');
     assert.deepEqual(await source.locator('mark').allTextContents(),reviews.map(([s])=>s));
+    assert.deepEqual(await page.locator('.reviewed-notes .body').allTextContents(),allNotes);
+    assert.equal(await page.locator('.reviewed-notes button').count(),2);
+    console.log('Signed-in Markdown deleted note without obsolete quote passed');
     await capture('vroom-review-source');
     await button('Close dialog').click();
     // Share a note through the compiled map and verify a separate packet

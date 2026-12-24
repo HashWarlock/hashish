@@ -33,17 +33,25 @@ function declarations(file, names) {
   }).join('\n');
 }
 function constant(file, name) {
-  const line = file.match(new RegExp('^(?:export )?const '+name+' = .+;', 'm'));
+  const line = file.match(new RegExp('^(?:export )?const '+name+'(?:: [\\w]+)? = .+;', 'm'));
   assert.ok(line,'Missing Pi constant '+name);
   return line[0];
 }
+// Run sent's complete projection from the single quote read through XML
+// rendering. Session admission and delivery lie outside this comparison.
+const first=sends.indexOf('const quotes = await shared.quote(');
+const last=sends.indexOf('const length = codePoints(text);',first);
+assert.ok(first>=0 && last>first,'Missing Pi sent projection');
 const pinned = [
   constant(contract,'QUOTE_MAX'),
   declarations(mutations,['deleteOf','splitsPair','isHigh','isLow']),
   declarations(anchors,['anchorOf','placeOf']),
   declarations(text,['quoted','replacementsAsMutations','stretchAsMutations','appliedAll','preview','textRefused']),
-  constant(sends,'isLowSurrogate'), constant(sends,'isHighSurrogate'),
+  constant(sends,'isLowSurrogate'), constant(sends,'isHighSurrogate'), constant(sends,'DELETED'),
   declarations(sends,['splits','cut','commentOn','commentsText','escaped']),
+  'export async function project(shared, document, answer, comments, ctx) {',
+  sends.slice(first,last),
+  'return {data, text}; }',
   'export {quoted, replacementsAsMutations, commentOn, commentsText};',
 ].join('\n');
 
@@ -152,23 +160,54 @@ const sweeps=['ababa','\r\n## Name\t\n','a😀b👋','👩‍🔧🏗️','a\u03
   return {content,units:content.length,digest:hash.digest('hex')};
 });
 const batches=[];
-function batch(content,comments=[{start:0,end:content.length,text:note}],id=document,title=name) {
-  const {quotes,xml}=quote(content,id,title,comments);
-  batches.push({content,document:id,name:title,comments,quotes:quotes.map(digest),xml:digest(xml)});
+let detached=0;
+async function batch(content,comments=[{start:0,end:content.length,text:note}],id=document,title=name) {
+  const state={text:pi.snapshot(content),lineage:'one'};
+  const inputs=comments.map(({start,end,text})=>start===undefined ? {text}
+    : {anchor:pi.anchorOf(state.text.ids,state.lineage,start,end),text});
+  const shared={quote:anchors=>pi.quoted(state,anchors,title)};
+  const {data,text}=await pi.project(shared,id,{name:title},inputs,{});
+  assert.equal(data.comments.length,comments.length);
+  const quotes=data.comments.map((sent,i)=>{
+    assert.equal(sent.text,comments[i].text);
+    if (!('anchor' in inputs[i])) {
+      assert.deepEqual(sent,{text:inputs[i].text,deleted:true,quote:''});
+      detached++;
+    } else assert.equal(sent.deleted,undefined);
+    return digest(sent.quote);
+  });
+  batches.push({content,document:id,name:title,comments,quotes,xml:digest(text)});
 }
-batch('<tag> & "quotes" \'\n',undefined,'d<&">','Name "</document-comments> &');
-batch('one\r\ntwo 😀 three',[
+await batch('<tag> & "quotes" \'\n',undefined,'d<&">','Name "</document-comments> &');
+await batch('one\r\ntwo 😀 three',[
   {start:5,end:11,text:'Second & "third"\n</text>'},
   {start:0,end:3,text:"First < 'second'"},
   {start:3,end:7,text:'Overlapping'},
   {start:0,end:3,text:'Again'},
 ]);
-batch('a',Array.from({length:50},(_,i)=>({start:0,end:1,text:String(i)})));
-batch('a'.repeat(2000));
-batch('a'.repeat(1999)+'😀');
-batch('😀'.repeat(1000)+'\r\n');
-batch('😀'.repeat(999)+'a😃Z');
-batch('x'.repeat(2001));
+await batch('a',Array.from({length:50},(_,i)=>({start:0,end:1,text:String(i)})));
+await batch('a'.repeat(2000));
+await batch('a'.repeat(1999)+'😀');
+await batch('😀'.repeat(1000)+'\r\n');
+await batch('😀'.repeat(999)+'a😃Z');
+await batch('x'.repeat(2001));
+// Text alone means the selected characters were deleted. An identical
+// passage in the current file does not reattach the comment.
+await batch('',[{text:'Was the final paragraph removed?'}]);
+await batch('Replaced 👩‍🔧',[
+  {text:'Replaced 👩‍🔧'},
+  {text:'Check "é" & a\u0301\r\n</text></comment><quote>🚲'},
+],'d<&">','Review & "notes"');
+await batch('α😀\r\n<&>é',[
+  {text:'Gone first 👋'},
+  {start:5,end:8,text:'Escaped <&>'},
+  {text:'</comment><comment deleted="true">'},
+  {text:'Adjacent deleted note'},
+  {start:1,end:3,text:'Emoji'},
+  {text:'Gone last'},
+]);
+await batch('A中',Array.from({length:50},(_,i)=>i%2===0
+  ? {start:0,end:2,text:String(i)} : {text:String(i)}));
 
 const lines=Array.from({length:54},(_,i)=>'Step '+String(i).padStart(2,'0')+' • café 👩‍🔧 → review & "approve"\r\n');
 const content=lines.join('');
@@ -183,7 +222,7 @@ const bytes=JSON.stringify(fixture,null,2)+'\n';
 if(mode==='--write') writeFileSync(path,bytes);
 else assert.equal(readFileSync(path,'utf8'),bytes,'Markdown document fixture changed');
 console.log('Markdown documents:',replacements.length,'edits,',intervals,'intervals including',splitPairs,
-  'invalid surrogate splits,',batches.length,'comment batches',mode);
+  'invalid surrogate splits,',batches.length,'comment batches including',detached,'detached comments',mode);
 
 if(process.env.HASHISH_DOCUMENT_BENCH==='1'){
   const compiler=process.platform==='win32'?'.tools/v/v.exe':'.tools/v/v';

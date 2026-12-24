@@ -108,17 +108,19 @@ fn replace_edits(content string, edits []Edit, track bool) !(string, DocumentCha
 
 pub struct Comment {
 pub:
-	start int
-	end   int
-	text  string
+	start   int
+	end     int
+	text    string
+	deleted bool
 }
 
 pub struct Quoted {
 pub:
-	start int
-	end   int
-	text  string
-	quote string
+	start   int
+	end     int
+	text    string
+	quote   string
+	deleted bool
 }
 
 // The browser sends UTF-16 offsets in the original file, including CRLF.
@@ -157,6 +159,13 @@ pub fn quote_comments(content string, comments []Comment) ![]Quoted {
 		if comment.text.len == 0 || comment.text.len > 16000 || !utf8.validate_str(comment.text)
 			|| comment.text.len_utf8() > 4000 {
 			return error('Expected 1 to 4,000 characters of comment text')
+		}
+		// A note without a passage never acquires a quote, even if its
+		// original words appear again somewhere in the document.
+		if comment.deleted {
+			if comment.start != 0 || comment.end != 0 { return error('Unexpected deleted passage offsets') }
+			result << Quoted{ text: comment.text, deleted: true }
+			continue
 		}
 		mut end := contracts.document_quote_end(comment.start, comment.end, offsets.len - 1)
 		if end < 0 || offsets[comment.start] < 0 || offsets[comment.end] < 0 {
@@ -198,9 +207,13 @@ pub fn comments_text(document string, name string, comments []Quoted) string {
 	append_escaped(mut out, name)
 	out.writeln('">')
 	for comment in comments {
-		out.write_string('<comment>\n<quote>')
-		append_escaped(mut out, comment.quote)
-		out.write_string('</quote>\n<text>')
+		if comment.deleted {
+			out.write_string('<comment deleted="true">\n<text>')
+		} else {
+			out.write_string('<comment>\n<quote>')
+			append_escaped(mut out, comment.quote)
+			out.write_string('</quote>\n<text>')
+		}
 		append_escaped(mut out, comment.text)
 		out.writeln('</text>\n</comment>')
 	}
