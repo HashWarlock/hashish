@@ -22,6 +22,14 @@
     [data-theme=grove] nav{background:#e3ebdd}
     [data-theme=grove] [aria-pressed=true]{color:#205e46}
     @media(max-width:630px){nav{order:3;width:100%}button{flex:1;justify-content:center}header{gap:9px}}
+    .run-name{display:none}
+    @media(max-width:700px){
+      header{padding:5px 14px;gap:8px;height:48px;box-sizing:border-box}
+      header b svg{width:94px;height:35px}
+      header :is(nav,button,a){display:none}
+      .run-name{display:block;font-size:13px;font-weight:550}
+      body{overflow:hidden}
+    }
   </style>
   <script src="/dashboard.js" defer></script>
   <script src="/demo.js" defer></script>
@@ -43,6 +51,7 @@
   <path fill="#FFE06B" d="M30 47c-4-15 2-22 12-18q-11 2-12 18Zm30 15q8-17 17-32c8-8 4 3 1 7Zm33-6q2-26 15-26c-7 4-10 15-15 26Zm25-15c5-8 22-17 23-12 0 3-9 1-23 12Zm19 20c4-21 30-37 42-32 7 4-24 0-42 32Zm20 19c7 5 19-8 21-11-2 8-14 19-21 11Zm51-14q9-36 41-38c14 4-24 1-41 38Zm23 15c10 2 17-9 21-11-3 9-13 18-21 11Zm50-16c3-10 7-36 14-35 4 0-6 8-14 35Zm28-27q9-11 16-10-3 3-16 10Zm30 1q9-13 18-10c-4 0-11 6-18 10ZM40 104q-3 10 0 10Zm125 7q-3 13 0 13Z"/>
 </g>
 </svg></b>
+  <span class="run-name"></span>
   <nav aria-label="Saved runs"><button>Initial run</button><button>After fixes</button></nav>
   <a href="/">Service matrix <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M3 13 13 3M4 3h9v9" stroke="currentColor" stroke-width="1.6" fill="none"/></svg></a>
 </header>

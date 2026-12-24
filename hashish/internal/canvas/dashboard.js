@@ -95,6 +95,7 @@ window.VroomDashboard = class VroomDashboard {
         <div class="pane-feedback" role="status" aria-atomic="true"></div>
         <div class="workspace">
           <div class="tiles" role="group" aria-label="Dashboard tiles"></div>
+          <div class="panel-status" hidden><span class="panel-count" role="status" aria-atomic="true"></span><span class="panel-guide">Swipe or type “next”</span></div>
           <div class="sizes" role="group" aria-label="Tile size">
             <button data-size="small">Small</button><button data-size="wide">Wide</button><button data-size="large">Large</button>
           </div>
@@ -190,15 +191,122 @@ window.VroomDashboard = class VroomDashboard {
     $('form').onsubmit = e => {
       e.preventDefault();
       const text = this.input.value.trim();
-      if (text && this.state) { this.input.value = ''; this.command(text); }
+      if (text && (this.state || this.mobile)) { this.input.value = ''; this.command(text); }
     };
     this.root.addEventListener('keydown',e => this.key(e),{signal:this.cancel.signal});
     document.addEventListener('visibilitychange',() => {
       if (document.hidden) this.stopVoice();
     },{signal:this.cancel.signal});
+    this.bindPanels(host,signal);
     this.boot();
   }
 
+  bindPanels(host,signal) {
+    const media=matchMedia('(max-width: 700px)');
+    const frame=this.$('.frame');
+    const fit=()=>{
+      if (!this.mobile) return;
+      const viewport=window.visualViewport;
+      const bottom=viewport?viewport.offsetTop+viewport.height:innerHeight;
+      frame.style.setProperty('--mobile-height',Math.max(160,bottom-host.getBoundingClientRect().top)+'px');
+    };
+    const switchView=()=>{
+      this.mobile=media.matches;
+      frame.classList.toggle('mobile',this.mobile);
+      this.$('.panel-status').hidden=!this.mobile;
+      this.input.placeholder=this.mobile?'Type help':'Vroom chat  /help';
+      if (this.modal.open) this.modal.close();
+      this.$('.suggestions').replaceChildren(...(this.mobile?['Next','Panels','Help']:['What’s here?','Move right','Help'])
+        .map(prompt=>this.button(prompt,()=>this.command(prompt))));
+      fit();
+      if (this.state) this.render();
+    };
+    switchView();
+    media.addEventListener('change',switchView,{signal});
+    window.addEventListener('resize',fit,{signal});
+    window.visualViewport?.addEventListener('resize',fit,{signal});
+    window.visualViewport?.addEventListener('scroll',fit,{signal});
+    document.addEventListener('keydown',e=>{
+      if (this.mobile && (e.target===document.body || e.target===document.documentElement) &&
+          host.isConnected && !host.closest('[inert],[hidden]') && !document.querySelector('dialog[open]')) this.key(e);
+    },{signal});
+    let start;
+    const passive={signal,passive:true};
+    this.grid.addEventListener('touchstart',e=>{
+      start=null;
+      if (!this.mobile || e.touches.length!==1 || !this.tile || this.modal.open) return;
+      const finger=e.touches[0];
+      start={x:finger.clientX,y:finger.clientY,id:finger.identifier,card:this.activeCard};
+    },passive);
+    this.grid.addEventListener('touchcancel',()=>{start=null},passive);
+    this.grid.addEventListener('touchend',e=>{
+      const from=start;
+      start=null;
+      if (!from || !this.mobile || e.touches.length || this.activeCard!==from.card || this.modal.open) return;
+      const finger=e.changedTouches[0];
+      if (!finger || finger.identifier!==from.id) return;
+      const delta=paneEngine.panel_swipe(finger.clientX-from.x,finger.clientY-from.y,this.grid.clientWidth);
+      if (delta) this.turnPanel(delta);
+    },passive);
+  }
+  drawPanel() {
+    const tile=this.tile;
+    const panel=this.el('section','tile');
+    panel.tabIndex=-1;
+    panel.setAttribute('role','region');
+    panel.setAttribute('aria-current','true');
+    panel.setAttribute('aria-label',this.tileLabel(tile));
+    panel.dataset.id=tile.id;
+    panel.dataset.kind=tile.kind;
+    this.drawWindow(panel,tile);
+    const restore=this.root.activeElement?.matches('.tile');
+    this.grid.replaceChildren(panel);
+    if (restore) this.focus();
+    const tiles=this.state.tiles;
+    const number=tiles.findIndex(t=>t.id===this.selected)+1;
+    const count=this.$('.panel-count');
+    count.textContent=number+' / '+tiles.length;
+    count.setAttribute('aria-label',tile.title+', panel '+number+' of '+tiles.length);
+    this.$('.panel-guide').textContent=tiles.length>1?'Swipe or type “next”':'Type “add tile” for more';
+  }
+  turnPanel(delta) {
+    const rows=this.state.tiles;
+    const index=paneEngine.panel_index(rows.length,rows.findIndex(t=>t.id===this.selected),delta);
+    if (index<0) return;
+    if (rows.length===1) return this.panelList(true);
+    this.select(rows[index].id);
+    this.toggleChat(false);
+  }
+  panelList(all=false) {
+    this.toggleChat(true);
+    const items=all?[...this.catalog.values()]:this.state.tiles.map(row=>this.catalog.get(row.id));
+    const names=new Map();
+    for (const item of items) names.set(item.title,(names.get(item.title)||0)+1);
+    const rows=items.map((t,i)=>(i+1)+'. '+(names.get(t.title)===1?t.title:t.subtitle+' '+t.title));
+    this.say((all?'Available panels · Type “add” and a name.':'Panels · Type “select” and a name.')+'\n'+rows.join('\n'));
+  }
+  panelHelp() {
+    this.toggleChat(true);
+    this.say('Swipe left or right, or type next or previous. Type panels to list saved panels.\n'+
+      'Use summary, open, add tile or theme midnight. '+(this.options.onRun?
+        'Type initial or ready to change runs. Type matrix for the service matrix.':'Type map to return to the product map.')+
+      '\n← → switch panels. While typing, use Alt + ← or →. / focuses chat. Esc closes chat.');
+  }
+  panelKey(e) {
+    const key=['arrowleft','arrowright','/','?','escape','v'].indexOf(e.key.toLowerCase())+1;
+    const action=paneEngine.mobile_key(key,Number(e.target===this.input),e.ctrlKey,e.metaKey,e.shiftKey,
+      e.altKey,e.repeat,e.isComposing,e.keyCode,e.defaultPrevented);
+    if (!action) return;
+    e.preventDefault();
+    if (action===1 || action===2) {
+      this.turnPanel(action===1?-1:1);
+      if (e.target!==this.input) this.focus();
+    }
+    if (action===3) this.input.focus();
+    if (action===4) this.panelHelp();
+    if (action===5) {this.stopVoice();this.toggleChat(false);this.focus()}
+    if (action===6) this.voice();
+  }
   el(tag,cls,text) {
     const e = document.createElement(tag);
     if (cls) e.className = cls;
@@ -253,10 +361,8 @@ window.VroomDashboard = class VroomDashboard {
       const state = await this.options.read();
       if (!this.alive) return;
       this.hydrate(state);
-      this.say('Select a tile for a summary, or type “split right” to add a pane.');
-      for (const prompt of ['What’s here?', 'Move right', 'Help']) {
-        this.$('.suggestions').append(this.button(prompt,()=>this.command(prompt)));
-      }
+      this.say(this.mobile?'Swipe between panels or type “help” for commands.':
+        'Select a tile for a summary, or type “split right” to add a pane.');
       if (this.root.activeElement == null && [document.body,document.getElementById('dashboard')].includes(document.activeElement)) this.focus();
     } catch {
       if (!this.alive) return;
@@ -483,7 +589,7 @@ window.VroomDashboard = class VroomDashboard {
     return list;
   }
   get tiled() { return this.state?.tiles[0]?.pane!==undefined; }
-  get activeCard() { return this.grid.querySelector('.tile[aria-pressed=true]'); }
+  get activeCard() { return this.grid.querySelector(this.mobile?'.tile':'.tile[aria-pressed=true]'); }
   padHint() {
     const resizing=this.$('.pad-resize').getAttribute('aria-pressed')==='true';
     const moving=this.$('.pad-mode').getAttribute('aria-pressed')==='true';
@@ -644,14 +750,20 @@ window.VroomDashboard = class VroomDashboard {
     $('.adjust').hidden=!tiles.length;
     $('.layout-bar').hidden=!tiles.length;
     $('.remove').disabled=tiles.length<=1;
-    this.grid.classList.toggle('tiled',this.tiled && !this.zoomed);
-    this.grid.classList.toggle('zoomed',this.zoomed);
+    this.grid.classList.toggle('single',this.mobile);
+    this.grid.classList.toggle('tiled',!this.mobile && this.tiled && !this.zoomed);
+    this.grid.classList.toggle('zoomed',!this.mobile && this.zoomed);
     // One row, zoomed windows and old Grid layouts use a full-width bar.
     const centered=!this.zoomed && tiles[0]?.pane?.startsWith('y');
-    if (!centered && this.dock.previousElementSibling!==this.grid) this.grid.after(this.dock);
+    if (this.mobile) {
+      const status=$('.panel-status');
+      if (this.dock.previousElementSibling!==status) status.after(this.dock);
+    } else if (!centered && this.dock.previousElementSibling!==this.grid) this.grid.after(this.dock);
     if (!tiles.length) { this.grid.replaceChildren();this.selected=null;return }
     if (!tiles.some(t=>t.id===this.selected)) this.selected=tiles[0].id;
-    if (this.zoomed) {
+    if (this.mobile) {
+      this.drawPanel();
+    } else if (this.zoomed) {
       this.grid.replaceChildren(this.drawTile(this.tile,'large'));
     } else if (this.tiled) {
       const {view,width,height}=this.drawPanes(paneTree(tiles));
@@ -660,7 +772,7 @@ window.VroomDashboard = class VroomDashboard {
     } else {
       this.grid.replaceChildren(...tiles.map(t=>this.drawTile(this.catalog.get(t.id),t.size)));
     }
-    this.select(this.selected);
+    if (!this.mobile) this.select(this.selected);
     if (restore) this.focus();
     if (inDock && this.root.activeElement!==active) {
       active.focus({preventScroll:true});
@@ -672,6 +784,11 @@ window.VroomDashboard = class VroomDashboard {
     const row=this.state.tiles.find(t=>t.id===id);
     if (!row) return;
     this.clearFeedback();
+    if (this.mobile) {
+      this.selected=id;
+      this.drawPanel();
+      return;
+    }
     if (this.zoomed && id!==this.selected) { this.selected=id;this.render();return }
     this.selected=id;
     for (const card of this.grid.querySelectorAll('.tile')) {
@@ -700,6 +817,15 @@ window.VroomDashboard = class VroomDashboard {
   }
   step(dir,move=false) {
     if (!this.tile) return;
+    if (this.mobile) {
+      const rows=this.state.tiles;
+      const current=rows.findIndex(t=>t.id===this.selected);
+      const index=paneEngine.panel_index(rows.length,current,['left','up'].includes(dir)?-1:1);
+      if (index<0 || index===current) return this.blocked('Add another panel first.');
+      if (move) this.move(this.selected,rows[index].id);
+      else this.select(rows[index].id);
+      return true;
+    }
     if (this.zoomed) return this.blocked('Exit zoom to select another tile.');
     const direction=paneDirections.indexOf(dir);
     const box=this.activeCard.getBoundingClientRect();
@@ -753,6 +879,7 @@ window.VroomDashboard = class VroomDashboard {
   inspect() {
     const t=this.tile;
     if (!t) return;
+    if (this.mobile) return t.open?this.leave(t.open):this.say(this.summary(t));
     const parts=[this.el('p','stat',t.value+' '+(t.unit||'')),this.el('p','',t.detail),this.rows(t.items)];
     if (t.open) parts.push(this.button(t.openLabel||'Open tile',()=>{
       this.modal.close();this.leave(t.open)
@@ -761,6 +888,7 @@ window.VroomDashboard = class VroomDashboard {
   }
   library(axis) {
     if (!this.state) return;
+    if (this.mobile) return this.panelList(true);
     const search=this.el('input','search'), choices=this.el('div','choices');
     const pinned=new Set(this.state.tiles.map(t=>t.id));
     const available=[...this.catalog.values()].filter(t=>!axis || t.id!==this.selected);
@@ -790,6 +918,7 @@ window.VroomDashboard = class VroomDashboard {
     search.oninput();this.show(title,...hint,search,choices);search.focus();
   }
   themePicker() {
+    if (this.mobile) return this.say('Use theme paper, theme midnight, theme grove or theme system.');
     if (!this.state) return;
     const choices=this.el('div','choices');
     for (const [pick,label] of Object.entries(themeLabels)) {
@@ -823,6 +952,7 @@ window.VroomDashboard = class VroomDashboard {
   }
   key(e) {
     if (this.modal.open || !this.state) return;
+    if (this.mobile) return this.panelKey(e);
     const key=Math.max(0,paneEngine.keys.indexOf(e.key.toLowerCase()));
     const target=e.target===this.input ? 4 :
       e.target.matches('input,textarea,select,[contenteditable]') ? 3 :
@@ -852,6 +982,7 @@ window.VroomDashboard = class VroomDashboard {
     }
   }
   placeChat() {
+    if (this.mobile) {this.chat.removeAttribute('style');return}
     const anchor=this.$('.composer').getBoundingClientRect();
     const below=innerHeight-anchor.bottom,above=anchor.top;
     const width=Math.min(innerWidth-20,Math.max(420,anchor.width));
@@ -887,22 +1018,35 @@ window.VroomDashboard = class VroomDashboard {
     const normalize=value=>value.normalize('NFC').toLowerCase().trim().replace(/\s+/g,' ');
     const cmd=normalize(text).replace(/^\//,'').replace(/[.?!]+$/,'').trim();
     const parts=cmd?cmd.split(' '):[];
+    if (this.mobile) {
+      const command=paneEngine.mobile_command(parts.length,Math.max(0,paneEngine.mobileWords.indexOf(parts[0])));
+      if (command===5) return this.leave(this.options.onMobileExit||this.options.onClose);
+      if (command===3) return this.panelHelp();
+      if (!this.state) return this.say('Dashboard unavailable. Type map to leave.');
+      if (command===1 || command===2) return this.turnPanel(command===1?-1:1);
+      if (command===4) return this.panelList();
+      if (this.options.onRun && (command===6 || command===7)) {
+        this.options.onRun(command-6);
+        this.toggleChat(false);
+        return;
+      }
+    }
     const code=word=>Math.max(0,words.indexOf(word?.replace(/’/g,"'")));
     const plan=globalThis.VroomPanes.pane_command(parts.length,code(parts[0]),code(parts[1]),
       code(parts[2]),code(parts.at(-1)),Number(!!this.zoomed),Number(!!this.tile));
     const action=words[plan&255],argument=words[(plan>>>8)&255];
     const needle=parts.slice((plan>>>16)&255,parts.length-(plan>>>24)).join(' ');
     switch (action) {
-      case 'help': return this.help();
+      case 'help': return this.mobile?this.panelHelp():this.help();
       case 'library': return this.library();
       case 'undo': return this.undo();
       case 'remove': return this.remove();
       case 'reset': return this.reset();
       case 'panes': case 'grid': return this.layout(action==='panes');
       case 'balance': return this.balance();
-      case 'zoom': return this.zoom();
+      case 'zoom': return this.mobile?this.say('Each mobile panel already fills the workspace.'):this.zoom();
       case 'theme': return argument?this.theme(argument):this.themePicker();
-      case 'details': return this.inspect();
+      case 'details': return this.mobile && cmd!=='open'?this.say(this.summary(this.tile)):this.inspect();
       case 'summary': return this.say(this.summary(this.tile));
       case 'resize': return this.shiftDivider(argument);
       case 'size':
@@ -921,7 +1065,7 @@ window.VroomDashboard = class VroomDashboard {
       case 'show': case 'open': case 'add': {
         const matches=[...this.catalog.values()].filter(t=>
           [t.title,t.subtitle+' '+t.title,t.id].some(s=>normalize(s)===needle));
-        if (matches.length>1) return this.say('Several tiles match. Choose one in the tile library.');
+        if (matches.length>1) return this.say(this.mobile?'Include the product name before the panel name.':'Several tiles match. Choose one in the tile library.');
         if (!matches.length) break;
         const t=matches[0];
         if (action==='add') return this.add(t);
@@ -931,7 +1075,7 @@ window.VroomDashboard = class VroomDashboard {
         return;
       }
     }
-    this.say('Try “summary”, “add tile”, “move left” or “help”.');
+    this.say(this.mobile?'Try “next”, “panels”, “summary” or “help”.':'Try “summary”, “add tile”, “move left” or “help”.');
   }
   stopVoice() {
     if (!this.recognition) return;

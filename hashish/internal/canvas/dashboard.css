@@ -399,3 +399,100 @@ aside{position:fixed;z-index:4;display:flex;flex-direction:column;min-width:0;ov
   .tile.pane-window .window-record{padding-block:4px}
   .tile.pane-window :is(.window-labels,.window-note){display:none}
 }
+
+/* The host measures the space below its wordmark. The mobile view keeps
+   the record list and conversation independently scrollable above chat. */
+.panel-status{display:none}
+.frame.mobile{
+  height:var(--mobile-height,100dvh);display:flex;flex-direction:column;
+  --gutter:clamp(10px,3vw,18px);--inset:min(var(--gutter),calc(var(--mobile-height,100dvh) / 40));
+  padding:var(--inset) var(--gutter);padding-bottom:max(var(--inset),env(safe-area-inset-bottom))
+}
+.frame.mobile :is(.heading,.foot,.sizes,.pad,.adjust,.jump,.layout-bar,.tools,.divider){display:none!important}
+.frame.mobile .notice{padding-bottom:8px;overflow-wrap:anywhere}
+.frame.mobile .pane-feedback:not(:empty){position:static;max-width:100%;margin:0 auto 8px}
+.frame.mobile .workspace{
+  container:board / size;flex:1;min-height:0;display:grid;
+  grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto auto
+}
+.frame.mobile .tiles.single{
+  display:block;min-height:0;height:100%;touch-action:pan-y pinch-zoom
+}
+.frame.mobile .single .tile{
+  width:100%;height:100%;border-radius:var(--round);cursor:default;
+  border-color:var(--line);touch-action:pan-y pinch-zoom
+}
+.frame.mobile .window-head{
+  min-height:54px;gap:9px;padding:9px var(--gutter);background:var(--gold);
+  border-color:var(--edge);color:var(--on)
+}
+.frame.mobile .window-head svg{width:19px;height:19px}
+.frame.mobile .window-head svg:last-child{display:none}
+.frame.mobile .single .pane-window .name{font-size:clamp(16px,4.5vw,20px);min-width:0}
+.frame.mobile .single .number{flex:none;overflow:hidden}
+.frame.mobile .single .number strong{font-size:15px;letter-spacing:-.02em}
+.frame.mobile .single .number :is(strong,.unit){color:inherit;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.frame.mobile .window-head .session-mark i{background:var(--on)}
+.frame.mobile .window-head .session-mark[data-session-mark=failed] i{background:#8e1223}
+.frame.mobile .single .window-content{font-size:clamp(13px,3.7vw,15px)}
+.frame.mobile .single .window-record{min-height:clamp(46px,7cqh,58px);padding:10px var(--gutter);gap:8px}
+.frame.mobile .single .three .window-record{grid-template-columns:minmax(0,1fr) minmax(0,1.1fr) minmax(64px,.6fr)}
+.frame.mobile .window-record>span{display:block;white-space:normal;overflow-wrap:anywhere}
+.frame.mobile .window-content .window-key{font-weight:500}
+.frame.mobile .single .window-labels{
+  min-height:34px;padding-block:8px;background:var(--tint);font-size:11px;letter-spacing:.05em
+}
+.frame.mobile .panel-status{
+  display:flex;align-items:baseline;justify-content:space-between;gap:12px;
+  padding:10px 4px;font-size:13px;line-height:1.4;color:var(--muted)
+}
+.panel-count{font-weight:660;font-variant-numeric:tabular-nums;color:var(--ink);white-space:nowrap}
+.panel-guide{text-align:right}
+.frame.mobile .dock{
+  position:static;display:flex;flex-direction:column;align-items:stretch;
+  margin:0;width:100%;padding:6px;gap:8px;border-radius:16px
+}
+.frame.mobile .composer{gap:3px;padding:3px;border-radius:11px}
+.frame.mobile .composer input{font-size:16px;height:44px;padding:3px}
+.frame.mobile .composer button,.frame.mobile .hide-chat{
+  flex:none;min-width:44px;min-height:44px;border-radius:8px
+}
+.frame.mobile .dock button:focus-visible{outline-offset:-3px}
+.frame.mobile .dock :is(.send,.chat-toggle[aria-expanded=true]):focus-visible{outline-color:var(--on)}
+.frame.mobile aside{
+  position:static;max-width:100%;max-height:min(46cqh,360px);overflow:hidden;box-shadow:none;border-radius:11px
+}
+.frame.mobile .chat-heading{flex:none;padding:2px 5px 2px 14px}
+.frame.mobile .log{height:auto;min-height:0;gap:8px;padding:12px;overscroll-behavior:contain}
+.frame.mobile .message{flex:none;padding:9px 12px}
+.frame.mobile .suggestions{flex:none;padding:5px 10px 10px}
+.frame.mobile .suggestions button{flex:1;min-height:40px;font-size:13px}
+@container board (max-height:450px){
+  .frame.mobile .single .window-head{min-height:40px;padding-block:5px}
+  .frame.mobile .single .window-record{min-height:32px;padding-block:5px}
+  .frame.mobile .panel-status{padding-block:5px}
+  .frame.mobile aside{max-height:max(90px,38cqh)}
+  .frame.mobile .suggestions{display:none}
+  .frame.mobile .chat-heading{padding-block:0}
+  .frame.mobile .log{padding:6px}
+  .frame.mobile .message{padding:6px 9px}
+}
+@container board (max-height:330px){
+  .frame.mobile .workspace:has(aside:not([hidden])) .panel-status{
+    position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%)
+  }
+  .frame.mobile .workspace:has(aside:not([hidden])) .dock{margin-top:5px}
+}
+@container board (max-height:265px){
+  .frame.mobile aside{flex-direction:row-reverse;max-height:max(48px,32cqh)}
+  .frame.mobile .chat-heading{padding:0;border-bottom:none}
+  .frame.mobile .chat-heading :is(h2,small){display:none}
+  .frame.mobile .log{flex:1;min-width:0}
+  .frame.mobile .single .window-head{min-height:32px;padding-block:3px}
+  .frame.mobile .workspace:has(aside:not([hidden])) .window-labels{display:none}
+}
+@container board (max-height:185px){
+  .frame.mobile .dock{padding:4px;gap:4px}
+  .frame.mobile .single .window-labels{display:none}
+  .frame.mobile .single .pane-window .name{font-size:16px}
+}

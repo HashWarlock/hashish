@@ -661,13 +661,19 @@ test('mobile dashboard reconciles a stale revision and opens a scoped metric', a
   const {state,tile,requests} = await dashboardPreferences(page);
   await page.setViewportSize({width:320,height:810});
   await page.locator('#dashboard').tap();
+  const input = page.getByLabel('Dashboard command');
+  const send = async text => { await input.fill(text); await input.press('Enter') };
+  await page.locator('#dashboard-host .tiles.single .tile').waitFor();
+  assert.equal(await page.locator('header button:visible').count(),0);
+  await send('select components');
+  await page.getByText('Include the product name before the panel name.').waitFor();
+  await send('select Dispatch Components');
   const parts = tile('metric:dispatch:components');
   await parts.waitFor();
   state.revision = 2;
   state.theme = 'grove';
   state.tiles = [{id:'metric:dispatch:components',size:'wide'}];
-  await parts.tap();
-  await page.getByRole('button',{name:'Grid',exact:true}).tap();
+  await send('grid');
   await page.getByText(/latest layout is shown/).waitFor();
   await page.locator('#dashboard-host .frame[data-theme=grove]').waitFor();
   assert.equal(await page.locator('#dashboard-host .grid-mode').getAttribute('aria-pressed'),'true');
@@ -675,8 +681,7 @@ test('mobile dashboard reconciles a stale revision and opens a scoped metric', a
   for (const selector of ['html','#board']) {
     assert.ok(await page.locator(selector).evaluate(el => el.scrollWidth <= el.clientWidth),selector + ' overflows');
   }
-  await page.getByRole('button',{name:'Details',exact:true}).tap();
-  await page.getByRole('button',{name:'View components'}).tap();
+  await send('open');
   await page.locator('[data-section=components][open]').waitFor();
   await page.getByRole('button',{name:'Discuss Queue'}).waitFor();
 });

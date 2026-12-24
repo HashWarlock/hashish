@@ -23,7 +23,7 @@ let browser;
 test.before(async()=>{browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH})});
 test.after(async()=>{await browser?.close();db.close()});
 async function open(t,who,width=1470) {
-  const page=await browser.newPage({viewport:{width,height:940},hasTouch:width<=500,serviceWorkers:'block'});
+  const page=await browser.newPage({viewport:{width,height:940},hasTouch:width<=768,serviceWorkers:'block'});
   page.setDefaultTimeout(12000);
   const errors=[];
   t.after(async()=>{await page.close();assert.deepEqual(errors,[])});
@@ -104,8 +104,8 @@ test('arrow selection, keyboard moves, chat, speech confirmation, layout restora
   await p.locator('[data-theme=midnight] .tile.wide[data-id="service:billing"]').waitFor();
   assert.match(await p.locator('[data-id="service:billing"]').textContent(),/Ready/);
 });
-test('private layouts, touch-sized viewport, library and unavailable voice',async t=>{
-  const p=await open(t,'second',320);
+test('private layouts, tablet library and unavailable voice survive a change to phone width',async t=>{
+  const p=await open(t,'second',768);
   assert.equal(await p.locator('.tile').count(),6);
   await control(p,'Grid').tap();await saved(p);
   await p.getByRole('button',{name:'Add tile'}).click();
@@ -119,6 +119,9 @@ test('private layouts, touch-sized viewport, library and unavailable voice',asyn
   await showChat(p);
   await p.getByText(/Voice input is unavailable/).waitFor();
   assert.equal(await p.locator('.frame').getAttribute('data-theme'),'grove');
+  await p.locator('.chat-toggle').tap();
+  await p.setViewportSize({width:320,height:810});
+  await p.locator('.frame.mobile[data-theme=grove] .tiles.single [data-id="service:orders"]').waitFor();
   assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
   await snap(p,'grove-mobile');
 });
@@ -248,13 +251,13 @@ test('pane keyboard scrolling keeps headers visible and tabs directly to the fir
   assert.equal((await layout(p)).revision,0);
 });
 
-test('mobile chat is reachable by touch and keeps controls within the viewport',async t=>{
-  const p=await open(t,'mobile-chat',320);
+test('tablet chat is reachable by touch and keeps layout controls within the viewport',async t=>{
+  const p=await open(t,'tablet-chat',768);
   const input=p.getByLabel('Dashboard command');
   await p.locator('.jump').tap();
   assert.ok(await input.evaluate(el=>el.matches(':focus')));
   await showChat(p);
-  for (const width of [320,390,768,820,900,1024,1080,1200]) {
+  for (const width of [701,768,820,900,1024,1080,1200]) {
     await p.setViewportSize({width,height:810});
     for (const selector of ['.composer','.arrows','.pad-mode','.pad-resize','.chat-toggle','.log','.suggestions']) {
       const bounds=await p.locator(selector).boundingBox();
@@ -268,6 +271,159 @@ test('mobile chat is reachable by touch and keeps controls within the viewport',
   await p.locator('.chat-toggle').tap();
   await p.locator('.log').waitFor({state:'hidden'});
   assert.ok(await input.isVisible());
+});
+
+async function panel(p,index) {
+  const ids=['product:system-inventory','product:delivery-pipeline','metric:apis',
+    'metric:gateways','metric:security','metric:quality'];
+  const current=p.locator('.frame.mobile .tiles.single section.tile.pane-window[role=region][aria-current=true]');
+  await current.and(p.locator('[data-id="'+ids[index-1]+'"]')).waitFor();
+  assert.equal(await p.locator('.tile').count(),1);
+  assert.equal(await current.getAttribute('tabindex'),'-1');
+  assert.equal(await current.locator('button,a,input,select,textarea,[role=button]').count(),0);
+  const count=p.locator('.panel-status .panel-count');
+  assert.ok(await count.isVisible());
+  assert.equal((await count.innerText()).replace(/\s/g,''),index+'/6');
+  assert.ok(await p.locator('.panel-guide').isVisible());
+  return current;
+}
+
+test('mobile dashboard offers only chat controls and uses voice, commands and history for panels',async t=>{
+  const p=await open(t,'phone-chat',320);
+  const input=p.getByLabel('Dashboard command');
+  const initial=await layout(p);
+  for (const width of [320,390,700]) {
+    await p.setViewportSize({width,height:810});
+    await panel(p,1);
+    const controls=p.locator('button:visible,input:visible,a:visible,select:visible,textarea:visible');
+    assert.deepEqual(await controls.evaluateAll(els=>els.map(e=>e.getAttribute('aria-label')).sort()),
+      ['Dashboard command','Send command','Voice input','Vroom chat']);
+    assert.ok(await controls.evaluateAll(els=>els.every(el=>el.closest('.composer'))));
+    for (const selector of ['.composer','.chat-toggle','.voice','.send','.panel-status','.panel-guide']) {
+      const box=await p.locator(selector).boundingBox();
+      assert.ok(box && box.x>=-1 && box.x+box.width<=width+1 && box.y>=-1 && box.y+box.height<=811,
+        selector+' at '+width+'px');
+    }
+    assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  }
+  await p.setViewportSize({width:390,height:844});
+  await input.tap();
+  await input.fill('next');
+  await control(p,'Send command').tap();
+  await panel(p,2);
+  assert.ok(!await p.locator('.log').isVisible());
+  await input.fill('previous');await input.press('Enter');
+  await panel(p,1);
+  await control(p,'Vroom chat').tap();
+  await p.locator('.log').waitFor();
+  assert.deepEqual(await p.locator('.suggestions button').allTextContents(),['Next','Panels','Help']);
+  await control(p,'Panels').tap();
+  const reply=p.locator('.log .message.reply').last();
+  assert.match(await reply.innerText(),/System Inventory/);
+  assert.match(await reply.innerText(),/Delivery Pipeline/);
+  await input.fill('help');await input.press('Enter');
+  assert.match(await reply.innerText(),/swipe/i);
+  await control(p,'Next').tap();
+  const pipeline=await panel(p,2);
+  const progress=pipeline.locator('.window-head .number strong');
+  const original=await progress.innerText();
+  assert.notEqual(original,'10 / 10');
+  await input.fill('ready');await input.press('Enter');
+  assert.equal(await progress.innerText(),'10 / 10');
+  await input.fill('initial');await input.press('Enter');
+  assert.equal(await progress.innerText(),original);
+  await control(p,'Voice input').tap();
+  await control(p,'Listen once').tap();
+  assert.equal(await input.inputValue(),'add Billing');
+  await panel(p,2);
+  assert.deepEqual(await layout(p),initial);
+  await input.fill('matrix');await input.press('Enter');
+  await p.getByText('Shared version 0').waitFor();
+  assert.equal(await p.locator('#ready').innerText(),original.split(' ')[0]);
+});
+
+test('mobile keyboard navigation preserves the selected panel, draft and saved Grid across rotation',async t=>{
+  const p=await open(t,'phone-keys',768);
+  await control(p,'Grid').tap();await saved(p);
+  const initial=await layout(p);
+  assert.equal(initial.tiles.length,6);
+  assert.ok(initial.tiles.every(row=>!Object.hasOwn(row,'pane')));
+  const input=p.getByLabel('Dashboard command');
+  await p.setViewportSize({width:390,height:844});
+  await panel(p,1);
+  await p.keyboard.press('ArrowLeft');
+  await panel(p,6);
+  await p.keyboard.press('ArrowRight');
+  await panel(p,1);
+  await p.keyboard.press('/');
+  assert.ok(await input.evaluate(el=>el.matches(':focus')));
+  const draft='Review the release plan';
+  await input.fill(draft);
+  await input.press('ArrowLeft');
+  assert.equal(await input.evaluate(el=>el.selectionStart),draft.length-1);
+  await panel(p,1);
+  await input.press('Alt+ArrowRight');
+  await panel(p,2);
+  assert.ok(await input.evaluate(el=>el.matches(':focus')));
+  await input.press('Alt+ArrowLeft');
+  await panel(p,1);
+  assert.equal(await input.inputValue(),draft);
+  await input.press('Escape');
+  assert.ok(!await input.evaluate(el=>el.matches(':focus')));
+  await p.keyboard.press('?');
+  await p.locator('.log').waitFor();
+  assert.match(await p.locator('.message.reply').last().innerText(),/swipe/i);
+  await p.keyboard.press('Escape');
+  await p.locator('.log').waitFor({state:'hidden'});
+  await p.keyboard.press('ArrowRight');
+  await panel(p,2);
+  await p.setViewportSize({width:844,height:390});
+  await p.locator('.frame:not(.mobile) .tile[aria-pressed=true]').waitFor();
+  assert.equal(await active(p),'product:delivery-pipeline');
+  assert.equal(await control(p,'Grid').getAttribute('aria-pressed'),'true');
+  assert.equal(await p.locator('.tile').count(),6);
+  assert.equal(await input.inputValue(),draft);
+  await p.setViewportSize({width:390,height:844});
+  await panel(p,2);
+  assert.equal(await input.inputValue(),draft);
+  assert.deepEqual(await layout(p),initial);
+});
+
+test('mobile touch swipes wrap panels while taps and vertical gestures keep the current panel',async t=>{
+  const p=await open(t,'phone-swipe',390);
+  await p.setViewportSize({width:390,height:700});
+  const initial=await layout(p);
+  const touch=await p.context().newCDPSession(p);
+  const swipe=async(dx,dy)=>{
+    // Use Chromium's native hit testing, touch negotiation and scrolling.
+    const box=await p.locator('.tiles.single .tile').boundingBox();
+    const point=step=>({id:1,x:box.x+box.width*(.5+dx*step),y:box.y+box.height*(.5+dy*step)});
+    await touch.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[point(-.5)]});
+    for (let i=1;i<=6;i++) {
+      await touch.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[point(i/6-.5)]});
+    }
+    await touch.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+    await p.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done))));
+  };
+  const first=await panel(p,1);
+  await first.tap();
+  assert.equal(await p.locator('dialog[open]').count(),0);
+  await panel(p,1);
+  const input=p.getByLabel('Dashboard command');
+  await input.fill('Keep this draft');
+  await swipe(-.6,0);
+  await panel(p,2);
+  await swipe(.6,0);
+  await panel(p,1);
+  await swipe(.6,0);
+  await panel(p,6);
+  await swipe(-.6,0);
+  await panel(p,1);
+  await swipe(.03,-.55);
+  await panel(p,1);
+  assert.equal(await input.inputValue(),'Keep this draft');
+  assert.deepEqual(await layout(p),initial);
+  await touch.detach();
 });
 
 test('split, resize, relocate, balance and zoom use the same persisted pane tree',async t=>{
@@ -356,8 +512,8 @@ test('focusable and draggable dividers commit one edit, tile drag swaps panes, c
   await p.getByText('Split right / down',{exact:true}).waitFor();
 });
 
-test('touch controls collapse the last sibling, resize and add a split without page overflow',async t=>{
-  const p=await open(t,'touch-panes',320);
+test('tablet controls collapse the last sibling, resize and add a split without page overflow',async t=>{
+  const p=await open(t,'touch-panes',768);
   await p.locator('.tiles.tiled .tile').first().waitFor();
   for (let i=0;i<5;i++) {await control(p,'Remove selected tile').tap();await saved(p)}
   assert.equal((await layout(p)).tiles[0].pane,'');
@@ -370,6 +526,9 @@ test('touch controls collapse the last sibling, resize and add a split without p
   await control(p,'Add tile').tap();
   await choose(p,'service:billing');
   assert.equal((await layout(p)).tiles.length,3);
+  await p.setViewportSize({width:320,height:810});
+  await p.locator('.frame.mobile .tiles.single [data-id="service:billing"]').waitFor();
+  assert.equal(await p.locator('.tile').count(),1);
   assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
   await snap(p,'panes-mobile');
 });
@@ -453,17 +612,20 @@ test('system palette follows the device without losing focus, drafts or writing 
 });
 
 test('mobile system Grove survives reload, switching modes and explicit theme undo',async t=>{
-  const p=await open(t,'follow-mobile',320);
+  const p=await open(t,'follow-mobile',768);
   await p.emulateMedia({colorScheme:'light'});
   await p.locator('.themes').tap();
   await p.getByRole('button',{name:'System · Grove',exact:true}).tap();
   await saved(p);
   await p.locator('.frame[data-theme=grove]').waitFor();
   assert.equal((await layout(p)).theme,'system-grove');
+  await p.setViewportSize({width:320,height:810});
+  await p.locator('.frame.mobile[data-theme=grove]').waitFor();
   await p.emulateMedia({colorScheme:'dark'});
   await p.locator('.frame[data-theme=midnight]').waitFor();
   await p.reload();
-  await p.locator('.frame[data-preference=system-grove][data-theme=midnight]').waitFor();
+  await p.locator('.frame.mobile[data-preference=system-grove][data-theme=midnight]').waitFor();
+  await p.setViewportSize({width:768,height:940});
   await p.locator('.themes').tap();
   const choice=p.locator('.swatch[data-pick=system-grove]');
   assert.equal(await choice.getAttribute('aria-pressed'),'true');

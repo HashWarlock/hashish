@@ -822,6 +822,7 @@ document.addEventListener('keydown',e => {
   if (!(e.ctrlKey || e.metaKey) || e.key.toLowerCase() !== 'k' || e.altKey || e.shiftKey ||
       !acceptsRoomKey(e) || busy || studio?.gesture || $('#search-messages').hidden) return;
   // Dashboard commands and dialogs live inside a shadow root.
+  if (mode === 'dashboard' && dashboardView.view?.mobile) return;
   if (e.target.id === 'dashboard-host' && e.composedPath().some(el =>
       el.matches?.('dialog,input,textarea,select,[contenteditable]'))) return;
   if (dialog.open && !$('#message-search')) return;

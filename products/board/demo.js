@@ -79,12 +79,14 @@ async function preferences(value) {
 const dashboard=new window.VroomDashboard(document.querySelector('main'),{
   title:'Product dashboard',subtitle:'Private demo  /  Sample services',
   onTheme:name=>{document.body.dataset.theme=name},
+  onMobileExit:()=>board(),onRun:i=>buttons[i].click(),
   tiles:tiles(run),read:()=>preferences(),save:preferences,onClose:()=>board(),closeLabel:'Back to service matrix'
 });
 const buttons=[...document.querySelectorAll('nav button')];
 function selectRun(i) {
   if (run!==i) {run=i;dashboard.update(tiles(i))}
   buttons.forEach((b,j)=>b.setAttribute('aria-pressed',String(j===i)));
+  document.querySelector('.run-name').textContent=buttons[i].textContent;
   document.querySelector('a').href=run?'/#ready':'/#initial';
 }
 buttons.forEach((b,i)=>b.onclick=()=>{

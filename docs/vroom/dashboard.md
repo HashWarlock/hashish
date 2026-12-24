@@ -4,6 +4,28 @@ After [signing in and launching Vroom](README.md#launch-from-a-product), select 
 
 The chat bar sits between the upper and lower panes and moves with the main divider. Use the speech bubble to show recent commands and Escape to dismiss them. In a single row, zoom or **Grid**, the bar sits below the tiles. Existing saved Grid layouts reopen in Grid. Choose **Panes** to switch. Grid supports **Small**, **Wide** and **Large** cards. **Reset layout** restores the default panes and keeps the theme.
 
+## Mobile panels
+
+At widths up to 700 CSS pixels, the dashboard shows one panel above the chat bar. Chat is the only control surface. Swipe left for the next panel and right for the previous one. Vertical movement scrolls the records. The first and last panels wrap. Changing panels keeps your draft and leaves saved desktop splits intact.
+
+| In chat | Result |
+| --- | --- |
+| `next` or `previous` | Show the neighboring panel |
+| `panels` | List panels in this layout |
+| `select Dispatch Components` | Select a panel by product and name |
+| `summary` or `details` | Read the current panel in chat |
+| `open` | Open the selected room, metric or product with your current permissions |
+| `add tile` or `add Billing` | List available tiles or add one to the saved layout |
+| `theme midnight` | Save a theme change |
+| `map` | Return to the product map |
+| `help` | Show shortcuts and commands |
+
+The sample dashboard also accepts `initial`, `ready` and `matrix` to switch sample runs or open the service matrix. In the signed-in dashboard the microphone still requires explicit confirmation. The downloadable offline demo uses text input.
+
+With a keyboard, use **Left** or **Right** to switch panels and **/** to focus chat. While editing, **Alt + Left** and **Alt + Right** switch panels and plain arrows move the caret. **?** opens help outside the editor. **Esc** closes chat and returns focus to the panel. **Alt + V** controls voice input where supported.
+
+The [V mobile module](../../cmd/vroom_canvas/mobile.v) checks gesture direction and distance, resolves panel position and routes keyboard and chat commands. Only numeric values cross into the WebAssembly module. The browser handles touch events, viewport changes, focus and rendering.
+
 ## Try it
 
 1. Choose **Add tile** and search for a product, a room or a measure such as Components. Select an existing tile or add a new one.

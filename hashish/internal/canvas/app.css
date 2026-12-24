@@ -825,3 +825,11 @@ dialog:has(#reviewed-version) { width: min(740px,94vw) }
   .file-editor .actions button { flex: 1 0 auto }
   .file-editor .actions button.primary { flex-basis: 100% }
 }
+
+@media (max-width:700px) {
+  body:has(main.in-dashboard:not([hidden])) { overflow:hidden }
+  body:has(main.in-dashboard:not([hidden])) header { padding:5px 14px; height:48px; flex:none }
+  body:has(main.in-dashboard:not([hidden])) header :is(nav,.session,#scope) { display:none }
+  body:has(main.in-dashboard:not([hidden])) .brand > svg { width:94px; height:35px }
+  main.in-dashboard #board { min-width:0; overflow:hidden }
+}

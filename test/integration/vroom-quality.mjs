@@ -381,7 +381,25 @@ async function browserCheck({ href, post }) {
     await dashboard.locator('.tiled .divider').first().waitFor();
     assert.deepEqual(await cuts.evaluateAll(nodes=>nodes.map(n=>n.getAttribute('aria-valuenow'))),saved);
     await page.setViewportSize({width:390,height:844});
+    const panel=dashboard.locator('.single [aria-current=true]');
+    await panel.waitFor();
+    assert.equal(await dashboard.locator('.tile').count(),1);
+    assert.equal(await page.locator('header button:visible').count(),0);
     await capture('vroom-split-mobile');
+    const chat=dashboard.getByLabel('Dashboard command');
+    const mobileCommand=async text=>{await chat.fill(text);await chat.press('Enter')};
+    const original=await panel.getAttribute('data-id');
+    await mobileCommand('next');
+    assert.notEqual(await panel.getAttribute('data-id'),original);
+    await mobileCommand('previous');
+    assert.equal(await panel.getAttribute('data-id'),original);
+    await mobileCommand('map');
+    await dashboard.waitFor({state:'detached'});
+    await page.setViewportSize({width:1360,height:880});
+    await page.locator('#dashboard').click();
+    await dashboard.locator('.tiled .divider').first().waitFor();
+    assert.deepEqual(await cuts.evaluateAll(nodes=>nodes.map(n=>n.getAttribute('aria-valuenow'))),saved);
+    console.log('Signed-in mobile chat navigation and restored desktop dividers passed');
     assert.deepEqual(errors, []);
   } finally {
     await browser.close();
