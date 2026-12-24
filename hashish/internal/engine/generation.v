@@ -105,7 +105,8 @@ fn (h Harness) current_request(host Host, id string, task map[string]json2.Any) 
 	skills := current.map_skills(host.actor, access.workflow_only)
 	allowed := 'vroom.generate' in skills && current.approved_model(host.actor, turn_choice(task))
 	if !allowed || user != host.user || host.actor + '@' + user != str_field(task, 'actor')
-		|| current.broker.product_id != h.broker.product_id || current.broker.pin != h.broker.pin {
+		|| current.broker.product_id != h.broker.product_id || current.broker.pin != h.broker.pin
+		|| !current.broker.same_role_scope(h.broker) {
 		return error('Model response authorization changed')
 	}
 	if 'includeTools' in task { current.require_tool_access(host, skills)! }

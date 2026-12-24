@@ -1,0 +1,42 @@
+{
+  "roles": {
+    "viewer": [
+      "map_view",
+      "vroom_read"
+    ],
+    "editor": [
+      "vroom_write",
+      "map_comment"
+    ],
+    "researcher": [
+      "find",
+      "read",
+      "brief"
+    ]
+  },
+  "owners": [
+    "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  ],
+  "principals": {
+    "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa": {
+      "agents": [
+        "mapper"
+      ],
+      "roles": [
+        "viewer",
+        "editor",
+        "researcher"
+      ],
+      "audit": false
+    },
+    "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb": {
+      "agents": [
+        "mapper"
+      ],
+      "roles": [
+        "viewer"
+      ],
+      "audit": false
+    }
+  }
+}

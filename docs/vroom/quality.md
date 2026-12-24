@@ -2,6 +2,12 @@
 
 For transcript search, see the [pinned comparisons and benchmark](search.md#reference-checks-and-timings) and [raw samples](search-measurements.json).
 
+## Product roles and owner grants
+
+Run `HASHISH_GRANT_BENCH=1 .tools/v/v -cc gcc hashish/internal/storage/owner_grants_test.v` to measure a fresh lookup at the maximum of 128 direct grants with 64-byte aliases. Each timed call opens and closes the product store, validates the path and schema, and loads the latest revision. CI checks every returned list, then recomputes p50, p95 and p99 from 100 samples after ten warmups. Sign-in, policy compilation, owner edits and rendering are outside this timer.
+
+The [signed-in test](../../test/integration/role-access.mjs) exercises permission changes on an open map. [Native tests](../../hashish/internal/engine/harness_test.v) exercise workflow discovery, delegation and revocation over a live MCP session. [Store tests](../../hashish/internal/storage/owner_grants_test.v) cover concurrency, interrupted writes, restart, unsafe paths and isolation across products and approvals.
+
 ## Model catalog reads
 
 The [pinned tool call comparison](../../scripts/vroom-tool-call-conformance.mjs) exercises 85 admissions and 360 recovery decisions, including 12 safe reruns. Nine additional examples document coercions in Pi that Vroom rejects. The reference harness simulates the execution boundary. [Native tests](../../hashish/internal/durable/tool_round_test.v) exercise real commits, two interrupted leases, cancellation, stale writes, private state and usage. [Engine tests](../../hashish/internal/engine/tool_round_test.v) cover all three reads, changed digests, revoked grants and credential-bearing sources. The [signed-in test](../../test/integration/model-tools.mjs) uses a synthetic loopback provider with the compiled V worker.

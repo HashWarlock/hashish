@@ -26,6 +26,10 @@ pub:
 }
 
 pub struct Broker {
+	// A principal's limit applies to every call, including delegated
+	// workflow nodes. Keep the original registry for static planning.
+	limited  bool
+	selected map[string]bool
 pub:
 	product_id     string
 	master         string
@@ -164,6 +168,7 @@ pub fn new_broker(c Catalog, policy map[string]json2.Any) !Broker {
 	}
 	master := str_field(policy, 'master')
 	if master !in agents { return error('Master must be a registered agent') }
+	validate_roles(policy, skills)!
 	controls, mut denied := compile_controls(c.product, field(policy, 'directives').as_array(), known_tools)!
 	if string_list(field(c.product, 'quality').as_map(), 'missingMustFields').len > 0 {
 		denied['catalog.publish'] = 'standards.json'
@@ -199,12 +204,24 @@ pub fn new_broker(c Catalog, policy map[string]json2.Any) !Broker {
 			return error('The security agent cannot be assigned to a user')
 		}
 	}
-	return Broker{id, master, agents, skills, mcps, fingerprint, denied, controls, security_agent, packs}
+	return Broker{
+		product_id:     id
+		master:         master
+		agents:         agents
+		skills:         skills
+		mcps:           mcps
+		pin:            fingerprint
+		denied:         denied
+		controls:       controls
+		security_agent: security_agent
+		packs:          packs
+	}
 }
 
 pub fn (b Broker) authorize(actor string, name string) !Skill {
 	skill := b.skills[name] or { Skill{} }
-	verdict := contracts.skill_decision(actor in b.agents, actor == b.master, name in b.agents[actor],
+	eligible := contracts.rbac_intersection(actor in b.agents, b.limited, name in b.selected)
+	verdict := contracts.skill_decision(eligible, actor == b.master, name in b.agents[actor],
 		name in b.skills, skill.steps.map(it in b.denied))
 	match verdict {
 		0 { return skill }

@@ -144,6 +144,12 @@ fn (h Harness) run_workflow(host Host, name string, input map[string]json2.Any) 
 		id := str_field(node, 'id')
 		kind := str_field(node, 'kind')
 		if run.routes.skipped(id) { continue }
+		if kind in ['agent', 'context', 'exit'] {
+			h.recheck_roles(host) or {
+				trace.event(host.actor, action, '', 'denied', timer)!
+				return error('Workflow access changed')
+			}
+		}
 		if !contracts.workflow_slot(kind, results.len, table.active) || id in results
 			|| !run.routes.ready(id, string_list(node, 'needs'), kind == 'output') {
 			trace.event(host.actor, action, '', 'denied', timer)!

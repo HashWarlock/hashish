@@ -1,6 +1,7 @@
 import { isolatedKeyring } from './keyring.mjs';
 import { modelFixture, exerciseGeneration } from './generation.mjs';
 import { exerciseModelTools } from './model-tools.mjs';
+import { exerciseRoleAccess } from './role-access.mjs';
 import { exerciseRoomWorker } from './vroom-worker.mjs';
 import { exerciseRoomSupervisor } from './vroom-supervisor.mjs';
 import { exerciseRoomViews } from './vroom-views.mjs';
@@ -84,6 +85,7 @@ export async function exerciseMap(t, cli, home, session, user, secrets) {
 
   try {
     await exerciseModelTools({ cli, home, session, user, secrets, start });
+    await exerciseRoleAccess({ cli, home, first, peer, user, reviewer, secrets, start });
     const mapper = await start(first);
     const curator = await start(peer);
     await mapper.post('map.view', {}, 403, { origin: new URL(curator.href).origin });

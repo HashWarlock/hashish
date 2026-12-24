@@ -106,7 +106,7 @@ fn (host Host) call(root string, op Operation) !json2.Any {
 		return error('Signed-in user changed. Restart the harness session.')
 	}
 	admission := time.new_stopwatch()
-	h := host.open(root, op.action.starts_with('mcp.')) or {
+	h := approved_harness(root, host.path, host.actor, host.approval, op.action.starts_with('mcp.')) or {
 		t.event('', 'broker.admission', '', 'denied', admission)!
 		t.event('', op.action, '', 'denied', timer)!
 		return err
@@ -138,7 +138,17 @@ fn (host Host) call(root string, op Operation) !json2.Any {
 	return result
 }
 
+// Grant management needs the product registry to check both parties. All
+// execution and discovery receive only the signed-in principal's broker.
 fn (h Harness) dispatch(host Host, op Operation, access UserAccess) !json2.Any {
+	if op.action in ['access.show', 'access.grant', 'access.revoke'] {
+		return h.access_request(host, op, access)!
+	}
+	scoped := h.for_principal(host.user)!
+	return scoped.dispatch_scoped(host, op, access)!
+}
+
+fn (h Harness) dispatch_scoped(host Host, op Operation, access UserAccess) !json2.Any {
 	trace := host.trace
 	match op.action {
 		'map.connect', 'map.read', 'map.write', 'map.context', 'map.layout.check', 'map.vroom.seen',

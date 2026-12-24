@@ -1,0 +1,47 @@
+# Product roles and owner grants
+
+Use roles for recurring responsibilities. A product owner can grant a teammate a specific additional skill and revoke it later. The owner signs in through the same SSO or OAuth flow as the recipient. Hashish uses the verified principal digest from `hashish whoami` for each person.
+
+## Configure a product
+
+1. Start with a reviewed product registry such as [Dispatch](../examples/harness/dispatch.json). In [the example fragment](../examples/access/dispatch.roles.json), replace both occurrences of the all-`a` digest with the verified owner and the all-`b` digest with the verified teammate.
+2. Add the `roles` and `owners` fields to the product's `harness.json`. Merge the principal bindings and assign a `roles` array to every principal. Keep each person's approved agents, audit flag, workflow restrictions and reference permissions. An empty array gives no role skills.
+3. Run `hashish review` against the product. Review the registry, denials and approval digest. Configure the trusted launcher with the new `HASHSTACK_POLICY_SHA256` and the selected `HASHSTACK_AGENT`. The example uses `mapper`.
+4. Sign in and run `hashish access show`. Run `hashish skills` to see the callable interfaces for the current agent, including prerequisites for Vroom tools and permitted workflows.
+
+| Example assignment | Skill aliases | What it allows |
+| --- | --- | --- |
+| `viewer` | `map_view`, `vroom_read` | Inspect the product and read rooms |
+| `editor` | `vroom_write`, `map_comment` | Add to `viewer` to edit rooms and comment on the map |
+| `researcher` | `find`, `read`, `brief` | Query the catalog, open a record and build context |
+| `owners` | None by default | Inspect bindings and manage individual exceptions for other people |
+
+Roles use the registered **skill alias**. A skill can invoke several ordered tools. Check its complete definition before assigning it. In particular, `vroom_write` includes the approved room write operations, including lifecycle file changes.
+
+## Grant and revoke
+
+In a trusted owner terminal, substitute the teammate's actual digest. Use the same product root and approved policy for both people.
+
+```sh
+hashish access show
+hashish access show sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+hashish access grant sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb vroom_write
+hashish access show sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+hashish access revoke sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb vroom_write
+```
+
+The example teammate keeps the viewer role throughout. During the grant they can create a Vroom. After revocation their next write is denied and they can still read the room. The open map checks access on each request. Refresh to see updated controls.
+
+- `show` returns the principal, owner flag, assigned roles, explicit grants and effective broker skills. Self-inspection uses the current agent. An owner inspecting another person sees skills available across that person's bound agents. Workflow-only users have no direct skills.
+- `grant` requires a skill assigned by the owner's own roles, available to the owner's active agent and available to at least one of the recipient's bound agents. Owners cannot grant themselves skills, transfer an exception, delegate to workflow-only users or add a duplicate of a role permission. Product ownership is a separate reviewed binding.
+- `revoke` removes only a direct grant. An owner can revoke an exception even while a directive blocks the skill. To remove role access, update the assignment and review the registry again. Repeating a successful grant or revoke returns `changed` set to `false`.
+- Directives, agent assignments, workflow gates, provider approvals, per-prompt consent and reference permissions still apply. The master retains its full registry for planning. Each delegated step requires a skill available to the signed-in principal and the assigned agent. A changed role scope stops a running workflow at the next protected step and fences model release.
+- The CLI alone manages exceptions. MCP discovery and calls, chat tool selection, model offers, workflows and the map use the same restricted broker. The audit permission stays separate. Access operations record the authenticated actor and outcome without using user IDs or tool names as telemetry labels.
+
+## Storage and rollout
+
+Existing registries without `roles` keep their agent-based permissions. Ownership and per-person role lists require a role registry. Upgrade launchers and review all assignments together. To disable delegation, omit `owners`. Role and owner changes alter the policy digest.
+
+The launcher keeps up to 128 active grants per recipient, product and approval digest in `.hashstack/owner-grants.sqlite`. Each change atomically saves a new revision, the acting owner, time, recipient, skill and resulting selection. The shared map and transcript never carry that history. OAuth credentials remain in the system keystore.
+
+Use one trusted product service and store for participating sessions. A Git checkout on another machine does not synchronize local grants. Separate approved policies on the same host have separate grants. Restoring an earlier policy and approving its exact digest can restore its unrevoked exceptions. Revoke obsolete grants before rollback. The local OS account, product root, database and backups are trusted. Anyone able to replace those files can change access. On Unix use an owner-controlled product root and private database files.

@@ -22,7 +22,8 @@ fn (h Harness) recheck_tool_access(host Host) ! {
 	current := host.open(h.root, false)!
 	access := current.grants(host.user, host.actor)!
 	if current.broker.product_id != h.broker.product_id || current.broker.pin != h.broker.pin
-		|| current.broker.denied != h.broker.denied {
+		|| current.broker.denied != h.broker.denied
+		|| !current.broker.same_role_scope(h.broker) {
 		return error('Vroom tool policy changed')
 	}
 	current.require_tool_access(host, current.map_skills(host.actor, access.workflow_only))!

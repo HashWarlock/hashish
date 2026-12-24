@@ -4,6 +4,14 @@
   "type": "object",
   "additionalProperties": false,
   "required": ["productId", "master", "agents", "skills", "tools", "toolchains", "mcps", "productManagement", "directives"],
+  "dependencies": { "owners": ["roles"] },
+  "if": { "required": ["roles"] },
+  "then": { "properties": {
+    "principals": { "additionalProperties": { "required": ["roles"] } }
+  } },
+  "else": { "properties": {
+    "principals": { "additionalProperties": { "not": { "required": ["roles"] } } }
+  } },
   "properties": {
     "productId": { "$ref": "#/definitions/text" },
     "master": { "$ref": "#/definitions/name" },
@@ -68,6 +76,15 @@
       "type": "object",
       "additionalProperties": { "type": "object" }
     },
+    "roles": {
+      "type": "object",
+      "propertyNames": { "$ref": "#/definitions/name" },
+      "additionalProperties": { "$ref": "#/definitions/names" }
+    },
+    "owners": {
+      "type": "array", "uniqueItems": true,
+      "items": { "type": "string", "pattern": "^sha256:[0-9a-f]+$", "minLength": 71, "maxLength": 71 }
+    },
     "principals": {
       "type": "object",
       "additionalProperties": {
@@ -75,6 +92,7 @@
         "required": ["agents", "audit"],
         "properties": {
           "agents": { "$ref": "#/definitions/list" },
+          "roles": { "$ref": "#/definitions/names" },
           "audit": { "type": "boolean" },
           "workflowOnly": { "type": "boolean" },
           "referenceGrants": {
@@ -135,6 +153,7 @@
       "additionalProperties": { "type": "string", "enum": ["string", "integer", "boolean", "object", "array"] }
     },
     "name": { "type": "string", "pattern": "^[a-z][a-z0-9_.-]*$", "maxLength": 64 },
+    "names": { "type": "array", "uniqueItems": true, "items": { "$ref": "#/definitions/name" } },
     "text": { "type": "string", "pattern": "\\S" },
     "list": { "type": "array", "uniqueItems": true, "items": { "$ref": "#/definitions/text" } }
   }

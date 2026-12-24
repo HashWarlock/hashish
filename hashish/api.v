@@ -90,6 +90,10 @@ pub fn run_request(root string, policy string, path string) !json2.Any {
 	return engine.run_request(root, policy, path)
 }
 
+pub fn manage_access(root string, policy string, args []string) !json2.Any {
+	return engine.manage_access(root, policy, args)
+}
+
 pub fn list_skills(root string, policy string) !json2.Any {
 	return engine.list_skills(root, policy)
 }

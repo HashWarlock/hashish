@@ -23,6 +23,8 @@ Operator commands
 User commands
   hashish login | whoami | logout
   hashish skills [--policy harness.json]
+  hashish access show [principal] [--policy harness.json]
+  hashish access grant <principal> <skill> | revoke <principal> <skill>
   hashish run <request.json> [--policy harness.json]
   hashish vroom [--policy harness.json]                Launch Vroom and My Map
   hashish vroom plugin-plan [plan.json]                Preview pinned plugin dependencies offline
@@ -104,7 +106,9 @@ fn parse(args []string) !Arguments {
 			positional << arg
 		}
 	}
-	if command == 'vroom' {
+	if command == 'access' {
+		if !contracts.access_command(positional[0] or { '' }, positional.len) { return error(usage) }
+	} else if command == 'vroom' {
 		if !contracts.vroom_command(positional[0] or { '' }, positional.len) { return error(usage) }
 		// A bare room ID requires its revision. Only a JSON request
 		// may supply the room and revision in one argument.
@@ -154,6 +158,7 @@ fn execute(cmd Arguments) !json2.Any {
 			return hashish.telemetry(root, opts['policy'], opts['user'], opts['trace'])!
 		}
 		'review' { return hashish.review_policy(root, opts['policy'])! }
+		'access' { return hashish.manage_access(root, opts['policy'], cmd.args)! }
 		'skills' { return hashish.list_skills(root, opts['policy'])! }
 		'vroom' { return hashish.vroom(root, opts['policy'], cmd.args)! }
 		'run' { return hashish.run_request(root, opts['policy'], first)! }

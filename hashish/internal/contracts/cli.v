@@ -12,7 +12,7 @@ pub fn cli_command(command string) (arity int, scope int)
 		(scope == 1) == (command == 'credential' || command == 'login' || command == 'logout' || command == 'whoami'
 			|| command == 'pin' || command == 'sync' || command == 'check' || command == 'standards' || command == 'pipeline')
 		(scope == 2) == (command == 'review' || command == 'run'
-			|| command == 'skills' || command == 'harness-mcp' || command == 'map' || command == 'vroom')
+			|| command == 'access' || command == 'skills' || command == 'harness-mcp' || command == 'map' || command == 'vroom')
 		(scope == 3) == (command == 'activity')
 		(scope == 4) == (command == 'telemetry')
 		(scope == 5) == (command == 'rules')
@@ -31,7 +31,7 @@ pub fn cli_command(command string) (arity int, scope int)
 	} else if command == 'rules' {
 		count = 2
 		options = 5
-	} else if command == 'review' || command == 'skills' || command == 'harness-mcp' || command == 'map' || command == 'vroom' {
+	} else if command == 'review' || command == 'access' || command == 'skills' || command == 'harness-mcp' || command == 'map' || command == 'vroom' {
 		options = 2
 	} else if command == 'activity' {
 		options = 3

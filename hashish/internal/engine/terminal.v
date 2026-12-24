@@ -13,8 +13,10 @@ pub struct TerminalSource {
 pub fn terminal_source(root string, policy string) !TerminalSource {
 	host := harness_host(policy)
 	user := host.identify()!.principal()!
-	h := host.open(root, false)!
-	return TerminalSource{root, Host{ ...host, user: user }, h.broker.product_id}
+	session := Host{ ...host, user: user }
+	h := session.open(root, false)!
+	h.grants(user, session.actor)!
+	return TerminalSource{root, session, h.broker.product_id}
 }
 
 pub fn (s TerminalSource) read(id string, revision int, last int) !json2.Any {

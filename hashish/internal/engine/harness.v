@@ -44,7 +44,8 @@ fn harness_host(path string) Host {
 }
 
 fn (host Host) open(root string, mcp bool) !Harness {
-	return approved_harness(root, host.path, host.actor, host.approval, mcp)!
+	h := approved_harness(root, host.path, host.actor, host.approval, mcp)!
+	return h.for_principal(host.user)!
 }
 
 // Layer the current, verified catalog, active controls, durable history and any

@@ -693,3 +693,77 @@ fn test_telemetry_uses_live_policy_and_applies_scope_before_aggregation() ! {
 		assert false, 'Telemetry accepted an obsolete approval'
 	}
 }
+
+fn access_change(action string, user string, name string) Operation {
+	return Operation{
+		action:  'access.' + action
+		request: {
+			'user':  json2.Any(user)
+			'skill': name
+		}
+	}
+}
+
+fn test_role_limits_master_and_delegated_nodes_across_live_mcp_grant_and_revocation() ! {
+	root := harness_fixture()!
+	defer { os.rmdir_all(root) or {} }
+	owner_id := sample_identity()!.principal()!
+	user := other_identity()!.principal()!
+	third := Identity{'https://third.invalid', 'teammate'}.principal()!
+	mut policy := harness_example('dispatch')!
+	policy['roles'] = json2.Any({
+		'lookup':   json2.Any(strings_any(['read']))
+		'planning': json2.Any(strings_any(['brief']))
+	})
+	policy['owners'] = strings_any([owner_id, user])
+	policy['principals'] = json2.Any({
+		owner_id: json2.Any({
+			'agents': json2.Any(strings_any(['analyst']))
+			'audit':  false
+			'roles':  strings_any(['lookup'])
+		})
+		user:     json2.Any({
+			'agents': json2.Any(strings_any(['orchestrator']))
+			'audit':  false
+			'roles':  strings_any(['planning'])
+		})
+		third:    json2.Any({
+			'agents': json2.Any(strings_any(['analyst']))
+			'audit':  false
+			'roles':  json2.Any([]json2.Any{})
+		})
+	})
+	replace_text(local(root, 'harness.json')!, pretty(policy))!
+	owner := workflow_host(root, 'analyst')!
+	master := Host{ actor: 'orchestrator', user: user, identify: other_identity, approval: owner.approval }
+	mut server := McpSession{ root: root, host: master, protocol: mcp.Session{ initialized: true } }
+	list := '{"id":1,"jsonrpc":"2.0","method":"tools/list"}'
+	run := '{"id":2,"jsonrpc":"2.0","method":"tools/call","params":{"name":"workflow.inspect","arguments":{"query":"product:dispatch"}}}'
+	before := server.protocol.respond(list, server) or { return error('Missing discovery') }
+	assert !before.contains('workflow.inspect') && !before.contains('"name":"read"')
+	if _ := master.call(root, inspection('product:dispatch')) {
+		assert false
+	}
+	owner.call(root, access_change('grant', user, 'read'))!
+	// Receiving an exception cannot turn another owner into a delegator.
+	if _ := master.call(root, access_change('grant', third, 'read')) {
+		assert false
+	}
+	after := server.protocol.respond(list, server) or { return error('Missing discovery') }
+	assert after.contains('workflow.inspect') && after.contains('"name":"read"')
+	assert !after.contains('access.grant')
+	answer := server.protocol.respond(run, server) or { return error('Missing reply') }
+	assert answer.contains('completed') && answer.contains('product:dispatch')
+	pending := master.open(root, false)!
+	pending.recheck_roles(master)!
+	owner.call(root, access_change('revoke', user, 'read'))!
+	if _ := pending.recheck_roles(master) {
+		assert false
+	}
+	assert (server.protocol.respond(list, server) or { return error('Missing discovery') }) == before
+	denied := server.protocol.respond(run, server) or { return error('Missing denial') }
+	assert !denied.contains('completed') && !denied.contains('product:dispatch')
+	if _ := master.call(root, inspection('product:dispatch')) {
+		assert false
+	}
+}

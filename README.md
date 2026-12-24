@@ -38,6 +38,8 @@ Use [stage guidance](docs/standards-guidance.md) to review the evidence needed a
 2. Have an operator bind the verified user to `coordinator` with `workflowOnly` set to true. Review the policy and configure the trusted launcher with the approved digest. Give the agent only the brokered connection.
 3. Run `hashish run examples/harness/hashish.json`. Use the returned trace ID with `hashish activity --trace '<trace-id>'`. For MCP, start `hashish harness-mcp` and call `workflow.inspect`.
 
+For [role-based tool access](docs/role-access.md), assign approved skill aliases to product roles. A signed-in owner can grant or revoke one additional skill for a teammate. Use `hashish access show` to check the current assignment.
+
 The [Dispatch routing example](examples/extensions/README.md) shows how to send a typed message from one workflow node to another. The master selects an expedited or standard queue and verifies that the selected worker returned the expected result. See [edge declarations and output joins](docs/workflows.md#route-a-message-to-one-worker).
 
 For an external product, [try Dispatch](docs/harness.md). Authorized direct skills can also manage cases, record lifecycle observations and [reconcile source records](docs/connectors.md) with MongoDB or Neo4j. Direct skills have separate grants and do not run through the workflow graph.

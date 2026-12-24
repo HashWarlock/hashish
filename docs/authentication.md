@@ -51,6 +51,8 @@ An operator should verify the identity before granting access. In the product's 
 
 Use an agent name from the selected product's registry. The Hashish sample includes `reviewer`. Review the updated file with `hashish review`, then pin its approved digest in `HASHSTACK_POLICY_SHA256` and set `HASHSTACK_AGENT` in the trusted launcher. Run `hashish skills` to check the resulting grants. See [harness configuration](harness.md) and [activity analysis](observability.md).
 
+To limit a person's tool access within those agents or delegate individual exceptions to product owners, configure [product roles and owner grants](role-access.md). The approval digest covers role definitions, assignments and owner identities.
+
 ## Session lifecycle and boundaries
 
 Hashish saves one OAuth session per OS user in the [system credential store](platforms.md). The CLI, MCP server, map and Vroom share it across products and agents. A successful `hashish login` replaces the previous session. The service is `org.hashwarlock.hashish.oauth` and the account is `session-v1`.
