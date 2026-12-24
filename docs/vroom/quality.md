@@ -2,6 +2,27 @@
 
 For transcript search, see the [pinned comparisons and benchmark](search.md#reference-checks-and-timings) and [raw samples](search-measurements.json).
 
+## Mobile chat and panels
+
+The [mobile engine tests](../../test/integration/pane-mobile.test.mjs) run the generated V WebAssembly code for saved layouts up to 48 panels. They check swipe thresholds and direction, wraparound, numbered commands, modifiers and text composition. The [browser tests](../../test/integration/dashboard-ui.mjs) cover a custom order, reduced height simulating a software keyboard, draft selection, rotation, vertical scrolling, and inline consent using a simulated speech recognizer. The [signed-in flow](../../test/integration/vroom-quality.mjs) checks direct jumps, the retained draft and unchanged desktop dividers. These Chromium checks leave physical keyboards, mobile operating systems, browser speech providers and assistive devices to device testing.
+
+## Saved file context
+
+The [pinned expansion check](../../scripts/vroom-file-expansion-conformance.mjs) compares UTF-8 decoding and line cuts to Pi across 7,885 inputs. It includes 6,043 binary refusals, 1,365 clipped results and 477 complete results. The [V text reader](../../hashish/internal/roomfs/file_expansion.v) additionally refuses malformed text and NUL bytes anywhere in a supplied source. These comparisons cover decoding and clipping. File selection and authorization are Vroom behavior.
+
+The [Durable tests](../../hashish/internal/durable/files_test.v) cover malformed references, moves, removal, path reuse and recovery. The [follow-up tests](../../hashish/internal/durable/follow_up_test.v) advance the transcript while preserving the file snapshot. The [signed-in generation test](../../test/integration/generation.mjs) compares the preview with the local worker request, disables the context plugin before a claim and checks that omitted text and later edits stay out of the prompt. The [packet tests](../../hashish/internal/vroom/context_test.v) cover escaped byte budgets, credentials and order-sensitive digests. The [V contracts](../../hashish/internal/contracts/vroom.v) cover reference slots and permission combinations. The database, file reader, browser and worker require separate runtime tests.
+
+On one shared Linux x64 host, V 0.5.3 at `396bde5` with GCC and `-prod` read the historical conversation, resolved files and built a 32,768-byte-budget packet. Each variant used 12 warmups and 120 measured calls. The room had two messages, one product and one rule. The query pinned revision 11 after the files changed. Timings exclude identity, policy, transport, model generation and rendering.
+
+| Selected files | Packet bytes | Median | p95 | p99 |
+| --- | ---: | ---: | ---: | ---: |
+| None | 878 | 1.389 ms | 3.157 ms | 7.859 ms |
+| One 4,096-byte file | 5,187 | 1.953 ms | 5.433 ms | 7.658 ms |
+| Four 4,096-byte files | 18,074 | 2.677 ms | 6.365 ms | 20.598 ms |
+| Four 4,096-byte logs cut at 120 lines each | 6,002 | 2.758 ms | 11.090 ms | 20.216 ms |
+
+A separate Linux rollback-journal probe interrupted writers before commit and after commit but before receipt delivery in 20 temporary rooms. All 40 interruptions recovered with no duplicate prompts or replies. It also verified historical forks and ran 80 SQLite integrity checks. This simulates process interruption. It does not cover power loss or media damage.
+
 ## Portable transcripts
 
 [Pi JSONL comparisons](portable.md#verification-and-timing) check byte-for-byte output, read-only scans after interrupted downloads and the cost of a 100-message export and inspection. The [record codec](jsonl-codec.md#local-measurement) measures a 128-entry commit and a 64 KiB sidecar separately. The [two-product test](../../test/integration/portfolio-probe.mjs) compares the browser download with CLI output, reads the same revision after a restart, checks the offline exit codes and verifies denial after revocation.

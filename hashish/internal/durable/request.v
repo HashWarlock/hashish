@@ -103,6 +103,10 @@ fn validate(args map[string]json2.Any, operation string) !int {
 		'generate' {
 			mut names := choice_fields(args)
 			names << ['prompt', 'contextDigest', 'policyDigest']
+			if 'attachments' in args {
+				validate_attachments(field(args, 'attachments'), revision)!
+				names << 'attachments'
+			}
 			if 'wakeAt' in args {
 				start_ms(field(args, 'wakeAt'))!
 				names << 'wakeAt'

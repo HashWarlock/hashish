@@ -76,6 +76,7 @@ hashish vroom write request.json
 hashish vroom watch <id> <after-revision>
 hashish vroom link <id> <text|binary>[+deflate]
 hashish vroom context <id> <current-revision>
+hashish vroom context preview.json
 hashish vroom handoff vroom-handoff.json
 hashish vroom generate request.json
 hashish vroom run <id> <task-id>
@@ -104,6 +105,8 @@ Register the dotted tool names in `tools` and both `vroom.write` and `vroom.run`
 
 ## Model replies
 
+You can [attach up to four saved files](files.md#attach-files-to-a-prompt) to one prompt. The Vroom checks the selected revision and digest, then shows the untrusted text each file contributes. The server reads no files from a device or external URL.
+
 Choose **Now**, **Schedule** or **Hold** when you [submit a model prompt](signals.md). A scheduled prompt starts on the next authorized run after its due time. A held prompt needs your explicit release. Its optional deadline closes the hold without inference if it passes first.
 
 Follow the [local model example](../../examples/vroom/README.md) to enable **Ask model**. Generation is disabled in the bundled policies. The example adds [scheduled recovery](../durable.md#model-retry-policy) for transient failures and interrupted streams. The provider is an approved V extension with a fixed local endpoint. The host supplies the authorized context and prompt. The worker receives no OAuth credential. Hashish checks the assembled context and model inputs for known credential fields, authorization headers, connection strings with user information and recognizable GitHub tokens. These checks are a safeguard. Keep credentials out of product documents and room text. All participants with read access can see accepted answers and any [streamed or interrupted previews](../durable.md#streaming-text). Generated text has no authority to call tools or change product facts.
@@ -113,7 +116,7 @@ To [choose a shared default provider](dashboard.md#choose-a-vroom-provider), sel
 ## Data boundaries
 
 - [Chord](../chord.md) stores documents, history and retry receipts in the product's private `.hashstack/vroom.sqlite`. Use SQLite backups, protect file access and back up the lifecycle, discussion and audit stores with it. Room content is readable to anyone with direct database access.
-- The [context builder](../../hashish/internal/vroom/context.v) defaults to 32,768 encoded JSON bytes. The broker accepts `budgetBytes` from 2,048 to 65,536. It prioritizes rules and evidence, keeps a contiguous suffix of messages and reports omitted items. Room messages and reviewed comments retain their untrusted designation. A stale pin cannot silently select replacement evidence.
+- The [context builder](../../hashish/internal/vroom/context.v) defaults to 32,768 encoded JSON bytes. The broker accepts `budgetBytes` from 2,048 to 65,536. It reserves space for explicitly selected files and the reviewed summary, prioritizes rules and evidence, keeps a contiguous suffix of messages and reports omitted items. Room messages and reviewed comments retain their untrusted designation. A stale pin cannot silently select replacement evidence.
 - The packet digest covers canonical content before adding `bytes` and `digest`. Rebuilding at the same room revision may produce a different digest after the catalog or approved discussion changes.
 - A task stores the result digest and counts. Its lease stays internal. Reopen a room and resume an interrupted check as the same user and agent. For unattended recovery while signed in, run the foreground worker as that user and agent. It exits if a scan loses authorization.
 - [Plugin settings](plugins.md) save private choices for search, context previews and Markdown reviews. The [offline tools](plugins.md#discover-plugins-and-preview-dependencies) inspect local and shared folders or the 44 bundled manifests without applying changes.

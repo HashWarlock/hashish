@@ -83,3 +83,36 @@ fn test_review_tool_discovery_pairs_optional_offsets_only_on_comments() ! {
 	assert 'dependencies' !in edits
 	assert field(edits, 'required') == parse_json('["old","new"]')!
 }
+
+fn test_attachment_selection_is_closed_and_limited_to_preview_and_generation() ! {
+	item := json2.Any({'path': json2.Any('plan/outcome.md'), 'revision': 3, 'digest': sha('one')})
+	for name in ['vroom.context', 'vroom.generate'] {
+		skill := Skill{steps: [name]}
+		mut req := {'id': json2.Any('121da821-1ce8-445e-980f-4e068102c90a'), 'revision': 3}
+		if name == 'vroom.generate' {
+			req['requestId'] = '821df65e-87f7-48c6-9a5b-babdd24384a7'
+			req['provider'] = 'local_reply'
+			req['prompt'] = 'Review this file'
+		}
+		skill.validate_args(req)!
+		for n in [1, 4] {
+			req['attachments'] = []json2.Any{len: n, init: item}
+			skill.validate_args(req)!
+		}
+		for value in [parse_json('null')!, parse_json('[]')!, item,
+			json2.Any([]json2.Any{len: 5, init: item}), parse_json('[{"path":"plan/outcome.md"}]')!] {
+			req['attachments'] = value
+			if _ := skill.validate_args(req) { assert false, 'Invalid attachment shape accepted' }
+		}
+		for key in ['content', 'trust', 'product', 'id', 'revision', 'path', 'digest'] {
+			mut invalid := item.as_map().clone()
+			invalid[key] = if key == 'path' { json2.Any('') } else { json2.Any('bad') }
+			req['attachments'] = [json2.Any(invalid)]
+			if _ := skill.validate_args(req) { assert false, 'Invalid attachment field accepted: ' + key }
+		}
+	}
+	for name in ['vroom.write', 'vroom.read', 'vroom.run', 'vroom.handoff'] {
+		schema := Skill{steps: [name]}.input_schema()
+		assert 'attachments' !in field(schema, 'properties').as_map()
+	}
+}

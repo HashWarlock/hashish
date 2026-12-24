@@ -333,6 +333,17 @@ test('mobile dashboard offers only chat controls and uses voice, commands and hi
   await input.fill('initial');await input.press('Enter');
   assert.equal(await progress.innerText(),original);
   await control(p,'Voice input').tap();
+  assert.equal(await p.locator('dialog[open]').count(),0);
+  assert.ok(await p.locator('.log .voice-consent').isVisible());
+  assert.match(await reply.innerText(),/speech recognition provider/);
+  await control(p,'Cancel').tap();
+  assert.equal(await input.inputValue(),'');
+  await input.press('Alt+v');
+  await control(p,'Listen once').waitFor();
+  await p.keyboard.press('Escape');
+  assert.equal(await p.locator('.voice-consent').count(),0);
+  assert.equal(await input.inputValue(),'');
+  await control(p,'Voice input').tap();
   await control(p,'Listen once').tap();
   assert.equal(await input.inputValue(),'add Billing');
   await panel(p,2);
@@ -389,6 +400,65 @@ test('mobile keyboard navigation preserves the selected panel, draft and saved G
   assert.deepEqual(await layout(p),initial);
 });
 
+test('mobile panel numbers and Alt digits follow saved order and leave typing intact',async t=>{
+  const p=await open(t,'phone-numbers',768);
+  await control(p,'Grid').tap();await saved(p);
+  const input=p.getByLabel('Dashboard command');
+  const submit=async text=>{await input.fill(text);await input.press('Enter')};
+  for (const service of ['Catalog','Orders','Billing','Checkout']) {
+    await submit('add '+service);await saved(p);
+  }
+  const initial=await layout(p);
+  assert.equal(initial.tiles.length,10);
+  await submit('panel 2');await submit('/3');
+  assert.equal(await active(p),'service:checkout');
+  await input.press('Escape');
+  await p.setViewportSize({width:390,height:844});
+  const current=p.locator('.frame.mobile .tiles.single .tile[aria-current=true]');
+  await current.waitFor();
+  const check=async n=>{
+    assert.equal(await current.getAttribute('data-id'),initial.tiles[n-1].id);
+    assert.equal(await p.locator('.panel-count').textContent(),n+' / 10');
+  };
+  await submit('help');
+  const reply=p.locator('.log .message.reply').last();
+  assert.match(await reply.innerText(),/\/3 or panel 3.*Alt \+ 1–9/);
+  await submit('panels');
+  const entries=(await reply.innerText()).split('\n').filter(line=>line.startsWith('/'));
+  assert.equal(entries.length,10);
+  assert.match(entries[0],/^\/1\s+System Inventory$/);
+  assert.match(entries[8],/^\/9\s+Billing$/);
+  assert.match(entries[9],/^\/10\s+Checkout$/);
+  for (const [text,n] of [['panel 3',3],['/10',10],['  PANEL   9  ',9],['/1',1]]) {
+    await submit(text);await check(n);
+    assert.ok(!await p.locator('.log').isVisible());
+  }
+  for (const text of ['3','/03','panel -2','/2.5','/4294967299','panel 2 extra','panel 11']) {
+    await submit(text);await check(1);
+  }
+  assert.match(await reply.innerText(),/Panel unavailable/);
+  await input.press('Escape');
+  await p.keyboard.press('Alt+9');await check(9);
+  await p.keyboard.press('/');
+  await input.pressSequentially('Review 3/5');
+  await check(9);
+  await input.evaluate(el=>el.setSelectionRange(2,6));
+  for (const extra of [{isComposing:true},{keyCode:229},{repeat:true},{ctrlKey:true},{shiftKey:true}]) {
+    const handled=await input.evaluate((el,extra)=>!el.dispatchEvent(new KeyboardEvent('keydown',{
+      key:'2',code:'Digit2',altKey:true,bubbles:true,cancelable:true,...extra
+    })),extra);
+    assert.equal(handled,false);await check(9);
+  }
+  await input.press('Alt+1');await check(1);
+  assert.deepEqual(await input.evaluate(el=>[el.value,el.selectionStart,el.selectionEnd,el.matches(':focus')]),
+    ['Review 3/5',2,6,true]);
+  await p.setViewportSize({width:844,height:390});
+  await p.locator('.frame:not(.mobile) .tile[aria-pressed=true]').waitFor();
+  assert.equal(await active(p),initial.tiles[0].id);
+  assert.equal(await input.inputValue(),'Review 3/5');
+  assert.deepEqual(await layout(p),initial);
+});
+
 test('mobile touch swipes wrap panels while taps and vertical gestures keep the current panel',async t=>{
   const p=await open(t,'phone-swipe',390);
   await p.setViewportSize({width:390,height:700});
@@ -421,6 +491,25 @@ test('mobile touch swipes wrap panels while taps and vertical gestures keep the 
   await panel(p,1);
   await swipe(.03,-.55);
   await panel(p,1);
+  // Simulate the smaller visible viewport while the keyboard is open.
+  await p.setViewportSize({width:320,height:318});
+  await input.press('Alt+5');
+  await panel(p,5);
+  const composer=await p.locator('.composer').boundingBox();
+  assert.ok(composer.y>=0 && composer.y+composer.height<=319);
+  await swipe(-.6,0);
+  await panel(p,6);
+  await input.press('Alt+9');
+  await panel(p,6);
+  assert.match(await p.locator('.pane-feedback').innerText(),/Panel unavailable/);
+  await input.press('Alt+3');
+  await panel(p,3);
+  await p.setViewportSize({width:810,height:390});
+  await p.locator('.frame:not(.mobile) .tile[aria-pressed=true]').waitFor();
+  assert.equal(await active(p),'metric:apis');
+  assert.equal(await control(p,'Panes').getAttribute('aria-pressed'),'true');
+  await p.setViewportSize({width:390,height:700});
+  await panel(p,3);
   assert.equal(await input.inputValue(),'Keep this draft');
   assert.deepEqual(await layout(p),initial);
   await touch.detach();

@@ -22,6 +22,24 @@ fn stored_task(snapshot chord.Snapshot, id string) !map[string]json2.Any {
 	task := record.as_map()
 	if str_field(task, 'id') != id { return error('Inconsistent Vroom task') }
 	if !valid_thinking_choice(task) { return error('Invalid stored Vroom thinking levels') }
+	if 'attachments' in task {
+		// A placed follow-up advances its input to the answer boundary.
+		// Its files stay at the revision immediately before admission.
+		input := number(field(task, 'inputRevision'))!
+		if str_field(task, 'kind') != 'generation' || input >= snapshot.revision
+			|| ('queuedRevision' in task) != ('afterTaskId' in task) {
+			return error('Invalid stored Vroom attachment owner')
+		}
+		mut original := input
+		if 'queuedRevision' in task {
+			validate_id(str_field(task, 'afterTaskId'))!
+			original = number(field(task, 'queuedRevision'))! - 1
+			if original > input || ('waitingFor' in task && original != input) {
+				return error('Invalid stored Vroom attachment revision')
+			}
+		}
+		validate_attachments(field(task, 'attachments'), original)!
+	}
 	if 'modelId' in task {
 		model_id := str_field(task, 'modelId')
 		if str_field(task, 'kind') != 'generation' || !valid_name(str_field(task, 'provider'))
@@ -54,6 +72,12 @@ fn edit_task(root string, product string, snapshot chord.Snapshot, mut summary m
 		}
 		if action == 'generate' {
 			task['kind'] = 'generation'
+			if 'attachments' in entry {
+				refs := field(entry, 'attachments')
+				project_attachments(snapshot, refs)!
+				task['attachments'] = refs
+				entry.delete('attachments')
+			}
 			if 'retryPolicy' in entry {
 				task['retryPolicy'] = field(entry, 'retryPolicy')
 				entry.delete('retryPolicy')

@@ -175,6 +175,15 @@ pub fn (s Skill) input_schema() map[string]json2.Any {
 			})
 		}
 	}
+	if last in ['vroom.context', 'vroom.generate'] {
+		// The client may select a file already saved in this room. Content,
+		// product IDs, room IDs and absolute paths are never references.
+		properties['attachments'] = document_items(4, ['path', 'revision', 'digest'], {
+			'path': json2.Any({'type': json2.Any('string'), 'minLength': 1, 'maxLength': 64})
+			'revision': integer_schema(1, 2147483647)
+			'digest': json2.Any({'type': json2.Any('string'), 'minLength': 71, 'maxLength': 71})
+		})
+	}
 	if last == 'vroom.generate' {
 		properties['afterTaskId'] = text
 		properties['waitForRelease'] = json2.Any({'type': json2.Any('boolean')})

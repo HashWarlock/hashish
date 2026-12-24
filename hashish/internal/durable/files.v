@@ -190,3 +190,75 @@ pub fn file(root string, product string, id string, path string, revision int) !
 	result['content'] = file_content(snapshot, path, meta)!
 	return result
 }
+
+// A reference names a room snapshot, not the last change to this path.
+// Validate the closed shape before fingerprinting the request or using the
+// paths as document keys. No body or caller-supplied trust marker is valid.
+fn validate_attachments(refs json2.Any, expected int) ! {
+	if refs !is []json2.Any { return error('Expected a Vroom file reference list') }
+	items := refs.as_array()
+	if items.len == 0 { return error('Expected one to four Vroom file references') }
+	mut paths := []string{cap: 4}
+	for index, item in items {
+		if item !is map[string]json2.Any { return error('Expected a Vroom file reference') }
+		ref := item.as_map()
+		if ref.len != 3 { return error('Expected a Vroom file path, revision and digest') }
+		path := str_field(ref, 'path')
+		validate_file_path(path)!
+		// json2 decodes JSON numbers as f64. Require an exact bounded
+		// integer, just as for the containing room revision.
+		version := number(field(ref, 'revision'))!
+		if !contracts.attachment_slot(index, version, expected, path in paths,
+			valid_digest(str_field(ref, 'digest'))) {
+			return error('Invalid Vroom file reference')
+		}
+		paths << path
+	}
+}
+
+// Request these documents together with the summary in a single Chord
+// read. On a retry, the transaction checks the receipt before projecting.
+fn attachment_documents(refs json2.Any) []string {
+	mut names := [manifest_key]
+	for item in refs.as_array() {
+		names << file_key(str_field(item.as_map(), 'path'))
+	}
+	return names
+}
+
+fn project_attachments(snapshot chord.Snapshot, refs json2.Any) ![]json2.Any {
+	manifest := file_manifest(snapshot)!
+	mut result := []json2.Any{}
+	for item in refs.as_array() {
+		ref := item.as_map()
+		path := str_field(ref, 'path')
+		record := manifest[path] or { return error('Unknown Vroom attachment') }
+		meta := record.as_map()
+		if str_field(ref, 'digest') != str_field(meta, 'digest') {
+			return error('Vroom attachment digest mismatch')
+		}
+		content := file_content(snapshot, path, meta)!
+		text := roomfs.attachment_text(content)!
+		result << json2.Any({
+			'path':      json2.Any(path)
+			'revision':  snapshot.revision
+			'digest':    field(meta, 'digest')
+			'bytes':     content.len
+			'content':   text.content
+			'lines':     text.lines
+			'truncated': text.truncated
+			'trust':     'untrusted'
+		})
+	}
+	return result
+}
+
+// The caller authorizes access before each use. Never fall back to the
+// head or substitute a renamed file. Only the original references persist.
+pub fn resolve_attachments(root string, product string, id string, revision int, refs json2.Any) ![]json2.Any {
+	validate_attachments(refs, revision)!
+	mut names := ['summary']
+	names << attachment_documents(refs)
+	snapshot, _ := file_snapshot(root, product, id, revision, names)!
+	return project_attachments(snapshot, refs)!
+}

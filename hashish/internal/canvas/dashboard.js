@@ -211,6 +211,7 @@ window.VroomDashboard = class VroomDashboard {
       frame.style.setProperty('--mobile-height',Math.max(160,bottom-host.getBoundingClientRect().top)+'px');
     };
     const switchView=()=>{
+      this.stopVoice();
       this.mobile=media.matches;
       frame.classList.toggle('mobile',this.mobile);
       this.$('.panel-status').hidden=!this.mobile;
@@ -274,7 +275,10 @@ window.VroomDashboard = class VroomDashboard {
     const index=paneEngine.panel_index(rows.length,rows.findIndex(t=>t.id===this.selected),delta);
     if (index<0) return;
     if (rows.length===1) return this.panelList(true);
-    this.select(rows[index].id);
+    this.showPanel(index);
+  }
+  showPanel(index) {
+    this.select(this.state.tiles[index].id);
     this.toggleChat(false);
   }
   panelList(all=false) {
@@ -282,25 +286,32 @@ window.VroomDashboard = class VroomDashboard {
     const items=all?[...this.catalog.values()]:this.state.tiles.map(row=>this.catalog.get(row.id));
     const names=new Map();
     for (const item of items) names.set(item.title,(names.get(item.title)||0)+1);
-    const rows=items.map((t,i)=>(i+1)+'. '+(names.get(t.title)===1?t.title:t.subtitle+' '+t.title));
-    this.say((all?'Available panels · Type “add” and a name.':'Panels · Type “select” and a name.')+'\n'+rows.join('\n'));
+    const rows=items.map((t,i)=>(all?'• ':'/'+(i+1)+'  ')+(names.get(t.title)===1?t.title:t.subtitle+' '+t.title));
+    const example=Math.min(3,items.length);
+    this.say(all?'Available panels · Type “add” and a name.\n'+rows.join('\n'):
+      'Saved panels\n'+rows.join('\n')+'\nType /'+example+' or panel '+example+' to switch. You can also type “select” and a name.');
   }
   panelHelp() {
     this.toggleChat(true);
-    this.say('Swipe left or right, or type next or previous. Type panels to list saved panels.\n'+
+    this.say('Swipe left or right, or type next or previous. Type panels to see the numbers.\n'+
+      'Jump to a panel with /3 or panel 3. Alt + 1–9 works while typing.\n'+
       'Use summary, open, add tile or theme midnight. '+(this.options.onRun?
         'Type initial or ready to change runs. Type matrix for the service matrix.':'Type map to return to the product map.')+
       (this.tile?.models?'\nType model to choose this Vroom’s default provider.':'')+
       '\n← → switch panels. While typing, use Alt + ← or →. / focuses chat. Esc closes chat.');
   }
   panelKey(e) {
-    const key=['arrowleft','arrowright','/','?','escape','v'].indexOf(e.key.toLowerCase())+1;
+    // Option can change the printed digit on a hardware keyboard.
+    const label=/^Digit[1-9]$/.test(e.code)?e.code.at(-1):e.key.toLowerCase();
+    const key=['arrowleft','arrowright','/','?','escape','v','1','2','3','4','5','6','7','8','9'].indexOf(label)+1;
     const action=paneEngine.mobile_key(key,Number(e.target===this.input),e.ctrlKey,e.metaKey,e.shiftKey,
-      e.altKey,e.repeat,e.isComposing,e.keyCode,e.defaultPrevented);
+      e.altKey,e.repeat,e.isComposing,e.keyCode,e.defaultPrevented || e.getModifierState('AltGraph'),this.state.tiles.length);
     if (!action) return;
     e.preventDefault();
-    if (action===1 || action===2) {
-      this.turnPanel(action===1?-1:1);
+    if (action===8) return this.blocked('Panel unavailable. Type “panels” to see the numbers.');
+    if (action<0 || action===1 || action===2) {
+      if (action<0) this.showPanel(-action-1);
+      else this.turnPanel(action===1?-1:1);
       if (e.target!==this.input) this.focus();
     }
     if (action===3) this.input.focus();
@@ -1001,7 +1012,10 @@ window.VroomDashboard = class VroomDashboard {
       top:top?'auto':anchor.bottom+8+'px',bottom:top?innerHeight-above+8+'px':'auto'});
   }
   toggleChat(show) {
-    if (!show) this.options?.models?.cancel();
+    if (!show) {
+      this.options?.models?.cancel();
+      if (this.mobile) this.stopVoice();
+    }
     this.clearFeedback();
     this.chat.hidden=!show;
     this.$('.chat-toggle').setAttribute('aria-expanded',String(show));
@@ -1020,20 +1034,27 @@ window.VroomDashboard = class VroomDashboard {
     return [t.title+' · '+t.value+' '+(t.unit||''),t.detail,...(t.items||[]).slice(0,4).map(i=>i.name+' · '+i.value)].join('\n');
   }
   command(text) {
+    if (this.mobile) this.stopVoice();
     this.toggleChat(true);this.say(text,'user');
     // Numeric vocabulary shared with cmd/vroom_canvas/commands.v. Pass
     // only grammar tokens to V. Names stay in the authorized catalog.
     const words=paneEngine.words;
     const normalize=value=>value.normalize('NFC').toLowerCase().trim().replace(/\s+/g,' ');
-    const cmd=normalize(text).replace(/^\//,'').replace(/[.?!]+$/,'').trim();
+    const normalized=normalize(text);
+    const cmd=normalized.replace(/^\//,'').replace(/[.?!]+$/,'').trim();
     const parts=cmd?cmd.split(' '):[];
     if (this.options?.models && parts[0]==='model') return this.options?.models.handle(this,parts);
     this.options?.models?.cancel();
     if (this.mobile) {
-      const command=paneEngine.mobile_command(parts.length,Math.max(0,paneEngine.mobileWords.indexOf(parts[0])));
+      const token=parts.at(-1);
+      const number=/^[1-9][0-9]?$/.test(token)?Number(token):0;
+      const command=paneEngine.mobile_command(parts.length,Math.max(0,paneEngine.mobileWords.indexOf(parts[0])),
+        normalized.startsWith('/'),number,this.state?.tiles.length||0);
       if (command===5) return this.leave(this.options.onMobileExit||this.options.onClose);
       if (command===3) return this.panelHelp();
       if (!this.state) return this.say('Dashboard unavailable. Type map to leave.');
+      if (command<0) return this.showPanel(-command-1);
+      if (command===8) return this.say('Panel unavailable. Type “panels” to see the numbers.');
       if (command===1 || command===2) return this.turnPanel(command===1?-1:1);
       if (command===4) return this.panelList();
       if (this.options.onRun && (command===6 || command===7)) {
@@ -1089,6 +1110,8 @@ window.VroomDashboard = class VroomDashboard {
     this.say(this.mobile?'Try “next”, “panels”, “summary” or “help”.':'Try “summary”, “add tile”, “move left” or “help”.');
   }
   stopVoice() {
+    this.voicePrompt?.remove();
+    this.voicePrompt=null;
     if (!this.recognition) return;
     const r=this.recognition;this.recognition=null;
     r.onend=r.onerror=r.onresult=null;
@@ -1096,6 +1119,7 @@ window.VroomDashboard = class VroomDashboard {
     this.$('.voice')?.classList.remove('listening');
   }
   voice() {
+    if (this.voicePrompt) {this.stopVoice();this.input.focus();return}
     if (this.recognition) {this.stopVoice();this.say('Voice input stopped.');return}
     const Recognizer=window.SpeechRecognition||window.webkitSpeechRecognition;
     if (!Recognizer || !window.isSecureContext) {
@@ -1121,7 +1145,23 @@ window.VroomDashboard = class VroomDashboard {
         this.toggleChat(true);r.start();this.say('Listening… Select the microphone to cancel.');
       } catch { this.stopVoice();this.say('Unable to start voice input. You can still type commands.'); }
     };
-    this.show('Use voice input?',this.el('p','','Your browser may send audio to its speech recognition provider. Avoid speaking sensitive information. Hashish does not store audio. Review the transcript before pressing Enter.'),
-      this.button('Listen once',begin,'primary'));
+    const notice='Your browser may send audio to its speech recognition provider. Avoid speaking sensitive information. Hashish does not store audio. Review the transcript before pressing Enter.';
+    if (this.mobile) {
+      this.toggleChat(true);
+      this.say(notice);
+      const prompt=this.voicePrompt=this.$('.log').lastElementChild;
+      const actions=this.el('div','voice-consent');
+      const listen=this.button('Listen once',()=>{
+        if (this.voicePrompt!==prompt || !prompt.isConnected || this.chat.hidden || document.hidden) return;
+        this.stopVoice();
+        begin();
+      },'primary');
+      actions.append(listen,this.button('Cancel',()=>{this.stopVoice();this.input.focus()}));
+      prompt.append(actions);
+      this.$('.log').scrollTop=this.$('.log').scrollHeight;
+      listen.focus({preventScroll:true});
+      return;
+    }
+    this.show('Use voice input?',this.el('p','',notice),this.button('Listen once',begin,'primary'));
   }
 };

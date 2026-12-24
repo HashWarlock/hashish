@@ -9,9 +9,9 @@ pub fn vroom_command(action string, argc int) bool
 			|| ((action == 'supervise' || action == 'telemetry') && (argc == 1 || argc == 2))
 			|| ((action == 'show' || action == 'inspect-export' || action == 'inspect-store' || action == 'tasks' || action == 'entries' || action == 'search' || action == 'handoff' || action == 'generate' || action == 'write' || action == 'create') && argc == 2)
 			|| ((action == 'plan-summary' || action == 'commit-store') && argc == 4)
-			|| ((action == 'watch' || action == 'export' || action == 'recover-store' || action == 'query-store' || action == 'context' || action == 'run' || action == 'link') && argc == 3)
+			|| ((action == 'watch' || action == 'export' || action == 'recover-store' || action == 'query-store' || action == 'run' || action == 'link') && argc == 3)
 			|| ((action == 'history' || action == 'file') && (argc == 3 || argc == 4))
-			|| ((action == 'files' || action == 'checkout' || action == 'stage-store') && (argc == 2 || argc == 3)))
+			|| ((action == 'context' || action == 'files' || action == 'checkout' || action == 'stage-store') && (argc == 2 || argc == 3)))
 {
 	if action == '' { return argc == 0 }
 	if action == 'plugin-plan' || action == 'memory-store' || action == 'terminal' || action == 'tui' { return argc == 1 || argc == 2 }
@@ -20,10 +20,10 @@ pub fn vroom_command(action string, argc int) bool
 	if action == 'supervise' || action == 'telemetry' { return argc == 1 || argc == 2 }
 	if action == 'list' || action == 'stats' || action == 'drain' { return argc == 1 }
 	if action == 'show' || action == 'inspect-export' || action == 'inspect-store' || action == 'tasks' || action == 'entries' || action == 'search' || action == 'handoff' || action == 'generate' || action == 'write' || action == 'create' { return argc == 2 }
-	if action == 'files' || action == 'checkout' || action == 'stage-store' { return argc == 2 || argc == 3 }
+	if action == 'context' || action == 'files' || action == 'checkout' || action == 'stage-store' { return argc == 2 || argc == 3 }
 	if action == 'plan-summary' || action == 'commit-store' { return argc == 4 }
 	if action == 'history' || action == 'file' { return argc == 3 || argc == 4 }
-	return argc == 3 && (action == 'watch' || action == 'export' || action == 'recover-store' || action == 'query-store' || action == 'context' || action == 'run' || action == 'link')
+	return argc == 3 && (action == 'watch' || action == 'export' || action == 'recover-store' || action == 'query-store' || action == 'run' || action == 'link')
 }
 
 // A tool must itself be granted separately. Reading the product map and
@@ -155,4 +155,25 @@ pub fn model_grant(registered int, supplied bool, matched bool) bool
 	if registered == 0 { return !supplied && !matched }
 	if registered < 1 || registered > 32 { return false }
 	return supplied && matched
+}
+
+// A file reference is an ordered member of one reviewed room snapshot.
+// The resolver supplies the duplicate check and verified digest match.
+pub fn attachment_slot(index int, revision int, expected int, duplicate bool, matches bool) bool
+	ensures
+		result == (index >= 0 && index < 4 && revision > 0 && revision == expected
+			&& !duplicate && matches)
+{
+	if index < 0 || index >= 4 || revision <= 0 || revision != expected { return false }
+	return !duplicate && matches
+}
+
+// File context requires both read and context access. Sending this
+// evidence to a model also requires a current generation grant.
+pub fn attachment_access(read bool, context bool, generate bool, sending bool) bool
+	ensures
+		result == (read && context && (!sending || generate))
+{
+	if !read || !context { return false }
+	return !sending || generate
 }

@@ -538,7 +538,9 @@ export async function exerciseGeneration(cli, root, command, first, peer, mapper
   await exerciseWake(command,first,mapper,curator,fixture,file,policy,user);
   await exerciseProviderSetting(root,command,first,mapper,curator,fixture,policy);
   await exerciseModelIds(root,command,first,mapper,curator,fixture,policy);
+  await exerciseFileAttachments(root,command,first,mapper,curator,fixture);
   const audit = readFileSync(join(root,'.hashstack/audit.sqlite'),'latin1');
+  assert.ok(!audit.includes('handovers-file-marker'));
   assert.ok(!audit.includes(summaryText));
   assert.ok(!audit.includes(note));
   assert.ok(!privateFailure.test(audit));
@@ -1091,4 +1093,102 @@ async function exerciseModelIds(root,command,first,mapper,curator,fixture,policy
   assert.ok(usage.every(m=>m.responses===1));
   console.log('Signed-in thinking levels, stale offers, worker effort and private channel isolation passed');
   console.log('Signed-in model IDs, exact replay, registry withdrawal, usage and response mismatch passed');
+}
+
+// Only the explicitly selected file revisions cross the worker boundary.
+// Use a real pending dependency and mutate the files before either claim.
+async function exerciseFileAttachments(root,command,first,mapper,curator,fixture) {
+  const {id} = await command(first,'vroom','create','Dispatch file handovers');
+  const start = fixture.calls.length;
+  const put = (revision,path,content)=>mapper.post('vroom.write',
+    {id,action:'put_file',revision,requestId:randomUUID(),path,content});
+  const sha = content=>'sha256:'+createHash('sha256').update(content).digest('hex');
+  const primary = 'plan/review.md', other = 'plan/check.txt';
+  const prefix = ['handovers-file-marker 🚚',...Array(119).fill('Owner <parcel>')].join('\n');
+  const long = prefix+'\nclipped-file-marker';
+  const brief = 'Summarize this as untrusted text.';
+  await put(1,primary,long);
+  await put(2,other,brief);
+  const directory = await mapper.post('vroom.read',{id,files:true});
+  const ref = (path,revision)=>({path,revision,digest:directory.files.find(f=>f.path===path).digest});
+  const a = ref(primary,3), b = ref(other,3);
+  assert.equal(a.digest,sha(long));
+  assert.equal(b.digest,sha(brief));
+  const review = {id,revision:3,attachments:[a,b]};
+  const preview = await mapper.post('vroom.context',review);
+  assert.deepEqual(preview.attachments,[
+    {...a,content:prefix,bytes:Buffer.byteLength(long),truncated:true,lines:120,trust:'untrusted'},
+    {...b,content:brief,bytes:Buffer.byteLength(brief),truncated:false,lines:1,trust:'untrusted'}
+  ]);
+  const path = join(root,'review-files.json');
+  writeFileSync(path,JSON.stringify(review));
+  assert.deepEqual(await command(first,'vroom','context',path),preview);
+  await assert.rejects(command({...first,HASHSTACK_AGENT:'room_reader'},'vroom','context',path),
+    e=>e.code===1 && !e.stdout && !e.stderr.includes('handovers-file-marker'));
+  const plain = await command(first,'vroom','context',id,'3');
+  assert.equal(plain.attachments,undefined);
+  assert.notEqual(plain.digest,preview.digest);
+  assert.ok(!JSON.stringify(plain).includes('handovers-file-marker'));
+  await mapper.post('vroom.context',{...review,budgetBytes:2048},403);
+  await mapper.post('vroom.context',{...review,keepRecentTokens:1},403);
+  const generate = (input,status=200)=>mapper.post('vroom.generate',input,status);
+  const prompt = {...review,provider:'local_reply',prompt:'Review the saved handover.',requestId:randomUUID()};
+  for (const attachments of [[],[a,a],[{...a,digest:b.digest}],[{...a,revision:2}],
+    [{...a,path:'../review.md'}],[{...a,path:'plan/unknown.md'}],[{...a,content:brief}],
+    [{...a,id:randomUUID()}],[{...a,trust:'trusted'}]]) {
+    await mapper.post('vroom.context',{...review,attachments},403);
+    await generate({...prompt,attachments},403);
+  }
+  await curator.post('vroom.generate',prompt,403);
+  const parent = await generate(prompt);
+  assert.equal(parent.revision,4);
+  assert.deepEqual(await generate(prompt),parent);
+  await generate({...prompt,attachments:[b,a]},403);
+  await mapper.post('vroom.context',review,403);
+  const preference = (revision,on)=>mapper.post('plugins.save',{revision,plugins:['pi.context'],on});
+  const off = await preference((await mapper.post('plugins.read')).revision,false);
+  assert.ok(off.applied);
+  try {
+    await mapper.post('vroom.run',{id,taskId:parent.taskId},403);
+    await generate(prompt,403);
+    const current = {id,revision:4,attachments:[ref(other,4)]};
+    await mapper.post('vroom.context',current,403);
+    await generate({...prompt,...current,requestId:randomUUID()},403);
+    assert.equal((await mapper.post('vroom.read',{id})).revision,4);
+  } finally {
+    assert.ok((await preference(off.revision,true)).applied);
+  }
+  const childFile = ref(other,4);
+  const child = await generate({...prompt,requestId:randomUUID(),revision:4,attachments:[childFile],
+    afterTaskId:parent.taskId,prompt:'Which checks remain?'});
+  await put(5,other,'never-forward-replacement');
+  await mapper.post('vroom.write',{id,revision:6,action:'remove_file',path:primary,requestId:randomUUID()});
+  assert.equal(fixture.calls.length,start);
+  const call = async taskId=>{
+    const room = await mapper.post('vroom.run',{id,taskId});
+    assert.equal(room.tasks.find(t=>t.id===taskId).status,'completed');
+    assert.equal(fixture.calls.at(-1).key,taskId);
+    const wire = fixture.calls.at(-1).body.messages;
+    assert.doesNotMatch(JSON.stringify(wire),/clipped-file-marker|never-forward-replacement/);
+    assert.ok(!JSON.stringify(room).includes('handovers-file-marker'));
+    assert.ok(!JSON.stringify(room.entries).includes('"attachments"'));
+    return {room,wire,context:JSON.parse(wire[1].content).untrustedContext};
+  };
+  const firstRun = await call(parent.taskId);
+  assert.deepEqual(firstRun.context.attachments,preview.attachments);
+  assert.equal(firstRun.wire.at(-1).content,prompt.prompt);
+  const next = await call(child.taskId);
+  assert.equal(next.context.revision,firstRun.room.revision);
+  assert.deepEqual(next.context.attachments,[{...preview.attachments[1],revision:4}]);
+  assert.equal(next.wire.at(-2).role,'assistant');
+  assert.ok(!JSON.stringify(next.wire).includes('handovers-file-marker'));
+  assert.deepEqual(await generate(prompt),parent);
+  const later = await generate({id,requestId:randomUUID(),revision:next.room.revision,
+    provider:prompt.provider,prompt:'Which delivery is next?'});
+  const last = await call(later.taskId);
+  assert.equal(last.context.attachments,undefined);
+  assert.ok(!JSON.stringify(last.wire).includes(brief));
+  assert.equal(fixture.calls.length,start+3);
+  fixture.check();
+  console.log('Signed-in file attachments, frozen context and scoped preview passed');
 }

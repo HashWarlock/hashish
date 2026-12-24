@@ -7,7 +7,14 @@ import json2
 // The host supplies the authorized provider and both digests. Bind those
 // values to the request ID. Held turns publish the prompt at activation.
 pub fn generate(root string, product string, actor string, args map[string]json2.Any) !json2.Any {
-	return write(root, product, actor, args, 'generate')!
+	return generate_checked(root, product, actor, args, fn () ! {})!
+}
+
+// Recheck current file permissions before recording a generation or
+// returning an existing receipt, including a duplicate won by a peer.
+pub fn generate_checked(root string, product string, actor string, args map[string]json2.Any,
+	guard fn () !) !json2.Any {
+	return write_attempt(root, product, actor, args, 'generate', 0, guard)!
 }
 
 fn valid_model(value string) bool {

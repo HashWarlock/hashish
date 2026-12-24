@@ -629,6 +629,16 @@ dialog:has(.handoff) { width: min(690px,94vw) }
 .room-ask select { text-overflow: ellipsis }
 .room-ask details { min-width: 0; overflow-wrap: anywhere }
 .room-ask details .body { max-height: 8em; overflow: auto }
+.room-attachments, .room-attachments .stack { gap: 8px; overflow-wrap: anywhere }
+.room-attachments :is(.row,.room-file-picker) { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 8px; font-size: 13px }
+.room-attachments .room-file-picker { align-items: end }
+.room-attachments .row { padding: 6px 10px; background: var(--wash); border-radius: 10px }
+.room-attachments select { min-height: 44px }
+.room-attachments button:disabled { cursor: not-allowed }
+#vroom-file-previews section { padding: 12px; border: 1px solid var(--line); border-radius: 10px }
+#vroom-file-previews strong { color: var(--amber); font-size: 13px }
+#vroom-file-previews pre { margin: 0; padding: 10px; max-height: 28dvh; overflow: auto }
+.room-task-files { margin: 4px 0 0; padding-inline-start: 18px; overflow-wrap: anywhere; font-size: 12px }
 .room-timing { min-width: 0; border: 0; padding: 0; margin: 0; display: grid; grid-template-columns: minmax(0,1fr); gap: 8px }
 .room-timing legend { font-size: 12px; font-weight: 650; color: var(--soft); padding: 0; margin-bottom: 5px }
 .room-timing-options { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); background: var(--wash); padding: 3px; border: 1px solid var(--line); border-radius: 10px }

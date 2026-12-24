@@ -323,6 +323,192 @@ function promptTiming(draft,remember,submit,supervised) {
   return {view,state,fields};
 }
 
+function canAttachFiles(p) {
+  return canReadRooms(p) && p.permissions.includes('vroom.context') &&
+    p.permissions.includes('vroom.generate') && pluginEnabled(p,'pi.context');
+}
+
+function taskFiles(task) {
+  if (!canAttachFiles(product) || !Array.isArray(task.attachments) || !task.attachments.length || task.attachments.length > 4) return [];
+  const list = node('ul','room-task-files');
+  for (const ref of task.attachments) {
+    if (!validFilePath(ref?.path) || !Number.isSafeInteger(ref.revision) || ref.revision < 1 ||
+        typeof ref.digest !== 'string' || !/^sha256:[0-9a-f]{64}$/.test(ref.digest)) return [];
+    list.append(node('li','',ref.path+' · Revision '+ref.revision+' · '+short(ref.digest)));
+  }
+  return [node('div','',node('strong','','Attached files'),list)];
+}
+
+// Verify the full batch before rendering any file. A clipped prefix cannot
+// be checked against a whole-file digest. Keep omitted bytes on the server.
+async function verifiedFiles(packet,room,refs,index) {
+  if (packet?.id !== room.id || packet.product !== room.product || packet.revision !== room.revision ||
+      packet.trust !== 'untrusted' || !Number.isSafeInteger(packet.bytes) || packet.bytes < 1 || packet.bytes > 32768 ||
+      typeof packet.digest !== 'string' || !/^sha256:[0-9a-f]{64}$/.test(packet.digest) ||
+      !Array.isArray(packet.attachments) || packet.attachments.length !== refs.length) return false;
+  const encoder = new TextEncoder();
+  for (const [i,ref] of refs.entries()) {
+    const item = packet.attachments[i], file = index.get(ref.path);
+    if (item?.path !== ref.path || item.revision !== ref.revision || item.digest !== ref.digest ||
+        item.bytes !== file.bytes || item.trust !== 'untrusted' || Object.keys(item).length !== 8 ||
+        typeof item.truncated !== 'boolean' ||
+        typeof item.content !== 'string' || item.content.length > 4096 || /[\0\uD800-\uDFFF]/u.test(item.content) ||
+        item.lines !== item.content.split('\n').length || item.lines > 120) return false;
+    const bytes = encoder.encode(item.content);
+    if (bytes.length > 4096 || bytes.length > file.bytes) return false;
+    if (item.truncated) {
+      // Current saved files fit the byte cap, so only the line cap can clip them.
+      if (bytes.length >= file.bytes || item.lines !== 120) return false;
+    } else {
+      // The server's TextDecoder removes a leading UTF-8 BOM.
+      const full = file.bytes === bytes.length + 3 ? encoder.encode('\uFEFF'+item.content) : bytes;
+      if (full.length !== file.bytes || !await matchesReviewDigest(file,full)) return false;
+    }
+  }
+  return true;
+}
+
+function promptFiles(room,draft,remember,submit) {
+  const owner = product;
+  const copy = ({path,digest,revision}) => ({path,digest,revision});
+  let refs = (draft?.attachments || []).map(copy);
+  if (!canAttachFiles(owner) && !refs.length) return;
+  const view = node('section','stack room-attachments');
+  view.setAttribute('aria-label','Lifecycle file attachments');
+  const chooser = node('select'), status = muted(''), list = node('div','stack'), previews = node('div','stack');
+  const load = button('Attach files',readIndex), add = button('Add file',addFile);
+  const preview = button('Preview files',review);
+  const controls = node('div','room-file-picker',node('label','','Saved file',chooser),add);
+  load.id = 'vroom-attach-files';
+  chooser.id = 'vroom-attachment';
+  chooser.setAttribute('aria-label','Saved file');
+  preview.id = 'vroom-preview-files';
+  previews.id = 'vroom-file-previews';
+  status.setAttribute('role','status');
+  view.append(load,controls,list,preview,status,previews);
+  let index, pending, reviewed;
+  const permitted = p => p?.id === room.product && p.user === owner.user && canAttachFiles(p);
+  const live = () => view.isConnected && dialog.open && owner === product && room === vrooms.current &&
+    !room.archived && permitted(product);
+  const matches = ref => ref.revision === room.revision && index?.get(ref.path)?.digest === ref.digest;
+  const valid = () => refs.length > 0 && refs.length <= 4 && new Set(refs.map(r=>r.path)).size === refs.length &&
+    refs.every(matches);
+  const canSubmit = () => !pending && (!refs.length || (live() && valid() && reviewed === refs));
+  const metadata = () => refs.length ? {attachments:refs.map(copy)} : {};
+  const invalidate = () => {
+    pending?.abort();
+    pending = reviewed = null;
+    previews.replaceChildren();
+  };
+  // Invalidate as soon as map.view changes, even if the next transcript
+  // read is still in flight. Never let a late preview populate another form.
+  view.checkScope = products => {
+    const p = products.find(p=>p.id===room.product);
+    if (!dialog.open || (permitted(p) === permitted(owner) && p?.user === owner.user &&
+        p?.vrooms?.some(s=>s.id===room.id && s.revision===room.revision && !s.archived))) return;
+    invalidate();
+    submit.disabled = true;
+    view.replaceChildren();
+    dialog.close();
+  };
+  dialog.addEventListener('close',()=>{ if (!dialog.open || !view.isConnected) invalidate() },{once:true});
+
+  function render(message='') {
+    const canRead = permitted(owner);
+    const stale = refs.some(r=>r.revision!==room.revision || (index && !matches(r)));
+    list.replaceChildren();
+    for (const [i,ref] of refs.entries()) {
+      const name = canRead ? ref.path : 'file '+(i+1);
+      const remove = button('Remove',()=>{
+        invalidate();
+        refs = refs.filter(r=>r!==ref);
+        remember();
+        render();
+        (list.querySelector('button') || (index ? chooser : load)).focus();
+      });
+      remove.setAttribute('aria-label','Remove '+name);
+      list.append(node('div','row',node('span','',name+' · Revision '+ref.revision),remove));
+    }
+    list.hidden = !refs.length;
+    load.hidden = !canRead || !!index;
+    load.disabled = !!pending;
+    controls.hidden = !index?.size;
+    if (index) {
+      chooser.replaceChildren(new Option('Choose a file',''));
+      for (const path of index.keys()) {
+        if (!refs.some(r=>r.path===path)) chooser.add(new Option(path,path));
+      }
+    }
+    chooser.disabled = refs.length >= 4 || chooser.options.length <= 1;
+    add.disabled = true;
+    preview.hidden = !refs.length || !index;
+    preview.disabled = !!pending || !valid();
+    submit.disabled = !!pending || (!!refs.length && reviewed !== refs);
+    previews.hidden = !previews.children.length;
+    if ($('#problem').textContent === 'Preview the selected files before submitting.') $('#problem').textContent = '';
+    status.textContent = message || (!canRead ? refs.length ? 'File access unavailable. Remove files to continue.' : '' :
+      stale ? 'Room changed. Remove outdated files and select them again.' :
+      refs.length && !index ? 'Load and preview these files again or remove them.' :
+      refs.length ? refs.length+' of 4 files selected. Preview before sending.' :
+      index ? index.size ? 'Choose up to 4 saved files.' : 'No saved files in this Vroom.' : '');
+    status.hidden = !status.textContent;
+  }
+  async function readIndex() {
+    if (!live() || pending || index) return;
+    const op = pending = new AbortController();
+    render('Loading saved files…');
+    let result;
+    try { result = await request('vroom.read',{id:room.id,files:true},room.product,op.signal) } catch {}
+    if (op !== pending || !live()) return;
+    pending = null;
+    if (!validFileIndex(room,result) || result.files.some(f=>typeof f.digest!=='string')) {
+      return render('File list unavailable. Check your access and this revision.');
+    }
+    index = new Map(result.files.map(({path,digest,bytes})=>[path,{digest,bytes}]));
+    render();
+    (chooser.disabled ? preview : chooser).focus();
+  }
+  chooser.onchange = () => { add.disabled = !chooser.value || chooser.disabled };
+  function addFile() {
+    const path = chooser.value, file = index?.get(path);
+    if (!live() || !file || refs.length >= 4 || refs.some(r=>r.path===path)) return;
+    invalidate();
+    refs = [...refs,{path,digest:file.digest,revision:room.revision}];
+    remember();
+    render();
+    (chooser.disabled ? preview : chooser).focus();
+  }
+  async function review() {
+    if (!live() || pending || !valid()) return;
+    invalidate();
+    const op = pending = new AbortController();
+    const args = {id:room.id,revision:room.revision,...metadata()};
+    render('Loading preview…');
+    let packet, verified = false;
+    try {
+      packet = await request('vroom.context',args,room.product,op.signal);
+      if (op !== pending || !live()) return;
+      verified = await verifiedFiles(packet,room,args.attachments,index);
+    } catch {}
+    if (op !== pending || !live()) return;
+    pending = null;
+    if (!verified || !valid()) return render('Preview unavailable. Check the files, access and room revision.');
+    for (const item of packet.attachments) {
+      const pre = node('pre','',item.content);
+      pre.tabIndex = 0;
+      pre.setAttribute('aria-label','Untrusted file '+item.path);
+      previews.append(node('section','stack',node('strong','','Untrusted file · '+item.path),
+        muted((item.truncated ? 'Clipped · ' : '')+item.bytes+' bytes total · '+item.lines+
+          (item.lines===1 ? ' line shown' : ' lines shown')),pre));
+    }
+    reviewed = refs;
+    render('Review what the model will receive. Each file is limited to 4,096 bytes or 120 lines.');
+    previews.firstElementChild.scrollIntoView({block:'nearest'});
+  }
+  render();
+  return {view,metadata,canSubmit};
+}
+
 function generationIssue(task) {
   if (task.status === 'pending') {
     const time = deadlineTime(generationDeadline(task));
@@ -2218,6 +2404,7 @@ class Vrooms {
   }
 
   purgeReviews(products) {
+    $('.room-attachments')?.checkScope(products);
     for (const [scope,drafts] of this.drafts) {
       if (!(drafts instanceof ReviewDrafts)) continue;
       const [user,id,,,actor] = JSON.parse(scope);
@@ -2459,7 +2646,9 @@ class Vrooms {
       this.write(product,'release',{taskId:task.id});
     },'primary');
     const cancel = button('Keep on hold',() => dialog.close());
-    modal('Release prompt?',node('div','stack',muted(RoomProviderMenu.detail(task)),node('p','body',task.prompt),
+    modal('Release prompt?',node('div',task.attachments ? 'stack context-preview' : 'stack',
+      muted(RoomProviderMenu.detail(task)),node('p','body',task.prompt),
+      ...taskFiles(task),
       node('p','room-disclosure',this.supervised() ? 'The room worker can start as soon as you release this prompt.' :
         'Release makes this prompt ready. Select Start generation in Vroom tasks to run it.'),
       node('div','row',cancel,confirm)));
@@ -3078,7 +3267,7 @@ class Vrooms {
   }
 
   approved(task) {
-    return this.providers().some(p => RoomProviderMenu.approved(p,task));
+    return (!task.attachments || canAttachFiles(product)) && this.providers().some(p => RoomProviderMenu.approved(p,task));
   }
 
   ask(room,afterTaskId) {
@@ -3151,6 +3340,7 @@ class Vrooms {
     prompt.placeholder = 'Ask about this product or the pinned records…';
     const remember = () => {
       const value = {...(reviewed || {provider:''}),prompt:prompt.value,requestId:crypto.randomUUID()};
+      if (files) Object.assign(value,files.metadata());
       if (timing) value.timing = {...timing.state};
       this.drafts.set(key,value);
       return value;
@@ -3159,10 +3349,11 @@ class Vrooms {
     prompt.oninput = remember;
     const submit = node('button','primary',previous ? 'Queue follow-up' : 'Generate response');
     const timing = previous ? null : promptTiming(draft,remember,submit,this.supervised());
+    const files = promptFiles(room,draft,remember,submit);
     const form = node('form','form room-ask',
       muted(product.name + ' · ' + room.title + ' · Revision ' + room.revision),
       node('label','','Provider',worker),description,levelLabel,note,node('label','','Prompt',prompt),
-      ...(timing ? [timing.view] : []),
+      ...(files ? [files.view] : []),...(timing ? [timing.view] : []),
       node('p','room-disclosure','The selected worker receives your prompt and a bounded context packet' +
         (timing ? ' from this revision.' : '.') +
         ' Product readers can see your prompt on submission and all responses, including partial responses.'),
@@ -3188,12 +3379,16 @@ class Vrooms {
         $('#problem').textContent = 'Review the provider and thinking level before submitting.';
         return;
       }
+      if (files && !files.canSubmit()) {
+        $('#problem').textContent = 'Preview the selected files before submitting.';
+        return;
+      }
       const fields = previous ? {afterTaskId} : timing.fields();
       if (!fields) return;
       const current = this.drafts.get(key);
       const {requestId} = current?.prompt === prompt.value && RoomProviderMenu.same(current,pair) ? current : remember();
       submit.textContent = previous || fields.wakeAt || fields.waitForRelease ? 'Queuing…' : 'Generating…';
-      this.write(product,'generate',{prompt:text,...pair,requestId,...fields});
+      this.write(product,'generate',{prompt:text,...pair,requestId,...fields,...files?.metadata()});
     };
     modal(previous ? 'Queue follow-up' : 'Ask model',form);
     (worker.value ? prompt : worker).focus();
@@ -3290,7 +3485,7 @@ class Vrooms {
     const at = localTime(task.wakeAt);
     const status = node('p','room-wake');
     status.setAttribute('role','status');
-    item.append(status);
+    item.append(status,...taskFiles(task));
     if (task.prompt) item.append(node('details','',node('summary','','Review prompt'),node('p','body',task.prompt)));
     const actions = node('div','actions');
     const release = button('Release prompt',() => this.releasePrompt(task));
@@ -3353,6 +3548,7 @@ class Vrooms {
         status.setAttribute('role','status');
         item.append(status);
       } else if (poll && pollLabel(task)) item.append(muted(pollLabel(task)));
+      if (generation && active) item.append(...taskFiles(task));
       if (generation && task.prompt && active) {
         item.append(node('details','',node('summary','','Review prompt'),node('p','body',task.prompt)));
       }
@@ -3367,7 +3563,8 @@ class Vrooms {
       }
       // A background update can close the dialog as the parent finishes.
       // Keep unsent text local and available to copy without retargeting it.
-      const approved = generation ? providers.some(p => RoomProviderMenu.approved(p,task)) : allow('vroom.run');
+      const approved = generation ? (!task.attachments || canAttachFiles(product)) &&
+        providers.some(p => RoomProviderMenu.approved(p,task)) : allow('vroom.run');
       if (editable && task.actor === actor && generation && (!active || !approved || followed.has(task.id)) && providers.length) {
         const key = this.draftKey(room,'generate',task.id);
         const draft = this.drafts.get(key);

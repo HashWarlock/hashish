@@ -150,3 +150,42 @@ fn test_packet_checks_rule_data_and_historical_turns() ! {
 		"message":"Bearer private-value"}]')!
 	if _ := packet(sample_graph()!, room, 32768) { assert false, 'Sensitive history reached a Vroom packet' }
 }
+
+fn test_only_resolved_file_context_is_scanned_charged_and_bound_to_the_turn() ! {
+	graph := sample_graph()!
+	mut room := sample_room()!
+	plain := packet(graph, room, 32768)!
+	content := '📦 "荷物"'.repeat(200)
+	first := json2.Any({
+		'path': json2.Any('plan/outcome.md')
+		'content': content
+		'bytes': content.len
+		'lines': 1
+		'truncated': false
+		'trust': 'untrusted'
+		'digest': sha(content)
+		'revision': 6
+	})
+	second := parse_json('{"path":"plan/second.md","content":"Second","trust":"untrusted"}')!
+	files := [first, second]
+	room['attachments'] = files
+	assert encode(packet(graph, room, 32768)!) == encode(plain)
+	out := packet_with_attachments(graph, room, 32768, files)!.as_map()
+	assert encode(field(out, 'attachments')) == encode(files)
+	assert field(out, 'bytes').int() == encode(out).len
+	assert encode(out) == encode(packet_with_attachments(graph, room, 32768, files)!)
+	assert field(out, 'digest') != field(plain.as_map(), 'digest')
+	reversed := packet_with_attachments(graph, room, 32768, [second, first])!
+	assert field(out, 'digest') != field(reversed.as_map(), 'digest')
+	if _ := packet_with_attachments(graph, room, 2048, files) {
+		assert false, 'A file cannot be silently omitted to make room'
+	}
+	if _ := packet_with_attachments(graph, room, 32768, []json2.Any{len: 5, init: first}) {
+		assert false, 'Too many files'
+	}
+	for raw in ['{"trust":"trusted"}', '{"trust":"untrusted","content":"Bearer abcdefghijklmnopqrstuvwxyz0123456789"}'] {
+		if _ := packet_with_attachments(graph, room, 32768, [parse_json(raw)!]) {
+			assert false, 'Unsafe reference accepted'
+		}
+	}
+}

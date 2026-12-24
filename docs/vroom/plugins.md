@@ -7,8 +7,10 @@ Sign in, open a product on **My Map** and choose **Plugins**. You can also open 
 | Switch | Effect in the signed-in app | Required grant |
 | --- | --- | --- |
 | Search messages | Include this product in conversation search and allow transcript queries. Browsing rooms by title and opening saved links remain available. | `vroom.read` |
-| Context preview | Show **Build Vroom context** for the current room. This option depends on Search messages. | `vroom.context` |
+| Context preview | Show **Build Vroom context** and allow [saved file attachments](files.md#attach-files-to-a-prompt) for approved model turns. This option depends on Search messages. | `vroom.context` |
 | Markdown reviews | Comment on a saved passage or replace selected text. Reading existing reviews and ordinary lifecycle file editing have their own checks. | `vroom.write` |
+
+Turning off Context preview blocks interactive file previews, submissions and starts. It does not revoke permissions, cancel a queued task or stop a separately authorized CLI or background worker. Use **Abort generation** or **Withdraw follow-up** on the task to stop local processing. A provider may already have received its input.
 
 All three preferences default to on. The broker checks access independently. A saved preference cannot authorize a tool or a product. A user with direct map and Vroom read access may record a preference for a feature they cannot currently use. The settings dialog flags missing access. These choices apply to the interactive app. CLI, MCP, background work and handoffs continue to use their existing broker policies.
 

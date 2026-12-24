@@ -1,7 +1,7 @@
 module durable
 
 import hashish.internal.chord
-import hashish.internal.model { encode, field, parse_json, sha, str_field, strings_any }
+import hashish.internal.model { digest, encode, field, parse_json, sha, str_field, strings_any }
 import hashish.internal.roomfs
 import json2
 import os
@@ -221,6 +221,12 @@ fn test_corrupt_file_cannot_be_read_or_forked() ! {
 	if _ := file(root, 'shop', id, path, 3) {
 		assert false
 	}
+	// The matching manifest digest cannot excuse a damaged body, even
+	// when both versions have the same number of bytes.
+	refs := json2.Any([fs_ref(path, 3, 'correct')])
+	if _ := resolve_attachments(root, 'shop', id, 3, refs) { assert false }
+	if _ := generate(root, 'shop', 'mapper@' + sha('author'), fs_turn(id, 3, refs)) { assert false }
+	assert current_revision(root, 'shop', id)! == 3
 	// A replacement must not mint an anchor against an unverified prior body.
 	fs_reject(root, fs_action(id, 3, 'put_file', path, 'Overwrite'))
 	fs_reject(root, fs_action(rand.uuid_v4(), 0, 'fork', id, '3'))
@@ -517,4 +523,214 @@ fn test_markdown_review_failure_rolls_back_every_edit_and_message() ! {
 	fs_reject(root, document_request(id, 4, path, hash, 'edit_file', '[{"old":"Review","new":"Check"}]')!)
 	fs_reject(root, document_request(id, 4, path, hash, 'comment_file', '[{"start":0,"end":2,"text":"Check"}]')!)
 	fs_reject(root, document_request(id, 4, path, hash, 'comment_file', '[{"text":"Check"}]')!)
+}
+
+fn fs_ref(path string, revision int, content string) json2.Any {
+	return {
+		'path':     json2.Any(path)
+		'revision': revision
+		'digest':   sha(content)
+	}
+}
+
+fn fs_turn(id string, revision int, refs json2.Any) map[string]json2.Any {
+	mut args := fs_action(id, revision, 'generate', '', '')
+	args['provider'] = 'local_reply'
+	args['contextDigest'] = sha('context')
+	args['policyDigest'] = sha('policy')
+	args['prompt'] = 'Review these documents'
+	args['attachments'] = refs
+	return args
+}
+
+fn test_attachments_preserve_order_and_reopen_immutable_room_files_without_copying_text() ! {
+	root := os.join_path(os.temp_dir(), 'hs-attachments-' + rand.uuid_v4())
+	defer { os.rmdir_all(root) or {} }
+	id := fs_create(root)!
+	actor := 'mapper@' + sha('author')
+	paths := ['plan/brief.md', 'operate/notes.txt', 'verify/results.json', 'design/flow.md']
+	bodies := ['Original notes 🔒\r\n', 'line\n'.repeat(120) + 'Omitted tail', '{"status":"open"}',
+		'\xef\xbb\xbfDesign note']
+	for i, path in paths {
+		fs_apply(root, fs_action(id, i + 1, 'put_file', path, bodies[i]))!
+	}
+	order := [3, 1, 0, 2]
+	refs := json2.Any(order.map(fs_ref(paths[it], 5, bodies[it])))
+	resolved := resolve_attachments(root, 'shop', id, 5, refs)!
+	assert resolved.len == 4
+	for i, index in order {
+		row := resolved[i].as_map()
+		assert row.len == 8 && str_field(row, 'path') == paths[index]
+		assert field(row, 'revision').int() == 5 && field(row, 'bytes').int() == bodies[index].len
+		assert str_field(row, 'digest') == sha(bodies[index])
+		assert str_field(row, 'trust') == 'untrusted'
+		assert field(row, 'truncated') == json2.Any(index == 1)
+	}
+	assert str_field(resolved[0].as_map(), 'content') == 'Design note'
+	assert str_field(resolved[1].as_map(), 'content') == 'line\n'.repeat(119) + 'line'
+	assert field(resolved[1].as_map(), 'lines').int() == 120
+	assert str_field(resolved[2].as_map(), 'content') == bodies[0]
+	assert field(resolved[2].as_map(), 'lines').int() == 2
+	assert str_field(resolved[3].as_map(), 'content') == bodies[2]
+	args := fs_turn(id, 5, refs)
+	receipt := generate(root, 'shop', actor, args)!
+	task_id := str_field(receipt.as_map(), 'taskId')
+	assert 'attachments' !in receipt.as_map()
+	fs_apply(root, fs_action(id, 6, 'put_file', paths[0], 'Edited'))!
+	fs_apply(root, fs_action(id, 7, 'move_file', paths[1], 'release/moved.txt'))!
+	fs_apply(root, fs_action(id, 8, 'remove_file', paths[2], ''))!
+	fs_apply(root, fs_action(id, 9, 'put_file', paths[2], '{"status":"reused"}'))!
+	assert generate(root, 'shop', actor, parse_json(encode(args))!.as_map())! == receipt
+	mut altered := fs_turn(id, 5, json2.Any(refs.as_array().reverse()))
+	altered['requestId'] = task_id
+	if _ := generate(root, 'shop', actor, altered) { assert false }
+	altered['attachments'] = [fs_ref(paths[3], 5, bodies[3])]
+	if _ := generate(root, 'shop', actor, altered) { assert false }
+	altered.delete('attachments')
+	if _ := generate(root, 'shop', actor, altered) { assert false }
+	altered['requestId'] = rand.uuid_v4()
+	altered['attachments'] = refs
+	if _ := generate(root, 'shop', actor, altered) { assert false }
+	assert current_revision(root, 'shop', id)! == 10
+	if _ := resolve_attachments(root, 'shop', id, 10, refs) { assert false }
+	if _ := resolve_attachments(root, 'elsewhere', id, 5, refs) { assert false }
+	if _ := resolve_attachments(root, 'shop', rand.uuid_v4(), 5, refs) { assert false }
+	assert pending(root, 'shop', actor, 10)!.len == 1
+	job := claim(root, 'shop', actor, id, task_id)!.as_map()
+	assert digest(field(job, 'attachments')) == digest(refs)
+	fail(root, 'shop', actor, id, task_id, str_field(job, 'lease'), true)!
+	again := claim(root, 'shop', actor, id, task_id)!.as_map()
+	assert field(again, 'attempt').int() == 2 && digest(field(again, 'attachments')) == digest(refs)
+	respond(root, 'shop', actor, id, task_id, str_field(again, 'lease'), {
+		'model': json2.Any('local.model')
+		'text': 'Reviewed'
+		'inputTokens': 12
+		'outputTokens': 1
+	})!
+	assert generate(root, 'shop', actor, args)! == receipt
+	assert current_revision(root, 'shop', id)! == 14
+	saved := task_info(root, 'shop', id, task_id)!.as_map()
+	assert digest(field(saved, 'attachments')) == digest(refs)
+	assert resolve_attachments(root, 'shop', id, 5, field(saved, 'attachments'))! == resolved
+	room := read(root, 'shop', id)!.as_map()
+	assert field(room, 'tasks').as_array().len == 1
+	assert digest(field(field(room, 'tasks').as_array()[0].as_map(), 'attachments')) == digest(refs)
+	for event in watch(root, 'shop', id, 0, 30)! {
+		assert 'attachments' !in event.as_map()
+	}
+	for view in [encode(room), encode(saved), encode(receipt), encode(read_context(root, 'shop', id, 4096)!)] {
+		assert !view.contains('Original notes') && !view.contains('Omitted tail')
+		assert !view.contains('Design note') && !view.contains('"content"')
+	}
+}
+
+fn test_attachments_reject_wrong_snapshots_forged_shapes_and_oversized_batches_atomically() ! {
+	root := os.join_path(os.temp_dir(), 'hs-attachment-shape-' + rand.uuid_v4())
+	defer { os.rmdir_all(root) or {} }
+	id := fs_create(root)!
+	actor := 'mapper@' + sha('author')
+	path := 'plan/brief.md'
+	body := 'Saved file'
+	mut five := []json2.Any{}
+	for i in 0 .. 5 {
+		name := if i == 0 { path } else { 'build/note-${i}.md' }
+		fs_apply(root, fs_action(id, i + 1, 'put_file', name, body))!
+		five << fs_ref(name, 6, body)
+	}
+	good := five[0]
+	mut malformed := [json2.Any(json2.null), json2.Any(false), json2.Any([]json2.Any{}), good,
+		json2.Any(five), json2.Any([good, good]), json2.Any([good, json2.Any(json2.null)]),
+		json2.Any([good, fs_ref(path, 6, 'Other')]), json2.Any([good, fs_ref('build/unknown.txt', 6, body)]),
+		json2.Any([good, fs_ref('build/note-1.md', 5, body)]),
+		json2.Any([fs_ref(path, 2, body)]), json2.Any([fs_ref(path, 6, 'Wrong body')])]
+	for key in ['path', 'revision', 'digest'] {
+		mut missing := good.as_map().clone()
+		missing.delete(key)
+		malformed << json2.Any([json2.Any(missing)])
+		for other in [json2.Any(json2.null), json2.Any(6.25), json2.Any(false), json2.Any('6'),
+			json2.Any(0), json2.Any(-1), json2.Any(7), json2.Any(6.5), json2.Any(i64(2147483648)),
+			json2.Any('../brief.md'), json2.Any(sha(body).to_upper())] {
+			mut changed := good.as_map().clone()
+			changed[key] = other
+			malformed << json2.Any([json2.Any(changed)])
+		}
+	}
+	for key in ['content', 'bytes', 'trust', 'room', 'product'] {
+		mut extra := good.as_map().clone()
+		extra[key] = 'forged'
+		malformed << json2.Any([json2.Any(extra)])
+	}
+	for refs in malformed {
+		if _ := resolve_attachments(root, 'shop', id, 6, refs) { assert false }
+		if _ := generate(root, 'shop', actor, fs_turn(id, 6, refs)) { assert false }
+	}
+	for version in [-1, 0, 7] {
+		if _ := resolve_attachments(root, 'shop', id, version, json2.Any([fs_ref(path, version, body)])) {
+			assert false
+		}
+	}
+	mut note := fs_action(id, 6, 'message', '', '')
+	note['message'] = 'No attachment'
+	note['attachments'] = [good]
+	fs_reject(root, note)
+	assert current_revision(root, 'shop', id)! == 6
+	assert pending(root, 'shop', actor, 10)!.len == 0
+}
+
+fn test_attachment_permissions_are_checked_on_fresh_commits_and_both_replay_paths() ! {
+	root := os.join_path(os.temp_dir(), 'hs-attachment-guard-' + rand.uuid_v4())
+	defer { os.rmdir_all(root) or {} }
+	id := fs_create(root)!
+	actor := 'mapper@' + sha('author')
+	path := 'plan/brief.md'
+	fs_apply(root, fs_action(id, 1, 'put_file', path, 'Brief'))!
+	args := fs_turn(id, 2, json2.Any([fs_ref(path, 2, 'Brief')]))
+	deny := fn () ! { return error('Access withdrawn') }
+	if _ := generate_checked(root, 'shop', actor, args, deny) { assert false }
+	assert current_revision(root, 'shop', id)! == 2
+	if _ := generate_checked(root, 'shop', actor, args, fn [root, actor, id, args] () ! {
+		if current_revision(root, 'shop', id)! != 2 { return error('Access withdrawn') }
+		generate(root, 'shop', actor, args)!
+	}) {
+		assert false
+	} else {
+		assert err.msg() == 'Access withdrawn'
+	}
+	assert current_revision(root, 'shop', id)! == 3
+	if _ := generate_checked(root, 'shop', actor, args, deny) { assert false }
+	receipt := generate_checked(root, 'shop', actor, args, fn () ! {})!
+	assert field(receipt.as_map(), 'revision').int() == 3
+	assert current_revision(root, 'shop', id)! == 3
+	assert pending(root, 'shop', actor, 10)!.len == 1
+}
+
+fn test_corrupt_attachment_envelopes_block_reopen_discovery_and_claim() ! {
+	root := os.join_path(os.temp_dir(), 'hs-attachment-corrupt-' + rand.uuid_v4())
+	defer { os.rmdir_all(root) or {} }
+	actor := 'mapper@' + sha('author')
+	path := 'plan/brief.md'
+	ref := fs_ref(path, 2, 'Brief')
+	mut extra := ref.as_map().clone()
+	extra['content'] = 'Injected'
+	for broken in [json2.Any([]json2.Any{}), json2.Any([ref, ref]), json2.Any([fs_ref(path, 1, 'Brief')]),
+		json2.Any([fs_ref(path, 3, 'Brief')]), json2.Any([json2.Any(extra)]), json2.Any(json2.null)] {
+		id := fs_create(root)!
+		fs_apply(root, fs_action(id, 1, 'put_file', path, 'Brief'))!
+		receipt := generate(root, 'shop', actor, fs_turn(id, 2, json2.Any([ref])))!
+		task_id := str_field(receipt.as_map(), 'taskId')
+		mut task := task_info(root, 'shop', id, task_id)!.as_map()
+		task['attachments'] = broken
+		mut summary := checked_summary(chord.read(root, 'shop', id)!, 'shop')!
+		mut entry := fs_action(id, 3, 'rename', '', '')
+		entry['title'] = 'Damaged record'
+		entry['at'] = timestamp()
+		entry['actor'] = actor
+		mut put := {'task-' + task_id: json2.Any(task)}
+		commit_entry(root, 'shop', sha('fixture'), 3, mut summary, mut entry, mut put)!
+		if _ := task_info(root, 'shop', id, task_id) { assert false }
+		if _ := read(root, 'shop', id) { assert false }
+		if _ := pending_in_room(root, 'shop', actor, id, 1, ['local_reply']) { assert false }
+		if _ := claim(root, 'shop', actor, id, task_id) { assert false }
+		assert current_revision(root, 'shop', id)! == 4
+	}
 }

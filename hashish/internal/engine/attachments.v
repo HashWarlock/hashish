@@ -1,0 +1,41 @@
+module engine
+
+import hashish.internal.contracts
+import hashish.internal.durable
+import hashish.internal.model { Graph, field, str_field }
+import hashish.internal.vroom
+import json2
+
+// A reference names a saved document in the selected room. A caller
+// cannot supply a source product, a host path, file content or trust.
+fn (h Harness) require_attachment_access(host Host, skills map[string]string, sending bool) ! {
+	if !contracts.attachment_access('vroom.read' in skills, 'vroom.context' in skills,
+		'vroom.generate' in skills, sending) {
+		return error('Vroom file context access denied')
+	}
+	if host.interactive_map { h.check_interactive_feature(host, 'vroom.context', {}, skills)! }
+}
+
+// Check again after expansion and immediately before a durable receipt.
+// A different approval must not authorize a packet from the old policy.
+fn (h Harness) recheck_attachment_access(host Host, sending bool) ! {
+	if host.identify()!.principal()! != host.user { return error('Vroom account changed') }
+	current := host.open(h.root, false)!
+	access := current.grants(host.user, host.actor)!
+	if current.broker.product_id != h.broker.product_id || current.broker.pin != h.broker.pin {
+		return error('Vroom file policy changed')
+	}
+	current.require_attachment_access(host, current.map_skills(host.actor, access.workflow_only),
+		sending)!
+}
+
+fn (h Harness) context_with_files(actor string, room map[string]json2.Any, revision int,
+	source map[string]json2.Any, budget int) !json2.Any {
+	if revision <= 0 || revision > field(room, 'revision').int()
+		|| str_field(room, 'product') != h.broker.product_id {
+		return error('Vroom file revision unavailable')
+	}
+	files := durable.resolve_attachments(h.root, h.broker.product_id, str_field(room, 'id'),
+		revision, field(source, 'attachments'))!
+	return vroom.packet_with_attachments(h.view(actor, Graph{})!, room, budget, files)!
+}

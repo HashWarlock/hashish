@@ -11,7 +11,8 @@ At widths up to 700 CSS pixels, the dashboard shows one panel above the chat bar
 | In chat | Result |
 | --- | --- |
 | `next` or `previous` | Show the neighboring panel |
-| `panels` | List panels in this layout |
+| `panels` | List the saved panels and their numbers |
+| `/3` or `panel 3` | Jump to the third saved panel. Numbers follow the current layout, up to 48 panels |
 | `select Dispatch Components` | Select a panel by product and name |
 | `summary` or `details` | Read the current panel in chat |
 | `open` | Open the selected room, metric or product with your current permissions |
@@ -21,9 +22,9 @@ At widths up to 700 CSS pixels, the dashboard shows one panel above the chat bar
 | `map` | Return to the product map |
 | `help` | Show shortcuts and commands |
 
-The sample dashboard also accepts `initial`, `ready` and `matrix` to switch sample runs or open the service matrix. In the signed-in dashboard the microphone still requires explicit confirmation. The downloadable offline demo uses text input.
+The sample dashboard also accepts `initial`, `ready` and `matrix` to switch sample runs or open the service matrix. In the signed-in dashboard the microphone still requires explicit confirmation. The microphone asks for permission inside chat. **Listen once** starts recognition. **Cancel**, closing chat or switching panels dismisses the request. A transcript stays in the input until you send it. The downloadable offline demo uses text input.
 
-With a keyboard, use **Left** or **Right** to switch panels and **/** to focus chat. While editing, **Alt + Left** and **Alt + Right** switch panels and plain arrows move the caret. **?** opens help outside the editor. **Esc** closes chat and returns focus to the panel. **Alt + V** controls voice input where supported.
+With a keyboard, **Alt + 1** through **Alt + 9** jump directly to a saved panel, including while editing a draft. A number outside the layout leaves the current panel in place. Use **Left** or **Right** to switch panels and **/** to focus chat. While editing, **Alt + Left** and **Alt + Right** switch panels and plain arrows move the caret. **?** opens help outside the editor. **Esc** closes chat and returns focus to the panel. **Alt + V** controls voice input where supported.
 
 The [V mobile module](../../cmd/vroom_canvas/mobile.v) checks gesture direction and distance, resolves panel position and routes keyboard and chat commands. Only numeric values cross into the WebAssembly module. The browser handles touch events, viewport changes, focus and rendering.
 
@@ -44,7 +45,7 @@ On a signed-in dashboard, swipe to a Vroom panel or select its tile. Choose an i
 
 1. Type `/model` to see the current default and a numbered list of approved choices for the selected product. A worker that offers several models has a row for each, such as `review_choice / qwen3:0.6b` and `review_choice / qwen3:1.7b`.
 2. Type `model 2` to propose the second choice. Check the product, room, revision, provider and model ID in the reply. For a model with thinking options, add a level as in `model 2 medium`. Review both the requested and effective level. Type `model cancel` to discard the proposal.
-3. Type `model confirm` to save the choice for everyone using this Vroom. On a phone, type `open` and choose **Ask model** to review the preselected choice. No prompt is sent until you submit it.
+3. Type `model confirm` to save the choice for everyone using this Vroom. On a phone, type `open` to leave the dashboard. In the room, choose **Ask model** to review the preselected choice and optionally [preview saved files](files.md#attach-files-to-a-prompt). No prompt is sent until you submit it.
 4. To remove the preference, type `model`, `model clear`, then `model confirm`. You can omit the leading slash on all these commands.
 
 Supported requests are `off`, `minimal`, `low`, `medium`, `high`, `xhigh` and `max`. The first selection starts at `medium` if you omit the level. A later selection can keep the requested level while the new model runs at another level. The [V decision](../../hashish/internal/contracts/thinking.v) picks the next available level at or above your request. If none is available it uses the highest level offered. For example, requesting `medium` on a model offering only `off` and `high` selects `high`. Check the effective value even when requesting `off`. Use **Thinking level** in **Ask model** to change one prompt without changing the room default. Workers without a level list keep their existing controls.

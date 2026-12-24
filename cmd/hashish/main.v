@@ -47,7 +47,7 @@ User commands
   hashish vroom checkout <id> [revision]
   hashish vroom write <args.json> | watch <id> <after>
   hashish vroom link <id> <text|binary>[+deflate]     Follow a room over framed standard I/O
-  hashish vroom context <id> <revision> | run <id> <taskId>
+  hashish vroom context <id> <revision> | context <args.json> | run <id> <taskId>
   hashish vroom tasks <id>
   hashish vroom plan-summary <id> <revision> <keep-recent-tokens>
   hashish vroom handoff <args.json>

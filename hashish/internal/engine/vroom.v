@@ -200,16 +200,18 @@ pub fn vroom_command(root string, policy string, args []string) !json2.Any {
 			}
 		}
 		'watch', 'context' {
-			input['id'] = args[1]
-			if args[2].len == 0 || !args[2].bytes().all(it.is_digit()) {
-				return error('Expected a nonnegative revision')
-			}
-			revision := strconv.parse_int(args[2], 10, 32)!
-			if args[0] == 'context' {
-				tool = 'vroom.context'
-				input['revision'] = int(revision)
+			if args[0] == 'context' { tool = 'vroom.context' }
+			if args.len == 2 {
+				if !args[1].ends_with('.json') { return error('Expected a local JSON request') }
+				path = args[1]
 			} else {
-				input['since'] = int(revision)
+				input['id'] = args[1]
+				if args[2].len == 0 || !args[2].bytes().all(it.is_digit()) {
+					return error('Expected a nonnegative revision')
+				}
+				revision := strconv.parse_int(args[2], 10, 32)!
+				key := if args[0] == 'context' { 'revision' } else { 'since' }
+				input[key] = int(revision)
 			}
 		}
 		else {}
@@ -365,6 +367,13 @@ fn (h Harness) vroom_request(host Host, tool string, args map[string]json2.Any, 
 			if field(room, 'revision').int() != field(args, 'revision').int() {
 				return error('Vroom revision changed')
 			}
+			if 'attachments' in args {
+				h.require_attachment_access(host, skills, false)!
+				revision := field(room, 'revision').int()
+				view := h.context_with_files(host.actor, room, revision, args, budget)!
+				h.recheck_attachment_access(host, false)!
+				return view
+			}
 			return vroom.packet(h.view(host.actor, Graph{})!, room, budget)!
 		}
 		'vroom.handoff' {
@@ -403,6 +412,9 @@ fn (h Harness) vroom_request(host Host, tool string, args map[string]json2.Any, 
 			info := durable.task_info(h.root, product, id, task_id)!.as_map()
 			if str_field(info, 'kind') == 'generation' {
 				if 'vroom.generate' !in skills { return error('Generation access denied') }
+				// A disabled context plugin must leave a queued file turn
+				// untouched, including follow-ups waiting for placement.
+				if 'attachments' in info { h.require_attachment_access(host, skills, true)! }
 				return h.run_generation(host, id, task_id, info)!
 			}
 			return h.run_check(host, id, task_id, skills['context.build'])!

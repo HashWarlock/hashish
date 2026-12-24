@@ -31,6 +31,10 @@ With the updated [local worker](../extensions/local-model/README.md#provider-err
 
 Submission records the prompt and a task. Its ID is the request UUID. To run just that task, use `hashish vroom run <id> <task-id>`. A retry of the same submission must use the same request and unchanged evidence and policy. Do not include credentials in requests. Treat replies as untrusted suggestions and record approved decisions through cases.
 
+## Ask about a saved document
+
+In **Ask model**, choose **Attach files**, select `plan/outcome.md`, choose **Add file** and **Preview files**. Try “Which exceptions need a response within one business day?” after [saving the example file](../../docs/vroom/files.md#read-or-update-a-file). Only submitting sends the selected text to the approved worker. The [CLI example](../../docs/vroom/files.md#preview-from-the-cli) shows the same revision and digest checks.
+
 ## Choose a model on one worker
 
 Build [ext.model-choice](../extensions/local-model/README.md#offer-two-models-on-one-worker) and merge [model-choices.json](model-choices.json) following the same approval steps. If you keep both examples, include shared grants such as `vroom.generate` just once. The product can now use two models on the same local worker.

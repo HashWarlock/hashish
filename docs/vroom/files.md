@@ -45,6 +45,37 @@ Use `move_file` with `path` and `destination` to rename a file or change its sta
 
 Use `vroom.read` with `id` and `files: true` to get the manifest, or `id` and `path` to get one body. Both reads and all three CLI read commands accept an optional revision and default to the current revision. The manifest lists paths, byte counts, last change revisions and digests. Saving a file does not publish its contents in the transcript or message search. Sending comments explicitly shares the selected passages. Telemetry records the action name, timing and outcome.
 
+## Attach files to a prompt
+
+1. Save the files in the Vroom. If you are on the phone dashboard, type `panels`, switch to the room with its number and type `open`.
+2. Choose **Ask model** and **Attach files**. Choose a saved file and select **Add file**. Add up to four distinct paths in the order the model should receive them.
+3. Choose **Preview files**. Check the excerpts, the selected provider and any **Clipped** labels. Adding or removing a selection clears the preview. After a room change, select the files again at the new revision.
+4. Submit the prompt only after reviewing it. Previewing a file does not queue a task or call a model. Later turns need their own selections. A model can quote the evidence in its answer, which other room readers can see.
+
+The host checks read and context access. Sending also requires generation access and an approved provider. Interactive requests require the context plugin. The browser sends a list of references. The V host reads saved text within the authorized product and room. Local paths, arbitrary uploads, binary files, links to other rooms and unsaved changes are excluded. Use [handoffs](handoffs.md) for scoped cross-room references.
+
+### Preview from the CLI
+
+For the example saved above, put the following in `preview.json`. Replace the room ID, **current room revision** in both positions and digest with the values returned by `hashish vroom files <id>`. Use the top-level revision even if the file was last edited earlier.
+
+```json
+{
+  "id": "a7accbea-b029-4701-a1cb-bb1e335c67b4",
+  "revision": 4,
+  "attachments": [
+    {
+      "path": "plan/outcome.md",
+      "revision": 4,
+      "digest": "sha256:86dcf64bc9764e7d45d757ca57606bd914c502f3db6138a3d109aaa75ea2afd1"
+    }
+  ]
+}
+```
+
+Run `hashish vroom context preview.json`. For a [generation request](../../examples/vroom/README.md), add a fresh `requestId`, an approved `provider`, the `prompt` and any required model selection. Keep the same `id`, `revision` and `attachments`. The CLI and API allow direct submission. The browser requires a preview before submission. Omit `attachments` entirely when no files are needed.
+
+Each untrusted excerpt contains at most 4,096 source bytes and 120 lines. A leading UTF-8 byte order mark is removed. The byte count and digest describe the full original. The response reports `lines` and `truncated` for the text shown. The generation packet has a 32,768-byte limit including escaped JSON and metadata. Selected excerpts are reserved together. An invalid reference, changed digest, credential warning or insufficient space rejects the request.
+
 ## Review a Markdown file
 
 1. Open a saved `.md` file and select a passage in **File content**.

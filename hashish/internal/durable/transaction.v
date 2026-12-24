@@ -197,6 +197,9 @@ fn write_attempt(root string, product string, actor string, args map[string]json
 		if action != 'put_file' || path.ends_with('.md') { names << file_key(path) }
 	}
 	if action in ['pin', 'unpin'] { names << 'pins' }
+	if action == 'generate' && 'attachments' in args {
+		names << attachment_documents(field(args, 'attachments'))
+	}
 	if action in ['abort', 'release'] { names << 'task-' + str_field(args, 'taskId') }
 	snapshot := chord.select_docs(root, product, id, names)!
 	revision := snapshot.revision
@@ -205,7 +208,7 @@ fn write_attempt(root string, product string, actor string, args map[string]json
 		// revision. Chord checks again inside the transaction for races.
 		prior := chord.lookup(root, product, id, request, fingerprint)!
 		if prior.duplicate {
-			if action in ['compact', 'set_provider'] { guard()! }
+			if action in ['compact', 'set_provider', 'generate'] { guard()! }
 			return receipt(product, args, prior.revision)
 		}
 		if action != 'abort' || !only_previews(root, product, id, str_field(args, 'taskId'), requested, revision)! {
@@ -286,6 +289,7 @@ fn write_attempt(root string, product string, actor string, args map[string]json
 		'release' { release_wait(snapshot, entry, mut put, hooks)! }
 		'submit', 'generate', 'abort' {
 			edit_task(root, product, snapshot, mut summary, mut entry, mut put)!
+			if action == 'generate' { guard()! }
 		}
 		else { return error('Unsupported Vroom operation') }
 	}
@@ -300,7 +304,7 @@ fn write_attempt(root string, product string, actor string, args map[string]json
 	}
 	// Another writer can win with this same request during the first
 	// guard. Reauthorize the resulting replay as on the lookup path.
-	if action == 'set_provider' && committed.duplicate { guard()! }
+	if action in ['set_provider', 'generate'] && committed.duplicate { guard()! }
 	return receipt(product, args, committed.revision)
 }
 

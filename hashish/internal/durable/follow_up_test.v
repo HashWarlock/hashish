@@ -310,3 +310,69 @@ fn test_independent_queue_hint_is_private_revision_bound_and_invalidated_on_foll
 	follow_submit(root, room, 9, '')!
 	assert independent_queue(follow_summary(root, room)!, 10)
 }
+
+fn follow_attachment(path string, revision int, body string) json2.Any {
+	return json2.Any([json2.Any({
+		'path':     json2.Any(path)
+		'revision': revision
+		'digest':   sha(body)
+	})])
+}
+
+fn test_follow_up_rebases_the_conversation_without_retargeting_its_own_files() ! {
+	root := os.join_path(os.temp_dir(), 'attachment-chain-' + rand.uuid_v4())
+	defer { os.rmdir_all(root) or {} }
+	id := follow_room(root)!
+	path := 'plan/brief.md'
+	mut write := follow_request(id, 1, 'put_file')
+	write['path'] = path
+	write['content'] = 'First brief'
+	apply(root, 'shop', follow_owner, write)!
+	mut first := follow_turn(id, 2, '')
+	first['attachments'] = follow_attachment(path, 2, 'First brief')
+	parent := str_field(generate(root, 'shop', follow_owner, first)!.as_map(), 'taskId')
+	write['revision'] = 3
+	write['requestId'] = rand.uuid_v4()
+	write['content'] = 'Second brief'
+	apply(root, 'shop', follow_owner, write)!
+	mut next := follow_turn(id, 4, parent)
+	next['attachments'] = follow_attachment(path, 2, 'First brief')
+	if _ := generate(root, 'shop', follow_owner, next) { assert false }
+	next['attachments'] = follow_attachment(path, 4, 'Second brief')
+	receipt := generate(root, 'shop', follow_owner, next)!
+	child := str_field(receipt.as_map(), 'taskId')
+	third := follow_submit(root, id, 5, child)!
+	// This file now has no current path. Both earlier turns still have
+	// distinct inputs and the last turn must not inherit either of them.
+	mut remove := follow_request(id, 6, 'remove_file')
+	remove['path'] = path
+	apply(root, 'shop', follow_owner, remove)!
+	assert digest(field(follow_info(root, id, child)!, 'attachments')) == digest(field(next, 'attachments'))
+	assert 'attachments' !in follow_info(root, id, third)!
+	follow_answer(root, id, parent)!
+	ready := follow_info(root, id, child)!
+	assert field(ready, 'readyRevision').int() == 9 && field(ready, 'inputRevision').int() == 4
+	mut altered := follow_info(root, id, child)!
+	altered['attachments'] = follow_attachment(path, 2, 'First brief')
+	if _ := place_follow_up(root, 'shop', follow_owner, id, altered, sha('other')) { assert false }
+	place_follow_up(root, 'shop', follow_owner, id, ready, sha('with answer'))!
+	placed := follow_info(root, id, child)!
+	assert field(placed, 'inputRevision').int() == 9
+	assert digest(field(placed, 'attachments')) == digest(field(next, 'attachments'))
+	assert generate(root, 'shop', follow_owner, next)! == receipt
+	assert current_revision(root, 'shop', id)! == 10
+	assert pending(root, 'shop', follow_owner, 5)!.len == 1
+	assert field(room_task_graph(root, 'shop', id)!.as_map(), 'nodes').as_array().len == 2
+	assert str_field(resolve_attachments(root, 'shop', id, 2, field(follow_info(root, id, parent)!,
+		'attachments'))![0].as_map(), 'content') == 'First brief'
+	assert str_field(resolve_attachments(root, 'shop', id, 4, field(placed, 'attachments'))![0].as_map(),
+		'content') == 'Second brief'
+	if _ := resolve_attachments(root, 'shop', id, 9, field(placed, 'attachments')) { assert false }
+	follow_answer(root, id, child)!
+	place_follow_up(root, 'shop', follow_owner, id, follow_info(root, id, third)!, sha('third'))!
+	follow_answer(root, id, third)!
+	assert 'attachments' !in follow_info(root, id, third)!
+	assert digest(field(follow_info(root, id, child)!, 'attachments')) == digest(field(next, 'attachments'))
+	for event in watch(root, 'shop', id, 0, 100)! { assert 'attachments' !in event.as_map() }
+	assert field(read(root, 'shop', id)!.as_map(), 'tasks').as_array().len == 3
+}

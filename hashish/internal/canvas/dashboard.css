@@ -465,6 +465,8 @@ aside{position:fixed;z-index:4;display:flex;flex-direction:column;min-width:0;ov
 .frame.mobile .chat-heading{flex:none;padding:2px 5px 2px 14px}
 .frame.mobile .log{height:auto;min-height:0;gap:8px;padding:12px;overscroll-behavior:contain}
 .frame.mobile .message{flex:none;padding:9px 12px}
+.frame.mobile .voice-consent{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.frame.mobile .voice-consent button{flex:auto;min-height:44px}
 .frame.mobile .suggestions{flex:none;padding:5px 10px 10px}
 .frame.mobile .suggestions button{flex:1;min-height:40px;font-size:13px}
 @container board (max-height:450px){

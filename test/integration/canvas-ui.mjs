@@ -468,6 +468,7 @@ async function openVroom(t, mobile = false, providers = [], worker) {
       const {requestId,provider,modelId,thinkingLevel,runThinkingLevel,prompt,afterTaskId} = args;
       const task = {id:requestId,actor,kind:'generation',provider,prompt,status:'pending',attempt:0};
       if (modelId!==undefined) task.modelId=modelId;
+      if (args.attachments) task.attachments=args.attachments;
       if (thinkingLevel!==undefined) Object.assign(task,{thinkingLevel,runThinkingLevel});
       const timing = {};
       if ('wakeAt' in args || 'waitForRelease' in args) {
@@ -3787,8 +3788,8 @@ test('mobile handoff rejects unsafe inputs and clears the preview after a source
 
 const lifecycleStages = ['plan','design','build','verify','release','operate','respond','retire'];
 
-async function openFileRoom(t,mobile = false) {
-  const setup = await openVroom(t,mobile);
+async function openFileRoom(t,mobile = false,providers = []) {
+  const setup = await openVroom(t,mobile,providers);
   const {room,product,page,btn,add} = setup;
   const files = new Map(), requests = [];
   product.permissions.push('vroom.handoff');
@@ -5536,4 +5537,298 @@ test('thinking offers reject malformed declarations and stale effective defaults
   await page.locator('#vroom-prompt').fill('No fallback.');
   await btn('Generate response').click();
   assert.ok(!calls.some(c=>c.tool==='vroom.generate'));
+});
+
+async function filePrompt(t,mobile=false) {
+  const f=await openFileRoom(t,mobile,[modelProviders[0]]);
+  const {page,room,files,commit,btn,calls}=f;
+  const paths=['plan/goal.md','design/flow.txt','build/component.json','verify/'+'r'.repeat(54)+'.md','operate/risk.txt'];
+  const source=['<img src=x> Review owner.\n','\uFEFFFirst line\r\nSecond line','{"count":3}',
+    'alert\n'.repeat(120)+'Omitted text','📌'.repeat(1024)];
+  paths.forEach((path,i)=>commit({action:'put_file',path,content:source[i]}));
+  const refresh=async()=>{
+    await btn('Refresh').click();
+    await page.waitForFunction(rev=>vrooms.current?.revision===rev,room.revision);
+  };
+  await refresh();
+  const hooks={}, packets=[];
+  const refs=(...slots)=>slots.map(i=>({path:paths[i],revision:room.revision,digest:files.get(paths[i]).digest}));
+  await page.route(origin+'/api',async route=>{
+    const req=route.request().postDataJSON(),{tool,args}=req;
+    if(tool==='vroom.read' && args.files && hooks.index){
+      const {id,product,revision,archived}=room;
+      const index={id,product,revision,archived,directories:lifecycleStages,
+        files:[...files.values()].map(({content,...rest})=>rest)};
+      await hooks.index(index);
+      return route.fulfill({json:index});
+    }
+    if(tool!=='vroom.context' || !args.attachments) return route.fallback();
+    packets.push(req);
+    const attachments=args.attachments.map(ref=>{
+      const file=files.get(ref.path);
+      const rows=file.content.replace(/^\uFEFF/,'').split('\n');
+      return {...ref,bytes:file.bytes,content:rows.slice(0,120).join('\n'),lines:Math.min(rows.length,120),
+        truncated:rows.length>120,trust:'untrusted'};
+    });
+    const packet={id:room.id,product:room.product,revision:room.revision,attachments,digest:digest('b'),bytes:12500,trust:'untrusted'};
+    await hooks.packet?.(packet);
+    return route.fulfill({json:packet});
+  });
+  const picker=page.locator('#vroom-attachment'),preview=page.locator('#vroom-file-previews');
+  const load=async()=>{await btn('Attach files').click();await picker.waitFor()};
+  const pick=async i=>{await picker.selectOption(paths[i]);await btn('Add file').click()};
+  const review=async()=>{await btn('Preview files').click();await preview.locator('pre').first().waitFor()};
+  const prompt=page.locator('#vroom-prompt'),submit=btn('Generate response');
+  const generate=()=>calls.filter(c=>c.tool==='vroom.generate').map(c=>c.args);
+  return {...f,paths,source,hooks,packets,refs,picker,preview,prompt,submit,generate,refresh,load,pick,review};
+}
+
+for(const mobile of [true,false]) test((mobile?'mobile':'desktop')+
+  ' file attachments require a complete review and submit only ordered current references',async t=>{
+  const {page,room,btn,requests,paths,source,picker,preview,prompt,submit,refs,packets,load,pick,review,generate}=await filePrompt(t,mobile);
+  await btn('Ask model').click();
+  await prompt.fill('Review these records.');
+  assert.deepEqual(requests,[]);
+  assert.deepEqual(packets,[]);
+  await load();
+  assert.deepEqual(requests,[{tool:'vroom.read',args:{id:room.id,files:true},product:room.product}]);
+  await pick(1);
+  assert.ok(await submit.isDisabled());
+  assert.equal(await picker.locator('option').filter({hasText:paths[1]}).count(),0);
+  // Reinsert an already selected option. Enforce uniqueness in the handler too.
+  await picker.evaluate((el,path)=>{
+    el.add(new Option(path,path));el.value=path;el.dispatchEvent(new Event('change'));
+  },paths[1]);
+  await btn('Add file').click();
+  assert.equal(await btn('Remove '+paths[1]).count(),1);
+  for (const i of [0,3,2]) await pick(i);
+  assert.ok(await picker.isDisabled());
+  assert.ok(await btn('Add file').isDisabled());
+  await page.locator('.room-ask').evaluate(el=>el.requestSubmit());
+  await page.getByText('Preview the selected files before submitting.').waitFor();
+  assert.deepEqual(generate(),[]);
+  await review();
+  assert.deepEqual(packets,[{tool:'vroom.context',product:room.product,
+    args:{id:room.id,revision:room.revision,attachments:refs(1,0,3,2)}}]);
+  assert.deepEqual(await preview.locator('pre').allTextContents(),[source[1].slice(1),source[0],
+    'alert\n'.repeat(119)+'alert',source[2]]);
+  assert.equal(await preview.locator('img').count(),0);
+  assert.doesNotMatch(await preview.textContent(),/Omitted text/);
+  await preview.getByText('Clipped · '+Buffer.byteLength(source[3])+' bytes total · 120 lines shown').waitFor();
+  assert.equal(await preview.getByText(/Untrusted file/).count(),4);
+  assert.ok(await page.locator('dialog').evaluate(el=>el.scrollWidth<=el.clientWidth));
+  assert.ok(await submit.isEnabled());
+  await btn('Remove '+paths[2]).click();
+  assert.equal(await preview.locator('pre').count(),0);
+  assert.ok(await submit.isDisabled());
+  await pick(4);
+  await review();
+  assert.equal(await preview.locator('pre').last().textContent(),source[4]);
+  const attachments=refs(1,0,3,4), revision=room.revision;
+  const draft=await page.evaluate(()=>vrooms.drafts.get(vrooms.draftKey(vrooms.current,'generate')));
+  assert.deepEqual(draft.attachments,attachments);
+  assert.doesNotMatch(JSON.stringify(draft),/Review owner|Omitted text|First line|alert/);
+  await submit.click();
+  await page.locator('.room-response').waitFor();
+  assert.deepEqual(generate(),[{id:room.id,revision,requestId:room.tasks[0].id,
+    prompt:'Review these records.',provider:modelProviders[0].name,attachments}]);
+  assert.equal(requests.length,1);
+});
+
+test('file attachment drafts require fresh review after reopening and explicit reselection after a conflict',async t=>{
+  const {page,btn,room,load,pick,review,paths,prompt,submit,preview,requests,packets,commit,generate,refs}=await filePrompt(t);
+  await btn('Ask model').click();
+  await prompt.fill('Preserve my draft.');
+  await load();await pick(0);await review();
+  const before=refs(0);
+  await btn('Close dialog').click();
+  await btn('Ask model').click();
+  assert.equal(await prompt.inputValue(),'Preserve my draft.');
+  assert.equal(await preview.locator('pre').count(),0);
+  assert.equal(requests.length,1);
+  assert.equal(packets.length,1);
+  assert.ok(await submit.isDisabled());
+  await load();await review();
+  assert.equal(packets.length,2);
+  commit({action:'put_file',path:paths[0],content:'Changed record'});
+  await submit.click();
+  await page.getByText(/Review the current revision before retrying/).waitFor();
+  assert.deepEqual(generate()[0].attachments,before);
+  assert.equal(await prompt.inputValue(),'Preserve my draft.');
+  await load();
+  await page.getByText(/Remove outdated files/).waitFor();
+  assert.ok(await btn('Preview files').isDisabled());
+  assert.ok(await submit.isDisabled());
+  await btn('Remove '+paths[0]).click();
+  assert.ok(await submit.isEnabled());
+  await pick(0);await review();
+  assert.equal(await preview.locator('pre').textContent(),'Changed record');
+  const current=refs(0);
+  assert.equal(current[0].revision,room.revision);
+  await submit.click();
+  await page.locator('.room-response').waitFor();
+  assert.deepEqual(generate()[1].attachments,current);
+  assert.notEqual(generate()[1].requestId,generate()[0].requestId);
+});
+
+test('file attachment previews reject malformed packets as a batch and never expose unverified text',async t=>{
+  const {page,btn,load,pick,hooks,prompt,submit,preview,generate}=await filePrompt(t);
+  await btn('Ask model').click();
+  await prompt.fill('Verify first.');
+  await load();await pick(0);await pick(1);
+  const mutations=[
+    packet=>packet.product='returns',
+    packet=>packet.revision--,
+    packet=>packet.trust='trusted',
+    packet=>packet.attachments.pop(),
+    packet=>packet.attachments.reverse(),
+    packet=>packet.attachments[1]=packet.attachments[0],
+    packet=>packet.attachments[1].digest=digest('c'),
+    packet=>packet.attachments[1].revision--,
+    packet=>packet.attachments[1].trust='trusted',
+    packet=>packet.attachments[1].bytes++,
+    packet=>packet.attachments[1].content=packet.attachments[1].content.replace('First','Other'),
+    packet=>packet.attachments[1].lines++,
+    packet=>packet.attachments[1].truncated=true,
+    packet=>packet.attachments[1].content='x'.repeat(4097),
+  ];
+  for (const mutate of mutations) {
+    hooks.packet=mutate;
+    await btn('Preview files').click();
+    await page.getByText(/Preview unavailable/).waitFor();
+    assert.ok(await submit.isDisabled());
+    assert.equal(await preview.locator('pre').count(),0);
+    assert.doesNotMatch(await page.locator('dialog').textContent(),/Review owner|First line|Other line/);
+  }
+  await page.locator('.room-ask').evaluate(el=>el.requestSubmit());
+  assert.deepEqual(generate(),[]);
+});
+
+test('file attachment previews cannot bypass pending review or overwrite a newer selection',async t=>{
+  const {page,btn,load,pick,review,hooks,paths,prompt,submit,preview,generate}=await filePrompt(t);
+  await btn('Ask model').click();
+  await prompt.fill('Use the latest files.');
+  await load();await pick(0);
+  const started=Promise.withResolvers(), late=Promise.withResolvers(), done=Promise.withResolvers();
+  hooks.packet=async()=>{started.resolve();await late.promise;done.resolve()};
+  await btn('Preview files').click();
+  await started.promise;
+  try {
+    assert.ok(await submit.isDisabled());
+    await page.locator('.room-ask').evaluate(el=>el.requestSubmit());
+    assert.deepEqual(generate(),[]);
+    await btn('Remove '+paths[0]).click();
+    hooks.packet=null;
+    await pick(1);await review();
+  } finally {late.resolve()}
+  await done.promise;
+  assert.equal(await preview.locator('pre').textContent(),'First line\r\nSecond line');
+  assert.ok(await submit.isEnabled());
+  assert.deepEqual(generate(),[]);
+});
+
+test('file attachment controls reject duplicate or stale indexes and ignore late replies after closing',async t=>{
+  const {page,btn,hooks,picker,preview,submit,packets}=await filePrompt(t);
+  await btn('Ask model').click();
+  for(const malformed of [index=>index.files.push(index.files[0]),index=>index.revision--]){
+    hooks.index=malformed;
+    await btn('Attach files').click();
+    await page.getByText(/File list unavailable/).waitFor();
+    assert.ok(await picker.isHidden());
+  }
+  const started=Promise.withResolvers(), late=Promise.withResolvers();
+  hooks.index=async()=>{started.resolve();await late.promise};
+  await btn('Attach files').click();
+  await started.promise;
+  try {
+    assert.ok(await submit.isDisabled());
+    await btn('Close dialog').click();
+    await btn('Ask model').click();
+  } finally {late.resolve()}
+  await btn('Attach files').waitFor();
+  assert.equal(await picker.locator('option').count(),0);
+  assert.equal(await preview.locator('pre').count(),0);
+  assert.deepEqual(packets,[]);
+});
+
+for (const change of ['grant','plugin','revision']) test('file attachment review closes on '+change+' change before a late reply',async t=>{
+  const {page,btn,room,product,prompt,load,pick,hooks,add,generate,preview}=await filePrompt(t,true);
+  const started=Promise.withResolvers(), late=Promise.withResolvers();
+  hooks.packet=async()=>{started.resolve();await late.promise};
+  await btn('Ask model').click();
+  await prompt.fill('Watch access.');
+  await load();await pick(0);
+  await btn('Preview files').click();
+  await started.promise;
+  try {
+    if (change==='grant') product.permissions=product.permissions.filter(k=>k!=='vroom.context');
+    if (change==='plugin') product.plugins=pluginInventory(product,1,['pi.context']);
+    if (change==='revision') add(room,{action:'message',message:'Revision advanced.'});
+    await page.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));
+    await page.locator('dialog[open]').waitFor({state:'detached'});
+    await page.waitForFunction(({change,revision})=>vrooms.current?.revision===revision &&
+      (change==='revision'||!canAttachFiles(product)),{change,revision:room.revision});
+  } finally {late.resolve()}
+  await btn('Ask model').click();
+  assert.equal(await preview.locator('pre').count(),0);
+  assert.doesNotMatch(await page.locator('dialog').textContent(),/Review owner/);
+  if(change==='revision'){
+    assert.equal(await prompt.inputValue(),'Watch access.');
+    await page.getByText(/Remove outdated files/).waitFor();
+    assert.ok(await btn('Generate response').isDisabled());
+  } else {
+    assert.ok(await btn('Attach files').isHidden());
+    assert.doesNotMatch(await page.locator('dialog').textContent(),/plan\/goal.md/);
+  }
+  assert.deepEqual(generate(),[]);
+});
+
+test('file attachments on a queued follow-up are independent of both the parent and its next child',async t=>{
+  const f=await filePrompt(t);
+  const {page,btn,room,refresh,load,pick,review,prompt,generate,paths,refs}=f;
+  const first=refs(0);
+  const previous=scheduleRetry(f,Date.now(),60000);
+  previous.attachments=first;
+  await refresh();
+  await page.locator('.room-task-files').getByText(new RegExp(paths[0])).waitFor();
+  await btn('Queue follow-up').click();
+  assert.equal(await btn('Remove '+paths[0]).count(),0);
+  await prompt.fill('Use the second file.');
+  await load();await pick(1);await review();
+  const chosen=refs(1);
+  const confirm=page.locator('dialog').getByRole('button',{name:'Queue follow-up'});
+  await confirm.click();
+  await page.getByText('Queued follow-up',{exact:true}).waitFor();
+  assert.deepEqual(generate()[0].attachments,chosen);
+  assert.equal(generate()[0].afterTaskId,previous.id);
+  assert.deepEqual(previous.attachments,first);
+  await btn('Queue follow-up').click();
+  await prompt.fill('No files this time.');
+  await confirm.click();
+  await page.getByText('Queued follow-up',{exact:true}).nth(1).waitFor();
+  assert.equal(generate()[1].afterTaskId,room.tasks[1].id);
+  assert.ok(!('attachments' in generate()[1]));
+});
+
+test('mobile file attachments show metadata at release and hide task controls when context is revoked',async t=>{
+  const {page,btn,product,refresh,load,pick,review,prompt,paths,refs,generate}=await filePrompt(t,true);
+  await btn('Ask model').click();
+  await prompt.fill('Hold the review.');
+  await load();await pick(0);await review();
+  const chosen=refs(0);
+  await page.getByText('Hold',{exact:true}).tap();
+  await btn('Hold prompt').tap();
+  await btn('Release prompt').waitFor();
+  assert.deepEqual(generate()[0].attachments,chosen);
+  await btn('Release prompt').tap();
+  const confirmation=page.locator('dialog');
+  await confirmation.locator('.room-task-files').getByText(new RegExp(paths[0])).waitFor();
+  assert.doesNotMatch(await confirmation.textContent(),/Review owner/);
+  assert.ok(await confirmation.evaluate(el=>el.scrollWidth<=el.clientWidth));
+  await btn('Keep on hold').tap();
+  product.permissions=product.permissions.filter(k=>k!=='vroom.context');
+  await refresh();
+  await btn('Release prompt').waitFor({state:'detached'});
+  assert.equal(await page.locator('.room-task-files').count(),0);
+  await btn('Abort generation').waitFor();
 });
