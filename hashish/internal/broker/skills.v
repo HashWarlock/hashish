@@ -3,7 +3,7 @@ module broker
 import hashish.internal.connectors { source_schema }
 import hashish.internal.extensions
 import hashish.internal.memory { lifecycle_required }
-import hashish.internal.model { sorted_keys, strings_any }
+import hashish.internal.model { field, sorted_keys, strings_any }
 import hashish.internal.schema { CatalogSchema }
 import json2
 
@@ -11,7 +11,16 @@ import json2
 // pipelines consume 'records' internally and pass only query arguments onward.
 pub fn (s Skill) input_schema() map[string]json2.Any {
 	if s.worker.name != '' {
-		return extensions.fields_schema(s.worker.input)
+		mut spec := extensions.fields_schema(s.worker.input)
+		if s.worker.model_ids.len > 0 {
+			mut properties := field(spec, 'properties').as_map().clone()
+			properties['modelId'] = json2.Any({
+				'type': json2.Any('string')
+				'enum': strings_any(s.worker.model_ids)
+			})
+			spec['properties'] = json2.Any(properties)
+		}
+		return spec
 	}
 	mut required := []string{}
 	mut properties := map[string]json2.Any{}
@@ -141,6 +150,13 @@ pub fn (s Skill) input_schema() map[string]json2.Any {
 		properties['stage'] = json2.Any({
 			'type': json2.Any('string')
 			'enum': json2.Any(strings_any(['plan', 'design', 'build', 'verify', 'release', 'operate', 'respond', 'retire']))
+		})
+	}
+	if last in ['vroom.write', 'vroom.generate'] {
+		properties['modelId'] = json2.Any({
+			'type': json2.Any('string')
+			'minLength': 1
+			'maxLength': 128
 		})
 	}
 	if last == 'vroom.generate' {

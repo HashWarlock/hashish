@@ -15,7 +15,15 @@
       "additionalProperties": {
         "type": "object", "additionalProperties": false,
         "required": ["protocol", "kind", "digest", "input", "output"],
-        "dependencies": { "cancelDeferred": ["maxPolls"] },
+        "dependencies": {
+          "cancelDeferred": ["maxPolls"],
+          "modelIds": {
+            "properties": {
+              "kind": { "const": "tool" },
+              "input": { "const": { "requestId": "string", "prompt": "string", "context": "object", "modelId": "string" } }
+            }
+          }
+        },
         "properties": {
           "protocol": { "type": "integer", "minimum": 1, "maximum": 1 },
           "kind": { "type": "string", "enum": ["tool", "connector", "exporter"] },
@@ -23,6 +31,10 @@
           "input": { "$ref": "#/definitions/fields" },
           "output": { "$ref": "#/definitions/fields" },
           "contextWindow": { "type": "integer", "minimum": 1, "maximum": 10000000 },
+          "modelIds": {
+            "type": "array", "minItems": 1, "maxItems": 32, "uniqueItems": true,
+            "items": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[A-Za-z0-9][A-Za-z0-9_./:@-]*$" }
+          },
           "maxPolls": { "type": "integer", "minimum": 1, "maximum": 256 },
           "cancelDeferred": { "type": "boolean" },
           "retry": {

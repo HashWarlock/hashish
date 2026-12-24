@@ -63,6 +63,44 @@ fn follow_abort(root string, room string, revision int, id string) ! {
 	abort(root, 'shop', follow_owner, args)!
 }
 
+fn test_follow_up_keeps_the_exact_model_including_legacy_absence() ! {
+	root := os.join_path(os.temp_dir(), 'model-chain-' + rand.uuid_v4())
+	defer { os.rmdir_all(root) or {} }
+	id := follow_room(root)!
+	mut first := follow_turn(id, 1, '')
+	first['modelId'] = 'local.model'
+	parent := str_field(generate(root, 'shop', follow_owner, first)!.as_map(), 'taskId')
+	mut next := follow_turn(id, 2, parent)
+	if _ := generate(root, 'shop', follow_owner, next) { assert false }
+	for different in ['local.other', 'Local.model'] {
+		next['modelId'] = different
+		if _ := generate(root, 'shop', follow_owner, next) { assert false }
+	}
+	next['modelId'] = 'local.model'
+	receipt := generate(root, 'shop', follow_owner, next)!
+	child := str_field(receipt.as_map(), 'taskId')
+	assert generate(root, 'shop', follow_owner, next)! == receipt
+	assert str_field(follow_info(root, id, child)!, 'modelId') == 'local.model'
+	follow_answer(root, id, parent)!
+	ready := follow_info(root, id, child)!
+	mut tampered := follow_info(root, id, child)!
+	tampered['modelId'] = 'local.other'
+	if _ := place_follow_up(root, 'shop', follow_owner, id, tampered, sha('wrong')) { assert false }
+	place_follow_up(root, 'shop', follow_owner, id, ready, sha('answer'))!
+	assert str_field(follow_info(root, id, child)!, 'modelId') == 'local.model'
+	follow_answer(root, id, child)!
+	assert generate(root, 'shop', follow_owner, next)! == receipt
+	assert str_field(follow_info(root, id, child)!, 'status') == 'completed'
+	// Neither direction of switching between explicit and implicit
+	// selection is a continuation of the original request.
+	legacy := follow_room(root)!
+	job := follow_submit(root, legacy, 1, '')!
+	mut extra := follow_turn(legacy, 2, job)
+	extra['modelId'] = 'local.model'
+	if _ := generate(root, 'shop', follow_owner, extra) { assert false }
+	assert current_revision(root, 'shop', legacy)! == 2
+}
+
 fn test_follow_up_commits_once_at_the_answer_across_retries_and_restarts() ! {
 	root := os.join_path(os.temp_dir(), 'follow-' + rand.uuid_v4())
 	defer { os.rmdir_all(root) or {} }

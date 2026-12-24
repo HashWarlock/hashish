@@ -1961,7 +1961,7 @@ class RoomWorkerView {
       if (busy || dialog.open || this.reading || ['failed','unavailable','stopped'].includes(this.status) ||
           !room.tasks?.some(t => t.actor === actor && (['pending','running'].includes(t.status) ||
             [3,5,6].includes(wakeState(t))) &&
-            (t.kind !== 'generation' || vrooms.providers().some(p => p.name === t.provider)))) return;
+            (t.kind !== 'generation' || vrooms.approved(t)))) return;
       this.reading = true;
       try { await refresh(active,true) }
       finally { this.reading = false }
@@ -2244,8 +2244,10 @@ class Vrooms {
   async read(p,id,force) {
     const summary = p?.vrooms?.find(s => s.id === id && s.product === p.id);
     if (!canReadRooms(p) || !summary) return null;
+    // A grant or registry update can redact or restore an exact model
+    // choice without changing the room revision. Re-read it in that case.
     if (!force && this.current?.product === p.id && this.current.id === id &&
-        this.current.revision === summary.revision) {
+        this.current.revision === summary.revision && JSON.stringify(p.providers) === JSON.stringify(product?.providers)) {
       // Another tab can read an answer without changing the room revision.
       if (['sessionStatus','answerRevision','readRevision','failureCode'].every(k => this.current[k] === summary[k])) {
         return this.current;
@@ -2443,7 +2445,7 @@ class Vrooms {
 
   canWake(task) {
     return this.current?.tasks?.includes(task) && !this.current.archived && task.actor === taskActor() &&
-      allow('vroom.write') && allow('vroom.run') && this.providers().some(p => p.name === task.provider);
+      allow('vroom.write') && allow('vroom.run') && this.approved(task);
   }
 
   releasePrompt(task) {
@@ -2457,7 +2459,7 @@ class Vrooms {
       this.write(product,'release',{taskId:task.id});
     },'primary');
     const cancel = button('Keep on hold',() => dialog.close());
-    modal('Release prompt?',node('div','stack',muted(task.provider),node('p','body',task.prompt),
+    modal('Release prompt?',node('div','stack',muted(RoomProviderMenu.label(task)),node('p','body',task.prompt),
       node('p','room-disclosure',this.supervised() ? 'The room worker can start as soon as you release this prompt.' :
         'Release makes this prompt ready. Select Start generation in Vroom tasks to run it.'),
       node('div','row',cancel,confirm)));
@@ -2466,6 +2468,7 @@ class Vrooms {
 
   async run(task,wake=0) {
     if (busy || this.supervised() || !this.current?.tasks?.includes(task) || waitingForAnswer(task)) return;
+    if (task.kind === 'generation' && !this.approved(task)) return;
     if ((wake || task.status === 'sleeping') && (!this.canWake(task) ||
         ![3,5,6].includes(wake) || wakeState(task) !== wake)) return;
     if (task.kind === 'generation' && task.status === 'pending' && (task.retry || task.deferred) &&
@@ -3071,7 +3074,11 @@ class Vrooms {
   }
 
   providers() {
-    return allow('vroom.generate') ? product.providers || [] : [];
+    return allow('vroom.generate') ? RoomProviderMenu.choices(product.providers) : [];
+  }
+
+  approved(task) {
+    return this.providers().some(p => RoomProviderMenu.same(p,task));
   }
 
   ask(room,afterTaskId) {
@@ -3081,8 +3088,15 @@ class Vrooms {
     const draft = this.drafts.get(key);
     const previous = afterTaskId && room.tasks.find(t => t.id === afterTaskId && t.kind === 'generation' &&
       t.actor === taskActor() && ['pending','running'].includes(t.status));
-    if (afterTaskId && (!previous || (draft && draft.provider !== previous.provider) ||
-        !providers.some(p => p.name === previous.provider) ||
+    // Resolve exact pairs from this snapshot. Only indices cross the V
+    // boundary. A revoked ID stays unavailable even on a known provider.
+    const position = pair => providers.findIndex(p => RoomProviderMenu.same(p,pair)) + 1 || -1;
+    const setting = RoomProviderMenu.saved(room);
+    const saved = room.providerUnavailable ? -1 :
+      setting.provider !== undefined || setting.modelId !== undefined ? position(setting) : 0;
+    const choice = globalThis.VroomSession.choice(providers.length,saved,
+      draft ? position(draft) : 0,previous ? position(previous) : 0);
+    if (afterTaskId && (!previous || choice < 0 || (draft && !RoomProviderMenu.same(draft,previous)) ||
         room.tasks.some(t => t.waitingFor === afterTaskId))) {
       // Never turn a rejected follow-up into a standalone request.
       modal('Follow-up unavailable',node('div','stack',muted('This task can no longer accept a follow-up.'),
@@ -3093,18 +3107,18 @@ class Vrooms {
     worker.id = 'vroom-provider';
     worker.required = true;
     worker.add(new Option('Choose a provider',''));
-    for (const p of providers) worker.add(new Option(p.name,p.name));
-    // A queued follow-up keeps its worker. A missing selection in a
-    // saved draft or a revoked default must not pick the sole worker left.
-    const position = name => providers.findIndex(p => p.name === name) + 1 || -1;
-    const saved = room.providerUnavailable ? -1 : room.defaultProvider ? position(room.defaultProvider) : 0;
-    const choice = globalThis.VroomSession.choice(providers.length,saved,
-      draft ? position(draft.provider) : 0,previous ? position(previous.provider) : 0);
+    for (const p of providers) {
+      const label = RoomProviderMenu.label(p);
+      worker.add(new Option(label,label));
+    }
     if (choice < 0) return;
     worker.selectedIndex = choice;
     worker.disabled = !!previous;
+    const selected = () => providers.find(p => RoomProviderMenu.label(p) === worker.value);
+    // The disabled picker never supplies a follow-up's identity.
+    const target = () => RoomProviderMenu.fields(previous || selected() || {provider:''});
     const describe = () => {
-      description.textContent = providers.find(p => p.name === worker.value)?.description || '';
+      description.textContent = selected()?.description || '';
       description.hidden = !description.textContent;
     };
     describe();
@@ -3115,7 +3129,7 @@ class Vrooms {
     prompt.value = draft?.prompt || '';
     prompt.placeholder = 'Ask about this product or the pinned records…';
     const remember = () => {
-      const value = {provider:previous?.provider || worker.value,prompt:prompt.value,requestId:crypto.randomUUID()};
+      const value = {...target(),prompt:prompt.value,requestId:crypto.randomUUID()};
       if (timing) value.timing = {...timing.state};
       this.drafts.set(key,value);
       return value;
@@ -3134,7 +3148,7 @@ class Vrooms {
       node('div','row',muted('4,096 bytes max'),submit));
     if (!previous && saved) {
       form.firstChild.after(muted(saved < 0 ? 'The saved provider is unavailable. Choose a provider for this prompt.' :
-        'Vroom default · ' + room.defaultProvider + '. Change it with /model on this Vroom’s dashboard panel.'));
+        'Vroom default · ' + RoomProviderMenu.label(setting) + '. Change it with /model on this Vroom’s dashboard panel.'));
     }
     if (previous) {
       form.firstChild.after(muted('This follow-up waits for the previous answer and uses context through that answer.'),
@@ -3147,14 +3161,14 @@ class Vrooms {
         $('#problem').textContent = 'Enter a prompt of 1 to 4,096 bytes.';
         return;
       }
-      const provider = previous?.provider || worker.value;
-      if (!form.isConnected || !dialog.open || room !== this.current || !this.providers().some(p => p.name === provider)) return;
+      const pair = target();
+      if (!form.isConnected || !dialog.open || room !== this.current || !this.approved(pair)) return;
       const fields = previous ? {afterTaskId} : timing.fields();
       if (!fields) return;
       const current = this.drafts.get(key);
-      const {requestId} = current?.prompt === prompt.value && current.provider === provider ? current : remember();
+      const {requestId} = current?.prompt === prompt.value && RoomProviderMenu.same(current,pair) ? current : remember();
       submit.textContent = previous || fields.wakeAt || fields.waitForRelease ? 'Queuing…' : 'Generating…';
-      this.write(product,'generate',{prompt:text,provider,requestId,...fields});
+      this.write(product,'generate',{prompt:text,...pair,requestId,...fields});
     };
     modal(previous ? 'Queue follow-up' : 'Ask model',form);
     (worker.value ? prompt : worker).focus();
@@ -3286,11 +3300,12 @@ class Vrooms {
       room.tasks.some(t => t.kind === 'generation') ? 'Vroom tasks' : 'Context checks'));
     const actor = taskActor();
     const followed = new Set(room.tasks.map(t => t.waitingFor));
+    const providers = this.providers();
     const receipts = new Set(room.entries.filter(e => !e.inherited && e.action === 'respond' && !turn(e)).map(e => e.taskId));
     for (const task of [...room.tasks].reverse()) {
       const generation = task.kind === 'generation';
       if (generation && task.status === 'sleeping') {
-        const item = node('div','room-task',node('strong','','Model · ' + task.provider));
+        const item = node('div','room-task',node('strong','','Model · ' + RoomProviderMenu.label(task)));
         this.sleepingTask(item,task,editable && task.actor === actor);
         tasks.append(item);
         continue;
@@ -3305,7 +3320,7 @@ class Vrooms {
         generation && task.status === 'failed' ? generationIssue(task) : task.status;
       const label = waiting ? 'Waiting for previous answer' : task.readyRevision ? 'Follow-up ready' :
         ['predecessor_withdrawn','release_expired'].includes(task.reason) ? generationIssue(task) : state + ' · Attempt ' + task.attempt;
-      const item = node('div','room-task',node('strong','',generation ? 'Model · ' + task.provider : task.target),muted(label));
+      const item = node('div','room-task',node('strong','',generation ? 'Model · ' + RoomProviderMenu.label(task) : task.target),muted(label));
       if (scheduled) {
         const status = node('p',poll ? 'room-poll' : 'room-retry');
         status.dataset.at = generationDeadline(task);
@@ -3327,7 +3342,8 @@ class Vrooms {
       }
       // A background update can close the dialog as the parent finishes.
       // Keep unsent text local and available to copy without retargeting it.
-      if (editable && task.actor === actor && generation && (!active || followed.has(task.id)) && this.providers().length) {
+      const approved = generation ? providers.some(p => RoomProviderMenu.same(p,task)) : allow('vroom.run');
+      if (editable && task.actor === actor && generation && (!active || !approved || followed.has(task.id)) && providers.length) {
         const key = this.draftKey(room,'generate',task.id);
         const draft = this.drafts.get(key);
         if (draft?.prompt.trim() && !room.tasks.some(t => t.id === draft.requestId)) {
@@ -3338,7 +3354,6 @@ class Vrooms {
       }
       if (editable && task.actor === actor && active) {
         const actions = node('div','actions');
-        const approved = generation ? this.providers().some(p => p.name === task.provider) : allow('vroom.run');
         if (generation && approved && task.id && !followed.has(task.id)) {
           const follow = button('Queue follow-up',() => this.ask(room,task.id));
           follow.setAttribute('aria-haspopup','dialog');

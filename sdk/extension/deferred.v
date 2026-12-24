@@ -61,6 +61,11 @@ fn valid_model_text(text string) bool {
 		&& !text.bytes().any(it == 127 || (it < 32 && it !in [`\t`, `\n`, `\r`]))
 }
 
+fn model_label(id string) bool {
+	return id.len in 1 .. 129 && id[0].is_alnum()
+		&& id.bytes().all(it.is_alnum() || it in [`_`, `-`, `.`, `/`, `:`, `@`])
+}
+
 fn dispatch_deferred[I, O](frame map[string]json2.Any, start fn (I) !O, poll fn (string) !O) !O {
 	if 'poll' in frame {
 		id := control_request_id(frame['poll']!)!
@@ -71,7 +76,13 @@ fn dispatch_deferred[I, O](frame map[string]json2.Any, start fn (I) !O, poll fn 
 	args := packet.as_map()
 	mut declared := 0
 	$for field in I.fields { declared++ }
-	if declared != 3 || args.len != 3 || args['context']! !is map[string]json2.Any
+	// Only a typed, four-field start may name a model. The worker
+	// associates that choice with requestId before the first deferral.
+	if id := args['modelId'] {
+		if id !is string || !model_label(id.str()) { return error('Invalid model identifier') }
+	}
+	if declared != 3 + int('modelId' in args) || args.len != declared
+		|| args['context']! !is map[string]json2.Any
 		|| args['prompt']! !is string || !valid_model_text(args['prompt']!.str()) {
 		return error('Invalid model input')
 	}
@@ -95,8 +106,7 @@ fn deferred_output[O](name string, output O) !string {
 		return error('Invalid model answer')
 	}
 	model := fields['model']!.str()
-	if model.len == 0 || model.len > 128 || !model[0].is_alnum()
-		|| !model.bytes().all(it.is_alnum() || it in [`_`, `-`, `.`, `/`, `:`, `@`]) {
+	if !model_label(model) {
 		return error('Invalid model answer')
 	}
 	for key in ['inputTokens', 'outputTokens'] {

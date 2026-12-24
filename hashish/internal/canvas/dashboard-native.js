@@ -122,11 +122,11 @@ class NativeDashboard {
         productItems.push(item('Active Vrooms',rooms.length));
         metric('rooms','Vrooms',rooms.length,'active Vrooms','Open conversations in ' + p.name + '.',
           rooms.map(s => ({...item(s.title,count(s.messageCount,'message')),sessionMark:() => sessionMark(s)})));
+        const choices = ['vroom.write','vroom.run','vroom.generate'].every(name => p.permissions.includes(name))
+          ? RoomProviderMenu.choices(p.providers) : [];
         for (const room of rooms) {
           const id = 'room:' + productId + ':' + room.id;
-          const models = p.providers?.length &&
-            ['vroom.read','vroom.write','vroom.run','vroom.generate'].every(name => p.permissions.includes(name))
-            ? {product:productId,id:room.id,revision:room.revision,user:p.user,names:p.providers.map(x => x.name)} : null;
+          const models = choices.length ? {product:productId,id:room.id,revision:room.revision,user:p.user,choices} : null;
           conversations.push({id,kind:'room',title:room.title,subtitle:p.name,value:String(room.messageCount),models,
             sessionMark:() => sessionMark(room),
             unit:room.messageCount === 1 ? 'message' : 'messages',detail:'Updated ' + stamp(room.updatedAt),
@@ -162,6 +162,28 @@ class NativeDashboard {
 // it a second time against a refreshed map. Changing panels, closing chat
 // or losing the current list cancels the proposal, including a late read.
 class RoomProviderMenu {
+  // The same signed-in list drives the dashboard and Ask model. Labels
+  // are for display only. Never split opaque IDs on slashes or colons.
+  static choices(providers) {
+    return (providers || []).flatMap(({name:provider,description,modelIds})=>{
+      if (modelIds===undefined) return [{provider,description}];
+      if (!Array.isArray(modelIds)) return [];
+      return modelIds.map(modelId=>({provider,modelId,description}));
+    });
+  }
+  static label({provider,modelId}) {
+    return modelId===undefined ? provider : provider+' / '+modelId;
+  }
+  static same(a,b) {
+    return a.provider===b.provider && a.modelId===b.modelId;
+  }
+  static fields({provider,modelId}) {
+    return modelId===undefined ? {provider} : {provider,modelId};
+  }
+  static saved({defaultProvider,defaultModelId}) {
+    return {provider:defaultProvider,modelId:defaultModelId};
+  }
+
   constructor(live) { this.live=live }
   cancel() {
     this.read?.abort();
@@ -179,12 +201,12 @@ class RoomProviderMenu {
     const verb=parts.length===1 ? 1 : parts.length!==2 ? 0 :
       number ? 2 : arg==='clear' ? 3 : arg==='confirm' ? 4 : arg==='cancel' ? 5 : 0;
     const menu=this.menu?.scope===scope ? this.menu : null;
-    const action=globalThis.VroomSession.command(verb,number,scope.names.length,menu?.pending ?? -2);
+    const action=globalThis.VroomSession.command(verb,number,scope.choices.length,menu?.pending ?? -2);
     switch (action) {
       case 1: return this.list(view,scope);
       case 2: case 3: {
         menu.pending=action===2 ? number : 0;
-        const choice=menu.pending ? 'Set '+scope.names[number-1]+' as the default' : 'Clear the default provider';
+        const choice=menu.pending ? 'Set '+RoomProviderMenu.label(scope.choices[number-1])+' as the default' : 'Clear the default provider';
         return view.say(choice+' for '+menu.title+'? This affects new prompts for everyone in this Vroom. Type model confirm or model cancel.');
       }
       case 4: return this.save(view,menu);
@@ -201,13 +223,15 @@ class RoomProviderMenu {
     try {
       const result=await request('vroom.read',{id:scope.id,providerSetting:true},scope.product,reading.signal);
       if (!current()) return;
+      const setting=RoomProviderMenu.saved(result);
       if (result.id!==scope.id || result.product!==scope.product || result.archived!==false ||
           result.revision!==scope.revision || !Number.isSafeInteger(result.revision) || result.revision<1 ||
-          (result.defaultProvider!==undefined && !scope.names.includes(result.defaultProvider))) throw Error();
+          ((setting.provider!==undefined || setting.modelId!==undefined) &&
+            !scope.choices.some(p=>RoomProviderMenu.same(p,setting)))) throw Error();
       const title=view.tile.subtitle+' · '+view.tile.title+' · Revision '+result.revision;
       this.menu={scope,title,pending:-1};
-      const saved=result.providerUnavailable ? 'Unavailable' : result.defaultProvider || 'None';
-      const rows=scope.names.map((name,i)=>(i+1)+'. '+name);
+      const saved=result.providerUnavailable ? 'Unavailable' : RoomProviderMenu.label(setting) || 'None';
+      const rows=scope.choices.map((p,i)=>(i+1)+'. '+RoomProviderMenu.label(p));
       view.say(title+'\nDefault provider · '+saved+'\n'+rows.join('\n')+
         '\nType model and a number to choose, or model clear.');
     } catch {
@@ -224,7 +248,8 @@ class RoomProviderMenu {
     this.cancel();
     // CAS binds the reviewed revision. The broker repeats the current
     // grant and registry checks immediately before the durable commit.
-    const args={action:'set_provider',id:scope.id,provider:pending ? scope.names[pending-1] : '',
+    const choice=pending ? RoomProviderMenu.fields(scope.choices[pending-1]) : {provider:''};
+    const args={action:'set_provider',id:scope.id,...choice,
       requestId:crypto.randomUUID(),revision:scope.revision};
     let confirmed=false;
     lock(true);

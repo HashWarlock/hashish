@@ -6,12 +6,20 @@ import hashish.internal.model { digest, field, str_field, strings_any, valid_dig
 import json2
 import rand
 
+// An unspecified model stays unspecified for the entire chain. Explicit
+// choices are case-sensitive, including when both workers share an alias.
+fn same_model(parent map[string]json2.Any, child map[string]json2.Any) bool {
+	return str_field(parent, 'provider') == str_field(child, 'provider')
+		&& ('modelId' in parent) == ('modelId' in child)
+		&& str_field(parent, 'modelId') == str_field(child, 'modelId')
+}
+
 fn same_generation(parent map[string]json2.Any, child map[string]json2.Any, vacant bool) bool {
 	return contracts.durable_dependency(str_field(parent, 'kind') == 'generation'
 		&& str_field(child, 'kind') == 'generation',
 		str_field(parent, 'status') in ['pending', 'running'],
 		str_field(parent, 'actor') == str_field(child, 'actor'),
-		str_field(parent, 'provider') == str_field(child, 'provider'),
+		same_model(parent, child),
 		str_field(parent, 'policyDigest') == str_field(child, 'policyDigest')
 			&& digest(field(parent, 'maxPolls')) == digest(field(child, 'maxPolls'))
 			&& digest(field(parent, 'retryPolicy')) == digest(field(child, 'retryPolicy')), vacant)
@@ -170,6 +178,8 @@ pub fn place_follow_up(root string, product string, actor string, id string, exp
 		event := committed_entry(answer.docs, ready)!
 		if !final_answer(event) || str_field(event, 'taskId') != parent_id
 			|| str_field(event, 'actor') != actor || str_field(event, 'provider') != str_field(task, 'provider')
+			|| !same_model(parent, task)
+			|| ('modelId' in task && str_field(event, 'model') != str_field(task, 'modelId'))
 			|| str_field(parent, 'status') != 'completed' || str_field(parent, 'actor') != actor
 			|| str_field(parent, 'policyDigest') != str_field(task, 'policyDigest') {
 			return error('Invalid Vroom predecessor response')

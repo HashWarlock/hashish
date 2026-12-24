@@ -18,6 +18,7 @@ pub fn ignore_preview(_ string, _ string) ! {}
 
 struct ModelStream {
 	name string
+	expected_model string
 	publish PublishPreview = ignore_preview
 	first_delta ObserveDelta = ignore_delta
 mut:
@@ -42,6 +43,7 @@ fn (mut s ModelStream) append(raw string, now time.Duration) ! {
 	delta := str_field(item, 'delta')
 	if item.len != 4 || encode(field(item, 'protocol')) != '1' || str_field(item, 'name') != s.name
 		|| model_name.len == 0 || model_name.len > 128 || (s.count > 0 && model_name != s.model)
+		|| (s.expected_model != '' && model_name != s.expected_model)
 		|| delta.len == 0 || s.text.len + delta.len > 4096
 		|| delta.bytes().any(it == 127 || (it < 32 && it !in [`\n`, `\t`, `\r`])) {
 		return error(invalid_response)
@@ -84,7 +86,8 @@ fn (mut s ModelStream) consume(block string, now time.Duration) !string {
 }
 
 fn (s ModelStream) check_final(output map[string]json2.Any) ! {
-	if s.fragment.len != 0 || (s.count > 0 && (s.text == '' || s.model != str_field(output, 'model')
+	if s.fragment.len != 0 || (s.expected_model != '' && str_field(output, 'model') != s.expected_model)
+		|| (s.count > 0 && (s.text == '' || s.model != str_field(output, 'model')
 		|| !str_field(output, 'text').starts_with(s.text))) {
 		return error(invalid_response)
 	}

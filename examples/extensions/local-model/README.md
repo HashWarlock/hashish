@@ -29,6 +29,20 @@ $worker = Join-Path $dir.FullName 'ext.model-local.exe'
 
 These commands stage a temporary build. Install production workers in a persistent, operator-controlled directory. Set `HASHISH_EXTENSIONS_DIR` in the trusted launcher to that absolute path. Follow the [extension installation checks](../../../docs/extensions.md#installation-and-trust).
 
+### Offer two models on one worker
+
+Use the [model selection policy](../../vroom/model-choices.json) with a server that already has both `qwen3:0.6b` and `qwen3:1.7b`. Build this variant in the private extension directory from the setup above.
+
+```sh
+.tools/v/v -cc gcc -d local_model_choices -d local_model_finish -o "$HASHISH_EXTENSIONS_DIR/ext.model-choice" examples/extensions/local-model
+chmod 700 "$HASHISH_EXTENSIONS_DIR/ext.model-choice"
+shasum -a 256 "$HASHISH_EXTENSIONS_DIR/ext.model-choice"
+```
+
+Use Clang on macOS. On Windows, set `$worker = Join-Path $dir.FullName 'ext.model-choice.exe'` and add the same two defines to the PowerShell build. Replace the placeholder digest in the policy, review it and follow [Choose a model on one worker](../../vroom/README.md#choose-a-model-on-one-worker). Add `-d local_model_stream` for the streaming variant and update the digest.
+
+The binary accepts exactly the two model names compiled into the request builder. The registry can expose either or both. Answer text and token counts must come from the requested model. A mismatched stream event is rejected before forwarding that fragment. The endpoint, prompt template and 256-token cap stay fixed.
+
 ### Enable streaming
 
 For a provider with Chat Completions streaming and usage reporting, add `-d local_model_stream` to the worker build command. Compute the new executable digest and review the updated registry before using it. The operator chooses this mode at build time.

@@ -10,6 +10,7 @@ type Preview = fn (string, string, string) !
 
 struct CompletionStream {
 	forward Preview @[required]
+	selected string = model
 	clock   time.StopWatch = time.new_stopwatch()
 mut:
 	response  ProviderHead
@@ -126,7 +127,7 @@ fn (mut s CompletionStream) event(raw string) ! {
 	}
 	data := json2.decode[map[string]json2.Any](raw, strict: true)!
 	if s.metered || member_count(raw)! != decoded_members(data, 0)! || 'error' in data
-		|| data['model']! != json2.Any(model) || data['choices']! !is []json2.Any {
+		|| data['model']! != json2.Any(s.selected) || data['choices']! !is []json2.Any {
 		return error('Invalid stream event')
 	}
 	choices := data['choices']!.as_array()
@@ -173,10 +174,10 @@ fn (mut s CompletionStream) event(raw string) ! {
 		if s.reason == '' || data['usage']! !is map[string]json2.Any {
 			return error('Invalid stream usage')
 		}
-		s.result = measured_answer(s.content, s.reason, data['usage']!.as_map())!
+		s.result = measured_answer(s.selected, s.content, s.reason, data['usage']!.as_map())!
 		s.metered = true
 	}
-	if fragment != '' { s.forward(provider, model, fragment)! }
+	if fragment != '' { s.forward(provider, s.selected, fragment)! }
 }
 
 fn (s CompletionStream) finish() !Answer {
@@ -193,9 +194,9 @@ fn (s CompletionStream) finish() !Answer {
 	return s.result
 }
 
-fn stream_chat(input Prompt, forward Preview) !Answer {
-	mut request := model_request(input, true)!
-	mut stream := &CompletionStream{forward: forward}
+fn stream_chat(input Prompt, selected string, forward Preview) !Answer {
+	mut request := request_for(input, selected, true)!
+	mut stream := &CompletionStream{forward: forward, selected: selected}
 	request.on_progress = fn [mut stream] (_ &http.Request, raw []u8, received u64) ! {
 		stream.wire(raw, received)!
 	}

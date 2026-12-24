@@ -93,6 +93,14 @@ Each request body, stdout and stderr is independently limited to 65,536 bytes. T
 
 The `ext.model-*` prefix requires a model tool with the closed request and reply shapes. An operator can approve an additional `stopReason` output and an optional `contextWindow` token count. Each changes the registry fingerprint. See [completion signals](vroom/completions.md) for the upgrade order, limits and zero-output receipts.
 
+### Model selection
+
+The default request has exactly `requestId`, `prompt` and `context`. To let a single worker serve several models, register `modelIds` on the model extension and add the required string field `modelId` to its input. See the [two-model policy](../examples/vroom/model-choices.json). Register 1–32 distinct, case-sensitive ASCII labels of 1–128 bytes. The first character must be alphanumeric. The remaining characters may also include `_`, `-`, `.`, `/`, `:` and `@`. Granting the skill allows all listed IDs. Use separate skills and workers for different access policies. Model labels are shared metadata. Never use credentials as IDs.
+
+A direct tool call and a Vroom generation must name exactly one listed ID. The broker publishes this list as the direct tool’s `modelId` enum. A legacy tool still rejects extra input. The reviewed binary should independently restrict IDs to its installed models. Keep endpoints, executables, budgets and credentials under operator control.
+
+Every preview and the final reply must echo the requested ID in `model`. A deferred worker must associate that ID with the host’s request UUID when starting work. The SDK accepts a four-field start with a required `modelId` string. Poll and cancel frames retain the single UUID field. The host verifies the expected model again before releasing text or recording usage.
+
 ### Deferred model replies
 
 A reviewed `maxPolls` limit from 1 through 256 enables [deferred replies](vroom/deferred.md). Include a retry policy even when retries are disabled. The host restricts this interface to leased Vroom generations. Initial requests include a host-issued request UUID. Later polls carry only this UUID. Set `cancelDeferred` to `true` to approve a separate five-second cancellation exchange after local settlement. See the [V example](../examples/extensions/deferred-model/README.md).

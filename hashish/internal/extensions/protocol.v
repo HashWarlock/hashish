@@ -97,9 +97,21 @@ fn (worker Manifest) response(raw string) !json2.Any {
 	return output
 }
 
+// Also enforce the closed input at the process boundary. In particular an
+// explicit empty modelId must never stand in for an omitted legacy field.
+fn (worker Manifest) input_model(input map[string]json2.Any) !string {
+	if !worker.name.starts_with('ext.model-') && worker.model_ids.len == 0 { return '' }
+	if !worker.model_interface() { return error('Invalid model worker') }
+	id := str_field(input, 'modelId')
+	if !worker.allows_model(id) { return error('Invalid model request') }
+	spec := CatalogSchema{ root: json2.Any(fields_schema(worker.input)) }
+	spec.validate(input, 'input') or { return error('Invalid model request') }
+	return id
+}
+
 pub fn (worker Manifest) invoke(input map[string]json2.Any) !json2.Any {
 	if worker.max_polls != 0 { return error('Deferred model requires a Vroom generation') }
-	return worker.execute(input, .direct, ignore_preview, ignore_delta)!
+	return worker.execute(input, .direct, worker.input_model(input)!, ignore_preview, ignore_delta)!
 }
 
 // A longer deadline is reserved for model inference after broker admission.
@@ -109,16 +121,22 @@ pub fn (worker Manifest) generate(input map[string]json2.Any, publish PublishPre
 	if worker.max_polls != 0 && (!worker.can_poll() || !valid_uuid(str_field(input, 'requestId'))) {
 		return error('Invalid deferred model request')
 	}
-	return worker.execute(input, .generate, publish, first_delta)!
+	return worker.execute(input, .generate, worker.input_model(input)!, publish, first_delta)!
 }
 
 // Reuse the private host-generated request ID. Never resend the prompt or
 // the context packet, and never accept an external handle from a worker.
 pub fn (worker Manifest) poll(request_id string, publish PublishPreview, first_delta ObserveDelta) !json2.Any {
-	if !worker.can_poll() || !valid_uuid(request_id) {
+	return worker.poll_model(request_id, '', publish, first_delta)!
+}
+
+// The expected model stays with the host. Only the private request ID
+// travels to the worker when resuming an already submitted request.
+pub fn (worker Manifest) poll_model(request_id string, model_id string, publish PublishPreview, first_delta ObserveDelta) !json2.Any {
+	if !worker.can_poll() || !valid_uuid(request_id) || !worker.allows_model(model_id) {
 		return error('Invalid deferred model poll')
 	}
-	return worker.execute({'requestId': json2.Any(request_id)}, .poll, publish, first_delta)!
+	return worker.execute({'requestId': json2.Any(request_id)}, .poll, model_id, publish, first_delta)!
 }
 
 // Cancellation is separately reviewed. Use the five-second exchange with
@@ -156,7 +174,7 @@ enum WorkerMode {
 	poll
 }
 
-fn (worker Manifest) execute(input map[string]json2.Any, mode WorkerMode, publish PublishPreview, first_delta ObserveDelta) !json2.Any {
+fn (worker Manifest) execute(input map[string]json2.Any, mode WorkerMode, model_id string, publish PublishPreview, first_delta ObserveDelta) !json2.Any {
 	mut envelope := {
 		'protocol': json2.Any(1)
 		'kind':     worker.kind
@@ -165,6 +183,7 @@ fn (worker Manifest) execute(input map[string]json2.Any, mode WorkerMode, publis
 	envelope[if mode == .poll { 'poll' } else { 'input' }] = input
 	mut stream := ModelStream{
 		name: if worker.model_interface() { worker.name } else { '' }
+		expected_model: model_id
 		publish: publish
 		first_delta: first_delta
 	}
@@ -173,7 +192,9 @@ fn (worker Manifest) execute(input map[string]json2.Any, mode WorkerMode, publis
 }
 
 fn (worker Manifest) finish_response(raw string, stream ModelStream) !json2.Any {
-	if stream.fragment.len > 0 { return error(invalid_response) }
+	if stream.fragment.len > 0 || !worker.allows_model(stream.expected_model) {
+		return error(invalid_response)
+	}
 	output := worker.response(raw) or {
 		// A provider status precedes the body. Once a delta is accepted
 		// only interruption can describe an unfinished response.

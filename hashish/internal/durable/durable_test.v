@@ -281,7 +281,12 @@ fn test_invalid_stored_provider_cannot_be_used_or_forked() ! {
 	root := sample_root()
 	defer { os.rmdir_all(root) or {} }
 	actor := person('a')
-	for broken in [json2.Any(json2.null), json2.Any(''), json2.Any('invalid/value'), json2.Any(42)] {
+	for broken in [json2.Any(json2.null), json2.Any(''), json2.Any('invalid/value'), json2.Any(42),
+		parse_json('{"provider":"worker.local"}')!, parse_json('{"modelId":"fast"}')!,
+		parse_json('{"provider":"worker.local","modelId":""}')!,
+		parse_json('{"provider":"worker.local","modelId":23}')!,
+		parse_json('{"provider":"worker.local","modelId":"fast","other":false}')!,
+		parse_json('{"provider":"","modelId":"fast"}')!] {
 		id := create(root)!
 		mut summary := checked_summary(chord.read(root, 'shop', id)!, 'shop')!
 		mut entry := edit(id, 1, 'rename')
@@ -297,6 +302,61 @@ fn test_invalid_stored_provider_cannot_be_used_or_forked() ! {
 		branch['sourceRevision'] = 2
 		deny(root, branch)
 	}
+}
+
+fn test_model_choice_requires_an_exact_pair_and_keeps_both_fields_private() ! {
+	root := sample_root()
+	defer { os.rmdir_all(root) or {} }
+	actor := person('a')
+	id := create(root)!
+	provider := 'worker.alpha'
+	first := 'Acme/Review-v2.1:small@qa_1'
+	second := 'b'.repeat(128)
+	mut choice := provider_edit(id, 1, provider)
+	mut generate_args := inference(id, 1)
+	for invalid in [json2.Any(json2.null), json2.Any(false), json2.Any(42), json2.Any([]json2.Any{}),
+		json2.Any(map[string]json2.Any{}), json2.Any(''), json2.Any('a b'), json2.Any(' x'),
+		json2.Any('x\n'), json2.Any('x?code'), json2.Any('é'), json2.Any('/a'),
+		json2.Any('m'.repeat(129))] {
+		choice['modelId'] = invalid
+		generate_args['modelId'] = invalid
+		if _ := set_provider(root, 'shop', actor, choice, fn () ! {}) { assert false }
+		if _ := generate(root, 'shop', actor, generate_args) { assert false }
+	}
+	choice['modelId'] = first
+	choice['provider'] = ''
+	if _ := set_provider(root, 'shop', actor, choice, fn () ! {}) { assert false }
+	choice.delete('provider')
+	if _ := set_provider(root, 'shop', actor, choice, fn () ! {}) { assert false }
+	choice['provider'] = provider
+	deny(root, choice)
+	if _ := set_provider(root, 'shop', actor, choice, refuse_provider) { assert false }
+	assert current_revision(root, 'shop', id)! == 1
+	receipt := set_provider(root, 'shop', actor, choice, fn () ! {})!
+	assert set_provider(root, 'shop', actor, choice, fn () ! {})! == receipt
+	if _ := set_provider(root, 'shop', actor, choice, refuse_provider) { assert false }
+	mut replacement := choice.clone()
+	replacement['modelId'] = second
+	if _ := set_provider(root, 'shop', actor, replacement, fn () ! {}) { assert false }
+	replacement['revision'] = 2
+	if _ := set_provider(root, 'shop', actor, replacement, fn () ! {}) { assert false }
+	replacement['requestId'] = rand.uuid_v4()
+	set_provider(root, 'shop', actor, replacement, fn () ! {})!
+	assert set_provider(root, 'shop', actor, choice, fn () ! {})! == receipt
+	assert str_field(provider_setting(root, 'shop', id)!.as_map(), 'defaultModelId') == second
+	assert current_revision(root, 'shop', id)! == 3
+	for view in [receipt, read(root, 'shop', id)!, json2.Any(list(root, 'shop')!),
+		json2.Any(watch(root, 'shop', id, 0, 10)!), read_context(root, 'shop', id, 32768)!,
+		transcript_page(root, 'shop', id, { 'limit': json2.Any(100) })!, export_transcript(root, 'shop', id, 3)!] {
+		raw := encode(view)
+		assert !raw.contains(provider) && !raw.contains(first) && !raw.contains(second)
+		assert !raw.contains('defaultProvider') && !raw.contains('defaultModelId')
+	}
+	assert chord.read(root, 'shop', id)!.docs[default_provider_key]!.as_map().len == 2
+	set_provider(root, 'shop', actor, provider_edit(id, 3, provider), fn () ! {})!
+	assert 'defaultModelId' !in provider_setting(root, 'shop', id)!.as_map()
+	set_provider(root, 'shop', actor, provider_edit(id, 4, ''), fn () ! {})!
+	assert default_provider_key !in chord.read(root, 'shop', id)!.docs
 }
 
 fn test_reset_message_is_validated_and_committed_once_with_its_marker() ! {
@@ -631,6 +691,53 @@ fn response() map[string]json2.Any {
 		'inputTokens': json2.Any(123)
 		'outputTokens': json2.Any(7)
 	}
+}
+
+fn test_requested_model_fences_first_preview_and_all_completion_paths() ! {
+	root := sample_root()
+	defer { os.rmdir_all(root) or {} }
+	id := create(root)!
+	actor := person('a')
+	selected := 'local/assistant:1.3'
+	other := 'Local/assistant:1.3'
+	mut args := inference(id, 1)
+	args['modelId'] = selected
+	receipt := generate(root, 'shop', actor, args)!
+	task_id := str_field(receipt.as_map(), 'taskId')
+	claimed := claim(root, 'shop', actor, id, task_id)!.as_map()
+	assert str_field(claimed, 'modelId') == selected
+	lease := str_field(claimed, 'lease')
+	mut altered := args.clone()
+	altered['modelId'] = other
+	if _ := generate(root, 'shop', actor, altered) { assert false }
+	altered.delete('modelId')
+	if _ := generate(root, 'shop', actor, altered) { assert false }
+	// A new default for this worker cannot retarget the running request.
+	mut choice := provider_edit(id, 3, 'model.local')
+	choice['modelId'] = other
+	set_provider(root, 'shop', actor, choice, fn () ! {})!
+	before := chord.read(root, 'shop', id)!
+	mut wrong := response()
+	wrong['model'] = other
+	if _ := preview(root, 'shop', actor, id, task_id, lease, other, 'A second') { assert false }
+	if _ := respond(root, 'shop', actor, id, task_id, lease, wrong) { assert false }
+	mut empty := wrong.clone()
+	empty['text'] = ''
+	empty['stopReason'] = 'length'
+	empty['outputTokens'] = 0
+	if _ := respond_in_window(root, 'shop', actor, id, task_id, lease, empty, 100) { assert false }
+	assert chord.read(root, 'shop', id)!.docs == before.docs
+	preview(root, 'shop', actor, id, task_id, lease, selected, 'A second')!
+	if _ := preview(root, 'shop', actor, id, task_id, lease, other, 'A second pickup') { assert false }
+	if _ := respond(root, 'shop', actor, id, task_id, lease, wrong) { assert false }
+	assert current_revision(root, 'shop', id)! == 5
+	terminal := respond(root, 'shop', actor, id, task_id, lease, response())!
+	assert field(terminal.as_map(), 'modelId') == json2.Any(selected)
+	assert encode(task_info(root, 'shop', id, task_id)!) == encode(terminal)
+	assert generate(root, 'shop', actor, args)! == receipt
+	assert current_revision(root, 'shop', id)! == 6
+	if _ := respond(root, 'shop', actor, id, task_id, lease, response()) { assert false }
+	assert_meter(root, sha('a'), 1)!
 }
 
 fn test_provider_changes_do_not_retarget_running_queued_held_or_pending_tasks() ! {
@@ -1257,4 +1364,28 @@ fn test_model_usage_cap_preserves_old_keys_and_unattributed_counts() ! {
 	assert field(others, 'responses').int() == 1
 	assert field(others, 'inputTokens').int() == 123
 	assert field(others, 'outputTokens').int() == 7
+}
+
+fn test_withdrawn_model_ids_do_not_starve_approved_work_on_the_same_provider() ! {
+	root := sample_root()
+	defer { os.rmdir_all(root) or {} }
+	id := create(root)!
+	actor := person('a')
+	for i in 1 .. 9 {
+		mut revoked := inference(id, i)
+		revoked['modelId'] = 'team/retired'
+		generate(root, 'shop', actor, revoked)!
+	}
+	mut approved := inference(id, 9)
+	approved['modelId'] = 'team/review'
+	generate(root, 'shop', actor, approved)!
+	allowed := [queue_model('model.local', 'team/review')]
+	assert pending_for(root, 'shop', actor, 8, ['model.local'])!.len == 0
+	assert pending_for(root, 'shop', actor, 8, ['model.local/team'])!.len == 0
+	assert pending_for(root, 'shop', actor, 8, ['model.other/team/review'])!.len == 0
+	for turns in [pending_for(root, 'shop', actor, 8, allowed)!,
+		pending_in_room(root, 'shop', actor, id, 8, allowed)!] {
+		assert turns.len == 1
+		assert str_field(turns[0].as_map(), 'taskId') == str_field(approved, 'requestId')
+	}
 }

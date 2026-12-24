@@ -13,6 +13,10 @@ const request_id = '720dd53b-01ad-4b51-9a04-5c674e66f15e'
 const other_id = '6561804d-0e9c-469e-89a1-f5579bb7449d'
 const generate_input = '{"requestId":"' + request_id + '","prompt":"Hello","context":{"private":true}}'
 
+fn selected_input(id string) string {
+	return generate_input[..generate_input.len - 1] + ',"modelId":"' + id + '"}'
+}
+
 fn polling_worker() !Manifest {
 	return Manifest{
 		name:      'ext.model-wait'
@@ -178,6 +182,11 @@ fn testsuite_begin() {
 	frame := raw.bytestr()
 	if frame == prefix + '"input":' + generate_input + '}\n' {
 		print(pending.replace('{}', '{"pollAfterMs":0}'))
+	} else if frame == prefix + '"input":' + selected_input('local').replace('Hello', 'Deferred') + '}\n' {
+		print(pending)
+	} else if frame == prefix + '"input":' + selected_input('local') + '}\n'
+		|| frame == prefix + '"input":' + selected_input('other') + '}\n' {
+		print(completed)
 	} else if frame == prefix + '"poll":{"requestId":"' + request_id + '"}}\n' {
 		print('\x1e{"protocol":1,"name":"ext.model-wait","model":"local","delta":"Rea"}\n')
 		print(completed)
@@ -233,6 +242,7 @@ fn test_only_approved_generation_and_poll_receive_a_deferred_signal() ! {
 	assert seen.len == 0
 	answer := worker.poll(request_id, ignore_preview, first)!
 	assert seen.len == 1 && answer == field(parse_json(completed)!.as_map(), 'output')
+	check_model_selection(worker, answer)!
 	cancellable := Manifest{...worker, cancel_deferred: true}
 	cancellable.cancel(request_id)!
 	if _ := cancellable.cancel(other_id) {
@@ -252,4 +262,67 @@ fn test_only_approved_generation_and_poll_receive_a_deferred_signal() ! {
 	} else {
 		assert err.msg() == install_error
 	}
+}
+
+// The selected ID travels once on start. The exact same legacy poll and
+// cancellation frames above must still work for an opted-in worker.
+fn check_model_selection(base Manifest, answer json2.Any) ! {
+	mut fields := base.input.clone()
+	fields['modelId'] = 'string'
+	worker := Manifest{
+		...base
+		input: fields
+		model_ids: ['local', 'other']
+		cancel_deferred: true
+	}
+	direct := Manifest{...worker, max_polls: 0, cancel_deferred: false}
+	selected := parse_json(selected_input('local'))!.as_map()
+	assert direct.invoke(selected)! == answer
+	assert worker.generate(selected, ignore_preview, ignore_delta)! == answer
+	wrong := parse_json(selected_input('other'))!.as_map()
+	if _ := direct.invoke(wrong) { assert false } else { assert err.msg() == invalid_response }
+	if _ := worker.generate(wrong, ignore_preview, ignore_delta) {
+		assert false
+	} else {
+		assert err.msg() == invalid_response
+	}
+	start := parse_json(selected_input('local').replace('Hello', 'Deferred'))!.as_map()
+	if _ := worker.generate(start, ignore_preview, ignore_delta) {
+		assert false
+	} else {
+		expect_deferred(err, 5000)
+	}
+	if _ := worker.poll(request_id, ignore_preview, ignore_delta) {
+		assert false
+	} else {
+		assert err.msg() == 'Invalid deferred model poll'
+	}
+	if _ := base.poll_model(request_id, 'local', ignore_preview, ignore_delta) {
+		assert false
+	} else {
+		assert err.msg() == 'Invalid deferred model poll'
+	}
+	for invalid in ['', 'Local', 'removed'] {
+		if _ := worker.poll_model(request_id, invalid, ignore_preview, ignore_delta) {
+			assert false
+		} else {
+			assert err.msg() == 'Invalid deferred model poll'
+		}
+	}
+	seen := chan int{cap: 4}
+	first := fn [seen] () { seen <- 1 }
+	if _ := worker.poll_model(other_id, 'local', ignore_preview, first) {
+		assert false
+	} else {
+		expect_deferred(err, 5000)
+	}
+	if _ := worker.poll_model(request_id, 'other', ignore_preview, first) {
+		assert false
+	} else {
+		assert err is PreviewDenied
+	}
+	assert seen.len == 0
+	assert worker.poll_model(request_id, 'local', ignore_preview, first)! == answer
+	assert seen.len == 1
+	worker.cancel(request_id)!
 }

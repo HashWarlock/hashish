@@ -7,7 +7,7 @@ import hashish.internal.guidance
 import hashish.internal.references
 import hashish.internal.model { Graph, digest, field, registry_entries, sorted_keys, str_field, string_list, strings_any, valid_principal }
 import hashish.internal.schema { catalog_schema, missing_fields }
-import hashish.internal.security { load_packs }
+import hashish.internal.security { load_packs, outcome_matches }
 import json2
 
 const harness_tools = ['context.query', 'context.get', 'context.build', 'case.get', 'case.open',
@@ -118,6 +118,15 @@ pub fn new_broker(c Catalog, policy map[string]json2.Any) !Broker {
 	management := string_list(policy, 'productManagement')
 	mcps := string_list(policy, 'mcps')
 	workers := extensions.registry(policy, tools, chains)!
+	// IDs enter discovery, shared task records and per-model accounting.
+	// Reject credential markers before exposing the registry to any actor.
+	for _, worker in workers {
+		for model_id in worker.model_ids {
+			if !outcome_matches('noCredentials', json2.Any(json2.null), json2.Any(model_id)) {
+				return error('Model identifier contains a potential credential')
+			}
+		}
+	}
 	mut known_tools := harness_tools.clone()
 	known_tools << workers.keys()
 	subset(tools, known_tools, 'tool')!

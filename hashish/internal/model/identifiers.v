@@ -22,3 +22,10 @@ pub fn valid_uuid(id string) bool {
 	}
 	return true
 }
+
+// A model identifier is an opaque, case-sensitive label. It is never a
+// filesystem path, transport address or executable.
+pub fn valid_model_id(value string) bool {
+	return value.len in 1 .. 129 && value[0].is_alnum()
+		&& value.bytes().all(it.is_alnum() || it in [`_`, `-`, `.`, `/`, `:`, `@`])
+}

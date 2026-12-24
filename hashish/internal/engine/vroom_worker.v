@@ -12,10 +12,16 @@ fn (h Harness) pending_turns(host Host, access UserAccess, room string) !json2.A
 	if 'vroom.run' !in skills { return error('Vroom worker access denied') }
 	product := h.broker.product_id
 	actor := host.actor + '@' + host.user
-	providers := if 'vroom.generate' in skills {
-		h.model_providers(host.actor).map(str_field(it.as_map(), 'name'))
-	} else {
-		[]string{}
+	mut providers := []string{}
+	if 'vroom.generate' in skills {
+		for item in h.model_providers(host.actor) {
+			provider := str_field(item.as_map(), 'name')
+			ids := h.broker.skills[provider].worker.model_ids
+			if ids.len == 0 { providers << provider }
+			for model_id in ids {
+				providers << durable.queue_model(provider, model_id)
+			}
+		}
 	}
 	mut ready := []json2.Any{}
 	candidates := if room == '' {

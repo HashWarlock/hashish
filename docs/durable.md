@@ -133,9 +133,9 @@ Each read checks current access. A historical revision grants no additional perm
 
 ## Shared model provider
 
-The [dashboard model menu](vroom/dashboard.md#choose-a-vroom-provider) and broker share one setting per Vroom. A caller needs current room read, write, generate and run permissions. Generating requires an available approved model worker. To set a default, use an exact provider alias offered to your agent. The broker checks grants and the approved product policy again before committing or returning a duplicate receipt.
+The [dashboard model menu](vroom/dashboard.md#choose-a-vroom-provider) and broker share one setting per Vroom. A caller needs current room read, write, generate and run permissions. Generating requires an available approved model worker. To set a default, use the provider alias offered to your agent. If the worker declares `modelIds`, include the exact `modelId` as well. The pair changes in a single revision. The broker checks grants and the approved product policy again before committing or returning a duplicate receipt.
 
-Use `vroom.read` with `{"id":"a7accbea-b029-4701-a1cb-bb1e335c67b4","providerSetting":true}` to fetch only the room ID, product, revision, archive flag and optional setting. This request cannot be combined with another read mode. An ordinary authorized room read also includes the setting. If the alias is no longer offered to the current generating agent, the response contains `providerUnavailable: true` and omits the alias. A reader without model access receives neither field in an ordinary read.
+Use `vroom.read` with `{"id":"a7accbea-b029-4701-a1cb-bb1e335c67b4","providerSetting":true}` to fetch only the room ID, product, revision, archive flag and optional setting. This request cannot be combined with another read mode. An ordinary authorized room read also includes the setting. An explicit choice appears as `defaultProvider` and `defaultModelId`. A legacy provider returns `defaultProvider` alone. If either part of the choice is unavailable to the current generating agent, the response contains `providerUnavailable: true` and omits both. A reader without model access receives none of these fields in an ordinary read.
 
 Submit the following shape to `vroom.write`, or save it as a file and use `hashish vroom write request.json`. Substitute your own room ID, current revision, fresh request UUID and approved worker name.
 
@@ -149,9 +149,18 @@ Submit the following shape to `vroom.write`, or save it as a file and use `hashi
 }
 ```
 
-An explicit empty string clears the preference. Missing, null, malformed or unapproved values are rejected. A clear still requires current generation access but does not require permission to use the previous worker. Archived rooms reject changes. Retry a missing response with the exact original request. Changing the alias requires a new request ID.
+For the [two-model example](../examples/vroom/model-choices.json), replace the provider line with the following two fields.
 
-The commit advances the room revision, records the actor and stores the alias in a separate versioned document. It adds no message, triggers no generation and does not modify active or queued work. Reset preserves the choice. Fork copies the setting at the specified source revision and then evolves independently. The settings event, receipt, room directory, text export and context packet omit the configured alias. Generation events continue to identify the worker actually used. The CLI and broker still require an explicit provider for every `vroom.generate` request.
+```text
+  "provider": "review_choice",
+  "modelId": "qwen3:1.7b",
+```
+
+An empty `provider` string with no `modelId` clears the whole preference. Missing, null, malformed or unapproved values are rejected. A clear still requires current generation access but does not require permission to use the previous worker. Archived rooms reject changes. Retry a missing response with the exact original request. Changing the alias or model ID requires a new request ID.
+
+The commit advances the room revision, records the actor and stores the choice in a separate versioned document. It adds no message, triggers no generation and does not modify active or queued work. Reset preserves the choice. Fork copies the setting at the specified source revision and then evolves independently. The settings event, receipt, room directory, text export and context packet omit both fields of the preference. Submitting a prompt shares the generation task’s provider and requested model ID with room readers, including during a hold. A completed reply carries the model that produced it. Use only public labels in the registry.
+
+The CLI and broker require an explicit provider for every `vroom.generate` request. Include `modelId` exactly when the selected worker declares `modelIds`, even if its list has just one item. Follow-ups must use the parent’s exact pair. A changed room default cannot retarget a pending task. Preview and completion model labels must match the selected ID, including replies to a deferred poll. Poll and cancellation frames carry only the original request ID.
 
 ## Model turns
 
@@ -161,7 +170,7 @@ A generation claim lasts 90 seconds. The model worker uses the task ID as an ide
 
 To send the next question after a specific answer, include `afterTaskId` in a generation request. [Follow-ups](vroom/inbox.md#queue-a-follow-up) persist through retries, depend on a committed answer and receive a fresh authorization check before placement. The [prompt renderer](vroom/prompt-sections.md) keeps trusted instructions separate from room history.
 
-Run `vroom drain` to discover up to eight of the signed-in actor's oldest eligible tasks and attempt each once. The queue skips revoked providers before applying the limit. `vroom worker` repeats the same operation in the foreground with an idle delay capped at 30 seconds. It neither signs in automatically nor installs a service. A worker can resume only its own actor's tasks. Recheck failed work and policy changes before resubmitting.
+Run `vroom drain` to discover up to eight of the signed-in actor's oldest eligible tasks and attempt each once. The queue skips revoked providers and model IDs before applying the limit. Withdrawing one ID leaves the other approved models on that worker eligible. `vroom worker` repeats the same operation in the foreground with an idle delay capped at 30 seconds. It neither signs in automatically nor installs a service. A worker can resume only its own actor's tasks. Recheck failed work and policy changes before resubmitting.
 
 For one room, use [`vroom worker <id> [idle-seconds]`](vroom/workers.md) with redirected pipes. This process checks only that room, stops on a shutdown message or input closure and exits after five idle minutes by default. A caller can launch another process after the first exits. The existing task leases and attempt limits still apply.
 

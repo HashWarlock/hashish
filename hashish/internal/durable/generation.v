@@ -1,7 +1,7 @@
 module durable
 
 import hashish.internal.contracts
-import hashish.internal.model { field, str_field }
+import hashish.internal.model { field, str_field, valid_model_id }
 import json2
 
 // The host supplies the authorized provider and both digests. Bind those
@@ -11,8 +11,7 @@ pub fn generate(root string, product string, actor string, args map[string]json2
 }
 
 fn valid_model(value string) bool {
-	return text_ok(value, 128, false) && value[0].is_alnum()
-		&& value.bytes().all(it.is_alnum() || it in [`_`, `-`, `.`, `/`, `:`, `@`])
+	return valid_model_id(value) && text_ok(value, 128, false)
 }
 
 // A preview belongs to one attempt. It has no message ordinal, request
@@ -29,6 +28,9 @@ pub fn preview(root string, product string, actor string, id string, task_id str
 }
 
 fn progress_matches(task map[string]json2.Any, result map[string]json2.Any, final_reply bool) bool {
+	// Apply the submitted choice even before the first preview, including
+	// a length stop with no text. Legacy tasks let the worker choose.
+	if 'modelId' in task && str_field(task, 'modelId') != str_field(result, 'model') { return false }
 	last := field(task, 'preview').as_map()
 	before := str_field(last, 'text')
 	text := str_field(result, 'text')

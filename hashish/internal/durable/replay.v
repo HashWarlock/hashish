@@ -6,13 +6,29 @@ import json2
 
 const default_provider_key = 'provider-default'
 
-// Missing, including a retired document, is the only unset state. Never
-// treat an invalid value as an implicit choice of a different provider.
-fn saved_provider(snapshot chord.Snapshot) !string {
-	if default_provider_key !in snapshot.docs { return '' }
-	provider := str_field(snapshot.docs, default_provider_key)
-	if !valid_name(provider) { return error('Invalid Vroom provider setting') }
-	return provider
+// Keep the original scalar for a worker with no selected model. A pair
+// occupies the same versioned document, so it can only change as a unit.
+// Neither a partial pair nor a malformed value means "unset".
+fn saved_provider(snapshot chord.Snapshot) !(string, string) {
+	if default_provider_key !in snapshot.docs { return '', '' }
+	value := field(snapshot.docs, default_provider_key)
+	if value is string {
+		provider := str_field(snapshot.docs, default_provider_key)
+		if valid_name(provider) { return provider, '' }
+	} else if value is map[string]json2.Any {
+		provider := str_field(value, 'provider')
+		model_id := str_field(value, 'modelId')
+		if value.len == 2 && valid_name(provider) && valid_model(model_id) {
+			return provider, model_id
+		}
+	}
+	return error('Invalid Vroom provider setting')
+}
+
+fn project_provider(snapshot chord.Snapshot, mut result map[string]json2.Any) ! {
+	provider, model_id := saved_provider(snapshot)!
+	if provider != '' { result['defaultProvider'] = provider }
+	if model_id != '' { result['defaultModelId'] = model_id }
 }
 
 // The authorized settings panel needs the compare-and-swap revision and
@@ -30,8 +46,7 @@ pub fn provider_setting(root string, product string, id string) !json2.Any {
 		'revision': field(summary, 'revision')
 		'archived': archived is bool && archived
 	}
-	provider := saved_provider(snapshot)!
-	if provider != '' { result['defaultProvider'] = provider }
+	project_provider(snapshot, mut result)!
 	return result
 }
 
@@ -118,10 +133,7 @@ fn read_room(root string, product string, id string, with_provider bool) !json2.
 	validate_id(id)!
 	snapshot := chord.read(root, product, id)!
 	mut result := public_summary(snapshot, product)!
-	if with_provider {
-		provider := saved_provider(snapshot)!
-		if provider != '' { result['defaultProvider'] = provider }
-	}
+	if with_provider { project_provider(snapshot, mut result)! }
 	mut entries := inherited(root, product, result, 0)!
 	mut tasks := []json2.Any{}
 	for offset in 0 .. snapshot.revision {

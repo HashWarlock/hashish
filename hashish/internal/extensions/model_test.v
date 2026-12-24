@@ -33,6 +33,111 @@ fn with_window(candidate string, value string) string {
 	return candidate.replace('"protocol":1,', '"protocol":1,"contextWindow":' + value + ',')
 }
 
+fn selectable(candidate string, ids string) string {
+	return candidate.replace('"input":{', '"modelIds":' + ids + ',"input":{"modelId":"string",')
+}
+
+fn test_model_ids_are_a_closed_case_sensitive_registry() ! {
+	legacy := approved_model(model_candidate)!
+	assert legacy.model_ids.len == 0 && legacy.allows_model('') && !legacy.allows_model('local')
+	mut ids := ['local', 'LOCAL', '0', 'Team/x:Y-a.b_c@3', 'a'.repeat(128)]
+	for n in ids.len .. 32 { ids << 'worker-' + n.str() }
+	for source in [model_candidate, declare_reason(model_candidate, 'string')] {
+		for approved in [ids[..1], ids] {
+			worker := approved_model(selectable(source, json2.encode(approved)))!
+			assert worker.model_interface() && worker.model_ids == approved
+			for id in approved { assert worker.allows_model(id) }
+			for id in ['', 'Local', 'local ', 'local/other', 'unlisted'] {
+				assert !worker.allows_model(id)
+			}
+		}
+	}
+	ids << 'extra'
+	for invalid in ['null', 'false', '1', '"local"', '{}', '[]', '[""]', '[true]', '[1]',
+		'[null]', '[{}]', '[[]]', '["local","local"]', '["local","loc\\u0061l"]',
+		'["bad id"]', '[" bad"]', '["_bad"]', '["/bad"]', '["a?b"]', '["a\\n"]', '["a💬"]',
+		json2.encode(['a'.repeat(129)]), json2.encode(ids)] {
+		if _ := approved_model(selectable(model_candidate, invalid)) { assert false, invalid }
+		if _ := approved_model_ids(parse_json(invalid)!) { assert false, invalid }
+	}
+	valid := selectable(model_candidate, '["local"]')
+	for bad in [
+		valid.replace('"modelId":"string",', ''),
+		valid.replace('"modelIds":["local"],', ''),
+		valid.replace('"modelId":"string"', '"modelId":"integer"'),
+		valid.replace('"modelId"', '"model"'),
+		valid.replace('"context":"object"', '"context":"object","provider":"string"'),
+		valid.replace('ext.model-test', 'ext.lookup'),
+		valid.replace('"kind":"tool"', '"kind":"connector"'),
+	] {
+		if _ := approved_model(bad) { assert false, bad }
+	}
+}
+
+fn reject_model_input(worker Manifest, args map[string]json2.Any) {
+	if _ := worker.invoke(args) { assert false } else { assert err.msg() == 'Invalid model request' }
+	if _ := worker.generate(args, ignore_preview, ignore_delta) {
+		assert false
+	} else {
+		assert err.msg() == 'Invalid model request'
+	}
+}
+
+fn test_model_argument_checks_precede_direct_or_generation_launch() ! {
+	legacy := approved_model(model_candidate)!
+	worker := approved_model(selectable(model_candidate, '["local"]'))!
+	base := '{"requestId":"sample","prompt":"Ready?","context":{}}'
+	prefix := base[..base.len - 1] + ',"modelId":'
+	assert legacy.input_model(parse_json(base)!.as_map())! == ''
+	reject_model_input(worker, parse_json(base)!.as_map())
+	for value in ['""', '"Local"', '"missing"', 'null', 'false', '1', '[]', '{}'] {
+		args := parse_json(prefix + value + '}')!.as_map()
+		reject_model_input(worker, args)
+		reject_model_input(legacy, args)
+	}
+	approved := prefix + '"local"}'
+	assert worker.input_model(parse_json(approved)!.as_map())! == 'local'
+	reject_model_input(legacy, parse_json(approved)!.as_map())
+	for invalid in [
+		approved.replace('"context":{},', ''),
+		approved.replace('"prompt":"Ready?"', '"prompt":[]'),
+		approved.replace('"requestId":"sample"', '"requestId":true'),
+		approved.replace('"context":{}', '"context":{},"provider":"elsewhere"'),
+	] {
+		reject_model_input(worker, parse_json(invalid)!.as_map())
+	}
+}
+
+fn test_selected_model_is_checked_before_delta_callbacks_and_final_acceptance() ! {
+	worker := approved_model(selectable(model_candidate, '["local","other"]'))!
+	events := chan string{cap: 8}
+	mut stream := ModelStream{
+		name: worker.name
+		expected_model: 'local'
+		publish: fn [events] (name string, text string) ! { events <- name + '/' + text }
+		first_delta: fn [events] () { events <- 'first' }
+	}
+	delta := '\x1e{"protocol":1,"name":"ext.model-test","model":"local","delta":"Rea"}\n'
+	for name in ['other', 'Local', 'unlisted'] {
+		if _ := stream.consume(delta.replace('local', name), time.second) { assert false }
+		assert events.len == 0 && stream.count == 0 && stream.text == ''
+		reject_output(worker, result_frame.replace('local', name), stream)
+	}
+	reject_output(worker, result_frame, ModelStream{})
+	reject_output(worker, result_frame, ModelStream{expected_model: 'other'})
+	assert worker.finish_response(result_frame, stream)! == field(parse_json(result_frame)!.as_map(), 'output')
+	assert stream.consume(delta, 0)! == ''
+	assert stream.consume('', time.second)! == ''
+	assert events.len == 2
+	first := <-events
+	preview := <-events
+	assert first == 'first' && preview == 'local/Rea'
+	if _ := stream.consume(delta.replace('local', 'other'), 2 * time.second) { assert false }
+	assert events.len == 0 && stream.text == 'Rea'
+	reject_output(worker, result_frame.replace('local', 'other'), stream)
+	assert worker.finish_response(result_frame, stream)! == field(parse_json(result_frame)!.as_map(), 'output')
+}
+
 fn test_context_window_is_optional_and_restricted_to_closed_model_interfaces() ! {
 	for source in [model_candidate, declare_reason(model_candidate, 'string')] {
 		legacy := approved_model(source)!

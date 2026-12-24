@@ -360,6 +360,243 @@
         "action": "read"
       },
       "revision": 2
+    },
+    {
+      "room": "studio",
+      "input": {
+        "action": "create",
+        "title": "studio"
+      },
+      "revision": 1
+    },
+    {
+      "room": "studio",
+      "input": {
+        "action": "set_provider",
+        "provider": "worker.operations",
+        "modelId": "operations-fast"
+      },
+      "revision": 2,
+      "defaultProvider": "worker.operations",
+      "defaultModelId": "operations-fast"
+    },
+    {
+      "room": "studio",
+      "input": {
+        "action": "message",
+        "message": "Quick review"
+      },
+      "revision": 3,
+      "defaultProvider": "worker.operations",
+      "defaultModelId": "operations-fast"
+    },
+    {
+      "room": "studio",
+      "input": {
+        "action": "set_provider",
+        "provider": "worker.operations",
+        "modelId": "operations-deep"
+      },
+      "revision": 4,
+      "defaultProvider": "worker.operations",
+      "defaultModelId": "operations-deep"
+    },
+    {
+      "room": "studio",
+      "input": {
+        "action": "read"
+      },
+      "revision": 4,
+      "defaultProvider": "worker.operations",
+      "defaultModelId": "operations-deep"
+    },
+    {
+      "room": "studio",
+      "input": {
+        "action": "reset"
+      },
+      "revision": 5,
+      "defaultProvider": "worker.operations",
+      "defaultModelId": "operations-deep"
+    },
+    {
+      "room": "studio",
+      "input": {
+        "action": "message",
+        "message": "Detailed review"
+      },
+      "revision": 6,
+      "defaultProvider": "worker.operations",
+      "defaultModelId": "operations-deep"
+    },
+    {
+      "room": "studio",
+      "input": {
+        "action": "set_provider",
+        "provider": "worker.quality-v2_a",
+        "modelId": "operations-deep"
+      },
+      "revision": 7,
+      "defaultProvider": "worker.quality-v2_a",
+      "defaultModelId": "operations-deep"
+    },
+    {
+      "room": "studio",
+      "input": {
+        "action": "message",
+        "message": "Same ID on a different worker"
+      },
+      "revision": 8,
+      "defaultProvider": "worker.quality-v2_a",
+      "defaultModelId": "operations-deep"
+    },
+    {
+      "room": "studio",
+      "input": {
+        "action": "set_provider",
+        "provider": "worker.operations"
+      },
+      "revision": 9,
+      "defaultProvider": "worker.operations"
+    },
+    {
+      "room": "studio",
+      "input": {
+        "action": "message",
+        "message": "Let the worker select"
+      },
+      "revision": 10,
+      "defaultProvider": "worker.operations"
+    },
+    {
+      "room": "studio",
+      "input": {
+        "action": "set_provider",
+        "provider": "worker.operations",
+        "modelId": "operations-deep"
+      },
+      "revision": 11,
+      "defaultProvider": "worker.operations",
+      "defaultModelId": "operations-deep"
+    },
+    {
+      "room": "studio",
+      "input": {
+        "action": "set_provider",
+        "provider": ""
+      },
+      "revision": 12
+    },
+    {
+      "room": "speed",
+      "input": {
+        "action": "fork",
+        "title": "speed",
+        "sourceId": "studio",
+        "sourceRevision": 3
+      },
+      "revision": 1,
+      "defaultProvider": "worker.operations",
+      "defaultModelId": "operations-fast"
+    },
+    {
+      "room": "detail",
+      "input": {
+        "action": "fork",
+        "title": "detail",
+        "sourceId": "studio",
+        "sourceRevision": 6
+      },
+      "revision": 1,
+      "defaultProvider": "worker.operations",
+      "defaultModelId": "operations-deep"
+    },
+    {
+      "room": "transfer",
+      "input": {
+        "action": "fork",
+        "title": "transfer",
+        "sourceId": "studio",
+        "sourceRevision": 8
+      },
+      "revision": 1,
+      "defaultProvider": "worker.quality-v2_a",
+      "defaultModelId": "operations-deep"
+    },
+    {
+      "room": "automatic",
+      "input": {
+        "action": "fork",
+        "title": "automatic",
+        "sourceId": "studio",
+        "sourceRevision": 10
+      },
+      "revision": 1,
+      "defaultProvider": "worker.operations"
+    },
+    {
+      "room": "speed",
+      "input": {
+        "action": "set_provider",
+        "provider": "worker.operations",
+        "modelId": "operations-deep"
+      },
+      "revision": 2,
+      "defaultProvider": "worker.operations",
+      "defaultModelId": "operations-deep"
+    },
+    {
+      "room": "detail",
+      "input": {
+        "action": "set_provider",
+        "provider": "worker.operations",
+        "modelId": "operations-fast"
+      },
+      "revision": 2,
+      "defaultProvider": "worker.operations",
+      "defaultModelId": "operations-fast"
+    },
+    {
+      "room": "studio",
+      "input": {
+        "action": "read"
+      },
+      "revision": 12
+    },
+    {
+      "room": "speed",
+      "input": {
+        "action": "read"
+      },
+      "revision": 2,
+      "defaultProvider": "worker.operations",
+      "defaultModelId": "operations-deep"
+    },
+    {
+      "room": "detail",
+      "input": {
+        "action": "read"
+      },
+      "revision": 2,
+      "defaultProvider": "worker.operations",
+      "defaultModelId": "operations-fast"
+    },
+    {
+      "room": "transfer",
+      "input": {
+        "action": "read"
+      },
+      "revision": 1,
+      "defaultProvider": "worker.quality-v2_a",
+      "defaultModelId": "operations-deep"
+    },
+    {
+      "room": "automatic",
+      "input": {
+        "action": "read"
+      },
+      "revision": 1,
+      "defaultProvider": "worker.operations"
     }
   ]
 }

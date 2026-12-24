@@ -73,7 +73,7 @@ fn validate(args map[string]json2.Any, operation string) !int {
 		'fork' { ['title', 'sourceId', 'sourceRevision'] }
 		'message' { ['message'] }
 		'compact' { ['message', 'hash', 'keepRecentTokens'] }
-		'set_provider' { ['provider'] }
+		'set_provider' { if 'modelId' in args { ['provider', 'modelId'] } else { ['provider'] } }
 		'put_file' { ['path', 'content'] }
 		'edit_file' { ['path', 'hash', 'edits'] }
 		'comment_file' { ['path', 'hash', 'comments'] }
@@ -86,6 +86,7 @@ fn validate(args map[string]json2.Any, operation string) !int {
 		'submit' { ['skill', 'target', 'hash'] }
 		'generate' {
 			mut names := ['provider', 'prompt', 'contextDigest', 'policyDigest']
+			if 'modelId' in args { names << 'modelId' }
 			if 'wakeAt' in args {
 				start_ms(field(args, 'wakeAt'))!
 				names << 'wakeAt'
@@ -122,6 +123,9 @@ fn validate(args map[string]json2.Any, operation string) !int {
 	}
 	if 'title' in fields && !text_ok(str_field(args, 'title'), 160, false) {
 		return error('Expected a nonblank title up to 160 UTF-8 bytes without credentials')
+	}
+	if 'modelId' in args && (str_field(args, 'provider') == '' || !valid_model(str_field(args, 'modelId'))) {
+		return error('Expected a model ID with a provider')
 	}
 	if action == 'set_provider' {
 		// Only an explicitly empty string clears the setting. str_field

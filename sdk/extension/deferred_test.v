@@ -239,3 +239,29 @@ fn test_deferred_rejects_wrong_output_schema_and_invalid_results() {
 		}
 	}
 }
+
+struct WaitSelectedInput {
+	request_id string               @[json: 'requestId'; required]
+	prompt     string               @[required]
+	context    map[string]json2.Any @[required]
+	model_id   string               @[json: 'modelId'; required]
+}
+
+fn test_deferred_model_selector_is_opt_in_and_applies_only_to_start() ! {
+	begin := fn (input WaitSelectedInput) !WaitOutput {
+		assert input.request_id == wait_id && input.model_id == 'team/review:v2'
+		return model_deferred(none)
+	}
+	body := wait_start.replace('"prompt":', '"modelId":"team/review:v2","prompt":')
+	assert respond_deferred[WaitSelectedInput, WaitOutput](body, wait_name, begin, wait_resume)! ==
+		wait_prefix + '"deferred":{}}'
+	assert respond_deferred[WaitSelectedInput, WaitOutput](wait_poll, wait_name, begin, wait_resume)!.contains('"model":"demo.wait"')
+	reject_before_dispatch(body, wait_name)
+	for invalid in [wait_start, body.replace('"modelId"', '"model"'), body.replace('team/review:v2', ''),
+		body.replace('team/review:v2', 'space id'), body.replace('team/review:v2', 'x'.repeat(129)),
+		body.replace('"team/review:v2"', '5'), wait_poll.replace('"requestId":', '"modelId":"team/review:v2","requestId":')] {
+		if _ := respond_deferred[WaitSelectedInput, WaitOutput](invalid, wait_name, begin, wait_resume) {
+			assert false, 'Unexpected model selection'
+		}
+	}
+}

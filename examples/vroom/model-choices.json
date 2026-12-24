@@ -1,0 +1,23 @@
+{
+  "extensions": {
+    "ext.model-choice": {
+      "protocol": 1,
+      "kind": "tool",
+      "digest": "sha256:REPLACE_WITH_REVIEWED_BINARY_DIGEST",
+      "modelIds": ["qwen3:0.6b", "qwen3:1.7b"],
+      "retry": { "enabled": true, "maxRetries": 3, "baseDelayMs": 2000, "maxAgentDelayMs": 60000 },
+      "input": { "requestId": "string", "prompt": "string", "context": "object", "modelId": "string" },
+      "output": { "text": "string", "model": "string", "inputTokens": "integer", "outputTokens": "integer", "stopReason": "string" }
+    }
+  },
+  "tools": ["vroom.generate", "ext.model-choice"],
+  "productManagement": ["vroom.generate"],
+  "toolchains": ["extension-v1"],
+  "skills": {
+    "vroom_generate": { "description": "Queue a model turn at an exact room revision.", "steps": ["vroom.generate"] },
+    "review_choice": { "description": "Review a product with an approved local model.", "steps": ["ext.model-choice"] }
+  },
+  "agents": {
+    "mapper": ["vroom_generate", "review_choice"]
+  }
+}

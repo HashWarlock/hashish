@@ -7,10 +7,11 @@ import sdk.extension
 import sdk.extension.prompt as system_prompt
 import time
 
-const provider = 'ext.model-local'
+const provider = $if local_model_choices ? { 'ext.model-choice' } $else { 'ext.model-local' }
 const model = 'qwen3:0.6b'
 // Tests can build a separate binary for an ephemeral loopback listener.
-// The SDK request cannot choose the address, port, model or credentials.
+// No request can select an endpoint or credentials. A separate build
+// accepts one of two compiled model IDs from a reviewed registry.
 const port = int($d('local_model_port', 11434))
 const body_limit = 64 * 1024
 const wire_limit = body_limit + 16 * 1024
@@ -19,6 +20,13 @@ struct Prompt {
 	request_id string               @[json: 'requestId'; required]
 	prompt     string               @[required]
 	context    map[string]json2.Any @[required]
+}
+
+struct SelectedPrompt {
+	request_id string               @[json: 'requestId'; required]
+	prompt     string               @[required]
+	context    map[string]json2.Any @[required]
+	model_id   string               @[json: 'modelId'; required]
 }
 
 struct Answer {
@@ -129,8 +137,8 @@ fn messages(input Prompt) ![]Message {
 	return turns
 }
 
-fn chat_request(input Prompt) !(http.Request, &ProviderHead) {
-	mut request := model_request(input, false)!
+fn chat_request_for(input Prompt, selected string) !(http.Request, &ProviderHead) {
+	mut request := request_for(input, selected, false)!
 	mut response := &ProviderHead{}
 	request.on_progress = fn [mut response] (_ &http.Request, raw []u8, received u64) ! {
 		response.accept(raw, received, false)!
@@ -138,14 +146,15 @@ fn chat_request(input Prompt) !(http.Request, &ProviderHead) {
 	return request, response
 }
 
-fn model_request(input Prompt, streaming bool) !http.Request {
-	if !valid_id(input.request_id) || port !in 1 .. 65536 { return error('Invalid model request') }
+fn request_for(input Prompt, selected string, streaming bool) !http.Request {
+	if !valid_id(input.request_id) || port !in 1 .. 65536
+		|| selected !in [model, 'qwen3:1.7b'] { return error('Invalid model request') }
 	mut header := http.new_header(key: .content_type, value: 'application/json')
 	header.set(.accept, if streaming { 'text/event-stream' } else { 'application/json' })
 	header.set(.accept_encoding, 'identity')
 	header.set_custom('Idempotency-Key', input.request_id)!
 	body := json2.encode(Chat{
-		model:          model
+		model:          selected
 		messages:       messages(input)!
 		stream:         streaming
 		max_tokens:     256
@@ -186,7 +195,7 @@ fn finish_reason(value json2.Any) !string {
 	return error('Incomplete response')
 }
 
-fn measured_answer(content string, reason string, usage map[string]json2.Any) !Answer {
+fn measured_answer(selected string, content string, reason string, usage map[string]json2.Any) !Answer {
 	input := count(usage['prompt_tokens']!)!
 	output := count(usage['completion_tokens']!)!
 	// Only a length cutoff before the first token can have no assistant text.
@@ -194,14 +203,14 @@ fn measured_answer(content string, reason string, usage map[string]json2.Any) !A
 	if reason != 'length' || output != 0 || content != '' { text(content)! }
 	return Answer{
 		text:          content
-		model:         model
+		model:         selected
 		input_tokens:  input
 		output_tokens: output
 		stop_reason:   $if local_model_finish ? { reason } $else { '' }
 	}
 }
 
-fn answer(response http.Response) !Answer {
+fn answer_for(response http.Response, selected string) !Answer {
 	if response.status_code != 200 { return error('Invalid completion status') }
 	media := response.header.get(.content_type) or { '' }
 	if media.all_before(';').trim_space().to_lower() != 'application/json'
@@ -210,7 +219,7 @@ fn answer(response http.Response) !Answer {
 	}
 	data := json2.decode[map[string]json2.Any](response.body, strict: true)!
 	if member_count(response.body)! != decoded_members(data, 0)! || 'error' in data
-		|| data['model']! != json2.Any(model) || data['choices']! !is []json2.Any
+		|| data['model']! != json2.Any(selected) || data['choices']! !is []json2.Any
 		|| data['usage']! !is map[string]json2.Any {
 		return error('Invalid completion')
 	}
@@ -250,18 +259,30 @@ fn answer(response http.Response) !Answer {
 			}
 		}
 	}
-	return measured_answer(value, reason, data['usage']!.as_map())!
+	return measured_answer(selected, value, reason, data['usage']!.as_map())!
+}
+
+fn generate_for(input Prompt, selected string) !Answer {
+	$if local_model_stream ? {
+		return stream_chat(input, selected, extension.preview)!
+	}
+	request, head := chat_request_for(input, selected)!
+	response := head.exchange(request)!
+	return answer_for(response, selected)!
 }
 
 fn generate(input Prompt) !Answer {
-	$if local_model_stream ? {
-		return stream_chat(input, extension.preview)!
-	}
-	request, head := chat_request(input)!
-	response := head.exchange(request)!
-	return answer(response)!
+	return generate_for(input, model)!
+}
+
+fn generate_selected(input SelectedPrompt) !Answer {
+	return generate_for(Prompt{input.request_id, input.prompt, input.context}, input.model_id)!
 }
 
 fn main() {
-	extension.serve[Prompt, Answer](.tool, provider, generate) or { exit(1) }
+	$if local_model_choices ? {
+		extension.serve[SelectedPrompt, Answer](.tool, provider, generate_selected) or { exit(1) }
+	} $else {
+		extension.serve[Prompt, Answer](.tool, provider, generate) or { exit(1) }
+	}
 }

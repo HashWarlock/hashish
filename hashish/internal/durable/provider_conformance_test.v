@@ -13,13 +13,14 @@ fn test_provider_settings_match_pi_agent_documents() ! {
 	fixture := parse_json(raw)!.as_map()
 	assert str_field(fixture, 'revision') == '24110871cb139a4a4cfb77fcec32cc6ceb147708'
 	steps := field(fixture, 'steps').as_array()
-	assert steps.len == 41
+	assert steps.len == 65
 	root := os.join_path(os.temp_dir(), 'provider-settings-' + rand.uuid_v4())
 	defer { os.rmdir_all(root) or {} }
 	actor := 'reviewer@' + sha('reviewer')
 	mut ids := map[string]string{}
 	mut writes := 0
 	mut clears := 0
+	mut pairs := 0
 	mut resets := 0
 	for i, item in steps {
 		step := item.as_map()
@@ -43,6 +44,7 @@ fn test_provider_settings_match_pi_agent_documents() ! {
 			receipt := if action == 'set_provider' {
 				writes++
 				if str_field(args, 'provider') == '' { clears++ }
+				if 'modelId' in args { pairs++ }
 				set_provider(root, 'shop', actor, args, fn () ! {}) or { return error('set ${i}: ${err}') }
 			} else {
 				if action == 'reset' { resets++ }
@@ -57,26 +59,27 @@ fn test_provider_settings_match_pi_agent_documents() ! {
 		assert str_field(narrow, 'id') == id && str_field(narrow, 'product') == 'shop'
 		assert field(narrow, 'archived') == json2.Any(false)
 		assert field(narrow, 'revision').int() == revision
-		assert ('defaultProvider' in narrow) == ('defaultProvider' in step)
-		assert str_field(narrow, 'defaultProvider') == str_field(step, 'defaultProvider')
-		assert narrow.len == 4 + int('defaultProvider' in step)
 		assert field(view, 'revision').int() == revision
-		assert ('defaultProvider' in view) == ('defaultProvider' in step), 'Provider presence at step ${i}'
-		if 'defaultProvider' in step {
-			assert str_field(view, 'defaultProvider') == str_field(step, 'defaultProvider'), 'Choice at step ${i}'
-		}
-		// Vroom exposes this choice only through the authorized view.
+		// A provider-only choice has no model ID. Clearing omits both.
 		public_view := read(root, 'shop', id)!.as_map()
-		assert 'defaultProvider' !in public_view
-		assert public_view.len + int('defaultProvider' in step) == view.len
+		for key in ['defaultProvider', 'defaultModelId'] {
+			assert key !in public_view
+			assert (key in narrow) == (key in step) && (key in view) == (key in step)
+			if key in step {
+				assert field(narrow, key) == field(step, key), 'Lookup ${key} at step ${i}'
+				assert field(view, key) == field(step, key), 'Read ${key} at step ${i}'
+			}
+		}
+		choices := int('defaultProvider' in step) + int('defaultModelId' in step)
+		assert narrow.len == 4 + choices && view.len == public_view.len + choices
 		for key, value in public_view {
 			assert value == field(view, key)
 		}
 		for entry in field(public_view, 'entries').as_array() {
-			assert 'provider' !in entry.as_map()
+			assert 'provider' !in entry.as_map() && 'modelId' !in entry.as_map()
 		}
 	}
-	assert ids.len == 8 && writes == 14 && clears == 4 && resets == 2
+	assert ids.len == 13 && writes == 22 && clears == 5 && pairs == 6 && resets == 3
 }
 
 fn provider_timings(ns []i64) json2.Any {
@@ -91,10 +94,10 @@ fn provider_timings(ns []i64) json2.Any {
 	})
 }
 
-// Alternate two worker aliases on one SQLite room. Set includes the
+// Alternate two models on one worker and SQLite room. Set includes the
 // commit with an always-allow guard. Lookup fetches just the setting
 // and room metadata. Read reconstructs the full room including entries.
-// Request generation, output checks and sorting are outside both timers.
+// Request generation, output checks and sorting are outside all timers.
 fn test_provider_settings_benchmark() ! {
 	if os.getenv('HASHISH_PROVIDER_SETTINGS_BENCH') != '1' { return }
 	root := os.join_path(os.temp_dir(), 'provider-bench-' + rand.uuid_v4())
@@ -111,14 +114,16 @@ fn test_provider_settings_benchmark() ! {
 	mut sets := []i64{cap: 100}
 	mut reads := []i64{cap: 100}
 	mut lookups := []i64{cap: 100}
+	provider := 'worker.operations'
 	for i in 0 .. 110 {
-		provider := if i % 2 == 0 { 'worker.operations' } else { 'worker.architecture' }
+		model_id := if i % 2 == 0 { 'operations-fast' } else { 'operations-deep' }
 		args := {
 			'id': json2.Any(id)
 			'requestId': rand.uuid_v4()
 			'revision': i + 1
 			'action': 'set_provider'
 			'provider': provider
+			'modelId': model_id
 		}
 		set_timer := time.new_stopwatch()
 		receipt := set_provider(root, 'shop', actor, args, fn () ! {}) or { return error('set ${i}: ${err}') }
@@ -130,12 +135,14 @@ fn test_provider_settings_benchmark() ! {
 		result := read_with_provider(root, 'shop', id)!
 		read_ns := read_timer.elapsed().nanoseconds()
 		view := result.as_map()
-		assert lookup.as_map().len == 5
+		assert lookup.as_map().len == 6
 		assert field(lookup.as_map(), 'revision').int() == i + 2
 		assert str_field(lookup.as_map(), 'defaultProvider') == provider
+		assert str_field(lookup.as_map(), 'defaultModelId') == model_id
 		assert field(receipt.as_map(), 'revision').int() == i + 2
 		assert field(view, 'revision').int() == i + 2
 		assert str_field(view, 'defaultProvider') == provider
+		assert str_field(view, 'defaultModelId') == model_id
 		assert field(view, 'entries').as_array().len == i + 2
 		assert field(view, 'messageCount').int() == 0
 		if i >= 10 {

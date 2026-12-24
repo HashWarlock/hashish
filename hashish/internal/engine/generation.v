@@ -3,7 +3,7 @@ module engine
 import hashish.internal.contracts
 import hashish.internal.durable
 import hashish.internal.extensions
-import hashish.internal.model { Graph, ModelDeferred, ModelFailure, field, sorted_keys, str_field }
+import hashish.internal.model { Graph, ModelDeferred, ModelFailure, field, sorted_keys, str_field, strings_any, valid_model_id }
 import hashish.internal.schema
 import hashish.internal.vroom
 import json2
@@ -18,14 +18,24 @@ fn (h Harness) model_allowed(actor string, provider string) bool {
 		skill.worker.kind, skill.worker.name.starts_with('ext.model-'), skill.worker.model_interface())
 }
 
+// A missing selector is valid only for a legacy worker. Never derive a
+// model from its position in the registry or from a later room revision.
+fn (h Harness) approved_model(actor string, provider string, model_id string) bool {
+	if !h.model_allowed(actor, provider) { return false }
+	return h.broker.skills[provider].worker.allows_model(model_id)
+}
+
 fn (h Harness) model_providers(actor string) []json2.Any {
 	mut providers := []json2.Any{}
 	for name in sorted_keys(h.broker.skills.keys()) {
 		if !h.model_allowed(actor, name) { continue }
-		providers << json2.Any({
+		skill := h.broker.skills[name]
+		mut item := {
 			'name':        json2.Any(name)
-			'description': json2.Any(h.broker.skills[name].description)
-		})
+			'description': json2.Any(skill.description)
+		}
+		if skill.worker.model_ids.len > 0 { item['modelIds'] = strings_any(skill.worker.model_ids) }
+		providers << json2.Any(item)
 	}
 	return providers
 }
@@ -40,7 +50,9 @@ fn (h Harness) model_context(actor string, id string, revision int) !json2.Any {
 
 fn (h Harness) queue_generation(host Host, args map[string]json2.Any) !json2.Any {
 	provider := str_field(args, 'provider')
-	if 'retryPolicy' in args || 'maxPolls' in args || !h.model_allowed(host.actor, provider) {
+	model_id := str_field(args, 'modelId')
+	if 'retryPolicy' in args || 'maxPolls' in args || ('modelId' in args && !valid_model_id(model_id))
+		|| !h.approved_model(host.actor, provider, model_id) {
 		return error('Model provider not approved')
 	}
 	packet := h.model_context(host.actor, str_field(args, 'id'), field(args, 'revision').int())!
@@ -69,7 +81,7 @@ fn (h Harness) current_request(host Host, id string, task map[string]json2.Any) 
 	access := current.grants(user, host.actor)!
 	skills := current.map_skills(host.actor, access.workflow_only)
 	provider := str_field(task, 'provider')
-	allowed := 'vroom.generate' in skills && current.model_allowed(host.actor, provider)
+	allowed := 'vroom.generate' in skills && current.approved_model(host.actor, provider, str_field(task, 'modelId'))
 	if !allowed || user != host.user || host.actor + '@' + user != str_field(task, 'actor')
 		|| current.broker.product_id != h.broker.product_id || current.broker.pin != h.broker.pin {
 		return error('Model response authorization changed')
@@ -110,7 +122,8 @@ fn (h Harness) run_generation(host Host, id string, task_id string, info map[str
 	product := h.broker.product_id
 	actor := host.actor + '@' + host.user
 	provider := str_field(info, 'provider')
-	if str_field(info, 'actor') != actor || !h.model_allowed(host.actor, provider) {
+	model_id := str_field(info, 'modelId')
+	if str_field(info, 'actor') != actor || !h.approved_model(host.actor, provider, model_id) {
 		return error('Generation unavailable')
 	}
 	if 'waitingFor' in info {
@@ -156,6 +169,7 @@ fn (h Harness) run_generation(host Host, id string, task_id string, info map[str
 			return error('Generation context unavailable')
 		}
 		if str_field(task, 'kind') != 'generation' || str_field(task, 'provider') != provider
+			|| str_field(task, 'modelId') != model_id
 			|| !same_retry_policy(task, h.broker.skills[provider].worker.retry)
 			|| !same_poll_policy(task, h.broker.skills[provider].worker.max_polls)
 			|| str_field(task, 'policyDigest') != h.broker.pin
@@ -165,7 +179,7 @@ fn (h Harness) run_generation(host Host, id string, task_id string, info map[str
 		}
 		polling := 'deferred' in task
 		request_id := if 'maxPolls' in task { str_field(task, 'providerRequestId') } else { task_id }
-		if 'maxPolls' in task || str_field(info, 'status') == 'sleeping' {
+		if model_id != '' || 'maxPolls' in task || str_field(info, 'status') == 'sleeping' {
 			h.verify_release(host, id, task) or {
 				phase.fail(false)!
 				return error('Generation worker authorization changed')
@@ -194,11 +208,13 @@ fn (h Harness) run_generation(host Host, id string, task_id string, info map[str
 			timings.preview(timer)
 			progress.finish('success')!
 		}
-		reply := h.invoke(Host{ ...host, model_turn: true, model_poll: polling, preview: publish, first_delta: first_delta }, provider, {
+		mut input := {
 			'requestId': json2.Any(request_id)
 			'prompt':    field(task, 'prompt')
 			'context':   packet
-		}) or {
+		}
+		if model_id != '' { input['modelId'] = model_id }
+		reply := h.invoke(Host{ ...host, model_turn: true, model_poll: polling, preview: publish, first_delta: first_delta }, provider, input) or {
 			// A rejected prefix is terminal, even if a subsequent check
 			// would pass. A transport failure may still be retried.
 			if err is extensions.PreviewDenied {

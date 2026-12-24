@@ -6,7 +6,7 @@ The [Vroom adapter](../../hashish/internal/durable/follow_up.v) uses the planner
 
 ## Queue a follow-up
 
-Choose **Queue follow-up** on one of your active model tasks. Enter a question and submit it. The provider stays fixed. You can add another question to the end of the chain or use **Withdraw follow-up** while a question is waiting. Withdrawing a question also withdraws its successors. An unsent draft stays with its original task.
+Choose **Queue follow-up** on one of your active model tasks. Enter a question and submit it. The provider and model ID stay fixed. You can add another question to the end of the chain or use **Withdraw follow-up** while a question is waiting. Withdrawing a question also withdraws its successors. An unsent draft stays with its original task.
 
 For the CLI, submit a JSON file with `hashish vroom generate turn.json`. Use the current room revision, the preceding generation’s task ID and a fresh request UUID. Here is a synthetic example.
 
@@ -25,7 +25,7 @@ The receipt includes `taskId` and `afterTaskId`. Retry a lost receipt with the s
 
 ### What the room records
 
-* The broker requires generation access and the approved provider. Both tasks must belong to the same room, actor and signed-in user, with matching approval and retry policies. Each active generation accepts one direct successor. The room limit is 32 active tasks, including waiting work.
+* The broker requires generation access, an approved provider and, for workers with a model list, an approved `modelId`. Both tasks must belong to the same room, actor and signed-in user, with matching approval and retry policies. Each active generation accepts one direct successor. The room limit is 32 active tasks, including waiting work.
 * Admission writes a task and a `queue` event. **Room readers can see the task and its prompt.** The event has no message and consumes no message ordinal. Queued text stays out of history searches, summaries and model inputs. Each dependency uses a single-item inbox scoped to that room. Its submission ID is the admission revision.
 * A retry leaves the chain waiting. A final failure or abort withdraws descendants in the same transaction. A committed answer sets only the direct successor’s `readyRevision`. A preview can never release a question.
 * Before placement, the worker checks the original context and approved policy, reconstructs context exactly through the answer and verifies current identity and access. That answer must fit in the packet. A later edit cannot enter the frozen conversation. Changed approval or invalid context can decline the task before it spends a provider attempt.

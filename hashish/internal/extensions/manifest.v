@@ -1,7 +1,7 @@
 module extensions
 
 import hashish.internal.contracts
-import hashish.internal.model { field, plan_id, registry_entries, sorted_keys, str_field, strings_any, valid_digest }
+import hashish.internal.model { field, plan_id, registry_entries, sorted_keys, str_field, strings_any, valid_digest, valid_model_id }
 import hashish.internal.schema
 import json2
 
@@ -18,6 +18,26 @@ pub:
 	context_window  int
 	max_polls       int
 	cancel_deferred bool
+	model_ids       []string
+}
+
+fn approved_model_ids(value json2.Any) ![]string {
+	if value !is []json2.Any || value.as_array().len !in 1 .. 33 {
+		return error('Expected 1 to 32 approved model IDs')
+	}
+	mut ids := []string{}
+	for item in value.as_array() {
+		if item !is string || !valid_model_id(item.str()) || item.str() in ids {
+			return error('Invalid or duplicate model ID')
+		}
+		ids << item.str()
+	}
+	return ids
+}
+
+// The empty selector belongs only to the legacy three-field interface.
+pub fn (worker Manifest) allows_model(id string) bool {
+	return contracts.model_grant(worker.model_ids.len, id != '', id in worker.model_ids && valid_model_id(id))
 }
 
 // The harness schema validates the protocol number, types and closed shape.
@@ -59,10 +79,11 @@ pub fn registry(policy map[string]json2.Any, tools []string, chains []string) !m
 			}
 			cancel_deferred = value.bool()
 		}
-		worker := Manifest{name, kind, input, output, digest, retry, window, polls, cancel_deferred}
+		ids := if value := data['modelIds'] { approved_model_ids(value)! } else { []string{} }
+		worker := Manifest{name, kind, input, output, digest, retry, window, polls, cancel_deferred, ids}
 		// A malformed model declaration must not fall back to ordinary tool
 		// execution, which would skip model-specific credential checks.
-		if (name.starts_with('ext.model-') || window != 0) && !worker.model_interface() {
+		if (name.starts_with('ext.model-') || window != 0 || ids.len > 0) && !worker.model_interface() {
 			return error('Expected an approved model interface: ' + name)
 		}
 		if 'retry' in data {
@@ -110,7 +131,10 @@ pub fn fields_schema(fields map[string]json2.Any) map[string]json2.Any {
 // and closed field signatures. No other tool can receive a Vroom packet.
 pub fn (worker Manifest) model_interface() bool {
 	return worker.name.starts_with('ext.model-') && worker.name.len > 'ext.model-'.len
-		&& worker.kind == 'tool' && worker.input.len == 3
+		&& worker.kind == 'tool'
+		&& ((worker.model_ids.len == 0 && worker.input.len == 3)
+		|| (worker.model_ids.len in 1 .. 33 && worker.input.len == 4
+		&& str_field(worker.input, 'modelId') == 'string'))
 		&& (worker.output.len == 4
 		|| (worker.output.len == 5 && str_field(worker.output, 'stopReason') == 'string'))
 		&& str_field(worker.input, 'requestId') == 'string'

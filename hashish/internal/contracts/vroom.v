@@ -143,3 +143,16 @@ pub fn provider_setting(read bool, write bool, generate bool, run bool, clear bo
 	if !read || !write || !generate || !run { return false }
 	return clear || offered
 }
+
+// Legacy workers accept no model selector. A worker with an explicit
+// registry requires the caller to name an exact approved ID even if only
+// one choice is available.
+pub fn model_grant(registered int, supplied bool, matched bool) bool
+	ensures
+		result == ((registered == 0 && !supplied && !matched)
+			|| (registered >= 1 && registered <= 32 && supplied && matched))
+{
+	if registered == 0 { return !supplied && !matched }
+	if registered < 1 || registered > 32 { return false }
+	return supplied && matched
+}

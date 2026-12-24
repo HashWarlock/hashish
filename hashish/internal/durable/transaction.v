@@ -127,8 +127,10 @@ fn fork(root string, product string, entry map[string]json2.Any, mut summary map
 	source := chord.select_at(root, product, source_id, source_revision,
 		['summary', 'pins', manifest_key, 'context-summary', default_provider_key])!
 	mut parent := checked_summary(source, product)!
-	provider := saved_provider(source)!
-	if provider != '' { put[default_provider_key] = provider }
+	if default_provider_key in source.docs {
+		saved_provider(source)!
+		put[default_provider_key] = field(source.docs, default_provider_key)
+	}
 	ensure_attention(root, product, mut parent)!
 	if number(field(parent, 'answerRevision'))! > 0 { summary['answerRevision'] = 1 }
 	depth := field(parent, 'forkDepth').int()
@@ -221,7 +223,7 @@ fn write_attempt(root string, product string, actor string, args map[string]json
 	for key, value in args {
 		// Settings and file bodies belong only to their versioned documents.
 		// The request fingerprint still covers them to reject altered retries.
-		if action == 'set_provider' && key == 'provider' { continue }
+		if action == 'set_provider' && key in ['provider', 'modelId'] { continue }
 		if key !in ['id', 'content', 'edits', 'comments'] { entry[key] = value }
 	}
 	entry['actor'] = actor
@@ -241,7 +243,14 @@ fn write_attempt(root string, product string, actor string, args map[string]json
 		'message' {}
 		'set_provider' {
 			provider := str_field(args, 'provider')
-			if provider != '' { put[default_provider_key] = provider }
+			if 'modelId' in args {
+				put[default_provider_key] = {
+					'provider': field(args, 'provider')
+					'modelId':  field(args, 'modelId')
+				}
+			} else if provider != '' {
+				put[default_provider_key] = provider
+			}
 			guard()!
 		}
 		'compact' {

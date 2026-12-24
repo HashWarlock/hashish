@@ -292,3 +292,34 @@ fn test_retry_registry_requires_approved_model_signature_and_closed_policy() ! {
 		}
 	}
 }
+
+fn test_model_selection_is_bound_to_the_approved_registry_and_tool_contract() ! {
+	c := load_catalog(os.join_path(@VMODROOT, 'examples', 'dispatch'))!
+	source := model_candidate.replace('RETRY', retry_settings)
+	registry := source.replace('"input":{', '"modelIds":["team/fast","team/review:v2"],"input":{"modelId":"string",')
+	b := new_broker(c, extension_policy(registry)!)!
+	ask := b.authorize('worker', 'ask')!
+	assert ask.worker.model_ids == ['team/fast', 'team/review:v2']
+	assert encode(b.contract('worker')).contains('team/review:v2')
+	assert !encode(b.contract('other')).contains('team/review:v2')
+	legacy := new_broker(c, extension_policy(source)!)!
+	changed := new_broker(c, extension_policy(registry.replace('review:v2', 'review:v3'))!)!
+	assert b.pin != legacy.pin && b.pin != changed.pin
+	secret_label := registry.replace('team/review:v2', 'password:fixture')
+	if _ := new_broker(c, extension_policy(secret_label)!) {
+		assert false, 'Credential marker entered the approved model list'
+	} else {
+		assert err.msg() == 'Model identifier contains a potential credential'
+	}
+	mut input := parse_json('{"requestId":"id","prompt":"Hello","context":{}}')!.as_map()
+	if _ := ask.validate_args(input) { assert false, 'Missing model ID' }
+	for id in ask.worker.model_ids {
+		input['modelId'] = id
+		ask.validate_args(input)!
+		if _ := legacy.authorize('worker', 'ask')!.validate_args(input) { assert false }
+	}
+	for id in ['', 'team/review', 'Team/fast', 'team/review:v3', 'team/review:v2 '] {
+		input['modelId'] = id
+		if _ := ask.validate_args(input) { assert false, 'Unapproved model ID: ' + id }
+	}
+}

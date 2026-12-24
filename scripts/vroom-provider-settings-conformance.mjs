@@ -51,7 +51,9 @@ async function runtime() {
 
 const {SessionImpl,MemoryStorage,agent,UserEntry,ResetEntry,context}=await runtime();
 // Install only the harness's agent document hook. No tasks, tools or
-// extensions run. The alias identifies one synthetic model per worker.
+// extensions run. Pi requires a model ID. Only legacy provider-only
+// examples use this reserved fixture ID, omitted on projection to Vroom.
+const implicit='fixture';
 class SettingsSession extends SessionImpl {
   conversationCreated(tx,record) { return agent.createAgent(tx,record); }
 }
@@ -65,14 +67,13 @@ async function current(id) {
   const resolved=agent.resolveAgent(state,{installed:()=>[]},settings,error=>{ throw error; });
   assert.deepEqual(resolved.model,state.model);
   assert.equal(Object.hasOwn(resolved,'model'),Object.hasOwn(state,'model'));
-  if(resolved.model!==undefined) assert.equal(resolved.model.modelId,'fixture');
-  return resolved.model?.provider;
+  return resolved.model;
 }
 
 // Only user messages serve as fork points. Use Vroom revisions to name
 // those boundaries, independent of Pi's internal entry and commit IDs.
 async function step(room,input) {
-  const {action,provider,message}=input;
+  const {action,provider,modelId,message}=input;
   if(action==='create' || action==='fork') {
     assert.ok(!rooms.has(room));
     const {id}=await session.commit(tx=>action==='create' ? tx.createConversation(ownerless)
@@ -84,8 +85,9 @@ async function step(room,input) {
   if(action==='set_provider' || action==='read') {
     // Omitted or undefined leaves the model alone. Vroom reads instead of
     // submitting a partial write. An explicit empty alias represents null.
+    assert.notEqual(modelId,implicit);
     const change=action==='read' ? {model:undefined} :
-      {model:provider==='' ? null : {provider,modelId:'fixture'}};
+      {model:provider==='' ? null : {provider,modelId:modelId??implicit}};
     await session.commit(tx=>agent.configure(tx,id,change),context);
   } else if(action==='message' || action==='reset') {
     const model=message===undefined ? {} : {model:[{role:'user',content:message,timestamp:now()}]};
@@ -96,10 +98,15 @@ async function step(room,input) {
   if(action!=='read') target.revision++;
   const choice=await current(id);
   target.choice=choice;
-  steps.push({room,input,revision:target.revision,...(choice===undefined?{}:{defaultProvider:choice})});
+  const row={room,input,revision:target.revision};
+  if(choice!==undefined) {
+    row.defaultProvider=choice.provider;
+    if(choice.modelId!==implicit) row.defaultModelId=choice.modelId;
+  }
+  steps.push(row);
   return target.revision;
 }
-const set=(room,provider)=>step(room,{action:'set_provider',provider});
+const set=(room,provider,modelId)=>step(room,{action:'set_provider',provider,modelId});
 const mark=(room,message)=>step(room,{action:'message',message});
 const unchanged=room=>step(room,{action:'read'});
 const fork=(room,sourceId,sourceRevision)=>step(room,{action:'fork',title:room,sourceId,sourceRevision});
@@ -142,7 +149,35 @@ try {
 
   // Revisit every room after writes to parents, children and siblings.
   for(const [room,target] of rooms) {
-    assert.equal(await current(target.id),target.choice);
+    assert.deepEqual(await current(target.id),target.choice);
+    await unchanged(room);
+  }
+
+  // Preserve all legacy views above. A choice on the same worker can
+  // replace only the model, or drop it to return to worker selection.
+  const studio='studio', fast='operations-fast', deep='operations-deep';
+  await step(studio,{action:'create',title:studio});
+  await set(studio,first,fast);
+  const speed=await mark(studio,'Quick review');
+  await set(studio,first,deep);
+  await unchanged(studio);
+  await step(studio,{action:'reset'});
+  const detail=await mark(studio,'Detailed review');
+  await set(studio,second,deep);
+  const transfer=await mark(studio,'Same ID on a different worker');
+  await set(studio,first);
+  const automatic=await mark(studio,'Let the worker select');
+  await set(studio,first,deep);
+  await set(studio,'');
+  await fork('speed',studio,speed);
+  await fork('detail',studio,detail);
+  await fork('transfer',studio,transfer);
+  await fork('automatic',studio,automatic);
+  await set('speed',first,deep);
+  await set('detail',first,fast);
+  for(const room of [studio,'speed','detail','transfer','automatic']) {
+    const target=rooms.get(room);
+    assert.deepEqual(await current(target.id),target.choice);
     await unchanged(room);
   }
 } finally {

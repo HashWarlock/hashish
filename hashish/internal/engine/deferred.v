@@ -10,7 +10,7 @@ fn (h Harness) generation_hooks(host Host, id string) durable.GenerationHooks {
 		authorize: fn [h, host, id] (task map[string]json2.Any) !bool {
 			provider := str_field(task, 'provider')
 			if !h.current_request(host, id, task)! { return false }
-			if !h.model_allowed(host.actor, provider) { return error('Model activation unavailable') }
+			if !h.approved_model(host.actor, provider, str_field(task, 'modelId')) { return error('Model activation unavailable') }
 			worker := h.broker.skills[provider].worker
 			return same_retry_policy(task, worker.retry) && same_poll_policy(task, worker.max_polls)
 		}
@@ -28,7 +28,7 @@ fn (h Harness) cancel_deferred(host Host, id string, task map[string]json2.Any) 
 	worker := skill.worker
 	if !worker.cancel_deferred { return }
 	span := host.trace.start(host.actor, 'vroom.cancel_deferred', '') or { return }
-	if h.broker.pin != str_field(task, 'policyDigest') || !h.model_allowed(host.actor, provider)
+	if h.broker.pin != str_field(task, 'policyDigest') || !h.approved_model(host.actor, provider, str_field(task, 'modelId'))
 		|| !same_retry_policy(task, worker.retry)
 		|| !same_poll_policy(task, worker.max_polls)
 		|| !contracts.extension_scope(valid_principal(host.user), host.user == host.trace.user,

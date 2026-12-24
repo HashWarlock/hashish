@@ -16,7 +16,7 @@ const complete_stream = first_event + next_event + stop_event + usage_event + en
 
 fn test_stream_request_keeps_fixed_model_and_network_limits() ! {
 	id := 'd7f72a44-a6f0-4c0b-a7e8-ac25c182d0c6'
-	request := model_request(Prompt{id, 'Test', {}}, true)!
+	request := request_for(Prompt{id, 'Test', {}}, model, true)!
 	assert request.url == 'http://127.0.0.1:' + port.str() + '/v1/chat/completions'
 	assert (request.header.get(.accept) or { '' }) == 'text/event-stream'
 	assert (request.header.get_custom('Idempotency-Key') or { '' }) == id
@@ -349,5 +349,31 @@ fn test_verified_error_cannot_become_a_preview_or_interrupted_retry() ! {
 		if _ := extension.respond[Prompt, Answer](worker_request, .tool, provider, run) {
 			assert false, 'Partial HTTP error became an interruption'
 		}
+	}
+}
+
+fn test_every_event_is_bound_to_the_requested_model_before_forwarding() ! {
+	chosen := 'qwen3:1.7b'
+	mut stream := CompletionStream{
+		selected: chosen
+		forward: fn [chosen] (_ string, id string, _ string) ! { assert id == chosen }
+	}
+	stream.wire(stream_head.bytes(), u64(stream_head.len))!
+	stream.body(complete_stream.replace(model, chosen).bytes(), 200)!
+	assert stream.finish()!.model == chosen
+	for event in [first_event, next_event, stop_event, usage_event] {
+		mut mismatch := CompletionStream{
+			selected: chosen
+			forward: fn [chosen] (_ string, id string, _ string) ! { assert id == chosen }
+		}
+		mismatch.wire(stream_head.bytes(), u64(stream_head.len))!
+		prefix := complete_stream.all_before(event).replace(model, chosen)
+		if prefix.len > 0 { mismatch.body(prefix.bytes(), 200)! }
+		before := mismatch.deltas
+		mismatch.body(event.bytes(), 200) or {
+			assert mismatch.deltas == before
+			continue
+		}
+		assert false, 'Mismatched model in stream'
 	}
 }

@@ -90,6 +90,13 @@ pub fn pending(root string, product string, actor string, limit int) ![]json2.An
 	return discover(root, product, actor, limit, false, [], '')!
 }
 
+// Aliases cannot contain a slash. Preserve the legacy bare alias only
+// for workers without a model selector, even on a mixed-version queue.
+pub fn queue_model(provider string, model_id string) string {
+	if model_id == '' { return provider }
+	return provider + '/' + model_id
+}
+
 // Filter generations before choosing the oldest tasks. Revoked providers
 // cannot crowd out newer runnable work. An empty list permits checks only.
 pub fn pending_for(root string, product string, actor string, limit int, allowed_providers []string) ![]json2.Any {
@@ -122,6 +129,8 @@ fn discover(root string, product string, actor string, limit int, restrict_provi
 	validate_scope(product)!
 	validate_actor(actor)!
 	if limit < 1 || limit > 100 { return error('Expected a Vroom task limit of 1 to 100') }
+	mut allowed := map[string]bool{}
+	for key in allowed_providers { allowed[key] = true }
 	mut queue := []Candidate{}
 	now := time.now().unix_milli()
 	snapshots := if room == '' {
@@ -138,8 +147,11 @@ fn discover(root string, product string, actor string, limit int, restrict_provi
 			task := stored_task(tasks, id)!
 			if str_field(task, 'actor') != actor { continue }
 			kind := if str_field(task, 'kind') == 'generation' { 'generation' } else { 'check' }
-			if kind == 'generation' && restrict_providers && str_field(task, 'provider') !in allowed_providers {
-				continue
+			if kind == 'generation' && restrict_providers {
+				provider := str_field(task, 'provider')
+				if !valid_name(provider) || queue_model(provider, str_field(task, 'modelId')) !in allowed {
+					continue
+				}
 			}
 			if 'waitingFor' in task && 'readyRevision' !in task { continue }
 			if claim_decision(task, true, now)! !in [1, 2] { continue }

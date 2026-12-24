@@ -65,7 +65,7 @@ fn (h Harness) invoke_extension(host Host, operation string, worker Manifest, ar
 fn invoke_model_or_worker(host Host, worker Manifest, input map[string]json2.Any) !json2.Any {
 	if host.model_poll {
 		if !host.model_turn { return error('Generation lease required') }
-		return worker.poll(str_field(input, 'requestId'), host.preview, host.first_delta)!
+		return worker.poll_model(str_field(input, 'requestId'), str_field(input, 'modelId'), host.preview, host.first_delta)!
 	}
 	return execute_worker(worker, input, host.model_turn, host.preview, host.first_delta)!
 }

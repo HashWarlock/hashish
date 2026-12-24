@@ -15,7 +15,7 @@ At widths up to 700 CSS pixels, the dashboard shows one panel above the chat bar
 | `select Dispatch Components` | Select a panel by product and name |
 | `summary` or `details` | Read the current panel in chat |
 | `open` | Open the selected room, metric or product with your current permissions |
-| `/model` | List approved providers for the selected Vroom and review its shared default |
+| `/model` | List approved models for the selected Vroom and review its shared default |
 | `add tile` or `add Billing` | List available tiles or add one to the saved layout |
 | `theme midnight` | Save a theme change |
 | `map` | Return to the product map |
@@ -42,14 +42,14 @@ Speech recognition needs a supported browser, a secure context and microphone ac
 
 On a signed-in dashboard, swipe to a Vroom panel or select its tile. Choose an individual room such as **Weekend handoffs**. If necessary, type `add Weekend handoffs` to place the panel on your dashboard.
 
-1. Type `/model` to see the current default and a numbered list of approved providers for the selected product.
-2. Type `model 2` to propose the second provider. Check the product, room, revision and provider in the reply. Type `model cancel` to discard it.
-3. Type `model confirm` to save the choice for everyone using this Vroom. On a phone, type `open` and choose **Ask model** to review the preselected provider. No prompt is sent until you submit it.
+1. Type `/model` to see the current default and a numbered list of approved choices for the selected product. A worker that offers several models has a row for each, such as `review_choice / qwen3:0.6b` and `review_choice / qwen3:1.7b`.
+2. Type `model 2` to propose the second choice. Check the product, room, revision, provider and model ID in the reply. Type `model cancel` to discard it.
+3. Type `model confirm` to save the choice for everyone using this Vroom. On a phone, type `open` and choose **Ask model** to review the preselected choice. No prompt is sent until you submit it.
 4. To remove the preference, type `model`, `model clear`, then `model confirm`. You can omit the leading slash on all these commands.
 
 Numbers refer to the displayed list. Switching panels, sending an unrelated command, closing chat or refreshing the list cancels a proposal. After a conflict or missing reply, type `model` again to check what was saved. Each voice command still requires you to review the text and submit it.
 
-New prompts use the selected default if it is available to you. A withdrawn choice requires a manual selection. Existing drafts keep their own choice and follow-ups keep the parent task’s provider. A room without a preference preselects its only approved provider when exactly one is available. If there are several, choose one in **Ask model**.
+New prompts use the selected default if it is available to you. A withdrawn choice requires a manual selection. Existing drafts keep their own choice and follow-ups keep the parent task’s provider and model ID. A room without a preference preselects a model when exactly one choice is available. If there are several, choose one in **Ask model**.
 
 The [session module](../../cmd/vroom_session/choices.v) resolves the prompt selection and confirmation in V. The dashboard stores only personal layout data. Shared settings follow the [Vroom’s revision and product permissions](../durable.md#shared-model-provider).
 

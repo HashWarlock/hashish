@@ -31,6 +31,29 @@ With the updated [local worker](../extensions/local-model/README.md#provider-err
 
 Submission records the prompt and a task. Its ID is the request UUID. To run just that task, use `hashish vroom run <id> <task-id>`. A retry of the same submission must use the same request and unchanged evidence and policy. Do not include credentials in requests. Treat replies as untrusted suggestions and record approved decisions through cases.
 
+## Choose a model on one worker
+
+Build [ext.model-choice](../extensions/local-model/README.md#offer-two-models-on-one-worker) and merge [model-choices.json](model-choices.json) following the same approval steps. If you keep both examples, include shared grants such as `vroom.generate` just once. The product can now use two models on the same local worker.
+
+Open a room panel in the dashboard and type `/model`. Find `review_choice / qwen3:1.7b` in the numbered list, enter `model` followed by its number and review the room and revision. Enter `model confirm` to save the default, then `open` to inspect **Ask model**. No model runs until a prompt is submitted.
+
+For the CLI, use the current room revision and a new request ID in a file for `hashish vroom generate`. Include the approved pair explicitly, even if it matches the room preference.
+
+```json
+{
+  "id": "a7accbea-b029-4701-a1cb-bb1e335c67b4",
+  "revision": 8,
+  "requestId": "e2733017-e012-4b1b-b3a7-1084107ba957",
+  "provider": "review_choice",
+  "modelId": "qwen3:1.7b",
+  "prompt": "Which dispatch handoffs still need an owner?"
+}
+```
+
+A worker with no `modelIds` declaration still accepts the original request shape. Omit `modelId` in that case.
+
+## Related examples
+
 For a synthetic worker that finishes on a later invocation, try the [deferred model example](../../docs/vroom/deferred.md) and its [registry fragment](deferred-model.json).
 
 For answers cut short by a model limit, enable [completion signals](../../docs/vroom/completions.md). The dashboard identifies limited replies and warns when reported prompt usage suggests missing context.
