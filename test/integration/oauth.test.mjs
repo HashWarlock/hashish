@@ -16,13 +16,14 @@ import { exerciseMap } from './map.mjs';
 
 const run = promisify(execFile);
 const cli = resolve('bin/hashish');
+const suiteSeconds = 480;
 const read = name => JSON.parse(readFileSync(name, 'utf8'));
 const secrets = /fixture-token|fixture-device|fixture-subject/;
 
 test('signed-in workflow, scoped MCP access, telemetry, revocation and logout', {
   // Aggregate budget includes worker builds, the full map exercise and
   // cleanup. Individual commands and HTTP requests have separate deadlines.
-  timeout: 480000, skip: process.platform !== 'linux',
+  timeout: suiteSeconds * 1000, skip: process.platform !== 'linux',
 }, async t => {
   const home = mkdtempSync(join(tmpdir(), 'hashstack-login-'));
   const root = join(home, 'dispatch');
@@ -70,8 +71,10 @@ test('signed-in workflow, scoped MCP access, telemetry, revocation and logout', 
       }
       if (req.url === '/token' && params.get('device_code') === device
           && params.get('grant_type') === 'urn:ietf:params:oauth:grant-type:device_code') {
+        // Worker compilation and browser checks share the same synthetic
+        // session. Test explicit revocation and logout before it expires.
         return reply({ token_type: 'Bearer',
-          access_token: peer ? 'fixture-token-peer' : 'fixture-token', expires_in: 420 });
+          access_token: peer ? 'fixture-token-peer' : 'fixture-token', expires_in: suiteSeconds + 60 });
       }
       reply({}, 400);
     });
