@@ -95,3 +95,13 @@ test('read positions ignore stale tabs, previews, future entries and earlier ans
   assert.equal(merge(8,2,1,8,9,0,0),-1);
   for (const state of [2,3]) assert.equal(merge(8,2,state,8,8,0,0),state);
 });
+
+test('completion notices keep the context advisory separate from the provider stop reason',()=>{
+  const {completion_notice:notice}=runInNewContext(src+'\n;globalThis.VroomPanes',{atob});
+  assert.equal(notice(false,false,false),0);
+  assert.equal(notice(false,true,false),1);
+  assert.equal(notice(true,false,false),2);
+  assert.equal(notice(true,true,false),3);
+  assert.equal(notice(true,false,true),4);
+  assert.equal(notice(true,true,true),5);
+});

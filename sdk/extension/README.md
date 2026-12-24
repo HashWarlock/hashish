@@ -11,6 +11,10 @@ See the [score worker](../../examples/extensions/custom-tool/main.v) for a compl
 
 Hashish supplies the product ID to a connector and the scoped metrics snapshot to an exporter. A tool receives its validated arguments. The broker and host enforce registration, approval and schema checks. Workers run with the host account's OS permissions. Only install reviewed code.
 
+## Reporting model completion
+
+The [local model example](../../examples/extensions/local-model/main.v) shows how to build a worker that reports a final `stopReason`. Review the [manifest and output contract](../../docs/vroom/completions.md) before enabling that field. A worker must never set the host's overflow advisory.
+
 ## Reporting model failures
 
 An approved `ext.model-*` tool can return `extension.model_http_error(status)` after observing HTTP 400 through 599, or `extension.model_interrupted()` after a transport interruption. Never infer either result from provider text. Use an ordinary error for malformed data, unsupported content, redirects or failed validation.

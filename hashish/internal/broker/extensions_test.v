@@ -153,6 +153,40 @@ fn test_retry_policy_is_reviewed_with_the_model_and_never_an_argument() ! {
 	assert legacy.authorize('worker', 'ask')!.worker.retry.len == 0
 }
 
+fn test_model_window_and_completion_signature_require_independent_approval() ! {
+	c := load_catalog(os.join_path(@VMODROOT, 'examples', 'dispatch'))!
+	plain := model_candidate.replace('RETRY', retry_settings)
+	extended := plain.replace('"output":{', '"output":{"stopReason":"string",')
+	original := new_broker(c, extension_policy(plain)!)!
+	mut pins := []string{}
+	for source in [plain, extended] {
+		for window in [0, 4096, 8192] {
+			config := if window == 0 {
+				source
+			} else {
+				source.replace('"protocol":1,', '"protocol":1,"contextWindow":' + window.str() + ',')
+			}
+			reviewed := new_broker(c, extension_policy(config)!)!
+			assert reviewed.pin !in pins
+			pins << reviewed.pin
+			ask := reviewed.authorize('worker', 'ask')!
+			assert ask.worker.digest == sha('fixture')
+			assert ask.worker.context_window == window
+			assert ('stopReason' in ask.worker.output) == (source == extended)
+			// Reviewed settings and result fields never become caller inputs.
+			assert reviewed.contract('worker') == original.contract('worker')
+			mut input := parse_json('{"requestId":"id","prompt":"Hello","context":{}}')!.as_map()
+			ask.validate_args(input)!
+			for key, value in {'contextWindow': json2.Any(4096), 'stopReason': json2.Any('length')} {
+				input[key] = value
+				if _ := ask.validate_args(input) { assert false, key }
+				input.delete(key)
+			}
+		}
+	}
+	assert pins[0] == original.pin
+}
+
 fn test_retry_registry_requires_approved_model_signature_and_closed_policy() ! {
 	c := load_catalog(os.join_path(@VMODROOT, 'examples', 'dispatch'))!
 	source := model_candidate.replace('RETRY', retry_settings)

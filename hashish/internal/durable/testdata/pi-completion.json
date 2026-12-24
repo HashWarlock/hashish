@@ -1,0 +1,2369 @@
+{
+  "revision": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "cases": [
+    {
+      "reason": "stop",
+      "input": 0,
+      "cacheRead": 0,
+      "output": 1,
+      "window": 0,
+      "text": "Ready.",
+      "overflow": false,
+      "answer": true
+    },
+    {
+      "reason": "length",
+      "input": 0,
+      "cacheRead": 0,
+      "output": 0,
+      "window": 0,
+      "text": "",
+      "overflow": false,
+      "answer": true
+    },
+    {
+      "reason": "length",
+      "input": 0,
+      "cacheRead": 0,
+      "output": 1,
+      "window": 0,
+      "text": "Cut short",
+      "overflow": false,
+      "answer": true
+    },
+    {
+      "reason": "stop",
+      "input": 1,
+      "cacheRead": 0,
+      "output": 1,
+      "window": 0,
+      "text": "Ready.",
+      "overflow": false,
+      "answer": true
+    },
+    {
+      "reason": "length",
+      "input": 1,
+      "cacheRead": 0,
+      "output": 0,
+      "window": 0,
+      "text": "",
+      "overflow": false,
+      "answer": true
+    },
+    {
+      "reason": "length",
+      "input": 1,
+      "cacheRead": 0,
+      "output": 1,
+      "window": 0,
+      "text": "Cut short",
+      "overflow": false,
+      "answer": true
+    },
+    {
+      "reason": "stop",
+      "input": 171,
+      "cacheRead": 85,
+      "output": 1,
+      "window": 0,
+      "text": "Ready.",
+      "overflow": false,
+      "answer": true
+    },
+    {
+      "reason": "length",
+      "input": 171,
+      "cacheRead": 85,
+      "output": 0,
+      "window": 0,
+      "text": "",
+      "overflow": false,
+      "answer": true
+    },
+    {
+      "reason": "length",
+      "input": 171,
+      "cacheRead": 85,
+      "output": 1,
+      "window": 0,
+      "text": "Cut short",
+      "overflow": false,
+      "answer": true
+    },
+    {
+      "reason": "stop",
+      "input": 6666667,
+      "cacheRead": 3333333,
+      "output": 1,
+      "window": 0,
+      "text": "Ready.",
+      "overflow": false,
+      "answer": true
+    },
+    {
+      "reason": "length",
+      "input": 6666667,
+      "cacheRead": 3333333,
+      "output": 0,
+      "window": 0,
+      "text": "",
+      "overflow": false,
+      "answer": true
+    },
+    {
+      "reason": "length",
+      "input": 6666667,
+      "cacheRead": 3333333,
+      "output": 1,
+      "window": 0,
+      "text": "Cut short",
+      "overflow": false,
+      "answer": true
+    },
+    {
+      "reason": "stop",
+      "input": 0,
+      "cacheRead": 0,
+      "output": 1,
+      "window": 1,
+      "text": "Ready.",
+      "overflow": false,
+      "answer": true
+    },
+    {
+      "reason": "length",
+      "input": 0,
+      "cacheRead": 0,
+      "output": 0,
+      "window": 1,
+      "text": "",
+      "overflow": false,
+      "answer": true
+    },
+    {
+      "reason": "length",
+      "input": 0,
+      "cacheRead": 0,
+      "output": 1,
+      "window": 1,
+      "text": "Cut short",
+      "overflow": false,
+      "answer": true
+    },
+    {
+      "reason": "stop",
+      "input": 1,
+      "cacheRead": 0,
+      "output": 1,
+      "window": 1,
+      "text": "Ready.",
+      "overflow": false,
+      "answer": true
+    },
+    {
+      "reason": "length",
+      "input": 1,
+      "cacheRead": 0,
+      "output": 0,
+      "window": 1,
+      "text": "",
+      "overflow": true,
+      "answer": true
+    },
+    {
+      "reason": "length",
+      "input": 1,
+      "cacheRead": 0,
+      "output": 1,
+      "window": 1,
+      "text": "Cut short",
+      "overflow": false,
+      "answer": true
+    },
+    {
+      "reason": "stop",
+      "input": 2,
+      "cacheRead": 0,
+      "output": 1,
+      "window": 1,
+      "text": "Ready.",
+      "overflow": true,
+      "answer": true
+    },
+    {
+      "reason": "length",
+      "input": 2,
+      "cacheRead": 0,
+      "output": 0,
+      "window": 1,
+      "text": "",
+      "overflow": true,
+      "answer": true
+    },
+    {
+      "reason": "length",
+      "input": 2,
+      "cacheRead": 0,
+      "output": 1,
+      "window": 1,
+      "text": "Cut short",
+      "overflow": false,
+      "answer": true
+    },
+    {
+      "reason": "stop",
+      "input": 48,
+      "cacheRead": 24,
+      "output": 1,
+      "window": 73,
+      "text": "Ready.",
+      "overflow": false,
+      "answer": true
+    },
+    {
+      "reason": "length",
+      "input": 48,
+      "cacheRead": 24,
+      "output": 0,
+      "window": 73,
+      "text": "",
+      "overflow": false,
+      "answer": true
+    },
+    {
+      "reason": "length",
+      "input": 48,
+      "cacheRead": 24,
+      "output": 1,
+      "window": 73,
+      "text": "Cut short",
+      "overflow": false,
+      "answer": true
+    },
+    {
+      "reason": "stop",
+      "input": 49,
+      "cacheRead": 24,
+      "output": 1,
+      "window": 73,
+      "text": "Ready.",
+      "overflow": false,
+      "answer": true
+    },
+    {
+      "reason": "length",
+      "input": 49,
+      "cacheRead": 24,
+      "output": 0,
+      "window": 73,
+      "text": "",
+      "overflow": true,
+      "answer": true
+    },
+    {
+      "reason": "length",
+      "input": 49,
+      "cacheRead": 24,
+      "output": 1,
+      "window": 73,
+      "text": "Cut short",
+      "overflow": false,
+      "answer": true
+    },
+    {
+      "reason": "stop",
+      "input": 50,
+      "cacheRead": 24,
+      "output": 1,
+      "window": 73,
+      "text": "Ready.",
+      "overflow": true,
+      "answer": true
+    },
+    {
+      "reason": "length",
+      "input": 50,
+      "cacheRead": 24,
+      "output": 0,
+      "window": 73,
+      "text": "",
+      "overflow": true,
+      "answer": true
+    },
+    {
+      "reason": "length",
+      "input": 50,
+      "cacheRead": 24,
+      "output": 1,
+      "window": 73,
+      "text": "Cut short",
+      "overflow": false,
+      "answer": true
+    },
+    {
+      "reason": "stop",
+      "input": 66,
+      "cacheRead": 32,
+      "output": 1,
+      "window": 99,
+      "text": "Ready.",
+      "overflow": false,
+      "answer": true
+    },
+    {
+      "reason": "length",
+      "input": 66,
+      "cacheRead": 32,
+      "output": 0,
+      "window": 99,
+      "text": "",
+      "overflow": false,
+      "answer": true
+    },
+    {
+      "reason": "length",
+      "input": 66,
+      "cacheRead": 32,
+      "output": 1,
+      "window": 99,
+      "text": "Cut short",
+      "overflow": false,
+      "answer": true
+    },
+    {
+      "reason": "stop",
+      "input": 66,
+      "cacheRead": 33,
+      "output": 1,
+      "window": 99,
+      "text": "Ready.",
+      "overflow": false,
+      "answer": true
+    },
+    {
+      "reason": "length",
+      "input": 66,
+      "cacheRead": 33,
+      "output": 0,
+      "window": 99,
+      "text": "",
+      "overflow": true,
+      "answer": true
+    },
+    {
+      "reason": "length",
+      "input": 66,
+      "cacheRead": 33,
+      "output": 1,
+      "window": 99,
+      "text": "Cut short",
+      "overflow": false,
+      "answer": true
+    },
+    {
+      "reason": "stop",
+      "input": 67,
+      "cacheRead": 33,
+      "output": 1,
+      "window": 99,
+      "text": "Ready.",
+      "overflow": true,
+      "answer": true
+    },
+    {
+      "reason": "length",
+      "input": 67,
+      "cacheRead": 33,
+      "output": 0,
+      "window": 99,
+      "text": "",
+      "overflow": true,
+      "answer": true
+    },
+    {
+      "reason": "length",
+      "input": 67,
+      "cacheRead": 33,
+      "output": 1,
+      "window": 99,
+      "text": "Cut short",
+      "overflow": false,
+      "answer": true
+    },
+    {
+      "reason": "stop",
+      "input": 66,
+      "cacheRead": 32,
+      "output": 1,
+      "window": 100,
+      "text": "Ready.",
+      "overflow": false,
+      "answer": true
+    },
+    {
+      "reason": "length",
+      "input": 66,
+      "cacheRead": 32,
+      "output": 0,
+      "window": 100,
+      "text": "",
+      "overflow": false,
+      "answer": true
+    },
+    {
+      "reason": "length",
+      "input": 66,
+      "cacheRead": 32,
+      "output": 1,
+      "window": 100,
+      "text": "Cut short",
+      "overflow": false,
+      "answer": true
+    },
+    {
+      "reason": "stop",
+      "input": 66,
+      "cacheRead": 33,
+      "output": 1,
+      "window": 100,
+      "text": "Ready.",
+      "overflow": false,
+      "answer": true
+    },
+    {
+      "reason": "length",
+      "input": 66,
+      "cacheRead": 33,
+      "output": 0,
+      "window": 100,
+      "text": "",
+      "overflow": true,
+      "answer": true
+    },
+    {
+      "reason": "length",
+      "input": 66,
+      "cacheRead": 33,
+      "output": 1,
+      "window": 100,
+      "text": "Cut short",
+      "overflow": false,
+      "answer": true
+    },
+    {
+      "reason": "stop",
+      "input": 67,
+      "cacheRead": 33,
+      "output": 1,
+      "window": 100,
+      "text": "Ready.",
+      "overflow": false,
+      "answer": true
+    },
+    {
+      "reason": "length",
+      "input": 67,
+      "cacheRead": 33,
+      "output": 0,
+      "window": 100,
+      "text": "",
+      "overflow": true,
+      "answer": true
+    },
+    {
+      "reason": "length",
+      "input": 67,
+      "cacheRead": 33,
+      "output": 1,
+      "window": 100,
+      "text": "Cut short",
+      "overflow": false,
+      "answer": true
+    },
+    {
+      "reason": "stop",
+      "input": 68,
+      "cacheRead": 33,
+      "output": 1,
+      "window": 100,
+      "text": "Ready.",
+      "overflow": true,
+      "answer": true
+    },
+    {
+      "reason": "length",
+      "input": 68,
+      "cacheRead": 33,
+      "output": 0,
+      "window": 100,
+      "text": "",
+      "overflow": true,
+      "answer": true
+    },
+    {
+      "reason": "length",
+      "input": 68,
+      "cacheRead": 33,
+      "output": 1,
+      "window": 100,
+      "text": "Cut short",
+      "overflow": false,
+      "answer": true
+    },
+    {
+      "reason": "stop",
+      "input": 66,
+      "cacheRead": 33,
+      "output": 1,
+      "window": 101,
+      "text": "Ready.",
+      "overflow": false,
+      "answer": true
+    },
+    {
+      "reason": "length",
+      "input": 66,
+      "cacheRead": 33,
+      "output": 0,
+      "window": 101,
+      "text": "",
+      "overflow": false,
+      "answer": true
+    },
+    {
+      "reason": "length",
+      "input": 66,
+      "cacheRead": 33,
+      "output": 1,
+      "window": 101,
+      "text": "Cut short",
+      "overflow": false,
+      "answer": true
+    },
+    {
+      "reason": "stop",
+      "input": 67,
+      "cacheRead": 33,
+      "output": 1,
+      "window": 101,
+      "text": "Ready.",
+      "overflow": false,
+      "answer": true
+    },
+    {
+      "reason": "length",
+      "input": 67,
+      "cacheRead": 33,
+      "output": 0,
+      "window": 101,
+      "text": "",
+      "overflow": true,
+      "answer": true
+    },
+    {
+      "reason": "length",
+      "input": 67,
+      "cacheRead": 33,
+      "output": 1,
+      "window": 101,
+      "text": "Cut short",
+      "overflow": false,
+      "answer": true
+    },
+    {
+      "reason": "stop",
+      "input": 68,
+      "cacheRead": 33,
+      "output": 1,
+      "window": 101,
+      "text": "Ready.",
+      "overflow": false,
+      "answer": true
+    },
+    {
+      "reason": "length",
+      "input": 68,
+      "cacheRead": 33,
+      "output": 0,
+      "window": 101,
+      "text": "",
+      "overflow": true,
+      "answer": true
+    },
+    {
+      "reason": "length",
+      "input": 68,
+      "cacheRead": 33,
+      "output": 1,
+      "window": 101,
+      "text": "Cut short",
+      "overflow": false,
+      "answer": true
+    },
+    {
+      "reason": "stop",
+      "input": 68,
+      "cacheRead": 34,
+      "output": 1,
+      "window": 101,
+      "text": "Ready.",
+      "overflow": true,
+      "answer": true
+    },
+    {
+      "reason": "length",
+      "input": 68,
+      "cacheRead": 34,
+      "output": 0,
+      "window": 101,
+      "text": "",
+      "overflow": true,
+      "answer": true
+    },
+    {
+      "reason": "length",
+      "input": 68,
+      "cacheRead": 34,
+      "output": 1,
+      "window": 101,
+      "text": "Cut short",
+      "overflow": false,
+      "answer": true
+    },
+    {
+      "reason": "stop",
+      "input": 132,
+      "cacheRead": 65,
+      "output": 1,
+      "window": 199,
+      "text": "Ready.",
+      "overflow": false,
+      "answer": true
+    },
+    {
+      "reason": "length",
+      "input": 132,
+      "cacheRead": 65,
+      "output": 0,
+      "window": 199,
+      "text": "",
+      "overflow": false,
+      "answer": true
+    },
+    {
+      "reason": "length",
+      "input": 132,
+      "cacheRead": 65,
+      "output": 1,
+      "window": 199,
+      "text": "Cut short",
+      "overflow": false,
+      "answer": true
+    },
+    {
+      "reason": "stop",
+      "input": 132,
+      "cacheRead": 66,
+      "output": 1,
+      "window": 199,
+      "text": "Ready.",
+      "overflow": false,
+      "answer": true
+    },
+    {
+      "reason": "length",
+      "input": 132,
+      "cacheRead": 66,
+      "output": 0,
+      "window": 199,
+      "text": "",
+      "overflow": true,
+      "answer": true
+    },
+    {
+      "reason": "length",
+      "input": 132,
+      "cacheRead": 66,
+      "output": 1,
+      "window": 199,
+      "text": "Cut short",
+      "overflow": false,
+      "answer": true
+    },
+    {
+      "reason": "stop",
+      "input": 133,
+      "cacheRead": 66,
+      "output": 1,
+      "window": 199,
+      "text": "Ready.",
+      "overflow": false,
+      "answer": true
+    },
+    {
+      "reason": "length",
+      "input": 133,
+      "cacheRead": 66,
+      "output": 0,
+      "window": 199,
+      "text": "",
+      "overflow": true,
+      "answer": true
+    },
+    {
+      "reason": "length",
+      "input": 133,
+      "cacheRead": 66,
+      "output": 1,
+      "window": 199,
+      "text": "Cut short",
+      "overflow": false,
+      "answer": true
+    },
+    {
+      "reason": "stop",
+      "input": 134,
+      "cacheRead": 66,
+      "output": 1,
+      "window": 199,
+      "text": "Ready.",
+      "overflow": true,
+      "answer": true
+    },
+    {
+      "reason": "length",
+      "input": 134,
+      "cacheRead": 66,
+      "output": 0,
+      "window": 199,
+      "text": "",
+      "overflow": true,
+      "answer": true
+    },
+    {
+      "reason": "length",
+      "input": 134,
+      "cacheRead": 66,
+      "output": 1,
+      "window": 199,
+      "text": "Cut short",
+      "overflow": false,
+      "answer": true
+    },
+    {
+      "reason": "stop",
+      "input": 132,
+      "cacheRead": 66,
+      "output": 1,
+      "window": 201,
+      "text": "Ready.",
+      "overflow": false,
+      "answer": true
+    },
+    {
+      "reason": "length",
+      "input": 132,
+      "cacheRead": 66,
+      "output": 0,
+      "window": 201,
+      "text": "",
+      "overflow": false,
+      "answer": true
+    },
+    {
+      "reason": "length",
+      "input": 132,
+      "cacheRead": 66,
+      "output": 1,
+      "window": 201,
+      "text": "Cut short",
+      "overflow": false,
+      "answer": true
+    },
+    {
+      "reason": "stop",
+      "input": 133,
+      "cacheRead": 66,
+      "output": 1,
+      "window": 201,
+      "text": "Ready.",
+      "overflow": false,
+      "answer": true
+    },
+    {
+      "reason": "length",
+      "input": 133,
+      "cacheRead": 66,
+      "output": 0,
+      "window": 201,
+      "text": "",
+      "overflow": true,
+      "answer": true
+    },
+    {
+      "reason": "length",
+      "input": 133,
+      "cacheRead": 66,
+      "output": 1,
+      "window": 201,
+      "text": "Cut short",
+      "overflow": false,
+      "answer": true
+    },
+    {
+      "reason": "stop",
+      "input": 134,
+      "cacheRead": 66,
+      "output": 1,
+      "window": 201,
+      "text": "Ready.",
+      "overflow": false,
+      "answer": true
+    },
+    {
+      "reason": "length",
+      "input": 134,
+      "cacheRead": 66,
+      "output": 0,
+      "window": 201,
+      "text": "",
+      "overflow": true,
+      "answer": true
+    },
+    {
+      "reason": "length",
+      "input": 134,
+      "cacheRead": 66,
+      "output": 1,
+      "window": 201,
+      "text": "Cut short",
+      "overflow": false,
+      "answer": true
+    },
+    {
+      "reason": "stop",
+      "input": 134,
+      "cacheRead": 67,
+      "output": 1,
+      "window": 201,
+      "text": "Ready.",
+      "overflow": false,
+      "answer": true
+    },
+    {
+      "reason": "length",
+      "input": 134,
+      "cacheRead": 67,
+      "output": 0,
+      "window": 201,
+      "text": "",
+      "overflow": true,
+      "answer": true
+    },
+    {
+      "reason": "length",
+      "input": 134,
+      "cacheRead": 67,
+      "output": 1,
+      "window": 201,
+      "text": "Cut short",
+      "overflow": false,
+      "answer": true
+    },
+    {
+      "reason": "stop",
+      "input": 135,
+      "cacheRead": 67,
+      "output": 1,
+      "window": 201,
+      "text": "Ready.",
+      "overflow": true,
+      "answer": true
+    },
+    {
+      "reason": "length",
+      "input": 135,
+      "cacheRead": 67,
+      "output": 0,
+      "window": 201,
+      "text": "",
+      "overflow": true,
+      "answer": true
+    },
+    {
+      "reason": "length",
+      "input": 135,
+      "cacheRead": 67,
+      "output": 1,
+      "window": 201,
+      "text": "Cut short",
+      "overflow": false,
+      "answer": true
+    },
+    {
+      "reason": "stop",
+      "input": 198,
+      "cacheRead": 98,
+      "output": 1,
+      "window": 299,
+      "text": "Ready.",
+      "overflow": false,
+      "answer": true
+    },
+    {
+      "reason": "length",
+      "input": 198,
+      "cacheRead": 98,
+      "output": 0,
+      "window": 299,
+      "text": "",
+      "overflow": false,
+      "answer": true
+    },
+    {
+      "reason": "length",
+      "input": 198,
+      "cacheRead": 98,
+      "output": 1,
+      "window": 299,
+      "text": "Cut short",
+      "overflow": false,
+      "answer": true
+    },
+    {
+      "reason": "stop",
+      "input": 198,
+      "cacheRead": 99,
+      "output": 1,
+      "window": 299,
+      "text": "Ready.",
+      "overflow": false,
+      "answer": true
+    },
+    {
+      "reason": "length",
+      "input": 198,
+      "cacheRead": 99,
+      "output": 0,
+      "window": 299,
+      "text": "",
+      "overflow": true,
+      "answer": true
+    },
+    {
+      "reason": "length",
+      "input": 198,
+      "cacheRead": 99,
+      "output": 1,
+      "window": 299,
+      "text": "Cut short",
+      "overflow": false,
+      "answer": true
+    },
+    {
+      "reason": "stop",
+      "input": 199,
+      "cacheRead": 99,
+      "output": 1,
+      "window": 299,
+      "text": "Ready.",
+      "overflow": false,
+      "answer": true
+    },
+    {
+      "reason": "length",
+      "input": 199,
+      "cacheRead": 99,
+      "output": 0,
+      "window": 299,
+      "text": "",
+      "overflow": true,
+      "answer": true
+    },
+    {
+      "reason": "length",
+      "input": 199,
+      "cacheRead": 99,
+      "output": 1,
+      "window": 299,
+      "text": "Cut short",
+      "overflow": false,
+      "answer": true
+    },
+    {
+      "reason": "stop",
+      "input": 200,
+      "cacheRead": 99,
+      "output": 1,
+      "window": 299,
+      "text": "Ready.",
+      "overflow": false,
+      "answer": true
+    },
+    {
+      "reason": "length",
+      "input": 200,
+      "cacheRead": 99,
+      "output": 0,
+      "window": 299,
+      "text": "",
+      "overflow": true,
+      "answer": true
+    },
+    {
+      "reason": "length",
+      "input": 200,
+      "cacheRead": 99,
+      "output": 1,
+      "window": 299,
+      "text": "Cut short",
+      "overflow": false,
+      "answer": true
+    },
+    {
+      "reason": "stop",
+      "input": 200,
+      "cacheRead": 100,
+      "output": 1,
+      "window": 299,
+      "text": "Ready.",
+      "overflow": true,
+      "answer": true
+    },
+    {
+      "reason": "length",
+      "input": 200,
+      "cacheRead": 100,
+      "output": 0,
+      "window": 299,
+      "text": "",
+      "overflow": true,
+      "answer": true
+    },
+    {
+      "reason": "length",
+      "input": 200,
+      "cacheRead": 100,
+      "output": 1,
+      "window": 299,
+      "text": "Cut short",
+      "overflow": false,
+      "answer": true
+    },
+    {
+      "reason": "stop",
+      "input": 675,
+      "cacheRead": 337,
+      "output": 1,
+      "window": 1023,
+      "text": "Ready.",
+      "overflow": false,
+      "answer": true
+    },
+    {
+      "reason": "length",
+      "input": 675,
+      "cacheRead": 337,
+      "output": 0,
+      "window": 1023,
+      "text": "",
+      "overflow": false,
+      "answer": true
+    },
+    {
+      "reason": "length",
+      "input": 675,
+      "cacheRead": 337,
+      "output": 1,
+      "window": 1023,
+      "text": "Cut short",
+      "overflow": false,
+      "answer": true
+    },
+    {
+      "reason": "stop",
+      "input": 676,
+      "cacheRead": 337,
+      "output": 1,
+      "window": 1023,
+      "text": "Ready.",
+      "overflow": false,
+      "answer": true
+    },
+    {
+      "reason": "length",
+      "input": 676,
+      "cacheRead": 337,
+      "output": 0,
+      "window": 1023,
+      "text": "",
+      "overflow": true,
+      "answer": true
+    },
+    {
+      "reason": "length",
+      "input": 676,
+      "cacheRead": 337,
+      "output": 1,
+      "window": 1023,
+      "text": "Cut short",
+      "overflow": false,
+      "answer": true
+    },
+    {
+      "reason": "stop",
+      "input": 682,
+      "cacheRead": 340,
+      "output": 1,
+      "window": 1023,
+      "text": "Ready.",
+      "overflow": false,
+      "answer": true
+    },
+    {
+      "reason": "length",
+      "input": 682,
+      "cacheRead": 340,
+      "output": 0,
+      "window": 1023,
+      "text": "",
+      "overflow": true,
+      "answer": true
+    },
+    {
+      "reason": "length",
+      "input": 682,
+      "cacheRead": 340,
+      "output": 1,
+      "window": 1023,
+      "text": "Cut short",
+      "overflow": false,
+      "answer": true
+    },
+    {
+      "reason": "stop",
+      "input": 682,
+      "cacheRead": 341,
+      "output": 1,
+      "window": 1023,
+      "text": "Ready.",
+      "overflow": false,
+      "answer": true
+    },
+    {
+      "reason": "length",
+      "input": 682,
+      "cacheRead": 341,
+      "output": 0,
+      "window": 1023,
+      "text": "",
+      "overflow": true,
+      "answer": true
+    },
+    {
+      "reason": "length",
+      "input": 682,
+      "cacheRead": 341,
+      "output": 1,
+      "window": 1023,
+      "text": "Cut short",
+      "overflow": false,
+      "answer": true
+    },
+    {
+      "reason": "stop",
+      "input": 683,
+      "cacheRead": 341,
+      "output": 1,
+      "window": 1023,
+      "text": "Ready.",
+      "overflow": true,
+      "answer": true
+    },
+    {
+      "reason": "length",
+      "input": 683,
+      "cacheRead": 341,
+      "output": 0,
+      "window": 1023,
+      "text": "",
+      "overflow": true,
+      "answer": true
+    },
+    {
+      "reason": "length",
+      "input": 683,
+      "cacheRead": 341,
+      "output": 1,
+      "window": 1023,
+      "text": "Cut short",
+      "overflow": false,
+      "answer": true
+    },
+    {
+      "reason": "stop",
+      "input": 676,
+      "cacheRead": 337,
+      "output": 1,
+      "window": 1024,
+      "text": "Ready.",
+      "overflow": false,
+      "answer": true
+    },
+    {
+      "reason": "length",
+      "input": 676,
+      "cacheRead": 337,
+      "output": 0,
+      "window": 1024,
+      "text": "",
+      "overflow": false,
+      "answer": true
+    },
+    {
+      "reason": "length",
+      "input": 676,
+      "cacheRead": 337,
+      "output": 1,
+      "window": 1024,
+      "text": "Cut short",
+      "overflow": false,
+      "answer": true
+    },
+    {
+      "reason": "stop",
+      "input": 676,
+      "cacheRead": 338,
+      "output": 1,
+      "window": 1024,
+      "text": "Ready.",
+      "overflow": false,
+      "answer": true
+    },
+    {
+      "reason": "length",
+      "input": 676,
+      "cacheRead": 338,
+      "output": 0,
+      "window": 1024,
+      "text": "",
+      "overflow": true,
+      "answer": true
+    },
+    {
+      "reason": "length",
+      "input": 676,
+      "cacheRead": 338,
+      "output": 1,
+      "window": 1024,
+      "text": "Cut short",
+      "overflow": false,
+      "answer": true
+    },
+    {
+      "reason": "stop",
+      "input": 682,
+      "cacheRead": 341,
+      "output": 1,
+      "window": 1024,
+      "text": "Ready.",
+      "overflow": false,
+      "answer": true
+    },
+    {
+      "reason": "length",
+      "input": 682,
+      "cacheRead": 341,
+      "output": 0,
+      "window": 1024,
+      "text": "",
+      "overflow": true,
+      "answer": true
+    },
+    {
+      "reason": "length",
+      "input": 682,
+      "cacheRead": 341,
+      "output": 1,
+      "window": 1024,
+      "text": "Cut short",
+      "overflow": false,
+      "answer": true
+    },
+    {
+      "reason": "stop",
+      "input": 683,
+      "cacheRead": 341,
+      "output": 1,
+      "window": 1024,
+      "text": "Ready.",
+      "overflow": false,
+      "answer": true
+    },
+    {
+      "reason": "length",
+      "input": 683,
+      "cacheRead": 341,
+      "output": 0,
+      "window": 1024,
+      "text": "",
+      "overflow": true,
+      "answer": true
+    },
+    {
+      "reason": "length",
+      "input": 683,
+      "cacheRead": 341,
+      "output": 1,
+      "window": 1024,
+      "text": "Cut short",
+      "overflow": false,
+      "answer": true
+    },
+    {
+      "reason": "stop",
+      "input": 684,
+      "cacheRead": 341,
+      "output": 1,
+      "window": 1024,
+      "text": "Ready.",
+      "overflow": true,
+      "answer": true
+    },
+    {
+      "reason": "length",
+      "input": 684,
+      "cacheRead": 341,
+      "output": 0,
+      "window": 1024,
+      "text": "",
+      "overflow": true,
+      "answer": true
+    },
+    {
+      "reason": "length",
+      "input": 684,
+      "cacheRead": 341,
+      "output": 1,
+      "window": 1024,
+      "text": "Cut short",
+      "overflow": false,
+      "answer": true
+    },
+    {
+      "reason": "stop",
+      "input": 2704,
+      "cacheRead": 1351,
+      "output": 1,
+      "window": 4096,
+      "text": "Ready.",
+      "overflow": false,
+      "answer": true
+    },
+    {
+      "reason": "length",
+      "input": 2704,
+      "cacheRead": 1351,
+      "output": 0,
+      "window": 4096,
+      "text": "",
+      "overflow": false,
+      "answer": true
+    },
+    {
+      "reason": "length",
+      "input": 2704,
+      "cacheRead": 1351,
+      "output": 1,
+      "window": 4096,
+      "text": "Cut short",
+      "overflow": false,
+      "answer": true
+    },
+    {
+      "reason": "stop",
+      "input": 2704,
+      "cacheRead": 1352,
+      "output": 1,
+      "window": 4096,
+      "text": "Ready.",
+      "overflow": false,
+      "answer": true
+    },
+    {
+      "reason": "length",
+      "input": 2704,
+      "cacheRead": 1352,
+      "output": 0,
+      "window": 4096,
+      "text": "",
+      "overflow": true,
+      "answer": true
+    },
+    {
+      "reason": "length",
+      "input": 2704,
+      "cacheRead": 1352,
+      "output": 1,
+      "window": 4096,
+      "text": "Cut short",
+      "overflow": false,
+      "answer": true
+    },
+    {
+      "reason": "stop",
+      "input": 2730,
+      "cacheRead": 1365,
+      "output": 1,
+      "window": 4096,
+      "text": "Ready.",
+      "overflow": false,
+      "answer": true
+    },
+    {
+      "reason": "length",
+      "input": 2730,
+      "cacheRead": 1365,
+      "output": 0,
+      "window": 4096,
+      "text": "",
+      "overflow": true,
+      "answer": true
+    },
+    {
+      "reason": "length",
+      "input": 2730,
+      "cacheRead": 1365,
+      "output": 1,
+      "window": 4096,
+      "text": "Cut short",
+      "overflow": false,
+      "answer": true
+    },
+    {
+      "reason": "stop",
+      "input": 2731,
+      "cacheRead": 1365,
+      "output": 1,
+      "window": 4096,
+      "text": "Ready.",
+      "overflow": false,
+      "answer": true
+    },
+    {
+      "reason": "length",
+      "input": 2731,
+      "cacheRead": 1365,
+      "output": 0,
+      "window": 4096,
+      "text": "",
+      "overflow": true,
+      "answer": true
+    },
+    {
+      "reason": "length",
+      "input": 2731,
+      "cacheRead": 1365,
+      "output": 1,
+      "window": 4096,
+      "text": "Cut short",
+      "overflow": false,
+      "answer": true
+    },
+    {
+      "reason": "stop",
+      "input": 2732,
+      "cacheRead": 1365,
+      "output": 1,
+      "window": 4096,
+      "text": "Ready.",
+      "overflow": true,
+      "answer": true
+    },
+    {
+      "reason": "length",
+      "input": 2732,
+      "cacheRead": 1365,
+      "output": 0,
+      "window": 4096,
+      "text": "",
+      "overflow": true,
+      "answer": true
+    },
+    {
+      "reason": "length",
+      "input": 2732,
+      "cacheRead": 1365,
+      "output": 1,
+      "window": 4096,
+      "text": "Cut short",
+      "overflow": false,
+      "answer": true
+    },
+    {
+      "reason": "stop",
+      "input": 21627,
+      "cacheRead": 10813,
+      "output": 1,
+      "window": 32768,
+      "text": "Ready.",
+      "overflow": false,
+      "answer": true
+    },
+    {
+      "reason": "length",
+      "input": 21627,
+      "cacheRead": 10813,
+      "output": 0,
+      "window": 32768,
+      "text": "",
+      "overflow": false,
+      "answer": true
+    },
+    {
+      "reason": "length",
+      "input": 21627,
+      "cacheRead": 10813,
+      "output": 1,
+      "window": 32768,
+      "text": "Cut short",
+      "overflow": false,
+      "answer": true
+    },
+    {
+      "reason": "stop",
+      "input": 21628,
+      "cacheRead": 10813,
+      "output": 1,
+      "window": 32768,
+      "text": "Ready.",
+      "overflow": false,
+      "answer": true
+    },
+    {
+      "reason": "length",
+      "input": 21628,
+      "cacheRead": 10813,
+      "output": 0,
+      "window": 32768,
+      "text": "",
+      "overflow": true,
+      "answer": true
+    },
+    {
+      "reason": "length",
+      "input": 21628,
+      "cacheRead": 10813,
+      "output": 1,
+      "window": 32768,
+      "text": "Cut short",
+      "overflow": false,
+      "answer": true
+    },
+    {
+      "reason": "stop",
+      "input": 21845,
+      "cacheRead": 10922,
+      "output": 1,
+      "window": 32768,
+      "text": "Ready.",
+      "overflow": false,
+      "answer": true
+    },
+    {
+      "reason": "length",
+      "input": 21845,
+      "cacheRead": 10922,
+      "output": 0,
+      "window": 32768,
+      "text": "",
+      "overflow": true,
+      "answer": true
+    },
+    {
+      "reason": "length",
+      "input": 21845,
+      "cacheRead": 10922,
+      "output": 1,
+      "window": 32768,
+      "text": "Cut short",
+      "overflow": false,
+      "answer": true
+    },
+    {
+      "reason": "stop",
+      "input": 21846,
+      "cacheRead": 10922,
+      "output": 1,
+      "window": 32768,
+      "text": "Ready.",
+      "overflow": false,
+      "answer": true
+    },
+    {
+      "reason": "length",
+      "input": 21846,
+      "cacheRead": 10922,
+      "output": 0,
+      "window": 32768,
+      "text": "",
+      "overflow": true,
+      "answer": true
+    },
+    {
+      "reason": "length",
+      "input": 21846,
+      "cacheRead": 10922,
+      "output": 1,
+      "window": 32768,
+      "text": "Cut short",
+      "overflow": false,
+      "answer": true
+    },
+    {
+      "reason": "stop",
+      "input": 21846,
+      "cacheRead": 10923,
+      "output": 1,
+      "window": 32768,
+      "text": "Ready.",
+      "overflow": true,
+      "answer": true
+    },
+    {
+      "reason": "length",
+      "input": 21846,
+      "cacheRead": 10923,
+      "output": 0,
+      "window": 32768,
+      "text": "",
+      "overflow": true,
+      "answer": true
+    },
+    {
+      "reason": "length",
+      "input": 21846,
+      "cacheRead": 10923,
+      "output": 1,
+      "window": 32768,
+      "text": "Cut short",
+      "overflow": false,
+      "answer": true
+    },
+    {
+      "reason": "stop",
+      "input": 86508,
+      "cacheRead": 43253,
+      "output": 1,
+      "window": 131072,
+      "text": "Ready.",
+      "overflow": false,
+      "answer": true
+    },
+    {
+      "reason": "length",
+      "input": 86508,
+      "cacheRead": 43253,
+      "output": 0,
+      "window": 131072,
+      "text": "",
+      "overflow": false,
+      "answer": true
+    },
+    {
+      "reason": "length",
+      "input": 86508,
+      "cacheRead": 43253,
+      "output": 1,
+      "window": 131072,
+      "text": "Cut short",
+      "overflow": false,
+      "answer": true
+    },
+    {
+      "reason": "stop",
+      "input": 86508,
+      "cacheRead": 43254,
+      "output": 1,
+      "window": 131072,
+      "text": "Ready.",
+      "overflow": false,
+      "answer": true
+    },
+    {
+      "reason": "length",
+      "input": 86508,
+      "cacheRead": 43254,
+      "output": 0,
+      "window": 131072,
+      "text": "",
+      "overflow": true,
+      "answer": true
+    },
+    {
+      "reason": "length",
+      "input": 86508,
+      "cacheRead": 43254,
+      "output": 1,
+      "window": 131072,
+      "text": "Cut short",
+      "overflow": false,
+      "answer": true
+    },
+    {
+      "reason": "stop",
+      "input": 87381,
+      "cacheRead": 43690,
+      "output": 1,
+      "window": 131072,
+      "text": "Ready.",
+      "overflow": false,
+      "answer": true
+    },
+    {
+      "reason": "length",
+      "input": 87381,
+      "cacheRead": 43690,
+      "output": 0,
+      "window": 131072,
+      "text": "",
+      "overflow": true,
+      "answer": true
+    },
+    {
+      "reason": "length",
+      "input": 87381,
+      "cacheRead": 43690,
+      "output": 1,
+      "window": 131072,
+      "text": "Cut short",
+      "overflow": false,
+      "answer": true
+    },
+    {
+      "reason": "stop",
+      "input": 87382,
+      "cacheRead": 43690,
+      "output": 1,
+      "window": 131072,
+      "text": "Ready.",
+      "overflow": false,
+      "answer": true
+    },
+    {
+      "reason": "length",
+      "input": 87382,
+      "cacheRead": 43690,
+      "output": 0,
+      "window": 131072,
+      "text": "",
+      "overflow": true,
+      "answer": true
+    },
+    {
+      "reason": "length",
+      "input": 87382,
+      "cacheRead": 43690,
+      "output": 1,
+      "window": 131072,
+      "text": "Cut short",
+      "overflow": false,
+      "answer": true
+    },
+    {
+      "reason": "stop",
+      "input": 87382,
+      "cacheRead": 43691,
+      "output": 1,
+      "window": 131072,
+      "text": "Ready.",
+      "overflow": true,
+      "answer": true
+    },
+    {
+      "reason": "length",
+      "input": 87382,
+      "cacheRead": 43691,
+      "output": 0,
+      "window": 131072,
+      "text": "",
+      "overflow": true,
+      "answer": true
+    },
+    {
+      "reason": "length",
+      "input": 87382,
+      "cacheRead": 43691,
+      "output": 1,
+      "window": 131072,
+      "text": "Cut short",
+      "overflow": false,
+      "answer": true
+    },
+    {
+      "reason": "stop",
+      "input": 692060,
+      "cacheRead": 346030,
+      "output": 1,
+      "window": 1048576,
+      "text": "Ready.",
+      "overflow": false,
+      "answer": true
+    },
+    {
+      "reason": "length",
+      "input": 692060,
+      "cacheRead": 346030,
+      "output": 0,
+      "window": 1048576,
+      "text": "",
+      "overflow": false,
+      "answer": true
+    },
+    {
+      "reason": "length",
+      "input": 692060,
+      "cacheRead": 346030,
+      "output": 1,
+      "window": 1048576,
+      "text": "Cut short",
+      "overflow": false,
+      "answer": true
+    },
+    {
+      "reason": "stop",
+      "input": 692061,
+      "cacheRead": 346030,
+      "output": 1,
+      "window": 1048576,
+      "text": "Ready.",
+      "overflow": false,
+      "answer": true
+    },
+    {
+      "reason": "length",
+      "input": 692061,
+      "cacheRead": 346030,
+      "output": 0,
+      "window": 1048576,
+      "text": "",
+      "overflow": true,
+      "answer": true
+    },
+    {
+      "reason": "length",
+      "input": 692061,
+      "cacheRead": 346030,
+      "output": 1,
+      "window": 1048576,
+      "text": "Cut short",
+      "overflow": false,
+      "answer": true
+    },
+    {
+      "reason": "stop",
+      "input": 699050,
+      "cacheRead": 349525,
+      "output": 1,
+      "window": 1048576,
+      "text": "Ready.",
+      "overflow": false,
+      "answer": true
+    },
+    {
+      "reason": "length",
+      "input": 699050,
+      "cacheRead": 349525,
+      "output": 0,
+      "window": 1048576,
+      "text": "",
+      "overflow": true,
+      "answer": true
+    },
+    {
+      "reason": "length",
+      "input": 699050,
+      "cacheRead": 349525,
+      "output": 1,
+      "window": 1048576,
+      "text": "Cut short",
+      "overflow": false,
+      "answer": true
+    },
+    {
+      "reason": "stop",
+      "input": 699051,
+      "cacheRead": 349525,
+      "output": 1,
+      "window": 1048576,
+      "text": "Ready.",
+      "overflow": false,
+      "answer": true
+    },
+    {
+      "reason": "length",
+      "input": 699051,
+      "cacheRead": 349525,
+      "output": 0,
+      "window": 1048576,
+      "text": "",
+      "overflow": true,
+      "answer": true
+    },
+    {
+      "reason": "length",
+      "input": 699051,
+      "cacheRead": 349525,
+      "output": 1,
+      "window": 1048576,
+      "text": "Cut short",
+      "overflow": false,
+      "answer": true
+    },
+    {
+      "reason": "stop",
+      "input": 699052,
+      "cacheRead": 349525,
+      "output": 1,
+      "window": 1048576,
+      "text": "Ready.",
+      "overflow": true,
+      "answer": true
+    },
+    {
+      "reason": "length",
+      "input": 699052,
+      "cacheRead": 349525,
+      "output": 0,
+      "window": 1048576,
+      "text": "",
+      "overflow": true,
+      "answer": true
+    },
+    {
+      "reason": "length",
+      "input": 699052,
+      "cacheRead": 349525,
+      "output": 1,
+      "window": 1048576,
+      "text": "Cut short",
+      "overflow": false,
+      "answer": true
+    },
+    {
+      "reason": "stop",
+      "input": 6600000,
+      "cacheRead": 3299999,
+      "output": 1,
+      "window": 9999999,
+      "text": "Ready.",
+      "overflow": false,
+      "answer": true
+    },
+    {
+      "reason": "length",
+      "input": 6600000,
+      "cacheRead": 3299999,
+      "output": 0,
+      "window": 9999999,
+      "text": "",
+      "overflow": false,
+      "answer": true
+    },
+    {
+      "reason": "length",
+      "input": 6600000,
+      "cacheRead": 3299999,
+      "output": 1,
+      "window": 9999999,
+      "text": "Cut short",
+      "overflow": false,
+      "answer": true
+    },
+    {
+      "reason": "stop",
+      "input": 6600000,
+      "cacheRead": 3300000,
+      "output": 1,
+      "window": 9999999,
+      "text": "Ready.",
+      "overflow": false,
+      "answer": true
+    },
+    {
+      "reason": "length",
+      "input": 6600000,
+      "cacheRead": 3300000,
+      "output": 0,
+      "window": 9999999,
+      "text": "",
+      "overflow": true,
+      "answer": true
+    },
+    {
+      "reason": "length",
+      "input": 6600000,
+      "cacheRead": 3300000,
+      "output": 1,
+      "window": 9999999,
+      "text": "Cut short",
+      "overflow": false,
+      "answer": true
+    },
+    {
+      "reason": "stop",
+      "input": 6666666,
+      "cacheRead": 3333332,
+      "output": 1,
+      "window": 9999999,
+      "text": "Ready.",
+      "overflow": false,
+      "answer": true
+    },
+    {
+      "reason": "length",
+      "input": 6666666,
+      "cacheRead": 3333332,
+      "output": 0,
+      "window": 9999999,
+      "text": "",
+      "overflow": true,
+      "answer": true
+    },
+    {
+      "reason": "length",
+      "input": 6666666,
+      "cacheRead": 3333332,
+      "output": 1,
+      "window": 9999999,
+      "text": "Cut short",
+      "overflow": false,
+      "answer": true
+    },
+    {
+      "reason": "stop",
+      "input": 6666666,
+      "cacheRead": 3333333,
+      "output": 1,
+      "window": 9999999,
+      "text": "Ready.",
+      "overflow": false,
+      "answer": true
+    },
+    {
+      "reason": "length",
+      "input": 6666666,
+      "cacheRead": 3333333,
+      "output": 0,
+      "window": 9999999,
+      "text": "",
+      "overflow": true,
+      "answer": true
+    },
+    {
+      "reason": "length",
+      "input": 6666666,
+      "cacheRead": 3333333,
+      "output": 1,
+      "window": 9999999,
+      "text": "Cut short",
+      "overflow": false,
+      "answer": true
+    },
+    {
+      "reason": "stop",
+      "input": 6666667,
+      "cacheRead": 3333333,
+      "output": 1,
+      "window": 9999999,
+      "text": "Ready.",
+      "overflow": true,
+      "answer": true
+    },
+    {
+      "reason": "length",
+      "input": 6666667,
+      "cacheRead": 3333333,
+      "output": 0,
+      "window": 9999999,
+      "text": "",
+      "overflow": true,
+      "answer": true
+    },
+    {
+      "reason": "length",
+      "input": 6666667,
+      "cacheRead": 3333333,
+      "output": 1,
+      "window": 9999999,
+      "text": "Cut short",
+      "overflow": false,
+      "answer": true
+    },
+    {
+      "reason": "stop",
+      "input": 6600000,
+      "cacheRead": 3299999,
+      "output": 1,
+      "window": 10000000,
+      "text": "Ready.",
+      "overflow": false,
+      "answer": true
+    },
+    {
+      "reason": "length",
+      "input": 6600000,
+      "cacheRead": 3299999,
+      "output": 0,
+      "window": 10000000,
+      "text": "",
+      "overflow": false,
+      "answer": true
+    },
+    {
+      "reason": "length",
+      "input": 6600000,
+      "cacheRead": 3299999,
+      "output": 1,
+      "window": 10000000,
+      "text": "Cut short",
+      "overflow": false,
+      "answer": true
+    },
+    {
+      "reason": "stop",
+      "input": 6600000,
+      "cacheRead": 3300000,
+      "output": 1,
+      "window": 10000000,
+      "text": "Ready.",
+      "overflow": false,
+      "answer": true
+    },
+    {
+      "reason": "length",
+      "input": 6600000,
+      "cacheRead": 3300000,
+      "output": 0,
+      "window": 10000000,
+      "text": "",
+      "overflow": true,
+      "answer": true
+    },
+    {
+      "reason": "length",
+      "input": 6600000,
+      "cacheRead": 3300000,
+      "output": 1,
+      "window": 10000000,
+      "text": "Cut short",
+      "overflow": false,
+      "answer": true
+    },
+    {
+      "reason": "stop",
+      "input": 6666666,
+      "cacheRead": 3333333,
+      "output": 1,
+      "window": 10000000,
+      "text": "Ready.",
+      "overflow": false,
+      "answer": true
+    },
+    {
+      "reason": "length",
+      "input": 6666666,
+      "cacheRead": 3333333,
+      "output": 0,
+      "window": 10000000,
+      "text": "",
+      "overflow": true,
+      "answer": true
+    },
+    {
+      "reason": "length",
+      "input": 6666666,
+      "cacheRead": 3333333,
+      "output": 1,
+      "window": 10000000,
+      "text": "Cut short",
+      "overflow": false,
+      "answer": true
+    },
+    {
+      "reason": "stop",
+      "input": 6666667,
+      "cacheRead": 3333333,
+      "output": 1,
+      "window": 10000000,
+      "text": "Ready.",
+      "overflow": false,
+      "answer": true
+    },
+    {
+      "reason": "length",
+      "input": 6666667,
+      "cacheRead": 3333333,
+      "output": 0,
+      "window": 10000000,
+      "text": "",
+      "overflow": true,
+      "answer": true
+    },
+    {
+      "reason": "length",
+      "input": 6666667,
+      "cacheRead": 3333333,
+      "output": 1,
+      "window": 10000000,
+      "text": "Cut short",
+      "overflow": false,
+      "answer": true
+    },
+    {
+      "reason": "length",
+      "input": 9899999,
+      "cacheRead": 0,
+      "output": 0,
+      "window": 10000000,
+      "text": "",
+      "overflow": false,
+      "answer": true
+    },
+    {
+      "reason": "length",
+      "input": 0,
+      "cacheRead": 9899999,
+      "output": 0,
+      "window": 10000000,
+      "text": "",
+      "overflow": false,
+      "answer": true
+    },
+    {
+      "reason": "length",
+      "input": 9900000,
+      "cacheRead": 0,
+      "output": 0,
+      "window": 10000000,
+      "text": "",
+      "overflow": true,
+      "answer": true
+    },
+    {
+      "reason": "length",
+      "input": 0,
+      "cacheRead": 9900000,
+      "output": 0,
+      "window": 10000000,
+      "text": "",
+      "overflow": true,
+      "answer": true
+    },
+    {
+      "reason": "length",
+      "input": 10000000,
+      "cacheRead": 0,
+      "output": 0,
+      "window": 10000000,
+      "text": "",
+      "overflow": true,
+      "answer": true
+    },
+    {
+      "reason": "length",
+      "input": 0,
+      "cacheRead": 10000000,
+      "output": 0,
+      "window": 10000000,
+      "text": "",
+      "overflow": true,
+      "answer": true
+    },
+    {
+      "reason": "length",
+      "input": 58,
+      "cacheRead": 1048512,
+      "output": 0,
+      "window": 1048576,
+      "text": "",
+      "overflow": true,
+      "answer": true
+    },
+    {
+      "reason": "length",
+      "input": 4062,
+      "cacheRead": 0,
+      "output": 256,
+      "window": 4096,
+      "text": "Cut short",
+      "overflow": false,
+      "answer": true
+    },
+    {
+      "reason": "stop",
+      "input": 1,
+      "cacheRead": 0,
+      "output": 10000000,
+      "window": 1,
+      "text": "Ready.",
+      "overflow": false,
+      "answer": true
+    },
+    {
+      "reason": "length",
+      "input": 1,
+      "cacheRead": 0,
+      "output": 10000000,
+      "window": 1,
+      "text": "Cut short",
+      "overflow": false,
+      "answer": true
+    },
+    {
+      "reason": "length",
+      "input": 100,
+      "cacheRead": 0,
+      "output": 2,
+      "window": 300,
+      "text": "Cut short",
+      "errorMessage": "503: Prompt is too long",
+      "overflow": false,
+      "answer": true
+    },
+    {
+      "reason": "length",
+      "input": 1,
+      "cacheRead": 300,
+      "output": 2,
+      "window": 300,
+      "text": "Cut short",
+      "errorMessage": "429: Too many requests",
+      "overflow": false,
+      "answer": true
+    },
+    {
+      "reason": "stop",
+      "input": 100,
+      "cacheRead": 0,
+      "output": 2,
+      "window": 300,
+      "text": "Ready.",
+      "errorMessage": "503: Prompt is too long",
+      "overflow": false,
+      "answer": true
+    },
+    {
+      "reason": "stop",
+      "input": 1,
+      "cacheRead": 300,
+      "output": 2,
+      "window": 300,
+      "text": "Ready.",
+      "errorMessage": "429: Too many requests",
+      "overflow": true,
+      "answer": true
+    }
+  ]
+}

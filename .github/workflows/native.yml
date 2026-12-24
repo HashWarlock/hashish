@@ -190,6 +190,13 @@ jobs:
       - name: Exercise plain and streamed model failures over loopback
         run: node test/integration/provider-errors.mjs
 
+      - name: Replay successful model completions and malformed controls over loopback
+        run: node test/integration/provider-completions.mjs
+
+      - name: Test the streaming worker with stop reasons
+        if: matrix.os == 'ubuntu-24.04'
+        run: .tools/v/v -cc ${{ matrix.cc }} -d local_model_finish -d local_model_stream test examples/extensions/local-model
+
       - name: Check the offline plugin inventory and dependency proposal
         shell: bash
         run: |

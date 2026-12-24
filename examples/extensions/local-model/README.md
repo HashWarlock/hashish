@@ -42,6 +42,10 @@ This build requests `stream: true` and `stream_options.include_usage: true`. The
 
 The worker forwards up to 300 nonempty text fragments to the host for provisional display. A later failure can interrupt a preview. Only the completed, validated answer supplies final token counts. The same text and wire limits apply across the entire stream. Missing usage, missing completion markers, duplicate JSON fields or unsupported deltas fail the request. There is no automatic fallback to a second inference.
 
+## Retain length-limited answers
+
+Use `-d local_model_finish` to accept both `stop` and `length` as the final reason in either mode. The worker returns a fifth field named `stopReason`. The default build rejects length stops. See [completion signals](../../../docs/vroom/completions.md) before enabling this option. All hosts sharing the store must support empty receipts. Update the approved output schema and executable digest together.
+
 ## Register and use
 
 1. Merge the [provider example](../../vroom/model.json) into the product's existing registry. Set the worker digest to `sha256:` followed by the 64 lowercase hex digits of the installed executable. Preserve existing tools, skills, principal restrictions and other workers.
@@ -75,7 +79,7 @@ The worker encodes the context without `entries` as a JSON object under `untrust
 
 The request body is limited to 128 KiB. The connection uses a one-second write timeout and a 55-second read timeout. The broker caps generation at 60 seconds. For tests, build with `-d local_model_port=12345` using the port assigned to a disposable loopback fixture. This setting cannot change the host and is unavailable to runtime callers.
 
-The default build requires HTTP 200 with JSON, the configured model, one completed assistant text and nonnegative integer token counts. Responses exceeding 80 KiB on the wire or 64 KiB decoded fail. Tool calls, truncation and refusals also fail. Both modes return the same final SDK output.
+The default build requires HTTP 200 with JSON, the configured model, one completed assistant text and nonnegative integer token counts. Responses exceeding 80 KiB on the wire or 64 KiB decoded fail. Tool calls, refusals and incomplete wire data also fail. Both default modes return the same final SDK output.
 
 ```json
 {"text":"The handoff lacks an owner.","model":"qwen3:0.6b","inputTokens":113,"outputTokens":7}

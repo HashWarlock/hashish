@@ -115,7 +115,9 @@ fn settle_follow_ups(root string, product string, snapshot chord.Snapshot, task 
 		child_id := links[current]
 		mut child := stored_task(tasks, child_id)!
 		child['updatedAt'] = field(entry, 'at')
-		if status == 'completed' {
+		// A follow-up depends on actual answer text. An empty length stop
+		// cannot provide it, so withdraw the chain in the same commit.
+		if status == 'completed' && final_answer(entry) {
 			child['readyRevision'] = snapshot.revision + 1
 			put['task-' + child_id] = child
 			return
@@ -164,7 +166,7 @@ pub fn place_follow_up(root string, product string, actor string, id string, exp
 			'task-' + parent_id])!
 		parent := stored_task(answer, parent_id)!
 		event := committed_entry(answer.docs, ready)!
-		if str_field(event, 'action') != 'respond' || str_field(event, 'taskId') != parent_id
+		if !final_answer(event) || str_field(event, 'taskId') != parent_id
 			|| str_field(event, 'actor') != actor || str_field(event, 'provider') != str_field(task, 'provider')
 			|| str_field(parent, 'status') != 'completed' || str_field(parent, 'actor') != actor
 			|| str_field(parent, 'policyDigest') != str_field(task, 'policyDigest') {

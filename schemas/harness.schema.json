@@ -21,6 +21,7 @@
           "digest": { "type": "string", "pattern": "^sha256:[0-9a-f]+$", "minLength": 71, "maxLength": 71 },
           "input": { "$ref": "#/definitions/fields" },
           "output": { "$ref": "#/definitions/fields" },
+          "contextWindow": { "type": "integer", "minimum": 1, "maximum": 10000000 },
           "retry": {
             "type": "object", "additionalProperties": false,
             "required": ["enabled", "maxRetries", "baseDelayMs", "maxAgentDelayMs"],

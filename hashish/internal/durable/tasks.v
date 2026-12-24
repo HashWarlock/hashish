@@ -234,7 +234,9 @@ fn checkpoint(root string, product string, actor string, id string, task_id stri
 		}
 		if operation == .respond {
 			entry['role'] = 'assistant'
-			entry['message'] = field(result, 'text')
+			// A metered length stop with no output still settles and charges
+			// exactly once. It has no text ordinal or addressable message.
+			if str_field(result, 'text') != '' { entry['message'] = field(result, 'text') }
 			entry['model'] = field(result, 'model')
 			entry['provider'] = field(task, 'provider')
 		}

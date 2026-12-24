@@ -33,6 +33,12 @@ fn progress_matches(task map[string]json2.Any, result map[string]json2.Any, fina
 	before := str_field(last, 'text')
 	text := str_field(result, 'text')
 	same := 'preview' !in task || str_field(last, 'model') == str_field(result, 'model')
+	// A zero-output length stop settles without a message. It cannot
+	// replace or discard a provisional prefix that was already released.
+	if final_reply && text == '' {
+		return str_field(task, 'kind') == 'generation' && 'preview' !in task
+			&& str_field(result, 'stopReason') == 'length' && field(result, 'outputTokens').i64() == 0
+	}
 	return contracts.durable_progress(str_field(task, 'kind') == 'generation', same,
 		text.starts_with(before), before.len, text.len, final_reply)
 }
@@ -41,8 +47,22 @@ fn progress_matches(task map[string]json2.Any, result map[string]json2.Any, fina
 // The leased worker can commit a single bounded, untrusted text response.
 pub fn respond(root string, product string, actor string, id string, task_id string, lease string,
 	result map[string]json2.Any) !json2.Any {
-	if result.len != 4 || !text_ok(str_field(result, 'text'), 4096, true)
-		|| !valid_model(str_field(result, 'model')) {
+	return respond_in_window(root, product, actor, id, task_id, lease, result, 0)!
+}
+
+// The caller has rechecked the reviewed policy and the original context.
+// A usage signal annotates the answer. It never reopens the lease or spends
+// another attempt. Keep plain four-field receipts unchanged by default.
+pub fn respond_in_window(root string, product string, actor string, id string, task_id string,
+	lease string, result map[string]json2.Any, window int) !json2.Any {
+	response := completion_result(result, window)!
+	return checkpoint(root, product, actor, id, task_id, .respond, lease, response, false, 0)!
+}
+
+fn completion_result(result map[string]json2.Any, window int) !map[string]json2.Any {
+	extended := 'stopReason' in result
+	if result.len != 4 + int(extended) || field(result, 'text') !is string
+		|| !valid_model(str_field(result, 'model')) || window < 0 || window > 10000000 {
 		return error('Invalid Vroom generation result')
 	}
 	input_tokens := number(field(result, 'inputTokens'))!
@@ -50,5 +70,14 @@ pub fn respond(root string, product string, actor string, id string, task_id str
 	if !contracts.durable_usage(input_tokens, output_tokens) {
 		return error('Invalid Vroom generation usage')
 	}
-	return checkpoint(root, product, actor, id, task_id, .respond, lease, result, false, 0)!
+	reason := if extended { str_field(result, 'stopReason') } else { 'stop' }
+	text := str_field(result, 'text')
+	if !contracts.completion_text(reason, text.len, output_tokens, text_ok(text, 4096, true)) {
+		return error('Invalid Vroom generation completion')
+	}
+	mut response := result.clone()
+	if contracts.completion_overflow(reason, input_tokens, output_tokens, window) {
+		response['contextOverflow'] = true
+	}
+	return response
 }

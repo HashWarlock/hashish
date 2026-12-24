@@ -329,7 +329,7 @@ async function openVroom(t, mobile = false, providers = [], worker) {
     room.updatedAt = at;
     room.revision++;
     if (args.title) room.title = args.title;
-    if (['message','generate','respond'].includes(args.action)) room.messageCount++;
+    if (['message','generate','respond'].includes(args.action) && args.message) room.messageCount++;
     if (args.action === 'archive') room.archived = true;
     if (args.action === 'restore') room.archived = false;
     if (['pin','unpin'].includes(args.action)) room.pins = room.pins.filter(pin => pin.target !== args.target);
@@ -1291,6 +1291,48 @@ test('live generation checkpoints show one plain-text preview and preserve the f
   assert.equal(await page.locator('.room-partial').count(),0);
   assert.ok(!calls.some(c => c.tool === 'vroom.run'));
   assert.equal(requests().filter(r => r.args.action === 'attach').length,1);
+});
+
+for (const mobile of [false,true]) test((mobile ? 'mobile' : 'desktop') + ' completion signals keep receipts out of message actions', async t => {
+  const {page,room,product,btn,add,calls} = await openVroom(t,mobile,[modelProviders[0]]);
+  product.permissions.push('vroom.handoff');
+  const provider = modelProviders[0].name, model = 'qwen3:0.6b';
+  const finish = (prompt,message,stopReason,inputTokens,outputTokens,overflow) => {
+    const taskId = randomUUID();
+    const result = {model,inputTokens,outputTokens,stopReason,...(overflow ? {contextOverflow:true} : {})};
+    room.tasks.push({id:taskId,kind:'generation',actor:'mapper@' + product.user,provider,status:'completed',attempt:1,result});
+    add(room,{action:'generate',taskId,provider,message:prompt});
+    add(room,{action:'claim',taskId,attempt:1});
+    add(room,{action:'respond',taskId,provider,model,role:'assistant',status:'completed',result,...(message ? {message} : {})});
+  };
+  finish('Who reviewed the route?','The dispatch team.','stop',1000,4);
+  finish('When was it updated?','The last change was on <b>Friday</b>.','stop',1001,9,true);
+  finish('Check the handoff.','Verify the courier','length',995,3);
+  // The same request ID is legal in a parent and a fork.
+  room.entries.unshift({inherited:true,sourceId:randomUUID(),revision:2,action:'respond',
+    actor:'mapper@'+product.user,at:room.entries[0].at,
+    taskId:room.tasks.at(-1).id,provider,model,result:{model,stopReason:'length',inputTokens:900,outputTokens:0}});
+  finish('Review remaining context.','','length',990,0,true);
+  await btn('Refresh').click();
+  const log = page.locator('.vroom-log');
+  const receipt = 'No text returned. The prompt used at least 99% of the context window.';
+  await log.getByText(receipt,{exact:true}).waitFor();
+  const item = log.locator('.room-receipt').last();
+  assert.ok(await item.evaluate(el => {
+    const icon = el.querySelector('svg').getBoundingClientRect();
+    const text = el.querySelector('span').getBoundingClientRect();
+    return icon.right <= text.left && icon.bottom > text.top && icon.top < text.bottom;
+  }));
+  assert.deepEqual(await log.locator('.room-response .body').allTextContents(),
+    ['The dispatch team.','The last change was on <b>Friday</b>.','Verify the courier']);
+  assert.equal(await log.locator('.room-response .body b').count(),0);
+  const warnings = ['Reported input exceeded the context window.','Output limit reached. The answer may be incomplete.'];
+  assert.deepEqual(await log.locator('.room-completion').allTextContents(),warnings);
+  assert.deepEqual(await page.locator('.room-task .room-completion').allTextContents(),[receipt,...warnings.reverse()]);
+  assert.equal(await log.locator('[data-entry-revision]').count(),7);
+  assert.equal(await log.locator('.copy-reference').count(),7);
+  assert.ok(await log.evaluate(el => el.scrollWidth <= el.clientWidth));
+  assert.ok(!calls.some(c => c.tool === 'vroom.run' || c.tool === 'vroom.generate'));
 });
 
 test('mobile interrupted generation snapshots remain separate from new attempts and accepted messages', async t => {

@@ -334,6 +334,19 @@ The [map checks](../../hashish/internal/engine/map_test.v) exercise cross-produc
 
 The [two-product browser scenario](../../test/integration/portfolio-probe.mjs) creates a room from each product on a signed-in map, posts a message and pins the product revision. It starts a fresh Vroom process, compares both context packets, checks cross-product read denials and confirms that a context check in one product leaves the other's phase history empty. It revokes access to the secondary product while the map is open and checks room, stats and telemetry denials. Run `node --test test/integration/portfolio-probe.mjs` from the repository root on Linux with the Chromium and Secret Service dependencies used by the OAuth suite.
 
+## Successful model completions
+
+The [pinned comparison](../../scripts/vroom-completion-conformance.mjs) exercises 77 normal stops and 159 length stops across 18 window settings, including an absent window. All 236 settle. The separate AI overflow check flags 16 normal and 59 length stops. The [V tests](../../hashish/internal/durable/completion_test.v) check each decision, including the 81 cases without text. See [completion signals](completions.md) for the conversation projection difference.
+
+The [loopback check](../../test/integration/provider-completions.mjs) starts one worker per synthetic Chat Completions request. It times process creation through exit, including HTTP and decoding. Each mode adds four untimed valid controls and 24 refusals, including fractional and underflow counts. Across both modes this covers 528 launches. Compilation, assertions, real model inference and host persistence are outside the measured interval.
+
+| Linux x64 worker | Timed requests | p50 ms | p95 ms | p99 ms |
+|---|---:|---:|---:|---:|
+| Single response | 236 | 21.344 | 55.683 | 109.773 |
+| Streaming | 236 | 10.285 | 20.206 | 68.985 |
+
+[Raw samples](completion-ns.json) are in fixture order. Percentiles use nearest rank. These sequential runs shared the host with compiler work, so relative times reflect different workloads. Each native CI job records its own samples. Run `node test/integration/provider-completions.mjs` with Node 24 and the pinned V toolchain.
+
 ## Scheduled model retries
 
 The [pinned comparison](../../scripts/vroom-retry-conformance.mjs) executes Pi’s Durable request, interruption and retry phases with a simulated clock. It covers every HTTP status from 400 through 599 and 52 timing cases. Of those, 32 schedule another attempt and 20 finish. Run `node scripts/vroom-retry-conformance.mjs /path/to/pi --check` with Node 24. The [V tests](../../hashish/internal/durable/retry_test.v) compare the classifier, timestamps, terminal reasons and next attempt against the [fixture](../../hashish/internal/durable/testdata/pi-retry.json). The comparison also passes the status and a synthetic JSON diagnostic to the pinned Durable classifier with automatic compaction disabled.

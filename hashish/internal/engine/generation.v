@@ -198,7 +198,9 @@ fn (h Harness) run_generation(host Host, id string, task_id string, info map[str
 			phase.fail(false)!
 			return error('Generation response withheld')
 		}
-		settled := durable.respond(h.root, product, actor, id, task_id, lease, reply.as_map()) or {
+		window := h.broker.skills[provider].worker.context_window
+		settled := durable.respond_in_window(h.root, product, actor, id, task_id, lease,
+			reply.as_map(), window) or {
 			span.finish('failure')!
 			phase.fail(false)!
 			return error('Generation response rejected')

@@ -59,7 +59,8 @@ fn fixture(input Prompt) !Answer {
 
 fn test_sdk_preserves_context_question_and_closed_reply() ! {
 	reply := extension.respond[Prompt, Answer](request_frame, .tool, provider, fixture)!
-	assert reply == '{"protocol":1,"name":"ext.model-local","output":{"text":"Answer","model":"qwen3:0.6b","inputTokens":11,"outputTokens":2}}'
+	finish := $if local_model_finish ? { ',"stopReason":"stop"' } $else { '' }
+	assert reply == '{"protocol":1,"name":"ext.model-local","output":{"text":"Answer","model":"qwen3:0.6b","inputTokens":11,"outputTokens":2' + finish + '}}'
 }
 
 fn offline(input Prompt) !Answer {
@@ -79,6 +80,8 @@ fn test_invalid_input_never_becomes_a_model_request() ! {
 		request_frame.replace('"context":', '"model":"other","context":'),
 		request_frame.replace('"context":', '"sections":{"task":"other"},"context":'),
 		request_frame.replace('"context":', '"toolsAdded":[],"context":'),
+		request_frame.replace('"context":', '"stopReason":"length","context":'),
+		request_frame.replace('"context":', '"local_model_finish":true,"context":'),
 		request_frame.replace('"context":', '"other":'),
 		request_frame.replace('"entries":', '"entries":{},"other":'),
 		request_frame.replace('"assistant"', '"system"'),
@@ -170,7 +173,7 @@ fn test_reject_invalid_response_or_metadata() ! {
 		completion.replace('Answer', '🌅'.repeat(1025)),
 		completion.replace('"Answer"', 'true'),
 		completion.replace('"assistant"', '"user"'),
-		completion.replace('"stop"', '"length"'),
+		completion.replace('"stop"', '"content_filter"'),
 		completion.replace('"stop"', '"tool_calls"'),
 		completion.replace('"role":', '"tool_calls":[{}],"role":'),
 		completion.replace('"role":', '"function_call":{},"role":'),
@@ -183,6 +186,8 @@ fn test_reject_invalid_response_or_metadata() ! {
 		completion.replace('"choices":[', '"choices":[{},'),
 		completion.replace('11', '-1'),
 		completion.replace('11', '11.5'),
+		completion.replace('11', '11.0000000000000001'),
+		completion.replace('11', '1e-999'),
 		completion.replace('11', '"11"'),
 		completion.replace('11', 'true'),
 		completion.replace('11', '10000001'),
@@ -197,10 +202,69 @@ fn test_reject_invalid_response_or_metadata() ! {
 	assert answer(synthetic(valid))!.text.len == 4096
 	empty_calls := completion.replace('"role":', '"tool_calls":[],"function_call":null,"role":')
 	assert answer(synthetic(empty_calls))!.text == 'Answer'
+	metadata := completion.replace('"usage":{', '"usage":{"details":{"index":1.5,"score":0.3},')
+	assert answer(synthetic(metadata))!.input_tokens == 11
 	oversized := completion + ' '.repeat(body_limit - completion.len)
 	assert answer(synthetic(oversized))!.text == 'Answer'
 	if _ := answer(synthetic(oversized + ' ')) {
 		assert false
+	}
+}
+
+fn test_plain_length_is_a_build_time_reply_contract() ! {
+	length := completion.replace('"stop"', '"length"')
+	empty := length.replace('"Answer"', '""').replace('tokens":2', 'tokens":0')
+	for i, body in [length, empty, empty.replace('""', 'null')] {
+		run := fn [body] (_ Prompt) !Answer { return answer(synthetic(body))! }
+		$if local_model_finish ? {
+			reply := extension.respond[Prompt, Answer](request_frame, .tool, provider, run)!
+			expected := if i == 0 { 'Answer' } else { '' }
+			tokens := if i == 0 { '2' } else { '0' }
+			assert reply == '{"protocol":1,"name":"ext.model-local","output":{"text":"' + expected +
+				'","model":"qwen3:0.6b","inputTokens":11,"outputTokens":' + tokens + ',"stopReason":"length"}}'
+		} $else {
+			if _ := extension.respond[Prompt, Answer](request_frame, .tool, provider, run) {
+				assert false, 'Legacy worker accepted a length cutoff'
+			}
+		}
+	}
+}
+
+fn test_plain_length_keeps_strict_message_and_usage_checks() ! {
+	empty := completion.replace('"stop"', '"length"').replace('"Answer"', 'null').replace('tokens":2', 'tokens":0')
+	for invalid in [
+		empty.replace('"length"', '"stop"'),
+		empty.replace('"length"', 'null'),
+		empty.replace('"length"', '"Length"'),
+		empty.replace('"length"', '"stop","finish_reaso\\u006e":"length"'),
+		empty.replace('"message":', '"delta":{},"message":'),
+		empty.replace('"message":', '"index":1,"message":'),
+		empty.replace(',"content":null', ''),
+		empty.replace('"role":"assistant",', ''),
+		empty.replace('"assistant"', '"user"'),
+		empty.replace('null', 'false'),
+		empty.replace('null', '" "'),
+		empty.replace('null', '"\\u0000"'),
+		empty.replace('null', '"' + 'x'.repeat(4097) + '"'),
+		empty.replace('null', 'null,"refusal":"denied"'),
+		empty.replace('null', 'null,"function_call":{}'),
+		empty.replace('null', 'null,"tool_calls":[{}]'),
+		empty.replace('null', 'null,"audio":{}'),
+		empty.replace('null', '"","reasoning":"hidden"'),
+		empty.replace('usage', 'other'),
+		empty.replace('prompt_tokens', 'other'),
+		empty.replace('completion_tokens', 'other'),
+		empty.replace('tokens":0', 'tokens":1'),
+		empty.replace('tokens":0', 'tokens":0.1'),
+		empty.replace('tokens":0', 'tokens":1e-999'),
+		empty.replace('tokens":0', 'tokens":0.0'),
+		empty.replace('tokens":0', 'tokens":0e1'),
+		empty.replace('tokens":11', 'tokens":11.0000000000000001'),
+		empty.replace('tokens":0', 'tokens":"0"'),
+		empty.replace('tokens":0', 'tokens":null'),
+		empty.replace('tokens":0', 'tokens":2,"completion_tokens":0'),
+	] {
+		if _ := answer(synthetic(invalid)) { assert false, 'Invalid length answer accepted: ' + invalid }
 	}
 }
 

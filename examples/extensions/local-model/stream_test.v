@@ -47,7 +47,8 @@ fn test_receive_fragments_split_inside_utf8_crlf_and_json() ! {
 	if _ := stream.finish() { assert false, 'Partial text was accepted as a response' }
 	stream.body((': heartbeat\r\n\r\n' + next_event + stop_event + usage_event + end_event).bytes(), 200)!
 	assert updates.items == ['First 🌅', ' second.']
-	assert stream.finish()! == Answer{'First 🌅 second.', model, 11, 2}
+	reason := $if local_model_finish ? { 'stop' } $else { '' }
+	assert stream.finish()! == Answer{'First 🌅 second.', model, 11, 2, reason}
 }
 
 fn discard(_ string, _ string, _ string) ! {}
@@ -129,7 +130,7 @@ fn test_stream_requires_one_complete_assistant_reply_and_token_accounting() ! {
 		complete_stream.replace('First', '\\u007f'),
 		complete_stream.replace('First', 'a'.repeat(4097)),
 		complete_stream.replace('"First 🌅"', 'true'),
-		complete_stream.replace('"stop"', '"length"'),
+		complete_stream.replace('"stop"', '"content_filter"'),
 		complete_stream.replace('11', '-1'),
 		complete_stream.replace('11', '1.25'),
 		complete_stream.replace('11', '10000001'),
@@ -164,6 +165,89 @@ fn test_preview_failure_stops_consuming_stream() ! {
 
 const worker_request = '{"protocol":1,"kind":"tool","name":"ext.model-local","input":{"requestId":"d7f72a44-a6f0-4c0b-a7e8-ac25c182d0c6","prompt":"Fixture","context":{}}}'
 const interrupted_reply = '{"protocol":1,"name":"ext.model-local","failure":{"interrupted":true}}'
+
+fn test_stream_finish_reply_and_previews_follow_the_worker_build() ! {
+	first := first_event.replace('First 🌅', 'Answer')
+	length := stop_event.replace('"stop"', '"length"')
+	zero := usage_event.replace('tokens":2', 'tokens":0')
+	inline := first.replace('null', '"length"').replace('}]}', '}],"usage":{"prompt_tokens":11,"completion_tokens":2}}')
+	for i, body in [
+		first + stop_event + usage_event + end_event,
+		first + length + usage_event + end_event,
+		inline + end_event,
+		first.replace(',"content":"Answer"', '') + length + zero + end_event,
+		first.replace('"Answer"', 'null') + length + zero + end_event,
+		inline.replace('"Answer"', '""').replace('tokens":2', 'tokens":0') + end_event,
+	] {
+		mut previews := &Updates{}
+		run := fn [mut previews, body] (_ Prompt) !Answer {
+			mut stream := CompletionStream{
+				forward: fn [mut previews] (_ string, _ string, fragment string) ! {
+					previews.items << fragment
+				}
+			}
+			stream.wire(stream_head.bytes(), u64(stream_head.len))!
+			for b in body { stream.body([b], 200)! }
+			return stream.finish()!
+		}
+		mut finish := ''
+		$if local_model_finish ? {
+			finish = if i == 0 { ',"stopReason":"stop"' } else { ',"stopReason":"length"' }
+		} $else {
+			if i != 0 {
+				if _ := extension.respond[Prompt, Answer](worker_request, .tool, provider, run) {
+					assert false, 'Legacy stream accepted a length cutoff'
+				}
+				continue
+			}
+		}
+		reply := extension.respond[Prompt, Answer](worker_request, .tool, provider, run)!
+		expected := if i < 3 { 'Answer' } else { '' }
+		tokens := if i < 3 { '2' } else { '0' }
+		assert previews.items == if i < 3 { ['Answer'] } else { []string{} }
+		assert reply == '{"protocol":1,"name":"ext.model-local","output":{"text":"' + expected +
+			'","model":"qwen3:0.6b","inputTokens":11,"outputTokens":' + tokens + finish + '}}'
+	}
+}
+
+fn test_empty_length_stream_still_requires_role_usage_and_done_in_order() ! {
+	first := first_event.replace('"First 🌅"', 'null')
+	length := stop_event.replace('"stop"', '"length"')
+	zero := usage_event.replace('tokens":2', 'tokens":0')
+	empty := first + length + zero + end_event
+	for invalid in [
+		empty.replace('"length"', '"stop"'),
+		empty.replace('"length"', '"stop","finish_reason":"length"'),
+		empty.replace('"role":"assistant",', ''),
+		empty.replace('"assistant"', '"user"'),
+		empty.replace('"content":null', '"content":" "'),
+		empty.replace('"content":null', '"refusal":"denied"'),
+		empty.replace('"content":null', '"tool_calls":[{}]'),
+		empty.replace('"content":null', '"function_call":{}'),
+		empty.replace('"content":null', '"audio":{}'),
+		empty.replace('"content":null', '"reasoning":"hidden"'),
+		empty.replace(zero, usage_event),
+		empty.replace('tokens":0', 'tokens":"0"'),
+		empty.replace('tokens":0', 'tokens":1e-999'),
+		empty.replace('tokens":0', 'tokens":0.0'),
+		empty.replace('tokens":0', 'tokens":0e1'),
+		empty.replace('tokens":11', 'tokens":11.0000000000000001'),
+		empty.replace('"index":0', '"index":1e-999'),
+		empty.replace('prompt_tokens', 'other'),
+		empty.replace('completion_tokens', 'other'),
+		empty.replace(first, ''),
+		empty.replace(length, ''),
+		empty.replace(length, length + first_event),
+		empty.replace(length, length + stop_event),
+		empty.replace(zero, ''),
+		empty.replace(zero, zero + zero),
+		empty.replace(end_event, ''),
+		empty + end_event,
+		first + zero + length + end_event,
+	] {
+		if _ := read_stream(stream_head, 200, invalid) { assert false, 'Invalid length stream accepted' }
+	}
+}
 
 fn test_status_is_verified_across_any_header_split_before_streaming() ! {
 	for status in ['400', '429', '503', '599'] {
@@ -208,7 +292,7 @@ fn test_known_interruptions_are_distinct_from_broken_frames() ! {
 	}
 	for invalid in ['', first_event + 'data: bad', first_event + 'data: {}\n\n',
 		first_event + 'data: {"httpStatus":503}\n\n', first_event + end_event,
-		complete_stream.replace('"stop"', '"length"'), complete_stream.replace(usage_event, ''),
+		complete_stream.replace('"stop"', '"content_filter"'), complete_stream.replace(usage_event, ''),
 		complete_stream.replace('11', '-1'), complete_stream + 'garbage'] {
 		run := fn [invalid] (_ Prompt) !Answer {
 			return read_stream(stream_head, 200, invalid) or { return ProviderHead{}.transport_error(err) }

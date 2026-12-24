@@ -19,3 +19,19 @@ pub fn merge_answer(answer int, read int, state int, latest int, seen int, statu
 	if poll { return 0 }
 	return status
 }
+
+// A completion can be an ordinary reply, a truncated reply or only a
+// receipt. The server supplies the overflow decision after checking usage.
+// Task summaries can see the reason even without a transcript body.
+pub fn completion_notice(length bool, overflow bool, empty_receipt bool) int {
+	if !length {
+		if overflow { return 1 }
+		return 0
+	}
+	if empty_receipt {
+		if overflow { return 5 }
+		return 4
+	}
+	if overflow { return 3 }
+	return 2
+}

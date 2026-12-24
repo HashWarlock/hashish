@@ -89,6 +89,10 @@ One process handles one request. Hashish supplies a compact UTF-8 JSON object, L
 
 Each request body, stdout and stderr is independently limited to 65,536 bytes. The launch and exchange budget is five seconds for direct calls. An approved [Vroom generation](../examples/vroom/README.md) with an active task lease has a 60-second budget for its model worker. The frame limits still apply. Hashish rejects mismatched names, versions, fields or types, nonzero exits and oversized responses. Diagnostics stay out of public errors. Agent results are subject to [node rules](security.md) before they can feed downstream steps. Check `hashish activity --trace <id>` for the delegated actor and step. Metrics use fixed categories such as `extension` and `connector`.
 
+### Model completion
+
+The `ext.model-*` prefix requires a model tool with the closed request and reply shapes. An operator can approve an additional `stopReason` output and an optional `contextWindow` token count. Each changes the registry fingerprint. See [completion signals](vroom/completions.md) for the upgrade order, limits and zero-output receipts.
+
 ### Model progress
 
 An approved `ext.model-*` tool with the exact Vroom model interface can use [`extension.preview`](../sdk/extension/preview.v) before returning its usual reply. Each record starts with byte `0x1e`, followed by one compact JSON object and LF. For example, the object for a single increment could be

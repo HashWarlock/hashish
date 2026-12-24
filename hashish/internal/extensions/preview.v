@@ -84,7 +84,7 @@ fn (mut s ModelStream) consume(block string, now time.Duration) !string {
 }
 
 fn (s ModelStream) check_final(output map[string]json2.Any) ! {
-	if s.fragment.len != 0 || (s.count > 0 && (s.model != str_field(output, 'model')
+	if s.fragment.len != 0 || (s.count > 0 && (s.text == '' || s.model != str_field(output, 'model')
 		|| !str_field(output, 'text').starts_with(s.text))) {
 		return error(invalid_response)
 	}

@@ -35,6 +35,22 @@ fn model_failure(raw string, name string, reply map[string]json2.Any) IError {
 	return ModelFailure{http_status: int(code), provider_limit: limited}
 }
 
+// The closed output schema establishes the field types. Check the model
+// semantics here for direct tool calls as well as durable generations.
+fn valid_model_output(output map[string]json2.Any) bool {
+	input, bad_input := schema.schema_integer(field(output, 'inputTokens'))
+	produced, bad_output := schema.schema_integer(field(output, 'outputTokens'))
+	if bad_input != 0 || bad_output != 0 || input < 0 || input > 10000000
+		|| produced < 0 || produced > 10000000 {
+		return false
+	}
+	reason := if 'stopReason' in output { str_field(output, 'stopReason') } else { 'stop' }
+	text := str_field(output, 'text')
+	valid := utf8.validate_str(text) && !schema.catalog_blank(text)
+		&& !text.bytes().any(it == 127 || (it < 32 && it !in [`\t`, `\n`, `\r`]))
+	return contracts.completion_text(reason, text.len, int(produced), valid)
+}
+
 // Keep worker diagnostics and unvalidated output out of CLI and MCP errors.
 fn (worker Manifest) response(raw string) !json2.Any {
 	if !utf8.validate_str(raw) {
@@ -43,9 +59,10 @@ fn (worker Manifest) response(raw string) !json2.Any {
 	value := parse_json(raw) or { return error(invalid_response) }
 	if value !is map[string]json2.Any { return error(invalid_response) }
 	reply := value.as_map()
-	if worker.model_interface() {
+	model_worker := worker.model_interface()
+	if model_worker {
 		if 'failure' in reply { return model_failure(raw, worker.name, reply) }
-		if json_member_count(raw, false) != 7 { return error(invalid_response) }
+		if json_member_count(raw, true) != 3 + worker.output.len { return error(invalid_response) }
 	}
 	output := field(reply, 'output')
 	if !contracts.extension_reply(reply.len, encode(field(reply, 'protocol')) == '1',
@@ -54,6 +71,7 @@ fn (worker Manifest) response(raw string) !json2.Any {
 	}
 	spec := CatalogSchema{ root: json2.Any(fields_schema(worker.output)) }
 	spec.validate(output.as_map(), 'output') or { return error(invalid_response) }
+	if model_worker && !valid_model_output(output.as_map()) { return error(invalid_response) }
 	return output
 }
 

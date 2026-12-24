@@ -7,8 +7,14 @@ const entryAddress = (room,entry) => roomAddress(entry.inherited ?
   {product:room.product,id:entry.sourceId} : room) + '/entry/' + entry.revision;
 const recordAddress = (room,hash) => roomAddress(room) + '/record/' + hash.slice(7);
 const fileAddress = (room,path) => roomAddress(room) + '/file/' + room.revision + '/' + path;
-const turn = entry => ['message','generate','respond'].includes(entry.action) ||
-  (entry.action === 'reset' && typeof entry.message === 'string' && entry.message.length > 0);
+const turn = entry => ['message','generate'].includes(entry.action) ||
+  (['respond','reset'].includes(entry.action) && typeof entry.message === 'string' && entry.message.length > 0);
+function completionNotice(result,empty=false) {
+  const code=globalThis.VroomPanes.completion_notice(result?.stopReason==='length', result?.contextOverflow===true, empty);
+  return ['', 'Reported input exceeded the context window.', 'Output limit reached. The answer may be incomplete.',
+    'Output limit reached with little context space remaining.', 'Output limit reached. No text returned.',
+    'No text returned. The prompt used at least 99% of the context window.'][code];
+}
 function composerText(input,optional=false) {
   const text = input.value.trim();
   const bytes = new TextEncoder().encode(text).length;
@@ -2695,6 +2701,8 @@ class Vrooms {
           post.classList.add('room-response');
           post.append(node('div','byline',node('strong','','Assistant · ' + entry.model),entry.provider + ' · ' + stamp(entry.at)),
             muted('Untrusted model output'));
+          const notice = completionNotice(entry.result);
+          if (notice) post.append(node('p','room-completion',notice));
         } else {
           post.append(byline(entry.actor,entry.at));
           if (entry.action === 'reset') post.append(muted('Started a new context with this note'));
@@ -2717,7 +2725,8 @@ class Vrooms {
       } else {
         const interrupted = entry.interrupted && ['abort','fail','claim'].includes(entry.action);
         if (interrupted) content.append(this.partial(entry.interrupted,false));
-        const title = entry.action === 'queue' ? 'Queued follow-up' : (interrupted || entry.retry || generations.has(entry.taskId) ? {
+        const title = entry.action === 'respond' ? (completionNotice(entry.result,true) || 'No text returned.') :
+          entry.action === 'queue' ? 'Queued follow-up' : (interrupted || entry.retry || generations.has(entry.taskId) ? {
           claim:'Started generation',fail:generationIssue(entry),abort:'Aborted generation',
         } : {
           create:'Created the Vroom',fork:'Forked the conversation',rename:'Renamed the Vroom',
@@ -2728,7 +2737,7 @@ class Vrooms {
           claim:'Started a check',complete:'Completed a check',fail:'Check failed',
         })[entry.action] || entry.action;
         const item = entry.title || entry.target || (entry.destination ? entry.path + ' → ' + entry.destination : entry.path);
-        content.append(node('div','room-event',icon(entry.action === 'pin' ? paths.link : paths.check),
+        content.append(node('div',entry.action === 'respond' ? 'room-event room-receipt' : 'room-event',icon(entry.action === 'pin' ? paths.link : paths.check),
           node('span','',title + (item ? ' · ' + item : '')),byline(entry.actor,entry.at)));
       }
       // The filtered transcript is append-only. Its index is unique even
@@ -2928,6 +2937,7 @@ class Vrooms {
       room.tasks.some(t => t.kind === 'generation') ? 'Vroom tasks' : 'Context checks'));
     const actor = taskActor();
     const followed = new Set(room.tasks.map(t => t.waitingFor));
+    const receipts = new Set(room.entries.filter(e => !e.inherited && e.action === 'respond' && !turn(e)).map(e => e.taskId));
     for (const task of [...room.tasks].reverse()) {
       const generation = task.kind === 'generation';
       const active = ['pending','running'].includes(task.status);
@@ -2950,6 +2960,8 @@ class Vrooms {
       if (generation && task.result?.model) {
         const r = task.result;
         item.append(muted(r.model + ' · ' + r.inputTokens + ' input tokens · ' + r.outputTokens + ' output tokens'));
+        const notice = completionNotice(r,receipts.has(task.id));
+        if (notice) item.append(node('p','room-completion',notice));
       } else if (task.result?.digest) {
         const r = task.result;
         item.append(muted(short(r.digest) + ' · ' + r.bytes + ' bytes · ' + r.evidenceCount + ' records · ' + r.omitted + ' omitted'));

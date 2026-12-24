@@ -72,7 +72,7 @@ fn role(entry map[string]json2.Any) string {
 	return match str_field(entry, 'action') {
 		'message', 'generate' { 'user' }
 		'reset' { if 'message' in entry { 'user' } else { '' } }
-		'respond' { 'assistant' }
+		'respond' { if 'message' in entry { 'assistant' } else { '' } }
 		else { '' }
 	}
 }

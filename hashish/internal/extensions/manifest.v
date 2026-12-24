@@ -9,12 +9,13 @@ import json2
 // by capability name, never by a path, command, URL or caller-supplied option.
 pub struct Manifest {
 pub:
-	name   string
-	kind   string
-	input  map[string]json2.Any
-	output map[string]json2.Any
-	digest string
-	retry map[string]json2.Any
+	name           string
+	kind           string
+	input          map[string]json2.Any
+	output         map[string]json2.Any
+	digest         string
+	retry          map[string]json2.Any
+	context_window int
 }
 
 // The harness schema validates the protocol number, types and closed shape.
@@ -33,7 +34,20 @@ pub fn registry(policy map[string]json2.Any, tools []string, chains []string) !m
 			return error('Invalid or unapproved extension: ' + name)
 		}
 		retry := if 'retry' in data { field(data, 'retry').as_map() } else { map[string]json2.Any{} }
-		worker := Manifest{name, kind, input, output, digest, retry}
+		mut window := 0
+		if value := data['contextWindow'] {
+			tokens, outside := schema.schema_integer(value)
+			if outside != 0 || tokens < 1 || tokens > 10000000 {
+				return error('Invalid model context window')
+			}
+			window = int(tokens)
+		}
+		worker := Manifest{name, kind, input, output, digest, retry, window}
+		// A malformed model declaration must not fall back to ordinary tool
+		// execution, which would skip model-specific credential checks.
+		if (name.starts_with('ext.model-') || window != 0) && !worker.model_interface() {
+			return error('Expected an approved model interface: ' + name)
+		}
 		if 'retry' in data {
 			if !worker.model_interface() { return error('Only a model worker can declare retries') }
 			schema.retry_policy(field(data, 'retry'))!
@@ -69,7 +83,9 @@ pub fn fields_schema(fields map[string]json2.Any) map[string]json2.Any {
 // and closed field signatures. No other tool can receive a Vroom packet.
 pub fn (worker Manifest) model_interface() bool {
 	return worker.name.starts_with('ext.model-') && worker.name.len > 'ext.model-'.len
-		&& worker.kind == 'tool' && worker.input.len == 3 && worker.output.len == 4
+		&& worker.kind == 'tool' && worker.input.len == 3
+		&& (worker.output.len == 4
+		|| (worker.output.len == 5 && str_field(worker.output, 'stopReason') == 'string'))
 		&& str_field(worker.input, 'requestId') == 'string'
 		&& str_field(worker.input, 'prompt') == 'string'
 		&& str_field(worker.input, 'context') == 'object'

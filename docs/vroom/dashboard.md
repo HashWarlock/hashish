@@ -67,6 +67,8 @@ The [two-product demo](../../products/README.md#board-storage-and-access) has a 
 
 The browser runs the [V canvas engine](../../cmd/vroom_canvas) as WebAssembly. It computes tree validation, grid conversion, splits, sibling promotion, divider limits, movement, directional focus, the chat command grammar, map coordinates, camera movement, link geometry, pointer gestures, theme selection, conversation scrolling, message shortcuts and read-position merging. A split tree accepts up to 48 tiles and 12 levels. The native V host independently validates saved layouts and product grants. Browser state never grants access.
 
+The [reading module](../../cmd/vroom_canvas/reading.v) selects completion notices for normal stops, limited replies and empty receipts. The native host computes the [window advisory](completions.md) from the approved model policy and reported usage.
+
 The JavaScript adapter still renders HTML and SVG, handles focus and speech APIs, measures the viewport, normalizes text, resolves tile names against the visible catalog, and coordinates requests and UI state. The transcript, file editor and several other views still use handwritten JavaScript. The private two-product demo also has a separate worker. The WebAssembly module exchanges numeric fields through two scratch-buffer functions. It has no network, credential or filesystem imports.
 
 The signed-in host serves the module with the dashboard script. Its content security policy permits WebAssembly compilation with `'wasm-unsafe-eval'`. It disallows JavaScript string evaluation, inline scripts and external scripts. Use a browser that supports WebAssembly. The offline dashboard uses the same engine without a server or sign-in.

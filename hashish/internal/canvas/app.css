@@ -605,11 +605,14 @@ dialog:has(.handoff) { width: min(690px,94vw) }
 .room-event { font-size: 12px; color: var(--soft); margin-block: 10px }
 .room-event > svg { color: var(--accent); flex-shrink: 0 }
 .room-event .byline { margin-left: auto }
+.room-receipt { display: grid; grid-template-columns: auto minmax(0,1fr) auto; line-height: 1.5 }
+.room-receipt > span { font-weight: 600; color: var(--accent) }
 .room-post { display: grid; gap: 6px; padding-block: 15px }
 .room-post + .room-post { border-top: 1px solid var(--line) }
 .room-post .byline { font-size: 12px }
 .room-post .byline strong { color: var(--accent) }
 .room-post .body, .room-partial .body { font-size: 15px; line-height: 1.55 }
+.room-completion { color: var(--accent); font-size: 13px; font-weight: 600; line-height: 1.5; margin: 4px 0 }
 .room-response { margin-block: 8px; padding: 14px 16px; background: var(--mint); border-radius: 12px }
 .room-post + .room-response, .room-response + .room-post { border-top: 0 }
 .room-partial {
@@ -673,6 +676,8 @@ dialog:has(.handoff) { width: min(690px,94vw) }
   .room-search select { flex: 1; max-width: 100% }
   .room-group { padding: 12px }
   .room-event .byline { margin-left: 0 }
+  .room-receipt { grid-template-columns: auto minmax(0,1fr); align-items: start; row-gap: 3px }
+  .room-receipt .byline { grid-column: 2 }
   .room-prompt { padding: 5% 0 0 }
   .room-prompt svg { display: none }
 }

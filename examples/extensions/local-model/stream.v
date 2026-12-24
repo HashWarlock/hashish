@@ -19,7 +19,7 @@ mut:
 	assistant bool
 	content   string
 	deltas    int
-	stopped   bool
+	reason    string
 	metered   bool
 	done      bool
 	result    Answer
@@ -69,24 +69,38 @@ fn (mut s CompletionStream) body(raw []u8, status int) ! {
 	}
 }
 
-// json2 resolves duplicate object members when decoding into maps. Verify
-// that no key vanished, including escaped spellings of a previous key.
-fn member_count(raw string) int {
-	mut quoted := false
-	mut escaped := false
+// json2.Any merges duplicate keys and rounds numbers through f64. Count
+// the original keys and check integer spelling before accepting a zero
+// token count or choice index. Unrelated metadata may still use floats.
+fn member_count(raw string) !int {
+	mut scanner := json2.new_scanner(raw)
+	mut previous := json2.Token{}
+	mut root := ''
+	mut depth := 0
 	mut total := 0
-	for b in raw {
-		if escaped {
-			escaped = false
-		} else if quoted && b == `\\` {
-			escaped = true
-		} else if b == `"` {
-			quoted = !quoted
-		} else if !quoted && b == `:` {
-			total++
+	for {
+		token := scanner.next()!
+		match token.kind {
+			.eof { return total }
+			.lcbr, .lsbr { depth++ }
+			.rcbr, .rsbr { depth-- }
+			.colon {
+				total++
+				key := previous.literal()
+				if depth == 1 {
+					root = key
+				} else if (root == 'usage' && depth == 2 && key in ['prompt_tokens', 'completion_tokens'])
+					|| (root == 'choices' && depth == 3 && key == 'index') {
+					number := scanner.next()!
+					if number.kind != .int || !number.lit.all(it.is_digit()) {
+						return error('Expected unsigned integer')
+					}
+				}
+			}
+			else {}
 		}
+		previous = token
 	}
-	return total
 }
 
 fn decoded_members(value json2.Any, depth int) !int {
@@ -111,13 +125,13 @@ fn (mut s CompletionStream) event(raw string) ! {
 		return
 	}
 	data := json2.decode[map[string]json2.Any](raw, strict: true)!
-	if s.metered || member_count(raw) != decoded_members(data, 0)! || 'error' in data
+	if s.metered || member_count(raw)! != decoded_members(data, 0)! || 'error' in data
 		|| data['model']! != json2.Any(model) || data['choices']! !is []json2.Any {
 		return error('Invalid stream event')
 	}
 	choices := data['choices']!.as_array()
 	mut fragment := ''
-	if !s.stopped {
+	if s.reason == '' {
 		if choices.len != 1 || choices[0] !is map[string]json2.Any {
 			return error('Expected a single choice')
 		}
@@ -126,10 +140,8 @@ fn (mut s CompletionStream) event(raw string) ! {
 			|| 'message' in choice {
 			return error('Expected choice zero delta')
 		}
-		if choice['finish_reason']! == json2.Any('stop') {
-			s.stopped = true
-		} else if choice['finish_reason']! !is json2.Null {
-			return error('Incomplete response')
+		if choice['finish_reason']! !is json2.Null {
+			s.reason = finish_reason(choice['finish_reason']!)!
 		}
 		delta := choice['delta']!.as_map()
 		if 'role' in delta {
@@ -158,16 +170,10 @@ fn (mut s CompletionStream) event(raw string) ! {
 		return error('Expected final usage')
 	}
 	if 'usage' in data && data['usage']! !is json2.Null {
-		if !s.stopped || data['usage']! !is map[string]json2.Any {
+		if s.reason == '' || data['usage']! !is map[string]json2.Any {
 			return error('Invalid stream usage')
 		}
-		usage := data['usage']!.as_map()
-		s.result = Answer{
-			text:          text(s.content)!
-			model:         model
-			input_tokens:  count(usage['prompt_tokens']!)!
-			output_tokens: count(usage['completion_tokens']!)!
-		}
+		s.result = measured_answer(s.content, s.reason, data['usage']!.as_map())!
 		s.metered = true
 	}
 	if fragment != '' { s.forward(provider, model, fragment)! }

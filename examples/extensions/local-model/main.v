@@ -26,6 +26,7 @@ struct Answer {
 	model         string
 	input_tokens  i64 @[json: 'inputTokens']
 	output_tokens i64 @[json: 'outputTokens']
+	stop_reason   string @[json: 'stopReason'; omitempty]
 }
 
 struct Message {
@@ -175,6 +176,31 @@ fn count(value json2.Any) !i64 {
 	return n
 }
 
+// The worker build fixes the reply contract. A prompt cannot enable a
+// length completion or suppress the finish reason in a finish-aware build.
+fn finish_reason(value json2.Any) !string {
+	if value == json2.Any('stop') { return 'stop' }
+	$if local_model_finish ? {
+		if value == json2.Any('length') { return 'length' }
+	}
+	return error('Incomplete response')
+}
+
+fn measured_answer(content string, reason string, usage map[string]json2.Any) !Answer {
+	input := count(usage['prompt_tokens']!)!
+	output := count(usage['completion_tokens']!)!
+	// Only a length cutoff before the first token can have no assistant text.
+	// Streaming accumulates every nonempty fragment without trimming it.
+	if reason != 'length' || output != 0 || content != '' { text(content)! }
+	return Answer{
+		text:          content
+		model:         model
+		input_tokens:  input
+		output_tokens: output
+		stop_reason:   $if local_model_finish ? { reason } $else { '' }
+	}
+}
+
 fn answer(response http.Response) !Answer {
 	if response.status_code != 200 { return error('Invalid completion status') }
 	media := response.header.get(.content_type) or { '' }
@@ -183,7 +209,7 @@ fn answer(response http.Response) !Answer {
 		return error('Invalid local response')
 	}
 	data := json2.decode[map[string]json2.Any](response.body, strict: true)!
-	if member_count(response.body) != decoded_members(data, 0)! || 'error' in data
+	if member_count(response.body)! != decoded_members(data, 0)! || 'error' in data
 		|| data['model']! != json2.Any(model) || data['choices']! !is []json2.Any
 		|| data['usage']! !is map[string]json2.Any {
 		return error('Invalid completion')
@@ -193,11 +219,14 @@ fn answer(response http.Response) !Answer {
 		return error('Expected one response')
 	}
 	choice := choices[0].as_map()
-	if choice['finish_reason']! != json2.Any('stop') || choice['message']! !is map[string]json2.Any {
+	reason := finish_reason(choice['finish_reason']!)!
+	if choice['message']! !is map[string]json2.Any || 'delta' in choice
+		|| ('index' in choice && json2.encode(choice['index']!) != '0') {
 		return error('Incomplete response')
 	}
 	message := choice['message']!.as_map()
-	if message['role']! != json2.Any('assistant') || message['content']! !is string {
+	content := message['content']!
+	if message['role']! != json2.Any('assistant') || (content !is string && content !is json2.Null) {
 		return error('Expected assistant text')
 	}
 	if 'tool_calls' in message && message['tool_calls']! !is json2.Null {
@@ -211,13 +240,17 @@ fn answer(response http.Response) !Answer {
 			return error('Unsupported completion')
 		}
 	}
-	usage := data['usage']!.as_map()
-	return Answer{
-		text:          text(message['content']!.str())!
-		model:         model
-		input_tokens:  count(usage['prompt_tokens']!)!
-		output_tokens: count(usage['completion_tokens']!)!
+	// Some providers explicitly send null when no content was produced.
+	// Never turn another kind of output into a zero-token text completion.
+	value := if content is string { content } else { '' }
+	if value == '' {
+		for field, item in message {
+			if field !in ['role', 'content', 'tool_calls'] && item !is json2.Null {
+				return error('Unexpected assistant output')
+			}
+		}
 	}
+	return measured_answer(value, reason, data['usage']!.as_map())!
 }
 
 fn generate(input Prompt) !Answer {
