@@ -56,6 +56,12 @@ New prompts use the selected default if it is available to you. A withdrawn choi
 
 The [session module](../../cmd/vroom_session/choices.v) resolves the prompt selection and confirmation in V. The dashboard stores only personal layout data. Shared settings follow the [Vroom’s revision and product permissions](../durable.md#shared-model-provider).
 
+## Find tools in chat
+
+On a Vroom panel with generation and context access, type `/tools find timings`. Check the product and room, then type `tools confirm` or `tools cancel`. Type `/tools` to see your selection. To start over, type `tools clear` and confirm. Changing panels, closing chat or sending another command cancels a pending change.
+
+To use this information in one prompt, type `open` on mobile and choose **Ask model**. Select **Include selected tools for this prompt** and review the names. Your approved worker gets the [tool descriptions and input schemas](tool-search.md). It can describe inputs and suggest a next step. Only the broker can authorize execution.
+
 ## Choose a theme
 
 Select the palette beside the saved indicator, or press **T** with a pane focused to cycle the five choices. **Paper**, **Midnight** and **Grove** stay fixed. Choose **System** to use Paper in light mode or **System · Grove** to use Grove. Both follow the device to Midnight in dark mode. Try `theme system` or `theme system grove` in the command bar.

@@ -126,7 +126,8 @@ class NativeDashboard {
           ? RoomProviderMenu.choices(p.providers) : [];
         for (const room of rooms) {
           const id = 'room:' + productId + ':' + room.id;
-          const models = choices.length ? {product:productId,id:room.id,revision:room.revision,user:p.user,choices} : null;
+          const models = choices.length ? {product:productId,id:room.id,revision:room.revision,user:p.user,
+            choices,tools:canAttachFiles(p)} : null;
           conversations.push({id,kind:'room',title:room.title,subtitle:p.name,value:String(room.messageCount),models,
             sessionMark:() => sessionMark(room),
             unit:room.messageCount === 1 ? 'message' : 'messages',detail:'Updated ' + stamp(room.updatedAt),
@@ -228,8 +229,69 @@ class RoomProviderMenu {
     this.read?.abort();
     this.read=null;
     this.menu=null;
+    this.pendingTools=null;
+  }
+  async tools(view,words) {
+    const scope=view.tile?.models;
+    const prior=this.pendingTools?.scope===scope ? this.pendingTools : null;
+    this.cancel();
+    if (!scope?.tools || !this.live() || busy) return view.say('Select a Vroom with model and context access.');
+    const verb=words.length===1 ? 1 : ['', '', 'find', 'clear', 'confirm', 'cancel'].indexOf(words[1].toLowerCase());
+    const query=words.slice(2).join(' ');
+    const action=globalThis.VroomSession.tools(verb,new TextEncoder().encode(query).length,prior?.action || 0);
+    const help='Type /tools find and a search term, or /tools clear.';
+    if (!action) return view.say(help);
+    if (action===5) return view.say('Tool selection canceled.');
+    if (action===4) return this.saveTools(view,prior);
+    const reading=this.read=new AbortController();
+    const current=()=>this.live() && this.read===reading && view.tile?.models===scope;
+    try {
+      const result=await request('vroom.read',{id:scope.id,toolSetting:true},scope.product,reading.signal);
+      if (!current()) return;
+      const names=RoomProviderMenu.toolNames(result,scope);
+      const title=view.tile.subtitle+' · '+view.tile.title+' · Revision '+scope.revision;
+      const list=names.length ? 'Your tools · '+names.join(', ') : 'No tools selected.';
+      if (action===1 || (action===3 && !names.length)) return view.say(title+'\n'+list+'\n'+help);
+      this.pendingTools={scope,action,query};
+      const proposal=action===2 ? 'Find and select up to eight tools for “'+query+'”?' : 'Clear your tools? '+list;
+      view.say(title+'\n'+proposal+'\nType tools confirm or tools cancel. Only your selection changes.');
+    } catch {
+      if (current()) view.say('Tool list unavailable. Refresh the Vroom and try again.');
+    } finally { if (this.read===reading) this.read=null }
+  }
+  static toolNames(result,scope) {
+    if (result.id!==scope.id || result.revision!==scope.revision || !Number.isSafeInteger(result.revision) ||
+        result.revision<1 || !Array.isArray(result.tools) || result.tools.length>32 ||
+        result.tools.some(t=>!t || typeof t.name!=='string' || !t.name)) throw Error();
+    return result.tools.map(t=>t.name);
+  }
+  async saveTools(view,{scope,action,query}) {
+    const args={id:scope.id,requestId:crypto.randomUUID(),revision:scope.revision,
+      ...(action===2 ? {action:'tool_search',query} : {action:'clear_tools'})};
+    let message='Change unconfirmed. Type /tools to check your selection.';
+    lock(true);
+    try {
+      const ack=await request('vroom.write',args,scope.product);
+      if (ack.id===args.id && ack.product===scope.product && ack.action===args.action &&
+          ack.requestId===args.requestId && ack.revision===args.revision+1) {
+        const names=ack.result?.details?.loaded;
+        if (action===3) message='Your tool selection is clear.';
+        else if (Array.isArray(names)) message=names.length ?
+          'Selected · '+names.join(', ')+'\nIn Ask model, choose Include selected tools for this prompt.' :
+          'No additional tools matched. Type /tools to see your selection.';
+      }
+    } catch {
+      // A lost reply may follow a successful commit. Never repeat a write.
+    } finally { lock(false) }
+    await refresh({},true);
+    const next=view.tile?.models;
+    if (!this.live() || !next?.tools || next.id!==scope.id || next.product!==scope.product || next.user!==scope.user) return;
+    view.toggleChat(true);
+    view.say(message);
+    view.input.focus();
   }
   async handle(view,parts) {
+    if (this.pendingTools || (this.read && !this.menu)) this.cancel();
     const scope=view.tile?.models;
     if (!scope || !this.live() || busy) {
       this.cancel();

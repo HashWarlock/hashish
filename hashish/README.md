@@ -9,6 +9,7 @@
 | Authentication, OAuth device flow and legacy session migration | [auth](internal/auth) |
 | Per-user OAuth and integration credentials in Secret Service, Keychain or Credential Manager | [keystore](internal/keystore) |
 | Capability grants, skill definitions and directive compilation | [broker](internal/broker) |
+| Deferred tool search, schema indexing, ranking and offer order | [toolsearch](internal/toolsearch) |
 | Embedded browser canvas and loopback HTTP admission | [canvas](internal/canvas) |
 | Shared product positions and undirected connections | [layout](internal/layout) |
 | Revision-bound comments, replies, reviews and context projection | [discussion](internal/discussion) |

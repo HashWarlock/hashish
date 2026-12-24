@@ -54,6 +54,13 @@ pub fn packet(graph Graph, room map[string]json2.Any, budget int) !json2.Any {
 // or user prompt cannot introduce an attachment. Reserve each complete
 // projection before allocating space to optional evidence and history.
 pub fn packet_with_attachments(graph Graph, room map[string]json2.Any, budget int, files []json2.Any) !json2.Any {
+	return packet_with_sources(graph, room, budget, files, [])!
+}
+
+// Model tool metadata is an explicit, untrusted reference. Reserve it
+// before fitting evidence, scanning the packet and computing its digest.
+pub fn packet_with_sources(graph Graph, room map[string]json2.Any, budget int, files []json2.Any,
+	tools []json2.Any) !json2.Any {
 	if budget < 2048 || budget > 65536 { return error('Expected a budget of 2048 to 65536 bytes') }
 	ids, stale := anchors(graph, room)!
 	entries := field(room, 'entries').as_array()
@@ -82,6 +89,10 @@ pub fn packet_with_attachments(graph Graph, room map[string]json2.Any, budget in
 		'staleCount': json2.Any(stale.len)
 		'bytes': json2.Any(65536)
 		'digest': json2.Any('sha256:' + '0'.repeat(64))
+	}
+	if tools.len > 0 {
+		if tools.len > 32 { return error('Too many Vroom tools') }
+		out['modelTools'] = tools
 	}
 	if files.len > 0 {
 		if files.len > 4 { return error('Too many Vroom attachments') }

@@ -5034,6 +5034,167 @@ test('a late Markdown review cannot reopen the dialog after access is revoked',a
   assert.doesNotMatch(await page.locator('body').textContent(),/Owner elsewhere/);
 });
 
+// Keep the private selection out of the shared map snapshot and room.
+// Only the settings read and explicit tool edits use this fixture.
+async function toolRoom(t,mobile=false) {
+  const f=await openVroom(t,mobile,[modelProviders[0]]);
+  const {page,product,room,add}=f;
+  product.plugins=pluginInventory(product);
+  product.capabilities.agents[0].skills.push({name:'delivery_lookup',tools:['context.query']});
+  await page.evaluate(()=>refresh(active,true));
+  const reads=[],edits=[];
+  const tool={name:'delivery_lookup',description:'Look up delivery records.',
+    inputSchema:{type:'object',properties:{query:{type:'string'}},required:['query']}};
+  const state={tools:[]};
+  await page.route(origin+'/api',async route=>{
+    const request=route.request().postDataJSON();
+    const {args}=request;
+    const {id,revision}=room;
+    const deny=()=>route.fulfill({status:403,json:{error:'Request declined'}});
+    if(request.tool==='vroom.read' && args.toolSetting) {
+      reads.push(request);
+      const result={id,revision,tools:state.tools};
+      if(state.read) await state.read(result);
+      return route.fulfill({json:result});
+    }
+    if(request.tool!=='vroom.write'||!['tool_search','clear_tools'].includes(args.action)) return route.fallback();
+    edits.push(request);
+    if(args.id!==id || args.revision!==revision || request.product!==product.id) return deny();
+    const {action,requestId}=args;
+    const receipt={action,id,requestId,product:product.id,revision:revision+1};
+    state.tools=action==='tool_search'?[tool]:[];
+    if(state.tools.length) receipt.result={
+      details:{loaded:[tool.name]},control:{addTools:[tool.name]},
+      output:[{type:'text',text:'Loaded 1 tool. They are available from your next call:\n- '+tool.name+': '+tool.description}]
+    };
+    add(room,{action,requestId});
+    return route.fulfill({json:receipt});
+  });
+  const read={tool:'vroom.read',product:product.id,args:{id:room.id,toolSetting:true}};
+  return {...f,state,tool,read,reads,edits};
+}
+
+for(const mobile of [false,true]) test((mobile?'mobile':'desktop')+
+  ' dashboard tool search reviews the selected room in chat before loading or clearing',async t=>{
+  const {page,room,btn,tool,read,reads,edits,calls}=await toolRoom(t,mobile);
+  const layout=await dashboardPreferences(page);
+  await btn('Dashboard').click();
+  const host=page.locator('#dashboard-host');
+  const chat=host.getByLabel('Dashboard command');
+  const send=async text=>{
+    await chat.fill(text);
+    if(mobile) await host.getByLabel('Send command').tap();
+    else await chat.press('Enter');
+  };
+  const reply=async (text,pattern)=>{
+    const replies=host.locator('.log .reply').filter({hasText:pattern});
+    const index=await replies.count();
+    await send(text);
+    const row=replies.nth(index);
+    await row.waitFor();
+    return row.innerText();
+  };
+  const review=async text=>{
+    const before=reads.length;
+    const response=await reply(text,/tools confirm/i);
+    assert.match(response,/tools cancel/i);
+    assert.deepEqual(reads.slice(before),[read]);
+    if(mobile) {
+      const buttons=host.locator('button:visible,input:visible,select:visible,a:visible,textarea:visible');
+      assert.ok(await buttons.evaluateAll(items=>items.every(el=>el.closest('.composer,#chat-history'))));
+      assert.equal(await host.locator('.log button,dialog[open]').count(),0);
+      assert.equal(await host.getByRole('button',{name:/confirm|cancel|clear tools|find tools/i}).count(),0);
+    }
+    return response;
+  };
+  await host.locator('.tile').first().waitFor();
+  await send('select Queue reliability');
+  const panel=layout.tile('room:dispatch:'+room.id);
+  await panel.waitFor();
+  const empty=await reply(' /tools ',/tools find/i);
+  assert.ok(!empty.includes(tool.name));
+  assert.deepEqual(reads,[read]);
+  if(mobile) {
+    await review('tools find delivery');
+    await reply('tools cancel',/selection canceled/i);
+    await reply('tools confirm',/tools find/i);
+    await review('/tools find delivery');
+    // Returning to the same panel cannot revive a discarded proposal.
+    await chat.press('Alt+ArrowRight');
+    await panel.waitFor({state:'detached'});
+    await chat.press('Alt+ArrowLeft');
+    await panel.waitFor();
+    await reply('tools confirm',/tools find/i);
+  }
+  assert.match(await review('/tools find delivery'),/delivery/i);
+  assert.deepEqual(edits,[]);
+  await reply('tools confirm',tool.name);
+  assert.equal(edits.length,1);
+  const {requestId}=edits[0].args;
+  assert.match(requestId,/^[a-f0-9-]{36}$/);
+  assert.deepEqual(edits[0],{tool:'vroom.write',product:'dispatch',
+    args:{id:room.id,revision:1,requestId,action:'tool_search',query:'delivery'}});
+  assert.match(await reply('tools',tool.name),/tools find/i);
+  await review('tools clear');
+  assert.equal(edits.length,1);
+  await reply('/tools confirm',/selection is clear/i);
+  assert.equal(edits.length,2);
+  const next=edits[1].args.requestId;
+  assert.match(next,/^[a-f0-9-]{36}$/);
+  assert.notEqual(next,requestId);
+  assert.deepEqual(edits[1],{tool:'vroom.write',product:'dispatch',
+    args:{id:room.id,revision:2,requestId:next,action:'clear_tools'}});
+  assert.ok(!(await reply('/tools',/tools find/i)).includes(tool.name));
+  assert.ok(reads.every(item=>item.product==='dispatch'&&item.args.id===room.id));
+  assert.equal(layout.requests.filter(r=>r.tool==='dashboard.save').length,0);
+  assert.equal(room.messageCount,0);
+  assert.ok(!calls.some(c=>c.tool==='vroom.generate'||c.tool==='vroom.run'));
+});
+
+test('dashboard tool search offers reviewed metadata to Ask model only by explicit opt-in',async t=>{
+  const {page,room,btn,state,tool,read,reads,calls}=await toolRoom(t);
+  const check=page.locator('.room-ask input[name=includeTools]');
+  const ask=async text=>{
+    await btn('Ask model').click();
+    await page.locator('#vroom-prompt').fill(text);
+    assert.ok(!await check.isChecked());
+  };
+  const generate=()=>calls.filter(c=>c.tool==='vroom.generate').map(c=>c.args);
+  state.tools=[tool];
+  await ask('Plain request');
+  await btn('Generate response').click();
+  await page.locator('.room-response').waitFor();
+  assert.deepEqual(reads,[]);
+  assert.equal(generate().length,1);
+  assert.ok(!('includeTools' in generate()[0]));
+  const revision=room.revision;
+  await ask('Use approved tool descriptions');
+  for(const change of [result=>{result.tools=[]},result=>{result.revision++}]) {
+    state.read=change;
+    await check.click();
+    await page.locator('.room-ask input[name=includeTools]:not(:checked)').waitFor();
+    assert.ok(!(await page.locator('.room-ask').innerText()).includes(tool.name));
+  }
+  const late=Promise.withResolvers();
+  state.read=()=>late.promise;
+  const started=page.waitForRequest(req=>req.url()===origin+'/api' && req.postDataJSON()?.args?.toolSetting);
+  await check.click();
+  await started;
+  try {
+    assert.ok(await btn('Generate response').isDisabled());
+    await page.locator('.room-ask').evaluate(form=>form.requestSubmit());
+    assert.equal(generate().length,1);
+  } finally {late.resolve()}
+  await page.locator('.room-ask').filter({hasText:tool.name}).waitFor();
+  assert.deepEqual(reads,[read,read,read]);
+  assert.ok(await check.isChecked());
+  await btn('Generate response').click();
+  await page.locator('.room-response').nth(1).waitFor();
+  assert.equal(generate().length,2);
+  assert.deepEqual(generate()[1],{id:room.id,revision,provider:modelProviders[0].name,
+    requestId:room.tasks[1].id,prompt:'Use approved tool descriptions',includeTools:true});
+});
+
 async function modelPanel(t,mobile=true,providers=[...modelProviders]) {
   const f=await openVroom(t,mobile,providers);
   const {page,btn,room,calls}=f;

@@ -9,7 +9,7 @@ pub fn durable_transition(action string, revision int, archived bool, busy bool)
 			|| (revision > 0 && !archived && ((!busy && (action == 'reset' || action == 'archive' || action == 'compact'))
 				|| action == 'message' || action == 'rename' || action == 'pin' || action == 'unpin'
 				|| action == 'put_file' || action == 'move_file' || action == 'remove_file'
-				|| action == 'edit_file' || action == 'comment_file' || action == 'set_provider'
+				|| action == 'edit_file' || action == 'comment_file' || action == 'set_provider' || action == 'tool_search' || action == 'clear_tools'
 				|| action == 'submit' || action == 'generate' || action == 'release' || action == 'abort')))
 {
 	if revision == 0 { return action == 'create' || action == 'fork' }
@@ -18,7 +18,7 @@ pub fn durable_transition(action string, revision int, archived bool, busy bool)
 	if action == 'reset' || action == 'archive' || action == 'compact' { return !busy }
 	return action == 'message' || action == 'rename' || action == 'pin' || action == 'unpin'
 		|| action == 'put_file' || action == 'move_file' || action == 'remove_file'
-		|| action == 'edit_file' || action == 'comment_file' || action == 'set_provider'
+		|| action == 'edit_file' || action == 'comment_file' || action == 'set_provider' || action == 'tool_search' || action == 'clear_tools'
 		|| action == 'submit' || action == 'generate' || action == 'release' || action == 'abort'
 }
 

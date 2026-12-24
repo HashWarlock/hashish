@@ -51,3 +51,22 @@ pub fn provider_command(verb int, number int, count int, pending int) int
 	if verb == 4 && pending >= 0 { return 4 }
 	return 0
 }
+
+// A private tool selection starts with a fresh review for this panel.
+// 1 lists, 2 searches, 3 clears, 4 confirms a pending edit, 5 cancels.
+// Only a search can have an argument. The host checks the query again.
+pub fn tool_command(verb int, bytes int, pending int) int
+// verify 	ensures
+// verify 		result >= 0 && result <= 5
+// verify 		(result == 1) == (verb == 1 && bytes == 0)
+// verify 		(result == 2) == (verb == 2 && bytes > 0 && bytes <= 500)
+// verify 		(result == 3) == (verb == 3 && bytes == 0)
+// verify 		(result == 4) == (verb == 4 && bytes == 0 && (pending == 2 || pending == 3))
+// verify 		(result == 5) == (verb == 5 && bytes == 0)
+{
+	if verb == 2 && bytes > 0 && bytes <= 500 { return 2 }
+	if bytes != 0 { return 0 }
+	if verb == 1 || verb == 3 || verb == 5 { return verb }
+	if verb == 4 && (pending == 2 || pending == 3) { return 4 }
+	return 0
+}

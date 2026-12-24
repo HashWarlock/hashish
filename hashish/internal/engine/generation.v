@@ -43,17 +43,17 @@ fn (h Harness) model_providers(actor string) []json2.Any {
 // A turn is a snapshot of the conversation *before* its prompt. Replaying
 // that exact revision avoids duplicating the prompt or including later edits.
 // Catalog facts and reviewed discussion always come from the live product.
-fn (h Harness) model_context(actor string, id string, revision int, source map[string]json2.Any) !json2.Any {
+fn (h Harness) model_context(host Host, id string, revision int, source map[string]json2.Any) !json2.Any {
 	room := durable.read_context_at(h.root, h.broker.product_id, id, revision, 32768)!
-	if 'attachments' in source {
+	if 'attachments' in source || 'includeTools' in source {
 		// A waiting turn advances to include its predecessor's answer.
-		// Only the transcript cut moves. Files keep the reviewed revision.
-		file_revision := if 'queuedRevision' in source {
+		// Files and tool declarations keep the reviewed revision.
+		source_revision := if 'queuedRevision' in source {
 			field(source, 'queuedRevision').int() - 1
 		} else { revision }
-		return h.context_with_files(actor, room.as_map(), file_revision, source, 32768)!
+		return h.context_with_sources(host, room.as_map(), source_revision, source, 32768)!
 	}
-	return vroom.packet(h.view(actor, Graph{})!, room.as_map(), 32768)!
+	return vroom.packet(h.view(host.actor, Graph{})!, room.as_map(), 32768)!
 }
 
 fn (h Harness) queue_generation(host Host, args map[string]json2.Any) !json2.Any {
@@ -66,7 +66,7 @@ fn (h Harness) queue_generation(host Host, args map[string]json2.Any) !json2.Any
 	if 'attachments' in args {
 		h.require_attachment_access(host, h.map_skills(host.actor, false), true)!
 	}
-	packet := h.model_context(host.actor, str_field(args, 'id'), field(args, 'revision').int(), args)!
+	packet := h.model_context(host, str_field(args, 'id'), field(args, 'revision').int(), args)!
 	mut submission := args.clone()
 	submission['action'] = 'generate'
 	submission['contextDigest'] = field(packet.as_map(), 'digest')
@@ -74,6 +74,10 @@ fn (h Harness) queue_generation(host Host, args map[string]json2.Any) !json2.Any
 	worker := h.broker.skills[provider].worker
 	if worker.retry.len > 0 { submission['retryPolicy'] = worker.retry }
 	if worker.max_polls > 0 { submission['maxPolls'] = worker.max_polls }
+	if 'includeTools' in args {
+		return durable.generate_checked(h.root, h.broker.product_id, host.actor + '@' + host.user,
+			submission, fn [h, host] () ! { h.recheck_tool_access(host)! })!
+	}
 	if 'attachments' in args {
 		return durable.generate_checked(h.root, h.broker.product_id, host.actor + '@' + host.user,
 			submission, fn [h, host] () ! { h.recheck_attachment_access(host, true)! })!
@@ -100,8 +104,9 @@ fn (h Harness) current_request(host Host, id string, task map[string]json2.Any) 
 		|| current.broker.product_id != h.broker.product_id || current.broker.pin != h.broker.pin {
 		return error('Model response authorization changed')
 	}
+	if 'includeTools' in task { current.require_tool_access(host, skills)! }
 	if 'attachments' in task { current.require_attachment_access(host, skills, true)! }
-	packet := current.model_context(host.actor, id, field(task, 'inputRevision').int(), task)!
+	packet := current.model_context(host, id, field(task, 'inputRevision').int(), task)!
 	return contracts.vroom_publish(user == host.user, host.actor + '@' + user == str_field(task, 'actor'),
 		allowed, current.broker.pin == str_field(task, 'policyDigest'),
 		str_field(packet.as_map(), 'digest') == str_field(task, 'contextDigest'),
@@ -153,7 +158,7 @@ fn (h Harness) run_generation(host Host, id string, task_id string, info map[str
 		}
 		// Check the original packet against the current catalog before
 		// advancing the conversation cut to the predecessor's answer.
-		original := h.model_context(host.actor, id, field(info, 'inputRevision').int(), info) or {
+		original := h.model_context(host, id, field(info, 'inputRevision').int(), info) or {
 			durable.decline_follow_up(h.root, product, actor, id, info)!
 			return error('Original generation context unavailable')
 		}
@@ -161,7 +166,7 @@ fn (h Harness) run_generation(host Host, id string, task_id string, info map[str
 			durable.decline_follow_up(h.root, product, actor, id, info)!
 			return error('Generation context changed')
 		}
-		packet := h.model_context(host.actor, id, ready, info) or {
+		packet := h.model_context(host, id, ready, info) or {
 			durable.decline_follow_up(h.root, product, actor, id, info)!
 			return error('Follow-up context unavailable')
 		}
@@ -180,7 +185,7 @@ fn (h Harness) run_generation(host Host, id string, task_id string, info map[str
 	lease := str_field(task, 'lease')
 	if str_field(task, 'status') == 'running' && lease != '' {
 		phase := h.room_phase(host, .request, id, task_id, task)
-		packet := h.model_context(host.actor, id, field(task, 'inputRevision').int(), task) or {
+		packet := h.model_context(host, id, field(task, 'inputRevision').int(), task) or {
 			phase.fail(false)!
 			return error('Generation context unavailable')
 		}
@@ -194,7 +199,7 @@ fn (h Harness) run_generation(host Host, id string, task_id string, info map[str
 		}
 		polling := 'deferred' in task
 		request_id := if 'maxPolls' in task { str_field(task, 'providerRequestId') } else { task_id }
-		if 'attachments' in task || model_id != '' || 'maxPolls' in task || str_field(info, 'status') == 'sleeping' {
+		if 'attachments' in task || 'includeTools' in task || model_id != '' || 'maxPolls' in task || str_field(info, 'status') == 'sleeping' {
 			h.verify_release(host, id, task) or {
 				phase.fail(false)!
 				return error('Generation worker authorization changed')

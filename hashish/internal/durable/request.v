@@ -90,6 +90,7 @@ fn validate(args map[string]json2.Any, operation string) !int {
 		'message' { ['message'] }
 		'compact' { ['message', 'hash', 'keepRecentTokens'] }
 		'set_provider' { choice_fields(args) }
+		'tool_search', 'clear_tools' { ['toolNames', 'selectionDigest'] }
 		'put_file' { ['path', 'content'] }
 		'edit_file' { ['path', 'hash', 'edits'] }
 		'comment_file' { ['path', 'hash', 'comments'] }
@@ -103,6 +104,10 @@ fn validate(args map[string]json2.Any, operation string) !int {
 		'generate' {
 			mut names := choice_fields(args)
 			names << ['prompt', 'contextDigest', 'policyDigest']
+			if 'includeTools' in args {
+				if field(args, 'includeTools') != json2.Any(true) { return error('Expected explicit tool selection') }
+				names << 'includeTools'
+			}
 			if 'attachments' in args {
 				validate_attachments(field(args, 'attachments'), revision)!
 				names << 'attachments'
@@ -137,7 +142,7 @@ fn validate(args map[string]json2.Any, operation string) !int {
 		'abort', 'release' { ['taskId'] }
 		else { return error('Unknown Vroom operation') }
 	}
-	expected := if action in ['submit', 'generate', 'abort', 'release', 'compact', 'set_provider'] { action } else { 'apply' }
+	expected := if action in ['submit', 'generate', 'abort', 'release', 'compact', 'set_provider', 'tool_search', 'clear_tools'] { action } else { 'apply' }
 	if operation != expected || args.len != 4 + fields.len || fields.any(it !in args) {
 		return error('Unexpected Vroom request fields')
 	}

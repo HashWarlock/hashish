@@ -7,7 +7,7 @@ pub fn vroom_command(action string, argc int) bool
 			|| ((action == 'list' || action == 'stats' || action == 'drain') && argc == 1)
 			|| (action == 'worker' && argc >= 1 && argc <= 3)
 			|| ((action == 'supervise' || action == 'telemetry') && (argc == 1 || argc == 2))
-			|| ((action == 'show' || action == 'inspect-export' || action == 'inspect-store' || action == 'tasks' || action == 'entries' || action == 'search' || action == 'handoff' || action == 'generate' || action == 'write' || action == 'create') && argc == 2)
+			|| ((action == 'show' || action == 'tools' || action == 'inspect-export' || action == 'inspect-store' || action == 'tasks' || action == 'entries' || action == 'search' || action == 'handoff' || action == 'generate' || action == 'write' || action == 'create') && argc == 2)
 			|| ((action == 'plan-summary' || action == 'commit-store') && argc == 4)
 			|| ((action == 'watch' || action == 'export' || action == 'recover-store' || action == 'query-store' || action == 'run' || action == 'link') && argc == 3)
 			|| ((action == 'history' || action == 'file') && (argc == 3 || argc == 4))
@@ -19,7 +19,7 @@ pub fn vroom_command(action string, argc int) bool
 	if action == 'worker' { return argc >= 1 && argc <= 3 }
 	if action == 'supervise' || action == 'telemetry' { return argc == 1 || argc == 2 }
 	if action == 'list' || action == 'stats' || action == 'drain' { return argc == 1 }
-	if action == 'show' || action == 'inspect-export' || action == 'inspect-store' || action == 'tasks' || action == 'entries' || action == 'search' || action == 'handoff' || action == 'generate' || action == 'write' || action == 'create' { return argc == 2 }
+	if action == 'show' || action == 'tools' || action == 'inspect-export' || action == 'inspect-store' || action == 'tasks' || action == 'entries' || action == 'search' || action == 'handoff' || action == 'generate' || action == 'write' || action == 'create' { return argc == 2 }
 	if action == 'context' || action == 'files' || action == 'checkout' || action == 'stage-store' { return argc == 2 || argc == 3 }
 	if action == 'plan-summary' || action == 'commit-store' { return argc == 4 }
 	if action == 'history' || action == 'file' { return argc == 3 || argc == 4 }

@@ -6,7 +6,7 @@ The V executable owns authorization, persistence, replay, context selection, tas
 
 Open [Lifecycle files](files.md) in any Vroom to store product work from planning through retirement. Share individual versions by reference or [review selected Markdown passages](files.md#review-a-markdown-file) in the conversation.
 
-Use the [personal dashboard](dashboard.md) to pin products, rooms and metrics. Navigate or rearrange tiles with arrow keys, typed commands and optional voice input.
+Use the [personal dashboard](dashboard.md) to pin products, rooms and metrics. Navigate or rearrange tiles with arrow keys, typed commands and optional voice input. In a Vroom with model access, type `/tools` to [find approved tools and review your selection](tool-search.md).
 
 Open **Metrics** in a Vroom to review your model usage, task outcomes and latency. Use `hashish vroom telemetry` for a [private Chord batch](durable-telemetry.md#personal-phase-telemetry) of recent phase durations.
 
@@ -71,6 +71,7 @@ hashish vroom files <id> [revision]
 hashish vroom file <id> plan/outcome.md [revision]
 hashish vroom checkout <id> [revision]
 hashish vroom search "dispatch approval"
+hashish vroom tools <id>
 hashish vroom history <id> "dispatch appro*" 42
 hashish vroom write request.json
 hashish vroom watch <id> <after-revision>

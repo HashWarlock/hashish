@@ -50,7 +50,7 @@ jobs:
   native:
     name: ${{ matrix.os }}
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 35
+    timeout-minutes: ${{ matrix.os == 'windows-2025' && 45 || 35 }}
     strategy:
       fail-fast: false
       matrix:
@@ -233,6 +233,22 @@ jobs:
           const [p50, p95, p99] = [49, 94, 98].map(i => sorted[i] / 1e6);
           console.log('Vroom discovery ms', JSON.stringify({p50, p95, p99}));
           console.log('Vroom discovery batch', JSON.stringify(batch));
+          NODE
+      - name: Measure native deferred tool discovery
+        shell: bash
+        env:
+          HASHISH_TOOL_SEARCH_BENCH: '1'
+        run: |
+          .tools/v/v -cc ${{ matrix.cc }} hashish/internal/toolsearch/bench_test.v > "$RUNNER_TEMP/tool-search.json"
+          node - "$RUNNER_TEMP/tool-search.json" <<'NODE'
+          const assert = require('node:assert/strict');
+          const batch = require(process.argv[2]);
+          assert.deepEqual([batch.tools, batch.matches, batch.loaded, batch.warmup, batch.samples], [256, 256, 8, 10, 100]);
+          assert.equal(batch.ns.length, batch.samples);
+          assert.ok(batch.ns.every(n => Number.isSafeInteger(n) && n > 0));
+          const sorted = [...batch.ns].sort((a, b) => a - b);
+          assert.deepEqual([batch.p50Ns, batch.p95Ns, batch.p99Ns], [sorted[49], sorted[94], sorted[98]]);
+          console.log('Vroom tool search batch', JSON.stringify(batch));
           NODE
       - name: Check the Vroom link client over pipes
         shell: bash

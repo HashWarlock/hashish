@@ -10,10 +10,21 @@ const {choice,command}=globalThis.VroomSession;
 test('Vroom session choices load a bounded V module without imports',()=>{
   const script=readFileSync(asset,'utf8');
   const bytes=Buffer.from(script.match(/atob\('([^']+)'\)/)[1],'base64');
-  assert.ok(bytes.length<=4096);
+  assert.ok(bytes.length<=5120);
   assert.equal(createHash('sha256').update(bytes).digest('hex'),script.match(/SHA-256 (\w+)/)[1]);
   assert.deepEqual(WebAssembly.Module.imports(new WebAssembly.Module(bytes)),[]);
   assert.ok(Object.isFrozen(globalThis.VroomSession));
+});
+
+test('V confirms tool edits only for pending searches and clears without extra words',()=>{
+  const {tools}=globalThis.VroomSession;
+  for (let pending=-1;pending<=6;pending++) for (let verb=-1;verb<=6;verb++) {
+    for (const bytes of [-1,0,1,499,500,501,2147483647]) {
+      const permitted=verb===2 ? bytes>0 && bytes<=500 :
+        bytes===0 && ([1,3,5].includes(verb) || verb===4 && [2,3].includes(pending));
+      assert.equal(tools(verb,bytes,pending),permitted?verb:0);
+    }
+  }
 });
 
 test('V chooses parent, draft, room setting and sole provider in order without redirecting a revoked selection',()=>{

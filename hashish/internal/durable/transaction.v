@@ -124,8 +124,13 @@ fn fork(root string, product string, entry map[string]json2.Any, mut summary map
 	mut put map[string]json2.Any) ![]json2.Any {
 	source_id := str_field(entry, 'sourceId')
 	source_revision := number(field(entry, 'sourceRevision'))!
+	key := tool_key(str_field(entry, 'actor'))
 	source := chord.select_at(root, product, source_id, source_revision,
-		['summary', 'pins', manifest_key, 'context-summary', default_provider_key])!
+		['summary', 'pins', manifest_key, 'context-summary', default_provider_key, key])!
+	if key in source.docs {
+		saved_names(field(source.docs, key))!
+		put[key] = field(source.docs, key)
+	}
 	mut parent := checked_summary(source, product)!
 	if default_provider_key in source.docs {
 		saved_provider(source)!
@@ -229,7 +234,7 @@ fn write_attempt(root string, product string, actor string, args map[string]json
 		if action == 'set_provider' && key in ['provider', 'modelId', 'thinkingLevel', 'runThinkingLevel'] {
 			continue
 		}
-		if key !in ['id', 'content', 'edits', 'comments'] { entry[key] = value }
+		if key !in ['id', 'content', 'edits', 'comments', 'toolNames', 'selectionDigest'] { entry[key] = value }
 	}
 	entry['actor'] = actor
 	entry['at'] = at
@@ -246,6 +251,11 @@ fn write_attempt(root string, product string, actor string, args map[string]json
 			}
 		}
 		'message' {}
+		'tool_search', 'clear_tools' {
+			saved_names(field(args, 'toolNames'))!
+			put[tool_key(actor)] = field(args, 'toolNames')
+			guard()!
+		}
 		'set_provider' {
 			provider := str_field(args, 'provider')
 			if 'modelId' in args {

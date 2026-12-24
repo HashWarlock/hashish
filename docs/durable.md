@@ -166,6 +166,12 @@ The commit advances the room revision, records the actor and stores the choice i
 
 The CLI and broker require an explicit provider for every `vroom.generate` request. Include `modelId` exactly when the selected worker declares `modelIds`, even if its list has just one item. Include both level fields exactly when the worker declares `thinkingLevels`. Follow-ups must match all of the parent’s choices. A changed room default cannot retarget a pending task. Preview and completion model labels must match the selected ID, including replies to a deferred poll. Poll and cancellation frames carry only the original request ID.
 
+## Private tool selection
+
+[Tool search](vroom/tool-search.md) ranks the current agent’s eligible read skills. The signed-in principal can select them on a room branch with `vroom.write` and inspect them with `hashish vroom tools <id>`. Each person and agent has a separate selection. A fork copies the creator's selection at the chosen source revision. Compaction and reset preserve it. Use `clear_tools` to empty it.
+
+With `includeTools: true` on `vroom.context` or `vroom.generate`, the host includes approved declarations in the untrusted packet. A queued follow-up retains the original selection and file revision while the conversation advances to its predecessor's answer. Upgrade all workers and readers before submitting these turns. Replies are shared with product readers.
+
 ## Model turns
 
 [Enable an approved model](../examples/vroom/README.md) and submit a prompt with `vroom generate`. The host binds the authorized provider, input revision, request UUID, policy digest and context digest to the turn. An immediate prompt and its pending task commit together. A [scheduled or held prompt](vroom/signals.md) is visible in its task. The first authorized claim publishes it to the transcript. Rebuilding the exact historical conversation prevents later messages from entering an already submitted prompt. The host rechecks live product evidence and grants before inference and before sharing the reply. A changed digest or revoked permission withholds the reply.

@@ -45,7 +45,7 @@ fn main() {
 	levels := os.read_file('hashish/internal/model/identifiers.v') or { panic(err) }
 	words_json := levels.all_after('pub const thinking_levels = ').all_before('\n').trim_space().replace("'", '"')
 	if !words_json.starts_with('[') || !words_json.ends_with(']') { panic('Missing thinking levels') }
-	emit('session.js', browser_module('cmd/vroom_session', 4096).replace('@LEVELS@', words_json))
+	emit('session.js', browser_module('cmd/vroom_session', 5120).replace('@LEVELS@', words_json))
 	emit('mentions.js', browser_module('cmd/vroom_mentions', 20480))
 }
 

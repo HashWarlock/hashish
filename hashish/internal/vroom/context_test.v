@@ -189,3 +189,22 @@ fn test_only_resolved_file_context_is_scanned_charged_and_bound_to_the_turn() ! 
 		}
 	}
 }
+
+fn test_tools_share_the_packet_budget_and_credential_scan_and_change_the_digest() ! {
+	graph := sample_graph()!
+	mut room := sample_room()!
+	plain := packet(graph, room, 32768)!
+	tool := json2.Any({'name': json2.Any('find'), 'description': 'Search delivery history'})
+	room['modelTools'] = [tool]
+	assert digest(plain) == digest(packet(graph, room, 32768)!)
+	projected := packet_with_sources(graph, room, 32768, [], [tool])!.as_map()
+	assert field(projected, 'bytes').int() == encode(projected).len
+	assert str_field(projected, 'digest') != str_field(plain.as_map(), 'digest')
+	assert field(projected, 'modelTools').as_array().len == 1
+	for description in ['Authorization: Bearer private-value', 'large'.repeat(700)] {
+		if _ := packet_with_sources(graph, room, 2048, [],
+			[json2.Any({'name': json2.Any('find'), 'description':description})]) {
+			assert false
+		}
+	}
+}

@@ -22,7 +22,7 @@ fn stored_task(snapshot chord.Snapshot, id string) !map[string]json2.Any {
 	task := record.as_map()
 	if str_field(task, 'id') != id { return error('Inconsistent Vroom task') }
 	if !valid_thinking_choice(task) { return error('Invalid stored Vroom thinking levels') }
-	if 'attachments' in task {
+	if 'attachments' in task || 'includeTools' in task {
 		// A placed follow-up advances its input to the answer boundary.
 		// Its files stay at the revision immediately before admission.
 		input := number(field(task, 'inputRevision'))!
@@ -38,7 +38,10 @@ fn stored_task(snapshot chord.Snapshot, id string) !map[string]json2.Any {
 				return error('Invalid stored Vroom attachment revision')
 			}
 		}
-		validate_attachments(field(task, 'attachments'), original)!
+		if original < 1 || ('includeTools' in task && field(task, 'includeTools') != json2.Any(true)) {
+			return error('Invalid Vroom model context selection')
+		}
+		if 'attachments' in task { validate_attachments(field(task, 'attachments'), original)! }
 	}
 	if 'modelId' in task {
 		model_id := str_field(task, 'modelId')
@@ -90,7 +93,7 @@ fn edit_task(root string, product string, snapshot chord.Snapshot, mut summary m
 			for key in ['provider', 'prompt', 'contextDigest', 'policyDigest'] {
 				task[key] = field(entry, key)
 			}
-			for key in ['modelId', 'thinkingLevel', 'runThinkingLevel'] {
+			for key in ['modelId', 'thinkingLevel', 'runThinkingLevel', 'includeTools'] {
 				if key in entry {
 					task[key] = field(entry, key)
 					entry.delete(key)

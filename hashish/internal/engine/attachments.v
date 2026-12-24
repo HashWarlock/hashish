@@ -29,13 +29,20 @@ fn (h Harness) recheck_attachment_access(host Host, sending bool) ! {
 		sending)!
 }
 
-fn (h Harness) context_with_files(actor string, room map[string]json2.Any, revision int,
+fn (h Harness) context_with_sources(host Host, room map[string]json2.Any, revision int,
 	source map[string]json2.Any, budget int) !json2.Any {
 	if revision <= 0 || revision > field(room, 'revision').int()
 		|| str_field(room, 'product') != h.broker.product_id {
 		return error('Vroom file revision unavailable')
 	}
-	files := durable.resolve_attachments(h.root, h.broker.product_id, str_field(room, 'id'),
-		revision, field(source, 'attachments'))!
-	return vroom.packet_with_attachments(h.view(actor, Graph{})!, room, budget, files)!
+	id := str_field(room, 'id')
+	mut tools := []json2.Any{}
+	if 'includeTools' in source {
+		if field(source, 'includeTools') != json2.Any(true) { return error('Expected explicit tool selection') }
+		_, tools = h.tool_setting(host, h.map_skills(host.actor, false), id, revision)!
+	}
+	files := if 'attachments' in source {
+		durable.resolve_attachments(h.root, h.broker.product_id, id, revision, field(source, 'attachments'))!
+	} else { []json2.Any{} }
+	return vroom.packet_with_sources(h.view(host.actor, Graph{})!, room, budget, files, tools)!
 }

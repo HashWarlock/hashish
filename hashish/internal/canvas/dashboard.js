@@ -307,7 +307,7 @@ window.VroomDashboard = class VroomDashboard {
       'Jump to a panel with /3 or panel 3. Alt + 1–9 works while typing.\n'+
       'Use summary, open, add tile or theme midnight. '+(this.options.onRun?
         'Type initial or ready to change runs. Type matrix for the service matrix.':'Type map to return to the product map.')+
-      (this.tile?.models?'\nType model to choose this Vroom’s default provider.':'')+
+      (this.tile?.models?'\nType model to choose this Vroom’s default provider. Type /tools to review your tools.':'')+
       '\n← → switch panels. While typing, use Alt + ← or →. / focuses chat. Esc closes chat.');
   }
   panelKey(e) {
@@ -974,7 +974,7 @@ window.VroomDashboard = class VroomDashboard {
       ['T','Switch theme'],['Ctrl / ⌘ + Z','Undo layout change'],['/','Focus chat'],
       ['Alt + V','Start or stop voice input'],['Esc','Leave chat or close a dialog'],['?','These shortcuts']
     ];
-    if (this.tile?.models) items.push(['/model','Choose the default provider for this Vroom']);
+    if (this.tile?.models) items.push(['/model','Choose the default provider for this Vroom'],['/tools','Find tools for a model prompt']);
     this.show('Keyboard shortcuts',this.rows(items.map(([name,value])=>({name,value}))),
       this.el('p','','Focus a tile to use shortcuts. Drag a divider or focus it and use the arrow keys. Press Enter to center it.'),
       this.el('p','','Type or dictate “split right”, “split down”, “resize left”, “balance”, “zoom”, “grid” or “undo”. Review voice input before sending. Chat stays in this view.'));
@@ -1067,6 +1067,12 @@ window.VroomDashboard = class VroomDashboard {
     const normalized=normalize(text);
     const cmd=normalized.replace(/^\//,'').replace(/[.?!]+$/,'').trim();
     const parts=cmd?cmd.split(' '):[];
+    // Preserve case and punctuation in the query for identifier matching.
+    const toolWords=text.trim().replace(/^\//,'').split(/\s+/);
+    if (this.options?.models && toolWords[0].toLowerCase()==='tools' &&
+        (this.tile?.models || normalized.startsWith('/') || toolWords.length>1)) {
+      return this.options.models.tools(this,toolWords);
+    }
     if (this.options?.models && parts[0]==='model') return this.options?.models.handle(this,parts);
     this.options?.models?.cancel();
     if (this.mobile) {

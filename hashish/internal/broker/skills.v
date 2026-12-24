@@ -90,6 +90,7 @@ pub fn (s Skill) input_schema() map[string]json2.Any {
 	if last == 'vroom.read' {
 		properties['id'] = text
 		properties['exportRevision'] = integer_schema(1, 2147483647)
+		properties['toolSetting'] = json2.Any({'type':json2.Any('boolean')})
 		properties['providerSetting'] = json2.Any({'type':json2.Any('boolean')})
 		properties['taskGraph'] = json2.Any({'type':json2.Any('boolean')})
 		properties['files'] = json2.Any({'type':json2.Any('boolean')})
@@ -126,8 +127,10 @@ pub fn (s Skill) input_schema() map[string]json2.Any {
 			'type': json2.Any('string')
 			'enum': json2.Any(strings_any(['create', 'message', 'rename', 'pin', 'unpin',
 				'archive', 'restore', 'reset', 'compact', 'fork', 'submit', 'release', 'abort', 'put_file', 'move_file', 'remove_file',
-				'edit_file', 'comment_file', 'set_provider']))
+				'edit_file', 'comment_file', 'set_provider', 'tool_search', 'clear_tools']))
 		})
+		properties['query'] = json2.Any({'type': json2.Any('string'), 'maxLength': 500})
+		properties['limit'] = integer_schema(1, 32)
 		// Only set_provider can clear a choice with an explicit empty value.
 		properties['provider'] = json2.Any({
 			'type': json2.Any('string')
@@ -176,6 +179,7 @@ pub fn (s Skill) input_schema() map[string]json2.Any {
 		}
 	}
 	if last in ['vroom.context', 'vroom.generate'] {
+		properties['includeTools'] = json2.Any({'type':json2.Any('boolean')})
 		// The client may select a file already saved in this room. Content,
 		// product IDs, room IDs and absolute paths are never references.
 		properties['attachments'] = document_items(4, ['path', 'revision', 'digest'], {

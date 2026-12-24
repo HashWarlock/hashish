@@ -373,7 +373,7 @@ async function verifiedFiles(packet,room,refs,index) {
   return true;
 }
 
-function promptFiles(room,draft,remember,submit,prompt) {
+function promptReferences(room,draft,remember,submit,prompt) {
   const owner = product, revision = room.revision;
   const copy = ({path,digest,revision}) => ({path,digest,revision});
   let refs = (draft?.attachments || []).map(copy);
@@ -413,8 +413,48 @@ function promptFiles(room,draft,remember,submit,prompt) {
   const matches = ref => ref.revision === room.revision && index?.get(ref.path)?.digest === ref.digest;
   const valid = () => refs.length > 0 && refs.length <= 4 && new Set(refs.map(r=>r.path)).size === refs.length &&
     refs.every(matches);
-  const canSubmit = () => !pending && (!refs.length || (live() && valid() && reviewed === refs));
-  const metadata = () => refs.length ? {attachments:refs.map(copy)} : {};
+  // Permission to describe tools lasts for this one form. Never recover
+  // consent from a draft or allow a late response to change another turn.
+  const include=node('input'), toolStatus=muted('');
+  include.type='checkbox';
+  include.name='includeTools';
+  toolStatus.setAttribute('role','status');
+  toolStatus.hidden=true;
+  let toolRead, selectedTools=false;
+  const ready=()=>!toolRead && (!include.checked || (selectedTools && live()));
+  const canSubmit = () => ready() && !pending && (!refs.length || (live() && valid() && reviewed === refs));
+  const metadata = () => ({...(refs.length ? {attachments:refs.map(copy)} : {}),
+    ...(include.checked && selectedTools ? {includeTools:true} : {})});
+  if (permitted(owner)) {
+    view.append(node('label','room-include-tools',include,'Include selected tools for this prompt'),toolStatus);
+    include.onchange=async()=>{
+      toolRead?.abort();
+      toolRead=null;
+      selectedTools=false;
+      toolStatus.hidden=!include.checked;
+      toolStatus.textContent='';
+      remember();
+      if (!include.checked || !live()) return render();
+      const op=toolRead=new AbortController();
+      toolStatus.textContent='Checking your selection…';
+      render();
+      let names;
+      try {
+        const setting=await request('vroom.read',{id:room.id,toolSetting:true},room.product,op.signal);
+        names=RoomProviderMenu.toolNames(setting,room);
+      } catch {}
+      if (toolRead!==op || !live()) return;
+      toolRead=null;
+      selectedTools=include.checked=!!names?.length;
+      toolStatus.textContent=selectedTools ?
+        'The model receives names, descriptions and input schemas for '+names.join(', ')+'.' :
+        names ? 'No tools selected. Type /tools find and a term in dashboard chat.' :
+        'Tool selection unavailable. Check the room revision and access.';
+      remember();
+      render();
+    };
+    dialog.addEventListener('close',()=>toolRead?.abort(),{once:true});
+  }
   const invalidate = () => {
     dismiss();
     pending?.abort();
@@ -464,7 +504,7 @@ function promptFiles(room,draft,remember,submit,prompt) {
     add.disabled = true;
     preview.hidden = !refs.length || !index;
     preview.disabled = !!pending || !valid();
-    submit.disabled = !!pending || (!!refs.length && reviewed !== refs);
+    submit.disabled = !canSubmit();
     previews.hidden = !previews.children.length;
     if ($('#problem').textContent === 'Preview the selected files before submitting.') $('#problem').textContent = '';
     status.textContent = message || (!canRead ? refs.length ? 'File access unavailable. Remove files to continue.' : '' :
@@ -641,7 +681,7 @@ function promptFiles(room,draft,remember,submit,prompt) {
     previews.firstElementChild.scrollIntoView({block:'nearest'});
   }
   render();
-  return {view,metadata,canSubmit};
+  return {view,metadata,canSubmit,ready};
 }
 
 function generationIssue(task) {
@@ -3368,6 +3408,7 @@ class Vrooms {
           claim:'Started generation',fail:generationIssue(entry),abort:'Aborted generation',
         } : {
           create:'Created the Vroom',fork:'Forked the conversation',rename:'Renamed the Vroom',
+          tool_search:'Searched approved tools',clear_tools:'Cleared a personal tool selection',
           compact:'Saved a context summary',set_provider:'Updated the default model provider',
           archive:'Archived the Vroom',restore:'Restored the Vroom',reset:'Started a new context',
           put_file:'Saved a file',edit_file:'Edited a file',move_file:'Moved a file',remove_file:'Removed a file',
@@ -3506,7 +3547,7 @@ class Vrooms {
     prompt.oninput = remember;
     const submit = node('button','primary',previous ? 'Queue follow-up' : 'Generate response');
     const timing = previous ? null : promptTiming(draft,remember,submit,this.supervised());
-    const files = promptFiles(room,draft,remember,submit,prompt);
+    const files = promptReferences(room,draft,remember,submit,prompt);
     const form = node('form','form room-ask',
       muted(product.name + ' · ' + room.title + ' · Revision ' + room.revision),
       node('label','','Provider',worker),description,levelLabel,note,node('label','','Prompt',prompt),
@@ -3536,6 +3577,7 @@ class Vrooms {
         $('#problem').textContent = 'Review the provider and thinking level before submitting.';
         return;
       }
+      if (files && !files.ready()) return;
       if (files && !files.canSubmit()) {
         $('#problem').textContent = 'Preview the selected files before submitting.';
         return;
@@ -3543,7 +3585,8 @@ class Vrooms {
       const fields = previous ? {afterTaskId} : timing.fields();
       if (!fields) return;
       const current = this.drafts.get(key);
-      const {requestId} = current?.prompt === prompt.value && RoomProviderMenu.same(current,pair) ? current : remember();
+      const {requestId} = current?.prompt === prompt.value && RoomProviderMenu.same(current,pair) &&
+        current.includeTools===files?.metadata().includeTools ? current : remember();
       submit.textContent = previous || fields.wakeAt || fields.waitForRelease ? 'Queuing…' : 'Generating…';
       this.write(product,'generate',{prompt:text,...pair,requestId,...fields,...files?.metadata()});
     };

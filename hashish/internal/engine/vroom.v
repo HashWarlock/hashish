@@ -152,6 +152,10 @@ pub fn vroom_command(root string, policy string, args []string) !json2.Any {
 			}
 		}
 		'show' { input['id'] = args[1] }
+		'tools' {
+			input['id'] = args[1]
+			input['toolSetting'] = true
+		}
 		'tasks' {
 			input['id'] = args[1]
 			input['taskGraph'] = true
@@ -239,6 +243,7 @@ fn (h Harness) vroom_tool(host Host, tool string, args map[string]json2.Any) !js
 		else if tool == 'vroom.generate' && ('waitForRelease' in args || 'wakeAt' in args) { 'vroom.schedule' }
 		else if tool == 'vroom.context' && 'keepRecentTokens' in args { 'vroom.plan_summary' }
 		else if tool == 'vroom.read' && 'exportRevision' in args { 'vroom.export' }
+		else if tool == 'vroom.read' && 'toolSetting' in args { 'vroom.tool_setting' }
 		else if tool == 'vroom.read' && 'providerSetting' in args { 'vroom.provider_setting' }
 		else if tool == 'vroom.read' && 'taskGraph' in args { 'vroom.tasks' }
 		else if tool == 'vroom.read' && 'entries' in args { 'vroom.entries' }
@@ -287,6 +292,14 @@ fn (h Harness) vroom_request(host Host, tool string, args map[string]json2.Any, 
 		'vroom.read' {
 			if args.len == 0 {
 				return { 'vrooms': json2.Any(durable.list(h.root, product)!) }
+			}
+			if 'toolSetting' in args {
+				if args.len != 2 || id == '' || field(args, 'toolSetting') != json2.Any(true) {
+					return error('Expected a room and tool setting request')
+				}
+				at, tools := h.tool_setting(host, skills, id, 0)!
+				h.recheck_tool_access(host)!
+				return {'id': json2.Any(id), 'revision': at, 'tools': tools}
 			}
 			if 'providerSetting' in args {
 				if args.len != 2 || id == '' || field(args, 'providerSetting') != json2.Any(true)
@@ -367,11 +380,15 @@ fn (h Harness) vroom_request(host Host, tool string, args map[string]json2.Any, 
 			if field(room, 'revision').int() != field(args, 'revision').int() {
 				return error('Vroom revision changed')
 			}
-			if 'attachments' in args {
-				h.require_attachment_access(host, skills, false)!
+			if 'attachments' in args || 'includeTools' in args {
+				if 'attachments' in args { h.require_attachment_access(host, skills, false)! }
 				revision := field(room, 'revision').int()
-				view := h.context_with_files(host.actor, room, revision, args, budget)!
-				h.recheck_attachment_access(host, false)!
+				view := h.context_with_sources(host, room, revision, args, budget)!
+				if 'includeTools' in args {
+					h.recheck_tool_access(host)!
+				} else {
+					h.recheck_attachment_access(host, false)!
+				}
 				return view
 			}
 			return vroom.packet(h.view(host.actor, Graph{})!, room, budget)!
@@ -382,6 +399,7 @@ fn (h Harness) vroom_request(host Host, tool string, args map[string]json2.Any, 
 		'vroom.generate' { return h.queue_generation(host, args)! }
 		'vroom.write' {
 			action := str_field(args, 'action')
+			if action in ['tool_search', 'clear_tools'] { return h.edit_tool_setting(host, skills, args)! }
 			if action == 'set_provider' {
 				return h.save_room_provider(host, args, skills)!
 			}
@@ -414,6 +432,7 @@ fn (h Harness) vroom_request(host Host, tool string, args map[string]json2.Any, 
 				if 'vroom.generate' !in skills { return error('Generation access denied') }
 				// A disabled context plugin must leave a queued file turn
 				// untouched, including follow-ups waiting for placement.
+				if 'includeTools' in info { h.require_tool_access(host, skills)! }
 				if 'attachments' in info { h.require_attachment_access(host, skills, true)! }
 				return h.run_generation(host, id, task_id, info)!
 			}

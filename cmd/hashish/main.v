@@ -41,6 +41,7 @@ User commands
   hashish vroom list | stats | create <title> | show <id>
   hashish vroom tui [id]                              Browse rooms and messages with the keyboard
   hashish vroom terminal [id]                         Preview rooms or the latest messages
+  hashish vroom tools <id>
   hashish vroom search <query> | history <id> <query> [before-revision]
   hashish vroom entries <args.json>                    Page through messages at a fixed revision
   hashish vroom files <id> [revision] | file <id> <stage/name.md> [revision]

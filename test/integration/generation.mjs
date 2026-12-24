@@ -7,6 +7,7 @@ import { createServer } from 'node:http';
 import { join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { promisify } from 'node:util';
+import { exerciseToolSearch } from './tool-search.mjs';
 
 const run = promisify(execFile);
 const choiceIds = ['qwen3:0.6b','qwen3:1.7b'];
@@ -539,6 +540,7 @@ export async function exerciseGeneration(cli, root, command, first, peer, mapper
   await exerciseProviderSetting(root,command,first,mapper,curator,fixture,policy);
   await exerciseModelIds(root,command,first,mapper,curator,fixture,policy);
   await exerciseFileAttachments(root,command,first,mapper,curator,fixture);
+  await exerciseToolSearch(root,command,first,mapper,curator,fixture);
   const audit = readFileSync(join(root,'.hashstack/audit.sqlite'),'latin1');
   assert.ok(!audit.includes('handovers-file-marker'));
   assert.ok(!audit.includes(summaryText));
