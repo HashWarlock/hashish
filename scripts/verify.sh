@@ -38,3 +38,11 @@ verify_module() {
 
 verify_module hashish/internal/contracts/*.v
 verify_module examples/extensions/new-domain/routing/routing.v
+
+# This V revision accepts ensures in the verifier and rejects it in the
+# WebAssembly backend. Enable just the marked postconditions on the same
+# function bodies that build-vroom-canvas.v compiles.
+review_dir=$(mktemp -d)
+trap 'rm -f "$review_dir/reviews.v" && rmdir "$review_dir"' EXIT
+sed 's|^// verify ||' cmd/vroom_canvas/reviews.v > "$review_dir/reviews.v"
+verify_module "$review_dir/reviews.v"

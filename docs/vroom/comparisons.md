@@ -1,6 +1,6 @@
 # Vroom source comparisons
 
-These 48 comparisons use Pi [`24110871cb139a4a4cfb77fcec32cc6ceb147708`](https://github.com/earendil-works/pi/tree/24110871cb139a4a4cfb77fcec32cc6ceb147708). The [source manifest](upstream.json) records the project trees. See [parity](parity.md) for outstanding work and [quality](quality.md) for measurements.
+These 49 comparisons use Pi [`24110871cb139a4a4cfb77fcec32cc6ceb147708`](https://github.com/earendil-works/pi/tree/24110871cb139a4a4cfb77fcec32cc6ceb147708). The [source manifest](upstream.json) records the project trees. See [parity](parity.md) for outstanding work and [quality](quality.md) for measurements.
 
 Each row links a generator to the relevant Pi declarations, V implementation and tests. The [inventory check](../../scripts/vroom-inventory.mjs) requires a row for each generator and checks local implementation and test paths, the Pi revision and source line locations. The last column describes the behavior covered by that comparison. Passing a row establishes agreement on its examples. Live authorization, persistence, recovery and operating system behavior need separate evidence.
 
@@ -17,6 +17,7 @@ The scroll row uses the V canvas compiled for the browser. Its Node test loads [
 
 | Generator | Pinned Pi source | V implementation | Tests | Coverage and limits |
 |---|---|---|---|---|
+| [review drafts](../../scripts/vroom-review-drafts-conformance.mjs) | [draftsOf][pi-review-draftsOf], [takes][pi-review-takes], [without][pi-review-without], [CommentsPanel][pi-review-CommentsPanel], [sentComments][pi-review-sentComments], [committedAnchorOf][pi-review-committedAnchorOf] | [V browser decisions](../../cmd/vroom_canvas/reviews.v) | [batch replay and receipt tests](../../test/integration/pane-review-drafts.test.mjs) | Batch changes, delayed answers, reload, refusal and exact retry on fixed selections. The comparison controls IDs, storage, anchors and transport. Browser encryption and Vroom commit evidence have separate tests. |
 | [document](../../scripts/vroom-document-conformance.mjs) | [replacementsAsMutations][pi-replacementsAsMutations], [anchorOf][pi-anchorOf], [commentsText][pi-commentsText] | [documents](../../hashish/internal/roomfs/documents.v) | [document conformance](../../hashish/internal/roomfs/document_conformance_test.v) | Exact replacements, quoted ranges, UTF-16 boundaries and comment batches on one snapshot. Concurrent editing and moving anchors remain outside the comparison. |
 | [marks](../../scripts/vroom-marks-conformance.mjs) | [factsOf][pi-factsOf], [markOf][pi-markOf], [finalAnswer][pi-finalAnswer] | [attention](../../hashish/internal/durable/attention.v), [readmarks](../../hashish/internal/contracts/readmarks.v) | [attention](../../hashish/internal/durable/attention_test.v) | Status priority, missing marks, unread state and final text detection. Vroom uses committed answer revisions. Multipart replies and tool calls are excluded. |
 | [page](../../scripts/vroom-page-conformance.mjs) | [EntriesQuery][pi-EntriesQuery], [entriesOf][pi-entriesOf] | [page](../../hashish/internal/durable/page.v) | [page](../../hashish/internal/durable/page_test.v) | Query validation, entry ordering, direction and page boundaries. The Pi memory store contains committed user text only. |
@@ -179,6 +180,12 @@ The scroll row uses the V canvas compiled for the browser. Its Node test loads [
 
 [pi-replacementsAsMutations]: https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/src/things/thing-text.ts#L754
 [pi-anchorOf]: https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/src/things/text-anchor.ts#L37
+[pi-review-draftsOf]: https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/plugins/markdown-documents/comment-drafts.ts#L46
+[pi-review-takes]: https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/plugins/markdown-documents/document-view.tsx#L166
+[pi-review-without]: https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/plugins/markdown-documents/comments.tsx#L58
+[pi-review-CommentsPanel]: https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/plugins/markdown-documents/comments.tsx#L161
+[pi-review-sentComments]: https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/plugins/markdown-documents/comments.tsx#L237
+[pi-review-committedAnchorOf]: https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/plugins/markdown-documents/placed-comments.ts#L59
 [pi-commentsText]: https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/plugins/markdown-documents/sends.ts#L192
 [pi-factsOf]: https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/plugins/sessions/facts.ts#L58
 [pi-markOf]: https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/plugins/sessions/status.ts#L22

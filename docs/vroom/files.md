@@ -48,11 +48,21 @@ Use `vroom.read` with `id` and `files: true` to get the manifest, or `id` and `p
 ## Review a Markdown file
 
 1. Open a saved `.md` file and select a passage in **File content**.
-2. Choose **Comment**, write your note and choose **Add comment**. Repeat for other passages. Review drafts stay in the open tab. Closing or reloading the tab can discard them.
+2. Choose **Comment**, write your note and choose **Add comment**. Repeat for other passages. Added comments stay private until you send them. Keep credentials and private links out of notes.
 3. Choose **Send comments** to post one searchable message to the Vroom. Product readers see the passages and notes. They can enter agent context like other untrusted messages. This action makes no model request.
 4. In the conversation select **Open reviewed version**. Vroom reads the original file at the reviewed revision and highlights the selections. A comment inherited from a fork opens the source room’s version. If the source is unavailable, the dialog withholds the file.
 
 To change a saved passage, select it and choose **Replace**. Choose enough surrounding text to make the match unique. **Apply replacement** writes a new revision. An empty replacement removes that passage. Save or discard ordinary file edits before reviewing. If someone edits the file while you write a comment, select the passage again on the new version. When only the room revision changed, check the draft before accepting the newer revision.
+
+### Recover a Markdown review
+
+If you reload the page, reopen the **original private link** from the running map command in the same browser tab. Open the Vroom and choose **Lifecycle files**. Access is checked again. A draft belongs to the original user, agent, product, room and file. An unchanged file may need your consent to use a later room revision. If the saved file changed, copy your notes and select the passages again.
+
+* **Retry send** repeats the exact request, including its original revision. Vroom never posts recovered notes automatically. A matching local entry or receipt clears the draft. A competing commit at the expected revision lets you edit the notes again.
+* **Clear comments** removes the local copy. It cannot recall a posted message. A send with no confirmation stays locked until you retry it, clear it or Vroom verifies what happened.
+* Only **Add comment** saves a note for recovery. Text still in a field, replacements and unsaved file edits stay in page memory. If **Recovery unavailable** appears, keep the page open and copy your notes before leaving.
+
+The browser stores encrypted batches in session storage using WebCrypto. The launcher key stays in memory. Restarting the listener creates a new key and cannot recover the old batches. Browsers may discard, restore or copy tab storage. Do not rely on it for long-term retention or for isolation between people sharing the same browser session and launcher link.
 
 ### Requests for tools and the CLI
 

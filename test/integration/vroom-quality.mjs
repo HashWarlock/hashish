@@ -281,13 +281,37 @@ async function browserCheck({ href, post }) {
       await selectText(selection);
       await page.locator('#lifecycle-comment').click();
       await page.locator('#lifecycle-comment-text').fill(note);
+      const previous = await page.evaluate(()=>sessionStorage.getItem(sessionStorage.key(0)));
       await page.locator('#lifecycle-comment-add').click();
+      await page.waitForFunction(old=>sessionStorage.length === 1 &&
+        sessionStorage.getItem(sessionStorage.key(0)) !== old,previous);
     }
+    const originalRevision = (await post('vroom.read',{id:roomId})).revision;
+    // Reload the real V host. A stripped link alone grants no access.
+    await page.reload();
+    await page.locator('#notice').filter({hasText:/private link/i}).waitFor();
+    try { await page.goto(href); }
+    catch { throw new Error('Could not reopen signed-in Vroom'); }
+    await page.locator('#rooms').click();
+    await search.fill(roomAddress);
+    await search.press('Enter');
+    await page.locator('#lifecycle-files').click();
     await page.locator('#lifecycle-comment-send').scrollIntoViewIfNeeded();
+    assert.deepEqual(await page.locator('.review-list .body').allTextContents(),reviews.map(([,n])=>n));
+    assert.equal((await post('vroom.read',{id:roomId})).revision,originalRevision);
     await page.locator('#board').evaluate(node=>{node.scrollTop=0});
     await capture('vroom-review');
+    const write = page.waitForRequest(r => r.url().endsWith('/api') && r.method() === 'POST' &&
+      r.postDataJSON().args?.action === 'comment_file');
     await page.locator('#lifecycle-comment-send').click();
     await page.getByText('Comments sent to the conversation.',{exact:true}).waitFor();
+    assert.equal(await page.evaluate(()=>sessionStorage.length),0);
+    const sent = (await write).postDataJSON().args;
+    const replay = await post('vroom.write',sent);
+    assert.equal(replay.requestId,sent.requestId);
+    assert.equal(replay.revision,originalRevision+1);
+    assert.equal((await post('vroom.read',{id:roomId})).revision,originalRevision+1);
+    console.log('Signed-in Markdown recovery and duplicate receipt passed');
     await page.locator('#lifecycle-back').click();
     await page.setViewportSize({width:1440,height:920});
     const review = page.locator('.room-post .document-comments');

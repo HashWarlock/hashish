@@ -1030,26 +1030,39 @@ function reviewSelection(editor,file,area,move,remove) {
   const view = node('section','file-comments stack');
   view.setAttribute('aria-label','Review saved Markdown');
   editor.panel.append(view);
-  const state = editor.reviews.get(path) || {revision:room.revision,hash,comments:[]};
-  const current = () => state.revision === room.revision && state.hash === hash;
+  const fileRevision = editor.files.get(path).revision;
+  const state = editor.reviews.get(path) || {revision:room.revision,fileRevision,hash,comments:[]};
+  const anchor = () => globalThis.VroomPanes.review_anchor(state.revision === room.revision,
+    state.fileRevision === fileRevision && state.hash === hash && state.comments.every(c =>
+      c.end <= file.content.length && reviewQuote(file.content.slice(c.start,c.end)) === c.quote),!!state.sending);
+  const current = () => anchor() === 0;
   const canWrite = () => !busy && view.isConnected && editor.editable && editor.room === room &&
     pluginEnabled(product,'pi.markdown-documents') &&
     vrooms.files === editor && allow('vroom.write') && !editor.drafts.has(path);
-  const privateLink = text => text.includes(key) || /https?:\/\/(?:127\.0\.0\.1|localhost):\d+\/#/i.test(text);
+  const recovery = muted('');
+  recovery.setAttribute('role','status');
+  const status = () => {
+    recovery.textContent = editor.reviews.slots.get(path)?.failed ?
+      'Recovery unavailable. Keep this page open until you send or copy your comments.' : '';
+    recovery.hidden = !recovery.textContent;
+  };
   const problem = node('p','file-error');
   problem.setAttribute('role','alert');
   const error = text => { problem.textContent = text; problem.scrollIntoView({block:'nearest'}) };
   const queued = () => state.pending || state.comments.length;
-  const changed = () => {
+  const changed = (edited = false) => {
     const previous = editor.reviews.has(path);
-    if (queued()) editor.reviews.set(path,state);
-    else {
+    const decision = globalThis.VroomPanes.review_batch(state.comments.length,edited,0,0,0);
+    if (decision === 0) {
       editor.reviews.delete(path);
-      state.hash = hash;
-      state.revision = room.revision;
+      if (!state.pending) Object.assign(state,{hash,fileRevision,revision:room.revision});
+    }
+    if (queued()) editor.reviews.set(path,state);
+    if (decision === 1) {
+      state.requestId = crypto.randomUUID();
+      editor.reviews.save(path).then(status);
     }
     if (previous !== editor.reviews.has(path)) editor.drawTree();
-    state.requestId = crypto.randomUUID();
     problem.textContent = '';
     draw();
   };
@@ -1061,11 +1074,11 @@ function reviewSelection(editor,file,area,move,remove) {
       return error('Select saved text in File content first.');
     }
     const old = file.content.slice(range.start,range.end);
-    if (privateLink(old)) return error('Keep private session links out of reviews.');
+    if (privateReview(old)) return error('Keep credentials and private session links out of reviews.');
     if (replace && file.content.indexOf(old) !== file.content.lastIndexOf(old)) {
       return error('This text appears more than once. Select a longer, unique passage.');
     }
-    state.pending = {...range,replace,old,text:replace ? old : ''};
+    state.pending = {...range,replace,old,text:replace ? old : '',requestId:crypto.randomUUID()};
     changed();
     const field = view.querySelector('textarea');
     field.focus();
@@ -1073,16 +1086,16 @@ function reviewSelection(editor,file,area,move,remove) {
   }
   function submit() {
     if (!canWrite() || !current() || !state.pending) return;
-    const {start,end,old,text,replace} = state.pending;
-    if (privateLink(text)) return error('Keep private session links out of reviews.');
+    const {start,end,old,text,replace,requestId} = state.pending;
+    if (privateReview(text)) return error('Keep credentials and private session links out of reviews.');
     if (replace) {
       if (old === text) return error('Change the selected text before applying.');
       const next = file.content.slice(0,start) + text + file.content.slice(end);
-      if (privateLink(next)) return error('Keep private session links out of files.');
+      if (privateReview(next)) return error('Keep credentials and private session links out of files.');
       if (!next.trim() || new TextEncoder().encode(next).length > 4096) {
         return error('The resulting file must contain text and fit within 4,096 bytes.');
       }
-      return editor.write('edit_file',{path,hash,edits:[{old,new:text}],requestId:state.requestId});
+      return editor.write('edit_file',{path,hash,edits:[{old,new:text}],requestId});
     }
     if (!text.trim() || [...text].length > 4000) return error('Enter a comment of 1 to 4,000 characters.');
     const item = {start,end,text,quote:reviewQuote(old)};
@@ -1091,14 +1104,17 @@ function reviewSelection(editor,file,area,move,remove) {
     }
     state.comments.push(item);
     state.pending = null;
-    changed();
+    changed(true);
     view.querySelector('#lifecycle-comment-send').focus();
   }
   function send() {
-    if (!canWrite() || !current() || state.pending || !state.comments.length) return;
+    if (!canWrite() || ![0,3].includes(anchor()) || state.pending || !state.comments.length) return;
     const comments = state.comments.map(({start,end,text}) => ({start,end,text}));
-    if (reviewBytes(room,path,state.comments) > 4096) return error('Remove a comment to fit within 4,096 bytes.');
-    editor.write('comment_file',{path,hash,comments,requestId:state.requestId});
+    if (reviewBytes({...room,revision:state.revision},path,state.comments) > 4096) {
+      return error('Remove a comment to fit within 4,096 bytes.');
+    }
+    state.sending = true;
+    editor.write('comment_file',{path,hash:state.hash,revision:state.revision,comments,requestId:state.requestId});
   }
   function compose(pending,blocked) {
     const field = node('textarea');
@@ -1110,7 +1126,7 @@ function reviewSelection(editor,file,area,move,remove) {
     field.value = pending.text;
     field.oninput = () => {
       pending.text = field.value;
-      state.requestId = crypto.randomUUID();
+      pending.requestId = crypto.randomUUID();
       problem.textContent = '';
     };
     const apply = pending.replace ? fileControl('replace-apply','Apply replacement',submit,'primary') :
@@ -1123,7 +1139,8 @@ function reviewSelection(editor,file,area,move,remove) {
         'Drafts stay in this tab until sent.'),node('div','actions',cancel,apply)));
   }
   function draw() {
-    const dirty = editor.drafts.has(path), stale = !current(), blocked = dirty || stale;
+    const dirty = editor.drafts.has(path), placement = anchor(), locked = placement === 3;
+    const blocked = dirty || placement !== 0;
     move.disabled = remove.disabled = Boolean(dirty || queued());
     const comment = fileControl('comment','Comment',() => begin(false));
     comment.prepend(icon(paths.comment));
@@ -1131,15 +1148,17 @@ function reviewSelection(editor,file,area,move,remove) {
     const replace = fileControl('replace','Replace',() => begin(true));
     replace.disabled = Boolean(blocked || queued());
     view.replaceChildren(node('div','row',muted('Select saved text to review it.'),node('div','actions',comment,replace)));
-    if (stale) {
+    if (placement !== 0) {
       const warning = node('div','file-review stack');
-      if (state.hash !== hash) {
+      if (locked) {
+        warning.append('Delivery unconfirmed. Retry the original send or clear these local comments. Clearing cannot recall a message.');
+      } else if (placement === 2) {
         warning.append('The saved text changed. Copy your notes, discard the drafts and select the passage again.');
       } else {
         const accept = button('Use revision ' + room.revision,() => {
           if (!canWrite()) return;
           state.revision = room.revision;
-          changed();
+          changed(true);
         });
         accept.disabled = dirty;
         warning.append('The Vroom changed. This file still matches your selection. Check the quotes before continuing.',accept);
@@ -1150,19 +1169,31 @@ function reviewSelection(editor,file,area,move,remove) {
     if (state.comments.length) {
       const list = node('ol','review-list stack');
       state.comments.forEach((c,index) => {
-        const discard = button('Remove',() => { state.comments.splice(index,1); changed() },'link');
+        const discard = button('Remove',() => {
+          if (!canWrite() || state.sending) return;
+          state.comments.splice(index,1);
+          changed(true);
+        },'link');
+        discard.disabled = locked || dirty;
         discard.setAttribute('aria-label','Remove comment ' + (index+1));
         list.append(node('li','stack',node('blockquote','review-quote',c.quote),
           node('div','row',node('p','body',c.text),discard)));
       });
-      const clear = button('Clear comments',() => { state.comments.length = 0; changed() },'link');
-      const post = fileControl('comment-send','Send comments',send,'primary');
-      post.disabled = Boolean(blocked || state.pending);
-      const bytes = reviewBytes(room,path,state.comments);
+      const clear = button('Clear comments',() => {
+        if (!canWrite()) return;
+        state.comments.length = 0;
+        state.sending = false;
+        changed(true);
+      },'link');
+      clear.disabled = dirty;
+      const post = fileControl('comment-send',locked ? 'Retry send' : 'Send comments',send,'primary');
+      post.disabled = Boolean(dirty || (!locked && blocked) || state.pending);
+      const bytes = reviewBytes({...room,revision:state.revision},path,state.comments);
       view.append(list,node('p','room-disclosure','Quotes and comments become a searchable message shared with product readers. Agents can use them as context.'),
         node('div','row',muted(bytes + ' / 4,096 bytes'),node('div','actions',clear,post)));
     }
-    view.append(problem);
+    status();
+    view.append(recovery,problem);
   }
   // Rebuild controls when the file switches between a draft and its saved
   // contents, not for every keystroke in the editor.
@@ -1188,7 +1219,9 @@ class LifecycleFiles {
       return vrooms.drafts.get(key);
     };
     this.drafts = notes('files');
-    this.reviews = notes('reviews');
+    const scope = vrooms.draftKey(room,'reviews',taskActor());
+    if (!vrooms.drafts.has(scope)) vrooms.drafts.set(scope,new ReviewDrafts(scope));
+    this.reviews = vrooms.drafts.get(scope);
   }
 
   live(ticket) {
@@ -1242,6 +1275,16 @@ class LifecycleFiles {
     if (!validFileIndex(room,index)) return this.unavailable();
     this.index = index;
     this.files = new Map(index.files.map(file => [file.path,file]));
+    let commentsConfirmed = false;
+    if (this.editable && this.reviewEnabled) {
+      const live = () => this.live(ticket) && this.room === room && allow('vroom.write') &&
+        canReadRooms(product) && pluginEnabled(product,'pi.markdown-documents') &&
+        this.reviews.scope === vrooms.draftKey(room,'reviews',taskActor());
+      await this.reviews.restore(room,index.files,live);
+      if (!live()) return;
+      commentsConfirmed = await this.reviews.reconcile(room,this.operation);
+      if (!live()) return;
+    }
     this.tree = node('div','lifecycle-tree');
     this.tree.setAttribute('role','group');
     this.tree.setAttribute('aria-label','Lifecycle stages');
@@ -1251,12 +1294,11 @@ class LifecycleFiles {
     this.operation = null;
     this.report('');
     if (op) {
-      const confirmed = op.revision <= room.revision || room.entries.some(e =>
-        !e.inherited && e.requestId === op.requestId && (e.action === op.action ||
-          (op.action === 'comment_file' && e.action === 'message' && e.document?.path === op.path &&
-            e.document.hash === op.hash)));
+      const confirmed = op.action === 'comment_file' ? commentsConfirmed :
+        op.revision <= room.revision || room.entries.some(e =>
+          !e.inherited && e.requestId === op.requestId && e.action === op.action);
       if (confirmed) {
-        if (['comment_file','edit_file'].includes(op.action)) this.reviews.delete(op.path);
+        if (op.action === 'edit_file') this.reviews.delete(op.path);
         this.drafts.delete(this.selected);
         this.selected = op.action === 'remove_file' ? '' : op.destination || op.path;
         this.stage = (this.selected || op.path).split('/')[0];
@@ -1520,8 +1562,13 @@ class LifecycleFiles {
     this.report('Saving…');
     lock(true);
     try {
+      // Persist the frozen request before it can reach the commit point.
+      if (action === 'comment_file') await this.reviews.save(fields.path);
       const reply = await request('vroom.write',args,product);
-      if (reply.id === id && reply.revision === revision + 1) this.operation.revision = reply.revision;
+      if (reply.id === id && reply.revision === args.revision + 1 && (action !== 'comment_file' ||
+          reply.action === action && reply.requestId === args.requestId && reply.product === product)) {
+        this.operation.revision = reply.revision;
+      }
     } catch {
       // A dropped response can hide a successful commit. Match the request
       // ID against the current room before presenting a retry.
@@ -2104,6 +2151,19 @@ class Vrooms {
     }
     if (Number.isFinite(next)) {
       this.deadlineTimer = setTimeout(() => this.syncDeadlines(),Math.min(next - now,2147483647));
+    }
+  }
+
+  purgeReviews(products) {
+    for (const [scope,drafts] of this.drafts) {
+      if (!(drafts instanceof ReviewDrafts)) continue;
+      const [user,id,,,actor] = JSON.parse(scope);
+      const p = products.find(p => p.id === id && p.user === user);
+      if (canReadRooms(p) && p.permissions.includes('vroom.write') && pluginEnabled(p,'pi.markdown-documents') &&
+          p.capabilities?.agents?.[0]?.name + '@' + user === actor) continue;
+      // A plugin toggle can leave this editor open. Keep its empty map
+      // registered so a later re-enable and revocation use the same slots.
+      drafts.purge();
     }
   }
 

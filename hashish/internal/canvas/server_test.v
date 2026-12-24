@@ -58,6 +58,10 @@ fn test_only_embedded_assets_are_served() {
 		}
 		assert policy.contains("script-src 'self' 'wasm-unsafe-eval';")
 		assert !policy.replace("'wasm-unsafe-eval'", '').contains('unsafe-')
+		if path == '/vroom.js' {
+			assert reply.body.contains('class ReviewDrafts extends Map')
+			assert reply.body.contains('class LifecycleFiles')
+		}
 		if path == '/dashboard.js' {
 			assert reply.body.contains('new WebAssembly.Module(bytes)')
 			assert reply.body.contains('paneEngine.pane_layout(')

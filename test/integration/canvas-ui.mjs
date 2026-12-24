@@ -47,19 +47,24 @@ async function openMap(t, { editable = true, mobile = false, prepare, roomWorker
   const layout = { editable, connections: [], positions: [
     { id: 'dispatch', x: 0, y: 0 }, { id: 'returns', x: 450, y: 100 },
   ] };
+  let sessionKey = secret;
   await page.route('**/*', async route => {
     const req = route.request(), url = new URL(req.url());
     if (url.origin !== origin) return route.abort();
     if (['/', '/app.js', '/freeform.js', '/vroom.js', '/app.css',
       '/dashboard.js', '/dashboard-native.js', '/dashboard.css'].includes(url.pathname)) {
+      const bundle = {
+        '/dashboard.js':['tiling.js','dashboard.js'],
+        '/vroom.js':['reviews.js','vroom.js'],
+      }[url.pathname];
       return route.fulfill({
-        ...(url.pathname==='/dashboard.js'
-          ? {body:['tiling.js','dashboard.js'].map(name=>readFileSync(new URL(name,assets),'utf8')).join(''),contentType:'text/javascript'}
+        ...(bundle
+          ? {body:bundle.map(name=>readFileSync(new URL(name,assets),'utf8')).join(''),contentType:'text/javascript'}
           : {path:fileURLToPath(new URL(url.pathname.slice(1) || 'index.html', assets))}),
         headers: { 'Content-Security-Policy': "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; connect-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'" },
       });
     }
-    if (url.pathname !== '/api' || req.headers()['x-hashish-map'] !== secret) return route.abort();
+    if (url.pathname !== '/api' || req.headers()['x-hashish-map'] !== sessionKey) return route.abort();
     const request = req.postDataJSON(), { tool, args, product } = request;
     if (tool === 'map.view') return route.fulfill({ json: { products, index, layout, roomWorkers } });
     writes.push(request);
@@ -78,11 +83,12 @@ async function openMap(t, { editable = true, mobile = false, prepare, roomWorker
     }
     return route.fulfill({ status: 403, json: { error: 'Denied' } });
   });
-  async function open() {
+  async function open(key = secret) {
     // A fresh navigation needs the original secret, removed by the app on load.
     await page.goto('about:blank');
-    await page.goto(origin + '/#' + secret);
-    await page.locator(dispatch).waitFor();
+    sessionKey = key;
+    await page.goto(origin + '/#' + key);
+    await page.locator(card(products[0].id)).waitFor();
     assert.equal(page.url(), origin + '/');
   }
   await open();
@@ -471,7 +477,7 @@ async function openVroom(t, mobile = false, providers = [], worker) {
   assert.equal(calls[0].product,'dispatch');
   assert.equal(calls[0].args.revision,0);
   assert.match(room.id,/^[0-9a-f-]{36}$/);
-  return { page, open, product, room, calls, btn, add, stats };
+  return { page, open, product, room, rooms, calls, btn, add, stats };
 }
 
 // Personal layout requests share the map's authenticated session. Keep
@@ -3016,6 +3022,25 @@ test('plugin settings preserve existing reviews and ordinary file editing when r
   await area.waitFor();
   assert.equal(await page.locator('#lifecycle-comment,#lifecycle-replace').count(),0);
   assert.equal(await area.inputValue(),'File draft');
+  await btn('Discard draft').click();
+  // Re-enable and disable twice in the same live editor. Each transition
+  // must invalidate the encrypted copy as well as the rendered controls.
+  for (const version of [4,6]) {
+    product.plugins = pluginInventory(product,version);
+    await page.evaluate(()=>refresh(active,true));
+    await page.locator('#lifecycle-comment').waitFor();
+    assert.equal(await page.locator('.review-list').count(),0);
+    await area.evaluate(field=>field.setSelectionRange(0,6));
+    await page.locator('#lifecycle-comment').click();
+    await page.locator('#lifecycle-comment-text').fill('Private draft '+version);
+    await page.locator('#lifecycle-comment-add').click();
+    await storedReview(page);
+    product.plugins = pluginInventory(product,version+1,['pi.markdown-documents']);
+    await page.evaluate(()=>refresh(active,true));
+    await area.waitFor();
+    await noStoredReviews(page);
+    assert.equal(await page.locator('.file-comments').count(),0);
+  }
 });
 
 test('plugin settings recover an unavailable store and require a fresh preview after conflicts',async t => {
@@ -3771,7 +3796,8 @@ async function openFileRoom(t,mobile = false) {
     if (['comment_file','edit_file'].includes(args.action) && args.hash !== files.get(args.path)?.digest) return deny();
     commit(args);
     if (args.content === 'Lost response' || args.comments?.[0].text === 'Lost response') return route.abort();
-    return route.fulfill({json:{id,revision:room.revision}});
+    return route.fulfill({json:{id,product:room.product,revision:room.revision,
+      requestId:args.requestId,action:args.action}});
   });
   await page.evaluate(() => Object.defineProperty(navigator,'clipboard',{
     value:{writeText:async value => { window.copied = value }},
@@ -4004,8 +4030,313 @@ async function openMarkdown(t,content,mobile = false) {
     await el('comment-text').fill(text);
     await el('comment-add').click();
   };
-  return {...setup,path,el,select,comment};
+  const enter = async () => {
+    await setup.btn('Vrooms').click();
+    await page.locator('[data-room="' + setup.room.id + '"]').click();
+    await el('files').click();
+    await el('comment').waitFor();
+  };
+  const reopen = async key => { await setup.open(key); await enter() };
+  return {...setup,path,el,select,comment,enter,reopen};
 }
+
+// Reopen the original authenticated URL in the same tab. The process key is
+// stripped from the address bar at startup, so a bare reload cannot sign in.
+async function storedReview(page,previous) {
+  await page.waitForFunction(old=>sessionStorage.length === 1 &&
+    sessionStorage.getItem(sessionStorage.key(0)) !== old,previous);
+  const [[key,value]] = await page.evaluate(()=>Object.entries(sessionStorage));
+  assert.ok(key && value);
+  assert.equal(await page.evaluate(()=>localStorage.length),0);
+  return [key,value];
+}
+
+async function noStoredReviews(page) {
+  await page.waitForFunction(()=>sessionStorage.length === 0);
+  assert.equal(await page.evaluate(()=>localStorage.length),0);
+}
+
+test('Markdown review recovery encrypts only added comments and clears them on explicit discard',async t => {
+  const source = 'Review fuel allowances';
+  const {page,product,path,room,files,el,select,comment,btn,enter,reopen,requests} = await openMarkdown(t,source,true);
+  await select(7,11);
+  await el('replace').tap();
+  await el('replacement').fill('Unapplied replacement');
+  await noStoredReviews(page);
+  await reopen();
+  assert.equal(await el('replacement').count(),0);
+  assert.equal(await el('content').inputValue(),source);
+  const note = 'Who approved this forecast? 🚚';
+  await comment(7,22,note);
+  const [key,value] = await storedReview(page);
+  const decoded = Buffer.from(value,'base64');
+  assert.ok(decoded.length > Buffer.byteLength(note));
+  const exposed = [key,value,decoded.toString()].join('\n');
+  for(const token of [secret,product.id,product.user,room.id,path,files.get(path).digest,'fuel allowances',source,note]) {
+    assert.ok(!exposed.includes(token));
+  }
+  await select(12,22);
+  await el('comment').tap();
+  await el('comment-text').fill('Never added');
+  await page.reload();
+  await page.locator('#notice').filter({hasText:/private link/i}).waitFor();
+  assert.equal(await page.locator('.product-node,.vroom-workspace,.review-list').count(),0);
+  await page.evaluate(key=>{location.hash = key},secret);
+  await page.locator(dispatch).waitFor();
+  assert.equal(page.url(),origin+'/');
+  await enter();
+  assert.deepEqual(await page.locator('.review-list .body').allTextContents(),[note]);
+  assert.equal(await page.locator('.review-list .review-quote').textContent(),'fuel allowances');
+  assert.equal(await el('comment-text').count(),0);
+  assert.equal(await el('comment-send').isEnabled(),true);
+  await btn('Clear comments').tap();
+  await noStoredReviews(page);
+  await reopen();
+  assert.equal(await el('comment-send').count(),0);
+  assert.equal(requests.filter(r=>r.tool==='vroom.write').length,0);
+});
+
+test('Markdown review recovery isolates actor, product, room, path and local key and ignores corrupted ciphertext',async t => {
+  const {page,room,rooms,product,path,files,el,reopen,comment,requests} = await openMarkdown(t,'Queue alerts');
+  const note = 'Check alert thresholds';
+  await comment(0,5,note);
+  const [key,value] = await storedReview(page);
+  const bytes = Buffer.from(value,'base64');
+  bytes[Math.floor(bytes.length/2)] ^= 1;
+  const original = {product:product.id,user:product.user,id:room.id,path};
+  const file = files.get(path);
+  // Present the same stored bytes, file version and source text every time.
+  // Change only one component of the authorization scope in each case.
+  for(const change of [{user:digest('e')},{product:'routing'},{id:randomUUID()},{path:'plan/target.md'},
+    {secret:'2'.repeat(64)},{value:bytes.toString('base64')}]) {
+    await page.evaluate(([k,v])=>{
+      sessionStorage.clear();
+      sessionStorage.setItem(k,v);
+    },[key,change.value || value]);
+    const scope = {...original,...change};
+    product.user = scope.user;
+    rooms.delete(room.id);
+    product.id = room.product = scope.product;
+    room.id = scope.id;
+    rooms.set(room.id,room);
+    files.clear();
+    files.set(scope.path,{...file,path:scope.path});
+    Object.assign(product.vrooms[0],{product:room.product,id:room.id});
+    await reopen(change.secret);
+    assert.equal(await page.locator('.file-comments').count(),1);
+    assert.equal(await el('comment-send').count(),0);
+    assert.ok(!await page.locator('body').evaluate((body,text)=>body.textContent.includes(text),note));
+    assert.equal(await el('comment').isEnabled(),true);
+  }
+  await comment(6,12,'Fresh review');
+  await page.getByText('Fresh review',{exact:true}).waitFor();
+  assert.equal(requests.filter(r=>r.tool==='vroom.write').length,0);
+});
+
+test('Markdown review recovery requires consent for a newer revision and blocks changed text',async t => {
+  const {page,room,el,comment,add,path,commit,reopen,btn,requests} = await openMarkdown(t,'Fund the fleet');
+  await comment(9,14,'Which vehicles?');
+  const [,value] = await storedReview(page);
+  add(room,{action:'message',message:'Budget update'});
+  await reopen();
+  assert.ok(await el('comment-send').isDisabled());
+  await btn('Use revision 3').click();
+  assert.ok(await el('comment-send').isEnabled());
+  await storedReview(page,value);
+  await reopen();
+  assert.ok(await el('comment-send').isEnabled());
+  commit({action:'put_file',path,content:'Fund the fleet and depot'});
+  await reopen();
+  await page.getByText(/The saved text changed/).waitFor();
+  assert.equal(await page.locator('.review-list .review-quote').textContent(),'fleet');
+  assert.ok(await el('comment-send').isDisabled());
+  assert.equal(await btn('Use revision 4').count(),0);
+  assert.equal(requests.filter(r=>r.tool==='vroom.write').length,0);
+});
+
+test('Markdown review recovery ignores out-of-order encryption after a newer edit or clear',async t => {
+  const {page,el,comment,reopen,btn,requests} = await openMarkdown(t,'Truck 4\nRoute B');
+  // Hold one real encrypted result at a time. A later edit can finish first.
+  const hold = () => page.evaluate(()=>{
+    const encrypt = SubtleCrypto.prototype.encrypt;
+    const gate = new Promise(resolve=>{window.releaseReview = resolve});
+    window.reviewHeld = false;
+    SubtleCrypto.prototype.encrypt = async function(...args) {
+      SubtleCrypto.prototype.encrypt = encrypt;
+      const result = await encrypt.apply(this,args);
+      window.reviewHeld = true;
+      await gate;
+      return result;
+    };
+  });
+  const release = () => page.evaluate(()=>{
+    window.releaseReview();
+    return new Promise(resolve=>requestAnimationFrame(()=>resolve()));
+  });
+  await hold();
+  await comment(0,7,'First note');
+  await page.waitForFunction(()=>window.reviewHeld);
+  await comment(8,15,'Second note');
+  const latest = await storedReview(page);
+  await release();
+  assert.deepEqual(await storedReview(page),latest);
+  await reopen();
+  assert.deepEqual(await page.locator('.review-list .body').allTextContents(),['First note','Second note']);
+  await hold();
+  await btn('Remove comment 1').click();
+  await page.waitForFunction(()=>window.reviewHeld);
+  await btn('Clear comments').click();
+  await noStoredReviews(page);
+  await release();
+  await noStoredReviews(page);
+  await reopen();
+  assert.equal(await el('comment-send').count(),0);
+  assert.equal(requests.filter(r=>r.tool==='vroom.write').length,0);
+});
+
+test('Markdown review recovery reports unavailable storage and keeps the draft usable in memory',async t => {
+  const {page,room,el,comment,requests} = await openMarkdown(t,'Queue alerts');
+  await page.evaluate(()=>{
+    const put = Storage.prototype.setItem;
+    Storage.prototype.setItem = function(key,value) {
+      if(this === sessionStorage) throw new DOMException('Private quota detail','QuotaExceededError');
+      return put.call(this,key,value);
+    };
+  });
+  await comment(0,5,'Escalate late arrivals');
+  await page.getByText(/Recovery unavailable/).first().waitFor();
+  await noStoredReviews(page);
+  await el('stage-design').click();
+  await el('stage-plan').click();
+  await page.getByText('Escalate late arrivals',{exact:true}).waitFor();
+  assert.doesNotMatch(await page.locator('body').textContent(),/Private quota detail/);
+  await el('comment-send').click();
+  await page.getByText('Comments sent to the conversation.').waitFor();
+  assert.equal(requests.filter(r=>r.tool==='vroom.write').length,1);
+  assert.equal(room.entries.at(-1).document.comments[0].text,'Escalate late arrivals');
+});
+
+async function unconfirmedReview(t) {
+  const fixture = await openMarkdown(t,'Truck 4\nRoute B');
+  const {page,room,el,comment,path,files} = fixture;
+  await comment(0,7,'Who owns the truck?');
+  const [,first] = await storedReview(page);
+  await comment(8,15,'Which stops are open?');
+  const [,second] = await storedReview(page,first);
+  const dropped = [];
+  const drop = route => {
+    const request = route.request().postDataJSON();
+    if(request.args?.action !== 'comment_file') return route.fallback();
+    dropped.push(request);
+    return route.abort();
+  };
+  await page.route(origin+'/api',drop);
+  await el('comment-send').click();
+  const retry = el('comment-send').filter({hasText:/^Retry send$/});
+  await retry.waitFor();
+  await page.unroute(origin+'/api',drop);
+  assert.equal(dropped.length,1);
+  const [request] = dropped, {requestId} = request.args;
+  assert.match(requestId,/^[0-9a-f-]{36}$/);
+  assert.deepEqual(request,{tool:'vroom.write',product:room.product,args:{
+    action:'comment_file',requestId,revision:2,id:room.id,path,hash:files.get(path).digest,
+    comments:[{start:0,end:7,text:'Who owns the truck?'},{start:8,end:15,text:'Which stops are open?'}],
+  }});
+  const stored = await storedReview(page,second);
+  assert.ok(!stored.join('').includes(requestId));
+  return {...fixture,retry,request};
+}
+
+test('Markdown review recovery retries the exact unconfirmed send across a missing entry and accepts its receipt',async t => {
+  const {page,room,commit,reopen,retry,request,requests,el} = await unconfirmedReview(t);
+  // The missing slot might still contain our commit. A replay must use the
+  // original envelope even though the server reports a newer revision.
+  commit(request.args);
+  const accepted = room.entries.pop();
+  await reopen();
+  await retry.waitFor();
+  assert.ok(await retry.isEnabled());
+  assert.equal(await page.locator('.review-list li').count(),2);
+  assert.ok(await el('comment').isDisabled());
+  assert.ok(await page.getByRole('button',{name:'Remove comment 1'}).isDisabled());
+  assert.equal(await page.getByRole('button',{name:'Use revision 3'}).count(),0);
+  const replay = [];
+  await page.route(origin+'/api',route=>{
+    const next = route.request().postDataJSON();
+    if(next.args?.action !== 'comment_file') return route.fallback();
+    replay.push(next);
+    return route.fulfill({json:{id:room.id,product:room.product,revision:accepted.revision,
+      requestId:accepted.requestId,action:'comment_file'}});
+  });
+  await retry.click();
+  await page.getByText('Comments sent to the conversation.').waitFor();
+  assert.deepEqual(replay,[request]);
+  assert.equal(requests.filter(r=>r.tool==='vroom.write').length,0);
+  await noStoredReviews(page);
+  room.entries.push(accepted);
+  await reopen();
+  assert.equal(await el('comment-send').count(),0);
+  assert.equal(room.entries.filter(e=>e.requestId===accepted.requestId).length,1);
+});
+
+test('Markdown review recovery reconciles a late matching commit without another write',async t => {
+  const {page,request,commit,reopen,requests,retry,el} = await unconfirmedReview(t);
+  await reopen();
+  await retry.waitFor();
+  commit(request.args);
+  await page.locator('#refresh').click();
+  await noStoredReviews(page);
+  await el('comment').waitFor();
+  assert.equal(await el('comment-send').count(),0);
+  assert.equal(await page.locator('.review-list').count(),0);
+  await el('back').click();
+  assert.deepEqual(await page.locator('.document-comments .body').allTextContents(),
+    request.args.comments.map(c=>c.text));
+  assert.equal(requests.filter(r=>r.tool==='vroom.write').length,0);
+});
+
+test('Markdown review recovery can discard an unconfirmed send without replaying it',async t => {
+  const {page,btn,el,reopen,retry,requests} = await unconfirmedReview(t);
+  await reopen();
+  await retry.waitFor();
+  await btn('Clear comments').click();
+  await noStoredReviews(page);
+  await reopen();
+  assert.equal(await el('comment-send').count(),0);
+  assert.ok(await el('comment').isEnabled());
+  assert.equal(requests.filter(r=>r.tool==='vroom.write').length,0);
+});
+
+test('Markdown review recovery permits revision consent after a definitive conflict',async t => {
+  const {page,el,room,add,btn,comment,requests,reopen} = await openMarkdown(t,'Queue alerts');
+  await comment(0,5,'Escalate?');
+  await storedReview(page);
+  let refused;
+  const conflict = route => {
+    const request = route.request().postDataJSON();
+    if(request.args?.action !== 'comment_file') return route.fallback();
+    refused = request.args;
+    add(room,{action:'message',requestId:randomUUID(),message:'Another reviewer posted'});
+    return route.fulfill({status:403,json:{error:'Revision conflict'}});
+  };
+  await page.route(origin+'/api',conflict);
+  await el('comment-send').click();
+  const consent = btn('Use revision 3');
+  await consent.waitFor();
+  await page.unroute(origin+'/api',conflict);
+  await reopen();
+  assert.equal(await el('comment-send').textContent(),'Send comments');
+  assert.ok(await el('comment-send').isDisabled());
+  await consent.click();
+  await el('comment-send').click();
+  await page.getByText('Comments sent to the conversation.').waitFor();
+  const writes = requests.filter(r=>r.tool==='vroom.write');
+  assert.equal(writes.length,1);
+  assert.equal(writes[0].args.revision,3);
+  assert.notEqual(writes[0].args.requestId,refused.requestId);
+  assert.deepEqual(writes[0].args.comments,refused.comments);
+  await noStoredReviews(page);
+});
 
 test('Markdown comments send only source ranges, reconcile a lost reply and render the server quotes',async t => {
   const source = '# Goal\r\n🚚\r\n<img src=x>\rReview 🚚';
@@ -4021,11 +4352,13 @@ test('Markdown comments send only source ranges, reconcile a lost reply and rend
   const note = 'Review <svg onload=alert(1)> & "status"';
   await comment(normalized.lastIndexOf('🚚'),normalized.length,note);
   assert.equal(await page.locator('.review-list li').count(),2);
+  await storedReview(page);
   assert.equal(requests.filter(r=>r.tool==='vroom.write').length,0);
   assert.match(await page.locator('.file-comments .room-disclosure').textContent(),/searchable.*Agents/);
   await el('comment-send').click();
   await page.getByText('Comments sent to the conversation.').waitFor();
   assert.equal(await el('comment-send').count(),0);
+  await noStoredReviews(page);
   const writes = requests.filter(r=>r.tool==='vroom.write').map(r=>r.args);
   assert.equal(writes.length,1);
   assert.deepEqual(writes[0],{id:room.id,path,hash,revision:2,requestId:writes[0].requestId,
@@ -4065,10 +4398,12 @@ test('Markdown review anchors stay bound to a saved version through concurrent e
   assert.equal(await page.locator('.review-list .review-quote').textContent(),'costs');
   await page.getByRole('button',{name:'Clear comments'}).click();
   await comment(0,3,'Another draft');
+  await storedReview(page);
   const stale = await el('comment-send').elementHandle();
   product.permissions = product.permissions.filter(p=>p!=='vroom.write');
   await refresh();
   await page.locator('#lifecycle-content').waitFor({state:'detached'});
+  await noStoredReviews(page);
   await stale.evaluate(button=>button.click());
   assert.equal(requests.filter(r=>r.tool==='vroom.write').length,0);
   assert.doesNotMatch(await page.locator('body').textContent(),/Another draft/);
@@ -4087,12 +4422,14 @@ test('mobile Markdown reviews bound XML, protect the session link and avoid spli
   await select(0,source.length);
   await el('comment').tap();
   assert.equal(await page.locator('.file-comments .review-quote').textContent(),'X'.repeat(1999)+'…');
-  for (const [text,expected] of [[secret,/private session/],[' '.repeat(12),/4,000 characters/],
+  for (const [text,expected] of [[secret,/private session/],['{"pass\\u0077ord":"test"}',/credentials/],
+    ['Token: test',/credentials/],[' '.repeat(12),/4,000 characters/],
     ['&'.repeat(800),/4,096 bytes/],['x'.repeat(4001),/4,000 characters/]]) {
     await el('comment-text').fill(text);
     await el('comment-add').tap();
     assert.match(await error.textContent(),expected);
   }
+  await noStoredReviews(page);
   await el('comment-text').fill('Verify dispatch');
   await el('comment-add').tap();
   await el('comment-send').waitFor();

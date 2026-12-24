@@ -124,7 +124,9 @@ fn (s LocalCanvas) dispatch(request http.Request) http.Response {
 			return response(.ok, 'text/javascript; charset=utf-8', $embed_file('@VMODROOT/hashish/internal/canvas/freeform.js').to_string())
 		}
 		6 {
-			return response(.ok, 'text/javascript; charset=utf-8', $embed_file('@VMODROOT/hashish/internal/canvas/vroom.js').to_string())
+			reviews := $embed_file('@VMODROOT/hashish/internal/canvas/reviews.js').to_string()
+			rooms := $embed_file('@VMODROOT/hashish/internal/canvas/vroom.js').to_string()
+			return response(.ok, 'text/javascript; charset=utf-8', reviews + rooms)
 		}
 		7 {
 			engine := $embed_file('@VMODROOT/hashish/internal/canvas/tiling.js').to_string()

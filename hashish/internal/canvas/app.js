@@ -3,6 +3,12 @@
 // Keep the single-process key in this tab's memory only.
 const key = location.hash.slice(1);
 history.replaceState(null, '', '/');
+// Reopening the launcher in a tab already at / can be a fragment-only
+// navigation. Start a new page so it consumes the key and checks access.
+window.addEventListener('hashchange',() => {
+  if (/^#[0-9a-f]{64}$/.test(location.hash)) location.reload();
+  else history.replaceState(null, '', '/');
+});
 const $ = selector => document.querySelector(selector);
 const filters = $('#filters'), dialog = $('dialog'), board = $('#board');
 let data, product, selected, target, mode = 'canvas', pane = 'overview', busy = false;
@@ -120,6 +126,7 @@ async function refresh(next = active, quiet = false, pick = null, openRoom = nul
     // A receipt may have landed while map.view was in flight. Compare
     // the reconciled position before deciding to rebuild the dashboard.
     if (data && seen !== vrooms.reader.completed) vrooms.reader.reconcile(result.products,null);
+    vrooms.purgeReviews(result.products);
     let token = snapshotToken(result,next);
     if (quiet && (token === signature || (mode === 'dashboard' && data && vrooms.reader.dashboardReads(result,token)))) {
       // A returning tab can have an unchanged transcript and no active lease.
