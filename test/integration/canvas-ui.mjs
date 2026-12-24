@@ -5082,7 +5082,7 @@ test('Vroom provider menu rejects missing lists, invalid numbers, canceled and s
 });
 
 test('Vroom provider menu invalidates a stale list on registry reorder and access loss',async t=>{
-  const {page,command,list,writes,host,product}=await modelPanel(t,false);
+  const {page,command,list,writes,host,product,room,layout,calls}=await modelPanel(t,false);
   await list();
   await command('model 2');
   product.providers.reverse();
@@ -5091,11 +5091,25 @@ test('Vroom provider menu invalidates a stale list on registry reorder and acces
   await command('model confirm');
   assert.match(await list(),/2\. worker.summary/);
   await command('model 1');
+  const proposal=host.getByText(/Set worker.operations as the default/);
+  await proposal.waitFor();
   product.permissions=product.permissions.filter(p=>p!=='vroom.generate');
   await page.getByRole('button',{name:'Refresh',exact:true}).click();
+  // Revocation destroys the previous dashboard. Its replacement exposes
+  // the composer before dashboard.read has restored the tiles.
+  await proposal.waitFor({state:'detached'});
+  await host.locator('.tile').first().waitFor();
   await command('model confirm');
-  await host.getByText(/Select a Vroom panel with model access/).waitFor();
-  assert.equal(await host.getByText(/worker.operations/).count(),0);
+  const denied=host.getByText(/Select a Vroom panel with model access/);
+  await denied.waitFor();
+  // A remount may select the product tile. Recheck the actual room too.
+  await command('select Queue reliability');
+  assert.equal(await layout.tile('room:dispatch:'+room.id).getAttribute('aria-pressed'),'true');
+  const reads=calls.filter(r=>r.args.providerSetting).length;
+  await command('/model');
+  await denied.nth(1).waitFor();
+  assert.equal(calls.filter(r=>r.args.providerSetting).length,reads);
+  assert.equal(await host.getByText(/worker.operations|worker.summary/).count(),0);
   assert.deepEqual(writes(),[]);
 });
 
