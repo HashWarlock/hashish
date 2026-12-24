@@ -305,6 +305,14 @@ fn test_model_discovery_reclaims_search_and_loaded_read_without_public_state_or_
 		invalid.delete(missing)
 		if _ := generate(root, 'shop', actor, invalid) { assert false, missing }
 	}
+	assert model.discovery_requested(args)!
+	for flag in ['includeTools', 'allowToolCalls', 'allowToolSearch'] {
+		for value in ['false', '1', '"true"', 'null'] {
+			raw := encode(args).replace('"${flag}":true', '"${flag}":${value}')
+			invalid := model.parse_json(raw)!.as_map()
+			if _ := model.discovery_requested(invalid) { assert false, flag }
+		}
+	}
 	receipt := generate(root, 'shop', actor, args)!
 	mut changed := args.clone()
 	changed['toolSearchDigest'] = sha('replacement')

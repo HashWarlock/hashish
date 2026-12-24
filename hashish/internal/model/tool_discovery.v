@@ -8,10 +8,13 @@ import json2
 // enabling ordinary reads authorizes discovery of any other alias.
 pub fn discovery_requested(request map[string]json2.Any) !bool {
 	if 'allowToolSearch' !in request && 'toolSearchDigest' !in request { return false }
-	if field(request, 'allowToolSearch') != json2.Any(true)
-		|| field(request, 'includeTools') != json2.Any(true)
-		|| field(request, 'allowToolCalls') != json2.Any(true)
-		|| tool_call_limit(request, 4)! < 2 || !valid_digest(str_field(request, 'toolSearchDigest')) {
+	for key in ['allowToolSearch', 'includeTools', 'allowToolCalls'] {
+		consent := field(request, key)
+		if !(consent is bool && consent) {
+			return error('Expected explicit catalog tool discovery approval')
+		}
+	}
+	if tool_call_limit(request, 4)! < 2 || !valid_digest(str_field(request, 'toolSearchDigest')) {
 		return error('Expected explicit catalog tool discovery approval')
 	}
 	return true
