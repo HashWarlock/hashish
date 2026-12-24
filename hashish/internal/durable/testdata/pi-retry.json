@@ -1641,5 +1641,509 @@
       "nextAttempt": 0,
       "reason": "model_error"
     }
+  ],
+  "limits": [
+    {
+      "status": 429,
+      "body": "{\"error\":{\"type\":\"GoUsageLimitError\",\"message\":\"Too many requests\"}}",
+      "limited": true
+    },
+    {
+      "status": 429,
+      "body": "{\"error\":{\"type\":\"FreeUsageLimitError\",\"message\":\"Please retry your request\"}}",
+      "limited": true
+    },
+    {
+      "status": 500,
+      "body": "{\"error\":\"Monthly usage limit reached\"}",
+      "limited": true
+    },
+    {
+      "status": 502,
+      "body": "{\"error\":\"Enable available balance to continue\"}",
+      "limited": true
+    },
+    {
+      "status": 429,
+      "body": "{\"error\":{\"code\":\"insufficient_quota\",\"message\":\"Rate limit exceeded\"}}",
+      "limited": true
+    },
+    {
+      "status": 503,
+      "body": "{\"error\":\"Out of budget. Provider temporarily unavailable.\"}",
+      "limited": true
+    },
+    {
+      "status": 504,
+      "body": "{\"error\":{\"type\":\"api_error\",\"message\":\"Monthly quota exceeded\"}}",
+      "limited": true
+    },
+    {
+      "status": 520,
+      "body": "{\"error\":\"BiLLiNg is disabled\"}",
+      "limited": true
+    },
+    {
+      "status": 429,
+      "body": "{\"error\":{\"code\":\"subscription_sharing_usage_limit_exceeded\",\"message\":\"Usage limit reached\"}}",
+      "limited": true
+    },
+    {
+      "status": 429,
+      "body": "{\"error\":{\"code\":\"subscription_sharing_workplace_individual_usage_limit_exceeded\"}}",
+      "limited": true
+    },
+    {
+      "status": 429,
+      "body": "{\n  \"error\": {\n    \"code\": 1308,\n    \"message\": \"Rate limit exceeded\"\n  }\n}",
+      "limited": true
+    },
+    {
+      "status": 429,
+      "body": "{\"error\":{\"code\":\"1308\",\"message\":\"Try your request again\"}}",
+      "limited": true
+    },
+    {
+      "status": 524,
+      "body": "{\"error\":\"You've reached your monthly Google AI Ultra allowance\"}",
+      "limited": true
+    },
+    {
+      "status": 525,
+      "body": "{\"error\":\"Reached today's shared request limit\"}",
+      "limited": true
+    },
+    {
+      "status": 429,
+      "body": "{\"error\":\"Monthly Google AI Ultra allowance reached\"}",
+      "limited": true
+    },
+    {
+      "status": 429,
+      "body": "{\"error\":\"This model is not available on the Google AI Ultra plan\"}",
+      "limited": true
+    },
+    {
+      "status": 429,
+      "body": "{\"error\":{\"type\":\"INSUFFICIENT_QUOTA\",\"message\":\"Server busy\"}}",
+      "limited": true
+    },
+    {
+      "status": 429,
+      "body": "{\"error\":\"Rate limit exceeded. REACHED YOUR MONTHLY limit.\"}",
+      "limited": true
+    },
+    {
+      "status": 429,
+      "body": "{\"error\":\"Too many requests\"}",
+      "limited": false
+    },
+    {
+      "status": 429,
+      "body": "{\"error\":{\"type\":\"rate_limit_error\",\"message\":\"Rate limit exceeded\"}}",
+      "limited": false
+    },
+    {
+      "status": 429,
+      "body": "{\"error\":{\"code\":13080}}",
+      "limited": false
+    },
+    {
+      "status": 429,
+      "body": "{\"error\":{\"code\":\"13081\"}}",
+      "limited": false
+    },
+    {
+      "status": 429,
+      "body": "{\"error\":{\"code\":11308}}",
+      "limited": false
+    },
+    {
+      "status": 429,
+      "body": "{\"error\":\"Request 1308 is queued\"}",
+      "limited": false
+    },
+    {
+      "status": 500,
+      "body": "{\"error\":{\"code\":\"subscription_sharing_usage_unavailable\"}}",
+      "limited": false
+    },
+    {
+      "status": 502,
+      "body": "{\"error\":{\"code\":\"subscription_sharing_user_unavailable\"}}",
+      "limited": false
+    },
+    {
+      "status": 503,
+      "body": "{\"error\":{\"type\":\"api_error\",\"message\":\"Temporarily unavailable\"}}",
+      "limited": false
+    },
+    {
+      "status": 504,
+      "body": "{\"error\":\"Monthly usage report delayed\"}",
+      "limited": false
+    },
+    {
+      "status": 520,
+      "body": "{\"error\":\"Quota temporarily unavailable\"}",
+      "limited": false
+    },
+    {
+      "status": 524,
+      "body": "{\"error\":\"Reached your hourly request limit\"}",
+      "limited": false
+    },
+    {
+      "status": 525,
+      "body": "{\"error\":\"Google AI Ultra allowance check timed out\"}",
+      "limited": false
+    },
+    {
+      "status": 429,
+      "body": "{\"error\":\"Reached today's peak throughput\"}",
+      "limited": false
+    },
+    {
+      "status": 429,
+      "body": "{\"error\":\"BİLLİNG unavailable\"}",
+      "limited": false
+    }
+  ],
+  "overflow": [
+    {
+      "status": 429,
+      "body": "{\"error\":\"Prompt is too long: 213462 tokens > 200000 maximum\"}",
+      "limited": true
+    },
+    {
+      "status": 500,
+      "body": "{\"error\":\"Prompt exceeds max length\"}",
+      "limited": true
+    },
+    {
+      "status": 502,
+      "body": "{\"error\":{\"type\":\"request_too_large\",\"message\":\"Request exceeds the maximum size\"}}",
+      "limited": true
+    },
+    {
+      "status": 503,
+      "body": "{\"error\":\"Upstream request failed: decoded body exceeds 50331648 bytes\"}",
+      "limited": true
+    },
+    {
+      "status": 504,
+      "body": "{\"error\":\"Input is too long for requested model\"}",
+      "limited": true
+    },
+    {
+      "status": 520,
+      "body": "{\"error\":\"Your input exceeds the context window of this model\"}",
+      "limited": true
+    },
+    {
+      "status": 524,
+      "body": "{\"error\":\"Input exceeds the model's maximum context length of 131,072 tokens\"}",
+      "limited": true
+    },
+    {
+      "status": 525,
+      "body": "{\"error\":\"Context window exceeded for this call\"}",
+      "limited": true
+    },
+    {
+      "status": 429,
+      "body": "{\"error\":\"The input token count (1196265) exceeds the maximum allowed (1048575)\"}",
+      "limited": true
+    },
+    {
+      "status": 500,
+      "body": "{\"error\":\"This model's maximum prompt length is 131072\"}",
+      "limited": true
+    },
+    {
+      "status": 502,
+      "body": "{\"error\":\"Please reduce the length of the messages or completion\"}",
+      "limited": true
+    },
+    {
+      "status": 503,
+      "body": "{\"error\":\"This endpoint's maximum context length is 4096 tokens\"}",
+      "limited": true
+    },
+    {
+      "status": 504,
+      "body": "{\"error\":\"Input length 23000 exceeds the maximum allowed input length of 20,000 tokens\"}",
+      "limited": true
+    },
+    {
+      "status": 520,
+      "body": "{\"error\":\"The input (8193 tokens) is longer than the model's context length (8192 tokens)\"}",
+      "limited": true
+    },
+    {
+      "status": 524,
+      "body": "{\"error\":\"Prompt token count of 100 exceeds the limit of 99\"}",
+      "limited": true
+    },
+    {
+      "status": 525,
+      "body": "{\"error\":\"The request exceeds the available context size, try increasing it\"}",
+      "limited": true
+    },
+    {
+      "status": 429,
+      "body": "{\"error\":\"Tokens to keep from the initial prompt is greater than the context length\"}",
+      "limited": true
+    },
+    {
+      "status": 500,
+      "body": "{\"error\":\"Invalid params, context window exceeds limit\"}",
+      "limited": true
+    },
+    {
+      "status": 502,
+      "body": "{\"error\":\"Your request exceeded model token limit: 100\"}",
+      "limited": true
+    },
+    {
+      "status": 503,
+      "body": "{\"error\":\"Prompt contains 901 tokens, too large for model with 900 maximum context length\"}",
+      "limited": true
+    },
+    {
+      "status": 504,
+      "body": "{\"error\":\"Prompt has 10,241 tokens, but the configured context size is 10,240 tokens\"}",
+      "limited": true
+    },
+    {
+      "status": 520,
+      "body": "{\"error\":{\"code\":\"model_context_window_exceeded\"}}",
+      "limited": true
+    },
+    {
+      "status": 524,
+      "body": "{\"error\":\"Prompt too long; exceeded max context length\"}",
+      "limited": true
+    },
+    {
+      "status": 525,
+      "body": "{\"error\":\"Range of input length should be [1, 65536]\"}",
+      "limited": true
+    },
+    {
+      "status": 429,
+      "body": "{\"error\":{\"code\":\"context_length_exceeded\"}}",
+      "limited": true
+    },
+    {
+      "status": 429,
+      "body": "{\"error\":\"Too many tokens\"}",
+      "limited": true
+    },
+    {
+      "status": 429,
+      "body": "{\"error\":\"Token limit exceeded\"}",
+      "limited": true
+    },
+    {
+      "status": 500,
+      "body": "{\"error\":\"PROMPT TOO LONG\"}",
+      "limited": true
+    },
+    {
+      "status": 502,
+      "body": "{\"error\":\"[REQUEST_TOO_LARGE]\"}",
+      "limited": true
+    },
+    {
+      "status": 503,
+      "body": "{\"error\":\"Size exceeds maximum context length of 1 token\"}",
+      "limited": true
+    },
+    {
+      "status": 504,
+      "body": "{\"error\":\"Input exceeds model's maximum context length (262144)\"}",
+      "limited": true
+    },
+    {
+      "status": 520,
+      "body": "{\"error\":\"Input exceeds the models maximum context length(32,768)\"}",
+      "limited": true
+    },
+    {
+      "status": 524,
+      "body": "{\"error\":\"Input exceeds maximum context length   (4,096)\"}",
+      "limited": true
+    },
+    {
+      "status": 525,
+      "body": "{\"error\":\"Input exceeds maximum allowed input length of 1 token\"}",
+      "limited": true
+    },
+    {
+      "status": 429,
+      "body": "{\"error\":\"Input (42 tokens) is longer than the models context length (32 tokens)\"}",
+      "limited": true
+    },
+    {
+      "status": 500,
+      "body": "{\"error\":\"Prompt has 2 tokens, but the configured context size is 1 token\"}",
+      "limited": true
+    },
+    {
+      "status": 502,
+      "body": "{\"error\":\"Context length exceeded\"}",
+      "limited": true
+    },
+    {
+      "status": 503,
+      "body": "{\"error\":\"Context_length exceeded\"}",
+      "limited": true
+    },
+    {
+      "status": 504,
+      "body": "{\"error\":{\"type\":\"rate_limit_error\",\"message\":\"Too many tokens\"}}",
+      "limited": true
+    },
+    {
+      "status": 520,
+      "body": "{\"error\":\"Too many tokens. Please retry your request.\"}",
+      "limited": true
+    },
+    {
+      "status": 429,
+      "body": "{\"error\":\"Too many requests: too many tokens in the last minute\"}",
+      "limited": false
+    },
+    {
+      "status": 500,
+      "body": "{\"error\":\"Too many tokens. RATE LIMIT reached\"}",
+      "limited": false
+    },
+    {
+      "status": 502,
+      "body": "{\"error\":{\"code\":\"context_length_exceeded\",\"message\":\"Rate limit exceeded\"}}",
+      "limited": false
+    },
+    {
+      "status": 503,
+      "body": "{\"error\":{\"message\":\"Prompt too long. TOO MANY REQUESTS.\"}}",
+      "limited": false
+    },
+    {
+      "status": 504,
+      "body": "{\"error\":\"request_too_large_v2\"}",
+      "limited": false
+    },
+    {
+      "status": 520,
+      "body": "{\"error\":\"xrequest_too_large\"}",
+      "limited": false
+    },
+    {
+      "status": 524,
+      "body": "{\"error\":\"request_too_larger\"}",
+      "limited": false
+    },
+    {
+      "status": 525,
+      "body": "{\"error\":\"1request_too_large\"}",
+      "limited": false
+    },
+    {
+      "status": 429,
+      "body": "{\"error\":\"request_too_large0\"}",
+      "limited": false
+    },
+    {
+      "status": 503,
+      "body": "{\"error\":\"request_too_largeK\"}",
+      "limited": true
+    },
+    {
+      "status": 504,
+      "body": "{\"error\":\"Input exceeds the maximum context length (32,768)\"}",
+      "limited": true
+    },
+    {
+      "status": 525,
+      "body": "{\"error\":\"Input token count exceeds the maximum\"}",
+      "limited": false
+    },
+    {
+      "status": 500,
+      "body": "{\"error\":\"_request_too_large\"}",
+      "limited": false
+    },
+    {
+      "status": 502,
+      "body": "{\"error\":\"Gateway reported 413 status code (no body)\"}",
+      "limited": false
+    },
+    {
+      "status": 503,
+      "body": "{\"error\":\"Decoded body exceeds 1,024 bytes\"}",
+      "limited": false
+    },
+    {
+      "status": 504,
+      "body": "{\"error\":\"Input token count is temporarily unavailable\"}",
+      "limited": false
+    },
+    {
+      "status": 520,
+      "body": "{\"error\":\"Exceeds the maximum input token count\"}",
+      "limited": false
+    },
+    {
+      "status": 524,
+      "body": "{\"error\":\"Exceeds the maximum context length of tokens\"}",
+      "limited": false
+    },
+    {
+      "status": 525,
+      "body": "{\"error\":\"Exceeds maximum context length (32768\"}",
+      "limited": false
+    },
+    {
+      "status": 429,
+      "body": "{\"error\":\"Maximum context length is 4,096 tokens\"}",
+      "limited": false
+    },
+    {
+      "status": 500,
+      "body": "{\"error\":\"Exceeds maximum allowed input length of 500 bytes\"}",
+      "limited": false
+    },
+    {
+      "status": 502,
+      "body": "{\"error\":\"Prompt has 2 tokens, but the configured context size is unknown\"}",
+      "limited": false
+    },
+    {
+      "status": 503,
+      "body": "{\"error\":\"Too large for model with variable maximum context length\"}",
+      "limited": false
+    },
+    {
+      "status": 504,
+      "body": "{\"error\":\"Exceeds the limit of requests per minute\"}",
+      "limited": false
+    },
+    {
+      "status": 520,
+      "body": "{\"error\":\"Input (20 tokens) is longer than the model context length (10 tokens)\"}",
+      "limited": false
+    },
+    {
+      "status": 524,
+      "body": "{\"error\":\"Context-length-exceeded\"}",
+      "limited": false
+    },
+    {
+      "status": 525,
+      "body": "{\"error\":\"Maximum prompt length is unknown\"}",
+      "limited": false
+    }
   ]
 }

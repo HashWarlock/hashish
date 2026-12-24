@@ -36,9 +36,13 @@ fn (mut s CompletionStream) wire(raw []u8, received u64) ! {
 fn (mut s CompletionStream) body(raw []u8, status int) ! {
 	if raw.len == 0 { return }
 	s.received += raw.len
-	if !s.response.ready || status != 200 || s.received > body_limit || (s.response.expected >= 0 && s.received > s.response.expected) {
+	if !s.response.ready || status != s.response.status || s.received > body_limit
+		|| (s.response.expected >= 0 && s.received > s.response.expected) {
 		return error('Invalid stream body')
 	}
+	// The HTTP client retains the bounded error body until framing is complete.
+	// No part of it is an assistant event, even if it resembles a valid SSE.
+	if status != 200 { return }
 	for b in raw {
 		if b != `\n` {
 			s.line << b
@@ -192,8 +196,8 @@ fn stream_chat(input Prompt, forward Preview) !Answer {
 	request.on_progress_body = fn [mut stream] (_ &http.Request, raw []u8, _ u64, _ u64, status int) ! {
 		stream.body(raw, status)!
 	}
-	response := request.do() or { return provider_transport_error(err) }
-	if response.status_code != 200 || response.body.len != stream.received {
+	response := stream.response.exchange(request)!
+	if response.body.len != stream.received {
 		return error('Invalid stream response')
 	}
 	return stream.finish()!

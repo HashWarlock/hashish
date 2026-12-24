@@ -1,6 +1,8 @@
 module extensions
 
-import hashish.internal.model { field }
+import hashish.internal.contracts
+import hashish.internal.model { ModelFailure, field, parse_json, str_field }
+import sdk.extension
 import json2
 import time
 
@@ -141,6 +143,7 @@ fn expect_model_failure(worker Manifest, stream ModelStream, detail string, stat
 		if err is ModelFailure {
 			assert err.interrupted == (status == 0)
 			assert err.http_status == status
+			assert !err.provider_limit
 		} else {
 			assert false, 'Missing typed model failure'
 		}
@@ -207,4 +210,77 @@ fn test_ambiguous_or_unapproved_failures_never_trigger_provider_retry() {
 	expect_invalid_model_response(Manifest{ ...worker, kind: 'connector' }, frame)
 	expect_invalid_model_response(Manifest{ ...worker, name: 'ext.local' },
 		frame.replace('ext.model-local', 'ext.local'))
+}
+
+struct ProviderTestInput {
+	prompt string @[required]
+}
+
+struct ProviderTestOutput {
+	text string
+}
+
+// Exercise the actual SDK pipe envelope and the host decoder together.
+// Only synthetic worker-side strings come from the Pi fixture.
+fn test_provider_limits_from_pinned_durable_classification() ! {
+	worker := retry_worker()
+	raw := $embed_file('@VMODROOT/hashish/internal/durable/testdata/pi-retry.json').to_string()
+	fixture := parse_json(raw)!.as_map()
+	mut rows := field(fixture, 'limits').as_array().clone()
+	assert rows.len == 33
+	rows << field(fixture, 'overflow').as_array()
+	assert rows.len == 100
+	request := '{"protocol":1,"kind":"tool","name":"ext.model-local","input":{"prompt":"hello"}}'
+	mut suppressed := 0
+	for row in rows {
+		item := row.as_map()
+		code := field(item, 'status').int()
+		body := str_field(item, 'body')
+		limited := field(item, 'limited').bool()
+		assert body != '' && contracts.retry_http(code, false)
+		handle := fn [code, body] (_ ProviderTestInput) !ProviderTestOutput {
+			return extension.model_http_response(code, body)
+		}
+		frame := extension.respond[ProviderTestInput, ProviderTestOutput](request, .tool, worker.name, handle)!
+		if _ := worker.finish_response(frame, ModelStream{}) {
+			assert false, 'Provider error became output'
+		} else {
+			assert err.msg() == 'Model provider failed'
+			if err is ModelFailure {
+				assert err.http_status == code && !err.interrupted
+				assert err.provider_limit == limited, body
+				assert contracts.retry_http(code, err.provider_limit) == !limited
+				if err.provider_limit { suppressed++ }
+			} else {
+				assert false, 'Lost typed failure'
+			}
+		}
+	}
+	assert suppressed == 60
+	for code in 400 .. 600 {
+		assert extension.model_limit_candidate(code) == contracts.retry_http(code, false)
+		assert !contracts.retry_http(code, true)
+	}
+}
+
+fn test_provider_limit_is_an_exact_pre_stream_http_failure() {
+	worker := retry_worker()
+	prefix := '{"protocol":1,"name":"ext.model-local","failure":{'
+	for fields in ['"providerLimit":true', '"providerLimit":true,"interrupted":true',
+		'"httpStatus":403,"providerLimit":true', '"httpStatus":503,"providerLimit":false',
+		'"httpStatus":503,"providerLimit":1', '"httpStatus":503,"providerLimit":"true"',
+		'"httpStatus":503,"providerLimit":null', '"httpStatus":503.0,"providerLimit":true',
+		'"httpStatus":503,"providerLimit":true,"message":"private"',
+		'"httpStatus":503,"providerLimit":true,"providerL\\u0069mit":false',
+		'"httpStatus":401,"httpStatus":503,"providerLimit":true',
+		'"httpStatus":429,"providerLimit":true,"interrupted":false'] {
+		expect_invalid_model_response(worker, prefix + fields + '}}')
+	}
+	frame := prefix + '"providerLimit":true,"httpStatus":429}}'
+	if _ := worker.finish_response(frame, ModelStream{count: 1, model: 'local', text: 'Draft'}) {
+		assert false
+	} else {
+		assert err !is ModelFailure && err.msg() == invalid_response
+	}
+	expect_invalid_model_response(Manifest{...worker, kind: 'connector'}, frame)
 }

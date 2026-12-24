@@ -1,7 +1,7 @@
 module durable
 
 import hashish.internal.contracts
-import hashish.internal.model { encode, field, parse_json, sha, str_field }
+import hashish.internal.model { ModelFailure, encode, field, parse_json, sha, str_field }
 import json2
 import os
 import rand
@@ -19,7 +19,7 @@ fn test_retry_decisions_against_pinned_durable_and_ai() ! {
 	for index, row in codes {
 		item := row.as_map()
 		assert field(item, 'status').int() == 400 + index
-		assert contracts.retry_http(index + 400) == field(item, 'retryable').bool()
+		assert contracts.retry_http(index + 400, false) == field(item, 'retryable').bool()
 	}
 	cases := field(fixture, 'cases').as_array()
 	assert cases.len == 52
@@ -33,7 +33,7 @@ fn test_retry_decisions_against_pinned_durable_and_ai() ! {
 			'retryPolicy': field(item, 'policy')
 		}
 		interrupted := str_field(item, 'kind') == 'interrupted'
-		retryable := interrupted || contracts.retry_http(field(item, 'status').int())
+		retryable := interrupted || contracts.retry_http(field(item, 'status').int(), false)
 		start := field(item, 'from').i64()
 		deadline := field(item, 'until').i64()
 		schedule_generation(mut task, start, retryable, interrupted)!
@@ -141,7 +141,7 @@ fn test_delayed_task_does_not_starve_ready_tasks_and_is_cancellable() ! {
 	args['retryPolicy'] = policy
 	old := str_field(generate(root, 'shop', a, args)!.as_map(), 'taskId')
 	lease := str_field(claim(root, 'shop', a, id, old)!.as_map(), 'lease')
-	model_failed(root, 'shop', a, id, old, lease, 429, false)!
+	model_failed(root, 'shop', a, id, old, lease, ModelFailure{http_status: 429})!
 	if _ := claim(root, 'shop', a, id, old) { assert false }
 	newer := str_field(generate(root, 'shop', a, delayed_request(id, 4)!)!.as_map(), 'taskId')
 	ready := pending_for(root, 'shop', a, 1, ['local'])!
@@ -159,7 +159,7 @@ fn test_delayed_task_does_not_starve_ready_tasks_and_is_cancellable() ! {
 	task := task_info(root, 'shop', id, old)!.as_map()
 	assert str_field(task, 'status') == 'aborted' && 'retry' !in task
 	second := str_field(claim(root, 'shop', a, id, newer)!.as_map(), 'lease')
-	model_failed(root, 'shop', a, id, newer, second, 403, false)!
+	model_failed(root, 'shop', a, id, newer, second, ModelFailure{http_status: 403})!
 	assert str_field(task_info(root, 'shop', id, newer)!.as_map(), 'reason') == 'model_error'
 	assert pending(root, 'shop', a, 100)!.len == 0
 	assert !encode(read(root, 'shop', id)!).contains('httpStatus')
@@ -190,4 +190,35 @@ fn test_invalid_retry_state_cannot_wake_or_extend_a_task() ! {
 	assert contracts.retry_deadline(0, 1) == 0
 	assert contracts.retry_delay(128, 600000, 600000) == 600000
 	assert contracts.retry_delay(129, 600000, 600000) == 0
+}
+
+fn test_provider_limit_fences_a_retry_even_after_a_transient_response() ! {
+	root := os.join_path(os.temp_dir(), 'limit-' + rand.uuid_v4())
+	defer { os.rmdir_all(root) or {} }
+	actor := 'mapper@' + sha('a')
+	id := retry_room(root, actor)!
+	receipt := generate(root, 'shop', actor, delayed_request(id, 1)!)!
+	job := str_field(receipt.as_map(), 'taskId')
+	first := str_field(claim(root, 'shop', actor, id, job)!.as_map(), 'lease')
+	transient := ModelFailure{http_status: 429}
+	limited := ModelFailure{http_status: 429, provider_limit: true}
+	scheduled := model_failed(root, 'shop', actor, id, job, first, transient)!.as_map()
+	deadline := field(field(scheduled, 'retry').as_map(), 'at').i64()
+	assert deadline > 0 && str_field(scheduled, 'status') == 'pending'
+	next := checkpoint(root, 'shop', actor, id, job, .claim, '', {}, false, deadline)!.as_map()
+	lease := str_field(next, 'lease')
+	assert lease != '' && lease != first && 'retry' !in next
+	if _ := model_failed(root, 'shop', actor, id, job, first, limited) { assert false }
+	ambiguous := ModelFailure{interrupted: true, provider_limit: true}
+	if _ := model_failed(root, 'shop', actor, id, job, lease, ambiguous) { assert false }
+	terminal := model_failed(root, 'shop', actor, id, job, lease, limited)!
+	task := terminal.as_map()
+	assert str_field(task, 'status') == 'failed' && str_field(task, 'reason') == 'model_error'
+	assert field(task, 'attempt').int() == 2 && 'retry' !in task && 'lease' !in task
+	assert pending(root, 'shop', actor, 10)!.len == 0
+	// The database decodes integer widths independently of the submitting process.
+	assert encode(claim(root, 'shop', actor, id, job)!) == encode(terminal)
+	if _ := model_failed(root, 'shop', actor, id, job, lease, transient) { assert false }
+	history := encode(read(root, 'shop', id)!)
+	assert !history.contains('httpStatus') && !history.contains('providerLimit')
 }

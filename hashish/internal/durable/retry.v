@@ -1,18 +1,20 @@
 module durable
 
 import hashish.internal.contracts
-import hashish.internal.model { field, str_field }
+import hashish.internal.model { ModelFailure, field, str_field }
 import hashish.internal.schema
 import json2
 
 // Only trusted model adapters call this function. Neither a diagnostic nor
 // a raw response is a retry request. The status itself stays out of storage.
 pub fn model_failed(root string, product string, actor string, id string, task_id string,
-	lease string, http_status int, interrupted bool) !json2.Any {
-	if interrupted && http_status != 0 { return error('Ambiguous model failure') }
-	operation := if interrupted { Operation.interrupt } else { Operation.provider_error }
-	return checkpoint(root, product, actor, id, task_id, operation, lease, {},
-		interrupted || contracts.retry_http(http_status), 0)!
+	lease string, failure ModelFailure) !json2.Any {
+	if failure.interrupted && (failure.http_status != 0 || failure.provider_limit) {
+		return error('Ambiguous model failure')
+	}
+	operation := if failure.interrupted { Operation.interrupt } else { Operation.provider_error }
+	retryable := failure.interrupted || contracts.retry_http(failure.http_status, failure.provider_limit)
+	return checkpoint(root, product, actor, id, task_id, operation, lease, {}, retryable, 0)!
 }
 
 fn delay_for(policy schema.RetryPolicy, attempt int) int {

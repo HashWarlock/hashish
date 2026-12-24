@@ -1,6 +1,6 @@
 // Node 24. Drive Durable's request interruption, failed response and retry
 // phases with in-memory transactions and a controllable clock. No providers
-// or npm packages are required. Only numeric HTTP statuses cross the fixture.
+// or npm packages are required. All provider responses are synthetic.
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -60,7 +60,7 @@ const defaults=pi.resolveSettings().retry;
 // Exercise the actual policy branch, including the handling of an overflow
 // when compaction is disabled. A host interruption always charges the current
 // attempt, converting its committed partial even when the budget is exhausted.
-async function decide(status, attempt, overrides={}, from=1_700_000_000_123) {
+async function decide(status, attempt, overrides={}, {from=1_700_000_000_123,body=''}={}) {
   const kind=status===0 ? 'interrupted' : 'http';
   const settings=pi.resolveSettings({retry:overrides,compaction:{enabled:false}});
   const policy=settings.retry;
@@ -84,14 +84,20 @@ async function decide(status, attempt, overrides={}, from=1_700_000_000_123) {
     async commit(write) { next=await write(tx); },
     sleepUntil(until,checkpoint) { next={status:'sleeping',until,checkpoint}; },
   };
+  const input={kind,status,policy,attempt,from};
   if (kind==='interrupted') {
     live.generation.message={...message,stopReason:'pending',content:[{type:'text',text:'draft'}]};
     await pi.phases.request({state:{checkpoint},restarts:1},runtime,{});
   } else {
-    await pi.classify(runtime,checkpoint,{...message,content:[],stopReason:'error',errorMessage:String(status)},{});
+    const errorMessage=body ? status+': '+body : String(status);
+    const failed={...message,content:[],stopReason:'error',errorMessage};
+    if (body) {
+      input.overflow=pi.isContextOverflow(failed);
+      input.retryable=pi.isRetryableAssistantError(failed);
+    }
+    await pi.classify(runtime,checkpoint,failed,{});
   }
   assert.deepEqual(entries.map(m=>m.stopReason),[kind==='interrupted' ? 'aborted' : 'error']);
-  const input={kind,status,policy,attempt,from};
   if (next.status==='terminal') {
     assert.equal(next.outcome.status,'failed');
     const reason=next.outcome.error.detail.reason;
@@ -127,8 +133,7 @@ async function decide(status, attempt, overrides={}, from=1_700_000_000_123) {
   return {...input,delayMs,until,nextAttempt,reason:''};
 }
 
-// Numeric status only. Pi's separate error-text heuristics for quotas,
-// network failures and other provider messages are outside this comparison.
+// Keep the numeric baseline independent of provider diagnostics.
 const http=[];
 for (let status=400;status<=599;status++) {
   const row=await decide(status,1);
@@ -140,11 +145,11 @@ for (const status of [0,503]) {
   cases.push(await decide(status,1,{enabled:false}));
   cases.push(await decide(status,1,{maxRetries:0}));
   for (let attempt=1;attempt<=4;attempt++) {
-    cases.push(await decide(status,attempt,{baseDelayMs:125,maxAgentDelayMs:300},1));
+    cases.push(await decide(status,attempt,{baseDelayMs:125,maxAgentDelayMs:300},{from:1}));
   }
   cases.push(await decide(status,1,{baseDelayMs:600000,maxAgentDelayMs:1}));
   cases.push(await decide(status,8,{maxRetries:8,baseDelayMs:600000,maxAgentDelayMs:600000},
-    Number.MAX_SAFE_INTEGER-600000));
+    {from:Number.MAX_SAFE_INTEGER-600000}));
 }
 for (let attempt=1;attempt<=9;attempt++) {
   cases.push(await decide(429,attempt,{maxRetries:8}));
@@ -152,8 +157,145 @@ for (let attempt=1;attempt<=9;attempt++) {
 }
 for (const status of [400,401,403,404,408,413,422,501,505,529]) cases.push(await decide(status,1));
 
+// A first attempt with the default budget would retry every status here.
+// Compare the same status with a JSON body. Verify that each veto comes
+// from the intended classifier and that the other one permits a retry.
+async function providerCase(status,error,kind) {
+  assert.equal(http[status-400].retryable,true);
+  const body=JSON.stringify({error},null,error.code===1308 ? 2 : 0);
+  const row=await decide(status,1,{},{body});
+  const limited=row.reason==='model_error';
+  assert.equal(row.overflow,kind==='overflow' && limited,body);
+  assert.equal(row.retryable,!(kind==='limit' && limited),body);
+  return {status,body,limited};
+}
+
+const limits=[];
+for (const [status,error] of [
+  [429,{type:'GoUsageLimitError',message:'Too many requests'}],
+  [429,{type:'FreeUsageLimitError',message:'Please retry your request'}],
+  [500,'Monthly usage limit reached'],
+  [502,'Enable available balance to continue'],
+  [429,{code:'insufficient_quota',message:'Rate limit exceeded'}],
+  [503,'Out of budget. Provider temporarily unavailable.'],
+  [504,{type:'api_error',message:'Monthly quota exceeded'}],
+  [520,'BiLLiNg is disabled'],
+  [429,{code:'subscription_sharing_usage_limit_exceeded',message:'Usage limit reached'}],
+  [429,{code:'subscription_sharing_workplace_individual_usage_limit_exceeded'}],
+  [429,{code:1308,message:'Rate limit exceeded'}],
+  [429,{code:'1308',message:'Try your request again'}],
+  [524,"You've reached your monthly Google AI Ultra allowance"],
+  [525,"Reached today's shared request limit"],
+  [429,'Monthly Google AI Ultra allowance reached'],
+  [429,'This model is not available on the Google AI Ultra plan'],
+  [429,{type:'INSUFFICIENT_QUOTA',message:'Server busy'}],
+  [429,'Rate limit exceeded. REACHED YOUR MONTHLY limit.'],
+  // Ordinary throttles and near misses must preserve scheduled retries.
+  [429,'Too many requests'],
+  [429,{type:'rate_limit_error',message:'Rate limit exceeded'}],
+  [429,{code:13080}],
+  [429,{code:'13081'}],
+  [429,{code:11308}],
+  [429,'Request 1308 is queued'],
+  [500,{code:'subscription_sharing_usage_unavailable'}],
+  [502,{code:'subscription_sharing_user_unavailable'}],
+  [503,{type:'api_error',message:'Temporarily unavailable'}],
+  [504,'Monthly usage report delayed'],
+  [520,'Quota temporarily unavailable'],
+  [524,'Reached your hourly request limit'],
+  [525,'Google AI Ultra allowance check timed out'],
+  [429,"Reached today's peak throughput"],
+  [429,'BİLLİNG unavailable'], // /i without /u does not fold U+0130 to ASCII i.
+]) {
+  limits.push(await providerCase(status,error,'limit'));
+}
+
+// With compaction disabled, context overflow must end a run even when
+// the bare status and provider retry classifier both allow another call.
+const overflow=[];
+for (const [status,error] of [
+  // One example for each applicable pattern in ai/src/utils/overflow.ts.
+  [429,'Prompt is too long: 213462 tokens > 200000 maximum'],
+  [500,'Prompt exceeds max length'],
+  [502,{type:'request_too_large',message:'Request exceeds the maximum size'}],
+  [503,'Upstream request failed: decoded body exceeds 50331648 bytes'],
+  [504,'Input is too long for requested model'],
+  [520,'Your input exceeds the context window of this model'],
+  [524,"Input exceeds the model's maximum context length of 131,072 tokens"],
+  [525,'Context window exceeded for this call'],
+  [429,'The input token count (1196265) exceeds the maximum allowed (1048575)'],
+  [500,"This model's maximum prompt length is 131072"],
+  [502,'Please reduce the length of the messages or completion'],
+  [503,"This endpoint's maximum context length is 4096 tokens"],
+  [504,'Input length 23000 exceeds the maximum allowed input length of 20,000 tokens'],
+  [520,"The input (8193 tokens) is longer than the model's context length (8192 tokens)"],
+  [524,'Prompt token count of 100 exceeds the limit of 99'],
+  [525,'The request exceeds the available context size, try increasing it'],
+  [429,'Tokens to keep from the initial prompt is greater than the context length'],
+  [500,'Invalid params, context window exceeds limit'],
+  [502,'Your request exceeded model token limit: 100'],
+  [503,'Prompt contains 901 tokens, too large for model with 900 maximum context length'],
+  [504,'Prompt has 10,241 tokens, but the configured context size is 10,240 tokens'],
+  [520,{code:'model_context_window_exceeded'}],
+  [524,'Prompt too long; exceeded max context length'],
+  [525,'Range of input length should be [1, 65536]'],
+  [429,{code:'context_length_exceeded'}],
+  [429,'Too many tokens'],
+  [429,'Token limit exceeded'],
+  // Alternative spellings, numeric formats and token boundaries.
+  [500,'PROMPT TOO LONG'],
+  [502,'[REQUEST_TOO_LARGE]'],
+  [503,'Size exceeds maximum context length of 1 token'],
+  [504,"Input exceeds model's maximum context length (262144)"],
+  [520,'Input exceeds the models maximum context length(32,768)'],
+  [524,'Input exceeds maximum context length   (4,096)'],
+  [525,'Input exceeds maximum allowed input length of 1 token'],
+  [429,'Input (42 tokens) is longer than the models context length (32 tokens)'],
+  [500,'Prompt has 2 tokens, but the configured context size is 1 token'],
+  [502,'Context length exceeded'],
+  [503,'Context_length exceeded'],
+  [504,{type:'rate_limit_error',message:'Too many tokens'}],
+  [520,'Too many tokens. Please retry your request.'],
+  // Throttling exclusions, then controls for similar but unrelated text.
+  [429,'Too many requests: too many tokens in the last minute'],
+  [500,'Too many tokens. RATE LIMIT reached'],
+  [502,{code:'context_length_exceeded',message:'Rate limit exceeded'}],
+  [503,{message:'Prompt too long. TOO MANY REQUESTS.'}],
+  [504,'request_too_large_v2'],
+  [520,'xrequest_too_large'],
+  [524,'request_too_larger'],
+  [525,'1request_too_large'],
+  [429,'request_too_large0'],
+  [503,'request_too_largeK'], // The Kelvin sign stays outside [a-z0-9_].
+  [504,'Input exceeds the maximum context length\u00a0(32,768)'],
+  [525,'Input token count\u2028exceeds the maximum'],
+  [500,'_request_too_large'],
+  [502,'Gateway reported 413 status code (no body)'],
+  [503,'Decoded body exceeds 1,024 bytes'],
+  [504,'Input token count is temporarily unavailable'],
+  [520,'Exceeds the maximum input token count'],
+  [524,'Exceeds the maximum context length of tokens'],
+  [525,'Exceeds maximum context length (32768'],
+  [429,'Maximum context length is 4,096 tokens'],
+  [500,'Exceeds maximum allowed input length of 500 bytes'],
+  [502,'Prompt has 2 tokens, but the configured context size is unknown'],
+  [503,'Too large for model with variable maximum context length'],
+  [504,'Exceeds the limit of requests per minute'],
+  [520,'Input (20 tokens) is longer than the model context length (10 tokens)'],
+  [524,'Context-length-exceeded'],
+  [525,'Maximum prompt length is unknown'],
+]) {
+  overflow.push(await providerCase(status,error,'overflow'));
+}
+// Only the anchored HTTP 413 rule is inapplicable to these statuses.
+const uncovered=pi.getOverflowPatterns().filter(pattern=>!overflow.some(
+  row=>row.limited && pattern.test(row.status+': '+row.body)));
+assert.equal(uncovered.length,1);
+assert.ok(uncovered[0].test('413: {}'));
+
 const path=new URL('../hashish/internal/durable/testdata/pi-retry.json',import.meta.url);
-const content=JSON.stringify({revision,defaults,http,cases},null,2)+'\n';
+const content=JSON.stringify({revision,defaults,http,cases,limits,overflow},null,2)+'\n';
 if (mode==='--write') writeFileSync(path,content);
 else assert.equal(readFileSync(path,'utf8'),content,'Durable retry oracle changed');
-console.log('Durable retries:',http.length,'HTTP statuses and',cases.length,'decisions',mode);
+console.log('Durable retries:',http.length,'HTTP statuses,',cases.length,'decisions,',
+  limits.length,'provider limit cases,',overflow.length,'context overflow cases',mode);

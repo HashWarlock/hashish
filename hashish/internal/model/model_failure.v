@@ -1,0 +1,15 @@
+module model
+
+// A transient, in-process signal between the verified worker boundary and
+// Durable. The provider body and error message have no place in this type.
+pub struct ModelFailure {
+	Error
+pub:
+	http_status    int
+	interrupted    bool
+	provider_limit bool
+}
+
+pub fn (_ ModelFailure) msg() string {
+	return 'Model provider failed'
+}

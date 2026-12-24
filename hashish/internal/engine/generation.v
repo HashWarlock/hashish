@@ -3,7 +3,7 @@ module engine
 import hashish.internal.contracts
 import hashish.internal.durable
 import hashish.internal.extensions
-import hashish.internal.model { Graph, field, sorted_keys, str_field }
+import hashish.internal.model { Graph, ModelFailure, field, sorted_keys, str_field }
 import hashish.internal.schema
 import hashish.internal.vroom
 import json2
@@ -182,12 +182,12 @@ fn (h Harness) run_generation(host Host, id string, task_id string, info map[str
 				return error('Generation response withheld')
 			}
 			span.finish('failure')!
-			if err is extensions.ModelFailure {
-				phase.model_failed(err.http_status, err.interrupted)!
+			if err is ModelFailure {
+				phase.model_failed(err)!
 			} else if 'retryPolicy' in task {
 				// An invalid output, failed digest check or unknown worker
 				// failure is not a provider signal to spend another attempt.
-				phase.model_failed(0, false)!
+				phase.model_failed(ModelFailure{})!
 			} else {
 				phase.fail(true)!
 			}

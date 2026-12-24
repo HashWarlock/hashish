@@ -2,43 +2,37 @@ module extensions
 
 import encoding.utf8
 import hashish.internal.contracts
-import hashish.internal.model { encode, field, json_member_count, parse_json, str_field }
+import hashish.internal.model { ModelFailure, encode, field, json_member_count, parse_json, str_field }
 import hashish.internal.schema { CatalogSchema }
 import json2
 
 const invalid_response = 'Invalid extension response'
 
-// A model can report a bounded HTTP status or an interrupted transport.
-// The host owns the retry decision. Discard all other failure shapes.
-pub struct ModelFailure {
-	Error
-pub:
-	http_status int
-	interrupted bool
-}
-
-pub fn (e ModelFailure) msg() string {
-	return 'Model provider failed'
-}
-
+// Check both raw and decoded member counts. Duplicate keys, even escaped
+// ones, must never turn a limit into a transient HTTP failure.
 fn model_failure(raw string, name string, reply map[string]json2.Any) IError {
 	failure := field(reply, 'failure')
-	if json_member_count(raw, true) != 4 || !contracts.extension_reply(reply.len,
+	if !contracts.extension_reply(reply.len,
 		encode(field(reply, 'protocol')) == '1', str_field(reply, 'name') == name,
 		failure is map[string]json2.Any) {
 		return error(invalid_response)
 	}
 	detail := failure.as_map()
-	if detail.len != 1 { return error(invalid_response) }
-	if field(detail, 'interrupted') == json2.Any(true) {
+	if detail.len !in [1, 2] || json_member_count(raw, true) != 3 + detail.len {
+		return error(invalid_response)
+	}
+	if detail.len == 1 && field(detail, 'interrupted') == json2.Any(true) {
 		return ModelFailure{interrupted: true}
 	}
 	status := field(detail, 'httpStatus')
 	code, invalid := schema.schema_integer(status)
-	if invalid == 0 && code >= 400 && code <= 599 {
-		return ModelFailure{http_status: int(code)}
+	if invalid != 0 || code < 400 || code > 599 { return error(invalid_response) }
+	limited := detail.len == 2
+	if limited && (field(detail, 'providerLimit') != json2.Any(true)
+		|| !contracts.retry_http(int(code), false)) {
+		return error(invalid_response)
 	}
-	return error(invalid_response)
+	return ModelFailure{http_status: int(code), provider_limit: limited}
 }
 
 // Keep worker diagnostics and unvalidated output out of CLI and MCP errors.

@@ -1,7 +1,7 @@
 module engine
 
 import hashish.internal.durable
-import hashish.internal.model { field, str_field }
+import hashish.internal.model { ModelFailure, field, str_field }
 import hashish.internal.telemetry
 import json2
 import time
@@ -77,8 +77,8 @@ fn (p RoomPhase) fail(retryable bool) ! {
 	p.record(task)!
 }
 
-fn (p RoomPhase) model_failed(status int, interrupted bool) ! {
-	task := durable.model_failed(p.root, p.product, p.actor, p.id, p.task_id, p.lease, status, interrupted) or {
+fn (p RoomPhase) model_failed(failure ModelFailure) ! {
+	task := durable.model_failed(p.root, p.product, p.actor, p.id, p.task_id, p.lease, failure) or {
 		p.record_abort()!
 		return err
 	}

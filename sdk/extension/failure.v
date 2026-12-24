@@ -2,12 +2,13 @@ module extension
 
 import json2
 
-// Keep provider diagnostics out of the protocol. Only the two constructors
-// below create model failures, and only a model tool may serialize one.
+// Keep provider diagnostics out of the protocol. Only a model tool may
+// serialize a typed failure. No part of the response body crosses the pipe.
 struct ModelFailure {
 	Error
-	status      int
-	interrupted bool
+	status         int
+	interrupted    bool
+	provider_limit bool
 }
 
 fn (_ ModelFailure) msg() string {
@@ -61,10 +62,14 @@ struct FailureReply {
 
 fn failure_frame(name string, failure ModelFailure) !string {
 	mut fields := map[string]json2.Any{}
-	if failure.interrupted && failure.status == 0 {
+	if failure.interrupted && failure.status == 0 && !failure.provider_limit {
 		fields['interrupted'] = true
 	} else if !failure.interrupted && failure.status >= 400 && failure.status <= 599 {
 		fields['httpStatus'] = failure.status
+		if failure.provider_limit {
+			if !model_limit_candidate(failure.status) { return error('Invalid provider limit') }
+			fields['providerLimit'] = true
+		}
 	} else {
 		return error('Invalid model failure')
 	}

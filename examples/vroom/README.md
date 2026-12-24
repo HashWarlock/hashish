@@ -27,6 +27,8 @@ hashish vroom stats
 
 The model fragment enables [scheduled retries](../../docs/durable.md#model-retry-policy). The host waits at least 2, 4 and 8 seconds after consecutive transient failures. The next scan by an active worker can resume the turn. Without a worker, select **Resume generation** when it becomes available. **Abort** cancels a pending retry. Review the provider's own billing and idempotency behavior before enabling this policy.
 
+With the updated [local worker](../extensions/local-model/README.md#provider-errors), a quota, billing or context limit can end a turn on the first call. For an oversized prompt, shorten the question or review the room summary before submitting a new turn. For an account limit, check the provider plan. Choose **Manage → Reset context** only when you want to keep the transcript and start a new context without the previous messages, pins or summary.
+
 Submission records the prompt and a task. Its ID is the request UUID. To run just that task, use `hashish vroom run <id> <task-id>`. A retry of the same submission must use the same request and unchanged evidence and policy. Do not include credentials in requests. Treat replies as untrusted suggestions and record approved decisions through cases.
 
 For progress during generation, [build the streaming worker](../extensions/local-model/README.md#enable-streaming), approve its digest and [enable browser workers](../../docs/vroom/workers.md). Review [what room readers can see and what interruptions retain](../../docs/durable.md#streaming-text) first.

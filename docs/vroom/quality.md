@@ -336,9 +336,27 @@ The [two-product browser scenario](../../test/integration/portfolio-probe.mjs) c
 
 ## Scheduled model retries
 
-The [pinned comparison](../../scripts/vroom-retry-conformance.mjs) executes Pi’s Durable request, interruption and retry phases with a simulated clock. It covers every HTTP status from 400 through 599 and 52 timing cases. Of those, 32 schedule another attempt and 20 finish. Run `node scripts/vroom-retry-conformance.mjs /path/to/pi --check` with Node 24. The [V tests](../../hashish/internal/durable/retry_test.v) compare the classifier, timestamps, terminal reasons and next attempt against the [fixture](../../hashish/internal/durable/testdata/pi-retry.json). These results cover bare status codes and interrupted requests. Provider error text, delay headers and context overflow recovery remain outside this comparison.
+The [pinned comparison](../../scripts/vroom-retry-conformance.mjs) executes Pi’s Durable request, interruption and retry phases with a simulated clock. It covers every HTTP status from 400 through 599 and 52 timing cases. Of those, 32 schedule another attempt and 20 finish. Run `node scripts/vroom-retry-conformance.mjs /path/to/pi --check` with Node 24. The [V tests](../../hashish/internal/durable/retry_test.v) compare the classifier, timestamps, terminal reasons and next attempt against the [fixture](../../hashish/internal/durable/testdata/pi-retry.json). The comparison also passes the status and a synthetic JSON diagnostic to the pinned Durable classifier with automatic compaction disabled.
 
-The signed-in fixture verifies a 503 followed by successful manual and foreground recovery, single-attempt 403 rejection, an incomplete stream and cancellation during a delay. It checks the provider call count, request ID and usage meter. The [browser suite](../../test/integration/canvas-ui.mjs) checks early and due controls, manual and supervised mode, focus retention and repeat failures.
+| Provider cases | Inputs | End turn | Keep scheduled retry |
+| --- | ---: | ---: | ---: |
+| Quotas, billing, subscriptions and similar wording | 33 | 18 | 15 |
+| Context size, throttles and similar wording | 67 | 42 | 25 |
+
+For example, a 429 with `insufficient_quota` ends the turn even alongside “too many requests”. A 429 with “too many tokens” alone indicates overflow. Adding “rate limit” preserves the transient response. The fixture also checks ASCII matching around non-ASCII letters, whitespace and line separators. The generator checks the two Pi classifiers separately and runs the scheduling branch. It exercises 27 applicable overflow patterns. A leading HTTP 413 is already terminal under the bare status policy.
+
+The [worker and host test](../../hashish/internal/extensions/protocol_test.v) checks all 100 outcomes and compares the worker's candidate set to the [verified rule](../../hashish/internal/contracts/retry.v) for 200 statuses. The rule proves that a limit prevents a retry. Text recognition, network framing and SQLite are tested separately. This covers bounded, uncompressed UTF-8 response bodies. It excludes provider-specific SDK normalization, promotions based on text, delay headers, overflow inferred from successful usage and automatic compaction.
+
+Run `node test/integration/provider-errors.mjs` from the repository root using Node 24 and the pinned V compiler. The test builds the plain and streamed workers. Each mode runs 14 HTTP framing and media checks, then the 100 provider cases in fixture order. The loopback service receives one POST per process. Tests include an error split across chunks, a 65,536-byte boundary, malformed and incomplete replies, an empty body and a misleading retry hint on HTTP 400.
+
+The [local measurements](provider-errors-ns.json) include process launch, V worker startup, one loopback request, response handling, writing the result and process exit. They exclude compilation, the 14 initial checks, the model service and the host scheduler. Each timing covers a different synthetic input. These are nearest-rank percentiles from one shared Linux x64 run under concurrent load with GCC 14.2, V 0.5.3 at `396bde5` and Node 24.22.3. The [native workflow](../../.github/workflows/native.yml) logs each platform's raw samples.
+
+| Worker | Samples | Median ms | p95 ms | p99 ms |
+| --- | ---: | ---: | ---: | ---: |
+| Plain | 100 | 13.97 | 41.29 | 50.05 |
+| Streaming | 100 | 13.87 | 31.92 | 41.24 |
+
+The [signed-in fixture](../../test/integration/generation.mjs) checks manual recovery after a temporary 429 and foreground recovery after a 503. It reopens terminal tasks for a denied 403, exhausted quota, context overflow and a chunked subscription limit. It checks one provider call per terminal task, no retries or previews and no diagnostic markers in prompts, task history, telemetry or local databases. It also covers interrupted streams, cancellation during a delay, request IDs and usage. The [browser suite](../../test/integration/canvas-ui.mjs) checks early and due controls, manual and supervised mode, focus retention and repeat failures.
 
 The same `HASHISH_PREVIEW_BENCH` command also runs 110 delayed turns in a separate SQLite room, dropping the first ten samples. A test clock advances directly to one millisecond before the deadline and then to the deadline. The benchmark measures real elapsed time for each database operation. It excludes the delay itself, scan intervals, identity checks and provider time. The [local run](preview-measurements.json) recorded 551 commits and 110 replies. An early attempt made no write.
 

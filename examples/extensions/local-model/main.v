@@ -128,13 +128,13 @@ fn messages(input Prompt) ![]Message {
 	return turns
 }
 
-fn chat_request(input Prompt) !http.Request {
+fn chat_request(input Prompt) !(http.Request, &ProviderHead) {
 	mut request := model_request(input, false)!
 	mut response := &ProviderHead{}
 	request.on_progress = fn [mut response] (_ &http.Request, raw []u8, received u64) ! {
 		response.accept(raw, received, false)!
 	}
-	return request
+	return request, response
 }
 
 fn model_request(input Prompt, streaming bool) !http.Request {
@@ -176,7 +176,7 @@ fn count(value json2.Any) !i64 {
 }
 
 fn answer(response http.Response) !Answer {
-	if response.status_code != 200 { return extension.model_http_error(response.status_code) }
+	if response.status_code != 200 { return error('Invalid completion status') }
 	media := response.header.get(.content_type) or { '' }
 	if media.all_before(';').trim_space().to_lower() != 'application/json'
 		|| response.body.len > body_limit || !utf8.validate_str(response.body) {
@@ -224,8 +224,8 @@ fn generate(input Prompt) !Answer {
 	$if local_model_stream ? {
 		return stream_chat(input, extension.preview)!
 	}
-	request := chat_request(input)!
-	response := request.do() or { return provider_transport_error(err) }
+	request, head := chat_request(input)!
+	response := head.exchange(request)!
 	return answer(response)!
 }
 

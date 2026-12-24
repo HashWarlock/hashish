@@ -15,10 +15,16 @@ Hashish supplies the product ID to a connector and the scoped metrics snapshot t
 
 An approved `ext.model-*` tool can return `extension.model_http_error(status)` after observing HTTP 400 through 599, or `extension.model_interrupted()` after a transport interruption. Never infer either result from provider text. Use an ordinary error for malformed data, unsupported content, redirects or failed validation.
 
-For a valid request, the SDK converts either typed error into one final protocol 1 frame. The process exits successfully when the frame is written. The host determines what happens to the task. A failure carries exactly one field and no answer, diagnostics, response body or headers.
+Call `extension.model_limit_candidate(status)` to decide whether to collect a complete error body. For supported UTF-8 media, use `extension.model_http_response(status, body)` after checking the framing and the 65,536-byte limit. Never pass an incomplete response. The SDK recognizes quota, billing, subscription and context limits. It adds `providerLimit` only when a limit suppresses an otherwise eligible retry. A retry suggestion cannot promote a permanent status. See the [local adapter](../../examples/extensions/local-model/provider.v) and the [Pi license](../../docs/vroom/PI-LICENSE).
+
+For a valid request, the SDK converts a typed error into one final protocol 1 frame. The process exits successfully when the frame is written. The host applies the approved policy. No frame contains the diagnostic, response body or headers.
 
 ```json
 {"protocol":1,"name":"ext.model-local","failure":{"httpStatus":503}}
+```
+
+```json
+{"protocol":1,"name":"ext.model-local","failure":{"httpStatus":429,"providerLimit":true}}
 ```
 
 ```json

@@ -11,13 +11,15 @@ pub fn retry_bounds(retries i64, base_ms i64, cap_ms i64) bool
 		&& cap_ms > 0 && cap_ms <= 600000
 }
 
-// This is the bare HTTP status subset of Pi's provider classifier.
-// Error bodies, arbitrary messages and response headers never enter it.
-pub fn retry_http(status int) bool
+// A provider limit can only suppress a retry. No response text or headers
+// enter this decision, and no worker can add another status to the set.
+pub fn retry_http(status int, provider_limit bool) bool
 	ensures
-		result == (status == 429 || status == 500 || status == 502 || status == 503
-			|| status == 504 || status == 520 || status == 524 || status == 525)
+		!provider_limit || !result
+		result == (!provider_limit && (status == 429 || status == 500 || status == 502
+			|| status == 503 || status == 504 || status == 520 || status == 524 || status == 525))
 {
+	if provider_limit { return false }
 	return status == 429 || status == 500 || (status >= 502 && status <= 504)
 		|| status == 520 || status == 524 || status == 525
 }

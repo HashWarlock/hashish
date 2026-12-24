@@ -187,6 +187,9 @@ jobs:
           ./bin/hashish sync --root examples/dispatch
           ./bin/hashish check --root examples/dispatch
 
+      - name: Exercise plain and streamed model failures over loopback
+        run: node test/integration/provider-errors.mjs
+
       - name: Check the offline plugin inventory and dependency proposal
         shell: bash
         run: |

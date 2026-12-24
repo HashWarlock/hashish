@@ -2,6 +2,7 @@ module main
 
 import json2
 import net
+import net.http
 import sdk.extension
 import time
 
@@ -195,7 +196,7 @@ fn test_known_interruptions_are_distinct_from_broken_frames() ! {
 	for code in [net.err_connect_failed.code(), net.err_timed_out_code, net.err_connect_timed_out.code(),
 		net.err_connection_refused.code()] {
 		run := fn [code] (_ Prompt) !Answer {
-			return provider_transport_error(error_with_code('fixture details', code))
+			return ProviderHead{}.transport_error(error_with_code('fixture details', code))
 		}
 		assert extension.respond[Prompt, Answer](worker_request, .tool, provider, run)! == interrupted_reply
 	}
@@ -210,10 +211,59 @@ fn test_known_interruptions_are_distinct_from_broken_frames() ! {
 		complete_stream.replace('"stop"', '"length"'), complete_stream.replace(usage_event, ''),
 		complete_stream.replace('11', '-1'), complete_stream + 'garbage'] {
 		run := fn [invalid] (_ Prompt) !Answer {
-			return read_stream(stream_head, 200, invalid) or { return provider_transport_error(err) }
+			return read_stream(stream_head, 200, invalid) or { return ProviderHead{}.transport_error(err) }
 		}
 		if _ := extension.respond[Prompt, Answer](worker_request, .tool, provider, run) {
 			assert false, 'A content error became a transport interruption'
+		}
+	}
+}
+
+fn test_stream_checks_complete_chunked_error_without_forwarding_fragments() ! {
+	for i, body in [
+		'{"error":{"type":"overloaded","message":"Monthly usage limit reached"}}',
+		first_event + 'quota exceeded',
+		'{"error":{"type":"overloaded","message":"Rate limit exceeded"}}',
+	] {
+		run := fn [i, body] (_ Prompt) !Answer {
+			mut stream := CompletionStream{
+				forward: fn (_ string, _ string, _ string) ! { assert false, 'Previewed an HTTP error' }
+			}
+			media := if i == 1 { 'text/plain' } else { 'application/json' }
+			mut raw := 'HTTP/1.1 503 Busy\r\nContent-Type: ' + media + '\r\nTransfer-Encoding: chunked\r\n\r\n'
+			for byte in body { raw += '1\r\n' + byte.ascii_str() + '\r\n' }
+			raw += '0\r\n\r\n'
+			response := http.parse_response(raw)!
+			assert response.body == body
+			for index, byte in raw { stream.wire([byte], u64(index + 1))! }
+			for byte in response.body { stream.body([byte], response.status_code)! }
+			assert stream.received == body.len && stream.line.len == 0 && stream.deltas == 0
+			stream.response.validate(response)!
+			return stream.finish()!
+		}
+		reply := extension.respond[Prompt, Answer](worker_request, .tool, provider, run)!
+		suffix := if i < 2 { ',"providerLimit":true' } else { '' }
+		assert reply == '{"protocol":1,"name":"ext.model-local","failure":{"httpStatus":503' + suffix + '}}'
+	}
+}
+
+fn test_verified_error_cannot_become_a_preview_or_interrupted_retry() ! {
+	head := 'HTTP/1.1 429 Error\r\nContent-Type: application/json\r\nTransfer-Encoding: chunked\r\n\r\n'
+	mut stream := CompletionStream{
+		forward: fn (_ string, _ string, _ string) ! { assert false, 'Previewed an HTTP error' }
+	}
+	stream.wire(head.bytes(), u64(head.len))!
+	if _ := stream.body(first_event.bytes(), 200) { assert false }
+	if _ := stream.body('x'.repeat(body_limit + 1).bytes(), 429) { assert false }
+	if _ := stream.response.validate(http.Response{status_code: 200, body: 'valid'}) { assert false }
+	for cause in [error('http.request: response body ended early: received 1 of 14 bytes'),
+		error('http.request: incomplete chunked response'),
+		error_with_code('private', net.err_timed_out_code)] {
+		run := fn [stream, cause] (_ Prompt) !Answer {
+			return stream.response.transport_error(cause)
+		}
+		if _ := extension.respond[Prompt, Answer](worker_request, .tool, provider, run) {
+			assert false, 'Partial HTTP error became an interruption'
 		}
 	}
 }

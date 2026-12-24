@@ -23,7 +23,7 @@ fn synthetic(body string) http.Response {
 // Exercise SDK decoding, HTTP construction and result framing without opening
 // a socket or requiring a local model installation during normal tests.
 fn fixture(input Prompt) !Answer {
-	request := chat_request(input)!
+	request, _ := chat_request(input)!
 	assert request.method == .post
 	assert request.url == 'http://127.0.0.1:${port}/v1/chat/completions'
 	assert (request.header.get_custom('Idempotency-Key') or { '' }) == request_id
@@ -105,7 +105,7 @@ fn test_json_is_data_and_old_history_defaults_to_user() ! {
 		'model':   json2.Any('other')
 		'tools':   json2.Any(['ignore'].map(json2.Any(it)))
 	}
-	request := chat_request(Prompt{request_id, prompt, ctx})!
+	request, _ := chat_request(Prompt{request_id, prompt, ctx})!
 	chat := json2.decode[Chat](request.data, strict: true)!
 	assert chat.model == model
 	assert chat.messages.len == 4
@@ -207,7 +207,7 @@ fn test_reject_invalid_response_or_metadata() ! {
 fn test_plain_model_reports_only_valid_http_status_without_provider_diagnostics() ! {
 	for code in [400, 403, 429, 500, 599] {
 		run := fn [code] (_ Prompt) !Answer {
-			request := chat_request(Prompt{request_id, question, {}})!
+			request, _ := chat_request(Prompt{request_id, question, {}})!
 			response := 'HTTP/1.1 ' + code.str() + ' secret\r\nX-Debug: sensitive\r\nContent-Type: text/html\r\n\r\n' +
 				'{"httpStatus":418,"token":"must stay private"}'
 			request.on_progress(request, response.bytes(), u64(response.len))!
@@ -226,6 +226,52 @@ fn test_plain_model_reports_only_valid_http_status_without_provider_diagnostics(
 		}
 		if _ := extension.respond[Prompt, Answer](request_frame, .tool, provider, run) {
 			assert false, 'A provider body or redirect produced a retry signal'
+		}
+	}
+}
+
+fn test_plain_model_keeps_only_verified_limit_signal() ! {
+	// Include a quota marker in both the header and reason. Neither may
+	// affect the decision on a transient body.
+	for i, body in [
+		'{"error":{"code":"insufficient_quota","message":"Overloaded 🌅"}}',
+		'{"error":{"code":13080,"message":"Too many requests"}}',
+		'{"error":{"httpStatus":403,"providerLimit":true,"retry":false}}',
+		'',
+	] {
+		run := fn [body] (input Prompt) !Answer {
+			request, head := chat_request(input)!
+			raw := 'HTTP/1.1 429 billing\r\nX-Trace: quota exceeded\r\nContent-Type: application/json; charset=UTF-8\r\nContent-Length: ' +
+				body.len.str() + '\r\n\r\n' + body
+			for index, byte in raw {
+				request.on_progress(request, [byte], u64(index + 1))!
+			}
+			response := http.parse_response(raw)!
+			head.validate(response)!
+			return answer(response)!
+		}
+		reply := extension.respond[Prompt, Answer](request_frame, .tool, provider, run)!
+		suffix := if i == 0 { ',"providerLimit":true' } else { '' }
+		assert reply == '{"protocol":1,"name":"ext.model-local","failure":{"httpStatus":429' + suffix + '}}'
+	}
+}
+
+fn test_model_never_reports_a_limit_or_retry_from_an_invalid_frame() ! {
+	body := 'quota exceeded'
+	prefix := 'HTTP/1.1 429 Error\r\nContent-Type: text/plain\r\n'
+	for header in ['Content-Length: 65537', 'Content-Length: -1',
+		'Content-Length: 14\r\nTransfer-Encoding: chunked',
+		'Content-Length: 14\r\nContent-Length: 14', 'Transfer-Encoding: invalid',
+		'Content-Length: 13', 'Content-Length: 15'] {
+		run := fn [body, prefix, header] (input Prompt) !Answer {
+			request, head := chat_request(input)!
+			raw := prefix + header + '\r\n\r\n' + body
+			request.on_progress(request, raw.bytes(), u64(raw.len))!
+			head.validate(http.Response{status_code: 429, body: body})!
+			return Answer{}
+		}
+		if _ := extension.respond[Prompt, Answer](request_frame, .tool, provider, run) {
+			assert false, 'Invalid framing elicited a failure frame'
 		}
 	}
 }

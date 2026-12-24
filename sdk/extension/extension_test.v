@@ -131,3 +131,45 @@ fn test_only_typed_model_errors_can_return_a_closed_failure_frame() ! {
 	}
 	assert respond[Request, Result](frame, .tool, name, repeat_label)! == '{"protocol":1,"name":"ext.model-local","output":{"label":"xxx"}}'
 }
+
+fn test_only_bounded_provider_limits_can_suppress_http_retries() ! {
+	name := 'ext.model-local'
+	frame := request_body.replace('ext.repeat', name)
+	prefix := '{"protocol":1,"name":"ext.model-local","failure":{"httpStatus":'
+	for text in ['quota exceeded', 'OuT Of BuDgEt', '📦 BILLING error', 'request_too_largeK',
+		'{"code":13080,"nested":{"code" :\t"1308"}}', 'x'.repeat(max_bytes - 7) + 'billing',
+		'{"code":1},'.repeat(5400) + '{"CODE"\r\n : 1308}',
+		"reached today's quota limit", 'reached your monthly 📦 allowance'] {
+		handler := fn [text] (_ Request) !Result {
+			return model_http_response(503, text)
+		}
+		assert respond[Request, Result](frame, .tool, name, handler)! == prefix + '503,"providerLimit":true}}'
+	}
+	for text in ['', 'x'.repeat(max_bytes), 'rate_limit_exceeded', 'BİLLİNG', 'reached today',
+		'Reached your monthly summary\nlimit the retries', "reached today's summary\u2028allowance",
+		'{"providerLimit":true,"retry":false}', '"code":', '"code" : "', '"code":13089',
+		'"code"'.repeat(10922)] {
+		handler := fn [text] (_ Request) !Result {
+			return model_http_response(429, text)
+		}
+		assert respond[Request, Result](frame, .tool, name, handler)! == prefix + '429}}'
+	}
+	for code in [400, 401, 403, 404, 408, 413, 501, 529, 599] {
+		handler := fn [code] (_ Request) !Result {
+			return model_http_response(code, 'Try again for HTTP 503. Billing.')
+		}
+		assert respond[Request, Result](frame, .tool, name, handler)! == prefix + code.str() + '}}'
+	}
+	for bad in ['\xff', 'a'.repeat(max_bytes + 1)] {
+		handler := fn [bad] (_ Request) !Result {
+			return model_http_response(429, bad)
+		}
+		if _ := respond[Request, Result](frame, .tool, name, handler) {
+			assert false, 'Invalid body became a retry signal'
+		}
+	}
+	for failure in [ModelFailure{status: 403, provider_limit: true},
+		ModelFailure{interrupted: true, provider_limit: true}] {
+		if _ := failure_frame(name, failure) { assert false }
+	}
+}
