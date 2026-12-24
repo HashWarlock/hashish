@@ -386,11 +386,22 @@ function promptDiscovery(room,provider,live,remember,updateSubmit) {
   const limit=node('select'), budget=node('label','','Maximum tool calls',limit);
   limit.setAttribute('aria-label','Maximum tool calls');
   limit.autocomplete='off';
-  const view=node('div','stack',review,status,consent,budget);
-  let pending, reviewed, approved=0;
+  const save=node('input'), saveOption=node('label','room-include-tools',save,'Save matches to my tools');
+  const saveNote=muted('Matches are saved privately in this Vroom as they load. Future use requires your approval.');
+  saveNote.id='vroom-save-matches-note';
+  save.type='checkbox';
+  save.name='saveToolMatches';
+  save.autocomplete='off';
+  save.setAttribute('aria-describedby',saveNote.id);
+  const view=node('div','stack',review,status,consent,budget,saveOption,saveNote);
+  let pending, reviewed, approved=0, saveApproved=false;
   const current=()=>reviewed && reviewed.provider===provider() && live();
   const ready=()=>!pending && (!allow.checked || (current() && approved>=2 &&
     approved<=reviewed.provider.maxToolCalls && String(approved)===limit.value));
+  function resetSave() {
+    save.checked=saveApproved=false;
+    saveOption.hidden=saveNote.hidden=save.disabled=!allow.checked;
+  }
   function reset() {
     const op=pending;
     pending=reviewed=null;
@@ -401,6 +412,7 @@ function promptDiscovery(room,provider,live,remember,updateSubmit) {
     status.hidden=consent.hidden=allow.disabled=budget.hidden=limit.disabled=true;
     status.textContent='';
     allow.checked=false;
+    resetSave();
     limit.replaceChildren();
     if (op) updateSubmit();
   }
@@ -435,16 +447,26 @@ function promptDiscovery(room,provider,live,remember,updateSubmit) {
     approved=allow.checked ? 2 : 0;
     limit.value='2';
     budget.hidden=limit.disabled=!allow.checked;
+    resetSave();
     remember();
   };
   limit.onchange=()=>{
     const n=Number(limit.value);
     if (!current() || !allow.checked || !Number.isInteger(n) || n<2 || n>reviewed.provider.maxToolCalls) reset();
-    else approved=n;
+    else {
+      approved=n;
+      resetSave();
+    }
+    remember();
+  };
+  save.onchange=()=>{
+    if (!allow.checked || !ready() || save.disabled) return reset();
+    saveApproved=save.checked;
     remember();
   };
   const permission=()=>allow.checked && ready() ? {allowToolSearch:true,toolSearchDigest:reviewed.digest,
-    includeTools:true,allowToolCalls:true,toolCallLimit:approved} : null;
+    includeTools:true,allowToolCalls:true,toolCallLimit:approved,
+    ...(saveApproved && save.checked && !save.disabled ? {saveToolMatches:true} : {})} : null;
   return {view,reset,ready,permission};
 }
 
@@ -3555,6 +3577,7 @@ class Vrooms {
           entry.action === 'release' ? 'Released prompt' :
           entry.action === 'tool_intent' ? 'Requested a catalog tool' :
           entry.action === 'tool_result' ? 'Recorded the tool result' :
+          entry.action === 'tool_load' ? 'Loaded matching tools' :
           entry.action === 'fail' && entry.reason === 'release_expired' ? generationIssue(entry) :
           entry.action === 'deferred' ? (pollTime ? 'Reply check scheduled for ' + pollTime : 'Waiting for reply') :
           entry.action === 'claim' && entry.poll === true ? 'Checking for reply' :
@@ -3569,7 +3592,8 @@ class Vrooms {
           pin:'Pinned a record',unpin:'Removed a pin',submit:'Queued a check',abort:'Aborted a check',
           claim:'Started a check',complete:'Completed a check',fail:'Check failed',
         })[entry.action] || entry.action;
-        const item = entry.title || entry.target || (entry.destination ? entry.path + ' → ' + entry.destination : entry.path);
+        const item = entry.action === 'tool_load' ? '' :
+          entry.title || entry.target || (entry.destination ? entry.path + ' → ' + entry.destination : entry.path);
         content.append(node('div',entry.action === 'respond' ? 'room-event room-receipt' : 'room-event',icon(entry.action === 'pin' ? paths.link : paths.check),
           node('span','',title + (item ? ' · ' + item : '')),byline(entry.actor,entry.at)));
       }

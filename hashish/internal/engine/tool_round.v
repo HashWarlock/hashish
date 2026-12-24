@@ -8,6 +8,7 @@ import hashish.internal.security { outcome_matches }
 import hashish.internal.toolsearch
 import hashish.internal.vroom
 import json2
+import time
 
 fn (h Harness) can_offer_read(actor string, name string) bool {
 	if !read_alias(name) { return false }
@@ -158,6 +159,15 @@ fn (h Harness) catalog_continuation(host Host, id string, task map[string]json2.
 	} else {
 		phase.lease_until = durable.tool_result(h.root, h.broker.product_id, str_field(task, 'actor'), id,
 			str_field(task, 'id'), str_field(task, 'lease'), hash)!
+	}
+	if 'saveToolMatches' in task && str_field(intent, 'name') == 'tool_search' {
+		// The discovery span covers the attempt. Count a load only if the
+		// branch changed, excluding misses, concurrent edits and replays.
+		timer := time.new_stopwatch()
+		guard := fn [h, host, id, task] () ! { h.verify_release(host, id, task)! }
+		changed := durable.save_tool_matches(h.root, h.broker.product_id, str_field(task, 'actor'),
+			id, str_field(task, 'id'), str_field(task, 'lease'), field(next, 'context').as_map(), guard)!
+		if changed { host.trace.event(host.actor, 'vroom.tool_load', '', 'success', timer)! }
 	}
 	return next
 }

@@ -130,7 +130,8 @@ pub fn review_shift(start int, end int, left int, right int, inserted int, units
 // verify 		result <= 0 || right >= end || (result & 8191) == left + inserted + (end - right)
 // verify 		result <= 0 || left >= end || right < end || (result & 8191) == left + inserted
 // verify 		result <= 0 || left <= end || (result & 8191) == end
-// verify 		result <= 0 || left != end || (result & 8191) == end + gone * inserted
+// verify 		result <= 0 || left != end || ((gone == 0 && (result & 8191) == end)
+// verify 			|| (gone == 1 && (result & 8191) == end + inserted))
 {
 	if units < 1 || units > 4096 || start < 0 || end <= start || end > units
 		|| left < 0 || left > right || right > units || inserted < 0 || inserted > 4096

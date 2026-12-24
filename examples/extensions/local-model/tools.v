@@ -6,7 +6,7 @@ import sdk.extension
 fn read_mode(context map[string]json2.Any, streaming bool) !extension.ReadTurn {
 	if 'toolMode' !in context && 'toolResult' !in context && 'toolResults' !in context
 		&& 'toolCallLimit' !in context && 'toolSearchDigest' !in context
-		&& 'allowToolSearch' !in context && 'toolSearch' !in context {
+		&& 'allowToolSearch' !in context && 'toolSearch' !in context && 'saveToolMatches' !in context {
 		return extension.ReadTurn{}
 	}
 	$if local_model_tools ? {

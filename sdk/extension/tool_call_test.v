@@ -173,6 +173,7 @@ fn test_discovery_accepts_only_declared_tools_in_order() ! {
 		second.replace('"toolMode":"read",', ''),
 		second.replace('"toolMode":', '"toolSearch":{"names":["hidden"]},"toolMode":'),
 		second.replace('"toolMode":', '"allowToolSearch":true,"toolMode":'),
+		second.replace('"toolMode":', '"saveToolMatches":true,"toolMode":'),
 		second.replace('"maximum":8', '"maximum":9'),
 		second.replace('"additionalProperties":false', '"additionalProperties":true'),
 		second.replace(r'\"limit\":1', r'\"limit\":0'),

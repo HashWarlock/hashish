@@ -119,7 +119,7 @@ fn (catalog DiscoveryCatalog) selection(packet map[string]json2.Any) !toolsearch
 }
 
 // Search output is plain, untrusted text. The control object never
-// crosses the worker boundary and never updates a branch selection.
+// crosses the worker boundary. Saving requires a separate host checkpoint.
 fn (call CatalogCall) expand_discovery(packet map[string]json2.Any) !(map[string]json2.Any, string) {
 	next, text := call.catalog.search(call.selection, call.args)!
 	mut expanded := map[string]json2.Any{}

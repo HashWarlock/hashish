@@ -61,6 +61,10 @@ fn (h Harness) context_with_sources(host Host, room map[string]json2.Any, revisi
 				str_field(source, 'toolSearchDigest') == catalog.hash, limit, catalog.tools.len) {
 				return DiscoveryChanged{}
 			}
+			if 'saveToolMatches' in source {
+				durable.require_match_capacity(h.root, h.broker.product_id, host.actor + '@' + host.user,
+					id, revision, catalog.tools.map(it.name), limit)!
+			}
 			return vroom.discovery_packet(graph, room, budget, files, search_declaration(),
 				h.graph.digest, limit, catalog.hash)!
 		}

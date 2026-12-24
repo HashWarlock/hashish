@@ -80,7 +80,8 @@ Use this option when you know the business question but need help choosing a cat
 1. Open **Ask model** in a Vroom. On the phone dashboard, type `open` to enter the room.
 2. Choose a provider, enter the question and leave **Include selected tools for this prompt** unchecked. Select **Review available tools**. The list can include eligible catalog tools outside your saved selection.
 3. Read the names. Check **Allow tool search for this prompt** and choose **Maximum tool calls**. Two calls allow one search and one read. A search with no matches still counts. A larger budget can allow another search or read.
-4. Submit. Editing the question, changing providers or reopening a draft clears approval. A queued follow-up requires its own approval.
+4. To keep matches for later prompts, check **Save matches to my tools**. Changing the call limit clears this choice.
+5. Submit. Editing the question, changing providers or reopening a draft clears approval. A queued follow-up requires its own approval.
 
 For CLI or MCP, get the current `toolSearch.names` and `toolSearch.digest` from `hashish vroom tools <id>` or `vroom.read` with `toolSetting` set to `true`. Review the aliases. Use this object's fields alongside the room, revision, fresh request ID, provider and prompt in the [generation example](#allow-one-catalog-read). Replace the placeholder with the exact digest.
 
@@ -94,9 +95,19 @@ For CLI or MCP, get the current `toolSearch.names` and `toolSearch.digest` from 
 }
 ```
 
-The model starts with a single `tool_search` declaration. The host ranks only eligible, undiscovered aliases and returns up to eight matches. A later call can invoke a returned alias. The model can answer at any time. Search results cannot update saved selections or authorize writes, connectors, cases or memory. Results from prior prompts confer no authority.
+The model starts with a single `tool_search` declaration, even if you have saved tools. The host ranks eligible aliases the model has yet to discover in this prompt and returns up to eight matches. A later call can invoke a returned alias. The model can answer at any time. Discovery covers only the native catalog reads `context.query`, `context.get` and `context.build`. By default, matches stay in this prompt.
 
 The digest binds the product, approved policy, agent and eligible declarations. The broker checks the signed-in principal and current grants again on release and recovery. A changed list invalidates the request. If the list changes before a scheduled prompt runs, the authorized worker retires the prompt without sending it or adding it to the conversation. Model tool descriptions must be nonblank UTF-8 text up to 4,096 bytes. The only supported ASCII control characters are tabs and line breaks. Discovery requires 1 to 31 authorized aliases and reserves the name `tool_search` for this mode. The host declines larger lists in full. Choose individual tools through chat if discovery is unavailable.
+
+## Save matches for later
+
+With **Save matches to my tools** enabled, Vroom adds new names in discovery order to your private selection for this branch and agent. It preserves the order of existing names. Type `/tools` to review the available tools. On your next prompt, check **Include selected tools for this prompt** to share their descriptions and schemas. Authorize catalog reads separately if needed. Choosing discovery again starts with `tool_search` alone.
+
+For the CLI or MCP, add `"saveToolMatches": true` to the [discovery request](#let-the-model-find-a-tool) above. Omit the field to leave your selection unchanged. Only the boolean `true` is valid, and it requires all five discovery fields. Keep it out of context previews. Changing the choice requires a fresh request ID. The host keeps this choice private and sends it to neither the worker nor the model.
+
+The branch has 32 slots, including temporarily unavailable names. Before contacting the provider, Vroom checks that every possible addition fits. It counts at most eight new aliases per allowed call, up to the number of eligible aliases missing from your selection. If space runs out, lower the call limit, clear your selection or leave saving off.
+
+Each search saves new names before the next provider call. A later failure or cancellation leaves earlier saves in place. A manual search or clear committed after you submitted the prompt takes precedence over any remaining saves from that prompt. This includes clearing an empty list.
 
 ## Access and recovery
 
@@ -105,16 +116,20 @@ The digest binds the product, approved policy, agent and eligible declarations. 
 - A query accepts up to 500 UTF-8 bytes on one line. The default limit is eight. A branch can hold up to 32 distinct selections per person and agent. A request that would exceed 32 fails without appending a partial selection.
 - Chord commits the private list and shared activity entry together. To recover a lost reply, resend exactly the original request. A changed result, caller or request cannot reuse the receipt. After a conflict, inspect the current selection before submitting a new request.
 - A fork copies only the person and agent creating the fork, at the specified source revision. Reset and compaction retain the list. Unavailable names stay dormant until reauthorized or cleared. A model task reads its selection at the original input revision. Approval and context checks still apply on resume.
-- Declarations count toward the same escaped byte budget and digest as files and other untrusted evidence. The host fails if the complete requested metadata cannot fit. The [telemetry counters](../observability.md) use fixed names for search, setting reads and clear operations.
+- Declarations count toward the same escaped byte budget and digest as files and other untrusted evidence. The host fails if the complete requested metadata cannot fit. The [telemetry counters](../observability.md) use fixed names for search, saving matches, setting reads and clear operations.
 
 ### Recovery during a model read
 
 The host saves the approved request under the task lease before executing it. Its private version history can include the call ID, name, arguments and host request IDs. The next checkpoint stores a digest of the continuation. After an interruption Vroom recomputes every saved read in order, verifies the digest of each committed continuation and reuses the request ID for the unfinished step. Each read and provider request requires the original account, policy and context, a current lease and current permissions for the provider and selected tools. A change of role or grant scope during a running attempt stops release. There are at most three lease attempts. A provider that ignores idempotency keys can repeat inference.
 
-Each accepted provider response contributes usage once. Cancellation after a proposal preserves that charge. Only the final reply is a transcript message. Readers see the activity labels, prompt and answer, which may quote the result. The host excludes the private request fields and raw tool result from shared activity, search, export and telemetry. The fixed telemetry names `vroom.tool_discovery` and `vroom.tool_call` measure model searches and catalog reads respectively, including each result checkpoint.
+When saving matches, Vroom records `tool_result` first. A separate `tool_load` commit adds new aliases and the shared **Loaded matching tools** activity together. A fork at the result keeps the previous selection. A fork at the load includes the additions for that person and agent. The host verifies the recorded result and rechecks access and lease expiry after acquiring the write lock. Recovery can finish an interrupted save. Misses, duplicates and retries of a completed save add no load entry.
+
+Each accepted provider response contributes usage once. Cancellation after a proposal preserves that charge. Only the final reply is a transcript message. Readers see the activity labels, prompt and answer, which may quote the result. The host excludes the private request fields and raw tool result from shared activity, search, export and telemetry. The fixed telemetry names `vroom.tool_discovery` and `vroom.tool_call` measure model searches and catalog reads respectively, including each result checkpoint. `vroom.tool_load` counts successful changes to the selection from model searches.
 
 ## Comparison with Pi
 
 The [pinned comparison](comparisons.md) covers BM25 ranking over deferred names, descriptions and reachable schema text, local schema references, result shape and ordered tool visibility. The [V implementation](../../hashish/internal/toolsearch) uses bounded traversal and never retrieves a remote schema. Ranking is deterministic on the tested catalogs. Dictionary segmentation for unspaced scripts, locale-specific case folding and complete Unicode normalization can differ from JavaScript's ICU implementation.
 
-Pi's model can issue a search and call a discovered tool on a later turn. Vroom supports up to four sequential calls using a signed-in user's selection or a separately reviewed set of catalog tools. Its [discovery comparison](../../scripts/vroom-tool-discovery-conformance.mjs) covers prompt-local offers after a hit, miss, repeated search or explicit invocation. The [tool loop comparison](../../scripts/vroom-tool-loop-conformance.mjs) records where the behaviors differ. Pi can stop without an answer when it reaches its turn limit. Vroom leaves one text response available after reaching its read limit. Persisting model discoveries across prompts, parallel calls, general tool execution and dynamic external MCP catalogs remain open. See [quality checks](quality.md#deferred-tool-search) and the [parity ledger](parity.md).
+Pi's model can issue a search and call a discovered tool on a later turn. Vroom supports up to four sequential calls using a signed-in user's selection or a separately reviewed set of catalog tools. Its [discovery comparison](../../scripts/vroom-tool-discovery-conformance.mjs) covers offers after a hit, miss, repeated search or explicit invocation. The [branch comparison](../../scripts/vroom-tool-branches-conformance.mjs) checks load order and tool visibility across prompts, forks and resets. Vroom requires explicit approval to save matches and to share them later.
+
+The [tool loop comparison](../../scripts/vroom-tool-loop-conformance.mjs) records where the behaviors differ. Pi can stop without an answer when it reaches its turn limit. Vroom leaves one text response available after reaching its read limit. Offering saved tools alongside discovery in the same prompt, parallel calls, general tool execution and dynamic external MCP catalogs remain open. See [quality checks](quality.md#model-tool-discovery) and the [parity ledger](parity.md).

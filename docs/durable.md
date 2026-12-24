@@ -174,7 +174,9 @@ With `includeTools: true` on `vroom.context` or `vroom.generate`, the host inclu
 
 [Model catalog reads](vroom/tool-search.md#allow-sequential-catalog-reads) require `includeTools: true`, `allowToolCalls: true` and an approved nonstreaming worker with `maxToolCalls` from 1 to 4. Each prompt defaults to one read when authorized. Set `toolCallLimit` to 2, 3 or 4 within the approved ceiling for a sequence. The host validates each alias and input, saves a private intent, executes a catalog read and commits the continuation digest. A replacement lease can resume from the stored sequence. Each accepted proposal and final answer contributes usage once.
 
-[Prompt tool search](vroom/tool-search.md#let-the-model-find-a-tool) uses the same checkpoints. The host verifies the approved search digest, recomputes earlier searches against the eligible catalog and checks the exact continuation before resuming. The model may request only aliases already discovered in that prompt. Search results leave the user's branch selection untouched.
+[Prompt tool search](vroom/tool-search.md#let-the-model-find-a-tool) uses the same checkpoints. The host verifies the approved search digest, recomputes earlier searches against the eligible catalog and checks the exact continuation before resuming. The model may request only aliases already discovered in that prompt.
+
+With [`saveToolMatches: true`](vroom/tool-search.md#save-matches-for-later), the host commits new aliases to the private selection after recording `tool_result` and before the next model request. Forking at `tool_result` preserves the earlier selection. Forking at the separate `tool_load` revision includes the new names. A replacement lease can finish an interrupted save without duplicating a load. A later manual search or clear blocks further saves from the earlier prompt. Saving is off by default and grants no permission to share or run a tool in a future prompt.
 
 ## Model turns
 

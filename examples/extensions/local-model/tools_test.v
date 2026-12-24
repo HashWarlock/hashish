@@ -321,6 +321,7 @@ fn test_prompt_discovery_hides_review_and_only_exposes_loaded_declarations() ! {
 		for invalid in [expanded, initial.replace(marker, 'bad'),
 			initial.replace('"toolCallLimit":2,', ''), initial.replace('"toolMode":"read",', ''),
 			initial.replace('"toolMode":', '"toolSearch":{"names":["hidden"]},"toolMode":'),
+			initial.replace('"toolMode":', '"saveToolMatches":true,"toolMode":'),
 			initial.replace('"toolMode":', '"allowToolSearch":true,"toolMode":')] {
 			if _ := request_for(read_prompt(invalid)!, model, false) {
 				assert false

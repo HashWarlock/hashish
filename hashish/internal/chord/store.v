@@ -223,6 +223,14 @@ fn write_docs(db &sqlite.Connection, scope string, id string, revision string, d
 
 pub fn commit(root string, scope string, id string, expected int, request_id string, fingerprint string,
 	put map[string]json2.Any, remove []string) !Receipt {
+	return commit_checked(root, scope, id, expected, request_id, fingerprint, put, remove, fn () ! {})!
+}
+
+// Validate time-sensitive authorization after any writer contention, just
+// before publication. The guard may read the committed view but must never
+// write to Chord. A failed check rolls back the entire transaction.
+pub fn commit_checked(root string, scope string, id string, expected int, request_id string, fingerprint string,
+	put map[string]json2.Any, remove []string, guard fn () !) !Receipt {
 	address(scope, id)!
 	request(request_id, fingerprint)!
 	if expected < 0 { return error('Invalid expected revision') }
@@ -255,6 +263,7 @@ pub fn commit(root string, scope string, id string, expected int, request_id str
 	stmt.insert_one([scope,id,next.str(),request_id,fingerprint,docs.len.str(),size.str()],
 		'Missing Chord receipt')!
 	write_docs(db, scope, id, next.str(), docs)!
+	guard()!
 	db.commit()!
 	return Receipt{next, false}
 }

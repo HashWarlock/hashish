@@ -95,7 +95,7 @@ fn edit_task(root string, product string, snapshot chord.Snapshot, mut summary m
 				task[key] = field(entry, key)
 			}
 			for key in ['modelId', 'thinkingLevel', 'runThinkingLevel', 'includeTools', 'allowToolCalls', 'toolCallLimit',
-				'allowToolSearch', 'toolSearchDigest'] {
+				'allowToolSearch', 'toolSearchDigest', 'saveToolMatches'] {
 				if key in entry {
 					task[key] = field(entry, key)
 					entry.delete(key)

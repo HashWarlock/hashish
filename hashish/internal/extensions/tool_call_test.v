@@ -260,6 +260,9 @@ fn test_catalog_discovery_requires_separate_registry_approval_and_only_search_fi
 	packet['toolCallLimit'] = 2
 	request := one_read_frame.replace('lookup', 'tool_search')
 	stream := ModelStream{}
+	mut leaked := packet.clone()
+	leaked['saveToolMatches'] = true
+	reject_read_frame(approved, request, stream, leaked)
 	reject_read_frame(ordinary, request, stream, packet)
 	reject_read_frame(approved, one_read_frame, stream, packet)
 	reject_read_frame(approved, request.replace(r'limit\":2', r'limit\":9'), stream, packet)

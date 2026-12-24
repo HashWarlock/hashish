@@ -62,7 +62,9 @@ On a Vroom panel with generation and context access, type `/tools find timings`.
 
 To use this information in one prompt, type `open` on mobile and choose **Ask model**. Select **Include selected tools for this prompt** and review the names. Your approved worker gets the [tool descriptions and input schemas](tool-search.md). It can describe inputs and suggest a next step. With a [read-enabled model](tool-search.md#allow-one-catalog-read), you can also allow one catalog read. On providers approved for [sequential reads](tool-search.md#allow-sequential-catalog-reads), check **Allow catalog reads for this prompt** and choose a maximum of one to four. Check the eligible names. The host rechecks your approval and the current catalog before sending a result. Leaving the read option off keeps the request limited to tool descriptions.
 
-For [model tool discovery](tool-search.md#let-the-model-find-a-tool), leave the saved selection unchecked. Choose **Review available tools** and review the complete list. Check **Allow tool search for this prompt**. The limit counts both searches and catalog reads. The model starts with only the search tool. Your next prompt starts with discovery off.
+For [model tool discovery](tool-search.md#let-the-model-find-a-tool), leave the saved selection unchecked. Choose **Review available tools** and review the complete list. Check **Allow tool search for this prompt**. The limit counts both searches and catalog reads. The model starts with only the search tool.
+
+To keep the names as they load, check **[Save matches to my tools](tool-search.md#save-matches-for-later)** after setting the limit. Changing the limit clears this choice. Type `/tools` to review your private selection for this branch and agent. Each new prompt starts with discovery, saving and tool access off.
 
 ## Choose a theme
 

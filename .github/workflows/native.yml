@@ -270,6 +270,22 @@ jobs:
           assert.deepEqual([batch.p50Ns, batch.p95Ns, batch.p99Ns], [sorted[49], sorted[94], sorted[98]]);
           console.log('Vroom model discovery batch', JSON.stringify(batch));
           NODE
+      - name: Measure saving a private batch of discovered tools
+        shell: bash
+        env:
+          HASHISH_MATCH_SAVE_BENCH: '1'
+        run: |
+          .tools/v/v -cc ${{ matrix.cc }} hashish/internal/durable/tool_matches_test.v > "$RUNNER_TEMP/tool-load.json"
+          node - "$RUNNER_TEMP/tool-load.json" <<'NODE'
+          const assert = require('node:assert/strict');
+          const batch = require(process.argv[2]);
+          assert.deepEqual([batch.prior, batch.added, batch.warmup, batch.samples], [24, 8, 10, 100]);
+          assert.equal(batch.ns.length, batch.samples);
+          assert.ok(batch.ns.every(n => Number.isSafeInteger(n) && n > 0));
+          const sorted = [...batch.ns].sort((a, b) => a - b);
+          assert.deepEqual([batch.p50Ns, batch.p95Ns, batch.p99Ns], [sorted[49], sorted[94], sorted[98]]);
+          console.log('Vroom saved match batch', JSON.stringify(batch));
+          NODE
       - name: Measure single and four-read checkpoint sequences
         shell: bash
         env:

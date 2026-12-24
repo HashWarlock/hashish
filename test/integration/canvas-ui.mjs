@@ -5399,6 +5399,7 @@ function discoveryFields(page,btn) {
     review:btn('Review available tools'),
     allow:page.getByLabel('Allow tool search for this prompt',{exact:true}),
     limit:page.getByLabel('Maximum tool calls',{exact:true}),
+    save:page.getByLabel('Save matches to my tools',{exact:true}),
     include:page.locator('.room-ask input[name=includeTools]'),
   };
 }
@@ -5440,7 +5441,7 @@ test('model tool discovery rejects malformed provider offers and stale or invali
 test('model tool discovery abandons late offers and resets approval on edits, selection and reopen',async t=>{
   const alternate={...discoveryProvider,name:modelProviders[1].name,maxToolCalls:2};
   const {page,room,btn,state,tool,calls,edits,read,reads}=await toolRoom(t,false,[discoveryProvider,alternate]);
-  const {review,allow,limit,include}=discoveryFields(page,btn);
+  const {review,allow,limit,include,save}=discoveryFields(page,btn);
   const submit=btn('Generate response'), prompt=page.locator('#vroom-prompt'), provider=page.locator('#vroom-provider');
   await btn('Ask model').click();
   await provider.selectOption(discoveryProvider.name);
@@ -5453,12 +5454,16 @@ test('model tool discovery abandons late offers and resets approval on edits, se
   };
   const enable=async()=>{
     assert.ok(await allow.isHidden());
+    assert.ok(await save.isHidden());
     await review.click();
     await allow.waitFor();
     assert.ok(!await allow.isChecked());
     assert.ok(await limit.isHidden());
+    assert.ok(await save.isHidden());
     await allow.check();
     assert.equal(await limit.inputValue(),'2');
+    assert.ok(!await save.isChecked());
+    await save.check();
   };
   await review.click();
   await started.promise;
@@ -5471,6 +5476,8 @@ test('model tool discovery abandons late offers and resets approval on edits, se
     state.read=result=>{result.toolSearch=discoveryOffer};
     await enable();
     await limit.selectOption('4');
+    assert.ok(!await save.isChecked());
+    await save.check();
   } finally {late.resolve()}
   await provider.selectOption(alternate.name);
   await enable();
@@ -5490,11 +5497,12 @@ test('model tool discovery abandons late offers and resets approval on edits, se
   await enable();
   assert.doesNotMatch(await page.locator('.room-ask').innerText(),/late_tool/);
   assert.doesNotMatch(await page.evaluate(()=>JSON.stringify([...vrooms.drafts.values()])),
-    /delivery_lookup|toolSearch|allowTool|toolCallLimit|sha256:|includeTools/);
+    /delivery_lookup|toolSearch|allowTool|toolCallLimit|sha256:|includeTools|saveToolMatches/);
   await btn('Close dialog').click();
   await btn('Ask model').click();
   assert.equal(await prompt.inputValue(),'Review service delays.');
   assert.ok(await allow.isHidden());
+  assert.ok(await save.isHidden());
   assert.ok(await limit.isHidden());
   assert.ok(!await include.isChecked());
   await submit.click();
@@ -5568,16 +5576,52 @@ test('model tool discovery invalidates approval on an alias-only refresh',async 
   assert.ok(!calls.some(c=>c.tool==='vroom.generate'));
 });
 
-test('mobile model tool discovery shares one limit without saved tools or private preview fields',async t=>{
-  const {page,room,btn,load,pick,prompt,review,packets,generate,refs,submit}=await filePrompt(t,true,[discoveryProvider]);
-  const {review:inspect,allow,limit,include}=discoveryFields(page,btn);
+test('model tool discovery can save matches only with fresh approval for the reviewed settings',async t=>{
+  const {page,room,btn,state,calls,edits}=await toolRoom(t,false,[discoveryProvider]);
+  const {review,allow,save}=discoveryFields(page,btn);
+  state.read=result=>{result.toolSearch=discoveryOffer};
+  await btn('Ask model').click();
+  await page.locator('#vroom-prompt').fill('Review depot coverage.');
+  await review.click();
+  await allow.check();
+  await save.check();
+  await allow.uncheck();
+  assert.ok(await save.isHidden());
+  await allow.check();
+  assert.ok(!await save.isChecked());
+  await save.check();
+  await review.click();
+  await allow.waitFor();
+  assert.ok(!await allow.isChecked());
+  await allow.check();
+  assert.ok(!await save.isChecked());
+  await save.check();
+  await save.uncheck();
+  await btn('Generate response').click();
+  await page.locator('.room-response').waitFor();
+  assert.deepEqual(calls.filter(c=>c.tool==='vroom.generate').map(c=>c.args),[{
+    id:room.id,revision:1,provider:discoveryProvider.name,requestId:room.tasks[0].id,
+    prompt:'Review depot coverage.',allowToolSearch:true,toolSearchDigest:discoveryOffer.digest,
+    includeTools:true,allowToolCalls:true,toolCallLimit:2}]);
+  assert.deepEqual(edits,[]);
+});
+
+async function mobileDiscovery(t,tools=[]) {
+  const f=await filePrompt(t,true,[discoveryProvider]);
+  const {page,room}=f;
   const reads=[];
   await page.route(origin+'/api',async route=>{
     const {tool,args}=route.request().postDataJSON();
     if(tool!=='vroom.read'||!args.toolSetting) return route.fallback();
     reads.push(args);
-    return route.fulfill({json:{id:room.id,revision:room.revision,tools:[],toolSearch:discoveryOffer}});
+    return route.fulfill({json:{id:room.id,revision:room.revision,tools,toolSearch:discoveryOffer}});
   });
+  return {...f,reads};
+}
+
+test('mobile model tool discovery shares one limit without saved tools or private preview fields',async t=>{
+  const {page,room,btn,load,pick,prompt,review,packets,generate,refs,submit,reads}=await mobileDiscovery(t);
+  const {review:inspect,allow,limit,include}=discoveryFields(page,btn);
   const text='Find the latest delivery records for each depot.';
   await btn('Ask model').tap();
   await prompt.fill(text);
@@ -5612,6 +5656,51 @@ test('mobile model tool discovery shares one limit without saved tools or privat
     provider:discoveryProvider.name,attachments,allowToolSearch:true,toolSearchDigest:discoveryOffer.digest,
     includeTools:true,allowToolCalls:true,toolCallLimit:3}]);
   assert.deepEqual(reads,[{id:room.id,toolSetting:true},{id:room.id,toolSetting:true}]);
+});
+
+test('mobile model tool discovery can save matches for one generation, never during preview',async t=>{
+  const {page,room,btn,load,pick,prompt,review,packets,generate,refs,submit,add}=
+    await mobileDiscovery(t,[{name:'find'}]);
+  const {review:inspect,allow,limit,save}=discoveryFields(page,btn);
+  const text='Find delivery tools for the operations review.';
+  await btn('Ask model').tap();
+  await prompt.fill(text);
+  const enable=async()=>{
+    await inspect.tap();
+    await allow.tap();
+    await limit.selectOption('3');
+    assert.ok(!await save.isChecked());
+    await save.tap();
+    assert.ok(await save.isChecked());
+  };
+  await enable();
+  const note=page.getByText(/saved privately in this Vroom as they load.*requires your approval/);
+  await note.scrollIntoViewIfNeeded();
+  assert.ok(await page.locator('.room-ask').evaluate(el=>el.scrollWidth<=el.clientWidth));
+  await wakeCapture(page,'Phone-save-matches');
+  await load();
+  await pick(0);
+  assert.ok(await save.isHidden());
+  await enable();
+  const revision=room.revision,attachments=refs(0);
+  await review();
+  assert.deepEqual(packets.map(r=>r.args),[{id:room.id,revision,attachments}]);
+  assert.deepEqual(generate(),[]);
+  await submit.tap();
+  await page.locator('.room-response').waitFor();
+  const requestId=room.tasks[0].id;
+  assert.deepEqual(generate(),[{id:room.id,revision,requestId,prompt:text,provider:discoveryProvider.name,
+    attachments,includeTools:true,allowToolCalls:true,toolCallLimit:3,allowToolSearch:true,
+    toolSearchDigest:discoveryOffer.digest,saveToolMatches:true}]);
+  add(room,{action:'tool_load',taskId:requestId,target:'private_alias'});
+  await btn('Refresh').tap();
+  await page.getByText('Loaded matching tools',{exact:true}).waitFor();
+  assert.doesNotMatch(await page.locator('body').innerText(),/private_alias|delivery_lookup/);
+  await btn('Ask model').tap();
+  assert.ok(await save.isHidden());
+  await inspect.tap();
+  await allow.tap();
+  assert.ok(!await save.isChecked());
 });
 
 async function modelPanel(t,mobile=true,providers=[...modelProviders]) {

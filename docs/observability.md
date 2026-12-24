@@ -8,7 +8,9 @@ Run `hashish vroom stats` with the product's approved statistics skill. It repor
 
 The [summary review](vroom/summaries.md) records separate timings for `vroom.plan_summary` and `vroom.compact`. Queue inspection records `vroom.tasks`. These metrics omit transcript text, summaries, plan hashes, task details and lease values.
 
-The operation `vroom.tool_discovery` tracks a model-requested tool search. The operation `vroom.tool_call` tracks an approved catalog read. Both include the local result checkpoint. The user's saved-tool search has its own operation, `vroom.tool_search`. These aggregate counters have no query, match or result labels.
+The operation `vroom.tool_discovery` tracks a model-requested tool search. The operation `vroom.tool_call` tracks an approved catalog read. Both include the local result checkpoint. The user's manual search has its own operation, `vroom.tool_search`.
+
+When a user opts to [save matches](vroom/tool-search.md#save-matches-for-later), `vroom.tool_load` records one success per commit that adds names to their private selection. A batch of eight new names counts once. Misses, duplicates, completed replays and saves skipped after a manual edit add no load event. Discovery timing includes the save attempt, so avoid adding the two durations. These aggregate counters have no query, match or result labels.
 
 ## Read telemetry
 

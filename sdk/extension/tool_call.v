@@ -79,7 +79,7 @@ fn validate_call(id string, name string, arguments string) ! {
 
 fn read_offers(context map[string]json2.Any) ![]ReadTool {
 	if context['toolMode']! != json2.Any('read') || context['modelTools']! !is []json2.Any
-		|| 'allowToolSearch' in context || 'toolSearch' in context
+		|| 'allowToolSearch' in context || 'toolSearch' in context || 'saveToolMatches' in context
 		|| json2.encode(context).len > 32768 {
 		return error('Expected a bounded read context')
 	}

@@ -4,11 +4,30 @@ import encoding.utf8
 import hashish.internal.contracts
 import json2
 
+// Preserve earlier positions, including temporarily unavailable names.
+// Both live offers and durable private selections use the same load order.
+pub fn loaded_tool_names(previous []string, matches []string) []string {
+	mut list := previous.clone()
+	mut present := map[string]bool{}
+	for name in previous { present[name] = true }
+	for name in matches {
+		if name !in present {
+			list << name
+			present[name] = true
+		}
+	}
+	return list
+}
+
 // Search is a separate, per-prompt grant. Neither a saved selection nor
 // enabling ordinary reads authorizes discovery of any other alias.
 pub fn discovery_requested(request map[string]json2.Any) !bool {
-	if 'allowToolSearch' !in request && 'toolSearchDigest' !in request { return false }
-	for key in ['allowToolSearch', 'includeTools', 'allowToolCalls'] {
+	if 'allowToolSearch' !in request && 'toolSearchDigest' !in request && 'saveToolMatches' !in request {
+		return false
+	}
+	mut approvals := ['allowToolSearch', 'includeTools', 'allowToolCalls']
+	if 'saveToolMatches' in request { approvals << 'saveToolMatches' }
+	for key in approvals {
 		consent := field(request, key)
 		if !(consent is bool && consent) {
 			return error('Expected explicit catalog tool discovery approval')

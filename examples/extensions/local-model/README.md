@@ -59,7 +59,7 @@ To let the model search for tools, approve `allowToolSearch: true` in the worker
 
 For a generation request, set `includeTools`, `allowToolCalls` and `allowToolSearch` to `true`. Copy the current `toolSearch.digest` into `toolSearchDigest` and set `toolCallLimit` from 2 through the approved maximum. A two-call budget allows one search and one read. The model can also answer early.
 
-The provider initially sees only `tool_search`. Its query must be nonblank, single-line text up to 500 UTF-8 bytes. An optional integer `limit` selects one to eight matches and defaults to eight. Vroom returns plain text and appends the matched declarations to the next offer. A miss still consumes a call. The provider receives no review digest, candidate list or search control object. Discovery leaves the saved branch selection unchanged.
+The provider initially sees only `tool_search`. Its query must be nonblank, single-line text up to 500 UTF-8 bytes. An optional integer `limit` selects one to eight matches and defaults to eight. Vroom returns plain text and appends the matched declarations to the next offer. A miss still consumes a call. The provider receives no review digest, candidate list or search control object. Discovery leaves the saved branch selection unchanged by default. With [explicit approval](../../docs/vroom/tool-search.md#save-matches-for-later), the host saves matched names privately. The provider never receives the save flag.
 
 ### Offer two models on one worker
 

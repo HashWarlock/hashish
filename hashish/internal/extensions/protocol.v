@@ -120,7 +120,7 @@ pub fn (worker Manifest) invoke(input map[string]json2.Any) !json2.Any {
 }
 
 fn has_read_fields(packet map[string]json2.Any) bool {
-	return 'toolSearchDigest' in packet || 'allowToolSearch' in packet
+	return 'toolSearchDigest' in packet || 'allowToolSearch' in packet || 'saveToolMatches' in packet
 		|| 'toolMode' in packet || 'toolCallLimit' in packet || 'toolResults' in packet || 'toolResult' in packet
 }
 
@@ -232,7 +232,8 @@ fn (worker Manifest) read_state(packet map[string]json2.Any) !(int, []string) {
 		return error(invalid_response)
 	}
 	limit := model.tool_call_limit(packet, worker.max_tool_calls) or { return error(invalid_response) }
-	if 'allowToolSearch' in packet || ('toolSearchDigest' in packet && !worker.allow_tool_search) {
+	if 'saveToolMatches' in packet || 'allowToolSearch' in packet
+		|| ('toolSearchDigest' in packet && !worker.allow_tool_search) {
 		return error(invalid_response)
 	}
 	ids := model.read_result_ids(packet, limit) or { return error(invalid_response) }

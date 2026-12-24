@@ -1,11 +1,12 @@
 // Shared fixture host for Pi generation and tool rounds. Read only the pinned
-// Git objects. Sessions, the clock, provider answers and storage are synthetic.
+// Git objects. The clock and provider answers are synthetic. The optional
+// branch adapter uses Pi sessions and memory storage for agents and entries.
 import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
 import {readFileSync} from 'node:fs';
 import {registerHooks,stripTypeScriptTypes} from 'node:module';
 
-export async function toolReference(repo) {
+export async function toolReference(repo,{branches=false}={}) {
   const {revision,projects}=JSON.parse(readFileSync(new URL('../docs/vroom/upstream.json',import.meta.url)));
   assert.match(revision,/^[0-9a-f]{40}$/);
   const git=(...args)=>execFileSync('git',['--no-replace-objects','-C',repo,...args],{
@@ -31,6 +32,7 @@ export async function toolReference(repo) {
       'import {defineDoc} from "./durable/src/documents.ts";',
       'import {copyJson} from "./chord/src/json.ts";',
       excerpt(agent,'export const AgentDoc =','\n});'),
+      excerpt(agent,'export async function createAgent('),
       excerpt(agent,'export function agentHooks('),
       excerpt(agent,'export async function addTools('),
       excerpt(agent,'export function resolveAgent<',''),
@@ -71,18 +73,30 @@ export async function toolReference(repo) {
       'export {InboxDoc} from "./durable/src/harness/inbox.ts";',
     ]],
   ]);
+  if (branches) selected.get('pin:/rounds.ts').push(
+    'export {createAgent} from "./live.ts";',
+    'export {SessionImpl} from "./durable/src/session/session.ts";',
+    'export {MemoryStorage} from "./durable/src/storage/memory.ts";',
+    'export {readContext} from "./durable/src/harness/context.ts";',
+    'export {UserEntry,ResetEntry,SystemEntry} from "./durable/src/entries.ts";',
+    'export {BACKGROUND_CONTEXT} from "./chord/src/context/index.ts";',
+  );
   const aliases=new Map([
     ['@earendil-works/pi-ai/utils/transcript','pin:/ai/src/utils/transcript.ts'],
     ['@earendil-works/pi-codemode/discovery','pin:/codemode/src/discovery.ts'],
     ['@earendil-works/chord/json','pin:/chord/src/json.ts'],
     ['@earendil-works/chord/output','pin:/chord/src/output.ts'],
+    ['@earendil-works/chord/context','pin:/chord/src/context/index.ts'],
+    ['@earendil-works/chord/delta','pin:/chord/src/delta/index.ts'],
+    ['@earendil-works/chord/watch','pin:/chord/src/watch.ts'],
+    ['@earendil-works/pi-telemetry','pin:/telemetry/src/index.ts'],
     ['@earendil-works/pi-schema','pin:/schema/src/index.ts'],
     ['@earendil-works/pi-schema/formats','pin:/schema/src/formats/index.ts'],
   ]);
   const hooks=registerHooks({
     resolve(specifier,{parentURL}) {
       const url=aliases.get(specifier)??new URL(specifier,parentURL).href;
-      assert.ok(selected.has(url)||/^pin:\/(?:durable|chord|ai|schema|codemode)\/src\/[a-z0-9_./-]+\.ts$/.test(url),url);
+      assert.ok(selected.has(url)||/^pin:\/(?:durable|chord|ai|schema|codemode|telemetry)\/src\/[a-z0-9_./-]+\.ts$/.test(url),url);
       return {url,shortCircuit:true};
     },
     load(url) {
@@ -100,14 +114,14 @@ const context={telemetry:{setAttributes(){}}};
 const cut=Error('simulated loss after commit');
 const model='demo',provider='local';
 
-export async function runToolTurns(pi,{tools,calls,limit,recoverAt=0,capped=false}) {
+export async function runToolTurns(pi,{tools,calls,limit,recoverAt=0,capped=false,branch}) {
   const count=calls.length;
   const docs=new Map([pi.AgentDoc,pi.LiveDoc,pi.UsageDoc,pi.InboxDoc].map(token=>[token,token.definition.initial()]));
   const live=docs.get(pi.LiveDoc);
   const tasks=new Map(),entries=[],settlements=[],notes=[],offers=[],controls=[];
   let current,turn=0,intents=0,cutOnce=false;
-  const state=docs.get(pi.AgentDoc);
-  if (capped) state.maxTurns=limit;
+  if (branch) docs.set(pi.AgentDoc,await branch.snapshot());
+  if (capped) docs.get(pi.AgentDoc).maxTurns=limit;
   const plugin={name:'synthetic',tools:tools.map(tool=>({
     ...tool,execute(args,api,ctx) {
       assert.equal(current.state.checkpoint.phase,'execute');
@@ -143,12 +157,15 @@ export async function runToolTurns(pi,{tools,calls,limit,recoverAt=0,capped=fals
     conversationId:1,get taskId(){return current.id},now:()=>123,
     signal:new AbortController().signal,settings:{toolExecution:'sequential',afterFailedRun:'keep',
       progress:{outputIntervalMs:100},restartLimit:3},
-    hooks:{each(){}},agent:()=>pi.resolveAgent(state,registry,runtime.settings,error=>{throw error}),
+    hooks:{each(){}},agent:()=>pi.resolveAgent(docs.get(pi.AgentDoc),registry,runtime.settings,error=>{throw error}),
     snapshot:tx.doc,entry(token,id){const entry=entries[id-2];assert.equal(entry.kind,token.kind);return entry},
     outcomes:ids=>ids.map(id=>tasks.get(id).state.outcome),
     env(){return {}},ownedTasks(){return []},memo(){},
     async commit(write) {
-      const next=await write(tx,current);
+      // Optionally put the agent and entries on a Pi session's commit line.
+      // The task scheduler and provider remain synthetic in both modes.
+      const next=branch?await branch.commit(tx,t=>write(t,current)):await write(tx,current);
+      if (branch) docs.set(pi.AgentDoc,await branch.snapshot());
       if (next===undefined) return;
       current.state=structuredClone(next);
       if (next.checkpoint?.phase==='execute') {
@@ -164,15 +181,25 @@ export async function runToolTurns(pi,{tools,calls,limit,recoverAt=0,capped=fals
     const generation=tasks.get(live.run.taskId);
     current=generation;
     const agent=runtime.agent();
-    const patch=pi.planSystemEntry({entries,messages},new Map(),agent.tools,123);
+    const view=branch?await branch.view():{entries,messages};
+    const patch=pi.planSystemEntry(view,new Map(),agent.tools,123);
+    if (branch) {
+      messages.splice(0,messages.length,...view.messages);
+      if (patch) await branch.system(patch);
+    }
     if (patch) messages.push(...patch.model);
-    const offered=pi.getCurrentTools(messages).map(tool=>tool.name);
-    assert.deepEqual(offered,agent.tools.map(tool=>tool.name));
-    assert.equal(patch?.model[0].toolsRemoved,undefined);
+    const offered=agent.tools.map(tool=>tool.name);
+    const shown=pi.getCurrentTools(messages).map(tool=>tool.name);
+    if (branch) assert.deepEqual(shown.toSorted(),offered.toSorted());
+    else {
+      assert.deepEqual(shown,offered);
+      assert.equal(patch?.model[0].toolsRemoved,undefined);
+    }
     offers.push({offered,remaining:agent.deferred.map(tool=>tool.name),
+      ...(branch?{shown,removed:patch?.model[0].toolsRemoved?.map(tool=>tool.name)??[]}:{}),
       added:patch?.model[0].toolsAdded?.map(tool=>tool.name)??[]});
     const {name,args}=calls[turn-1]??{};
-    const call={type:'toolCall',id:'catalog_'+turn,name,arguments:args};
+    const call={type:'toolCall',id:(branch?.prefix??'catalog_')+turn,name,arguments:args};
     const read=turn<=count,input=10*turn+limit,output=turn+1;
     const message={role:'assistant',provider,model,stopReason:read?'toolUse':'stop',
       content:read?[call]:[{type:'text',text:'Checked '+count+' records.'}],timestamp:123,

@@ -44,6 +44,12 @@ fn initial(product string, id string, actor string, at string) map[string]json2.
 // checkpoints. Neither failed proposals nor uncommitted work reach readers.
 fn commit_entry(root string, product string, fingerprint string, revision int, mut summary map[string]json2.Any,
 	mut entry map[string]json2.Any, mut put map[string]json2.Any) !chord.Receipt {
+	return commit_entry_checked(root, product, fingerprint, revision, mut summary, mut entry, mut put,
+		fn () ! {})!
+}
+
+fn commit_entry_checked(root string, product string, fingerprint string, revision int, mut summary map[string]json2.Any,
+	mut entry map[string]json2.Any, mut put map[string]json2.Any, guard fn () !) !chord.Receipt {
 	if revision >= 2147483647 { return error('Vroom revision exhausted') }
 	next := revision + 1
 	ensure_attention(root, product, mut summary)!
@@ -82,8 +88,8 @@ fn commit_entry(root string, product string, fingerprint string, revision int, m
 	if str_field(entry, 'action') == 'set_provider' && default_provider_key !in put {
 		remove << default_provider_key
 	}
-	return chord.commit(root, product, str_field(summary, 'id'), revision, str_field(entry, 'requestId'),
-		fingerprint, put, remove)!
+	return chord.commit_checked(root, product, str_field(summary, 'id'), revision, str_field(entry, 'requestId'),
+		fingerprint, put, remove, guard)!
 }
 
 fn receipt(product string, args map[string]json2.Any, revision int) json2.Any {
@@ -254,6 +260,8 @@ fn write_attempt(root string, product string, actor string, args map[string]json
 		'tool_search', 'clear_tools' {
 			saved_names(field(args, 'toolNames'))!
 			put[tool_key(actor)] = field(args, 'toolNames')
+			// An edit wins over an older prompt, even a clear of an empty selection.
+			put[tool_edit_key(actor)] = revision + 1
 			guard()!
 		}
 		'set_provider' {

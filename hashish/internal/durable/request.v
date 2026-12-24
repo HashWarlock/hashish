@@ -103,7 +103,10 @@ fn validate(args map[string]json2.Any, operation string) !int {
 		'submit' { ['skill', 'target', 'hash'] }
 		'generate' {
 			mut names := choice_fields(args)
-			if model.discovery_requested(args)! { names << ['allowToolSearch', 'toolSearchDigest'] }
+			if model.discovery_requested(args)! {
+				names << ['allowToolSearch', 'toolSearchDigest']
+				if 'saveToolMatches' in args { names << 'saveToolMatches' }
+			}
 			names << ['prompt', 'contextDigest', 'policyDigest']
 			if 'includeTools' in args {
 				if field(args, 'includeTools') != json2.Any(true) { return error('Expected explicit tool selection') }

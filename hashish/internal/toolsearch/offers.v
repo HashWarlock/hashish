@@ -1,5 +1,7 @@
 module toolsearch
 
+import hashish.internal.model { loaded_tool_names }
+
 // Pi modelTools accepts either an explicit ordered list (even an empty
 // one) or changes to the registry's ordinary non-deferred declarations.
 pub struct Selection {
@@ -13,19 +15,10 @@ pub:
 // Keep names of temporarily unavailable tools, but only resolve them
 // through the current caller's authorized catalog on each turn.
 pub fn (s Selection) load(names []string) Selection {
-	mut list := if s.explicit { s.names.clone() } else { s.add.clone() }
-	mut present := map[string]bool{}
-	for name in list { present[name] = true }
+	if s.explicit { return Selection{ explicit: true, names: loaded_tool_names(s.names, names) } }
 	mut loaded := map[string]bool{}
-	for name in names {
-		loaded[name] = true
-		if name !in present {
-			list << name
-			present[name] = true
-		}
-	}
-	if s.explicit { return Selection{ explicit: true, names: list } }
-	return Selection{ add: list, remove: s.remove.filter(it !in loaded) }
+	for name in names { loaded[name] = true }
+	return Selection{ add: loaded_tool_names(s.add, names), remove: s.remove.filter(it !in loaded) }
 }
 
 pub fn (s Selection) offered(catalog []Tool) []Tool {
