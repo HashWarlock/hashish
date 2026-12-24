@@ -299,7 +299,12 @@ fn (h Harness) vroom_request(host Host, tool string, args map[string]json2.Any, 
 				}
 				at, tools := h.tool_setting(host, skills, id, 0)!
 				h.recheck_tool_access(host)!
-				return {'id': json2.Any(id), 'revision': at, 'tools': tools}
+				mut setting := {'id': json2.Any(id), 'revision': at, 'tools': tools}
+				if tools.len > 0 && h.model_providers(host.actor).any('maxToolCalls' in it.as_map()) {
+					setting['catalogReads'] = tools.filter(h.can_offer_read(host.actor,
+						str_field(it.as_map(), 'name'))).map(field(it.as_map(), 'name'))
+				}
+				return setting
 			}
 			if 'providerSetting' in args {
 				if args.len != 2 || id == '' || field(args, 'providerSetting') != json2.Any(true)

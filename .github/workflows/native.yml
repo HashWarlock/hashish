@@ -200,6 +200,9 @@ jobs:
         if: matrix.os == 'ubuntu-24.04'
         run: .tools/v/v -cc ${{ matrix.cc }} -d local_model_finish -d local_model_stream test examples/extensions/local-model
 
+      - name: Test opt-in catalog reads on the local model worker
+        run: .tools/v/v -cc ${{ matrix.cc }} -d local_model_tools test examples/extensions/local-model
+
       - name: Check the offline plugin inventory and dependency proposal
         shell: bash
         run: |
@@ -249,6 +252,22 @@ jobs:
           const sorted = [...batch.ns].sort((a, b) => a - b);
           assert.deepEqual([batch.p50Ns, batch.p95Ns, batch.p99Ns], [sorted[49], sorted[94], sorted[98]]);
           console.log('Vroom tool search batch', JSON.stringify(batch));
+          NODE
+      - name: Measure two durable catalog read checkpoints
+        shell: bash
+        env:
+          HASHISH_TOOL_ROUND_BENCH: '1'
+        run: |
+          .tools/v/v -cc ${{ matrix.cc }} hashish/internal/durable/tool_round_test.v > "$RUNNER_TEMP/tool-round.json"
+          node - "$RUNNER_TEMP/tool-round.json" <<'NODE'
+          const assert = require('node:assert/strict');
+          const batch = require(process.argv[2]);
+          assert.deepEqual([batch.commits, batch.warmup, batch.samples], [2, 10, 100]);
+          assert.equal(batch.ns.length, batch.samples);
+          assert.ok(batch.ns.every(n => Number.isSafeInteger(n) && n > 0));
+          const sorted = [...batch.ns].sort((a, b) => a - b);
+          assert.deepEqual([batch.p50Ns, batch.p95Ns, batch.p99Ns], [sorted[49], sorted[94], sorted[98]]);
+          console.log('Vroom tool round batch', JSON.stringify(batch));
           NODE
       - name: Check the Vroom link client over pipes
         shell: bash

@@ -1,0 +1,154 @@
+module main
+
+import json2
+import net.http
+import sdk.extension
+
+const read_request_id = '2c94ba9a-06a5-40cf-a15a-d2d8fc0c6202'
+const lookup = '{"name":"lookup","description":"Look up an entry","inputSchema":{"type":"object","properties":{"query":{"type":"string"}}}}'
+const first_context = '{"toolMode":"read","evidence":"existing","modelTools":[' + lookup + ']}'
+const continuation = r'{"id":"call_1","name":"lookup","arguments":"{\"query\":\"test\"}","output":"approved evidence"}'
+const next_context = '{"toolResult":' + continuation + ',' + first_context[1..]
+const fixture_call = r'{"id":"call_1","type":"function","function":{"name":"lookup","arguments":"{\"query\":\"test\"}"}}'
+const tool_reply = '{"model":"qwen3:0.6b","choices":[{"index":0,"finish_reason":"tool_calls","message":{"role":"assistant","content":null,"tool_calls":[' + fixture_call + ']}}],"usage":{"prompt_tokens":41,"completion_tokens":12}}'
+const text_reply = '{"model":"qwen3:0.6b","choices":[{"finish_reason":"stop","message":{"role":"assistant","content":"Answer"}}],"usage":{"prompt_tokens":90,"completion_tokens":5}}'
+
+fn read_prompt(context string) !Prompt {
+	return Prompt{read_request_id, 'Question', json2.decode[map[string]json2.Any](context,
+		strict: true
+	)!}
+}
+
+fn provider_turn(context string, reply string) !string {
+	frame := '{"protocol":1,"kind":"tool","name":"' + provider + '","input":{"requestId":"' +
+		read_request_id + '","prompt":"Question","context":' + context + '}}'
+	respond := fn [reply] (p Prompt) !Answer {
+		request_for(p, model, false)!
+		return answer_for_turn(http.Response{
+			status_code: 200
+			header:      http.new_header(key: .content_type, value: 'application/json')
+			body:        reply
+		}, model, p.context)!
+	}
+	return extension.respond[Prompt, Answer](frame, .tool, provider, respond)!
+}
+
+fn test_plain_model_tools_remain_untrusted() ! {
+	passive := first_context.replace('"toolMode":"read",', '')
+	for streaming in [false, true] {
+		req := request_for(read_prompt(passive)!, model, streaming)!
+		body := json2.decode[map[string]json2.Any](req.data)!
+		assert 'tools' !in body && 'parallel_tool_calls' !in body
+		assert body['messages']!.as_array()[1].as_map()['content']!.str().contains('modelTools')
+	}
+	if _ := provider_turn(passive, tool_reply) {
+		assert false
+	}
+	if _ := request_for(read_prompt(first_context)!, model, true) {
+		assert false
+	}
+	$if !local_model_tools ? {
+		if _ := provider_turn(first_context, text_reply) {
+			assert false
+		}
+		if _ := provider_turn(next_context, text_reply) {
+			assert false
+		}
+	}
+}
+
+fn test_read_turns_send_separate_bounded_control_fields() ! {
+	$if local_model_tools ? {
+		for i, context in [first_context, next_context] {
+			req := request_for(read_prompt(context)!, 'qwen3:1.7b', false, thinking_level: 'high')!
+			body := json2.decode[map[string]json2.Any](req.data)!
+			assert body['model']! == json2.Any('qwen3:1.7b')
+			assert body['reasoning_effort']! == json2.Any('high')
+			assert body['stream']! == json2.Any(false)
+			msg := body['messages']!.as_array()
+			assert msg[0].as_map()['role']! == json2.Any('system')
+			assert msg[1].as_map()['content']! == json2.Any('{"untrustedContext":{"evidence":"existing"}}')
+			assert msg[2].as_map()['content']! == json2.Any('Question')
+			if i == 0 {
+				assert msg.len == 3
+				assert body['parallel_tool_calls']! == json2.Any(false)
+				tools := body['tools']!.as_array()
+				assert tools.len == 1
+				assert tools[0].as_map()['type']! == json2.Any('function')
+				expected := json2.decode[json2.Any](lookup.replace('inputSchema', 'parameters'))!
+				assert json2.encode(tools[0].as_map()['function']!) == json2.encode(expected)
+			} else {
+				assert 'tools' !in body && 'parallel_tool_calls' !in body
+				assert msg.len == 5
+				assert msg[3].as_map()['role']! == json2.Any('assistant')
+				assert msg[3].as_map()['content']! is json2.Null
+				assert json2.encode(msg[3].as_map()['tool_calls']!) == json2.encode(json2.decode[json2.Any]('[' + fixture_call + ']')!)
+				assert msg[4].as_map()['role']! == json2.Any('tool')
+				assert msg[4].as_map()['tool_call_id']! == json2.Any('call_1')
+				assert msg[4].as_map()['content']! == json2.Any('approved evidence')
+			}
+		}
+		worker := provider_turn(first_context, tool_reply)!
+		assert worker == '{"protocol":1,"name":"' + provider + r'","toolCall":{"id":"call_1","name":"lookup","arguments":"{\"query\":\"test\"}","model":"qwen3:0.6b","inputTokens":41,"outputTokens":12}}'
+		for context in [first_context, next_context] {
+			assert provider_turn(context, text_reply)!.contains('"output":{"text":"Answer"')
+		}
+		if _ := provider_turn(next_context, tool_reply) {
+			assert false
+		}
+	}
+}
+
+fn test_reject_unknown_offers_and_result_injection() ! {
+	$if local_model_tools ? {
+		for bad in [
+			first_context.replace('read', 'write'),
+			first_context.replace(lookup, ''),
+			first_context.replace(lookup, lookup + ',' + lookup),
+			first_context.replace('lookup', 'tool.call'),
+			first_context.replace('lookup', 'a'.repeat(65)),
+			first_context.replace('"description":', '"extra":1,"description":'),
+			first_context.replace('"name":', '"name":"other","name":'),
+			next_context.replace('"toolMode":"read",', ''),
+			next_context.replace(continuation, 'null'),
+			next_context.replace('"id":', '"id":"first","id":'),
+			next_context.replace('"output":', '"unsafe":true,"output":'),
+			next_context.replace('"name":"lookup","arguments":', '"name":"other","arguments":'),
+			next_context.replace('approved evidence', 'z'.repeat(16385)),
+		] {
+			if _ := provider_turn(bad, text_reply) {
+				assert false
+			}
+		}
+	}
+}
+
+fn test_reject_parallel_mixed_or_unrecognized_responses() ! {
+	$if local_model_tools ? {
+		for bad in [
+			tool_reply.replace(fixture_call, fixture_call + ',' + fixture_call),
+			tool_reply.replace(fixture_call, ''),
+			tool_reply.replace('null', '"leaked"'),
+			tool_reply.replace('function","function', 'custom","function'),
+			tool_reply.replace('lookup', 'other'),
+			tool_reply.replace('call_1', 'x'.repeat(129)),
+			tool_reply.replace('tool_calls",', 'stop",'),
+			tool_reply.replace('41', '41.0'),
+			tool_reply.replace('"usage":', '"debug":"private","usage":'),
+			tool_reply.replace('"id":', '"output":"private","id":'),
+			tool_reply.replace('"arguments":', '"name":"hidden","arguments":'),
+			tool_reply.replace('"arguments":', '"extra":"hidden","arguments":'),
+			tool_reply.replace(r'{\"query\":\"test\"}', r'{\"query\":0,\"query\":1}'),
+			text_reply.replace('Answer', '<think>private</think>Answer'),
+			text_reply.replace('"role":', '"audio":{},"role":'),
+		] {
+			if _ := provider_turn(first_context, bad) {
+				assert false, bad
+			}
+		}
+		$if local_model_thinking ? {
+			with_reason := tool_reply.replace('"content":', '"reasoning":"private","content":')
+			assert provider_turn(first_context, with_reason)! == provider_turn(first_context, tool_reply)!
+		}
+	}
+}

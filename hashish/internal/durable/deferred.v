@@ -67,6 +67,7 @@ fn start_attempt(mut task map[string]json2.Any, attempt int, now i64) ! {
 	retrying := 'retry' in task
 	next := contracts.generation_attempt(attempt, polling, retrying)
 	if next == 0 { return error('Invalid task attempt') }
+	if 'allowToolCalls' in task && attempt == 0 { task['toolRequestId'] = rand.uuid_v4() }
 	if 'maxPolls' in task && attempt == 0 { task['providerRequestId'] = rand.uuid_v4() }
 	if polling {
 		mut poll := field(task, 'deferred').as_map().clone()

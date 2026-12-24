@@ -17,6 +17,7 @@ pub:
 	retry           map[string]json2.Any
 	context_window  int
 	max_polls       int
+	max_tool_calls  int
 	cancel_deferred bool
 	model_ids       []string
 	thinking_levels map[string][]string
@@ -106,6 +107,14 @@ pub fn registry(policy map[string]json2.Any, tools []string, chains []string) !m
 			}
 			polls = int(limit)
 		}
+		mut calls := 0
+		if value := data['maxToolCalls'] {
+			limit, invalid := schema.schema_integer(value)
+			if invalid != 0 || limit != 1 || 'retry' in data || polls != 0 {
+				return error('Expected one model tool call without retries or polling')
+			}
+			calls = 1
+		}
 		mut cancel_deferred := false
 		if value := data['cancelDeferred'] {
 			if value !is bool || polls == 0 {
@@ -128,13 +137,14 @@ pub fn registry(policy map[string]json2.Any, tools []string, chains []string) !m
 			retry: retry
 			context_window: window
 			max_polls: polls
+			max_tool_calls: calls
 			cancel_deferred: cancel_deferred
 			model_ids: ids
 			thinking_levels: levels
 		}
 		// A malformed model declaration must not fall back to ordinary tool
 		// execution, which would skip model-specific credential checks.
-		if (name.starts_with('ext.model-') || window != 0 || ids.len > 0) && !worker.model_interface() {
+		if (name.starts_with('ext.model-') || window != 0 || calls != 0 || ids.len > 0) && !worker.model_interface() {
 			return error('Expected an approved model interface: ' + name)
 		}
 		if 'retry' in data {

@@ -108,6 +108,13 @@ fn validate(args map[string]json2.Any, operation string) !int {
 				if field(args, 'includeTools') != json2.Any(true) { return error('Expected explicit tool selection') }
 				names << 'includeTools'
 			}
+			if 'allowToolCalls' in args {
+				if field(args, 'allowToolCalls') != json2.Any(true) || 'includeTools' !in args
+					|| 'retryPolicy' in args || 'maxPolls' in args {
+					return error('Expected explicit model read authorization')
+				}
+				names << 'allowToolCalls'
+			}
 			if 'attachments' in args {
 				validate_attachments(field(args, 'attachments'), revision)!
 				names << 'attachments'

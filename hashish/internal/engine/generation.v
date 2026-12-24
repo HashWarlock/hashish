@@ -27,6 +27,7 @@ fn (h Harness) model_providers(actor string) []json2.Any {
 			'name':        json2.Any(name)
 			'description': json2.Any(skill.description)
 		}
+		if skill.worker.max_tool_calls == 1 { item['maxToolCalls'] = 1 }
 		if skill.worker.model_ids.len > 0 { item['modelIds'] = strings_any(skill.worker.model_ids) }
 		if skill.worker.thinking_levels.len > 0 {
 			mut levels := map[string]json2.Any{}
@@ -59,6 +60,9 @@ fn (h Harness) model_context(host Host, id string, revision int, source map[stri
 fn (h Harness) queue_generation(host Host, args map[string]json2.Any) !json2.Any {
 	provider := str_field(args, 'provider')
 	model_id := str_field(args, 'modelId')
+	if 'allowToolCalls' in args && ('includeTools' !in args || field(args, 'allowToolCalls') != json2.Any(true)) {
+		return error('Model catalog reads require explicit tool selection')
+	}
 	if 'retryPolicy' in args || 'maxPolls' in args || ('modelId' in args && !valid_model_id(model_id))
 		|| !h.approved_model(host.actor, turn_choice(args)) {
 		return error('Model provider not approved')
@@ -198,7 +202,9 @@ fn (h Harness) run_generation(host Host, id string, task_id string, info map[str
 			return error('Generation context or policy changed')
 		}
 		polling := 'deferred' in task
-		request_id := if 'maxPolls' in task { str_field(task, 'providerRequestId') } else { task_id }
+		request_id := if 'maxPolls' in task { str_field(task, 'providerRequestId') }
+			else if 'allowToolCalls' in task { str_field(task, 'toolRequestId') }
+			else { task_id }
 		if 'attachments' in task || 'includeTools' in task || model_id != '' || 'maxPolls' in task || str_field(info, 'status') == 'sleeping' {
 			h.verify_release(host, id, task) or {
 				phase.fail(false)!
@@ -216,6 +222,7 @@ fn (h Harness) run_generation(host Host, id string, task_id string, info map[str
 		mut timings := phase.stream
 		first_delta := fn [timer, mut timings] () { timings.delta(timer) }
 		publish := fn [h, host, task, product, actor, id, task_id, lease, timer, mut timings] (model_name string, text string) ! {
+			if 'allowToolCalls' in task { return error('Catalog reads require a nonstreaming model') }
 			progress := host.trace.start(host.actor, 'vroom.preview', '')!
 			h.verify_release(host, id, task) or {
 				progress.finish('denied')!
@@ -235,7 +242,8 @@ fn (h Harness) run_generation(host Host, id string, task_id string, info map[str
 		}
 		if model_id != '' { input['modelId'] = model_id }
 		if choice.run_thinking != '' { input['thinkingLevel'] = choice.run_thinking }
-		reply := h.invoke(Host{ ...host, model_turn: true, model_poll: polling, preview: publish, first_delta: first_delta }, provider, input) or {
+		worker_host := Host{ ...host, model_turn: true, model_poll: polling, preview: publish, first_delta: first_delta }
+		reply := h.generation_reply(worker_host, id, task, input) or {
 			// A rejected prefix is terminal, even if a subsequent check
 			// would pass. A transport failure may still be retried.
 			if err is extensions.PreviewDenied {
@@ -260,7 +268,9 @@ fn (h Harness) run_generation(host Host, id string, task_id string, info map[str
 				return durable.read(h.root, product, id)!
 			}
 			span.finish('failure')!
-			if err is ModelFailure {
+			if 'allowToolCalls' in task {
+				phase.fail(false)!
+			} else if err is ModelFailure {
 				phase.model_failed(err, hooks)!
 			} else if 'retryPolicy' in task {
 				// An invalid output, failed digest check or unknown worker

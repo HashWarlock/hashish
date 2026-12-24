@@ -5036,8 +5036,8 @@ test('a late Markdown review cannot reopen the dialog after access is revoked',a
 
 // Keep the private selection out of the shared map snapshot and room.
 // Only the settings read and explicit tool edits use this fixture.
-async function toolRoom(t,mobile=false) {
-  const f=await openVroom(t,mobile,[modelProviders[0]]);
+async function toolRoom(t,mobile=false,providers=[modelProviders[0]]) {
+  const f=await openVroom(t,mobile,providers);
   const {page,product,room,add}=f;
   product.plugins=pluginInventory(product);
   product.capabilities.agents[0].skills.push({name:'delivery_lookup',tools:['context.query']});
@@ -5053,7 +5053,7 @@ async function toolRoom(t,mobile=false) {
     const deny=()=>route.fulfill({status:403,json:{error:'Request declined'}});
     if(request.tool==='vroom.read' && args.toolSetting) {
       reads.push(request);
-      const result={id,revision,tools:state.tools};
+      const result={id,revision,tools:state.tools,catalogReads:state.catalogReads};
       if(state.read) await state.read(result);
       return route.fulfill({json:result});
     }
@@ -5188,11 +5188,107 @@ test('dashboard tool search offers reviewed metadata to Ask model only by explic
   await page.locator('.room-ask').filter({hasText:tool.name}).waitFor();
   assert.deepEqual(reads,[read,read,read]);
   assert.ok(await check.isChecked());
+  assert.ok(await page.locator('.room-ask input[name=allowToolCalls]').isHidden());
   await btn('Generate response').click();
   await page.locator('.room-response').nth(1).waitFor();
   assert.equal(generate().length,2);
   assert.deepEqual(generate()[1],{id:room.id,revision,provider:modelProviders[0].name,
     requestId:room.tasks[1].id,prompt:'Use approved tool descriptions',includeTools:true});
+});
+
+test('catalog read consent resets with the prompt, selection, model and reopened draft',async t=>{
+  const {page,btn,room,state,tool,calls,add}=await toolRoom(t,false,[
+    {...thinkingProvider(),maxToolCalls:1},{...modelProviders[1],maxToolCalls:'1'},
+  ]);
+  state.tools=[tool];
+  const allow=page.getByLabel('Allow one catalog read for this prompt',{exact:true});
+  const include=page.locator('.room-ask input[name=includeTools]');
+  const provider=page.locator('#vroom-provider'),prompt=page.locator('#vroom-prompt');
+  const enable=async()=>{
+    await allow.waitFor();
+    assert.ok(!await allow.isChecked());
+    await allow.check();
+  };
+  await btn('Ask model').click();
+  await provider.selectOption(optionA);
+  await prompt.fill('Review active cases');
+  assert.ok(await allow.isHidden());
+  await include.check();
+  await page.getByText(/The model receives names, descriptions and input schemas for delivery_lookup/).waitFor();
+  assert.ok(await allow.isHidden());
+  await include.uncheck();
+  state.catalogReads=[tool.name];
+  await include.check();
+  await enable();
+  await page.getByText(/receive its result · delivery_lookup/).waitFor();
+  await provider.selectOption(optionB);
+  await enable();
+  await page.locator('#vroom-thinking-level').selectOption('off');
+  await enable();
+  await provider.selectOption(modelProviders[1].name);
+  assert.ok(await allow.isHidden());
+  await provider.selectOption(optionA);
+  await enable();
+  await prompt.fill('Review delivery');
+  await enable();
+  await include.uncheck();
+  assert.ok(await allow.isHidden());
+  await include.check();
+  await enable();
+  await btn('Close dialog').click();
+  await btn('Ask model').click();
+  assert.equal(await prompt.inputValue(),'Review delivery');
+  assert.ok(!await include.isChecked());
+  assert.ok(await allow.isHidden());
+  await include.check();
+  await allow.waitFor();
+  assert.ok(!await allow.isChecked());
+  await btn('Generate response').click();
+  await page.locator('.room-response').waitFor();
+  const sent=calls.filter(r=>r.tool==='vroom.generate').map(r=>r.args);
+  assert.equal(sent.length,1);
+  assert.equal(sent[0].includeTools,true);
+  assert.ok(!('allowToolCalls' in sent[0]));
+  const taskId=room.tasks[0].id;
+  add(room,{action:'tool_intent',taskId});
+  add(room,{action:'tool_result',taskId});
+  await btn('Refresh').click();
+  await page.getByText('Requested a catalog read',{exact:true}).waitFor();
+  await page.getByText('Recorded the catalog result',{exact:true}).waitFor();
+});
+
+test('mobile catalog read consent applies once to generation and stays out of file previews',async t=>{
+  const {page,room,btn,load,pick,prompt,review,packets,generate,refs,submit}=
+    await filePrompt(t,true,[{...modelProviders[0],maxToolCalls:1}]);
+  await page.route(origin+'/api',async route=>{
+    const {tool,args}=route.request().postDataJSON();
+    if(tool!=='vroom.read'||!args.toolSetting) return route.fallback();
+    return route.fulfill({json:{id:room.id,revision:room.revision,tools:[{name:'delivery_lookup'}],catalogReads:['delivery_lookup']}});
+  });
+  await btn('Ask model').tap();
+  await prompt.fill('Check delivery requirements');
+  await load();
+  await pick(0);
+  const revision=room.revision,attachments=refs(0);
+  const include=page.locator('.room-ask input[name=includeTools]');
+  const allow=page.getByLabel('Allow one catalog read for this prompt',{exact:true});
+  await include.tap();
+  await allow.waitFor();
+  assert.ok(!await allow.isChecked());
+  await allow.tap();
+  await wakeCapture(page,'Phone-catalog-read');
+  await review();
+  assert.deepEqual(packets.map(r=>r.args),[{id:room.id,revision,attachments,includeTools:true}]);
+  assert.ok(await allow.isChecked());
+  assert.ok(await page.locator('.room-ask').evaluate(el=>el.scrollWidth<=el.clientWidth));
+  await submit.tap();
+  await page.locator('.room-response').waitFor();
+  assert.deepEqual(generate(),[{id:room.id,revision,requestId:room.tasks[0].id,
+    prompt:'Check delivery requirements',provider:modelProviders[0].name,
+    attachments,includeTools:true,allowToolCalls:true}]);
+  await btn('Ask model').tap();
+  assert.ok(!await include.isChecked());
+  assert.ok(await allow.isHidden());
 });
 
 async function modelPanel(t,mobile=true,providers=[...modelProviders]) {
@@ -5700,8 +5796,8 @@ test('thinking offers reject malformed declarations and stale effective defaults
   assert.ok(!calls.some(c=>c.tool==='vroom.generate'));
 });
 
-async function filePrompt(t,mobile=false) {
-  const f=await openFileRoom(t,mobile,[modelProviders[0]]);
+async function filePrompt(t,mobile=false,providers=[modelProviders[0]]) {
+  const f=await openFileRoom(t,mobile,providers);
   const {page,room,files,commit,btn,calls}=f;
   const paths=['plan/goal.md','design/flow.txt','build/component.json','verify/'+'r'.repeat(54)+'.md','operate/risk.txt'];
   const source=['<img src=x> Review owner.\n','\uFEFFFirst line\r\nSecond line','{"count":3}',

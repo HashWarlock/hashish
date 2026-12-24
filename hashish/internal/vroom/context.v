@@ -61,6 +61,21 @@ pub fn packet_with_attachments(graph Graph, room map[string]json2.Any, budget in
 // before fitting evidence, scanning the packet and computing its digest.
 pub fn packet_with_sources(graph Graph, room map[string]json2.Any, budget int, files []json2.Any,
 	tools []json2.Any) !json2.Any {
+	return source_packet(graph, room, budget, files, tools, '')!
+}
+
+// A read can address catalog records outside the normal evidence cut.
+// Pin the entire catalog and reserve continuation space on the first leg.
+pub fn read_packet(graph Graph, room map[string]json2.Any, budget int, files []json2.Any,
+	tools []json2.Any, catalog_digest string) !json2.Any {
+	if tools.len == 0 || !valid_digest(catalog_digest) || budget != 32768 {
+		return error('Expected selected catalog tools')
+	}
+	return source_packet(graph, room, budget / 2, files, tools, catalog_digest)!
+}
+
+fn source_packet(graph Graph, room map[string]json2.Any, budget int, files []json2.Any,
+	tools []json2.Any, catalog_digest string) !json2.Any {
 	if budget < 2048 || budget > 65536 { return error('Expected a budget of 2048 to 65536 bytes') }
 	ids, stale := anchors(graph, room)!
 	entries := field(room, 'entries').as_array()
@@ -89,6 +104,10 @@ pub fn packet_with_sources(graph Graph, room map[string]json2.Any, budget int, f
 		'staleCount': json2.Any(stale.len)
 		'bytes': json2.Any(65536)
 		'digest': json2.Any('sha256:' + '0'.repeat(64))
+	}
+	if catalog_digest != '' {
+		out['toolMode'] = 'read'
+		out['catalogDigest'] = catalog_digest
 	}
 	if tools.len > 0 {
 		if tools.len > 32 { return error('Too many Vroom tools') }
@@ -140,6 +159,25 @@ pub fn packet_with_sources(graph Graph, room map[string]json2.Any, budget int, f
 	}
 	out['entries'] = kept.reverse()
 	out['omittedEntries'] = total - kept.len
+	return seal_packet(mut out, budget)!
+}
+
+pub fn with_tool_result(packet map[string]json2.Any, intent map[string]json2.Any, output string) !json2.Any {
+	if str_field(packet, 'toolMode') != 'read' || 'toolResult' in packet || output.len !in 1 .. 16385 {
+		return error('Invalid catalog continuation')
+	}
+	mut out := map[string]json2.Any{}
+	for key, value in packet { out[key] = value }
+	out['toolResult'] = json2.Any({
+		'id': json2.Any(str_field(intent, 'id'))
+		'name': json2.Any(str_field(intent, 'name'))
+		'arguments': json2.Any(str_field(intent, 'arguments'))
+		'output': json2.Any(output)
+	})
+	return seal_packet(mut out, 32768)!
+}
+
+fn seal_packet(mut out map[string]json2.Any, budget int) !json2.Any {
 	// Scan the actual projection, including snippets, rule data and inherited
 	// notes, before either the canvas or a model worker can receive it.
 	if !outcome_matches('noCredentials', json2.Any(json2.null), json2.Any(out)) {

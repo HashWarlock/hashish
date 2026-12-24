@@ -44,6 +44,28 @@ Inspect `modelTools` for each name, description and input schema. To use those d
 
 The corresponding broker operations are `vroom.read` with `{id,toolSetting:true}`, `vroom.write`, `vroom.context` and `vroom.generate`. MCP clients use the approved skill aliases from their existing `tools/list` result.
 
+## Allow one catalog read
+
+With the [read-enabled worker](../../examples/extensions/local-model/README.md), a model can answer directly or request one approved catalog lookup. In the Dispatch example, enter `/tools find literal` in dashboard chat and confirm the selection. Open the room, choose **Ask model**, and enter your question. Check **Include selected tools for this prompt**, then **Allow one catalog read for this prompt**. Review the eligible names before sending. Changing the prompt, model, selection or attachments clears this permission.
+
+For the CLI, check `catalogReads` in `hashish vroom tools <id>`. Use a provider registered with `maxToolCalls` set to 1 and a fresh request UUID. Submit this file with `hashish vroom generate question.json` and run the returned task with `hashish vroom run <id> <taskId>` or the supervisor.
+
+```json
+{
+  "id": "00000000-0000-4000-8000-000000000001",
+  "revision": 2,
+  "requestId": "00000000-0000-4000-8000-000000000003",
+  "provider": "local_reply",
+  "prompt": "Which directory service supports tracking?",
+  "includeTools": true,
+  "allowToolCalls": true
+}
+```
+
+Only selected aliases of native, single-step `context.query`, `context.get` and `context.build` qualify. The model can choose a query or record anywhere in the current product catalog, including records outside the room's pins. The read excludes private memory, cases and discussion. The ordinary prompt still contains authorized room context. The signed-in user and agent need the corresponding grants. A request with no eligible alias fails before queueing.
+
+The first packet reserves half the 32,768-byte budget for the continuation. The complete result must fit both the 16,384-byte output limit and the encoded continuation. The host checks the full source records behind snippets and pages, the returned bytes and the assembled packet for credential markers. A second call, a stream, an invalid argument, a change of model or a changed catalog stops the turn.
+
 ## Access and recovery
 
 - The host requires Vroom read, write, context and generation access. Dashboard users also need the context feature enabled. The broker filters the agent's approved native single-step read skills before ranking. It omits write skills, model workers, connectors, compound steps, workflows, denied operations and declarations that fail credential screening.
@@ -53,8 +75,14 @@ The corresponding broker operations are `vroom.read` with `{id,toolSetting:true}
 - A fork copies only the person and agent creating the fork, at the specified source revision. Reset and compaction retain the list. Unavailable names stay dormant until reauthorized or cleared. A model task reads its selection at the original input revision. Approval and context checks still apply on resume.
 - Declarations count toward the same escaped byte budget and digest as files and other untrusted evidence. The host fails if the complete requested metadata cannot fit. The [telemetry counters](../observability.md) use fixed names for search, setting reads and clear operations.
 
+### Recovery during a model read
+
+The host saves the approved request under the task lease before executing it. Its private version history can include the call ID, name, arguments and host request IDs. The next checkpoint stores a digest of the continuation. Vroom rebuilds the read after an interruption, requires an exact match if that digest exists, and checks the owner, approval, packet and lease again before sending it. There are at most three lease attempts. A provider that ignores idempotency keys can repeat inference.
+
+Each accepted provider response contributes usage once. Cancellation after a proposal preserves that charge. Only the final reply is a transcript message. Readers see the activity labels, prompt and answer, which may quote the result. The host excludes the private request fields and raw tool result from shared activity, search, export and telemetry. `vroom.tool_call` measures local read processing and its result checkpoint.
+
 ## Comparison with Pi
 
 The [pinned comparison](comparisons.md) covers BM25 ranking over deferred names, descriptions and reachable schema text, local schema references, result shape and ordered tool visibility. The [V implementation](../../hashish/internal/toolsearch) uses bounded traversal and never retrieves a remote schema. Ranking is deterministic on the tested catalogs. Dictionary segmentation for unspaced scripts, locale-specific case folding and complete Unicode normalization can differ from JavaScript's ICU implementation.
 
-Pi's model can issue a search and call a discovered tool on a later turn. Vroom currently exposes search to the signed-in user and passes selected metadata to a text worker by explicit request. Autonomous calls and dynamic external MCP catalogs remain open. See [quality checks](quality.md#deferred-tool-search) and the [parity ledger](parity.md).
+Pi's model can issue a search and call a discovered tool on a later turn. Vroom supports one model-requested catalog read from a signed-in user's selection. Autonomous discovery, parallel calls, multi-step tool loops and dynamic external MCP catalogs remain open. See [quality checks](quality.md#deferred-tool-search) and the [parity ledger](parity.md).

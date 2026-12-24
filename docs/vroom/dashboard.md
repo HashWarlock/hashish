@@ -60,7 +60,7 @@ The [session module](../../cmd/vroom_session/choices.v) resolves the prompt sele
 
 On a Vroom panel with generation and context access, type `/tools find timings`. Check the product and room, then type `tools confirm` or `tools cancel`. Type `/tools` to see your selection. To start over, type `tools clear` and confirm. Changing panels, closing chat or sending another command cancels a pending change.
 
-To use this information in one prompt, type `open` on mobile and choose **Ask model**. Select **Include selected tools for this prompt** and review the names. Your approved worker gets the [tool descriptions and input schemas](tool-search.md). It can describe inputs and suggest a next step. Only the broker can authorize execution.
+To use this information in one prompt, type `open` on mobile and choose **Ask model**. Select **Include selected tools for this prompt** and review the names. Your approved worker gets the [tool descriptions and input schemas](tool-search.md). It can describe inputs and suggest a next step. With a [read-enabled model](tool-search.md#allow-one-catalog-read), you can also select **Allow one catalog read for this prompt**. Check the eligible names. The host rechecks your approval and the current catalog before sending a result. Leaving this option off keeps the request limited to tool descriptions.
 
 ## Choose a theme
 

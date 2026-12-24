@@ -1,0 +1,196 @@
+module extensions
+
+import hashish.internal.model { ModelToolCall, field, parse_json, sha }
+import hashish.internal.schema
+import json2
+
+const one_read_policy = '{
+	"productId":"dispatch","master":"master","agents":{"master":[]},
+	"extensions":{"ext.model-read":{"protocol":1,"kind":"tool","digest":"DIGEST","maxToolCalls":1,
+		"input":{"requestId":"string","prompt":"string","context":"object"},
+		"output":{"text":"string","model":"string","inputTokens":"integer","outputTokens":"integer"}}},
+	"tools":["ext.model-read"],"skills":{},"toolchains":["v-native","extension-v1"],
+	"mcps":[],"productManagement":[],"directives":[]
+}'
+
+const one_read_offer = '{"toolMode":"read","modelTools":[{"name":"lookup","description":"Find a record","inputSchema":{"type":"object"}}]}'
+const one_read_frame = r'{"protocol":1,"name":"ext.model-read","toolCall":{"id":"call_1","name":"lookup","arguments":"{\"query\":\"review\",\"limit\":2}","model":"local","inputTokens":7,"outputTokens":4}}'
+const one_read_answer = '{"protocol":1,"name":"ext.model-read","output":{"text":"Ready","model":"local","inputTokens":7,"outputTokens":1}}'
+
+fn review_read_worker(candidate string) !Manifest {
+	data := parse_json(candidate.replace('DIGEST', sha('test read worker')))!.as_map()
+	spec := schema.catalog_schema($embed_file('@VMODROOT/schemas/harness.schema.json').to_string())!
+	spec.validate(data, 'test')!
+	name := field(data, 'tools').as_array()[0].str()
+	return registry(data, [name], ['v-native', 'extension-v1'])![name]!
+}
+
+fn test_model_read_registry_requires_one_call_and_no_retry_or_poll() ! {
+	worker := review_read_worker(one_read_policy)!
+	assert worker.max_tool_calls == 1 && worker.max_polls == 0 && worker.retry.len == 0
+	assert worker.model_interface() && !worker.can_poll()
+	base := review_read_worker(one_read_policy.replace('"maxToolCalls":1,', ''))!
+	assert base.max_tool_calls == 0
+	for value in ['0', '-1', '2', '1.5', '"1"', 'null', 'true', '[]', '{}'] {
+		if _ := review_read_worker(one_read_policy.replace('"maxToolCalls":1', '"maxToolCalls":' + value)) {
+			assert false, value
+		}
+	}
+	retry := '"retry":{"enabled":false,"maxRetries":0,"baseDelayMs":2000,"maxAgentDelayMs":60000},'
+	for extra in [retry, '"maxPolls":1,', retry + '"maxPolls":1,', '"cancelDeferred":true,'] {
+		if _ := review_read_worker(one_read_policy.replace('"input":', extra + '"input":')) {
+			assert false
+		}
+	}
+	for invalid in [
+		one_read_policy.replace('ext.model-read', 'ext.lookup'),
+		one_read_policy.replace('"context":"object"', '"context":"string"'),
+		one_read_policy.replace('"text":"string"', '"debug":"string"'),
+		one_read_policy.replace('"kind":"tool"', '"kind":"connector"'),
+	] {
+		if _ := review_read_worker(invalid) {
+			assert false
+		}
+	}
+}
+
+fn reject_read_frame(worker Manifest, frame string, stream ModelStream, packet map[string]json2.Any) {
+	if _ := worker.read_response(frame, stream, packet) {
+		assert false, 'Unexpected completed answer'
+	} else {
+		assert err !is ModelToolCall && err.msg() == invalid_response, err.msg()
+	}
+}
+
+fn test_read_proposal_stays_private_and_is_not_a_final_answer() ! {
+	worker := review_read_worker(one_read_policy)!
+	packet := parse_json(one_read_offer)!.as_map()
+	stream := ModelStream{}
+	if _ := worker.read_response(one_read_frame, stream, packet) {
+		assert false
+	} else {
+		assert err is ModelToolCall
+		if err is ModelToolCall {
+			assert err.msg() == 'Model requested a catalog read'
+			assert err.detail == field(parse_json(one_read_frame)!.as_map(), 'toolCall').as_map()
+		}
+	}
+	if _ := worker.finish_response(one_read_frame, stream) {
+		assert false
+	} else {
+		assert err !is ModelToolCall && err.msg() == invalid_response
+	}
+	for ctx in [packet,
+		parse_json(one_read_offer.replace('"toolMode":', '"toolResult":{},"toolMode":'))!.as_map()] {
+		result := worker.read_response(one_read_answer, stream, ctx)!
+		assert result == field(parse_json(one_read_answer)!.as_map(), 'output')
+	}
+	for state in [ModelStream{ fragment: '\x1e{' },
+		ModelStream{ count: 1, model: 'local', text: 'Rea' }] {
+		reject_read_frame(worker, one_read_frame, state, packet)
+	}
+	for unavailable in [
+		Manifest{ ...worker, max_tool_calls: 0 },
+		Manifest{ ...worker, max_tool_calls: 2 },
+		Manifest{ ...worker, max_polls: 1 },
+		Manifest{
+			...worker
+			retry: {
+				'enabled': json2.Any(false)
+			}
+		},
+		Manifest{ ...worker, kind: 'connector' },
+	] {
+		reject_read_frame(unavailable, one_read_frame, stream, packet)
+	}
+	if _ := worker.invoke({
+		'context': json2.Any(packet)
+	}) {
+		assert false
+	} else {
+		assert err.msg() == 'Model tool use requires a Vroom generation'
+	}
+}
+
+fn test_model_read_requires_current_selection_and_cannot_recurse() ! {
+	worker := review_read_worker(one_read_policy.replace('"input":{',
+		'"modelIds":["local","alternate"],"input":{"modelId":"string",'))!
+	stream := ModelStream{ expected_model: 'local' }
+	packet := parse_json(one_read_offer)!.as_map()
+	if _ := worker.read_response(one_read_frame, stream, packet) {
+		assert false
+	} else {
+		assert err is ModelToolCall
+	}
+	for invalid in [
+		'{}',
+		'{"toolMode":"read"}',
+		'{"toolMode":"read","modelTools":[]}',
+		'{"toolMode":"read","modelTools":null}',
+		'{"toolMode":"read","modelTools":{"name":"lookup"}}',
+		one_read_offer.replace('lookup', 'other'),
+		one_read_offer.replace('"toolMode":"read",', ''),
+		one_read_offer.replace('"read"', '"write"'),
+		one_read_offer.replace('"toolMode":', '"toolResult":null,"toolMode":'),
+		one_read_offer.replace('"toolMode":', '"toolResult":{"id":"call_1"},"toolMode":'),
+	] {
+		reject_read_frame(worker, one_read_frame, stream, parse_json(invalid)!.as_map())
+	}
+	for expected in ['', 'alternate', 'unlisted'] {
+		reject_read_frame(worker, one_read_frame, ModelStream{ expected_model: expected }, packet)
+	}
+	reject_read_frame(worker, one_read_frame.replace('"local"', '"alternate"'), stream, packet)
+}
+
+fn test_read_frames_reject_ambiguous_or_mixed_payloads() ! {
+	worker := review_read_worker(one_read_policy)!
+	packet := parse_json(one_read_offer)!.as_map()
+	for raw in [
+		'',
+		'null',
+		'[]',
+		one_read_frame + '{}',
+		one_read_frame + '\xff',
+		one_read_frame.replace('"protocol":1', '"protocol":1e0'),
+		one_read_frame.replace('"protocol":1', '"protocol":1,"protocol":1'),
+		one_read_frame.replace('"toolCall":', '"toolCall":{},"toolCall":'),
+		one_read_frame.replace('"toolCall":', '"output":{},"toolCall":'),
+		one_read_frame.replace('"toolCall":', '"failure":{"httpStatus":500},"toolCall":'),
+		one_read_frame.replace('"toolCall":', '"deferred":{},"toolCall":'),
+		one_read_frame.replace('"id":', '"extra":"private","id":'),
+		one_read_frame.replace('"id":', r'"id":"call_1","\u0069d":'),
+		one_read_frame.replace('ext.model-read', 'ext.model-other'),
+		one_read_frame.replace('call_1', 'call/1'),
+		one_read_frame.replace('call_1', 'x'.repeat(129)),
+		one_read_frame.replace('lookup', 'context.query'),
+		one_read_frame.replace('"local"', '"invalid model"'),
+		one_read_frame.replace('"inputTokens":7', '"inputTokens":"7"'),
+		one_read_frame.replace('"inputTokens":7', '"inputTokens":10000001'),
+		one_read_frame.replace('"outputTokens":4', '"outputTokens":-1'),
+		one_read_frame.replace('"outputTokens":4', '"outputTokens":4.0000000000000001'),
+		one_read_frame.replace(r'\"limit\":2', r'\"limit\":2.0'),
+		one_read_frame.replace(r'\"limit\":2', r'\"limit\":2,\"limit\":3'),
+		one_read_frame.replace(r'\"limit\":2', r'\"limit\":2,\"l\\u0069mit\":3'),
+		one_read_frame.replace(r'\"limit\":2', r'\"limit\":'),
+		one_read_frame.replace('review', 'x'.repeat(4097)),
+	] {
+		reject_read_frame(worker, raw, ModelStream{}, packet)
+	}
+}
+
+fn test_plain_worker_accepts_metadata_without_a_read_grant() ! {
+	worker := review_read_worker(one_read_policy.replace('"maxToolCalls":1,', ''))!
+	context := parse_json(one_read_offer.replace('"toolMode":"read",', ''))!
+	assert worker.input_model({
+		'requestId': json2.Any('3df4fb1b-8658-48ea-a8dd-7326a1f52ba2')
+		'prompt':    'Review'
+		'context':   context
+	})! == ''
+	assert worker.finish_response(one_read_answer, ModelStream{})! == field(parse_json(one_read_answer)!.as_map(), 'output')
+	reject_read_frame(worker, one_read_frame, ModelStream{}, context.as_map())
+	if _ := worker.finish_response(one_read_frame, ModelStream{}) {
+		assert false
+	} else {
+		assert err !is ModelToolCall && err.msg() == invalid_response
+	}
+}

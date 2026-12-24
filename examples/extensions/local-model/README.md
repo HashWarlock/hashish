@@ -1,6 +1,6 @@
 # Local Vroom model worker
 
-`ext.model-local` connects one approved Vroom generation to a local OpenAI-compatible chat server. The worker makes one HTTP POST to `http://127.0.0.1:11434/v1/chat/completions` using `qwen3:0.6b` and a 256-token completion budget. It sends no credentials and uses no proxy, redirect, tool definitions or automatic retries. The default build requests a single JSON completion.
+`ext.model-local` connects one stage of an approved Vroom generation to a local OpenAI-compatible chat server. The worker makes one HTTP POST to `http://127.0.0.1:11434/v1/chat/completions` using `qwen3:0.6b` and a 256-token completion budget. It sends no credentials and uses no proxy, redirect or automatic retries. The default build requests a single JSON completion without tool definitions.
 
 The operator must run a trusted local server with that model available. Review its network access and logging policy before handling private product data. Loopback restricts where the worker connects. Any process able to own that port can receive shared room history, selected product evidence and the question. The worker neither installs a model nor starts the server.
 
@@ -28,6 +28,23 @@ $worker = Join-Path $dir.FullName 'ext.model-local.exe'
 ```
 
 These commands stage a temporary build. Install production workers in a persistent, operator-controlled directory. Set `HASHISH_EXTENSIONS_DIR` in the trusted launcher to that absolute path. Follow the [extension installation checks](../../../docs/extensions.md#installation-and-trust).
+
+### Allow one read request
+
+Build the nonstreaming worker with `-d local_model_tools` and register its new digest with `maxToolCalls: 1`. Use a local model that understands OpenAI function calls. Omit the `retry`, `maxPolls` and `cancelDeferred` fields entirely, including a disabled retry policy. This flag works with the model selection and thinking flags. It cannot be combined with `local_model_stream`.
+
+```sh
+.tools/v/v -cc gcc -d local_model_tools test examples/extensions/local-model sdk/extension
+.tools/v/v -cc gcc -d local_model_tools -o "$HASHISH_EXTENSIONS_DIR/ext.model-local" examples/extensions/local-model
+```
+
+Follow the [per-prompt authorization steps](../../../docs/vroom/tool-search.md#allow-one-catalog-read). A successful tool turn invokes this worker twice with distinct host-issued request IDs.
+
+Only an explicit `context.toolMode` of `read` enables the offer. Without it, `context.modelTools` remains untrusted context. The worker accepts 1 to 32 unique declarations with an object input schema and a name matching `^[a-z][a-z0-9_-]{0,63}$`. It advertises these functions with parallel calls disabled. The model can answer directly or propose one call without accompanying text.
+
+The worker never runs a tool. It returns a protocol 1 `toolCall` proposal to the host for authorization and execution. The call ID allows up to 128 ASCII letters, digits, underscores or hyphens. The arguments must encode one JSON object within 4,096 UTF-8 bytes. On a continuation, the host supplies the same declarations and a `toolResult` containing the call ID, name, arguments and up to 16,384 bytes of output. The worker reconstructs the assistant call and tool reply and accepts only a text completion. It advertises no functions on this second request.
+
+The encoded read context must fit in 32,768 bytes. The three control fields `toolMode`, `modelTools` and `toolResult` stay out of the untrusted context message during both requests.
 
 ### Offer two models on one worker
 

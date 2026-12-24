@@ -121,4 +121,5 @@ fn public_task(mut task map[string]json2.Any) ! {
 	task.delete('lease')
 	task.delete('providerRequestId')
 	task.delete('memos')
+	clear_tool_progress(mut task)
 }

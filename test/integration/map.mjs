@@ -1,5 +1,6 @@
 import { isolatedKeyring } from './keyring.mjs';
 import { modelFixture, exerciseGeneration } from './generation.mjs';
+import { exerciseModelTools } from './model-tools.mjs';
 import { exerciseRoomWorker } from './vroom-worker.mjs';
 import { exerciseRoomSupervisor } from './vroom-supervisor.mjs';
 import { exerciseRoomViews } from './vroom-views.mjs';
@@ -46,12 +47,13 @@ export async function exerciseMap(t, cli, home, session, user, secrets) {
   first.HASHSTACK_POLICY_SHA256 = peer.HASHSTACK_POLICY_SHA256 = approvalDigest;
 
   const cleanup = [];
-  async function start(env) {
+  async function start(env, directory = root) {
     // Both sessions span all room, model, terminal and revocation cases.
     // Leave time for cleanup before the outer sign-in deadline.
-    const child = spawn(cli, [env === first ? 'vroom' : 'map', '--root', root], { env, timeout: 360000 });
+    const child = spawn(cli, [env === first ? 'vroom' : 'map', '--root', directory], { env, timeout: 360000 });
     const finished = once(child, 'close');
-    cleanup.push(() => { child.kill(); return finished; });
+    const close = () => { child.kill(); return finished; };
+    cleanup.push(close);
     let diagnostics = '';
     child.stderr.setEncoding('utf8').on('data', text => { diagnostics += text; });
     const lines = createInterface({ input: child.stdout })[Symbol.asyncIterator]();
@@ -77,10 +79,11 @@ export async function exerciseMap(t, cli, home, session, user, secrets) {
       assert.equal(res.status, status, body.error || tool);
       return body;
     }
-    return { href: url.href, post, pid:child.pid };
+    return { href: url.href, post, pid:child.pid, close };
   }
 
   try {
+    await exerciseModelTools({ cli, home, session, user, secrets, start });
     const mapper = await start(first);
     const curator = await start(peer);
     await mapper.post('map.view', {}, 403, { origin: new URL(curator.href).origin });

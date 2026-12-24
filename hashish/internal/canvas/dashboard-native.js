@@ -166,10 +166,13 @@ class RoomProviderMenu {
   // The same signed-in list drives the dashboard and Ask model. Labels
   // are for display only. Never split opaque IDs on slashes or colons.
   static choices(providers) {
-    return (providers || []).flatMap(({name:provider,description,modelIds,thinkingLevels})=>{
+    return (providers || []).flatMap(({name:provider,description,modelIds,thinkingLevels,maxToolCalls})=>{
+      // Capabilities describe the reviewed provider. Never copy them into
+      // a saved provider setting or the request itself.
+      const row={provider,description,...(maxToolCalls===1 ? {maxToolCalls} : {})};
       if (thinkingLevels===undefined) {
-        if (modelIds===undefined) return [{provider,description}];
-        return Array.isArray(modelIds) ? modelIds.map(modelId=>({provider,modelId,description})) : [];
+        if (modelIds===undefined) return [row];
+        return Array.isArray(modelIds) ? modelIds.map(modelId=>({...row,modelId})) : [];
       }
       // Reject the entire declaration if a model lacks a complete,
       // ordered offer. No implicit downgrade to an unrestricted worker.
@@ -187,7 +190,7 @@ class RoomProviderMenu {
           mask|=1<<index;
           prior=index;
         }
-        rows.push({provider,modelId,description,levels,mask});
+        rows.push({...row,modelId,levels,mask});
       }
       return rows;
     });

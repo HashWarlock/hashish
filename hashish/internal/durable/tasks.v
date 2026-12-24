@@ -21,6 +21,7 @@ fn stored_task(snapshot chord.Snapshot, id string) !map[string]json2.Any {
 	record := snapshot.docs['task-' + id] or { return error('Unknown Vroom task') }
 	task := record.as_map()
 	if str_field(task, 'id') != id { return error('Inconsistent Vroom task') }
+	check_tool_state(task)!
 	if !valid_thinking_choice(task) { return error('Invalid stored Vroom thinking levels') }
 	if 'attachments' in task || 'includeTools' in task {
 		// A placed follow-up advances its input to the answer boundary.
@@ -93,7 +94,7 @@ fn edit_task(root string, product string, snapshot chord.Snapshot, mut summary m
 			for key in ['provider', 'prompt', 'contextDigest', 'policyDigest'] {
 				task[key] = field(entry, key)
 			}
-			for key in ['modelId', 'thinkingLevel', 'runThinkingLevel', 'includeTools'] {
+			for key in ['modelId', 'thinkingLevel', 'runThinkingLevel', 'includeTools', 'allowToolCalls'] {
 				if key in entry {
 					task[key] = field(entry, key)
 					entry.delete(key)
@@ -131,6 +132,7 @@ fn edit_task(root string, product string, snapshot chord.Snapshot, mut summary m
 	task.delete('retry')
 	task.delete('providerRequestId')
 	task.delete('deferred')
+	clear_tool_progress(mut task)
 	clear_sleep(mut task)
 	task.delete('waitingFor')
 	task.delete('readyRevision')
@@ -169,6 +171,8 @@ enum Operation {
 	claim
 	complete
 	preview
+	tool_intent
+	tool_result
 	respond
 	fail
 	provider_error
@@ -187,7 +191,7 @@ fn checkpoint(root string, product string, actor string, id string, task_id stri
 	validate_id(task_id)!
 	key := 'task-' + task_id
 	mut names := ['summary', key]
-	meter := if operation == .respond { meter_key(actor.all_after('@'))! } else { '' }
+	meter := if operation in [.respond, .tool_intent] { meter_key(actor.all_after('@'))! } else { '' }
 	if meter != '' { names << [meter, 'models-' + meter] }
 	for _ in 0 .. 8 {
 		snapshot := chord.select_docs(root, product, id, names)!
@@ -263,7 +267,9 @@ fn checkpoint(root string, product string, actor string, id string, task_id stri
 			if operation in [.preview, .respond] && !progress_matches(task, result, operation == .respond) {
 				return error('Invalid Vroom generation progress')
 			}
-			if operation == .deferred {
+			if operation in [.tool_intent, .tool_result] {
+				save_tool_progress(mut task, operation, result, now)!
+			} else if operation == .deferred {
 				schedule_poll(mut task, now, number(field(result, 'delayMs'))!)!
 				if str_field(task, 'status') == 'failed' { action = 'fail' }
 			} else if operation == .preview {
@@ -293,6 +299,7 @@ fn checkpoint(root string, product string, actor string, id string, task_id stri
 		if str_field(task, 'status') !in ['running', 'pending'] {
 			task.delete('providerRequestId')
 			task.delete('deferred')
+			clear_tool_progress(mut task)
 		}
 		at := timestamp()
 		task['updatedAt'] = at
@@ -337,7 +344,7 @@ fn checkpoint(root string, product string, actor string, id string, task_id stri
 		settle_follow_ups(root, product, snapshot, task, mut summary, mut entry, mut put)!
 		update_queue(root, product, mut summary, task)!
 		// Retry a raced meter update against the same snapshot as the task.
-		if operation == .respond { put_usage(snapshot, meter, str_field(task, 'provider'), result, mut put)! }
+		if meter != '' { put_usage(snapshot, meter, str_field(task, 'provider'), result, mut put)! }
 		committed := commit_entry(root, product, digest(entry), snapshot.revision, mut summary, mut entry, mut put) or {
 			if err.msg() == 'Revision conflict' { continue }
 			return err

@@ -172,6 +172,8 @@ The CLI and broker require an explicit provider for every `vroom.generate` reque
 
 With `includeTools: true` on `vroom.context` or `vroom.generate`, the host includes approved declarations in the untrusted packet. A queued follow-up retains the original selection and file revision while the conversation advances to its predecessor's answer. Upgrade all workers and readers before submitting these turns. Replies are shared with product readers.
 
+For [one catalog read](vroom/tool-search.md#allow-one-catalog-read), a generation also requires `allowToolCalls: true` and an approved nonstreaming model with `maxToolCalls: 1`. The host validates the selected alias and input, saves a private intent, executes a catalog-only read, then commits the continuation digest. The task can resume on a replacement lease. Its two accepted model responses contribute separate usage records.
+
 ## Model turns
 
 [Enable an approved model](../examples/vroom/README.md) and submit a prompt with `vroom generate`. The host binds the authorized provider, input revision, request UUID, policy digest and context digest to the turn. An immediate prompt and its pending task commit together. A [scheduled or held prompt](vroom/signals.md) is visible in its task. The first authorized claim publishes it to the transcript. Rebuilding the exact historical conversation prevents later messages from entering an already submitted prompt. The host rechecks live product evidence and grants before inference and before sharing the reply. A changed digest or revoked permission withholds the reply.

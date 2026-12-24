@@ -35,6 +35,11 @@ pub fn preview(root string, product string, actor string, id string, task_id str
 }
 
 fn progress_matches(task map[string]json2.Any, result map[string]json2.Any, final_reply bool) bool {
+	if 'allowToolCalls' in task && !final_reply { return false }
+	if 'toolIntent' in task && ('toolOutputDigest' !in task
+		|| str_field(field(task, 'toolIntent').as_map(), 'model') != str_field(result, 'model')) {
+		return false
+	}
 	// Apply the submitted choice even before the first preview, including
 	// a length stop with no text. Legacy tasks let the worker choose.
 	if 'modelId' in task && str_field(task, 'modelId') != str_field(result, 'model') { return false }
@@ -52,7 +57,7 @@ fn progress_matches(task map[string]json2.Any, result map[string]json2.Any, fina
 		text.starts_with(before), before.len, text.len, final_reply)
 }
 
-// Never persist an arbitrary provider envelope, tool calls or instructions.
+// Never persist an arbitrary provider envelope or a tool call as an answer.
 // The leased worker can commit a single bounded, untrusted text response.
 pub fn respond(root string, product string, actor string, id string, task_id string, lease string,
 	result map[string]json2.Any) !json2.Any {

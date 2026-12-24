@@ -373,7 +373,7 @@ async function verifiedFiles(packet,room,refs,index) {
   return true;
 }
 
-function promptReferences(room,draft,remember,submit,prompt) {
+function promptReferences(room,draft,remember,submit,prompt,selected) {
   const owner = product, revision = room.revision;
   const copy = ({path,digest,revision}) => ({path,digest,revision});
   let refs = (draft?.attachments || []).map(copy);
@@ -420,17 +420,43 @@ function promptReferences(room,draft,remember,submit,prompt) {
   include.name='includeTools';
   toolStatus.setAttribute('role','status');
   toolStatus.hidden=true;
-  let toolRead, selectedTools=false;
+  let toolRead, selectedTools=false, readNames=[], metadataNote='';
+  const allowRead=node('input');
+  allowRead.type='checkbox';
+  allowRead.name='allowToolCalls';
+  allowRead.autocomplete='off';
+  const readOption=node('label','room-include-tools',allowRead,'Allow one catalog read for this prompt');
+  const supported=()=>include.checked && selectedTools && readNames.length>0 && selected()?.maxToolCalls===1;
+  const explain=()=>{
+    if (selectedTools) toolStatus.textContent=allowRead.checked && supported()
+      ? 'The model may use one of these tools and receive its result · '+readNames.join(', ')+'.'
+      : metadataNote;
+  };
+  const resetRead=()=>{
+    allowRead.checked=false;
+    readOption.hidden=allowRead.disabled=!supported();
+    explain();
+  };
+  resetRead();
+  // Keep consent out of drafts, previews and provider defaults. Consume
+  // it once, after validating the selected provider and form revision.
+  const takePermission=()=>{
+    const consent=allowRead.checked && supported() && live();
+    resetRead();
+    return consent ? {allowToolCalls:true} : {};
+  };
+  allowRead.onchange=()=>{ explain(); remember() };
   const ready=()=>!toolRead && (!include.checked || (selectedTools && live()));
   const canSubmit = () => ready() && !pending && (!refs.length || (live() && valid() && reviewed === refs));
   const metadata = () => ({...(refs.length ? {attachments:refs.map(copy)} : {}),
     ...(include.checked && selectedTools ? {includeTools:true} : {})});
   if (permitted(owner)) {
-    view.append(node('label','room-include-tools',include,'Include selected tools for this prompt'),toolStatus);
+    view.append(node('label','room-include-tools',include,'Include selected tools for this prompt'),toolStatus,readOption);
     include.onchange=async()=>{
       toolRead?.abort();
       toolRead=null;
       selectedTools=false;
+      resetRead();
       toolStatus.hidden=!include.checked;
       toolStatus.textContent='';
       remember();
@@ -438,18 +464,21 @@ function promptReferences(room,draft,remember,submit,prompt) {
       const op=toolRead=new AbortController();
       toolStatus.textContent='Checking your selection…';
       render();
-      let names;
+      let names,eligible;
       try {
         const setting=await request('vroom.read',{id:room.id,toolSetting:true},room.product,op.signal);
         names=RoomProviderMenu.toolNames(setting,room);
+        eligible=setting.catalogReads;
       } catch {}
       if (toolRead!==op || !live()) return;
       toolRead=null;
       selectedTools=include.checked=!!names?.length;
-      toolStatus.textContent=selectedTools ?
+      readNames=selectedTools && Array.isArray(eligible) ? names.filter(n=>eligible.includes(n)) : [];
+      toolStatus.textContent=metadataNote=selectedTools ?
         'The model receives names, descriptions and input schemas for '+names.join(', ')+'.' :
         names ? 'No tools selected. Type /tools find and a term in dashboard chat.' :
         'Tool selection unavailable. Check the room revision and access.';
+      resetRead();
       remember();
       render();
     };
@@ -466,6 +495,7 @@ function promptReferences(room,draft,remember,submit,prompt) {
   view.checkScope = products => {
     const p = products.find(p=>p.id===room.product);
     if (!dialog.open || (permitted(p) === permitted(owner) && p?.user === owner.user &&
+        JSON.stringify(p?.providers) === JSON.stringify(owner.providers) &&
         p?.vrooms?.some(s=>s.id===room.id && s.revision===revision && !s.archived))) return;
     invalidate();
     submit.disabled = true;
@@ -483,6 +513,7 @@ function promptReferences(room,draft,remember,submit,prompt) {
       const remove = button('Remove',()=>{
         invalidate();
         refs = refs.filter(r=>r!==ref);
+        resetRead();
         remember();
         render();
         (list.querySelector('button') || (!controls.hidden ? chooser : load.hidden ? prompt : load)).focus();
@@ -551,6 +582,7 @@ function promptReferences(room,draft,remember,submit,prompt) {
     }
     invalidate();
     refs = [...refs,{path,digest:file.digest,revision:room.revision}];
+    resetRead();
     remember();
     render();
     (mention ? prompt : chooser.disabled ? preview : chooser).focus();
@@ -681,7 +713,7 @@ function promptReferences(room,draft,remember,submit,prompt) {
     previews.firstElementChild.scrollIntoView({block:'nearest'});
   }
   render();
-  return {view,metadata,canSubmit,ready};
+  return {view,metadata,canSubmit,ready,resetRead,takePermission};
 }
 
 function generationIssue(task) {
@@ -3401,6 +3433,8 @@ class Vrooms {
           entry.action === 'hold' ? (entry.waitForRelease ? 'Held prompt' + (wakeTime ? ' · Release by ' + wakeTime : '') :
             'Scheduled prompt' + (wakeTime ? ' for ' + wakeTime : '')) :
           entry.action === 'release' ? 'Released prompt' :
+          entry.action === 'tool_intent' ? 'Requested a catalog read' :
+          entry.action === 'tool_result' ? 'Recorded the catalog result' :
           entry.action === 'fail' && entry.reason === 'release_expired' ? generationIssue(entry) :
           entry.action === 'deferred' ? (pollTime ? 'Reply check scheduled for ' + pollTime : 'Waiting for reply') :
           entry.action === 'claim' && entry.poll === true ? 'Checking for reply' :
@@ -3543,11 +3577,11 @@ class Vrooms {
       this.drafts.set(key,value);
       return value;
     };
-    level.onchange = worker.onchange = () => { describe(); remember() };
-    prompt.oninput = remember;
+    level.onchange = worker.onchange = () => { describe(); files?.resetRead(); remember() };
+    prompt.oninput = () => { files?.resetRead(); remember() };
     const submit = node('button','primary',previous ? 'Queue follow-up' : 'Generate response');
     const timing = previous ? null : promptTiming(draft,remember,submit,this.supervised());
-    const files = promptReferences(room,draft,remember,submit,prompt);
+    const files = promptReferences(room,draft,remember,submit,prompt,selected);
     const form = node('form','form room-ask',
       muted(product.name + ' · ' + room.title + ' · Revision ' + room.revision),
       node('label','','Provider',worker),description,levelLabel,note,node('label','','Prompt',prompt),
@@ -3588,7 +3622,7 @@ class Vrooms {
       const {requestId} = current?.prompt === prompt.value && RoomProviderMenu.same(current,pair) &&
         current.includeTools===files?.metadata().includeTools ? current : remember();
       submit.textContent = previous || fields.wakeAt || fields.waitForRelease ? 'Queuing…' : 'Generating…';
-      this.write(product,'generate',{prompt:text,...pair,requestId,...fields,...files?.metadata()});
+      this.write(product,'generate',{prompt:text,...pair,requestId,...fields,...files?.metadata(),...files?.takePermission()});
     };
     modal(previous ? 'Queue follow-up' : 'Ask model',form);
     (worker.value ? prompt : worker).focus();

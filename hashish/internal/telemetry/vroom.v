@@ -18,7 +18,7 @@ pub fn vroom_metrics(root string, user string) !json2.Any {
 			'vroom.reset','vroom.compact','vroom.plan_summary','vroom.tasks','vroom.fork','vroom.archive','vroom.restore','vroom.read','vroom.watch','vroom.entries','vroom.export','vroom.link','vroom.search','vroom.history',
 			'vroom.files','vroom.file','vroom.put_file','vroom.move_file','vroom.remove_file','vroom.checkout',
 			'vroom.edit_file','vroom.comment_file','vroom.set_provider','vroom.provider_setting','vroom.tool_search','vroom.tool_setting','vroom.clear_tools','map.vroom.seen',
-			'vroom.supervise','vroom.worker','vroom.view','vroom.scan','vroom.submit','vroom.run','vroom.generate','vroom.schedule','vroom.release','vroom.inference','vroom.poll','vroom.cancel_deferred','vroom.preview','vroom.first_delta','vroom.first_preview','vroom.abort','vroom.context','vroom.list','vroom.handoff','vroom.resolve')
+			'vroom.supervise','vroom.worker','vroom.view','vroom.scan','vroom.submit','vroom.run','vroom.generate','vroom.schedule','vroom.release','vroom.inference','vroom.tool_call','vroom.poll','vroom.cancel_deferred','vroom.preview','vroom.first_delta','vroom.first_preview','vroom.abort','vroom.context','vroom.list','vroom.handoff','vroom.resolve')
 		AND outcome != 'started')
 		SELECT action, COUNT(*), SUM(outcome='success'), SUM(outcome='failure'), SUM(outcome='denied'),
 			SUM(duration_ms), MIN(duration_ms), MAX(duration_ms),

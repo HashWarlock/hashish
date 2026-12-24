@@ -44,5 +44,15 @@ fn (h Harness) context_with_sources(host Host, room map[string]json2.Any, revisi
 	files := if 'attachments' in source {
 		durable.resolve_attachments(h.root, h.broker.product_id, id, revision, field(source, 'attachments'))!
 	} else { []json2.Any{} }
-	return vroom.packet_with_sources(h.view(host.actor, Graph{})!, room, budget, files, tools)!
+	graph := h.view(host.actor, Graph{})!
+	if 'allowToolCalls' in source {
+		provider := str_field(source, 'provider')
+		if field(source, 'allowToolCalls') != json2.Any(true) || provider !in h.broker.skills
+			|| h.broker.skills[provider].worker.max_tool_calls != 1 {
+			return error('Model catalog reads unavailable')
+		}
+		offers := tools.filter(h.can_offer_read(host.actor, str_field(it.as_map(), 'name')))
+		return vroom.read_packet(graph, room, budget, files, offers, h.graph.digest)!
+	}
+	return vroom.packet_with_sources(graph, room, budget, files, tools)!
 }

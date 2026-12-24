@@ -47,7 +47,7 @@ pub fn respond[I, O](body string, kind Kind, name string, handle fn (I) !O) !str
 		return error('Unexpected extension request')
 	}
 	model := kind == .tool && model_name(name)
-	if model { check_model_members(body, false)! }
+	if model { check_model_members(body, true)! }
 	// json2 checks each required field and its type. Check the top-level
 	// count as well so undeclared arguments fail before the handler runs.
 	mut fields := 0
@@ -59,6 +59,9 @@ pub fn respond[I, O](body string, kind Kind, name string, handle fn (I) !O) !str
 	}
 	input := json2.decode_any[I](frame['input']!, strict: true)!
 	output := handle(input) or {
+		if model && err is ProposedRead {
+			return call_frame(name, frame['input']!.as_map(), err.call)!
+		}
 		if model && err is ModelFailure {
 			return failure_frame(name, err)!
 		}

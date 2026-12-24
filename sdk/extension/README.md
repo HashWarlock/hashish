@@ -52,3 +52,7 @@ For a valid request, the SDK converts a typed error into one final protocol 1 fr
 ```
 
 Send no previews for error responses. An interrupted stream may already have sent provisional text before losing its connection. Ordinary errors, unsupported worker types and invalid requests continue to propagate as SDK errors.
+
+## Propose a catalog read
+
+A model handler using `extension.serve` can check for `toolMode` equal to `read` and validate the declarations with `extension.read_tools(context)!`. When a provider requests a function, return `extension.model_tool_call(id, name, arguments, model, input_tokens, output_tokens)`. The Vroom host owns authorization, execution and recovery. On a second request with `toolResult`, use `extension.read_result(context, tools)!` and return only the final answer. Never enable functions from ordinary `modelTools` metadata. See the [nonstreaming worker](../../examples/extensions/local-model/tools.v) and [approval limits](../../docs/vroom/tool-search.md#allow-one-catalog-read).

@@ -2,6 +2,12 @@
 
 For transcript search, see the [pinned comparisons and benchmark](search.md#reference-checks-and-timings) and [raw samples](search-measurements.json).
 
+## Model catalog reads
+
+The [pinned tool call comparison](../../scripts/vroom-tool-call-conformance.mjs) exercises 85 admissions and 360 recovery decisions, including 12 safe reruns. Nine additional examples document coercions in Pi that Vroom rejects. The reference harness simulates the execution boundary. [Native tests](../../hashish/internal/durable/tool_round_test.v) exercise real commits, two interrupted leases, cancellation, stale writes, private state and usage. [Engine tests](../../hashish/internal/engine/tool_round_test.v) cover all three reads, changed digests, revoked grants and credential-bearing sources. The [signed-in test](../../test/integration/model-tools.mjs) uses a synthetic loopback provider with the compiled V worker.
+
+Run `HASHISH_TOOL_ROUND_BENCH=1 .tools/v/v -cc gcc hashish/internal/durable/tool_round_test.v` to time two successive commits in a new room, including metering. Ten warmups precede 100 measured samples. CI recomputes the median, p95 and p99 from the recorded nanoseconds on each native target. Model latency, catalog execution, room creation, claiming and final response settlement are outside the timer.
+
 ## Deferred tool search
 
 The [Pi comparison](../../scripts/vroom-tool-search-conformance.mjs) executes tool discovery on 14 synthetic catalogs. V replays 137 calls, including 14 misses and five invalid requests. Another 48 loads and 72 visibility snapshots cover ordering, explicit lists, removals, duplicate names and tools that disappear and return. The [scope and limits](tool-search.md#comparison-with-pi) explain where tokenization can differ.
