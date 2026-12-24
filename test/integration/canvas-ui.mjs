@@ -2914,8 +2914,15 @@ test('message search supersedes slow responses, limits results, retries failed s
   await btn('Search messages').click();
   const input = page.locator('#message-search');
   const started = page.waitForRequest(req => req.method() === 'POST' && req.postDataJSON().args.query === 'slow');
-  await input.fill('to debounce');
-  await input.fill('slow');
+  // A pair of Playwright calls can straddle the 200 ms debounce when the
+  // runner is busy. Dispatch rapid edits in one browser task so the first
+  // timer cannot fire before the second input event.
+  await input.evaluate(field => {
+    for (const value of ['to debounce','slow']) {
+      field.value = value;
+      field.dispatchEvent(new InputEvent('input',{bubbles:true,inputType:'insertText',data:value}));
+    }
+  });
   await started;
   await input.fill('latest');
   await page.getByText('Latest message').nth(1).waitFor();
