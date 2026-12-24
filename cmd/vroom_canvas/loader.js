@@ -15,7 +15,7 @@ globalThis.VroomPanes = (() => {
     'navigation_score','pane_minimum','pane_size_next','pane_command',
     'map_initial','map_bound','map_world','map_scale','map_origin','map_fit',
     'map_side','map_reach','map_drag','map_nudge','map_panel','map_gesture',
-    'watch_answer','merge_answer','completion_notice','transcript_scroll','transcript_end',
+    'watch_answer','merge_answer','completion_notice','transcript_scroll','transcript_end','pane_scroll',
     'generation_deadline','generation_due','poll_number',
     'generation_timing',
     'key_available','pane_key','composer_key','composer_input','active_theme','pane_theme','next_theme']) {

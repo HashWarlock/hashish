@@ -428,12 +428,16 @@ window.VroomDashboard = class VroomDashboard {
     count.append(this.el('strong',t.tone||'',t.value));
     if (t.unit) count.append(this.el('span','unit',t.unit));
     title.append(this.icon(t.kind==='rooms'?'room':t.kind),name,count,this.icon('grip'));
+    // One focusable scroller per pane. Nested overflow would add an
+    // unnamed Tab stop for every list, including unselected tiles.
+    const heading=this.el('span','window-heading');
+    heading.append(title);
     const body=this.el('span','window-content');
     const rows=t.windowRows || t.items || [];
     const columns=t.windowColumns || ['Name','Value'];
     const meters=t.kind==='apis'||t.kind==='gateways';
     const max=meters?Math.max(1,...rows.map(r=>r.value)):0;
-    if (columns.length===3) body.classList.add('three');
+    if (columns.length===3) card.classList.add('three');
     if (t.windowNote) body.append(this.el('span','window-note',t.windowNote));
     const record=(item,header=false)=>{
       const line=this.el('span',header?'window-record window-labels':'window-record');
@@ -453,18 +457,19 @@ window.VroomDashboard = class VroomDashboard {
       return line;
     };
     if (rows.length) {
-      body.append(record({name:columns[0],note:columns[1],value:columns.at(-1)},true));
+      heading.append(record({name:columns[0],note:columns[1],value:columns.at(-1)},true));
       for (const row of rows) body.append(record(row));
     } else body.append(this.el('span','window-empty',t.detail||'No records in this view.'));
-    card.append(title,body);
+    card.append(heading,body);
     card.setAttribute('aria-description',[t.detail,'Page Up and Page Down scroll records. Enter opens details.'].filter(Boolean).join(' '));
     card.onkeydown=e=>{
-      if (e.ctrlKey || e.altKey || e.metaKey || e.shiftKey || e.isComposing) return;
-      const page=Math.max(25,body.clientHeight-28);
-      const move={PageUp:-page,PageDown:page,Home:-body.scrollHeight,End:body.scrollHeight};
-      if (Object.hasOwn(move,e.key)) {
+      const key=['PageUp','PageDown','Home','End'].indexOf(e.key)+1;
+      if (!key) return;
+      const delta=paneEngine.pane_scroll(key,card.scrollHeight,card.clientHeight,heading.offsetHeight,
+        e.ctrlKey || e.altKey || e.metaKey || e.shiftKey,e.isComposing,e.keyCode,e.defaultPrevented);
+      if (delta) {
         e.preventDefault();
-        body.scrollTop+=move[e.key];
+        card.scrollTop+=delta;
       }
     };
   }

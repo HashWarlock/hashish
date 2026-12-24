@@ -39,3 +39,20 @@ pub fn transcript_scroll(event int, follow bool, height f64, client f64, top f64
 	}
 	return int(follow || (reader && at_end))
 }
+
+// A pane has one named keyboard target. Keep the title and column labels
+// visible and page through the remaining space. The browser clamps deltas
+// at both scroll limits. Zero leaves the keystroke to its owner.
+pub fn pane_scroll(key int, height int, viewport int, heading int, modified bool, composing bool,
+	key_code int, prevented bool) int {
+	if modified || !key_available(composing, key_code, prevented) || height < 1 || viewport < 1
+		|| viewport > height || heading < 0 || heading >= viewport {
+		return 0
+	}
+	if key == 3 { return -height } // Home
+	if key == 4 { return height } // End
+	page := viewport - heading
+	if key == 1 { return -page } // Page Up
+	if key == 2 { return page } // Page Down
+	return 0
+}

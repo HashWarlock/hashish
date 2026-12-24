@@ -45,6 +45,8 @@ Click a tile to give the dashboard keyboard focus. Text fields retain their norm
 | Close a dialog or return from chat | Escape |
 | Show shortcuts | ? |
 
+Each pane is a single keyboard target. Page Up and Page Down move through the records while the title and column labels stay in view. Home and End go to the first and last records. Tab skips the list inside each pane.
+
 Tab to a divider and use arrow keys for a 5-point step, Shift + arrow for 10, Home or End for the limits, and Enter to center it. Double-clicking the divider also centers it. Large pane trees scroll within the workspace. Minimum window sizes can limit movement on small screens.
 
 ## Rex and mobile
@@ -66,6 +68,8 @@ The [two-product demo](../../products/README.md#board-storage-and-access) has a 
 ## Browser code in V
 
 The browser runs the [V canvas engine](../../cmd/vroom_canvas) as WebAssembly. It computes tree validation, grid conversion, splits, sibling promotion, divider limits, movement, directional focus, the chat command grammar, map coordinates, camera movement, link geometry, pointer gestures, theme selection, conversation scrolling, message shortcuts and read-position merging. A split tree accepts up to 48 tiles and 12 levels. The native V host independently validates saved layouts and product grants. Browser state never grants access.
+
+The [V scroll module](../../cmd/vroom_canvas/scroll.v) uses the visible pane height minus its fixed headings to calculate the scroll distance. The browser measures the layout and applies the movement.
 
 The [V shortcut handler](../../cmd/vroom_canvas/keys.v) chooses actions for tiles, dividers, text fields and the chat input. Its key list also generates the browser dictionary. The [shortcut tests](../../test/integration/pane-keys.test.mjs) compare the decisions and browser effects with the previous handler across 122,880 keyboard and focus combinations. The production WebAssembly build keeps the engine below 64 KiB.
 

@@ -43,3 +43,17 @@ test('a paused transcript grows at most one page and discards invalid or reset a
   }
   assert.equal(end(4,70,15,35,20,false),4);
 });
+
+test('a single focused pane scrolls by the visible records and respects editor keys',()=>{
+  const scroll=engine.pane_scroll;
+  const keys=[1,2,3,4];
+  assert.deepEqual(keys.map(k=>scroll(k,888,244,65,false,false,0,false)),[-179,179,-888,888]);
+  for(const key of keys) {
+    for(const args of [[true,false,0,false],[false,true,0,false],[false,false,229,false],[false,false,0,true]])
+      assert.equal(scroll(key,888,244,65,...args),0);
+    for(const sizes of [[0,0,0],[50,100,0],[100,100,-1],[200,100,100],[200,99,100]])
+      assert.equal(scroll(key,...sizes,false,false,0,false),0);
+  }
+  for(const key of [-1,0,5,2147483647])
+    assert.equal(scroll(key,100,90,15,false,false,0,false),0);
+});

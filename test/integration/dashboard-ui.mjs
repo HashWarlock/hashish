@@ -197,6 +197,57 @@ test('a new dashboard centers chat between pane rows, preserves saved Grid and r
   assert.deepEqual(await layout(p),reset);
 });
 
+test('pane keyboard scrolling keeps headers visible and tabs directly to the first divider',async t=>{
+  const p=await open(t,'pane-scroll');
+  await p.setViewportSize({width:1470,height:612});
+  await p.evaluate(()=>document.fonts.ready);
+  const card=p.locator('.tiles.tiled .tile').first();
+  const id=await card.getAttribute('data-id');
+  await card.focus();
+  const position=async()=>{
+    assert.equal(await active(p),id);
+    const state=await card.evaluate(el=>{
+      const box=el.getBoundingClientRect();
+      const head=el.querySelector('.window-head').getBoundingClientRect();
+      const labels=el.querySelector('.window-labels').getBoundingClientRect();
+      const rows=el.querySelectorAll('.window-record:not(.window-labels)');
+      return {focused:el.matches(':focus'),top:el.scrollTop,max:el.scrollHeight-el.clientHeight,
+        child:el.querySelector('.window-content').scrollTop,
+        head:head.top-box.top-el.clientTop,labels:labels.top-head.bottom,height:labels.height,
+        first:rows[0].getBoundingClientRect().top-labels.bottom,
+        last:rows[rows.length-1].getBoundingClientRect().bottom-box.bottom+el.clientTop};
+    });
+    assert.ok(state.focused);
+    assert.equal(state.child,0);
+    assert.ok(Math.abs(state.head)<=1 && Math.abs(state.labels)<=1 && state.height>0,JSON.stringify(state));
+    return state;
+  };
+  const start=await position();
+  assert.ok(start.max>0 && start.last>0 && Math.abs(start.first)<=1,JSON.stringify(start));
+  // Synthetic modifier combinations must remain available to the browser.
+  for (const modifier of ['ctrlKey','altKey','metaKey','shiftKey','isComposing']) {
+    assert.ok(await card.evaluate((el,key)=>el.dispatchEvent(new KeyboardEvent('keydown',
+      {key:'PageDown',[key]:true,bubbles:true,cancelable:true})),modifier),modifier);
+  }
+  assert.deepEqual(await position(),start);
+  await p.keyboard.press('PageDown');
+  const down=await position();
+  assert.ok(down.top>0 && down.top<start.max && down.first<start.first,JSON.stringify(down));
+  await p.keyboard.press('End');
+  const end=await position();
+  assert.ok(Math.abs(end.top-end.max)<=1 && Math.abs(end.last)<=1,JSON.stringify(end));
+  await p.keyboard.press('PageUp');
+  const up=await position();
+  assert.ok(up.top>0 && up.top<end.top && up.first>end.first,JSON.stringify(up));
+  await p.keyboard.press('Home');
+  assert.deepEqual(await position(),start);
+  await p.keyboard.press('Tab');
+  assert.ok(await p.locator('.divider').first().evaluate(el=>el.matches(':focus')));
+  await p.keyboard.press('Shift+Tab');
+  assert.deepEqual(await position(),start);
+  assert.equal((await layout(p)).revision,0);
+});
+
 test('mobile chat is reachable by touch and keeps controls within the viewport',async t=>{
   const p=await open(t,'mobile-chat',320);
   const input=p.getByLabel('Dashboard command');

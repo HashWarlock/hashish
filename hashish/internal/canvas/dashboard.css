@@ -328,13 +328,15 @@ aside{position:fixed;z-index:4;display:flex;flex-direction:column;min-width:0;ov
   [data-axis=y]>.divider::before{inset:-9px 0}
 }
 
-/* Desktop windows share one fixed title bar and an independently scrollable list. */
+/* The named pane owns the scroll area. Its title and column headers stay together. */
 .tiles .tile.pane-window{
-  container:pane / inline-size;gap:0;padding:0;min-height:0;overflow:hidden;border-radius:7px;
+  container:pane / inline-size;gap:0;padding:0;min-height:0;overflow-y:auto;overflow-x:hidden;border-radius:7px;
+  overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--handle) transparent;
   box-shadow:none;font-variant-numeric:tabular-nums;font-weight:450;transform:none
 }
 .tiles .tile.pane-window[aria-pressed=true]{border-color:var(--edge)}
 .tiles .tile.pane-window:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.tile.pane-window .window-heading{display:block;position:sticky;top:0;z-index:1;flex:none;background:var(--card)}
 .tile.pane-window .window-head{
   display:flex;align-items:center;flex:none;gap:8px;min-height:36px;padding:5px 10px;
   background:var(--tint);border-bottom:1px solid var(--line)
@@ -350,8 +352,7 @@ aside{position:fixed;z-index:4;display:flex;flex-direction:column;min-width:0;ov
 .tile.pane-window .unit{font-size:12px}
 .tile.pane-window[aria-pressed=true] .number :is(strong,.unit){color:inherit}
 .tile.pane-window .window-content{
-  display:block;flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;
-  scrollbar-width:thin;scrollbar-color:var(--handle) transparent;font-size:13px
+  display:block;flex:none;font-size:13px
 }
 .tile.pane-window :is(.window-note,.window-empty){
   display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere;
@@ -362,11 +363,11 @@ aside{position:fixed;z-index:4;display:flex;flex-direction:column;min-width:0;ov
   padding:6px 12px;border-bottom:1px solid color-mix(in srgb,var(--line) 66%,transparent)
 }
 .tile.pane-window .window-record>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.tile.pane-window .three .window-record{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 24%}
+.tile.pane-window.three .window-record{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 24%}
 .tile.pane-window .window-note-cell{color:var(--muted)}
 .tile.pane-window .window-value{position:relative;text-align:right;font-weight:550}
 .tile.pane-window .window-labels{
-  position:sticky;top:0;z-index:1;color:var(--muted);background:var(--card);border-color:var(--line);
+  color:var(--muted);background:var(--card);border-color:var(--line);
   padding-block:7px;font-size:10px;font-weight:650;letter-spacing:.065em;text-transform:uppercase
 }
 .tile.pane-window .window-labels .window-value{font-weight:inherit}
@@ -378,7 +379,7 @@ aside{position:fixed;z-index:4;display:flex;flex-direction:column;min-width:0;ov
   transform-origin:left;transform:scaleX(.65)
 }
 @container pane (max-width:320px) {
-  .tile.pane-window .three .window-record{grid-template-columns:minmax(0,1fr) 42%}
+  .tile.pane-window.three .window-record{grid-template-columns:minmax(0,1fr) 42%}
   .tile.pane-window .window-note-cell{display:none}
   .tile.pane-window .window-content{font-size:12px}
   .tile.pane-window .window-head{gap:5px;padding-inline:8px}
