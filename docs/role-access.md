@@ -38,6 +38,12 @@ The example teammate keeps the viewer role throughout. During the grant they can
 - Directives, agent assignments, workflow gates, provider approvals, per-prompt consent and reference permissions still apply. The master retains its full registry for planning. Each delegated step requires a skill available to the signed-in principal and the assigned agent. A changed role scope stops a running workflow at the next protected step and fences model release.
 - The CLI alone manages exceptions. MCP discovery and calls, chat tool selection, model offers, workflows and the map use the same restricted broker. The audit permission stays separate. Access operations record the authenticated actor and outcome without using user IDs or tool names as telemetry labels.
 
+## Model access
+
+For [model tool discovery](vroom/tool-search.md), give the user access to the approved model, the room operations and only the catalog aliases they need. The agent and the user must both have access. In **Ask model**, the user reviews the available tools and can permit search for one prompt. Search only returns matching declarations. Reading a catalog record requires a separate call. The worker checks current permissions again before each step.
+
+Withdrawing an exception removes that skill from the next review. If the list changes after review, the worker declines the old request. Refresh the map to review the updated list. Removing access cannot recall earlier results already delivered to a model or quoted in shared replies.
+
 ## Storage and rollout
 
 Existing registries without `roles` keep their agent-based permissions. Ownership and per-person role lists require a role registry. Upgrade launchers and review all assignments together. To disable delegation, omit `owners`. Role and owner changes alter the policy digest.

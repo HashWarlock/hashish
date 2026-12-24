@@ -5253,8 +5253,8 @@ test('catalog read consent resets with the prompt, selection, model and reopened
   add(room,{action:'tool_intent',taskId});
   add(room,{action:'tool_result',taskId});
   await btn('Refresh').click();
-  await page.getByText('Requested a catalog read',{exact:true}).waitFor();
-  await page.getByText('Recorded the catalog result',{exact:true}).waitFor();
+  await page.getByText('Requested a catalog tool',{exact:true}).waitFor();
+  await page.getByText('Recorded the tool result',{exact:true}).waitFor();
 });
 
 test('catalog read limits follow the provider and reset to a single read on each opt-in',async t=>{
@@ -5390,6 +5390,228 @@ test('mobile catalog read limits apply only to the reviewed prompt and never its
   await btn('Ask model').tap();
   assert.ok(!await include.isChecked());
   assert.ok(await limit.isHidden());
+});
+
+const discoveryProvider={...modelProviders[0],allowToolSearch:true,maxToolCalls:4};
+const discoveryOffer={names:['find','delivery_lookup','get-record'],digest:digest('e')};
+function discoveryFields(page,btn) {
+  return {
+    review:btn('Review available tools'),
+    allow:page.getByLabel('Allow tool search for this prompt',{exact:true}),
+    limit:page.getByLabel('Maximum tool calls',{exact:true}),
+    include:page.locator('.room-ask input[name=includeTools]'),
+  };
+}
+
+test('model tool discovery rejects malformed provider offers and stale or invalid tool lists',async t=>{
+  const invalid=[{allowToolSearch:1},...[1,2.5,5,'3'].map(maxToolCalls=>({maxToolCalls}))]
+    .map((fields,i)=>({...discoveryProvider,...fields,name:'worker.invalid'+i}));
+  const {page,room,btn,state,reads,calls}=await toolRoom(t,false,[discoveryProvider,...invalid]);
+  const {review,allow,limit}=discoveryFields(page,btn);
+  const provider=page.locator('#vroom-provider');
+  await btn('Ask model').click();
+  await page.locator('#vroom-prompt').fill('Review operations.');
+  for(const row of invalid) {
+    await provider.selectOption(row.name);
+    assert.ok(await review.isHidden());
+  }
+  await provider.selectOption(discoveryProvider.name);
+  assert.deepEqual(reads,[]);
+  const tooMany=Array.from({length:32},(_,n)=>'find_'+n);
+  for(const patch of [
+    {revision:room.revision+1},{id:randomUUID()},{tools:null},{toolSearch:undefined},
+    ...[[],tooMany,['find','find'],['tool_search'],['find',null],['find.read'],['a'.repeat(65)]]
+      .map(names=>({toolSearch:{...discoveryOffer,names}})),
+    ...[digest('A'),digest('a')+'0',null].map(digest=>({toolSearch:{...discoveryOffer,digest}})),
+  ]) {
+    state.read=result=>Object.assign(result,{toolSearch:discoveryOffer},patch);
+    await review.click();
+    await page.getByText(/Tool search unavailable/).waitFor();
+    assert.ok(await allow.isHidden());
+    assert.ok(await limit.isHidden());
+    assert.doesNotMatch(await page.locator('.room-ask').innerText(),/delivery_lookup|Available tools ·/);
+  }
+  await btn('Generate response').click();
+  await page.locator('.room-response').waitFor();
+  assert.deepEqual(calls.filter(c=>c.tool==='vroom.generate').map(c=>c.args),[{
+    id:room.id,revision:1,provider:discoveryProvider.name,requestId:room.tasks[0].id,prompt:'Review operations.'}]);
+});
+
+test('model tool discovery abandons late offers and resets approval on edits, selection and reopen',async t=>{
+  const alternate={...discoveryProvider,name:modelProviders[1].name,maxToolCalls:2};
+  const {page,room,btn,state,tool,calls,edits,read,reads}=await toolRoom(t,false,[discoveryProvider,alternate]);
+  const {review,allow,limit,include}=discoveryFields(page,btn);
+  const submit=btn('Generate response'), prompt=page.locator('#vroom-prompt'), provider=page.locator('#vroom-provider');
+  await btn('Ask model').click();
+  await provider.selectOption(discoveryProvider.name);
+  await prompt.fill('Check delivery history.');
+  const started=Promise.withResolvers(), late=Promise.withResolvers();
+  state.read=async result=>{
+    result.toolSearch={names:['late_tool'],digest:digest('b')};
+    started.resolve();
+    await late.promise;
+  };
+  const enable=async()=>{
+    assert.ok(await allow.isHidden());
+    await review.click();
+    await allow.waitFor();
+    assert.ok(!await allow.isChecked());
+    assert.ok(await limit.isHidden());
+    await allow.check();
+    assert.equal(await limit.inputValue(),'2');
+  };
+  await review.click();
+  await started.promise;
+  try {
+    assert.ok(await submit.isDisabled());
+    await page.locator('.room-ask').evaluate(el=>el.requestSubmit());
+    assert.ok(!calls.some(c=>c.tool==='vroom.generate'));
+    await prompt.fill('Summarize service delays.');
+    assert.ok(await submit.isEnabled());
+    state.read=result=>{result.toolSearch=discoveryOffer};
+    await enable();
+    await limit.selectOption('4');
+  } finally {late.resolve()}
+  await provider.selectOption(alternate.name);
+  await enable();
+  assert.equal(await limit.locator('option').count(),1);
+  await page.getByText('Hold',{exact:true}).click();
+  assert.ok(await allow.isHidden());
+  await page.getByText('Now',{exact:true}).click();
+  await enable();
+  state.tools=[tool];
+  await include.check();
+  await page.getByText(/input schemas for delivery_lookup/).waitFor();
+  assert.ok(await review.isHidden());
+  assert.ok(await allow.isHidden());
+  await include.uncheck();
+  await enable();
+  await prompt.fill('Review service delays.');
+  await enable();
+  assert.doesNotMatch(await page.locator('.room-ask').innerText(),/late_tool/);
+  assert.doesNotMatch(await page.evaluate(()=>JSON.stringify([...vrooms.drafts.values()])),
+    /delivery_lookup|toolSearch|allowTool|toolCallLimit|sha256:|includeTools/);
+  await btn('Close dialog').click();
+  await btn('Ask model').click();
+  assert.equal(await prompt.inputValue(),'Review service delays.');
+  assert.ok(await allow.isHidden());
+  assert.ok(await limit.isHidden());
+  assert.ok(!await include.isChecked());
+  await submit.click();
+  await page.locator('.room-response').waitFor();
+  assert.deepEqual(calls.filter(c=>c.tool==='vroom.generate').map(c=>c.args),[{
+    id:room.id,revision:1,provider:alternate.name,requestId:room.tasks[0].id,prompt:'Review service delays.'}]);
+  assert.deepEqual(reads,reads.map(()=>read));
+  assert.deepEqual(edits,[]);
+});
+
+test('model tool discovery defaults to two calls and drops reviewed names on provider revocation',async t=>{
+  const {page,room,btn,state,product,calls}=await toolRoom(t,false,[{...discoveryProvider,maxToolCalls:2}]);
+  const {review,allow}=discoveryFields(page,btn);
+  const names=['a'.repeat(64),...Array.from({length:30},(_,n)=>'find_'+n)];
+  state.read=result=>{result.toolSearch={names,digest:discoveryOffer.digest}};
+  const ask=async()=>{
+    await btn('Ask model').click();
+    await page.locator('#vroom-prompt').fill('Review the delivery queue.');
+    await review.click();
+    await page.getByText(/Available tools · .*find_29/).waitFor();
+    await allow.check();
+  };
+  await ask();
+  await btn('Generate response').click();
+  await page.locator('.room-response').waitFor();
+  await ask();
+  product.providers=[modelProviders[0]];
+  await page.evaluate(()=>refresh(active,true));
+  await page.locator('dialog[open]').waitFor({state:'hidden'});
+  assert.doesNotMatch(await page.locator('body').textContent(),/find_29/);
+  await btn('Ask model').click();
+  assert.ok(await review.isHidden());
+  assert.deepEqual(calls.filter(c=>c.tool==='vroom.generate').map(c=>c.args),[{
+    id:room.id,revision:1,provider:discoveryProvider.name,requestId:room.tasks[0].id,
+    prompt:'Review the delivery queue.',allowToolSearch:true,toolSearchDigest:discoveryOffer.digest,
+    includeTools:true,allowToolCalls:true,toolCallLimit:2}]);
+});
+
+test('model tool discovery invalidates approval on an alias-only refresh',async t=>{
+  const {page,btn,state,tool,product,calls,reads}=await toolRoom(t,false,[discoveryProvider]);
+  const {review,allow,limit}=discoveryFields(page,btn);
+  const agent=product.capabilities.agents[0];
+  agent.skills.push({name:'find',tools:['context.query']});
+  const refreshScope=()=>page.evaluate(()=>refresh(active,true));
+  await refreshScope();
+  state.read=result=>{
+    result.toolSearch={names:agent.skills.map(skill=>skill.name),digest:digest(agent.skills.length===2?'b':'c')};
+  };
+  const prompt=page.locator('#vroom-prompt');
+  await btn('Ask model').click();
+  await prompt.fill('Review service coverage.');
+  await review.click();
+  await page.getByText('Available tools · delivery_lookup, find',{exact:false}).waitFor();
+  await allow.check();
+  await limit.selectOption('3');
+  await refreshScope();
+  assert.ok(await allow.isChecked());
+  // Keep the same provider, account, operation permissions and room revision.
+  agent.skills=agent.skills.filter(skill=>skill.name!==tool.name);
+  await refreshScope();
+  await page.locator('dialog[open]').waitFor({state:'hidden'});
+  assert.doesNotMatch(await page.locator('dialog').textContent(),/delivery_lookup/);
+  await btn('Ask model').click();
+  assert.equal(await prompt.inputValue(),'Review service coverage.');
+  assert.ok(await allow.isHidden());
+  assert.ok(await limit.isHidden());
+  await review.click();
+  await page.getByText('Available tools · find.',{exact:false}).waitFor();
+  assert.ok(!await allow.isChecked());
+  assert.equal(reads.length,2);
+  assert.ok(!calls.some(c=>c.tool==='vroom.generate'));
+});
+
+test('mobile model tool discovery shares one limit without saved tools or private preview fields',async t=>{
+  const {page,room,btn,load,pick,prompt,review,packets,generate,refs,submit}=await filePrompt(t,true,[discoveryProvider]);
+  const {review:inspect,allow,limit,include}=discoveryFields(page,btn);
+  const reads=[];
+  await page.route(origin+'/api',async route=>{
+    const {tool,args}=route.request().postDataJSON();
+    if(tool!=='vroom.read'||!args.toolSetting) return route.fallback();
+    reads.push(args);
+    return route.fulfill({json:{id:room.id,revision:room.revision,tools:[],toolSearch:discoveryOffer}});
+  });
+  const text='Find the latest delivery records for each depot.';
+  await btn('Ask model').tap();
+  await prompt.fill(text);
+  assert.deepEqual(reads,[]);
+  await inspect.tap();
+  await page.getByText(/find, delivery_lookup, get-record.*share one limit/).waitFor();
+  assert.ok(!await allow.isChecked());
+  await allow.tap();
+  assert.ok(!await include.isChecked());
+  assert.deepEqual(await limit.locator('option').evaluateAll(rows=>rows.map(row=>row.value)),['2','3','4']);
+  await limit.selectOption('3');
+  for(const width of [320,390]) {
+    await page.setViewportSize({width,height:844});
+    assert.ok(await page.locator('dialog[open],.room-ask,.room-attachments').evaluateAll(
+      els=>els.length>=3&&els.every(el=>el.scrollWidth<=el.clientWidth)));
+  }
+  await limit.scrollIntoViewIfNeeded();
+  await wakeCapture(page,'Phone-tool-discovery');
+  await load();
+  await pick(0);
+  assert.ok(await allow.isHidden());
+  await inspect.tap();
+  await allow.tap();
+  assert.equal(await limit.inputValue(),'2');
+  await limit.selectOption('3');
+  const revision=room.revision,attachments=refs(0);
+  await review();
+  assert.deepEqual(packets.map(r=>r.args),[{id:room.id,revision,attachments}]);
+  await submit.tap();
+  await page.locator('.room-response').waitFor();
+  assert.deepEqual(generate(),[{id:room.id,revision,requestId:room.tasks[0].id,prompt:text,
+    provider:discoveryProvider.name,attachments,allowToolSearch:true,toolSearchDigest:discoveryOffer.digest,
+    includeTools:true,allowToolCalls:true,toolCallLimit:3}]);
+  assert.deepEqual(reads,[{id:room.id,toolSetting:true},{id:room.id,toolSetting:true}]);
 });
 
 async function modelPanel(t,mobile=true,providers=[...modelProviders]) {

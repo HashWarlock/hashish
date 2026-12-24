@@ -238,3 +238,37 @@ fn test_prompt_limit_controls_continuations_independently_of_worker_ceiling() ! 
 	ctx['toolResult'] = first
 	reject_read_frame(worker, one_read_answer, stream, ctx)
 }
+
+fn test_catalog_discovery_requires_separate_registry_approval_and_only_search_first() ! {
+	for capacity in [0, 1, 2, 3, 4, 5] {
+		for flag in ['true', 'false', '"true"', '1', 'null'] {
+			ceiling := if capacity == 0 { '' } else { '"maxToolCalls":' + capacity.str() + ',' }
+			policy := one_read_policy.replace('"maxToolCalls":1,', ceiling + '"allowToolSearch":' + flag + ',')
+			if approved := review_read_worker(policy) {
+				assert flag == 'true' && capacity in [2, 3, 4]
+				assert approved.allow_tool_search && approved.max_tool_calls == capacity
+			} else {
+				assert flag != 'true' || capacity !in [2, 3, 4], err.msg()
+			}
+		}
+	}
+	ordinary := review_read_worker(one_read_policy.replace('"maxToolCalls":1', '"maxToolCalls":2'))!
+	assert !ordinary.allow_tool_search
+	approved := Manifest{ ...ordinary, allow_tool_search: true }
+	mut packet := parse_json(one_read_offer.replace('lookup', 'tool_search'))!.as_map().clone()
+	packet['toolSearchDigest'] = sha('approved aliases')
+	packet['toolCallLimit'] = 2
+	request := one_read_frame.replace('lookup', 'tool_search')
+	stream := ModelStream{}
+	reject_read_frame(ordinary, request, stream, packet)
+	reject_read_frame(approved, one_read_frame, stream, packet)
+	reject_read_frame(approved, request.replace(r'limit\":2', r'limit\":9'), stream, packet)
+	if _ := approved.read_response(request, stream, packet) {
+		assert false
+	} else {
+		assert err is ModelToolCall
+	}
+	packet['modelTools'] = [json2.Any({'name': json2.Any('tool_search')}), json2.Any({'name': json2.Any('lookup')})]
+	reject_read_frame(approved, one_read_frame, stream, packet)
+	reject_read_frame(approved, one_read_answer, stream, packet)
+}

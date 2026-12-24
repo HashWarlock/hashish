@@ -57,6 +57,7 @@
             }
           },
           "maxToolCalls": { "type": "integer", "minimum": 1, "maximum": 4 },
+          "allowToolSearch": { "type": "boolean", "const": true },
           "maxPolls": { "type": "integer", "minimum": 1, "maximum": 256 },
           "cancelDeferred": { "type": "boolean" },
           "retry": {

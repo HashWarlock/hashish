@@ -37,7 +37,10 @@ fn (h Harness) context_with_sources(host Host, room map[string]json2.Any, revisi
 	}
 	id := str_field(room, 'id')
 	mut tools := []json2.Any{}
-	if 'includeTools' in source {
+	discover := model.discovery_requested(source)!
+	if discover {
+		h.require_tool_access(host, h.map_skills(host.actor, false))!
+	} else if 'includeTools' in source {
 		if field(source, 'includeTools') != json2.Any(true) { return error('Expected explicit tool selection') }
 		_, tools = h.tool_setting(host, h.map_skills(host.actor, false), id, revision)!
 	}
@@ -50,7 +53,17 @@ fn (h Harness) context_with_sources(host Host, room map[string]json2.Any, revisi
 		if field(source, 'allowToolCalls') != json2.Any(true) || provider !in h.broker.skills {
 			return error('Model catalog reads unavailable')
 		}
-		limit := model.tool_call_limit(source, h.broker.skills[provider].worker.max_tool_calls)!
+		worker := h.broker.skills[provider].worker
+		limit := model.tool_call_limit(source, worker.max_tool_calls)!
+		if discover {
+			catalog := h.discovery_catalog(host.actor)
+			if !contracts.discovery_allowed(worker.allow_tool_search, discover,
+				str_field(source, 'toolSearchDigest') == catalog.hash, limit, catalog.tools.len) {
+				return DiscoveryChanged{}
+			}
+			return vroom.discovery_packet(graph, room, budget, files, search_declaration(),
+				h.graph.digest, limit, catalog.hash)!
+		}
 		offers := tools.filter(h.can_offer_read(host.actor, str_field(it.as_map(), 'name')))
 		return vroom.read_packet_limit(graph, room, budget, files, offers, h.graph.digest, limit)!
 	}

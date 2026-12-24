@@ -48,9 +48,10 @@ pub:
 // A worker has no authority to retrieve or append results by itself.
 pub struct ReadTurn {
 pub:
-	tools   []ReadTool
-	results []ReadResult
-	limit   int
+	tools     []ReadTool
+	results   []ReadResult
+	limit     int
+	discovery bool
 }
 
 // allows checks the current budget, declared alias, and prior call IDs.
@@ -78,6 +79,7 @@ fn validate_call(id string, name string, arguments string) ! {
 
 fn read_offers(context map[string]json2.Any) ![]ReadTool {
 	if context['toolMode']! != json2.Any('read') || context['modelTools']! !is []json2.Any
+		|| 'allowToolSearch' in context || 'toolSearch' in context
 		|| json2.encode(context).len > 32768 {
 		return error('Expected a bounded read context')
 	}
@@ -117,7 +119,7 @@ fn checked_result(value json2.Any, tools []ReadTool) !ReadResult {
 
 // read_result accepts only the original single-read continuation.
 pub fn read_result(context map[string]json2.Any, tools []ReadTool) !ReadResult {
-	if 'toolCallLimit' in context || 'toolResults' in context {
+	if 'toolCallLimit' in context || 'toolResults' in context || 'toolSearchDigest' in context {
 		return error('Expected a single read result')
 	}
 	return checked_result(context['toolResult']!, tools)!
@@ -126,7 +128,7 @@ pub fn read_result(context map[string]json2.Any, tools []ReadTool) !ReadResult {
 // read_tools validates the original single-read protocol. Workers must opt
 // in to sequential reads by using read_turn and replaying its full history.
 pub fn read_tools(context map[string]json2.Any) ![]ReadTool {
-	if 'toolCallLimit' in context || 'toolResults' in context {
+	if 'toolCallLimit' in context || 'toolResults' in context || 'toolSearchDigest' in context {
 		return error('Expected a single read request')
 	}
 	return read_offers(context)!
@@ -138,9 +140,11 @@ pub fn read_turn(context map[string]json2.Any) !ReadTurn {
 	tools := read_offers(context)!
 	mut results := []ReadResult{}
 	if 'toolCallLimit' !in context {
-		if 'toolResults' in context { return error('Unexpected read history') }
+		if 'toolResults' in context || 'toolSearchDigest' in context {
+			return error('Unexpected read history')
+		}
 		if 'toolResult' in context { results << read_result(context, tools)! }
-		return ReadTurn{tools, results, 1}
+		return ReadTurn{tools, results, 1, false}
 	}
 	raw := context['toolCallLimit']!
 	if 'toolResult' in context || json2.encode(raw) !in ['2', '3', '4'] {
@@ -157,7 +161,10 @@ pub fn read_turn(context map[string]json2.Any) !ReadTurn {
 			results << result
 		}
 	}
-	return ReadTurn{tools, results, limit}
+	if marker := context['toolSearchDigest'] {
+		check_discovery(marker, tools, results)!
+	}
+	return ReadTurn{tools, results, limit, 'toolSearchDigest' in context}
 }
 
 // model_tool_call is a typed terminal response, handled only by respond.
@@ -178,6 +185,7 @@ fn call_frame(name string, input map[string]json2.Any, call ToolCall) !string {
 		|| ('modelId' in input && input['modelId']! != json2.Any(call.model)) {
 		return error('Unexpected model tool call')
 	}
+	if turn.discovery && call.name == 'tool_search' { search_limit(call.arguments)! }
 	reply := json2.encode(CallReply{ name: name, call: call }, escape_unicode: true)
 	if reply.len > max_bytes { return error('Extension reply too large') }
 	return reply

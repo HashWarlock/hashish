@@ -120,7 +120,8 @@ pub fn (worker Manifest) invoke(input map[string]json2.Any) !json2.Any {
 }
 
 fn has_read_fields(packet map[string]json2.Any) bool {
-	return 'toolMode' in packet || 'toolCallLimit' in packet || 'toolResults' in packet || 'toolResult' in packet
+	return 'toolSearchDigest' in packet || 'allowToolSearch' in packet
+		|| 'toolMode' in packet || 'toolCallLimit' in packet || 'toolResults' in packet || 'toolResult' in packet
 }
 
 // A longer deadline is reserved for model inference after broker admission.
@@ -231,6 +232,9 @@ fn (worker Manifest) read_state(packet map[string]json2.Any) !(int, []string) {
 		return error(invalid_response)
 	}
 	limit := model.tool_call_limit(packet, worker.max_tool_calls) or { return error(invalid_response) }
+	if 'allowToolSearch' in packet || ('toolSearchDigest' in packet && !worker.allow_tool_search) {
+		return error(invalid_response)
+	}
 	ids := model.read_result_ids(packet, limit) or { return error(invalid_response) }
 	return limit, ids
 }
@@ -267,6 +271,9 @@ fn (worker Manifest) read_response(raw string, stream ModelStream, packet map[st
 	if !field(packet, 'modelTools').as_array().any(str_field(it.as_map(), 'name') == str_field(detail, 'name')) {
 		return error(invalid_response)
 	}
-	model.read_arguments(detail) or { return error(invalid_response) }
+	args := model.read_arguments(detail) or { return error(invalid_response) }
+	if 'toolSearchDigest' in packet && str_field(detail, 'name') == 'tool_search' {
+		model.discovery_arguments(args) or { return error(invalid_response) }
+	}
 	return ModelToolCall{detail: detail}
 }

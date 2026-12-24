@@ -373,6 +373,81 @@ async function verifiedFiles(packet,room,refs,index) {
   return true;
 }
 
+// Review the provider's eligible catalog independently of saved tools.
+// The offer, approval and budget belong only to the open prompt.
+function promptDiscovery(room,provider,live,remember,updateSubmit) {
+  const review=button('Review available tools',load), status=muted('');
+  status.setAttribute('role','status');
+  const allow=node('input');
+  allow.type='checkbox';
+  allow.name='allowToolSearch';
+  allow.autocomplete='off';
+  const consent=node('label','room-include-tools',allow,'Allow tool search for this prompt');
+  const limit=node('select'), budget=node('label','','Maximum tool calls',limit);
+  limit.setAttribute('aria-label','Maximum tool calls');
+  limit.autocomplete='off';
+  const view=node('div','stack',review,status,consent,budget);
+  let pending, reviewed, approved=0;
+  const current=()=>reviewed && reviewed.provider===provider() && live();
+  const ready=()=>!pending && (!allow.checked || (current() && approved>=2 &&
+    approved<=reviewed.provider.maxToolCalls && String(approved)===limit.value));
+  function reset() {
+    const op=pending;
+    pending=reviewed=null;
+    approved=0;
+    op?.abort();
+    view.hidden=!provider();
+    review.disabled=false;
+    status.hidden=consent.hidden=allow.disabled=budget.hidden=limit.disabled=true;
+    status.textContent='';
+    allow.checked=false;
+    limit.replaceChildren();
+    if (op) updateSubmit();
+  }
+  async function load() {
+    const row=provider();
+    if (!row || !live() || pending) return;
+    reset();
+    const op=pending=new AbortController();
+    review.disabled=true;
+    status.hidden=false;
+    status.textContent='Checking available tools…';
+    updateSubmit();
+    let offer;
+    try {
+      const result=await request('vroom.read',{id:room.id,toolSetting:true},room.product,op.signal);
+      offer=RoomProviderMenu.searchOffer(result,room);
+    } catch {}
+    if (op!==pending || !live() || provider()!==row) return;
+    pending=null;
+    review.disabled=false;
+    if (offer) {
+      reviewed={provider:row,digest:offer.digest};
+      status.textContent='Available tools · '+offer.names.join(', ')+
+        '. Tool search and catalog reads share one limit. The model receives each result.';
+      consent.hidden=allow.disabled=false;
+      for (let n=2;n<=row.maxToolCalls;n++) limit.add(new Option(n+' calls',String(n)));
+    } else status.textContent='Tool search unavailable. Check the room revision and access.';
+    updateSubmit();
+  }
+  allow.onchange=()=>{
+    if (!current()) return reset();
+    approved=allow.checked ? 2 : 0;
+    limit.value='2';
+    budget.hidden=limit.disabled=!allow.checked;
+    remember();
+  };
+  limit.onchange=()=>{
+    const n=Number(limit.value);
+    if (!current() || !allow.checked || !Number.isInteger(n) || n<2 || n>reviewed.provider.maxToolCalls) reset();
+    else approved=n;
+    remember();
+  };
+  const permission=()=>allow.checked && ready() ? {allowToolSearch:true,toolSearchDigest:reviewed.digest,
+    includeTools:true,allowToolCalls:true,toolCallLimit:approved} : null;
+  return {view,reset,ready,permission};
+}
+
 function promptReferences(room,draft,remember,submit,prompt,selected) {
   const owner = product, revision = room.revision;
   const copy = ({path,digest,revision}) => ({path,digest,revision});
@@ -421,6 +496,10 @@ function promptReferences(room,draft,remember,submit,prompt,selected) {
   toolStatus.setAttribute('role','status');
   toolStatus.hidden=true;
   let toolRead, selectedTools=false, readNames=[], metadataNote='';
+  const discovery=promptDiscovery(room,()=>{
+    const row=selected();
+    return !include.checked && owner.permissions.includes('vroom.write') && row?.allowToolSearch ? row : null;
+  },live,remember,()=>{ submit.disabled=!canSubmit() });
   const allowRead=node('input');
   allowRead.type='checkbox';
   allowRead.name='allowToolCalls';
@@ -439,6 +518,7 @@ function promptReferences(room,draft,remember,submit,prompt,selected) {
     toolStatus.textContent=approvedReads ? usage+' · '+readNames.join(', ')+'.' : metadataNote;
   };
   const resetRead=()=>{
+    discovery.reset();
     allowRead.checked=false;
     approvedReads=0;
     const cap=readCap();
@@ -475,17 +555,20 @@ function promptReferences(room,draft,remember,submit,prompt,selected) {
   // Keep consent out of drafts, previews and provider defaults. Consume
   // it once, after validating the selected provider and form revision.
   const takePermission=()=>{
+    const search=discovery.permission();
     const n=approvedReads, cap=readCap();
     const consent=allowRead.checked && n>0 && n<=cap && live() && (cap===1 || limit.value===String(n));
     resetRead();
+    if (search) return search;
     return consent ? {allowToolCalls:true,...(n>1 ? {toolCallLimit:n} : {})} : {};
   };
-  const ready=()=>!toolRead && (!include.checked || (selectedTools && live()));
+  const ready=()=>!toolRead && discovery.ready() && (!include.checked || (selectedTools && live()));
   const canSubmit = () => ready() && !pending && (!refs.length || (live() && valid() && reviewed === refs));
   const metadata = () => ({...(refs.length ? {attachments:refs.map(copy)} : {}),
     ...(include.checked && selectedTools ? {includeTools:true} : {})});
   if (permitted(owner)) {
-    view.append(node('label','room-include-tools',include,'Include selected tools for this prompt'),toolStatus,readOption,limitLabel);
+    view.append(node('label','room-include-tools',include,'Include selected tools for this prompt'),
+      toolStatus,readOption,limitLabel,discovery.view);
     include.onchange=async()=>{
       toolRead?.abort();
       toolRead=null;
@@ -516,7 +599,7 @@ function promptReferences(room,draft,remember,submit,prompt,selected) {
       remember();
       render();
     };
-    dialog.addEventListener('close',()=>toolRead?.abort(),{once:true});
+    dialog.addEventListener('close',()=>{ toolRead?.abort(); discovery.reset() },{once:true});
   }
   const invalidate = () => {
     dismiss();
@@ -526,9 +609,12 @@ function promptReferences(room,draft,remember,submit,prompt,selected) {
   };
   // Invalidate as soon as map.view changes, even if the next transcript
   // read is still in flight. Never let a late preview populate another form.
+  // An alias can be revoked without changing the provider or room revision.
   view.checkScope = products => {
     const p = products.find(p=>p.id===room.product);
     if (!dialog.open || (permitted(p) === permitted(owner) && p?.user === owner.user &&
+        p?.permissions?.includes('vroom.write') === owner.permissions.includes('vroom.write') &&
+        JSON.stringify(p?.capabilities) === JSON.stringify(owner.capabilities) &&
         JSON.stringify(p?.providers) === JSON.stringify(owner.providers) &&
         p?.vrooms?.some(s=>s.id===room.id && s.revision===revision && !s.archived))) return;
     invalidate();
@@ -3467,8 +3553,8 @@ class Vrooms {
           entry.action === 'hold' ? (entry.waitForRelease ? 'Held prompt' + (wakeTime ? ' · Release by ' + wakeTime : '') :
             'Scheduled prompt' + (wakeTime ? ' for ' + wakeTime : '')) :
           entry.action === 'release' ? 'Released prompt' :
-          entry.action === 'tool_intent' ? 'Requested a catalog read' :
-          entry.action === 'tool_result' ? 'Recorded the catalog result' :
+          entry.action === 'tool_intent' ? 'Requested a catalog tool' :
+          entry.action === 'tool_result' ? 'Recorded the tool result' :
           entry.action === 'fail' && entry.reason === 'release_expired' ? generationIssue(entry) :
           entry.action === 'deferred' ? (pollTime ? 'Reply check scheduled for ' + pollTime : 'Waiting for reply') :
           entry.action === 'claim' && entry.poll === true ? 'Checking for reply' :

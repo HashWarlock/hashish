@@ -174,6 +174,8 @@ With `includeTools: true` on `vroom.context` or `vroom.generate`, the host inclu
 
 [Model catalog reads](vroom/tool-search.md#allow-sequential-catalog-reads) require `includeTools: true`, `allowToolCalls: true` and an approved nonstreaming worker with `maxToolCalls` from 1 to 4. Each prompt defaults to one read when authorized. Set `toolCallLimit` to 2, 3 or 4 within the approved ceiling for a sequence. The host validates each alias and input, saves a private intent, executes a catalog read and commits the continuation digest. A replacement lease can resume from the stored sequence. Each accepted proposal and final answer contributes usage once.
 
+[Prompt tool search](vroom/tool-search.md#let-the-model-find-a-tool) uses the same checkpoints. The host verifies the approved search digest, recomputes earlier searches against the eligible catalog and checks the exact continuation before resuming. The model may request only aliases already discovered in that prompt. Search results leave the user's branch selection untouched.
+
 ## Model turns
 
 [Enable an approved model](../examples/vroom/README.md) and submit a prompt with `vroom generate`. The host binds the authorized provider, input revision, request UUID, policy digest and context digest to the turn. An immediate prompt and its pending task commit together. A [scheduled or held prompt](vroom/signals.md) is visible in its task. The first authorized claim publishes it to the transcript. Rebuilding the exact historical conversation prevents later messages from entering an already submitted prompt. The host rechecks live product evidence and grants before inference and before sharing the reply. A changed digest or revoked permission withholds the reply.

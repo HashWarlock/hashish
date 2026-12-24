@@ -27,6 +27,7 @@ fn (h Harness) model_providers(actor string) []json2.Any {
 			'name':        json2.Any(name)
 			'description': json2.Any(skill.description)
 		}
+		if skill.worker.allow_tool_search { item['allowToolSearch'] = true }
 		if skill.worker.max_tool_calls > 0 { item['maxToolCalls'] = skill.worker.max_tool_calls }
 		if skill.worker.model_ids.len > 0 { item['modelIds'] = strings_any(skill.worker.model_ids) }
 		if skill.worker.thinking_levels.len > 0 {
@@ -60,6 +61,7 @@ fn (h Harness) model_context(host Host, id string, revision int, source map[stri
 fn (h Harness) queue_generation(host Host, args map[string]json2.Any) !json2.Any {
 	provider := str_field(args, 'provider')
 	model_id := str_field(args, 'modelId')
+	model.discovery_requested(args)!
 	if ('toolCallLimit' in args && 'allowToolCalls' !in args)
 		|| ('allowToolCalls' in args && ('includeTools' !in args || field(args, 'allowToolCalls') != json2.Any(true))) {
 		return error('Model catalog reads require explicit tool selection')
@@ -112,7 +114,10 @@ fn (h Harness) current_request(host Host, id string, task map[string]json2.Any) 
 	}
 	if 'includeTools' in task { current.require_tool_access(host, skills)! }
 	if 'attachments' in task { current.require_attachment_access(host, skills, true)! }
-	packet := current.model_context(host, id, field(task, 'inputRevision').int(), task)!
+	packet := current.model_context(host, id, field(task, 'inputRevision').int(), task) or {
+		if err is DiscoveryChanged { return false }
+		return err
+	}
 	return contracts.vroom_publish(user == host.user, host.actor + '@' + user == str_field(task, 'actor'),
 		allowed, current.broker.pin == str_field(task, 'policyDigest'),
 		str_field(packet.as_map(), 'digest') == str_field(task, 'contextDigest'),

@@ -5,6 +5,7 @@ import hashish.internal.contracts
 import hashish.internal.durable
 import hashish.internal.model { ModelToolCall, digest, encode, field, node_value, read_alias, read_arguments, str_field }
 import hashish.internal.security { outcome_matches }
+import hashish.internal.toolsearch
 import hashish.internal.vroom
 import json2
 
@@ -13,26 +14,43 @@ fn (h Harness) can_offer_read(actor string, name string) bool {
 	skill := h.broker.authorize(actor, name) or { return false }
 	step := skill.steps[0] or { return false }
 	return contracts.model_read_allowed(step, true, skill.steps.len == 1,
-		skill.worker.name == '' && skill.backend == '')
+		skill.worker.name == '' && skill.backend == '') && valid_read_description(skill.description)
+}
+
+// Keep the authorized selection for just this step. Recompute it after
+// committing the intent, never across a lease change or worker request.
+struct CatalogCall {
+	step      string
+	args      map[string]json2.Any
+	catalog   DiscoveryCatalog
+	selection toolsearch.Selection
 }
 
 // The provider can select one of the exact declarations in this packet.
 // Never route a provider name through generic skill dispatch or use the
 // actor's expanded graph, which may include cases and private memory.
-fn (h Harness) catalog_call(actor string, packet map[string]json2.Any, call map[string]json2.Any) !(string, map[string]json2.Any) {
+fn (h Harness) catalog_call(actor string, packet map[string]json2.Any, call map[string]json2.Any) !CatalogCall {
 	name := str_field(call, 'name')
 	offers := field(packet, 'modelTools').as_array()
-	allowed := h.can_offer_read(actor, name)
+	discover := 'toolSearchDigest' in packet
+	search := discover && name == 'tool_search'
+	catalog := if discover { h.discovery_catalog(actor) } else { DiscoveryCatalog{} }
+	selection := if discover { catalog.selection(packet)! } else { toolsearch.Selection{} }
+	allowed := search || h.can_offer_read(actor, name)
 	offered := offers.any(contracts.offered_tool(name == str_field(it.as_map(), 'name'), allowed))
 	if str_field(packet, 'toolMode') != 'read' || str_field(packet, 'catalogDigest') != h.graph.digest
 		|| !offered || ('replay' in call && !contracts.tool_replay_allowed(str_field(call, 'replay'),
 		if allowed { 'safe' } else { 'never' }, offered)) {
 		return error('Model tool unavailable')
 	}
-	skill := h.broker.authorize(actor, name)!
 	args := read_arguments(call)!
+	if search {
+		model.discovery_arguments(args)!
+		return CatalogCall{ step: 'tool_search', args: args, catalog: catalog, selection: selection }
+	}
+	skill := h.broker.authorize(actor, name)!
 	skill.validate_args(args)!
-	return skill.steps[0], args
+	return CatalogCall{ step: skill.steps[0], args: args }
 }
 
 fn (h Harness) check_catalog_turn(host Host, id string, task map[string]json2.Any) ! {
@@ -72,7 +90,10 @@ fn (h Harness) generation_reply(host Host, id string, task map[string]json2.Any,
 	for completed <= limit {
 		if 'toolIntent' in saved {
 			h.check_catalog_turn(host, id, saved)!
-			span := host.trace.start(host.actor, 'vroom.tool_call', '')!
+			action := if 'allowToolSearch' in saved && str_field(field(saved, 'toolIntent').as_map(), 'name') == 'tool_search' {
+				'vroom.tool_discovery'
+			} else { 'vroom.tool_call' }
+			span := host.trace.start(host.actor, action, '')!
 			turn = h.catalog_continuation(host, id, saved, turn, mut phase) or {
 				span.finish('denied')!
 				return error('Model catalog read denied')
@@ -110,12 +131,17 @@ fn (h Harness) generation_reply(host Host, id string, task map[string]json2.Any,
 fn (h Harness) catalog_step(actor string, input map[string]json2.Any,
 	intent map[string]json2.Any) !map[string]json2.Any {
 	packet := field(input, 'context').as_map()
-	step, args := h.catalog_call(actor, packet, intent)!
-	value := context.context_tool(h.graph, step, args)!
-	h.check_read_sources(step, value)!
+	call := h.catalog_call(actor, packet, intent)!
 	mut next := input.clone()
 	next['requestId'] = field(intent, 'requestId')
-	next['context'] = vroom.with_tool_result(packet, intent, encode(value))!
+	if call.step == 'tool_search' {
+		expanded, text := call.expand_discovery(packet)!
+		next['context'] = vroom.with_tool_result(expanded, intent, text)!
+	} else {
+		value := context.context_tool(h.graph, call.step, call.args)!
+		h.check_read_sources(call.step, value)!
+		next['context'] = vroom.with_tool_result(packet, intent, encode(value))!
+	}
 	return next
 }
 

@@ -63,6 +63,7 @@ fn read_history(task map[string]json2.Any, limit int) ![]json2.Any {
 }
 
 fn check_tool_state(task map[string]json2.Any) ! {
+	discovery := model.discovery_requested(task)!
 	active := 'toolRequestId' in task
 	saved := 'toolIntent' in task
 	finished := 'toolOutputDigest' in task
@@ -104,6 +105,14 @@ fn check_tool_state(task map[string]json2.Any) ! {
 			return error('Invalid catalog read checkpoint')
 		}
 		check_proposal(task, intent)!
+		if discovery {
+			if index == 0 && str_field(intent, 'name') != 'tool_search' {
+				return error('Expected tool discovery first')
+			}
+			if str_field(intent, 'name') == 'tool_search' {
+				model.discovery_arguments(read_arguments(intent)!)!
+			}
+		}
 		requests << key
 		ids << call_id
 	}

@@ -133,3 +133,77 @@ fn test_sequential_protocol_requires_explicit_integer_limit_and_closed_results()
 		assert false
 	}
 }
+
+const discovery_marker = 'sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef'
+const discovery_offer = '{"name":"tool_search","description":"Search catalog tools","inputSchema":' +
+	search_schema + '}'
+const discovery_lookup = '{"name":"lookup","description":"Look up","inputSchema":{"type":"object"}}'
+const discovered = r'{"name":"tool_search","id":"s1","arguments":"{\"query\":\"entries\",\"limit\":1}","output":"Search results"}'
+
+fn discovery_frame(context string) string {
+	return '{"protocol":1,"name":"ext.model-local","kind":"tool","input":{"context":' + context + '}}'
+}
+
+fn discovery_request(offers string, results string) string {
+	history := if results == '' { '' } else { ',"toolResults":[' + results + ']' }
+	return '{"toolMode":"read","toolCallLimit":3,"toolSearchDigest":"' + discovery_marker +
+		'","modelTools":[' + offers + ']' + history + '}'
+}
+
+fn test_discovery_accepts_only_declared_tools_in_order() ! {
+	first := discovery_request(discovery_offer, '')
+	expanded := discovery_offer + ',' + discovery_lookup
+	second := discovery_request(expanded, discovered)
+	proposal := respond[ReadInput, ReadAnswer](discovery_frame(second), .tool, read_worker,
+		propose_read)!
+	assert proposal.contains('"name":"lookup"')
+	assert !proposal.contains(discovery_marker)
+	for bad in [
+		first,
+		discovery_request(discovery_offer, discovered),
+		discovery_request(discovery_lookup, discovered),
+		discovery_request(expanded, ''),
+		discovery_request(expanded, prior_read + ',' + discovered),
+		discovery_request(expanded, discovered + ',' + prior_read + ',' + discovered.replace('s1', 's2')),
+		discovery_request(expanded + ',' + discovery_lookup.replace('lookup', 'other'), discovered),
+		second.replace(discovery_marker, discovery_marker.to_upper()),
+		second.replace(discovery_marker, 'sha256:invalid'),
+		second.replace(discovery_marker, discovery_marker[..70]),
+		second.replace('"toolCallLimit":3,', ''),
+		second.replace('"toolMode":"read",', ''),
+		second.replace('"toolMode":', '"toolSearch":{"names":["hidden"]},"toolMode":'),
+		second.replace('"toolMode":', '"allowToolSearch":true,"toolMode":'),
+		second.replace('"maximum":8', '"maximum":9'),
+		second.replace('"additionalProperties":false', '"additionalProperties":true'),
+		second.replace(r'\"limit\":1', r'\"limit\":0'),
+	] {
+		if _ := respond[ReadInput, ReadAnswer](discovery_frame(bad), .tool, read_worker, propose_read) {
+			assert false, bad
+		}
+	}
+}
+
+fn test_discovery_argument_validation_only_applies_to_marked_turns() ! {
+	first := discovery_request(discovery_offer, '')
+	unmarked := first.replace('"toolSearchDigest":"' + discovery_marker + '",', '')
+	for raw in ['{"query":"entries"}', '{"query":"🗂️","limit":8}', '{"query":"' +
+		'ü'.repeat(250) + '"}', '{}', '{"query":false}', '{"query":" "}', r'{"query":"a\nb"}',
+		'{"query":"' + 'ü'.repeat(251) + '"}', '{"query":"a","extra":true}',
+		'{"query":"a","limit":"1"}', '{"query":"a","limit":9}', '{"query":"a","limit":0}',
+		'{"query":"a","limit":1.0}', '{"query":"a","limit":1.0000000000000001}',
+		'{"query":"a","limit":2e0}', '{"query":"a","limit":null}'] {
+		search := fn [raw] (_ ReadInput) !ReadAnswer {
+			return model_tool_call('s1', 'tool_search', raw, 'local:1', 10, 1)
+		}
+		// An ordinary registered skill may have the same alias.
+		assert respond[ReadInput, ReadAnswer](discovery_frame(unmarked), .tool, read_worker, search)!.contains('"toolCall"')
+		valid := raw in ['{"query":"entries"}', '{"query":"🗂️","limit":8}', '{"query":"' +
+			'ü'.repeat(250) + '"}']
+		if reply := respond[ReadInput, ReadAnswer](discovery_frame(first), .tool, read_worker,
+			search) {
+			assert valid && reply.contains('"toolCall"'), raw
+		} else {
+			assert !valid, err.msg()
+		}
+	}
+}

@@ -15,9 +15,9 @@ fn read_harness() Harness {
 				'reader': ['find', 'item', 'report', 'cases', 'write', 'external', 'combo', 'dot.name']
 			}
 			skills: {
-				'find':       Skill{ steps: ['context.query'] }
-				'item':       Skill{ steps: ['context.get'] }
-				'report':     Skill{ steps: ['context.build'] }
+				'find':       Skill{ description: 'Catalog query', steps: ['context.query'] }
+				'item':       Skill{ description: 'Catalog get', steps: ['context.get'] }
+				'report':     Skill{ description: 'Catalog build', steps: ['context.build'] }
 				'cases':      Skill{ steps: ['case.get'] }
 				'write':      Skill{ steps: ['vroom.write'] }
 				'external':   Skill{ steps: ['context.query'], backend: 'source' }
@@ -64,8 +64,8 @@ fn test_model_catalog_continuation_revalidates_offer_grant_arguments_and_digest(
 			'replay':    'safe'
 			'requestId': 'second'
 		}
-		step, args := h.catalog_call('reader', packet, call)!
-		value := context.context_tool(h.graph, step, args)!
+		plan := h.catalog_call('reader', packet, call)!
+		value := context.context_tool(h.graph, plan.step, plan.args)!
 		continuation := vroom.with_tool_result(packet, call, encode(value))!
 		assert encode(continuation).len == field(continuation.as_map(), 'bytes').int()
 		assert 'toolResult' !in packet
@@ -87,7 +87,7 @@ fn test_model_catalog_continuation_revalidates_offer_grant_arguments_and_digest(
 		if _ := h.catalog_continuation(host, '', task, input, mut phase) {
 			assert false
 		}
-		if _, _ := h.catalog_call('revoked', packet, call) {
+		if _ := h.catalog_call('revoked', packet, call) {
 			assert false
 		}
 		for key, injected in {
@@ -97,13 +97,13 @@ fn test_model_catalog_continuation_revalidates_offer_grant_arguments_and_digest(
 		} {
 			mut invalid := call.clone()
 			invalid[key] = injected
-			if _, _ := h.catalog_call('master', packet, invalid) {
+			if _ := h.catalog_call('master', packet, invalid) {
 				assert false
 			}
 		}
 		mut different := packet.clone()
 		different['catalogDigest'] = sha('another')
-		if _, _ := h.catalog_call('reader', different, call) {
+		if _ := h.catalog_call('reader', different, call) {
 			assert false
 		}
 		if _ := vroom.with_tool_result(packet, call, 'x'.repeat(16385)) {

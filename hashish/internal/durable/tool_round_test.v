@@ -269,3 +269,72 @@ fn test_catalog_checkpoints_reject_inconsistent_history_before_recovery() ! {
 	if _ := next_tool_result(root, 'shop', actor, id, job, lease, sha('late'), key) { assert false }
 	if _ := respond(root, 'shop', actor, id, job, lease, read_answer()) { assert false }
 }
+
+fn test_model_discovery_reclaims_search_and_loaded_read_without_public_state_or_double_charge() ! {
+	root := os.join_path(os.temp_dir(), 'discover-resume-' + rand.uuid_v4())
+	defer { os.rmdir_all(root) or {} }
+	user := sha('mapper')
+	actor := 'mapper@' + user
+	id, job := rand.uuid_v4(), rand.uuid_v4()
+	apply(root, 'shop', actor, {
+		'id':        json2.Any(id)
+		'requestId': rand.uuid_v4()
+		'revision':  0
+		'action':    'create'
+		'title':     'Check inventory'
+	})!
+	review := sha('eligible')
+	args := {
+		'action':           json2.Any('generate')
+		'id':               id
+		'requestId':        job
+		'revision':         1
+		'provider':         'local'
+		'modelId':          'demo'
+		'prompt':           'Which service?'
+		'includeTools':     true
+		'allowToolCalls':   true
+		'toolCallLimit':    2
+		'allowToolSearch':  true
+		'toolSearchDigest': review
+		'contextDigest':    sha('context')
+		'policyDigest':     sha('policy')
+	}
+	for missing in ['includeTools', 'allowToolCalls', 'toolCallLimit', 'allowToolSearch', 'toolSearchDigest'] {
+		mut invalid := args.clone()
+		invalid.delete(missing)
+		if _ := generate(root, 'shop', actor, invalid) { assert false, missing }
+	}
+	receipt := generate(root, 'shop', actor, args)!
+	mut changed := args.clone()
+	changed['toolSearchDigest'] = sha('replacement')
+	if _ := generate(root, 'shop', actor, changed) { assert false }
+	start := claim(root, 'shop', actor, id, job)!.as_map()
+	lease := str_field(start, 'lease')
+	if _ := tool_intent(root, 'shop', actor, id, job, lease, read_call()) { assert false }
+	mut search := read_call()
+	search['name'] = 'tool_search'
+	search['id'] = 'search_private'
+	first := tool_intent(root, 'shop', actor, id, job, lease, search)!.as_map()
+	resumed := checkpoint(root, 'shop', actor, id, job, .claim, '', {}, false, field(first, 'leaseUntil').i64())!.as_map()
+	assert digest(field(first, 'toolIntent')) == digest(field(resumed, 'toolIntent'))
+	assert str_field(resumed, 'toolSearchDigest') == review
+	second := str_field(resumed, 'lease')
+	key := str_field(field(first, 'toolIntent').as_map(), 'requestId')
+	next_tool_result(root, 'shop', actor, id, job, second, sha('match'), key)!
+	saved := next_tool_intent(root, 'shop', actor, id, job, second, read_call(), sha('match'))!.as_map()
+	key2 := str_field(field(saved, 'toolIntent').as_map(), 'requestId')
+	expiry := next_tool_result(root, 'shop', actor, id, job, second, sha('result'), key2)!
+	final := checkpoint(root, 'shop', actor, id, job, .claim, '', {}, false, expiry)!.as_map()
+	assert digest(field(final, 'toolHistory')) == digest(field(saved, 'toolHistory'))
+	assert str_field(final, 'toolOutputDigest') == sha('result')
+	assert str_field(field(final, 'toolIntent').as_map(), 'requestId') == key2
+	for marker in [review, 'allowToolSearch', 'toolSearchDigest', 'search_private', 'vehicle-marker', key, key2] {
+		assert !encode(read(root, 'shop', id)!).contains(marker)
+	}
+	respond(root, 'shop', actor, id, job, str_field(final, 'lease'), read_answer())!
+	assert generate(root, 'shop', actor, args)! == receipt
+	assert field(usage(root, 'shop', user)!.as_map(), 'responses').int() == 3
+	_, names := tool_names(root, 'shop', actor, id, 0)!
+	assert names.len == 0
+}

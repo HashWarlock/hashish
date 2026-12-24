@@ -27,6 +27,7 @@ pub fn tool_call_limit(source map[string]json2.Any, approved int) !int {
 // Each continuation is rebuilt from host results. Validate the sequence
 // before sending it and before admitting a new provider call.
 pub fn read_result_ids(packet map[string]json2.Any, limit int) ![]string {
+	if 'toolSearchDigest' in packet { check_discovery_packet(packet, limit)! }
 	mut ids := []string{}
 	if 'toolResult' in packet && limit > 1 { return error('Mixed catalog protocols') }
 	if 'toolResults' !in packet { return ids }
@@ -42,7 +43,10 @@ pub fn read_result_ids(packet map[string]json2.Any, limit int) ![]string {
 			|| !field(packet, 'modelTools').as_array().any(str_field(it.as_map(), 'name') == str_field(row, 'name')) {
 			return error('Invalid catalog result')
 		}
-		read_arguments(row)!
+		args := read_arguments(row)!
+		if 'toolSearchDigest' in packet && str_field(row, 'name') == 'tool_search' {
+			discovery_arguments(args)!
+		}
 		ids << id
 	}
 	return ids

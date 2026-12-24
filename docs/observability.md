@@ -8,6 +8,8 @@ Run `hashish vroom stats` with the product's approved statistics skill. It repor
 
 The [summary review](vroom/summaries.md) records separate timings for `vroom.plan_summary` and `vroom.compact`. Queue inspection records `vroom.tasks`. These metrics omit transcript text, summaries, plan hashes, task details and lease values.
 
+The operation `vroom.tool_discovery` tracks a model-requested tool search. The operation `vroom.tool_call` tracks an approved catalog read. Both include the local result checkpoint. The user's saved-tool search has its own operation, `vroom.tool_search`. These aggregate counters have no query, match or result labels.
+
 ## Read telemetry
 
 ```sh

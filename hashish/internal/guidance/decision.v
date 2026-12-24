@@ -11,7 +11,7 @@ struct Candidate {
 	order    int
 }
 
-fn rank(a &Candidate, b &Candidate) int {
+fn compare_guidance_candidates(a &Candidate, b &Candidate) int {
 	if a.priority != b.priority { return b.priority - a.priority }
 	if a.order != b.order { return b.order - a.order }
 	return compare_strings(a.rule.id, b.rule.id)
@@ -85,7 +85,7 @@ pub fn decide(stage string, kind string, outcome string, facts []string) !json2.
 		control := index.controls[index.by_id[id]]
 		candidates << candidate(family_review(control)!, 0, source)
 	}
-	candidates.sort_with_compare(rank)
+	candidates.sort_with_compare(compare_guidance_candidates)
 	mut chosen := map[string]bool{}
 	mut items := []json2.Any{}
 	mut explicit_selected := 0

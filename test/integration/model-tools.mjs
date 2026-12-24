@@ -16,7 +16,7 @@ const search = {query:'dEpOt dIrEcToRy',limit:1};
 const answer = 'The catalog lists a directory service.';
 const cap = 3;
 const privateFields = ['toolMode','modelTools','toolResult','toolResults','toolHistory','toolRequestId',
-  'toolOutputDigest','toolIntent','toolCallLimit'];
+  'toolOutputDigest','toolIntent','toolCallLimit','allowToolSearch','toolSearchDigest','toolSearch','control'];
 
 function call(name,args,id=callId) {
   return {
@@ -33,7 +33,173 @@ function text(content) {
 
 function hidden(value) {
   assert.doesNotMatch(JSON.stringify(value),
+    /"allowToolSearch"|"toolSearchDigest"|"toolSearch"|"addTools"|catalogsearchmarker|Loaded 1 tool\./);
+  assert.doesNotMatch(JSON.stringify(value),
     /call_private_|dEpOt dIrEcToRy|Depot directory|cArRiEr eVeNtS|Carrier events|gEt \/hEaLtH|GET \/health|case:round-review|private-case-marker|"find"|"tool_calls"|"toolResults?"|"modelTools"|"toolRequestId"|"toolHistory"|"toolIntent"|"toolOutputDigest"|"toolCallLimit"/);
+}
+
+async function discoverReads({turn,execute,post,calls,replies,command,revision,tools,setting}) {
+  const {id} = setting;
+  const review = await post('vroom.read',{id,toolSetting:true});
+  assert.deepEqual(review.toolSearch,setting.toolSearch);
+  const {digest,names} = review.toolSearch;
+  assert.match(digest,/^sha256:[0-9a-f]{64}$/);
+  assert.deepEqual(names,['brief','find','read']);
+  assert.deepEqual(review.catalogReads,['find']);
+  const consent = (at,limit=2)=>({...turn(at,'Check which catalog entry supports tracking.'),
+    allowToolSearch:true,toolSearchDigest:digest,toolCallLimit:limit});
+  const question = consent(revision);
+  const wrong = digest.slice(0,-1)+(digest.endsWith('1') ? '0' : '1');
+  const before = calls.length;
+  for(const invalid of [
+    {includeTools:undefined},{allowToolCalls:undefined},{allowToolSearch:undefined},
+    {allowToolSearch:false},{allowToolSearch:'true'},{toolSearchDigest:undefined},
+    {toolSearchDigest:'invalid'},{toolSearchDigest:wrong},{toolSearchDigest:digest.toUpperCase()},
+    {toolCallLimit:undefined},{toolCallLimit:1},{toolCallLimit:cap+1},
+    {toolSearch:review.toolSearch},{modelTools:review.tools},{toolResults:[]}
+  ]) await post('vroom.generate',{...question,...invalid},403);
+  await post('vroom.context',{id,revision,includeTools:true,allowToolSearch:true,toolSearchDigest:digest},403);
+  assert.equal(calls.length,before);
+  const receipt = await post('vroom.generate',question);
+  const stats = await post('vroom.stats');
+  const discover = call('tool_search',{query:'literal catalogsearchmarker',limit:1},'call_private_discover');
+  const read = call('find',search,'call_private_loaded');
+  let pending;
+  replies.push(discover,read,async ()=>{
+    pending = await command('vroom','show',id).catch(()=>null);
+    return text(answer);
+  });
+  const done = await execute(receipt.taskId);
+  assert.equal(pending?.tasks.find(t=>t.id===receipt.taskId)?.status,'running');
+  hidden(pending);
+  hidden(done);
+  assert.equal(done.tasks.find(t=>t.id===receipt.taskId).status,'completed');
+  assert.deepEqual(done.entries.filter(e=>e.taskId===receipt.taskId).map(e=>e.action),
+    ['generate','claim','tool_intent','tool_result','tool_intent','tool_result','respond']);
+  const legs = calls.slice(before);
+  assert.equal(legs.length,3);
+  assert.equal(new Set(legs.map(r=>r.key)).size,3);
+  for (const {body,key} of legs) {
+    assert.notEqual(key,receipt.taskId);
+    assert.ok(!JSON.stringify(body).includes(digest));
+    assert.doesNotMatch(JSON.stringify(body),/"toolSearchDigest"|"addTools"|"vroom_stats"/);
+    const context = JSON.parse(body.messages[1].content).untrustedContext;
+    for (const field of privateFields) assert.ok(!(field in context),field);
+    assert.equal(context.revision,revision);
+  }
+  const [initial,expanded,final] = legs.map(r=>r.body);
+  assert.deepEqual(initial.tools.map(t=>t.function.name),['tool_search']);
+  assert.equal(initial.parallel_tool_calls,false);
+  assert.deepEqual(initial.tools[0].function.parameters,{type:'object',additionalProperties:false,
+    required:['query'],properties:{query:{type:'string',minLength:1,maxLength:500},
+      limit:{type:'integer',minimum:1,maximum:8}}});
+  assert.deepEqual(expanded.tools,[...initial.tools,...tools]);
+  assert.equal(expanded.parallel_tool_calls,false);
+  assert.equal(final.tools,undefined);
+  assert.equal(final.parallel_tool_calls,undefined);
+  assert.deepEqual(expanded.messages.slice(2,-2),initial.messages.slice(2));
+  assert.deepEqual(final.messages.slice(2,-2),expanded.messages.slice(2));
+  const result = expanded.messages.at(-1);
+  assert.deepEqual(result,{role:'tool',tool_call_id:'call_private_discover',
+    content:'Loaded 1 tool. They are available from your next call:\n- find: '+tools[0].function.description});
+  assert.equal(final.messages.at(-1).tool_call_id,'call_private_loaded');
+  assert.equal(JSON.parse(final.messages.at(-1).content)[0].title,'Depot directory');
+  const after = await post('vroom.stats');
+  const usage = {responses:stats.usage.responses+3,inputTokens:stats.usage.inputTokens+46,
+    outputTokens:stats.usage.outputTokens+11};
+  assert.deepEqual(after.usage,usage);
+  assert.deepEqual(after.usageByModel.models,[{provider,model,...usage,
+    totalTokens:usage.inputTokens+usage.outputTokens}]);
+  for (const action of ['vroom.tool_discovery','vroom.tool_call']) {
+    const successes = report=>report.operations.find(item=>item.action===action)?.success ?? 0;
+    assert.equal(successes(after),successes(stats)+1);
+  }
+  const audit = await command('activity','--limit','500');
+  assert.ok(audit.events.some(e=>e.action==='vroom.tool_discovery' && e.outcome==='success'));
+  hidden(audit);
+  hidden(await post('vroom.read',{id,exportRevision:done.revision}));
+  // A fresh process can recover a lost terminal reply without charging
+  // or repeating the model calls. Replaying the submission is idempotent.
+  assert.equal((await command('vroom','run',id,receipt.taskId)).revision,done.revision);
+  assert.deepEqual(await post('vroom.generate',question),receipt);
+  assert.deepEqual((await post('vroom.stats')).usage,usage);
+  assert.equal(calls.length,before+3);
+
+  // A miss leaves search available. A second query can discover a tool
+  // outside the branch selection without saving it to that branch.
+  const retry = await post('vroom.generate',consent(done.revision,cap));
+  replies.push(call('tool_search',{query:'nonmatchingprivatecatalogsearchmarker'},'call_private_miss'),
+    call('tool_search',{query:'assemble',limit:1},'call_private_brief'),text('A matching capability is available.'));
+  const retried = await execute(retry.taskId);
+  assert.deepEqual(calls.at(-2).body.tools,initial.tools);
+  assert.equal(calls.at(-2).body.messages.at(-1).content,'No matching tools found.');
+  assert.deepEqual(calls.at(-1).body.tools.map(t=>t.function.name),['tool_search','brief']);
+  hidden(retried);
+
+  // A saved alias is unavailable until discovered. Its discovery does
+  // not unlock another candidate or permit a third call on a two-call turn.
+  let current = retried.revision;
+  for (const script of [[read],[call('tool_search',{query:'literal',limit:9})],
+    [call('tool_search',{query:'literal',name:'find'})],
+    [discover,call('brief',{query:'parcel'},'call_private_guess')],
+    [discover,read,call('tool_search',{query:'assemble'},'call_private_extra')]]) {
+    const offset = calls.length;
+    const job = await post('vroom.generate',consent(current));
+    replies.push(...script);
+    hidden(await execute(job.taskId,403));
+    const rejected = await execute(job.taskId);
+    hidden(rejected);
+    assert.equal(rejected.tasks.find(t=>t.id===job.taskId).status,'failed');
+    assert.equal(calls.length,offset+script.length);
+    assert.deepEqual(calls[offset].body.tools,initial.tools);
+    assert.equal(rejected.entries.filter(e=>e.taskId===job.taskId && e.action==='tool_result').length,
+      script.length-1);
+    if (script.length===3) assert.equal(calls.at(-1).body.tools,undefined);
+    current = rejected.revision;
+  }
+  const unchanged = await command('vroom','tools',id);
+  for(const field of ['tools','catalogReads','toolSearch']) assert.deepEqual(unchanged[field],setting[field]);
+
+  // A newly created Vroom can discover and use a read before anyone
+  // saves a tool. The search must leave its private selection empty.
+  const fresh = await command('vroom','create','First catalog question');
+  const empty = await post('vroom.read',{id:fresh.id,toolSetting:true});
+  assert.equal(empty.revision,1);
+  assert.deepEqual(empty.tools,[]);
+  assert.equal(empty.catalogReads,undefined);
+  assert.ok(empty.toolSearch.names.includes('find'));
+  const first = await post('vroom.generate',{...consent(empty.revision),id:fresh.id,
+    toolSearchDigest:empty.toolSearch.digest});
+  const offset = calls.length;
+  replies.push(discover,read,text(answer));
+  const completed = await post('vroom.run',{id:fresh.id,taskId:first.taskId});
+  assert.equal(completed.tasks.find(t=>t.id===first.taskId).status,'completed');
+  assert.equal(completed.entries.at(-1).message,answer);
+  hidden(completed);
+  const requests = calls.slice(offset).map(r=>r.body);
+  assert.deepEqual(requests.map(body=>body.tools),[initial.tools,expanded.tools,undefined]);
+  assert.deepEqual(requests[1].messages.at(-1),result);
+  assert.equal(JSON.parse(requests[2].messages.at(-1).content)[0].title,'Depot directory');
+  for (const body of requests) assert.ok(!JSON.stringify(body).includes(empty.toolSearch.digest));
+  const reopened = await command('vroom','tools',fresh.id);
+  assert.deepEqual(reopened.tools,[]);
+  assert.equal(reopened.catalogReads,undefined);
+  assert.deepEqual(reopened.toolSearch,empty.toolSearch);
+  const prompt = 'Check the remaining approved services after release.';
+  const held = await post('vroom.generate',{...consent(completed.revision),id:fresh.id,
+    prompt,toolSearchDigest:reopened.toolSearch.digest,waitForRelease:true});
+  await post('vroom.write',{id:fresh.id,revision:held.revision,requestId:randomUUID(),
+    action:'release',taskId:held.taskId});
+  const sleeping = await post('vroom.read',{id:fresh.id});
+  const waiting = sleeping.tasks.find(t=>t.id===held.taskId);
+  assert.equal(waiting.status,'sleeping');
+  assert.equal(waiting.released,true);
+  assert.equal(sleeping.messageCount,completed.messageCount);
+  assert.ok(!JSON.stringify(sleeping.entries).includes(prompt));
+  hidden(sleeping);
+  console.log('Signed-in discovery and read in a fresh Vroom with no saved tools passed');
+  console.log('Signed-in prompt discovery, private offers, usage and replay passed');
+  return {revision:current,held,prompt,messageCount:completed.messageCount};
 }
 
 async function sequentialReads({turn,execute,post,calls,replies,command,revision,tools}) {
@@ -203,6 +369,12 @@ export async function exerciseModelTools({cli,home,session,user,peer,reviewer,se
     const denied = e=>e.code===1 && !e.stdout && !secrets.test(e.stderr);
     writeFileSync(plain,JSON.stringify(policy));
     const plainApproval = (await command('review','--policy',plain)).approvalDigest;
+    manifest.allowToolSearch = true;
+    for (const limit of [undefined,1]) {
+      manifest.maxToolCalls = limit;
+      writeFileSync(file,JSON.stringify(policy));
+      await assert.rejects(command('review'),denied);
+    }
     manifest.maxToolCalls = cap;
     writeFileSync(file,JSON.stringify(policy));
     env.HASHSTACK_POLICY_SHA256 = plainApproval;
@@ -228,6 +400,7 @@ export async function exerciseModelTools({cli,home,session,user,peer,reviewer,se
     const execute = (taskId,code=200)=>post('vroom.run',{id,taskId},code);
     const product = (await post('map.view')).products[0];
     assert.equal(product.providers.find(row=>row.name===provider).maxToolCalls,cap);
+    assert.equal(product.providers.find(row=>row.name===provider).allowToolSearch,true);
     await post('vroom.generate',turn(1,'No selection'),403);
     assert.deepEqual((await load(1,'timings')).result.details.loaded,['vroom_stats']);
     await post('vroom.generate',turn(2,'No eligible read'),403);
@@ -367,10 +540,12 @@ export async function exerciseModelTools({cli,home,session,user,peer,reviewer,se
     assert.equal(response.role,'tool');
     assert.deepEqual(JSON.parse(response.content),[]);
     hidden(completed);
+    const discovery = await discoverReads({turn,execute,post,calls,replies,command,
+      revision:completed.revision,tools:initial.body.tools,setting});
     // Revoke the owner's grant while the provider is composing its second
     // proposal. No second read or subsequent provider request can occur.
     const baseline = calls.length;
-    const guarded = await post('vroom.generate',{...turn(completed.revision,'Review service ownership.'),
+    const guarded = await post('vroom.generate',{...turn(discovery.revision,'Review service ownership.'),
       toolCallLimit:2});
     let revoked = false;
     replies.push(call('find',search),async ()=>{
@@ -387,6 +562,23 @@ export async function exerciseModelTools({cli,home,session,user,peer,reviewer,se
     assert.deepEqual(stopped.entries.filter(entry=>entry.taskId===guarded.taskId).map(entry=>entry.action),
       ['generate','claim','tool_intent','tool_result','fail']);
     console.log('Signed-in live owner revocation fenced the next catalog read');
+    // The release preceded revocation. A fresh CLI invocation must retire
+    // the stale turn without publishing it or starting inference.
+    const {held} = discovery;
+    const afterRevoke = calls.length;
+    const charged = (await post('vroom.stats')).usage;
+    const declined = await command('vroom','run',held.id,held.taskId);
+    const task = declined.tasks.find(t=>t.id===held.taskId);
+    assert.equal(task.status,'failed');
+    assert.equal(task.reason,'declined');
+    assert.equal(task.attempt,0);
+    assert.equal(declined.activeTasks,0);
+    assert.equal(declined.messageCount,discovery.messageCount);
+    assert.ok(!JSON.stringify(declined.entries).includes(discovery.prompt));
+    hidden(declined);
+    assert.deepEqual((await post('vroom.stats')).usage,charged);
+    assert.equal(calls.length,afterRevoke);
+    console.log('Held discovery declined after revocation without publishing or charging');
     hidden(await command('activity','--limit','500'));
     assert.equal(replies.length,0);
     console.log('Signed-in catalog tool call, closed second request, usage and replay passed');

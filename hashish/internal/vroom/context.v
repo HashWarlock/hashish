@@ -61,7 +61,7 @@ pub fn packet_with_attachments(graph Graph, room map[string]json2.Any, budget in
 // before fitting evidence, scanning the packet and computing its digest.
 pub fn packet_with_sources(graph Graph, room map[string]json2.Any, budget int, files []json2.Any,
 	tools []json2.Any) !json2.Any {
-	return source_packet(graph, room, budget, files, tools, '', 0)!
+	return source_packet(graph, room, budget, files, tools, '', 0, '')!
 }
 
 // A read can address catalog records outside the normal evidence cut.
@@ -76,11 +76,22 @@ pub fn read_packet_limit(graph Graph, room map[string]json2.Any, budget int, fil
 	if tools.len == 0 || !valid_digest(catalog_digest) || budget != 32768 || !contracts.read_budget(4, limit) {
 		return error('Expected selected catalog tools')
 	}
-	return source_packet(graph, room, budget / 2, files, tools, catalog_digest, limit)!
+	return source_packet(graph, room, budget / 2, files, tools, catalog_digest, limit, '')!
+}
+
+// Pin the authorized candidate set while exposing only the synthetic
+// search declaration to the first model request.
+pub fn discovery_packet(graph Graph, room map[string]json2.Any, budget int, files []json2.Any,
+	search json2.Any, catalog_digest string, limit int, search_digest string) !json2.Any {
+	if !valid_digest(catalog_digest) || !valid_digest(search_digest) || budget != 32768
+		|| limit < 2 || !contracts.read_budget(4, limit) || str_field(search.as_map(), 'name') != 'tool_search' {
+		return error('Invalid catalog search packet')
+	}
+	return source_packet(graph, room, budget / 2, files, [search], catalog_digest, limit, search_digest)!
 }
 
 fn source_packet(graph Graph, room map[string]json2.Any, budget int, files []json2.Any,
-	tools []json2.Any, catalog_digest string, limit int) !json2.Any {
+	tools []json2.Any, catalog_digest string, limit int, search_digest string) !json2.Any {
 	if budget < 2048 || budget > 65536 { return error('Expected a budget of 2048 to 65536 bytes') }
 	ids, stale := anchors(graph, room)!
 	entries := field(room, 'entries').as_array()
@@ -114,6 +125,7 @@ fn source_packet(graph Graph, room map[string]json2.Any, budget int, files []jso
 		out['toolMode'] = 'read'
 		out['catalogDigest'] = catalog_digest
 		if limit > 1 { out['toolCallLimit'] = limit }
+		if search_digest != '' { out['toolSearchDigest'] = search_digest }
 	}
 	if tools.len > 0 {
 		if tools.len > 32 { return error('Too many Vroom tools') }

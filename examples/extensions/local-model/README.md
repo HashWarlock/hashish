@@ -42,7 +42,7 @@ Follow the [per-prompt authorization steps](../../../docs/vroom/tool-search.md#a
 
 Only an explicit `context.toolMode` of `read` enables the offer. Without it, `context.modelTools` remains untrusted context. The worker accepts 1 to 32 unique declarations with an object input schema and a name matching `^[a-z][a-z0-9_-]{0,63}$`. It advertises these functions with parallel calls disabled. The model can answer directly or propose one call without accompanying text.
 
-The worker returns one protocol 1 `toolCall` proposal per request. The host authorizes and executes each read, then supplies the same declarations on the next request. Each result contains a unique `id` of up to 128 ASCII letters, digits, underscores or hyphens, the offered `name`, an `arguments` string encoding one JSON object within 4,096 UTF-8 bytes and up to 16,384 bytes of `output`.
+The worker returns at most one protocol 1 `toolCall` proposal per request. The host authorizes and executes each read, then repeats the declarations on the next request. Each result contains a unique `id` of up to 128 ASCII letters, digits, underscores or hyphens, the offered `name`, an `arguments` string encoding one JSON object within 4,096 UTF-8 bytes and up to 16,384 bytes of `output`.
 
 | Approved reads | First request | Later requests |
 | --- | --- | --- |
@@ -51,7 +51,15 @@ The worker returns one protocol 1 `toolCall` proposal per request. The host auth
 
 The worker replays each completed read as an assistant call followed by a tool message. It treats the output as untrusted evidence. The model may answer early. At the limit the worker sends no functions and requires a text completion. It rejects repeated IDs, mixed result formats and histories beyond the limit.
 
-The entire encoded read context must fit in 32,768 bytes, including all results. The worker removes `toolMode`, `modelTools`, `toolCallLimit`, `toolResult` and `toolResults` from the untrusted context message.
+The entire encoded read context must fit in 32,768 bytes, including all results. The worker removes `toolMode`, `modelTools`, `toolCallLimit`, `toolResult`, `toolResults` and `toolSearchDigest` from the untrusted context message.
+
+### Discover tools for one prompt
+
+To let the model search for tools, approve `allowToolSearch: true` in the worker manifest with `maxToolCalls` from 2 to 4. Use the same nonstreaming build. Review the eligible names in `hashish vroom tools <id>` before authorizing discovery. The review covers up to 31 catalog skills and is independent of the branch’s saved tools.
+
+For a generation request, set `includeTools`, `allowToolCalls` and `allowToolSearch` to `true`. Copy the current `toolSearch.digest` into `toolSearchDigest` and set `toolCallLimit` from 2 through the approved maximum. A two-call budget allows one search and one read. The model can also answer early.
+
+The provider initially sees only `tool_search`. Its query must be nonblank, single-line text up to 500 UTF-8 bytes. An optional integer `limit` selects one to eight matches and defaults to eight. Vroom returns plain text and appends the matched declarations to the next offer. A miss still consumes a call. The provider receives no review digest, candidate list or search control object. Discovery leaves the saved branch selection unchanged.
 
 ### Offer two models on one worker
 

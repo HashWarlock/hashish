@@ -166,11 +166,12 @@ class RoomProviderMenu {
   // The same signed-in list drives the dashboard and Ask model. Labels
   // are for display only. Never split opaque IDs on slashes or colons.
   static choices(providers) {
-    return (providers || []).flatMap(({name:provider,description,modelIds,thinkingLevels,maxToolCalls})=>{
+    return (providers || []).flatMap(({name:provider,description,modelIds,thinkingLevels,maxToolCalls,allowToolSearch})=>{
       // Capabilities describe the reviewed provider. Never copy them into
       // a saved provider setting or the request itself.
       const row={provider,description};
       if (Number.isInteger(maxToolCalls) && maxToolCalls>=1 && maxToolCalls<=4) row.maxToolCalls=maxToolCalls;
+      if (allowToolSearch===true && row.maxToolCalls>=2) row.allowToolSearch=true;
       if (thinkingLevels===undefined) {
         if (modelIds===undefined) return [row];
         return Array.isArray(modelIds) ? modelIds.map(modelId=>({...row,modelId})) : [];
@@ -268,6 +269,14 @@ class RoomProviderMenu {
         result.revision<1 || !Array.isArray(result.tools) || result.tools.length>32 ||
         result.tools.some(t=>!t || typeof t.name!=='string' || !t.name)) throw Error();
     return result.tools.map(t=>t.name);
+  }
+  static searchOffer(result,scope) {
+    this.toolNames(result,scope);
+    const {names,digest}=result.toolSearch || {};
+    if (!Array.isArray(names) || !names.length || names.length>31 || new Set(names).size!==names.length ||
+        names.some(n=>typeof n!=='string' || n==='tool_search' || !/^[a-z][a-z0-9_-]{0,63}$/.test(n)) ||
+        typeof digest!=='string' || !/^sha256:[0-9a-f]{64}$/.test(digest)) throw Error();
+    return {names,digest};
   }
   async saveTools(view,{scope,action,query}) {
     const args={id:scope.id,requestId:crypto.randomUUID(),revision:scope.revision,

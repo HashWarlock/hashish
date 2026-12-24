@@ -261,3 +261,70 @@ fn test_sequential_reads_reject_invalid_controls_before_dispatch() ! {
 		}
 	}
 }
+
+const search_declaration = '{"name":"tool_search","description":"Find a catalog tool","inputSchema":{"type":"object","properties":{"limit":{"type":"integer","minimum":1,"maximum":8},"query":{"type":"string","minLength":1,"maxLength":500}},"required":["query"],"additionalProperties":false}}'
+
+fn test_prompt_discovery_hides_review_and_only_exposes_loaded_declarations() ! {
+	marker := 'sha256:' + 'a'.repeat(64)
+	initial := '{"toolSearchDigest":"' + marker + '","toolCallLimit":2,' +
+		first_context.replace(lookup, search_declaration)[1..]
+	if _ := request_for(read_prompt(initial)!, model, true) {
+		assert false
+	}
+	$if !local_model_tools ? {
+		if _ := provider_turn(initial, text_reply) {
+			assert false
+		}
+	} $else {
+		search := tool_reply.replace('lookup', 'tool_search').replace('call_1', 'search_1')
+		reply := provider_turn(initial, search)!
+		assert reply.contains('"name":"tool_search"') && !reply.contains(marker)
+		if _ := provider_turn(initial, tool_reply) {
+			assert false
+		}
+		loaded := continuation.replace('lookup', 'tool_search').replace('call_1', 'search_1')
+			.replace('approved evidence', 'Loaded a tool.')
+		expanded := initial.replace(search_declaration, search_declaration + ',' + lookup)
+		after := '{"toolResults":[' + loaded + '],' + expanded[1..]
+		final := after.replace(loaded, loaded + ',' + continuation)
+		for i, packet in [initial, after, final] {
+			request := request_for(read_prompt(packet)!, model, false)!
+			assert !request.data.contains(marker) && !request.data.contains('toolSearchDigest')
+			body := json2.decode[map[string]json2.Any](request.data, strict: true)!
+			messages := body['messages']!.as_array()
+			assert messages.len == 3 + 2 * i
+			assert messages[1].as_map()['content']! == json2.Any('{"untrustedContext":{"evidence":"existing"}}')
+			if i < 2 {
+				assert messages[0].as_map()['content']!.str().contains('Use tool_search')
+				assert body['parallel_tool_calls']! == json2.Any(false)
+				offers := body['tools']!.as_array()
+				assert offers.len == 1 + i
+				assert offers[0].as_map()['function']!.as_map()['name']! == json2.Any('tool_search')
+				if i == 0 {
+					assert !request.data.contains('lookup')
+				}
+				if i == 1 {
+					assert offers[1].as_map()['function']!.as_map()['name']! == json2.Any('lookup')
+					assert messages.last().as_map()['content']! == json2.Any('Loaded a tool.')
+				}
+			} else {
+				assert 'tools' !in body && 'parallel_tool_calls' !in body
+			}
+			assert provider_turn(packet, text_reply)!.contains('"text":"Answer"')
+		}
+		assert provider_turn(after, tool_reply)!.contains('"name":"lookup"')
+		if _ := provider_turn(final, search.replace('search_1', 'search_2')) {
+			assert false
+		}
+		empty := '{"toolResults":[' + loaded.replace('Loaded a tool.', 'No matching tools found.') + '],' + initial[1..]
+		assert provider_turn(empty, search.replace('search_1', 'search_2'))!.contains('"toolCall"')
+		for invalid in [expanded, initial.replace(marker, 'bad'),
+			initial.replace('"toolCallLimit":2,', ''), initial.replace('"toolMode":"read",', ''),
+			initial.replace('"toolMode":', '"toolSearch":{"names":["hidden"]},"toolMode":'),
+			initial.replace('"toolMode":', '"allowToolSearch":true,"toolMode":')] {
+			if _ := request_for(read_prompt(invalid)!, model, false) {
+				assert false
+			}
+		}
+	}
+}

@@ -18,6 +18,7 @@ pub:
 	context_window  int
 	max_polls       int
 	max_tool_calls  int
+	allow_tool_search bool
 	cancel_deferred bool
 	model_ids       []string
 	thinking_levels map[string][]string
@@ -115,6 +116,11 @@ pub fn registry(policy map[string]json2.Any, tools []string, chains []string) !m
 			}
 			calls = int(limit)
 		}
+		if value := data['allowToolSearch'] {
+			if value != json2.Any(true) || calls < 2 {
+				return error('Tool discovery requires an approved multi-read model')
+			}
+		}
 		mut cancel_deferred := false
 		if value := data['cancelDeferred'] {
 			if value !is bool || polls == 0 {
@@ -138,6 +144,7 @@ pub fn registry(policy map[string]json2.Any, tools []string, chains []string) !m
 			context_window: window
 			max_polls: polls
 			max_tool_calls: calls
+			allow_tool_search: 'allowToolSearch' in data
 			cancel_deferred: cancel_deferred
 			model_ids: ids
 			thinking_levels: levels

@@ -300,7 +300,12 @@ fn (h Harness) vroom_request(host Host, tool string, args map[string]json2.Any, 
 				at, tools := h.tool_setting(host, skills, id, 0)!
 				h.recheck_tool_access(host)!
 				mut setting := {'id': json2.Any(id), 'revision': at, 'tools': tools}
-				if tools.len > 0 && h.model_providers(host.actor).any('maxToolCalls' in it.as_map()) {
+				providers := h.model_providers(host.actor)
+				if providers.any('allowToolSearch' in it.as_map()) {
+					catalog := h.discovery_catalog(host.actor)
+					if catalog.tools.len > 0 { setting['toolSearch'] = catalog.review() }
+				}
+				if tools.len > 0 && providers.any('maxToolCalls' in it.as_map()) {
 					setting['catalogReads'] = tools.filter(h.can_offer_read(host.actor,
 						str_field(it.as_map(), 'name'))).map(field(it.as_map(), 'name'))
 				}

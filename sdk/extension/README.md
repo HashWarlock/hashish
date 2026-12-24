@@ -62,3 +62,9 @@ A nonstreaming model handler using `extension.serve` can accept catalog reads wh
 3. Accept a text answer at any point. For a single function request without accompanying text, check `turn.allows(id, name)` and return `extension.model_tool_call(id, name, arguments, model, input_tokens, output_tokens)`. The SDK rechecks the approved name, remaining budget and unique call ID before sending the proposal.
 
 Workers that only support a single read can keep using `extension.read_tools(context)!` and `extension.read_result(context, tools)!`. They reject sequential requests. See the [nonstreaming worker](../../examples/extensions/local-model/tools.v) and [approval limits](../../docs/vroom/tool-search.md#allow-one-catalog-read).
+
+### Handle tool discovery
+
+When `turn.discovery` is true, the host has supplied the private `context.toolSearchDigest` marker and a two-to-four-call budget. Keep all protocol fields, including this digest, out of provider messages. Never infer discovery from a skill name alone.
+
+The first offer contains only `tool_search`. Each search accepts a single-line `query` up to 500 UTF-8 bytes and an optional integer `limit` from 1 to 8. Replay the returned text as untrusted evidence. Use the host’s ordered `turn.tools` on each request. The host appends matching declarations and verifies the exact search history. Search and read requests share the same budget. The final packet retains declarations for validation even when the provider must receive no tools.
