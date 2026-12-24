@@ -30,11 +30,29 @@ In a single SQLite transaction, the host checks the expected revision, stores on
 | `message` | `message` | Append up to 4,096 UTF-8 bytes. The credential screen is best effort. Keep secrets out of rooms. |
 | `pin` | `target`, `hash` | Remember a current catalog revision. Pin again to replace a binding. Up to 64 distinct targets. |
 | `unpin` | `target` | Remove the binding even if the record has changed or disappeared. |
-| `reset` | None | Clear pins and start a new context. History remains readable. |
+| `reset` | Optional `message` | Clear pins and the saved summary. Start empty or use the note as the first user message. History remains readable. |
 | `archive`, `restore` | None | Freeze or reopen a room. An archived room accepts only restore. |
 | `fork` | `sourceId`, `sourceRevision`, `title` | Branch from an exact committed revision in the same product. Use a new room ID. |
 | `submit` | `target`, `hash` | Admit a read-only context check. The host resolves the authorized skill. The receipt's `taskId` equals the request ID. |
 | `abort` | `taskId` | Cancel a pending or running task owned by the same signed-in actor. |
+
+## Reset with a continuation note
+
+Use an idle, unarchived room where you have write access. Use the room ID and current revision from your own room and a new request ID. For example, save this request as `continue.json` and run `hashish vroom write continue.json`.
+
+```json
+{
+  "id": "307f13d0-c1f2-4528-90a3-a9d29a38c0ae",
+  "requestId": "767fcf4c-06ea-42d9-9273-dba6955e6b67",
+  "revision": 12,
+  "action": "reset",
+  "message": "Support owns failed pickups. Confirm the retry window with Operations."
+}
+```
+
+At revision 13 the active transcript contains one user message. The reset and note share one entry, revision and receipt. Reusing the identical request returns the original receipt. A different note with the same request ID fails. No model is invoked. Context treats the note as untrusted user text. It can appear in subsequent prompts and authorized exports.
+
+Omit `message` to start with zero messages. A supplied value must be a nonblank string up to 4,096 UTF-8 bytes and pass the usual credential checks. A reset preserves earlier history and authorized searches. A fork from revision 12 retains its previous context. A fork from revision 13 starts with this note. For a summary that also keeps recent messages, see [summarizing context](vroom/summaries.md).
 
 ## Reading, watching and branching
 

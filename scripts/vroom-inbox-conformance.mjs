@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { stripTypeScriptTypes } from 'node:module';
+import { captureIdleResets } from './vroom-idle-reset-reference.mjs';
 
 const [repo, mode] = process.argv.slice(2);
 if (!repo || !['--check', '--write'].includes(mode) || process.argv.length !== 4)
@@ -218,8 +219,14 @@ for (const status of ['queued','placed','done','unanswered']) {
 await admit({...again,requestId:'other'},[],{prior:{type:'write',status:'done'}});
 await admit({...input,entry:{kind:''},requestId:'used'},[],{prior:{type:'input',status:'done'}});
 const fixture = JSON.stringify({revision,cases,probes,picks,admissions})+'\n';
+const idle = await captureIdleResets(git,revision);
+const resetFixture = JSON.stringify(idle,null,2)+'\n';
+const resetUrl = new URL('../hashish/internal/durable/testdata/pi-idle-reset.json',import.meta.url);
+if (mode==='--write') writeFileSync(resetUrl,resetFixture);
+else assert.equal(readFileSync(resetUrl,'utf8')===resetFixture,true,'Pi idle reset comparison drift');
 const url = new URL('../hashish/internal/durable/testdata/pi-inbox.json',import.meta.url);
 if (mode==='--write') writeFileSync(url,fixture);
 else assert.equal(readFileSync(url,'utf8')===fixture,true,'Pi inbox comparison drift');
 console.log('Durable inbox:',cases.length,'traces,',changes,'changes,',placements,'placements,',settlements,
-  'settlements,',withdrawals,'withdrawals,',probes.length,'entry probes and',picks.length,'projections,',admissions.length,'admissions',mode);
+  'settlements,',withdrawals,'withdrawals,',probes.length,'entry probes and',picks.length,'projections,',admissions.length,'admissions,',
+  idle.scenarios.length,'idle traces,',idle.scenarios.flatMap(s=>s.steps).length,'live and historical views',mode);

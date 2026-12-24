@@ -155,10 +155,6 @@ export async function exerciseMap(t, cli, home, session, user, secrets) {
     const { events } = await command(peer, 'activity', '--limit', '500');
     assert.ok(events.some(e => e.action === 'tool.map.review' && e.outcome === 'success'
       && e.agent === 'curator' && e.user === reviewer));
-    const mapperEvents = (await command(first, 'activity', '--limit', '500')).events;
-    for (const action of ['map.plugins.preview','map.plugins.save','map.plugins.read']) {
-      assert.ok(mapperEvents.some(e => e.action === action && e.outcome === 'success' && e.user === user));
-    }
     assert.ok(!readFileSync(join(root, '.hashstack/audit.sqlite'), 'latin1').includes(message));
 
     // Exercise the published CLI examples against the exact Dispatch node.

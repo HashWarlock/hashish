@@ -166,6 +166,31 @@ fn test_only_local_committed_messages_and_model_replies_are_indexed() ! {
 	}
 }
 
+fn test_search_indexes_reset_messages_once_in_the_source_and_keeps_history() ! {
+	root := search_root()
+	defer { os.rmdir_all(root) or {} }
+	id := rand.uuid_v4()
+	room_edit(root, 'shop', id, 0, 'create', 'Session')!
+	room_edit(root, 'shop', id, 1, 'message', 'Earlier task')!
+	mut reset := edit(id, 2, 'reset')
+	reset['message'] = 'Continue deliveries'
+	durable.apply(root, 'shop', actor(), reset)!
+	cold := matches(search(root, 'shop', 'deliveries', '', 0, 20)!)
+	assert cold.len == 1
+	hit := cold[0].as_map()
+	assert str_field(hit, 'role') == 'user' && field(hit, 'revision').int() == 3
+	assert str_field(hit, 'snippet') == 'Continue deliveries'
+	mut fork := edit(rand.uuid_v4(), 0, 'fork')
+	fork['sourceId'] = id
+	fork['sourceRevision'] = 3
+	fork['title'] = 'Branch'
+	durable.apply(root, 'shop', actor(), fork)!
+	room_edit(root, 'shop', id, 3, 'reset', '')!
+	assert matches(search(root, 'shop', 'deliveries', '', 0, 20)!) == cold
+	assert matches(search(root, 'shop', 'deliveries', id, 3, 20)!).len == 0
+	assert matches(search(root, 'shop', 'earlier', id, 3, 20)!).len == 1
+}
+
 fn test_clips_unicode_snippets_near_product_match_and_ranks_before_limiting() ! {
 	root := search_root()
 	defer { os.rmdir_all(root) or {} }

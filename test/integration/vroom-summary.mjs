@@ -160,10 +160,81 @@ export async function exerciseVroomSummary({ root, command, first, peer, mapper,
   await mapper.post('vroom.read',{id:child,taskGraph:true,since:1},403);
   await mapper.post('vroom.read',{id:child,taskGraph:false},403);
   await mapper.post('vroom.context', { ...plan(task.revision), id: child }, 403);
+  const note = 'Move inbound inspection to quai Léon.';
+  const restart = revision => write('reset', revision, { id: child, message: note });
+  await mapper.post('vroom.write', restart(task.revision), 403);
   const abort = await mapper.post('vroom.write', write('abort', task.revision, { id: child, taskId: task.taskId }));
   assert.deepEqual((await command(first,'vroom','tasks',child)).nodes,[]);
-  const archived = await mapper.post('vroom.write', write('archive', abort.revision, { id: child }));
+
+  // An idle fork still has a reviewed summary, inherited messages and a pin.
+  // Reject invalid continuations before any of those projections can change.
+  const pinned = await mapper.post('vroom.write', write('pin', abort.revision, { id: child, ...pin }));
+  const resume = restart(pinned.revision);
+  const prior = await curator.post('vroom.read', { id: child });
+  assert.deepEqual(prior.pins, [pin]);
+  assert.equal(prior.compactedThrough, 2);
+  assert.equal(prior.messageCount, 3);
+  writeFileSync(path, JSON.stringify(resume));
+  await assert.rejects(command(reader, 'vroom', 'write', path), e => denied(e) && !e.stderr.includes(note));
+  for (const change of [{ message: '' }, { message: ' \n\t' }, { message: null }, { message: 1 },
+    { message: credential }, { message: 'é'.repeat(2048) + 'x' }, { message: 'a\u0000b' },
+    { role: 'assistant' }, { revision: abort.revision }]) {
+    const rejection = await mapper.post('vroom.write', { ...restart(pinned.revision), ...change }, 403);
+    assert.ok(!JSON.stringify(rejection).includes(credential));
+  }
+  assert.deepEqual(await curator.post('vroom.read', { id: child }), prior);
+
+  // One reset event starts ordinal 1. Replaying the receipt from a fresh
+  // process cannot add a second message or move the reset boundary.
+  const resumed = await mapper.post('vroom.write', resume);
+  assert.equal(resumed.revision, pinned.revision + 1);
+  assert.deepEqual(await command(first, 'vroom', 'write', path), resumed);
+  await curator.post('vroom.write', resume, 403);
+  await mapper.post('vroom.write', { ...resume, message: 'Changed continuation' }, 403);
+  await mapper.post('vroom.write', restart(pinned.revision), 403);
+  const boundary = resumed.revision;
+  const reopened = await command(peer, 'vroom', 'show', child);
+  assert.equal(reopened.revision, boundary);
+  assert.equal(reopened.resetRevision, boundary);
+  assert.equal(reopened.messageCount, 1);
+  assert.deepEqual(reopened.pins, []);
+  assert.equal(reopened.compactedThrough, undefined);
+  assert.deepEqual(reopened.entries.slice(0, -1), prior.entries);
+  const event = reopened.entries.at(-1);
+  assert.deepEqual([event.action, event.message, event.revision], ['reset', note, boundary]);
+  assert.deepEqual((await mapper.post('vroom.read', { id: child, since: pinned.revision })).entries, [event]);
+  const active = { id: 1, sourceId: child, revision: boundary, role: 'user', message: note };
+  assert.deepEqual(await entries(child, boundary), [active]);
+  assert.deepEqual(await entries(child, pinned.revision), originals.slice(0, 3));
+  const fresh = await mapper.post('vroom.context', { id: child, revision: boundary });
+  assert.equal(fresh.contextSummary, undefined);
+  assert.equal(fresh.omittedEntries, 0);
+  assert.deepEqual(fresh.entries, [{ message: note, role: 'user', trust: 'untrusted', revision: boundary, at: event.at }]);
+  const hits = (await curator.post('vroom.read', { id: child, query: 'inbound inspection' })).hits;
+  assert.deepEqual(hits.map(h => [h.role, h.revision, h.snippet]), [['user', boundary, note]]);
+  const uri = 'vroom://dispatch/' + child + '/entry/' + boundary;
+  const handoff = await mapper.post('vroom.handoff', { id: child, revision: boundary,
+    objective: 'Confirm the inspection location.', stage: 'verify', template: 'review', references: [uri] });
+  assert.deepEqual(handoff.references.map(r => [r.uri, r.trust, r.text]), [[uri, 'untrusted', note]]);
+
+  const follow = await curator.post('vroom.write', write('message', boundary, { id: child, message: latest }));
+  assert.deepEqual(await mapper.post('vroom.write', resume), resumed);
+  const review = await mapper.post('vroom.context', { ...plan(follow.revision), id: child });
+  assertPlanHash(review);
+  assert.deepEqual([review.total, review.previousThrough, review.previousSummary], [2, 0, '']);
+  assert.deepEqual(review.entries, [active]);
+  const cleared = await mapper.post('vroom.write', write('reset', follow.revision, { id: child }));
+  assert.deepEqual(await entries(child, cleared.revision), []);
+  assert.deepEqual((await curator.post('vroom.context', { id: child, revision: cleared.revision })).entries, []);
+  const download = await curator.post('vroom.read', { id: child, exportRevision: boundary });
+  assert.equal(download.entries, 1);
+  const records = download.jsonl.trimEnd().split('\n').map(line => JSON.parse(line));
+  assert.equal(records.length, 2);
+  assert.deepEqual(records[1].writes[0].value.data, { role: 'user', text: note });
+  for (const text of [...messages, message, latest, pin.hash]) assert.ok(!download.jsonl.includes(text));
+  const archived = await mapper.post('vroom.write', write('archive', cleared.revision, { id: child }));
   await mapper.post('vroom.context', { ...plan(archived.revision), id: child }, 403);
+  await mapper.post('vroom.write', restart(archived.revision), 403);
   const after = await mapper.post('vroom.stats');
   assert.deepEqual(after.usage, before.usage);
   for (const action of ['vroom.compact', 'vroom.plan_summary']) {
@@ -171,7 +242,7 @@ export async function exerciseVroomSummary({ root, command, first, peer, mapper,
     assert.ok(measured?.success >= 2 && measured.failure >= 1, action);
   }
   const audit = readFileSync(join(root, '.hashstack/audit.sqlite'), 'latin1');
-  for (const text of [message, replacement, credential]) {
+  for (const text of [message, replacement, credential, 'Move inbound inspection']) {
     assert.ok(!JSON.stringify(after).includes(text));
     assert.ok(!audit.includes(text));
   }

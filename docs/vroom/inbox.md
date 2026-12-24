@@ -49,6 +49,14 @@ A host must look up request IDs within the correct product, account and conversa
 - At a boundary, writes precede user inputs. A head pointing before the current range becomes stale, including when a write earlier in the same plan advanced that range. A reset promotes `postTools` to `final`. Follow-ups wait for a final boundary. Steering and follow-up modes each select `one-at-a-time` or `all`. Selected inputs retain their combined submission order.
 - `withdraw_aborted_inputs()` preserves writes and inputs marked `onAbort: "keep"`. `withdraw_queued_inputs(reason)` preserves writes alone. Both return settlements in reverse removal order and detached withdrawals in submission order. `remove(id)` handles an explicit withdrawal, with settlement left to the caller.
 
+## Reset an idle conversation
+
+Use the `reset` action without `message` to start with an empty context. Include a nonblank `message` to carry one instruction into the new context. A reset and its optional first user message share a single revision. For example, a reset with `"message": "Review the release checklist"` at revision 4 makes that text the first message in revision 5. Earlier revisions still show the original conversation. A later reset starts a new message sequence.
+
+The [reference runner](../../scripts/vroom-idle-reset-reference.mjs) exercises Pi’s `ConversationImpl.reset` and `context` through `Submissions`, `SessionImpl` and `MemoryStorage`. It loads the conversation class and live document definition from pinned source excerpts. The clock is controlled, the scheduler resume callback is counted and an attempt to start generation fails the comparison. The [fixture](../../hashish/internal/durable/testdata/pi-idle-reset.json) contains three independent conversations with five plain resets, four handoffs and five ordinary messages.
+
+The [V replay](../../hashish/internal/durable/idle_reset_test.v) checks the active context and ascending transcript after each write. It then reopens all 14 revisions and checks them again. Pi allocates record IDs across several tables, so the comparison maps each entry to its Vroom revision. It checks the reset boundary, originating action, user role, message order and text, including multiline Unicode. IDs and wall-clock times are local to each runtime. The cases cover idle conversations with no pending work. A busy Vroom must finish its active tasks before a reset.
+
 ## Verification and scope
 
 Use Node 24 and the local Pi repository containing the pin. Run from the Hashish repository root.
@@ -56,12 +64,13 @@ Use Node 24 and the local Pi repository containing the pin. Run from the Hashish
 ```sh
 node --disable-warning=ExperimentalWarning scripts/vroom-inbox-conformance.mjs ../pi --check
 .tools/v/v -cc gcc hashish/internal/durable/inbox_test.v
+.tools/v/v -cc gcc hashish/internal/durable/idle_reset_test.v
 HASHISH_INBOX_BENCH=1 .tools/v/v -cc gcc hashish/internal/durable/inbox_test.v
 ```
 
 The [comparison](../../scripts/vroom-inbox-conformance.mjs) loads the pinned Durable and Chord Git objects. It uses the original queue functions, entry tokens, document definitions, JSON copier and admission function. A synthetic transaction allocates entry IDs, resolves self heads, records placements and settlements, and captures run arguments. The [V tests](../../hashish/internal/durable/inbox_test.v) compare 44 traces with 96 changes, 253 placements, 53 settlements and 15 withdrawals. They cover 32 entry predicates, four input projections and 78 admission cases including 11 rejections. An additional V test restores a serialized queue, applies a reset and checks [context reconstruction](context-range.md) across a continuation.
 
-V limits the queue to 4,096 items and positive safe integer IDs. It bounds each snapshot and submission to 8 MiB of UTF-8 keys and strings, 524,288 JSON values and depth 32. Unknown queue fields and malformed policies fail before placement. Numeric heads must point to an older entry. Use `"self"` to start a range at the new entry. Model block contents, task ownership and attribution, entry visibility and cross-record references require the host. The comparison excludes session I/O, notification delivery, telemetry propagation, waiters, provider execution and recovery from a live process crash.
+V limits the queue to 4,096 items and positive safe integer IDs. It bounds each snapshot and submission to 8 MiB of UTF-8 keys and strings, 524,288 JSON values and depth 32. Unknown queue fields and malformed policies fail before placement. Numeric heads must point to an older entry. Use `"self"` to start a range at the new entry. Model block contents, task ownership and attribution, entry visibility and cross-record references require the host. The synthetic queue comparison excludes session I/O. Neither comparison covers notification delivery, telemetry propagation, waiters, provider execution or recovery from a live process crash.
 
 The optional benchmark projects a final boundary over 256 prepared items with both queue modes set to `all`. It places 192 user inputs and 32 writes, and settles 32 stale writes. Each of 100 samples after ten warmups times selection, projection and copying. Setup, authorization, persistence and scheduler work are outside the timer.
 

@@ -54,7 +54,7 @@ pub fn packet(graph Graph, room map[string]json2.Any, budget int) !json2.Any {
 	reset := field(room, 'resetRevision').int()
 	for item in entries {
 		entry := item.as_map()
-		if contracts.vroom_message(str_field(entry, 'action'), field(entry, 'inherited').bool(),
+		if contracts.vroom_message(str_field(entry, 'action'), str_field(entry, 'message') != '', field(entry, 'inherited').bool(),
 			reset, field(entry, 'revision').int()) {
 			messages << item
 		}

@@ -17,3 +17,12 @@ pub fn composer_key(enter bool, ctrl bool, meta bool, shift bool, alt bool, repe
 	if repeated { return 1 }
 	return 2
 }
+
+// The browser measures UTF-8 after trimming. Distinguish an empty optional
+// field from a note containing only spaces, which must not clear context.
+// 0 rejects input, 1 omits the field, 2 submits the trimmed text.
+pub fn composer_input(optional bool, supplied bool, bytes int) int {
+	if !supplied && optional && bytes == 0 { return 1 }
+	if !supplied || bytes < 1 || bytes > 4096 { return 0 }
+	return 2
+}

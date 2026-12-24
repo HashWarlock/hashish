@@ -33,6 +33,12 @@ In the conversation, **Enter** inserts a newline. **Ctrl + Enter** or **⌘ + En
 
 New replies follow the end of the conversation until you scroll up. A new answer can arrive while you read an earlier page or a search result. Select **Scroll to the end** to return to the latest entries and resume following. Use **Load earlier entries** and **Load later entries** for adjacent history. These controls keep the first visible message in place when the page grows. Reading positions within a page last for the current view. The separate unread indicator persists between sessions.
 
+## Start a new context
+
+In an idle Vroom, open **Manage** and choose **Reset context**. Write an optional **Continuation note** with the next decision, owner or open question. Choose **Reset context** to confirm. The note becomes the first user message and is shared with product readers. Leave it empty to start fresh. No model runs.
+
+Both choices clear pinned records and the saved summary from the active context. Earlier messages remain in the transcript and search. Keep secrets out of the note. See [command examples and limits](../durable.md#reset-with-a-continuation-note).
+
 ## Room status
 
 The room list, product map and dashboard show **Failed**, **Working** or **Unread**, in that order of priority. A new viewer starts without a badge. Once you have seen a final answer, another answer in the same room shows as unread until you view it. Open the conversation and scroll the latest answer into view. The tab must be visible and focused. Search results, background tabs, partial output and the message browser leave your position unchanged.

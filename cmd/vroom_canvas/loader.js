@@ -16,7 +16,7 @@ globalThis.VroomPanes = (() => {
     'map_initial','map_bound','map_world','map_scale','map_origin','map_fit',
     'map_side','map_reach','map_drag','map_nudge','map_panel','map_gesture',
     'watch_answer','merge_answer','transcript_scroll','transcript_end',
-    'key_available','composer_key','active_theme','pane_theme','next_theme']) {
+    'key_available','composer_key','composer_input','active_theme','pane_theme','next_theme']) {
     if (typeof v[name] !== 'function') throw Error('Incomplete Vroom pane engine');
     api[name]=v[name];
   }

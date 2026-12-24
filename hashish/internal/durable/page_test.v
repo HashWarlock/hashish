@@ -211,6 +211,76 @@ fn assert_page_export(bytes string, messages []string, assistants int) ! {
 	}
 }
 
+fn test_continuation_is_one_historical_user_message_across_resets_and_forks() ! {
+	root := os.join_path(os.temp_dir(), 'page-' + rand.uuid_v4())
+	defer { os.rmdir_all(root) or {} }
+	id := page_room(root, '', 0)!
+	note := 'Continue with the Friday release.\nCheck café orders 📦.'
+	page_edit(root, id, 1, 'message', {'message': json2.Any('Earlier discussion')})!
+	page_edit(root, id, 2, 'reset', {'message': json2.Any(note)})!
+	page_edit(root, id, 3, 'message', {'message': json2.Any('Next step')})!
+	page_edit(root, id, 4, 'reset', {})!
+	assert reference_text(root, 'shop', id, 'entry', 3)! == note
+	if _ := reference_text(root, 'shop', id, 'entry', 5) { assert false }
+	for rev, expected in {
+		'2': ['Earlier discussion']
+		'3': [note]
+		'4': [note, 'Next step']
+		'5': []string{}
+	} {
+		cut := rev.int()
+		child := page_room(root, id, cut)!
+		forked := read(root, 'shop', child)!.as_map()
+		active := read_context(root, 'shop', child, 32768)!.as_map()
+		old := read_context_at(root, 'shop', id, cut, 32768)!.as_map()
+		for view in [forked, active, old] {
+			assert field(view, 'messageCount').int() == expected.len
+			assert field(view, 'entries').as_array().filter('message' in it.as_map()).map(str_field(it.as_map(),
+				'message')) == expected
+		}
+		bytes := str_field(export_transcript(root, 'shop', id, cut)!.as_map(), 'jsonl')
+		assert_page_export(bytes, expected, 0)!
+		assert str_field(export_transcript(root, 'shop', child, 1)!.as_map(), 'jsonl') == bytes
+		if cut !in [3, 4] { continue }
+		first := transcript_page(root, 'shop', child, {
+			'limit': json2.Any(1)
+			'order': json2.Any('ascending')
+		})!.as_map()
+		assert field(first, 'more').bool() == (cut == 4)
+		row := field(first, 'items').as_array()[0].as_map()
+		assert field(row, 'id').int() == 1 && field(row, 'revision').int() == 3
+		assert str_field(row, 'sourceId') == id && str_field(row, 'role') == 'user'
+		assert str_field(row, 'message') == note
+		page_edit(root, child, 1, 'reset', {'message': json2.Any('Child only')})!
+		grandchild := page_room(root, child, 2)!
+		assert_page_export(str_field(export_transcript(root, 'shop', grandchild, 1)!.as_map(),
+			'jsonl'), ['Child only'], 0)!
+	}
+}
+
+fn test_continuation_index_cannot_be_redirected_to_another_message() ! {
+	root := os.join_path(os.temp_dir(), 'page-' + rand.uuid_v4())
+	defer { os.rmdir_all(root) or {} }
+	id := page_room(root, '', 0)!
+	page_edit(root, id, 1, 'message', {'message': json2.Any('Previous')})!
+	page_edit(root, id, 2, 'reset', {'message': json2.Any('Continuation')})!
+	page_edit(root, id, 3, 'message', {'message': json2.Any('Later')})!
+	for offset, pointer in [2, 4] {
+		mut summary := checked_summary(chord.select_docs(root, 'shop', id, ['summary'])!, 'shop')!
+		summary['revision'] = 5 + offset
+		chord.commit(root, 'shop', id, 4 + offset, rand.uuid_v4(), sha(pointer.str()), {
+			'summary':   json2.Any(summary)
+			'message-1': json2.Any(pointer)
+		}, [])!
+		if _ := transcript_page(root, 'shop', id, {
+			'limit': json2.Any(1)
+			'order': json2.Any('ascending')
+		}) { assert false, 'An unrelated message replaced the continuation' }
+		if _ := read_context(root, 'shop', id, 32768) { assert false }
+		if _ := export_transcript(root, 'shop', id, 5 + offset) { assert false }
+	}
+}
+
 fn test_transcript_export_requires_existing_product_room_and_explicit_cut() ! {
 	root := os.join_path(os.temp_dir(), 'page-' + rand.uuid_v4())
 	defer { os.rmdir_all(root) or {} }

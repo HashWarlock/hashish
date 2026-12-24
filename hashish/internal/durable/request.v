@@ -80,7 +80,8 @@ fn validate(args map[string]json2.Any, operation string) !int {
 		'remove_file' { ['path'] }
 		'pin' { ['target', 'hash'] }
 		'unpin' { ['target'] }
-		'archive', 'restore', 'reset' { []string{} }
+		'reset' { if 'message' in args { ['message'] } else { []string{} } }
+		'archive', 'restore' { []string{} }
 		'submit' { ['skill', 'target', 'hash'] }
 		'generate' {
 			mut names := ['provider', 'prompt', 'contextDigest', 'policyDigest']

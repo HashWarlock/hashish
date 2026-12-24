@@ -7,7 +7,17 @@ const entryAddress = (room,entry) => roomAddress(entry.inherited ?
   {product:room.product,id:entry.sourceId} : room) + '/entry/' + entry.revision;
 const recordAddress = (room,hash) => roomAddress(room) + '/record/' + hash.slice(7);
 const fileAddress = (room,path) => roomAddress(room) + '/file/' + room.revision + '/' + path;
-const turn = entry => ['message','generate','respond'].includes(entry.action);
+const turn = entry => ['message','generate','respond'].includes(entry.action) ||
+  (entry.action === 'reset' && typeof entry.message === 'string' && entry.message.length > 0);
+function composerText(input,optional=false) {
+  const text = input.value.trim();
+  const bytes = new TextEncoder().encode(text).length;
+  switch (globalThis.VroomPanes.composer_input(optional,input.value.length > 0,bytes)) {
+    case 1: return '';
+    case 2: return text;
+    default: return null;
+  }
+}
 // A checkpoint advances the room revision but does not occupy a transcript
 // row. Search, paging and display must all count the same visible entries.
 const timelineEntries = room => room.entries.filter(entry => entry.action !== 'preview');
@@ -2059,12 +2069,41 @@ class Vrooms {
 
   confirm(action) {
     const [name,text] = {
-      reset:['Reset context','Keep the transcript, clear pinned records and start a new context after this point.'],
+      reset:['Reset context','Keep the transcript. Clear pinned records and the saved summary. Earlier messages stay out of the new context.'],
       archive:['Archive Vroom','Keep this conversation available to read. Restore the Vroom to post more messages.'],
       restore:['Restore Vroom','Return the conversation to the active Vrooms for this product.'],
     }[action];
-    modal(name,node('div','stack',node('strong','',this.current.title),node('p','',text),
-      button(name,() => this.write(product,action),'primary')));
+    const room = this.current, p = product, revision = room.revision;
+    const content = node('div','stack',node('strong','',room.title),node('p','',text));
+    let note;
+    if (action === 'reset') {
+      note = node('textarea');
+      note.id = 'continuation-note';
+      note.maxLength = 4096;
+      note.rows = 3;
+      note.placeholder = 'What should the next conversation start with?';
+      const label = node('label','','Continuation note (optional)');
+      label.htmlFor = note.id;
+      const hint = muted('Shared with product readers as the first message. Leave empty to start fresh. Limit 4,096 bytes.');
+      hint.id = 'continuation-help';
+      note.setAttribute('aria-describedby',hint.id);
+      content.append(label,note,hint);
+    }
+    content.append(button(name,() => {
+      if (product !== p || this.current?.id !== room.id || this.current.revision !== revision) {
+        $('#problem').textContent = 'The Vroom changed. Reopen it and review the latest activity.';
+        return;
+      }
+      const message = note ? composerText(note,true) : '';
+      if (message === null) {
+        $('#problem').textContent = 'Enter a note of 1 to 4,096 bytes or clear the field.';
+        note.focus();
+        return;
+      }
+      this.write(p,action,message ? {message} : {});
+    },'primary'));
+    modal(name,content);
+    note?.focus();
   }
 
   async write(p,action,fields={}) {
@@ -2658,6 +2697,7 @@ class Vrooms {
             muted('Untrusted model output'));
         } else {
           post.append(byline(entry.actor,entry.at));
+          if (entry.action === 'reset') post.append(muted('Started a new context with this note'));
           if (entry.action === 'generate') {
             post.classList.add('room-generation');
             post.append(muted('Prompt to ' + entry.provider));
@@ -2780,8 +2820,8 @@ class Vrooms {
     }
     form.onsubmit = e => {
       e.preventDefault();
-      const text = prompt.value.trim();
-      if (!text || new TextEncoder().encode(text).length > 4096) {
+      const text = composerText(prompt);
+      if (!text) {
         $('#problem').textContent = 'Enter a prompt of 1 to 4,096 bytes.';
         return;
       }
@@ -2820,8 +2860,8 @@ class Vrooms {
     };
     form.onsubmit = e => {
       e.preventDefault();
-      const message = input.value.trim();
-      if (!message || new TextEncoder().encode(message).length > 4096) {
+      const message = composerText(input);
+      if (!message) {
         tell('Enter a message of 1 to 4,096 bytes.',true);
         return;
       }

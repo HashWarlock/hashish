@@ -42,13 +42,35 @@ pub fn vroom_granted(tool string, view bool, read bool, write bool, packet bool,
 	return tool == 'vroom.context' || tool == 'vroom.handoff' || ((tool == 'vroom.run' || tool == 'vroom.generate') && write)
 }
 
-pub fn vroom_message(action string, inherited bool, reset int, revision int) bool
+// A reset can itself carry the first user message. A fork can inherit
+// that marker from its frozen parent only until its own first reset.
+pub fn vroom_message(action string, has_text bool, inherited bool, reset int, revision int) bool
 	ensures
-		result == ((action == 'message' || action == 'generate' || action == 'respond') && revision > 0 && reset >= 0 &&
-			(reset == 0 || (!inherited && revision > reset)))
+		result == (has_text && revision > 0 && reset >= 0 &&
+			(((action == 'message' || action == 'generate' || action == 'respond')
+				&& (reset == 0 || (!inherited && revision > reset)))
+			|| (action == 'reset' && ((inherited && reset == 0) || (!inherited && revision == reset)))))
 {
-	if (action != 'message' && action != 'generate' && action != 'respond') || revision <= 0 || reset < 0 { return false }
+	if !has_text || revision <= 0 || reset < 0 { return false }
+	if action == 'reset' {
+		if inherited { return reset == 0 }
+		return revision == reset
+	}
+	if action != 'message' && action != 'generate' && action != 'respond' { return false }
 	return reset == 0 || (!inherited && revision > reset)
+}
+
+// No other ordinal can point to the reset, and a newer message cannot
+// replace a continuation at ordinal one.
+pub fn vroom_message_index(ordinal int, revision int, reset int, continuation bool) bool
+	ensures
+		result == (ordinal > 0 && reset >= 0 && (!continuation || reset > 0) &&
+			((continuation && ordinal == 1 && revision == reset)
+				|| ((!continuation || ordinal > 1) && revision > reset)))
+{
+	if ordinal <= 0 || reset < 0 || (continuation && reset == 0) { return false }
+	if continuation && ordinal == 1 { return revision == reset }
+	return revision > reset
 }
 
 pub fn vroom_anchor(found bool, matching bool, product bool, pinned bool) bool

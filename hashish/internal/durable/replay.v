@@ -17,6 +17,7 @@ fn public_summary(snapshot chord.Snapshot, product string) !map[string]json2.Any
 	summary.delete('activeTaskIds')
 	summary.delete('independentAt')
 	summary.delete('summaryDigest')
+	summary.delete('hasResetMessage')
 	return summary
 }
 
@@ -41,6 +42,10 @@ fn committed_entry(docs map[string]json2.Any, revision int) !map[string]json2.An
 	item := docs[key] or { return error('Missing Vroom entry') }
 	entry := item.as_map()
 	if number(field(entry, 'revision'))! != revision { return error('Unexpected Vroom revision') }
+	if str_field(entry, 'action') == 'reset' && 'message' in entry
+		&& !text_ok(str_field(entry, 'message'), 4096, true) {
+		return error('Invalid Vroom continuation')
+	}
 	return entry
 }
 
@@ -55,7 +60,8 @@ fn inherited(root string, product string, summary map[string]json2.Any, depth in
 	parent := checked_summary(snapshot, product)!
 	reset := number(field(parent, 'resetRevision'))!
 	mut entries := if reset == 0 { inherited(root, product, parent, depth + 1)! } else { []json2.Any{} }
-	for offset in reset .. snapshot.revision {
+	start := reset - int('hasResetMessage' in parent)
+	for offset in start .. snapshot.revision {
 		mut entry := committed_entry(snapshot.docs, offset + 1)!.clone()
 		entry['inherited'] = true
 		entry['sourceId'] = source

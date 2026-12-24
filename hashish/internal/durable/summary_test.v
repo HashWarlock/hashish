@@ -90,6 +90,26 @@ fn test_summary_rechecks_access_guards_the_revision_and_replays_only_exact_write
 	assert field(read_context(root, 'shop', id, 32768)!.as_map(), 'entries').as_array().len == 2
 }
 
+fn test_reset_note_replaces_a_summary_and_can_be_summarized_later() ! {
+	root := os.join_path(os.temp_dir(), 'summary-' + rand.uuid_v4())
+	defer { os.rmdir_all(root) or {} }
+	id := review_room(root)!
+	compact(root, 'shop', review_author, review_proposal(root, id, 5)!, fn () ! {})!
+	review_edit(root, id, 6, 'reset', {'message': json2.Any('Continue at checkout')})!
+	cleared := read_context(root, 'shop', id, 32768)!.as_map()
+	assert 'contextSummary' !in cleared && !encode(cleared).contains('Boundary note')
+	assert field(cleared, 'omittedEntries').int() == 0
+	assert 'contextSummary' in read_context_at(root, 'shop', id, 6, 32768)!.as_map()
+	review_edit(root, id, 7, 'message', {'message': json2.Any('Verify the change')})!
+	plan := summary_plan(root, 'shop', id, 8, 1)!.as_map()
+	assert field(plan, 'previousThrough').int() == 0 && field(plan, 'through').int() == 1
+	assert str_field(field(plan, 'entries').as_array()[0].as_map(), 'message') == 'Continue at checkout'
+	compact(root, 'shop', review_author, review_proposal(root, id, 8)!, fn () ! {})!
+	after := read_context(root, 'shop', id, 32768)!.as_map()
+	assert field(after, 'omittedEntries').int() == 1 && !encode(after).contains('Continue at checkout')
+	assert str_field(field(after, 'entries').as_array()[0].as_map(), 'message') == 'Verify the change'
+}
+
 fn test_summary_marker_loss_prevents_silent_history_reintroduction() ! {
 	root := os.join_path(os.temp_dir(), 'summary-' + rand.uuid_v4())
 	defer { os.rmdir_all(root) or {} }

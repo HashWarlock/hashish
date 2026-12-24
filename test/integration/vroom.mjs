@@ -158,6 +158,13 @@ export async function exerciseVroom(root, command, first, peer, mapper, curator,
   const edits = [{old:'one business day',new:'24 hours'},{old:'24 hours',new:'12 hours'}];
   const edit = write('edit_file',moved.revision,{path:docPath,hash:read.digest,edits});
   await exercisePreferences(mapper, curator, second, {id,revision:moved.revision}, product);
+  // Inspect the bounded activity window before later room operations can
+  // displace the plugin events. The caller verified product.user at sign-in.
+  const mapperEvents = (await command(first, 'activity', '--limit', '500')).events;
+  for (const action of ['map.plugins.preview','map.plugins.save','map.plugins.read']) {
+    assert.ok(mapperEvents.some(e => e.action === action && e.outcome === 'success' &&
+      e.user === product.user), 'Missing signed-in activity for ' + action);
+  }
   await mapper.post('vroom.write', edit, 403);
   const disabledReview = write('comment_file', moved.revision, {path:docPath, hash:read.digest,
     comments:[{start:0,end:6,text:'Check the objective'}]});

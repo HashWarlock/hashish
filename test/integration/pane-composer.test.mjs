@@ -17,3 +17,13 @@ test('composer leaves input methods and consumed keys alone across all modifier 
     }
   }
 });
+
+test('the V composer distinguishes an omitted note from whitespace and enforces byte limits', () => {
+  for (const optional of [true,false]) {
+    assert.equal(engine.composer_input(optional,false,0),optional ? 1 : 0);
+    for (const bytes of [-1,0,1,4095,4096,4097,2147483647]) {
+      assert.equal(engine.composer_input(optional,true,bytes),bytes > 0 && bytes <= 4096 ? 2 : 0);
+      if (bytes !== 0) assert.equal(engine.composer_input(optional,false,bytes),0);
+    }
+  }
+});

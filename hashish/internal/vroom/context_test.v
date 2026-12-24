@@ -56,6 +56,28 @@ fn test_only_current_pins_reviews_and_active_messages_enter_room_packet() ! {
 	assert str_field(second,'digest') != str_field(first,'digest')
 }
 
+fn test_packet_keeps_the_active_reset_message_as_untrusted_user_text() ! {
+	mut room := sample_room()!
+	graph := sample_graph()!
+	room['entries'] = parse_json('[{"action":"reset","message":"Inherited","revision":3,"inherited":true,"sourceId":"parent"},
+		{"action":"reset","message":"Prior","revision":2},
+		{"action":"reset","message":"Continue","revision":3},
+		{"action":"message","message":"Next","revision":4}]')!
+	room['resetRevision'] = 3
+	active := field(packet(graph, room, 32768)!.as_map(), 'entries').as_array()
+	assert active.map(str_field(it.as_map(), 'message')) == ['Continue', 'Next']
+	assert str_field(active[0].as_map(), 'role') == 'user'
+	assert str_field(active[0].as_map(), 'trust') == 'untrusted'
+	room['resetRevision'] = 5
+	assert field(packet(graph, room, 32768)!.as_map(), 'entries').as_array().len == 0
+	room['resetRevision'] = 0
+	room['entries'] = field(room, 'entries').as_array()[..1].clone()
+	inherited := field(packet(graph, room, 32768)!.as_map(), 'entries').as_array()
+	assert inherited.len == 1 && str_field(inherited[0].as_map(), 'message') == 'Inherited'
+	assert str_field(inherited[0].as_map(), 'sourceId') == 'parent'
+	assert str_field(inherited[0].as_map(), 'trust') == 'untrusted'
+}
+
 fn test_packet_charges_escaped_bytes_and_keeps_newest_suffix() ! {
 	mut room := sample_room()!
 	graph := sample_graph()!

@@ -23,10 +23,13 @@ fn recent(root string, product string, snapshot chord.Snapshot, depth int, budge
 		}
 		index := chord.select_at(root, product, snapshot.id, snapshot.revision, names)!
 		mut revisions := []int{}
-		for name in names {
+		for offset, name in names {
 			if name !in index.docs { break }
 			revision := number(field(index.docs, name))!
-			if revision > previous || revision <= reset { return error('Invalid Vroom message index') }
+			if revision > previous
+				|| !contracts.vroom_message_index(count - offset, revision, reset, 'hasResetMessage' in summary) {
+				return error('Invalid Vroom message index')
+			}
 			previous = revision - 1
 			revisions << revision
 		}
@@ -41,7 +44,7 @@ fn recent(root string, product string, snapshot chord.Snapshot, depth int, budge
 				revisions.map('entry-' + it.str()))!
 			for revision in revisions {
 				mut entry := committed_entry(entries.docs, revision)!.clone()
-				if !contracts.vroom_message(str_field(entry, 'action'), false, reset, revision) {
+				if !contracts.vroom_message(str_field(entry, 'action'), 'message' in entry, false, reset, revision) {
 					return error('Unexpected Vroom message index target')
 				}
 				// The packet's timestamp, trust, revision and JSON framing add

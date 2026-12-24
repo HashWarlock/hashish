@@ -120,6 +120,56 @@ fn test_request_validation_is_fail_closed() ! {
 	assert read(root, 'shop', id)!.as_map()['revision']!.int() == 1
 }
 
+fn test_reset_message_is_validated_and_committed_once_with_its_marker() ! {
+	root := sample_root()
+	defer { os.rmdir_all(root) or {} }
+	id := create(root)!
+	actor := person('a')
+	apply(root, 'shop', actor, edit(id, 1, 'pin'))!
+	mut reset := edit(id, 2, 'reset')
+	for invalid in [json2.Any(json2.null), json2.Any(7), json2.Any(false), json2.Any(''),
+		json2.Any(' \t\n '), json2.Any('🚦'.repeat(1024) + 'x'), json2.Any('a\x00b'),
+		json2.Any('Bearer aaa.bbb.ccc'), json2.Any('{"nested":{"api_key":"private-value"}}')] {
+		reset['message'] = invalid
+		deny(root, reset)
+	}
+	reset['message'] = '🚦'.repeat(1024)
+	mut forged := reset.clone()
+	forged['role'] = 'assistant'
+	deny(root, forged)
+	assert watch(root, 'shop', id, 2, 10)!.len == 0
+	receipt := apply(root, 'shop', actor, reset)!
+	assert field(receipt.as_map(), 'revision').int() == 3
+	assert str_field(receipt.as_map(), 'action') == 'reset' && 'message' !in receipt.as_map()
+	assert apply(root, 'shop', actor, reset)! == receipt
+	events := watch(root, 'shop', id, 2, 10)!
+	assert events.len == 1 && str_field(events[0].as_map(), 'action') == 'reset'
+	assert field(events[0].as_map(), 'message') == field(reset, 'message')
+	room := read(root, 'shop', id)!.as_map()
+	assert field(room, 'resetRevision').int() == 3 && field(room, 'messageCount').int() == 1
+	assert field(room, 'pinCount').int() == 0 && field(room, 'pins').as_array().len == 0
+	assert 'hasResetMessage' !in room && !encode(list(root, 'shop')!).contains('🚦')
+	if _ := seen_answer(root, 'shop', id, 3) { assert false }
+	if _ := apply(root, 'shop', person('b'), reset) { assert false }
+	mut changed := reset.clone()
+	changed['message'] = 'Different continuation'
+	deny(root, changed)
+	changed.delete('message')
+	deny(root, changed)
+	changed['requestId'] = rand.uuid_v4()
+	changed['message'] = 'Stale continuation'
+	deny(root, changed)
+	apply(root, 'shop', actor, edit(id, 3, 'archive'))!
+	changed['revision'] = 4
+	deny(root, changed)
+	apply(root, 'shop', actor, edit(id, 4, 'restore'))!
+	submit(root, 'shop', actor, edit(id, 5, 'submit'))!
+	changed['revision'] = 6
+	deny(root, changed)
+	assert apply(root, 'shop', actor, reset)! == receipt
+	assert current_revision(root, 'shop', id)! == 6
+}
+
 fn test_pin_archive_reset_and_historical_fork() ! {
 	root := sample_root()
 	defer { os.rmdir_all(root) or {} }

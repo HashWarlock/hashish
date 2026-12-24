@@ -334,7 +334,11 @@ async function openVroom(t, mobile = false, providers = [], worker) {
     if (args.action === 'restore') room.archived = false;
     if (['pin','unpin'].includes(args.action)) room.pins = room.pins.filter(pin => pin.target !== args.target);
     if (args.action === 'pin') room.pins.push({ target:args.target, hash:args.hash });
-    if (args.action === 'reset') { room.pins = []; room.messageCount = 0 }
+    if (args.action === 'reset') {
+      room.pins = [];
+      room.messageCount = args.message ? 1 : 0;
+      room.resetRevision = room.revision;
+    }
     if (args.action === 'abort') {
       const task = room.tasks.find(t => t.id === args.taskId);
       task.status = 'aborted';
@@ -984,8 +988,45 @@ test('Vroom fork uses the selected source revision and isolates edits', async t 
   await btn('Reset context').click();
   await page.locator('dialog').getByRole('button',{name:'Reset context'}).click();
   await page.getByText('Started a new context').waitFor();
-  assert.equal(calls.find(c => c.args.action === 'reset').args.id,fork.id);
+  const reset = calls.find(c => c.args.action === 'reset').args;
+  assert.equal(reset.id,fork.id);
+  assert.ok(!('message' in reset));
   assert.equal(room.revision,1);
+});
+
+test('Reset context reviews a shared continuation note and sends a single revision on mobile', async t => {
+  const {page,room,btn,calls} = await openVroom(t,true);
+  const manage = page.locator('.vroom-settings summary');
+  const note = page.getByLabel('Continuation note (optional)');
+  const confirm = page.locator('dialog').getByRole('button',{name:'Reset context'});
+  const resets = () => calls.filter(c => c.args.action === 'reset');
+  await manage.click();
+  await btn('Reset context').click();
+  await note.fill('Draft that should be discarded');
+  await page.keyboard.press('Escape');
+  await btn('Reset context').click();
+  assert.equal(await note.inputValue(),'');
+  assert.equal(await note.evaluate(el => el === document.activeElement),true);
+  for (const invalid of ['   ','é'.repeat(2049)]) {
+    await note.fill(invalid);
+    await confirm.click();
+    assert.match(await page.locator('#problem').textContent(),/4,096 bytes/);
+    assert.equal(resets().length,0);
+  }
+  const message = 'Check <release> every Friday.\nOwner · Product team';
+  const revision = room.revision;
+  await note.fill('  ' + message + '  ');
+  await confirm.click();
+  await page.getByText('Started a new context with this note').waitFor();
+  const row = page.locator('.room-post').filter({hasText:'Owner · Product team'});
+  assert.equal(await row.count(),1);
+  assert.match(await row.textContent(),/Check <release>/);
+  assert.equal(resets().length,1);
+  assert.equal(resets()[0].args.revision,revision);
+  assert.equal(resets()[0].args.message,message);
+  assert.equal(room.revision,revision+1);
+  assert.equal(room.messageCount,1);
+  assert.equal(room.resetRevision,room.revision);
 });
 
 const modelProviders = [

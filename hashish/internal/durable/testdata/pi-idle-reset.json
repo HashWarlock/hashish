@@ -1,0 +1,258 @@
+{
+  "revision": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "scenarios": [
+    {
+      "name": "clear and hand off",
+      "steps": [
+        {
+          "input": {
+            "action": "message",
+            "message": "Draft"
+          },
+          "entryId": 3,
+          "revision": 2,
+          "result": {
+            "resetRevision": 0,
+            "messages": [
+              {
+                "action": "message",
+                "revision": 2,
+                "role": "user",
+                "message": "Draft"
+              }
+            ]
+          }
+        },
+        {
+          "input": {
+            "action": "reset"
+          },
+          "entryId": 6,
+          "revision": 3,
+          "result": {
+            "resetRevision": 3,
+            "messages": []
+          }
+        },
+        {
+          "input": {
+            "action": "reset",
+            "message": "carry on"
+          },
+          "entryId": 8,
+          "revision": 4,
+          "result": {
+            "resetRevision": 4,
+            "messages": [
+              {
+                "action": "reset",
+                "revision": 4,
+                "role": "user",
+                "message": "carry on"
+              }
+            ]
+          }
+        },
+        {
+          "input": {
+            "action": "message",
+            "message": "Review the draft"
+          },
+          "entryId": 10,
+          "revision": 5,
+          "result": {
+            "resetRevision": 4,
+            "messages": [
+              {
+                "action": "reset",
+                "revision": 4,
+                "role": "user",
+                "message": "carry on"
+              },
+              {
+                "action": "message",
+                "revision": 5,
+                "role": "user",
+                "message": "Review the draft"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "replace and clear",
+      "steps": [
+        {
+          "input": {
+            "action": "reset",
+            "message": "Roadmap"
+          },
+          "entryId": 5,
+          "revision": 2,
+          "result": {
+            "resetRevision": 2,
+            "messages": [
+              {
+                "action": "reset",
+                "revision": 2,
+                "role": "user",
+                "message": "Roadmap"
+              }
+            ]
+          }
+        },
+        {
+          "input": {
+            "action": "message",
+            "message": "Phase one"
+          },
+          "entryId": 7,
+          "revision": 3,
+          "result": {
+            "resetRevision": 2,
+            "messages": [
+              {
+                "action": "reset",
+                "revision": 2,
+                "role": "user",
+                "message": "Roadmap"
+              },
+              {
+                "action": "message",
+                "revision": 3,
+                "role": "user",
+                "message": "Phase one"
+              }
+            ]
+          }
+        },
+        {
+          "input": {
+            "action": "reset",
+            "message": "Phase two\nRésumé ✓"
+          },
+          "entryId": 8,
+          "revision": 4,
+          "result": {
+            "resetRevision": 4,
+            "messages": [
+              {
+                "action": "reset",
+                "revision": 4,
+                "role": "user",
+                "message": "Phase two\nRésumé ✓"
+              }
+            ]
+          }
+        },
+        {
+          "input": {
+            "action": "reset",
+            "message": "Decision log"
+          },
+          "entryId": 10,
+          "revision": 5,
+          "result": {
+            "resetRevision": 5,
+            "messages": [
+              {
+                "action": "reset",
+                "revision": 5,
+                "role": "user",
+                "message": "Decision log"
+              }
+            ]
+          }
+        },
+        {
+          "input": {
+            "action": "reset"
+          },
+          "entryId": 12,
+          "revision": 6,
+          "result": {
+            "resetRevision": 6,
+            "messages": []
+          }
+        },
+        {
+          "input": {
+            "action": "message",
+            "message": "New scope"
+          },
+          "entryId": 14,
+          "revision": 7,
+          "result": {
+            "resetRevision": 6,
+            "messages": [
+              {
+                "action": "message",
+                "revision": 7,
+                "role": "user",
+                "message": "New scope"
+              }
+            ]
+          }
+        },
+        {
+          "input": {
+            "action": "reset"
+          },
+          "entryId": 15,
+          "revision": 8,
+          "result": {
+            "resetRevision": 8,
+            "messages": []
+          }
+        }
+      ]
+    },
+    {
+      "name": "clear an empty conversation",
+      "steps": [
+        {
+          "input": {
+            "action": "reset"
+          },
+          "entryId": 5,
+          "revision": 2,
+          "result": {
+            "resetRevision": 2,
+            "messages": []
+          }
+        },
+        {
+          "input": {
+            "action": "reset"
+          },
+          "entryId": 7,
+          "revision": 3,
+          "result": {
+            "resetRevision": 3,
+            "messages": []
+          }
+        },
+        {
+          "input": {
+            "action": "message",
+            "message": "A new start"
+          },
+          "entryId": 9,
+          "revision": 4,
+          "result": {
+            "resetRevision": 3,
+            "messages": [
+              {
+                "action": "message",
+                "revision": 4,
+                "role": "user",
+                "message": "A new start"
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -76,6 +76,16 @@ The [queue benchmark](follow-up-bench.md) measures the cost of placing a follow-
 
 See the [system prompt planner](prompt-sections.md#checks) for section costs and the [terminal measurements](terminal.md) for cross-page navigation. These workloads do not include remote model inference.
 
+## Continuation notes
+
+The [reset comparison](../../hashish/internal/durable/idle_reset_test.v) checks 14 live and 14 historical views from Pi. Its separate benchmark times a SQLite reset with a new note and a read of the resulting active context in the same Vroom. Each sample commits one request and reads a 32 KiB context window. It excludes room creation, request preparation, result checks and a retry of the same request. The checks require one visible note at the expected revision and an unchanged receipt on retry. No model runs.
+
+[Native CI](../../.github/workflows/native.yml) includes the raw times under `reset` in the summary measurements. It checks 100 samples after 10 warmups, the final revision of 111 and nearest-rank p50, p95 and p99. Run the benchmark from the repository root.
+
+```sh
+HASHISH_RESET_BENCH=1 .tools/v/v -cc gcc hashish/internal/durable/idle_reset_test.v
+```
+
 ## Context review
 
 The [review benchmark](../../hashish/internal/durable/summary_plan_test.v) opens a committed SQLite room with 128 messages of 42 ASCII bytes each. Each timed plan reads two pages at revision 129, reconstructs the active range, selects 100 messages and retains 28 messages worth 336 estimated tokens. The timer includes snapshot reads, validation, plan encoding and the digest. Room creation, authorization, transport and committing the replacement are outside the timer.

@@ -17,7 +17,8 @@ pub fn reference_text(root string, product string, id string, kind string, revis
 	summary := checked_summary(snapshot, product)!
 	if kind == 'summary' { return str_field(summary, 'title') }
 	entry := committed_entry(snapshot.docs, revision)!
-	if str_field(entry, 'action') !in ['message', 'generate', 'respond'] {
+	if !contracts.vroom_message(str_field(entry, 'action'), 'message' in entry, false,
+		number(field(summary, 'resetRevision'))!, revision) {
 		return error('Reference must select a message')
 	}
 	return str_field(entry, 'message')

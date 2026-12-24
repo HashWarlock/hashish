@@ -80,7 +80,8 @@ fn collect_entries(root string, product string, summary map[string]json2.Any, fi
 				mut items)!
 		}
 	}
-	if reset > point || total - inherited_count > point - reset {
+	continuation := 'hasResetMessage' in summary
+	if reset > point || total - inherited_count > point - reset + int(continuation) {
 		return error('Inconsistent Vroom message count')
 	}
 	if last <= inherited_count { return }
@@ -91,10 +92,13 @@ fn collect_entries(root string, product string, summary map[string]json2.Any, fi
 	}
 	index := chord.select_at(root, product, id, point, names)!
 	mut revisions := []int{}
-	mut previous := reset
-	for name in names {
+	mut previous := 0
+	for offset, name in names {
 		revision := number(field(index.docs, name))!
-		if revision <= previous || revision > point { return error('Invalid Vroom message index') }
+		if revision <= previous || revision > point
+			|| !contracts.vroom_message_index(start + offset, revision, reset, continuation) {
+			return error('Invalid Vroom message index')
+		}
 		revisions << revision
 		previous = revision
 	}
@@ -103,7 +107,7 @@ fn collect_entries(root string, product string, summary map[string]json2.Any, fi
 		entry := committed_entry(records.docs, revision)!
 		action := str_field(entry, 'action')
 		message := str_field(entry, 'message')
-		if !contracts.vroom_message(action, false, reset, revision) || !text_ok(message, 4096, true) {
+		if !contracts.vroom_message(action, message != '', false, reset, revision) || !text_ok(message, 4096, true) {
 			return error('Unexpected Vroom message index target')
 		}
 		// Project a closed shape. Never include actor, provider or task data.

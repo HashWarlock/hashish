@@ -17,6 +17,11 @@ fn checked_summary(snapshot chord.Snapshot, product string) !map[string]json2.An
 		|| number(field(summary, 'revision'))! != snapshot.revision {
 		return error('Inconsistent Vroom snapshot')
 	}
+	if 'hasResetMessage' in summary && (field(summary, 'hasResetMessage') != json2.Any(true)
+		|| number(field(summary, 'resetRevision'))! < 2 || number(field(summary, 'resetRevision'))! > snapshot.revision
+		|| number(field(summary, 'messageCount'))! == 0) {
+		return error('Inconsistent Vroom continuation')
+	}
 	return summary.clone()
 }
 
@@ -43,9 +48,10 @@ fn commit_entry(root string, product string, fingerprint string, revision int, m
 	next := revision + 1
 	ensure_attention(root, product, mut summary)!
 	update_attention(mut summary, entry, next)
-	// A user prompt, a generated reply and an ordinary message use the
-	// same ordinal index. Chord retains pre-reset versions for old forks.
-	if str_field(entry, 'action') in ['message', 'generate', 'respond'] {
+	// A continuation belongs to the reset commit itself. Chord retains
+	// pre-reset versions of the ordinal index for old forks.
+	if contracts.vroom_message(str_field(entry, 'action'), 'message' in entry, false,
+		number(field(summary, 'resetRevision'))!, next) {
 		count := number(field(summary, 'messageCount'))!
 		if count == 2147483647 { return error('Vroom message count exhausted') }
 		summary['messageCount'] = count + 1
@@ -243,6 +249,11 @@ fn write_attempt(root string, product string, actor string, args map[string]json
 		}
 		'reset' {
 			summary['resetRevision'] = revision + 1
+			if 'message' in entry {
+				summary['hasResetMessage'] = true
+			} else {
+				summary.delete('hasResetMessage')
+			}
 			summary['messageCount'] = 0
 			summary['pinCount'] = 0
 			put['pins'] = []json2.Any{}
