@@ -105,6 +105,11 @@ fn parse(args []string) !Arguments {
 	}
 	if command == 'vroom' {
 		if !contracts.vroom_command(positional[0] or { '' }, positional.len) { return error(usage) }
+		// A bare room ID requires its revision. Only a JSON request
+		// may supply the room and revision in one argument.
+		if positional.len == 2 && positional[0] == 'context' && !positional[1].ends_with('.json') {
+			return error(usage)
+		}
 	} else if command == 'pipeline' {
 		if !contracts.pipeline_command(positional[0] or { '' }, positional.len) { return error(usage) }
 	} else if command == 'standards' {

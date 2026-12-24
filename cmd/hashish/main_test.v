@@ -129,6 +129,7 @@ fn test_vroom_subcommands_reject_ambiguous_arguments() ! {
 		['vroom', 'tui'], ['vroom', 'tui', 'id'], ['vroom','tasks','id'], ['vroom','plan-summary','id','5','128'],
 		['vroom', 'generate', 'turn.json'], ['vroom', 'create', 'Delivery'],
 		['vroom', 'show', 'id'], ['vroom', 'write', 'input.json'], ['vroom', 'context', 'id', '1'],
+		['vroom', 'context', 'preview.json'], ['vroom', 'context', 'inputs/preview.json', '--policy', 'test.json'],
 		['vroom', 'watch', 'id', '0'], ['vroom', 'link', 'id', 'text'], ['vroom', 'link', 'id', 'binary'], ['vroom', 'run', 'id', 'task', '--policy', 'test.json']] {
 		assert parse(args)!.command == 'vroom'
 	}
@@ -144,9 +145,11 @@ fn test_vroom_subcommands_reject_ambiguous_arguments() ! {
 		['vroom','tasks'], ['vroom','tasks','id','1'], ['vroom','plan-summary','id','5'], ['vroom','plan-summary','id','5','128','extra'],
 		['vroom', 'plugin-watch'], ['vroom', 'plugin-scan'], ['vroom', 'plugin-watch', 'a', 'b', 'c', 'd'], ['vroom', 'write'], ['vroom', 'generate'], ['vroom', 'drain', 'other'], ['vroom', 'worker', 'id', '3', 'extra'],
 		['vroom', 'supervise', 'one', 'two'], ['vroom', 'terminal', 'one', 'two'], ['vroom', 'tui', 'a', 'b'], ['vroom', 'context', 'id'], ['vroom', 'unknown'],
+		['vroom', 'context', 'preview.jsonl'], ['vroom', 'context', 'preview.json.bak'],
+		['vroom', 'context', 'id', '--policy', 'test.json'], ['vroom', 'watch', 'preview.json'],
 		['vroom', 'link', 'id'], ['vroom', 'link', 'id', 'text', 'other'],
 		['vroom', 'show', 'id', 'other'], ['vroom', 'list', '--user', 'x']] {
-		if _ := parse(args) { assert false }
+		if _ := parse(args) { assert false, 'Unexpected arguments: ${args}' }
 	}
 }
 
