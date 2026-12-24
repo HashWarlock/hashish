@@ -79,6 +79,9 @@ fn commit_entry(root string, product string, fingerprint string, revision int, m
 	if str_field(entry, 'action') in ['remove_file', 'move_file'] {
 		remove << file_key(str_field(entry, 'path'))
 	}
+	if str_field(entry, 'action') == 'set_provider' && default_provider_key !in put {
+		remove << default_provider_key
+	}
 	return chord.commit(root, product, str_field(summary, 'id'), revision, str_field(entry, 'requestId'),
 		fingerprint, put, remove)!
 }
@@ -115,14 +118,17 @@ fn edit_pins(current []json2.Any, entry map[string]json2.Any) ![]json2.Any {
 	return pins
 }
 
-// Fork history stays immutable in the source. Snapshot pins and lifecycle
-// files at the same exact revision. Running tasks never change owners.
+// Fork history stays immutable in the source. Snapshot pins, provider and
+// lifecycle files at the same revision. Running tasks never change owners.
 fn fork(root string, product string, entry map[string]json2.Any, mut summary map[string]json2.Any,
 	mut put map[string]json2.Any) ![]json2.Any {
 	source_id := str_field(entry, 'sourceId')
 	source_revision := number(field(entry, 'sourceRevision'))!
-	source := chord.select_at(root, product, source_id, source_revision, ['summary', 'pins', manifest_key, 'context-summary'])!
+	source := chord.select_at(root, product, source_id, source_revision,
+		['summary', 'pins', manifest_key, 'context-summary', default_provider_key])!
 	mut parent := checked_summary(source, product)!
+	provider := saved_provider(source)!
+	if provider != '' { put[default_provider_key] = provider }
 	ensure_attention(root, product, mut parent)!
 	if number(field(parent, 'answerRevision'))! > 0 { summary['answerRevision'] = 1 }
 	depth := field(parent, 'forkDepth').int()
@@ -197,7 +203,7 @@ fn write_attempt(root string, product string, actor string, args map[string]json
 		// revision. Chord checks again inside the transaction for races.
 		prior := chord.lookup(root, product, id, request, fingerprint)!
 		if prior.duplicate {
-			if action == 'compact' { guard()! }
+			if action in ['compact', 'set_provider'] { guard()! }
 			return receipt(product, args, prior.revision)
 		}
 		if action != 'abort' || !only_previews(root, product, id, str_field(args, 'taskId'), requested, revision)! {
@@ -213,8 +219,9 @@ fn write_attempt(root string, product string, actor string, args map[string]json
 	}
 	mut entry := map[string]json2.Any{}
 	for key, value in args {
-		// File content belongs only to its versioned document. The request
-		// fingerprint still covers it to reject altered retries.
+		// Settings and file bodies belong only to their versioned documents.
+		// The request fingerprint still covers them to reject altered retries.
+		if action == 'set_provider' && key == 'provider' { continue }
 		if key !in ['id', 'content', 'edits', 'comments'] { entry[key] = value }
 	}
 	entry['actor'] = actor
@@ -232,6 +239,11 @@ fn write_attempt(root string, product string, actor string, args map[string]json
 			}
 		}
 		'message' {}
+		'set_provider' {
+			provider := str_field(args, 'provider')
+			if provider != '' { put[default_provider_key] = provider }
+			guard()!
+		}
 		'compact' {
 			store_summary(root, product, snapshot, args, mut summary, mut entry, mut put)!
 			guard()!
@@ -276,9 +288,18 @@ fn write_attempt(root string, product string, actor string, args map[string]json
 	if action == 'abort' && !committed.duplicate {
 		hooks.cancel_previous(snapshot, str_field(args, 'taskId'))
 	}
+	// Another writer can win with this same request during the first
+	// guard. Reauthorize the resulting replay as on the lookup path.
+	if action == 'set_provider' && committed.duplicate { guard()! }
 	return receipt(product, args, committed.revision)
 }
 
 pub fn apply(root string, product string, actor string, args map[string]json2.Any) !json2.Any {
 	return write(root, product, actor, args, 'apply')!
+}
+
+// Change the provider default for future prompts only. A queued, running
+// or held task retains its own approved provider and policy snapshot.
+pub fn set_provider(root string, product string, actor string, args map[string]json2.Any, guard fn () !) !json2.Any {
+	return write_attempt(root, product, actor, args, 'set_provider', 0, guard)!
 }

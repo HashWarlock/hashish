@@ -132,3 +132,14 @@ pub fn transcript_range(total int, minimum int, maximum int, limit int, ascendin
 	if ascending { return minimum, minimum + (limit - 1), true }
 	return total - (limit - 1), total, true
 }
+
+// Only a user who can submit and run a prompt may choose the shared
+// default. Clearing requires the same grants but no longer needs the
+// previous provider to be available.
+pub fn provider_setting(read bool, write bool, generate bool, run bool, clear bool, offered bool) bool
+	ensures
+		result == (read && write && generate && run && (clear || offered))
+{
+	if !read || !write || !generate || !run { return false }
+	return clear || offered
+}

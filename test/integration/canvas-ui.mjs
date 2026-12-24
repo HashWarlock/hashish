@@ -55,7 +55,7 @@ async function openMap(t, { editable = true, mobile = false, prepare, roomWorker
       '/dashboard.js', '/dashboard-native.js', '/dashboard.css'].includes(url.pathname)) {
       const bundle = {
         '/dashboard.js':['tiling.js','dashboard.js'],
-        '/vroom.js':['reviews.js','vroom.js'],
+        '/vroom.js':['session.js','reviews.js','vroom.js'],
       }[url.pathname];
       return route.fulfill({
         ...(bundle
@@ -359,7 +359,7 @@ async function openVroom(t, mobile = false, providers = [], worker) {
     room.activeTasks = room.tasks.filter(t => ['pending','running','sleeping'].includes(t.status)).length;
     room.pinCount = room.pins.length;
     room.entries.push({ ...args, actor, at, revision: room.revision });
-    product.vrooms = [...rooms.values()].map(({entries, pins, tasks, ...summary}) => summary);
+    product.vrooms = [...rooms.values()].map(({entries, pins, tasks, defaultProvider, providerUnavailable, ...summary}) => summary);
   };
   await page.route(origin + '/api', async route => {
     const request = route.request().postDataJSON();
@@ -383,6 +383,10 @@ async function openVroom(t, mobile = false, providers = [], worker) {
     }
     const room = rooms.get(args.id);
     if (!room) return deny();
+    if (tool === 'vroom.read' && args.providerSetting) {
+      const {id,product,revision,archived,defaultProvider,providerUnavailable} = room;
+      return json({id,product,revision,archived,defaultProvider,providerUnavailable});
+    }
     if (tool === 'vroom.read') return json(room);
     if (tool === 'vroom.run') {
       const task = room.tasks.find(item => item.id === args.taskId);
@@ -423,6 +427,16 @@ async function openVroom(t, mobile = false, providers = [], worker) {
       return json(room);
     }
     if (args.revision !== room.revision) return deny();
+    if (tool === 'vroom.write' && args.action === 'set_provider') {
+      const {provider,...entry}=args;
+      if (room.archived || (provider!=='' && !product.providers.some(p=>p.name===provider)) ||
+          !['vroom.generate','vroom.run'].every(k=>product.permissions.includes(k))) return deny();
+      delete room.providerUnavailable;
+      if (provider) room.defaultProvider=provider;
+      else delete room.defaultProvider;
+      add(room,entry);
+      return json({product:product.id,id:room.id,revision:room.revision,action:args.action,requestId:args.requestId});
+    }
     if (tool === 'vroom.write' && args.action === 'release') {
       const task = room.tasks.find(item => item.id === args.taskId);
       if (task?.actor !== actor || task.status !== 'sleeping' || !task.waitForRelease || task.released ||
@@ -4997,4 +5011,148 @@ test('a late Markdown review cannot reopen the dialog after access is revoked',a
   await page.locator('#canvas[aria-pressed=true]').waitFor();
   assert.equal(await page.locator('#reviewed-source').count(),0);
   assert.doesNotMatch(await page.locator('body').textContent(),/Owner elsewhere/);
+});
+
+async function modelPanel(t,mobile=true) {
+  const f=await openVroom(t,mobile,[...modelProviders]);
+  const {page,btn,room,calls}=f;
+  const layout=await dashboardPreferences(page);
+  await btn('Dashboard').click();
+  const host=page.locator('#dashboard-host');
+  const chat=host.getByLabel('Dashboard command');
+  const command=async text=>{await chat.fill(text);await chat.press('Enter')};
+  const panel='room:dispatch:'+room.id;
+  await host.locator('.tile').first().waitFor();
+  await command('select Queue reliability');
+  await layout.tile(panel).waitFor();
+  const writes=()=>calls.filter(r=>r.args.action==='set_provider');
+  const list=async()=>{
+    const results=host.locator('.log .reply').filter({hasText:/Default provider ·/});
+    const before=await results.count();
+    await command('/model');
+    await results.nth(before).waitFor();
+    return results.nth(before).innerText();
+  };
+  return {...f,chat,command,host,layout,writes,list};
+}
+
+test('Vroom provider menu saves a shared choice only after explicit mobile confirmation',async t=>{
+  const {page,room,command,list,writes,host,btn,calls,layout}=await modelPanel(t);
+  assert.match(await list(),/Default provider · None[\s\S]*1\. worker.summary[\s\S]*2\. worker.operations/);
+  assert.deepEqual(calls.at(-1),{tool:'vroom.read',product:'dispatch',args:{id:room.id,providerSetting:true}});
+  await command('model 2');
+  await host.getByText(/Set worker.operations as the default for Dispatch · Queue reliability/).waitFor();
+  assert.equal(writes().length,0);
+  await command('model confirm');
+  await host.getByText('Default provider saved for new prompts.').waitFor();
+  const {requestId}=writes()[0].args;
+  assert.deepEqual(writes(),[{tool:'vroom.write',product:'dispatch',
+    args:{id:room.id,revision:1,action:'set_provider',provider:'worker.operations',requestId}}]);
+  assert.equal(layout.requests.filter(r=>r.tool==='dashboard.save').length,0);
+  assert.match(await list(),/Default provider · worker.operations/);
+  await command('open');
+  await btn('Ask model').click();
+  assert.equal(await page.locator('#vroom-provider').inputValue(),'worker.operations');
+  await page.getByText(/Vroom default · worker.operations/).waitFor();
+  assert.equal(room.messageCount,0);
+  assert.equal(room.tasks.length,0);
+  assert.ok(!calls.some(c=>c.tool==='vroom.generate'));
+});
+
+test('Vroom provider menu rejects missing lists, invalid numbers, canceled and switched proposals',async t=>{
+  const {command,list,writes,chat,host}=await modelPanel(t);
+  await command('model 2');
+  await command('model confirm');
+  for(const invalid of ['model 0','model 3','model -1','model 1 anything','model 4294967297','model clear now']) {
+    await list();
+    await command(invalid);
+    await command('model confirm');
+  }
+  await list();
+  await command('model 2');
+  await command('model cancel');
+  await command('model confirm');
+  await list();
+  await command('model 1');
+  await chat.press('Alt+ArrowRight');
+  await chat.press('Alt+ArrowLeft');
+  await command('model confirm');
+  await host.getByText(/Type model to list providers/).last().waitFor();
+  assert.deepEqual(writes(),[]);
+});
+
+test('Vroom provider menu invalidates a stale list on registry reorder and access loss',async t=>{
+  const {page,command,list,writes,host,product}=await modelPanel(t,false);
+  await list();
+  await command('model 2');
+  product.providers.reverse();
+  await page.getByRole('button',{name:'Refresh',exact:true}).click();
+  await host.getByText('Dashboard updated.').waitFor({state:'attached'});
+  await command('model confirm');
+  assert.match(await list(),/2\. worker.summary/);
+  await command('model 1');
+  product.permissions=product.permissions.filter(p=>p!=='vroom.generate');
+  await page.getByRole('button',{name:'Refresh',exact:true}).click();
+  await command('model confirm');
+  await host.getByText(/Select a Vroom panel with model access/).waitFor();
+  assert.equal(await host.getByText(/worker.operations/).count(),0);
+  assert.deepEqual(writes(),[]);
+});
+
+test('Vroom provider menu clears explicitly on desktop and preserves the model in an existing draft',async t=>{
+  const {page,command,room,host,btn,list,writes}=await modelPanel(t,false);
+  await list();
+  await command('model 2');
+  await command('model confirm');
+  await host.getByText('Default provider saved for new prompts.').waitFor();
+  await command('open');
+  await btn('Open Vroom').click();
+  await btn('Ask model').click();
+  const input=page.locator('#vroom-prompt');
+  await input.fill('Existing private draft');
+  await page.keyboard.press('Escape');
+  await btn('Dashboard').click();
+  await host.locator('.tile').first().waitFor();
+  await command('select Queue reliability');
+  await list();
+  await command('model clear');
+  assert.equal(writes().length,1);
+  await command('model confirm');
+  await host.getByText('Default provider cleared.').waitFor();
+  assert.equal(writes()[1].args.provider,'');
+  assert.equal(room.defaultProvider,undefined);
+  await command('open');
+  await btn('Open Vroom').click();
+  await btn('Ask model').click();
+  assert.equal(await input.inputValue(),'Existing private draft');
+  assert.equal(await page.locator('#vroom-provider').inputValue(),'worker.operations');
+});
+
+test('Vroom provider menu cannot redirect a revoked default to the only available worker',async t=>{
+  const {page,command,room,btn,product,list,host}=await modelPanel(t);
+  room.providerUnavailable=true;
+  product.providers.splice(1,1);
+  await page.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));
+  await host.getByText('Dashboard updated.').waitFor({state:'attached'});
+  assert.match(await list(),/Default provider · Unavailable/);
+  await command('open');
+  await btn('Ask model').click();
+  await page.getByText(/saved provider is unavailable/).waitFor();
+  assert.equal(await page.locator('#vroom-provider').inputValue(),'');
+  await page.locator('#vroom-prompt').fill('No fallback');
+  await btn('Generate response').click();
+  assert.equal(room.tasks.length,0);
+});
+
+test('Vroom provider menu binds the reviewed revision and never automatically retries a conflict',async t=>{
+  const {room,host,command,list,add,writes}=await modelPanel(t);
+  await list();
+  await command('model 1');
+  add(room,{action:'rename',title:'Edited by a colleague'});
+  await command('model confirm');
+  await host.getByText('Change unconfirmed. Type model to check the current default.').waitFor();
+  assert.equal(writes().length,1);
+  assert.equal(writes()[0].args.revision,1);
+  assert.equal(room.defaultProvider,undefined);
+  assert.match(await list(),/Edited by a colleague · Revision 2/);
 });

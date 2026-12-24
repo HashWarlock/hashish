@@ -73,6 +73,7 @@ fn validate(args map[string]json2.Any, operation string) !int {
 		'fork' { ['title', 'sourceId', 'sourceRevision'] }
 		'message' { ['message'] }
 		'compact' { ['message', 'hash', 'keepRecentTokens'] }
+		'set_provider' { ['provider'] }
 		'put_file' { ['path', 'content'] }
 		'edit_file' { ['path', 'hash', 'edits'] }
 		'comment_file' { ['path', 'hash', 'comments'] }
@@ -115,12 +116,20 @@ fn validate(args map[string]json2.Any, operation string) !int {
 		'abort', 'release' { ['taskId'] }
 		else { return error('Unknown Vroom operation') }
 	}
-	expected := if action in ['submit', 'generate', 'abort', 'release', 'compact'] { action } else { 'apply' }
+	expected := if action in ['submit', 'generate', 'abort', 'release', 'compact', 'set_provider'] { action } else { 'apply' }
 	if operation != expected || args.len != 4 + fields.len || fields.any(it !in args) {
 		return error('Unexpected Vroom request fields')
 	}
 	if 'title' in fields && !text_ok(str_field(args, 'title'), 160, false) {
 		return error('Expected a nonblank title up to 160 UTF-8 bytes without credentials')
+	}
+	if action == 'set_provider' {
+		// Only an explicitly empty string clears the setting. str_field
+		// alone would also accept null and other non-string values.
+		provider := field(args, 'provider')
+		if provider !is string || (provider != '' && !valid_name(provider)) {
+			return error('Expected a provider alias or an empty string')
+		}
 	}
 	if action == 'compact' {
 		keep := number(field(args, 'keepRecentTokens'))!

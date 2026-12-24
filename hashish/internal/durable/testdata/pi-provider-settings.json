@@ -1,0 +1,365 @@
+{
+  "revision": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "steps": [
+    {
+      "room": "main",
+      "input": {
+        "action": "create",
+        "title": "main"
+      },
+      "revision": 1
+    },
+    {
+      "room": "main",
+      "input": {
+        "action": "message",
+        "message": "Before the first choice"
+      },
+      "revision": 2
+    },
+    {
+      "room": "main",
+      "input": {
+        "action": "set_provider",
+        "provider": ""
+      },
+      "revision": 3
+    },
+    {
+      "room": "main",
+      "input": {
+        "action": "set_provider",
+        "provider": "worker.operations"
+      },
+      "revision": 4,
+      "defaultProvider": "worker.operations"
+    },
+    {
+      "room": "main",
+      "input": {
+        "action": "set_provider",
+        "provider": "worker.operations"
+      },
+      "revision": 5,
+      "defaultProvider": "worker.operations"
+    },
+    {
+      "room": "main",
+      "input": {
+        "action": "read"
+      },
+      "revision": 5,
+      "defaultProvider": "worker.operations"
+    },
+    {
+      "room": "main",
+      "input": {
+        "action": "message",
+        "message": "Operations"
+      },
+      "revision": 6,
+      "defaultProvider": "worker.operations"
+    },
+    {
+      "room": "main",
+      "input": {
+        "action": "set_provider",
+        "provider": "worker.quality-v2_a"
+      },
+      "revision": 7,
+      "defaultProvider": "worker.quality-v2_a"
+    },
+    {
+      "room": "main",
+      "input": {
+        "action": "message",
+        "message": "Quality"
+      },
+      "revision": 8,
+      "defaultProvider": "worker.quality-v2_a"
+    },
+    {
+      "room": "main",
+      "input": {
+        "action": "set_provider",
+        "provider": ""
+      },
+      "revision": 9
+    },
+    {
+      "room": "main",
+      "input": {
+        "action": "read"
+      },
+      "revision": 9
+    },
+    {
+      "room": "main",
+      "input": {
+        "action": "message",
+        "message": "No default"
+      },
+      "revision": 10
+    },
+    {
+      "room": "main",
+      "input": {
+        "action": "set_provider",
+        "provider": "x"
+      },
+      "revision": 11,
+      "defaultProvider": "x"
+    },
+    {
+      "room": "main",
+      "input": {
+        "action": "reset"
+      },
+      "revision": 12,
+      "defaultProvider": "x"
+    },
+    {
+      "room": "main",
+      "input": {
+        "action": "reset",
+        "message": "Next review"
+      },
+      "revision": 13,
+      "defaultProvider": "x"
+    },
+    {
+      "room": "main",
+      "input": {
+        "action": "message",
+        "message": "After reset"
+      },
+      "revision": 14,
+      "defaultProvider": "x"
+    },
+    {
+      "room": "main",
+      "input": {
+        "action": "set_provider",
+        "provider": "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww"
+      },
+      "revision": 15,
+      "defaultProvider": "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww"
+    },
+    {
+      "room": "before",
+      "input": {
+        "action": "fork",
+        "title": "before",
+        "sourceId": "main",
+        "sourceRevision": 2
+      },
+      "revision": 1
+    },
+    {
+      "room": "selected",
+      "input": {
+        "action": "fork",
+        "title": "selected",
+        "sourceId": "main",
+        "sourceRevision": 6
+      },
+      "revision": 1,
+      "defaultProvider": "worker.operations"
+    },
+    {
+      "room": "replaced",
+      "input": {
+        "action": "fork",
+        "title": "replaced",
+        "sourceId": "main",
+        "sourceRevision": 8
+      },
+      "revision": 1,
+      "defaultProvider": "worker.quality-v2_a"
+    },
+    {
+      "room": "cleared",
+      "input": {
+        "action": "fork",
+        "title": "cleared",
+        "sourceId": "main",
+        "sourceRevision": 10
+      },
+      "revision": 1
+    },
+    {
+      "room": "after",
+      "input": {
+        "action": "fork",
+        "title": "after",
+        "sourceId": "main",
+        "sourceRevision": 14
+      },
+      "revision": 1,
+      "defaultProvider": "x"
+    },
+    {
+      "room": "selected",
+      "input": {
+        "action": "message",
+        "message": "Inherited choice"
+      },
+      "revision": 2,
+      "defaultProvider": "worker.operations"
+    },
+    {
+      "room": "selected",
+      "input": {
+        "action": "set_provider",
+        "provider": "worker.quality-v2_a"
+      },
+      "revision": 3,
+      "defaultProvider": "worker.quality-v2_a"
+    },
+    {
+      "room": "selected",
+      "input": {
+        "action": "message",
+        "message": "Child choice"
+      },
+      "revision": 4,
+      "defaultProvider": "worker.quality-v2_a"
+    },
+    {
+      "room": "selected",
+      "input": {
+        "action": "set_provider",
+        "provider": ""
+      },
+      "revision": 5
+    },
+    {
+      "room": "main",
+      "input": {
+        "action": "set_provider",
+        "provider": "worker.quality-v2_a"
+      },
+      "revision": 16,
+      "defaultProvider": "worker.quality-v2_a"
+    },
+    {
+      "room": "grandchild",
+      "input": {
+        "action": "fork",
+        "title": "grandchild",
+        "sourceId": "selected",
+        "sourceRevision": 2
+      },
+      "revision": 1,
+      "defaultProvider": "worker.operations"
+    },
+    {
+      "room": "sibling",
+      "input": {
+        "action": "fork",
+        "title": "sibling",
+        "sourceId": "selected",
+        "sourceRevision": 4
+      },
+      "revision": 1,
+      "defaultProvider": "worker.quality-v2_a"
+    },
+    {
+      "room": "grandchild",
+      "input": {
+        "action": "set_provider",
+        "provider": "worker.architecture"
+      },
+      "revision": 2,
+      "defaultProvider": "worker.architecture"
+    },
+    {
+      "room": "sibling",
+      "input": {
+        "action": "set_provider",
+        "provider": ""
+      },
+      "revision": 2
+    },
+    {
+      "room": "before",
+      "input": {
+        "action": "set_provider",
+        "provider": "worker.operations"
+      },
+      "revision": 2,
+      "defaultProvider": "worker.operations"
+    },
+    {
+      "room": "cleared",
+      "input": {
+        "action": "set_provider",
+        "provider": "worker.quality-v2_a"
+      },
+      "revision": 2,
+      "defaultProvider": "worker.quality-v2_a"
+    },
+    {
+      "room": "main",
+      "input": {
+        "action": "read"
+      },
+      "revision": 16,
+      "defaultProvider": "worker.quality-v2_a"
+    },
+    {
+      "room": "before",
+      "input": {
+        "action": "read"
+      },
+      "revision": 2,
+      "defaultProvider": "worker.operations"
+    },
+    {
+      "room": "selected",
+      "input": {
+        "action": "read"
+      },
+      "revision": 5
+    },
+    {
+      "room": "replaced",
+      "input": {
+        "action": "read"
+      },
+      "revision": 1,
+      "defaultProvider": "worker.quality-v2_a"
+    },
+    {
+      "room": "cleared",
+      "input": {
+        "action": "read"
+      },
+      "revision": 2,
+      "defaultProvider": "worker.quality-v2_a"
+    },
+    {
+      "room": "after",
+      "input": {
+        "action": "read"
+      },
+      "revision": 1,
+      "defaultProvider": "x"
+    },
+    {
+      "room": "grandchild",
+      "input": {
+        "action": "read"
+      },
+      "revision": 2,
+      "defaultProvider": "worker.architecture"
+    },
+    {
+      "room": "sibling",
+      "input": {
+        "action": "read"
+      },
+      "revision": 2
+    }
+  ]
+}

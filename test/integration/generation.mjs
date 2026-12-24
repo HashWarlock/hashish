@@ -512,6 +512,7 @@ export async function exerciseGeneration(cli, root, command, first, peer, mapper
   await exerciseCompletions(command,first,mapper,fixture);
   await exerciseDeferred(command,first,mapper,curator,file,policy,user);
   await exerciseWake(command,first,mapper,curator,fixture,file,policy,user);
+  await exerciseProviderSetting(root,command,first,mapper,curator,fixture,policy);
   const audit = readFileSync(join(root,'.hashstack/audit.sqlite'),'latin1');
   assert.ok(!audit.includes(summaryText));
   assert.ok(!audit.includes(note));
@@ -519,6 +520,129 @@ export async function exerciseGeneration(cli, root, command, first, peer, mapper
   assert.ok(!privateFailure.test(readFileSync(join(root,'.hashstack/vroom.sqlite'),'latin1')));
   assert.ok(!privateFailure.test(JSON.stringify(calls)), 'Provider details reached a later prompt');
   assert.ok(!audit.includes(input.prompt) && !audit.includes(answer));
+}
+
+async function exerciseProviderSetting(root,command,first,mapper,curator,fixture,policy) {
+  const start = fixture.calls.length;
+  const stats = () => command(first,'vroom','stats');
+  const before = await stats();
+  const {id} = await command(first,'vroom','create','Dispatch model preference');
+  const read = () => mapper.post('vroom.read',{id});
+  const set = (revision,provider) => ({id,action:'set_provider',requestId:randomUUID(),revision,provider});
+  const write = (args,status=200) => mapper.post('vroom.write',args,status);
+  const hidden = value => assert.doesNotMatch(JSON.stringify(value),/local_reply|local_wait|defaultProvider|providerUnavailable/);
+  const selected = set(1,'local_reply');
+  const clear = set(2,'');
+  hidden(await read());
+  await curator.post('vroom.write',selected,403);
+  for (const provider of [undefined,null,false,42,[],{},' ','local_reply ','LOCAL_REPLY',
+    'ext.model-local','brief','not_offered','https://example.invalid/model']) {
+    await write({...selected,provider},403);
+  }
+  for (const extra of [{actor:'mapper'},{defaultProvider:'local_wait'},{prompt:'Run immediately'}]) {
+    await write({...selected,...extra},403);
+  }
+  assert.equal((await read()).revision,1);
+  const receipt = await write(selected);
+  assert.deepEqual(receipt,{id,product:'dispatch',action:'set_provider',requestId:selected.requestId,revision:2});
+  assert.deepEqual(await write(selected),receipt);
+  await write({...selected,provider:'local_wait'},403);
+  await write(set(1,'local_wait'),403);
+  await curator.post('vroom.write',selected,403);
+  await curator.post('vroom.write',clear,403);
+  const chosen = await read();
+  assert.equal(chosen.defaultProvider,'local_reply');
+  assert.equal(chosen.providerUnavailable,undefined);
+  assert.equal(chosen.entries.at(-1).action,'set_provider');
+  hidden(chosen.entries);
+  assert.deepEqual((await mapper.post('vroom.read',{id,query:'local_reply'})).hits,[]);
+  assert.deepEqual(await mapper.post('vroom.read',{id,providerSetting:true}),
+    {id,product:'dispatch',revision:2,archived:false,defaultProvider:'local_reply'});
+  await curator.post('vroom.read',{id,providerSetting:true},403);
+  await mapper.post('vroom.read',{id,providerSetting:true,since:1},403);
+  hidden(await curator.post('vroom.read',{id}));
+  hidden(await command({...first,HASHSTACK_AGENT:'room_reader'},'vroom','show',id));
+  hidden(await mapper.post('vroom.read',{id,since:1}));
+  hidden(await mapper.post('vroom.context',{id,revision:2}));
+  for (const list of [await mapper.post('vroom.read'),(await mapper.post('map.view')).products[0]]) {
+    const summary = list.vrooms.find(room=>room.id===id);
+    assert.equal(summary.revision,2);
+    hidden(summary);
+  }
+  const prompt = {id,revision:2,requestId:randomUUID(),prompt:'Which team owns delivery?'};
+  await mapper.post('vroom.generate',prompt,403);
+  await mapper.post('vroom.generate',{...prompt,provider:''},403);
+
+  // Review a separate policy for each withdrawal. The live map sessions
+  // keep their pinned policy and independently verify each resulting state.
+  async function without(grant) {
+    const changed = structuredClone(policy);
+    assert.ok(changed.agents.mapper.includes(grant));
+    changed.agents.mapper = changed.agents.mapper.filter(name=>name!==grant);
+    const path = join(root,'without-'+grant+'.json');
+    writeFileSync(path,JSON.stringify(changed));
+    const {approvalDigest} = await command(first,'review','--policy',path);
+    const env = {...first,HASHSTACK_POLICY_SHA256:approvalDigest};
+    return (...args) => command(env,'vroom',...args,'--policy',path);
+  }
+  const cliWrite = (run,args) => {
+    const path = join(root,'room-provider.json');
+    writeFileSync(path,JSON.stringify(args));
+    return run('write',path);
+  };
+  const denied = e => e.code===1 && !e.stdout;
+  for (const grant of ['vroom_read','vroom_write','vroom_run','vroom_generate']) {
+    const restricted = await without(grant);
+    await assert.rejects(cliWrite(restricted,set(2,'local_wait')),denied);
+    await assert.rejects(cliWrite(restricted,clear),denied);
+  }
+  const withdrawn = await without('local_reply');
+  const unavailable = await withdrawn('show',id);
+  assert.equal(unavailable.providerUnavailable,true);
+  assert.equal(unavailable.defaultProvider,undefined);
+  assert.doesNotMatch(JSON.stringify(unavailable),/local_reply|local_wait/);
+  await assert.rejects(cliWrite(withdrawn,selected),denied);
+  await assert.rejects(cliWrite(withdrawn,set(2,'local_reply')),denied);
+  const cleared = await cliWrite(withdrawn,clear);
+  assert.equal(cleared.revision,3);
+  assert.deepEqual(await write(clear),cleared);
+  assert.deepEqual(await write(selected),receipt);
+  hidden(await read());
+  assert.equal((await read()).revision,3);
+
+  // Fork the chosen revision after the source has already cleared its choice.
+  const branch = randomUUID();
+  await curator.post('vroom.write',{id:branch,action:'fork',title:'Model branch',revision:0,
+    requestId:randomUUID(),sourceId:id,sourceRevision:2});
+  assert.equal((await mapper.post('vroom.read',{id:branch})).defaultProvider,'local_reply');
+  hidden(await curator.post('vroom.read',{id:branch}));
+  await write({id,action:'archive',revision:3,requestId:randomUUID()});
+  await write(set(4,'local_reply'),403);
+  await write(set(4,''),403);
+
+  const queued = await mapper.post('vroom.generate',{...prompt,id:branch,revision:1,provider:'local_reply'});
+  await write({...set(queued.revision,'local_wait'),id:branch});
+  const pending = await mapper.post('vroom.read',{id:branch});
+  assert.equal(pending.defaultProvider,'local_wait');
+  assert.equal(pending.tasks[0].id,queued.taskId);
+  assert.equal(pending.tasks[0].status,'pending');
+  assert.equal(pending.tasks[0].provider,'local_reply');
+  const after = await stats();
+  const inferences = s => s.operations.find(op=>op.action==='vroom.inference').completed;
+  assert.equal(inferences(after),inferences(before));
+  const successes=(s,action)=>s.operations.find(op=>op.action===action)?.success ?? 0;
+  // Both initial writes and successful exact replays are operations.
+  assert.equal(successes(after,'vroom.set_provider')-successes(before,'vroom.set_provider'),6);
+  assert.equal(successes(after,'vroom.provider_setting')-successes(before,'vroom.provider_setting'),1);
+  assert.deepEqual(after.usage,before.usage);
+  assert.equal(fixture.calls.length,start);
+  const done = await mapper.post('vroom.run',{id:branch,taskId:queued.taskId});
+  assert.equal(done.tasks[0].status,'completed');
+  assert.equal(fixture.calls.length,start+1);
+  assert.equal(fixture.calls.at(-1).key,queued.taskId);
+  assert.ok(!JSON.stringify(fixture.calls.at(-1).body.messages).includes('local_wait'));
+  fixture.check();
+  console.log('Signed-in default provider selection, authorization and replay passed');
 }
 
 // A follow-up has its own receipt and lease. Restart the CLI between

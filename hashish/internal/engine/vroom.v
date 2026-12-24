@@ -237,6 +237,7 @@ fn (h Harness) vroom_tool(host Host, tool string, args map[string]json2.Any) !js
 		else if tool == 'vroom.generate' && ('waitForRelease' in args || 'wakeAt' in args) { 'vroom.schedule' }
 		else if tool == 'vroom.context' && 'keepRecentTokens' in args { 'vroom.plan_summary' }
 		else if tool == 'vroom.read' && 'exportRevision' in args { 'vroom.export' }
+		else if tool == 'vroom.read' && 'providerSetting' in args { 'vroom.provider_setting' }
 		else if tool == 'vroom.read' && 'taskGraph' in args { 'vroom.tasks' }
 		else if tool == 'vroom.read' && 'entries' in args { 'vroom.entries' }
 		else if tool == 'vroom.read' && 'files' in args { 'vroom.files' }
@@ -284,6 +285,13 @@ fn (h Harness) vroom_request(host Host, tool string, args map[string]json2.Any, 
 		'vroom.read' {
 			if args.len == 0 {
 				return { 'vrooms': json2.Any(durable.list(h.root, product)!) }
+			}
+			if 'providerSetting' in args {
+				if args.len != 2 || id == '' || field(args, 'providerSetting') != json2.Any(true)
+					|| 'vroom.generate' !in skills {
+					return error('Expected a room and model setting access')
+				}
+				return h.room_with_provider(host, id, true)!
 			}
 			if 'exportRevision' in args {
 				if args.len != 2 || id == '' { return error('Expected a room and export revision') }
@@ -339,6 +347,9 @@ fn (h Harness) vroom_request(host Host, tool string, args map[string]json2.Any, 
 				}
 			}
 			if 'limit' in args { return error('Replay limit requires a starting revision') }
+			if 'vroom.generate' in skills {
+				return h.room_with_provider(host, id, false)!
+			}
 			return durable.read(h.root, product, id)!
 		}
 		'vroom.context' {
@@ -362,6 +373,9 @@ fn (h Harness) vroom_request(host Host, tool string, args map[string]json2.Any, 
 		'vroom.generate' { return h.queue_generation(host, args)! }
 		'vroom.write' {
 			action := str_field(args, 'action')
+			if action == 'set_provider' {
+				return h.save_room_provider(host, args, skills)!
+			}
 			if action == 'compact' {
 				if 'vroom.context' !in skills { return error('Vroom context access required') }
 				return durable.compact(h.root, product, actor, args, fn [h, host] () ! {

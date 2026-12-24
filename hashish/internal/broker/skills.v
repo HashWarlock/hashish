@@ -71,6 +71,7 @@ pub fn (s Skill) input_schema() map[string]json2.Any {
 	if last == 'vroom.read' {
 		properties['id'] = text
 		properties['exportRevision'] = integer_schema(1, 2147483647)
+		properties['providerSetting'] = json2.Any({'type':json2.Any('boolean')})
 		properties['taskGraph'] = json2.Any({'type':json2.Any('boolean')})
 		properties['files'] = json2.Any({'type':json2.Any('boolean')})
 		properties['entries'] = json2.Any({
@@ -106,7 +107,12 @@ pub fn (s Skill) input_schema() map[string]json2.Any {
 			'type': json2.Any('string')
 			'enum': json2.Any(strings_any(['create', 'message', 'rename', 'pin', 'unpin',
 				'archive', 'restore', 'reset', 'compact', 'fork', 'submit', 'release', 'abort', 'put_file', 'move_file', 'remove_file',
-				'edit_file', 'comment_file']))
+				'edit_file', 'comment_file', 'set_provider']))
+		})
+		// Only set_provider can clear a choice with an explicit empty value.
+		properties['provider'] = json2.Any({
+			'type': json2.Any('string')
+			'maxLength': 64
 		})
 		properties['edits'] = document_items(100, ['old', 'new'], {
 			'old': json2.Any({'type': json2.Any('string'), 'minLength': 1, 'maxLength': 4096})

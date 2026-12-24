@@ -290,6 +290,7 @@ window.VroomDashboard = class VroomDashboard {
     this.say('Swipe left or right, or type next or previous. Type panels to list saved panels.\n'+
       'Use summary, open, add tile or theme midnight. '+(this.options.onRun?
         'Type initial or ready to change runs. Type matrix for the service matrix.':'Type map to return to the product map.')+
+      (this.tile?.models?'\nType model to choose this Vroom’s default provider.':'')+
       '\n← → switch panels. While typing, use Alt + ← or →. / focuses chat. Esc closes chat.');
   }
   panelKey(e) {
@@ -393,6 +394,7 @@ window.VroomDashboard = class VroomDashboard {
     this.say('Dashboard updated.');
   }
   destroy() {
+    this.options?.models?.cancel();
     this.alive = false;
     clearTimeout(this.feedbackTimer);
     this.cancel.abort();
@@ -468,6 +470,11 @@ window.VroomDashboard = class VroomDashboard {
     this.zoomed=false;
     this.change(this.defaults());
     this.say('Default tiles restored.');
+  }
+  get selected() { return this.activeId }
+  set selected(id) {
+    if (this.activeId !== id) this.options?.models?.cancel();
+    this.activeId=id;
   }
   get tile() { return this.catalog.get(this.selected); }
   tileLabel(t) { return [t.title,t.subtitle].filter(Boolean).join(' · '); }
@@ -946,6 +953,7 @@ window.VroomDashboard = class VroomDashboard {
       ['T','Switch theme'],['Ctrl / ⌘ + Z','Undo layout change'],['/','Focus chat'],
       ['Alt + V','Start or stop voice input'],['Esc','Leave chat or close a dialog'],['?','These shortcuts']
     ];
+    if (this.tile?.models) items.push(['/model','Choose the default provider for this Vroom']);
     this.show('Keyboard shortcuts',this.rows(items.map(([name,value])=>({name,value}))),
       this.el('p','','Focus a tile to use shortcuts. Drag a divider or focus it and use the arrow keys. Press Enter to center it.'),
       this.el('p','','Type or dictate “split right”, “split down”, “resize left”, “balance”, “zoom”, “grid” or “undo”. Review voice input before sending. Chat stays in this view.'));
@@ -993,6 +1001,7 @@ window.VroomDashboard = class VroomDashboard {
       top:top?'auto':anchor.bottom+8+'px',bottom:top?innerHeight-above+8+'px':'auto'});
   }
   toggleChat(show) {
+    if (!show) this.options?.models?.cancel();
     this.clearFeedback();
     this.chat.hidden=!show;
     this.$('.chat-toggle').setAttribute('aria-expanded',String(show));
@@ -1018,6 +1027,8 @@ window.VroomDashboard = class VroomDashboard {
     const normalize=value=>value.normalize('NFC').toLowerCase().trim().replace(/\s+/g,' ');
     const cmd=normalize(text).replace(/^\//,'').replace(/[.?!]+$/,'').trim();
     const parts=cmd?cmd.split(' '):[];
+    if (this.options?.models && parts[0]==='model') return this.options?.models.handle(this,parts);
+    this.options?.models?.cancel();
     if (this.mobile) {
       const command=paneEngine.mobile_command(parts.length,Math.max(0,paneEngine.mobileWords.indexOf(parts[0])));
       if (command===5) return this.leave(this.options.onMobileExit||this.options.onClose);

@@ -108,6 +108,8 @@ Choose **Now**, **Schedule** or **Hold** when you [submit a model prompt](signal
 
 Follow the [local model example](../../examples/vroom/README.md) to enable **Ask model**. Generation is disabled in the bundled policies. The example adds [scheduled recovery](../durable.md#model-retry-policy) for transient failures and interrupted streams. The provider is an approved V extension with a fixed local endpoint. The host supplies the authorized context and prompt. The worker receives no OAuth credential. Hashish checks the assembled context and model inputs for known credential fields, authorization headers, connection strings with user information and recognizable GitHub tokens. These checks are a safeguard. Keep credentials out of product documents and room text. All participants with read access can see accepted answers and any [streamed or interrupted previews](../durable.md#streaming-text). Generated text has no authority to call tools or change product facts.
 
+To [choose a shared default provider](dashboard.md#choose-a-vroom-provider), select a Vroom panel on a signed-in dashboard and type `/model`. Review the product, room and provider before typing `model confirm`. The [setting](../durable.md#shared-model-provider) is versioned with the room. You can still choose a different approved provider for a new prompt.
+
 ## Data boundaries
 
 - [Chord](../chord.md) stores documents, history and retry receipts in the product's private `.hashstack/vroom.sqlite`. Use SQLite backups, protect file access and back up the lifecycle, discussion and audit stores with it. Room content is readable to anyone with direct database access.

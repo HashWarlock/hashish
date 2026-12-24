@@ -17,7 +17,7 @@ pub fn vroom_metrics(root string, user string) !json2.Any {
 		AND action IN ('vroom.create','vroom.rename','vroom.message','vroom.pin','vroom.unpin',
 			'vroom.reset','vroom.compact','vroom.plan_summary','vroom.tasks','vroom.fork','vroom.archive','vroom.restore','vroom.read','vroom.watch','vroom.entries','vroom.export','vroom.link','vroom.search','vroom.history',
 			'vroom.files','vroom.file','vroom.put_file','vroom.move_file','vroom.remove_file','vroom.checkout',
-			'vroom.edit_file','vroom.comment_file','map.vroom.seen',
+			'vroom.edit_file','vroom.comment_file','vroom.set_provider','vroom.provider_setting','map.vroom.seen',
 			'vroom.supervise','vroom.worker','vroom.view','vroom.scan','vroom.submit','vroom.run','vroom.generate','vroom.schedule','vroom.release','vroom.inference','vroom.poll','vroom.cancel_deferred','vroom.preview','vroom.first_delta','vroom.first_preview','vroom.abort','vroom.context','vroom.list','vroom.handoff','vroom.resolve')
 		AND outcome != 'started')
 		SELECT action, COUNT(*), SUM(outcome='success'), SUM(outcome='failure'), SUM(outcome='denied'),

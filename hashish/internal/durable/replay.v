@@ -4,6 +4,37 @@ import hashish.internal.chord
 import hashish.internal.model { field, key_order, str_field }
 import json2
 
+const default_provider_key = 'provider-default'
+
+// Missing, including a retired document, is the only unset state. Never
+// treat an invalid value as an implicit choice of a different provider.
+fn saved_provider(snapshot chord.Snapshot) !string {
+	if default_provider_key !in snapshot.docs { return '' }
+	provider := str_field(snapshot.docs, default_provider_key)
+	if !valid_name(provider) { return error('Invalid Vroom provider setting') }
+	return provider
+}
+
+// The authorized settings panel needs the compare-and-swap revision and
+// archive state, but no title, transcript, files, pins or active work.
+pub fn provider_setting(root string, product string, id string) !json2.Any {
+	validate_scope(product)!
+	validate_id(id)!
+	snapshot := chord.select_docs(root, product, id, ['summary', default_provider_key])!
+	summary := checked_summary(snapshot, product)!
+	archived := field(summary, 'archived')
+	if 'archived' in summary && archived !is bool { return error('Invalid Vroom archive state') }
+	mut result := {
+		'id':       json2.Any(id)
+		'product':  product
+		'revision': field(summary, 'revision')
+		'archived': archived is bool && archived
+	}
+	provider := saved_provider(snapshot)!
+	if provider != '' { result['defaultProvider'] = provider }
+	return result
+}
+
 fn newest_first(a &json2.Any, b &json2.Any) int {
 	at := str_field(a.as_map(), 'updatedAt')
 	bt := str_field(b.as_map(), 'updatedAt')
@@ -70,13 +101,27 @@ fn inherited(root string, product string, summary map[string]json2.Any, depth in
 	return entries
 }
 
-// One consistent snapshot for the local transcript, live state and checkpoint
-// documents. Worker fencing tokens never reach the user-facing projection.
 pub fn read(root string, product string, id string) !json2.Any {
+	return read_room(root, product, id, false)!
+}
+
+// For the authorized engine only. A stored alias never grants access to a
+// provider. Resolve it against current approvals before presenting it.
+pub fn read_with_provider(root string, product string, id string) !json2.Any {
+	return read_room(root, product, id, true)!
+}
+
+// One consistent snapshot for the local transcript, optional preference,
+// live state and checkpoints. Worker fencing tokens stay private.
+fn read_room(root string, product string, id string, with_provider bool) !json2.Any {
 	validate_scope(product)!
 	validate_id(id)!
 	snapshot := chord.read(root, product, id)!
 	mut result := public_summary(snapshot, product)!
+	if with_provider {
+		provider := saved_provider(snapshot)!
+		if provider != '' { result['defaultProvider'] = provider }
+	}
 	mut entries := inherited(root, product, result, 0)!
 	mut tasks := []json2.Any{}
 	for offset in 0 .. snapshot.revision {

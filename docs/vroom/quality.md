@@ -206,6 +206,30 @@ for target in scroll themes connection frames; do
 done
 ```
 
+## Room provider settings
+
+The [comparison script](../../scripts/vroom-provider-settings-conformance.mjs) runs the pinned Pi agent document in a real in-memory Durable session. It compares the provider alias from the resolved model with [Vroom’s saved preference](../durable.md#shared-model-provider). It covers 41 views across eight rooms, 14 setting commits including four clears, seven historical forks and two resets. The [V replay](../../hashish/internal/durable/provider_conformance_test.v) checks revision-specific inheritance and child independence. Pi’s model ID, thinking settings, subagents and provider-specific options remain outside this comparison.
+
+[Signed-in tests](../../test/integration/generation.mjs) check missing grants, revoked aliases, changed retries, archived rooms, alias privacy, repeated receipts and a task queued before the setting changed. The [phone test](../../test/integration/vroom-quality.mjs) chooses the second worker from chat and checks its selection in **Ask model** against the compiled host. It verifies that the setting advances the revision without adding a message or task. The [Chromium suite](../../test/integration/canvas-ui.mjs) exercises registry reordering, canceled changes, access loss, a conflicting edit, a revoked default and preserving drafts.
+
+The [V session module](../../cmd/vroom_session/choices.v) takes numeric indices and command tokens. It has no imports. [Browser tests](../../test/integration/pane-session.test.mjs) verify the embedded digest, a 4 KiB size ceiling and selection decisions. V and Z3 proved 111 obligations for its two functions. The [native grant predicate](../../hashish/internal/contracts/vroom.v) is checked with the harness contracts. These proofs cover the decisions on supplied inputs. They do not establish the freshness of an external policy, storage isolation, UI state or the correctness of the model worker.
+
+### Provider timing
+
+The [local samples](provider-settings-measurements.json) ran on a shared Linux x86-64 host with V 0.5.3 (396bde5) and GCC 14.2. Each iteration writes a different alias into one temporary SQLite room, looks up the setting, then reads the full room. Ten warmups and 100 timed iterations reach revision 111. Each phase has a separate timer. Percentiles use nearest rank. The guard always allows this synthetic workload, so the numbers exclude the live broker, network, UI and model. The full read includes a growing event history. The measurements do not compare throughput with Pi.
+
+| Operation | Median (ms) | p95 (ms) | p99 (ms) |
+| --- | ---: | ---: | ---: |
+| Save setting | 5.536 | 18.852 | 21.346 |
+| Read setting only | 0.771 | 2.992 | 10.179 |
+| Read room and setting | 2.108 | 8.684 | 24.230 |
+
+```sh
+node --disable-warning=ExperimentalWarning scripts/vroom-provider-settings-conformance.mjs ../pi --check
+HASHISH_PROVIDER_SETTINGS_BENCH=1 .tools/v/v -cc gcc hashish/internal/durable/provider_conformance_test.v
+node test/integration/pane-session.test.mjs
+```
+
 ## Markdown documents
 
 The [reference comparison](../../scripts/vroom-document-conformance.mjs) loads the Markdown and text functions directly from the [pinned Pi revision](https://github.com/earendil-works/pi/tree/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam). It supplies a single writer, a fixed string, numeric positions and a mutation replay adapter. The [V test](../../hashish/internal/roomfs/document_conformance_test.v) checks the saved results for 53 ordered edits (31 accepted, 22 rejected), 273 nonempty UTF-16 ranges (214 accepted, 59 splitting surrogate pairs) and 12 batches containing 119 comments. The 87 selected passages and 32 notes without quotes cover eight fully quoted batches, two mixed batches and two where every passage was deleted. The [browser budget test](../../test/integration/pane-review-drafts.test.mjs) checks all 119 quote digests and the exact UTF-8 bytes of each escaped message against those same fixtures. The [durable host tests](../../hashish/internal/durable/files_test.v) accept a 4,096-byte escaped review and reject 4,097 bytes. This covers unique matches, overlapping occurrences, Unicode ranges, quote truncation and escaped messages. Concurrent document merging and live anchor tracking remain open.

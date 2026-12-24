@@ -460,6 +460,33 @@ async function browserCheck({ href, post }) {
     await dashboard.locator('.tiled .divider').first().waitFor();
     assert.deepEqual(await cuts.evaluateAll(nodes=>nodes.map(n=>n.getAttribute('aria-valuenow'))),saved);
     console.log('Signed-in mobile chat navigation and restored desktop dividers passed');
+
+    // The setting belongs to the shared room, not the personal layout.
+    await page.setViewportSize({width:390,height:844});
+    await panel.waitFor();
+    await mobileCommand('add Weekend handoffs');
+    await dashboard.locator('.single [data-id="room:dispatch:'+roomId+'"]').waitFor();
+    await mobileCommand('/model');
+    await dashboard.getByText(/Default provider · None/).waitFor();
+    await capture('vroom-model-list');
+    await mobileCommand('model 2');
+    await dashboard.getByText(/Set local_wait as the default/).waitFor();
+    const originalSetting=await post('vroom.read',{id:roomId,providerSetting:true});
+    assert.equal(originalSetting.defaultProvider,undefined);
+    await capture('vroom-model-confirm');
+    await mobileCommand('model confirm');
+    await dashboard.getByText('Default provider saved for new prompts.',{exact:true}).waitFor();
+    const selected=await post('vroom.read',{id:roomId,providerSetting:true});
+    assert.deepEqual(selected,{...originalSetting,revision:originalSetting.revision+1,defaultProvider:'local_wait'});
+    await mobileCommand('open');
+    await button('Ask model').click();
+    assert.equal(await page.locator('#vroom-provider').inputValue(),'local_wait');
+    await capture('vroom-model-default');
+    const afterSetting=await post('vroom.read',{id:roomId});
+    assert.equal(afterSetting.revision,selected.revision);
+    assert.equal(afterSetting.messageCount,finished.messageCount);
+    assert.equal(afterSetting.tasks.length,finished.tasks.length);
+    console.log('Signed-in mobile model menu and saved provider passed');
     assert.deepEqual(errors, []);
   } finally {
     await browser.close();

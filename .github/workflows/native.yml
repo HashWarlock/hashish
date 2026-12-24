@@ -360,9 +360,10 @@ jobs:
           HASHISH_TASK_GRAPH_BENCH: '1'
           HASHISH_RESET_BENCH: '1'
           HASHISH_WAKE_BENCH: '1'
+          HASHISH_PROVIDER_SETTINGS_BENCH: '1'
         run: |
           .tools/v/v -cc ${{ matrix.cc }} run examples/vroom/signals > "$RUNNER_TEMP/signal-example.json"
-          for suite in summary_plan context_range conversation_tails task_graph idle_reset wake; do
+          for suite in summary_plan context_range conversation_tails task_graph idle_reset wake provider_conformance; do
             .tools/v/v -cc ${{ matrix.cc }} "hashish/internal/durable/${suite}_test.v" > "$RUNNER_TEMP/$suite.json"
           done
           node - "$RUNNER_TEMP" <<'NODE'
@@ -375,13 +376,16 @@ jobs:
           assert.deepEqual([tails.latestHits,tails.markerHits],[256,256]);
           assert.equal(tasks.tasks,4096);
           assert.equal(reset.lastRevision,111);
+          const settings = require(join(process.argv[2],'provider_conformance.json'));
+          assert.deepEqual([settings.lastRevision,settings.warmup,settings.samples],[111,10,100]);
           const signal = require(join(process.argv[2],'signal-example.json'));
           assert.deepEqual(signal,{missing:'not_found',invalid:'invalid',early:'delivered',wake:'signal',
             confirmed:true,duplicate:'duplicate',late:'closed',state:'expired'});
           console.log('Vroom carrier signal', JSON.stringify(signal));
           assert.equal(wake.responses,110);
           assert.ok(wake.pair.ns.every((n,i) => n===wake.release.ns[i]+wake.claim.ns[i]));
-          for (const row of [review,context,tails,tasks,reset,wake.release,wake.claim,wake.pair]) {
+          for (const row of [review,context,tails,tasks,reset,wake.release,wake.claim,wake.pair,
+              ...[settings.set,settings.lookup,settings.read].map(series=>({warmup:settings.warmup,samples:settings.samples,...series}))]) {
             assert.deepEqual([row.warmup,row.samples,row.ns.length],[10,100,100]);
             assert.ok(row.ns.every(n => Number.isSafeInteger(n) && n>0));
             const sorted = row.ns.toSorted((a,b) => a-b);
@@ -389,6 +393,7 @@ jobs:
           }
           console.log('Vroom summary batch', JSON.stringify({review,context,tails,tasks,reset}));
           console.log('Vroom wake', JSON.stringify(wake));
+          console.log('Vroom provider settings', JSON.stringify(settings));
           NODE
       - name: Measure Chord worker lifecycle decisions
         shell: bash

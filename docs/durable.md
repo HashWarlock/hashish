@@ -131,6 +131,28 @@ For an earlier page, reuse the returned `revision` as `atRevision` and set `maxE
 
 Each read checks current access. A historical revision grants no additional permissions. Pages contain user prompts, messages and accepted replies since the last reset. The reader follows the frozen source revision on a fork, excludes unfinished text and skips unrelated commits. Use `vroom watch` for local event history.
 
+## Shared model provider
+
+The [dashboard model menu](vroom/dashboard.md#choose-a-vroom-provider) and broker share one setting per Vroom. A caller needs current room read, write, generate and run permissions. Generating requires an available approved model worker. To set a default, use an exact provider alias offered to your agent. The broker checks grants and the approved product policy again before committing or returning a duplicate receipt.
+
+Use `vroom.read` with `{"id":"a7accbea-b029-4701-a1cb-bb1e335c67b4","providerSetting":true}` to fetch only the room ID, product, revision, archive flag and optional setting. This request cannot be combined with another read mode. An ordinary authorized room read also includes the setting. If the alias is no longer offered to the current generating agent, the response contains `providerUnavailable: true` and omits the alias. A reader without model access receives neither field in an ordinary read.
+
+Submit the following shape to `vroom.write`, or save it as a file and use `hashish vroom write request.json`. Substitute your own room ID, current revision, fresh request UUID and approved worker name.
+
+```json
+{
+  "action": "set_provider",
+  "id": "a7accbea-b029-4701-a1cb-bb1e335c67b4",
+  "revision": 7,
+  "provider": "local_reply",
+  "requestId": "bdce6cbc-ce9e-4ec5-b23a-808d88cbb50a"
+}
+```
+
+An explicit empty string clears the preference. Missing, null, malformed or unapproved values are rejected. A clear still requires current generation access but does not require permission to use the previous worker. Archived rooms reject changes. Retry a missing response with the exact original request. Changing the alias requires a new request ID.
+
+The commit advances the room revision, records the actor and stores the alias in a separate versioned document. It adds no message, triggers no generation and does not modify active or queued work. Reset preserves the choice. Fork copies the setting at the specified source revision and then evolves independently. The settings event, receipt, room directory, text export and context packet omit the configured alias. Generation events continue to identify the worker actually used. The CLI and broker still require an explicit provider for every `vroom.generate` request.
+
 ## Model turns
 
 [Enable an approved model](../examples/vroom/README.md) and submit a prompt with `vroom generate`. The host binds the authorized provider, input revision, request UUID, policy digest and context digest to the turn. An immediate prompt and its pending task commit together. A [scheduled or held prompt](vroom/signals.md) is visible in its task. The first authorized claim publishes it to the transcript. Rebuilding the exact historical conversation prevents later messages from entering an already submitted prompt. The host rechecks live product evidence and grants before inference and before sharing the reply. A changed digest or revoked permission withholds the reply.

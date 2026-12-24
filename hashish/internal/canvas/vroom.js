@@ -3019,7 +3019,7 @@ class Vrooms {
           claim:'Started generation',fail:generationIssue(entry),abort:'Aborted generation',
         } : {
           create:'Created the Vroom',fork:'Forked the conversation',rename:'Renamed the Vroom',
-          compact:'Saved a context summary',
+          compact:'Saved a context summary',set_provider:'Updated the default model provider',
           archive:'Archived the Vroom',restore:'Restored the Vroom',reset:'Started a new context',
           put_file:'Saved a file',edit_file:'Edited a file',move_file:'Moved a file',remove_file:'Removed a file',
           pin:'Pinned a record',unpin:'Removed a pin',submit:'Queued a check',abort:'Aborted a check',
@@ -3094,12 +3094,15 @@ class Vrooms {
     worker.required = true;
     worker.add(new Option('Choose a provider',''));
     for (const p of providers) worker.add(new Option(p.name,p.name));
-    // Never redirect a draft to another worker when approval changes.
-    if (previous) {
-      worker.value = previous.provider;
-      worker.disabled = true;
-    } else if (draft) worker.value = providers.some(p => p.name === draft.provider) ? draft.provider : '';
-    else if (providers.length === 1) worker.value = providers[0].name;
+    // A queued follow-up keeps its worker. A missing selection in a
+    // saved draft or a revoked default must not pick the sole worker left.
+    const position = name => providers.findIndex(p => p.name === name) + 1 || -1;
+    const saved = room.providerUnavailable ? -1 : room.defaultProvider ? position(room.defaultProvider) : 0;
+    const choice = globalThis.VroomSession.choice(providers.length,saved,
+      draft ? position(draft.provider) : 0,previous ? position(previous.provider) : 0);
+    if (choice < 0) return;
+    worker.selectedIndex = choice;
+    worker.disabled = !!previous;
     const describe = () => {
       description.textContent = providers.find(p => p.name === worker.value)?.description || '';
       description.hidden = !description.textContent;
@@ -3129,6 +3132,10 @@ class Vrooms {
         (timing ? ' from this revision.' : '.') +
         ' Product readers can see your prompt on submission and all responses, including partial responses.'),
       node('div','row',muted('4,096 bytes max'),submit));
+    if (!previous && saved) {
+      form.firstChild.after(muted(saved < 0 ? 'The saved provider is unavailable. Choose a provider for this prompt.' :
+        'Vroom default · ' + room.defaultProvider + '. Change it with /model on this Vroom’s dashboard panel.'));
+    }
     if (previous) {
       form.firstChild.after(muted('This follow-up waits for the previous answer and uses context through that answer.'),
         node('details','',node('summary','','Previous prompt'),node('p','body',previous.prompt || '')));

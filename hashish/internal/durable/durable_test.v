@@ -120,6 +120,185 @@ fn test_request_validation_is_fail_closed() ! {
 	assert read(root, 'shop', id)!.as_map()['revision']!.int() == 1
 }
 
+fn provider_edit(id string, revision int, provider string) map[string]json2.Any {
+	mut args := edit(id, revision, 'set_provider')
+	args['provider'] = provider
+	return args
+}
+
+fn refuse_provider() ! { return error('Provider access withdrawn') }
+
+fn test_provider_requires_an_explicit_alias_or_clear_and_a_current_grant() ! {
+	root := sample_root()
+	defer { os.rmdir_all(root) or {} }
+	id := create(root)!
+	actor := person('a')
+	mut choice := provider_edit(id, 1, 'worker.alpha')
+	deny(root, choice)
+	if _ := set_provider(root, 'shop', actor, edit(id, 1, 'set_provider'), fn () ! {}) { assert false }
+	if _ := set_provider(root, 'shop', actor, edit(id, 1, 'message'), fn () ! {}) { assert false }
+	if _ := set_provider(root, 'other', actor, choice, fn () ! {}) { assert false }
+	if _ := set_provider(root, 'shop', 'invalid', choice, fn () ! {}) { assert false }
+	for invalid in [json2.Any(json2.null), json2.Any(false), json2.Any(0), json2.Any([]json2.Any{}),
+		json2.Any(map[string]json2.Any{}), json2.Any(' '), json2.Any('trailing '), json2.Any('a/b'),
+		json2.Any('Model'), json2.Any('1model'), json2.Any('model\n'), json2.Any('a'.repeat(65))] {
+		mut bad := choice.clone()
+		bad['provider'] = invalid
+		if _ := set_provider(root, 'shop', actor, bad, fn () ! {}) { assert false }
+	}
+	for key in ['defaultProvider', 'message', 'actor', 'taskId', 'policyDigest'] {
+		mut bad := choice.clone()
+		bad[key] = 'arbitrary'
+		if _ := set_provider(root, 'shop', actor, bad, fn () ! {}) { assert false }
+	}
+	if _ := set_provider(root, 'shop', actor, choice, refuse_provider) { assert false }
+	assert current_revision(root, 'shop', id)! == 1
+	// A different request wins the CAS inside the authorization check.
+	if _ := set_provider(root, 'shop', actor, choice, fn [root, actor, id] () ! {
+		apply(root, 'shop', actor, edit(id, 1, 'message'))!
+	}) { assert false }
+	assert 'defaultProvider' !in read_with_provider(root, 'shop', id)!.as_map()
+	if _ := set_provider(root, 'shop', actor, choice, fn () ! {}) { assert false }
+	// This time the same request commits concurrently. Access has been
+	// revoked by the time the outer writer would return its replay.
+	choice['revision'] = 2
+	if _ := set_provider(root, 'shop', actor, choice, fn [root, actor, id, choice] () ! {
+		if current_revision(root, 'shop', id)! != 2 { return error('Provider access withdrawn') }
+		set_provider(root, 'shop', actor, choice, fn () ! {})!
+	}) {
+		assert false
+	} else {
+		assert err.msg() == 'Provider access withdrawn'
+	}
+	assert current_revision(root, 'shop', id)! == 3
+	assert str_field(read_with_provider(root, 'shop', id)!.as_map(), 'defaultProvider') == 'worker.alpha'
+	if _ := set_provider(root, 'shop', actor, choice, refuse_provider) { assert false }
+	if _ := set_provider(root, 'shop', person('b'), choice, fn () ! {}) { assert false }
+	mut altered := choice.clone()
+	altered['provider'] = ''
+	if _ := set_provider(root, 'shop', actor, altered, fn () ! {}) { assert false }
+	altered['revision'] = 3
+	if _ := set_provider(root, 'shop', actor, altered, fn () ! {}) { assert false }
+	if _ := set_provider(root, 'shop', actor, provider_edit(id, 3, ''), refuse_provider) { assert false }
+	receipt := set_provider(root, 'shop', actor, choice, fn () ! {})!
+	apply(root, 'shop', actor, edit(id, 3, 'archive'))!
+	for value in ['', 'worker.beta'] {
+		if _ := set_provider(root, 'shop', actor, provider_edit(id, 4, value), fn () ! {}) { assert false }
+	}
+	assert set_provider(root, 'shop', actor, choice, fn () ! {})! == receipt
+	assert current_revision(root, 'shop', id)! == 4
+	assert field(provider_setting(root, 'shop', id)!.as_map(), 'archived') == json2.Any(true)
+}
+
+fn test_provider_is_a_private_versioned_setting_and_forks_use_the_exact_snapshot() ! {
+	root := sample_root()
+	defer { os.rmdir_all(root) or {} }
+	id := create(root)!
+	actor := person('a')
+	assert read_with_provider(root, 'shop', id)! == read(root, 'shop', id)!
+	initial_setting := provider_setting(root, 'shop', id)!.as_map()
+	assert initial_setting.len == 4 && str_field(initial_setting, 'id') == id
+	assert str_field(initial_setting, 'product') == 'shop'
+	assert field(initial_setting, 'revision').int() == 1
+	assert field(initial_setting, 'archived') == json2.Any(false)
+	if _ := provider_setting(root, 'other', id) { assert false }
+	apply(root, 'shop', actor, edit(id, 1, 'message'))!
+	first := 'worker.alpha_2-5'
+	second := 'b'.repeat(64)
+	args := provider_edit(id, 2, first)
+	receipt := set_provider(root, 'shop', actor, args, fn () ! {})!
+	assert receipt.as_map().len == 5 && field(receipt.as_map(), 'revision').int() == 3
+	assert str_field(receipt.as_map(), 'action') == 'set_provider'
+	setting := provider_setting(root, 'shop', id)!.as_map()
+	assert setting.len == 5 && field(setting, 'revision').int() == 3
+	assert str_field(setting, 'id') == id && str_field(setting, 'product') == 'shop'
+	assert field(setting, 'archived') == json2.Any(false)
+	assert str_field(setting, 'defaultProvider') == first
+	assert field(read(root, 'shop', id)!.as_map(), 'messageCount').int() == 1
+	if _ := reference_text(root, 'shop', id, 'entry', 3) { assert false }
+	for view in [receipt, read(root, 'shop', id)!, json2.Any(list(root, 'shop')!),
+		json2.Any(watch(root, 'shop', id, 0, 10)!), read_context(root, 'shop', id, 32768)!,
+		transcript_page(root, 'shop', id, { 'limit': json2.Any(100) })!, export_transcript(root, 'shop', id, 3)!] {
+		assert !encode(view).contains(first) && !encode(view).contains('defaultProvider')
+	}
+	snapshot := chord.read(root, 'shop', id)!
+	assert str_field(snapshot.docs, 'provider-default') == first
+	for key, value in snapshot.docs {
+		if key != 'provider-default' { assert !encode(value).contains(first) }
+	}
+	apply(root, 'shop', actor, edit(id, 3, 'reset'))!
+	assert str_field(read_with_provider(root, 'shop', id)!.as_map(), 'defaultProvider') == first
+	set_provider(root, 'shop', actor, provider_edit(id, 4, second), fn () ! {})!
+	clear := provider_edit(id, 5, '')
+	deny(root, clear)
+	reset := set_provider(root, 'shop', actor, clear, fn () ! {})!
+	assert 'provider-default' !in chord.read(root, 'shop', id)!.docs
+	assert provider_setting(root, 'shop', id)!.as_map().len == 4
+	assert set_provider(root, 'shop', actor, args, fn () ! {})! == receipt
+	assert set_provider(root, 'shop', actor, clear, fn () ! {})! == reset
+	assert read_with_provider(root, 'shop', id)! == read(root, 'shop', id)!
+	for index, expected in ['', '', first, first, second, ''] {
+		child := rand.uuid_v4()
+		mut branch := edit(child, 0, 'fork')
+		branch['sourceId'] = id
+		branch['sourceRevision'] = index + 1
+		apply(root, 'shop', actor, branch)!
+		authorized := read_with_provider(root, 'shop', child)!.as_map()
+		assert ('defaultProvider' in authorized) == (expected != '')
+		assert str_field(authorized, 'defaultProvider') == expected
+		plain := read(root, 'shop', child)!
+		assert !encode(plain).contains(first) && !encode(plain).contains(second)
+	}
+}
+
+fn test_provider_setting_defaults_only_a_missing_archive_flag() ! {
+	root := sample_root()
+	defer { os.rmdir_all(root) or {} }
+	id := create(root)!
+	for revision in [1, 2] {
+		mut summary := checked_summary(chord.read(root, 'shop', id)!, 'shop')!
+		if revision == 1 {
+			summary.delete('archived')
+		} else {
+			summary['archived'] = 'false'
+		}
+		mut entry := edit(id, revision, 'rename')
+		entry['actor'] = person('a')
+		entry['at'] = timestamp()
+		summary['title'] = field(entry, 'title')
+		mut put := map[string]json2.Any{}
+		commit_entry(root, 'shop', sha('fixture'), revision, mut summary, mut entry, mut put)!
+		if revision == 1 {
+			setting := provider_setting(root, 'shop', id)!.as_map()
+			assert setting.len == 4 && field(setting, 'archived') == json2.Any(false)
+		} else if _ := provider_setting(root, 'shop', id) {
+			assert false
+		}
+	}
+}
+
+fn test_invalid_stored_provider_cannot_be_used_or_forked() ! {
+	root := sample_root()
+	defer { os.rmdir_all(root) or {} }
+	actor := person('a')
+	for broken in [json2.Any(json2.null), json2.Any(''), json2.Any('invalid/value'), json2.Any(42)] {
+		id := create(root)!
+		mut summary := checked_summary(chord.read(root, 'shop', id)!, 'shop')!
+		mut entry := edit(id, 1, 'rename')
+		entry['actor'] = actor
+		entry['at'] = timestamp()
+		mut put := { 'provider-default': broken }
+		commit_entry(root, 'shop', sha('fixture'), 1, mut summary, mut entry, mut put)!
+		assert 'defaultProvider' !in read(root, 'shop', id)!.as_map()
+		if _ := read_with_provider(root, 'shop', id) { assert false }
+		if _ := provider_setting(root, 'shop', id) { assert false }
+		mut branch := edit(rand.uuid_v4(), 0, 'fork')
+		branch['sourceId'] = id
+		branch['sourceRevision'] = 2
+		deny(root, branch)
+	}
+}
+
 fn test_reset_message_is_validated_and_committed_once_with_its_marker() ! {
 	root := sample_root()
 	defer { os.rmdir_all(root) or {} }
@@ -452,6 +631,38 @@ fn response() map[string]json2.Any {
 		'inputTokens': json2.Any(123)
 		'outputTokens': json2.Any(7)
 	}
+}
+
+fn test_provider_changes_do_not_retarget_running_queued_held_or_pending_tasks() ! {
+	root := sample_root()
+	defer { os.rmdir_all(root) or {} }
+	id := create(root)!
+	actor := person('a')
+	running := generate(root, 'shop', actor, inference(id, 1))!
+	job := str_field(running.as_map(), 'taskId')
+	lease := str_field(claim(root, 'shop', actor, id, job)!.as_map(), 'lease')
+	mut follow := inference(id, 3)
+	follow['afterTaskId'] = job
+	generate(root, 'shop', actor, follow)!
+	mut held := inference(id, 4)
+	held['waitForRelease'] = true
+	generate(root, 'shop', actor, held)!
+	next := generate(root, 'shop', actor, inference(id, 5))!
+	keys := [job, str_field(follow, 'requestId'), str_field(held, 'requestId'),
+		str_field(next.as_map(), 'taskId')].map('task-' + it)
+	before := chord.select_docs(root, 'shop', id, keys)!
+	assert before.revision == 6 && before.docs.len == 4
+	for index, alias in ['model.another', ''] {
+		set_provider(root, 'shop', actor, provider_edit(id, 6 + index, alias), fn () ! {})!
+		after := chord.select_docs(root, 'shop', id, keys)!
+		assert after.docs == before.docs
+		assert field(read(root, 'shop', id)!.as_map(), 'activeTasks').int() == 4
+		assert pending_in_room(root, 'shop', actor, id, 10, ['model.another'])!.len == 0
+		assert pending_in_room(root, 'shop', actor, id, 10, ['model.local'])!.len == 1
+	}
+	result := respond(root, 'shop', actor, id, job, lease, response())!.as_map()
+	assert str_field(result, 'status') == 'completed'
+	assert str_field(result, 'provider') == 'model.local'
 }
 
 fn test_generation_preserves_the_input_revision_and_replays_one_fenced_reply() ! {
