@@ -817,33 +817,34 @@ window.VroomDashboard = class VroomDashboard {
       this.el('p','','Type or dictate “split right”, “split down”, “resize left”, “balance”, “zoom”, “grid” or “undo”. Review voice input before sending. Chat stays in this view.'));
   }
   key(e) {
-    if (this.modal.open || !this.state || !paneEngine.key_available(e.isComposing,e.keyCode,e.defaultPrevented)) return;
-    const key=e.key.toLowerCase();
-    if (key==='escape' && !this.chat.hidden) {
-      e.preventDefault();this.toggleChat(false);this.stopVoice();this.focus();return;
+    if (this.modal.open || !this.state) return;
+    const key=Math.max(0,paneEngine.keys.indexOf(e.key.toLowerCase()));
+    const target=e.target===this.input ? 4 :
+      e.target.matches('input,textarea,select,[contenteditable]') ? 3 :
+      e.target.matches('.divider') ? 2 : e.target.classList.contains('tile') ? 1 : 0;
+    const action=paneEngine.pane_key(key,target,e.ctrlKey,e.metaKey,e.shiftKey,e.altKey,e.repeat,
+      e.isComposing,e.keyCode,e.defaultPrevented,!this.chat.hidden,this.zoomed);
+    if (!action) return;
+    if (action!==3) e.preventDefault();
+    switch (action) {
+      case 1: return;
+      case 2: this.toggleChat(false);this.stopVoice();this.focus();return;
+      case 3: this.stopVoice();this.focus();return;
+      case 4: return this.voice();
+      case 5: return this.undo();
+      case 6: case 7: return this.step(paneDirections[key],action===7);
+      case 8: case 9: return this.shiftDivider(paneDirections[key],action===8?5:10);
+      case 10: return this.zoom();
+      case 11: return this.inspect();
+      case 12: return this.input.focus();
+      case 13: return this.help();
+      case 14: return this.library();
+      case 15: return this.resize();
+      case 16: return this.theme();
+      case 17: return this.library('x');
+      case 18: return this.library('y');
+      case 19: return this.balance();
     }
-    if (e.target.matches('input,textarea,select,[contenteditable]')) {
-      if (key==='escape' && e.target===this.input) {this.stopVoice();this.focus()}
-      return;
-    }
-    if (e.target.matches('.divider') && !e.ctrlKey && !e.metaKey) return;
-    if (e.altKey && !e.ctrlKey && !e.metaKey && key==='v') {e.preventDefault();if (!e.repeat) this.voice();return}
-    const inTile=e.target.classList.contains('tile');
-    if (e.ctrlKey||e.metaKey||e.altKey) {
-      if (inTile && e.ctrlKey && e.altKey && /^arrow(left|right|up|down)$/.test(key)) {
-        e.preventDefault();this.shiftDivider(key.slice(5),e.shiftKey?10:5);return;
-      }
-      if ((e.ctrlKey||e.metaKey) && key==='z' && !e.shiftKey) {e.preventDefault();this.undo()}
-      return;
-    }
-    if (/^arrow(left|right|up|down)$/.test(key)) {
-      e.preventDefault();this.step(key.slice(5),e.shiftKey);return;
-    }
-    if (key==='escape' && this.zoomed) { e.preventDefault();this.zoom();return }
-    if (key==='enter' && inTile) { e.preventDefault();this.inspect();return }
-    const actions={'/':()=>this.input.focus(),'?':()=>this.help(),a:()=>this.library(),r:()=>this.resize(),t:()=>this.theme()};
-    if (inTile) Object.assign(actions,{h:()=>this.library('x'),v:()=>this.library('y'),z:()=>this.zoom(),b:()=>this.balance()});
-    if (Object.hasOwn(actions,key)) { e.preventDefault();if (!e.repeat) actions[key]() }
   }
   placeChat() {
     const anchor=this.$('.composer').getBoundingClientRect();

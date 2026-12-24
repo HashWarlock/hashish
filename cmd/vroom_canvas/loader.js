@@ -10,7 +10,7 @@ globalThis.VroomPanes = (() => {
   };
   const bytes = Uint8Array.from(atob('@WASM@'), c => c.charCodeAt(0));
   const {exports:v} = new WebAssembly.Instance(new WebAssembly.Module(bytes), {canvas});
-  const api = {cells,words:Object.freeze(@WORDS@)};
+  const api = {cells,words:Object.freeze(@WORDS@),keys:Object.freeze(@KEYS@)};
   for (const name of ['pane_layout','divider_key','resize_ratio','clamp_ratio',
     'navigation_score','pane_minimum','pane_size_next','pane_command',
     'map_initial','map_bound','map_world','map_scale','map_origin','map_fit',
@@ -18,7 +18,7 @@ globalThis.VroomPanes = (() => {
     'watch_answer','merge_answer','completion_notice','transcript_scroll','transcript_end',
     'generation_deadline','generation_due','poll_number',
     'generation_timing',
-    'key_available','composer_key','composer_input','active_theme','pane_theme','next_theme']) {
+    'key_available','pane_key','composer_key','composer_input','active_theme','pane_theme','next_theme']) {
     if (typeof v[name] !== 'function') throw Error('Incomplete Vroom pane engine');
     api[name]=v[name];
   }

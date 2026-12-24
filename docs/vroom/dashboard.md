@@ -67,6 +67,10 @@ The [two-product demo](../../products/README.md#board-storage-and-access) has a 
 
 The browser runs the [V canvas engine](../../cmd/vroom_canvas) as WebAssembly. It computes tree validation, grid conversion, splits, sibling promotion, divider limits, movement, directional focus, the chat command grammar, map coordinates, camera movement, link geometry, pointer gestures, theme selection, conversation scrolling, message shortcuts and read-position merging. A split tree accepts up to 48 tiles and 12 levels. The native V host independently validates saved layouts and product grants. Browser state never grants access.
 
+The [V shortcut handler](../../cmd/vroom_canvas/keys.v) chooses actions for tiles, dividers, text fields and the chat input. Its key list also generates the browser dictionary. The [shortcut tests](../../test/integration/pane-keys.test.mjs) compare the decisions and browser effects with the previous handler across 122,880 keyboard and focus combinations. The production WebAssembly build keeps the engine below 64 KiB.
+
+An answer marked as read can reach the dashboard through a map refresh or a receipt first. V merges read positions and the dashboard updates the badge in place when the rest of the snapshot matches. The tile picker keeps your filter and focus. Removing room access closes the picker and removes the room.
+
 The [reading module](../../cmd/vroom_canvas/reading.v) selects completion notices for normal stops, limited replies and empty receipts. The native host computes the [window advisory](completions.md) from the approved model policy and reported usage.
 
 The JavaScript adapter still renders HTML and SVG, handles focus and speech APIs, measures the viewport, normalizes text, resolves tile names against the visible catalog, and coordinates requests and UI state. The transcript, file editor and several other views still use handwritten JavaScript. The private two-product demo also has a separate worker. The WebAssembly module exchanges numeric fields through two scratch-buffer functions. It has no network, credential or filesystem imports.
