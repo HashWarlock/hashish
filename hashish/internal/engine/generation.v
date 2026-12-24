@@ -55,6 +55,12 @@ fn (h Harness) queue_generation(host Host, args map[string]json2.Any) !json2.Any
 }
 
 fn (h Harness) verify_release(host Host, id string, task map[string]json2.Any) ! {
+	if !h.current_request(host, id, task)! { return error('Generation input or policy changed') }
+}
+
+// Errors leave a sleeping request untouched. Only a verified, authorized
+// owner may retire work after a permanent policy or context mismatch.
+fn (h Harness) current_request(host Host, id string, task map[string]json2.Any) !bool {
 	// Inference can outlast a sign-out or an operator revocation. Verify
 	// authority again before the reply becomes part of shared history.
 	identity := host.identify()!
@@ -64,13 +70,15 @@ fn (h Harness) verify_release(host Host, id string, task map[string]json2.Any) !
 	skills := current.map_skills(host.actor, access.workflow_only)
 	provider := str_field(task, 'provider')
 	allowed := 'vroom.generate' in skills && current.model_allowed(host.actor, provider)
-	packet := current.model_context(host.actor, id, field(task, 'inputRevision').int())!
-	if !contracts.vroom_publish(user == host.user, host.actor + '@' + user == str_field(task, 'actor'),
-		allowed, current.broker.pin == str_field(task, 'policyDigest'),
-		str_field(packet.as_map(), 'digest') == str_field(task, 'contextDigest'),
-		current.broker.product_id == h.broker.product_id) {
+	if !allowed || user != host.user || host.actor + '@' + user != str_field(task, 'actor')
+		|| current.broker.product_id != h.broker.product_id || current.broker.pin != h.broker.pin {
 		return error('Model response authorization changed')
 	}
+	packet := current.model_context(host.actor, id, field(task, 'inputRevision').int())!
+	return contracts.vroom_publish(user == host.user, host.actor + '@' + user == str_field(task, 'actor'),
+		allowed, current.broker.pin == str_field(task, 'policyDigest'),
+		str_field(packet.as_map(), 'digest') == str_field(task, 'contextDigest'),
+		current.broker.product_id == h.broker.product_id)
 }
 
 // The registry pin protects the original approval. Independently compare
@@ -157,7 +165,7 @@ fn (h Harness) run_generation(host Host, id string, task_id string, info map[str
 		}
 		polling := 'deferred' in task
 		request_id := if 'maxPolls' in task { str_field(task, 'providerRequestId') } else { task_id }
-		if 'maxPolls' in task {
+		if 'maxPolls' in task || str_field(info, 'status') == 'sleeping' {
 			h.verify_release(host, id, task) or {
 				phase.fail(false)!
 				return error('Generation worker authorization changed')

@@ -47,6 +47,13 @@ fn retry_at(task map[string]json2.Any, policy schema.RetryPolicy, attempt int) !
 // work cannot occupy a queue slot or be started early via a direct call.
 fn claim_decision(task map[string]json2.Any, owner bool, now i64) !int {
 	status := str_field(task, 'status')
+	if status == 'sleeping' {
+		decision, _ := generation_sleep_decision(task, owner, now)!
+		return decision
+	}
+	if 'wakeAt' in task || 'waitForRelease' in task || 'memos' in task || 'released' in task {
+		return error('Unexpected Vroom sleep state')
+	}
 	attempt := number(field(task, 'attempt'))!
 	expired := now >= field(task, 'leaseUntil').i64()
 	wake := poll_at(task, attempt)!

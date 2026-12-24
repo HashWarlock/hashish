@@ -511,6 +511,7 @@ export async function exerciseGeneration(cli, root, command, first, peer, mapper
   await exerciseFollowUp(command,first,mapper,curator,fixture);
   await exerciseCompletions(command,first,mapper,fixture);
   await exerciseDeferred(command,first,mapper,curator,file,policy,user);
+  await exerciseWake(command,first,mapper,curator,fixture,file,policy,user);
   const audit = readFileSync(join(root,'.hashstack/audit.sqlite'),'latin1');
   assert.ok(!audit.includes(summaryText));
   assert.ok(!audit.includes(note));
@@ -710,4 +711,104 @@ async function exerciseDeferred(command,first,mapper,curator,file,policy,user) {
   assert.equal(cancellations(final),cancellations(after));
   assert.deepEqual(final.usage,after.usage);
   console.log('Signed-in deferred reply passed');
+}
+
+// Hold a generation across separate signed-in commands. The prompt is
+// visible on its shared task but cannot enter another model's input early.
+async function exerciseWake(command,first,mapper,curator,fixture,file,policy,user) {
+  const {id}=await command(first,'vroom','create','Dispatch release');
+  const {calls}=fixture;
+  const initial=calls.length;
+  const read=()=>mapper.post('vroom.read',{id});
+  const drain=()=>command(first,'vroom','drain');
+  const stats=()=>command(first,'vroom','stats');
+  const before=await stats();
+  const model=input=>mapper.post('vroom.generate',input);
+  const request=revision=>({id,revision,requestId:randomUUID(),provider:'local_reply',prompt:'Review dispatch timing.'});
+  const input={...request(1),waitForRelease:true};
+  for (const bad of [{waitForRelease:false},{waitForRelease:1},{wakeAt:'12345'},{wakeAt:1},{wakeAt:-1},
+    {wakeAt:1.5},{afterTaskId:randomUUID()},{memos:{}},{released:true},{signal:'review'}]) {
+    await mapper.post('vroom.generate',{...input,...bad},403);
+  }
+  const receipt=await model(input);
+  const {taskId}=receipt;
+  assert.deepEqual(await model(input),receipt);
+  const held=await read();
+  assert.equal(held.messageCount,0);
+  assert.equal(held.tasks[0].status,'sleeping');
+  assert.equal(held.tasks[0].prompt,input.prompt);
+  assert.equal(held.entries.at(-1).action,'hold');
+  assert.ok(!JSON.stringify(held.entries).includes(input.prompt));
+  assert.ok(!JSON.stringify(await mapper.post('vroom.context',{id,revision:2})).includes(input.prompt));
+  await mapper.post('vroom.run',{id,taskId},403);
+  await mapper.post('vroom.generate',{...request(2),afterTaskId:taskId},403);
+  assert.equal((await drain()).selected,0);
+  assert.equal(calls.length,initial);
+  const later='This is outside the frozen dispatch context.';
+  await mapper.post('vroom.write',{id,revision:2,action:'message',requestId:randomUUID(),message:later});
+  const release={id,revision:3,requestId:randomUUID(),taskId,action:'release'};
+  await curator.post('vroom.write',release,403);
+  for (const bad of [{key:'vroom.release'},{value:true},{released:true},{revision:2}]) {
+    await mapper.post('vroom.write',{...release,...bad},403);
+  }
+  const revoked=structuredClone(policy);
+  revoked.principals[user].workflowOnly=true;
+  async function duringRevocation(tool,args) {
+    writeFileSync(file,JSON.stringify(revoked));
+    try { await mapper.post(tool,args,403); }
+    finally { writeFileSync(file,JSON.stringify(policy)); }
+  }
+  await duringRevocation('vroom.write',release);
+  assert.equal((await read()).revision,3);
+  const accepted=await mapper.post('vroom.write',release);
+  assert.deepEqual(await mapper.post('vroom.write',release),accepted);
+  assert.equal(accepted.revision,4);
+  await mapper.post('vroom.write',{...release,requestId:randomUUID(),revision:4},403);
+  const graph=await command(first,'vroom','tasks',id);
+  assert.deepEqual(graph.nodes,[{id:taskId,kind:'generation',status:'sleeping',attempt:0,waitForRelease:true,released:true}]);
+  assert.equal(calls.length,initial);
+  await duringRevocation('vroom.run',{id,taskId});
+  const ready=await read();
+  assert.equal(ready.revision,4);
+  assert.equal(ready.tasks[0].released,true);
+  assert.doesNotMatch(JSON.stringify(ready),/pi\.signal\.|"memos"/);
+  assert.ok(!JSON.stringify(ready.entries).includes(input.prompt));
+  assert.deepEqual(await drain(),{selected:1,completed:1,failed:0});
+  assert.equal(calls.length,initial+1);
+  assert.equal(calls.at(-1).key,taskId);
+  assert.ok(!JSON.stringify(calls.at(-1).body).includes(later));
+  const done=await read();
+  assert.equal(done.tasks.length,1);
+  assert.equal(done.tasks[0].status,'completed');
+  assert.equal(done.tasks[0].waitForRelease,undefined);
+  assert.equal(done.entries.filter(e=>e.message===input.prompt).length,1);
+  assert.equal(done.entries.find(e=>e.action==='generate').wake,'signal');
+  assert.equal(done.entries.at(-1).message,answer);
+  assert.deepEqual(await mapper.post('vroom.write',release),accepted);
+  const timed={...request(done.revision),wakeAt:Date.now()+2000};
+  await model(timed);
+  await delay(Math.max(0,timed.wakeAt-Date.now()));
+  assert.deepEqual(await drain(),{selected:1,completed:1,failed:0});
+  assert.equal(calls.length,initial+2);
+  const second=await read();
+  assert.equal(second.entries.filter(e=>e.action==='generate').at(-1).wake,'time');
+  const expiring={...request(second.revision),waitForRelease:true,wakeAt:Date.now()+2000,prompt:'Expired prompt.'};
+  const pending=await model(expiring);
+  await delay(Math.max(0,expiring.wakeAt-Date.now()));
+  await mapper.post('vroom.write',{...release,revision:pending.revision,taskId:pending.taskId,requestId:randomUUID()},403);
+  assert.deepEqual(await drain(),{selected:1,completed:0,failed:1});
+  const final=await read();
+  assert.equal(final.activeTasks,0);
+  assert.equal(final.messageCount,second.messageCount);
+  assert.equal(final.tasks.at(-1).reason,'release_expired');
+  assert.equal(final.tasks.at(-1).attempt,0);
+  assert.ok(!JSON.stringify(final.entries).includes(expiring.prompt));
+  assert.equal(calls.length,initial+2);
+  const after=await stats();
+  const count=(s,action)=>s.operations.find(row=>row.action===action)?.success ?? 0;
+  assert.equal(count(after,'vroom.release')-count(before,'vroom.release'),3);
+  assert.equal(count(after,'vroom.schedule')-count(before,'vroom.schedule'),4);
+  assert.equal(after.usage.responses-before.usage.responses,2);
+  fixture.check();
+  console.log('Signed-in generation release, scheduled start and expiry passed');
 }

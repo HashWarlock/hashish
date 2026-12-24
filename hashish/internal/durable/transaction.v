@@ -188,7 +188,7 @@ fn write_attempt(root string, product string, actor string, args map[string]json
 		if action != 'put_file' { names << file_key(str_field(args, 'path')) }
 	}
 	if action in ['pin', 'unpin'] { names << 'pins' }
-	if action == 'abort' { names << 'task-' + str_field(args, 'taskId') }
+	if action in ['abort', 'release'] { names << 'task-' + str_field(args, 'taskId') }
 	snapshot := chord.select_docs(root, product, id, names)!
 	revision := snapshot.revision
 	if revision != requested {
@@ -260,6 +260,7 @@ fn write_attempt(root string, product string, actor string, args map[string]json
 		'archive', 'restore' {
 			summary['archived'] = action == 'archive'
 		}
+		'release' { release_wait(snapshot, entry, mut put, hooks)! }
 		'submit', 'generate', 'abort' {
 			edit_task(root, product, snapshot, mut summary, mut entry, mut put)!
 		}

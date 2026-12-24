@@ -324,6 +324,11 @@ async function openVroom(t, mobile = false, providers = [], worker) {
   const usage = {responses:0,inputTokens:0,outputTokens:0};
   const stats = {operations:[{action:'vroom.read',completed:12,failure:2,denied:0,p50Ms:3,p95Ms:10,p99Ms:11}]};
   const actor = 'mapper@' + product.user;
+  function clearSleep(task) {
+    delete task.wakeAt;
+    delete task.waitForRelease;
+    delete task.released;
+  }
   const add = (room, args) => {
     const at = new Date().toISOString();
     room.updatedAt = at;
@@ -342,9 +347,10 @@ async function openVroom(t, mobile = false, providers = [], worker) {
     if (args.action === 'abort') {
       const task = room.tasks.find(t => t.id === args.taskId);
       task.status = 'aborted';
+      clearSleep(task);
       delete task.waitingFor;
     }
-    room.activeTasks = room.tasks.filter(t => ['pending','running'].includes(t.status)).length;
+    room.activeTasks = room.tasks.filter(t => ['pending','running','sleeping'].includes(t.status)).length;
     room.pinCount = room.pins.length;
     room.entries.push({ ...args, actor, at, revision: room.revision });
     product.vrooms = [...rooms.values()].map(({entries, pins, tasks, ...summary}) => summary);
@@ -374,6 +380,20 @@ async function openVroom(t, mobile = false, providers = [], worker) {
     if (tool === 'vroom.read') return json(room);
     if (tool === 'vroom.run') {
       const task = room.tasks.find(item => item.id === args.taskId);
+      if (task.status === 'sleeping') {
+        const now = await page.evaluate(() => Date.now());
+        if (!task.released && (!task.wakeAt || now < task.wakeAt)) return deny();
+        if (task.waitForRelease && !task.released) {
+          clearSleep(task);
+          Object.assign(task,{status:'failed',reason:'release_expired'});
+          add(room,{action:'fail',status:task.status,taskId:task.id,reason:task.reason});
+          return json(room);
+        }
+        const wake = task.released ? 'signal' : 'time';
+        clearSleep(task);
+        task.status = 'running';
+        add(room,{action:'generate',role:'user',provider:task.provider,message:task.prompt,taskId:task.id,wake});
+      }
       if (task.waitingFor) {
         if (!task.readyRevision) return deny();
         delete task.waitingFor;
@@ -397,10 +417,28 @@ async function openVroom(t, mobile = false, providers = [], worker) {
       return json(room);
     }
     if (args.revision !== room.revision) return deny();
+    if (tool === 'vroom.write' && args.action === 'release') {
+      const task = room.tasks.find(item => item.id === args.taskId);
+      if (task?.actor !== actor || task.status !== 'sleeping' || !task.waitForRelease || task.released ||
+          !['vroom.generate','vroom.run'].every(k => product.permissions.includes(k)) ||
+          !product.providers.some(p => p.name === task.provider) ||
+          task.wakeAt && task.wakeAt <= await page.evaluate(() => Date.now())) return deny();
+      task.released = true;
+      add(room,args);
+      return json({id:room.id,revision:room.revision,requestId:args.requestId,taskId:task.id});
+    }
     if (tool === 'vroom.generate') {
       if (!product.providers.some(p => p.name === args.provider)) return deny();
       const {requestId,provider,prompt,afterTaskId} = args;
       const task = {id:requestId,actor,kind:'generation',provider,prompt,status:'pending',attempt:0};
+      const timing = {};
+      if ('wakeAt' in args || 'waitForRelease' in args) {
+        if (afterTaskId || ('waitForRelease' in args && args.waitForRelease !== true) ||
+            ('wakeAt' in args && (!Number.isSafeInteger(args.wakeAt) || args.wakeAt <= await page.evaluate(() => Date.now())))) return deny();
+        if (args.waitForRelease) timing.waitForRelease = true;
+        if (args.wakeAt) timing.wakeAt = args.wakeAt;
+        Object.assign(task,{status:'sleeping'},timing);
+      }
       if (afterTaskId) {
         const previous = room.tasks.find(t => t.id === afterTaskId);
         if (previous?.actor !== actor || previous.provider !== provider ||
@@ -408,7 +446,8 @@ async function openVroom(t, mobile = false, providers = [], worker) {
         Object.assign(task,{afterTaskId,waitingFor:afterTaskId});
       }
       room.tasks.push(task);
-      add(room,afterTaskId ? {action:'queue',provider,requestId,taskId:requestId,afterTaskId} :
+      add(room,task.status === 'sleeping' ? {action:'hold',provider,requestId,taskId:requestId,...timing} :
+        afterTaskId ? {action:'queue',provider,requestId,taskId:requestId,afterTaskId} :
         {action:'generate',provider,message:prompt,requestId,taskId:requestId});
       if (prompt === 'Lost receipt') return route.abort();
       return json({id:room.id,revision:room.revision,requestId,taskId:requestId,afterTaskId});
@@ -1366,6 +1405,199 @@ test('mobile interrupted generation snapshots remain separate from new attempts 
   assert.equal(await page.locator('.vroom-log [data-entry-revision]').count(),1);
   assert.equal(await page.locator('.vroom-log .copy-reference').count(),1);
   assert.ok(await page.locator('.vroom-log').evaluate(el => el.scrollWidth <= el.clientWidth));
+});
+
+async function wakeClock(page) {
+  const local = '2028-03-14T14:30';
+  const at = await page.evaluate(value => Date.parse(value),local);
+  await page.clock.install({time:new Date(at - 120000)});
+  await page.clock.pauseAt(new Date(at - 60000));
+  return {local,at};
+}
+
+async function wakeCapture(page,name) {
+  const dir = process.env.VROOM_WAKE_SHOTS;
+  if (!dir) return;
+  // Allow the transient touch highlight to fade before the optional capture.
+  await page.evaluate(() => document.activeElement?.blur());
+  await page.waitForTimeout(400);
+  await page.screenshot({path:dir + '/' + name + '.png',animations:'disabled'});
+}
+
+for (const mobile of [false,true]) test((mobile ? 'mobile' : 'desktop') +
+  ' scheduled prompts keep drafts and use a separate manual start when due', async t => {
+  const {page,btn,room,product,calls,add} = await openVroom(t,mobile,[modelProviders[0]]);
+  const {local,at} = await wakeClock(page);
+  const click = mobile ? 'tap' : 'click', screen = mobile ? 'mobile' : 'desktop';
+  const prompt = 'Summarize the queue risks for our operations review.';
+  const time = page.locator('#vroom-wake-at'), text = page.locator('#vroom-prompt');
+  const draft = page.locator('#vroom-message');
+  await draft.fill('Separate draft');
+  await btn('Ask model')[click]();
+  await text.fill(prompt);
+  await page.getByText('Schedule',{exact:true})[click]();
+  await time.fill('2028-03-14T14:29');
+  await btn('Schedule prompt')[click]();
+  assert.ok(!calls.some(c => c.tool === 'vroom.generate'));
+  assert.ok(await time.evaluate(el => !el.validity.valid));
+  await time.fill(local);
+  await page.getByText('Hold',{exact:true})[click]();
+  assert.equal(await time.inputValue(),'');
+  await page.getByText('Schedule',{exact:true})[click]();
+  assert.equal(await time.inputValue(),local);
+  await btn('Close dialog')[click]();
+  await btn('Ask model')[click]();
+  assert.ok(await page.getByRole('radio',{name:'Schedule'}).isChecked());
+  assert.equal(await time.inputValue(),local);
+  assert.equal(await text.inputValue(),prompt);
+  assert.ok(await page.locator('dialog').evaluate(el => el.scrollWidth <= el.clientWidth));
+  await wakeCapture(page,screen+'-schedule');
+  add(room,{action:'message',message:'The alert threshold is now 30 seconds.'});
+  await btn('Schedule prompt')[click]();
+  await page.getByText(/Review the current revision/).waitFor();
+  assert.equal(await time.inputValue(),local);
+  assert.equal(await text.inputValue(),prompt);
+  await btn('Schedule prompt')[click]();
+  const status = page.locator('.room-wake[role=status]'), start = btn('Start generation');
+  await status.filter({hasText:'Scheduled for'}).waitFor();
+  const task = room.tasks[0], requestId = task.id;
+  assert.equal(room.tasks.length,1);
+  assert.deepEqual(calls.filter(c => c.tool === 'vroom.generate').map(c => c.args),
+    [1,2].map(revision => ({id:room.id,revision,requestId,provider:product.providers[0].name,prompt,wakeAt:at})));
+  assert.equal(room.entries.at(-1).action,'hold');
+  assert.ok(!('message' in room.entries.at(-1)));
+  assert.equal(await page.locator('.room-generation').count(),0);
+  assert.equal(await btn('Queue follow-up').count(),0);
+  assert.equal(await btn('Release prompt').count(),0);
+  assert.ok(await start.isDisabled());
+  await draft.focus();
+  await page.clock.fastForward(59999);
+  assert.ok(await start.isDisabled());
+  await page.clock.fastForward(1);
+  await status.filter({hasText:'Ready to start'}).waitFor();
+  assert.ok(await start.isEnabled());
+  assert.ok(await draft.evaluate(el => el===document.activeElement));
+  assert.equal(await draft.inputValue(),'Separate draft');
+  assert.ok(!calls.some(c => c.tool==='vroom.run'));
+  await start[click]();
+  await page.locator('.room-response').waitFor();
+  assert.equal(room.tasks.length,1);
+  assert.equal(room.entries.at(-2).wake,'time');
+  assert.equal(await page.locator('.room-generation .body').innerText(),prompt);
+  assert.deepEqual(calls.filter(c => c.tool==='vroom.run').map(c => c.args),[{id:room.id,taskId:requestId}]);
+});
+
+test('mobile held prompts require the owner, current grants, explicit release and separate start', async t => {
+  const {page,room,product,calls,add,btn} = await openVroom(t,true,[modelProviders[0]]);
+  const {local,at} = await wakeClock(page);
+  const prompt = 'Identify the owner of each alert before the review.';
+  await btn('Ask model').tap();
+  await page.locator('#vroom-prompt').fill(prompt);
+  await page.getByText('Hold',{exact:true}).tap();
+  await page.getByLabel('Release deadline (optional)').fill(local);
+  await wakeCapture(page,'mobile-hold');
+  await page.setViewportSize({width:320,height:810});
+  assert.ok(await page.locator('dialog').evaluate(el => el.scrollWidth <= el.clientWidth));
+  await btn('Hold prompt').tap();
+  const release = btn('Release prompt');
+  await release.waitFor();
+  await btn('View Vroom tasks').tap();
+  assert.ok(await page.locator('.room-checks h3').evaluate(el=>el===document.activeElement));
+  const task = room.tasks[0], owner = task.actor;
+  assert.deepEqual(calls.find(c => c.tool === 'vroom.generate').args,
+    {id:room.id,revision:1,requestId:task.id,provider:task.provider,prompt,waitForRelease:true,wakeAt:at});
+  assert.equal(await btn('Start generation').count(),0);
+  assert.equal(await btn('Queue follow-up').count(),0);
+  for (const grant of ['vroom.write','vroom.run','vroom.generate']) {
+    product.permissions = product.permissions.filter(p => p!==grant);
+    await btn('Refresh').tap();
+    await release.waitFor({state:'detached'});
+    assert.equal(await btn('Abort generation').count(),grant==='vroom.write' ? 0 : 1);
+    product.permissions.push(grant);
+    await btn('Refresh').tap();
+    await release.waitFor();
+  }
+  product.providers = [];
+  await btn('Refresh').tap();
+  await release.waitFor({state:'detached'});
+  product.providers = [modelProviders[0]];
+  task.actor = 'other@' + product.user;
+  add(room,{action:'message',message:'Ready for review.'});
+  await btn('Refresh').tap();
+  await page.getByText('Ready for review.').waitFor();
+  assert.equal(await release.count(),0);
+  assert.equal(await btn('Abort generation').count(),0);
+  task.actor = owner;
+  add(room,{action:'message',message:'The owner has reviewed the alerts.'});
+  await btn('Refresh').tap();
+  await release.tap();
+  await btn('Keep on hold').tap();
+  assert.ok(!calls.some(c => c.args.action==='release'));
+  await release.tap();
+  await btn('Confirm release').tap();
+  await page.getByText('Released · Ready to start').waitFor();
+  const signal = calls.find(c => c.args.action==='release');
+  assert.deepEqual(signal,{tool:'vroom.write',product:product.id,args:{id:room.id,revision:4,
+    action:'release',taskId:task.id,requestId:signal.args.requestId}});
+  assert.match(signal.args.requestId,/^[a-f0-9-]{36}$/);
+  assert.ok(!calls.some(c => c.tool==='vroom.run'));
+  await page.clock.fastForward(61000);
+  assert.equal(await btn('Close expired hold').count(),0);
+  await btn('Start generation').tap();
+  await page.locator('.room-response').waitFor();
+  assert.equal(room.entries.at(-2).wake,'signal');
+  assert.equal(room.tasks.length,1);
+  assert.equal(calls.filter(c => c.tool==='vroom.run').length,1);
+});
+
+test('expired holds block late confirmation and settle without dispatching a model prompt', async t => {
+  const {page,room,calls,btn} = await openVroom(t,false,[modelProviders[0]]);
+  const {local} = await wakeClock(page);
+  await btn('Ask model').click();
+  await page.locator('#vroom-prompt').fill('Run a final readiness check.');
+  await page.getByText('Hold',{exact:true}).click();
+  await page.getByLabel('Release deadline (optional)').fill(local);
+  await btn('Hold prompt').click();
+  await btn('Release prompt').waitFor();
+  await wakeCapture(page,'desktop-held');
+  await btn('Release prompt').click();
+  await wakeCapture(page,'desktop-release');
+  await page.clock.fastForward(60000);
+  await btn('Confirm release').click();
+  await page.getByText(/Release unavailable/).waitFor();
+  await btn('Close dialog').click();
+  assert.equal(await btn('Release prompt').count(),0);
+  assert.equal(await btn('Start generation').count(),0);
+  assert.ok(!calls.some(c => c.tool==='vroom.run' || c.args.action==='release'));
+  await btn('Close expired hold').click();
+  await page.locator('.room-event').filter({hasText:'Release deadline passed'}).waitFor();
+  assert.equal(room.tasks[0].reason,'release_expired');
+  assert.equal(room.tasks[0].attempt,0);
+  assert.equal(room.messageCount,0);
+  assert.equal(calls.filter(c => c.tool==='vroom.run').length,1);
+});
+
+test('supervised holds allow release or abort without an expiry or manual model run', async t => {
+  const {page,room,calls,btn} = await openWorkerRoom(t);
+  for (const prompt of ['Lost receipt','Review the queue.']) {
+    await btn('Ask model').click();
+    await page.locator('#vroom-prompt').fill(prompt);
+    await page.getByText('Hold',{exact:true}).click();
+    await btn('Hold prompt').click();
+    await page.getByText('On hold · No deadline').waitFor();
+    assert.equal(room.tasks.at(-1).prompt,prompt);
+    assert.ok(!('wakeAt' in calls.filter(c => c.tool==='vroom.generate').at(-1).args));
+    if (prompt === 'Lost receipt') {
+      await btn('Abort generation').click();
+      await page.getByText('Aborted generation').waitFor();
+    }
+  }
+  await btn('Release prompt').click();
+  await btn('Confirm release').click();
+  await page.getByText('Released · Ready to start').waitFor();
+  assert.equal(await btn('Start generation').count(),0);
+  assert.ok(!calls.some(c => c.tool==='vroom.run'));
+  assert.equal(room.tasks.length,2);
 });
 
 test('Vroom model prompts use a selected worker and leave ordinary messages independent', async t => {

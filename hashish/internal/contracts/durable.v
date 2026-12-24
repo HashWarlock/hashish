@@ -10,7 +10,7 @@ pub fn durable_transition(action string, revision int, archived bool, busy bool)
 				|| action == 'message' || action == 'rename' || action == 'pin' || action == 'unpin'
 				|| action == 'put_file' || action == 'move_file' || action == 'remove_file'
 				|| action == 'edit_file' || action == 'comment_file'
-				|| action == 'submit' || action == 'generate' || action == 'abort')))
+				|| action == 'submit' || action == 'generate' || action == 'release' || action == 'abort')))
 {
 	if revision == 0 { return action == 'create' || action == 'fork' }
 	if revision < 0 { return false }
@@ -19,7 +19,7 @@ pub fn durable_transition(action string, revision int, archived bool, busy bool)
 	return action == 'message' || action == 'rename' || action == 'pin' || action == 'unpin'
 		|| action == 'put_file' || action == 'move_file' || action == 'remove_file'
 		|| action == 'edit_file' || action == 'comment_file'
-		|| action == 'submit' || action == 'generate' || action == 'abort'
+		|| action == 'submit' || action == 'generate' || action == 'release' || action == 'abort'
 }
 
 // A review or exact edit must address a saved Markdown file at the

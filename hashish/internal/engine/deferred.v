@@ -5,16 +5,23 @@ import hashish.internal.durable
 import hashish.internal.model { str_field, valid_principal }
 import json2
 
-// Cleanup is best effort. A missing grant, stale pin, broken adapter or
-// telemetry failure must never undo a committed local cancellation.
 fn (h Harness) generation_hooks(host Host, id string) durable.GenerationHooks {
 	return durable.GenerationHooks{
+		authorize: fn [h, host, id] (task map[string]json2.Any) !bool {
+			provider := str_field(task, 'provider')
+			if !h.current_request(host, id, task)! { return false }
+			if !h.model_allowed(host.actor, provider) { return error('Model activation unavailable') }
+			worker := h.broker.skills[provider].worker
+			return same_retry_policy(task, worker.retry) && same_poll_policy(task, worker.max_polls)
+		}
 		cancel: fn [h, host, id] (task map[string]json2.Any) {
 			h.cancel_deferred(host, id, task)
 		}
 	}
 }
 
+// Cleanup is best effort. A missing grant, stale pin, broken adapter or
+// telemetry failure must never undo a committed local cancellation.
 fn (h Harness) cancel_deferred(host Host, id string, task map[string]json2.Any) {
 	provider := str_field(task, 'provider')
 	skill := h.broker.skills[provider] or { return }

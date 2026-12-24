@@ -234,6 +234,7 @@ fn (h Harness) vroom_tool(host Host, tool string, args map[string]json2.Any) !js
 	if tool !in skills || host.user == '' { return error('Vroom access denied') }
 	// Only stable, schema-checked action labels enter metrics.
 	action := if tool == 'vroom.write' { 'vroom.' + str_field(args, 'action') }
+		else if tool == 'vroom.generate' && ('waitForRelease' in args || 'wakeAt' in args) { 'vroom.schedule' }
 		else if tool == 'vroom.context' && 'keepRecentTokens' in args { 'vroom.plan_summary' }
 		else if tool == 'vroom.read' && 'exportRevision' in args { 'vroom.export' }
 		else if tool == 'vroom.read' && 'taskGraph' in args { 'vroom.tasks' }
@@ -375,6 +376,10 @@ fn (h Harness) vroom_request(host Host, tool string, args map[string]json2.Any, 
 				mut submission := args.clone()
 				submission['skill'] = skills['context.build']
 				return durable.submit(h.root, product, actor, submission)!
+			}
+			if action == 'release' {
+				if 'vroom.generate' !in skills || 'vroom.run' !in skills { return error('Generation access denied') }
+				return durable.release_generation(h.root, product, actor, args, h.generation_hooks(host, id))!
 			}
 			if action == 'abort' { return durable.abort(h.root, product, actor, args, h.generation_hooks(host, id))! }
 			return durable.apply(h.root, product, actor, args)!

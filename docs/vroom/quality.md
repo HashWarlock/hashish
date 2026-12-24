@@ -347,6 +347,20 @@ The [loopback check](../../test/integration/provider-completions.mjs) starts one
 
 [Raw samples](completion-ns.json) are in fixture order. Percentiles use nearest rank. These sequential runs shared the host with compiler work, so relative times reflect different workloads. Each native CI job records its own samples. Run `node test/integration/provider-completions.mjs` with Node 24 and the pinned V toolchain.
 
+## Scheduled and held prompts
+
+The [V release test](../../hashish/internal/durable/wake_test.v) checks the queue, the lease and the message index after a restart, abort, expired hold or repeated receipt. The [signed-in integration](../../test/integration/generation.mjs) also checks reauthorization, rejection of fabricated signals, frozen input and usage. The [signal comparison](../../scripts/vroom-signals-conformance.mjs) replays 339 decisions from the pinned source.
+
+| Local Linux x86-64 operation | p50 | p95 | p99 |
+| --- | ---: | ---: | ---: |
+| Commit a release | 4.932 ms | 11.883 ms | 15.834 ms |
+| Claim and publish the prompt | 4.736 ms | 9.585 ms | 13.353 ms |
+| Both commits | 9.966 ms | 19.178 ms | 22.755 ms |
+
+[Raw nanoseconds](wake-ns.json) cover 10 warmups and 100 timed pairs in a temporary product on a shared Linux machine with V 0.5.3 at `396bde5` and GCC 14.2. Each pair uses a fresh room. One stopwatch records the release and combined elapsed time. Subtraction gives the claim time for that pair. Percentiles use the nearest rank of each series. Timing includes SQLite persistence. It excludes room setup, initial submission, authentication, context assembly, provider calls, receipt replay and settlement. All 110 synthetic turns settled with one prompt, one answer and one usage record each.
+
+See [how to run the benchmark](signals.md#reproduce-the-checks). The OS matrix checks every sample sum and the three percentile ranks independently.
+
 ## Deferred model turns
 
 The [source-pinned comparison](../../scripts/vroom-deferred-conformance.mjs) covers 56 poll schedules, 28 interrupted polls and six cancellation cases. [Durable tests](../../hashish/internal/durable/deferred_test.v) compare wake times and recovery decisions and check lease expiry, duplicate abort receipts and metering. The [signed-in flow](../../test/integration/generation.mjs) exercises a follow-up, a later edit, revoked access and an unavailable worker during cleanup.

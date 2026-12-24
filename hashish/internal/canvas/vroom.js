@@ -44,7 +44,7 @@ function applyRead(row,receipt,poll) {
 }
 const sessionFailures = new Map([['model_error','Model request failed'],['declined','Request declined'],
   ['interrupted','Generation interrupted'],['retry_limit','Retry limit reached'],['restart_limit','Restart limit reached'],
-  ['poll_limit','Reply check limit reached']]);
+  ['poll_limit','Reply check limit reached'],['release_expired','Release deadline passed']]);
 function sessionMark(room) {
   const status = room.sessionStatus;
   if (!sessionStates.includes(status)) return null;
@@ -209,6 +209,87 @@ const deadlineTime = at => Number.isSafeInteger(at) && at > 0 && at <= 864000000
   month:'short',day:'numeric',hour:'numeric',minute:'2-digit',second:'2-digit',
 });
 
+const localTime = at => Number.isSafeInteger(at) && at > 0 && at <= 8640000000000000 && new Date(at).toLocaleString([],{
+  year:'numeric',month:'short',day:'numeric',hour:'numeric',minute:'2-digit',timeZoneName:'short',
+});
+
+// The host owns the release record. A malformed sleep never exposes a start.
+function wakeState(task,now=Date.now()) {
+  if (task.status !== 'sleeping' || task.kind !== 'generation' || task.attempt !== 0 ||
+      task.waitingFor || task.afterTaskId || (task.wakeAt !== undefined && (!task.wakeAt || !Number.isSafeInteger(task.wakeAt))) ||
+      (task.waitForRelease !== undefined && task.waitForRelease !== true) ||
+      (task.released !== undefined && (task.released !== true || !task.waitForRelease))) return 0;
+  const mode = task.released ? 3 : task.waitForRelease ? 2 : 1;
+  return globalThis.VroomPanes.generation_timing(mode,now,task.wakeAt ?? 0);
+}
+
+function promptTiming(draft,remember,submit,supervised) {
+  const options = node('div','room-timing-options'), date = node('input'), hint = muted('');
+  const state = {...(draft?.timing || {mode:0,start:'',expiry:''})};
+  date.type = 'datetime-local';
+  date.id = 'vroom-wake-at';
+  hint.id = 'vroom-timing-hint';
+  date.setAttribute('aria-describedby',hint.id);
+  const label = node('span'), field = node('label','',label,date);
+  const view = node('fieldset','room-timing',node('legend','','When to start'),options,field,hint);
+  // A nonexistent local time can be normalized forward during a DST change.
+  // Compare the local components to the input before sending an instant.
+  const instant = () => {
+    if (date.disabled || !date.value) return 0;
+    const local = new Date(date.value), ms = local.getTime();
+    return ms - local.getTimezoneOffset()*60000 === date.valueAsNumber ? ms : NaN;
+  };
+  const describe = () => {
+    const zone = localTime(instant()) || Intl.DateTimeFormat().resolvedOptions().timeZone;
+    const help = state.mode === 2 ? (date.value ? 'Release before this time. Expired prompts cannot run.' :
+      'Only you can release this prompt. Leave the deadline blank to hold indefinitely.') :
+      supervised ? 'The room worker can start when due.' : 'Start manually in Vroom tasks when due.';
+    hint.textContent = zone + ' · ' + help;
+  };
+  function show() {
+    const hold = state.mode === 2;
+    date.setCustomValidity('');
+    field.hidden = date.disabled = hint.hidden = !state.mode;
+    date.required = state.mode === 1;
+    label.textContent = hold ? 'Release deadline (optional)' : 'Local date and time';
+    date.value = hold ? state.expiry : state.start;
+    submit.textContent = ['Generate response','Schedule prompt','Hold prompt'][state.mode];
+    describe();
+  }
+  for (const [mode,text] of ['Now','Schedule','Hold'].entries()) {
+    const input = node('input');
+    input.type = 'radio';
+    input.name = 'timing';
+    input.checked = mode === state.mode;
+    input.onchange = () => {
+      state.mode = mode;
+      show();
+      remember();
+    };
+    options.append(node('label','',input,text));
+  }
+  date.oninput = () => {
+    date.setCustomValidity('');
+    state[state.mode === 2 ? 'expiry' : 'start'] = date.value;
+    describe();
+    remember();
+  };
+  show();
+  function fields() {
+    const wakeAt = instant();
+    switch (globalThis.VroomPanes.generation_timing(state.mode,Date.now(),wakeAt)) {
+      case 1: return {};
+      case 2: return {wakeAt};
+      case 4: return wakeAt ? {waitForRelease:true,wakeAt} : {waitForRelease:true};
+      default:
+        date.setCustomValidity('Choose a valid future time in your local time zone.');
+        date.reportValidity();
+        return null;
+    }
+  }
+  return {view,state,fields};
+}
+
 function generationIssue(task) {
   if (task.status === 'pending') {
     const time = deadlineTime(generationDeadline(task));
@@ -216,6 +297,7 @@ function generationIssue(task) {
   }
   switch (task.reason) {
     case 'predecessor_withdrawn': return 'Follow-up withdrawn';
+    case 'release_expired': return 'Release deadline passed';
     case 'model_error': return 'Model request failed';
     case 'interrupted': return 'Generation interrupted';
     case 'declined': return 'Generation declined';
@@ -1734,7 +1816,8 @@ class RoomWorkerView {
       if (['starting','stopping'].includes(this.status)) this.send('renew');
       const actor = taskActor();
       if (busy || dialog.open || this.reading || ['failed','unavailable','stopped'].includes(this.status) ||
-          !room.tasks?.some(t => t.actor === actor && ['pending','running'].includes(t.status) &&
+          !room.tasks?.some(t => t.actor === actor && (['pending','running'].includes(t.status) ||
+            [3,5,6].includes(wakeState(t))) &&
             (t.kind !== 'generation' || vrooms.providers().some(p => p.name === t.provider)))) return;
       this.reading = true;
       try { await refresh(active,true) }
@@ -1982,6 +2065,10 @@ class Vrooms {
       if (resume) resume.disabled = !ready;
       if (at > now) next = Math.min(next,at);
     }
+    for (const status of board.querySelectorAll('.room-wake')) {
+      const at = status.updateWake(now);
+      if (at > now) next = Math.min(next,at);
+    }
     if (Number.isFinite(next)) {
       this.deadlineTimer = setTimeout(() => this.syncDeadlines(),Math.min(next - now,2147483647));
     }
@@ -2142,7 +2229,9 @@ class Vrooms {
       saved = true;
       if (action === 'submit' || generating) {
         if (!receipt.taskId) throw Error('Could not confirm the queued task.');
-        if (!supervised && !afterTaskId) await request('vroom.run',{id:args.id,taskId:receipt.taskId},p.id);
+        if (!supervised && !afterTaskId && !('wakeAt' in args) && !('waitForRelease' in args)) {
+          await request('vroom.run',{id:args.id,taskId:receipt.taskId},p.id);
+        }
       }
     } catch (err) {
       problem = err.message;
@@ -2196,8 +2285,33 @@ class Vrooms {
     tell(fallback,true);
   }
 
-  async run(task) {
+  canWake(task) {
+    return this.current?.tasks?.includes(task) && !this.current.archived && task.actor === taskActor() &&
+      allow('vroom.write') && allow('vroom.run') && this.providers().some(p => p.name === task.provider);
+  }
+
+  releasePrompt(task) {
+    if (busy || !this.canWake(task) || wakeState(task) !== 4) return;
+    const confirm = button('Confirm release',() => {
+      if (!dialog.open || !confirm.isConnected || !this.canWake(task) || wakeState(task) !== 4) {
+        $('#problem').textContent = 'Release unavailable. Review the current task.';
+        confirm.disabled = true;
+        return;
+      }
+      this.write(product,'release',{taskId:task.id});
+    },'primary');
+    const cancel = button('Keep on hold',() => dialog.close());
+    modal('Release prompt?',node('div','stack',muted(task.provider),node('p','body',task.prompt),
+      node('p','room-disclosure',this.supervised() ? 'The room worker can start as soon as you release this prompt.' :
+        'Release makes this prompt ready. Select Start generation in Vroom tasks to run it.'),
+      node('div','row',cancel,confirm)));
+    cancel.focus();
+  }
+
+  async run(task,wake=0) {
     if (busy || this.supervised() || !this.current?.tasks?.includes(task) || waitingForAnswer(task)) return;
+    if ((wake || task.status === 'sleeping') && (!this.canWake(task) ||
+        ![3,5,6].includes(wake) || wakeState(task) !== wake)) return;
     if (task.kind === 'generation' && task.status === 'pending' && (task.retry || task.deferred) &&
         !globalThis.VroomPanes.generation_due(Date.now(),generationDeadline(task))) return;
     let problem;
@@ -2718,7 +2832,8 @@ class Vrooms {
           if (entry.action === 'reset') post.append(muted('Started a new context with this note'));
           if (entry.action === 'generate') {
             post.classList.add('room-generation');
-            post.append(muted('Prompt to ' + entry.provider));
+            const source = entry.wake === 'time' ? 'Scheduled prompt' : entry.wake === 'signal' ? 'Released prompt' : 'Prompt';
+            post.append(muted(source + ' to ' + entry.provider));
           }
         }
         post.append(documentComments(room,entry));
@@ -2736,7 +2851,12 @@ class Vrooms {
         const interrupted = entry.interrupted && ['abort','fail','claim'].includes(entry.action);
         if (interrupted) content.append(this.partial(entry.interrupted,false));
         const pollTime = deadlineTime(entry.pollAt);
+        const wakeTime = localTime(entry.wakeAt);
         const title = entry.action === 'respond' ? (completionNotice(entry.result,true) || 'No text returned.') :
+          entry.action === 'hold' ? (entry.waitForRelease ? 'Held prompt' + (wakeTime ? ' · Release by ' + wakeTime : '') :
+            'Scheduled prompt' + (wakeTime ? ' for ' + wakeTime : '')) :
+          entry.action === 'release' ? 'Released prompt' :
+          entry.action === 'fail' && entry.reason === 'release_expired' ? generationIssue(entry) :
           entry.action === 'deferred' ? (pollTime ? 'Reply check scheduled for ' + pollTime : 'Waiting for reply') :
           entry.action === 'claim' && entry.poll === true ? 'Checking for reply' :
           entry.action === 'queue' ? 'Queued follow-up' : (interrupted || entry.retry || generations.has(entry.taskId) ? {
@@ -2770,8 +2890,20 @@ class Vrooms {
         }
       }
       if (!room.messageCount && allow('vroom.write')) {
-        content.append(node('div','room-prompt',icon(paths.comment),node('h3','','Start the conversation'),
-          muted('Describe the outcome you need, then pin relevant catalog records.')));
+        const asleep = room.tasks?.some(t => t.status === 'sleeping' && t.kind === 'generation');
+        const empty = node('div','room-prompt',icon(paths.comment),
+          node('h3','',asleep ? 'Prompt saved' : 'Start the conversation'),
+          muted(asleep ? 'The prompt appears here when generation starts.' :
+            'Describe the outcome you need, then pin relevant catalog records.'));
+        if (asleep) empty.append(button('View Vroom tasks',() => {
+          const title = board.querySelector('.room-checks h3');
+          if (title) {
+            title.tabIndex = -1;
+            title.focus();
+            title.scrollIntoView({block:'start'});
+          }
+        },'link'));
+        content.append(empty);
       }
     }
     this.reader.watch(room,answer);
@@ -2825,16 +2957,21 @@ class Vrooms {
     prompt.placeholder = 'Ask about this product or the pinned records…';
     const remember = () => {
       const value = {provider:previous?.provider || worker.value,prompt:prompt.value,requestId:crypto.randomUUID()};
+      if (timing) value.timing = {...timing.state};
       this.drafts.set(key,value);
       return value;
     };
     worker.onchange = () => { describe(); remember() };
     prompt.oninput = remember;
     const submit = node('button','primary',previous ? 'Queue follow-up' : 'Generate response');
+    const timing = previous ? null : promptTiming(draft,remember,submit,this.supervised());
     const form = node('form','form room-ask',
       muted(product.name + ' · ' + room.title + ' · Revision ' + room.revision),
       node('label','','Provider',worker),description,node('label','','Prompt',prompt),
-      node('p','room-disclosure','The selected worker receives your prompt and a bounded context packet. Product readers can see your prompt and responses, including partial responses.'),
+      ...(timing ? [timing.view] : []),
+      node('p','room-disclosure','The selected worker receives your prompt and a bounded context packet' +
+        (timing ? ' from this revision.' : '.') +
+        ' Product readers can see your prompt on submission and all responses, including partial responses.'),
       node('div','row',muted('4,096 bytes max'),submit));
     if (previous) {
       form.firstChild.after(muted('This follow-up waits for the previous answer and uses context through that answer.'),
@@ -2849,10 +2986,12 @@ class Vrooms {
       }
       const provider = previous?.provider || worker.value;
       if (!form.isConnected || !dialog.open || room !== this.current || !this.providers().some(p => p.name === provider)) return;
+      const fields = previous ? {afterTaskId} : timing.fields();
+      if (!fields) return;
       const current = this.drafts.get(key);
       const {requestId} = current?.prompt === prompt.value && current.provider === provider ? current : remember();
-      submit.textContent = previous ? 'Queuing…' : 'Generating…';
-      this.write(product,'generate',{prompt:text,provider,requestId,...(previous ? {afterTaskId} : {})});
+      submit.textContent = previous || fields.wakeAt || fields.waitForRelease ? 'Queuing…' : 'Generating…';
+      this.write(product,'generate',{prompt:text,provider,requestId,...fields});
     };
     modal(previous ? 'Queue follow-up' : 'Ask model',form);
     (worker.value ? prompt : worker).focus();
@@ -2945,6 +3084,40 @@ class Vrooms {
     return records;
   }
 
+  sleepingTask(item,task,owner) {
+    const at = localTime(task.wakeAt);
+    const status = node('p','room-wake');
+    status.setAttribute('role','status');
+    item.append(status);
+    if (task.prompt) item.append(node('details','',node('summary','','Review prompt'),node('p','body',task.prompt)));
+    const actions = node('div','actions');
+    const release = button('Release prompt',() => this.releasePrompt(task));
+    release.setAttribute('aria-haspopup','dialog');
+    const start = button('Start generation',() => this.run(task,task.released ? 6 : 3),'primary');
+    const settle = button('Close expired hold',() => this.run(task,5));
+    if (this.canWake(task)) {
+      if (task.waitForRelease) actions.append(release);
+      if (!this.supervised()) actions.append(start,settle);
+    }
+    if (owner) {
+      actions.append(button('Abort generation',() => this.write(product,'abort',{taskId:task.id})));
+      item.append(actions);
+    }
+    status.updateWake = now => {
+      const state = wakeState(task,now);
+      const message = ['Timing unavailable','','Scheduled for ' + at,'Ready to start · ' + at,
+        'On hold' + (at ? ' · Release by ' + at : ' · No deadline'),
+        'Release deadline passed · No model will run','Released · Ready to start'][state];
+      if (status.textContent !== message) status.textContent = message;
+      release.hidden = state !== 4;
+      start.hidden = ![2,3,6].includes(state);
+      start.disabled = state === 2;
+      settle.hidden = state !== 5;
+      return state === 2 || state === 4 ? task.wakeAt : 0;
+    };
+    status.updateWake(Date.now());
+  }
+
   checks(room,editable) {
     const tasks = node('section','room-checks stack',node('h3','',
       room.tasks.some(t => t.kind === 'generation') ? 'Vroom tasks' : 'Context checks'));
@@ -2953,6 +3126,12 @@ class Vrooms {
     const receipts = new Set(room.entries.filter(e => !e.inherited && e.action === 'respond' && !turn(e)).map(e => e.taskId));
     for (const task of [...room.tasks].reverse()) {
       const generation = task.kind === 'generation';
+      if (generation && task.status === 'sleeping') {
+        const item = node('div','room-task',node('strong','','Model · ' + task.provider));
+        this.sleepingTask(item,task,editable && task.actor === actor);
+        tasks.append(item);
+        continue;
+      }
       const active = ['pending','running'].includes(task.status);
       const waiting = waitingForAnswer(task);
       const retry = generation && task.status === 'pending' && task.retry;
@@ -2962,7 +3141,7 @@ class Vrooms {
         retry ? (retry.reason === 'interrupted' ? 'Generation interrupted' : 'Temporary error') :
         generation && task.status === 'failed' ? generationIssue(task) : task.status;
       const label = waiting ? 'Waiting for previous answer' : task.readyRevision ? 'Follow-up ready' :
-        task.reason === 'predecessor_withdrawn' ? generationIssue(task) : state + ' · Attempt ' + task.attempt;
+        ['predecessor_withdrawn','release_expired'].includes(task.reason) ? generationIssue(task) : state + ' · Attempt ' + task.attempt;
       const item = node('div','room-task',node('strong','',generation ? 'Model · ' + task.provider : task.target),muted(label));
       if (scheduled) {
         const status = node('p',poll ? 'room-poll' : 'room-retry');

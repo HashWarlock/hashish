@@ -12,7 +12,7 @@ fn room_graph_record(task map[string]json2.Any, ordinal i64) !(TaskGraphRecord, 
 	status := str_field(task, 'status')
 	attempt := number(field(task, 'attempt'))!
 	lease_until, problem := schema_integer(field(task, 'leaseUntil'))
-	if status !in ['pending', 'running'] || problem != 0 || 'result' in task || 'reason' in task {
+	if status !in ['sleeping', 'pending', 'running'] || problem != 0 || 'result' in task || 'reason' in task {
 		return error('Invalid active Vroom task')
 	}
 	validate_actor(str_field(task, 'actor'))!
@@ -37,7 +37,9 @@ fn room_graph_record(task map[string]json2.Any, ordinal i64) !(TaskGraphRecord, 
 	// deadline. No claim, model execution or permission grant takes place.
 	claim_decision(task, true, 0)!
 	mut state := TaskGraphState{ status: status }
-	if status == 'pending' && ('retry' in task || 'deferred' in task) {
+	if status == 'sleeping' {
+		state = generation_sleep(task)!
+	} else if status == 'pending' && ('retry' in task || 'deferred' in task) {
 		retry := field(field(task, 'retry').as_map(), 'at').i64()
 		poll := field(field(task, 'deferred').as_map(), 'at').i64()
 		state = TaskGraphState{ status: 'sleeping', until: f64(if retry > 0 { retry } else { poll }) }
@@ -79,7 +81,8 @@ fn room_graph_in(view chord.ReadView, root string, product string, id string) !j
 	mut edges := []json2.Any{}
 	mut records := []TaskGraphRecord{cap: ids.len}
 	mut attempts := []int{cap: ids.len}
-	mut polling := []bool{cap: ids.len}
+	mut deadlines := []string{cap: ids.len}
+	mut released := []bool{cap: ids.len}
 	if ids.len > 0 {
 		tasks := view.select_docs(product, id, ids.map('task-' + it))!
 		if tasks.revision != snapshot.revision { return error('Inconsistent Vroom queue revision') }
@@ -97,7 +100,9 @@ fn room_graph_in(view chord.ReadView, root string, product string, id string) !j
 				records << record
 			}
 			attempts << attempt
-			polling << ('deferred' in task && 'retry' !in task)
+			deadlines << if str_field(task, 'status') == 'sleeping' { 'wakeAt' }
+				else if 'deferred' in task && 'retry' !in task { 'pollAt' } else { 'retryAt' }
+			released << ('memos' in task)
 		}
 	}
 	registry := TaskGraphRegistry{
@@ -118,8 +123,10 @@ fn room_graph_in(view chord.ReadView, root string, product string, id string) !j
 			'attempt': json2.Any(attempts[i])
 			'status':  json2.Any(node.state.status)
 		}
-		if until := node.state.until {
-			if polling[i] { item['pollAt'] = i64(until) } else { item['retryAt'] = i64(until) }
+		if until := node.state.until { item[deadlines[i]] = i64(until) }
+		if node.state.signals.len > 0 {
+			item['waitForRelease'] = true
+			if released[i] { item['released'] = true }
 		}
 		for parent in node.state.on {
 			edges << json2.Any({'from': json2.Any(ids[int(parent) - 1]), 'to': task_id})

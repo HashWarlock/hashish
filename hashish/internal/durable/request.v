@@ -85,7 +85,18 @@ fn validate(args map[string]json2.Any, operation string) !int {
 		'submit' { ['skill', 'target', 'hash'] }
 		'generate' {
 			mut names := ['provider', 'prompt', 'contextDigest', 'policyDigest']
+			if 'wakeAt' in args {
+				start_ms(field(args, 'wakeAt'))!
+				names << 'wakeAt'
+			}
+			if 'waitForRelease' in args {
+				if field(args, 'waitForRelease') != json2.Any(true) { return error('Expected a release hold') }
+				names << 'waitForRelease'
+			}
 			if 'afterTaskId' in args {
+				if 'wakeAt' in args || 'waitForRelease' in args {
+					return error('A follow-up cannot set a start condition')
+				}
 				parent := str_field(args, 'afterTaskId')
 				validate_id(parent)!
 				if parent == str_field(args, 'requestId') { return error('A task cannot follow itself') }
@@ -101,10 +112,10 @@ fn validate(args map[string]json2.Any, operation string) !int {
 			}
 			names
 		}
-		'abort' { ['taskId'] }
+		'abort', 'release' { ['taskId'] }
 		else { return error('Unknown Vroom operation') }
 	}
-	expected := if action in ['submit', 'generate', 'abort', 'compact'] { action } else { 'apply' }
+	expected := if action in ['submit', 'generate', 'abort', 'release', 'compact'] { action } else { 'apply' }
 	if operation != expected || args.len != 4 + fields.len || fields.any(it !in args) {
 		return error('Unexpected Vroom request fields')
 	}
@@ -149,6 +160,6 @@ fn validate(args map[string]json2.Any, operation string) !int {
 			return error('Expected a nonblank prompt up to 4096 UTF-8 bytes without credentials')
 		}
 	}
-	if action == 'abort' { validate_id(str_field(args, 'taskId'))! }
+	if action in ['abort', 'release'] { validate_id(str_field(args, 'taskId'))! }
 	return revision
 }

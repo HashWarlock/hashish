@@ -106,6 +106,26 @@ test('completion notices keep the context advisory separate from the provider st
   assert.equal(notice(true,true,true),5);
 });
 
+test('V separates immediate prompts, scheduled starts, holds, expiry and accepted releases',()=>{
+  const {generation_timing:timing}=runInNewContext(src+'\n;globalThis.VroomPanes',{atob});
+  const now = 1800000000000, future = now + 1;
+  assert.equal(timing(0,now,0),1);
+  assert.equal(timing(0,now,future),0);
+  assert.equal(timing(1,now,0),0);
+  assert.equal(timing(1,now,future),2);
+  assert.equal(timing(1,future,future),3);
+  assert.equal(timing(2,now,0),4);
+  assert.equal(timing(2,now,future),4);
+  assert.equal(timing(2,future,future),5);
+  assert.equal(timing(3,now,0),6);
+  assert.equal(timing(3,future+1,future),6);
+  for (const invalid of [-1,now+0.5,8640000000000001,NaN,Infinity]) {
+    for (const mode of [0,1,2,3]) assert.equal(timing(mode,now,invalid),0);
+  }
+  for (const invalid of [-1,0,now+0.5,NaN,Infinity]) assert.equal(timing(2,invalid,0),0);
+  assert.equal(timing(4,now,future),0);
+});
+
 test('deferred generation keeps exact poll deadlines and gives retry backoff precedence',()=>{
   const {generation_deadline:at,generation_due:due,poll_number:number}=
     runInNewContext(src+'\n;globalThis.VroomPanes',{atob});

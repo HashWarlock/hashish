@@ -14,8 +14,7 @@ pub fn task_info(root string, product string, id string, task_id string) !json2.
 	snapshot := chord.select_docs(root, product, id, ['summary', 'task-' + task_id])!
 	checked_summary(snapshot, product)!
 	mut task := stored_task(snapshot, task_id)!
-	task.delete('lease')
-	task.delete('providerRequestId')
+	public_task(mut task)!
 	return task
 }
 
@@ -37,7 +36,7 @@ fn active_ids(root string, product string, summary map[string]json2.Any) ![]stri
 	} else if active > 0 {
 		snapshot := chord.at(root, product, str_field(summary, 'id'), number(field(summary, 'revision'))!)!
 		for key, value in snapshot.docs {
-			if !key.starts_with('task-') || str_field(value.as_map(), 'status') !in ['pending', 'running'] {
+			if !key.starts_with('task-') || str_field(value.as_map(), 'status') !in ['sleeping', 'pending', 'running'] {
 				continue
 			}
 			id := key[5..]
@@ -61,7 +60,7 @@ fn independent_queue(summary map[string]json2.Any, revision int) bool {
 fn update_queue(root string, product string, mut summary map[string]json2.Any, task map[string]json2.Any) ! {
 	mut ids := active_ids(root, product, summary)!
 	id := str_field(task, 'id')
-	if str_field(task, 'status') in ['pending', 'running'] {
+	if str_field(task, 'status') in ['sleeping', 'pending', 'running'] {
 		if ids.len == 0 { summary['independentAt'] = field(summary, 'revision') }
 		if 'waitingFor' in task { summary.delete('independentAt') }
 		if id !in ids { ids << id }

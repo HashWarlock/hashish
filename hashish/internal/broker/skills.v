@@ -105,7 +105,7 @@ pub fn (s Skill) input_schema() map[string]json2.Any {
 		properties['action'] = json2.Any({
 			'type': json2.Any('string')
 			'enum': json2.Any(strings_any(['create', 'message', 'rename', 'pin', 'unpin',
-				'archive', 'restore', 'reset', 'compact', 'fork', 'submit', 'abort', 'put_file', 'move_file', 'remove_file',
+				'archive', 'restore', 'reset', 'compact', 'fork', 'submit', 'release', 'abort', 'put_file', 'move_file', 'remove_file',
 				'edit_file', 'comment_file']))
 		})
 		properties['edits'] = document_items(100, ['old', 'new'], {
@@ -137,7 +137,15 @@ pub fn (s Skill) input_schema() map[string]json2.Any {
 			'enum': json2.Any(strings_any(['plan', 'design', 'build', 'verify', 'release', 'operate', 'respond', 'retire']))
 		})
 	}
-	if last == 'vroom.generate' { properties['afterTaskId'] = text }
+	if last == 'vroom.generate' {
+		properties['afterTaskId'] = text
+		properties['waitForRelease'] = json2.Any({'type': json2.Any('boolean')})
+		properties['wakeAt'] = json2.Any({
+			'type': json2.Any('integer')
+			'minimum': json2.Any(1)
+			'maximum': json2.Any(i64(8640000000000000))
+		})
+	}
 	if last in ['vroom.handoff', 'vroom.generate'] {
 		properties['revision'] = integer_schema(1, 2147483647)
 	}

@@ -53,7 +53,9 @@ fn edit_task(root string, product string, snapshot chord.Snapshot, mut summary m
 			for key in ['provider', 'prompt', 'contextDigest', 'policyDigest'] {
 				task[key] = field(entry, key)
 			}
-			if 'afterTaskId' in entry {
+			if 'wakeAt' in entry || 'waitForRelease' in entry {
+				hold_generation(mut entry, mut task, time.now().unix_milli())!
+			} else if 'afterTaskId' in entry {
 				queue_follow_up(root, product, snapshot, summary, mut entry, mut task)!
 			} else {
 				entry['role'] = 'user'
@@ -72,7 +74,7 @@ fn edit_task(root string, product string, snapshot chord.Snapshot, mut summary m
 	id := str_field(entry, 'taskId')
 	mut task := stored_task(snapshot, id)!
 	if str_field(task, 'actor') != str_field(entry, 'actor')
-		|| str_field(task, 'status') !in ['pending', 'running'] {
+		|| str_field(task, 'status') !in ['sleeping', 'pending', 'running'] {
 		return error('Cannot abort Vroom task')
 	}
 	if 'preview' in task {
@@ -83,6 +85,7 @@ fn edit_task(root string, product string, snapshot chord.Snapshot, mut summary m
 	task.delete('retry')
 	task.delete('providerRequestId')
 	task.delete('deferred')
+	clear_sleep(mut task)
 	task.delete('waitingFor')
 	task.delete('readyRevision')
 	task['status'] = 'aborted'
@@ -150,6 +153,7 @@ fn checkpoint(root string, product string, actor string, id string, task_id stri
 		now := if clock_ms == 0 { time.now().unix_milli() } else { clock_ms }
 		expired := now >= field(task, 'leaseUntil').i64()
 		mut action := operation.str()
+		mut wake := ''
 		if operation == .decline {
 			if !owner || 'readyRevision' !in task || digest(task) != digest(result) {
 				return error('Vroom follow-up changed')
@@ -162,7 +166,22 @@ fn checkpoint(root string, product string, actor string, id string, task_id stri
 			action = 'fail'
 		} else if operation == .claim {
 			if 'waitingFor' in task { return error('Vroom follow-up not placed') }
-			match claim_decision(task, owner, now)! {
+			mut decision := 0
+			if status == 'sleeping' {
+				decision, wake = generation_sleep_decision(task, owner, now)!
+				if decision == 1 {
+					// Validate the actor, worker and original input before
+					// committing the prompt to searchable room history.
+					if !hooks.authorize(task)! {
+						decision = 2
+						wake = 'declined'
+					}
+				}
+				clear_sleep(mut task)
+			} else {
+				decision = claim_decision(task, owner, now)!
+			}
+			match decision {
 				1 {
 					start_attempt(mut task, attempt, now)!
 					task['status'] = 'running'
@@ -170,7 +189,10 @@ fn checkpoint(root string, product string, actor string, id string, task_id stri
 					task['leaseUntil'] = now + contracts.durable_lease(str_field(task, 'kind') == 'generation')
 				}
 				2 {
-					if 'retryPolicy' in task {
+					if wake in ['expired', 'declined'] {
+						task['status'] = 'failed'
+						task['reason'] = if wake == 'expired' { 'release_expired' } else { 'declined' }
+					} else if 'retryPolicy' in task {
 						schedule_generation(mut task, now, true, true)!
 					} else {
 						task['status'] = 'failed'
@@ -252,6 +274,13 @@ fn checkpoint(root string, product string, actor string, id string, task_id stri
 			if str_field(result, 'text') != '' { entry['message'] = field(result, 'text') }
 			entry['model'] = field(result, 'model')
 			entry['provider'] = field(task, 'provider')
+		}
+		if wake in ['expired', 'time', 'signal'] { entry['wake'] = wake }
+		if action == 'claim' && wake in ['time', 'signal'] {
+			entry['action'] = 'generate'
+			entry['role'] = 'user'
+			entry['provider'] = field(task, 'provider')
+			entry['message'] = field(task, 'prompt')
 		}
 		if action == 'deferred' { entry['pollAt'] = field(field(task, 'deferred').as_map(), 'at') }
 		if action == 'claim' && 'deferred' in task { entry['poll'] = true }

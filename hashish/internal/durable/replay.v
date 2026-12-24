@@ -83,11 +83,10 @@ pub fn read(root string, product string, id string) !json2.Any {
 		entry := committed_entry(snapshot.docs, offset + 1)!
 		entries << json2.Any(entry)
 		action := str_field(entry, 'action')
-		if action in ['submit', 'queue'] || (action == 'generate' && 'afterTaskId' !in entry) {
+		if action in ['submit', 'queue', 'hold'] || (action == 'generate' && 'afterTaskId' !in entry && 'wake' !in entry) {
 			task_id := str_field(entry, 'taskId')
 			mut task := stored_task(snapshot, task_id)!
-			task.delete('lease')
-			task.delete('providerRequestId')
+			public_task(mut task)!
 			tasks << json2.Any(task)
 		}
 	}

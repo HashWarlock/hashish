@@ -121,6 +121,7 @@ fn schedule_poll(mut task map[string]json2.Any, now i64, delay_ms int) ! {
 @[params]
 pub struct GenerationHooks {
 pub:
+	authorize fn (map[string]json2.Any) !bool = fn (_ map[string]json2.Any) !bool { return true }
 	cancel fn (map[string]json2.Any) = fn (_ map[string]json2.Any) {}
 }
 

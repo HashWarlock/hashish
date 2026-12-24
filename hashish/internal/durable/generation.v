@@ -5,7 +5,7 @@ import hashish.internal.model { field, str_field }
 import json2
 
 // The host supplies the authorized provider and both digests. Bind those
-// values to the request ID and commit the user prompt in the same revision.
+// values to the request ID. Held turns publish the prompt at activation.
 pub fn generate(root string, product string, actor string, args map[string]json2.Any) !json2.Any {
 	return write(root, product, actor, args, 'generate')!
 }

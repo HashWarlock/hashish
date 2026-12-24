@@ -38,3 +38,19 @@ For answers cut short by a model limit, enable [completion signals](../../docs/v
 For progress during generation, [build the streaming worker](../extensions/local-model/README.md#enable-streaming), approve its digest and [enable browser workers](../../docs/vroom/workers.md). Review [what room readers can see and what interruptions retain](../../docs/durable.md#streaming-text) first.
 
 For a reproducible check without model weights, the [integration test](../../test/integration/generation.mjs) runs the compiled worker against a disposable loopback server with fixed answers and usage. See [quality checks](../../docs/vroom/quality.md).
+
+## Run an offline signal example
+
+The [carrier example](signals/main.v) demonstrates the early-delivery behavior of [Pi example 38](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/packages/durable/test/examples/38-signals.ts). It defines a pickup confirmation that requires one boolean field. The example uses synthetic tasks in memory, needs no sign-in and sends no requests. Run it from the repository root.
+
+```sh
+.tools/v/v -cc gcc run examples/vroom/signals
+```
+
+Use Clang on macOS. Expected output follows.
+
+```json
+{"missing":"not_found","invalid":"invalid","early":"delivered","wake":"signal","confirmed":true,"duplicate":"duplicate","late":"closed","state":"expired"}
+```
+
+The first task receives its confirmation before sleeping. Reading the value after wake returns `true`. Sending it again leaves the original value intact. The second task receives its first confirmation exactly at the deadline, so its key expires. See [Schedule or hold a prompt](../../docs/vroom/signals.md) for signed-in room behavior.

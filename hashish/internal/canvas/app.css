@@ -574,7 +574,10 @@ dialog:has(.handoff) { width: min(690px,94vw) }
 #handoff-prompt { font: 13px/1.55 ui-monospace,monospace; padding: 12px }
 .room-pin .badge { display: inline-block; margin-top: 4px }
 .room-task { display: grid; gap: 6px; background: var(--paper); padding: 12px; border-radius: 10px; font-size: 13px }
-.room-retry, .room-poll { color: var(--accent); font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums }
+.room-retry, .room-poll, .room-wake { color: var(--accent); font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums }
+.room-task:has(.room-wake) { border-inline-start: 3px solid #d4a321; gap: 9px }
+.room-task:has(.room-wake) summary { color: var(--accent); cursor: pointer }
+.room-task:has(.room-wake) button:disabled { cursor: not-allowed; background: var(--wash); color: var(--soft) }
 .room-resume:disabled { cursor: not-allowed }
 .room-conversation {
   display: grid; min-width: 0; min-height: 0; grid-template-rows: auto minmax(0,1fr) auto; background: var(--paper);
@@ -626,6 +629,14 @@ dialog:has(.handoff) { width: min(690px,94vw) }
 .room-ask select { text-overflow: ellipsis }
 .room-ask details { min-width: 0; overflow-wrap: anywhere }
 .room-ask details .body { max-height: 8em; overflow: auto }
+.room-timing { min-width: 0; border: 0; padding: 0; margin: 0; display: grid; grid-template-columns: minmax(0,1fr); gap: 8px }
+.room-timing legend { font-size: 12px; font-weight: 650; color: var(--soft); padding: 0; margin-bottom: 5px }
+.room-timing-options { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); background: var(--wash); padding: 3px; border: 1px solid var(--line); border-radius: 10px }
+.room-timing-options label { cursor: pointer; text-align: center; align-items: center; min-height: 36px; position: relative; border-radius: 7px }
+.room-timing-options input { position: absolute; width: 1px; height: 1px; opacity: 0; margin: 0 }
+.room-timing-options label:has(:checked) { color: var(--ink); background: var(--paper); box-shadow: inset 0 -3px #d4a321, 0 1px 3px #15120d12 }
+.room-timing-options label:has(:focus-visible) { outline: 2px solid var(--accent); outline-offset: 1px }
+.room-timing input[type=datetime-local] { width: 100%; min-height: 40px }
 .room-disclosure { background: var(--wash); padding: 12px; border-radius: 10px; font-size: 13px }
 .room-ask-button { color: var(--accent) }
 .room-prompt { text-align: center; display: grid; gap: 8px; justify-items: center; padding: 12% 5% 6% }
@@ -657,7 +668,11 @@ dialog:has(.handoff) { width: min(690px,94vw) }
   .room-composer .muted { font-size: 11px }
   .room-composer .row:has(.room-ask-button) .muted { flex-basis: 100% }
   .room-composer .row:has(.room-ask-button) button { flex: 1; padding-inline: 5px }
-  .room-ask :is(textarea,select) { font-size: 16px }
+  dialog:has(.room-ask) { padding: 14px }
+  .room-ask { gap: 9px }
+  .room-ask :is(textarea,select,input) { font-size: 16px }
+  .room-ask textarea { height: 92px }
+  .room-timing-options label { min-height: 44px }
   .room-ask button, .room-task .actions button { min-height: 44px }
   dialog:has(.handoff) { padding: 14px }
   .handoff :is(input,select,textarea), #handoff-prompt { font-size: 16px }
