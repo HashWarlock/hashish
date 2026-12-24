@@ -84,7 +84,7 @@ export async function exerciseMap(t, cli, home, session, user, secrets) {
   }
 
   try {
-    await exerciseModelTools({ cli, home, session, user, secrets, start });
+    await exerciseModelTools({ cli, home, session, user, peer, reviewer, secrets, start });
     await exerciseRoleAccess({ cli, home, first, peer, user, reviewer, secrets, start });
     const mapper = await start(first);
     const curator = await start(peer);

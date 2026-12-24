@@ -37,6 +37,8 @@ fn check_model_members(body string, exact_protocol bool) ! {
 	mut scanner := json2.new_scanner(body)
 	mut objects := []map[string]bool{}
 	mut previous := json2.Token{}
+	mut envelope_key := ''
+	mut input_key := ''
 	for {
 		token := scanner.next()!
 		match token.kind {
@@ -47,11 +49,20 @@ fn check_model_members(body string, exact_protocol bool) ! {
 				key := previous.literal()
 				if key in objects.last() { return error('Ambiguous model request') }
 				objects[objects.len - 1][key] = true
-				// A floating-point version can round to 1 in json2.Any.
+				// json2.Any decodes all numbers as floats. Check the wire
+				// tokens for integer controls before rounding can occur.
+				if objects.len == 1 { envelope_key = key }
+				if objects.len == 2 { input_key = key }
 				if exact_protocol && objects.len == 1 && key == 'protocol' {
 					version := scanner.next()!
 					if version.kind != .int || version.literal() != '1' {
 						return error('Invalid model protocol')
+					}
+				} else if exact_protocol && objects.len == 3 && envelope_key == 'input'
+					&& input_key == 'context' && key == 'toolCallLimit' {
+					limit := scanner.next()!
+					if limit.kind != .int || limit.literal() !in ['2', '3', '4'] {
+						return error('Invalid model tool call limit')
 					}
 				}
 			}

@@ -47,12 +47,12 @@ fn (h Harness) context_with_sources(host Host, room map[string]json2.Any, revisi
 	graph := h.view(host.actor, Graph{})!
 	if 'allowToolCalls' in source {
 		provider := str_field(source, 'provider')
-		if field(source, 'allowToolCalls') != json2.Any(true) || provider !in h.broker.skills
-			|| h.broker.skills[provider].worker.max_tool_calls != 1 {
+		if field(source, 'allowToolCalls') != json2.Any(true) || provider !in h.broker.skills {
 			return error('Model catalog reads unavailable')
 		}
+		limit := model.tool_call_limit(source, h.broker.skills[provider].worker.max_tool_calls)!
 		offers := tools.filter(h.can_offer_read(host.actor, str_field(it.as_map(), 'name')))
-		return vroom.read_packet(graph, room, budget, files, offers, h.graph.digest)!
+		return vroom.read_packet_limit(graph, room, budget, files, offers, h.graph.digest, limit)!
 	}
 	return vroom.packet_with_sources(graph, room, budget, files, tools)!
 }

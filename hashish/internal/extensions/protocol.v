@@ -112,11 +112,15 @@ fn (worker Manifest) input_model(input map[string]json2.Any) !string {
 }
 
 pub fn (worker Manifest) invoke(input map[string]json2.Any) !json2.Any {
-	if worker.model_interface() && 'toolMode' in field(input, 'context').as_map() {
+	if worker.model_interface() && has_read_fields(field(input, 'context').as_map()) {
 		return error('Model tool use requires a Vroom generation')
 	}
 	if worker.max_polls != 0 { return error('Deferred model requires a Vroom generation') }
 	return worker.execute(input, .direct, worker.input_model(input)!, ignore_preview, ignore_delta)!
+}
+
+fn has_read_fields(packet map[string]json2.Any) bool {
+	return 'toolMode' in packet || 'toolCallLimit' in packet || 'toolResults' in packet || 'toolResult' in packet
 }
 
 // A longer deadline is reserved for model inference after broker admission.
@@ -125,6 +129,10 @@ pub fn (worker Manifest) generate(input map[string]json2.Any, publish PublishPre
 	if !worker.model_interface() { return error('Invalid model worker') }
 	if worker.max_polls != 0 && (!worker.can_poll() || !valid_uuid(str_field(input, 'requestId'))) {
 		return error('Invalid deferred model request')
+	}
+	packet := field(input, 'context').as_map()
+	if has_read_fields(packet) {
+		worker.read_state(packet)!
 	}
 	return worker.execute(input, .generate, worker.input_model(input)!, publish, first_delta)!
 }
@@ -216,12 +224,22 @@ fn (worker Manifest) finish_response(raw string, stream ModelStream) !json2.Any 
 	return output
 }
 
-// A read is an alternative to a final response on the first leg only.
+fn (worker Manifest) read_state(packet map[string]json2.Any) !(int, []string) {
+	if !worker.model_interface() || str_field(packet, 'toolMode') != 'read'
+		|| field(packet, 'modelTools') !is []json2.Any || field(packet, 'modelTools').as_array().len == 0
+		|| worker.retry.len != 0 || worker.max_polls != 0 {
+		return error(invalid_response)
+	}
+	limit := model.tool_call_limit(packet, worker.max_tool_calls) or { return error(invalid_response) }
+	ids := model.read_result_ids(packet, limit) or { return error(invalid_response) }
+	return limit, ids
+}
+
+// A read is an alternative to a final answer while the prompt has budget.
 // Do not relax the direct, streaming or ordinary completion protocol.
 fn (worker Manifest) read_response(raw string, stream ModelStream, packet map[string]json2.Any) !json2.Any {
-	if !worker.model_interface() || str_field(packet, 'toolMode') != 'read'
-		|| field(packet, 'modelTools') !is []json2.Any || worker.max_tool_calls != 1 || worker.retry.len != 0 || worker.max_polls != 0
-		|| stream.count != 0 || stream.fragment.len != 0 || !utf8.validate_str(raw)
+	limit, ids := worker.read_state(packet)!
+	if stream.count != 0 || stream.fragment.len != 0 || !utf8.validate_str(raw)
 		|| !worker.allows_model(stream.expected_model) {
 		return error(invalid_response)
 	}
@@ -230,7 +248,7 @@ fn (worker Manifest) read_response(raw string, stream ModelStream, packet map[st
 	reply := value.as_map()
 	if 'toolCall' !in reply { return worker.finish_response(raw, stream)! }
 	call := field(reply, 'toolCall')
-	if 'toolResult' in packet || field(packet, 'modelTools').as_array().len == 0
+	if 'toolResult' in packet || !contracts.read_slot(limit, ids.len, false)
 		|| !contracts.extension_reply(reply.len, encode(field(reply, 'protocol')) == '1',
 		str_field(reply, 'name') == worker.name, call is map[string]json2.Any)
 		|| json_member_count(raw, true) != 9 {
@@ -240,7 +258,7 @@ fn (worker Manifest) read_response(raw string, stream ModelStream, packet map[st
 	input, bad_input := schema.schema_integer(field(detail, 'inputTokens'))
 	output, bad_output := schema.schema_integer(field(detail, 'outputTokens'))
 	name := str_field(detail, 'model')
-	if detail.len != 6 || !model.valid_model_id(name)
+	if detail.len != 6 || str_field(detail, 'id') in ids || !model.valid_model_id(name)
 		|| (stream.expected_model != '' && name != stream.expected_model)
 		|| bad_input != 0 || bad_output != 0 || input < 0 || input > 10000000
 		|| output < 0 || output > 10000000 {

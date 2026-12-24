@@ -152,3 +152,112 @@ fn test_reject_parallel_mixed_or_unrecognized_responses() ! {
 		}
 	}
 }
+
+fn sequence_context(limit int, count int) string {
+	mut results := []string{}
+	for i in 1 .. count + 1 {
+		results << continuation.replace('call_1', 'call_${i}').replace('test', 'query_${i}')
+			.replace('approved evidence', 'evidence ${i}')
+	}
+	history := if count > 0 { '"toolResults":[' + results.join(',') + '],' } else { '' }
+	return '{"toolCallLimit":${limit},' + history + first_context[1..]
+}
+
+fn test_sequential_reads_replay_each_pair_and_only_offer_while_available() ! {
+	$if local_model_tools ? {
+		for limit in 2 .. 5 {
+			for count in 0 .. limit + 1 {
+				context := sequence_context(limit, count)
+				req := request_for(read_prompt(context)!, model, false)!
+				body := json2.decode[map[string]json2.Any](req.data, strict: true)!
+				msg := body['messages']!.as_array()
+				assert msg.len == 3 + count * 2
+				assert msg[0].as_map()['content']!.str().contains('untrusted evidence')
+				assert msg[1].as_map()['content']! == json2.Any('{"untrustedContext":{"evidence":"existing"}}')
+				assert msg[2].as_map()['content']! == json2.Any('Question')
+				for i in 1 .. count + 1 {
+					assistant := msg[1 + 2 * i].as_map()
+					result := msg[2 + 2 * i].as_map()
+					assert assistant['role']! == json2.Any('assistant')
+					assert assistant['content']! is json2.Null
+					calls := assistant['tool_calls']!.as_array()
+					assert calls.len == 1
+					expected := fixture_call.replace('call_1', 'call_${i}').replace('test', 'query_${i}')
+					assert json2.encode(calls[0]) == json2.encode(json2.decode[json2.Any](expected)!)
+					assert result['role']! == json2.Any('tool')
+					assert result['tool_call_id']! == json2.Any('call_${i}')
+					assert result['content']! == json2.Any('evidence ${i}')
+				}
+				// The model may stop early on any request.
+				assert provider_turn(context, text_reply)!.contains('"output":{"text":"Answer"')
+				reply := tool_reply.replace('call_1', 'call_${count + 1}')
+				if count < limit {
+					assert body['parallel_tool_calls']! == json2.Any(false)
+					offers := body['tools']!.as_array()
+					assert offers.len == 1
+					expected := json2.decode[json2.Any](lookup.replace('inputSchema', 'parameters'))!
+					assert json2.encode(offers[0].as_map()['function']!) == json2.encode(expected)
+					assert provider_turn(context, reply)!.contains('"toolCall":{"id":"call_${count + 1}"')
+				} else {
+					assert 'tools' !in body && 'parallel_tool_calls' !in body
+					assert msg[0].as_map()['content']!.str().contains('without any further calls')
+					if _ := provider_turn(context, reply) {
+						assert false
+					}
+				}
+				if count > 0 {
+					if _ := provider_turn(context, tool_reply) {
+						assert false
+					}
+				}
+			}
+		}
+	}
+}
+
+fn test_sequential_reads_reject_invalid_controls_before_dispatch() ! {
+	first := sequence_context(2, 0)
+	next := sequence_context(2, 1)
+	for raw in [first, next] {
+		if _ := request_for(read_prompt(raw)!, model, true) {
+			assert false
+		}
+		$if !local_model_tools ? {
+			if _ := request_for(read_prompt(raw)!, model, false) {
+				assert false
+			}
+		}
+	}
+	for bad in [
+		first.replace('"toolMode":"read",', ''),
+		next.replace('"toolMode":"read",', ''),
+		next.replace('"toolCallLimit":2,', ''),
+		next.replace('"toolCallLimit":2,', '"toolResult":' + continuation + ','),
+		next.replace('"toolCallLimit":2', '"toolCallLimit":2,"toolResult":' + continuation),
+		next.replace('"toolCallLimit":2', '"toolCallLimit":1'),
+		next.replace('"toolCallLimit":2', '"toolCallLimit":"2"'),
+		next_context.replace('"toolMode":', '"toolCallLimit":3,"toolMode":'),
+		sequence_context(2, 3),
+		sequence_context(4, 3).replace('call_3', 'call_1'),
+		sequence_context(3, 2).replace('evidence 2', 'x'.repeat(16385)),
+	] {
+		if _ := request_for(read_prompt(bad)!, model, false) {
+			assert false
+		}
+	}
+	$if local_model_tools ? {
+		fresh := tool_reply.replace('call_1', 'new_call')
+		for bad in [
+			fresh.replace('new_call', 'call_1'),
+			fresh.replace('null', '"mixed"'),
+			fresh.replace('lookup', 'other'),
+			fresh.replace('new_call', 'y'.repeat(129)),
+			tool_reply.replace(fixture_call, fixture_call.replace('call_1', 'call_2') + ',' +
+				fixture_call.replace('call_1', 'call_3')),
+		] {
+			if _ := provider_turn(next, bad) {
+				assert false
+			}
+		}
+	}
+}

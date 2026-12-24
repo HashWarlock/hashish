@@ -3,7 +3,7 @@ module extension
 import encoding.utf8
 import json2
 
-// A model can propose one read by name. Only the host authorizes and
+// A model can propose one read per reply. Only the host authorizes and
 // executes it. Keep provider diagnostics and private reasoning off the wire.
 struct ToolCall {
 	id            string
@@ -44,6 +44,21 @@ pub:
 	output    string @[required]
 }
 
+// The host repeats the complete offer and ordered results for each request.
+// A worker has no authority to retrieve or append results by itself.
+pub struct ReadTurn {
+pub:
+	tools   []ReadTool
+	results []ReadResult
+	limit   int
+}
+
+// allows checks the current budget, declared alias, and prior call IDs.
+pub fn (turn ReadTurn) allows(id string, name string) bool {
+	return turn.results.len < turn.limit && turn.tools.any(it.name == name)
+		&& !turn.results.any(it.id == id)
+}
+
 fn read_name(name string) bool {
 	return name.len in 1 .. 65 && name[0] >= `a` && name[0] <= `z`
 		&& name.bytes().all((it >= `a` && it <= `z`) || it.is_digit() || it in [`_`, `-`])
@@ -61,9 +76,7 @@ fn validate_call(id string, name string, arguments string) ! {
 	check_model_members(arguments, false)!
 }
 
-// read_tools validates a complete host offer. An ordinary modelTools
-// context value alone is never an instruction to advertise functions.
-pub fn read_tools(context map[string]json2.Any) ![]ReadTool {
+fn read_offers(context map[string]json2.Any) ![]ReadTool {
 	if context['toolMode']! != json2.Any('read') || context['modelTools']! !is []json2.Any
 		|| json2.encode(context).len > 32768 {
 		return error('Expected a bounded read context')
@@ -88,9 +101,7 @@ pub fn read_tools(context map[string]json2.Any) ![]ReadTool {
 	return tools
 }
 
-// read_result accepts only a continuation for one of the offered names.
-pub fn read_result(context map[string]json2.Any, tools []ReadTool) !ReadResult {
-	value := context['toolResult']!
+fn checked_result(value json2.Any, tools []ReadTool) !ReadResult {
 	if value !is map[string]json2.Any || value.as_map().len != 4 {
 		return error('Invalid tool result')
 	}
@@ -104,8 +115,53 @@ pub fn read_result(context map[string]json2.Any, tools []ReadTool) !ReadResult {
 	return result
 }
 
-// model_tool_call is a typed terminal response, handled only by respond
-// for a model's initial read request. It carries no execution authority.
+// read_result accepts only the original single-read continuation.
+pub fn read_result(context map[string]json2.Any, tools []ReadTool) !ReadResult {
+	if 'toolCallLimit' in context || 'toolResults' in context {
+		return error('Expected a single read result')
+	}
+	return checked_result(context['toolResult']!, tools)!
+}
+
+// read_tools validates the original single-read protocol. Workers must opt
+// in to sequential reads by using read_turn and replaying its full history.
+pub fn read_tools(context map[string]json2.Any) ![]ReadTool {
+	if 'toolCallLimit' in context || 'toolResults' in context {
+		return error('Expected a single read request')
+	}
+	return read_offers(context)!
+}
+
+// read_turn validates both wire formats. The first request omits results.
+// A continuation must include a nonempty prefix of the approved history.
+pub fn read_turn(context map[string]json2.Any) !ReadTurn {
+	tools := read_offers(context)!
+	mut results := []ReadResult{}
+	if 'toolCallLimit' !in context {
+		if 'toolResults' in context { return error('Unexpected read history') }
+		if 'toolResult' in context { results << read_result(context, tools)! }
+		return ReadTurn{tools, results, 1}
+	}
+	raw := context['toolCallLimit']!
+	if 'toolResult' in context || json2.encode(raw) !in ['2', '3', '4'] {
+		return error('Invalid sequential read limit')
+	}
+	limit := raw.int()
+	if history := context['toolResults'] {
+		if history !is []json2.Any || history.as_array().len !in 1 .. limit + 1 {
+			return error('Invalid read history')
+		}
+		for value in history.as_array() {
+			result := checked_result(value, tools)!
+			if results.any(it.id == result.id) { return error('Duplicate read call ID') }
+			results << result
+		}
+	}
+	return ReadTurn{tools, results, limit}
+}
+
+// model_tool_call is a typed terminal response, handled only by respond.
+// It carries no execution authority.
 pub fn model_tool_call(id string, name string, arguments string, model string, input_tokens i64, output_tokens i64) IError {
 	validate_call(id, name, arguments) or { return err }
 	if !model_label(model) || input_tokens !in 0 .. 10000001 || output_tokens !in 0 .. 10000001 {
@@ -117,11 +173,11 @@ pub fn model_tool_call(id string, name string, arguments string, model string, i
 fn call_frame(name string, input map[string]json2.Any, call ToolCall) !string {
 	if input['context']! !is map[string]json2.Any { return error('Missing model context') }
 	context := input['context']!.as_map()
-	if 'toolResult' in context || ('modelId' in input && input['modelId']! != json2.Any(call.model)) {
+	turn := read_turn(context)!
+	if !turn.allows(call.id, call.name)
+		|| ('modelId' in input && input['modelId']! != json2.Any(call.model)) {
 		return error('Unexpected model tool call')
 	}
-	tools := read_tools(context)!
-	if !tools.any(it.name == call.name) { return error('Unknown model tool') }
 	reply := json2.encode(CallReply{ name: name, call: call }, escape_unicode: true)
 	if reply.len > max_bytes { return error('Extension reply too large') }
 	return reply

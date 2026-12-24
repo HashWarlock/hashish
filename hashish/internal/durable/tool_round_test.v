@@ -7,6 +7,10 @@ import rand
 import time
 
 fn create_read_room(root string, actor string, job string) !string {
+	return create_read_room_limit(root, actor, job, 1)!
+}
+
+fn create_read_room_limit(root string, actor string, job string, limit int) !string {
 	id := rand.uuid_v4()
 	apply(root, 'shop', actor, {
 		'id':        json2.Any(id)
@@ -15,7 +19,7 @@ fn create_read_room(root string, actor string, job string) !string {
 		'action':    'create'
 		'title':     'Read inventory'
 	})!
-	generate(root, 'shop', actor, {
+	mut args := {
 		'action':         json2.Any('generate')
 		'id':             id
 		'requestId':      job
@@ -27,7 +31,9 @@ fn create_read_room(root string, actor string, job string) !string {
 		'allowToolCalls': true
 		'contextDigest':  sha('context')
 		'policyDigest':   sha('policy')
-	})!
+	}
+	if limit > 1 { args['toolCallLimit'] = limit }
+	generate(root, 'shop', actor, args)!
 	return id
 }
 
@@ -171,20 +177,43 @@ fn test_abort_fences_catalog_continuation_without_erasing_metered_response() ! {
 
 fn test_read_checkpoint_timing() ! {
 	if os.getenv('HASHISH_TOOL_ROUND_BENCH') != '1' { return }
+	mut single := time_read_sequence(1)!
+	single['loop'] = time_read_sequence(4)!
+	println(json2.encode(single))
+}
+
+fn time_read_sequence(limit int) !map[string]json2.Any {
 	root := os.join_path(os.temp_dir(), 'reads-' + rand.uuid_v4())
 	defer { os.rmdir_all(root) or {} }
 	actor := 'mapper@' + sha('mapper')
 	warmup, samples := 10, 100
 	mut ns := []i64{cap: samples}
-	call := read_call()
-	hash := sha('out')
+	mut calls := []map[string]json2.Any{}
+	mut hashes := []string{}
+	for index in 0 .. limit {
+		mut call := read_call()
+		call['id'] = 'read_' + index.str()
+		calls << call
+		hashes << sha('out-' + index.str())
+	}
 	for i in 0 .. warmup + samples {
 		job := rand.uuid_v4()
-		id := create_read_room(root, actor, job)!
+		id := create_read_room_limit(root, actor, job, limit)!
 		lease := str_field(claim(root, 'shop', actor, id, job)!.as_map(), 'lease')
 		timer := time.new_stopwatch()
-		tool_intent(root, 'shop', actor, id, job, lease, call)!
-		tool_result(root, 'shop', actor, id, job, lease, hash)!
+		for index, call in calls {
+			proposal := if index == 0 {
+				tool_intent(root, 'shop', actor, id, job, lease, call)!
+			} else {
+				next_tool_intent(root, 'shop', actor, id, job, lease, call, hashes[index - 1])!
+			}
+			if limit == 1 {
+				tool_result(root, 'shop', actor, id, job, lease, hashes[index])!
+			} else {
+				key := str_field(field(proposal.as_map(), 'toolIntent').as_map(), 'requestId')
+				next_tool_result(root, 'shop', actor, id, job, lease, hashes[index], key)!
+			}
+		}
 		elapsed := timer.elapsed().nanoseconds()
 		respond(root, 'shop', actor, id, job, lease, read_answer())!
 		if i >= warmup { ns << elapsed }
@@ -192,13 +221,51 @@ fn test_read_checkpoint_timing() ! {
 	assert ns.len == samples && ns.all(it > 0)
 	mut sorted := ns.clone()
 	sorted.sort()
-	println(json2.encode({
-		'commits': json2.Any(2)
+	return {
+		'commits': json2.Any(2 * limit)
 		'warmup':  warmup
 		'samples': samples
 		'ns':      json2.Any(ns.map(json2.Any(it)))
 		'p50Ns':   sorted[49]
 		'p95Ns':   sorted[94]
 		'p99Ns':   sorted[98]
-	}))
+	}
+}
+
+fn test_catalog_checkpoints_reject_inconsistent_history_before_recovery() ! {
+	root := os.join_path(os.temp_dir(), 'read-history-' + rand.uuid_v4())
+	defer { os.rmdir_all(root) or {} }
+	actor := 'mapper@' + sha('mapper')
+	job := rand.uuid_v4()
+	id := create_read_room_limit(root, actor, job, 3)!
+	start := claim(root, 'shop', actor, id, job)!.as_map()
+	lease := str_field(start, 'lease')
+	first := tool_intent(root, 'shop', actor, id, job, lease, read_call())!.as_map()
+	key := str_field(field(first, 'toolIntent').as_map(), 'requestId')
+	hash := sha('first')
+	until := next_tool_result(root, 'shop', actor, id, job, lease, hash, key)!
+	mut second := read_call()
+	second['id'] = 'private_call_2'
+	saved := next_tool_intent(root, 'shop', actor, id, job, lease, second, hash)!.as_map()
+	assert field(saved, 'leaseUntil').i64() == until
+	check_tool_state(saved)!
+	for key2, bad in {
+		'toolHistory':   json2.Any([]json2.Any{})
+		'toolCallLimit': 1
+		'toolRequestId': key
+		'toolIntent':    field(first, 'toolIntent')
+	} {
+		mut invalid := map[string]json2.Any{}
+		for k, v in saved { invalid[k] = v }
+		invalid[key2] = bad
+		if _ := check_tool_state(invalid) { assert false, key2 }
+	}
+	for bad in [json2.Any(json2.null), json2.Any([json2.Any('hidden')]), field(first, 'toolIntent')] {
+		mut invalid := map[string]json2.Any{}
+		for k, v in saved { invalid[k] = v }
+		invalid['toolHistory'] = bad
+		if _ := check_tool_state(invalid) { assert false }
+	}
+	if _ := next_tool_result(root, 'shop', actor, id, job, lease, sha('late'), key) { assert false }
+	if _ := respond(root, 'shop', actor, id, job, lease, read_answer()) { assert false }
 }

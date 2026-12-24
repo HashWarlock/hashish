@@ -172,7 +172,7 @@ The CLI and broker require an explicit provider for every `vroom.generate` reque
 
 With `includeTools: true` on `vroom.context` or `vroom.generate`, the host includes approved declarations in the untrusted packet. A queued follow-up retains the original selection and file revision while the conversation advances to its predecessor's answer. Upgrade all workers and readers before submitting these turns. Replies are shared with product readers.
 
-For [one catalog read](vroom/tool-search.md#allow-one-catalog-read), a generation also requires `allowToolCalls: true` and an approved nonstreaming model with `maxToolCalls: 1`. The host validates the selected alias and input, saves a private intent, executes a catalog-only read, then commits the continuation digest. The task can resume on a replacement lease. Its two accepted model responses contribute separate usage records.
+[Model catalog reads](vroom/tool-search.md#allow-sequential-catalog-reads) require `includeTools: true`, `allowToolCalls: true` and an approved nonstreaming worker with `maxToolCalls` from 1 to 4. Each prompt defaults to one read when authorized. Set `toolCallLimit` to 2, 3 or 4 within the approved ceiling for a sequence. The host validates each alias and input, saves a private intent, executes a catalog read and commits the continuation digest. A replacement lease can resume from the stored sequence. Each accepted proposal and final answer contributes usage once.
 
 ## Model turns
 

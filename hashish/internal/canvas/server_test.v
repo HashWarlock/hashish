@@ -126,6 +126,27 @@ fn test_map_session_key_cannot_be_copied_into_data() {
 	assert send_body(post_headers, '{"message":"session planning"}').status_code == 200
 }
 
+fn test_generation_consent_rejects_ambiguous_json_only_for_read_requests() {
+	start := '{"tool":"vroom.generate","product":"dispatch","args":{'
+	args := '"allowToolCalls":true,"toolCallLimit":2,"prompt":"Find 1.5e3: items"'
+	assert send_body(post_headers, start + args + '}}').status_code == 200
+	for fields in [
+		args.replace(':2,', ':2.0000000000000001,'),
+		args.replace(':2,', ':2e0,'),
+		args.replace(':2,', ':2.5,'),
+		'"allowToolCalls":false,"allowToolCalls":true',
+		r'"tool\u0043allLimit":3,' + args,
+		'"files":[{"id":1,"id":2}],' + args,
+	] {
+		reply := send_body(post_headers, start + fields + '}}')
+		assert reply.status_code == 403
+		assert !reply.body.contains('Find')
+	}
+	assert send_body(post_headers, start + '"revision":1.0}}').status_code == 200
+	assert send_body(post_headers, start.replace('vroom.generate', 'custom') +
+		'"allowToolCalls":true,"score":0.5}}').status_code == 200
+}
+
 fn test_body_and_framing_limits_and_private_errors() {
 	for bad in ['null', '[]', '{"private":', '{"private":"\xff"}', '{}\x00'] {
 		reply := send_body(post_headers, bad)

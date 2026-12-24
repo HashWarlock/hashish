@@ -376,3 +376,28 @@ fn test_follow_up_rebases_the_conversation_without_retargeting_its_own_files() !
 	for event in watch(root, 'shop', id, 0, 100)! { assert 'attachments' !in event.as_map() }
 	assert field(read(root, 'shop', id)!.as_map(), 'tasks').as_array().len == 3
 }
+
+fn test_queued_read_limit_survives_placement_and_is_not_inherited_or_published() ! {
+	root := os.join_path(os.temp_dir(), 'queued-reads-' + rand.uuid_v4())
+	defer { os.rmdir_all(root) or {} }
+	id := follow_room(root)!
+	first := follow_submit(root, id, 1, '')!
+	mut next := follow_turn(id, 2, first)
+	next['includeTools'] = true
+	next['allowToolCalls'] = true
+	next['toolCallLimit'] = 2
+	child := str_field(generate(root, 'shop', follow_owner, next)!.as_map(), 'taskId')
+	last := follow_submit(root, id, 3, child)!
+	follow_answer(root, id, first)!
+	ready := follow_info(root, id, child)!
+	assert field(ready, 'toolCallLimit').int() == 2
+	assert !model.encode(read(root, 'shop', id)!).contains('toolCallLimit')
+	place_follow_up(root, 'shop', follow_owner, id, ready, sha('placed'))!
+	assert field(follow_info(root, id, child)!, 'toolCallLimit').int() == 2
+	follow_answer(root, id, child)!
+	plain := follow_info(root, id, last)!
+	assert 'allowToolCalls' !in plain && 'toolCallLimit' !in plain
+	place_follow_up(root, 'shop', follow_owner, id, plain, sha('last'))!
+	follow_answer(root, id, last)!
+	assert !model.encode(read(root, 'shop', id)!).contains('toolCallLimit')
+}

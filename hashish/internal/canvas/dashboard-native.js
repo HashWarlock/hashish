@@ -169,7 +169,8 @@ class RoomProviderMenu {
     return (providers || []).flatMap(({name:provider,description,modelIds,thinkingLevels,maxToolCalls})=>{
       // Capabilities describe the reviewed provider. Never copy them into
       // a saved provider setting or the request itself.
-      const row={provider,description,...(maxToolCalls===1 ? {maxToolCalls} : {})};
+      const row={provider,description};
+      if (Number.isInteger(maxToolCalls) && maxToolCalls>=1 && maxToolCalls<=4) row.maxToolCalls=maxToolCalls;
       if (thinkingLevels===undefined) {
         if (modelIds===undefined) return [row];
         return Array.isArray(modelIds) ? modelIds.map(modelId=>({...row,modelId})) : [];

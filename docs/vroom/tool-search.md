@@ -46,9 +46,9 @@ The corresponding broker operations are `vroom.read` with `{id,toolSetting:true}
 
 ## Allow one catalog read
 
-With the [read-enabled worker](../../examples/extensions/local-model/README.md), a model can answer directly or request one approved catalog lookup. In the Dispatch example, enter `/tools find literal` in dashboard chat and confirm the selection. Open the room, choose **Ask model**, and enter your question. Check **Include selected tools for this prompt**, then **Allow one catalog read for this prompt**. Review the eligible names before sending. Changing the prompt, model, selection or attachments clears this permission.
+With the [read-enabled worker](../../examples/extensions/local-model/README.md), a model can answer directly or request one approved catalog lookup. In the Dispatch example, enter `/tools find literal` in dashboard chat and confirm the selection. Open the room, choose **Ask model**, and enter your question. Check **Include selected tools for this prompt**, then **Allow one catalog read for this prompt**. If the provider supports several reads, select **Allow catalog reads for this prompt** and keep **Maximum catalog reads** at **1 read**. Review the eligible names before sending. Changing the prompt, model, selection or attachments clears this permission.
 
-For the CLI, check `catalogReads` in `hashish vroom tools <id>`. Use a provider registered with `maxToolCalls` set to 1 and a fresh request UUID. Submit this file with `hashish vroom generate question.json` and run the returned task with `hashish vroom run <id> <taskId>` or the supervisor.
+For the CLI, check `catalogReads` in `hashish vroom tools <id>`. Use a provider registered with `maxToolCalls` set to 1 through 4 and a fresh request UUID. Omitting `toolCallLimit` always permits at most one read. Submit this file with `hashish vroom generate question.json` and run the returned task with `hashish vroom run <id> <taskId>` or the supervisor.
 
 ```json
 {
@@ -64,7 +64,14 @@ For the CLI, check `catalogReads` in `hashish vroom tools <id>`. Use a provider 
 
 Only selected aliases of native, single-step `context.query`, `context.get` and `context.build` qualify. The model can choose a query or record anywhere in the current product catalog, including records outside the room's pins. The read excludes private memory, cases and discussion. The ordinary prompt still contains authorized room context. The signed-in user and agent need the corresponding grants. A request with no eligible alias fails before queueing.
 
-The first packet reserves half the 32,768-byte budget for the continuation. The complete result must fit both the 16,384-byte output limit and the encoded continuation. The host checks the full source records behind snippets and pages, the returned bytes and the assembled packet for credential markers. A second call, a stream, an invalid argument, a change of model or a changed catalog stops the turn.
+## Allow sequential catalog reads
+
+To let a model look up a record and then inspect a related record, set **Maximum catalog reads** to **2 reads**. The choice applies to one prompt. A new prompt starts with no permission to run tools. For the CLI or MCP, use both consent fields from the example above and add `"toolCallLimit": 2` to the generation request. Keep the limit out of context previews. Use a fresh request ID if you change it.
+
+- The operator approves a worker ceiling of one to four reads. A request for two to four reads must fit that ceiling. Increasing the ceiling requires a new registry approval. Workers with retry or polling policies cannot request catalog reads.
+- The model may answer immediately or after any read. Each additional request receives the same eligible declarations and the ordered assistant and tool messages so far. After the last allowed read, the model receives the results with no tool declarations. Four reads can therefore use five model responses.
+- The initial packet reserves half the 32,768-byte budget for continuations. Each result must fit 16,384 bytes. All results, arguments and framing together with the initial context must fit the original budget. Vroom stops if a complete result will not fit. It preserves earlier results in full.
+- The host scans full source records behind snippets and pages, returned bytes and each assembled packet for credential markers. A repeated call ID, parallel calls, excess reads, a stream, invalid arguments, a model change, revoked access or a changed catalog stops the turn.
 
 ## Access and recovery
 
@@ -77,7 +84,7 @@ The first packet reserves half the 32,768-byte budget for the continuation. The 
 
 ### Recovery during a model read
 
-The host saves the approved request under the task lease before executing it. Its private version history can include the call ID, name, arguments and host request IDs. The next checkpoint stores a digest of the continuation. Vroom rebuilds the read after an interruption, requires an exact match if that digest exists, and checks the owner, approval, packet and lease again before sending it. There are at most three lease attempts. A provider that ignores idempotency keys can repeat inference.
+The host saves the approved request under the task lease before executing it. Its private version history can include the call ID, name, arguments and host request IDs. The next checkpoint stores a digest of the continuation. After an interruption Vroom recomputes every saved read in order, verifies the digest of each committed continuation and reuses the request ID for the unfinished step. Each read and provider request requires the original account, policy and context, a current lease and current permissions for the provider and selected tools. A change of role or grant scope during a running attempt stops release. There are at most three lease attempts. A provider that ignores idempotency keys can repeat inference.
 
 Each accepted provider response contributes usage once. Cancellation after a proposal preserves that charge. Only the final reply is a transcript message. Readers see the activity labels, prompt and answer, which may quote the result. The host excludes the private request fields and raw tool result from shared activity, search, export and telemetry. `vroom.tool_call` measures local read processing and its result checkpoint.
 
@@ -85,4 +92,4 @@ Each accepted provider response contributes usage once. Cancellation after a pro
 
 The [pinned comparison](comparisons.md) covers BM25 ranking over deferred names, descriptions and reachable schema text, local schema references, result shape and ordered tool visibility. The [V implementation](../../hashish/internal/toolsearch) uses bounded traversal and never retrieves a remote schema. Ranking is deterministic on the tested catalogs. Dictionary segmentation for unspaced scripts, locale-specific case folding and complete Unicode normalization can differ from JavaScript's ICU implementation.
 
-Pi's model can issue a search and call a discovered tool on a later turn. Vroom supports one model-requested catalog read from a signed-in user's selection. Autonomous discovery, parallel calls, multi-step tool loops and dynamic external MCP catalogs remain open. See [quality checks](quality.md#deferred-tool-search) and the [parity ledger](parity.md).
+Pi's model can issue a search and call a discovered tool on a later turn. Vroom can run up to four sequential catalog reads from a signed-in user's selection. The [tool loop comparison](../../scripts/vroom-tool-loop-conformance.mjs) records where the behaviors differ. Pi can stop without an answer when it reaches its turn limit. Vroom leaves one text response available after reaching its read limit. Autonomous discovery, parallel calls, general tool execution and dynamic external MCP catalogs remain open. See [quality checks](quality.md#deferred-tool-search) and the [parity ledger](parity.md).

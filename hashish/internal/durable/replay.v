@@ -157,6 +157,8 @@ fn read_room(root string, product string, id string, with_provider bool) !json2.
 			task_id := str_field(entry, 'taskId')
 			mut task := stored_task(snapshot, task_id)!
 			public_task(mut task)!
+			// Only the worker lookup needs the original prompt budget for placement.
+			task.delete('toolCallLimit')
 			tasks << json2.Any(task)
 		}
 	}

@@ -114,6 +114,10 @@ fn validate(args map[string]json2.Any, operation string) !int {
 					return error('Expected explicit model read authorization')
 				}
 				names << 'allowToolCalls'
+				if 'toolCallLimit' in args {
+					model.tool_call_limit(args, 4)!
+					names << 'toolCallLimit'
+				}
 			}
 			if 'attachments' in args {
 				validate_attachments(field(args, 'attachments'), revision)!

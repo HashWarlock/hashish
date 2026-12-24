@@ -27,7 +27,7 @@ fn (h Harness) model_providers(actor string) []json2.Any {
 			'name':        json2.Any(name)
 			'description': json2.Any(skill.description)
 		}
-		if skill.worker.max_tool_calls == 1 { item['maxToolCalls'] = 1 }
+		if skill.worker.max_tool_calls > 0 { item['maxToolCalls'] = skill.worker.max_tool_calls }
 		if skill.worker.model_ids.len > 0 { item['modelIds'] = strings_any(skill.worker.model_ids) }
 		if skill.worker.thinking_levels.len > 0 {
 			mut levels := map[string]json2.Any{}
@@ -60,7 +60,8 @@ fn (h Harness) model_context(host Host, id string, revision int, source map[stri
 fn (h Harness) queue_generation(host Host, args map[string]json2.Any) !json2.Any {
 	provider := str_field(args, 'provider')
 	model_id := str_field(args, 'modelId')
-	if 'allowToolCalls' in args && ('includeTools' !in args || field(args, 'allowToolCalls') != json2.Any(true)) {
+	if ('toolCallLimit' in args && 'allowToolCalls' !in args)
+		|| ('allowToolCalls' in args && ('includeTools' !in args || field(args, 'allowToolCalls') != json2.Any(true))) {
 		return error('Model catalog reads require explicit tool selection')
 	}
 	if 'retryPolicy' in args || 'maxPolls' in args || ('modelId' in args && !valid_model_id(model_id))
@@ -189,7 +190,7 @@ fn (h Harness) run_generation(host Host, id string, task_id string, info map[str
 	task := durable.claim(h.root, product, actor, id, task_id, hooks)!.as_map()
 	lease := str_field(task, 'lease')
 	if str_field(task, 'status') == 'running' && lease != '' {
-		phase := h.room_phase(host, .request, id, task_id, task)
+		mut phase := h.room_phase(host, .request, id, task_id, task)
 		packet := h.model_context(host, id, field(task, 'inputRevision').int(), task) or {
 			phase.fail(false)!
 			return error('Generation context unavailable')
@@ -244,7 +245,7 @@ fn (h Harness) run_generation(host Host, id string, task_id string, info map[str
 		if model_id != '' { input['modelId'] = model_id }
 		if choice.run_thinking != '' { input['thinkingLevel'] = choice.run_thinking }
 		worker_host := Host{ ...host, model_turn: true, model_poll: polling, preview: publish, first_delta: first_delta }
-		reply := h.generation_reply(worker_host, id, task, input) or {
+		reply := h.generation_reply(worker_host, id, task, input, mut phase) or {
 			// A rejected prefix is terminal, even if a subsequent check
 			// would pass. A transport failure may still be retried.
 			if err is extensions.PreviewDenied {

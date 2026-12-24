@@ -12,7 +12,7 @@ const mcp_versions = ['2025-11-25', '2025-06-18']
 // The host rechecks the principal and policy for every operation.
 pub interface Tools {
 	list_tools() !json2.Any
-	invoke_tool(request map[string]json2.Any) !json2.Any
+	invoke_tool(request map[string]json2.Any, ambiguous_consent bool) !json2.Any
 }
 
 pub struct Session {
@@ -99,12 +99,17 @@ pub fn (mut session Session) respond(line string, endpoint Tools) ?string {
 			tools := endpoint.list_tools() or { return rpc_error(id, -32001, err.msg()) }
 			return rpc_result(id, tools)
 		}
-		contracts.mcp_call { return call_tool(endpoint, id, params) }
+		contracts.mcp_call {
+			// Preserve only the validation result. The authenticated host
+			// resolves the alias before applying this to a generation.
+			ambiguous := !model.valid_read_consent(line, request, field(params, 'arguments').as_map())
+			return call_tool(endpoint, id, params, ambiguous)
+		}
 		else { return rpc_error(json2.null, -32600, 'Invalid request') }
 	}
 }
 
-fn call_tool(endpoint Tools, id json2.Any, params map[string]json2.Any) string {
+fn call_tool(endpoint Tools, id json2.Any, params map[string]json2.Any, ambiguous_consent bool) string {
 	name := str_field(params, 'name')
 	mut selection := {
 		'args': params['arguments'] or { json2.Any(map[string]json2.Any{}) }
@@ -114,7 +119,7 @@ fn call_tool(endpoint Tools, id json2.Any, params map[string]json2.Any) string {
 	} else {
 		selection['skill'] = name
 	}
-	data := endpoint.invoke_tool(selection) or { return mcp_content(id, err.msg(), true) }
+	data := endpoint.invoke_tool(selection, ambiguous_consent) or { return mcp_content(id, err.msg(), true) }
 	return mcp_content(id, encode(data), false)
 }
 

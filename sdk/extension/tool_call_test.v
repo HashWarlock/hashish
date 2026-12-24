@@ -63,3 +63,73 @@ fn test_read_argument_bounds_and_strict_json() {
 	assert model_tool_call('call_1', 'lookup', '{}', 'local:1', -1, 1) !is ProposedRead
 	assert model_tool_call('call_1', 'lookup', '{}', 'local:1', 1, 10000001) !is ProposedRead
 }
+
+const prior_read = r'{"id":"call_0","name":"lookup","arguments":"{\"id\":1}","output":"prior"}'
+
+fn read_frame_with(fields string) string {
+	return read_request_frame.replace('"toolMode":', fields + ',"toolMode":')
+}
+
+fn test_sdk_rechecks_call_budget_and_ids_even_when_handler_ignores_them() ! {
+	expected := respond[ReadInput, ReadAnswer](read_request_frame, .tool, read_worker, propose_read)!
+	first := read_frame_with('"toolCallLimit":2')
+	next := read_frame_with('"toolCallLimit":2,"toolResults":[' + prior_read + ']')
+	nested := next.replace('"toolMode":', '"metadata":{"toolCallLimit":1.5},"toolMode":')
+	for body in [first, next, nested] {
+		assert respond[ReadInput, ReadAnswer](body, .tool, read_worker, propose_read)! == expected
+	}
+	other := prior_read.replace('call_0', 'call_2')
+	for body in [
+		next.replace('call_0', 'call_1'),
+		next.replace(prior_read, prior_read + ',' + other),
+		next.replace('"toolCallLimit":2', '"toolCallLimit":3').replace(prior_read, prior_read + ',' + prior_read),
+		next.replace('call_0', 'call 0'),
+		next.replace('lookup","arguments', 'unknown","arguments'),
+		next.replace('"toolCallLimit":2,', ''),
+		next.replace('"toolCallLimit":2,', r'"tool\u0043allLimit":2.0,'),
+		next.replace('"toolMode":"read",', ''),
+		next.replace('"toolResults":', '"toolResult":' + other + ',"toolResults":'),
+		next.replace('"toolResults":', '"toolResults":[],"toolResults":'),
+		next.replace(r'{\"id\":1}', r'{\"id\":0,\"id\":1}'),
+		next.replace('"output":"prior"', '"output":"prior","output":"more"'),
+	] {
+		if _ := respond[ReadInput, ReadAnswer](body, .tool, read_worker, propose_read) {
+			assert false, body
+		}
+	}
+}
+
+fn test_sequential_protocol_requires_explicit_integer_limit_and_closed_results() ! {
+	for raw in ['1', '0', '-1', '5', '4294967298', '2.0', '2.0000000000000001', '2e0', '"2"', 'true',
+		'null', '[]', '{}'] {
+		body := read_frame_with('"toolCallLimit":' + raw)
+		if _ := respond[ReadInput, ReadAnswer](body, .tool, read_worker, propose_read) {
+			assert false, raw
+		}
+	}
+	for raw in ['[]', 'null', 'false', prior_read, '[null]', '[{}]',
+		'[' + prior_read.replace('"output":"prior"', '"additional":true,"output":"prior"') + ']',
+		'[' + prior_read.replace('"output":"prior"', '"output":5') + ']',
+		'[' + prior_read.replace('"output":"prior"', '"output":""') + ']',
+		'[' + prior_read.replace('"output":"prior"', '"output":"' + 'x'.repeat(16385) + '"') + ']',
+		'[' + prior_read.replace('"output":"prior"', '"output":"' + 'x'.repeat(16384) + '"') +
+			',' + prior_read.replace('call_0', 'call_2').replace('prior', 'y'.repeat(16384)) + ']'] {
+		body := read_frame_with('"toolCallLimit":4,"toolResults":' + raw)
+		if _ := respond[ReadInput, ReadAnswer](body, .tool, read_worker, propose_read) {
+			assert false
+		}
+	}
+	body := read_frame_with('"toolCallLimit":2,"toolResults":[' + prior_read + ']')
+	frame := json2.decode[map[string]json2.Any](body, strict: true)!
+	context := frame['input']!.as_map()['context']!.as_map()
+	turn := read_turn(context)!
+	assert turn.limit == 2 && turn.results.len == 1
+	assert turn.results[0].arguments == '{"id":1}' && turn.results[0].output == 'prior'
+	assert turn.allows('call_1', 'lookup') && !turn.allows('call_0', 'lookup')
+	if _ := read_tools(context) {
+		assert false
+	}
+	if _ := read_result(context, turn.tools) {
+		assert false
+	}
+}

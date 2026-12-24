@@ -25,13 +25,16 @@ fn review_read_worker(candidate string) !Manifest {
 	return registry(data, [name], ['v-native', 'extension-v1'])![name]!
 }
 
-fn test_model_read_registry_requires_one_call_and_no_retry_or_poll() ! {
+fn test_model_read_registry_requires_bounded_calls_and_no_retry_or_poll() ! {
 	worker := review_read_worker(one_read_policy)!
 	assert worker.max_tool_calls == 1 && worker.max_polls == 0 && worker.retry.len == 0
 	assert worker.model_interface() && !worker.can_poll()
 	base := review_read_worker(one_read_policy.replace('"maxToolCalls":1,', ''))!
 	assert base.max_tool_calls == 0
-	for value in ['0', '-1', '2', '1.5', '"1"', 'null', 'true', '[]', '{}'] {
+	for cap in 2 .. 5 {
+		assert review_read_worker(one_read_policy.replace('"maxToolCalls":1', '"maxToolCalls":' + cap.str()))!.max_tool_calls == cap
+	}
+	for value in ['0', '-1', '5', '4294967298', '1.5', '"1"', 'null', 'true', '[]', '{}'] {
 		if _ := review_read_worker(one_read_policy.replace('"maxToolCalls":1', '"maxToolCalls":' + value)) {
 			assert false, value
 		}
@@ -91,7 +94,7 @@ fn test_read_proposal_stays_private_and_is_not_a_final_answer() ! {
 	}
 	for unavailable in [
 		Manifest{ ...worker, max_tool_calls: 0 },
-		Manifest{ ...worker, max_tool_calls: 2 },
+		Manifest{ ...worker, max_tool_calls: 5 },
 		Manifest{ ...worker, max_polls: 1 },
 		Manifest{
 			...worker
@@ -193,4 +196,45 @@ fn test_plain_worker_accepts_metadata_without_a_read_grant() ! {
 	} else {
 		assert err !is ModelToolCall && err.msg() == invalid_response
 	}
+}
+
+fn test_prompt_limit_controls_continuations_independently_of_worker_ceiling() ! {
+	worker := review_read_worker(one_read_policy.replace('"maxToolCalls":1', '"maxToolCalls":3'))!
+	stream := ModelStream{}
+	packet := parse_json(one_read_offer)!.as_map()
+	for bad in [json2.Any(1), 0, 4, 4294967298, 2.5, '2', true, json2.null] {
+		mut request := packet.clone()
+		request['toolCallLimit'] = bad
+		reject_read_frame(worker, one_read_frame, stream, request)
+		reject_read_frame(worker, one_read_answer, stream, request)
+	}
+	first := json2.Any({
+		'id':        json2.Any('call_1')
+		'name':      'lookup'
+		'arguments': '{"query":"inventory"}'
+		'output':    '[]'
+	})
+	mut next := first.as_map().clone()
+	next['id'] = 'call_2'
+	mut ctx := parse_json(one_read_offer)!.as_map().clone()
+	ctx['toolCallLimit'] = 2
+	ctx['toolResults'] = [first]
+	reject_read_frame(worker, one_read_frame, stream, ctx)
+	assert worker.read_response(one_read_answer, stream, ctx)! == field(parse_json(one_read_answer)!.as_map(), 'output')
+	if _ := worker.read_response(one_read_frame.replace('call_1', 'call_2'), stream, ctx) {
+		assert false
+	} else {
+		assert err is ModelToolCall
+	}
+	ctx['toolResults'] = [first, json2.Any(next)]
+	reject_read_frame(worker, one_read_frame.replace('call_1', 'call_3'), stream, ctx)
+	assert worker.read_response(one_read_answer, stream, ctx)! == field(parse_json(one_read_answer)!.as_map(), 'output')
+	for bad in [json2.Any([first, first]), json2.Any([first, json2.Any(next), first]),
+		json2.Any([]json2.Any{}), first, json2.Any(json2.null)] {
+		mut invalid := ctx.clone()
+		invalid['toolResults'] = bad
+		reject_read_frame(worker, one_read_answer, stream, invalid)
+	}
+	ctx['toolResult'] = first
+	reject_read_frame(worker, one_read_answer, stream, ctx)
 }

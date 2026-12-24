@@ -425,33 +425,67 @@ function promptReferences(room,draft,remember,submit,prompt,selected) {
   allowRead.type='checkbox';
   allowRead.name='allowToolCalls';
   allowRead.autocomplete='off';
-  const readOption=node('label','room-include-tools',allowRead,'Allow one catalog read for this prompt');
-  const supported=()=>include.checked && selectedTools && readNames.length>0 && selected()?.maxToolCalls===1;
+  const readLabel=node('span'), readOption=node('label','room-include-tools',allowRead,readLabel);
+  const limit=node('select'), limitLabel=node('label','','Maximum catalog reads',limit);
+  limit.setAttribute('aria-label','Maximum catalog reads');
+  limit.name='toolCallLimit';
+  limit.autocomplete='off';
+  let approvedReads=0;
+  const readCap=()=>include.checked && selectedTools && readNames.length ? selected()?.maxToolCalls ?? 0 : 0;
   const explain=()=>{
-    if (selectedTools) toolStatus.textContent=allowRead.checked && supported()
-      ? 'The model may use one of these tools and receive its result · '+readNames.join(', ')+'.'
-      : metadataNote;
+    if (!selectedTools) return;
+    const usage=approvedReads===1 ? 'The model may use one of these tools and receive its result' :
+      'The model may make up to '+approvedReads+' reads, one at a time, and receive each result';
+    toolStatus.textContent=approvedReads ? usage+' · '+readNames.join(', ')+'.' : metadataNote;
   };
   const resetRead=()=>{
     allowRead.checked=false;
-    readOption.hidden=allowRead.disabled=!supported();
+    approvedReads=0;
+    const cap=readCap();
+    readOption.hidden=allowRead.disabled=!cap;
+    readLabel.textContent=cap>1 ? 'Allow catalog reads for this prompt' : 'Allow one catalog read for this prompt';
+    limitLabel.hidden=limit.disabled=true;
+    limit.replaceChildren();
     explain();
   };
   resetRead();
+  allowRead.onchange=()=>{
+    const cap=readCap();
+    if (!allowRead.checked || !cap) resetRead();
+    else {
+      approvedReads=1;
+      if (cap>1) {
+        limit.replaceChildren();
+        for (let n=1;n<=cap;n++) limit.add(new Option(n===1 ? '1 read' : n+' reads',String(n)));
+        limitLabel.hidden=limit.disabled=false;
+      }
+      explain();
+    }
+    remember();
+  };
+  limit.onchange=()=>{
+    const n=Number(limit.value);
+    if (!allowRead.checked || limit.disabled || !Number.isInteger(n) || n<1 || n>readCap()) resetRead();
+    else {
+      approvedReads=n;
+      explain();
+    }
+    remember();
+  };
   // Keep consent out of drafts, previews and provider defaults. Consume
   // it once, after validating the selected provider and form revision.
   const takePermission=()=>{
-    const consent=allowRead.checked && supported() && live();
+    const n=approvedReads, cap=readCap();
+    const consent=allowRead.checked && n>0 && n<=cap && live() && (cap===1 || limit.value===String(n));
     resetRead();
-    return consent ? {allowToolCalls:true} : {};
+    return consent ? {allowToolCalls:true,...(n>1 ? {toolCallLimit:n} : {})} : {};
   };
-  allowRead.onchange=()=>{ explain(); remember() };
   const ready=()=>!toolRead && (!include.checked || (selectedTools && live()));
   const canSubmit = () => ready() && !pending && (!refs.length || (live() && valid() && reviewed === refs));
   const metadata = () => ({...(refs.length ? {attachments:refs.map(copy)} : {}),
     ...(include.checked && selectedTools ? {includeTools:true} : {})});
   if (permitted(owner)) {
-    view.append(node('label','room-include-tools',include,'Include selected tools for this prompt'),toolStatus,readOption);
+    view.append(node('label','room-include-tools',include,'Include selected tools for this prompt'),toolStatus,readOption,limitLabel);
     include.onchange=async()=>{
       toolRead?.abort();
       toolRead=null;
@@ -3577,10 +3611,11 @@ class Vrooms {
       this.drafts.set(key,value);
       return value;
     };
-    level.onchange = worker.onchange = () => { describe(); files?.resetRead(); remember() };
-    prompt.oninput = () => { files?.resetRead(); remember() };
+    const edit = () => { files?.resetRead(); remember() };
+    level.onchange = worker.onchange = () => { describe(); edit() };
+    prompt.oninput = edit;
     const submit = node('button','primary',previous ? 'Queue follow-up' : 'Generate response');
-    const timing = previous ? null : promptTiming(draft,remember,submit,this.supervised());
+    const timing = previous ? null : promptTiming(draft,edit,submit,this.supervised());
     const files = promptReferences(room,draft,remember,submit,prompt,selected);
     const form = node('form','form room-ask',
       muted(product.name + ' · ' + room.title + ' · Revision ' + room.revision),

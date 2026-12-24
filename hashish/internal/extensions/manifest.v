@@ -110,10 +110,10 @@ pub fn registry(policy map[string]json2.Any, tools []string, chains []string) !m
 		mut calls := 0
 		if value := data['maxToolCalls'] {
 			limit, invalid := schema.schema_integer(value)
-			if invalid != 0 || limit != 1 || 'retry' in data || polls != 0 {
-				return error('Expected one model tool call without retries or polling')
+			if invalid != 0 || limit < 1 || limit > 4 || 'retry' in data || polls != 0 {
+				return error('Expected one to four model tool calls without retries or polling')
 			}
-			calls = 1
+			calls = int(limit)
 		}
 		mut cancel_deferred := false
 		if value := data['cancelDeferred'] {

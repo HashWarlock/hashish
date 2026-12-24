@@ -22,6 +22,8 @@ struct RoomPhase {
 	lease       string
 	attempt     int
 	claimed_at  string
+mut:
+	// A committed read renews this attempt while the model continues.
 	lease_until i64
 }
 

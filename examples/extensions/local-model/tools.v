@@ -3,23 +3,23 @@ module main
 import json2
 import sdk.extension
 
-fn read_mode(context map[string]json2.Any, streaming bool) !bool {
-	if 'toolMode' !in context && 'toolResult' !in context { return false }
+fn read_mode(context map[string]json2.Any, streaming bool) !extension.ReadTurn {
+	if 'toolMode' !in context && 'toolResult' !in context && 'toolResults' !in context
+		&& 'toolCallLimit' !in context {
+		return extension.ReadTurn{}
+	}
 	$if local_model_tools ? {
-		if !streaming && context['toolMode']! == json2.Any('read') { return true }
+		if !streaming { return extension.read_turn(context)! }
 	}
 	return error('Unsupported tool mode')
 }
 
-// Construct the provider's two possible read turns from an ordinary chat.
-// The continuation contains the matching assistant call and tool message,
-// never another offer. No host context fields become request options.
-fn read_body(chat Chat, context map[string]json2.Any) !string {
-	offers := extension.read_tools(context)!
+// Replay each completed read as an assistant call followed by its tool
+// response. Only the remaining budget can enable a new offer.
+fn read_body(chat Chat, turn extension.ReadTurn) !string {
 	mut request := json2.decode[map[string]json2.Any](json2.encode(chat), strict: true)!
-	if 'toolResult' in context {
-		result := extension.read_result(context, offers)!
-		mut turns := request['messages']!.as_array().clone()
+	mut turns := request['messages']!.as_array().clone()
+	for result in turn.results {
 		call := json2.Any({
 			'id':       json2.Any(result.id)
 			'type':     'function'
@@ -38,10 +38,11 @@ fn read_body(chat Chat, context map[string]json2.Any) !string {
 			'tool_call_id': result.id
 			'content':      result.output
 		})
-		request['messages'] = turns
-	} else {
-		mut tools := []json2.Any{cap: offers.len}
-		for offer in offers {
+	}
+	request['messages'] = turns
+	if turn.results.len < turn.limit {
+		mut tools := []json2.Any{cap: turn.tools.len}
+		for offer in turn.tools {
 			tools << json2.Any({
 				'type':     json2.Any('function')
 				'function': json2.Any({
@@ -80,8 +81,8 @@ fn check_read_fields(data map[string]json2.Any, choice map[string]json2.Any, mes
 }
 
 // The SDK serializes only a validated proposal, never a raw provider frame.
-fn proposal(message map[string]json2.Any, selected string, usage map[string]json2.Any, context map[string]json2.Any) !Answer {
-	if 'toolResult' in context || message['tool_calls']! !is []json2.Any {
+fn proposal(message map[string]json2.Any, selected string, usage map[string]json2.Any, turn extension.ReadTurn) !Answer {
+	if message['tool_calls']! !is []json2.Any {
 		return error('Unexpected tool call')
 	}
 	if content := message['content'] {
@@ -103,8 +104,8 @@ fn proposal(message map[string]json2.Any, selected string, usage map[string]json
 		return error('Invalid function')
 	}
 	name := function['name']!.str()
-	offers := extension.read_tools(context)!
-	if !offers.any(it.name == name) { return error('Unknown tool name') }
-	return extension.model_tool_call(call['id']!.str(), name, function['arguments']!.str(),
+	id := call['id']!.str()
+	if !turn.allows(id, name) { return error('Unexpected tool call') }
+	return extension.model_tool_call(id, name, function['arguments']!.str(),
 		selected, count(usage['prompt_tokens']!)!, count(usage['completion_tokens']!)!)
 }

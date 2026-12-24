@@ -126,6 +126,62 @@ fn test_mcp_bad_requests_do_not_end_session() ! {
 	assert 'result' in mcp_request(mut session, 'ping', '{}')!
 }
 
+fn test_generation_consent_checks_raw_mcp_and_cli_aliases_before_tool_dispatch() ! {
+	original := mcp_fixture_as('orchestrator')!
+	root := original.root
+	defer { os.rmdir_all(root) or {} }
+	path := os.join_path(root, 'harness.json')
+	mut policy := read_object(path)!
+	template := os.read_file(os.join_path(@VMODROOT, 'examples', 'vroom', 'model.json'))!
+	worker := parse_json(template.replace('REPLACE_WITH_REVIEWED_BINARY_DIGEST', 'a'.repeat(64)))!.as_map()
+	policy['extensions'] = field(worker, 'extensions')
+	for key in ['tools', 'toolchains', 'productManagement'] {
+		mut items := field(policy, key).as_array().clone()
+		items << field(worker, key).as_array()
+		policy[key] = items
+	}
+	mut skills := field(policy, 'skills').as_map().clone()
+	skills['ask'] = field(field(worker, 'skills').as_map(), 'vroom_generate')
+	skills['local_reply'] = field(field(worker, 'skills').as_map(), 'local_reply')
+	policy['skills'] = skills
+	os.write_file(path, pretty(policy))!
+	h := load_harness(root, '')!
+	host := Host{ ...original.host, approval: h.broker.pin }
+	mut session := new_mcp_session(root, host)!
+	mcp_init(mut session, '2025-11-25')!
+	bad := r'{"allowToolCalls":true,"toolCallLimit":2,"tool\u0043allLimit":3}'
+	rounded := '{"allowToolCalls":true,"toolCallLimit":2.0000000000000001}'
+	for args in [bad, rounded, '{"allowToolCalls":false,"allowToolCalls":true}'] {
+		if _ := mcp_call(mut session, 'ask', args) {
+			assert false
+		} else {
+			assert err.msg().starts_with('Ambiguous catalog read consent')
+		}
+	}
+	// The alias is resolved by the authorized host. A different skill
+	// sees its ordinary argument validation even with matching field names.
+	if _ := mcp_call(mut session, 'find', bad) {
+		assert false
+	} else {
+		assert !err.msg().contains('Ambiguous catalog read consent')
+	}
+	assert mcp_call(mut session, 'find', '{"query":"product:dispatch","limit":1e0}')!.as_array().len == 1
+	args_path := os.join_path(root, 'args.json')
+	for action in ['vroom.cli', 'cli.run'] {
+		data := if action == 'vroom.cli' { rounded } else { '{"skill":"ask","args":' + bad + '}' }
+		os.write_file(args_path, data)!
+		if _ := host.call(root, Operation{
+			action:  action
+			path:    args_path
+			request: {'tool': json2.Any('vroom.generate')}
+		}) {
+			assert false
+		} else {
+			assert err.msg().starts_with('Ambiguous catalog read consent'), err.msg()
+		}
+	}
+}
+
 fn test_mcp_follows_hash_and_reopens_after_sync() ! {
 	mut session := mcp_fixture()!
 	root := session.root

@@ -44,3 +44,11 @@ fn decoded_member_count(value json2.Any) int {
 pub fn unique_json_keys(text string, value json2.Any) bool {
 	return json_member_count(text, false) == decoded_member_count(value)
 }
+
+// Consent travels in an integer-only generation request. Inspect the
+// original envelope because decoding can hide repeated members or round
+// a fractional budget to an approved integer.
+pub fn valid_read_consent(text string, value json2.Any, args map[string]json2.Any) bool {
+	return ('allowToolCalls' !in args && 'toolCallLimit' !in args)
+		|| json_member_count(text, true) == decoded_member_count(value)
+}

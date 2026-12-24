@@ -190,6 +190,7 @@ pub fn (s Skill) input_schema() map[string]json2.Any {
 	}
 	if last == 'vroom.generate' {
 		properties['allowToolCalls'] = json2.Any({'type':json2.Any('boolean')})
+		properties['toolCallLimit'] = integer_schema(2, 4)
 		properties['afterTaskId'] = text
 		properties['waitForRelease'] = json2.Any({'type': json2.Any('boolean')})
 		properties['wakeAt'] = json2.Any({

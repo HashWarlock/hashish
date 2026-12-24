@@ -14,12 +14,15 @@ const provider = 'local_reply';
 const callId = 'call_private_01';
 const search = {query:'dEpOt dIrEcToRy',limit:1};
 const answer = 'The catalog lists a directory service.';
+const cap = 3;
+const privateFields = ['toolMode','modelTools','toolResult','toolResults','toolHistory','toolRequestId',
+  'toolOutputDigest','toolIntent','toolCallLimit'];
 
-function call(name,args) {
+function call(name,args,id=callId) {
   return {
     model, usage:{prompt_tokens:11,completion_tokens:2},
     choices:[{finish_reason:'tool_calls',message:{role:'assistant',content:null,
-      tool_calls:[{type:'function',id:callId,function:{name,arguments:JSON.stringify(args)}}]}}]
+      tool_calls:[{type:'function',id,function:{name,arguments:JSON.stringify(args)}}]}}]
   };
 }
 
@@ -28,9 +31,128 @@ function text(content) {
     choices:[{finish_reason:'stop',message:{role:'assistant',content}}]};
 }
 
+function hidden(value) {
+  assert.doesNotMatch(JSON.stringify(value),
+    /call_private_|dEpOt dIrEcToRy|Depot directory|cArRiEr eVeNtS|Carrier events|gEt \/hEaLtH|GET \/health|case:round-review|private-case-marker|"find"|"tool_calls"|"toolResults?"|"modelTools"|"toolRequestId"|"toolHistory"|"toolIntent"|"toolOutputDigest"|"toolCallLimit"/);
+}
+
+async function sequentialReads({turn,execute,post,calls,replies,command,revision,tools}) {
+  const question = {...turn(revision,'Which services support the dispatch workflow?'),toolCallLimit:cap};
+  const receipt = await post('vroom.generate',question);
+  const {id,taskId} = receipt;
+  await post('vroom.generate',{...question,toolCallLimit:2},403);
+  const before = calls.length;
+  const steps = [
+    {id:'call_private_depot',args:search,title:'Depot directory'},
+    {id:'call_private_carrier',args:{query:'cArRiEr eVeNtS',limit:1},title:'Carrier events'},
+    {id:'call_private_health',args:{query:'gEt /hEaLtH',limit:1},title:'GET /health'}
+  ];
+  const frames = steps.map(step=>call('find',step.args,step.id));
+  const summary = 'The catalog includes directory, carrier and health services.';
+  let pending;
+  replies.push(...frames,async ()=>{
+    pending = await command('vroom','show',id).catch(()=>null);
+    return text(summary);
+  });
+  const done = await execute(taskId);
+  assert.equal(pending?.tasks.find(t=>t.id===taskId)?.status,'running');
+  hidden(pending);
+  const legs = calls.slice(before);
+  assert.equal(legs.length,cap+1);
+  assert.equal(new Set(calls.map(request=>request.key)).size,calls.length);
+  for(const [index,{body,key}] of legs.entries()) {
+    assert.match(key,/^[a-f0-9-]{36}$/);
+    assert.notEqual(key,taskId);
+    assert.deepEqual(body.tools,index<cap ? tools : undefined);
+    assert.equal(body.parallel_tool_calls,index<cap ? false : undefined);
+    const context = JSON.parse(body.messages[1].content).untrustedContext;
+    for(const field of privateFields) assert.ok(!(field in context),field);
+    assert.equal(context.revision,revision);
+    assert.equal(body.messages.filter(message=>message.role==='tool').length,index);
+    if(!index) {
+      assert.equal(body.messages.at(-1).content,question.prompt);
+      continue;
+    }
+    // Only the host's framing can change. Every already released pair
+    // must be replayed byte-for-byte in the original conversation order.
+    assert.deepEqual(body.messages.slice(2,-2),legs[index-1].body.messages.slice(2));
+    const step = steps[index-1];
+    const [assistant,result] = body.messages.slice(-2);
+    assert.equal(assistant.role,'assistant');
+    assert.equal(assistant.tool_calls.length,1);
+    const request = assistant.tool_calls[0];
+    assert.equal(request.id,step.id);
+    assert.equal(request.function.name,'find');
+    assert.deepEqual(JSON.parse(request.function.arguments),step.args);
+    assert.equal(result.role,'tool');
+    assert.equal(result.tool_call_id,step.id);
+    const hits = JSON.parse(result.content);
+    assert.deepEqual(hits.map(hit=>hit.title),[step.title]);
+  }
+  hidden(done);
+  const entries = done.entries.filter(entry=>entry.taskId===taskId);
+  assert.deepEqual(entries.map(entry=>entry.action),
+    ['generate','claim',...steps.flatMap(()=>['tool_intent','tool_result']),'respond']);
+  assert.equal(entries.at(-1).message,summary);
+  assert.equal(done.tasks.find(task=>task.id===taskId).status,'completed');
+  // The preceding single read and the new loop charge six model responses
+  // in total. Reopening either receipt must leave both the meter and wire alone.
+  const usage = {responses:6,inputTokens:92,outputTokens:22};
+  const stats = await post('vroom.stats');
+  assert.deepEqual(stats.usage,usage);
+  assert.deepEqual(stats.usageByModel.models,[{provider,model,...usage,totalTokens:114}]);
+  assert.deepEqual(await post('vroom.generate',question),receipt);
+  assert.equal((await command('vroom','run',id,taskId)).revision,done.revision);
+  assert.deepEqual((await post('vroom.stats')).usage,usage);
+  assert.equal(calls.length,before+legs.length);
+
+  // A reused call ID must stop the second read. A request for two reads
+  // closes its third model request even though the registry allows three.
+  let current = done.revision;
+  for(const scripted of [[frames[0],call('find',steps[1].args,steps[0].id)],frames]) {
+    const start = calls.length;
+    const rejected = await post('vroom.generate',{...turn(current,'Check the service list.'),toolCallLimit:2});
+    replies.push(...scripted);
+    hidden(await execute(rejected.taskId,403));
+    const replay = await execute(rejected.taskId);
+    hidden(replay);
+    const failed = replay.tasks.find(task=>task.id===rejected.taskId);
+    assert.equal(failed.status,'failed');
+    assert.equal(failed.reason,'declined');
+    assert.equal(calls.length,start+scripted.length);
+    assert.deepEqual(calls.at(-1).body.tools,scripted.length===3 ? undefined : tools);
+    assert.deepEqual(replay.entries.filter(e=>e.taskId===rejected.taskId).map(e=>e.action),
+      ['generate','claim',...scripted.slice(1).flatMap(()=>['tool_intent','tool_result']),'fail']);
+    current = replay.revision;
+  }
+  // Placement must see the original per-prompt budget, even though a
+  // reader cannot see it. The next queued prompt gets no inherited access.
+  const parent = await post('vroom.generate',turn(current,'Start the review.'));
+  const child = await post('vroom.generate',{...turn(parent.revision,'Check two services.'),
+    afterTaskId:parent.taskId,toolCallLimit:2});
+  const follow = turn(child.revision,'Summarize the review.');
+  delete follow.allowToolCalls;
+  const last = await post('vroom.generate',{...follow,afterTaskId:child.taskId});
+  const offset = calls.length;
+  replies.push(text('The review has started.'),frames[0],frames[1],text('Both services are listed.'),
+    text('The review is complete.'));
+  hidden(await execute(parent.taskId));
+  const placed = await execute(child.taskId);
+  hidden(placed);
+  assert.equal(placed.tasks.find(task=>task.id===child.taskId).status,'completed');
+  const complete = await execute(last.taskId);
+  hidden(complete);
+  assert.equal(complete.tasks.find(task=>task.id===last.taskId).status,'completed');
+  assert.deepEqual(calls.slice(offset).map(r=>r.body.tools),[tools,tools,tools,undefined,undefined]);
+  assert.deepEqual(calls.slice(offset).map(r=>r.body.messages.filter(m=>m.role==='tool').length),
+    [0,0,1,2,0]);
+  console.log('Signed-in sequential catalog reads, per-turn limits, private history and cumulative usage passed');
+  return complete.revision;
+}
+
 // Compile the nonstreaming worker against a separate loopback endpoint.
 // The streaming tests retain their original worker, policy and usage.
-export async function exerciseModelTools({cli,home,session,user,secrets,start}) {
+export async function exerciseModelTools({cli,home,session,user,peer,reviewer,secrets,start}) {
   const root = join(home,'tool-round');
   const directory = join(home,'tool-workers');
   cpSync('examples/dispatch',root,{recursive:true,filter:path=>basename(path)!=='.hashstack'});
@@ -65,6 +187,12 @@ export async function exerciseModelTools({cli,home,session,user,secrets,start}) 
     Object.assign(policy.skills,fragment.skills);
     for(const group of ['tools','toolchains','productManagement']) policy[group].push(...fragment[group]);
     policy.agents.mapper.push(...fragment.agents.mapper);
+    // A different signed-in owner controls the precise read skill used
+    // below. The mapper keeps the other approved operations through a role.
+    policy.owners = [reviewer];
+    policy.roles = {member:policy.agents.mapper.filter(name=>name!=='find'), catalog:['find']};
+    policy.principals[user].roles = ['member'];
+    policy.principals[reviewer] = {agents:['mapper'],roles:['catalog'],audit:false};
     const file = join(root,'harness.json');
     const plain = join(root,'metadata-only.json');
     const command = async (...args)=>{
@@ -75,12 +203,21 @@ export async function exerciseModelTools({cli,home,session,user,secrets,start}) 
     const denied = e=>e.code===1 && !e.stdout && !secrets.test(e.stderr);
     writeFileSync(plain,JSON.stringify(policy));
     const plainApproval = (await command('review','--policy',plain)).approvalDigest;
-    manifest.maxToolCalls = 1;
+    manifest.maxToolCalls = cap;
     writeFileSync(file,JSON.stringify(policy));
     env.HASHSTACK_POLICY_SHA256 = plainApproval;
     await assert.rejects(command('skills'),denied);
     env.HASHSTACK_POLICY_SHA256 = (await command('review')).approvalDigest;
     assert.notEqual(env.HASHSTACK_POLICY_SHA256,plainApproval);
+    const owner = {...peer,HASHSTACK_AGENT:'mapper',HASHISH_EXTENSIONS_DIR:directory,
+      HASHSTACK_POLICY_SHA256:env.HASHSTACK_POLICY_SHA256};
+    const change = async action=>{
+      const {stdout,stderr} = await run(cli,['access',action,user,'find','--root',root],
+        {env:owner,timeout:10000});
+      assert.doesNotMatch(stdout+stderr,secrets);
+      assert.equal(JSON.parse(stdout).changed,true);
+    };
+    await change('grant');
     const {id} = await command('vroom','create','Catalog lookup');
     app = await start(env,root);
     const {post} = app;
@@ -89,8 +226,8 @@ export async function exerciseModelTools({cli,home,session,user,secrets,start}) 
     const turn = (revision,prompt)=>({id,revision,requestId:randomUUID(),provider,prompt,
       includeTools:true,allowToolCalls:true});
     const execute = (taskId,code=200)=>post('vroom.run',{id,taskId},code);
-    const hidden = value=>assert.doesNotMatch(JSON.stringify(value),
-      /call_private_01|dEpOt dIrEcToRy|Depot directory|case:round-review|private-case-marker|"find"|"tool_calls"|"toolResult"|"modelTools"|"toolRequestId"|"toolIntent"|"toolOutputDigest"/);
+    const product = (await post('map.view')).products[0];
+    assert.equal(product.providers.find(row=>row.name===provider).maxToolCalls,cap);
     await post('vroom.generate',turn(1,'No selection'),403);
     assert.deepEqual((await load(1,'timings')).result.details.loaded,['vroom_stats']);
     await post('vroom.generate',turn(2,'No eligible read'),403);
@@ -101,7 +238,9 @@ export async function exerciseModelTools({cli,home,session,user,secrets,start}) 
     assert.deepEqual(selected.map(t=>t.name),['vroom_stats','find']);
     const question = turn(3,'Which directory service supports tracking?');
     for(const invalid of [{includeTools:undefined},{allowToolCalls:false},{allowToolCalls:1},
-      {toolMode:'read'},{maxToolCalls:1},{toolResult:{}},{modelTools:selected}]) {
+      {toolMode:'read'},{maxToolCalls:1},{toolResult:{}},{modelTools:selected},{toolHistory:[]},
+      {toolCallLimit:2,allowToolCalls:undefined},{toolCallLimit:2,includeTools:undefined},
+      ...[0,1,2.5,cap+1,'2',true,null].map(toolCallLimit=>({toolCallLimit}))]) {
       await post('vroom.generate',{...question,...invalid},403);
     }
     const path = join(root,'prompt.json');
@@ -140,7 +279,7 @@ export async function exerciseModelTools({cli,home,session,user,secrets,start}) 
       assert.equal(request.body.stream,false);
       const context = JSON.parse(request.body.messages[1].content).untrustedContext;
       assert.equal(context.revision,question.revision);
-      for(const field of ['toolMode','modelTools','toolResult']) assert.ok(!(field in context));
+      for(const field of privateFields) assert.ok(!(field in context),field);
     }
     assert.notEqual(final.key,initial.key);
     assert.ok(calls.every(request=>request.key!==receipt.taskId));
@@ -184,7 +323,8 @@ export async function exerciseModelTools({cli,home,session,user,secrets,start}) 
     // Neither unselected context reads nor privileged operations are offered.
     // An invalid argument on a selected skill must fail host validation too.
     const opening = read('examples/harness/open.json');
-    let revision = done.revision;
+    let revision = await sequentialReads({turn,execute,post,calls,replies,command,
+      revision:done.revision,tools:initial.body.tools});
     for(const [skill,args] of [['brief',{query:'parcel'}],[opening.skill,opening.args],
       ['find',{...search,limit:0}]]) {
       const before = calls.length;
@@ -227,6 +367,26 @@ export async function exerciseModelTools({cli,home,session,user,secrets,start}) 
     assert.equal(response.role,'tool');
     assert.deepEqual(JSON.parse(response.content),[]);
     hidden(completed);
+    // Revoke the owner's grant while the provider is composing its second
+    // proposal. No second read or subsequent provider request can occur.
+    const baseline = calls.length;
+    const guarded = await post('vroom.generate',{...turn(completed.revision,'Review service ownership.'),
+      toolCallLimit:2});
+    let revoked = false;
+    replies.push(call('find',search),async ()=>{
+      await change('revoke');
+      revoked = true;
+      return call('find',{query:'cArRiEr eVeNtS',limit:1},'call_private_after_revoke');
+    });
+    await execute(guarded.taskId,403);
+    assert.equal(revoked,true);
+    assert.equal(calls.length,baseline+2);
+    const stopped = await command('vroom','show',id);
+    hidden(stopped);
+    assert.equal(stopped.tasks.find(task=>task.id===guarded.taskId).status,'failed');
+    assert.deepEqual(stopped.entries.filter(entry=>entry.taskId===guarded.taskId).map(entry=>entry.action),
+      ['generate','claim','tool_intent','tool_result','fail']);
+    console.log('Signed-in live owner revocation fenced the next catalog read');
     hidden(await command('activity','--limit','500'));
     assert.equal(replies.length,0);
     console.log('Signed-in catalog tool call, closed second request, usage and replay passed');

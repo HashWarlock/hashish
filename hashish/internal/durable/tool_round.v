@@ -6,18 +6,40 @@ import hashish.internal.security { outcome_matches }
 import json2
 import rand
 
-// The provider's ID only correlates its two messages. Both upstream
-// idempotency keys are host-generated and survive lease replacement.
+// Provider IDs correlate assistant and tool messages. Each upstream
+// idempotency key is host-generated and survives lease replacement.
 pub fn tool_intent(root string, product string, actor string, id string, task_id string, lease string,
 	call map[string]json2.Any) !json2.Any {
+	if call.len != 6 || 'previousDigest' in call { return error('Invalid catalog proposal') }
 	return checkpoint(root, product, actor, id, task_id, .tool_intent, lease, call, false, 0)!
 }
 
+// A late delivery under the same lease cannot advance a different round.
+pub fn next_tool_intent(root string, product string, actor string, id string, task_id string, lease string,
+	call map[string]json2.Any, previous_digest string) !json2.Any {
+	if call.len != 6 || 'previousDigest' in call || !valid_digest(previous_digest) {
+		return error('Invalid catalog continuation')
+	}
+	mut next := call.clone()
+	next['previousDigest'] = previous_digest
+	return checkpoint(root, product, actor, id, task_id, .tool_intent, lease, next, false, 0)!
+}
+
 pub fn tool_result(root string, product string, actor string, id string, task_id string, lease string,
-	hash string) ! {
-	checkpoint(root, product, actor, id, task_id, .tool_result, lease, {
+	hash string) !i64 {
+	task := checkpoint(root, product, actor, id, task_id, .tool_result, lease, {
 		'digest': json2.Any(hash)
 	}, false, 0)!
+	return field(task.as_map(), 'leaseUntil').i64()
+}
+
+pub fn next_tool_result(root string, product string, actor string, id string, task_id string, lease string,
+	hash string, request_id string) !i64 {
+	task := checkpoint(root, product, actor, id, task_id, .tool_result, lease, {
+		'digest':    json2.Any(hash)
+		'requestId': request_id
+	}, false, 0)!
+	return field(task.as_map(), 'leaseUntil').i64()
 }
 
 fn check_proposal(task map[string]json2.Any, call map[string]json2.Any) ! {
@@ -31,49 +53,101 @@ fn check_proposal(task map[string]json2.Any, call map[string]json2.Any) ! {
 	}
 }
 
+fn read_history(task map[string]json2.Any, limit int) ![]json2.Any {
+	if 'toolHistory' !in task { return []json2.Any{} }
+	value := field(task, 'toolHistory')
+	if value !is []json2.Any || value.as_array().len < 1 || value.as_array().len >= limit {
+		return error('Invalid catalog read history')
+	}
+	return value.as_array().clone()
+}
+
 fn check_tool_state(task map[string]json2.Any) ! {
 	active := 'toolRequestId' in task
 	saved := 'toolIntent' in task
 	finished := 'toolOutputDigest' in task
 	if 'allowToolCalls' !in task {
-		if active || saved || finished { return error('Unapproved catalog read') }
+		if active || saved || finished || 'toolHistory' in task || 'toolCallLimit' in task {
+			return error('Unapproved catalog read')
+		}
 		return
 	}
+	limit := model.tool_call_limit(task, 4)!
+	mut history := read_history(task, limit)!
 	if field(task, 'allowToolCalls') != json2.Any(true) || field(task, 'includeTools') != json2.Any(true)
 		|| str_field(task, 'kind') != 'generation' || 'preview' in task || 'retryPolicy' in task
 		|| 'maxPolls' in task || active != (str_field(task, 'status') in ['pending', 'running']
-		&& number(field(task, 'attempt'))! > 0) || (saved && !active) || (finished && !saved) {
+		&& number(field(task, 'attempt'))! > 0) || (saved && !active)
+		|| ((finished || history.len > 0) && !saved) {
 		return error('Invalid catalog read state')
 	}
 	if active { validate_id(str_field(task, 'toolRequestId'))! }
 	if !saved { return }
-	intent := field(task, 'toolIntent').as_map()
-	validate_id(str_field(intent, 'requestId'))!
-	if intent.len != 8 || str_field(intent, 'replay') != 'safe'
-		|| str_field(intent, 'requestId') == str_field(task, 'toolRequestId')
-		|| (finished && !valid_digest(str_field(task, 'toolOutputDigest'))) {
-		return error('Invalid catalog read checkpoint')
+	// Validate the recorded prefix and the current proposal as one sequence.
+	history << json2.Any({
+		'intent': field(task, 'toolIntent')
+		'digest': field(task, 'toolOutputDigest')
+	})
+	mut requests := [str_field(task, 'toolRequestId')]
+	mut ids := []string{}
+	selected := str_field(field(task, 'toolIntent').as_map(), 'model')
+	for index, value in history {
+		item := value.as_map()
+		intent := field(item, 'intent').as_map()
+		key := str_field(intent, 'requestId')
+		call_id := str_field(intent, 'id')
+		validate_id(key)!
+		if value !is map[string]json2.Any || item.len != 2 || field(item, 'intent') !is map[string]json2.Any
+			|| intent.len != 8 || str_field(intent, 'replay') != 'safe'
+			|| str_field(intent, 'model') != selected || key in requests || call_id in ids
+			|| ((index + 1 < history.len || finished) && !valid_digest(str_field(item, 'digest'))) {
+			return error('Invalid catalog read checkpoint')
+		}
+		check_proposal(task, intent)!
+		requests << key
+		ids << call_id
 	}
-	check_proposal(task, intent)!
 }
 
 // Called only after the task owner, running status, lease and expiry match.
-// A recovered read is recomputed and compared, never charged or stored twice.
+// The usage update and intent are committed in the same transaction.
 fn save_tool_progress(mut task map[string]json2.Any, operation Operation, result map[string]json2.Any,
 	now i64) ! {
-	if 'allowToolCalls' !in task || 'toolRequestId' !in task || 'toolOutputDigest' in task {
+	if 'allowToolCalls' !in task || 'toolRequestId' !in task {
 		return error('Catalog read unavailable')
 	}
+	limit := model.tool_call_limit(task, 4)!
 	if operation == .tool_intent {
-		if result.len != 6 || 'toolIntent' in task { return error('Unexpected catalog read') }
-		check_proposal(task, result)!
-		mut intent := result.clone()
+		mut history := read_history(task, limit)!
+		finished := 'toolOutputDigest' in task
+		completed := history.len + int(finished)
+		if !contracts.read_slot(limit, completed, 'toolIntent' in task && !finished)
+			|| finished != ('previousDigest' in result)
+			|| (finished && str_field(task, 'toolOutputDigest') != str_field(result, 'previousDigest')) {
+			return error('Unexpected catalog read')
+		}
+		mut intent := map[string]json2.Any{}
+		for key, value in result {
+			if key != 'previousDigest' { intent[key] = value }
+		}
+		if intent.len != 6 { return error('Invalid catalog proposal') }
+		if finished {
+			history << json2.Any({
+				'intent': field(task, 'toolIntent')
+				'digest': field(task, 'toolOutputDigest')
+			})
+			task['toolHistory'] = history
+			task.delete('toolOutputDigest')
+		}
 		intent['requestId'] = rand.uuid_v4()
 		intent['replay'] = 'safe'
 		task['toolIntent'] = intent
+		check_tool_state(task)!
 	} else {
 		hash := str_field(result, 'digest')
-		if 'toolIntent' !in task || !valid_digest(hash) {
+		if 'toolIntent' !in task || 'toolOutputDigest' in task || !valid_digest(hash)
+			|| (limit == 1 && 'requestId' in result)
+			|| (limit > 1 && str_field(result, 'requestId') != str_field(field(task, 'toolIntent').as_map(), 'requestId')) {
 			return error('Unexpected catalog result')
 		}
 		task['toolOutputDigest'] = hash
@@ -84,5 +158,6 @@ fn save_tool_progress(mut task map[string]json2.Any, operation Operation, result
 fn clear_tool_progress(mut task map[string]json2.Any) {
 	task.delete('toolRequestId')
 	task.delete('toolIntent')
+	task.delete('toolHistory')
 	task.delete('toolOutputDigest')
 }

@@ -3,7 +3,7 @@ module engine
 import json2
 
 fn test_only_cancellation_of_our_claim_counts_as_a_phase() {
-	phase := RoomPhase{
+	mut phase := RoomPhase{
 		actor:       'mapper@reader'
 		attempt:     2
 		claimed_at:  '2023-11-14T22:13:20.000Z'
@@ -21,6 +21,11 @@ fn test_only_cancellation_of_our_claim_counts_as_a_phase() {
 		task['updatedAt'] = invalid
 		assert !phase.interrupted(task)
 	}
+	task['updatedAt'] = '2023-11-14T22:14:50.001Z'
+	phase.lease_until = 1700000180000
+	assert phase.interrupted(task)
+	task['updatedAt'] = '2023-11-14T22:16:20.000Z'
+	assert !phase.interrupted(task)
 	task['updatedAt'] = phase.claimed_at
 	assert phase.interrupted(task)
 	task['actor'] = 'mapper@other'

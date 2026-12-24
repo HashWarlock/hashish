@@ -21,8 +21,12 @@ fn (session McpSession) list_tools() !json2.Any {
 	return session.host.call(session.root, Operation{ action: 'mcp.list' })
 }
 
-fn (session McpSession) invoke_tool(request map[string]json2.Any) !json2.Any {
-	return session.host.call(session.root, Operation{ action: 'mcp.call', request: request })
+fn (session McpSession) invoke_tool(request map[string]json2.Any, ambiguous_consent bool) !json2.Any {
+	return session.host.call(session.root, Operation{
+		action:            'mcp.call'
+		request:           request
+		ambiguous_consent: ambiguous_consent
+	})
 }
 
 // serve_harness handles newline-delimited JSON-RPC and only exposes brokered tools.

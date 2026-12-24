@@ -5,9 +5,10 @@ import hashish.internal.contracts
 import hashish.internal.durable
 import hashish.internal.keystore
 import hashish.internal.model { field, registry_entries, str_field, string_list }
-import hashish.internal.storage { read_object }
+import hashish.internal.storage { object_from }
 import hashish.internal.telemetry { RunTrace, audit_report, metrics }
 import json2
+import os
 import rand
 import time
 
@@ -85,6 +86,21 @@ struct Operation {
 	filter_user  string
 	filter_trace string
 	limit        int
+	ambiguous_consent bool
+}
+
+// Read each request once. Generic CLI and MCP requests use a skill alias.
+// Apply the consent check only after authorization identifies the route.
+fn invocation_request(op Operation) !(map[string]json2.Any, bool) {
+	bare := op.action == 'vroom.cli'
+	if op.path == '' {
+		if bare { return field(op.request, 'args').as_map(), false }
+		return op.request, op.ambiguous_consent
+	}
+	raw := os.read_file(op.path)!
+	request := object_from(raw, op.path)!
+	args := if bare { request } else { field(request, 'args').as_map() }
+	return request, !model.valid_read_consent(raw, request, args)
 }
 
 // The authenticated subject and the agent have independent trust sources.
@@ -187,7 +203,8 @@ fn (h Harness) dispatch_scoped(host Host, op Operation, access UserAccess) !json
 			tool := str_field(op.request, 'tool')
 			name := skills[tool] or { return error('Vroom access denied') }
 			if !tool.starts_with('vroom.') { return error('Unknown Vroom command') }
-			args := if op.path != '' { read_object(op.path)! } else { field(op.request, 'args').as_map() }
+			args, ambiguous := invocation_request(op)!
+			if tool == 'vroom.generate' && ambiguous { return error('Ambiguous catalog read consent') }
 			if tool == 'vroom.read' && op.path != '' && 'entries' !in args {
 				return error('Expected an entries query')
 			}
@@ -207,7 +224,7 @@ fn (h Harness) dispatch_scoped(host Host, op Operation, access UserAccess) !json
 		'mcp.call', 'cli.run' {}
 		else { return error('Unknown operation') }
 	}
-	request := if op.path != '' { read_object(op.path)! } else { op.request }
+	request, ambiguous := invocation_request(op)!
 	valid, workflow, direct := contracts.execution_routes(request.len, field(request, 'args') is map[string]json2.Any,
 		str_field(request, 'workflow') != '', str_field(request, 'skill') != '', access.workflow_only)
 	if !valid {
@@ -224,9 +241,13 @@ fn (h Harness) dispatch_scoped(host Host, op Operation, access UserAccess) !json
 		trace.event(host.actor, action, '', 'denied', timer)!
 		return error('This user can only run approved workflows')
 	}
-	h.broker.authorize(host.actor, name) or {
+	skill := h.broker.authorize(host.actor, name) or {
 		trace.event(host.actor, action, '', 'denied', timer)!
 		return err
+	}
+	if ambiguous && skill.steps == ['vroom.generate'] {
+		trace.event(host.actor, action, '', 'denied', timer)!
+		return error('Ambiguous catalog read consent')
 	}
 	trace.event(host.actor, action, '', 'started', timer)!
 	result := h.invoke(host, name, args) or {

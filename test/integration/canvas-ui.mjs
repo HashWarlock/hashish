@@ -5257,14 +5257,75 @@ test('catalog read consent resets with the prompt, selection, model and reopened
   await page.getByText('Recorded the catalog result',{exact:true}).waitFor();
 });
 
-test('mobile catalog read consent applies once to generation and stays out of file previews',async t=>{
-  const {page,room,btn,load,pick,prompt,review,packets,generate,refs,submit}=
-    await filePrompt(t,true,[{...modelProviders[0],maxToolCalls:1}]);
+test('catalog read limits follow the provider and reset to a single read on each opt-in',async t=>{
+  const invalid=['3',2.5,5].map((maxToolCalls,i)=>({name:'worker.invalid'+i,maxToolCalls}));
+  const {page,btn,room,state,tool,calls}=await toolRoom(t,false,[
+    {...modelProviders[0],maxToolCalls:4},{...modelProviders[1],maxToolCalls:2},...invalid,
+  ]);
+  state.tools=[tool];
+  const allow=page.getByLabel('Allow catalog reads for this prompt',{exact:true});
+  const limit=page.getByLabel('Maximum catalog reads',{exact:true});
+  const include=page.locator('.room-ask input[name=includeTools]');
+  const provider=page.locator('#vroom-provider'),prompt=page.locator('#vroom-prompt');
+  const optIn=async values=>{
+    await allow.waitFor();
+    assert.ok(!await allow.isChecked());
+    assert.ok(await limit.isHidden());
+    await allow.check();
+    assert.deepEqual(await limit.locator('option').evaluateAll(rows=>rows.map(row=>row.value)),values);
+    assert.equal(await limit.inputValue(),'1');
+  };
+  await btn('Ask model').click();
+  await provider.selectOption(modelProviders[0].name);
+  await prompt.fill('Review delivery delays');
+  state.catalogReads=['not_selected'];
+  await include.check();
+  await page.getByText(/input schemas for delivery_lookup/).waitFor();
+  assert.ok(await allow.isHidden());
+  await include.uncheck();
+  state.catalogReads=[tool.name];
+  await include.check();
+  await optIn(['1','2','3','4']);
+  await limit.selectOption('4');
+  await prompt.fill('Review delivery exceptions');
+  await optIn(['1','2','3','4']);
+  await limit.selectOption('3');
+  await provider.selectOption(modelProviders[1].name);
+  await optIn(['1','2']);
+  await limit.selectOption('2');
+  await page.getByText('Hold',{exact:true}).click();
+  await optIn(['1','2']);
+  await page.getByText('Now',{exact:true}).click();
+  for(const row of invalid) {
+    await provider.selectOption(row.name);
+    assert.ok(await page.locator('.room-ask input[name=allowToolCalls]').isHidden());
+    assert.ok(await limit.isHidden());
+  }
+  await provider.selectOption(modelProviders[1].name);
+  await optIn(['1','2']);
+  await limit.evaluate(el=>el.add(new Option('3 reads','3')));
+  await limit.selectOption('3');
+  await optIn(['1','2']);
+  await btn('Generate response').click();
+  await page.locator('.room-response').waitFor();
+  assert.deepEqual(calls.filter(r=>r.tool==='vroom.generate').map(r=>r.args),[{
+    id:room.id,revision:1,requestId:room.tasks[0].id,provider:modelProviders[1].name,
+    prompt:'Review delivery exceptions',includeTools:true,allowToolCalls:true}]);
+});
+
+async function catalogPrompt(t,maxToolCalls) {
+  const f=await filePrompt(t,true,[{...modelProviders[0],maxToolCalls}]);
+  const {page,room}=f;
   await page.route(origin+'/api',async route=>{
     const {tool,args}=route.request().postDataJSON();
     if(tool!=='vroom.read'||!args.toolSetting) return route.fallback();
     return route.fulfill({json:{id:room.id,revision:room.revision,tools:[{name:'delivery_lookup'}],catalogReads:['delivery_lookup']}});
   });
+  return f;
+}
+
+test('mobile catalog read consent applies once to generation and stays out of file previews',async t=>{
+  const {page,room,btn,load,pick,prompt,review,packets,generate,refs,submit}=await catalogPrompt(t,1);
   await btn('Ask model').tap();
   await prompt.fill('Check delivery requirements');
   await load();
@@ -5276,6 +5337,7 @@ test('mobile catalog read consent applies once to generation and stays out of fi
   await allow.waitFor();
   assert.ok(!await allow.isChecked());
   await allow.tap();
+  assert.ok(await page.locator('.room-ask select[name=toolCallLimit]').isHidden());
   await wakeCapture(page,'Phone-catalog-read');
   await review();
   assert.deepEqual(packets.map(r=>r.args),[{id:room.id,revision,attachments,includeTools:true}]);
@@ -5289,6 +5351,45 @@ test('mobile catalog read consent applies once to generation and stays out of fi
   await btn('Ask model').tap();
   assert.ok(!await include.isChecked());
   assert.ok(await allow.isHidden());
+});
+
+test('mobile catalog read limits apply only to the reviewed prompt and never its file preview',async t=>{
+  const {page,room,btn,load,pick,prompt,review,packets,generate,refs,submit}=await catalogPrompt(t,3);
+  const allow=page.getByLabel('Allow catalog reads for this prompt',{exact:true});
+  const limit=page.getByLabel('Maximum catalog reads',{exact:true});
+  const include=page.locator('.room-ask input[name=includeTools]');
+  const text='Compare delivery exceptions across depots.';
+  await btn('Ask model').tap();
+  await prompt.fill(text);
+  await include.tap();
+  await allow.tap();
+  await limit.selectOption('3');
+  await page.getByText(/up to 3 reads.*delivery_lookup/).waitFor();
+  await limit.scrollIntoViewIfNeeded();
+  await wakeCapture(page,'Phone-catalog-reads');
+  for(const width of [390,320]) {
+    await page.setViewportSize({width,height:844});
+    assert.ok(await page.locator('dialog[open],.room-ask,.room-attachments').evaluateAll(
+      els=>els.length>=3&&els.every(el=>el.scrollWidth<=el.clientWidth)));
+  }
+  await load();
+  await pick(0);
+  assert.ok(!await allow.isChecked());
+  assert.ok(await limit.isHidden());
+  await allow.tap();
+  assert.equal(await limit.inputValue(),'1');
+  await limit.selectOption('2');
+  const revision=room.revision,attachments=refs(0);
+  await review();
+  assert.deepEqual(packets.map(r=>r.args),[{id:room.id,revision,attachments,includeTools:true}]);
+  assert.equal(await limit.inputValue(),'2');
+  await submit.tap();
+  await page.locator('.room-response').waitFor();
+  assert.deepEqual(generate(),[{id:room.id,revision,requestId:room.tasks[0].id,
+    prompt:text,provider:modelProviders[0].name,attachments,includeTools:true,allowToolCalls:true,toolCallLimit:2}]);
+  await btn('Ask model').tap();
+  assert.ok(!await include.isChecked());
+  assert.ok(await limit.isHidden());
 });
 
 async function modelPanel(t,mobile=true,providers=[...modelProviders]) {

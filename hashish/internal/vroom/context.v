@@ -61,21 +61,26 @@ pub fn packet_with_attachments(graph Graph, room map[string]json2.Any, budget in
 // before fitting evidence, scanning the packet and computing its digest.
 pub fn packet_with_sources(graph Graph, room map[string]json2.Any, budget int, files []json2.Any,
 	tools []json2.Any) !json2.Any {
-	return source_packet(graph, room, budget, files, tools, '')!
+	return source_packet(graph, room, budget, files, tools, '', 0)!
 }
 
 // A read can address catalog records outside the normal evidence cut.
 // Pin the entire catalog and reserve continuation space on the first leg.
 pub fn read_packet(graph Graph, room map[string]json2.Any, budget int, files []json2.Any,
 	tools []json2.Any, catalog_digest string) !json2.Any {
-	if tools.len == 0 || !valid_digest(catalog_digest) || budget != 32768 {
+	return read_packet_limit(graph, room, budget, files, tools, catalog_digest, 1)!
+}
+
+pub fn read_packet_limit(graph Graph, room map[string]json2.Any, budget int, files []json2.Any,
+	tools []json2.Any, catalog_digest string, limit int) !json2.Any {
+	if tools.len == 0 || !valid_digest(catalog_digest) || budget != 32768 || !contracts.read_budget(4, limit) {
 		return error('Expected selected catalog tools')
 	}
-	return source_packet(graph, room, budget / 2, files, tools, catalog_digest)!
+	return source_packet(graph, room, budget / 2, files, tools, catalog_digest, limit)!
 }
 
 fn source_packet(graph Graph, room map[string]json2.Any, budget int, files []json2.Any,
-	tools []json2.Any, catalog_digest string) !json2.Any {
+	tools []json2.Any, catalog_digest string, limit int) !json2.Any {
 	if budget < 2048 || budget > 65536 { return error('Expected a budget of 2048 to 65536 bytes') }
 	ids, stale := anchors(graph, room)!
 	entries := field(room, 'entries').as_array()
@@ -108,6 +113,7 @@ fn source_packet(graph Graph, room map[string]json2.Any, budget int, files []jso
 	if catalog_digest != '' {
 		out['toolMode'] = 'read'
 		out['catalogDigest'] = catalog_digest
+		if limit > 1 { out['toolCallLimit'] = limit }
 	}
 	if tools.len > 0 {
 		if tools.len > 32 { return error('Too many Vroom tools') }
@@ -168,12 +174,25 @@ pub fn with_tool_result(packet map[string]json2.Any, intent map[string]json2.Any
 	}
 	mut out := map[string]json2.Any{}
 	for key, value in packet { out[key] = value }
-	out['toolResult'] = json2.Any({
+	result := json2.Any({
 		'id': json2.Any(str_field(intent, 'id'))
 		'name': json2.Any(str_field(intent, 'name'))
 		'arguments': json2.Any(str_field(intent, 'arguments'))
 		'output': json2.Any(output)
 	})
+	limit := model.tool_call_limit(packet, 4)!
+	if limit == 1 {
+		out['toolResult'] = result
+	} else {
+		mut results := []json2.Any{}
+		if 'toolResults' in packet {
+			model.read_result_ids(packet, limit)!
+			results = field(packet, 'toolResults').as_array().clone()
+		}
+		results << result
+		out['toolResults'] = results
+	}
+	model.read_result_ids(out, limit)!
 	return seal_packet(mut out, 32768)!
 }
 

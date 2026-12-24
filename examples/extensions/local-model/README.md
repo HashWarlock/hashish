@@ -29,22 +29,29 @@ $worker = Join-Path $dir.FullName 'ext.model-local.exe'
 
 These commands stage a temporary build. Install production workers in a persistent, operator-controlled directory. Set `HASHISH_EXTENSIONS_DIR` in the trusted launcher to that absolute path. Follow the [extension installation checks](../../../docs/extensions.md#installation-and-trust).
 
-### Allow one read request
+### Allow bounded catalog reads
 
-Build the nonstreaming worker with `-d local_model_tools` and register its new digest with `maxToolCalls: 1`. Use a local model that understands OpenAI function calls. Omit the `retry`, `maxPolls` and `cancelDeferred` fields entirely, including a disabled retry policy. This flag works with the model selection and thinking flags. It cannot be combined with `local_model_stream`.
+Build the nonstreaming worker with `-d local_model_tools` and register its new digest. Set `maxToolCalls` to 1 for a single read or 2 through 4 for sequential reads. Use a local model that understands OpenAI function calls. Omit the `retry`, `maxPolls` and `cancelDeferred` fields entirely, including a disabled retry policy. This flag works with the model selection and thinking flags. It cannot be combined with `local_model_stream`.
 
 ```sh
 .tools/v/v -cc gcc -d local_model_tools test examples/extensions/local-model sdk/extension
 .tools/v/v -cc gcc -d local_model_tools -o "$HASHISH_EXTENSIONS_DIR/ext.model-local" examples/extensions/local-model
 ```
 
-Follow the [per-prompt authorization steps](../../../docs/vroom/tool-search.md#allow-one-catalog-read). A successful tool turn invokes this worker twice with distinct host-issued request IDs.
+Follow the [per-prompt authorization steps](../../../docs/vroom/tool-search.md#allow-one-catalog-read). The host issues a separate request ID for each provider invocation. Two completed reads followed by an answer take three invocations.
 
 Only an explicit `context.toolMode` of `read` enables the offer. Without it, `context.modelTools` remains untrusted context. The worker accepts 1 to 32 unique declarations with an object input schema and a name matching `^[a-z][a-z0-9_-]{0,63}$`. It advertises these functions with parallel calls disabled. The model can answer directly or propose one call without accompanying text.
 
-The worker never runs a tool. It returns a protocol 1 `toolCall` proposal to the host for authorization and execution. The call ID allows up to 128 ASCII letters, digits, underscores or hyphens. The arguments must encode one JSON object within 4,096 UTF-8 bytes. On a continuation, the host supplies the same declarations and a `toolResult` containing the call ID, name, arguments and up to 16,384 bytes of output. The worker reconstructs the assistant call and tool reply and accepts only a text completion. It advertises no functions on this second request.
+The worker returns one protocol 1 `toolCall` proposal per request. The host authorizes and executes each read, then supplies the same declarations on the next request. Each result contains a unique `id` of up to 128 ASCII letters, digits, underscores or hyphens, the offered `name`, an `arguments` string encoding one JSON object within 4,096 UTF-8 bytes and up to 16,384 bytes of `output`.
 
-The encoded read context must fit in 32,768 bytes. The three control fields `toolMode`, `modelTools` and `toolResult` stay out of the untrusted context message during both requests.
+| Approved reads | First request | Later requests |
+| --- | --- | --- |
+| One | Omit `toolCallLimit` and both result fields | Supply one `toolResult` and omit `toolCallLimit` |
+| Two through four | Set `toolCallLimit` to the approved integer and omit both result fields | Repeat the limit and send every completed result in order in a nonempty `toolResults` array |
+
+The worker replays each completed read as an assistant call followed by a tool message. It treats the output as untrusted evidence. The model may answer early. At the limit the worker sends no functions and requires a text completion. It rejects repeated IDs, mixed result formats and histories beyond the limit.
+
+The entire encoded read context must fit in 32,768 bytes, including all results. The worker removes `toolMode`, `modelTools`, `toolCallLimit`, `toolResult` and `toolResults` from the untrusted context message.
 
 ### Offer two models on one worker
 

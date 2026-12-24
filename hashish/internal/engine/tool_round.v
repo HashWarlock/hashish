@@ -35,52 +35,102 @@ fn (h Harness) catalog_call(actor string, packet map[string]json2.Any, call map[
 	return skill.steps[0], args
 }
 
+fn (h Harness) check_catalog_turn(host Host, id string, task map[string]json2.Any) ! {
+	h.verify_release(host, id, task)!
+	durable.check_generation_lease(h.root, h.broker.product_id, str_field(task, 'actor'),
+		id, str_field(task, 'id'), str_field(task, 'lease'))!
+}
+
+// Reconstruct each prefix in order. A missing record, revoked grant, changed
+// result or changed provider call ID invalidates the rest of the conversation.
+fn (h Harness) replay_catalog_read(actor string, input map[string]json2.Any,
+	record map[string]json2.Any) !map[string]json2.Any {
+	next := h.catalog_step(actor, input, field(record, 'intent').as_map())!
+	if str_field(record, 'digest') != digest(field(next, 'context')) {
+		return error('Catalog history changed')
+	}
+	return next
+}
+
 fn (h Harness) generation_reply(host Host, id string, task map[string]json2.Any,
-	input map[string]json2.Any) !json2.Any {
+	input map[string]json2.Any, mut phase RoomPhase) !json2.Any {
 	provider := str_field(task, 'provider')
 	if 'allowToolCalls' !in task { return h.invoke(host, provider, input)! }
+	limit := model.tool_call_limit(task, h.broker.skills[provider].worker.max_tool_calls)!
+	mut turn := input.clone()
 	mut saved := task.clone()
-	if 'toolIntent' !in task {
-		if answer := h.invoke(host, provider, input) {
+	mut completed := 0
+	if 'toolHistory' in task {
+		for item in field(task, 'toolHistory').as_array() {
+			h.check_catalog_turn(host, id, task)!
+			turn = h.replay_catalog_read(host.actor, turn, item.as_map())!
+			completed++
+		}
+	}
+	// run_generation has already checked the initial request and lease.
+	// After a restart the latest intent may still need its result committed.
+	for completed <= limit {
+		if 'toolIntent' in saved {
+			h.check_catalog_turn(host, id, saved)!
+			span := host.trace.start(host.actor, 'vroom.tool_call', '')!
+			turn = h.catalog_continuation(host, id, saved, turn, mut phase) or {
+				span.finish('denied')!
+				return error('Model catalog read denied')
+			}
+			span.finish('success')!
+			completed++
+			h.check_catalog_turn(host, id, saved)!
+		}
+		if answer := h.invoke(host, provider, turn) {
 			return answer
 		} else {
 			if err !is ModelToolCall { return error('Model read request failed') }
+			if !contracts.read_slot(limit, completed, false) {
+				return error('Model read request failed')
+			}
 			call := err.detail.clone()
-			h.catalog_call(host.actor, field(input, 'context').as_map(), call)!
-			h.verify_release(host, id, task)!
-			saved = durable.tool_intent(h.root, h.broker.product_id, str_field(task, 'actor'),
-				id, str_field(task, 'id'), str_field(task, 'lease'), call)!.as_map().clone()
+			packet := field(turn, 'context').as_map()
+			h.catalog_call(host.actor, packet, call)!
+			h.verify_release(host, id, saved)!
+			actor := str_field(task, 'actor')
+			job := str_field(task, 'id')
+			lease := str_field(task, 'lease')
+			if completed == 0 {
+				saved = durable.tool_intent(h.root, h.broker.product_id, actor, id, job,
+					lease, call)!.as_map().clone()
+			} else {
+				saved = durable.next_tool_intent(h.root, h.broker.product_id, actor, id, job,
+					lease, call, digest(packet))!.as_map().clone()
+			}
 		}
 	}
-	span := host.trace.start(host.actor, 'vroom.tool_call', '')!
-	continuation := h.catalog_continuation(host, id, saved, input) or {
-		span.finish('denied')!
-		return error('Model catalog read denied')
-	}
-	span.finish('success')!
-	h.verify_release(host, id, saved)!
-	durable.check_generation_lease(h.root, h.broker.product_id, str_field(saved, 'actor'),
-		id, str_field(saved, 'id'), str_field(saved, 'lease'))!
-	return h.invoke(host, provider, continuation)!
+	return error('Catalog read budget exhausted')
+}
+
+fn (h Harness) catalog_step(actor string, input map[string]json2.Any,
+	intent map[string]json2.Any) !map[string]json2.Any {
+	packet := field(input, 'context').as_map()
+	step, args := h.catalog_call(actor, packet, intent)!
+	value := context.context_tool(h.graph, step, args)!
+	h.check_read_sources(step, value)!
+	mut next := input.clone()
+	next['requestId'] = field(intent, 'requestId')
+	next['context'] = vroom.with_tool_result(packet, intent, encode(value))!
+	return next
 }
 
 fn (h Harness) catalog_continuation(host Host, id string, task map[string]json2.Any,
-	input map[string]json2.Any) !map[string]json2.Any {
-	packet := field(input, 'context').as_map()
+	input map[string]json2.Any, mut phase RoomPhase) !map[string]json2.Any {
 	intent := field(task, 'toolIntent').as_map()
-	step, args := h.catalog_call(host.actor, packet, intent)!
-	value := context.context_tool(h.graph, step, args)!
-	h.check_read_sources(step, value)!
-	output := encode(value)
-	mut next := input.clone()
-	next['requestId'] = field(intent, 'requestId')
-	next['context'] = vroom.with_tool_result(packet, intent, output)!
-	// Bind the replay to the exact bytes released to the second leg.
+	next := h.catalog_step(host.actor, input, intent)!
 	hash := digest(field(next, 'context'))
 	if 'toolOutputDigest' in task {
 		if str_field(task, 'toolOutputDigest') != hash { return error('Catalog read changed') }
+	} else if 'toolCallLimit' in task {
+		phase.lease_until = durable.next_tool_result(h.root, h.broker.product_id, str_field(task, 'actor'), id,
+			str_field(task, 'id'), str_field(task, 'lease'), hash, str_field(intent, 'requestId'))!
 	} else {
-		durable.tool_result(h.root, h.broker.product_id, str_field(task, 'actor'), id,
+		phase.lease_until = durable.tool_result(h.root, h.broker.product_id, str_field(task, 'actor'), id,
 			str_field(task, 'id'), str_field(task, 'lease'), hash)!
 	}
 	return next

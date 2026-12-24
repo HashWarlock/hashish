@@ -79,10 +79,12 @@ fn test_model_catalog_continuation_revalidates_offer_grant_arguments_and_digest(
 			'toolOutputDigest': json2.Any(digest(continuation))
 		}
 		host := Host{ actor: 'reader' }
-		next := h.catalog_continuation(host, '', task, input)!
+		mut phase := RoomPhase{ lease_until: 42 }
+		next := h.catalog_continuation(host, '', task, input, mut phase)!
+		assert phase.lease_until == 42
 		assert str_field(next, 'requestId') == 'second' && digest(field(next, 'context')) == digest(continuation)
 		task['toolOutputDigest'] = sha('changed')
-		if _ := h.catalog_continuation(host, '', task, input) {
+		if _ := h.catalog_continuation(host, '', task, input, mut phase) {
 			assert false
 		}
 		if _, _ := h.catalog_call('revoked', packet, call) {
@@ -147,4 +149,58 @@ fn test_catalog_pages_and_snippets_never_bypass_complete_source_scan() ! {
 	}) {
 		assert false
 	}
+}
+
+fn test_replay_catalog_chain_rechecks_each_offer_and_reconstructs_the_exact_prefix() ! {
+	h := read_harness()
+	offers := [json2.Any({'name': json2.Any('find')}), json2.Any({'name': json2.Any('item')})]
+	room := {
+		'product':  json2.Any('shop')
+		'revision': 1
+		'pins':     json2.Any([]json2.Any{})
+		'entries':  json2.Any([]json2.Any{})
+	}
+	packet := vroom.read_packet_limit(h.graph, room, 32768, [], offers, h.graph.digest, 2)!
+	legacy := vroom.read_packet(h.graph, room, 32768, [], offers, h.graph.digest)!
+	assert str_field(packet.as_map(), 'digest') != str_field(legacy.as_map(), 'digest')
+	assert digest(legacy) == digest(vroom.read_packet_limit(h.graph, room, 32768, [], offers,
+		h.graph.digest, 1)!)
+	input := {'context': packet, 'requestId': json2.Any('first')}
+	find := {
+		'name':      json2.Any('find')
+		'id':        'call_1'
+		'arguments': '{"query":"inventory"}'
+		'replay':    'safe'
+		'requestId': 'second'
+	}
+	get := {
+		'name':      json2.Any('item')
+		'id':        'call_2'
+		'arguments': '{"id":"product:shop"}'
+		'replay':    'safe'
+		'requestId': 'third'
+	}
+	second := h.catalog_step('reader', input, find)!
+	third := h.catalog_step('reader', second, get)!
+	old := field(second, 'context').as_map()
+	assert field(old, 'toolResults').as_array().len == 1
+	assert 'toolResults' !in packet.as_map()
+	assert 'toolResult' !in old
+	assert field(field(third, 'context').as_map(), 'toolResults').as_array().len == 2
+	one := {'intent': json2.Any(find), 'digest': json2.Any(digest(old))}
+	two := {'intent': json2.Any(get), 'digest': json2.Any(digest(field(third, 'context')))}
+	resumed := h.replay_catalog_read('reader', input, one)!
+	assert digest(resumed) == digest(second)
+	assert digest(h.replay_catalog_read('reader', resumed, two)!) == digest(third)
+	if _ := h.replay_catalog_read('revoked', input, one) { assert false }
+	if _ := h.replay_catalog_read('reader', input, two) { assert false }
+	if _ := h.replay_catalog_read('reader', resumed, one) { assert false }
+	mut duplicate := get.clone()
+	duplicate['id'] = 'call_1'
+	if _ := h.catalog_step('reader', second, duplicate) { assert false }
+	mut over := get.clone()
+	over['id'] = 'call_3'
+	if _ := h.catalog_step('reader', third, over) { assert false }
+	almost := vroom.with_tool_result(packet.as_map(), find, 'x'.repeat(16384))!
+	if _ := vroom.with_tool_result(almost.as_map(), get, 'y'.repeat(16384)) { assert false }
 }

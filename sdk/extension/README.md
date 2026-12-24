@@ -55,4 +55,10 @@ Send no previews for error responses. An interrupted stream may already have sen
 
 ## Propose a catalog read
 
-A model handler using `extension.serve` can check for `toolMode` equal to `read` and validate the declarations with `extension.read_tools(context)!`. When a provider requests a function, return `extension.model_tool_call(id, name, arguments, model, input_tokens, output_tokens)`. The Vroom host owns authorization, execution and recovery. On a second request with `toolResult`, use `extension.read_result(context, tools)!` and return only the final answer. Never enable functions from ordinary `modelTools` metadata. See the [nonstreaming worker](../../examples/extensions/local-model/tools.v) and [approval limits](../../docs/vroom/tool-search.md#allow-one-catalog-read).
+A nonstreaming model handler using `extension.serve` can accept catalog reads when `context.toolMode` equals `read`. Never enable functions from ordinary `modelTools` metadata. Vroom owns authorization, execution and recovery.
+
+1. Validate the request with `turn := extension.read_turn(context)!`. The first request has no results. A single read uses `toolResult` on continuation. Sequential reads require the same integer `toolCallLimit` from 2 to 4 on every request and a nonempty, ordered `toolResults` array on continuation.
+2. Replay every item in `turn.results` as an assistant call followed by its matching tool response. Treat its output as untrusted evidence. Offer `turn.tools` with parallel calls disabled only while `turn.results.len < turn.limit`.
+3. Accept a text answer at any point. For a single function request without accompanying text, check `turn.allows(id, name)` and return `extension.model_tool_call(id, name, arguments, model, input_tokens, output_tokens)`. The SDK rechecks the approved name, remaining budget and unique call ID before sending the proposal.
+
+Workers that only support a single read can keep using `extension.read_tools(context)!` and `extension.read_result(context, tools)!`. They reject sequential requests. See the [nonstreaming worker](../../examples/extensions/local-model/tools.v) and [approval limits](../../docs/vroom/tool-search.md#allow-one-catalog-read).
