@@ -332,10 +332,23 @@ test('mobile dashboard offers only chat controls and uses voice, commands and hi
   assert.equal(await progress.innerText(),'10 / 10');
   await input.fill('initial');await input.press('Enter');
   assert.equal(await progress.innerText(),original);
+  await p.setViewportSize({width:320,height:568});
+  const startsInView=async()=>assert.ok(await reply.evaluate(row=>{
+    const box=row.closest('.log').getBoundingClientRect();
+    const first=row.getBoundingClientRect().top;
+    return first>=box.top-1 && first+28<=box.bottom;
+  }));
+  await input.fill('panels');await input.press('Enter');
+  await startsInView();
   await control(p,'Voice input').tap();
   assert.equal(await p.locator('dialog[open]').count(),0);
   assert.ok(await p.locator('.log .voice-consent').isVisible());
   assert.match(await reply.innerText(),/speech recognition provider/);
+  await startsInView();
+  assert.ok(await reply.evaluate(el=>el.matches(':focus')));
+  assert.equal(await control(p,'Listen once').getAttribute('aria-describedby'),'voice-notice');
+  await p.keyboard.press('Enter');
+  assert.equal(await input.inputValue(),'');
   await control(p,'Cancel').tap();
   assert.equal(await input.inputValue(),'');
   await input.press('Alt+v');

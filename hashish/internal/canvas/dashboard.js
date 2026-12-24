@@ -1021,14 +1021,23 @@ window.VroomDashboard = class VroomDashboard {
     this.$('.chat-toggle').setAttribute('aria-expanded',String(show));
     if (show) {
       this.placeChat();
-      this.$('.log').scrollTop=this.$('.log').scrollHeight;
+      this.revealMessage();
     }
+  }
+  revealMessage() {
+    const log=this.$('.log');
+    const last=log.lastElementChild;
+    // Keep the full reply in view when it fits. On a small screen,
+    // begin at its first line, even when there are actions at the end.
+    if (this.mobile && last && last.offsetHeight>log.clientHeight) {
+      log.scrollTop+=last.getBoundingClientRect().top-log.getBoundingClientRect().top;
+    } else log.scrollTop=log.scrollHeight;
   }
   say(text,who='reply') {
     const log=this.$('.log');
     log.append(this.el('div','message '+who,text));
     if (log.children.length>40) log.firstChild.remove();
-    log.scrollTop=log.scrollHeight;
+    this.revealMessage();
   }
   summary(t) {
     return [t.title+' · '+t.value+' '+(t.unit||''),t.detail,...(t.items||[]).slice(0,4).map(i=>i.name+' · '+i.value)].join('\n');
@@ -1150,16 +1159,23 @@ window.VroomDashboard = class VroomDashboard {
       this.toggleChat(true);
       this.say(notice);
       const prompt=this.voicePrompt=this.$('.log').lastElementChild;
+      const disclosure=this.el('span','',notice);
+      disclosure.id='voice-notice';
+      prompt.tabIndex=-1;
+      prompt.setAttribute('role','group');
+      prompt.setAttribute('aria-label','Voice input');
+      prompt.setAttribute('aria-describedby',disclosure.id);
       const actions=this.el('div','voice-consent');
       const listen=this.button('Listen once',()=>{
         if (this.voicePrompt!==prompt || !prompt.isConnected || this.chat.hidden || document.hidden) return;
         this.stopVoice();
         begin();
       },'primary');
+      listen.setAttribute('aria-describedby',disclosure.id);
       actions.append(listen,this.button('Cancel',()=>{this.stopVoice();this.input.focus()}));
-      prompt.append(actions);
-      this.$('.log').scrollTop=this.$('.log').scrollHeight;
-      listen.focus({preventScroll:true});
+      prompt.replaceChildren(disclosure,actions);
+      this.revealMessage();
+      prompt.focus({preventScroll:true});
       return;
     }
     this.show('Use voice input?',this.el('p','',notice),this.button('Listen once',begin,'primary'));
