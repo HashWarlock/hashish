@@ -26,14 +26,22 @@ pub fn model_http_response(status int, body string) IError {
 
 // Pi 2411087, packages/ai/src/utils/retry.ts. See docs/vroom/PI-LICENSE.
 // The diagnostic is text. Never interpret the body as a worker frame.
+// Every expression behind a short search must contain its search term.
+// A missing term can then rule out a whole family of longer scans.
 fn provider_limit(text string) bool {
-	for hint in ['gousagelimiterror', 'freeusagelimiterror', 'monthly usage limit reached',
-		'available balance', 'insufficient_quota', 'out of budget', 'quota exceeded', 'billing',
-		'subscription_sharing_usage_limit_exceeded',
-		'subscription_sharing_workplace_individual_usage_limit_exceeded',
-		'monthly google ai ultra allowance reached', 'is not available on the google ai ultra plan'] {
-		if text.contains(hint) { return true }
+	if text.contains('billing') || text.contains('out of budget') { return true }
+	if text.contains('usage') && (text.contains('gousagelimiterror')
+		|| text.contains('freeusagelimiterror') || text.contains('monthly usage limit reached')
+		|| text.contains('subscription_sharing_usage_limit_exceeded')
+		|| text.contains('subscription_sharing_workplace_individual_usage_limit_exceeded')) {
+		return true
 	}
+	if text.contains('quota') && (text.contains('insufficient_quota') || text.contains('quota exceeded')) {
+		return true
+	}
+	if text.contains('balance') && text.contains('available balance') { return true }
+	if text.contains('google') && (text.contains('monthly google ai ultra allowance reached')
+		|| text.contains('is not available on the google ai ultra plan')) { return true }
 	if text.contains('"code"') && plan_code(text) { return true }
 	if !text.contains('reached ') { return false }
 	// Dot in Pi's allowance pattern cannot cross a line terminator.

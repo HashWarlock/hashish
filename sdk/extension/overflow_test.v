@@ -27,3 +27,23 @@ fn test_repeated_partial_overflow_patterns_and_large_counts() {
 	assert provider_overflow(text + 'request_too_large')
 	assert !provider_overflow(text + 'too many requests request_too_large')
 }
+
+fn test_keywords_never_decide_limits_on_their_own_or_hide_a_late_match() {
+	words := 'usage quota balance google prompt context input token messages exceeds '
+	padding := words.repeat(max_bytes / words.len)
+	assert !provider_limit(padding) && !provider_overflow(padding)
+	// Force every family to run before matching the end of a full-size body.
+	for phrase in ['monthly usage limit reached', 'insufficient_quota', 'available balance',
+		'is not available on the google ai ultra plan', 'reached your monthly allowance'] {
+		text := padding[..max_bytes - phrase.len - words.len] + words + phrase
+		assert text.len == max_bytes
+		assert provider_limit(text), phrase
+	}
+	for phrase in ['prompt is too long', 'model_context_window_exceeded', 'input is too long for requested model',
+		'too many tokens', 'reduce the length of the messages', 'decoded body exceeds 42 bytes'] {
+		text := padding[..max_bytes - phrase.len - words.len] + words + phrase
+		assert text.len == max_bytes
+		assert provider_overflow(text), phrase
+		assert !provider_overflow('rate limit ' + text[11..]), phrase
+	}
+}

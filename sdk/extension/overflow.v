@@ -6,17 +6,43 @@ module extension
 // cases here. Successful responses and usage estimates never enter this path.
 import encoding.utf8
 
+// Exclude throttling first. Group the longer checks by required text.
+// A keyword alone never establishes an overflow.
 fn provider_overflow(text string) bool {
 	if text.contains('rate limit') || text.contains('too many requests') { return false }
-	for hint in ['prompt too long', 'prompt is too long', 'prompt exceeds max length',
-		'input is too long for requested model', 'exceeds the context window', 'context window exceeded',
-		'reduce the length of the messages', 'exceeds the available context size',
-		'greater than the context length', 'context window exceeds limit', 'exceeded model token limit',
-		'model_context_window_exceeded', 'range of input length should be', 'context_length_exceeded',
-		'context_length exceeded', 'context length_exceeded', 'context length exceeded',
-		'too many tokens', 'token limit exceeded'] {
-		if text.contains(hint) { return true }
-	}
+	return (text.contains('prompt') && prompt_limit(text))
+		|| (text.contains('context') && context_limit(text))
+		|| (text.contains('input') && input_limit(text))
+		|| (text.contains('token') && (text.contains('exceeded model token limit')
+		|| text.contains('too many tokens') || text.contains('token limit exceeded')))
+		|| request_too_large(text)
+		|| (text.contains('messages') && text.contains('reduce the length of the messages'))
+		|| (text.contains('exceeds') && (overflow_counts(text, false, 'decoded body exceeds ', ' bytes')
+		|| overflow_counts(text, false, 'exceeds the limit of ', '')))
+}
+
+fn prompt_limit(text string) bool {
+	return text.contains('prompt too long') || text.contains('prompt is too long')
+		|| text.contains('prompt exceeds max length')
+		|| overflow_counts(text, false, 'maximum prompt length is ', '')
+		|| overflow_counts(text, true, 'prompt has ', ' token, but the configured context size is ', ' token')
+		|| overflow_counts(text, true, 'prompt has ', ' tokens, but the configured context size is ', ' token')
+}
+
+fn context_limit(text string) bool {
+	return text.contains('exceeds the context window') || text.contains('context window exceeded')
+		|| text.contains('exceeds the available context size') || text.contains('greater than the context length')
+		|| text.contains('context window exceeds limit') || text.contains('model_context_window_exceeded')
+		|| text.contains('context_length_exceeded') || text.contains('context_length exceeded')
+		|| text.contains('context length_exceeded') || text.contains('context length exceeded')
+		|| exceeds_max_context(text)
+		|| overflow_counts(text, false, 'maximum context length is ', ' tokens')
+		|| overflow_counts(text, false, 'too large for model with ', ' maximum context length')
+		|| overflow_counts(text, false, 'input (', " tokens) is longer than the model's context length (", ' tokens)')
+		|| overflow_counts(text, false, 'input (', ' tokens) is longer than the models context length (', ' tokens)')
+}
+
+fn input_limit(text string) bool {
 	if text.contains('input token count') {
 		// The gap in the Gemini diagnostic cannot cross a line terminator.
 		lines := text.replace_each(['\r', '\n', '\u2028', '\n', '\u2029', '\n'])
@@ -25,18 +51,10 @@ fn provider_overflow(text string) bool {
 			if _ := line.index_after('exceeds the maximum', pos) { return true }
 		}
 	}
-	return request_too_large(text) || exceeds_max_context(text)
-		|| overflow_counts(text, false, 'decoded body exceeds ', ' bytes')
-		|| overflow_counts(text, false, 'maximum prompt length is ', '')
-		|| overflow_counts(text, false, 'maximum context length is ', ' tokens')
-		|| overflow_counts(text, false, 'exceeds the limit of ', '')
-		|| overflow_counts(text, false, 'too large for model with ', ' maximum context length')
+	return text.contains('input is too long for requested model')
+		|| text.contains('range of input length should be')
 		|| overflow_counts(text, true, 'exceeds maximum allowed input length of ', ' token')
 		|| overflow_counts(text, true, 'exceeds the maximum allowed input length of ', ' token')
-		|| overflow_counts(text, false, 'input (', " tokens) is longer than the model's context length (", ' tokens)')
-		|| overflow_counts(text, false, 'input (', ' tokens) is longer than the models context length (', ' tokens)')
-		|| overflow_counts(text, true, 'prompt has ', ' token, but the configured context size is ', ' token')
-		|| overflow_counts(text, true, 'prompt has ', ' tokens, but the configured context size is ', ' token')
 }
 
 fn request_too_large(text string) bool {
