@@ -117,8 +117,11 @@ async function refresh(next = active, quiet = false, pick = null, openRoom = nul
   try {
     const result = await request('map.view', next);
     if (ticket !== generation) return;
-    const token = snapshotToken(result,next);
-    if (quiet && token === signature) {
+    // A receipt may have landed while map.view was in flight. Compare
+    // the reconciled position before deciding to rebuild the dashboard.
+    if (data && seen !== vrooms.reader.completed) vrooms.reader.reconcile(result.products,null);
+    let token = snapshotToken(result,next);
+    if (quiet && (token === signature || (mode === 'dashboard' && data && vrooms.reader.dashboardReads(result,token)))) {
       // A returning tab can have an unchanged transcript and no active lease.
       if (mode === 'vroom' && !vrooms.worker) vrooms.syncWorker();
       vrooms.reader.resume();
@@ -186,7 +189,11 @@ async function refresh(next = active, quiet = false, pick = null, openRoom = nul
     }
     $('#rooms').hidden = !result.products.some(canReadRooms);
     if ($('#rooms').hidden && mode === 'rooms') mode = 'canvas';
-    if (data && seen !== vrooms.reader.completed) vrooms.reader.reconcile(result.products,vrooms.current);
+    if (destination && data && seen !== vrooms.reader.completed) {
+      // The transcript read can also overlap a receipt.
+      vrooms.reader.reconcile(result.products,vrooms.current);
+      token = snapshotToken(result,next);
+    }
     data = result;
     active = next;
     signature = token;

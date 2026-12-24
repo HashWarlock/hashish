@@ -108,6 +108,46 @@ class AnswerReader {
     }
   }
 
+  paintMark(summary) {
+    for (const root of [document,dashboardView.host?.shadowRoot]) {
+      for (const mark of root?.querySelectorAll('[data-session-mark]') || []) {
+        if (mark.dataset.address !== roomAddress(summary)) continue;
+        const next = sessionMark(summary);
+        if (!next) continue;
+        const tile = mark.closest('.tile[data-kind="room"]');
+        if (tile) tile.setAttribute('aria-label',tile.dataset.label + (next.title ? ', ' + next.title : ''));
+        mark.replaceWith(next);
+      }
+    }
+  }
+
+  // The host may have committed a read before this tab receives its
+  // receipt. Keep the picker open only if applying confirmed read marks
+  // to the current map reproduces the entire incoming snapshot.
+  dashboardReads(result,token) {
+    const changes = [];
+    const products = data.products.map((p,i) => {
+      const fresh = result.products[i];
+      if (!canReadRooms(p) || !canReadRooms(fresh) || p.user !== fresh.user ||
+          p.id !== fresh.id || !p.vrooms) return p;
+      return {...p,vrooms:p.vrooms.map((room,j) => {
+        const mark = fresh.vrooms?.[j];
+        if (mark?.id !== room.id || mark.product !== p.id || mark.readRevision === room.readRevision) return room;
+        const copy = {...room};
+        applyRead(copy,mark,true);
+        if (copy.readRevision !== room.readRevision) changes.push([room,copy]);
+        return copy;
+      })};
+    });
+    if (!changes.length || snapshotToken({...data,products},active) !== token) return false;
+    for (const [room,copy] of changes) {
+      Object.assign(room,copy);
+      this.paintMark(room);
+    }
+    signature = token;
+    return true;
+  }
+
   watch(room,body) {
     this.stop();
     const position=[room.revision,room.resetRevision ?? 0,room.answerRevision,room.readRevision];
@@ -160,17 +200,10 @@ class AnswerReader {
         return;
       }
       // A reply can land after navigating back to a map or dashboard.
-      // Update only the marks, preserving the layout, selection and chat.
-      for (const root of [document,dashboardView.host?.shadowRoot]) {
-        for (const mark of root?.querySelectorAll('[data-session-mark]') || []) {
-          if (mark.dataset.address !== roomAddress(summary)) continue;
-          const next = sessionMark(summary);
-          if (!next) continue;
-          const tile = mark.closest('.tile[data-kind="room"]');
-          if (tile) tile.setAttribute('aria-label',tile.dataset.label + (next.title ? ', ' + next.title : ''));
-          mark.replaceWith(next);
-        }
-      }
+      // Update the snapshot along with the marks so an identical poll
+      // preserves the open tile picker, layout, selection and chat.
+      signature = snapshotToken(data,active);
+      this.paintMark(summary);
     } catch {
       const target = this.target;
       if (!controller.signal.aborted && target?.user === user && target.room.product === id &&

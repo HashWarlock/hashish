@@ -1512,6 +1512,10 @@ test('mobile held prompts require the owner, current grants, explicit release an
     product.permissions = product.permissions.filter(p => p!==grant);
     await btn('Refresh').tap();
     await release.waitFor({state:'detached'});
+    // Revocation clears the old view before fetching the room under
+    // the new grants. Check both actions on the restored room.
+    await page.locator('main:not([inert]) .room-heading').waitFor();
+    assert.equal(await release.count(),0);
     assert.equal(await btn('Abort generation').count(),grant==='vroom.write' ? 0 : 1);
     product.permissions.push(grant);
     await btn('Refresh').tap();
@@ -2157,6 +2161,72 @@ function addAnswer({room,add},message) {
   add(room,{action:'respond',role:'assistant',provider:'local',model:'fixture',message});
   return room.answerRevision;
 }
+
+for (const pollFirst of [false,true]) test((pollFirst ? 'a committed read poll and late read receipt' :
+  'a late read receipt and matching quiet refresh') + ' preserve the dashboard tile search', async t => {
+  const fixture = await openVroom(t);
+  const {page,room,product,btn} = fixture;
+  const {tile,requests,state} = await dashboardPreferences(page);
+  const id = 'room:' + product.id + ':' + room.id;
+  state.tiles = [{id,size:'wide'}];
+  const committed = Promise.withResolvers(), release = Promise.withResolvers();
+  const writes = await interceptSeen(page,async ack => {
+    committed.resolve(ack);
+    await release.promise;
+    return ack;
+  });
+  const answerRevision = addAnswer(fixture,'Check today’s queue.');
+  const pending = page.waitForRequest(req => req.url() === origin + '/api' && req.postDataJSON().tool === 'vroom.seen');
+  const input = page.getByLabel('Find a tile');
+  const choices = page.locator('#dashboard-host .choices');
+  const checkSearch = async () => {
+    assert.ok(await input.isVisible(),'Tile library must stay open');
+    assert.equal(await input.inputValue(),'Queue');
+    assert.ok(await input.evaluate(el => el.matches(':focus')));
+    assert.deepEqual(await choices.locator('strong').allTextContents(),[room.title]);
+    assert.equal(await choices.locator('[data-session-mark=idle]').count(),1);
+    assert.doesNotMatch(await tile(id).getAttribute('aria-label'),/Unread/);
+    assert.deepEqual(await page.evaluate(() => product.vrooms),product.vrooms);
+  };
+  const poll = async () => {
+    // Await the same quiet refresh used on visibilitychange, including repaint.
+    const snapshot = await page.evaluate(() => refresh(active,true));
+    assert.deepEqual(snapshot.find(p => p.id === product.id).vrooms,product.vrooms);
+    await checkSearch();
+  };
+  try {
+    await btn('Refresh').click();
+    await pending;
+    await btn('Dashboard').click();
+    await tile(id).locator('[data-session-mark=unread]').waitFor();
+    await btn('Add tile').click();
+    await input.fill('Queue');
+    await choices.locator('[data-session-mark=unread]').waitFor();
+    // Publish the committed mark independently of delivering the receipt.
+    const ack = await committed.promise;
+    Object.assign(product.vrooms.find(s => s.id === room.id),ack);
+    Object.assign(room,ack);
+    if (pollFirst) await poll();
+  } finally { release.resolve() }
+  // The idle mark can already be visible when the poll won the race.
+  await page.waitForFunction(() => vrooms.reader.completed === 1);
+  await choices.locator('[data-session-mark=idle]').waitFor();
+  await checkSearch();
+  await poll();
+  assert.deepEqual(writes,[{tool:'vroom.seen',product:product.id,args:{id:room.id,answerRevision}}]);
+  assert.deepEqual(requests,[{tool:'dashboard.read',args:{}}]);
+  // Removing the grant alone must still dismiss the picker and drop the
+  // room, even when the cached layout and summary still identify it.
+  product.permissions = product.permissions.filter(name => name !== 'vroom.read');
+  await page.evaluate(() => refresh(active,true));
+  await input.waitFor({state:'detached'});
+  await tile('product:' + product.id).waitFor();
+  assert.equal(await tile(id).count(),0);
+  await btn('Add tile').click();
+  await input.fill('Queue');
+  await choices.getByText('No matching tiles.').waitFor();
+  assert.equal(writes.length,1);
+});
 
 test('session marks require focused visible answer text and dismissing a covering dialog', async t => {
   const fixture = await openVroom(t);
