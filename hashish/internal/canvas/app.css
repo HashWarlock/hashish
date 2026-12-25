@@ -626,7 +626,7 @@ dialog:has(.handoff) { width: min(690px,94vw) }
 .room-live-preview { border-color: var(--accent) }
 .room-live-preview .byline { color: var(--accent) }
 .room-ask label { grid-template-columns: minmax(0,1fr) }
-.room-ask .room-include-tools { grid-template-columns: auto minmax(0,1fr); align-items: center; cursor: pointer; min-height: 44px; gap: 10px }
+:is(.room-ask,.summary-draft) .room-include-tools { grid-template-columns: auto minmax(0,1fr); align-items: center; cursor: pointer; min-height: 44px; gap: 10px }
 .room-include-tools input { width: 18px; height: 18px; margin: 0; accent-color: var(--ink) }
 .room-ask select { text-overflow: ellipsis }
 .room-ask details { min-width: 0; overflow-wrap: anywhere }
@@ -752,7 +752,7 @@ dialog:has(.message-browser) { width: min(690px,94vw) }
 }
 
 .summary-budget { display: grid; gap: 8px; grid-template-columns: minmax(0,1fr) auto; align-items: end }
-.context-review :is(input,select,button) { min-height: 44px }
+.context-review :is(input:not([type=checkbox]),select,button) { min-height: 44px }
 .context-review .body { unicode-bidi: plaintext }
 .context-review .message-page { max-height: 30dvh; border-block: 1px solid var(--line) }
 .context-review .message-page li:first-child { border-top: 0 }

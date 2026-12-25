@@ -1120,19 +1120,20 @@ const modelProviders = [
   {name:'worker.operations',description:'Review operations evidence.'},
 ];
 
-async function openSummaryDraft(t,{mobile = false,plain = false} = {}) {
+async function openSummaryDraft(t,{mobile = false,plain = false,draftRetry} = {}) {
   const provider = plain ? modelProviders[0] : {...modelProviders[0],modelIds:['review/v2:fast'],
     thinkingLevels:{'review/v2:fast':['off','high']}};
-  const fixture = await openSummary(t,{mobile,providers:[provider,modelProviders[1]],draftProviders:[provider]});
+  const offer = {...provider,draftRetry};
+  const fixture = await openSummary(t,{mobile,providers:[provider,modelProviders[1]],draftProviders:[offer]});
   const {page,btn} = fixture;
   const drafts = [], reply = {text:'Operations owns alerts. Verify retries before release.'};
   await page.route(origin+'/api',async route => {
     const request = route.request().postDataJSON();
-    if (request.args.action !== 'draft_summary') return route.fallback();
+    if (!['draft_summary','cancel_summary'].includes(request.args.action)) return route.fallback();
     drafts.push(request);
     const {id,revision,hash,requestId,provider,modelId} = request.args;
     const receipt = {product:request.product,id,revision,hash,requestId,through:2,provider,
-      model:modelId || 'queue-model',text:reply.text,...reply.change};
+      ...(reply.outcome || {model:modelId || 'queue-model',text:reply.text}),...reply.change};
     if (reply.wait) await reply.wait;
     if (reply.lost) return route.abort();
     await route.fulfill({json:receipt});
@@ -1147,7 +1148,7 @@ async function openSummaryDraft(t,{mobile = false,plain = false} = {}) {
     await picker.selectOption({index:1});
   };
   await openDraft();
-  return {...fixture,drafts,reply,panel,author,focus,picker,openDraft,send:btn('Send text for draft')};
+  return {...fixture,drafts,reply,panel,author,focus,picker,offer,openDraft,send:btn('Send text for draft')};
 }
 
 test('desktop context summary sends only approved draft settings and shares only reviewed edits',async t => {
@@ -1294,6 +1295,248 @@ test('context summary discards a late draft on dismissal or revoked generation a
     assert.ok(!(await page.locator('body').textContent()).includes(reply.text));
   }
   assert.equal(drafts.length,2);
+  assert.deepEqual(writes(),[]);
+});
+
+async function openSummaryRetry(t,{mobile=false,plain=true,maxRetries=3}={}) {
+  const draftRetry = {maxRetries,baseDelayMs:2000,maxAgentDelayMs:3000};
+  const fixture = await openSummaryDraft(t,{mobile,plain,draftRetry});
+  const {page,panel,btn,reply} = fixture;
+  const {at} = await wakeClock(page);
+  const start = at-60000;
+  const wait = (attempt=1,from=start,reason='transient')=>({status:'retry',attempt,maxRetries,
+    retry:{from,at:from+(attempt===1 ? 2000 : 3000),reason}});
+  reply.outcome = wait();
+  const consent = panel.getByRole('checkbox',{name:/Retry automatically/});
+  assert.equal(await consent.isChecked(),false);
+  await panel.getByText('Retry automatically while this panel is open. Up to '+(maxRetries+1)+' attempts. Each may incur charges.').waitFor();
+  return {...fixture,consent,cancel:btn('Cancel retry'),start,wait};
+}
+
+test('phone context summary retries only opted requests at approved deadlines with the same UUID',async t => {
+  const {page,room,btn,send,cancel,panel,author,focus,consent,reply,drafts,writes,wait,start} =
+    await openSummaryRetry(t,{mobile:true});
+  const revision = room.revision;
+  await focus.fill('Release risks');
+  await consent.check();
+  assert.equal(drafts.length,0);
+  await send.tap();
+  await cancel.waitFor();
+  assert.ok(await send.isHidden());
+  assert.ok(await panel.evaluate(el=>el.scrollWidth<=el.clientWidth && el.closest('dialog').scrollWidth<=el.closest('dialog').clientWidth));
+  await page.getByRole('heading',{name:'Messages to summarize · 1'}).evaluate(el=>{
+    el.scrollIntoView({block:'start'});
+    el.closest('dialog').scrollTop -= 8;
+  });
+  await wakeCapture(page,'Phone-summary-retry');
+  await page.clock.fastForward(1999);
+  assert.equal(drafts.length,1);
+  reply.outcome = wait(2,start+2000,'interrupted');
+  await page.clock.fastForward(1);
+  await panel.getByText(/Attempt 2 of 4 paused/).waitFor();
+  await page.clock.fastForward(2999);
+  assert.equal(drafts.length,2);
+  reply.outcome = undefined;
+  await page.clock.fastForward(1);
+  await btn('Use draft').waitFor();
+  assert.deepEqual(drafts,Array(3).fill({tool:'vroom.write',product:room.product,args:{
+    action:'draft_summary',id:room.id,revision,requestId:drafts[0].args.requestId,hash:digest('b'),
+    keepRecentTokens:256,provider:'worker.summary',focus:'Release risks',allowDraftRetry:true}}));
+  assert.equal(await author.inputValue(),'');
+  assert.equal(await cancel.count(),0);
+  assert.equal(await page.evaluate(()=>JSON.stringify([localStorage,sessionStorage]).includes('Release risks')),false);
+  await page.clock.fastForward(10000);
+  assert.equal(drafts.length,3);
+  assert.equal(room.revision,revision);
+  assert.deepEqual(writes(),[]);
+});
+
+test('context summary cancellation reuses the opted request and cannot become a draft after a lost reply',async t => {
+  const {page,author,send,consent,focus,cancel,panel,reply,drafts,writes,btn} = await openSummaryRetry(t,{plain:false});
+  await author.fill('Keep my work');
+  await focus.fill('Operations');
+  await panel.getByLabel('Thinking level').selectOption('high');
+  await consent.check();
+  await send.click();
+  const stale = await cancel.elementHandle();
+  reply.lost = true;
+  await cancel.click();
+  const again = btn('Retry cancellation');
+  await again.waitFor();
+  await page.clock.fastForward(5000);
+  assert.equal(drafts.length,2);
+  reply.lost = false;
+  reply.outcome = {status:'cancelled',text:'Private details'};
+  await again.click();
+  await panel.getByText(/Could not confirm cancellation/).waitFor();
+  assert.ok(!(await panel.textContent()).includes('Private details'));
+  reply.outcome = {status:'cancelled'};
+  await again.click();
+  await panel.getByText(/Retry cancelled/).waitFor();
+  const first = drafts[0].args;
+  assert.equal(first.allowDraftRetry,true);
+  assert.equal(first.modelId,'review/v2:fast');
+  assert.equal(first.thinkingLevel,'high');
+  assert.deepEqual(drafts.slice(1).map(r=>r.args),Array(3).fill({...first,action:'cancel_summary'}));
+  assert.equal(await consent.isChecked(),false);
+  assert.equal(await author.inputValue(),'Keep my work');
+  await stale.evaluate(b=>b.click());
+  await page.clock.fastForward(10000);
+  assert.equal(drafts.length,4);
+  reply.outcome = undefined;
+  await send.click();
+  await btn('Replace my text with draft').waitFor();
+  assert.notEqual(drafts.at(-1).args.requestId,first.requestId);
+  assert.ok(!('allowDraftRetry' in drafts.at(-1).args));
+  assert.deepEqual(writes(),[]);
+});
+
+test('context summary rejects unexpected waiting receipts and malformed retry offers',async t => {
+  const {page,offer,send,panel,cancel,btn,drafts} = await openSummaryRetry(t);
+  await send.click();
+  await btn('Retry draft').waitFor();
+  assert.ok(!('allowDraftRetry' in drafts[0].args));
+  assert.equal(await cancel.count(),0);
+  await page.clock.fastForward(5000);
+  assert.equal(drafts.length,1);
+  const policy = offer.draftRetry;
+  for (const bad of [{maxRetries:9},{maxRetries:0},{baseDelayMs:0},{baseDelayMs:1.1},
+       {maxAgentDelayMs:600001},{maxAgentDelayMs:null},{extra:true}]) {
+    await btn('Close dialog').click();
+    offer.draftRetry = {...policy,...bad};
+    await btn('Summarize context').click();
+    await page.getByLabel('Your summary').waitFor();
+    assert.equal(await panel.count(),0);
+  }
+  assert.equal(drafts.length,1);
+});
+
+test('context summary refuses tampered retry metadata, stale timestamps and provider diagnostics',async t => {
+  const {page,panel,btn,focus,reply,consent,send,cancel,drafts,start,wait} = await openSummaryRetry(t);
+  const {retry} = wait();
+  for (const change of [{requestId:randomUUID()},{hash:digest('e')},{through:3},{provider:'worker.other'},
+      {attempt:2},{maxRetries:4},{attempt:1.5},{code:'private diagnostic'},{text:'private diagnostic'},
+      {retry:{...retry,reason:'private diagnostic'}},{retry:{...retry,code:'private diagnostic'}},
+      {retry:{...retry,at:start+2001}},{retry:{...retry,at:String(retry.at)}},
+      {retry:{from:start-4000,at:start-2000,reason:'transient'}},wait(1,start+5000)]) {
+    reply.change = change;
+    await focus.fill('Draft '+drafts.length);
+    await consent.check();
+    await send.click();
+    await btn('Retry draft').waitFor();
+    assert.equal(await cancel.count(),0);
+    assert.ok(!(await page.getByRole('dialog').textContent()).includes('private diagnostic'));
+    assert.equal(await panel.locator('.body').count(),0);
+  }
+  const count = drafts.length;
+  await page.clock.fastForward(10000);
+  assert.equal(drafts.length,count);
+});
+
+test('context summary accepts a just-due receipt once and stops at a repeated or exhausted attempt',async t => {
+  const {page,btn,consent,send,cancel,reply,drafts,start,wait,focus} = await openSummaryRetry(t,{maxRetries:1});
+  reply.outcome = wait(1,start-2200);
+  await consent.check();
+  await send.click();
+  await cancel.waitFor();
+  await page.clock.fastForward(999);
+  assert.equal(drafts.length,1);
+  reply.outcome = wait(1,start+1000);
+  await page.clock.fastForward(1);
+  await btn('Retry draft').waitFor();
+  assert.deepEqual(drafts[0],drafts[1]);
+  await focus.fill('Different request');
+  await consent.check();
+  await send.click();
+  await cancel.waitFor();
+  reply.outcome = wait(2,start+3000);
+  await page.clock.fastForward(2000);
+  await btn('Retry draft').waitFor();
+  await page.clock.fastForward(10000);
+  assert.equal(drafts.length,4);
+  assert.deepEqual(drafts[2],drafts[3]);
+  assert.notEqual(drafts[0].args.requestId,drafts[2].args.requestId);
+});
+
+test('context summary stops pending retries when focus, level, consent, panel or dialog changes',async t => {
+  const {page,btn,consent,panel,picker,send,cancel,reply,drafts,wait,focus,writes} = await openSummaryRetry(t,{plain:false});
+  const level = panel.getByLabel('Thinking level');
+  for (const change of [()=>focus.fill('New focus'),()=>level.selectOption('high'),()=>consent.uncheck(),
+      ()=>panel.locator('summary').click(),()=>btn('Close dialog').click()]) {
+    reply.outcome = wait(1,await page.evaluate(()=>Date.now()));
+    await consent.check();
+    await send.click();
+    await cancel.waitFor();
+    const n = drafts.length;
+    await change();
+    await cancel.waitFor({state:'detached'});
+    await page.clock.fastForward(5000);
+    assert.equal(drafts.length,n);
+    if (await panel.count()) {
+      if (!await panel.evaluate(el=>el.open)) {
+        await panel.locator('summary').click();
+        await picker.selectOption({index:1});
+      }
+      assert.equal(await consent.isChecked(),false);
+    }
+  }
+  assert.equal(drafts.length,5);
+  assert.deepEqual(writes(),[]);
+});
+
+test('context summary revalidates the retry offer and drops a late reply after revocation',async t => {
+  const {page,product,offer,openDraft,panel,send,consent,cancel,reply,wait,drafts,writes} = await openSummaryRetry(t);
+  await consent.check();
+  await send.click();
+  await cancel.waitFor();
+  offer.draftRetry.maxRetries = 2;
+  await page.clock.fastForward(2000);
+  await panel.waitFor({state:'detached'});
+  assert.equal(drafts.length,1);
+  offer.draftRetry.maxRetries = 3;
+  await openDraft();
+  reply.outcome = wait(1,await page.evaluate(()=>Date.now()));
+  await consent.check();
+  await send.click();
+  await cancel.waitFor();
+  let release;
+  reply.wait = new Promise(resolve=>{release=resolve});
+  reply.outcome = undefined;
+  const started = page.waitForRequest(r=>r.method()==='POST' && r.postDataJSON().args.action==='draft_summary');
+  try {
+    await page.clock.fastForward(2000);
+    await started;
+    product.permissions = product.permissions.filter(p=>p!=='vroom.run');
+  } finally { release() }
+  await panel.waitFor({state:'detached'});
+  assert.ok(!(await page.locator('body').textContent()).includes(reply.text));
+  assert.equal(drafts.length,3);
+  assert.deepEqual(writes(),[]);
+});
+
+test('context summary requires an explicit retry if access checks outlast the wake window',async t => {
+  const {page,btn,consent,send,cancel,reply,drafts,writes} = await openSummaryRetry(t);
+  await consent.check();
+  await send.click();
+  await cancel.waitFor();
+  let release;
+  const held = new Promise(resolve=>{release=resolve});
+  await page.route(origin+'/api',async route=>{
+    if (route.request().postDataJSON().tool === 'vroom.context') await held;
+    await route.fallback();
+  });
+  const checking = page.waitForRequest(r=>r.method()==='POST' && r.postDataJSON().tool==='vroom.context');
+  try {
+    await page.clock.fastForward(2000);
+    await checking;
+    await page.clock.fastForward(1001);
+  } finally { release() }
+  await btn('Retry draft').waitFor();
+  assert.equal(drafts.length,1);
+  reply.outcome = undefined;
+  await btn('Retry draft').click();
+  await btn('Use draft').waitFor();
+  assert.deepEqual(drafts,[drafts[0],drafts[0]]);
   assert.deepEqual(writes(),[]);
 });
 

@@ -20,7 +20,7 @@ Use `hashish vroom create "Missed pickups"` from the enrolled product to create 
 
 The convenience command `vroom create` generates fresh IDs each time. If you lose the response, check `vroom list` first. For automated creation use `vroom write` with a saved request containing a new room ID, request ID, revision zero, action `create` and a title.
 
-Run `hashish vroom write request.json`. Reuse the identical file if the reply gets lost. For shared room writes, the same actor and request resolve to the original receipt even after further edits. A [private summary draft](vroom/summaries.md#recover-a-draft-request) can be replayed only while the reviewed revision and access remain current. A request ID reused for a different payload or actor is rejected. Every retry still requires current authorization and applicable catalog checks. If another edit won the race, read the room again, reconcile the change and use a new request ID.
+Run `hashish vroom write request.json`. Reuse the identical file if the reply gets lost. For shared room writes, the same actor and request resolve to the original receipt even after further edits. Reusing a shared write ID for a different payload or actor fails. A [private summary draft](vroom/summaries.md#recover-a-draft-request) can be replayed only while the reviewed revision and access remain current. Every retry still requires current authorization and applicable catalog checks. If another edit won the race, read the room again, reconcile the change and use a new request ID.
 
 For a shared room write, the host uses one SQLite transaction. It checks the expected revision, stores one immutable entry and updates the summary and any changed documents. A write is visible after commit. Creating a room or fork requires revision zero and an unused ID. Subsequent writes use the last committed revision. The host supplies the product, actor and timestamp. Unknown fields are rejected.
 
@@ -28,7 +28,8 @@ For a shared room write, the host uses one SQLite transaction. It checks the exp
 | --- | --- | --- |
 | `create`, `rename` | `title` | Set a nonblank, single-line title of up to 160 UTF-8 bytes. |
 | `message` | `message` | Append up to 4,096 UTF-8 bytes. The credential screen is best effort. Keep secrets out of rooms. |
-| `draft_summary` | `keepRecentTokens`, `hash`, `provider`, optional `modelId`, `thinkingLevel` and `focus` | [Request a private draft](vroom/summaries.md#optional-model-request) for a reviewed prefix. The room stays at its current revision. |
+| `draft_summary` | `keepRecentTokens`, `hash`, `provider`, optional `modelId`, `thinkingLevel`, `focus` and `allowDraftRetry` | [Request a private draft](vroom/summaries.md#optional-model-request) for a reviewed prefix. The room stays at its current revision. |
+| `cancel_summary` | Original draft fields, including the same request ID and `allowDraftRetry` set to `true` | [Cancel a running or waiting draft](vroom/summaries.md#cancel-a-private-draft). Repeating the cancellation returns the same receipt. |
 | `compact` | `keepRecentTokens`, `hash`, `message` | Save a reviewed shared note at the proposed boundary. The original messages remain available. |
 | `pin` | `target`, `hash` | Remember a current catalog revision. Pin again to replace a binding. Up to 64 distinct targets. |
 | `unpin` | `target` | Remove the binding even if the record has changed or disappeared. |
@@ -201,6 +202,8 @@ For one room, use [`vroom worker <id> [idle-seconds]`](vroom/workers.md) with re
 An approved [polling worker](vroom/deferred.md) may return a delay and exit. The next claim checks the existing request by a host-issued ID. An ordinary poll keeps the same attempt number. The task graph reports `sleeping` with `pollAt` until a worker claims it. A drain that leaves deferred work adds a `deferred` count. Only final answers count toward usage.
 
 #### Model retry policy
+
+The following policy governs queued model turns. [Private drafts](vroom/summaries.md#retry-a-private-draft) require separate consent to use the provider's retry budget. Drafts stay outside the room queue. The open review panel or a caller must resubmit the original request when due.
 
 The [local model example](../examples/vroom/model.json) opts into three retries after the initial call. A transient failure on attempts one, two and three makes the next attempt eligible after 2, 4 and 8 seconds respectively. A fourth failure ends the turn. An operator can [approve a different budget](extensions.md#model-failures) per worker. A policy with `enabled` set to false or `maxRetries` set to zero permits one attempt. Calls to poll an existing job have a separate budget. Existing workers without this policy retain the original three-attempt limit and immediate recovery for retryable failures.
 

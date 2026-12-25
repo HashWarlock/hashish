@@ -414,11 +414,12 @@ fn (h Harness) vroom_request(host Host, tool string, args map[string]json2.Any, 
 		'vroom.generate' { return h.queue_generation(host, args)! }
 		'vroom.write' {
 			action := str_field(args, 'action')
+			if action in ['draft_summary', 'cancel_summary'] { return h.draft_summary(host, skills, args)! }
+			if 'allowDraftRetry' in args { return error('Unexpected draft retry consent') }
 			if action in ['tool_search', 'clear_tools'] { return h.edit_tool_setting(host, skills, args)! }
 			if action == 'set_provider' {
 				return h.save_room_provider(host, args, skills)!
 			}
-			if action == 'draft_summary' { return h.draft_summary(host, skills, args)! }
 			if action == 'compact' {
 				if 'vroom.context' !in skills { return error('Vroom context access required') }
 				return durable.compact(h.root, product, actor, args, fn [h, host] () ! {

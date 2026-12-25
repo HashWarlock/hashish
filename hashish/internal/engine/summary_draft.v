@@ -3,7 +3,9 @@ module engine
 import hashish.internal.contracts
 import hashish.internal.durable
 import hashish.internal.extensions
-import hashish.internal.model { str_field }
+import hashish.internal.model { ModelFailure, str_field }
+import hashish.internal.schema
+import time
 import json2
 
 fn can_draft(skills map[string]string) bool {
@@ -17,7 +19,19 @@ fn (h Harness) summary_providers(host Host, skills map[string]string) []json2.An
 	if !can_draft(skills) { return offers }
 	for provider in h.model_providers(host.actor) {
 		name := str_field(provider.as_map(), 'name')
-		if h.broker.skills[name].worker.max_polls == 0 { offers << provider }
+		worker := h.broker.skills[name].worker
+		if worker.max_polls != 0 { continue }
+		mut offer := provider.as_map().clone()
+		if policy := schema.retry_policy(worker.retry) {
+			if policy.enabled && policy.limit > 0 {
+				offer['draftRetry'] = {
+					'maxRetries':      json2.Any(policy.limit)
+					'baseDelayMs':     policy.base_ms
+					'maxAgentDelayMs': policy.cap_ms
+				}
+			}
+		}
+		offers << json2.Any(offer)
 	}
 	return offers
 }
@@ -52,11 +66,18 @@ fn (h Harness) draft_summary(host Host, skills map[string]string, args map[strin
 		}
 		reply := h.invoke(worker_host, choice.provider, input) or {
 			span.finish('failure')!
+			if err is ModelFailure { return err }
 			return error('Summary provider unavailable')
 		}
 		span.finish('success')!
 		return reply
 	}
-	return durable.draft_summary(h.root, h.broker.product_id, host.actor + '@' + host.user,
-		h.broker.pin, args, guard, invoke)!
+	retries := durable.SummaryRetry{
+		approved:  h.broker.skills[choice.provider].worker.retry
+		scheduled: fn [host] () ! {
+			host.trace.event(host.actor, 'vroom.summary_retry', '', 'success', time.new_stopwatch())!
+		}
+	}
+	return durable.draft_summary_with_policy(h.root, h.broker.product_id, host.actor + '@' + host.user,
+		h.broker.pin, args, guard, invoke, retries)!
 }

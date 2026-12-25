@@ -163,7 +163,9 @@ HASHISH_RESET_BENCH=1 .tools/v/v -cc gcc hashish/internal/durable/idle_reset_tes
 
 Run `HASHISH_SUMMARY_DRAFT_BENCH=1 .tools/v/v -cc gcc hashish/internal/durable/summary_draft_test.v` to measure a private draft and an exact replay against the same four-message SQLite room. The first call rebuilds the selection, renders the three covered messages, acquires a lease, validates a fixed synthetic reply and commits the private receipt and usage together. The second call rebuilds the selection and reads that receipt. The test fails if a replay invokes the provider or adds a charge. Sign-in, policy loading, UI rendering and actual provider latency are outside these timings.
 
-After ten warmups, each native job records 100 paired samples in nanoseconds under `Vroom summary draft batch`. It checks the median, p95 and p99 separately for each series.
+The same benchmark starts a separate opted-in request per iteration. The `backoff` series measures saving a typed HTTP 429 failure and releasing its private lease. The `wake` series measures revalidating the checkpoint and acquiring the next lease at the supplied deadline. The test verifies that the attempt advances once and that the worker key stays the same. Neither series includes provider time or the two-second wait.
+
+After ten warmups, each native job records 100 samples per series in nanoseconds under `Vroom summary draft batch`. It checks the median, p95 and p99 separately for all four series.
 
 The [review benchmark](../../hashish/internal/durable/summary_plan_test.v) opens a committed SQLite room with 128 messages of 42 ASCII bytes each. Each timed plan reads two pages at revision 129, reconstructs the active range, selects 100 messages and retains 28 messages worth 336 estimated tokens. The timer includes snapshot reads, validation, plan encoding and the digest. Room creation, authorization, model drafting, transport and committing the replacement are outside the timer.
 

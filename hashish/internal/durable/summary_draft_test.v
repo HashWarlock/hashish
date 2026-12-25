@@ -2,7 +2,7 @@ module durable
 
 import hashish.internal.chord
 import hashish.internal.contracts
-import hashish.internal.model { encode, field, parse_json, sha, str_field, valid_read_consent }
+import hashish.internal.model { ModelFailure, encode, field, parse_json, sha, str_field, valid_read_consent }
 import json2
 import os
 import rand
@@ -149,7 +149,7 @@ fn test_draft_crash_reuses_worker_id_and_rejects_late_or_duplicate_writes() ! {
 	root := os.join_path(os.temp_dir(), 'draft-' + rand.uuid_v4())
 	defer { os.rmdir_all(root) or {} }
 	args := draft_setup(root)!
-	d := prepare_draft(root, 'shop', draft_author, draft_pin, args, draft_allow)!
+	d := prepare_summary(root, 'shop', draft_author, draft_pin, args, draft_allow, SummaryRetry{})!
 	now := time.now().unix_milli()
 	first := d.reserve(now - contracts.durable_lease(true))!
 	if _ := d.reserve(first.until - 1) {
@@ -183,7 +183,7 @@ fn test_draft_crash_reuses_worker_id_and_rejects_late_or_duplicate_writes() ! {
 	}
 	mut changed := args.clone()
 	changed['requestId'] = rand.uuid_v4()
-	next := prepare_draft(root, 'shop', draft_author, draft_pin, changed, draft_allow)!
+	next := prepare_summary(root, 'shop', draft_author, draft_pin, changed, draft_allow, SummaryRetry{})!
 	for i in 0 .. 3 { next.reserve(now + i * contracts.durable_lease(true))! }
 	if _ := next.reserve(now + 3 * contracts.durable_lease(true)) {
 		assert false
@@ -286,6 +286,8 @@ fn test_private_summary_draft_and_replay_timing() ! {
 	warmup, samples := 10, 100
 	mut ns := []i64{cap: samples}
 	mut replay := []i64{cap: samples}
+	mut backoff := []i64{cap: samples}
+	mut wake := []i64{cap: samples}
 	for i in 0 .. warmup + samples {
 		args['requestId'] = rand.uuid_v4()
 		timer := time.new_stopwatch()
@@ -295,9 +297,26 @@ fn test_private_summary_draft_and_replay_timing() ! {
 		cached := draft_summary(root, 'shop', draft_author, draft_pin, args, draft_allow, unexpected_draft)!
 		replayed := retry.elapsed().nanoseconds()
 		assert cached == answer && elapsed > 0 && replayed > 0
+		retry_args := retry_request(args)
+		d := prepare_summary(root, 'shop', draft_author, draft_pin, retry_args, draft_allow, draft_settings())!
+		now := time.now().unix_milli()
+		work := d.reserve(now)!
+		store := time.new_stopwatch()
+		sleeping := d.schedule_retry(work, ModelFailure{ http_status: 429 }, now, false)!
+		saved := store.elapsed().nanoseconds()
+		due := field(field(sleeping.as_map(), 'retry').as_map(), 'at').i64()
+		assert due == now + 2000
+		start := time.new_stopwatch()
+		resumed := d.reserve(due)!
+		woke := start.elapsed().nanoseconds()
+		assert field(work.record, 'workerId') == field(resumed.record, 'workerId')
+		assert number(field(resumed.record, 'attempts'))! == 2
+		d.settle(resumed, {})!
 		if i >= warmup {
 			ns << elapsed
 			replay << replayed
+			backoff << saved
+			wake << woke
 		}
 	}
 	assert draft_count(root)! == warmup + samples
@@ -307,5 +326,225 @@ fn test_private_summary_draft_and_replay_timing() ! {
 	batch['warmup'] = warmup
 	batch['samples'] = samples
 	batch['replay'] = draft_times(replay)
+	batch['backoff'] = draft_times(backoff)
+	batch['wake'] = draft_times(wake)
 	println(json2.encode(batch))
+}
+
+fn draft_settings() SummaryRetry {
+	return SummaryRetry{
+		approved: {
+			'enabled':         json2.Any(true)
+			'maxRetries':      3
+			'baseDelayMs':     2000
+			'maxAgentDelayMs': 5000
+		}
+	}
+}
+
+fn retry_request(original map[string]json2.Any) map[string]json2.Any {
+	mut args := original.clone()
+	args['requestId'] = rand.uuid_v4()
+	args['allowDraftRetry'] = true
+	return args
+}
+
+fn draft_cancel_args(args map[string]json2.Any) map[string]json2.Any {
+	mut cancel := args.clone()
+	cancel['action'] = 'cancel_summary'
+	return cancel
+}
+
+fn draft_control(root string, args map[string]json2.Any) !json2.Any {
+	return draft_summary_with_policy(root, 'shop', draft_author, draft_pin, args,
+		draft_allow, unexpected_draft, draft_settings())!
+}
+
+fn test_summary_retry_reopens_each_sleep_before_at_and_after_the_cap() ! {
+	root := os.join_path(os.temp_dir(), 'draft-retry-' + rand.uuid_v4())
+	defer { os.rmdir_all(root) or {} }
+	args := retry_request(draft_setup(root)!)
+	mut now := time.now().unix_milli()
+	mut key := ''
+	for i, delay in [2000, 4000, 5000, 0] {
+		d := prepare_summary(root, 'shop', draft_author, draft_pin, args, draft_allow, draft_settings())!
+		work := d.reserve(now)!
+		if i == 0 { key = str_field(work.record, 'workerId') }
+		assert key == str_field(work.record, 'workerId')
+		assert number(field(work.record, 'attempts'))! == i + 1
+		if _ := d.reserve(now) {
+			assert false
+		}
+		failure := ModelFailure{ http_status: 503 }
+		if delay == 0 {
+			if _ := d.schedule_retry(work, failure, now, false) {
+				assert false
+			}
+			d.settle(work, {})!
+			break
+		}
+		result := d.schedule_retry(work, failure, now, false)!
+		assert field(result.as_map(), 'attempt').int() == i + 1
+		now += delay
+		assert encode(d.reserve(now - 1)!.cached) == encode(result)
+		if _ := d.settle(work, draft_reply()) {
+			assert false
+		}
+		assert draft_count(root)! == 0
+	}
+	if _ := draft_control(root, args) {
+		assert false
+	}
+	if _ := draft_control(root, draft_cancel_args(args)) {
+		assert false
+	}
+	assert draft_count(root)! == 0
+	assert watch(root, 'shop', str_field(args, 'id'), 5, 10)!.len == 0
+}
+
+fn test_summary_retry_crash_consumes_attempt_without_double_dispatch_or_double_meter() ! {
+	root := os.join_path(os.temp_dir(), 'draft-retry-' + rand.uuid_v4())
+	defer { os.rmdir_all(root) or {} }
+	args := retry_request(draft_setup(root)!)
+	d := prepare_summary(root, 'shop', draft_author, draft_pin, args, draft_allow, draft_settings())!
+	now := time.now().unix_milli()
+	first := d.reserve(now - contracts.durable_lease(true))!
+	if _ := d.reserve(now - 1) {
+		assert false
+	}
+	sleeping := d.reserve(now)!.cached
+	assert str_field(field(sleeping.as_map(), 'retry').as_map(), 'reason') == 'interrupted'
+	assert encode(d.reserve(now + 1999)!.cached) == encode(sleeping)
+	mut different := draft_settings().approved.clone()
+	different['maxRetries'] = 8
+	if _ := draft_summary_with_policy(root, 'shop', draft_author, draft_pin, args, draft_allow,
+		unexpected_draft, SummaryRetry{ approved: different }) {
+		assert false
+	}
+	mut without := args.clone()
+	without.delete('allowDraftRetry')
+	if _ := draft_control(root, without) {
+		assert false
+	}
+	if _ := draft_summary_with_policy(root, 'shop', draft_author, draft_pin, args,
+		fn () ! { return error('revoked') }, unexpected_draft, draft_settings()) {
+		assert false
+	}
+	next := d.reserve(now + 2000)!
+	assert field(first.record, 'workerId') == field(next.record, 'workerId')
+	assert first.lease != next.lease
+	if _ := d.settle(first, draft_reply()) {
+		assert false
+	}
+	reply := d.settle(next, draft_reply())!
+	assert draft_control(root, args)! == reply
+	if _ := draft_control(root, draft_cancel_args(args)) {
+		assert false
+	}
+	assert draft_count(root)! == 1
+}
+
+fn test_summary_retry_cancellation_fences_late_results_and_preserves_another_lease() ! {
+	root := os.join_path(os.temp_dir(), 'draft-retry-' + rand.uuid_v4())
+	defer { os.rmdir_all(root) or {} }
+	args := retry_request(draft_setup(root)!)
+	d := prepare_summary(root, 'shop', draft_author, draft_pin, args, draft_allow, draft_settings())!
+	now := time.now().unix_milli()
+	first := d.reserve(now)!
+	d.schedule_retry(first, ModelFailure{ http_status: 502 }, now, false)!
+	other := retry_request(args)
+	second := prepare_summary(root, 'shop', draft_author, draft_pin, other, draft_allow, draft_settings())!
+	running := second.reserve(now)!
+	canceled := draft_control(root, draft_cancel_args(args))!
+	assert str_field(canceled.as_map(), 'status') == 'cancelled'
+	assert draft_control(root, draft_cancel_args(args))! == canceled
+	if _ := d.reserve(now + 60000) {
+		assert false
+	}
+	assert second.owns(running, chord.select_docs(root, 'shop', second.object, [
+		second.key,
+		'active',
+	])!)
+	draft_control(root, draft_cancel_args(other))!
+	if _ := second.settle(running, draft_reply()) {
+		assert false
+	}
+	if _ := second.schedule_retry(running, ModelFailure{ http_status: 503 }, now, false) {
+		assert false
+	}
+	if _ := draft_control(root, other) {
+		assert false
+	}
+	assert draft_count(root)! == 0
+}
+
+fn test_summary_retry_refuses_tampered_sleep_and_stale_context() ! {
+	root := os.join_path(os.temp_dir(), 'draft-retry-' + rand.uuid_v4())
+	defer { os.rmdir_all(root) or {} }
+	args := retry_request(draft_setup(root)!)
+	d := prepare_summary(root, 'shop', draft_author, draft_pin, args, draft_allow, draft_settings())!
+	now := time.now().unix_milli()
+	work := d.reserve(now)!
+	d.schedule_retry(work, ModelFailure{ http_status: 429 }, now, false)!
+	snapshot := chord.select_docs(root, 'shop', d.object, [d.key])!
+	mut row := field(snapshot.docs, d.key).as_map().clone()
+	row['retry'] = {
+		'from':   json2.Any(now)
+		'at':     now + 1
+		'reason': 'transient'
+	}
+	chord.commit(root, 'shop', d.object, snapshot.revision, rand.uuid_v4(), d.fingerprint,
+		{
+			d.key: json2.Any(row)
+		}, [])!
+	if _ := d.reserve(now + 1) {
+		assert false
+	}
+	// Even an internally consistent record cannot shorten the approved delay.
+	seal_draft(mut row)
+	chord.commit(root, 'shop', d.object, snapshot.revision + 1, rand.uuid_v4(), d.fingerprint,
+		{
+			d.key: json2.Any(row)
+		}, [])!
+	if _ := d.reserve(now + 1) {
+		assert false
+	}
+	fresh := retry_request(args)
+	other := prepare_summary(root, 'shop', draft_author, draft_pin, fresh, draft_allow, draft_settings())!
+	second := other.reserve(now)!
+	draft_edit(root, str_field(fresh, 'id'), 5)!
+	if _ := other.schedule_retry(second, ModelFailure{ http_status: 503 }, now, false) {
+		assert false
+	}
+	if _ := draft_control(root, fresh) {
+		assert false
+	}
+	assert draft_count(root)! == 0
+}
+
+fn test_summary_retry_only_typed_transient_failures_can_sleep() ! {
+	root := os.join_path(os.temp_dir(), 'draft-retry-' + rand.uuid_v4())
+	defer { os.rmdir_all(root) or {} }
+	args := draft_setup(root)!
+	for failure in [ModelFailure{ http_status: 400 },
+		ModelFailure{ http_status: 429, provider_limit: true },
+		ModelFailure{ interrupted: true, http_status: 500 }, ModelFailure{}] {
+		req := retry_request(args)
+		if _ := draft_summary_with_policy(root, 'shop', draft_author, draft_pin, req, draft_allow,
+			fn [failure] (_ map[string]json2.Any) !json2.Any { return failure }, draft_settings()) {
+			assert false
+		}
+		if _ := draft_control(root, req) {
+			assert false
+		}
+	}
+	req := retry_request(args)
+	if _ := draft_summary_with_policy(root, 'shop', draft_author, draft_pin, req, draft_allow,
+		fn (_ map[string]json2.Any) !json2.Any { return error('HTTP 503 retry now') }, draft_settings()) {
+		assert false
+	}
+	if _ := draft_control(root, req) {
+		assert false
+	}
+	assert draft_count(root)! == 0
 }

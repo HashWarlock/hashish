@@ -929,7 +929,7 @@ function summaryChoices(owner,plan) {
       !Number.isSafeInteger(plan.total) || through !== previousThrough + entries.length || through >= plan.total ||
       typeof plan.previousSummary !== 'string' || !!previousThrough !== !!plan.previousSummary ||
       !entries.every((e,i)=>e.id === previousThrough+i+1 && typeof e.message === 'string')) return [];
-  const names = new Set();
+  const names = new Set(), choices = [];
   for (const provider of draftProviders) {
     if (typeof provider?.name !== 'string' || !/^[a-z][a-z0-9._-]{0,63}$/.test(provider.name) ||
         names.has(provider.name) || (provider.modelIds !== undefined &&
@@ -937,9 +937,16 @@ function summaryChoices(owner,plan) {
            new Set(provider.modelIds).size !== provider.modelIds.length))) return [];
     names.add(provider.name);
     const approved = owner.providers.filter(p=>p?.name === provider.name);
-    if (approved.length !== 1 || JSON.stringify(approved[0]) !== JSON.stringify(provider)) return [];
+    const {draftRetry,...declared} = provider;
+    if (approved.length !== 1 || JSON.stringify(approved[0]) !== JSON.stringify(declared)) return [];
+    if (draftRetry !== undefined) {
+      const within = (n,limit) => Number.isInteger(n) && n >= 1 && n <= limit;
+      if (!draftRetry || Object.keys(draftRetry).length !== 3 || !within(draftRetry.maxRetries,8) ||
+          !within(draftRetry.baseDelayMs,600000) || !within(draftRetry.maxAgentDelayMs,600000)) return [];
+    }
+    for (const row of RoomProviderMenu.choices([declared])) choices.push({...row,draftRetry});
   }
-  return RoomProviderMenu.choices(draftProviders);
+  return choices;
 }
 
 function summaryDraftPanel(plan,choices,author,live,verify) {
@@ -951,20 +958,24 @@ function summaryDraftPanel(plan,choices,author,live,verify) {
   Object.assign(focus,{autocomplete:'off',spellcheck:false,placeholder:'Decisions and open questions'});
   const status = muted(''), result = node('div','stack');
   status.setAttribute('role','status');
+  const consent = node('input'), terms = node('span');
+  Object.assign(consent,{type:'checkbox',autocomplete:'off'});
+  const automatic = node('label','room-include-tools',consent,terms);
   const send = button('Send text for draft',generate);
   const panel = node('details','summary-draft',node('summary','','Draft with a model'),
     node('div','stack',node('label','','Draft provider',provider),thinking,
       node('label','','Focus (optional, 256 bytes)',focus),
       muted('Send only the ' + (plan.previousSummary ? 'previous summary, ' : '') +
         'listed messages and focus to this provider. No tools or attachments. Review before sharing.'),
-      send,status,result));
+      automatic,send,status,result));
   // Keep the retry ID and private result scoped to this open selection.
   // The host resolves the text from the plan. Never send the editor contents.
   let pending, retry, reviewed, use;
   const selected = () => choices[provider.selectedIndex-1];
-  function reset() {
+  function reset(opted = false) {
     pending?.abort();
     pending = retry = use = null;
+    consent.checked = opted === true && !!reviewed?.draftRetry;
     status.textContent = '';
     result.replaceChildren();
     send.textContent = 'Send text for draft';
@@ -973,11 +984,15 @@ function summaryDraftPanel(plan,choices,author,live,verify) {
   }
   provider.onchange = () => {
     reviewed = selected();
+    automatic.hidden = !reviewed?.draftRetry;
+    terms.textContent = automatic.hidden ? '' : 'Retry automatically while this panel is open. Up to ' +
+      (reviewed.draftRetry.maxRetries + 1) + ' attempts. Each may incur charges.';
     level.replaceChildren(...(reviewed?.levels || []).map(name=>new Option(name,name)));
     thinking.hidden = !reviewed?.levels;
     reset();
   };
   provider.onchange();
+  consent.onchange = () => reset(consent.checked);
   level.onchange = reset;
   focus.oninput = () => {
     reset();
@@ -995,7 +1010,44 @@ function summaryDraftPanel(plan,choices,author,live,verify) {
     focus.setCustomValidity('');
     provider.onchange();
   }
-  panel.ontoggle = () => { if (!panel.open && pending) clear() };
+  panel.ontoggle = () => { if (!panel.open && (pending || consent.checked)) clear() };
+
+  // The V host chooses the deadline. Only arm a local timer for the next
+  // consecutive receipt under the reviewed policy. Closing stops this timer.
+  function waitForRetry(receipt,policy,flow,op) {
+    const {attempt,maxRetries,retry:delay} = receipt;
+    const now = Date.now();
+    if (!policy || Object.keys(receipt).length !== 11 || maxRetries !== policy.maxRetries ||
+        attempt !== flow.attempt + 1 || attempt > maxRetries || !delay || Object.keys(delay).length !== 3 ||
+        !['transient','interrupted'].includes(delay.reason) || !Number.isSafeInteger(delay.from) ||
+        !Number.isSafeInteger(delay.at) || delay.from <= 0 || delay.from > now + 1000 ||
+        delay.from < flow.lastDeadline || delay.at < now - 1000 ||
+        delay.at - delay.from !== Math.min(policy.maxAgentDelayMs,policy.baseDelayMs * 2**(attempt-1))) throw Error();
+    flow.attempt = attempt;
+    flow.lastDeadline = delay.at;
+    const due = delay.at <= now ? now + 1000 : delay.at;
+    status.textContent = 'Attempt ' + attempt + ' of ' + (maxRetries+1) +
+      ' paused. Next attempt at ' + new Date(due).toLocaleTimeString() + '.';
+    send.hidden = true;
+    return new Promise(resolve => {
+      const finish = action => {
+        clearTimeout(timer);
+        op.signal.removeEventListener('abort',stop);
+        cancel.remove();
+        resolve({action,due});
+      };
+      const stop = () => finish('');
+      const cancel = button('Cancel retry',() => { if (cancel.isConnected) finish('cancel_summary') });
+      const timer = setTimeout(() => {
+        const elapsed = Date.now()-due;
+        finish(elapsed >= 0 && elapsed <= 1000 ? 'draft_summary' : '');
+      },due-now);
+      op.signal.addEventListener('abort',stop,{once:true});
+      result.replaceChildren(cancel);
+      cancel.focus();
+    });
+  }
+
   async function generate() {
     if (!panel.open || !live() || pending || !reviewed || reviewed !== selected() || !focus.reportValidity()) return;
     const {provider:name,modelId,levels} = reviewed;
@@ -1004,28 +1056,51 @@ function summaryDraftPanel(plan,choices,author,live,verify) {
     if (modelId) args.modelId = modelId;
     if (levels) args.thinkingLevel = level.value;
     if (focus.value.trim()) args.focus = focus.value.trim();
+    const policy = consent.checked && reviewed.draftRetry;
+    if (consent.checked && !policy) return;
+    if (policy) args.allowDraftRetry = true;
     const key = JSON.stringify(args);
-    const requestId = retry?.key === key ? retry.requestId : crypto.randomUUID();
-    retry = {key,requestId};
+    const flow = retry?.key === key ? retry :
+      {key,requestId:crypto.randomUUID(),attempt:0,lastDeadline:0,wakes:0,action:'draft_summary'};
+    retry = flow;
+    const {requestId} = flow;
     const op = pending = new AbortController();
     const dismiss = () => { if (pending === op) clear() };
     dialog.addEventListener('close',dismiss);
     const current = () => pending === op && panel.open && live() && reviewed === selected() &&
-      (!levels || args.thinkingLevel === level.value) && (args.focus || '') === focus.value.trim();
+      !!policy === consent.checked && (!levels || args.thinkingLevel === level.value) &&
+      (args.focus || '') === focus.value.trim();
     send.disabled = true;
-    status.textContent = 'Checking access…';
     try {
-      if (!(await verify(op.signal)) || !current()) return;
-      status.textContent = 'Drafting…';
-      // A provider rejection and a lost response can both coincide with a
-      // revoked grant. Recheck scope before showing even a retry option.
-      const receipt = await request('vroom.write',{...args,requestId},product,op.signal).catch(()=>null);
-      if (!current() || !(await verify(op.signal)) || !current()) return;
-      if (!receipt) throw Error();
+      let receipt, wakeAt;
+      while (current()) {
+        status.textContent = 'Checking access…';
+        if (!(await verify(op.signal,policy)) || !current()) return;
+        // A suspended tab or a slow access check must not dispatch long
+        // after the reviewed deadline. Let the user retry explicitly.
+        if (wakeAt && (Date.now() < wakeAt || Date.now() > wakeAt + 1000)) throw Error();
+        status.textContent = flow.action === 'cancel_summary' ? 'Cancelling retry…' : 'Drafting…';
+        receipt = await request('vroom.write',{...args,requestId,action:flow.action},product,op.signal).catch(()=>null);
+        if (!current() || !(await verify(op.signal,policy)) || !current()) return;
+        if (!receipt || receipt.product !== product || receipt.id !== id || receipt.revision !== revision ||
+            receipt.requestId !== requestId || receipt.hash !== hash || receipt.through !== through ||
+            receipt.provider !== name) throw Error();
+        if (flow.action === 'cancel_summary') {
+          if (receipt.status !== 'cancelled' || Object.keys(receipt).length !== 8) throw Error();
+          reset();
+          status.textContent = 'Retry cancelled. The room is unchanged.';
+          send.focus();
+          return;
+        }
+        if (receipt.status !== 'retry') break;
+        const {action,due} = await waitForRetry(receipt,policy,flow,op);
+        if (!current()) return;
+        if (!action || (action === 'draft_summary' && ++flow.wakes > policy.maxRetries)) throw Error();
+        wakeAt = action === 'draft_summary' ? due : null;
+        flow.action = action;
+      }
       const {model,text} = receipt;
-      if (receipt.product !== product || receipt.id !== id || receipt.revision !== revision ||
-          receipt.requestId !== requestId || receipt.hash !== hash || receipt.through !== through ||
-          receipt.provider !== name || !summaryModel(model) || (modelId && modelId !== model) ||
+      if (Object.keys(receipt).length !== 9 || !summaryModel(model) || (modelId && modelId !== model) ||
           typeof text !== 'string' || !text.trim() || new TextEncoder().encode(text).length > 1024 ||
           /[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/.test(text)) throw Error();
       retry = null;
@@ -1043,13 +1118,17 @@ function summaryDraftPanel(plan,choices,author,live,verify) {
       use.focus();
     } catch {
       if (!current()) return;
-      status.textContent = 'Draft unavailable. Check access or retry the same request.';
-      send.textContent = 'Retry draft';
+      const cancelling = flow.action === 'cancel_summary';
+      status.textContent = cancelling ? 'Could not confirm cancellation. Automatic retries stopped.' :
+        'Draft unavailable. Check access or retry the same request.';
+      send.textContent = cancelling ? 'Retry cancellation' : 'Retry draft';
     } finally {
       dialog.removeEventListener('close',dismiss);
       if (pending === op) {
+        if (!current()) reset();
         pending = null;
-        send.disabled = !!use;
+        send.hidden = !!use;
+        send.disabled = !!use || !reviewed;
       }
     }
   }
@@ -3330,10 +3409,17 @@ class Vrooms {
               dialog.close();
             }
           };
-          const verify = async signal => {
+          const verify = async (signal,retryPolicy) => {
             const map = await request('map.view',active,productId,signal);
             if (!live() || signal.aborted) return false;
-            if (matches(map.products,true)) return true;
+            if (matches(map.products,true)) {
+              if (!retryPolicy) return true;
+              // Retry terms are specific to the plan, outside its digest
+              // and the general provider list in map.view.
+              const fresh = await request('vroom.context',{id,revision,keepRecentTokens},productId,signal);
+              if (!live() || signal.aborted) return false;
+              if (JSON.stringify(fresh) === JSON.stringify(packet)) return true;
+            }
             assistant.clear();
             dialog.close();
             await refresh();

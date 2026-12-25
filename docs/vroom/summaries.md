@@ -14,9 +14,15 @@ If the product, room, permissions or revision change, open a fresh review. If th
 
 ## Request a private draft
 
-Open **Draft with a model** in the review. Choose an approved provider and, when offered, a model and thinking level. Optionally add a single line of focus, such as “Delivery deadlines and unresolved risks.” Check that you can disclose the listed text to this provider, then select **Send text for draft**.
+Open **Draft with a model** in the review. Choose an approved provider and, when offered, a model and thinking level. Optionally add a single line of focus, such as “Delivery deadlines and unresolved risks.”
+
+**Retry automatically while this panel is open** is off by default. When offered, check the displayed limit before opting in. Each attempt can incur a provider charge. Confirm that you can disclose the listed text to this provider, then select **Send text for draft**.
 
 The provider receives a fixed summarization prompt, the earlier summary if present, the listed messages and your optional focus. Recent messages outside this selection, pins, attachments and the text you are editing stay out of the prompt. The model cannot use tools. The result is private to the requesting actor in Vroom. It does not change the room revision or appear in the shared transcript, task queue, export or context packet.
+
+With your consent, the open panel waits until the host's deadline after a transient error or interruption, then resubmits the same request. Choose **Cancel retry** while waiting to [cancel the request](#cancel-a-private-draft). If the confirmation is lost, use **Retry cancellation**. Automatic attempts stop as soon as you request cancellation.
+
+Closing the panel or review, changing the selection, focus or model settings, or clearing consent stops the browser timer. The private record remains on the host and an active call can still finish. The server has no background timer for drafts.
 
 Check the draft against the original messages. **Use draft** copies it into an empty editor. **Replace my text with draft** overwrites your current edits. Correct the text, select **Review summary**, then **Save summary** to share it. You can always write the note yourself.
 
@@ -53,7 +59,23 @@ A preview can include `draftProviders` for the current selection. If the field i
 
 Run `hashish vroom write draft.json` to invoke `vroom.write`. If the provider advertises `modelIds`, include an offered `modelId`. If it offers thinking levels for that model, include an offered `thinkingLevel`. Otherwise omit the corresponding fields. Omit `focus` or supply one nonblank line of up to 256 UTF-8 bytes. The host reconstructs the selection. Do not submit transcript text, tools or attachments.
 
-The response contains `product`, `id`, `revision`, `requestId`, `hash`, `through`, `provider`, `model` and `text`. Verify the selection and provider before using the result. Only completed, nonblank text up to 1,024 UTF-8 bytes is accepted. Treat it as untrusted. Review it privately before copying any part into the shared note.
+The completed response contains `product`, `id`, `revision`, `requestId`, `hash`, `through`, `provider`, `model` and `text`. Verify the selection and provider before using the result. Only completed, nonblank text up to 1,024 UTF-8 bytes is accepted. Treat it as untrusted. Review it privately before copying any part into the shared note.
+
+### Retry a private draft
+
+Look for `draftRetry` on the selected entry in `draftProviders`. This field appears only when the worker has an enabled, reviewed retry policy with a positive budget. A manifest that authorizes tool calls cannot declare that policy. The [local example](../../examples/vroom/model.json) allows three retries with delays of 2, 4 and 8 seconds.
+
+To opt in, add `"allowDraftRetry": true` to `draft.json` **before the first submission**. Omit the field to stop after a reported provider failure. The host rejects `false`, unapproved retries and client-supplied limits or deadlines. Each attempt uses the same reviewed input. The delay doubles from `baseDelayMs` up to `maxAgentDelayMs`. Recognized billing, quota and context limits end the request even when the HTTP status would otherwise allow a retry.
+
+When another attempt is available, the response preserves the selection, request ID and provider. It contains `status` set to `retry`, the one-based `attempt`, `maxRetries` and a `retry` object. The reason is `transient` or `interrupted`. Both `retry.from` and `retry.at` are Unix timestamps in milliseconds.
+
+Run `hashish vroom write draft.json` again at or after `retry.at`. An earlier replay returns the same waiting receipt without starting the worker or extending the delay. If the host stopped mid-call, follow [crash recovery](#recover-a-draft-request).
+
+### Cancel a private draft
+
+For an opted-in request that is running or waiting, copy the original file to `cancel.json`. Change only `action` to `cancel_summary`. Keep the UUID, `allowDraftRetry` and all other fields unchanged. Run `hashish vroom write cancel.json`. A successful cancellation returns `status` set to `cancelled`. You can safely repeat the cancellation if you lose the reply.
+
+Once cancellation commits, Vroom rejects later attempts and discards a late result. A completed draft cannot be cancelled. The provider may still process or charge for a call it already received.
 
 ### Save a reviewed note
 
@@ -77,7 +99,14 @@ Run `hashish vroom write review.json`. A retry after a lost response must use th
 
 If the response was lost, choose **Retry draft** in the same review or resubmit the identical `draft.json` as the same actor. Vroom rechecks access and the current revision before returning a saved draft. If the room changed, open a new review. A changed request, policy change or terminal failure requires a fresh request ID. In the map, reopen the review for a new request.
 
-Drafting runs on demand with no automatic retry. Only one draft can run at a time for this product, actor and room. If the host stopped mid-request, retry after the 90-second lease expires. The same request allows at most three claims. The host reuses the worker request ID across claims. An interrupted external call can run again, so the provider may bill more than once.
+Only one draft can run at a time for this product, actor and room. If the host stops mid-call, wait until the 90-second lease expires and replay the original request. Recovery depends on the consent recorded at submission.
+
+| Original request | First replay after lease expiry | Maximum worker starts |
+| --- | --- | --- |
+| No retry consent | The host can reclaim the interrupted call immediately. A provider error already recorded as a failure is terminal. | Three leases in total, including the initial one |
+| `allowDraftRetry` enabled | If budget remains, the host records an `interrupted` delay starting when it detects the expired lease. Replay again at or after `retry.at` to start the worker. | `maxRetries + 1`, including every lost lease |
+
+Every start for the same request reuses the worker's idempotency key. A provider can still bill more than once. If the budget runs out, review the selection and decide whether to start a fresh request.
 
 Vroom stores a private record scoped to the product, actor and room in the same local `.hashstack/vroom.sqlite` database. Closing the browser does not erase that record. A successful draft and its personal usage update commit together once. A completed replay adds no usage. Protect the database, backups and local request files.
 

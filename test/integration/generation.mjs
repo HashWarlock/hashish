@@ -34,9 +34,20 @@ const terminalErrors = [
 ];
 const privateFailure = /private-fixture-marker|provider-private-detail|insufficient_quota|Monthly usage limit reached|rate_limit_exceeded|context_length_exceeded|providerLimit|httpStatus/i;
 
+const draftSource = 'Reserve two bays for incoming parcels.';
+const draftTranscript = '<conversation>\n[User]: ' + draftSource + '\n</conversation>\n\n';
+const draftFocus = 'Review the private retry window.';
+const draftQuota = 'Check the private quota window.';
+const draftCutoff = 'Review the private interrupted stream.';
+const draftReply = 'Private proposed note after retry.';
+
 function providerError(prompt, attempt) {
+  const summary = prompt.startsWith(draftTranscript);
+  if (summary && prompt.endsWith('Additional focus: ' + draftQuota)) {
+    return terminalErrors.find(row=>row.error.code==='insufficient_quota');
+  }
   if (attempt === 1) {
-    if (prompt === 'Retry a model turn') return {status:429,
+    if (summary || prompt === 'Retry a model turn') return {status:429,
       error:{code:'rate_limit_exceeded',message:'Too many requests. provider-private-detail'}};
     if (prompt === 'Continue after the client closes') return {status:503,error:'provider-private-detail'};
   }
@@ -57,6 +68,13 @@ function assertLocalRequest(body, streaming) {
   assert.equal(body.stream, streaming);
   assert.equal(body.max_tokens, 256);
   if (streaming) assert.deepEqual(body.stream_options, {include_usage:true});
+  if (prompt.startsWith(draftTranscript)) {
+    assert.deepEqual(body.messages.map(m=>m.role),['system','user']);
+    assert.match(body.messages[0].content,/^You are a context summarization assistant\./);
+    assert.ok([draftFocus,draftQuota,draftCutoff].some(focus=>prompt.endsWith('Additional focus: '+focus)));
+    assert.doesNotMatch(JSON.stringify(body),/allowDraftRetry|draftRetry|requestId|retryPolicy|Retained retry tail/);
+    return;
+  }
   assert.deepEqual(body.messages[0], {role:'system',content:selected ? instructions.replace(/ \/no_think$/,'') : instructions});
   assert.equal(body.messages[1].role, 'user');
   assert.equal(body.messages.at(-1).role, 'user');
@@ -87,12 +105,15 @@ export async function modelFixture(home, policy, first, streaming = false) {
     const privateChannel = prompt===selectedQuestion ? {reasoning_content:'private-fixture-marker'} : {};
     const example = completions.find(c=>c.prompt===prompt);
     const reason = example?.reason ?? 'stop';
-    const content = prompt === 'Decline this response' ? 'Bearer abcdefghijklmnopqrstuvwxyz0123456789' : example?.text ?? answer;
+    const content = prompt.startsWith(draftTranscript) ? draftReply :
+      prompt === 'Decline this response' ? 'Bearer abcdefghijklmnopqrstuvwxyz0123456789' : example?.text ?? answer;
     const model = prompt===selectedQuestion ? choiceIds[1] : choiceIds[0], usage = example ?
       {prompt_tokens:example.input,completion_tokens:example.output,prompt_tokens_details:{cached_tokens:30}} :
       {prompt_tokens:103,completion_tokens:17};
     const attempt = calls.filter(c => c.key === req.headers['idempotency-key']).length;
-    const failure = providerError(prompt,attempt);
+    const interruptedDraft = streaming && prompt.startsWith(draftTranscript) &&
+      prompt.endsWith('Additional focus: ' + draftCutoff);
+    const failure = interruptedDraft ? undefined : providerError(prompt,attempt);
     if (streaming && !failure) {
       const hold = afterPrefix;
       afterPrefix = undefined;
@@ -108,7 +129,7 @@ export async function modelFixture(home, policy, first, streaming = false) {
         try { await hold(content.slice(0,cut)); }
         catch (e) { fixtureError = e; res.end(); return; }
       }
-      if (prompt === 'Interrupted stream') {
+      if (prompt === 'Interrupted stream' || interruptedDraft) {
         await delay(500);
         res.end();
         return;
@@ -541,7 +562,11 @@ export async function exerciseGeneration(cli, root, command, first, peer, mapper
   await exerciseModelIds(root,command,first,mapper,curator,fixture,policy);
   await exerciseFileAttachments(root,command,first,mapper,curator,fixture);
   await exerciseToolSearch(root,command,first,mapper,curator,fixture);
+  await exerciseSummaryRetry(root,command,first,mapper,curator,fixture,file,policy,user);
   const audit = readFileSync(join(root,'.hashstack/audit.sqlite'),'latin1');
+  for (const marker of [draftSource,draftFocus,draftQuota,draftCutoff,draftReply.slice(0,-1)]) {
+    assert.ok(!audit.includes(marker));
+  }
   assert.ok(!audit.includes('handovers-file-marker'));
   assert.ok(!audit.includes(summaryText));
   assert.ok(!audit.includes(note));
@@ -549,6 +574,149 @@ export async function exerciseGeneration(cli, root, command, first, peer, mapper
   assert.ok(!privateFailure.test(readFileSync(join(root,'.hashstack/vroom.sqlite'),'latin1')));
   assert.ok(!privateFailure.test(JSON.stringify(calls)), 'Provider details reached a later prompt');
   assert.ok(!audit.includes(input.prompt) && !audit.includes(answer));
+}
+
+// Exercise retries after all exact generation usage assertions. A draft
+// never creates a shared task, even while it waits for another attempt.
+async function exerciseSummaryRetry(root,command,first,mapper,curator,fixture,file,policy,user) {
+  const {calls} = fixture;
+  const start = calls.length;
+  const {id} = await command(first,'vroom','create','Summary recovery');
+  const write = (args,code=200)=>mapper.post('vroom.write',args,code);
+  for (const [i,message] of [draftSource,'Retained retry tail.'].entries()) {
+    await write({action:'message',id,revision:i+1,requestId:randomUUID(),message});
+  }
+  const review = {id,revision:3,keepRecentTokens:1};
+  const plan = await mapper.post('vroom.context',review);
+  assert.equal(plan.through,1);
+  const provider = 'local_reply';
+  const offer = plan.draftProviders.find(p=>p.name===provider);
+  assert.deepEqual(offer.draftRetry,{maxRetries:3,baseDelayMs:2000,maxAgentDelayMs:60000});
+  const request = ()=>({...review,requestId:randomUUID(),action:'draft_summary',provider,
+    hash:plan.hash,focus:draftFocus,allowDraftRetry:true});
+  const metadata = ({requestId})=>({product:'dispatch',id,revision:3,requestId,hash:plan.hash,through:1,provider});
+  const cancel = args=>({...args,action:'cancel_summary'});
+  const hidden = value=>{
+    const raw = JSON.stringify(value);
+    assert.doesNotMatch(raw,privateFailure);
+    for (const marker of [draftFocus,draftQuota,draftCutoff,draftReply.slice(0,-1)]) assert.ok(!raw.includes(marker));
+  };
+  const deny = async args=>hidden(await write(args,403));
+  const stats = ()=>mapper.post('vroom.stats');
+  const sleeps = report=>report.operations.find(row=>row.action==='vroom.summary_retry')?.success ?? 0;
+  const before = await stats();
+
+  // A different reviewed manifest disables one policy and omits the
+  // other. Neither can be turned back on through a request field.
+  const manual = structuredClone(policy);
+  manual.extensions['ext.model-local'].retry.enabled = false;
+  delete manual.extensions['ext.model-choice'].retry;
+  const manualFile = join(root,'manual-summary-policy.json');
+  writeFileSync(manualFile,JSON.stringify(manual));
+  const {approvalDigest} = await command(first,'review','--policy',manualFile);
+  const restricted = (...args)=>command({...first,HASHSTACK_POLICY_SHA256:approvalDigest},
+    'vroom',...args,'--policy',manualFile);
+  const offers = await restricted('plan-summary',id,'3','1');
+  assert.equal(offers.hash,plan.hash);
+  assert.deepEqual(offers.draftProviders.map(p=>p.name),['local_reply','review_choice']);
+  for (const p of offers.draftProviders) assert.equal(p.draftRetry,undefined);
+  const path = join(root,'private-summary-request.json');
+  writeFileSync(path,JSON.stringify(request()),{mode:0o600});
+  await assert.rejects(restricted('write',path),e=>e.code===1 && !e.stdout);
+  for (const invalid of [{allowDraftRetry:false},{allowDraftRetry:'true'},{retryPolicy:offer.draftRetry},
+    {draftRetry:offer.draftRetry},{retry:{at:0}},{attempt:2},{maxRetries:8},{baseDelayMs:1}]) {
+    await deny({...request(),...invalid});
+  }
+  await deny(cancel(request()));
+  assert.equal(calls.length,start);
+
+  // Without explicit consent a transient error is terminal. Consent
+  // cannot override an exhausted quota, even on a 429 response.
+  const once = request();
+  delete once.allowDraftRetry;
+  for (const args of [once,{...request(),focus:draftQuota}]) {
+    const count = calls.length;
+    await deny(args);
+    await deny(args);
+    assert.equal(calls.length,count+1);
+  }
+  assert.equal(sleeps(await stats()),sleeps(before));
+
+  const begin = async (args,reason='transient')=>{
+    const sent = calls.length;
+    const from = Date.now();
+    const waiting = await write(args);
+    assert.ok(waiting.retry.from>=from && waiting.retry.from<=Date.now());
+    assert.deepEqual(waiting,{...metadata(args),status:'retry',attempt:1,maxRetries:3,
+      retry:{from:waiting.retry.from,at:waiting.retry.from+2000,reason}});
+    assert.equal(calls.length,sent+1);
+    return waiting;
+  };
+  const stopped = request();
+  if (fixture.streaming) stopped.focus = draftCutoff;
+  await begin(stopped,fixture.streaming ? 'interrupted' : 'transient');
+  await deny(cancel({...stopped,focus:draftQuota}));
+  const cancelled = {...metadata(stopped),status:'cancelled'};
+  assert.deepEqual(await write(cancel(stopped)),cancelled);
+  assert.deepEqual(await write(cancel(stopped)),cancelled);
+  await deny(stopped);
+  assert.equal(calls.length,start+3);
+  assert.equal(sleeps(await stats()),sleeps(before)+1);
+
+  const args = request();
+  const waiting = await begin(args);
+  assert.deepEqual(await write(args),waiting);
+  await deny({...args,focus:draftQuota});
+  await deny({...args,allowDraftRetry:undefined});
+  hidden(await curator.post('vroom.write',args,403));
+  const pending = await stats();
+  assert.equal(sleeps(pending),sleeps(before)+2);
+  assert.deepEqual(pending.usage,before.usage);
+  const shared = await curator.post('vroom.read',{id});
+  assert.equal(shared.revision,3);
+  assert.deepEqual(shared.tasks,[]);
+  hidden(shared);
+  assert.equal(calls.length,start+4);
+
+  // A due retry must still pass the live grant check. Reopen from a
+  // separate signed-in CLI process with the original request bytes.
+  writeFileSync(path,JSON.stringify(args));
+  await delay(Math.max(0,waiting.retry.at-Date.now()+25));
+  const revoked = structuredClone(policy);
+  revoked.principals[user].workflowOnly = true;
+  writeFileSync(file,JSON.stringify(revoked));
+  try { await deny(args); }
+  finally { writeFileSync(file,JSON.stringify(policy)); }
+  assert.equal(calls.length,start+4);
+  const draft = await command(first,'vroom','write',path);
+  assert.deepEqual(draft,{...metadata(args),model:choiceIds[0],text:draftReply});
+  assert.deepEqual(await write(args),draft);
+  await deny(cancel(args));
+  await deny(stopped);
+  assert.equal(calls.length,start+5);
+  assert.deepEqual(calls.at(-1),calls.at(-2));
+  for (const call of calls.slice(start)) assert.match(call.key,/^[0-9a-f-]{36}$/);
+  assert.notEqual(calls.at(-1).key,args.requestId);
+  assert.equal(new Set(calls.slice(start).map(c=>c.key)).size,4);
+  fixture.check();
+
+  const after = await stats();
+  assert.deepEqual(after.usage,{responses:before.usage.responses+1,inputTokens:before.usage.inputTokens+103,
+    outputTokens:before.usage.outputTokens+17});
+  const meter = report=>report.usageByModel.models.find(row=>row.provider===provider && row.model===choiceIds[0]);
+  const prior = meter(before);
+  assert.deepEqual(meter(after),{provider,model:choiceIds[0],responses:(prior?.responses ?? 0)+1,
+    inputTokens:(prior?.inputTokens ?? 0)+103,outputTokens:(prior?.outputTokens ?? 0)+17,
+    totalTokens:(prior?.totalTokens ?? 0)+120});
+  assert.equal(sleeps(after),sleeps(before)+2);
+  assert.ok(after.operations.some(row=>row.action==='vroom.cancel_summary' && row.success>0));
+  const events = (await command(first,'activity','--limit','500')).events;
+  assert.equal(events.filter(e=>e.action==='vroom.summary_retry' && e.outcome==='success').length,2);
+  assert.ok(events.some(e=>e.action==='vroom.cancel_summary' && e.outcome==='success'));
+  hidden([after,events,await curator.post('vroom.read',{id,exportRevision:3}),
+    await curator.post('vroom.context',{id,revision:3})]);
+  assert.deepEqual(await mapper.post('vroom.context',review),plan);
+  console.log('Signed-in summary retry, cancellation, provider limits and private replay passed');
 }
 
 async function exerciseProviderSetting(root,command,first,mapper,curator,fixture,policy) {

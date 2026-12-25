@@ -287,7 +287,7 @@ jobs:
           const assert = require('node:assert/strict');
           const batch = require(process.argv[2]);
           assert.deepEqual([batch.messages, batch.covered, batch.warmup, batch.samples], [4, 3, 10, 100]);
-          for (const series of [batch, batch.replay]) {
+          for (const series of [batch, batch.replay, batch.backoff, batch.wake]) {
             assert.equal(series.ns.length, batch.samples);
             assert.ok(series.ns.every(n => Number.isSafeInteger(n) && n > 0));
             const sorted = [...series.ns].sort((a,b) => a - b);

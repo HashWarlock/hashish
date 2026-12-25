@@ -21,6 +21,8 @@ The [Vroom review](summaries.md) uses the cut selection and estimates below. A r
 
 The [local worker](../../examples/extensions/local-model/main.v) reconstructs Pi’s user message and adds a compiled safety instruction and any model mode suffix to the system message. The provider request omits tools, attachments and the retained tail. The review estimate counts the earlier summary text before wrapping and excludes the instructions. Use the provider's reported usage for [personal metrics](usage-state.md#vroom-integration).
 
+For [opted-in drafts](summaries.md#retry-a-private-draft), Vroom stores the next eligible time privately. The open panel or caller replays the same request when due. A [lost lease](summaries.md#recover-a-draft-request) counts toward the approved budget. The reviewer still decides whether to publish the result. Automatic background compaction, provider-specific retry hints and external cancellation delivery remain open.
+
 ## Accounting and disclosure
 
 [Message estimates](../../hashish/internal/durable/compaction_messages.v) use UTF-16 units divided by 3.5, rounded up. Each image costs 4,800 units. The newest measured assistant after the summary marker replaces earlier estimates. Usage comes from total tokens or the sum of input, output, cache read and cache write counts. Retained pre-marker usage cannot replace the summary estimate.
@@ -36,10 +38,14 @@ Run these commands at the repository root with a local Pi clone containing the p
 ```sh
 node scripts/vroom-compaction-conformance.mjs /path/to/pi --check
 node scripts/vroom-summary-prompt-conformance.mjs /path/to/pi --check
+node scripts/vroom-summary-retry-conformance.mjs /path/to/pi --check
 .tools/v/v -cc gcc hashish/internal/durable/compaction_test.v
 .tools/v/v -cc gcc hashish/internal/durable/summary_prompt_test.v
+.tools/v/v -cc gcc hashish/internal/durable/summary_retry_oracle_test.v
 ```
 
 The [comparison script](../../scripts/vroom-compaction-conformance.mjs) reads the pinned Git blobs for Durable agent, compaction, context and generation plus AI text and token estimation. It evaluates the original decision functions and compares their outputs with the [fixture](../../hashish/internal/durable/testdata/pi-compaction.json). The V tests replay 56 policy cases, 26 views, 260 cuts, 546 thresholds, 16 serializations, 10 summary outcomes and 40 request limits. Native tests also cover rejected inputs, Unicode boundaries and independent snapshots.
 
 The [prompt comparison](../../scripts/vroom-summary-prompt-conformance.mjs) runs the pinned summary placement and formatting functions with an in-memory append. The [V tests](../../hashish/internal/durable/summary_prompt_test.v) match [eight prompts](../../hashish/internal/durable/testdata/pi-summary-prompt.json) byte for byte, including four updates to earlier summaries and five focused requests. The comparison covers the Pi templates before the local worker adds its safety instruction. It requires no model endpoint.
+
+The [retry comparison](../../scripts/vroom-summary-retry-conformance.mjs) drives Pi’s compaction task with a synthetic model and clock. The [V tests](../../hashish/internal/durable/summary_retry_oracle_test.v) check [the same cases](../../hashish/internal/durable/testdata/pi-summary-retry.json) across HTTP statuses 400–599, 44 policy and timing cases, three cancellation points and five outcomes after a retry. Vroom receives numeric statuses and a provider limit flag. The comparison excludes real provider diagnostics and billing.

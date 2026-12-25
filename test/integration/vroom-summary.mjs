@@ -37,6 +37,9 @@ export async function exerciseVroomSummary({ root, command, first, peer, mapper,
   // a model. The mapper sees only synchronous providers for this revision.
   const {draftProviders, ...selection} = preview;
   assert.deepEqual(draftProviders.map(p => p.name), ['local_reply', 'review_choice']);
+  for (const provider of draftProviders) {
+    assert.deepEqual(provider.draftRetry, { maxRetries: 3, baseDelayMs: 2000, maxAgentDelayMs: 60000 });
+  }
   const curatorPreview = await curator.post('vroom.context', plan(4));
   assert.deepEqual(curatorPreview, selection);
   assertPlanHash(curatorPreview);

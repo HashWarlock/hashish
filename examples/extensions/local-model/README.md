@@ -6,6 +6,8 @@ The operator must run a trusted local server with that model available. Review i
 
 For a [private summary draft](../../../docs/vroom/summaries.md#request-a-private-draft), the worker checks the fixed system template and sends the reviewed transcript, instructions and optional focus in one user message. It omits tools even in a build that supports catalog reads. Rebuild and approve the updated executable before enabling this feature. Review the model server’s retention policy. The result remains private in Vroom until the reviewer saves a shared note.
 
+[Draft retries](../../../docs/vroom/summaries.md#retry-a-private-draft) require a reviewed retry policy and explicit consent. Each attempt starts a worker with the same provider idempotency key. Check how your model server handles repeated keys before enabling retries. A manifest that authorizes tool calls must omit the retry policy.
+
 ## Build and test
 
 Run from the Hashish repository root with the [pinned V toolchain](../../../docs/platforms.md). The unit tests use synthetic responses and require no listener.

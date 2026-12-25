@@ -123,6 +123,8 @@ Send each new piece once. The launcher accepts up to 300 nonempty UTF-8 incremen
 
 An operator can add `"retry":{"enabled":true,"maxRetries":3,"baseDelayMs":2000,"maxAgentDelayMs":60000}` to the registered model extension. All four fields are required together. The retry count must be 0–8. Both delays must be whole milliseconds from 1 to 600,000. Each consecutive delay doubles up to `maxAgentDelayMs`. The manifest requires the exact model tool interface. Policy review covers changes to this budget and rejects duplicate keys anywhere in the registry. Users cannot override it in a prompt or task submission.
 
+[Private summary drafts](vroom/summaries.md#retry-a-private-draft) use this budget only when the caller opts in. The review exposes the approved limits in `draftRetry`. The host stores the deadline and waits for the same request to return. It starts no background worker for drafts.
+
 A worker that cannot return a reply can end its output with one of these protocol records. Send one record, with no other fields or diagnostic text.
 
 ```json

@@ -51,6 +51,8 @@ Choose **[Queue follow-up](inbox.md#queue-a-follow-up)** on an active generation
 
 Use [Summarize context](summaries.md) to replace earlier messages in future context packets with a shared note. Review the selected messages, write a note or [request a private model draft](summaries.md#request-a-private-draft), then edit and save the text you want to share. Recent messages stay in context and the original discussion remains searchable. [Inspect the task graph](task-graph.md#inspect-a-vroom-queue) to see work that must settle before a review.
 
+Automatic draft retries require your consent for each request. Keep the panel open for another attempt or choose **Cancel retry** while waiting. If the connection drops, [recover the original request](summaries.md#recover-a-draft-request) to avoid starting a second draft.
+
 ## Terminal access
 
 Run `hashish vroom tui` to [browse rooms with the keyboard](terminal.md#browse-interactively). Press **Enter** to open a message, **←** or **→** for earlier or later pages, and **R** to return to the latest messages. The reader follows new messages while you are at the end.

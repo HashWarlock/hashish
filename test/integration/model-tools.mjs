@@ -533,6 +533,7 @@ async function summaryDraft({command,post,calls,replies,change,user}) {
   assert.deepEqual(preview.draftProviders.map(p=>p.name),[provider]);
   assert.equal(preview.draftProviders[0].modelIds,undefined);
   assert.equal(preview.draftProviders[0].thinkingLevels,undefined);
+  assert.equal(preview.draftProviders[0].draftRetry,undefined);
   const focus = 'Private focus on capacity.';
   const proposed = 'Unpublished draft for two vans.';
   const request = {...review,requestId:randomUUID(),action:'draft_summary',hash:preview.hash,provider,focus};
@@ -545,7 +546,7 @@ async function summaryDraft({command,post,calls,replies,change,user}) {
   const deny = async args=>privateOnly(await post('vroom.write',args,403));
   for (const invalid of [{hash:'sha256:'+'0'.repeat(64)},{keepRecentTokens:2},{provider:'find'},
     {focus:'é'.repeat(129)},{focus:'First\nsecond'},{includeTools:true},{through:3},
-    {modelId:model},{thinkingLevel:'high'}]) {
+    {modelId:model},{thinkingLevel:'high'},{allowDraftRetry:true}]) {
     await deny({...request,requestId:randomUUID(),...invalid});
   }
   assert.equal(calls.length,offset);
