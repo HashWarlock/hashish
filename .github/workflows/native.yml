@@ -73,15 +73,18 @@ jobs:
             cc: clang
             archive: v_macos_arm64.zip
             sha256: ba779ccacf2badc0299147b12e0e69feb7d483264999be2fc9fec9b6f852ae58
-          - os: windows-2025
+          - &windows_target
+            os: windows-2025
             cc: gcc
             archive: v_windows.zip
             sha256: a77196c097ca6a720c4d03bb46fc398429afc2dc05a25bf597972f9ff41d7274
     steps:
-      - uses: actions/checkout@v6
+      - &checkout
+        uses: actions/checkout@v6
         with:
           persist-credentials: false
-      - name: Select Node 24 for SQLite and integration tests
+      - &node24
+        name: Select Node 24 for SQLite and integration tests
         uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: '24'
@@ -94,14 +97,16 @@ jobs:
       - name: Install Linux SQLite, Secret Service and Z3
         if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y libsqlite3-dev libsecret-1-0 gnome-keyring dbus-daemon z3
-      - name: Install Windows UCRT compiler and SQLite
+      - &windows_tools
+        name: Install Windows UCRT compiler and SQLite
         if: runner.os == 'Windows'
         uses: msys2/setup-msys2@v2
         id: msys2
         with:
           msystem: UCRT64
           install: mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-sqlite3
-      - name: Verify and install the V 0.5.3 bootstrap compiler
+      - &v_bootstrap
+        name: Verify and install the V 0.5.3 bootstrap compiler
         shell: pwsh
         run: |
           Set-Location $env:RUNNER_TEMP
@@ -127,7 +132,8 @@ jobs:
           if ($IsWindows) {
             Join-Path '${{ steps.msys2.outputs.msys2-location }}' 'ucrt64\bin' >> $env:GITHUB_PATH
           }
-      - name: Build the pinned V revision with contract support
+      - &v_build
+        name: Build the pinned V revision with contract support
         shell: bash
         run: bash scripts/bootstrap-v.sh
       - name: Rebuild the embedded V browser module and check for drift
@@ -171,7 +177,9 @@ jobs:
         if: runner.os == 'Windows'
         shell: pwsh
         run: ./test/integration/jsonl-permissions.ps1
-      - name: Test the harness and verify a fresh index
+      - &v_tests
+        name: Run native V tests
+        if: runner.os != 'Windows' || github.job == 'windows_tests'
         shell: bash
         env:
           # Linux exercises Secret Service on two private buses in the TLS test.
@@ -181,6 +189,9 @@ jobs:
           HASHISH_LINK_SOCKET_TEST: ${{ runner.os == 'Linux' && '1' || '0' }}
         run: |
           .tools/v/v -cc ${{ matrix.cc }} test hashish cmd/hashish sdk/extension examples/extensions
+      - name: Verify a fresh index
+        shell: bash
+        run: |
           ./bin/hashish check
           ./bin/hashish check --root examples/dispatch
           ./bin/hashish sync --root examples/dispatch
@@ -694,3 +705,22 @@ jobs:
       - name: Test the two-product Vroom map and cross-product denials in Chromium
         if: matrix.os == 'ubuntu-24.04'
         run: node --test test/integration/portfolio-probe.mjs
+
+  # Windows compilation and the storage benchmarks can exceed the job
+  # limit together. Keep the complete V suite on a separate runner with
+  # the exact same pinned compiler, SQLite and test environment.
+  windows_tests:
+    name: Windows V tests
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    strategy:
+      matrix:
+        include:
+          - *windows_target
+    steps:
+      - *checkout
+      - *node24
+      - *windows_tools
+      - *v_bootstrap
+      - *v_build
+      - *v_tests
