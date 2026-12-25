@@ -6,7 +6,7 @@ Use a shared note to carry decisions forward in a long Vroom. The next context p
 
 Type `/compact` in the room message box. You can also type `/` at the start and choose **Insert /compact**. Select **Review context** or press Ctrl + Enter or Command + Enter. In dashboard chat, select the room tile and submit the same command. The dashboard opens the room and checks the selected revision again. Existing room drafts survive the switch.
 
-For example, `/compact Preserve launch decisions and open risks` fills **Focus** when a draft provider is available. Use one line of up to 256 UTF-8 bytes. Start at the first character and use lowercase. Vroom catches leading spaces or a different case so a mistaken command cannot post its instructions. Other words such as `/compactly` are ordinary messages.
+For example, `/compact Preserve launch decisions and open risks` fills **Focus** when a draft provider is available. Use one line of up to 256 UTF-8 bytes. Start at the first character and use lowercase. Vroom asks you to retype commands with leading spaces, different casing or hidden formatting marks. Other words such as `/compactly` are ordinary messages.
 
 1. Review the selected history. The initial target keeps 256 recent tokens. If there is no eligible history, reduce the number and choose **Update preview**. The focus goes into the first eligible selection. Changing that selection clears the focus and provider.
 2. Write a note yourself or choose a provider and select **Send text for draft**. Only that action sends the private instructions to the provider. A draft can incur charges. Keep credentials out of it.

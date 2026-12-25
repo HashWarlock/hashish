@@ -927,8 +927,23 @@ function compactRequest(text) {
   const {compact,compactFocus} = globalThis.VroomSession;
   const command = compact(text);
   if (!command) {
-    return compact(text.trimStart().toLowerCase()) ?
-      {error:'Start the line with /compact in lowercase.'} : null;
+    // Pasted text can hide formatting marks inside the command or use
+    // one as its separator. Only use this spelling to reject a post.
+    // Never execute a normalized command or change the user's focus.
+    let token = '';
+    for (const c of text.normalize('NFKC')) {
+      if (/[\p{Default_Ignorable_Code_Point}\p{Cf}\p{Cc}]/u.test(c)) {
+        if (compact(token)) break;
+        continue;
+      }
+      if (!c.trim()) {
+        if (token) break;
+        continue;
+      }
+      token += c.toLowerCase();
+      if (token.length > 8) return null;
+    }
+    return compact(token) ? {error:'Retype /compact in lowercase at the start of the line.'} : null;
   }
   return compactFocus(command.focus) ? command : {error:'Use one line of up to 256 UTF-8 bytes for the focus.'};
 }
@@ -4446,6 +4461,8 @@ class Vrooms {
     if (prior && room.entries.some(e => !e.inherited && e.requestId === prior.requestId)) this.drafts.delete(key);
     const input = node('textarea');
     input.id = 'vroom-message';
+    input.autocomplete = 'off';
+    input.spellcheck = false;
     input.value = this.drafts.get(key)?.message || '';
     input.setAttribute('aria-label','Vroom message');
     input.placeholder = 'Add a message to ' + room.title + '…';

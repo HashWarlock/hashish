@@ -2053,7 +2053,11 @@ test('compact command keeps phone focus private until explicit draft approval an
 test('compact command blocks invalid private focus and preserves ordinary messages with similar names',async t=>{
   const {page,previews,calls,btn}=await openSummary(t,{mobile:false});
   const input=page.locator('#vroom-message');
-  for(const text of ['/compact A\nB','/compact A\tB','/compact '+'📦'.repeat(65),'  /compact secret','/COMPACT secret']){
+  assert.equal(await input.getAttribute('autocomplete'),'off');
+  assert.equal(await input.getAttribute('spellcheck'),'false');
+  for(const text of ['/compact A\nB','/compact A\tB','/compact '+'📦'.repeat(65),'  /compact secret','/COMPACT secret',
+      '\u200b/compact secret','/compact\u200b secret','/com\u2060pact secret','/compact\u200bsecret',
+      '\u200e  /COMPACT\u2069 secret','／ｃｏｍｐａｃｔ secret']){
     await input.fill(text);
     await input.press('Control+Enter');
     assert.equal(await input.inputValue(),text);
@@ -2117,6 +2121,10 @@ test('compact command in mobile dashboard respects selection and leaves the exis
   await host.getByText('Select an idle Vroom with context review access.').waitFor();
   assert.ok(!(await host.locator('.log').textContent()).includes(text));
   await select();
+  await enter('/com\u200bpact '+text);
+  await host.getByText('Retype /compact in lowercase at the start of the line.').waitFor();
+  assert.ok(!(await host.locator('.log').textContent()).includes(text));
+  assert.ok(!JSON.stringify([previews,calls,drafts]).includes(text));
   await enter('/compact '+text);
   await focus.waitFor();
   assert.equal(await focus.inputValue(),text);
