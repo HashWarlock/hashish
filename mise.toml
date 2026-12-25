@@ -30,6 +30,11 @@ description = "Prove every function in the harness contracts module with Z3"
 depends = ["compiler"]
 run = "bash scripts/verify.sh"
 
+[tasks.verify-core]
+description = "Prove the broker, rules, routing and workflow contracts during development"
+depends = ["compiler"]
+run = "bash scripts/verify.sh --core"
+
 [tasks.start]
 depends = ["build"]
 run = "bin/hashish --help"

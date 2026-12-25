@@ -10,6 +10,10 @@ pub fn security_decision(assigned bool, evidence int, minimum int, require_clean
 	missing_controls bool) int
 	ensures
 		(result == 1) == !assigned
+		(result == 2) == (assigned && (minimum < 0 || minimum > 50 || evidence < minimum))
+		(result == 3) == (assigned && minimum >= 0 && minimum <= 50
+			&& evidence >= minimum && require_clean && (dirty_catalog || missing_controls))
+		result >= 0 && result <= 3
 		(result == 0) == (assigned && minimum >= 0 && minimum <= 50
 			&& evidence >= minimum && (!require_clean || (!dirty_catalog && !missing_controls)))
 {
@@ -92,14 +96,46 @@ pub fn exit_type_allowed(op string, kind string, matching_operand bool) bool
 	return op == 'atLeast' && kind == 'integer'
 }
 
-pub fn workflow_can_release(total int, completed int, fields int, exit_approved bool) bool
+// Both planning and execution supply a resolved field and operator. Only
+// comparisons have a value. Unknown properties cannot stand in for one.
+pub fn exit_criterion_valid(op string, kind string, properties int, has_value bool,
+	matching_operand bool) bool
 	ensures
-		result == (total >= 6 && total <= 32 && completed == total && fields > 0 && exit_approved)
+		result == ((op == 'nonempty' && properties == 2 && !has_value
+			&& (kind == 'string' || kind == 'object' || kind == 'array'))
+			|| (properties == 3 && has_value && matching_operand
+				&& ((op == 'atLeast' && kind == 'integer')
+					|| (op == 'equals' && (kind == 'integer' || kind == 'boolean'
+						|| kind == 'string' || kind == 'object' || kind == 'array')))))
+		!result || has_value == (op != 'nonempty')
 {
-	if completed != total || fields <= 0 {
+	if op == 'nonempty' {
+		if properties != 2 || has_value { return false }
+	} else if properties != 3 || !has_value {
 		return false
 	}
-	return exit_approved && completed >= 6 && completed <= 32
+	return exit_type_allowed(op, kind, matching_operand)
+}
+
+// The inbox, routed graph, projected output and exit verdict must agree.
+pub fn workflow_can_release(total int, completed int, fields int, exit_approved bool,
+	pending int, r RouteReceipt) bool
+	ensures
+		result == (total >= 6 && total <= 32 && completed == total && r.recorded == total && fields > 0
+			&& exit_approved && pending == 0 && r.groups_valid && r.planned != 0
+			&& (r.workers & ~r.planned) == 0 && (r.targets & ~r.workers) == 0
+			&& (r.targets == 0 || r.selected != 0) && (r.selected | r.inactive) == r.targets
+			&& (r.selected & r.inactive) == 0 && r.delivered == r.selected
+			&& r.completed == (r.planned & ~r.inactive))
+		!result || (r.completed & ~r.workers) == (r.planned & ~r.workers)
+		!result || (r.completed & r.targets) == r.delivered
+		!result || (pending == 0 && exit_approved && fields > 0 && completed == total
+			&& completed == r.recorded)
+{
+	if pending != 0 || completed != total || completed != r.recorded || fields <= 0 || !exit_approved {
+		return false
+	}
+	return completed >= 6 && completed <= 32 && route_reviewed(r)
 }
 
 // The JSON adapter rejects non-integers and unsafe conversions first. Keep

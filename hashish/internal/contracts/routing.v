@@ -66,7 +66,7 @@ pub fn route_delivery(target u32, selected u32, delivered u32, source_done bool,
 
 // Complete exactly the active plan. An inactive target cannot satisfy a
 // delivery, appear in completed steps, or substitute for a mandatory node.
-pub fn route_complete(planned u32, targets u32, selected u32, inactive u32, delivered u32,
+fn route_complete(planned u32, targets u32, selected u32, inactive u32, delivered u32,
 	completed u32) bool
 	ensures
 		result == (planned != 0 && (targets & ~planned) == 0 && (targets == 0 || selected != 0)
@@ -82,4 +82,52 @@ pub fn route_complete(planned u32, targets u32, selected u32, inactive u32, deli
 		return false
 	}
 	return delivered == selected && completed == (planned & ~inactive)
+}
+
+// A record can only add one fresh, active node from the reviewed plan.
+// A routed node must already have received its selected message.
+pub fn route_record(node u32, planned u32, targets u32, inactive u32, delivered u32,
+	completed u32) (valid bool, next u32)
+	ensures
+		valid == (node != 0 && (node & (node - 1)) == 0 && (node & planned) == node
+			&& (node & (completed | inactive)) == 0 && (node & targets & ~delivered) == 0)
+		!valid || next == (completed | node)
+		valid || next == completed
+		(next & completed) == completed
+		!valid || (next & ~completed) == node
+		(next & inactive) == (completed & inactive)
+{
+	if node == 0 || (node & (node - 1)) != 0 || (node & planned) == 0
+		|| (node & (completed | inactive)) != 0 || (node & targets & ~delivered) != 0 {
+		return false, completed
+	}
+	return true, completed | node
+}
+
+pub struct RouteReceipt {
+pub:
+	groups_valid bool
+	recorded     int
+	planned      u32
+	workers      u32
+	targets      u32
+	selected     u32
+	inactive     u32
+	delivered    u32
+	completed    u32
+}
+
+// The adapter checks each switch against its own group. The aggregate
+// masks establish that only workers could have been switched off.
+pub fn route_reviewed(r RouteReceipt) bool
+	ensures
+		result == (r.groups_valid && r.planned != 0 && (r.workers & ~r.planned) == 0
+			&& (r.targets & ~r.workers) == 0 && (r.targets == 0 || r.selected != 0)
+			&& (r.selected | r.inactive) == r.targets && (r.selected & r.inactive) == 0
+			&& r.delivered == r.selected && r.completed == (r.planned & ~r.inactive))
+		!result || (r.completed & ~r.workers) == (r.planned & ~r.workers)
+		!result || (r.completed & r.targets) == r.delivered
+{
+	return r.groups_valid && (r.workers & ~r.planned) == 0 && (r.targets & ~r.workers) == 0
+		&& route_complete(r.planned, r.targets, r.selected, r.inactive, r.delivered, r.completed)
 }

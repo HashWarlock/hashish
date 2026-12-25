@@ -184,7 +184,8 @@ fn (h Harness) run_workflow(host Host, name string, input map[string]json2.Any) 
 		if kind == 'exit' { exit_approved = data is bool && data.bool() }
 	}
 	fields := if output is map[string]json2.Any { output.len } else { 0 }
-	if run.inbox.len != 0 || !run.routes.complete() || !contracts.workflow_can_release(table.active, results.len, fields, exit_approved) {
+	if !contracts.workflow_can_release(table.active, results.len, fields, exit_approved,
+		run.inbox.len, run.routes.receipt()) {
 		trace.event(host.actor, action, '', 'denied', timer)!
 		return error('Workflow did not complete an approved exit')
 	}

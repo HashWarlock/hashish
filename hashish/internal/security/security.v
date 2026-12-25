@@ -18,6 +18,8 @@ pub:
 }
 
 pub struct SecurityAgent {
+	// Keep the original commitments independent of the dynamic JSON maps.
+	commitments map[string]string
 pub:
 	id        string
 	graph     Graph
@@ -97,6 +99,7 @@ pub fn compile_security(product_id string, security_agent string, packs map[stri
 		if active == 0 { return error('Security pack has no matching node outcome: ' + key) }
 	}
 	mut manifests := map[string]json2.Any{}
+	mut commitments := map[string]string{}
 	for name in sorted_keys(nodes.keys()) {
 		node := nodes[name]
 		applied := rules[name] or { return error('No security rules for ' + name + ' (' + security_target(node) + ')') }
@@ -108,10 +111,19 @@ pub fn compile_security(product_id string, security_agent string, packs map[stri
 			'securityAgent': json2.Any(security_agent)
 			'rules':         json2.Any(applied.map(json2.Any(it.detail)))
 		}
-		manifest['rulesetDigest'] = digest(manifest)
+		commitment := digest(manifest)
+		commitments[name] = commitment
+		manifest['rulesetDigest'] = commitment
 		manifests[name] = manifest
 	}
-	return SecurityAgent{security_agent, graph.snapshot(map[string]json2.Any{}, ''), rules, manifests, inactive}
+	return SecurityAgent{
+		commitments: commitments
+		id:          security_agent
+		graph:       graph.snapshot(map[string]json2.Any{}, '')
+		rules:       rules
+		manifests:   manifests
+		inactive:    inactive
+	}
 }
 
 fn evidence_matches(result json2.Any, context json2.Any) bool {
@@ -161,26 +173,42 @@ pub fn (security SecurityAgent) enforce(workflow string, planned map[string]json
 	rules := security.rules[name] or { return error('No approved ruleset') }
 	if rules.len == 0 { return error('Empty ruleset') }
 	manifest := security.manifests[name] or { return error('No approved ruleset') }
+	if manifest !is map[string]json2.Any { return error('Invalid ruleset manifest') }
 	spec := manifest.as_map()
 	entries := field(spec, 'rules')
 	if entries !is []json2.Any { return error('Invalid ruleset manifest') }
 	reviewed := entries.as_array()
 	same_agent := security.id != '' && security.id == str_field(spec, 'securityAgent')
-	same_target := node == str_field(spec, 'node') && workflow == str_field(spec, 'workflow')
-	same_outcome := str_field(planned, 'kind') == str_field(spec, 'kind')
-		&& str_field(planned, 'outcome') == str_field(spec, 'outcome')
+	same_target := node != '' && workflow != '' && node == str_field(spec, 'node')
+		&& workflow == str_field(spec, 'workflow')
+	kind := str_field(planned, 'kind')
+	outcome := str_field(planned, 'outcome')
+	same_outcome := kind != '' && outcome != '' && kind == str_field(spec, 'kind')
+		&& outcome == str_field(spec, 'outcome')
 	if !contracts.ruleset_bound(reviewed.len, rules.len, same_agent, same_target, same_outcome) {
+		return error('Ruleset does not match the approved manifest')
+	}
+	// The reviewed and executable checks can share nested maps. Validate the
+	// compilation commitment even when those maps still compare equal.
+	pinned := security.commitments[name] or { '' }
+	mut body := spec.clone()
+	body.delete('rulesetDigest')
+	if !contracts.ruleset_committed(pinned, pinned == str_field(spec, 'rulesetDigest'),
+		pinned == digest(body)) {
 		return error('Ruleset does not match the approved manifest')
 	}
 	mut approved := 0
 	mut complete := false
 	for index, rule in rules {
 		// A same-length substitution or reordering must not bypass a reviewed check.
+		if reviewed[index] !is map[string]json2.Any { return error('Invalid ruleset manifest') }
 		expected := reviewed[index].as_map()
-		if rule.id != str_field(expected, 'id')
-			|| render(rule.check, .canonical) != render(field(expected, 'check'), .canonical) {
-			return error('Rule does not match the approved manifest')
-		}
+		predicate := field(expected, 'check')
+		if predicate !is map[string]json2.Any { return error('Invalid ruleset manifest') }
+		slot := contracts.reviewed_rule_slot(reviewed.len, approved, index, rule.id,
+			rule.id == str_field(expected, 'id'), rule.check.len,
+			render(rule.check, .canonical) == render(predicate, .canonical))
+		if slot < 0 { return error('Rule does not match the approved manifest') }
 		timer := time.new_stopwatch()
 		allow := match str_field(rule.check, 'op') {
 			'evidenceMatch' { evidence_matches(result, context) }
@@ -188,9 +216,11 @@ pub fn (security SecurityAgent) enforce(workflow string, planned map[string]json
 			'recordedSteps' { recorded_steps(trace, completed) or { false } }
 			else { outcome_passes(rule.check, result) }
 		}
-		approved, complete = contracts.checks_advance(reviewed.len, approved, index, allow)
+		approved, complete = contracts.checks_advance(reviewed.len, approved, slot, allow)
 		trace.event(security.id, 'rule.' + rule.id, node, if approved < 0 { 'denied' } else { 'success' }, timer)!
 		if approved < 0 { return error('Security rule ' + rule.id + ' denied the outcome') }
 	}
-	if !complete { return error('Incomplete ruleset') }
+	if !contracts.ruleset_complete(reviewed.len, rules.len, approved, complete) {
+		return error('Incomplete ruleset')
+	}
 }

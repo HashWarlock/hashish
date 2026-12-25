@@ -43,3 +43,16 @@ fn test_exit_numbers_must_be_exact_at_review_and_execution() ! {
 		}
 	}
 }
+
+fn test_exit_rejects_unreviewable_operands_at_runtime_too() ! {
+	output := parse_json('{"text":"ready","amount":3}')!
+	fields := parse_json('{"text":{"type":"string"},"amount":{"type":"integer"}}')!.as_map()
+	for invalid in ['null', 'true', '{"op":"nonempty","field":"text","value":false}',
+		'{"op":"nonempty","field":"text","extra":"ignore"}',
+		'{"op":"equals","field":"text","value":"ready","unused":1}',
+		'{"op":"atLeast","field":"amount","threshold":2}'] {
+		node := parse_json('{"criteria":[' + invalid + ']}')!.as_map()
+		if _ := plan_exit(node, fields) { assert false, invalid }
+		if _ := workflow_exit(field(node, 'criteria'), output) { assert false, invalid }
+	}
+}

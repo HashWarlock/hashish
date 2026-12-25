@@ -1,6 +1,7 @@
 module broker
 
 import hashish.internal.catalog { load_catalog }
+import hashish.internal.contracts
 import hashish.internal.model { field, parse_json, sha, str_field }
 import json2
 import os
@@ -167,4 +168,68 @@ fn test_same_role_scope_distinguishes_revocation_and_explicit_empty() ! {
 	assert !base.same_role_scope(base.restrict([]))
 	assert !base.same_role_scope(base.restrict(base.skills.keys()))
 	assert base.same_role_scope(base)
+}
+
+fn test_access_target_requires_a_direct_owner_for_other_people() {
+	for flags in 0 .. 16 {
+		valid := (flags & 1) != 0
+		same := (flags & 2) != 0
+		listed := (flags & 4) != 0
+		workflow_only := (flags & 8) != 0
+		allowed, owner := contracts.access_target(valid, same, listed, workflow_only)
+		assert owner == ((flags & 12) == 4)
+		assert allowed == (valid && (same || owner))
+	}
+}
+
+fn test_owner_changes_cannot_delegate_exceptions_or_block_revocation() {
+	// Exercise all 256 assignments independently for each operation. The
+	// low four bits admit an owner, target and skill. Only a new grant
+	// needs the static role and both agent approvals in the next three.
+	for flags in 0 .. 256 {
+		owner := (flags & 1) != 0
+		different := (flags & 2) != 0
+		direct := (flags & 4) != 0
+		registered := (flags & 8) != 0
+		in_role := (flags & 16) != 0
+		owner_agent := (flags & 32) != 0
+		recipient_agent := (flags & 64) != 0
+		already_in_role := (flags & 128) != 0
+		for action in ['access.grant', 'access.revoke', 'access.show', 'grant', ''] {
+			valid, grant, revoke := contracts.owner_change(action, owner, different, direct,
+				registered, in_role, owner_agent, recipient_agent, already_in_role)
+			assert valid == (action in ['access.grant', 'access.revoke'] && (flags & 15) == 15)
+			assert grant == (action == 'access.grant' && flags == 127)
+			assert revoke == (action == 'access.revoke' && (flags & 15) == 15)
+		}
+	}
+}
+
+fn test_recheck_fences_every_change_to_the_principal_ceiling() ! {
+	for flags in 0 .. 8 {
+		assert contracts.rbac_same_scope((flags & 1) != 0, (flags & 2) != 0,
+			(flags & 4) != 0) == (flags in [4, 7])
+		assert contracts.rbac_recheck((flags & 1) != 0, (flags & 2) != 0,
+			(flags & 4) != 0) == (flags == 7)
+	}
+	example := load_catalog(os.join_path(@VMODROOT, 'examples', 'dispatch'))!
+	base := new_broker(example, rbac_policy(rbac_registry)!)!
+	mut scopes := [base]
+	for flags in 0 .. 16 {
+		mut names := []string{}
+		for i, name in ['read', 'find', 'brief', 'edit'] {
+			if (flags & (1 << i)) != 0 { names << name }
+		}
+		scopes << base.restrict(names)
+	}
+	// Compare every pair, including an unrestricted master and a master
+	// whose explicit role happens to grant all four registered aliases.
+	for i, before in scopes {
+		for j, after in scopes {
+			same := before.same_role_scope(after)
+			assert same == (i == j)
+			assert contracts.rbac_recheck(before.pin == after.pin, before.denied == after.denied,
+				same) == (i == j)
+		}
+	}
 }

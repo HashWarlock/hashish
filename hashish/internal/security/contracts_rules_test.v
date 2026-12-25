@@ -1,7 +1,7 @@
 module security
 
 import hashish.internal.contracts
-import hashish.internal.model { field, parse_json, str_field }
+import hashish.internal.model { digest, field, parse_json, str_field }
 import hashish.internal.telemetry { RunTrace, audit_report }
 import json2
 import os
@@ -31,6 +31,46 @@ fn test_only_an_unbroken_sequence_of_passes_can_complete() {
 	assert empty == -1 && !vacuous
 	last, finished := contracts.checks_advance(max_int, max_int - 1, max_int - 1, true)
 	assert last == max_int && finished
+}
+
+fn test_only_reviewed_slots_advance_and_finish_the_exact_manifest() {
+	for total in [1, 2, 128] {
+		for index in 0 .. total {
+			for properties in [2, 3] {
+				slot := contracts.reviewed_rule_slot(total, index, index, 'cap', true,
+					properties, true)
+				assert slot == index
+				next, complete := contracts.checks_advance(total, index, slot, true)
+				assert contracts.ruleset_complete(total, total, next, complete) == (index + 1 == total)
+			}
+			for invalid in [
+				contracts.reviewed_rule_slot(total, index, index, '', true, 2, true),
+				contracts.reviewed_rule_slot(total, index, index, 'cap', false, 2, true),
+				contracts.reviewed_rule_slot(total, index, index, 'cap', true, 2, false),
+				contracts.reviewed_rule_slot(total, index, index, 'cap', true, 1, true),
+				contracts.reviewed_rule_slot(total, index, index, 'cap', true, 4, true),
+				contracts.reviewed_rule_slot(total, index, index - 1, 'cap', true, 2, true),
+				contracts.reviewed_rule_slot(total, index, index + 1, 'cap', true, 2, true),
+				contracts.reviewed_rule_slot(total, -1, index, 'cap', true, 2, true),
+			] {
+				assert invalid == -1
+				failed, done := contracts.checks_advance(total, index, invalid, true)
+				assert failed == -1 && !done
+				assert !contracts.ruleset_complete(total, total, failed, true)
+			}
+		}
+		assert !contracts.ruleset_complete(total, total - 1, total, true)
+		assert !contracts.ruleset_complete(total, total, total - 1, true)
+		assert !contracts.ruleset_complete(total, total, total, false)
+	}
+	for total in [-1, 0, 129, max_int] {
+		assert contracts.reviewed_rule_slot(total, 0, 0, 'cap', true, 2, true) == -1
+		assert !contracts.ruleset_complete(total, total, total, true)
+	}
+	assert !contracts.ruleset_committed('', true, true)
+	assert !contracts.ruleset_committed('pinned', false, true)
+	assert !contracts.ruleset_committed('pinned', true, false)
+	assert contracts.ruleset_committed('pinned', true, true)
 }
 
 fn test_rule_pack_scope_and_measurement_boundaries() {
@@ -137,4 +177,79 @@ fn test_rule_enforcement_stops_at_first_denial_and_rejects_manifest_drift() ! {
 		}
 		assert false, 'An unreviewed list of passing checks was accepted'
 	}
+}
+
+fn test_enforcement_rejects_rewritten_manifests_before_recording_success() ! {
+	root := os.join_path(os.temp_dir(), 'hashish-commitment-' + rand.uuid_v4())
+	os.mkdir_all(root)!
+	defer { os.rmdir_all(root) or {} }
+	trace := RunTrace{root, 'commitment', 'anonymous'}
+	node := parse_json('{"id":"result","kind":"output","outcome":"released-record"}')!.as_map()
+	data := parse_json('{"page":"abc"}')!
+	name := 'inspect/result'
+	original := page_limit_agent([2])!
+	permissive := page_limit_agent([4])!
+	// Both the replacement manifest and its executable predicate agree, and the
+	// replacement digest is self-consistent. Only the compilation pin differs.
+	substitute := SecurityAgent{
+		...original
+		manifests: permissive.manifests
+		rules:     permissive.rules
+	}
+	mut stale := field(permissive.manifests, name).as_map().clone()
+	stale['rulesetDigest'] = original.commitments[name]
+	for changed in [substitute, SecurityAgent{
+		...substitute
+		manifests: {name: json2.Any(stale)}
+	}, SecurityAgent{
+		...permissive
+		commitments: map[string]string{}
+	}] {
+		changed.enforce('inspect', node, data, json2.null, [], [], trace) or {
+			assert err.msg() == 'Ruleset does not match the approved manifest'
+			continue
+		}
+		assert false, 'A changed ruleset was evaluated'
+	}
+	// Malformed dynamic entries must also fail if the digest itself matches.
+	for entry in [json2.Any(json2.null), parse_json('{"id":"department.cap-0","check":[]}')!] {
+		mut body := field(permissive.manifests, name).as_map().clone()
+		body.delete('rulesetDigest')
+		body['rules'] = [entry]
+		pin := digest(body)
+		body['rulesetDigest'] = pin
+		malformed := SecurityAgent{
+			...permissive
+			commitments: {name: pin}
+			manifests:   {name: json2.Any(body)}
+		}
+		malformed.enforce('inspect', node, data, json2.null, [], [], trace) or {
+			assert err.msg() == 'Invalid ruleset manifest'
+			continue
+		}
+		assert false, 'A non-object rule or check was accepted'
+	}
+	rule := permissive.rules[name][0]
+	mut detail := rule.detail.clone()
+	detail['id'] = ''
+	mut missing_id := field(permissive.manifests, name).as_map().clone()
+	missing_id.delete('rulesetDigest')
+	missing_id['rules'] = [json2.Any(detail)]
+	empty_pin := digest(missing_id)
+	missing_id['rulesetDigest'] = empty_pin
+	anonymous_rule := SecurityAgent{
+		...permissive
+		commitments: {name: empty_pin}
+		manifests:   {name: json2.Any(missing_id)}
+		rules:       {name: [SecurityRule{'', detail, rule.check}]}
+	}
+	mut rejection := ''
+	anonymous_rule.enforce('inspect', node, data, json2.null, [], [], trace) or {
+		rejection = err.msg()
+	}
+	assert rejection == 'Rule does not match the approved manifest'
+	permissive.enforce('inspect', node, data, json2.null, [], [], trace)!
+	events := field(audit_report(root, '', 'commitment', 10)!.as_map(), 'events').as_array()
+	assert events.len == 1
+	assert str_field(events[0].as_map(), 'outcome') == 'success'
 }

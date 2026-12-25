@@ -1,6 +1,23 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+# Default release runs ask the solver to recheck every query. Only opt in
+# to V's trusted exact-query cache when iterating locally.
+scope=full
+if [[ ${1:-} == --core ]]; then
+    scope=core
+    shift
+fi
+proof_cache=
+if [[ $# == 2 && $1 == --cache-dir && -n $2 && $2 != -* ]]; then
+    proof_cache=$2
+    shift 2
+fi
+if [[ $# != 0 ]]; then
+    echo "Usage: bash scripts/verify.sh [--core] [--cache-dir TRUSTED_DIRECTORY]" >&2
+    exit 2
+fi
+
 # Check every platform's source, including adapters excluded on this host.
 sources=()
 while IFS= read -r -d '' source; do
@@ -15,6 +32,9 @@ shopt -s dotglob
 # proved postcondition for each checked function, in addition to V's strict
 # exit status for skips, counterexamples, unknowns and solver failures.
 verify_module() {
+    if [[ -n $proof_cache ]]; then
+        set -- --cache-dir "$proof_cache" "$@"
+    fi
     .tools/v/v verify "$@" | awk '
     { print }
     /: proved postcondition of / {
@@ -35,6 +55,12 @@ verify_module() {
     }
 '
 }
+
+if [[ $scope == core ]]; then
+    echo "Focused proof run for access, broker, security rules and workflow execution"
+    verify_module hashish/internal/contracts/{access,broker,extensions,rbac,role_commands,rules,graph,messaging,routing,workflow}.v
+    exit 0
+fi
 
 verify_module hashish/internal/contracts/*.v
 verify_module examples/extensions/new-domain/routing/routing.v

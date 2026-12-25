@@ -103,7 +103,8 @@ fn plan_exit(node map[string]json2.Any, outputs map[string]json2.Any) ! {
 		key := str_field(criterion, 'field')
 		spec := outputs[key] or { return error('Unknown exit field') }
 		kind := str_field(spec.as_map(), 'type')
-		if !contracts.exit_type_allowed(op, kind, exit_operand_matches(field(criterion, 'value'), kind)) {
+		if !contracts.exit_criterion_valid(op, kind, criterion.len, 'value' in criterion,
+			exit_operand_matches(field(criterion, 'value'), kind)) {
 			return error('Invalid exit criterion for ' + key)
 		}
 	}

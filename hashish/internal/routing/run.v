@@ -5,6 +5,7 @@ import hashish.internal.model { field }
 import hashish.internal.schema { schema_type }
 import hashish.internal.security { outcome_integer, outcome_matches }
 import json2
+import math.bits as bitops
 
 fn (c Condition) matches(data map[string]json2.Any) !bool {
 	if c.key == '' { return true }
@@ -83,8 +84,9 @@ pub fn (mut r Run) accept(edge Edge, id string, agent string, skill string) ! {
 // success event is durable. A failed selection terminates the workflow.
 pub fn (mut r Run) record(id string, data json2.Any) !Edge {
 	bit := r.table.bits[id]
-	if bit == 0 || (bit & (r.completed | r.inactive)) != 0
-		|| (bit & r.table.targets & ~r.delivered) != 0 {
+	fresh, next := contracts.route_record(bit, r.table.all, r.table.targets, r.inactive,
+		r.delivered, r.completed)
+	if !fresh {
 		return error('Invalid routed workflow completion')
 	}
 	if group := r.table.groups[id] {
@@ -97,19 +99,36 @@ pub fn (mut r Run) record(id string, data json2.Any) !Edge {
 		r.selected |= selected
 		r.inactive |= inactive
 		r.chosen[edge.target] = edge
-		r.completed |= bit
+		r.completed = next
 		return edge
 	}
-	r.completed |= bit
+	r.completed = next
 	return Edge{}
 }
 
-pub fn (r Run) complete() bool {
+fn (r Run) groups_valid() bool {
 	for _, group in r.table.groups {
 		valid, inactive := contracts.route_partition(r.table.workers, group.targets,
 			r.selected & group.targets)
 		if !valid || inactive != (r.inactive & group.targets) { return false }
 	}
-	return contracts.route_complete(r.table.all, r.table.targets, r.selected, r.inactive,
-		r.delivered, r.completed)
+	return true
+}
+
+pub fn (r Run) receipt() contracts.RouteReceipt {
+	return contracts.RouteReceipt{
+		groups_valid: r.groups_valid()
+		recorded:     bitops.ones_count_32(r.completed)
+		planned:      r.table.all
+		workers:      r.table.workers
+		targets:      r.table.targets
+		selected:     r.selected
+		inactive:     r.inactive
+		delivered:    r.delivered
+		completed:    r.completed
+	}
+}
+
+pub fn (r Run) complete() bool {
+	return contracts.route_reviewed(r.receipt())
 }

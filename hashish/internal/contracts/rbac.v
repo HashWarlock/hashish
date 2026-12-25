@@ -23,3 +23,27 @@ pub fn rbac_owner_allowed(enabled bool, registered bool, workflow_only bool) boo
 {
 	return enabled && registered && !workflow_only
 }
+
+// Unrestricted legacy access differs from an explicit empty selection,
+// even if both brokers have identical alias maps.
+pub fn rbac_same_scope(limited bool, current_limited bool, same_aliases bool) bool
+	ensures
+		result == ((limited == current_limited) && same_aliases)
+		limited == current_limited || !result
+{
+	if limited != current_limited { return false }
+	return same_aliases
+}
+
+// The registry pin does not capture live grant changes. A grant write
+// must stay on the approved product. A workflow must retain exactly its
+// original role ceiling across delegated calls and final release.
+pub fn rbac_recheck(same_pin bool, same_directives bool, same_scope bool) bool
+	ensures
+		result == (same_pin && same_directives && same_scope)
+		!result || same_scope
+		same_directives || !result
+{
+	if !same_pin { return false }
+	return same_directives && same_scope
+}

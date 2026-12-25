@@ -64,5 +64,5 @@ pub fn (b Broker) restrict(names []string) Broker {
 // pin. An unrestricted broker differs from a restricted broker even if the
 // latter currently includes every registered skill.
 pub fn (b Broker) same_role_scope(other Broker) bool {
-	return b.limited == other.limited && b.selected == other.selected
+	return contracts.rbac_same_scope(b.limited, other.limited, b.selected == other.selected)
 }

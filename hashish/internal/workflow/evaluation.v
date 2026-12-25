@@ -55,7 +55,8 @@ fn workflow_passes(criterion map[string]json2.Any, value json2.Any) bool {
 		}
 	}
 	expected := field(criterion, 'value')
-	if !contracts.exit_type_allowed(op, kind, exit_operand_matches(expected, kind)) { return false }
+	if !contracts.exit_criterion_valid(op, kind, criterion.len, 'value' in criterion,
+		exit_operand_matches(expected, kind)) { return false }
 	if op == 'nonempty' { return outcome_matches(op, expected, value) }
 	if kind == 'integer' { return contracts.exit_integer_passes(op, value.i64(), expected.i64()) }
 	return render(value, .canonical) == render(expected, .canonical)
@@ -69,8 +70,9 @@ pub fn workflow_exit(criteria json2.Any, output json2.Any) !bool {
 	checks := criteria.as_array()
 	mut approved := 0
 	for i, test in checks {
+		if test !is map[string]json2.Any { return error('Invalid exit criterion') }
 		key := str_field(test.as_map(), 'field')
-		passed := key in fields && workflow_passes(test.as_map(), field(fields, key))
+		passed := key != '' && key in fields && workflow_passes(test.as_map(), field(fields, key))
 		next, complete := contracts.checks_advance(checks.len, approved, i, passed)
 		if next < 0 { return error('Exit criterion failed for ' + key) }
 		if complete { return true }

@@ -259,6 +259,9 @@ test('tablet chat is reachable by touch and keeps layout controls within the vie
   await showChat(p);
   for (const width of [701,768,820,900,1024,1080,1200]) {
     await p.setViewportSize({width,height:810});
+    // The viewport changes before the resize listener repositions chat.
+    // Measure after Chromium delivers resize for this frame.
+    await p.evaluate(()=>new Promise(done=>requestAnimationFrame(done)));
     for (const selector of ['.composer','.arrows','.pad-mode','.pad-resize','.chat-toggle','.log','.suggestions']) {
       const bounds=await p.locator(selector).boundingBox();
       assert.ok(bounds && bounds.x>=-1 && bounds.x+bounds.width<=width+1,selector+' at '+width+'px');
