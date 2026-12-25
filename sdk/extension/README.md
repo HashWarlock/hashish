@@ -35,7 +35,13 @@ Implement `fn cancel(request_id string) !`. The host sends only the original UUI
 
 An approved `ext.model-*` tool can return `extension.model_http_error(status)` after observing HTTP 400 through 599, or `extension.model_interrupted()` after a transport interruption. Never infer either result from provider text. Use an ordinary error for malformed data, unsupported content, redirects or failed validation.
 
-Call `extension.model_limit_candidate(status)` to decide whether to collect a complete error body. For supported UTF-8 media, use `extension.model_http_response(status, body)` after checking the framing and the 65,536-byte limit. Never pass an incomplete response. The SDK recognizes quota, billing, subscription and context limits. It adds `providerLimit` only when a limit suppresses an otherwise eligible retry. A retry suggestion cannot promote a permanent status. See the [local adapter](../../examples/extensions/local-model/provider.v) and the [Pi license](../../docs/vroom/PI-LICENSE).
+Call `extension.model_limit_candidate(status)` to decide whether to collect a complete error body. For supported UTF-8 media, use `extension.model_http_response(status, body)` after checking the framing, declared format and 65,536-byte limit. Never pass an incomplete response.
+
+- HTTP 400 and 413 qualify for context checks alongside 429, 500, 502, 503, 504, 520, 524 and 525. A recognized diagnostic such as `context_length_exceeded` sets `contextOverflow`. A bare 413 stays a generic error. This differs from Pi because a proxy can reject a request for unrelated size limits.
+- Billing, quota and subscription limits take priority. They set `providerLimit` on the eight otherwise retryable statuses. HTTP 400 and 413 remain status-only in this case. Throttling messages containing “rate limit” or “too many requests” also suppress overflow detection.
+- Each signal prevents a normal HTTP retry. Only a verified overflow can inform a separate context review. Neither flag grants permission to publish a summary or send another request. A retry suggestion cannot promote a permanent status.
+
+See the [local adapter](../../examples/extensions/local-model/provider.v) and the [Pi license](../../docs/vroom/PI-LICENSE).
 
 For a valid request, the SDK converts a typed error into one final protocol 1 frame. The process exits successfully when the frame is written. The host applies the approved policy. No frame contains the diagnostic, response body or headers.
 
@@ -48,10 +54,14 @@ For a valid request, the SDK converts a typed error into one final protocol 1 fr
 ```
 
 ```json
+{"protocol":1,"name":"ext.model-local","failure":{"contextOverflow":true,"httpStatus":400}}
+```
+
+```json
 {"protocol":1,"name":"ext.model-local","failure":{"interrupted":true}}
 ```
 
-Send no previews for error responses. An interrupted stream may already have sent provisional text before losing its connection. Ordinary errors, unsupported worker types and invalid requests continue to propagate as SDK errors.
+Use at most one flag with `httpStatus`. The host rejects false flags, duplicate fields, mixed signals, diagnostics and HTTP failures following a preview. An interrupted stream may already have sent provisional text before losing its connection. Ordinary errors, unsupported worker types and invalid requests continue to propagate as SDK errors.
 
 ## Propose a catalog read
 

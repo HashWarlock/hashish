@@ -9,7 +9,12 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 const oracle = JSON.parse(readFileSync('hashish/internal/durable/testdata/pi-retry.json','utf8'));
-const cases = [...oracle.limits, ...oracle.overflow];
+const cases = [
+  ...oracle.limits.map(row=>({...row,signal:'providerLimit'})),
+  ...oracle.overflow.map(row=>({...row,signal:'contextOverflow'}))
+];
+assert.equal(cases.length,100);
+assert.equal(oracle.overflow.filter(row=>row.limited).length,42);
 const requestId = 'd7f72a44-a6f0-4c0b-a7e8-ac25c182d0c6';
 const input = JSON.stringify({protocol:1, name:'ext.model-local', kind:'tool',
   input:{requestId,prompt:'Check the monthly schedule',context:{}}})+'\n';
@@ -39,6 +44,39 @@ const framing = [
   ['malformed chunk',head()+'Transfer-Encoding: chunked\r\n\r\nxx\r\n'+body+'\r\n0\r\n\r\n',null],
   ['denied retry hint',frame('503 Please retry your request.',400,'text/plain'),{httpStatus:400}],
   ['limit boundary',frame(body.padStart(65536,' ')),limited],
+];
+// Pi uses a raw 413 as a size signal. Vroom requires an explicit diagnostic
+// because a gateway's request-size error need not concern model context.
+const context = JSON.stringify({error:{code:'context_length_exceeded',message:'private-fixture'}});
+const both = JSON.stringify({error:{code:'insufficient_quota',message:'Prompt too long. private-fixture'}});
+const positive = {httpStatus:400,contextOverflow:true};
+const overflow = [
+  ['bad request with context code',frame(context,400),positive],
+  ['request size with context code',frame(context,413),{httpStatus:413,contextOverflow:true}],
+  ['problem document',frame(context,400,'application/problem+json; charset=UTF-8'),positive],
+  ['plain request size',frame('Request_too_large',413,'text/plain'),{httpStatus:413,contextOverflow:true}],
+  ['split overflow',head(400)+'Transfer-Encoding: chunked\r\n\r\n'+chunk(context.slice(0,24))+
+    chunk(context.slice(24))+'0\r\n\r\n',positive],
+  ['boundary',frame(context.padStart(65536,' '),400),positive],
+  ['plain bad request',frame('Invalid request',400,'text/plain'),{httpStatus:400}],
+  ['empty 413',frame('',413),{httpStatus:413}],
+  ['proxy size rejection',frame('Payload too large',413,'text/plain'),{httpStatus:413}],
+  ['quota first',frame(both,400),{httpStatus:400}],
+  ['quota on size rejection',frame(both,413),{httpStatus:413}],
+  ['quota on transient status',frame(both,429),limited],
+  ['billing on transient status',frame('Billing error. Prompt too long',503,'text/plain'),
+    {httpStatus:503,providerLimit:true}],
+  ['throttle',frame('Too many requests. Too many tokens',400,'text/plain'),{httpStatus:400}],
+  ['unrelated status',frame(context,403),{httpStatus:403}],
+  ['unsupported type',frame(context,400,'text/event-stream'),{httpStatus:400}],
+  ['unsupported encoding',frame(context,413,'application/json; charset=utf-16'),{httpStatus:413}],
+  ['untrusted flag',frame('{"contextOverflow":true,"httpStatus":413}',400),{httpStatus:400}],
+  ['short diagnostic',frame(context,413,undefined,context.length+1),null],
+  ['malformed diagnostic',frame(context.slice(0,-1),400),null],
+  ['ambiguous diagnostic',frame('{"error":"Prompt too long","err\\u006fr":"Other"}',400),null],
+  ['excessive length',frame(context,400,undefined,65537),null],
+  ['invalid UTF-8',Buffer.concat([Buffer.from(head(413,'text/plain')+
+    'Content-Length: 16\r\n\r\nPrompt too long'),Buffer.from([0xff])]),null]
 ];
 
 let response, calls, streaming;
@@ -90,15 +128,16 @@ try {
       '-d','local_model_port='+server.address().port,'-o',worker,'examples/extensions/local-model'],
       {timeout:180000,stdio:'inherit'});
     for (const row of framing) await run(worker,...row);
+    for (const row of overflow) await run(worker,...row);
     const ns = [];
-    for (const [index,{status,body,limited}] of cases.entries()) {
-      const expected = limited ? {httpStatus:status,providerLimit:true} : {httpStatus:status};
+    for (const [index,{status,body,limited,signal}] of cases.entries()) {
+      const expected = limited ? {httpStatus:status,[signal]:true} : {httpStatus:status};
       ns.push(await run(worker,mode+' case '+index,frame(body,status),expected));
     }
     assert.ok(ns.length>0 && ns.every(n=>Number.isSafeInteger(n) && n>0));
     const sorted = ns.toSorted((a,b)=>a-b);
     const rank = p => sorted[Math.ceil(p*ns.length)-1];
-    console.log('Vroom provider errors', JSON.stringify({mode,framing:framing.length,
+    console.log('Vroom provider errors', JSON.stringify({mode,framing:framing.length,overflow:overflow.length,
       samples:ns.length,p50Ns:rank(.50),p95Ns:rank(.95),p99Ns:rank(.99),ns}));
   }
 } finally {

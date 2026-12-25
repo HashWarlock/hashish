@@ -137,6 +137,7 @@ fn edit_task(root string, product string, snapshot chord.Snapshot, mut summary m
 	clear_sleep(mut task)
 	task.delete('waitingFor')
 	task.delete('readyRevision')
+	task.delete('resumePending')
 	task['status'] = 'aborted'
 	task['updatedAt'] = field(entry, 'at')
 	task['leaseUntil'] = i64(0)
@@ -177,6 +178,7 @@ enum Operation {
 	respond
 	fail
 	provider_error
+	overflow
 	deferred
 	interrupt
 }
@@ -259,7 +261,7 @@ fn checkpoint(root string, product string, actor string, id string, task_id stri
 			if !contracts.durable_settle(owner, status == 'running', matches, !expired) {
 				return error('Vroom task lease lost')
 			}
-			if operation in [.provider_error, .interrupt] {
+			if operation in [.provider_error, .interrupt, .overflow] {
 				if str_field(task, 'kind') != 'generation' {
 					return error('Wrong failure type for Vroom task')
 				}
@@ -284,6 +286,13 @@ fn checkpoint(root string, product string, actor string, id string, task_id stri
 				// Keep the final text on the immutable response entry.
 				if operation == .respond { metadata.delete('text') }
 				task['result'] = metadata
+			} else if operation == .overflow {
+				task['status'] = 'failed'
+				task['reason'] = 'context_overflow'
+				if 'preview' !in task && hooks.overflow_review(task)
+					&& overflow_chain(root, product, id, snapshot.revision + 1, task) {
+					task['overflowReview'] = true
+				}
 			} else if 'retryPolicy' in task && (operation != .fail || retryable) {
 				schedule_generation(mut task, now, retryable, operation == .interrupt)!
 			} else if contracts.durable_retry(retryable, attempt) {

@@ -43,7 +43,7 @@ An empty receipt has no message ordinal, copyable message reference, search text
 
 ## Reference and checks
 
-The [source comparison](../../scripts/vroom-completion-conformance.mjs) exercises the pinned Durable answer path with a synthetic transaction, no selected hooks and an empty inbox. Pi settles both successful stop reasons. Its AI helper separately reports possible overflow. Pi contributes an empty assistant entry to its conversation. Vroom keeps that outcome in the task log and omits it from text history. Automatic overflow recovery and other provider formats remain [open](parity.md).
+The [source comparison](../../scripts/vroom-completion-conformance.mjs) exercises the pinned Durable answer path with a synthetic transaction, no selected hooks and an empty inbox. Pi settles both successful stop reasons. Its AI helper separately reports possible overflow. Pi contributes an empty assistant entry to its conversation. Vroom keeps that outcome in the task log and omits it from text history. A successful usage warning cannot activate [recovery for rejected prompts](summaries.md#recover-a-rejected-prompt). Unattended recovery and additional formats remain [open](parity.md).
 
 ```sh
 node --disable-warning=ExperimentalWarning scripts/vroom-completion-conformance.mjs ../pi --check

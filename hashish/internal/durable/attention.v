@@ -24,12 +24,12 @@ fn update_attention(mut summary map[string]json2.Any, entry map[string]json2.Any
 	if final_answer(entry) {
 		summary['answerRevision'] = revision
 	}
-	if action in ['generate', 'queue', 'hold', 'release', 'submit', 'claim', 'abort', 'complete', 'respond', 'reset', 'fail'] {
+	if action in ['generate', 'queue', 'hold', 'release', 'submit', 'claim', 'abort', 'complete', 'respond', 'reset', 'fail', 'resume'] {
 		summary.delete('failureCode')
 	}
 	if action == 'fail' && str_field(entry, 'status') == 'failed' {
 		code := str_field(entry, 'reason')
-		summary['failureCode'] = if code in ['retry_limit', 'restart_limit', 'declined', 'interrupted', 'model_error', 'poll_limit', 'release_expired'] {
+		summary['failureCode'] = if code in ['retry_limit', 'restart_limit', 'declined', 'interrupted', 'model_error', 'context_overflow', 'poll_limit', 'release_expired'] {
 			code
 		} else {
 			'failed'

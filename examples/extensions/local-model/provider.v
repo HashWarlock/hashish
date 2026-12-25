@@ -1,22 +1,25 @@
 module main
 
+import encoding.utf8
 import io
+import json2
 import net
 import net.http
 import sdk.extension
 
 struct ProviderHead {
 mut:
-	head     []u8
-	ready    bool
-	status   int
-	expected int
+	head       []u8
+	ready      bool
+	status     int
+	expected   int
+	error_json bool
 }
 
 // net.http delivers the raw HTTP bytes before each decoded body fragment.
 // Check the headers before allowing any text to reach the host, even when
 // the first event arrives in the same read as the response status.
-fn response_headers(head string, streaming bool) !(int, int) {
+fn response_headers(head string, streaming bool) !(int, int, bool) {
 	lines := head.split('\r\n')
 	status := lines[0]
 	if status.len < 13 || status[..9] !in ['HTTP/1.1 ', 'HTTP/1.0 '] || status[12] != ` `
@@ -56,13 +59,13 @@ fn response_headers(head string, streaming bool) !(int, int) {
 			|| media[0] !in ['application/json', 'application/problem+json', 'text/plain'] {
 			return extension.model_http_error(code)
 		}
-		return code, size
+		return code, size, media[0] != 'text/plain'
 	}
 	expected := if streaming { 'text/event-stream' } else { 'application/json' }
 	if media[0] != expected || (streaming && !utf8_media) || !identity {
 		return error('Unsupported provider headers')
 	}
-	return code, size
+	return code, size, false
 }
 
 fn (mut s ProviderHead) accept(raw []u8, received u64, streaming bool) ! {
@@ -76,7 +79,7 @@ fn (mut s ProviderHead) accept(raw []u8, received u64, streaming bool) ! {
 		}
 		s.head << b
 		if s.head.len >= 4 && b == `\n` && s.head[s.head.len - 4..] == '\r\n\r\n'.bytes() {
-			s.status, s.expected = response_headers(s.head[..s.head.len - 4].bytestr(), streaming)!
+			s.status, s.expected, s.error_json = response_headers(s.head[..s.head.len - 4].bytestr(), streaming)!
 			s.ready = true
 			return
 		}
@@ -98,7 +101,20 @@ fn (s ProviderHead) validate(response http.Response) ! {
 		return error('Invalid provider response')
 	}
 	if s.status != 200 {
+		// A broken or ambiguous JSON document cannot establish an overflow.
+		// Check its structure here, then classify only the original body.
+		if s.error_json && response.body != '' {
+			validate_diagnostic(response.body) or { return error('Invalid provider diagnostic') }
+		}
 		return extension.model_http_response(s.status, response.body)
+	}
+}
+
+fn validate_diagnostic(body string) ! {
+	if !utf8.validate_str(body) { return error('Invalid diagnostic encoding') }
+	data := json2.decode[json2.Any](body, strict: true)!
+	if member_count(body)! != decoded_members(data, 0)! {
+		return error('Ambiguous diagnostic')
 	}
 }
 

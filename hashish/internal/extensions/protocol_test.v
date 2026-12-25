@@ -143,7 +143,7 @@ fn expect_model_failure(worker Manifest, stream ModelStream, detail string, stat
 		if err is ModelFailure {
 			assert err.interrupted == (status == 0)
 			assert err.http_status == status
-			assert !err.provider_limit
+			assert !err.provider_limit && !err.context_overflow
 		} else {
 			assert false, 'Missing typed model failure'
 		}
@@ -232,7 +232,8 @@ fn test_provider_limits_from_pinned_durable_classification() ! {
 	assert rows.len == 100
 	request := '{"protocol":1,"kind":"tool","name":"ext.model-local","input":{"prompt":"hello"}}'
 	mut suppressed := 0
-	for row in rows {
+	mut overflows := 0
+	for index, row in rows {
 		item := row.as_map()
 		code := field(item, 'status').int()
 		body := str_field(item, 'body')
@@ -249,17 +250,63 @@ fn test_provider_limits_from_pinned_durable_classification() ! {
 			if err is ModelFailure {
 				assert err.http_status == code && !err.interrupted
 				assert err.provider_limit == limited, body
+				assert err.context_overflow == (index >= 33 && limited), body
 				assert contracts.retry_http(code, err.provider_limit) == !limited
 				if err.provider_limit { suppressed++ }
+				if err.context_overflow { overflows++ }
 			} else {
 				assert false, 'Lost typed failure'
 			}
 		}
 	}
-	assert suppressed == 60
+	assert suppressed == 60 && overflows == 42
 	for code in 400 .. 600 {
-		assert extension.model_limit_candidate(code) == contracts.retry_http(code, false)
+		assert extension.model_limit_candidate(code) == (code in [400, 413] || contracts.retry_http(code, false))
 		assert !contracts.retry_http(code, true)
+	}
+}
+
+fn test_context_overflow_is_a_closed_pre_stream_failure_that_never_allows_http_retry() {
+	worker := retry_worker()
+	prefix := '{"protocol":1,"name":"ext.model-local","failure":{'
+	for code in 400 .. 600 {
+		frame := prefix + '"contextOverflow":true,"httpStatus":' + code.str() + '}}'
+		if code !in [400, 413] && !contracts.retry_http(code, false) {
+			expect_invalid_model_response(worker, frame)
+			continue
+		}
+		if _ := worker.finish_response(frame, ModelStream{}) {
+			assert false, 'An overflow became a successful result'
+		} else {
+			assert err.msg() == 'Model provider failed'
+			if err is ModelFailure {
+				assert err.http_status == code && !err.interrupted
+				assert err.context_overflow && err.provider_limit
+				assert !contracts.retry_http(code, err.provider_limit)
+			} else {
+				assert false, 'Missing typed context overflow'
+			}
+		}
+		for stream in [ModelStream{count: 1, model: 'local', text: 'Draft'}, ModelStream{fragment: '\x1e{'}] {
+			if _ := worker.finish_response(frame, stream) {
+				assert false
+			} else {
+				assert err !is ModelFailure && err.msg() == invalid_response
+			}
+		}
+		expect_invalid_model_response(Manifest{...worker, kind: 'connector'}, frame)
+	}
+	for fields in ['"contextOverflow":true', '"contextOverflow":true,"interrupted":true',
+		'"httpStatus":503,"contextOverflow":false', '"httpStatus":429,"contextOverflow":1',
+		'"httpStatus":400,"contextOverflow":"true"', '"httpStatus":413,"contextOverflow":null',
+		'"httpStatus":400.0,"contextOverflow":true', '"httpStatus":"413","contextOverflow":true',
+		'"httpStatus":503,"contextOverflow":true,"message":"private diagnostic"',
+		'"httpStatus":503,"contextOverflow":true,"providerLimit":true',
+		'"httpStatus":400,"contextOverflow":true,"interrupted":false',
+		'"httpStatus":400,"contextOverflow":false,"contextOverfl\\u006fw":true',
+		'"httpStatus":403,"httpStatus":429,"contextOverflow":true',
+		'"httpStatus":400,"providerLimit":true', '"httpStatus":413,"providerLimit":true'] {
+		expect_invalid_model_response(worker, prefix + fields + '}}')
 	}
 }
 

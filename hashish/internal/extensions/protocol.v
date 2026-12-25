@@ -45,12 +45,17 @@ fn model_failure(raw string, name string, reply map[string]json2.Any) IError {
 	status := field(detail, 'httpStatus')
 	code, invalid := schema.schema_integer(status)
 	if invalid != 0 || code < 400 || code > 599 { return error(invalid_response) }
-	limited := detail.len == 2
-	if limited && (field(detail, 'providerLimit') != json2.Any(true)
-		|| !contracts.retry_http(int(code), false)) {
+	if detail.len == 1 { return ModelFailure{http_status: int(code)} }
+	// Both typed limits veto ordinary retries. Only one exact field is
+	// allowed, so mixed signals cannot turn a quota into an overflow.
+	transient := contracts.retry_http(int(code), false)
+	overflow := field(detail, 'contextOverflow') == json2.Any(true)
+	if overflow {
+		if code !in [400, 413] && !transient { return error(invalid_response) }
+	} else if !transient || field(detail, 'providerLimit') != json2.Any(true) {
 		return error(invalid_response)
 	}
-	return ModelFailure{http_status: int(code), provider_limit: limited}
+	return ModelFailure{http_status: int(code), provider_limit: true, context_overflow: overflow}
 }
 
 // The closed output schema establishes the field types. Check the model

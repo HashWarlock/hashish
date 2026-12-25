@@ -28,6 +28,48 @@ In an idle room, **Review automatic summary** can appear when an immediate promp
 
 If the summary fails validation or still leaves too little room, neither the note nor the prompt appears in the room. A valid summary can count toward your [personal usage](usage-state.md#vroom-integration) even if it is too long to share. Try a shorter prompt or a manual review. If the answer fails **after** the shared update, the note and prompt remain in history.
 
+## Recover a rejected prompt
+
+If a provider reports that a request was too large, the original prompt stays in the room. **Context limit exceeded** stops the generation. A provider rejection never authorizes a summary or another call on its own.
+
+1. On the latest failed generation, choose **Review overflow recovery**. Only the original signed-in author can do this. The product needs a synchronous model with `allowAutoCompact` and the same approved policy, model and thinking settings.
+2. Read the earlier messages, any previous note, and **Original prompt · Already shared**. **Back to Vroom** closes the review without calling the provider.
+3. Choose **Summarize and resume** only if product readers may see the unedited summary. The summary and resumed request may both incur charges. The original question is excluded from the summary request and sent exactly once in the resumed request.
+4. The room saves the summary and reopens the original task together. The task keeps its attempt number and remaining retry budget. A second overflow stops that task. An unrelated edit or an earlier automatic summary for this turn prevents recovery.
+
+This option covers immediate text prompts without files, tools, scheduled release, follow-ups or a partial answer. It needs an idle room, a usable prefix of older messages, and a retained context that can fit the configured budget. If review is unavailable, use a shorter new prompt or [review the history manually](#review-in-the-map).
+
+### Recover from the CLI
+
+Run `hashish vroom show <id>` and check that the latest entry is a failed task with reason `context_overflow`. Its task must have `overflowReview: true`. Replace the example IDs and revision in `review.json` with the room ID, its current revision and the original task ID.
+
+```json
+{
+  "id": "fa472fbe-2e90-46b9-a37f-a30d6b2116e0",
+  "revision": 4,
+  "overflowTaskId": "18f9204d-3269-43ad-b8c2-ac3743ae1046"
+}
+```
+
+Run `hashish vroom context review.json` and check the selection and prior summary. The retention count already includes the existing question. For `resume.json`, use the same room, revision and original task ID. Copy the task's provider, prompt and any model and thinking fields exactly. Use a fresh request UUID and the returned plan hash. The placeholder hash below cannot authorize a real request.
+
+```json
+{
+  "id": "fa472fbe-2e90-46b9-a37f-a30d6b2116e0",
+  "revision": 4,
+  "requestId": "ba02cc75-b3e5-477a-afb3-61ce87d84164",
+  "provider": "local_reply",
+  "prompt": "Which parcels need review?",
+  "autoCompact": {
+    "overflowTaskId": "18f9204d-3269-43ad-b8c2-ac3743ae1046",
+    "hash": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+    "share": true
+  }
+}
+```
+
+Run `hashish vroom generate resume.json` to authorize publication. If the response is lost, reuse the identical file. The receipt contains the new request ID and original task ID. Without a supervisor, run `hashish vroom run <id> <taskId>` with that original task ID. See [recovery limits](compaction.md#provider-overflow) and [test results](quality.md#overflow-recovery).
+
 ## Review in the map
 
 1. Select a product and open an idle Vroom. Choose **Summarize context** beside **Build Vroom context**. You need context access, write access and the context preview feature enabled.
@@ -211,6 +253,6 @@ Leave room for system instructions, product evidence, tools, attachments and out
 - The [V planner](../../hashish/internal/durable/summary_plan.v) reads a fixed revision in pages of 100 messages. It uses [context ranges](context-range.md) and [compaction](compaction.md) to choose a contiguous prefix. The plan covers at most 100 new messages and fits 64 KiB of encoded JSON. The host adds any `draftProviders` after hashing the plan. Those offers are outside the plan size limit and digest. It scans the whole unsummarized suffix to estimate tokens, so time grows with that suffix. The estimate uses UTF-16 units divided by 3.5, rounded up per message. It is independent of provider billing. The target is 1 to 20,000 tokens.
 - Saving requires both `vroom.context` and `vroom.write`. The server reconstructs the plan, verifies its hash, checks that the prefix advances and leaves recent text, rechecks authorization and commits against the reviewed revision. The hash identifies an exact selection. It grants no permission. The note must be nonblank and fit 1,024 UTF-8 bytes.
 - Chord commits the note, boundary, integrity digest, receipt and history event together. A fork receives the note at the selected parent revision. Reset clears the active note while preserving historical views. An inconsistent marker or a boundary pointing into covered history fails the read.
-- Approved model turns use the packet from the recorded input revision. The note remains untrusted. It cannot authorize tools, substitute for evidence or modify the original entries. Automatic summary scheduling, background compaction and overflow recovery remain open.
+- Approved model turns use the packet from the recorded input revision. The note remains untrusted. It cannot authorize tools, substitute for evidence or modify the original entries. Background compaction and unattended recovery remain open.
 
 See the [signed-in review](../../test/integration/vroom-summary.mjs), [provider checks](../../test/integration/model-tools.mjs), [generation test](../../test/integration/generation.mjs) and [measurement procedure](quality.md#context-review).

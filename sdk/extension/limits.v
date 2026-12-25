@@ -6,6 +6,10 @@ import encoding.utf8
 // can matter. Standalone workers need no harness imports. Only the host
 // decides whether an attempt can be scheduled.
 pub fn model_limit_candidate(status int) bool {
+	return status in [400, 413] || retry_status(status)
+}
+
+fn retry_status(status int) bool {
 	return status in [429, 500, 502, 503, 504, 520, 524, 525]
 }
 
@@ -18,10 +22,13 @@ pub fn model_http_response(status int, body string) IError {
 	if body.len > max_bytes || !utf8.validate_str(body) {
 		return error('Invalid model error body')
 	}
-	// The reference uses case-insensitive ASCII patterns without Unicode
-	// folding. Keep non-ASCII letters intact at token boundaries.
+	// A quota or billing veto takes precedence even if the same diagnostic
+	// also mentions the context window. Never invite a summary for a quota.
 	text := body.to_lower_ascii()
-	return ModelFailure{ status: status, provider_limit: provider_limit(text) || provider_overflow(text) }
+	if provider_limit(text) {
+		return ModelFailure{status: status, provider_limit: retry_status(status)}
+	}
+	return ModelFailure{status: status, context_overflow: provider_overflow(text)}
 }
 
 // Pi 2411087, packages/ai/src/utils/retry.ts. See docs/vroom/PI-LICENSE.

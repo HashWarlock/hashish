@@ -323,6 +323,7 @@ fn test_known_interruptions_are_distinct_from_broken_frames() ! {
 	}
 	for invalid in ['', first_event + 'data: bad', first_event + 'data: {}\n\n',
 		first_event + 'data: {"httpStatus":503}\n\n', first_event + end_event,
+		first_event + 'data: {"httpStatus":400,"contextOverflow":true}\n\n',
 		complete_stream.replace('"stop"', '"content_filter"'), complete_stream.replace(usage_event, ''),
 		complete_stream.replace('11', '-1'), complete_stream + 'garbage'] {
 		run := fn [invalid] (_ Prompt) !Answer {
@@ -339,6 +340,8 @@ fn test_stream_checks_complete_chunked_error_without_forwarding_fragments() ! {
 		'{"error":{"type":"overloaded","message":"Monthly usage limit reached"}}',
 		first_event + 'quota exceeded',
 		'{"error":{"type":"overloaded","message":"Rate limit exceeded"}}',
+		'{"error":{"type":"context_length_exceeded","message":"private"}}',
+		'{"error":{"type":"context_length_exceeded","message":"quota exceeded"}}',
 	] {
 		run := fn [i, body] (_ Prompt) !Answer {
 			mut stream := CompletionStream{
@@ -357,8 +360,12 @@ fn test_stream_checks_complete_chunked_error_without_forwarding_fragments() ! {
 			return stream.finish()!
 		}
 		reply := extension.respond[Prompt, Answer](worker_request, .tool, provider, run)!
-		suffix := if i < 2 { ',"providerLimit":true' } else { '' }
-		assert reply == '{"protocol":1,"name":"' + provider + '","failure":{"httpStatus":503' + suffix + '}}'
+		fields := match i {
+			2 { '"httpStatus":503' }
+			3 { '"contextOverflow":true,"httpStatus":503' }
+			else { '"httpStatus":503,"providerLimit":true' }
+		}
+		assert reply == '{"protocol":1,"name":"' + provider + '","failure":{' + fields + '}}'
 	}
 }
 

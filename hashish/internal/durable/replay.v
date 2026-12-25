@@ -158,6 +158,9 @@ fn read_room(root string, product string, id string, with_provider bool) !json2.
 			mut task := stored_task(snapshot, task_id)!
 			public_task(mut task)!
 			// Only the worker lookup needs the original prompt budget for placement.
+			task.delete('resumeRequestId')
+			task.delete('resumePending')
+			task.delete('overflowInputRevision')
 			task.delete('toolCallLimit')
 			task.delete('allowToolSearch')
 			task.delete('toolSearchDigest')

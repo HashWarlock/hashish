@@ -190,6 +190,9 @@ pub fn (s Skill) input_schema() map[string]json2.Any {
 			'digest': json2.Any({'type': json2.Any('string'), 'minLength': 71, 'maxLength': 71})
 		})
 	}
+	if last == 'vroom.context' {
+		properties['overflowTaskId'] = text
+	}
 	if last == 'vroom.generate' {
 		properties['autoCompact'] = json2.Any({
 			'type': json2.Any('object')
@@ -198,6 +201,7 @@ pub fn (s Skill) input_schema() map[string]json2.Any {
 			'properties': json2.Any({
 				'hash': json2.Any({'type': json2.Any('string'), 'minLength': 71, 'maxLength': 71})
 				'share': json2.Any({'type': json2.Any('boolean')})
+				'overflowTaskId': text
 			})
 		})
 		properties['allowToolCalls'] = json2.Any({'type':json2.Any('boolean')})

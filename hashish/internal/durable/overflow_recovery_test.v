@@ -1,0 +1,228 @@
+module durable
+
+import hashish.internal.chord
+import hashish.internal.model { ModelFailure, digest, encode, field, sha, str_field }
+import json2
+import os
+import rand
+
+const recovery_actor = 'mapper@' + sha('reviewer')
+const recovery_prompt = 'Which parcel needs review?'
+const recovery_tail = 'Keep this last message intact.'
+
+fn recovery_signal() ModelFailure {
+	return ModelFailure{ http_status: 503, provider_limit: true, context_overflow: true }
+}
+
+fn recovery_gate() GenerationHooks {
+	return GenerationHooks{ overflow_review: fn (_ map[string]json2.Any) bool { return true } }
+}
+
+fn recovery_hooks() AutoSummary {
+	return AutoSummary{
+		allowed:        true
+		pin:            sha('reviewed')
+		context_window: 256
+		policy:         CompactionPolicy{true, 20, 6, 10}
+		retry:          {
+			'enabled':         json2.Any(true)
+			'maxRetries':      2
+			'baseDelayMs':     1
+			'maxAgentDelayMs': 8
+		}
+		guard:          fn () ! {}
+		packet:         fn (room map[string]json2.Any) !string { return digest(room) }
+		invoke:         fn (input map[string]json2.Any) !json2.Any {
+			assert !encode(input).contains(recovery_prompt)
+			assert !encode(input).contains(recovery_tail)
+			return {
+				'model':        json2.Any('local')
+				'text':         'Two parcels need review.'
+				'inputTokens':  50
+				'outputTokens': 6
+			}
+		}
+	}
+}
+
+fn recovery_no_call(_ map[string]json2.Any) !json2.Any {
+	assert false, 'Unexpected inference'
+	return error('Unexpected inference')
+}
+
+fn recovery_case(root string, previous_retry bool) !map[string]json2.Any {
+	hooks := recovery_hooks()
+	id := rand.uuid_v4()
+	apply(root, 'shop', recovery_actor, {
+		'id':        json2.Any(id)
+		'requestId': rand.uuid_v4()
+		'revision':  0
+		'action':    'create'
+		'title':     'Delivery'
+	})!
+	for i, text in ['Check the outgoing parcels.', 'Review a delivery.', recovery_tail] {
+		apply(root, 'shop', recovery_actor, {
+			'id':        json2.Any(id)
+			'requestId': rand.uuid_v4()
+			'revision':  1 + i
+			'action':    'message'
+			'message':   text
+		})!
+	}
+	job := rand.uuid_v4()
+	original := read_context_at(root, 'shop', id, 4, 32768)!
+	generate(root, 'shop', recovery_actor, {
+		'id':            json2.Any(id)
+		'requestId':     job
+		'revision':      4
+		'action':        'generate'
+		'prompt':        recovery_prompt
+		'provider':      'local_reply'
+		'policyDigest':  hooks.pin
+		'retryPolicy':   hooks.retry
+		'contextDigest': digest(original)
+	})!
+	mut claimed := claim(root, 'shop', recovery_actor, id, job)!.as_map()
+	if previous_retry {
+		waiting := model_failed(root, 'shop', recovery_actor, id, job, str_field(claimed, 'lease'), ModelFailure{ http_status: 503 })!.as_map()
+		deadline := field(field(waiting, 'retry').as_map(), 'at').i64()
+		claimed = checkpoint(root, 'shop', recovery_actor, id, job, .claim, '', {}, false, deadline)!.as_map()
+	}
+	failed := model_failed(root, 'shop', recovery_actor, id, job, str_field(claimed, 'lease'), recovery_signal(), recovery_gate())!.as_map()
+	assert str_field(failed, 'status') == 'failed' && 'retry' !in failed && 'overflowReview' in failed
+	assert pending(root, 'shop', recovery_actor, 10)!.len == 0
+	revision := if previous_retry { 9 } else { 7 }
+	plan := overflow_plan(root, 'shop', recovery_actor, id, revision, job, hooks)!.as_map()
+	assert field(plan, 'through').int() == 2 && field(plan, 'total').int() == 4
+	assert !encode(plan).contains(recovery_prompt)
+	return {
+		'id':          json2.Any(id)
+		'requestId':   rand.uuid_v4()
+		'revision':    revision
+		'provider':    'local_reply'
+		'prompt':      recovery_prompt
+		'autoCompact': json2.Any({
+			'hash':           field(plan, 'hash')
+			'share':          true
+			'overflowTaskId': job
+		})
+	}
+}
+
+fn test_overflow_continues_same_task_and_budget_after_interruption() ! {
+	root := os.join_path(os.temp_dir(), 'overflow-recovery-' + rand.uuid_v4())
+	defer { os.rmdir_all(root) or {} }
+	args := recovery_case(root, true)!
+	id := str_field(args, 'id')
+	job := str_field(field(args, 'autoCompact').as_map(), 'overflowTaskId')
+	hooks := recovery_hooks()
+	before := chord.read(root, 'shop', id)!
+	// Provider accepted, then authorization ceased before shared placement.
+	stopped := AutoSummary{
+		...hooks
+		packet: fn (room map[string]json2.Any) !string {
+			if 'contextSummary' in room { return error('Approval withdrawn') }
+			return digest(room)
+		}
+	}
+	if _ := auto_compact(root, 'shop', recovery_actor, args, stopped) {
+		assert false
+	}
+	assert chord.read(root, 'shop', id)! == before
+	restart := AutoSummary{ ...hooks, invoke: recovery_no_call }
+	receipt := auto_compact(root, 'shop', recovery_actor, args, restart)!
+	assert str_field(receipt.as_map(), 'taskId') == job
+	assert pending(root, 'shop', recovery_actor, 10)!.len == 1
+	room_task_graph(root, 'shop', id)!
+	task := claim(root, 'shop', recovery_actor, id, job)!.as_map()
+	assert field(task, 'attempt').int() == 2 && 'resumePending' !in task
+	assert str_field(task, 'resumeRequestId') == str_field(args, 'requestId')
+	input := resumed_context(root, 'shop', id, 10, task)!
+	assert digest(input) == str_field(task, 'contextDigest')
+	assert !encode(input).contains(recovery_prompt) && encode(input).contains(recovery_tail)
+	retry := model_failed(root, 'shop', recovery_actor, id, job, str_field(task, 'lease'), ModelFailure{ http_status: 503 })!.as_map()
+	assert field(retry, 'attempt').int() == 2 && 'retry' in retry
+	deadline := field(field(retry, 'retry').as_map(), 'at').i64()
+	last := checkpoint(root, 'shop', recovery_actor, id, job, .claim, '', {}, false, deadline)!.as_map()
+	assert field(last, 'attempt').int() == 3
+	exhausted := model_failed(root, 'shop', recovery_actor, id, job, str_field(last, 'lease'), ModelFailure{ http_status: 503 })!.as_map()
+	assert str_field(exhausted, 'status') == 'failed' && 'retry' !in exhausted
+	assert auto_compact(root, 'shop', recovery_actor, args, restart)! == receipt
+	assert field(usage(root, 'shop', sha('reviewer'))!.as_map(), 'responses').int() == 1
+}
+
+fn test_only_owner_can_resume_reviewed_overflow_and_only_once() ! {
+	root := os.join_path(os.temp_dir(), 'overflow-recovery-' + rand.uuid_v4())
+	defer { os.rmdir_all(root) or {} }
+	args := recovery_case(root, false)!
+	id := str_field(args, 'id')
+	job := str_field(field(args, 'autoCompact').as_map(), 'overflowTaskId')
+	hooks := recovery_hooks()
+	no_call := AutoSummary{ ...hooks, invoke: recovery_no_call }
+	other := 'mapper@' + sha('other user')
+	if _ := overflow_plan(root, 'shop', other, id, 7, job, no_call) {
+		assert false
+	}
+	if _ := auto_compact(root, 'shop', other, args, no_call) {
+		assert false
+	}
+	for key in ['provider', 'modelId', 'requestId', 'prompt', 'afterTaskId'] {
+		mut wrong := args.clone()
+		wrong[key] = if key == 'requestId' { job } else { 'changed' }
+		if _ := auto_compact(root, 'shop', recovery_actor, wrong, no_call) {
+			assert false
+		}
+	}
+	if _ := auto_compact(root, 'shop', recovery_actor, args, AutoSummary{ ...no_call, pin: sha('withdrawn') }) {
+		assert false
+	}
+	if _ := auto_compact(root, 'shop', recovery_actor, args, AutoSummary{ ...no_call, packet: fn (_ map[string]json2.Any) !string {
+		return sha('new catalog')
+	} }) {
+		assert false
+	}
+	ack := auto_compact(root, 'shop', recovery_actor, args, hooks)!
+	assert auto_compact(root, 'shop', recovery_actor, args, no_call)! == ack
+	claimed := claim(root, 'shop', recovery_actor, id, job)!.as_map()
+	failed := model_failed(root, 'shop', recovery_actor, id, job, str_field(claimed, 'lease'), recovery_signal(), recovery_gate())!.as_map()
+	assert 'overflowReview' !in failed && 'retry' !in failed
+	assert str_field(failed, 'reason') == 'context_overflow'
+	if _ := overflow_plan(root, 'shop', recovery_actor, id, 11, job, no_call) {
+		assert false
+	}
+	room := read(root, 'shop', id)!.as_map()
+	assert field(room, 'messageCount').int() == 4
+	assert field(room, 'tasks').as_array().len == 1
+	assert field(room, 'entries').as_array().filter(str_field(it.as_map(), 'message') == recovery_prompt).len == 1
+	assert field(room, 'entries').as_array().filter(str_field(it.as_map(), 'action') == 'compact').len == 1
+	assert auto_compact(root, 'shop', recovery_actor, args, no_call)! == ack
+}
+
+fn test_concurrent_edit_invalidates_approved_overflow_without_publishing() ! {
+	root := os.join_path(os.temp_dir(), 'overflow-recovery-' + rand.uuid_v4())
+	defer { os.rmdir_all(root) or {} }
+	args := recovery_case(root, false)!
+	id := str_field(args, 'id')
+	hooks := AutoSummary{
+		...recovery_hooks()
+		invoke: fn [root, id] (input map[string]json2.Any) !json2.Any {
+			apply(root, 'shop', recovery_actor, {
+				'id':        json2.Any(id)
+				'action':    'message'
+				'revision':  7
+				'requestId': rand.uuid_v4()
+				'message':   'A newer decision.'
+			})!
+			return recovery_hooks().invoke(input)
+		}
+	}
+	if _ := auto_compact(root, 'shop', recovery_actor, args, hooks) {
+		assert false
+	}
+	latest := read(root, 'shop', id)!.as_map()
+	assert field(latest, 'revision').int() == 8 && field(latest, 'activeTasks').int() == 0
+	assert 'compactedThrough' !in latest
+	if _ := auto_compact(root, 'shop', recovery_actor, args, AutoSummary{ ...hooks, invoke: recovery_no_call }) {
+		assert false
+	}
+}

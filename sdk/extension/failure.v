@@ -6,9 +6,10 @@ import json2
 // serialize a typed failure. No part of the response body crosses the pipe.
 struct ModelFailure {
 	Error
-	status         int
-	interrupted    bool
-	provider_limit bool
+	status           int
+	interrupted      bool
+	provider_limit   bool
+	context_overflow bool
 }
 
 fn (_ ModelFailure) msg() string {
@@ -87,12 +88,17 @@ struct FailureReply {
 
 fn failure_frame(name string, failure ModelFailure) !string {
 	mut fields := map[string]json2.Any{}
-	if failure.interrupted && failure.status == 0 && !failure.provider_limit {
+	if failure.interrupted && failure.status == 0 && !failure.provider_limit && !failure.context_overflow {
 		fields['interrupted'] = true
 	} else if !failure.interrupted && failure.status >= 400 && failure.status <= 599 {
 		fields['httpStatus'] = failure.status
-		if failure.provider_limit {
-			if !model_limit_candidate(failure.status) { return error('Invalid provider limit') }
+		if failure.context_overflow {
+			if failure.provider_limit || !model_limit_candidate(failure.status) {
+				return error('Invalid context overflow')
+			}
+			fields['contextOverflow'] = true
+		} else if failure.provider_limit {
+			if !retry_status(failure.status) { return error('Invalid provider limit') }
 			fields['providerLimit'] = true
 		}
 	} else {

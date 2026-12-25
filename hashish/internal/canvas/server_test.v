@@ -151,6 +151,7 @@ fn test_automatic_summary_requires_unambiguous_consent_before_dispatch() {
 	start := '{"tool":"vroom.generate","product":"dispatch","args":{'
 	for args in [
 		'"autoCompact":{"share":false,"share":true}',
+		'"autoCompact":{"overflowTaskId":"a","overflowTaskId":"b","share":true}',
 		r'"autoCompact":{"share":true,"sh\u0061re":false}',
 		r'"auto\u0043ompact":null,"autoCompact":{"share":true}',
 		'"autoCompact":{"share":true,"hash":"h","hash":"k"}',
@@ -161,6 +162,13 @@ fn test_automatic_summary_requires_unambiguous_consent_before_dispatch() {
 		assert send_body(post_headers, start + args + '}}').status_code == 403
 	}
 	assert send_body(post_headers, start + '"revision":3,"autoCompact":{"share":true}}}').status_code == 200
+}
+
+fn test_overflow_review_rejects_duplicate_task_and_rounded_revision() {
+	start := '{"tool":"vroom.context","product":"dispatch","args":{'
+	assert send_body(post_headers, start + '"overflowTaskId":"a","overflowTaskId":"b"}}').status_code == 403
+	assert send_body(post_headers, start + '"overflowTaskId":"a","revision":2e0}}').status_code == 403
+	assert send_body(post_headers, start + '"overflowTaskId":"a","revision":2}}').status_code == 200
 }
 
 fn test_body_and_framing_limits_and_private_errors() {

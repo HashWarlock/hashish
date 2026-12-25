@@ -2,11 +2,18 @@ module engine
 
 import hashish.internal.contracts
 import hashish.internal.durable
-import hashish.internal.model { str_field, valid_principal }
+import hashish.internal.model { field, str_field, valid_principal }
 import json2
 
 fn (h Harness) generation_hooks(host Host, id string) durable.GenerationHooks {
 	return durable.GenerationHooks{
+		overflow_review: fn [h, id] (task map[string]json2.Any) bool {
+			worker := h.broker.skills[str_field(task, 'provider')].worker
+			if !worker.allow_auto_compact || worker.max_polls != 0 { return false }
+			pressure := h.pressure(worker, id, field(task, 'inputRevision').int(), task) or { return false }
+			return pressure.through > pressure.previous_through
+				&& worker.compaction.keep + pressure.prompt_tokens <= 20000
+		}
 		authorize: fn [h, host, id] (task map[string]json2.Any) !bool {
 			provider := str_field(task, 'provider')
 			if !h.current_request(host, id, task)! { return false }

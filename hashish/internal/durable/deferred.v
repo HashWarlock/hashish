@@ -63,6 +63,12 @@ fn poll_at(task map[string]json2.Any, attempt int) !i64 {
 // never use that value to look up a provider job shared across rooms.
 // Mint a host ID once, inside the initial claim, and retain it on retry.
 fn start_attempt(mut task map[string]json2.Any, attempt int, now i64) ! {
+	// The resumed request completes the attempt that overflowed. A later
+	// transient error still consumes the original retry budget.
+	if 'resumePending' in task {
+		task.delete('resumePending')
+		return
+	}
 	polling := 'deferred' in task
 	retrying := 'retry' in task
 	next := contracts.generation_attempt(attempt, polling, retrying)
@@ -122,6 +128,7 @@ fn schedule_poll(mut task map[string]json2.Any, now i64, delay_ms int) ! {
 @[params]
 pub struct GenerationHooks {
 pub:
+	overflow_review fn (map[string]json2.Any) bool = fn (_ map[string]json2.Any) bool { return false }
 	authorize fn (map[string]json2.Any) !bool = fn (_ map[string]json2.Any) !bool { return true }
 	cancel fn (map[string]json2.Any) = fn (_ map[string]json2.Any) {}
 }

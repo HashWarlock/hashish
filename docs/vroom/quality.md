@@ -496,6 +496,26 @@ The [source-pinned comparison](../../scripts/vroom-deferred-conformance.mjs) cov
 
 [Raw nanoseconds](deferred-ns.json) include two V processes, pipe I/O and scheduling on a shared host. The requested two-second wait, authorization, durable storage and provider latency fall outside the timed window. Percentiles use the nearest rank. With 32 pairs, p99 is the slowest pair. The [process test](../../test/integration/deferred-worker.mjs) also checks three cancellation receipts and 90 malformed requests separately. See the [setup and reproduction guide](deferred.md#observe-and-verify).
 
+## Overflow recovery
+
+The [source comparison](../../scripts/vroom-overflow-recovery-conformance.mjs) drives the pinned Pi generation task through 18 scenarios and records [22 failed requests](../../hashish/internal/durable/testdata/pi-overflow-recovery.json). Seventeen report overflow and five are ordinary 503 responses. The [V comparison](../../hashish/internal/durable/overflow_recovery_conformance_test.v) tests [the verified routing and placement decisions](../../hashish/internal/contracts/overflow_recovery.v) against those observations.
+
+| Pi decision | Requests | Result |
+| --- | ---: | --- |
+| Wait for a summary | 11 | Eight placed summaries permit another request. A declined, failed or aborted child stops the turn. |
+| Wait for transient retry | 4 | Advance the attempt under the approved retry policy. |
+| Stop immediately | 7 | No additional request. Includes repeated overflow with another possible cut. |
+
+Pi runs the resumed provider request in this comparison. Vroom adds [fresh review](summaries.md#recover-a-rejected-prompt). The [V recovery tests](../../hashish/internal/durable/overflow_recovery_test.v) cover a lost receipt, interruption before publication, changed grants and context, concurrent edits, a second overflow and the remaining retry budget after a previous 503. The [signed-in test](../../test/integration/generation.mjs) exercises the local HTTP provider, actor and task binding, duplicate prevention, mobile review, usage and replay in a new CLI process. A real remote provider may apply different billing or token accounting.
+
+Each native CI target runs the following [benchmark](../../hashish/internal/durable/overflow_bench_test.v).
+
+```sh
+HASHISH_OVERFLOW_BENCH=1 .tools/v/v -cc gcc hashish/internal/durable/overflow_bench_test.v
+```
+
+The timer starts at confirmation after an overflow with four earlier messages and one question. Each run uses a fixed local summary of three messages, ten warmups and 100 measured pairs. Resume includes authorization callbacks, rebuilding the packet and committing the note and task together. Replay retrieves the receipt. The test checks the task identity, unchanged attempt, one recorded question and usage. It excludes network latency, interactive review and the final answer. The `Vroom overflow recovery batch` marker carries raw nanoseconds and nearest-rank percentiles.
+
 ## Scheduled model retries
 
 The [pinned comparison](../../scripts/vroom-retry-conformance.mjs) executes Pi’s Durable request, interruption and retry phases with a simulated clock. It covers every HTTP status from 400 through 599 and 52 timing cases. Of those, 32 schedule another attempt and 20 finish. Run `node scripts/vroom-retry-conformance.mjs /path/to/pi --check` with Node 24. The [V tests](../../hashish/internal/durable/retry_test.v) compare the classifier, timestamps, terminal reasons and next attempt against the [fixture](../../hashish/internal/durable/testdata/pi-retry.json). The comparison also passes the status and a synthetic JSON diagnostic to the pinned Durable classifier with automatic compaction disabled.
@@ -505,11 +525,11 @@ The [pinned comparison](../../scripts/vroom-retry-conformance.mjs) executes Pi�
 | Quotas, billing, subscriptions and similar wording | 33 | 18 | 15 |
 | Context size, throttles and similar wording | 67 | 42 | 25 |
 
-For example, a 429 with `insufficient_quota` ends the turn even alongside “too many requests”. A 429 with “too many tokens” alone indicates overflow. Adding “rate limit” preserves the transient response. The fixture also checks ASCII matching around non-ASCII letters, whitespace and line separators. The generator checks the two Pi classifiers separately and runs the scheduling branch. It exercises 27 applicable overflow patterns. A leading HTTP 413 is already terminal under the bare status policy.
+For example, a 429 with `insufficient_quota` ends the turn even alongside “too many requests”. A 429 with “too many tokens” alone indicates overflow. Adding “rate limit” preserves the transient response. The fixture also checks ASCII matching around non-ASCII letters, whitespace and line separators. The generator checks the two Pi classifiers separately and runs the scheduling branch. It exercises 27 applicable overflow patterns. Vroom requires an explicit context diagnostic even for HTTP 413. An empty or unrelated 413 stays terminal without offering review.
 
 The [worker and host test](../../hashish/internal/extensions/protocol_test.v) checks all 100 outcomes and compares the worker's candidate set to the [verified rule](../../hashish/internal/contracts/retry.v) for 200 statuses. The rule proves that a limit prevents a retry. Text recognition, network framing and SQLite are tested separately. This covers bounded, uncompressed UTF-8 response bodies. It excludes provider-specific SDK normalization, promotions based on text, delay headers, overflow inferred from successful usage and automatic compaction.
 
-Run `node test/integration/provider-errors.mjs` from the repository root using Node 24 and the pinned V compiler. The test builds the plain and streamed workers. Each mode runs 14 HTTP framing and media checks, then the 100 provider cases in fixture order. The loopback service receives one POST per process. Tests include an error split across chunks, a 65,536-byte boundary, malformed and incomplete replies, an empty body and a misleading retry hint on HTTP 400.
+Run `node test/integration/provider-errors.mjs` from the repository root using Node 24 and the pinned V compiler. The test builds the plain and streamed workers. Each mode runs 14 HTTP framing and media checks, 23 overflow controls, then the 100 provider cases in fixture order. The controls distinguish 400 and 413 context diagnostics from status alone, reject ambiguous JSON, preserve billing precedence and prevent ordinary retry after overflow. The loopback service receives one POST per process. Tests include an error split across chunks, a 65,536-byte boundary, malformed and incomplete replies, an empty body and a misleading retry hint on HTTP 400.
 
 The worker groups longer diagnostic patterns by words that every member of a group requires. For example, a body without `context` skips all context-window phrases. A keyword by itself cannot stop a retry. [Boundary checks](../../sdk/extension/overflow_test.v) exercise all groups in a single 65,536-byte body and check late matches and throttling exceptions.
 

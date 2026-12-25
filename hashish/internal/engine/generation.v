@@ -48,6 +48,10 @@ fn (h Harness) model_providers(actor string) []json2.Any {
 // that exact revision avoids duplicating the prompt or including later edits.
 // Catalog facts and reviewed discussion always come from the live product.
 fn (h Harness) model_context(host Host, id string, revision int, source map[string]json2.Any) !json2.Any {
+	if 'overflowInputRevision' in source {
+		cut := durable.resumed_context(h.root,h.broker.product_id,id,revision,source)!
+		return vroom.packet(h.view(host.actor,Graph{})!,cut.as_map(),32768)!
+	}
 	room := durable.read_context_at(h.root, h.broker.product_id, id, revision, 32768)!
 	if 'attachments' in source || 'includeTools' in source {
 		// A waiting turn advances to include its predecessor's answer.
@@ -223,8 +227,9 @@ fn (h Harness) run_generation(host Host, id string, task_id string, info map[str
 		polling := 'deferred' in task
 		request_id := if 'maxPolls' in task { str_field(task, 'providerRequestId') }
 			else if 'allowToolCalls' in task { str_field(task, 'toolRequestId') }
+			else if 'resumeRequestId' in task { str_field(task, 'resumeRequestId') }
 			else { task_id }
-		if 'attachments' in task || 'includeTools' in task || model_id != '' || 'maxPolls' in task || str_field(info, 'status') == 'sleeping' {
+		if 'attachments' in task || 'includeTools' in task || model_id != '' || 'maxPolls' in task || str_field(info, 'status') == 'sleeping' || 'resumeRequestId' in task {
 			h.verify_release(host, id, task) or {
 				phase.fail(false)!
 				return error('Generation worker authorization changed')

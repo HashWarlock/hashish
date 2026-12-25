@@ -831,8 +831,8 @@ test('Vroom metrics handle older hosts, empty phases and streams without saved p
 // The host chooses the boundary. A summary review only displays its covered
 // messages, even when the Vroom has older, inherited and retained messages.
 async function openSummary(t,{noCut = false,deny = false,badScope = false,mobile = true,
-    providers = [],draftProviders} = {}) {
-  const fixture = await openVroom(t,mobile,providers);
+    providers = [],draftProviders,worker} = {}) {
+  const fixture = await openVroom(t,mobile,providers,worker);
   const {page,room,product,add,btn,calls} = fixture;
   const previous = draftProviders ? 'Operations owns queue alerts.' : '<img src=x onerror=alert(1)> Prior decision';
   const covered = draftProviders ? 'Check delivery retries before the next release.' : '<script>alert(1)</script> ' + 'a'.repeat(360);
@@ -1576,6 +1576,270 @@ test('automatic summary reconciles lost or inconsistent receipts without a dupli
     assert.equal(calls.filter(c=>c.tool==='vroom.run').length,1);
     assert.equal(generate().length,1);
   }
+});
+
+async function openOverflow(t,{mobile=false,thinking=false,supervised=false}={}) {
+  const provider = {...modelProviders[1],allowAutoCompact:true,
+    compaction:{contextWindow:1200,reserveTokens:200,keepRecentTokens:10,backgroundTokens:200},
+    ...(thinking ? {modelIds:['review/queue'],thinkingLevels:{'review/queue':['low','high']}} : {})};
+  const worker = supervised ? ({id,action})=>action === 'release' ? {released:true} : workerState(id) : undefined;
+  const fixture = await openSummary(t,{providers:[provider],draftProviders:[],mobile,worker});
+  const {page,room,product,previous,covered,plan,add,calls,btn} = fixture;
+  const task = {id:randomUUID(),kind:'generation',actor:'mapper@'+product.user,status:'failed',
+    attempt:1,reason:'context_overflow',overflowReview:true,inputRevision:room.revision,provider:provider.name,
+    prompt:'Who owns the release review?',...(thinking ?
+      {modelId:'review/queue',thinkingLevel:'medium',runThinkingLevel:'high'} : {})};
+  room.tasks.push(task);
+  add(room,{action:'generate',taskId:task.id,provider:task.provider,message:task.prompt,requestId:task.id});
+  add(room,{action:'claim',taskId:task.id,status:'running'});
+  room.sessionStatus = 'failed';
+  room.failureCode = task.reason;
+  add(room,{action:'fail',taskId:task.id,status:'failed',reason:task.reason});
+  const {id,revision} = room, result = {};
+  const checks = [], generation = ()=>calls.filter(c=>c.tool==='vroom.generate');
+  const runs = ()=>calls.filter(c=>c.tool==='vroom.run');
+  await page.route(origin+'/api',async route=>{
+    const call = route.request().postDataJSON(), {tool,args} = call;
+    if (tool==='vroom.context' && 'overflowTaskId' in args) {
+      checks.push(call);
+      if (plan.wait) await plan.wait;
+      if (plan.deny) return route.fulfill({status:403,json:{error:'Private host diagnostic'}});
+      return route.fulfill({json:{id,product:product.id,revision,total:4,through:2,previousThrough:1,
+        keepRecentTokens:18,hash:digest('b'),previousSummary:previous,estimatedTokens:41,retainedTokens:19,
+        entries:[{id:2,sourceId:id,revision:4,role:'user',message:covered}],...plan.change}});
+    }
+    if (tool!=='vroom.generate' || !args.autoCompact?.overflowTaskId) return route.fallback();
+    calls.push(call);
+    if (result.lostBefore) return route.abort();
+    if (result.deny) return route.fulfill({status:403,json:{error:'Private model diagnostic'}});
+    room.compactedThrough = 2;
+    add(room,{action:'compact',requestId:randomUUID(),automatic:true,message:'Operations owns release alerts.'});
+    task.status = 'pending';
+    delete task.reason;
+    delete task.overflowReview;
+    room.sessionStatus = 'working';
+    delete room.failureCode;
+    add(room,{action:'resume',requestId:args.requestId,taskId:task.id});
+    if (result.lostAfter) return route.abort();
+    return route.fulfill({json:{id,product:product.id,action:'generate',requestId:args.requestId,
+      taskId:task.id,revision:room.revision,...result.change}});
+  });
+  const review = btn('Review overflow recovery'), approve = btn('Summarize and resume'), back = btn('Back to Vroom');
+  const panel = page.locator('.auto-summary');
+  await btn('Refresh').click();
+  await review.waitFor();
+  const preview = async ()=>{ await review.click(); await approve.waitFor() };
+  return {...fixture,task,provider,checks,generation,runs,result,review,approve,back,panel,preview,revision};
+}
+
+test('phone overflow recovery reviews the exact text, resumes once and preserves both composers',async t=>{
+  const {page,btn,room,task,review,approve,back,panel,checks,previous,covered,retained,revision,
+    generation,runs,writes,previews} = await openOverflow(t,{mobile:true});
+  await page.locator('.room-task').getByText(/Context limit exceeded/).waitFor();
+  await page.locator('.room-event').getByText('Context limit exceeded').waitFor();
+  const message = page.locator('#vroom-message'), prompt = page.locator('#vroom-prompt');
+  await message.fill('Separate message');
+  await btn('Ask model').tap();
+  await prompt.fill('Unrelated new question');
+  await btn('Close dialog').tap();
+  await review.tap();
+  await approve.waitFor();
+  assert.deepEqual(await panel.locator('.body').allTextContents(),[previous,covered,task.prompt]);
+  assert.ok(!(await panel.textContent()).includes(retained));
+  await panel.getByText('Original prompt · Already shared').waitFor();
+  await panel.getByText(/Two model calls may be billed.*without your edits/).waitFor();
+  await panel.getByText(task.provider).waitFor();
+  assert.ok(await panel.evaluate(el=>el.scrollWidth<=el.clientWidth && el.closest('dialog').scrollWidth<=el.closest('dialog').clientWidth));
+  const check = {tool:'vroom.context',product:room.product,args:{id:room.id,revision,overflowTaskId:task.id}};
+  assert.deepEqual(checks,[check]);
+  assert.deepEqual([generation(),runs(),writes(),previews],[[],[],[],[]]);
+  await wakeCapture(page,'Phone-overflow-recovery');
+  const detached = await approve.elementHandle();
+  await back.tap();
+  await detached.evaluate(b=>b.click());
+  assert.deepEqual(generation(),[]);
+  await review.tap();
+  await approve.tap();
+  await page.locator('.room-response').waitFor();
+  assert.deepEqual(checks,[check,check,check]);
+  const requestId = generation()[0].args.requestId;
+  assert.match(requestId,/^[a-f0-9-]{36}$/);
+  assert.notEqual(requestId,task.id);
+  assert.deepEqual(generation().map(c=>c.args),[{id:room.id,revision,provider:task.provider,prompt:task.prompt,
+    requestId,autoCompact:{hash:digest('b'),share:true,overflowTaskId:task.id}}]);
+  assert.deepEqual(runs().map(c=>c.args),[{id:room.id,taskId:task.id}]);
+  assert.deepEqual(room.entries.slice(-3).map(e=>e.action),['compact','resume','respond']);
+  assert.equal(room.tasks.length,1);
+  assert.equal(room.entries.filter(e=>e.message===task.prompt).length,1);
+  await page.getByText('Resumed generation after context review').waitFor();
+  assert.equal(await review.count(),0);
+  assert.equal(await message.inputValue(),'Separate message');
+  await btn('Ask model').tap();
+  assert.equal(await prompt.inputValue(),'Unrelated new question');
+});
+
+test('overflow recovery binds the original approved model and both thinking levels on double click',async t=>{
+  const {page,task,panel,preview,approve,generation,runs} = await openOverflow(t,{thinking:true});
+  await preview();
+  await panel.getByText(/worker.operations \/ review\/queue.*requested medium.*effective high/).waitFor();
+  await approve.evaluate(b=>{b.click();b.click()});
+  await page.locator('.room-response').waitFor();
+  assert.equal(generation().length,1);
+  const {modelId,thinkingLevel,runThinkingLevel} = generation()[0].args;
+  assert.deepEqual([modelId,thinkingLevel,runThinkingLevel],[task.modelId,task.thinkingLevel,task.runThinkingLevel]);
+  assert.equal(runs().length,1);
+});
+
+test('overflow recovery requires the last failure, direct turn, ownership, idle room and live provider',async t=>{
+  const {page,review,checks,generation} = await openOverflow(t,{thinking:true});
+  for (const change of [
+    {task:{actor:'other'}},{task:{status:'pending'}},{task:{overflowReview:false}},{task:{reason:'model_error'}},
+    {task:{runThinkingLevel:'low'}},{task:{includeTools:true}},{task:{attachments:[]}},{task:{afterTaskId:randomUUID()}},
+    {task:{maxPolls:2}},{task:{overflowInputRevision:1}},{task:{resumeRequestId:randomUUID()}},
+    {room:{activeTasks:1}},{room:{archived:true}},{last:{taskId:randomUUID()}},{last:{action:'rename'}},
+    {original:{message:'Changed'}},{original:{requestId:randomUUID()}},{original:{inherited:true}},{original:{wake:'time'}},
+    {provider:{allowAutoCompact:false}},{provider:{compaction:null}},{provider:{modelIds:['another']}},
+    {deny:'vroom.run'},{deny:'vroom.generate'},{deny:'vroom.context'},{deny:'vroom.write'},
+  ]) {
+    const shown = await page.evaluate(change=>{
+      const p = product, r = vrooms.current;
+      const room = structuredClone(r), original = room.entries.find(e=>e.action==='generate');
+      Object.assign(room.tasks[0],change.task);
+      Object.assign(room,change.room);
+      Object.assign(room.entries.at(-1),change.last);
+      Object.assign(original,change.original);
+      product = structuredClone(p);
+      Object.assign(product.providers[0],change.provider);
+      if (change.deny) product.permissions = product.permissions.filter(name=>name!==change.deny);
+      try { return vrooms.checks(room,true).textContent.includes('Review overflow recovery') }
+      finally { product = p }
+    },change);
+    assert.equal(shown,false,JSON.stringify(change));
+  }
+  assert.ok(await review.isVisible());
+  assert.deepEqual([checks,generation()],[[],[]]);
+});
+
+test('overflow recovery rejects invalid plans and any cut covering the prompt or its retained predecessor',async t=>{
+  const {page,room,task,plan,review,approve,checks,generation,covered,retained} = await openOverflow(t);
+  const entries = [{id:2,sourceId:room.id,revision:4,role:'user',message:covered},
+    {id:3,sourceId:room.id,revision:5,role:'user',message:retained}];
+  for (const change of [{hash:'invalid'},{revision:1},{product:'other'},{id:randomUUID()},{previousThrough:0},
+    {previousSummary:'Changed'},{total:3},{keepRecentTokens:10},{draftProviders:[]},{entries:[]},
+    {entries:[{...entries[0],message:'Changed'}]},{entries,through:3},
+    {entries:[...entries,{id:4,sourceId:room.id,revision:6,role:'user',message:task.prompt}],through:4}]) {
+    plan.change = change;
+    const before = checks.length;
+    await review.click();
+    await page.locator('dialog[open]').waitFor({state:'detached'});
+    await review.waitFor();
+    assert.equal(checks.length,before+1);
+    assert.equal(await approve.count(),0);
+  }
+  assert.deepEqual(generation(),[]);
+});
+
+test('overflow recovery rechecks the prompt, plan, provider and grants before dispatch',async t=>{
+  const {page,preview,approve,plan,provider,room,task,product,generation,runs} = await openOverflow(t);
+  const unavailable = async ()=>{
+    await approve.click();
+    await page.locator('dialog[open]').waitFor({state:'detached'});
+    await page.getByText(/Recovery unavailable/).waitFor();
+    assert.deepEqual([generation(),runs()],[[],[]]);
+  };
+  await preview();
+  plan.change = {hash:digest('c')};
+  await unavailable();
+  plan.change = null;
+  await preview();
+  plan.deny = true;
+  await unavailable();
+  assert.ok(!(await page.locator('body').textContent()).includes('Private host diagnostic'));
+  plan.deny = false;
+  await preview();
+  task.prompt = room.entries.find(e=>e.action==='generate').message = 'Edited elsewhere';
+  await unavailable();
+  await preview();
+  provider.compaction.reserveTokens++;
+  await unavailable();
+  await preview();
+  product.permissions = product.permissions.filter(k=>k!=='vroom.context');
+  await unavailable();
+});
+
+test('overflow recovery ignores late plan replies and cancelled final checks',async t=>{
+  const {page,btn,review,approve,back,plan,preview,generation,runs} = await openOverflow(t);
+  for (const confirm of [false,true]) {
+    if (confirm) await preview();
+    const gate = Promise.withResolvers();
+    plan.wait = gate.promise;
+    const read = page.waitForRequest(r=>r.method()==='POST' && r.postDataJSON().args.overflowTaskId);
+    try {
+      await (confirm ? approve : review).click();
+      await read;
+      await (confirm ? back : btn('Close dialog')).click();
+    } finally { gate.resolve() }
+    plan.wait = null;
+    await review.waitFor();
+  }
+  await btn('Ask model').click();
+  await page.locator('#vroom-prompt').waitFor();
+  assert.deepEqual([generation(),runs()],[[],[]]);
+});
+
+test('overflow recovery retries the identical reviewed request after an ambiguous failure',async t=>{
+  const {page,preview,approve,plan,generation,runs,result} = await openOverflow(t);
+  result.lostBefore = true;
+  for (const attempt of [1,2]) {
+    await preview();
+    assert.equal(generation().length,attempt-1);
+    await approve.click();
+    await approve.waitFor({state:'detached'});
+    await page.getByText(/Recovery could not be confirmed/).waitFor();
+    assert.equal(generation().length,attempt);
+    assert.deepEqual(runs(),[]);
+  }
+  assert.deepEqual(generation()[0],generation()[1]);
+  result.lostBefore = false;
+  plan.change = {hash:digest('d')};
+  await preview();
+  await approve.click();
+  await page.locator('.room-response').waitFor();
+  assert.notEqual(generation()[2].args.requestId,generation()[0].args.requestId);
+  assert.equal(runs().length,1);
+});
+
+test('overflow recovery reconciles a lost or mismatched receipt without running another task',async t=>{
+  const {page,btn,preview,approve,review,result,generation,runs,task} = await openOverflow(t);
+  result.deny = true;
+  await preview();
+  await approve.click();
+  await page.getByText(/Recovery could not be confirmed/).waitFor();
+  assert.ok(!(await page.locator('body').textContent()).includes('Private model diagnostic'));
+  result.deny = false;
+  result.change = {taskId:randomUUID()};
+  await preview();
+  await approve.click();
+  await btn('Resume generation').waitFor();
+  assert.equal(await review.count(),0);
+  assert.deepEqual(runs(),[]);
+  assert.equal(generation().length,2);
+  await btn('Resume generation').click();
+  await page.locator('.room-response').waitFor();
+  assert.deepEqual(runs().map(c=>c.args.taskId),[task.id]);
+});
+
+test('supervised overflow recovery leaves the resumed turn to the worker after transport loss',async t=>{
+  const {btn,preview,approve,review,result,generation,runs,task} = await openOverflow(t,{supervised:true});
+  result.lostAfter = true;
+  await preview();
+  await approve.click();
+  await btn('Abort generation').waitFor();
+  assert.equal(await btn('Resume generation').count(),0);
+  assert.equal(await review.count(),0);
+  assert.equal(task.status,'pending');
+  assert.deepEqual(runs(),[]);
+  assert.equal(generation().length,1);
 });
 
 async function openSummaryDraft(t,{mobile = false,plain = false,draftRetry} = {}) {

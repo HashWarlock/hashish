@@ -139,6 +139,12 @@ A worker that cannot return a reply can end its output with one of these protoco
 {"protocol":1,"name":"ext.model-local","failure":{"interrupted":true}}
 ```
 
+```json
+{"protocol":1,"name":"ext.model-local","failure":{"httpStatus":400,"contextOverflow":true}}
+```
+
+A complete diagnostic identifying an oversized context can set `contextOverflow: true` on 400, 413 or an otherwise retryable status. The worker must omit `providerLimit` in this frame. Billing and quota signals take precedence. Without positive evidence, even a 413 is insufficient. The host suppresses status-based retries and can offer [a separate review](vroom/summaries.md#recover-a-rejected-prompt). The typed signal cannot grant access or trigger a model call.
+
 Report a status from 400 through 599 only before sending any increments. Use `providerLimit` only with a status eligible for retry, and only with the boolean value `true`. The flag suppresses a retry for a quota, billing or context limit. It cannot enable one. The host rejects extra fields, duplicate keys and any combination of an interruption with a status or a limit. Existing workers can still send just a status.
 
 Upgrade the host before the worker. Rebuild and approve the new worker digest. Earlier hosts reject the new two-field failure record. The flag crosses the worker pipe and stays out of task history and telemetry.

@@ -1,9 +1,9 @@
 module extension
 
 // Pi 2411087, packages/ai/src/utils/overflow.ts. See docs/vroom/PI-LICENSE.
-// The caller supplies the lowercase body of an otherwise retryable HTTP
-// error. The status prefix in Pi excludes the anchored 400/413 and Bedrock
-// cases here. Successful responses and usage estimates never enter this path.
+// The caller supplies only a complete ASCII-lowercased diagnostic. Unlike
+// Pi, require positive evidence even on 413. A proxy's body-size rejection
+// alone must never suggest sharing conversation history with a model.
 import encoding.utf8
 
 // Exclude throttling first. Group the longer checks by required text.

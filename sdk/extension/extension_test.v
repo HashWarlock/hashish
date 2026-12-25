@@ -136,7 +136,7 @@ fn test_only_bounded_provider_limits_can_suppress_http_retries() ! {
 	name := 'ext.model-local'
 	frame := request_body.replace('ext.repeat', name)
 	prefix := '{"protocol":1,"name":"ext.model-local","failure":{"httpStatus":'
-	for text in ['quota exceeded', 'OuT Of BuDgEt', '📦 BILLING error', 'request_too_largeK',
+	for text in ['quota exceeded', 'OuT Of BuDgEt', '📦 BILLING error', 'request_too_largeK quota exceeded',
 		'{"code":13080,"nested":{"code" :\t"1308"}}', 'x'.repeat(max_bytes - 7) + 'billing',
 		'{"code":1},'.repeat(5400) + '{"CODE"\r\n : 1308}',
 		"reached today's quota limit", 'reached your monthly 📦 allowance'] {
@@ -169,7 +169,59 @@ fn test_only_bounded_provider_limits_can_suppress_http_retries() ! {
 		}
 	}
 	for failure in [ModelFailure{status: 403, provider_limit: true},
+		ModelFailure{status: 400, provider_limit: true},
+		ModelFailure{status: 413, provider_limit: true},
 		ModelFailure{interrupted: true, provider_limit: true}] {
+		if _ := failure_frame(name, failure) { assert false }
+	}
+}
+
+fn test_context_overflow_requires_a_verified_diagnostic_and_never_discloses_it() ! {
+	name := 'ext.model-local'
+	frame := request_body.replace('ext.repeat', name)
+	prefix := '{"protocol":1,"name":"ext.model-local","failure":{"httpStatus":'
+	overflow := '{"protocol":1,"name":"ext.model-local","failure":{"contextOverflow":true,"httpStatus":'
+	for code in [400, 413, 429, 500, 502, 503, 504, 520, 524, 525] {
+		for text in ['PROMPT TOO LONG. private detail', 'request_too_largeK',
+			'{"error":{"code":"context_length_exceeded","message":"private"}}',
+			'x'.repeat(max_bytes - 15) + 'too many tokens'] {
+			handler := fn [text, code] (_ Request) !Result {
+				return model_http_response(code, text)
+			}
+			reply := respond[Request, Result](frame, .tool, name, handler)!
+			assert reply == overflow + code.str() + '}}'
+		}
+		for text in ['', 'Invalid request', 'Too many requests. Too many tokens',
+			'{"contextOverflow":true,"httpStatus":413}', 'rate limit: prompt too long'] {
+			handler := fn [text, code] (_ Request) !Result {
+				return model_http_response(code, text)
+			}
+			assert respond[Request, Result](frame, .tool, name, handler)! == prefix + code.str() + '}}'
+		}
+		for text in ['Prompt too long. Billing error', 'quota exceeded: context_length_exceeded',
+			'{"code":"insufficient_quota","message":"Too many tokens"}'] {
+			handler := fn [text, code] (_ Request) !Result {
+				return model_http_response(code, text)
+			}
+			suffix := if code in [400, 413] { '}}' } else { ',"providerLimit":true}}' }
+			assert respond[Request, Result](frame, .tool, name, handler)! == prefix + code.str() + suffix
+		}
+		for text in ['\xff prompt too long', 'prompt too long' + 'x'.repeat(max_bytes)] {
+			handler := fn [text, code] (_ Request) !Result {
+				return model_http_response(code, text)
+			}
+			if _ := respond[Request, Result](frame, .tool, name, handler) { assert false }
+		}
+	}
+	for code in [401, 403, 404, 408, 422, 501, 529, 599] {
+		handler := fn [code] (_ Request) !Result {
+			return model_http_response(code, 'prompt too long')
+		}
+		assert respond[Request, Result](frame, .tool, name, handler)! == prefix + code.str() + '}}'
+	}
+	for failure in [ModelFailure{status: 403, context_overflow: true},
+		ModelFailure{status: 503, context_overflow: true, provider_limit: true},
+		ModelFailure{interrupted: true, context_overflow: true}] {
 		if _ := failure_frame(name, failure) { assert false }
 	}
 }

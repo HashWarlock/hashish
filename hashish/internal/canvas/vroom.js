@@ -43,6 +43,7 @@ function applyRead(row,receipt,poll) {
   row.sessionStatus=sessionStates[code];
 }
 const sessionFailures = new Map([['model_error','Model request failed'],['declined','Request declined'],
+  ['context_overflow','Context limit exceeded'],
   ['interrupted','Generation interrupted'],['retry_limit','Retry limit reached'],['restart_limit','Restart limit reached'],
   ['poll_limit','Reply check limit reached'],['release_expired','Release deadline passed']]);
 function sessionMark(room) {
@@ -885,6 +886,7 @@ function generationIssue(task) {
     case 'predecessor_withdrawn': return 'Follow-up withdrawn';
     case 'release_expired': return 'Release deadline passed';
     case 'model_error': return 'Model request failed';
+    case 'context_overflow': return 'Context limit exceeded';
     case 'interrupted': return 'Generation interrupted';
     case 'declined': return 'Generation declined';
     case 'retry_limit': return 'Retry limit reached';
@@ -943,16 +945,22 @@ function validPressure(value,room,provider,policy) {
 }
 
 const summaryModel = value => typeof value === 'string' && /^[a-zA-Z0-9][a-zA-Z0-9_./:@-]{0,127}$/.test(value);
+function validSummaryCut({entries,previousThrough,through,total,hash,previousSummary}) {
+  return typeof hash === 'string' && /^sha256:[0-9a-f]{64}$/.test(hash) &&
+    Number.isSafeInteger(previousThrough) && previousThrough >= 0 && Number.isSafeInteger(total) &&
+    Array.isArray(entries) && entries.length > 0 && entries.length <= 100 &&
+    through === previousThrough + entries.length && through < total &&
+    typeof previousSummary === 'string' && !!previousThrough === !!previousSummary &&
+    entries.every((e,i)=>e?.id === previousThrough+i+1 && typeof e.message === 'string' && e.message.trim() &&
+      ['user','assistant'].includes(e.role) && Number.isSafeInteger(e.revision) && e.revision > 0);
+}
 function summaryChoices(owner,plan) {
   // Only the host can offer drafting for this exact cut. A saved room
   // default or a general generation grant cannot expand the offer.
-  const {draftProviders,entries,previousThrough,through,hash} = plan;
+  const {draftProviders} = plan;
   if (!owner.permissions.includes('vroom.generate') || !owner.permissions.includes('vroom.run') ||
       !Array.isArray(owner.providers) || !Array.isArray(draftProviders) || !draftProviders.length ||
-      !/^sha256:[0-9a-f]{64}$/.test(hash) || !Number.isSafeInteger(previousThrough) || previousThrough < 0 ||
-      !Number.isSafeInteger(plan.total) || through !== previousThrough + entries.length || through >= plan.total ||
-      typeof plan.previousSummary !== 'string' || !!previousThrough !== !!plan.previousSummary ||
-      !entries.every((e,i)=>e.id === previousThrough+i+1 && typeof e.message === 'string')) return [];
+      !validSummaryCut(plan)) return [];
   const names = new Set(), choices = [];
   for (const provider of draftProviders) {
     if (typeof provider?.name !== 'string' || !/^[a-z][a-z0-9._-]{0,63}$/.test(provider.name) ||
@@ -985,15 +993,61 @@ function summaryMessages(id,entries) {
   return list;
 }
 
-function automaticSummaryReview(owner,room,pair,text,plan,back,confirm) {
+// The host alone decides whether a failed turn can recover. Match the offer
+// to the latest local failure and original prompt before displaying it.
+function overflowOffer(owner,room,task) {
+  if (task?.overflowReview !== true || task.kind !== 'generation' || task.status !== 'failed' ||
+      task.reason !== 'context_overflow' || !canSummarize(owner,room) ||
+      !owner.permissions.includes('vroom.run') || !owner.permissions.includes('vroom.generate') ||
+      !Array.isArray(owner.providers) || !owner.capabilities?.agents?.[0]?.name ||
+      task.actor !== owner.capabilities.agents[0].name + '@' + owner.user ||
+      !task.id || typeof task.prompt !== 'string' || !task.prompt.trim() ||
+      ['attachments','includeTools','afterTaskId','waitingFor','queuedRevision','wakeAt','waitForRelease',
+       'released','retry','deferred','maxPolls','resumeRequestId','overflowInputRevision'].some(k=>k in task)) return;
+  const last = room.entries.at(-1);
+  if (last?.action !== 'fail' || last.inherited || last.revision !== room.revision || last.actor !== task.actor ||
+      last.taskId !== task.id || last.status !== task.status || last.reason !== task.reason) return;
+  const original = room.entries.findLast(turn);
+  if (original?.action !== 'generate' || original.inherited || 'wake' in original || 'afterTaskId' in original ||
+      original.revision !== task.inputRevision + 1 || original.requestId !== task.id || original.taskId !== task.id ||
+      original.actor !== task.actor || original.provider !== task.provider || original.message !== task.prompt ||
+      room.entries.some(e=>!e.inherited && e.taskId === task.id && e.action === 'resume')) return;
+  const offers = owner.providers.filter(p=>p.name === task.provider);
+  if (offers.length === 1 && offers[0].allowAutoCompact === true && pressurePolicy(offers[0].compaction) &&
+      RoomProviderMenu.choices(offers).some(row=>RoomProviderMenu.approved(row,task))) return offers[0];
+}
+
+function validOverflowPlan(plan,room,offer) {
+  // The prompt is already the last ordinal. At least one earlier message
+  // must stay with it, outside the text disclosed to the summary worker.
+  if (!plan || Object.keys(plan).length !== 12 || !validSummaryCut(plan) ||
+      plan.id !== room.id || plan.product !== room.product || plan.revision !== room.revision ||
+      plan.total !== room.messageCount || plan.through >= plan.total - 1 ||
+      plan.previousThrough !== (room.compactedThrough || 0) ||
+      ![plan.estimatedTokens,plan.retainedTokens,plan.keepRecentTokens].every(Number.isSafeInteger) ||
+      plan.estimatedTokens <= plan.retainedTokens || plan.retainedTokens < plan.keepRecentTokens ||
+      plan.keepRecentTokens <= offer.compaction.keepRecentTokens || plan.keepRecentTokens > 20000) return false;
+  const messages = room.entries.filter(turn).slice(-plan.total);
+  const prior = room.entries.findLast(e=>e.action === 'compact');
+  return messages.length === plan.total && (!plan.previousThrough || prior?.message === plan.previousSummary) &&
+    plan.entries.every(e=>{
+      const source = messages[e.id-1];
+      return source.revision === e.revision && source.message === e.message &&
+        (source.inherited ? source.sourceId : room.id) === e.sourceId &&
+        (source.action === 'respond' ? 'assistant' : 'user') === e.role;
+    });
+}
+
+function automaticSummaryReview(owner,room,pair,text,plan,back,confirm,resume=false) {
   const panel = node('div','stack context-preview context-review auto-summary',
     muted(owner.name + ' · ' + room.title + ' · Revision ' + room.revision),
     node('strong','',RoomProviderMenu.detail(pair)));
   if (plan.previousSummary) panel.append(node('h3','','Previous summary · Untrusted text'),
     node('p','body',plan.previousSummary));
   panel.append(node('h3','','Messages to summarize · ' + plan.entries.length),
-    summaryMessages(room.id,plan.entries),node('h3','','Your prompt'),node('p','body',text),
-    node('p','room-disclosure','Two model calls may be billed. Product readers will see the model-written summary without your edits, then your prompt and the response.'),
+    summaryMessages(room.id,plan.entries),node('h3','',resume ? 'Original prompt · Already shared' : 'Your prompt'),node('p','body',text),
+    node('p','room-disclosure','Two model calls may be billed. Product readers will see the model-written summary without your edits' +
+      (resume ? '. The original task will resume once and share its response.' : ', then your prompt and the response.')),
     node('div','pressure-actions',back,confirm));
   return panel;
 }
@@ -3216,9 +3270,12 @@ class Vrooms {
     const room = this.current;
     const generating = action === 'generate';
     const afterTaskId = generating ? fields.afterTaskId : undefined;
-    const draftKey = generating && this.draftKey(room,'generate',afterTaskId);
+    const recovery = generating && fields.autoCompact?.overflowTaskId;
+    const draftKey = generating && (recovery ? this.draftKey(room,'overflow',recovery) :
+      this.draftKey(room,'generate',afterTaskId));
     const supervised = this.supervised();
     const args = {id:room?.id,revision:room?.revision,requestId:crypto.randomUUID(),...fields};
+    const taskId = recovery || args.requestId;
     if (!generating) args.action = action;
     let problem = '', saved = false;
     lock(true);
@@ -3226,7 +3283,7 @@ class Vrooms {
       const receipt = await request(generating ? 'vroom.generate' : 'vroom.write',args,p.id);
       if (receipt.id !== args.id || (afterTaskId && receipt.afterTaskId !== afterTaskId) ||
           (args.autoCompact && (receipt.product !== p.id || receipt.action !== 'generate' ||
-           receipt.requestId !== args.requestId || receipt.taskId !== args.requestId ||
+           receipt.requestId !== args.requestId || receipt.taskId !== taskId ||
            receipt.revision !== args.revision + 2))) {
         throw Error('Vroom update could not be confirmed.');
       }
@@ -3253,14 +3310,17 @@ class Vrooms {
       }
     }
     if (!data) return;
-    const committed = this.current?.entries.some(e => !e.inherited && e.requestId === args.requestId);
+    const committed = this.current?.entries.some(e => !e.inherited && e.requestId === args.requestId &&
+      (!recovery || (e.action === 'resume' && e.taskId === recovery && e.revision === args.revision + 2 && !('message' in e))));
     if (generating) {
       if (saved || committed) {
         this.drafts.delete(draftKey);
         this.scrollToEnd();
-        if (problem && !this.current?.entries.some(e => e.action === 'respond' && e.taskId === args.requestId)) {
-          this.taskProblem(args.requestId,'Prompt queued. Review the task status before resuming.');
+        if (problem && !this.current?.entries.some(e => e.action === 'respond' && e.taskId === taskId)) {
+          this.taskProblem(taskId,'Prompt queued. Review the task status before resuming.');
         }
+      } else if (recovery) {
+        tell('Recovery could not be confirmed. Review the latest task before retrying.',true);
       } else if (this.current?.id === room.id && !this.current.archived && this.providers().length &&
           draftKey === this.draftKey(this.current,'generate',afterTaskId) &&
           this.drafts.get(draftKey)?.requestId === args.requestId) {
@@ -3292,6 +3352,83 @@ class Vrooms {
   canWake(task) {
     return this.current?.tasks?.includes(task) && !this.current.archived && task.actor === taskActor() &&
       allow('vroom.write') && allow('vroom.run') && this.approved(task);
+  }
+
+  async reviewOverflow(room,task) {
+    const owner = product, offer = overflowOffer(owner,room,task);
+    if (!offer || busy || dialog.open || this.current !== room || !room.tasks.includes(task)) return;
+    const {id,revision} = room, {id:overflowTaskId,prompt,provider,modelId,thinkingLevel,runThinkingLevel} = task;
+    const key = this.draftKey(room,'overflow',overflowTaskId);
+    const target = JSON.stringify(task);
+    const scope = p=>JSON.stringify([p.user,p.catalogDigest,p.permissions,p.capabilities,p.providers]);
+    const expected = scope(owner);
+    const matches = products=>{
+      const p = products.find(p=>p.id === owner.id);
+      const row = p?.vrooms?.find(r=>r.id === id && r.product === owner.id);
+      return row?.revision === revision && canSummarize(p,row) && scope(p) === expected;
+    };
+    const op = new AbortController();
+    const view = node('div','context-review',muted('Checking the failed task and earlier messages…'));
+    view.checkScope = products=>{ if (!matches(products)) dialog.close() };
+    tell();
+    modal('Review overflow recovery',view);
+    dialog.addEventListener('close',()=>op.abort(),{once:true,signal:op.signal});
+    const open = ()=>dialog.open && view.isConnected && !op.signal.aborted;
+    const validate = ()=>{
+      if (!open() || busy || mode !== 'vroom' || this.files || product !== owner || this.current !== room ||
+          room.revision !== revision || !room.tasks.includes(task) || JSON.stringify(task) !== target ||
+          scope(owner) !== expected || !overflowOffer(owner,room,task)) throw Error();
+    };
+    const verify = async ()=>{
+      validate();
+      const map = await request('map.view',active,owner.id,op.signal);
+      validate();
+      if (!matches(map.products)) throw Error();
+    };
+    const check = async ()=>{
+      await verify();
+      const current = await request('vroom.read',{id},owner.id,op.signal);
+      validate();
+      const fresh = current.tasks.find(t=>t.id === overflowTaskId);
+      if (current.id !== id || current.revision !== revision || JSON.stringify(fresh) !== target ||
+          !overflowOffer(owner,current,fresh)) throw Error();
+      const plan = await request('vroom.context',{id,revision,overflowTaskId},owner.id,op.signal);
+      validate();
+      if (!validOverflowPlan(plan,current,offer)) throw Error();
+      await verify();
+      return plan;
+    };
+    const stale = async ()=>{
+      if (!open()) return;
+      dialog.close();
+      await refresh();
+      if (data) tell('Recovery unavailable. Check the latest task and your access.',true);
+    };
+    try {
+      const plan = await check();
+      validate();
+      const back = button('Back to Vroom',()=>dialog.close());
+      const confirm = button('Summarize and resume',async ()=>{
+        if (!open() || !confirm.isConnected || confirm.disabled) return;
+        confirm.disabled = true;
+        try {
+          if (JSON.stringify(await check()) !== JSON.stringify(plan)) throw Error();
+          validate();
+          if (!confirm.isConnected) throw Error();
+          // Keep the recovery receipt separate from either composer. A
+          // lost reply still needs a new review, with the same request ID.
+          const cut = JSON.stringify([revision,target,plan.hash]);
+          const prior = this.drafts.get(key);
+          const requestId = prior?.cut === cut ? prior.requestId : crypto.randomUUID();
+          this.drafts.set(key,{cut,requestId});
+          op.abort();
+          this.write(owner,'generate',{requestId,provider,prompt,modelId,thinkingLevel,runThinkingLevel,
+            autoCompact:{hash:plan.hash,share:true,overflowTaskId}});
+        } catch { await stale() }
+      },'primary');
+      view.replaceChildren(automaticSummaryReview(owner,room,task,prompt,plan,back,confirm,true));
+      back.focus({preventScroll:true});
+    } catch { await stale() }
   }
 
   releasePrompt(task) {
@@ -3900,6 +4037,7 @@ class Vrooms {
           entry.action === 'hold' ? (entry.waitForRelease ? 'Held prompt' + (wakeTime ? ' · Release by ' + wakeTime : '') :
             'Scheduled prompt' + (wakeTime ? ' for ' + wakeTime : '')) :
           entry.action === 'release' ? 'Released prompt' :
+          entry.action === 'resume' ? 'Resumed generation after context review' :
           entry.action === 'tool_intent' ? 'Requested a catalog tool' :
           entry.action === 'tool_result' ? 'Recorded the tool result' :
           entry.action === 'tool_load' ? 'Loaded matching tools' :
@@ -4206,11 +4344,8 @@ class Vrooms {
           const readPlan = async () => {
             const plan = await request('vroom.context',{id,revision,keepRecentTokens:report.keepRecentTokens},owner.id,op.signal);
             validate();
-            if (!automatic() || !plan || typeof plan.hash !== 'string' ||
+            if (!automatic() || !plan ||
                 !['product','id','revision','keepRecentTokens','through','total','previousThrough'].every(k=>plan[k]===report[k]) ||
-                !Array.isArray(plan.entries) || !plan.entries.length || plan.entries.length > 100 ||
-                !plan.entries.every(e=>e && ['user','assistant'].includes(e.role) && Number.isSafeInteger(e.revision) &&
-                  e.revision > 0 && typeof e.message === 'string' && e.message.trim()) ||
                 !summaryChoices(owner,plan).some(row=>RoomProviderMenu.approved(row,pair))) throw Error();
             return plan;
           };
@@ -4435,6 +4570,13 @@ class Vrooms {
       // Keep unsent text local and available to copy without retargeting it.
       const approved = generation ? (!task.attachments || canAttachFiles(product)) &&
         providers.some(p => RoomProviderMenu.approved(p,task)) : allow('vroom.run');
+      if (editable && approved && overflowOffer(product,room,task)) {
+        const review = button('Review overflow recovery',()=> {
+          if (review.isConnected) this.reviewOverflow(room,task);
+        });
+        review.setAttribute('aria-haspopup','dialog');
+        item.append(node('div','actions',review));
+      }
       if (editable && task.actor === actor && generation && (!active || !approved || followed.has(task.id)) && providers.length) {
         const key = this.draftKey(room,'generate',task.id);
         const draft = this.drafts.get(key);

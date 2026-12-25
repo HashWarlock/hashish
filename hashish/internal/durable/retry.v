@@ -9,6 +9,13 @@ import json2
 // a raw response is a retry request. The status itself stays out of storage.
 pub fn model_failed(root string, product string, actor string, id string, task_id string,
 	lease string, failure ModelFailure, hooks GenerationHooks) !json2.Any {
+	if failure.context_overflow {
+		if failure.interrupted || !failure.provider_limit || (failure.http_status !in [400, 413]
+			&& !contracts.retry_http(failure.http_status, false)) {
+			return error('Ambiguous context overflow')
+		}
+		return checkpoint(root, product, actor, id, task_id, .overflow, lease, {}, false, 0, hooks)!
+	}
 	if failure.interrupted && (failure.http_status != 0 || failure.provider_limit) {
 		return error('Ambiguous model failure')
 	}
@@ -25,7 +32,7 @@ fn delay_for(policy schema.RetryPolicy, attempt int) int {
 // checkpoint. The task keeps its reviewed policy across process restarts.
 fn retry_at(task map[string]json2.Any, policy schema.RetryPolicy, attempt int) !i64 {
 	if 'retry' !in task {
-		if attempt != 0 && str_field(task, 'status') == 'pending' && 'deferred' !in task {
+		if attempt != 0 && str_field(task, 'status') == 'pending' && 'deferred' !in task && 'resumePending' !in task {
 			return error('Missing generation retry deadline')
 		}
 		return 0
@@ -57,9 +64,17 @@ fn claim_decision(task map[string]json2.Any, owner bool, now i64) !int {
 	attempt := number(field(task, 'attempt'))!
 	expired := now >= field(task, 'leaseUntil').i64()
 	wake := poll_at(task, attempt)!
+	if 'resumePending' in task {
+		if field(task, 'resumePending') != json2.Any(true) || status != 'pending'
+			|| attempt < 1 || attempt > 9 || 'retry' in task || 'deferred' in task
+			|| 'resumeRequestId' !in task || 'overflowInputRevision' !in task {
+			return error('Invalid overflow continuation')
+		}
+		validate_id(str_field(task, 'resumeRequestId'))!
+	}
 	if 'retryPolicy' !in task {
 		if 'retry' in task { return error('Missing generation retry policy') }
-		return contracts.durable_claim(status, owner, expired, attempt)
+		return contracts.durable_claim(status, owner, expired, attempt - int('resumePending' in task))
 	}
 	policy := schema.retry_policy(field(task, 'retryPolicy'))!
 	if str_field(task, 'kind') != 'generation' || attempt > policy.limit + 1

@@ -451,6 +451,8 @@ fn test_plain_model_keeps_only_verified_limit_signal() ! {
 		'{"error":{"code":13080,"message":"Too many requests"}}',
 		'{"error":{"httpStatus":403,"providerLimit":true,"retry":false}}',
 		'',
+		'{"error":{"code":"context_length_exceeded","message":"private"}}',
+		'{"error":{"contextOverflow":true,"httpStatus":400}}',
 	] {
 		run := fn [body] (input Prompt) !Answer {
 			request, head := chat_request(input)!
@@ -464,8 +466,12 @@ fn test_plain_model_keeps_only_verified_limit_signal() ! {
 			return answer(response)!
 		}
 		reply := extension.respond[Prompt, Answer](request_frame, .tool, provider, run)!
-		suffix := if i == 0 { ',"providerLimit":true' } else { '' }
-		assert reply == '{"protocol":1,"name":"' + provider + '","failure":{"httpStatus":429' + suffix + '}}'
+		fields := match i {
+			0 { '"httpStatus":429,"providerLimit":true' }
+			4 { '"contextOverflow":true,"httpStatus":429' }
+			else { '"httpStatus":429' }
+		}
+		assert reply == '{"protocol":1,"name":"' + provider + '","failure":{' + fields + '}}'
 	}
 }
 

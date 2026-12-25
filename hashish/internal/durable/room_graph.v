@@ -30,7 +30,7 @@ fn room_graph_record(task map[string]json2.Any, ordinal i64) !(TaskGraphRecord, 
 	} else if 'lease' in task || lease_until != 0 || 'preview' in task {
 		return error('Invalid pending Vroom task')
 	}
-	if 'retryPolicy' !in task && (attempt > 3 || (status == 'pending' && attempt == 3)) {
+	if 'retryPolicy' !in task && (attempt > 3 || (status == 'pending' && attempt == 3 && 'resumePending' !in task)) {
 		return error('Invalid Vroom task attempt')
 	}
 	// Reuse the scheduler's validation of the full policy and recomputed

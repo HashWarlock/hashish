@@ -240,6 +240,8 @@ fn (h Harness) vroom_tool(host Host, tool string, args map[string]json2.Any) !js
 	if tool !in skills || host.user == '' { return error('Vroom access denied') }
 	// Only stable, schema-checked action labels enter metrics.
 	action := if tool == 'vroom.write' { 'vroom.' + str_field(args, 'action') }
+		else if tool == 'vroom.generate' && 'overflowTaskId' in field(args, 'autoCompact').as_map() { 'vroom.resume_overflow' }
+		else if tool == 'vroom.context' && 'overflowTaskId' in args { 'vroom.review_overflow' }
 		else if tool == 'vroom.generate' && 'autoCompact' in args { 'vroom.auto_compact' }
 		else if tool == 'vroom.generate' && ('waitForRelease' in args || 'wakeAt' in args) { 'vroom.schedule' }
 		else if tool == 'vroom.context' && 'provider' in args { 'vroom.pressure' }
@@ -380,6 +382,7 @@ fn (h Harness) vroom_request(host Host, tool string, args map[string]json2.Any, 
 			return durable.read(h.root, product, id)!
 		}
 		'vroom.context' {
+			if 'overflowTaskId' in args { return h.overflow_review(host, skills, args)! }
 			if args.keys().any(it in ['provider', 'prompt', 'modelId', 'thinkingLevel', 'runThinkingLevel']) {
 				return h.preview_pressure(host, skills, args)!
 			}

@@ -17,6 +17,7 @@ pub:
 }
 
 fn summary_retry_action(policy schema.RetryPolicy, attempt int, now i64, failure ModelFailure) !i64 {
+	if failure.context_overflow { return 0 }
 	if failure.interrupted && (failure.http_status != 0 || failure.provider_limit) {
 		return error('Inconsistent summary failure')
 	}

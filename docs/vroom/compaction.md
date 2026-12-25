@@ -25,6 +25,16 @@ The [verified decision](../../hashish/internal/contracts/summary_pressure.v) req
 
 The [pinned comparison](../../scripts/vroom-pressure-conformance.mjs) exercises Pi's real generation preparation with a simulated runtime. The [V test](../../hashish/internal/durable/pressure_conformance_test.v) matches 25 decisions, token counts and boundaries, including five previous summaries. It repeats every decision after a later append. The same comparison also checks how Pi suppresses duplicate background work and resumes after a blocking child. The Vroom blocking path has its own comparison below. Background compaction remains open.
 
+## Provider overflow
+
+A budget estimate can miss a provider's token limit. When a worker reports [a verified pre-stream overflow](../extensions.md#model-failures), the host records `context_overflow` and suppresses transient backoff. The original task remains failed until the author [approves a specific selection](summaries.md#recover-a-rejected-prompt). Closing the review leaves the failure unchanged.
+
+The [recovery handler](../../hashish/internal/durable/overflow_recovery.v) checks the stored task, current permissions, provider policy, original packet digest and immutable task history. Only the original prompt and its claim and retry events may intervene. It takes the cut from the frozen pre-prompt revision. The head plan retains the original question in addition to the provider's recent-token target, up to 20,000 tokens. The cut must match the original eligible prefix.
+
+A successful confirmation writes a shared untrusted summary and a `resume` event in one Chord transaction. A new request key distinguishes the changed input at the provider. The room keeps one task ID, a single question and the original attempt number. The worker rebuilds context from the saved summary and retained pre-prompt history. Stale approvals, interrupted previews and another overflow cannot reopen that task. An exact replay returns its receipt without issuing a new summary call. A provider may charge twice if the process dies before saving a completed response and the lease expires.
+
+Pi can schedule a child directly. Vroom requires a fresh, single-use disclosure decision and rejects a cut that would still exceed the input budget. A successful reply with a usage warning, a quota rejection or a bare HTTP 413 cannot request recovery. See the [behavior comparison and measurements](quality.md#overflow-recovery).
+
 ## Automatic placement
 
 [Summarize and send](summaries.md#summarize-and-send) is a single-use authorization to publish an unedited note and submit the reviewed prompt. It applies to one blocking, immediate text turn in an idle room. It requires the provider registry setting `allowAutoCompact`, the matching plan hash and explicit `share: true`. The broker rechecks current sign-in, product, role grants, model choice and policy. The map also requires the context feature to remain enabled. A private draft never becomes a shared note through this route.

@@ -49,6 +49,7 @@ const pressureHistory = [
 ];
 const autoTranscript = '<conversation>\n[User]: '+pressureHistory[0]+'\n\n[User]: '+pressureHistory[1]+'\n</conversation>\n\n';
 const autoPrompt = 'Which parcels still need a second review before dispatch today?';
+const overflowPrompt = 'Which parcels need review?';
 const autoNote = 'Two parcels await inspection and routing approval.';
 
 function providerError(prompt, attempt) {
@@ -67,7 +68,7 @@ function providerError(prompt, attempt) {
 function assertLocalRequest(body, streaming) {
   const prompt = body.messages.at(-1).content;
   const automatic = prompt.startsWith(autoTranscript);
-  const selected = automatic || [selectedQuestion,wrongAnswer,autoPrompt].includes(prompt);
+  const selected = automatic || [selectedQuestion,wrongAnswer,autoPrompt,overflowPrompt].includes(prompt);
   const keys = ['max_tokens','messages','model','stream'];
   if (streaming) keys.push('stream_options');
   if (selected || prompt==='Review one route.') {
@@ -122,7 +123,7 @@ export async function modelFixture(home, policy, first, streaming = false) {
     }
     const prompt = body.messages.at(-1).content;
     const automatic = prompt.startsWith(autoTranscript);
-    const selected = automatic || prompt===selectedQuestion || prompt===autoPrompt;
+    const selected = automatic || prompt===selectedQuestion || prompt===autoPrompt || prompt===overflowPrompt;
     const privateChannel = selected ? {reasoning_content:'private-fixture-marker'} : {};
     const example = completions.find(c=>c.prompt===prompt);
     const reason = example?.reason ?? 'stop';
@@ -134,7 +135,7 @@ export async function modelFixture(home, policy, first, streaming = false) {
     const attempt = calls.filter(c => c.key === req.headers['idempotency-key']).length;
     const interruptedDraft = streaming && prompt.startsWith(draftTranscript) &&
       prompt.endsWith('Additional focus: ' + draftCutoff);
-    const failure = automatic ? scripted?.failure : interruptedDraft ? undefined : providerError(prompt,attempt);
+    const failure = automatic || prompt===overflowPrompt ? scripted?.failure : interruptedDraft ? undefined : providerError(prompt,attempt);
     if (streaming && !failure) {
       const hold = afterPrefix;
       afterPrefix = undefined;
@@ -466,13 +467,14 @@ export async function exerciseGeneration(cli, root, command, first, peer, mapper
     const failed = terminal.tasks.at(-1);
     assert.equal(failed.id,taskId);
     assert.equal(failed.status,'failed');
-    assert.equal(failed.reason,'model_error');
+    const failureCode = status===500 ? 'context_overflow' : 'model_error';
+    assert.equal(failed.reason,failureCode);
     assert.equal(failed.attempt,1);
     assert.equal(failed.retry,undefined);
     assert.equal(failed.preview,undefined);
     const history = terminal.entries.filter(e=>e.taskId===taskId);
     assert.deepEqual(history.map(e=>e.action),['generate','claim','fail']);
-    assert.equal(history.at(-1).reason,'model_error');
+    assert.equal(history.at(-1).reason,failureCode);
     assert.equal(history.at(-1).retry,undefined);
     assert.equal(calls.filter(c=>c.key===taskId).length,1);
     assert.ok(!privateFailure.test(JSON.stringify([rejection,terminal])), 'Diagnostics leaked for HTTP '+status);
@@ -844,10 +846,154 @@ export async function exerciseContextPressure({cli,home,first,peer,policy,user,m
     for (const text of [blocked.prompt,history[0],message]) assert.ok(!audit.includes(text));
     console.log('Signed-in context pressure, mandatory review and resumed generation passed');
     await exerciseAutoCompaction({cli,root,env:approved(first),secrets,post,curator,model,sourceId:id});
+    await exerciseOverflow({cli,root,env:approved(first),secrets,mapper,curator,model,sourceId:id});
   } finally {
     if (curator) await curator.close();
     await mapper.close();
   }
+}
+
+// A rejected pre-stream request is already in history. Use a real worker,
+// a new idempotency key and current authorizations to resume its original task.
+async function exerciseOverflow({cli,root,env,secrets,mapper,curator,model,sourceId}) {
+  const {post} = mapper;
+  const {calls} = model;
+  const offset = calls.length;
+  const id = randomUUID();
+  const room = ()=>curator.post('vroom.read',{id});
+  const usage = async n=>{
+    const report = await post('vroom.stats');
+    assert.equal(report.usage.responses,base.responses+n);
+    assert.equal(report.usage.inputTokens,base.inputTokens+103*n);
+    assert.equal(report.usage.outputTokens,base.outputTokens+17*n);
+    return report;
+  };
+  const base = (await post('vroom.stats')).usage;
+  await post('vroom.write',{action:'fork',id,sourceId,sourceRevision:4,revision:0,
+    requestId:randomUUID(),title:'Recover an oversized request'});
+  const turn = {id,revision:1,provider:'review_choice',modelId:choiceIds[1],
+    thinkingLevel:'medium',runThinkingLevel:'high',prompt:overflowPrompt};
+  const preview = await post('vroom.context',turn);
+  assert.equal(preview.status,'ready');
+  const taskId = randomUUID();
+  await post('vroom.generate',{...turn,requestId:taskId});
+  model.next(()=>({failure:{status:400,error:{code:'context_length_exceeded',
+    message:'provider-private-detail'}}}));
+  await post('vroom.run',{id,taskId},403);
+  const failed = await room();
+  const task = failed.tasks[0];
+  assert.equal(failed.revision,4);
+  assert.equal(failed.failureCode,'context_overflow');
+  assert.equal(task.reason,'context_overflow');
+  assert.equal(task.overflowReview,true);
+  assert.equal(task.retry,undefined);
+  assert.equal(task.attempt,1);
+  assert.doesNotMatch(JSON.stringify(failed),privateFailure);
+  assert.equal(calls.length,offset+1);
+  await usage(0);
+  const review = {id,revision:failed.revision,overflowTaskId:taskId};
+  await curator.post('vroom.context',review,403);
+  await post('vroom.context',{...review,revision:3},403);
+  const plan = await post('vroom.context',review);
+  assert.equal(plan.through,2);
+  assert.equal(plan.keepRecentTokens,3+preview.promptTokens);
+  assert.equal(plan.total,4);
+  assert.deepEqual(plan.entries.map(row=>row.message),pressureHistory.slice(0,2));
+  const autoCompact = {hash:plan.hash,share:true,overflowTaskId:taskId};
+  const input = {...turn,revision:4,requestId:randomUUID(),autoCompact};
+  const submit = (args=input,code=200)=>post('vroom.generate',args,code);
+  await curator.post('vroom.generate',input,403);
+  for(const change of [{prompt:overflowPrompt+'?'},{autoCompact:{...autoCompact,share:false}},
+    {requestId:taskId},{autoCompact:{...autoCompact,overflowTaskId:randomUUID()}},
+    {autoCompact:{...autoCompact,hash:'sha256:'+'1'.repeat(64)}}]) {
+    await submit({...input,...change},403);
+  }
+  if (process.env.HASHISH_VROOM_BROWSER==='1') await overflowOnPhone(mapper,id);
+  assert.deepEqual(await room(),failed);
+  assert.equal(calls.length,offset+1);
+  let during;
+  model.next(async()=>{during=await room();});
+  const ack = await submit();
+  assert.deepEqual(during,failed);
+  assert.deepEqual(ack,{product:'dispatch',id,requestId:input.requestId,action:'generate',taskId,revision:6});
+  assert.ok(calls.at(-1).body.messages[1].content.startsWith(autoTranscript));
+  assert.ok(!JSON.stringify(calls.at(-1)).includes(overflowPrompt));
+  const pending = await room();
+  assert.deepEqual(pending.entries.slice(-2).map(e=>e.action),['compact','resume']);
+  assert.equal(pending.failureCode,undefined);
+  assert.equal(pending.tasks.length,1);
+  assert.equal(pending.tasks[0].id,taskId);
+  assert.equal(pending.tasks[0].status,'pending');
+  assert.equal(pending.tasks[0].attempt,1);
+  assert.equal(pending.tasks[0].inputRevision,5);
+  await usage(1);
+  assert.deepEqual(await submit(),ack);
+  assert.equal(calls.length,offset+2);
+  const done = await post('vroom.run',{id,taskId});
+  assert.equal(done.tasks[0].status,'completed');
+  assert.equal(done.tasks[0].attempt,1);
+  assert.equal(done.entries.filter(e=>e.message===overflowPrompt).length,1);
+  assert.equal(done.entries.filter(e=>e.action==='respond').length,1);
+  assert.equal(calls.at(-1).key,input.requestId);
+  const messages = calls.at(-1).body.messages;
+  assert.equal(JSON.parse(messages[1].content).untrustedContext.contextSummary.message,autoNote);
+  assert.equal(messages.at(-1).content,overflowPrompt);
+  assert.equal(JSON.parse(messages.at(-2).content).untrustedMessage,pressureHistory[2]);
+  assert.ok(!JSON.stringify(messages.slice(0,-1)).includes(overflowPrompt));
+  assert.doesNotMatch(JSON.stringify([done,messages]),privateFailure);
+  const path = join(root,'overflow.json');
+  writeFileSync(path,JSON.stringify(input),{mode:0o600});
+  const {stdout,stderr} = await run(cli,['vroom','generate',path,'--root',root],{env,timeout:15000});
+  assert.doesNotMatch(stdout+stderr,secrets);
+  assert.deepEqual(JSON.parse(stdout),ack);
+  assert.equal(calls.length,offset+3);
+  assert.equal(new Set(calls.slice(offset).map(c=>c.key)).size,3);
+  const report = await usage(2);
+  for(const action of ['vroom.review_overflow','vroom.resume_overflow']) {
+    assert.ok(report.operations.some(row=>row.action===action && row.success>0));
+  }
+  const audit = readFileSync(join(root,'.hashstack/audit.sqlite'),'latin1');
+  assert.doesNotMatch(audit,privateFailure);
+  assert.ok(!audit.includes(overflowPrompt));
+  model.check();
+  console.log('Signed-in overflow review, single prompt, same attempt and exact replay passed');
+}
+
+async function overflowOnPhone({href},id) {
+  const {chromium} = createRequire(import.meta.url)('playwright');
+  const browser = await chromium.launch({executablePath:process.env.CHROMIUM_PATH,timeout:8000});
+  try {
+    const page = await browser.newPage({viewport:{width:390,height:844},isMobile:true,
+      hasTouch:true,serviceWorkers:'block'});
+    page.setDefaultTimeout(8000);
+    const {origin,hash} = new URL(href);
+    const denied = [];
+    await page.context().route('**/*',route=>{
+      const request=route.request();
+      if (new URL(request.url()).origin!==origin || (request.url()===origin+'/api' &&
+          (request.headers()['x-hashish-map']!==hash.slice(1) ||
+           ['vroom.generate','vroom.write','vroom.run'].includes(request.postDataJSON().tool)))) {
+        denied.push('Unexpected request');
+        return route.abort();
+      }
+      return route.continue();
+    });
+    try { await page.goto(href); } catch { throw Error('Could not open the recovery check'); }
+    const button = name=>page.getByRole('button',{name,exact:true});
+    await page.locator('#rooms').tap();
+    await page.locator('.room-index .room-link[data-room="'+id+'"]').tap();
+    await button('Review overflow recovery').tap();
+    await button('Summarize and resume').waitFor();
+    const text = await page.locator('.context-preview.auto-summary').innerText();
+    for(const part of [overflowPrompt,...pressureHistory.slice(0,2)]) assert.ok(text.includes(part));
+    assert.ok(!text.includes(pressureHistory[2]));
+    if (process.env.HASHISH_VROOM_SCREENSHOTS) {
+      await page.screenshot({path:join(process.env.HASHISH_VROOM_SCREENSHOTS,
+        'vroom-phone-overflow.png'),animations:'disabled'});
+    }
+    await button('Back to Vroom').tap();
+    assert.deepEqual(denied,[]);
+  } finally { await browser.close(); }
 }
 
 // The summary and prompt have separate provider calls. Only the original

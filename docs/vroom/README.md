@@ -10,6 +10,8 @@ Use the [personal dashboard](dashboard.md) to pin products, rooms and metrics. N
 
 For providers with a reviewed context budget, **Ask model** [checks the room and proposed prompt](summaries.md#check-context-before-sending) before sending. A warning lets you review older messages or continue. Above the blocking threshold, shorten the prompt or save a reviewed summary first. With an approved provider you can also [summarize and send](summaries.md#summarize-and-send). This option shares the unedited model summary and can incur two model charges.
 
+If the provider still rejects a prompt for exceeding its context limit, [review a one-time recovery](summaries.md#recover-a-rejected-prompt). An eligible task can resume without posting your question twice. The summary is visible to product readers.
+
 Open **Metrics** in a Vroom to review your model usage, task outcomes and latency. Use `hashish vroom telemetry` for a [private Chord batch](durable-telemetry.md#personal-phase-telemetry) of recent phase durations.
 
 Press **Ctrl + K** or **Command + K** to [search messages](search.md) across readable products, jump to an exact entry or copy a reference.
