@@ -240,6 +240,7 @@ fn (h Harness) vroom_tool(host Host, tool string, args map[string]json2.Any) !js
 	if tool !in skills || host.user == '' { return error('Vroom access denied') }
 	// Only stable, schema-checked action labels enter metrics.
 	action := if tool == 'vroom.write' { 'vroom.' + str_field(args, 'action') }
+		else if tool == 'vroom.generate' && 'autoCompact' in args { 'vroom.auto_compact' }
 		else if tool == 'vroom.generate' && ('waitForRelease' in args || 'wakeAt' in args) { 'vroom.schedule' }
 		else if tool == 'vroom.context' && 'provider' in args { 'vroom.pressure' }
 		else if tool == 'vroom.context' && 'keepRecentTokens' in args { 'vroom.plan_summary' }

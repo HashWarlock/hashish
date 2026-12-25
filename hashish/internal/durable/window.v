@@ -99,9 +99,16 @@ pub fn read_context_at(root string, product string, id string, revision int, bud
 }
 
 fn project_context(root string, product string, snapshot chord.Snapshot, budget int) !json2.Any {
+	projection := saved_summary(snapshot, checked_summary(snapshot, product)!)!
+	return project_with_summary(root, product, snapshot, budget, projection)
+}
+
+// A staged summary changes the boundary, never the committed ordinal
+// index. Read the retained suffix from the original immutable snapshot.
+fn project_with_summary(root string, product string, snapshot chord.Snapshot, budget int,
+	projection map[string]json2.Any) !json2.Any {
 	mut result := public_summary(snapshot, product)!
 	mut messages := []json2.Any{}
-	projection := saved_summary(snapshot, checked_summary(snapshot, product)!)!
 	if projection.len > 0 { result['contextSummary'] = projection }
 	recent(root, product, snapshot, 0, budget, field(projection, 'through').int(), mut messages)!
 	result['entries'] = messages.reverse()

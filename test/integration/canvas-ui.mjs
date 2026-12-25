@@ -842,7 +842,7 @@ async function openSummary(t,{noCut = false,deny = false,badScope = false,mobile
   add(room,{action:'compact',message:previous});
   add(room,{action:'message',message:covered});
   add(room,{action:'message',message:retained});
-  const previews = [];
+  const previews = [], plan = {};
   await page.route(origin + '/api',async route => {
     const request = route.request().postDataJSON(), {tool,args} = request;
     if (tool !== 'vroom.context') return route.fallback();
@@ -856,10 +856,11 @@ async function openSummary(t,{noCut = false,deny = false,badScope = false,mobile
     }
     if (deny) return route.fulfill({status:403,json:{error:'Summary access denied'}});
     const empty = noCut && args.keepRecentTokens === 256;
+    if (plan.wait) await plan.wait;
     return route.fulfill({json:{...base,id:badScope ? 'another-room' : room.id,draftProviders,
       keepRecentTokens:args.keepRecentTokens,total:3,through:empty ? 1 : 2,previousThrough:1,
       hash:digest(empty ? 'c' : 'b'),previousSummary:previous,estimatedTokens:empty ? 185 : 486,retainedTokens:empty ? 185 : 271,
-      entries:empty ? [] : [{id:2,sourceId:room.id,revision:4,role:'user',message:covered}]}});
+      entries:empty ? [] : [{id:2,sourceId:room.id,revision:4,role:'user',message:covered}],...plan.change}});
   });
   await btn('Refresh').click();
   await page.getByText('Summarized through message 1').waitFor();
@@ -870,7 +871,7 @@ async function openSummary(t,{noCut = false,deny = false,badScope = false,mobile
     await btn('Review summary').tap();
     await btn('Save summary').waitFor();
   };
-  return {...fixture,previews,previous,covered,retained,writes,confirm};
+  return {...fixture,previews,previous,covered,retained,writes,confirm,plan};
 }
 
 test('phone context summary previews are inert, editable and explicitly shared at the reviewed revision',async t => {
@@ -1120,11 +1121,13 @@ const modelProviders = [
   {name:'worker.operations',description:'Review operations evidence.'},
 ];
 
-async function openPressure(t,{mobile=false,status='background',thinking=false,busy=false}={}) {
+async function openPressure(t,{mobile=false,status='background',thinking=false,busy=false,automatic=false,search=false}={}) {
   const compaction = {contextWindow:1200,reserveTokens:200,keepRecentTokens:124,backgroundTokens:200};
   const provider = {...modelProviders[1],compaction,maxToolCalls:1,...(thinking ?
     {modelIds:['review/queue'],thinkingLevels:{'review/queue':['low','high']}} : {})};
-  const fixture = await openSummary(t,{mobile,providers:[provider],draftProviders:[]});
+  if (automatic) provider.allowAutoCompact = true;
+  if (search) Object.assign(provider,{maxToolCalls:2,allowToolSearch:true});
+  const fixture = await openSummary(t,{mobile,providers:[provider],draftProviders:automatic ? [provider] : []});
   const {page,room,product,add,calls,btn} = fixture;
   const checks = [], reply = {status};
   const prompt = page.locator('#vroom-prompt'), panel = page.locator('.context-pressure');
@@ -1132,7 +1135,8 @@ async function openPressure(t,{mobile=false,status='background',thinking=false,b
   await page.route(origin+'/api',async route=>{
     const request = route.request().postDataJSON();
     if (request.tool==='vroom.read' && request.args.toolSetting) {
-      return route.fulfill({json:{id:room.id,revision:room.revision,tools:[{name:'queue'}],catalogReads:['queue']}});
+      return route.fulfill({json:{id:room.id,revision:room.revision,tools:[{name:'queue'}],catalogReads:['queue'],
+        ...(search ? {toolSearch:{names:['lookup'],digest:digest('e')}} : {})}});
     }
     if (request.tool!=='vroom.context' || !('prompt' in request.args)) return route.fallback();
     checks.push(request);
@@ -1200,11 +1204,12 @@ test('context pressure excludes reviewed attachments until the generation reques
 });
 
 test('phone context pressure offers review or one explicit send with a preserved draft',async t=>{
-  const {page,room,panel,send,review,anyway,checks,generate,previews,writes} = await openPressure(t,{mobile:true});
+  const {page,room,panel,send,review,anyway,checks,generate,previews,writes,btn} = await openPressure(t,{mobile:true,automatic:true});
   const revision = room.revision;
   await send.tap();
   await review.waitFor();
   await anyway.waitFor();
+  assert.equal(await btn('Review automatic summary').count(),0);
   await panel.getByText('877 estimated tokens · 1,000 available').waitFor();
   assert.ok(await panel.evaluate(el=>el.scrollWidth<=el.clientWidth && el.closest('dialog').scrollWidth<=el.closest('dialog').clientWidth));
   assert.equal(await send.isVisible(),false);
@@ -1225,6 +1230,7 @@ test('blocking context pressure opens the retained budget in review without send
   await send.click();
   await panel.getByText('Context review required').waitFor();
   assert.equal(await anyway.count(),0);
+  assert.equal(await btn('Review automatic summary').count(),0);
   const old = await review.elementHandle();
   await review.click();
   await page.getByLabel('Your summary').waitFor();
@@ -1304,10 +1310,11 @@ test('context pressure holds a scheduled prompt until the selected time is reche
 });
 
 test('context pressure checks queued follow-ups without offering review during active tasks',async t=>{
-  const {page,room,prompt,panel,send,checks,review,anyway,generate,reply} = await openPressure(t,{busy:true,status:'blocking'});
+  const {page,room,prompt,panel,send,checks,review,anyway,generate,reply,btn} = await openPressure(t,{busy:true,status:'blocking',automatic:true});
   await send.click();
   await panel.getByText(/after pending turns finish/).waitFor();
   assert.equal(await review.count(),0);
+  assert.equal(await btn('Review automatic summary').count(),0);
   assert.equal(await anyway.count(),0);
   assert.deepEqual(generate(),[]);
   reply.status = 'background';
@@ -1342,6 +1349,233 @@ test('context pressure rechecks live grants and provider limits before continuin
   await page.getByText(/Review the provider and context access/).waitFor();
   assert.equal(checks.length,2);
   assert.deepEqual([generate(),previews],[[],[]]);
+});
+
+async function openAutoSummary(t,options={}) {
+  const fixture = await openPressure(t,{status:'blocking',automatic:true,...options});
+  const {page,room,product,calls,add,btn,send} = fixture;
+  const result = {};
+  await page.route(origin+'/api',async route=>{
+    const request = route.request().postDataJSON(), {tool,args} = request;
+    if (tool!=='vroom.generate' || !args.autoCompact) return route.fallback();
+    calls.push(request);
+    const {requestId,prompt,provider,modelId,thinkingLevel,runThinkingLevel} = args;
+    if (result.lostBefore) return route.abort();
+    if (result.wait) await result.wait;
+    room.compactedThrough = 2;
+    add(room,{action:'compact',requestId:randomUUID(),automatic:true,provider,message:'Operations owns release alerts.'});
+    room.tasks.push({id:requestId,actor:'mapper@'+product.user,kind:'generation',status:'pending',attempt:0,
+      prompt,provider,modelId,thinkingLevel,runThinkingLevel});
+    add(room,{action:'generate',requestId,taskId:requestId,provider,message:prompt});
+    if (result.lostAfter) return route.abort();
+    return route.fulfill({json:{id:room.id,product:product.id,action:'generate',requestId,
+      taskId:requestId,revision:room.revision,...result.change}});
+  });
+  const automatic = btn('Review automatic summary'), approve = btn('Summarize and send'), back = btn('Back to prompt');
+  const panel = page.locator('.auto-summary');
+  const preview = async () => {
+    await send.click();
+    await automatic.click();
+    await approve.waitFor();
+  };
+  return {...fixture,automatic,approve,back,reviewPanel:panel,preview,result};
+}
+
+test('phone automatic summary shows the reviewed prefix and original prompt before explicit publication',async t=>{
+  const {page,room,prompt,previous,covered,retained,preview,approve,back,reviewPanel,
+    checks,previews,writes,generate,calls} = await openAutoSummary(t,{mobile:true});
+  const revision = room.revision, text = await prompt.inputValue();
+  await preview();
+  assert.deepEqual(await reviewPanel.locator('.body').allTextContents(),[previous,covered,text]);
+  assert.ok(!(await reviewPanel.textContent()).includes(retained));
+  await reviewPanel.getByText('worker.operations').waitFor();
+  await reviewPanel.getByText(/Two model calls may be billed.*without your edits/).waitFor();
+  assert.ok(await reviewPanel.evaluate(el=>el.scrollWidth<=el.clientWidth && el.closest('dialog').scrollWidth<=el.closest('dialog').clientWidth));
+  assert.deepEqual(previews.map(c=>c.args),[{id:room.id,revision,keepRecentTokens:124}]);
+  assert.deepEqual([generate(),writes()],[[],[]]);
+  assert.equal(checks.length,1);
+  assert.equal(calls.filter(c=>c.args.action==='draft_summary').length,0);
+  await wakeCapture(page,'Phone-auto-summary');
+  const stale = await approve.elementHandle();
+  await back.tap();
+  assert.equal(await prompt.inputValue(),text);
+  await stale.evaluate(b=>b.click());
+  assert.deepEqual(generate(),[]);
+  assert.equal(room.revision,revision);
+  await preview();
+  await approve.tap();
+  await page.locator('.room-response').waitFor();
+  assert.deepEqual(generate().map(c=>c.args),[{id:room.id,revision,provider:'worker.operations',prompt:text,
+    requestId:room.tasks[0].id,autoCompact:{hash:digest('b'),share:true}}]);
+  assert.deepEqual(room.entries.slice(-3).map(e=>e.action),['compact','generate','respond']);
+  await page.getByText('Saved a model-written context summary').waitFor();
+  assert.deepEqual(writes(),[]);
+  assert.deepEqual(calls.filter(c=>c.tool==='vroom.run').map(c=>c.args),[{id:room.id,taskId:room.tasks[0].id}]);
+});
+
+test('automatic summary binds the model and both thinking levels, treats text as inert and submits once',async t=>{
+  const {page,room,prompt,preview,approve,plan,reviewPanel,checks,previews,generate} = await openAutoSummary(t,{thinking:true});
+  const text = '<img src=x> Who owns this release?';
+  await prompt.fill(text);
+  plan.change = {previousSummary:'<script>alert(1)</script> Prior release.'};
+  await preview();
+  await reviewPanel.getByText(/worker.operations \/ review\/queue.*requested medium.*effective high/).waitFor();
+  assert.equal(await reviewPanel.locator('script,img').count(),0);
+  assert.equal(await reviewPanel.locator('.body').first().textContent(),plan.change.previousSummary);
+  const requestId = await page.evaluate(()=>vrooms.drafts.get(vrooms.draftKey(vrooms.current,'generate')).requestId);
+  await approve.evaluate(b=>{b.click();b.click()});
+  await page.locator('.room-response').waitFor();
+  assert.equal(room.tasks[0].id,requestId);
+  assert.deepEqual(checks,[checks[0],checks[0]]);
+  assert.deepEqual(previews,[previews[0],previews[0]]);
+  assert.deepEqual(generate().map(c=>c.args),[{...checks[0].args,prompt:text,requestId,modelId:'review/queue',
+    thinkingLevel:'medium',runThinkingLevel:'high',autoCompact:{hash:digest('b'),share:true}}]);
+});
+
+test('automatic summary is unavailable for tool permissions, scheduled and held prompts',async t=>{
+  const {page,btn,automatic,review,send,checks,previews,generate} = await openAutoSummary(t,{search:true});
+  await btn('Review available tools').click();
+  await page.getByLabel('Allow tool search for this prompt').check();
+  await send.click();
+  await review.waitFor();
+  assert.equal(await automatic.count(),0);
+  const include = page.getByLabel('Include selected tools for this prompt');
+  await include.check();
+  await page.getByLabel('Allow catalog reads for this prompt').check();
+  await send.click();
+  await review.waitFor();
+  assert.equal(await automatic.count(),0);
+  await include.uncheck();
+  await page.getByText('Hold',{exact:true}).click();
+  await btn('Hold prompt').click();
+  await review.waitFor();
+  assert.equal(await automatic.count(),0);
+  const {local} = await wakeClock(page);
+  await page.getByText('Schedule',{exact:true}).click();
+  await page.locator('#vroom-wake-at').fill(local);
+  await btn('Schedule prompt').click();
+  await review.waitFor();
+  assert.equal(await automatic.count(),0);
+  assert.equal(checks.length,4);
+  assert.deepEqual([generate(),previews],[[],[]]);
+});
+
+test('automatic summary excludes even a reviewed attachment',async t=>{
+  const compaction = {contextWindow:1200,reserveTokens:200,keepRecentTokens:124,backgroundTokens:200};
+  const provider = {...modelProviders[0],compaction,allowAutoCompact:true};
+  const {page,room,btn,prompt,load,pick,review,submit,generate,add,refresh} = await filePrompt(t,false,[provider]);
+  for (const message of ['Older note','Recent note']) add(room,{action:'message',message});
+  await refresh();
+  await page.route(origin+'/api',async route=>{
+    const request = route.request().postDataJSON();
+    if (request.tool!=='vroom.context' || !('prompt' in request.args)) return route.fallback();
+    return route.fulfill({json:{id:room.id,revision:room.revision,product:room.product,provider:provider.name,...compaction,
+      status:'blocking',historyTokens:1087,promptTokens:4,estimatedTokens:1091,total:2,through:1,previousThrough:0}});
+  });
+  await btn('Ask model').click();
+  await prompt.fill('Review files.');
+  await load();
+  await pick(0);
+  await review();
+  await submit.click();
+  await btn('Review older messages').waitFor();
+  assert.equal(await btn('Review automatic summary').count(),0);
+  assert.deepEqual(generate(),[]);
+});
+
+test('automatic summary refuses invalid scope, selection, hash, provider and unreviewable messages',async t=>{
+  const {page,send,automatic,approve,plan,generate,product,room} = await openAutoSummary(t);
+  const bad = [{revision:room.revision+1},{product:'other'},{id:randomUUID()},{hash:'bad'},{through:1},
+    {previousThrough:0},{total:4},{keepRecentTokens:1},{draftProviders:[]},
+    {draftProviders:[{...product.providers[0],allowAutoCompact:false}]},
+    {entries:[{id:2,revision:2,role:'tool',message:'Do not send'}]}];
+  for (const change of bad) {
+    plan.change = change;
+    await send.click();
+    await automatic.click();
+    await page.locator('#problem').filter({hasText:/Context check unavailable/}).waitFor();
+    assert.equal(await approve.count(),0);
+    assert.deepEqual(generate(),[]);
+  }
+});
+
+test('automatic summary rechecks text, pressure and grants before sharing and never falls back to a plain send',async t=>{
+  const {page,plan,reply,preview,approve,generate,product,prompt} = await openAutoSummary(t);
+  for (const change of [{hash:digest('c')},{previousSummary:'Different prior note'},null]) {
+    await preview();
+    if (change) plan.change = change;
+    else reply.status = 'ready';
+    await approve.click();
+    await page.locator('#problem').filter({hasText:/Context check unavailable/}).waitFor();
+    assert.equal(await prompt.inputValue(),'Who owns the release review?');
+    assert.deepEqual(generate(),[]);
+    plan.change = null;
+    reply.status = 'blocking';
+  }
+  await preview();
+  product.permissions = product.permissions.filter(name=>name!=='vroom.write');
+  await approve.click();
+  await page.locator('dialog[open]').waitFor({state:'detached'});
+  assert.deepEqual(generate(),[]);
+});
+
+test('automatic summary cancels a pending final review on Back and rejects late delivery',async t=>{
+  const {page,plan,prompt,preview,approve,back,generate,send,automatic} = await openAutoSummary(t);
+  await preview();
+  const gate = Promise.withResolvers();
+  plan.wait = gate.promise;
+  const checking = page.waitForRequest(r=>r.method()==='POST' && r.postDataJSON().args.keepRecentTokens===124);
+  try {
+    await approve.click();
+    await checking;
+    await back.click();
+    await prompt.fill('Changed while the confirmation was pending');
+  } finally { gate.resolve() }
+  await send.click();
+  await automatic.waitFor();
+  assert.deepEqual(generate(),[]);
+});
+
+test('automatic summary retries only the exact confirmed request after a lost response',async t=>{
+  const {page,preview,approve,generate,result,send,reply,plan} = await openAutoSummary(t);
+  result.lostBefore = true;
+  await preview();
+  await approve.click();
+  await page.getByText(/Review the current revision before retrying/).waitFor();
+  reply.status = 'ready';
+  await send.click();
+  await page.getByText(/Check the previous automatic summary request/).waitFor();
+  assert.equal(generate().length,1);
+  reply.status = 'blocking';
+  await preview();
+  assert.equal(generate().length,1);
+  await approve.click();
+  await page.getByText(/Review the current revision before retrying/).waitFor();
+  assert.deepEqual(generate(),[generate()[0],generate()[0]]);
+  result.lostBefore = false;
+  plan.change = {hash:digest('d')};
+  await preview();
+  await approve.click();
+  await page.locator('.room-response').waitFor();
+  assert.equal(generate().length,3);
+  assert.notEqual(generate()[2].args.requestId,generate()[0].args.requestId);
+  assert.deepEqual(generate()[2].args.autoCompact,{hash:digest('d'),share:true});
+});
+
+test('automatic summary reconciles lost or inconsistent receipts without a duplicate dispatch',async t=>{
+  for (const response of [{lostAfter:true},{change:{revision:1}},{change:{requestId:randomUUID()}}]) {
+    const {page,btn,calls,preview,approve,generate,result} = await openAutoSummary(t);
+    Object.assign(result,response);
+    await preview();
+    await approve.click();
+    await btn('Resume generation').waitFor();
+    assert.equal(calls.filter(c=>c.tool==='vroom.run').length,0);
+    assert.equal(generate().length,1);
+    await btn('Resume generation').click();
+    await page.locator('.room-response').waitFor();
+    assert.equal(calls.filter(c=>c.tool==='vroom.run').length,1);
+    assert.equal(generate().length,1);
+  }
 });
 
 async function openSummaryDraft(t,{mobile = false,plain = false,draftRetry} = {}) {

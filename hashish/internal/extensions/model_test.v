@@ -40,6 +40,14 @@ fn test_reviewed_pressure_policy_is_closed_and_fits_the_model() ! {
 	configured := source.replace('"protocol":1,', '"protocol":1,"compaction":' + valid + ',')
 	worker := approved_model(configured)!
 	assert worker.compaction == CompactionBudget{4000, 20000, 20000}
+	assert !worker.allow_auto_compact
+	opted := configured.replace('"protocol":1,', '"protocol":1,"allowAutoCompact":true,')
+	assert approved_model(opted)!.allow_auto_compact
+	for bad in [opted.replace('true,', 'false,'), opted.replace('true,', '1,'),
+		opted.replace('"compaction":' + valid + ',', ''),
+		opted.replace('"protocol":1,', '"protocol":1,"retry":{"enabled":false},"maxPolls":1,')] {
+		if _ := approved_model(bad) { assert false, bad }
+	}
 	assert approved_model(configured.replace('Tokens":20000}', 'Tokens":0}'))!.compaction.background == 0
 	for invalid in [configured.replace('"contextWindow":24000,', ''),
 		configured.replace('24000', '23999'), configured.replace(':4000,', ':0,'),

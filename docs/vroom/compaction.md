@@ -2,7 +2,7 @@
 
 The [V planner](../../hashish/internal/durable/compaction.v) implements the deterministic part of Pi Durable compaction at the [pinned revision](upstream.json). It works on authorized, resolved messages in memory. Provider calls, scheduling, checkpoints, hooks and recovery remain separate responsibilities.
 
-The [Vroom review](summaries.md) uses the cut selection and estimates below. A reviewer can write a note or ask an approved model for a private draft. Saving the reviewed text is always a separate action. Vroom can apply these thresholds to approved workers before generation. The reviewer controls summarization and publication.
+The [Vroom review](summaries.md) uses the cut selection and estimates below. A reviewer can write a note or ask an approved model for a private draft and save the edited text separately. For a blocked prompt, the user can also [authorize one automatic summary](#automatic-placement) before generation.
 
 ## Building a plan
 
@@ -23,7 +23,20 @@ The [V implementation](../../hashish/internal/durable/pressure.v) shares its cut
 
 The [verified decision](../../hashish/internal/contracts/summary_pressure.v) requires a cut that advances the marker and retains recent context. With no such cut the result is `ready`, even for an oversize prompt. Otherwise a strict crossing of `contextWindow - reserveTokens` blocks the turn. Crossing the earlier threshold warns when the background allowance is positive. A preview returns counts without saving anything. The host [enforces the same decision](../../hashish/internal/engine/generation.v) before enqueueing a turn, even without a preview. A queued follow-up is checked again when the preceding answer advances its input revision. If blocked, the child is declined before its prompt is published or a model attempt begins.
 
-The [pinned comparison](../../scripts/vroom-pressure-conformance.mjs) exercises Pi's real generation preparation with a simulated runtime. The [V test](../../hashish/internal/durable/pressure_conformance_test.v) matches 25 decisions, token counts and boundaries, including five previous summaries. It repeats every decision after a later append. Pi also suppresses duplicate background work and re-enters preparation after a blocking child. Those scheduler checks run on Pi only. Vroom currently requires a reviewer to save a summary and resubmit. It does not start a background model or silently post a note.
+The [pinned comparison](../../scripts/vroom-pressure-conformance.mjs) exercises Pi's real generation preparation with a simulated runtime. The [V test](../../hashish/internal/durable/pressure_conformance_test.v) matches 25 decisions, token counts and boundaries, including five previous summaries. It repeats every decision after a later append. The same comparison also checks how Pi suppresses duplicate background work and resumes after a blocking child. The Vroom blocking path has its own comparison below. Background compaction remains open.
+
+## Automatic placement
+
+[Summarize and send](summaries.md#summarize-and-send) is a single-use authorization to publish an unedited note and submit the reviewed prompt. It applies to one blocking, immediate text turn in an idle room. It requires the provider registry setting `allowAutoCompact`, the matching plan hash and explicit `share: true`. The broker rechecks current sign-in, product, role grants, model choice and policy. The map also requires the context feature to remain enabled. A private draft never becomes a shared note through this route.
+
+1. [The V handler](../../hashish/internal/durable/auto_summary.v) reconstructs the authorized cut. The proposed prompt, recent messages, attachments, tools and product evidence stay out of the child request. If the smallest possible note would not fit, the provider receives nothing.
+2. A synchronous request uses the selected model and effective thinking level. The private result and usage commit together. Invalid output stops the turn. A valid result that still exceeds the input budget stays private and contributes to personal usage.
+3. Vroom stages a shared untrusted note and reconstructs the answer packet at that revision. It checks the policy, grants, original packet and new packet before committing. [Chord](../../hashish/internal/chord/store.v) writes two independently addressable revisions in one SQLite transaction. A concurrent edit or a failed check leaves the shared room unchanged by this turn.
+4. The ordinary task runner answers the prompt from the summary revision. If answer generation fails later, the note and submitted prompt remain in the transcript. Repeating the exact original request can recover its receipt. A recovered private result can also finish publication after a process interruption. External providers can still bill for repeated attempts after a lost lease.
+
+The [pinned comparison](../../scripts/vroom-auto-summary-conformance.mjs) exercises Pi's blocking selection, summary, placement and preparation after the child finishes. The [V suite](../../hashish/internal/durable/auto_summary_conformance_test.v) compares eight successful placements and six stopped requests, including a previous note and blank responses. Two hook cases run only in Pi. The [placement tests](../../hashish/internal/durable/auto_summary_test.v) cover lost responses, a changed catalog and concurrent edits. [Storage tests](../../hashish/internal/chord/pair_test.v) check rollback of both revisions and exact replay.
+
+Vroom enforces the available input budget again after summarizing. Pi can proceed after a single completed child even if the threshold is still exceeded. Long histories may need multiple manual reviews in Vroom. Custom hooks, deferred summaries, automatic overflow retries and background placement remain open.
 
 ## Summary prompts
 
@@ -48,6 +61,9 @@ Run these commands at the repository root with a local Pi clone containing the p
 ```sh
 node scripts/vroom-compaction-conformance.mjs /path/to/pi --check
 node --disable-warning=ExperimentalWarning scripts/vroom-pressure-conformance.mjs /path/to/pi --check
+node --disable-warning=ExperimentalWarning scripts/vroom-auto-summary-conformance.mjs /path/to/pi --check
+.tools/v/v -cc gcc hashish/internal/durable/auto_summary_conformance_test.v
+HASHISH_AUTO_SUMMARY_BENCH=1 .tools/v/v -cc gcc hashish/internal/durable/auto_summary_test.v
 .tools/v/v -cc gcc hashish/internal/durable/pressure_conformance_test.v
 HASHISH_PRESSURE_BENCH=1 .tools/v/v -cc gcc hashish/internal/durable/summary_plan_test.v
 node scripts/vroom-summary-prompt-conformance.mjs /path/to/pi --check

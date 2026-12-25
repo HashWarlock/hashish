@@ -872,7 +872,8 @@ function promptReferences(room,draft,remember,submit,prompt,selected) {
     previews.firstElementChild.scrollIntoView({block:'nearest'});
   }
   render();
-  return {view,metadata,canSubmit,ready,resetRead,takePermission};
+  const plain = () => !refs.length && !include.checked && !allowRead.checked && !discovery.permission();
+  return {view,metadata,canSubmit,ready,resetRead,takePermission,plain};
 }
 
 function generationIssue(task) {
@@ -970,6 +971,31 @@ function summaryChoices(owner,plan) {
     for (const row of RoomProviderMenu.choices([declared])) choices.push({...row,draftRetry});
   }
   return choices;
+}
+
+function summaryMessages(id,entries) {
+  const list = node('ol','message-page');
+  list.tabIndex = 0;
+  list.setAttribute('aria-label','Messages to summarize');
+  for (const entry of entries) {
+    list.append(node('li','',muted('Message ' + entry.id + ' · ' + entry.role + ' · Revision ' + entry.revision +
+      (entry.sourceId && entry.sourceId !== id ? ' · ' + entry.sourceId : '')),
+      node('p','body',entry.message)));
+  }
+  return list;
+}
+
+function automaticSummaryReview(owner,room,pair,text,plan,back,confirm) {
+  const panel = node('div','stack context-preview context-review auto-summary',
+    muted(owner.name + ' · ' + room.title + ' · Revision ' + room.revision),
+    node('strong','',RoomProviderMenu.detail(pair)));
+  if (plan.previousSummary) panel.append(node('h3','','Previous summary · Untrusted text'),
+    node('p','body',plan.previousSummary));
+  panel.append(node('h3','','Messages to summarize · ' + plan.entries.length),
+    summaryMessages(room.id,plan.entries),node('h3','','Your prompt'),node('p','body',text),
+    node('p','room-disclosure','Two model calls may be billed. Product readers will see the model-written summary without your edits, then your prompt and the response.'),
+    node('div','pressure-actions',back,confirm));
+  return panel;
 }
 
 function summaryDraftPanel(plan,choices,author,live,verify) {
@@ -3198,7 +3224,10 @@ class Vrooms {
     lock(true);
     try {
       const receipt = await request(generating ? 'vroom.generate' : 'vroom.write',args,p.id);
-      if (receipt.id !== args.id || (afterTaskId && receipt.afterTaskId !== afterTaskId)) {
+      if (receipt.id !== args.id || (afterTaskId && receipt.afterTaskId !== afterTaskId) ||
+          (args.autoCompact && (receipt.product !== p.id || receipt.action !== 'generate' ||
+           receipt.requestId !== args.requestId || receipt.taskId !== args.requestId ||
+           receipt.revision !== args.revision + 2))) {
         throw Error('Vroom update could not be confirmed.');
       }
       saved = true;
@@ -3209,7 +3238,7 @@ class Vrooms {
         }
       }
     } catch (err) {
-      problem = err.message;
+      problem = args.autoCompact ? 'Automatic summary could not be confirmed.' : err.message;
     } finally { lock(false) }
     if (dialog.open) dialog.close();
     // A transport error can hide a successful commit. Reconcile by request
@@ -3412,14 +3441,7 @@ class Vrooms {
           return view;
         }
         if (!entries.length || typeof hash !== 'string' || !hash) throw Error(stale);
-        const list = node('ol','message-page');
-        list.tabIndex = 0;
-        list.setAttribute('aria-label','Messages to summarize');
-        for (const entry of entries) {
-          list.append(node('li','',muted('Message ' + entry.id + ' · ' + entry.role + ' · Revision ' + entry.revision +
-            (entry.sourceId && entry.sourceId !== id ? ' · ' + entry.sourceId : '')),
-            node('p','body',entry.message)));
-        }
+        const list = summaryMessages(id,entries);
         const choices = summaryChoices(owner,packet);
         review.append(node('h3','','Messages to summarize · ' + entries.length),
           muted(choices.length ? 'Untrusted text. Check the selection before drafting.' :
@@ -3889,7 +3911,8 @@ class Vrooms {
         } : {
           create:'Created the Vroom',fork:'Forked the conversation',rename:'Renamed the Vroom',
           tool_search:'Searched approved tools',clear_tools:'Cleared a personal tool selection',
-          compact:'Saved a context summary',set_provider:'Updated the default model provider',
+          compact:entry.automatic === true ? 'Saved a model-written context summary' : 'Saved a context summary',
+          set_provider:'Updated the default model provider',
           archive:'Archived the Vroom',restore:'Restored the Vroom',reset:'Started a new context',
           put_file:'Saved a file',edit_file:'Edited a file',move_file:'Moved a file',remove_file:'Removed a file',
           pin:'Pinned a record',unpin:'Removed a pin',submit:'Queued a check',abort:'Aborted a check',
@@ -4070,9 +4093,16 @@ class Vrooms {
       const fields = previous ? {afterTaskId} : timing.fields();
       if (!fields) return;
       const current = this.drafts.get(key);
-      const {requestId} = current?.prompt === prompt.value && RoomProviderMenu.same(current,pair) &&
+      const proposal = current?.prompt === prompt.value && RoomProviderMenu.same(current,pair) &&
         current.includeTools===files?.metadata().includeTools ? current : remember();
+      const {requestId} = proposal;
       const send = () => {
+        // A lost two-step receipt must never turn into a plain generation.
+        if (proposal.attemptedPlan) {
+          $('#problem').textContent = 'Check the previous automatic summary request. Edit the prompt to send a separate request.';
+          return;
+        }
+        proposal.sent = true;
         submit.textContent = previous || fields.wakeAt || fields.waitForRelease ? 'Queuing…' : 'Generating…';
         this.write(product,'generate',{prompt:text,...pair,requestId,...fields,...files?.metadata(),...files?.takePermission()});
       };
@@ -4098,6 +4128,11 @@ class Vrooms {
         pressure = null;
         controls.hidden = false;
         view.remove();
+        if (form.hidden && form.isConnected && dialog.open) {
+          form.hidden = false;
+          modal('Ask model',form);
+          prompt.focus();
+        }
       };
       dialog.addEventListener('close',()=>op.abort(),{once:true,signal:op.signal});
       const live = () => pressure === op && dialog.open && view.isConnected && room === this.current &&
@@ -4131,14 +4166,15 @@ class Vrooms {
       };
       const failed = () => {
         if (pressure !== op) return;
-        if (dialog.open && form.isConnected) $('#problem').textContent = 'Context check unavailable. Review the prompt and try again.';
         op.abort();
+        if (dialog.open && form.isConnected) $('#problem').textContent = 'Context check unavailable. Review the prompt and try again.';
       };
       try {
         if (!(await verify())) return;
         validate();
         // Never consume the one-time tool consent for a text estimate.
-        const report = await request('vroom.context',{id,revision,...pair,prompt:text},owner.id,op.signal);
+        const estimate = () => request('vroom.context',{id,revision,...pair,prompt:text},owner.id,op.signal);
+        const report = await estimate();
         if (!validPressure(report,room,pair.provider,policy)) throw Error();
         if (!(await verify())) return;
         validate();
@@ -4161,6 +4197,57 @@ class Vrooms {
         };
         if (canSummarize(owner,room)) actions.append(button('Review older messages',()=>decide(true),'primary'));
         if (!blocking) actions.append(button('Send anyway',()=>decide(false)));
+        const automatic = () => blocking && canSummarize(owner,room) && offer[0].allowAutoCompact === true &&
+          !previous && timing?.state.mode === 0 && !Object.keys(fields).length && files?.plain();
+        if (automatic()) actions.append(button('Review automatic summary',async event => {
+          if (!live() || actions.inert || !automatic()) return;
+          actions.inert = true;
+          event.currentTarget.textContent = 'Checking messages…';
+          const readPlan = async () => {
+            const plan = await request('vroom.context',{id,revision,keepRecentTokens:report.keepRecentTokens},owner.id,op.signal);
+            validate();
+            if (!automatic() || !plan || typeof plan.hash !== 'string' ||
+                !['product','id','revision','keepRecentTokens','through','total','previousThrough'].every(k=>plan[k]===report[k]) ||
+                !Array.isArray(plan.entries) || !plan.entries.length || plan.entries.length > 100 ||
+                !plan.entries.every(e=>e && ['user','assistant'].includes(e.role) && Number.isSafeInteger(e.revision) &&
+                  e.revision > 0 && typeof e.message === 'string' && e.message.trim()) ||
+                !summaryChoices(owner,plan).some(row=>RoomProviderMenu.approved(row,pair))) throw Error();
+            return plan;
+          };
+          try {
+            if (!(await verify())) return;
+            const plan = await readPlan();
+            if (!(await verify())) return;
+            validate();
+            const back = button('Back to prompt',()=>op.abort());
+            const confirm = button('Summarize and send',async () => {
+              if (confirm.disabled || !confirm.isConnected || !live() || !automatic()) return;
+              confirm.disabled = true;
+              try {
+                if (!(await verify())) return;
+                if (JSON.stringify(await estimate()) !== JSON.stringify(report) ||
+                    JSON.stringify(await readPlan()) !== JSON.stringify(plan)) throw Error();
+                if (!(await verify())) return;
+                validate();
+                if (!confirm.isConnected || !automatic()) throw Error();
+                // Retain only the attempted cut in this tab for exact
+                // retries. Every attempt requires a fresh confirmation.
+                const cut = revision + '/' + plan.hash;
+                if (proposal.sent && proposal.attemptedPlan !== cut) proposal.requestId = crypto.randomUUID();
+                proposal.sent = true;
+                proposal.attemptedPlan = cut;
+                op.abort();
+                submit.textContent = 'Summarizing and sending…';
+                this.write(owner,'generate',{prompt:text,...pair,requestId:proposal.requestId,
+                  autoCompact:{hash:plan.hash,share:true}});
+              } catch { failed() }
+            },'primary');
+            form.hidden = true;
+            modal('Review automatic summary',node('div','',form,
+              automaticSummaryReview(owner,room,pair,text,plan,back,confirm)));
+            back.focus({preventScroll:true});
+          } catch { failed() }
+        }));
         const heading = node('h3','',blocking ? 'Context review required' : 'Context is filling up');
         heading.tabIndex = -1;
         view.replaceChildren(heading,node('p','',report.estimatedTokens.toLocaleString()+' estimated tokens · '+

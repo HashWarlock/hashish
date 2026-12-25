@@ -41,6 +41,15 @@ const draftFocus = 'Review the private retry window.';
 const draftQuota = 'Check the private quota window.';
 const draftCutoff = 'Review the private interrupted stream.';
 const draftReply = 'Private proposed note after retry.';
+const pressureHistory = [
+  'Dispatch is waiting for routing authorization. Two parcels need a final review before the evening pickup. ' +
+    'Confirm the receiving team has the bay numbers and the revised cutoff time.',
+  '📦📦 Both need inspection.',
+  'On hold.'
+];
+const autoTranscript = '<conversation>\n[User]: '+pressureHistory[0]+'\n\n[User]: '+pressureHistory[1]+'\n</conversation>\n\n';
+const autoPrompt = 'Which parcels still need a second review before dispatch today?';
+const autoNote = 'Two parcels await inspection and routing approval.';
 
 function providerError(prompt, attempt) {
   const summary = prompt.startsWith(draftTranscript);
@@ -57,7 +66,8 @@ function providerError(prompt, attempt) {
 
 function assertLocalRequest(body, streaming) {
   const prompt = body.messages.at(-1).content;
-  const selected = [selectedQuestion,wrongAnswer].includes(prompt);
+  const automatic = prompt.startsWith(autoTranscript);
+  const selected = automatic || [selectedQuestion,wrongAnswer,autoPrompt].includes(prompt);
   const keys = ['max_tokens','messages','model','stream'];
   if (streaming) keys.push('stream_options');
   if (selected || prompt==='Review one route.') {
@@ -69,9 +79,16 @@ function assertLocalRequest(body, streaming) {
   assert.equal(body.stream, streaming);
   assert.equal(body.max_tokens, 256);
   if (streaming) assert.deepEqual(body.stream_options, {include_usage:true});
-  if (prompt.startsWith(draftTranscript)) {
+  if (automatic || prompt.startsWith(draftTranscript)) {
     assert.deepEqual(body.messages.map(m=>m.role),['system','user']);
     assert.match(body.messages[0].content,/^You are a context summarization assistant\./);
+    if (automatic) {
+      const raw = JSON.stringify(body);
+      for (const text of [autoPrompt,pressureHistory[2],'Additional focus:','autoCompact','requestId','/no_think']) {
+        assert.ok(!raw.includes(text));
+      }
+      return;
+    }
     assert.ok([draftFocus,draftQuota,draftCutoff].some(focus=>prompt.endsWith('Additional focus: '+focus)));
     assert.doesNotMatch(JSON.stringify(body),/allowDraftRetry|draftRetry|requestId|retryPolicy|Retained retry tail/);
     return;
@@ -98,23 +115,26 @@ export async function modelFixture(home, policy, first, streaming = false) {
     calls.push({ path:req.url, method:req.method, key:req.headers['idempotency-key'], body });
     const next = intercept;
     intercept = undefined;
+    let scripted;
     if (next) {
-      try { await next(); }
+      try { scripted = await next(); }
       catch (e) { fixtureError = e; res.writeHead(500); res.end(); return; }
     }
     const prompt = body.messages.at(-1).content;
-    const privateChannel = prompt===selectedQuestion ? {reasoning_content:'private-fixture-marker'} : {};
+    const automatic = prompt.startsWith(autoTranscript);
+    const selected = automatic || prompt===selectedQuestion || prompt===autoPrompt;
+    const privateChannel = selected ? {reasoning_content:'private-fixture-marker'} : {};
     const example = completions.find(c=>c.prompt===prompt);
     const reason = example?.reason ?? 'stop';
-    const content = prompt.startsWith(draftTranscript) ? draftReply :
+    const content = automatic ? scripted?.text ?? autoNote : prompt.startsWith(draftTranscript) ? draftReply :
       prompt === 'Decline this response' ? 'Bearer abcdefghijklmnopqrstuvwxyz0123456789' : example?.text ?? answer;
-    const model = prompt===selectedQuestion ? choiceIds[1] : choiceIds[0], usage = example ?
+    const model = selected ? choiceIds[1] : choiceIds[0], usage = example ?
       {prompt_tokens:example.input,completion_tokens:example.output,prompt_tokens_details:{cached_tokens:30}} :
       {prompt_tokens:103,completion_tokens:17};
     const attempt = calls.filter(c => c.key === req.headers['idempotency-key']).length;
     const interruptedDraft = streaming && prompt.startsWith(draftTranscript) &&
       prompt.endsWith('Additional focus: ' + draftCutoff);
-    const failure = interruptedDraft ? undefined : providerError(prompt,attempt);
+    const failure = automatic ? scripted?.failure : interruptedDraft ? undefined : providerError(prompt,attempt);
     if (streaming && !failure) {
       const hold = afterPrefix;
       afterPrefix = undefined;
@@ -122,7 +142,7 @@ export async function modelFixture(home, policy, first, streaming = false) {
       const part = (delta,finish_reason = null) => event({choices:[{index:0,delta,finish_reason}]});
       const cut = content === answer ? content.indexOf(' ', 10) : content.length - 1;
       res.writeHead(200, {'content-type':'text/event-stream'});
-      if (prompt===selectedQuestion) res.write(part({role:'assistant',...privateChannel}));
+      if (selected) res.write(part({role:'assistant',...privateChannel}));
       res.write(part({role:'assistant',content:content.slice(0,cut)}));
       // The browser/CLI must see a durable prefix before the provider
       // sends any additional text, the usage report or the stop marker.
@@ -587,7 +607,7 @@ async function pressureOnPhone({href},id) {
       hasTouch:true,serviceWorkers:'block'});
     page.setDefaultTimeout(5000);
     const {origin,hash} = new URL(href);
-    const errors = [], checks = [];
+    const errors = [], checks = [], plans = [];
     page.on('pageerror',error=>errors.push(error.name));
     await page.context().route('**/*',route=>{
       const request = route.request();
@@ -603,6 +623,7 @@ async function pressureOnPhone({href},id) {
           return route.abort();
         }
         if (tool==='vroom.context' && 'prompt' in args) checks.push(args);
+        if (tool==='vroom.context' && 'keepRecentTokens' in args) plans.push(args);
       }
       return route.continue();
     });
@@ -617,13 +638,14 @@ async function pressureOnPhone({href},id) {
     const prompt = page.locator('#vroom-prompt');
     const panel = page.locator('.context-pressure');
     const warning = 'Which parcels need a second look?';
-    const required = 'Which parcels still need a second review before dispatch today?';
+    const required = autoPrompt;
     await worker.selectOption('local_reply');
     await prompt.fill(warning);
     await button('Generate response').tap();
     await panel.getByText('Context is filling up').waitFor();
     await panel.getByText('73 estimated tokens · 80 available').waitFor();
     await button('Send anyway').waitFor();
+    assert.equal(await button('Review automatic summary').count(),0);
     await worker.selectOption('review_choice / '+choiceIds[1]);
     await page.locator('#vroom-thinking-preview').getByText(/requested medium · effective high/).waitFor();
     await prompt.fill(required);
@@ -644,6 +666,25 @@ async function pressureOnPhone({href},id) {
       await page.screenshot({path:join(process.env.HASHISH_VROOM_SCREENSHOTS,
         'vroom-phone-context-pressure.png'),animations:'disabled'});
     }
+    await button('Review automatic summary').tap();
+    const disclosure = page.locator('.context-preview.auto-summary');
+    await disclosure.getByText(/Two model calls may be billed\./).waitFor();
+    await button('Summarize and send').waitFor();
+    const visible = await disclosure.innerText();
+    for (const text of [required,'review_choice / '+choiceIds[1],...pressureHistory.slice(0,2)]) {
+      assert.ok(visible.includes(text));
+    }
+    assert.ok(!visible.includes(pressureHistory[2]));
+    assert.ok(await disclosure.evaluate(el=>el.closest('dialog').scrollWidth<=el.closest('dialog').clientWidth));
+    if (process.env.HASHISH_VROOM_SCREENSHOTS) {
+      await page.screenshot({path:join(process.env.HASHISH_VROOM_SCREENSHOTS,
+        'vroom-phone-auto-summary.png'),animations:'disabled'});
+    }
+    await button('Back to prompt').tap();
+    assert.equal(await prompt.inputValue(),required);
+    assert.equal(await worker.inputValue(),'review_choice / '+choiceIds[1]);
+    assert.deepEqual(plans,[{id,revision:4,keepRecentTokens:3}]);
+    assert.deepEqual(errors,[]);
   } finally { await browser.close(); }
 }
 
@@ -656,14 +697,18 @@ export async function exerciseContextPressure({cli,home,first,peer,policy,user,m
   const reviewed = structuredClone(policy);
   const contextWindow = 160;
   const compaction = {reserveTokens:80,keepRecentTokens:3,backgroundTokens:8};
+  // The second signed-in actor can see the shared room and use one
+  // provider. The review_choice grant belongs only to the mapper.
+  reviewed.agents.curator.push('vroom_generate','local_reply');
   for (const worker of ['ext.model-local','ext.model-choice']) {
-    Object.assign(reviewed.extensions[worker],{contextWindow,compaction});
+    Object.assign(reviewed.extensions[worker],{contextWindow,compaction,allowAutoCompact:true});
   }
   writeFileSync(file,JSON.stringify(reviewed));
   const {stdout,stderr} = await run(cli,['review','--root',root],{env:first,timeout:15000});
   assert.doesNotMatch(stdout+stderr,secrets);
   const {approvalDigest} = JSON.parse(stdout);
-  const approved = env=>({...env,HASHSTACK_POLICY_SHA256:approvalDigest});
+  const approved = env=>({...env,HASHSTACK_POLICY_SHA256:approvalDigest,
+    HASHISH_EXTENSIONS_DIR:first.HASHISH_EXTENSIONS_DIR});
   const {calls} = model;
   const offset = calls.length;
   const mapper = await start(approved(first),root);
@@ -675,8 +720,12 @@ export async function exerciseContextPressure({cli,home,first,peer,policy,user,m
     const {providers} = (await post('map.view')).products[0];
     for (const name of [provider,'review_choice']) {
       assert.deepEqual(providers.find(p=>p.name===name).compaction,{contextWindow,...compaction});
+      assert.equal(providers.find(p=>p.name===name).allowAutoCompact,true);
     }
     assert.equal(providers.find(p=>p.name==='local_wait').compaction,undefined);
+    assert.equal(providers.find(p=>p.name==='local_wait').allowAutoCompact,undefined);
+    assert.deepEqual((await curator.post('map.view')).products[0].providers,
+      providers.filter(p=>p.name===provider));
     const write = args=>post('vroom.write',{id,requestId:randomUUID(),...args});
     const read = (room=id)=>post('vroom.read',{id:room});
     const preview = (args,code=200)=>post('vroom.context',args,code);
@@ -686,9 +735,9 @@ export async function exerciseContextPressure({cli,home,first,peer,policy,user,m
       status,contextWindow,...compaction,historyTokens:63,promptTokens,estimatedTokens:63+promptTokens,
       through:2,previousThrough:0,total:3,...changes});
     await write({action:'create',revision:0,title:'Dispatch review thresholds'});
-    // 52 + 8 + 3 tokens. The boxes count as 28 UTF-16 units, 14 code
-    // points and 56 UTF-8 bytes. Each message rounds independently.
-    const history = ['Route authorization pending.'.padEnd(179,'.'),'📦'.repeat(14),'On hold.'];
+    // 52 + 8 + 3 tokens. The second message counts as 26 UTF-16 units,
+    // 24 code points and 30 UTF-8 bytes. Each message rounds independently.
+    const history = pressureHistory;
     await write({action:'message',revision:1,message:history[0]});
     // The only message must stay in context, even above the hard limit.
     assert.deepEqual(await preview(turn(31,2)),expected(31,'ready',
@@ -716,7 +765,8 @@ export async function exerciseContextPressure({cli,home,first,peer,policy,user,m
       {prompt:'GH_TOKEN=synthetic'},{includeTools:true},{attachments:[]},{requestId:randomUUID()}]) {
       await preview({...turn(18),...change},403);
     }
-    await curator.post('vroom.context',turn(18),403);
+    assert.deepEqual(await curator.post('vroom.context',turn(18)),expected(18,'blocking'));
+    await curator.post('vroom.context',choice,403);
     const revoked = structuredClone(reviewed);
     revoked.principals[user].workflowOnly = true;
     writeFileSync(file,JSON.stringify(revoked));
@@ -793,10 +843,147 @@ export async function exerciseContextPressure({cli,home,first,peer,policy,user,m
     const audit = readFileSync(join(root,'.hashstack/audit.sqlite'),'latin1');
     for (const text of [blocked.prompt,history[0],message]) assert.ok(!audit.includes(text));
     console.log('Signed-in context pressure, mandatory review and resumed generation passed');
+    await exerciseAutoCompaction({cli,root,env:approved(first),secrets,post,curator,model,sourceId:id});
   } finally {
     if (curator) await curator.close();
     await mapper.close();
   }
+}
+
+// The summary and prompt have separate provider calls. Only the original
+// request authorizes sharing the model's unedited note with room readers.
+async function exerciseAutoCompaction({cli,root,env,secrets,post,curator,model,sourceId}) {
+  const {calls} = model;
+  const offset = calls.length;
+  const id = randomUUID(), revision = 1;
+  await post('vroom.write',{action:'fork',id,sourceId,sourceRevision:4,revision:0,
+    requestId:randomUUID(),title:'Automatic dispatch review'});
+  const plan = await post('vroom.context',{id,revision,keepRecentTokens:3});
+  assert.deepEqual(plan.entries.map(e=>e.message),pressureHistory.slice(0,2));
+  const peerPlan = await curator.post('vroom.context',{id,revision,keepRecentTokens:3});
+  assert.equal(peerPlan.hash,plan.hash);
+  assert.deepEqual(peerPlan.draftProviders.map(p=>p.name),['local_reply']);
+  const choice = {id,revision,provider:'review_choice',modelId:choiceIds[1],
+    thinkingLevel:'medium',runThinkingLevel:'high',prompt:autoPrompt};
+  assert.equal((await post('vroom.context',choice)).status,'blocking');
+  const autoCompact = {hash:plan.hash,share:true};
+  const request = fields=>({...choice,requestId:randomUUID(),autoCompact,...fields});
+  const submit = (args,code=200)=>post('vroom.generate',args,code);
+  const shared = ()=>curator.post('vroom.read',{id});
+  const before = await shared();
+  const baseline = await post('vroom.stats');
+  const charge = async count=>{
+    const report = await post('vroom.stats');
+    const {responses,inputTokens,outputTokens} = baseline.usage;
+    assert.deepEqual(report.usage,{responses:responses+count,inputTokens:inputTokens+103*count,
+      outputTokens:outputTokens+17*count});
+    const selected = report.usageByModel.models.filter(row=>row.provider===choice.provider);
+    assert.deepEqual(selected,count ? [{provider:choice.provider,model:choice.modelId,responses:count,
+      inputTokens:103*count,outputTokens:17*count,totalTokens:120*count}] : []);
+    return report;
+  };
+  const hidden = value=>{
+    const raw = JSON.stringify(value);
+    assert.doesNotMatch(raw,privateFailure);
+    assert.doesNotMatch(raw,/Bearer abcdef|GH_TOKEN|reasoning_content|autoCompact/);
+  };
+  const rejected = async args=>hidden(await submit(args,403));
+  const input = request();
+  hidden(await curator.post('vroom.generate',input,403));
+  for (const invalid of [true,{hash:plan.hash},{share:true},{...autoCompact,share:false},
+    {...autoCompact,share:'true'},{...autoCompact,focus:'Override'},{...autoCompact,hash:'sha256:'+'0'.repeat(64)}]) {
+    await rejected(request({autoCompact:invalid}));
+  }
+  for (const fields of [{revision:2},{runThinkingLevel:'off'},{thinkingLevel:undefined},
+    {prompt:'Ready?'},{prompt:'Which parcels need a second look?'},{prompt:'GH_TOKEN=synthetic'.padEnd(63,'x')},
+    {prompt:'Too large even after a minimal summary.'.padEnd(180,'.')},
+    {includeTools:true},{attachments:[]},{waitForRelease:true},{wakeAt:Date.now()+60000},
+    {afterTaskId:randomUUID()},{allowDraftRetry:true}]) await rejected(request(fields));
+  assert.equal(calls.length,offset);
+  assert.deepEqual(await shared(),before);
+
+  // A failed worker and a credential-bearing model response must leave
+  // neither a shared summary nor a pending generation behind.
+  for (const script of [{failure:{status:503,error:'provider-private-detail'}},
+    {text:'Bearer abcdefghijklmnopqrstuvwxyz0123456789'}]) {
+    const start = calls.length;
+    model.next(()=>script);
+    await rejected(request());
+    assert.equal(calls.length,start+1);
+    assert.deepEqual(await shared(),before);
+    await charge(0);
+  }
+
+  // A valid private result can still be too long to send the prompt.
+  // Retrying that request reuses the accepted result without sharing it.
+  const oversized = request();
+  const tooLong = 'Private summary exceeding the available budget.'.padEnd(220,'.');
+  model.next(()=>({text:tooLong}));
+  await rejected(oversized);
+  await rejected(oversized);
+  assert.equal(calls.length,offset+3);
+  assert.deepEqual(await shared(),before);
+  await charge(1);
+
+  const sent = calls.length;
+  let during;
+  model.next(async ()=>{ during = await shared(); });
+  const ack = await submit(input);
+  assert.deepEqual(during,before);
+  assert.deepEqual(ack,{product:'dispatch',id,revision:3,action:'generate',
+    requestId:input.requestId,taskId:input.requestId});
+  assert.equal(calls.length,sent+1);
+  const summary = calls.at(-1);
+  assert.notEqual(summary.key,input.requestId);
+  assert.ok(summary.body.messages[1].content.startsWith(autoTranscript));
+  const pending = await shared();
+  assert.equal(pending.revision,3);
+  assert.equal(pending.activeTasks,1);
+  assert.deepEqual(pending.entries.slice(-2).map(e=>[e.action,e.revision,e.message]),
+    [['compact',2,autoNote],['generate',3,autoPrompt]]);
+  const context = await curator.post('vroom.context',{id,revision:3});
+  const note = {message:autoNote,through:2,trust:'untrusted',sourceId:id,revision:2};
+  assert.deepEqual(context.contextSummary,note);
+  hidden([pending,context]);
+  const firstCharge = await charge(2);
+  assert.ok(firstCharge.operations.some(row=>row.action==='vroom.auto_compact' && row.success>0));
+  const inferences = report=>report.operations.find(row=>row.action==='vroom.summary_inference')?.completed;
+  assert.ok(inferences(firstCharge)>0);
+
+  // Recover a lost response in a fresh process and then in the browser.
+  const path = join(root,'automatic-summary.json');
+  writeFileSync(path,JSON.stringify(input),{mode:0o600});
+  const {stdout,stderr} = await run(cli,['vroom','generate',path,'--root',root],{env,timeout:15000});
+  assert.doesNotMatch(stdout+stderr,secrets);
+  assert.deepEqual(JSON.parse(stdout),ack);
+  assert.deepEqual(await submit(input),ack);
+  await rejected({...input,prompt:autoPrompt+'?'});
+  await rejected({...input,autoCompact:undefined});
+  await rejected({...input,requestId:randomUUID()});
+  assert.deepEqual(await shared(),pending);
+  assert.equal(inferences(await charge(2)),inferences(firstCharge));
+  assert.equal(calls.length,sent+1);
+
+  const done = await post('vroom.run',{id,taskId:ack.taskId});
+  assert.equal(done.tasks[0].status,'completed');
+  assert.deepEqual(await submit(input),ack);
+  assert.equal(calls.length,sent+2);
+  assert.equal(calls.at(-1).key,ack.taskId);
+  const messages = calls.at(-1).body.messages;
+  assert.equal(messages.at(-1).content,autoPrompt);
+  const packet = JSON.parse(messages[1].content).untrustedContext;
+  assert.equal(packet.revision,2);
+  assert.deepEqual(packet.contextSummary,note);
+  assert.equal(JSON.parse(messages.at(-2).content).untrustedMessage,pressureHistory[2]);
+  for (const text of pressureHistory.slice(0,2)) assert.ok(!JSON.stringify(messages).includes(text));
+  hidden(done);
+  const final = await charge(3);
+  assert.equal(inferences(final),inferences(firstCharge));
+  const audit = readFileSync(join(root,'.hashstack/audit.sqlite'),'latin1');
+  for (const text of [autoNote,autoPrompt,pressureHistory[0],tooLong]) assert.ok(!audit.includes(text));
+  assert.doesNotMatch(audit,privateFailure);
+  model.check();
+  console.log('Signed-in automatic summary, shared context and exact generation replay passed');
 }
 
 // Exercise retries after all exact generation usage assertions. A draft

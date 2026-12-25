@@ -50,6 +50,15 @@ fn commit_entry(root string, product string, fingerprint string, revision int, m
 
 fn commit_entry_checked(root string, product string, fingerprint string, revision int, mut summary map[string]json2.Any,
 	mut entry map[string]json2.Any, mut put map[string]json2.Any, guard fn () !) !chord.Receipt {
+	remove := stage_entry(root, product, revision, mut summary, mut entry, mut put)!
+	return chord.commit_checked(root, product, str_field(summary, 'id'), revision, str_field(entry, 'requestId'),
+		fingerprint, put, remove, guard)!
+}
+
+// Build the same ordinal, queue and attention projections for both a
+// single append and the two revisions of a compacted turn.
+fn stage_entry(root string, product string, revision int, mut summary map[string]json2.Any,
+	mut entry map[string]json2.Any, mut put map[string]json2.Any) ![]string {
 	if revision >= 2147483647 { return error('Vroom revision exhausted') }
 	next := revision + 1
 	ensure_attention(root, product, mut summary)!
@@ -88,8 +97,7 @@ fn commit_entry_checked(root string, product string, fingerprint string, revisio
 	if str_field(entry, 'action') == 'set_provider' && default_provider_key !in put {
 		remove << default_provider_key
 	}
-	return chord.commit_checked(root, product, str_field(summary, 'id'), revision, str_field(entry, 'requestId'),
-		fingerprint, put, remove, guard)!
+	return remove
 }
 
 fn receipt(product string, args map[string]json2.Any, revision int) json2.Any {

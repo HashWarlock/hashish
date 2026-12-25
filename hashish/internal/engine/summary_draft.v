@@ -54,7 +54,19 @@ fn (h Harness) draft_summary(host Host, skills map[string]string, args map[strin
 		access := current.grants(host.user, host.actor)!
 		current.authorize_draft(host, current.map_skills(host.actor, access.workflow_only), choice)!
 	}
-	invoke := fn [h, host, choice] (input map[string]json2.Any) !json2.Any {
+	invoke := h.summary_invocation(host, choice)
+	retries := durable.SummaryRetry{
+		approved:  h.broker.skills[choice.provider].worker.retry
+		scheduled: fn [host] () ! {
+			host.trace.event(host.actor, 'vroom.summary_retry', '', 'success', time.new_stopwatch())!
+		}
+	}
+	return durable.draft_summary_with_policy(h.root, h.broker.product_id, host.actor + '@' + host.user,
+		h.broker.pin, args, guard, invoke, retries)!
+}
+
+fn (h Harness) summary_invocation(host Host, choice TurnChoice) fn (map[string]json2.Any) !json2.Any {
+	return fn [h, host, choice] (input map[string]json2.Any) !json2.Any {
 		span := host.trace.start(host.actor, 'vroom.summary_inference', '')!
 		// Do not publish even a single intermediate token on a room stream.
 		worker_host := Host{
@@ -72,12 +84,4 @@ fn (h Harness) draft_summary(host Host, skills map[string]string, args map[strin
 		span.finish('success')!
 		return reply
 	}
-	retries := durable.SummaryRetry{
-		approved:  h.broker.skills[choice.provider].worker.retry
-		scheduled: fn [host] () ! {
-			host.trace.event(host.actor, 'vroom.summary_retry', '', 'success', time.new_stopwatch())!
-		}
-	}
-	return durable.draft_summary_with_policy(h.root, h.broker.product_id, host.actor + '@' + host.user,
-		h.broker.pin, args, guard, invoke, retries)!
 }

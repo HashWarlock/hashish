@@ -51,7 +51,7 @@ pub fn unique_json_keys(text string, value json2.Any) bool {
 pub fn valid_read_consent(text string, value json2.Any, args map[string]json2.Any) bool {
 	return ('allowToolCalls' !in args && 'toolCallLimit' !in args
 		&& 'allowToolSearch' !in args && 'toolSearchDigest' !in args && 'saveToolMatches' !in args
-		&& 'includeSavedTools' !in args && 'allowDraftRetry' !in args
+		&& 'includeSavedTools' !in args && 'allowDraftRetry' !in args && 'autoCompact' !in args
 		&& str_field(args, 'action') !in ['draft_summary', 'cancel_summary'])
 		|| json_member_count(text, true) == decoded_member_count(value)
 }

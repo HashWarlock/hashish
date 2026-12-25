@@ -19,6 +19,7 @@ struct SummaryDraft {
 	object      string
 	key         string
 	fingerprint string
+	retained    i64
 	meter       string
 	metadata    map[string]json2.Any
 	input       map[string]json2.Any
@@ -116,6 +117,7 @@ fn prepare_summary(root string, product string, actor string, pin string, reques
 		object:      'summary-drafts-' + sha(actor + ':' + id)[7..]
 		key:         'draft-' + request
 		fingerprint: digest(identity)
+		retained:    field(plan, 'retainedTokens').i64()
 		meter:       meter_key(user)!
 		metadata:    {
 			'product':   json2.Any(product)
@@ -301,6 +303,10 @@ pub fn draft_summary(root string, product string, actor string, pin string, args
 pub fn draft_summary_with_policy(root string, product string, actor string, pin string, args map[string]json2.Any,
 	guard fn () !, invoke fn (map[string]json2.Any) !json2.Any, retries SummaryRetry) !json2.Any {
 	d := prepare_summary(root, product, actor, pin, args, guard, retries)!
+	return d.run(invoke)
+}
+
+fn (d SummaryDraft) run(invoke fn (map[string]json2.Any) !json2.Any) !json2.Any {
 	reservation := d.reserve(time.now().unix_milli())!
 	if reservation.cached !is json2.Null { return reservation.cached }
 	mut completed := false
@@ -312,7 +318,7 @@ pub fn draft_summary_with_policy(root string, product string, actor string, pin 
 	mut input := d.input.clone()
 	input['requestId'] = field(reservation.record, 'workerId')
 	d.check()!
-	if d.policy.enabled && !d.owns(reservation, chord.select_docs(root, product, d.object, [
+	if d.policy.enabled && !d.owns(reservation, chord.select_docs(d.root, d.product, d.object, [
 		d.key,
 		'active',
 	])!) {

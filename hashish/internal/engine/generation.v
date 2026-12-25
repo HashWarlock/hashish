@@ -27,6 +27,7 @@ fn (h Harness) model_providers(actor string) []json2.Any {
 			'name':        json2.Any(name)
 			'description': json2.Any(skill.description)
 		}
+		if skill.worker.allow_auto_compact { item['allowAutoCompact'] = true }
 		if skill.worker.compaction.reserve > 0 { item['compaction'] = pressure_offer(skill.worker) }
 		if skill.worker.allow_tool_search { item['allowToolSearch'] = true }
 		if skill.worker.max_tool_calls > 0 { item['maxToolCalls'] = skill.worker.max_tool_calls }
@@ -70,6 +71,9 @@ fn (h Harness) queue_generation(host Host, args map[string]json2.Any) !json2.Any
 	if 'retryPolicy' in args || 'maxPolls' in args || ('modelId' in args && !valid_model_id(model_id))
 		|| !h.approved_model(host.actor, turn_choice(args)) {
 		return error('Model provider not approved')
+	}
+	if 'autoCompact' in args {
+		return h.auto_compact(host, args)!
 	}
 	if 'attachments' in args {
 		h.require_attachment_access(host, h.map_skills(host.actor, false), true)!

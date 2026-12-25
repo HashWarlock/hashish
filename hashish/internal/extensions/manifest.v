@@ -17,6 +17,7 @@ pub:
 	retry           map[string]json2.Any
 	context_window  int
 	compaction      CompactionBudget
+	allow_auto_compact bool
 	max_polls       int
 	max_tool_calls  int
 	allow_tool_search bool
@@ -139,6 +140,11 @@ pub fn registry(policy map[string]json2.Any, tools []string, chains []string) !m
 			}
 			calls = int(limit)
 		}
+		if value := data['allowAutoCompact'] {
+			if value != json2.Any(true) || polls != 0 || 'compaction' !in data {
+				return error('Automatic summaries require a synchronous worker with a reviewed budget')
+			}
+		}
 		if value := data['allowToolSearch'] {
 			if value != json2.Any(true) || calls < 2 {
 				return error('Tool discovery requires an approved multi-read model')
@@ -171,6 +177,7 @@ pub fn registry(policy map[string]json2.Any, tools []string, chains []string) !m
 			max_polls: polls
 			max_tool_calls: calls
 			allow_tool_search: 'allowToolSearch' in data
+			allow_auto_compact: 'allowAutoCompact' in data
 			cancel_deferred: cancel_deferred
 			model_ids: ids
 			thinking_levels: levels

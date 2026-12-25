@@ -762,12 +762,15 @@ dialog:has(.message-browser) { width: min(690px,94vw) }
 .context-review .body { unicode-bidi: plaintext }
 .context-review .message-page { max-height: 30dvh; border-block: 1px solid var(--line) }
 .context-review .message-page li:first-child { border-top: 0 }
+.auto-summary .room-disclosure { background: var(--cream); border-left: 3px solid #d4a321 }
 .summary-draft { background: var(--wash); border-radius: 10px; padding-inline: 12px }
 .summary-draft summary { padding-block: 12px; font-weight: 600; color: var(--accent); cursor: pointer }
 .summary-draft > .stack { padding-bottom: 12px }
 .summary-draft :is(.muted,.stack):empty { display: none }
 @media (max-width: 520px) {
   dialog:has(.context-review) { padding: 14px }
+  dialog:has(.auto-summary) > .row { flex-wrap: nowrap }
+  dialog:has(.auto-summary) #heading { font-size: 17px }
   .context-review, .context-review .stack { gap: 8px }
   .context-review :is(input,select,textarea) { font-size: 16px }
 }

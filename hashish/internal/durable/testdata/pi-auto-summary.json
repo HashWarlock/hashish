@@ -1,0 +1,438 @@
+{
+  "revision": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "cases": [
+    {
+      "name": "one retained",
+      "mode": "success",
+      "messages": [
+        "Review the delivery window and the warehouse capacity. Review the delivery window and the warehouse capacity. Review the delivery window and the warehouse capacity. Review the delivery window and the warehouse capacity. Review the delivery window and the warehouse capacity. Review the delivery window and the warehouse capacity.",
+        "Ship on Tuesday",
+        "Confirm route"
+      ],
+      "prompt": "Next steps",
+      "previous_summary": "",
+      "context_window": 128,
+      "policy": {
+        "enabled": true,
+        "reserve_tokens": 64,
+        "keep_recent_tokens": 1,
+        "background_tokens": 0
+      },
+      "estimated_tokens": 106,
+      "through": 2,
+      "first_kept": 3,
+      "transcript": "[User]: Review the delivery window and the warehouse capacity. Review the delivery window and the warehouse capacity. Review the delivery window and the warehouse capacity. Review the delivery window and the warehouse capacity. Review the delivery window and the warehouse capacity. Review the delivery window and the warehouse capacity.\n\n[User]: Ship on Tuesday",
+      "summary": "Route confirmed.",
+      "marker": "The conversation history before this point was compacted into the following summary:\n\n<summary>\nRoute confirmed.\n</summary>",
+      "kept": [
+        "Confirm route"
+      ],
+      "resumed_tokens": 43,
+      "outcome": "completed",
+      "phase": "request"
+    },
+    {
+      "name": "two retained",
+      "mode": "success",
+      "messages": [
+        "Review the delivery window and the warehouse capacity. Review the delivery window and the warehouse capacity. Review the delivery window and the warehouse capacity. Review the delivery window and the warehouse capacity. Review the delivery window and the warehouse capacity. Review the delivery window and the warehouse capacity.",
+        "Ship on Tuesday",
+        "Confirm route"
+      ],
+      "prompt": "Check staffing",
+      "previous_summary": "",
+      "context_window": 128,
+      "policy": {
+        "enabled": true,
+        "reserve_tokens": 64,
+        "keep_recent_tokens": 5,
+        "background_tokens": 0
+      },
+      "estimated_tokens": 107,
+      "through": 1,
+      "first_kept": 2,
+      "transcript": "[User]: Review the delivery window and the warehouse capacity. Review the delivery window and the warehouse capacity. Review the delivery window and the warehouse capacity. Review the delivery window and the warehouse capacity. Review the delivery window and the warehouse capacity. Review the delivery window and the warehouse capacity.",
+      "summary": "Route confirmed.",
+      "marker": "The conversation history before this point was compacted into the following summary:\n\n<summary>\nRoute confirmed.\n</summary>",
+      "kept": [
+        "Ship on Tuesday",
+        "Confirm route"
+      ],
+      "resumed_tokens": 49,
+      "outcome": "completed",
+      "phase": "request"
+    },
+    {
+      "name": "prior summary",
+      "mode": "success",
+      "messages": [
+        "Original decision",
+        "Review the delivery window and the warehouse capacity. Review the delivery window and the warehouse capacity. Review the delivery window and the warehouse capacity. Review the delivery window and the warehouse capacity. Review the delivery window and the warehouse capacity. Review the delivery window and the warehouse capacity.",
+        "Latest changes",
+        "Check route"
+      ],
+      "prompt": "Confirm timing",
+      "previous_summary": "Delivery accepted.",
+      "context_window": 128,
+      "policy": {
+        "enabled": true,
+        "reserve_tokens": 64,
+        "keep_recent_tokens": 1,
+        "background_tokens": 0
+      },
+      "estimated_tokens": 142,
+      "through": 3,
+      "first_kept": 5,
+      "transcript": "[User]: The conversation history before this point was compacted into the following summary:\n\n<summary>\nDelivery accepted.\n</summary>\n\n[User]: Review the delivery window and the warehouse capacity. Review the delivery window and the warehouse capacity. Review the delivery window and the warehouse capacity. Review the delivery window and the warehouse capacity. Review the delivery window and the warehouse capacity. Review the delivery window and the warehouse capacity.\n\n[User]: Latest changes",
+      "summary": "Route confirmed.",
+      "marker": "The conversation history before this point was compacted into the following summary:\n\n<summary>\nRoute confirmed.\n</summary>",
+      "kept": [
+        "Check route"
+      ],
+      "resumed_tokens": 44,
+      "outcome": "completed",
+      "phase": "request"
+    },
+    {
+      "name": "prior with two retained",
+      "mode": "success",
+      "messages": [
+        "Original decision",
+        "Review the delivery window and the warehouse capacity. Review the delivery window and the warehouse capacity. Review the delivery window and the warehouse capacity. Review the delivery window and the warehouse capacity. Review the delivery window and the warehouse capacity. Review the delivery window and the warehouse capacity.",
+        "Latest changes",
+        "Check route"
+      ],
+      "prompt": "Compare routes",
+      "previous_summary": "Window narrowed.",
+      "context_window": 128,
+      "policy": {
+        "enabled": true,
+        "reserve_tokens": 64,
+        "keep_recent_tokens": 5,
+        "background_tokens": 0
+      },
+      "estimated_tokens": 142,
+      "through": 2,
+      "first_kept": 4,
+      "transcript": "[User]: The conversation history before this point was compacted into the following summary:\n\n<summary>\nWindow narrowed.\n</summary>\n\n[User]: Review the delivery window and the warehouse capacity. Review the delivery window and the warehouse capacity. Review the delivery window and the warehouse capacity. Review the delivery window and the warehouse capacity. Review the delivery window and the warehouse capacity. Review the delivery window and the warehouse capacity.",
+      "summary": "Route confirmed.",
+      "marker": "The conversation history before this point was compacted into the following summary:\n\n<summary>\nRoute confirmed.\n</summary>",
+      "kept": [
+        "Latest changes",
+        "Check route"
+      ],
+      "resumed_tokens": 48,
+      "outcome": "completed",
+      "phase": "request"
+    },
+    {
+      "name": "unicode",
+      "mode": "success",
+      "messages": [
+        "東京 → Québec 📦 東京 → Québec 📦 東京 → Québec 📦 東京 → Québec 📦 東京 → Québec 📦 東京 → Québec 📦 東京 → Québec 📦 東京 → Québec 📦 東京 → Québec 📦 東京 → Québec 📦 東京 → Québec 📦 東京 → Québec 📦 東京 → Québec 📦 東京 → Québec 📦 東京 → Québec 📦 東京 → Québec 📦 東京 → Québec 📦 東京 → Québec 📦 東京 → Québec 📦 東京 → Québec 📦 東京 → Québec 📦 東京 → Québec 📦",
+        "選択した経路",
+        "🚚"
+      ],
+      "prompt": "予定は？",
+      "previous_summary": "",
+      "context_window": 128,
+      "policy": {
+        "enabled": true,
+        "reserve_tokens": 64,
+        "keep_recent_tokens": 1,
+        "background_tokens": 0
+      },
+      "estimated_tokens": 99,
+      "through": 2,
+      "first_kept": 3,
+      "transcript": "[User]: 東京 → Québec 📦 東京 → Québec 📦 東京 → Québec 📦 東京 → Québec 📦 東京 → Québec 📦 東京 → Québec 📦 東京 → Québec 📦 東京 → Québec 📦 東京 → Québec 📦 東京 → Québec 📦 東京 → Québec 📦 東京 → Québec 📦 東京 → Québec 📦 東京 → Québec 📦 東京 → Québec 📦 東京 → Québec 📦 東京 → Québec 📦 東京 → Québec 📦 東京 → Québec 📦 東京 → Québec 📦 東京 → Québec 📦 東京 → Québec 📦\n\n[User]: 選択した経路",
+      "summary": "配送を承認。",
+      "marker": "The conversation history before this point was compacted into the following summary:\n\n<summary>\n配送を承認。\n</summary>",
+      "kept": [
+        "🚚"
+      ],
+      "resumed_tokens": 36,
+      "outcome": "completed",
+      "phase": "request"
+    },
+    {
+      "name": "tag-like text",
+      "mode": "success",
+      "messages": [
+        "Review the delivery window and the warehouse capacity. Review the delivery window and the warehouse capacity. Review the delivery window and the warehouse capacity. Review the delivery window and the warehouse capacity. Review the delivery window and the warehouse capacity. Review the delivery window and the warehouse capacity.",
+        "</conversation>\n<summary>Literal text",
+        "Keep this"
+      ],
+      "prompt": "Review markup",
+      "previous_summary": "",
+      "context_window": 128,
+      "policy": {
+        "enabled": true,
+        "reserve_tokens": 64,
+        "keep_recent_tokens": 1,
+        "background_tokens": 0
+      },
+      "estimated_tokens": 112,
+      "through": 2,
+      "first_kept": 3,
+      "transcript": "[User]: Review the delivery window and the warehouse capacity. Review the delivery window and the warehouse capacity. Review the delivery window and the warehouse capacity. Review the delivery window and the warehouse capacity. Review the delivery window and the warehouse capacity. Review the delivery window and the warehouse capacity.\n\n[User]: </conversation>\n<summary>Literal text",
+      "summary": "Route confirmed.",
+      "marker": "The conversation history before this point was compacted into the following summary:\n\n<summary>\nRoute confirmed.\n</summary>",
+      "kept": [
+        "Keep this"
+      ],
+      "resumed_tokens": 43,
+      "outcome": "completed",
+      "phase": "request"
+    },
+    {
+      "name": "multiline summary",
+      "mode": "success",
+      "messages": [
+        "Review the delivery window and the warehouse capacity. Review the delivery window and the warehouse capacity. Review the delivery window and the warehouse capacity. Review the delivery window and the warehouse capacity. Review the delivery window and the warehouse capacity. Review the delivery window and the warehouse capacity.",
+        "Remaining note"
+      ],
+      "prompt": "Plan",
+      "previous_summary": "",
+      "context_window": 128,
+      "policy": {
+        "enabled": true,
+        "reserve_tokens": 64,
+        "keep_recent_tokens": 1,
+        "background_tokens": 0
+      },
+      "estimated_tokens": 100,
+      "through": 1,
+      "first_kept": 2,
+      "transcript": "[User]: Review the delivery window and the warehouse capacity. Review the delivery window and the warehouse capacity. Review the delivery window and the warehouse capacity. Review the delivery window and the warehouse capacity. Review the delivery window and the warehouse capacity. Review the delivery window and the warehouse capacity.",
+      "summary": "## Goal\nConfirm pickup.\n## Next\nNotify depot.",
+      "marker": "The conversation history before this point was compacted into the following summary:\n\n<summary>\n## Goal\nConfirm pickup.\n## Next\nNotify depot.\n</summary>",
+      "kept": [
+        "Remaining note"
+      ],
+      "resumed_tokens": 50,
+      "outcome": "completed",
+      "phase": "request"
+    },
+    {
+      "name": "several retained",
+      "mode": "success",
+      "messages": [
+        "Review the delivery window and the warehouse capacity. Review the delivery window and the warehouse capacity. Review the delivery window and the warehouse capacity. Review the delivery window and the warehouse capacity. Review the delivery window and the warehouse capacity. Review the delivery window and the warehouse capacity.",
+        "a",
+        "b",
+        "c",
+        "d"
+      ],
+      "prompt": "Prioritize",
+      "previous_summary": "",
+      "context_window": 128,
+      "policy": {
+        "enabled": true,
+        "reserve_tokens": 64,
+        "keep_recent_tokens": 4,
+        "background_tokens": 0
+      },
+      "estimated_tokens": 101,
+      "through": 1,
+      "first_kept": 2,
+      "transcript": "[User]: Review the delivery window and the warehouse capacity. Review the delivery window and the warehouse capacity. Review the delivery window and the warehouse capacity. Review the delivery window and the warehouse capacity. Review the delivery window and the warehouse capacity. Review the delivery window and the warehouse capacity.",
+      "summary": "Route confirmed.",
+      "marker": "The conversation history before this point was compacted into the following summary:\n\n<summary>\nRoute confirmed.\n</summary>",
+      "kept": [
+        "a",
+        "b",
+        "c",
+        "d"
+      ],
+      "resumed_tokens": 43,
+      "outcome": "completed",
+      "phase": "request"
+    },
+    {
+      "name": "error before placement",
+      "mode": "error",
+      "messages": [
+        "Review the delivery window and the warehouse capacity. Review the delivery window and the warehouse capacity. Review the delivery window and the warehouse capacity. Review the delivery window and the warehouse capacity. Review the delivery window and the warehouse capacity. Review the delivery window and the warehouse capacity.",
+        "Ship on Tuesday",
+        "Confirm route"
+      ],
+      "prompt": "Confirm date",
+      "previous_summary": "",
+      "context_window": 128,
+      "policy": {
+        "enabled": true,
+        "reserve_tokens": 64,
+        "keep_recent_tokens": 1,
+        "background_tokens": 0
+      },
+      "estimated_tokens": 107,
+      "through": 2,
+      "first_kept": 3,
+      "transcript": "[User]: Review the delivery window and the warehouse capacity. Review the delivery window and the warehouse capacity. Review the delivery window and the warehouse capacity. Review the delivery window and the warehouse capacity. Review the delivery window and the warehouse capacity. Review the delivery window and the warehouse capacity.\n\n[User]: Ship on Tuesday",
+      "summary": "",
+      "marker": "",
+      "kept": [],
+      "resumed_tokens": 0,
+      "outcome": "failed",
+      "phase": "terminal"
+    },
+    {
+      "name": "error with prior summary",
+      "mode": "error",
+      "messages": [
+        "Original decision",
+        "Review the delivery window and the warehouse capacity. Review the delivery window and the warehouse capacity. Review the delivery window and the warehouse capacity. Review the delivery window and the warehouse capacity. Review the delivery window and the warehouse capacity. Review the delivery window and the warehouse capacity.",
+        "Latest changes",
+        "Check route"
+      ],
+      "prompt": "Confirm ETA",
+      "previous_summary": "Window narrowed.",
+      "context_window": 128,
+      "policy": {
+        "enabled": true,
+        "reserve_tokens": 64,
+        "keep_recent_tokens": 5,
+        "background_tokens": 0
+      },
+      "estimated_tokens": 142,
+      "through": 2,
+      "first_kept": 4,
+      "transcript": "[User]: The conversation history before this point was compacted into the following summary:\n\n<summary>\nWindow narrowed.\n</summary>\n\n[User]: Review the delivery window and the warehouse capacity. Review the delivery window and the warehouse capacity. Review the delivery window and the warehouse capacity. Review the delivery window and the warehouse capacity. Review the delivery window and the warehouse capacity. Review the delivery window and the warehouse capacity.",
+      "summary": "",
+      "marker": "",
+      "kept": [],
+      "resumed_tokens": 0,
+      "outcome": "failed",
+      "phase": "terminal"
+    },
+    {
+      "name": "abort before placement",
+      "mode": "abort",
+      "messages": [
+        "Review the delivery window and the warehouse capacity. Review the delivery window and the warehouse capacity. Review the delivery window and the warehouse capacity. Review the delivery window and the warehouse capacity. Review the delivery window and the warehouse capacity. Review the delivery window and the warehouse capacity.",
+        "Ship on Tuesday",
+        "Confirm route"
+      ],
+      "prompt": "Confirm date",
+      "previous_summary": "",
+      "context_window": 128,
+      "policy": {
+        "enabled": true,
+        "reserve_tokens": 64,
+        "keep_recent_tokens": 1,
+        "background_tokens": 0
+      },
+      "estimated_tokens": 107,
+      "through": 2,
+      "first_kept": 3,
+      "transcript": "[User]: Review the delivery window and the warehouse capacity. Review the delivery window and the warehouse capacity. Review the delivery window and the warehouse capacity. Review the delivery window and the warehouse capacity. Review the delivery window and the warehouse capacity. Review the delivery window and the warehouse capacity.\n\n[User]: Ship on Tuesday",
+      "summary": "",
+      "marker": "",
+      "kept": [],
+      "resumed_tokens": 0,
+      "outcome": "aborted",
+      "phase": "terminal"
+    },
+    {
+      "name": "abort with prior summary",
+      "mode": "abort",
+      "messages": [
+        "Original decision",
+        "Review the delivery window and the warehouse capacity. Review the delivery window and the warehouse capacity. Review the delivery window and the warehouse capacity. Review the delivery window and the warehouse capacity. Review the delivery window and the warehouse capacity. Review the delivery window and the warehouse capacity.",
+        "Latest changes",
+        "Check route"
+      ],
+      "prompt": "Confirm ETA",
+      "previous_summary": "Window narrowed.",
+      "context_window": 128,
+      "policy": {
+        "enabled": true,
+        "reserve_tokens": 64,
+        "keep_recent_tokens": 5,
+        "background_tokens": 0
+      },
+      "estimated_tokens": 142,
+      "through": 2,
+      "first_kept": 4,
+      "transcript": "[User]: The conversation history before this point was compacted into the following summary:\n\n<summary>\nWindow narrowed.\n</summary>\n\n[User]: Review the delivery window and the warehouse capacity. Review the delivery window and the warehouse capacity. Review the delivery window and the warehouse capacity. Review the delivery window and the warehouse capacity. Review the delivery window and the warehouse capacity. Review the delivery window and the warehouse capacity.",
+      "summary": "",
+      "marker": "",
+      "kept": [],
+      "resumed_tokens": 0,
+      "outcome": "aborted",
+      "phase": "terminal"
+    },
+    {
+      "name": "blank before placement",
+      "mode": "blank",
+      "messages": [
+        "Review the delivery window and the warehouse capacity. Review the delivery window and the warehouse capacity. Review the delivery window and the warehouse capacity. Review the delivery window and the warehouse capacity. Review the delivery window and the warehouse capacity. Review the delivery window and the warehouse capacity.",
+        "Ship on Tuesday",
+        "Confirm route"
+      ],
+      "prompt": "Confirm date",
+      "previous_summary": "",
+      "context_window": 128,
+      "policy": {
+        "enabled": true,
+        "reserve_tokens": 64,
+        "keep_recent_tokens": 1,
+        "background_tokens": 0
+      },
+      "estimated_tokens": 107,
+      "through": 2,
+      "first_kept": 3,
+      "transcript": "[User]: Review the delivery window and the warehouse capacity. Review the delivery window and the warehouse capacity. Review the delivery window and the warehouse capacity. Review the delivery window and the warehouse capacity. Review the delivery window and the warehouse capacity. Review the delivery window and the warehouse capacity.\n\n[User]: Ship on Tuesday",
+      "summary": "",
+      "marker": "",
+      "kept": [],
+      "resumed_tokens": 0,
+      "outcome": "failed",
+      "phase": "terminal"
+    },
+    {
+      "name": "blank with prior summary",
+      "mode": "blank",
+      "messages": [
+        "Original decision",
+        "Review the delivery window and the warehouse capacity. Review the delivery window and the warehouse capacity. Review the delivery window and the warehouse capacity. Review the delivery window and the warehouse capacity. Review the delivery window and the warehouse capacity. Review the delivery window and the warehouse capacity.",
+        "Latest changes",
+        "Check route"
+      ],
+      "prompt": "Confirm ETA",
+      "previous_summary": "Window narrowed.",
+      "context_window": 128,
+      "policy": {
+        "enabled": true,
+        "reserve_tokens": 64,
+        "keep_recent_tokens": 5,
+        "background_tokens": 0
+      },
+      "estimated_tokens": 142,
+      "through": 2,
+      "first_kept": 4,
+      "transcript": "[User]: The conversation history before this point was compacted into the following summary:\n\n<summary>\nWindow narrowed.\n</summary>\n\n[User]: Review the delivery window and the warehouse capacity. Review the delivery window and the warehouse capacity. Review the delivery window and the warehouse capacity. Review the delivery window and the warehouse capacity. Review the delivery window and the warehouse capacity. Review the delivery window and the warehouse capacity.",
+      "summary": "",
+      "marker": "",
+      "kept": [],
+      "resumed_tokens": 0,
+      "outcome": "failed",
+      "phase": "terminal"
+    }
+  ],
+  "pi_only": [
+    {
+      "mode": "decline",
+      "outcome": "completed",
+      "phase": "request",
+      "placed": false
+    },
+    {
+      "mode": "supplied",
+      "outcome": "completed",
+      "phase": "request",
+      "placed": true
+    }
+  ]
+}

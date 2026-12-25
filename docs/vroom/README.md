@@ -8,7 +8,7 @@ Open [Lifecycle files](files.md) in any Vroom to store product work from plannin
 
 Use the [personal dashboard](dashboard.md) to pin products, rooms and metrics. Navigate or rearrange tiles with arrow keys, typed commands and optional voice input. In a Vroom with model access, type `/tools` to [find approved tools and review your selection](tool-search.md).
 
-For providers with a reviewed context budget, **Ask model** [checks the room and proposed prompt](summaries.md#check-context-before-sending) before sending. A warning lets you review older messages or continue. Above the blocking threshold, shorten the prompt or save a reviewed summary first.
+For providers with a reviewed context budget, **Ask model** [checks the room and proposed prompt](summaries.md#check-context-before-sending) before sending. A warning lets you review older messages or continue. Above the blocking threshold, shorten the prompt or save a reviewed summary first. With an approved provider you can also [summarize and send](summaries.md#summarize-and-send). This option shares the unedited model summary and can incur two model charges.
 
 Open **Metrics** in a Vroom to review your model usage, task outcomes and latency. Use `hashish vroom telemetry` for a [private Chord batch](durable-telemetry.md#personal-phase-telemetry) of recent phase durations.
 
@@ -104,7 +104,7 @@ See [request examples, retry semantics and task recovery](../durable.md). For li
 | `vroom_context` | `vroom.read`, `context.build` | Resolve an exact room revision against the current authorized product view, plan a summary or preview pressure for an authorized model turn |
 | `vroom_handoff` | `vroom.read`, `vroom.context`, `context.build` | Render selected references for one destination. Records and fields require `context.get` at the source |
 | `vroom_run` | `vroom.read`, `vroom.write`, `vroom.context`, `context.build` | Claim or resume the requesting actor's check or authorized generation |
-| `vroom_generate` (optional) | `vroom.run` and its prerequisites, plus a direct model provider grant | Record a prompt and queue one response |
+| `vroom_generate` (optional) | `vroom.run` and its prerequisites, plus a direct model provider grant | Record a prompt and queue one response. [Automatic summary placement](summaries.md#authorize-an-automatic-summary) requires a separate provider setting, reviewed selection and explicit consent |
 
 Register the dotted tool names in `tools` and both `vroom.write` and `vroom.run` in `productManagement` when enabling writes and execution. Workflow-only principals cannot open the app. The broker disallows Vroom operations as workflow steps. A map-only reader receives no room summaries.
 

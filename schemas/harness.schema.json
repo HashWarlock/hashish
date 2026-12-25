@@ -27,6 +27,7 @@
           "cancelDeferred": ["maxPolls"],
           "thinkingLevels": ["modelIds"],
           "compaction": ["contextWindow"],
+          "allowAutoCompact": ["compaction"],
           "modelIds": {
             "properties": { "kind": { "const": "tool" } },
             "if": { "required": ["thinkingLevels"] },
@@ -67,6 +68,7 @@
             }
           },
           "maxToolCalls": { "type": "integer", "minimum": 1, "maximum": 4 },
+          "allowAutoCompact": { "type": "boolean", "const": true },
           "allowToolSearch": { "type": "boolean", "const": true },
           "maxPolls": { "type": "integer", "minimum": 1, "maximum": 256 },
           "cancelDeferred": { "type": "boolean" },

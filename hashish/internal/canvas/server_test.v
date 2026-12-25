@@ -147,6 +147,22 @@ fn test_generation_consent_rejects_ambiguous_json_only_for_read_requests() {
 		'"allowToolCalls":true,"score":0.5}}').status_code == 200
 }
 
+fn test_automatic_summary_requires_unambiguous_consent_before_dispatch() {
+	start := '{"tool":"vroom.generate","product":"dispatch","args":{'
+	for args in [
+		'"autoCompact":{"share":false,"share":true}',
+		r'"autoCompact":{"share":true,"sh\u0061re":false}',
+		r'"auto\u0043ompact":null,"autoCompact":{"share":true}',
+		'"autoCompact":{"share":true,"hash":"h","hash":"k"}',
+		'"prompt":"first","prompt":"second","autoCompact":{"share":true}',
+		'"revision":3.0000000000000001,"autoCompact":{"share":true}',
+		'"revision":3e0,"autoCompact":{"share":true}',
+	] {
+		assert send_body(post_headers, start + args + '}}').status_code == 403
+	}
+	assert send_body(post_headers, start + '"revision":3,"autoCompact":{"share":true}}}').status_code == 200
+}
+
 fn test_body_and_framing_limits_and_private_errors() {
 	for bad in ['null', '[]', '{"private":', '{"private":"\xff"}', '{}\x00'] {
 		reply := send_body(post_headers, bad)

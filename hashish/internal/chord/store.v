@@ -4,11 +4,10 @@ import encoding.utf8
 import hashish.internal.contracts
 import hashish.internal.model { encode, parse_json, sorted_keys, valid_digest }
 import hashish.internal.sqlite
-import hashish.internal.storage { private_sqlite_path, private_sqlite_reader, private_sqlite_writer }
+import hashish.internal.storage { private_sqlite_reader, private_sqlite_writer }
 import json2
 import math
 import time
-import os
 
 pub const database = '.hashstack/vroom.sqlite'
 
@@ -23,6 +22,13 @@ pub struct Receipt {
 pub:
 	revision  int
 	duplicate bool
+}
+
+pub struct PairWrite {
+pub:
+	request_id  string
+	fingerprint string
+	put         map[string]json2.Any
 }
 
 pub struct Change {
@@ -134,12 +140,21 @@ fn prior_write(db &sqlite.Connection, scope string, id string, request_id string
 pub fn lookup(root string, scope string, id string, request_id string, fingerprint string) !Receipt {
 	address(scope, id)!
 	request(request_id, fingerprint)!
-	path := private_sqlite_path(root, database)!
-	if !os.exists(path) { return Receipt{} }
-	mut db, exists := reader(root)!
-	defer { db.close() }
-	if !exists { return Receipt{} }
-	prior, same := prior_write(db, scope, id, request_id, fingerprint)!
+	mut view := read_view(root)!
+	defer { view.close() }
+	return view.lookup_valid(scope, id, request_id, fingerprint)
+}
+
+// Keep related receipts and their document head on a single SQLite snapshot.
+pub fn (view ReadView) lookup(scope string, id string, request_id string, fingerprint string) !Receipt {
+	address(scope, id)!
+	request(request_id, fingerprint)!
+	return view.lookup_valid(scope, id, request_id, fingerprint)
+}
+
+fn (view ReadView) lookup_valid(scope string, id string, request_id string, fingerprint string) !Receipt {
+	if !view.ready { return Receipt{} }
+	prior, same := prior_write(view.db, scope, id, request_id, fingerprint)!
 	if prior != 0 && !same { return error('Request ID already in use') }
 	return Receipt{prior, same}
 }
@@ -221,6 +236,36 @@ fn write_docs(db &sqlite.Connection, scope string, id string, revision string, d
 	}
 }
 
+fn begin_write(root string) !&sqlite.Connection {
+	mut db := private_sqlite_writer(root, database)!
+	mut ready := false
+	defer { if !ready { db.close() } }
+	db.exec(pragmas + 'PRAGMA synchronous = FULL; BEGIN IMMEDIATE;')!
+	if !initialized(db)! { db.exec(schema_v1)! }
+	ready = true
+	return db
+}
+
+fn ensure_generations(db &sqlite.Connection) ! {
+	// Extend legacy v1 receipts only inside a successful append. Earlier
+	// writers can still append with the empty default. Readers rebuild
+	// projections at unmarked revisions instead of trusting a stale cursor.
+	if !has_generations(db)! {
+		db.exec("ALTER TABLE chord_commits ADD COLUMN generation TEXT NOT NULL DEFAULT ''")!
+	}
+}
+
+fn append_revision(db &sqlite.Connection, scope string, id string, revision int,
+	request_id string, fingerprint string, docs []Document, size int) ! {
+	stmt := db.prepare('INSERT INTO chord_commits
+		(scope,object_id,revision,request_id,fingerprint,writes,bytes,generation)
+		VALUES (?,?,?,?,?,?,?,hex(randomblob(16)))')!
+	defer { stmt.close() }
+	stmt.insert_one([scope,id,revision.str(),request_id,fingerprint,docs.len.str(),size.str()],
+		'Missing Chord receipt')!
+	write_docs(db, scope, id, revision.str(), docs)!
+}
+
 pub fn commit(root string, scope string, id string, expected int, request_id string, fingerprint string,
 	put map[string]json2.Any, remove []string) !Receipt {
 	return commit_checked(root, scope, id, expected, request_id, fingerprint, put, remove, fn () ! {})!
@@ -235,10 +280,8 @@ pub fn commit_checked(root string, scope string, id string, expected int, reques
 	request(request_id, fingerprint)!
 	if expected < 0 { return error('Invalid expected revision') }
 	docs, size := batch(put, remove)!
-	mut db := private_sqlite_writer(root, database)!
+	mut db := begin_write(root)!
 	defer { db.close() }
-	db.exec(pragmas + 'PRAGMA synchronous = FULL; BEGIN IMMEDIATE;')!
-	if !initialized(db)! { db.exec(schema_v1)! }
 	prior, same := prior_write(db, scope, id, request_id, fingerprint)!
 	head := latest(db, scope, id)!
 	match contracts.chord_commit(expected, head, prior, same) {
@@ -249,21 +292,50 @@ pub fn commit_checked(root string, scope string, id string, expected int, reques
 			return error('Revision conflict')
 		}
 	}
-	// Extend legacy v1 receipts only inside a successful append. Earlier
-	// writers can still append with the empty default. Readers rebuild
-	// projections at unmarked revisions instead of trusting a stale cursor.
-	if !has_generations(db)! {
-		db.exec("ALTER TABLE chord_commits ADD COLUMN generation TEXT NOT NULL DEFAULT ''")!
-	}
+	ensure_generations(db)!
 	next := head + 1
-	stmt := db.prepare('INSERT INTO chord_commits
-		(scope,object_id,revision,request_id,fingerprint,writes,bytes,generation)
-		VALUES (?,?,?,?,?,?,?,hex(randomblob(16)))')!
-	defer { stmt.close() }
-	stmt.insert_one([scope,id,next.str(),request_id,fingerprint,docs.len.str(),size.str()],
-		'Missing Chord receipt')!
-	write_docs(db, scope, id, next.str(), docs)!
+	append_revision(db, scope, id, next, request_id, fingerprint, docs, size)!
 	guard()!
 	db.commit()!
 	return Receipt{next, false}
+}
+
+// Publish two consecutive revisions of one object in one SQLite transaction.
+// Both remain addressable by revision. A replay must match both original
+// request IDs and fingerprints at those exact positions, even at a later head.
+// The read-only guard runs under the writer lock for both publication and replay.
+pub fn commit_pair(root string, scope string, id string, expected int, first PairWrite,
+	second PairWrite, guard fn () !) !Receipt {
+	address(scope, id)!
+	request(first.request_id, first.fingerprint)!
+	request(second.request_id, second.fingerprint)!
+	if first.request_id == second.request_id { return error('Request ID already in use') }
+	if expected < 0 || expected > 2147483645 { return error('Invalid expected revision') }
+	first_docs, first_size := batch(first.put, [])!
+	second_docs, second_size := batch(second.put, [])!
+	mut db := begin_write(root)!
+	defer { db.close() }
+	a, same_a := prior_write(db, scope, id, first.request_id, first.fingerprint)!
+	b, same_b := prior_write(db, scope, id, second.request_id, second.fingerprint)!
+	head := latest(db, scope, id)!
+	action := contracts.chord_pair(expected, head, a, b, same_a, same_b)
+	match action {
+		1 {
+			ensure_generations(db)!
+			append_revision(db, scope, id, expected + 1, first.request_id, first.fingerprint,
+				first_docs, first_size)!
+			append_revision(db, scope, id, expected + 2, second.request_id, second.fingerprint,
+				second_docs, second_size)!
+		}
+		2 {}
+		else {
+			if (a != 0 && !same_a) || (b != 0 && !same_b) {
+				return error('Request ID already in use')
+			}
+			return error('Revision conflict')
+		}
+	}
+	guard()!
+	db.commit()!
+	return Receipt{expected + 2, action == 2}
 }

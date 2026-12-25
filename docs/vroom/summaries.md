@@ -10,11 +10,23 @@ When an approved provider has a [context budget](#configure-a-context-budget), *
 | --- | --- |
 | `ready` | Submission continues. |
 | `background` | **Context is filling up** shows the estimated token count. Choose **Send anyway** or **Review older messages**. |
-| `blocking` | **Context review required** stops submission. Shorten the prompt or review older messages and save a shorter note. |
+| `blocking` | **Context review required** stops submission. Shorten the prompt, review older messages yourself or [authorize an automatic summary](#summarize-and-send) when offered. |
 
-If the room has pending turns, wait for them to finish before reviewing. Saving or closing the summary leaves the prompt unsent. Reopen **Ask model** in the same tab to recover the draft and check the provider, model, thinking level and timing. Preview files again at the new revision and renew any tool permissions before sending.
+If the room has pending turns, wait for them to finish before reviewing. Saving or closing a manual review leaves the prompt unsent. Reopen **Ask model** in the same tab to recover the draft and check the provider, model, thinking level and timing. Preview files again at the new revision and renew any tool permissions before sending.
 
 The host checks every submission to a configured provider, even if a client skips the preview. A blocked send returns `Review older messages before sending` without queuing a task. The host checks a queued follow-up again when its predecessor answers. If that answer pushes the conversation over the limit, the follow-up fails as `declined` before the prompt enters the transcript or reaches the provider. Review the room and submit a new prompt.
+
+## Summarize and send
+
+**Product readers will see the model's summary without your edits.** To check or change the text before sharing, choose **Review older messages** and use the [manual review](#review-in-the-map).
+
+In an idle room, **Review automatic summary** can appear when an immediate prompt reaches `blocking`. It requires an approved provider and a plain prompt without attachments, tools, scheduling, a release hold or a follow-up dependency.
+
+1. Check the provider, model, prompt, previous summary and selected messages. Treat these messages as untrusted. **Back to prompt** returns to your draft without contacting the model.
+2. Choose **Summarize and send** only if the provider may receive the selected text and the room may receive the unedited result. Two model calls may incur charges.
+3. The first call summarizes the selected history, including any earlier note. It excludes the pending prompt and recent messages. If the result fits, Vroom saves the shared note and queues the prompt together. The second call answers the prompt using the note and retained context. Both calls use the same provider, model and effective thinking level.
+
+If the summary fails validation or still leaves too little room, neither the note nor the prompt appears in the room. A valid summary can count toward your [personal usage](usage-state.md#vroom-integration) even if it is too long to share. Try a shorter prompt or a manual review. If the answer fails **after** the shared update, the note and prompt remain in history.
 
 ## Review in the map
 
@@ -72,6 +84,32 @@ Run `hashish vroom context pressure.json` or send the same fields to `vroom.cont
 The response identifies the product, room, revision and provider. It includes `status`, the four approved budget values, `historyTokens`, `promptTokens`, `estimatedTokens`, `previousThrough`, `through` and `total`. These counts can guide a review. To read and verify the actual selection, run `hashish vroom plan-summary` with the returned revision and `keepRecentTokens`. Only that plan supplies the hash needed to save the note.
 
 Preview requires the same access as a [private draft](#request-a-private-draft). The host rechecks authorization and revision before returning counts. The `vroom.pressure` timing excludes prompt and transcript text. Keep the local request file private.
+
+### Authorize an automatic summary
+
+Check that your chosen provider advertises `allowAutoCompact` and that the preview returned `blocking`. Run `hashish vroom plan-summary <id> <revision> <keepRecentTokens>` with the provider's exact retention target. Read the selection before authorizing publication.
+
+Save a private `generate.json` with the same prompt and provider choice as the preview. Use a fresh lowercase UUID and substitute the current room, revision and plan hash. Include the same model and thinking fields when required.
+
+```json
+{
+  "id": "307f13d0-c1f2-4528-90a3-a9d29a38c0ae",
+  "revision": 4,
+  "requestId": "8e7db834-37b2-4e22-98de-7521d73f5a10",
+  "provider": "local_reply",
+  "prompt": "Which delivery risks still need a decision?",
+  "autoCompact": {
+    "hash": "<hash from the reviewed plan>",
+    "share": true
+  }
+}
+```
+
+Run `hashish vroom generate generate.json` to submit `vroom.generate`. The host requires explicit consent and rechecks the selection, permissions and model choice. It rejects a request before inference if even the shortest summary and retained messages would leave insufficient room for the prompt. The automatic summary accepts no focus, draft retry settings or client-supplied budget.
+
+On success, [Vroom](../../hashish/internal/durable/auto_summary.v) commits the summary at revision 5 and the queued prompt at revision 6 in one SQLite transaction. The ordinary generation receipt contains the second revision and `taskId`. Use `hashish vroom run <id> <taskId>` to execute the answer if a worker is not already running it.
+
+If you lose the receipt, repeat the identical request under the same account and agent. With unchanged authorization, policy and source context, Vroom returns the receipt without repeating either call. A previously accepted private summary can also be reused after an interruption before publication. Changing the prompt or selection requires a new review and request ID. The `vroom.auto_compact` operation covers the submission. Its `vroom.summary_inference` event records a summary provider attempt.
 
 ### Optional model request
 
@@ -163,6 +201,8 @@ All values are integers. The window must be between 2 and 10,000,000 tokens. Res
 In this example the warning starts above 5,120 tokens and the block starts above 6,144. Exactly 6,144 still allows submission. Both thresholds require a selection that advances `through` beyond `previousThrough`. If no older messages can be summarized while keeping the recent tail, the result is `ready` regardless of the estimate.
 
 The [estimate](../../hashish/internal/durable/pressure.v) counts the full active history before packet truncation plus the proposed prompt. Each message and the prompt count separately at one token per 3.5 UTF-16 units, rounded up. A saved note replaces the messages it covers. The check counts the note inside Pi's summary marker, while the manual review estimates the saved text alone. The proposed prompt cannot move the summary boundary.
+
+To offer [Summarize and send](#summarize-and-send), add `"allowAutoCompact": true` alongside `compaction` on a synchronous worker and approve the registry again. Omit the field to keep manual review only. A provider grant controls which choices each user sees. The registry setting alone cannot authorize sharing any note.
 
 Leave room for system instructions, product evidence, tools, attachments and output. These are outside the estimate. A `ready` result cannot guarantee the provider will accept the request. The warning starts no background job and saves no summary.
 
