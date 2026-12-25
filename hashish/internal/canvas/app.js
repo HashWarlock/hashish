@@ -284,6 +284,7 @@ function paint() {
   const inRooms = mode === 'rooms' || mode === 'vroom';
   const inDashboard = mode === 'dashboard';
   if (mode !== 'vroom') {
+    vrooms.follow?.stop();
     vrooms.reader.stop();
     vrooms.scroll.stop();
     vrooms.detachWorker();

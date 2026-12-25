@@ -39,6 +39,16 @@ In the conversation, **Enter** inserts a newline. **Ctrl + Enter** or **⌘ + En
 
 New replies follow the end of the conversation until you scroll up. A new answer can arrive while you read an earlier page or a search result. Select **Scroll to the end** to return to the latest entries and resume following. Use **Load earlier entries** and **Load later entries** for adjacent history. These controls keep the first visible message in place when the page grows. Reading positions within a page last for the current view. The separate unread indicator persists between sessions.
 
+## Follow a conversation
+
+With a non-archived room open, select **Follow room** to check for a teammate’s updates more frequently. Select it again to stop. The setting lasts only for this conversation in this tab. Two people can sign in separately on the same trusted product host. Each person needs their own approved access and private launcher link.
+
+Vroom checks immediately and again two seconds after each completed check. A single authorized read asks for at most one entry after the displayed revision. A change prompts a fresh map and transcript read. This lets you catch up on multiple messages together and keeps your unsent message and selection in place. If you are looking at older messages, use **Scroll to the end** to return to the latest entry.
+
+Checks pause while the tab is hidden, a dialog is open or a foreground operation is busy. Closing the room, opening its files, archiving it or losing access ends following. A failed check stops the faster updates and refreshes permissions. Normal map refreshes continue. Refresh and review any newer messages before resending a rejected draft.
+
+Following uses the current host's product store. It cannot synchronize copies on other computers. See the [local link protocol](link.md) to follow a room from another process.
+
 ## Start a new context
 
 In an idle Vroom, open **Manage** and choose **Reset context**. Write an optional **Continuation note** with the next decision, owner or open question. Choose **Reset context** to confirm. The note becomes the first user message and is shared with product readers. Leave it empty to start fresh. No model runs.

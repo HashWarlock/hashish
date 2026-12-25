@@ -235,9 +235,38 @@ test('signed-in map creates two product Vrooms, exports transcripts, restores co
           await page.locator('.room-post .body').filter({hasText:message(id)}).waitFor();
           stage = id + ' product pin';
           const target = snapshot.find(p => p.id === id).nodes.find(n => n.id === 'product:' + id);
-          await page.locator('#vroom-record').selectOption(target.id);
-          await button('Pin record').click();
-          await page.getByText('Pinned records · 1').waitFor();
+          if (keyboard) {
+            await page.locator('#vroom-record').selectOption(target.id);
+            await button('Pin record').click();
+            await page.getByText('Pinned records · 1').waitFor();
+          } else {
+            stage = 'follow a pin from a second launcher';
+            await mapSession(env,root('dispatch'),async (_peer,write,peerPid)=>{
+              assert.notEqual(peerPid,pid);
+              const follow=button('Follow room');
+              const watch=page.waitForResponse(r=>{
+                if (r.url()!==url.origin+'/api') return false;
+                const body=r.request().postDataJSON();
+                return body.tool==='vroom.read' && body.product===id && body.args.id===roomId &&
+                  body.args.since===2 && body.args.limit===1;
+              });
+              await follow.click();
+              const first=await watch;
+              assert.deepEqual(await first.json(),{id:roomId,product:id,since:2,entries:[]});
+              const input=page.locator('#vroom-message');
+              await input.fill('Keep this local.');
+              await input.evaluate(el=>el.setSelectionRange(2,6,'backward'));
+              await write('vroom.write',id,{id:roomId,action:'pin',revision:2,requestId:randomUUID(),
+                target:target.id,hash:target.hash});
+              await page.getByText('Pinned records · 1').waitFor();
+              assert.deepEqual(await input.evaluate(el=>[el.value,el===document.activeElement,
+                el.selectionStart,el.selectionEnd,el.selectionDirection]),['Keep this local.',true,2,6,'backward']);
+              assert.equal(await follow.getAttribute('aria-pressed'),'true');
+              await follow.click();
+              assert.equal(await follow.getAttribute('aria-pressed'),'false');
+              t.diagnostic('Follow room received a second launcher pin and preserved the local selection');
+            });
+          }
           stage = id + ' context before restart';
           const context = await post('vroom.context',id,{id:roomId,revision:3});
           assert.equal(context.entries[0].message,message(id));

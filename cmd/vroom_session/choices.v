@@ -1,5 +1,27 @@
 module main
 
+// The host snapshots the current room and permissions for every probe.
+pub fn follow_probe(enabled bool, visible bool, blocked bool, authorized bool, in_flight bool) bool
+// verify 	ensures
+// verify 		result == (enabled && visible && !blocked && authorized && !in_flight)
+{
+	return enabled && visible && !blocked && authorized && !in_flight
+}
+
+// Only the immediate successor can trigger a refresh. The caller checks
+// the room and cursor before passing a reply. Zero denotes an empty page.
+pub fn follow_reply(valid bool, since int, count int, revision int) int
+// verify 	ensures
+// verify 		result >= -1 && result <= 1
+// verify 		(result == 0) == (valid && since >= 1 && count == 0 && revision == 0)
+// verify 		(result == 1) == (valid && since >= 1 && count == 1 && revision > 1 && revision - 1 == since)
+{
+	if !valid || since < 1 { return -1 }
+	if count == 0 && revision == 0 { return 0 }
+	if count == 1 && revision > 1 && revision - 1 == since { return 1 }
+	return -1
+}
+
 // Only per-menu indices enter the browser module. Zero means "not set"
 // and -1 means "present but unavailable", including a blank saved draft.
 // An unavailable follow-up is refused. A draft or a saved setting whose

@@ -10,10 +10,59 @@ const {choice,command}=globalThis.VroomSession;
 test('Vroom session choices load a bounded V module without imports',()=>{
   const script=readFileSync(asset,'utf8');
   const bytes=Buffer.from(script.match(/atob\('([^']+)'\)/)[1],'base64');
-  assert.ok(bytes.length<=8192);
+  assert.ok(bytes.length<=9216);
   assert.equal(createHash('sha256').update(bytes).digest('hex'),script.match(/SHA-256 (\w+)/)[1]);
   assert.deepEqual(WebAssembly.Module.imports(new WebAssembly.Module(bytes)),[]);
   assert.ok(Object.isFrozen(globalThis.VroomSession));
+});
+
+test('V probes only a visible, authorized, unblocked room without another probe in flight',()=>{
+  const {follow_probe}=globalThis.VroomSession;
+  const ready=[true,true,false,true,false];
+  for (let mask=0;mask<32;mask++) {
+    const flags=ready.map((_,i)=>Boolean(mask & (1<<i)));
+    assert.equal(follow_probe(...flags),Number(flags.every((flag,i)=>flag===ready[i])));
+  }
+  for (let i=0;i<ready.length;i++) {
+    for (const bad of [undefined,null,0,1,'1',{},[],NaN]) {
+      const flags=[...ready];
+      flags[i]=bad;
+      assert.equal(follow_probe(...flags),0);
+    }
+  }
+});
+
+test('V accepts only an empty follow reply or the exact next revision without wraparound',()=>{
+  const {follow_reply}=globalThis.VroomSession;
+  const min=-2147483648,max=2147483647;
+  for (const valid of [true,false]) for (const since of [min,-1,0,1,42,max-1,max]) {
+    for (const count of [min,-1,0,1,2,max]) {
+      for (const revision of [min,-1,0,1,2,41,42,43,44,max-1,max]) {
+        let expected=-1;
+        if (valid && since>=1) {
+          if (count===0 && revision===0) expected=0;
+          if (count===1 && revision===since+1) expected=1;
+        }
+        assert.equal(follow_reply(valid,since,count,revision),expected);
+      }
+    }
+  }
+});
+
+test('the follow bridge rejects coercion, fractional values and i32 aliases before calling V',()=>{
+  const {follow_reply}=globalThis.VroomSession;
+  for (const reply of [[true,1,0,0],[true,1,1,2]]) {
+    for (const bad of [null,undefined,1,'1',{},[]]) assert.equal(follow_reply(bad,...reply.slice(1)),-1);
+    for (const i of [1,2,3]) {
+      const n=reply[i];
+      for (const bad of [undefined,null,Boolean(n),String(n),[n],BigInt(n),NaN,Infinity,-Infinity,
+                         n+0.5,n+2**32,n-2**32,Number.MAX_SAFE_INTEGER,2**53]) {
+        const args=[...reply];
+        args[i]=bad;
+        assert.equal(follow_reply(...args),-1);
+      }
+    }
+  }
 });
 
 test('V confirms tool edits only for pending searches and clears without extra words',()=>{

@@ -3074,8 +3074,76 @@ class TranscriptScroll {
   }
 }
 
+// The watch page only signals that a change exists. Rebuild from the
+// authorized map and transcript so a fork, reset or revoked grant cannot
+// be applied as a chat message. Never retain or render the probe entry.
+class RoomFollow {
+  constructor(room,user) {
+    this.id = room.id;
+    this.product = room.product;
+    this.user = user;
+  }
+
+  matches(room) {
+    return mode === 'vroom' && !room?.archived && room?.id === this.id &&
+      room.product === this.product && product?.id === this.product &&
+      product.user === this.user && canReadRooms(product) && !vrooms.files;
+  }
+
+  stop() {
+    if (vrooms.follow !== this) return;
+    vrooms.follow = null;
+    clearTimeout(this.timer);
+    this.pending?.abort();
+    $('.room-follow')?.setAttribute('aria-pressed','false');
+  }
+
+  async check() {
+    const room = vrooms.current;
+    const enabled = vrooms.follow === this, authorized = this.matches(room);
+    const visible = !document.hidden && !vrooms.pageHidden;
+    if (!globalThis.VroomSession.follow_probe(enabled,visible,busy || dialog.open,authorized,!!this.pending)) {
+      if (!enabled || this.pending) return;
+      if (!authorized) return this.stop();
+      this.timer = setTimeout(() => this.check(),2000);
+      return;
+    }
+    const since = room.revision, ticket = generation;
+    const controller = new AbortController();
+    this.pending = controller;
+    const timeout = setTimeout(() => controller.abort(),15000);
+    let decision = -1;
+    try {
+      const page = await request('vroom.read',{id:this.id,since,limit:1},this.product,controller.signal);
+      const valid = page?.id === this.id && page.product === this.product && page.since === since &&
+        Object.keys(page).length === 4 && Array.isArray(page.entries);
+      const count = valid ? page.entries.length : -1;
+      decision = globalThis.VroomSession.follow_reply(valid,since,count,count === 1 ? page.entries[0]?.revision : 0);
+    } catch {
+      // A refusal and an interrupted request both require a fresh scope.
+    } finally {
+      clearTimeout(timeout);
+    }
+    try {
+      if (this !== vrooms.follow || !this.matches(vrooms.current) || ticket !== generation ||
+          busy || document.hidden || vrooms.pageHidden || vrooms.current.revision !== since) return;
+      if (decision < 0) {
+        this.stop();
+        await refresh(active,true);
+        if (this.matches(vrooms.current) && !vrooms.follow) tell('Following paused. Check access and try again.',true);
+      } else if (decision === 1 && !dialog.open) {
+        await refresh(active,true);
+      }
+    } finally {
+      this.pending = null;
+      if (vrooms.follow === this) this.timer = setTimeout(() => this.check(),2000);
+    }
+  }
+}
+
 class Vrooms {
   current = null;
+  follow = null;
   worker = null;
   reader = new AnswerReader();
   scroll = new TranscriptScroll();
@@ -3160,6 +3228,7 @@ class Vrooms {
 
   clear() {
     this.reader.clear();
+    this.follow?.stop();
     this.scroll.stop();
     this.detachWorker();
     this.current = null;
@@ -3192,7 +3261,10 @@ class Vrooms {
   }
 
   open(p,id) {
-    if (this.current && (this.current.id !== id || this.current.product !== p.id)) this.detachWorker();
+    if (this.current && (this.current.id !== id || this.current.product !== p.id)) {
+      this.follow?.stop();
+      this.detachWorker();
+    }
     this.files = null;
     filters.reset();
     return refresh({},false,null,{product:p.id,id});
@@ -4720,6 +4792,7 @@ class Vrooms {
 
   render() {
     const room = this.current;
+    if (this.follow && !this.follow.matches(room)) this.follow.stop();
     this.reader.stop();
     if (room && this.files?.address === roomAddress(room)) {
       this.scroll.stop();
@@ -4756,6 +4829,19 @@ class Vrooms {
     copy.className = 'link';
     const heading = node('div','room-heading',button('Back to map',() => this.back(product),'link'),
       node('span','',product.name),copy,node('span','',room.archived ? 'Archived' : 'Revision ' + room.revision));
+    if (!room.archived && product.user && canReadRooms(product)) {
+      const live = button('Follow room',() => {
+        if (busy || !live.isConnected || room !== this.current) return;
+        if (this.follow) return this.follow.stop();
+        this.follow = new RoomFollow(room,product.user);
+        live.setAttribute('aria-pressed','true');
+        this.follow.check();
+      },'link room-follow');
+      live.title = 'Check for new activity every two seconds while this room is visible';
+      live.setAttribute('aria-label','Follow room');
+      live.setAttribute('aria-pressed',String(!!this.follow));
+      heading.append(live);
+    }
     addPluginSettings(heading,product);
     const title = node('div','row',node('h2','',room.title));
     const mark = sessionMark(room);
@@ -4815,6 +4901,7 @@ class Vrooms {
         input.scrollTop = focus.scrollTop;
       }
       if (entry === old) transcript.focus({preventScroll:true});
+      if (entry?.matches('.room-follow')) $('.room-follow')?.focus({preventScroll:true});
     } else board.scrollTop = 0;
     this.scroll.watch(transcript,position);
   }

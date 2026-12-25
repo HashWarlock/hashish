@@ -2534,6 +2534,212 @@ test('composer reserves input-method keys and posts exactly once per explicit sh
   assert.ok(!calls.some(c => c.tool === 'vroom.generate' || c.tool === 'vroom.run'));
 });
 
+// The host's one-entry watch is only a change signal. Keep probe payloads
+// separate from the authoritative map summaries and full transcript reads.
+async function openFollowRoom(t,mobile=false) {
+  const fixture=await openVroom(t,mobile);
+  const {page,room,btn,calls}=fixture;
+  await wakeClock(page);
+  const probes=[], reads=[];
+  const button=btn('Follow room');
+  const watch=({tool,args})=>tool==='vroom.read' && 'since' in args;
+  const signal='Probe-only message. Do not display.';
+  const reply={change:false};
+  await page.route(origin+'/api',async route=>{
+    const request=route.request().postDataJSON();
+    if (!watch(request)) {
+      if (request.tool==='map.view' || request.tool==='vroom.read') reads.push(request);
+      return route.fallback();
+    }
+    probes.push(request);
+    const {id,since}=request.args;
+    const entries=reply.change?[{revision:since+1,action:'message',message:signal}]:[];
+    if (reply.deny) return route.fulfill({status:403,json:{error:signal}});
+    return route.fulfill({json:{id,since,product:request.product,entries,...reply.override}});
+  });
+  const expected=since=>({tool:'vroom.read',product:room.product,args:{id:room.id,since,limit:1}});
+  const waitFor=async (match,act)=>{
+    const response=page.waitForResponse(r=>r.url()===origin+'/api' && match(r.request().postDataJSON()));
+    await act();
+    await (await response).finished();
+    await page.evaluate(()=>document.readyState);
+  };
+  const probe=act=>waitFor(watch,act);
+  const reconcile=act=>waitFor(r=>r.tool==='map.view',act);
+  const toggle=()=>mobile?button.tap():button.click();
+  const pressed=async value=>assert.equal(await button.getAttribute('aria-pressed'),String(value));
+  const untouched=async ()=>{
+    assert.ok(!calls.some(c=>c.tool==='vroom.write' && c.args.action!=='create' ||
+      ['vroom.generate','vroom.run','vroom.worker'].includes(c.tool)));
+    assert.ok(!(await page.locator('body').textContent()).includes(signal));
+  };
+  return {...fixture,button,toggle,pressed,reply,expected,probes,reads,probe,reconcile,untouched};
+}
+
+test('Follow room probes only on opt-in and catches up from the authorized transcript without losing a selection',async t=>{
+  const {page,room,add,toggle,pressed,reply,expected,probes,reads,probe,untouched}=await openFollowRoom(t);
+  await pressed(false);
+  await page.clock.runFor(4000);
+  assert.deepEqual(probes,[]);
+  const base=room.revision;
+  await probe(toggle);
+  await pressed(true);
+  assert.deepEqual(probes,[expected(base)]);
+  const input=page.locator('#vroom-message');
+  await input.fill('Private draft');
+  await input.evaluate(el=>el.setSelectionRange(2,7,'backward'));
+  await page.clock.runFor(1999);
+  assert.equal(probes.length,1);
+  assert.deepEqual(reads,[]);
+  reply.change=true;
+  for (const message of ['Update one','Update two']) add(room,{action:'message',message});
+  await probe(()=>page.clock.runFor(1));
+  const rows=page.locator('.room-post .body');
+  await rows.nth(1).waitFor();
+  assert.deepEqual(await rows.allTextContents(),['Update one','Update two']);
+  assert.deepEqual(reads,[{tool:'map.view',args:{}},{tool:'vroom.read',product:room.product,args:{id:room.id}}]);
+  assert.deepEqual(await input.evaluate(el=>[el.value,el===document.activeElement,
+    el.selectionStart,el.selectionEnd,el.selectionDirection]),['Private draft',true,2,7,'backward']);
+  await pressed(true);
+  reply.change=false;
+  await probe(()=>page.clock.runFor(2000));
+  assert.deepEqual(probes,[expected(base),expected(base),expected(base+2)]);
+  assert.equal(reads.length,2);
+  await toggle();
+  await pressed(false);
+  await page.clock.runFor(4500);
+  assert.equal(probes.length,3);
+  await untouched();
+});
+
+test('Follow room on a phone suspends probes inside a dialog and in a hidden tab',async t=>{
+  const {page,btn,toggle,pressed,probes,probe,reconcile,untouched}=await openFollowRoom(t,true);
+  await page.setViewportSize({width:320,height:810});
+  await probe(toggle);
+  await pressed(true);
+  assert.ok(await page.locator('#board').evaluate(el=>el.scrollWidth<=el.clientWidth));
+  await btn('Build Vroom context').tap();
+  await page.getByRole('dialog',{name:'Vroom context'}).waitFor();
+  await page.clock.runFor(4500);
+  assert.equal(probes.length,1);
+  const hidden=value=>page.evaluate(value=>{
+    Object.defineProperty(document,'hidden',{configurable:true,value});
+    document.dispatchEvent(new Event('visibilitychange'));
+  },value);
+  await hidden(true);
+  await btn('Close dialog').tap();
+  await page.clock.runFor(4500);
+  assert.equal(probes.length,1);
+  await reconcile(()=>hidden(false));
+  await probe(()=>page.clock.runFor(2500));
+  await pressed(true);
+  assert.ok(probes.length>=2);
+  await toggle();
+  await untouched();
+});
+
+async function holdFollowReply(page) {
+  // Hold an already decoded reply, so an abort alone cannot mask a late
+  // completion reaching a different view. The original HTTP call still runs.
+  await page.evaluate(()=>{
+    const original=request, gate=Promise.withResolvers();
+    window.releaseProbe=gate.resolve;
+    request=async (...args)=>{
+      const result=await original(...args);
+      if (args[0]==='vroom.read' && 'since' in args[1]) await gate.promise;
+      return result;
+    };
+  });
+}
+
+test('Follow room schedules the next probe two seconds after a slow response finishes',async t=>{
+  const {page,probe,toggle,probes,reads,untouched}=await openFollowRoom(t);
+  await holdFollowReply(page);
+  await probe(toggle);
+  await page.clock.runFor(5500);
+  assert.equal(probes.length,1);
+  await page.evaluate(()=>window.releaseProbe());
+  await page.clock.runFor(1999);
+  assert.equal(probes.length,1);
+  await probe(()=>page.clock.runFor(1));
+  assert.equal(probes.length,2);
+  assert.deepEqual(reads,[]);
+  await toggle();
+  await untouched();
+});
+
+for (const exit of ['off','switch']) test('Follow room ignores a delayed probe after '+exit+' and never overlaps reads',async t=>{
+  const {page,room,btn,reply,probe,toggle,pressed,probes,reads,untouched}=await openFollowRoom(t);
+  reply.change=true;
+  await holdFollowReply(page);
+  await probe(toggle);
+  await page.clock.runFor(5500);
+  assert.equal(probes.length,1);
+  if (exit==='off') await toggle();
+  else {
+    await btn('Back to map').click();
+    await btn('New Vroom').click();
+    await page.getByLabel('Vroom title').fill('Second room');
+    await btn('Create Vroom').click();
+    await page.getByRole('heading',{name:'Second room'}).waitFor();
+    assert.notEqual(await page.locator('.vroom-workspace').getAttribute('data-room'),room.id);
+  }
+  await pressed(false);
+  const count=reads.length;
+  await page.evaluate(()=>window.releaseProbe());
+  await page.clock.runFor(4500);
+  await pressed(false);
+  assert.equal(probes.length,1);
+  assert.equal(reads.length,count);
+  await untouched();
+});
+
+test('Follow room stops and reconciles malformed watch envelopes before another opt-in',async t=>{
+  const {page,room,toggle,pressed,probes,reads,reply,reconcile,untouched}=await openFollowRoom(t);
+  const next={revision:room.revision+1};
+  for (const override of [{product:'returns'},{id:randomUUID()},{since:room.revision+1},
+    {entries:[{revision:room.revision+2}]},{entries:[next,next]},{entries:null}]) {
+    reply.override=override;
+    const count=probes.length;
+    await reconcile(toggle);
+    await pressed(false);
+    await page.clock.runFor(2500);
+    assert.equal(probes.length,count+1);
+    assert.equal(reads.filter(r=>r.tool==='map.view').length,count+1);
+  }
+  await untouched();
+});
+
+test('Follow room discards revoked room access after a denied probe',async t=>{
+  const {page,product,btn,reply,toggle,probe,probes,reads,untouched}=await openFollowRoom(t);
+  await probe(toggle);
+  await page.locator('#vroom-message').fill('Local unsent message');
+  product.permissions=['map.view'];
+  product.vrooms=[];
+  reply.deny=true;
+  await page.clock.runFor(2000);
+  await page.locator(dispatch).waitFor();
+  assert.equal(await btn('Follow room').count(),0);
+  assert.equal(await page.locator('.vroom-workspace, #vroom-message, .room-preview').count(),0);
+  await page.clock.runFor(4500);
+  assert.equal(probes.length,2);
+  assert.deepEqual(reads,[{tool:'map.view',args:{}}]);
+  await untouched();
+});
+
+test('Follow room stops when the authorized snapshot marks the room archived',async t=>{
+  const {page,btn,add,room,reply,toggle,probe,probes,untouched}=await openFollowRoom(t);
+  await probe(toggle);
+  add(room,{action:'archive'});
+  reply.change=true;
+  await page.clock.runFor(2000);
+  await page.getByText('This Vroom is archived.').waitFor();
+  assert.equal(await btn('Follow room').count(),0);
+  await page.clock.runFor(4500);
+  assert.equal(probes.length,2);
+  await untouched();
+});
+
 function workerState(id,status='running',generation=1) {
   return {kind:'state',id,status,generation,idle:status === 'running',holds:1};
 }
