@@ -70,3 +70,44 @@ pub fn tool_command(verb int, bytes int, pending int) int
 	if verb == 4 && (pending == 2 || pending == 3) { return 4 }
 	return 0
 }
+
+// Roam's /compact starts at character zero. The ninth UTF-16 unit must
+// be ECMAScript whitespace or the end sentinel (-1). Neither a NUL nor
+// an unpaired surrogate is a separator. Keep command recognition separate
+// from validation so an unsafe focus cannot turn into an ordinary send.
+// Each word packs two UTF-16 units, high first, for /c, om, pa and ct.
+pub fn compact_command(sc int, om int, pa int, ct int, next int) bool
+// verify 	ensures
+// verify 		result == (sc == 0x002f0063 && om == 0x006f006d && pa == 0x00700061
+// verify 			&& ct == 0x00630074 && (next == -1 || (next >= 9 && next <= 13)
+// verify 			|| next == 32 || next == 160 || next == 5760 || (next >= 8192 && next <= 8202)
+// verify 			|| next == 8232 || next == 8233 || next == 8239 || next == 8287 || next == 12288
+// verify 			|| next == 65279))
+{
+	return sc == 0x002f0063 && om == 0x006f006d && pa == 0x00700061 && ct == 0x00630074 && (next == -1 || (next >= 9 && next <= 13) || next == 32 || next == 160
+		|| next == 5760 || (next >= 8192 && next <= 8202) || next == 8232 || next == 8233
+		|| next == 8239 || next == 8287 || next == 12288 || next == 65279)
+}
+
+// Consume one Unicode scalar of a trimmed focus. Reject malformed UTF-16
+// before a browser encoder replaces it. The host rechecks the full text,
+// including its credential rules, before building a summary request.
+pub fn compact_focus_step(used int, scalar int) int
+// verify 	ensures
+// verify 		result == -1 || (result > used && result <= 256)
+// verify 		(result > 0) == (used >= 0 && used < 256 && scalar >= 32 && scalar != 127
+// verify 			&& scalar != 133 && scalar != 8232 && scalar != 8233 && scalar <= 1114111
+// verify 			&& (scalar < 55296 || scalar > 57343) && (used < 255 || scalar < 128)
+// verify 			&& (used < 254 || scalar < 2048) && (used < 253 || scalar < 65536))
+// verify 		result == -1 || (scalar < 128 && result == used + 1)
+// verify 			|| (scalar >= 128 && scalar < 2048 && result == used + 2)
+// verify 			|| (scalar >= 2048 && scalar < 65536 && result == used + 3)
+// verify 			|| (scalar >= 65536 && result == used + 4)
+{
+	if used < 0 || used >= 256 || scalar < 32 || scalar == 127 || scalar == 133
+		|| scalar == 8232 || scalar == 8233 || (scalar >= 55296 && scalar <= 57343)
+		|| scalar > 1114111 { return -1 }
+	width := if scalar < 128 { 1 } else if scalar < 2048 { 2 } else if scalar < 65536 { 3 } else { 4 }
+	if used + width > 256 { return -1 }
+	return used + width
+}

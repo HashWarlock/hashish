@@ -174,7 +174,7 @@ class Freeform {
   productCard(p,i,count) {
     const body = button(node('span','node-title',productIcon(p),
       node('span','',node('strong','',p.name),node('small','',p.owner || 'Unassigned'))),
-      () => this.activate(p.id,'details'),'node-main');
+      event => this.activate(p.id,'details',event.detail === 0),'node-main');
     const details = node('span','node-details','Details',icon('m9 5 7 7-7 7'));
     body.firstChild.append(details);
     body.setAttribute('aria-label',p.name + ' · View product');
@@ -223,11 +223,11 @@ class Freeform {
     this.trayButton.setAttribute('aria-expanded',String(open));
   }
 
-  activate(id,kind) {
+  activate(id,kind,keyboard=false) {
     if (this.tool === 'connect' || this.source) return this.connect(id);
     if (this.tool === 'comment') kind = 'thread';
     this.selectTool('select');
-    this.open(id,kind);
+    this.open(id,kind,keyboard);
   }
 
   selectTool(tool) {
@@ -504,7 +504,9 @@ class Freeform {
   keyboard(e) {
     if (!this.element.isConnected || busy || dialog.open) return;
     if (e.key === 'Escape') {
+      const returnTo = e.target.closest('aside') && this.active;
       this.selectTool('select');
+      if (returnTo) this.focusProduct(returnTo);
       return;
     }
     if (this.gesture || e.altKey || e.metaKey || e.ctrlKey || e.target.closest('input,textarea,select,aside')) return;

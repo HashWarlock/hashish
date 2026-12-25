@@ -179,19 +179,59 @@ test('signed-in map creates two product Vrooms, exports transcripts, restores co
         });
         stage = 'open live map';
         await page.goto(url.href);
+        // Use page-level keys. Locator.press() and fill() can move focus,
+        // masking a broken tab order after the panel or workspace renders.
+        async function tabTo(target,limit) {
+          await target.waitFor();
+          for (let tabs = 0; tabs <= limit; tabs++) {
+            if (await target.evaluate(el => el === document.activeElement)) return tabs;
+            if (tabs < limit) await page.keyboard.press('Tab');
+          }
+          assert.fail('Keyboard focus did not reach the expected control');
+        }
         for (const id of products) {
           stage = id + ' product selection';
-          await page.locator('.product-node[data-product="' + id + '"] .node-main').click();
-          stage = id + ' room creation';
-          await button('New Vroom').click();
-          await page.getByLabel('Vroom title').fill(title(id));
-          await button('Create Vroom').click();
+          const product = page.locator('.product-node[data-product="' + id + '"] .node-main');
+          const keyboard = id === 'dispatch';
+          let newRoomTabs;
+          if (keyboard) {
+            await tabTo(product,64);
+            await page.keyboard.press('Enter');
+            stage = id + ' keyboard access to New Vroom within one Tab';
+            newRoomTabs = await tabTo(button('New Vroom'),1);
+            await page.keyboard.press('Enter');
+            stage = id + ' keyboard room creation';
+            const field = page.getByLabel('Vroom title');
+            await tabTo(field,1);
+            await page.keyboard.type(title(id));
+            assert.equal(await field.inputValue(),title(id));
+            await tabTo(button('Create Vroom'),1);
+            await page.keyboard.press('Enter');
+          } else {
+            await product.click();
+            stage = id + ' room creation';
+            await button('New Vroom').click();
+            await page.getByLabel('Vroom title').fill(title(id));
+            await button('Create Vroom').click();
+          }
           const workspace = page.locator('.vroom-workspace[data-product="' + id + '"]');
           const roomId = await workspace.getAttribute('data-room');
           assert.match(roomId,/^[a-f0-9-]{36}$/);
           stage = id + ' message';
-          await page.locator('#vroom-message').fill(message(id));
-          await button('Post message').click();
+          if (keyboard) {
+            stage = id + ' keyboard access to the new room composer within one Tab';
+            const composer = page.locator('main:not([inert]) #vroom-message');
+            const composerTabs = await tabTo(composer,1);
+            stage = id + ' keyboard message submission';
+            await page.keyboard.type(message(id));
+            assert.equal(await composer.inputValue(),message(id));
+            assert.ok(await composer.evaluate(el => el === document.activeElement));
+            await page.keyboard.press('Control+Enter');
+            t.diagnostic('Keyboard Tabs to New Vroom ' + newRoomTabs + ', to composer ' + composerTabs);
+          } else {
+            await page.locator('#vroom-message').fill(message(id));
+            await button('Post message').click();
+          }
           await page.locator('.room-post .body').filter({hasText:message(id)}).waitFor();
           stage = id + ' product pin';
           const target = snapshot.find(p => p.id === id).nodes.find(n => n.id === 'product:' + id);

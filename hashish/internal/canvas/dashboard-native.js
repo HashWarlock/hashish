@@ -24,7 +24,7 @@ class NativeDashboard {
         $('#rooms').click();
       } else vrooms.back(p,'overview',section);
     };
-    const tiles = this.tiles(open);
+    const tiles = this.tiles(open,live);
     this.ids = new Set(tiles.map(t => t.id));
     if (this.view) {
       this.view.update(tiles);
@@ -60,7 +60,7 @@ class NativeDashboard {
     });
   }
 
-  tiles(open) {
+  tiles(open,live) {
     const products = [], metrics = [], conversations = [];
     const item = (name,value) => ({name,value:String(value)});
     const count = (n,noun) => n + ' ' + noun + (n === 1 ? '' : 's');
@@ -129,6 +129,9 @@ class NativeDashboard {
           const models = choices.length ? {product:productId,id:room.id,revision:room.revision,user:p.user,
             choices,tools:canAttachFiles(p)} : null;
           conversations.push({id,kind:'room',title:room.title,subtitle:p.name,value:String(room.messageCount),models,
+            compact:canSummarize(p,room) ? command => {
+              if (live() && this.ids.has(id)) return vrooms.compactFromTile(p,room,command);
+            } : null,
             sessionMark:() => sessionMark(room),
             unit:room.messageCount === 1 ? 'message' : 'messages',detail:'Updated ' + stamp(room.updatedAt),
             windowColumns:['Vroom','Value'],windowNote:p.name,
@@ -230,6 +233,7 @@ class RoomProviderMenu {
   }
 
   constructor(live) { this.live=live }
+  compact(text) { return compactRequest(text) }
   cancel() {
     this.read?.abort();
     this.read=null;

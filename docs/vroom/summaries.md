@@ -2,6 +2,20 @@
 
 Use a shared note to carry decisions forward in a long Vroom. The next context packet includes the note and recent messages. Everyone with room read access can still read the complete transcript, including the original messages and previous notes. Summarizing cannot redact information or change product rules.
 
+## Review from chat
+
+Type `/compact` in the room message box. You can also type `/` at the start and choose **Insert /compact**. Select **Review context** or press Ctrl + Enter or Command + Enter. In dashboard chat, select the room tile and submit the same command. The dashboard opens the room and checks the selected revision again. Existing room drafts survive the switch.
+
+For example, `/compact Preserve launch decisions and open risks` fills **Focus** when a draft provider is available. Use one line of up to 256 UTF-8 bytes. Start at the first character and use lowercase. Vroom catches leading spaces or a different case so a mistaken command cannot post its instructions. Other words such as `/compactly` are ordinary messages.
+
+1. Review the selected history. The initial target keeps 256 recent tokens. If there is no eligible history, reduce the number and choose **Update preview**. The focus goes into the first eligible selection. Changing that selection clears the focus and provider.
+2. Write a note yourself or choose a provider and select **Send text for draft**. Only that action sends the private instructions to the provider. A draft can incur charges. Keep credentials out of it.
+3. Check the note, choose **Review summary**, then **Save summary** to share it with product readers. Closing the review leaves the conversation unchanged.
+
+The room must be idle, writable and readable with context access and the Context preview plugin enabled. Model drafting also requires run and generation permissions and an approved offer for this selection. A declined command never falls back to posting a message. The dashboard command `summary` still describes the current tile.
+
+The [pinned command comparison](../../scripts/vroom-compact-command-conformance.mjs) evaluates Roam’s conversion of text and mentions to plain text and its command parser. The V module receives the resulting text. Vroom uses its existing [review flow](#review-in-the-map) and explicit approvals. Rich composer chips, translated command hints and unattended compaction remain open.
+
 ## Check context before sending
 
 When an approved provider has a [context budget](#configure-a-context-budget), **Ask model** and **Queue follow-up** check your prompt against the current conversation before submitting it. The check runs locally. It neither calls the provider nor changes the room.

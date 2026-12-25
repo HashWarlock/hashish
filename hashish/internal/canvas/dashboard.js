@@ -190,8 +190,8 @@ window.VroomDashboard = class VroomDashboard {
     $('.voice').onclick = () => this.voice();
     $('form').onsubmit = e => {
       e.preventDefault();
-      const text = this.input.value.trim();
-      if (text && (this.state || this.mobile)) { this.input.value = ''; this.command(text); }
+      const text = this.input.value;
+      if (text.trim() && (this.state || this.mobile)) { this.input.value = ''; this.command(text.trim(),text); }
     };
     this.root.addEventListener('keydown',e => this.key(e),{signal:this.cancel.signal});
     document.addEventListener('visibilitychange',() => {
@@ -308,6 +308,7 @@ window.VroomDashboard = class VroomDashboard {
       'Use summary, open, add tile or theme midnight. '+(this.options.onRun?
         'Type initial or ready to change runs. Type matrix for the service matrix.':'Type map to return to the product map.')+
       (this.tile?.models?'\nType model to choose this Vroom’s default provider. Type /tools to review your tools.':'')+
+      (this.tile?.compact?'\nType /compact to review older messages. Add an optional focus after the command.':'')+
       '\n← → switch panels. While typing, use Alt + ← or →. / focuses chat. Esc closes chat.');
   }
   panelKey(e) {
@@ -975,6 +976,7 @@ window.VroomDashboard = class VroomDashboard {
       ['Alt + V','Start or stop voice input'],['Esc','Leave chat or close a dialog'],['?','These shortcuts']
     ];
     if (this.tile?.models) items.push(['/model','Choose the default provider for this Vroom'],['/tools','Find tools for a model prompt']);
+    if (this.tile?.compact) items.push(['/compact [focus]','Review older messages in this Vroom']);
     this.show('Keyboard shortcuts',this.rows(items.map(([name,value])=>({name,value}))),
       this.el('p','','Focus a tile to use shortcuts. Drag a divider or focus it and use the arrow keys. Press Enter to center it.'),
       this.el('p','','Type or dictate “split right”, “split down”, “resize left”, “balance”, “zoom”, “grid” or “undo”. Review voice input before sending. Chat stays in this view.'));
@@ -1057,8 +1059,19 @@ window.VroomDashboard = class VroomDashboard {
   summary(t) {
     return [t.title+' · '+t.value+' '+(t.unit||''),t.detail,...(t.items||[]).slice(0,4).map(i=>i.name+' · '+i.value)].join('\n');
   }
-  command(text) {
+  command(text,raw=text) {
     if (this.mobile) this.stopVoice();
+    const review=this.options?.models?.compact?.(raw);
+    if (review) {
+      this.options.models.cancel();
+      if (review.error || !this.tile?.compact || this.saving) {
+        this.toggleChat(true);
+        this.input.value=raw;
+        return this.say(review.error || (this.saving ? 'Wait for the layout to save.' :
+          'Select an idle Vroom with context review access.'));
+      }
+      return this.leave(()=>this.tile.compact(review));
+    }
     this.toggleChat(true);this.say(text,'user');
     // Numeric vocabulary shared with cmd/vroom_canvas/commands.v. Pass
     // only grammar tokens to V. Names stay in the authorized catalog.

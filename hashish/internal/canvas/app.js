@@ -242,12 +242,15 @@ function choose(p, row, tab, section = p.id === product.id ? expanded : '') {
   $('aside').scrollTop = 0;
   if (mode !== 'canvas' && matchMedia('(max-width: 980px)').matches) $('aside').scrollIntoView({block:'start'});
 }
-function openProduct(id, kind) {
+function openProduct(id, kind, keyboard=false) {
   const p = productFor(id);
   panel = kind;
   const tab = kind === 'cases' && p.permissions.includes('case.get') ? 'decision' : 'overview';
   choose(p, null, kind === 'thread' ? 'discussion' : tab);
   if (kind === 'thread') $('#message')?.focus({preventScroll:true});
+  if (keyboard && kind === 'details') {
+    ($('#inspector .new-vroom') || $('#overview')).focus();
+  }
 }
 function closePanel() {
   if (!panel) return;
@@ -338,6 +341,7 @@ function paint() {
   const inspector = $('#inspector'), focus = document.activeElement;
   const range = focus.tagName === 'TEXTAREA' ? [focus.selectionStart,focus.selectionEnd] : null;
   if (pane === 'overview') {
+    const restoreNew = focus.matches('#inspector .new-vroom') && focus.dataset.product === product.id;
     inspector.replaceChildren(productOverview(product, rows, {
       expanded, truncated:data.index.truncated,
       onExpand: key => {
@@ -356,6 +360,7 @@ function paint() {
       chooseCase: c => choose(product,c,'decision'),
     }));
     if (allow('vroom.read')) inspector.prepend(vrooms.preview(product));
+    if (restoreNew) (inspector.querySelector('.new-vroom') || $('#overview')).focus({preventScroll:true});
   } else inspector.replaceChildren(pane === 'discussion' ? discussion(inline) : decision());
   if (free) studio.placePanel();
   if (range && focus.id === 'message' && $('#message')) {

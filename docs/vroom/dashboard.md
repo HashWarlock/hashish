@@ -16,6 +16,7 @@ At widths up to 700 CSS pixels, the dashboard shows one panel above the chat bar
 | `select Dispatch Components` | Select a panel by product and name |
 | `summary` or `details` | Read the current panel in chat |
 | `open` | Open the selected room, metric or product with your current permissions |
+| `/compact` or `/compact release decisions` | Open [context review](summaries.md#review-from-chat) in the selected idle Vroom. The optional focus stays out of the chat log. |
 | `/model` | List approved models for the selected Vroom and review its shared default |
 | `add tile` or `add Billing` | List available tiles or add one to the saved layout |
 | `theme midnight` | Save a theme change |

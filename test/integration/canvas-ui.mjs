@@ -1916,6 +1916,229 @@ test('desktop context summary sends only approved draft settings and shares only
   assert.ok(calls.every(call=>!['vroom.generate','vroom.run'].includes(call.tool)));
 });
 
+test('keyboard product details focuses New Vroom or Overview, with Escape returning to the same card',async t=>{
+  const {page}=await openMap(t,{prepare:products=>{
+    for (const p of products) {p.permissions.push('vroom.read');p.vrooms=[]}
+    products[0].permissions.push('vroom.write');
+  }});
+  for (const [card,key,selector] of [[dispatch,'Space','#inspector .new-vroom'],[returns,'Enter','#overview']]) {
+    const button=page.locator(card+' .node-main');
+    await button.focus();
+    await page.keyboard.press(key);
+    assert.ok(await page.locator(selector).evaluate(el=>document.activeElement===el));
+    assert.equal(await page.locator('#inspector .new-vroom').count(),Number(card===dispatch));
+    await page.keyboard.press('Escape');
+    assert.ok(await button.evaluate(el=>document.activeElement===el));
+    assert.ok(await page.locator('aside').isHidden());
+  }
+});
+
+test('keyboard creation focuses the composer for the confirmed room without changing pointer behavior',async t=>{
+  const {page,room,btn,product,calls}=await openVroom(t);
+  const input=page.locator('#vroom-message');
+  const active=()=>input.evaluate(el=>el===document.activeElement);
+  assert.equal(await active(),false);
+  await input.fill('Keep this room draft.');
+  await btn('Back to map').click();
+  await page.keyboard.press('Enter');
+  await btn('New Vroom').waitFor();
+  await page.keyboard.press('Enter');
+  await page.getByLabel('Vroom title').waitFor();
+  await page.keyboard.type('Keyboard review');
+  await page.keyboard.press('Enter');
+  await page.getByRole('heading',{name:'Keyboard review'}).waitFor();
+  assert.equal(await active(),true);
+  assert.equal(await input.inputValue(),'');
+  const created=calls.filter(r=>r.args.action==='create').at(-1);
+  assert.deepEqual(Object.keys(created.args).sort(),['action','id','requestId','revision','title']);
+  assert.notEqual(created.args.id,room.id);
+  assert.equal(created.product,product.id);
+  await btn('Back to map').click();
+  await page.locator('#inspector .room-link[data-room="'+room.id+'"]').click();
+  assert.equal(await input.inputValue(),'Keep this room draft.');
+});
+
+test('compact command completion on a phone inserts text locally and respects edit scope',async t=>{
+  const {page,btn,product,previews,calls}=await openSummary(t);
+  const input=page.locator('#vroom-message'), insert=btn('Insert /compact');
+  for (const value of ['/', '/co','/cmpt']) {
+    await input.fill(value);
+    assert.ok(await insert.isVisible());
+    await input.press('Escape');
+    assert.ok(await insert.isHidden());
+    assert.equal(await input.inputValue(),value);
+  }
+  for (const value of [' /co','Check /co','/compact now','/other']) {
+    await input.fill(value);
+    assert.ok(await insert.isHidden());
+  }
+  await input.fill('/com');
+  await insert.tap();
+  assert.equal(await input.inputValue(),'/compact ');
+  assert.ok(await input.evaluate(el=>el===document.activeElement));
+  assert.deepEqual(previews,[]);
+  await input.fill('/co');
+  product.permissions=product.permissions.filter(p=>p!=='vroom.context');
+  await btn('Refresh').tap();
+  await btn('Summarize context').waitFor({state:'detached'});
+  assert.ok(await insert.isHidden());
+  assert.equal(calls.filter(c=>c.args.action==='message').length,0);
+});
+
+test('compact command carries focus into the first eligible cut and clears it on edits',async t=>{
+  const {page,btn,previews,calls}=await openSummary(t,{noCut:true,providers:[modelProviders[0]],draftProviders:[modelProviders[0]]});
+  const input=page.locator('#vroom-message'), budget=page.getByLabel('Recent tokens to keep');
+  await input.fill('/compact Check delayed orders');
+  await btn('Review context').tap();
+  await page.getByText(/No older messages to summarize/).waitFor();
+  await budget.fill('3');
+  await btn('Update preview').tap();
+  const focus=page.getByLabel(/Focus \(optional/);
+  await focus.waitFor();
+  assert.equal(await focus.inputValue(),'Check delayed orders');
+  await budget.fill('2');
+  await btn('Update preview').tap();
+  await page.locator('.summary-draft summary').tap();
+  assert.equal(await focus.inputValue(),'');
+  assert.deepEqual(previews.map(p=>p.args.keepRecentTokens),[256,3,2]);
+  assert.ok(!JSON.stringify([previews,calls]).includes('Check delayed orders'));
+});
+
+test('compact command opens a manual review from the composer and shares only an explicitly saved note',async t=>{
+  const {page,btn,previews,room,calls,writes}=await openSummary(t,{mobile:false});
+  const input=page.locator('#vroom-message');
+  await input.fill('/compact');
+  await btn('Review context').click();
+  const author=page.getByLabel('Your summary');
+  await author.waitFor();
+  assert.equal(await input.inputValue(),'');
+  assert.equal(await author.inputValue(),'');
+  assert.deepEqual(previews.map(p=>p.args),[{id:room.id,revision:room.revision,keepRecentTokens:256}]);
+  assert.deepEqual(writes(),[]);
+  await author.fill('Retain the dispatch decision.');
+  await btn('Review summary').click();
+  assert.deepEqual(writes(),[]);
+  await btn('Save summary').click();
+  await page.getByText('Summarized through message 2').waitFor();
+  assert.equal(writes().length,1);
+  assert.equal(writes()[0].args.message,'Retain the dispatch decision.');
+  assert.ok(!JSON.stringify(calls).includes('/compact'));
+});
+
+test('compact command keeps phone focus private until explicit draft approval and never auto-shares',async t=>{
+  const {page,btn,previews,calls,writes,focus,author,picker,drafts,send}=await openSummaryDraft(t,{mobile:true});
+  await btn('Close dialog').tap();
+  const input=page.locator('#vroom-message');
+  const focusText='Check SLA 42! 📦';
+  await input.fill('/compact   '+focusText+'  ');
+  await input.press('Control+Enter');
+  await focus.waitFor();
+  assert.equal(await focus.inputValue(),focusText);
+  assert.equal(await picker.inputValue(),'');
+  assert.ok(await send.isDisabled());
+  assert.equal(await author.inputValue(),'');
+  assert.ok(!JSON.stringify([calls,previews,drafts]).includes(focusText));
+  assert.equal(await page.locator('dialog pre').getByText(focusText).count(),0);
+  assert.equal(await page.evaluate(text=>JSON.stringify([localStorage,sessionStorage]).includes(text),focusText),false);
+  await picker.selectOption({index:1});
+  await send.tap();
+  await btn('Use draft').waitFor();
+  assert.deepEqual(drafts.map(c=>c.args.focus),[focusText]);
+  assert.equal(await author.inputValue(),'');
+  await btn('Close dialog').tap();
+  assert.deepEqual(writes(),[]);
+  assert.ok(!JSON.stringify(calls).includes(focusText));
+});
+
+test('compact command blocks invalid private focus and preserves ordinary messages with similar names',async t=>{
+  const {page,previews,calls,btn}=await openSummary(t,{mobile:false});
+  const input=page.locator('#vroom-message');
+  for(const text of ['/compact A\nB','/compact A\tB','/compact '+'📦'.repeat(65),'  /compact secret','/COMPACT secret']){
+    await input.fill(text);
+    await input.press('Control+Enter');
+    assert.equal(await input.inputValue(),text);
+    assert.ok(await page.locator('#notice').isVisible());
+    assert.ok(!(await page.getByRole('dialog').isVisible()));
+  }
+  assert.deepEqual(previews,[]);
+  assert.equal(calls.filter(c=>c.args.action==='message').length,0);
+  await input.fill('/compactly written');
+  await btn('Post message').click();
+  await page.locator('.room-post .body').filter({hasText:'/compactly written'}).waitFor();
+  assert.deepEqual(calls.filter(c=>c.args.action==='message').map(c=>c.args.message),['/compactly written']);
+});
+
+test('compact command preserves the local input on a declined preview and does not retry as a post',async t=>{
+  const {page,previews,calls}=await openSummary(t,{deny:true});
+  const input=page.locator('#vroom-message');
+  await input.fill('/compact keep private');
+  await input.press('Control+Enter');
+  await page.getByText('Summary access denied',{exact:true}).waitFor();
+  assert.equal(await input.inputValue(),'/compact keep private');
+  assert.equal(previews.length,1);
+  assert.ok(!JSON.stringify([calls,previews]).includes('keep private'));
+});
+
+test('compact command cannot publish instructions when summarization is unavailable',async t=>{
+  const {page,room,add,calls,btn,previews}=await openSummary(t);
+  room.tasks.push({id:randomUUID(),status:'pending',kind:'generation',attempt:0});
+  add(room,{action:'message',message:'Task started.'});
+  await btn('Refresh').click();
+  await page.getByText('Task started.',{exact:true}).waitFor();
+  await page.locator('#vroom-message').fill('/compact private');
+  await btn('Review context').tap();
+  await page.getByText('Context review is unavailable for this Vroom.').waitFor();
+  assert.deepEqual(previews,[]);
+  assert.ok(!JSON.stringify(calls).includes('/compact'));
+});
+
+async function compactTile(t) {
+  const f=await openSummaryDraft(t,{mobile:true});
+  const {page,btn,room}=f;
+  await btn('Close dialog').tap();
+  await page.locator('#vroom-message').fill('Existing room draft.');
+  const layout=await dashboardPreferences(page);
+  await btn('Dashboard').tap();
+  const host=page.locator('#dashboard-host');
+  const input=host.getByLabel('Dashboard command');
+  const enter=async text=>{await input.fill(text);await input.press('Enter')};
+  await host.locator('.tile').first().waitFor();
+  const select=async()=>{
+    await enter('select Queue reliability');
+    await layout.tile('room:dispatch:'+room.id).waitFor();
+  };
+  return {...f,host,input,enter,select};
+}
+
+test('compact command in mobile dashboard respects selection and leaves the existing room draft untouched',async t=>{
+  const {page,host,enter,select,focus,btn,previews,calls,drafts}=await compactTile(t);
+  const text='Customer SLA decisions';
+  await enter('/compact '+text);
+  await host.getByText('Select an idle Vroom with context review access.').waitFor();
+  assert.ok(!(await host.locator('.log').textContent()).includes(text));
+  await select();
+  await enter('/compact '+text);
+  await focus.waitFor();
+  assert.equal(await focus.inputValue(),text);
+  assert.equal(await page.locator('#vroom-message').inputValue(),'Existing room draft.');
+  assert.ok(!JSON.stringify([previews,calls,drafts]).includes(text));
+  assert.equal(drafts.length,0);
+  await btn('Close dialog').tap();
+  assert.equal(await page.locator('#vroom-message').inputValue(),'Existing room draft.');
+});
+
+test('compact command discards a stale tile selection before opening a review',async t=>{
+  const {page,room,add,previews,enter,select,calls,drafts}=await compactTile(t);
+  await select();
+  const prior=previews.length;
+  add(room,{action:'message',message:'New information.'});
+  await enter('/compact Pending customer actions');
+  await page.getByText('The Vroom or your access changed. Review the room before using /compact.').waitFor();
+  assert.equal(previews.length,prior);
+  assert.ok(!JSON.stringify([previews,calls,drafts]).includes('Pending customer actions'));
+  assert.ok(!(await page.getByRole('dialog').isVisible()));
+});
+
 test('phone context summary retries an ambiguous draft privately and clears it on dismissal',async t => {
   const {page,btn,room,author,panel,drafts,reply,send,writes,openDraft} = await openSummaryDraft(t,{mobile:true,plain:true});
   reply.lost = true;

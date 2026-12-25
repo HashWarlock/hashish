@@ -6,6 +6,8 @@ The V executable owns authorization, persistence, replay, context selection, tas
 
 Open [Lifecycle files](files.md) in any Vroom to store product work from planning through retirement. Share individual versions by reference or [review selected Markdown passages](files.md#review-a-markdown-file) in the conversation.
 
+In an idle room or on its dashboard tile, type [`/compact`](summaries.md#review-from-chat) to review older messages. You can add a focus for a private draft. Only an explicit approval sends text to a provider.
+
 Use the [personal dashboard](dashboard.md) to pin products, rooms and metrics. Navigate or rearrange tiles with arrow keys, typed commands and optional voice input. In a Vroom with model access, type `/tools` to [find approved tools and review your selection](tool-search.md).
 
 For providers with a reviewed context budget, **Ask model** [checks the room and proposed prompt](summaries.md#check-context-before-sending) before sending. A warning lets you review older messages or continue. Above the blocking threshold, shorten the prompt or save a reviewed summary first. With an approved provider you can also [summarize and send](summaries.md#summarize-and-send). This option shares the unedited model summary and can incur two model charges.

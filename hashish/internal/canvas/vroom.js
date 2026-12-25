@@ -921,6 +921,18 @@ function canSummarize(p,room) {
     pluginEnabled(p,'pi.context');
 }
 
+// Both chat surfaces inspect the raw text before trimming or echoing it.
+// A mistyped command must not publish private drafting instructions.
+function compactRequest(text) {
+  const {compact,compactFocus} = globalThis.VroomSession;
+  const command = compact(text);
+  if (!command) {
+    return compact(text.trimStart().toLowerCase()) ?
+      {error:'Start the line with /compact in lowercase.'} : null;
+  }
+  return compactFocus(command.focus) ? command : {error:'Use one line of up to 256 UTF-8 bytes for the focus.'};
+}
+
 function pressurePolicy(policy) {
   const count = n => Number.isSafeInteger(n) && n >= 0 && n <= 10000000;
   return policy && Object.keys(policy).length === 4 && count(policy.contextWindow) &&
@@ -1052,7 +1064,7 @@ function automaticSummaryReview(owner,room,pair,text,plan,back,confirm,resume=fa
   return panel;
 }
 
-function summaryDraftPanel(plan,choices,author,live,verify) {
+function summaryDraftPanel(plan,choices,author,live,verify,initialFocus) {
   const {product,id,revision,hash,through,keepRecentTokens} = plan;
   const provider = node('select'), level = node('select'), focus = node('input');
   const thinking = node('label','','Thinking level',level);
@@ -1100,9 +1112,13 @@ function summaryDraftPanel(plan,choices,author,live,verify) {
   focus.oninput = () => {
     reset();
     const value = focus.value.trim();
-    focus.setCustomValidity(new TextEncoder().encode(value).length > 256 || /[\x00-\x1f\x7f\u2028\u2029]/.test(value)
-      ? 'Use one line of up to 256 UTF-8 bytes.' : '');
+    focus.setCustomValidity(globalThis.VroomSession.compactFocus(value) ? '' : 'Use one line of up to 256 UTF-8 bytes.');
   };
+  if (initialFocus) {
+    focus.value = initialFocus;
+    focus.oninput();
+    panel.open = true;
+  }
   const labelUse = () => {
     if (use) use.textContent = author.value ? 'Replace my text with draft' : 'Use draft';
   };
@@ -3215,7 +3231,8 @@ class Vrooms {
         const fields = {title};
         if (fork) Object.assign(fields,{sourceId:room.id,sourceRevision:room.revision});
         if (create || fork) Object.assign(fields,{id:crypto.randomUUID(),revision:0});
-        this.write(p,action,fields);
+        const compose = create && (document.activeElement === input || document.activeElement.matches(':focus-visible'));
+        this.write(p,action,fields,compose);
       },node('div','stack',node('strong','',p.name),muted(tip)));
     const input = $('#content input');
     input.maxLength = 160;
@@ -3265,7 +3282,7 @@ class Vrooms {
     note?.focus();
   }
 
-  async write(p,action,fields={}) {
+  async write(p,action,fields={},compose=false) {
     if (busy) return;
     const room = this.current;
     const generating = action === 'generate';
@@ -3312,6 +3329,11 @@ class Vrooms {
     if (!data) return;
     const committed = this.current?.entries.some(e => !e.inherited && e.requestId === args.requestId &&
       (!recovery || (e.action === 'resume' && e.taskId === recovery && e.revision === args.revision + 2 && !('message' in e))));
+    // Focus only after the signed-in refresh has restored this exact room
+    // and removed inert. Navigation intent never travels in a write.
+    if (compose && action === 'create' && (saved || committed) && !dialog.open && mode === 'vroom' &&
+        this.current?.id === args.id && this.current.product === p.id && product.user === p.user &&
+        document.activeElement === document.body) $('#vroom-message')?.focus();
     if (generating) {
       if (saved || committed) {
         this.drafts.delete(draftKey);
@@ -3492,7 +3514,21 @@ class Vrooms {
     }
   }
 
-  summarize(room,keepRecentTokens = 256,fromPrompt = null) {
+  async compactFromTile(p,summary,command) {
+    if (busy || dialog.open || mode !== 'dashboard' || !canSummarize(p,summary)) return;
+    await this.open(p,summary.id);
+    const room = this.current;
+    if (!data) return;
+    if (mode !== 'vroom' || product.id !== p.id || product.user !== p.user ||
+        room?.id !== summary.id || room.revision !== summary.revision || !canSummarize(product,room) ||
+        product.catalogDigest !== p.catalogDigest || JSON.stringify(product.providers) !== JSON.stringify(p.providers) ||
+        JSON.stringify(product.capabilities) !== JSON.stringify(p.capabilities)) {
+      return tell('The Vroom or your access changed. Review the room before using /compact.',true);
+    }
+    return this.summarize(room,256,null,command);
+  }
+
+  summarize(room,keepRecentTokens = 256,fromPrompt = null,command = null) {
     const owner = product;
     if (busy || (fromPrompt ? !dialog.open || !fromPrompt.isConnected : dialog.open) ||
         this.current !== room || !canSummarize(owner,room)) return;
@@ -3609,9 +3645,13 @@ class Vrooms {
             if (data) tell(stale,true);
             return false;
           };
-          assistant = summaryDraftPanel(packet,choices,author,live,verify);
+          assistant = summaryDraftPanel(packet,choices,author,live,verify,command?.focus);
           review.append(assistant.panel);
+        } else if (command?.focus) {
+          review.append(muted('No draft provider is available for this selection. Your focus was not sent.'));
         }
+        // Never repopulate a cleared focus after the user changes the cut.
+        command = null;
         author.rows = 3;
         author.required = true;
         author.setAttribute('aria-describedby','summary-limit');
@@ -3750,6 +3790,7 @@ class Vrooms {
 
   newButton(p) {
     const add = button(icon('M12 5v14M5 12h14'),() => this.titleForm(p),'primary new-vroom');
+    add.dataset.product = p.id;
     add.append('New Vroom');
     return add;
   }
@@ -4412,9 +4453,33 @@ class Vrooms {
     input.required = true;
     input.oninput = () => this.drafts.set(key,{message:input.value,requestId:crypto.randomUUID()});
     const submit = node('button','primary','Post message',icon('M12 19V5m-6 6 6-6 6 6'));
-    const form = node('form','room-composer',input,node('div','row',muted('Shared with product readers · 4,096 bytes max'),submit));
+    const hint = muted('');
+    const form = node('form','room-composer',input,node('div','row',hint,submit));
+    const suggest = () => canSummarize(product,room) && /^\/\S*$/.test(input.value) &&
+      globalThis.VroomMentions.rank(input.value.slice(1),'compact') > 0;
+    const insert = button('Insert /compact',() => {
+      if (!form.isConnected || room !== this.current || !suggest()) return;
+      input.value = '/compact ';
+      input.focus();
+      input.dispatchEvent(new Event('input'));
+    },'link');
+    input.after(insert);
+    const describe = () => {
+      insert.hidden = !suggest();
+      const command = compactRequest(input.value);
+      hint.textContent = command ? command.error || 'Private review · No message will be posted' :
+        'Shared with product readers · 4,096 bytes max';
+      submit.firstChild.textContent = command ? 'Review context' : 'Post message';
+    };
+    input.addEventListener('input',describe);
+    describe();
     if (this.providers().length) submit.before(button('Ask model',() => this.ask(room),'room-ask-button'));
     input.onkeydown = e => {
+      if (e.key === 'Escape' && !insert.hidden && acceptsRoomKey(e)) {
+        e.preventDefault();
+        insert.hidden = true;
+        return;
+      }
       const action = globalThis.VroomPanes.composer_key(e.key === 'Enter',e.ctrlKey,e.metaKey,
         e.shiftKey,e.altKey,e.repeat,e.isComposing,e.keyCode,e.defaultPrevented);
       if (!action) return;
@@ -4423,6 +4488,21 @@ class Vrooms {
     };
     form.onsubmit = e => {
       e.preventDefault();
+      const command = compactRequest(input.value);
+      if (command) {
+        if (command.error) return tell(command.error,true);
+        if (busy || dialog.open || !form.isConnected || room !== this.current || !canSummarize(product,room)) {
+          return tell('Context review is unavailable for this Vroom.',true);
+        }
+        const prior = input.value;
+        this.summarize(room,256,null,command).then(() => {
+          if (!input.isConnected || input.value !== prior || !dialog.open || !$('.context-review')) return;
+          this.drafts.delete(key);
+          input.value = '';
+          describe();
+        });
+        return;
+      }
       const message = composerText(input);
       if (!message) {
         tell('Enter a message of 1 to 4,096 bytes.',true);

@@ -10,7 +10,7 @@ const {choice,command}=globalThis.VroomSession;
 test('Vroom session choices load a bounded V module without imports',()=>{
   const script=readFileSync(asset,'utf8');
   const bytes=Buffer.from(script.match(/atob\('([^']+)'\)/)[1],'base64');
-  assert.ok(bytes.length<=5120);
+  assert.ok(bytes.length<=8192);
   assert.equal(createHash('sha256').update(bytes).digest('hex'),script.match(/SHA-256 (\w+)/)[1]);
   assert.deepEqual(WebAssembly.Module.imports(new WebAssembly.Module(bytes)),[]);
   assert.ok(Object.isFrozen(globalThis.VroomSession));

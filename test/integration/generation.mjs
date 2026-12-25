@@ -610,6 +610,7 @@ async function pressureOnPhone({href},id) {
     page.setDefaultTimeout(5000);
     const {origin,hash} = new URL(href);
     const errors = [], checks = [], plans = [];
+    const focusText = 'Check parcel routing decisions.';
     page.on('pageerror',error=>errors.push(error.name));
     await page.context().route('**/*',route=>{
       const request = route.request();
@@ -619,7 +620,7 @@ async function pressureOnPhone({href},id) {
       }
       if (request.url()===origin+'/api') {
         const {tool,args} = request.postDataJSON();
-        if (request.headers()['x-hashish-map']!==hash.slice(1) ||
+        if (request.headers()['x-hashish-map']!==hash.slice(1) || request.postData().includes(focusText) ||
             ['vroom.generate','vroom.write','vroom.run'].includes(tool)) {
           errors.push('Unexpected session or write');
           return route.abort();
@@ -686,7 +687,31 @@ async function pressureOnPhone({href},id) {
     assert.equal(await prompt.inputValue(),required);
     assert.equal(await worker.inputValue(),'review_choice / '+choiceIds[1]);
     assert.deepEqual(plans,[{id,revision:4,keepRecentTokens:3}]);
+    await button('Close dialog').tap();
+    const message = page.locator('#vroom-message');
+    await message.fill('/com');
+    await button('Insert /compact').tap();
+    assert.equal(await message.inputValue(),'/compact ');
+    await message.fill('/compact '+focusText);
+    await button('Review context').tap();
+    await page.getByText(/No older messages to summarize/).waitFor();
+    await page.getByLabel('Recent tokens to keep').fill('3');
+    await button('Update preview').tap();
+    const focus = page.getByLabel(/Focus \(optional/);
+    await focus.waitFor();
+    assert.equal(await focus.inputValue(),focusText);
+    assert.equal(await page.getByLabel('Your summary').inputValue(),'');
+    assert.ok(await button('Send text for draft').isDisabled());
+    assert.deepEqual(plans.slice(1),[256,3].map(keepRecentTokens=>({id,revision:4,keepRecentTokens})));
+    if (process.env.HASHISH_VROOM_SCREENSHOTS) {
+      await focus.scrollIntoViewIfNeeded();
+      await page.screenshot({path:join(process.env.HASHISH_VROOM_SCREENSHOTS,
+        'vroom-phone-compact.png'),animations:'disabled'});
+    }
+    await button('Close dialog').tap();
+    assert.equal(await message.inputValue(),'');
     assert.deepEqual(errors,[]);
+    console.log('Signed-in compact command, private focus, budget correction and no provider dispatch passed');
   } finally { await browser.close(); }
 }
 

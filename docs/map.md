@@ -16,6 +16,10 @@ Select **Dashboard** for a [personal tile layout](vroom/dashboard.md) with produ
 
 The launcher defines which products appear. [Add a second product](#add-products-to-the-canvas) to draw a connection. A shared layout belongs to the primary product directory and the exact set of product IDs. Changing that set opens a separate layout. Returning to the same set restores the prior one. Each drop or connection edit saves automatically. Different products and connections can change independently. For concurrent edits to the same card or pair, the last committed edit wins. Use **Refresh** to see a teammate's edits immediately or wait for the next 20-second refresh.
 
+### Create a room with the keyboard
+
+Tab to a product card and press Enter or Space. If you can create rooms, focus moves to **New Vroom**. Otherwise it moves to **Overview**. Escape returns to the same card. Press Enter on **New Vroom**, type a title and confirm. After the signed-in refresh verifies the new room, focus moves to its message box. Press Ctrl + Enter or Command + Enter to post.
+
 ## Explore a product
 
 Select **Details** on a product card to open **Overview**. Expand a row to see its records. Select **Discuss** beside a record to open the thread for that revision, build context or open a linked case, subject to your grants.
@@ -85,7 +89,7 @@ Private product files also limit sharing. On Unix the data directory is private 
 
 If you cannot isolate credentials while preserving file permissions, use separate checkouts with independent histories. Hashish has no remote collaboration service. Avoid shared network drives and live SQLite file replication.
 
-Each process binds an ephemeral port on `127.0.0.1`. The link contains a temporary random key. The page removes the fragment from its address and keeps the key in memory. Reopen the original link after a browser reload. The server checks Host, Origin, content type and key, bounds incoming bodies to 64 KiB and serves only embedded assets. It rechecks the signed-in subject, policy pin and grants on protected operations. A visible tab refreshes every 20 seconds. Use **Refresh** for immediate changes. A failed portfolio read clears the displayed records.
+Each process binds an ephemeral port on `127.0.0.1`. The link contains a temporary random key. The page removes the fragment from its address and keeps the key in memory. Reopen the original link after a browser reload. The server checks Host, Origin, content type and key, bounds incoming bodies to 64 KiB and serves only embedded assets. It rechecks the signed-in subject, policy pin and grants on protected operations. For a map read spanning three or more products under the same launcher identity, the first product verifies the signed-in account and the last product checks it again. The middle products use the verified identity only for this request. Each product still checks its own policy and grants and records its own audit event. An identity change detected during the read rejects the entire response. Writes continue to verify the account independently. A visible tab refreshes every 20 seconds. Use **Refresh** for immediate changes. A failed portfolio read clears the displayed records.
 
 ## Turn a comment into context
 

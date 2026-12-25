@@ -5,7 +5,7 @@ import hashish.internal.catalog { init_catalog }
 import hashish.internal.chord
 import hashish.internal.model { encode, field, parse_json, pretty, str_field, string_list, strings_any }
 import hashish.internal.roomsearch
-import hashish.internal.storage { local, read_object, write_new }
+import hashish.internal.storage { local, read_object, set_owner_grant, write_new }
 import hashish.internal.telemetry { audit_report }
 import json2
 import os
@@ -133,6 +133,102 @@ fn test_portfolio_routes_same_case_id_under_separate_product_permissions() ! {
 		assert false, 'Duplicate portfolio product'
 	} else {
 		assert err.msg().contains('Duplicate')
+	}
+}
+
+struct MapViewChecks {
+mut:
+	calls int
+	switch_at int
+	reject_at int
+}
+
+fn test_map_view_checks_identity_at_both_ends_of_each_refresh() ! {
+	base := os.join_path(os.temp_dir(), 'hs-map-refresh-' + rand.uuid_v4())
+	defer { os.rmdir_all(base) or {} }
+	mut checks := &MapViewChecks{}
+	identify := fn [mut checks] () !Identity {
+		checks.calls++
+		if checks.calls == checks.switch_at { return teammate_identity()! }
+		if checks.calls == checks.reject_at { return error('Sign-in expired') }
+		return map_identity()!
+	}
+	mut sources := []MapSource{}
+	for id in ['dispatch', 'returns', 'inventory'] {
+		root := os.join_path(base, id)
+		host := map_fixture(root, id)!
+		sources << map_source(root, Host{ ...host, identify: identify })!
+	}
+	assert checks.calls == 3
+	for size in [1, 2, 3, 3] {
+		before := checks.calls
+		view := map_read(MapSession{sources[..size].clone()}, '{}')!
+		assert view['products']!.as_array().len == size
+		assert checks.calls - before == if size == 1 { 1 } else { 2 }
+	}
+	session := MapSession{sources}
+	read := '{"tool":"map.view","args":{}}'
+	// Neither a similarly privileged teammate nor a lost sign-in can
+	// release a partial snapshot, even at the last product.
+	for offset in [1, 2] {
+		checks.switch_at = checks.calls + offset
+		map_denied(session, read)!
+		assert checks.calls == checks.switch_at
+		checks.reject_at = checks.calls + offset
+		map_denied(session, read)!
+		assert checks.calls == checks.reject_at
+	}
+	for i in [0, 2] {
+		events := audit_report(sources[i].root, 'anonymous', '', 10)!.as_map()['events']!.as_array()
+		assert events.any(str_field(it.as_map(), 'action') == 'map.read'
+			&& str_field(it.as_map(), 'outcome') == 'denied')
+	}
+	middle := sources[1]
+	for host in [Host{ ...middle.host, user: '' },
+		Host{ ...middle.host, user: teammate_identity()!.principal()! },
+		Host{ ...middle.host, identify: teammate_identity }, Host{ ...middle.host, approval: '' }] {
+		map_denied(MapSession{[sources[0], MapSource{ ...middle, host: host }, sources[2]]}, read)!
+	}
+	unbound := sources.map(MapSource{ ...it, host: Host{ ...it.host, user: '' } })
+	map_denied(MapSession{unbound}, read)!
+	assert map_read(session, '{}')!['products']!.as_array().len == 3
+}
+
+fn test_map_view_reloads_owner_grants_for_middle_product() ! {
+	base := os.join_path(os.temp_dir(), 'hs-map-revoke-' + rand.uuid_v4())
+	defer { os.rmdir_all(base) or {} }
+	first := os.join_path(base, 'dispatch')
+	root := os.join_path(base, 'returns')
+	last := os.join_path(base, 'inventory')
+	host := map_fixture(root, 'returns')!
+	user := map_identity()!.principal()!
+	owner := teammate_identity()!.principal()!
+	mut policy := read_object(local(root, 'harness.json')!)!
+	policy['roles'] = parse_json('{"reader":["map_view"]}')!
+	policy['owners'] = strings_any([owner])
+	policy['principals'] = json2.Any({
+		user:  parse_json('{"agents":["mapper"],"audit":false,"roles":[]}')!
+		owner: parse_json('{"agents":["mapper"],"audit":false,"roles":["reader"]}')!
+	})
+	path := local(root, 'roles.json')!
+	write_new(path, pretty(policy))!
+	pin := load_harness(root, path)!.broker.pin
+	assert set_owner_grant(root, 'returns', pin, user, 'map_view', owner, true)!
+	session := MapSession{[
+		map_source(first, map_fixture(first, 'dispatch')!)!,
+		map_source(root, Host{ ...host, path: path, approval: pin })!,
+		map_source(last, map_fixture(last, 'inventory')!)!,
+	]}
+	products := map_read(session, '{}')!['products']!.as_array()
+	assert products.len == 3
+	assert products.any(str_field(it.as_map(), 'id') == 'returns'
+		&& string_list(it.as_map(), 'permissions') == ['map.view'])
+	assert set_owner_grant(root, 'returns', pin, user, 'map_view', owner, false)!
+	map_denied(session, '{"tool":"map.view","args":{"product":"dispatch"}}')!
+	events := audit_report(root, user, '', 20)!.as_map()['events']!.as_array()
+	for outcome in ['success', 'failure'] {
+		assert events.any(str_field(it.as_map(), 'action') == 'map.read'
+			&& str_field(it.as_map(), 'outcome') == outcome)
 	}
 }
 

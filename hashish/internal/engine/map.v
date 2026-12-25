@@ -1,5 +1,6 @@
 module engine
 
+import hashish.internal.auth { Identity }
 import hashish.internal.canvas
 import hashish.internal.contracts
 import hashish.internal.discussion
@@ -249,6 +250,17 @@ fn (session MapSession) edit_layout(args json2.Any) !json2.Any {
 	})!
 }
 
+// A single map.view reads products sequentially. Authenticate inside the
+// first Host.call so a failed sign-in still emits its normal denial trace.
+// Keep only the verified identity, never credentials or product grants.
+fn map_view_identity(verify fn () !Identity) fn () !Identity {
+	mut verified := Identity{}
+	return fn [verify, mut verified] () !Identity {
+		if verified.subject == '' { verified = verify()! }
+		return verified
+	}
+}
+
 fn (session MapSession) handle(request map[string]json2.Any) !json2.Any {
 	if session.sources.len == 0 { return error('Empty map portfolio') }
 	tool := str_field(request, 'tool')
@@ -273,9 +285,20 @@ fn (session MapSession) handle(request map[string]json2.Any) !json2.Any {
 	}
 	route := contracts.map_operation(tool, request.len, args is map[string]json2.Any, product != '')
 	if route == 1 {
+		first := session.sources[0].host
+		if first.user == '' || session.sources.any(it.host.user != first.user) {
+			return error('Map user changed')
+		}
+		// Only share a verifier within this request, for the same launcher
+		// identity source. Always use a fresh check for the final product.
+		share := session.sources.len > 2 && session.sources.all(it.host.identify == first.identify)
+		identify := if share { map_view_identity(first.identify) } else { first.identify }
 		mut snapshots := []json2.Any{}
-		for source in session.sources {
-			part := source.host.call(source.root, Operation{ action: 'map.read' }) or {
+		for i, source in session.sources {
+			host := if share && i < session.sources.len - 1 {
+				Host{ ...source.host, identify: identify }
+			} else { source.host }
+			part := host.call(source.root, Operation{ action: 'map.read' }) or {
 				return error('Cannot refresh the map. Check sign-in, product sync and policy approval.')
 			}
 			if str_field(field(part.as_map(), 'product').as_map(), 'id') != source.product {
