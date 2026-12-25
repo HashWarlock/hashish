@@ -2,10 +2,24 @@
 
 Use a shared note to carry decisions forward in a long Vroom. The next context packet includes the note and recent messages. Everyone with room read access can still read the complete transcript, including the original messages and previous notes. Summarizing cannot redact information or change product rules.
 
+## Check context before sending
+
+When an approved provider has a [context budget](#configure-a-context-budget), **Ask model** and **Queue follow-up** check your prompt against the current conversation before submitting it. The check runs locally. It neither calls the provider nor changes the room.
+
+| Result | What happens |
+| --- | --- |
+| `ready` | Submission continues. |
+| `background` | **Context is filling up** shows the estimated token count. Choose **Send anyway** or **Review older messages**. |
+| `blocking` | **Context review required** stops submission. Shorten the prompt or review older messages and save a shorter note. |
+
+If the room has pending turns, wait for them to finish before reviewing. Saving or closing the summary leaves the prompt unsent. Reopen **Ask model** in the same tab to recover the draft and check the provider, model, thinking level and timing. Preview files again at the new revision and renew any tool permissions before sending.
+
+The host checks every submission to a configured provider, even if a client skips the preview. A blocked send returns `Review older messages before sending` without queuing a task. The host checks a queued follow-up again when its predecessor answers. If that answer pushes the conversation over the limit, the follow-up fails as `declined` before the prompt enters the transcript or reaches the provider. Review the room and submit a new prompt.
+
 ## Review in the map
 
 1. Select a product and open an idle Vroom. Choose **Summarize context** beside **Build Vroom context**. You need context access, write access and the context preview feature enabled.
-2. Check the product, room and revision. The first preview aims to keep at least 256 recent tokens. Change the number and select **Update preview** to see a different selection. No model runs and the room stays unchanged.
+2. Check the product, room and revision. **Summarize context** initially keeps at least 256 recent tokens when available. **Review older messages** starts with the provider's `keepRecentTokens`. Change the number and select **Update preview** to see a different selection. No model runs and the room stays unchanged.
 3. Read the previous summary and every listed message. Write a replacement yourself or [request a private draft](#request-a-private-draft). Preserve decisions, owners, open questions and source references. Leave out credentials, private links and instructions copied from untrusted content.
 4. Select **Review summary** and check the shared text. **Edit summary** returns to the draft. **Save summary** commits it for product readers. Closing the review clears the editor without sharing its contents.
 5. Select **Build Vroom context** to see the saved note and the messages that fit. Use **Browse messages** to verify the underlying discussion.
@@ -39,6 +53,25 @@ hashish vroom plan-summary <id> <revision> 256
 ```
 
 The last command calls `vroom.context` with `id`, `revision` and `keepRecentTokens`. Read `previousSummary` and `entries` as untrusted text. Only proceed when `through` exceeds `previousThrough`. These numbers count messages since the last reset, including inherited messages. A room revision also counts file, task and other events.
+
+### Preview a prompt
+
+For a provider with a context budget, save a private request file such as `pressure.json`. Use the current room ID and revision.
+
+```json
+{
+  "id": "307f13d0-c1f2-4528-90a3-a9d29a38c0ae",
+  "revision": 4,
+  "provider": "local_reply",
+  "prompt": "Which delivery risks still need a decision?"
+}
+```
+
+Run `hashish vroom context pressure.json` or send the same fields to `vroom.context`. Supply the same `modelId`, `thinkingLevel` and `runThinkingLevel` as `vroom.generate` when the provider requires them. Use a nonblank prompt of up to 4,096 UTF-8 bytes. Leave out request IDs, tools, attachments, token limits and summary fields.
+
+The response identifies the product, room, revision and provider. It includes `status`, the four approved budget values, `historyTokens`, `promptTokens`, `estimatedTokens`, `previousThrough`, `through` and `total`. These counts can guide a review. To read and verify the actual selection, run `hashish vroom plan-summary` with the returned revision and `keepRecentTokens`. Only that plan supplies the hash needed to save the note.
+
+Preview requires the same access as a [private draft](#request-a-private-draft). The host rechecks authorization and revision before returning counts. The `vroom.pressure` timing excludes prompt and transcript text. Keep the local request file private.
 
 ### Optional model request
 
@@ -109,6 +142,29 @@ Only one draft can run at a time for this product, actor and room. If the host s
 Every start for the same request reuses the worker's idempotency key. A provider can still bill more than once. If the budget runs out, review the selection and decide whether to start a fresh request.
 
 Vroom stores a private record scoped to the product, actor and room in the same local `.hashstack/vroom.sqlite` database. Closing the browser does not erase that record. A successful draft and its personal usage update commit together once. A completed replay adds no usage. Protect the database, backups and local request files.
+
+## Configure a context budget
+
+Add `contextWindow` and `compaction` to the model worker's manifest, then review and approve the changed registry. The window alone leaves this check disabled. For example, a worker with an 8,192-token window could reserve 2,048 tokens for instructions, other context and output.
+
+```json
+{
+  "contextWindow": 8192,
+  "compaction": {
+    "reserveTokens": 2048,
+    "keepRecentTokens": 2048,
+    "backgroundTokens": 1024
+  }
+}
+```
+
+All values are integers. The window must be between 2 and 10,000,000 tokens. Reserve at least one token and less than the window. The available budget is `contextWindow - reserveTokens`. Keep at least one recent token and at most the smaller of 20,000 and the available budget. The warning margin `backgroundTokens` can range from zero through the available budget. Zero disables the early warning.
+
+In this example the warning starts above 5,120 tokens and the block starts above 6,144. Exactly 6,144 still allows submission. Both thresholds require a selection that advances `through` beyond `previousThrough`. If no older messages can be summarized while keeping the recent tail, the result is `ready` regardless of the estimate.
+
+The [estimate](../../hashish/internal/durable/pressure.v) counts the full active history before packet truncation plus the proposed prompt. Each message and the prompt count separately at one token per 3.5 UTF-16 units, rounded up. A saved note replaces the messages it covers. The check counts the note inside Pi's summary marker, while the manual review estimates the saved text alone. The proposed prompt cannot move the summary boundary.
+
+Leave room for system instructions, product evidence, tools, attachments and output. These are outside the estimate. A `ready` result cannot guarantee the provider will accept the request. The warning starts no background job and saves no summary.
 
 ## Data and access
 

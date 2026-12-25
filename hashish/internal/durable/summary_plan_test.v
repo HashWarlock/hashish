@@ -304,6 +304,59 @@ fn test_summary_plan_rejects_a_retained_pointer_into_compacted_history() ! {
 	assert !encode(read_context_at(root, 'shop', id, 6, 32768)!).contains('old')
 }
 
+fn test_pressure_uses_the_full_revision_and_never_consumes_the_prompt() ! {
+	root := os.join_path(os.temp_dir(), 'pressure-' + rand.uuid_v4())
+	defer { os.rmdir_all(root) or {} }
+	// The text alone exceeds 32 KiB. The review page ends first, while
+	// the rest of the conversation still determines the decision.
+	id := plan_room(root, 128, 'abc de '.repeat(40))!
+	policy := CompactionPolicy{ reserve_tokens: 10, keep_recent_tokens: 2240, background_tokens: 1 }
+	before := chord.metrics(root, 'shop')!
+	result := context_pressure(root, 'shop', id, 129, '📦📦', 10251, policy)!
+	assert result == ContextPressure{'blocking', 10240, 2, 10242, 100, 0, 128}
+	plan := checked_plan(root, id, 129, 2240)!
+	assert field(plan, 'through').int() == result.through
+	assert field(plan, 'estimatedTokens').i64() == result.history_tokens
+	for prompt in ['', '   ', 'a'.repeat(4097), '📦'.repeat(1025), 'GH_TOKEN=synthetic'] {
+		if _ := context_pressure(root, 'shop', id, 129, prompt, 10251, policy) { assert false }
+	}
+	if _ := context_pressure(root, 'shop', id, 130, 'next', 10251, policy) { assert false }
+	if _ := context_pressure(root, 'shop', id, 129, 'next', 2249, policy) { assert false }
+	assert chord.metrics(root, 'shop')! == before
+	plan_edit(root, id, 129, 'reset', {})!
+	assert context_pressure(root, 'shop', id, 129, '📦📦', 10251, policy)! == result
+	assert context_pressure(root, 'shop', id, 130, 'next', 10251, policy)! == ContextPressure{'ready', 0, 2, 2, 0, 0, 0}
+}
+
+fn test_context_pressure_benchmark() ! {
+	if os.getenv('HASHISH_PRESSURE_BENCH') != '1' { return }
+	root := os.join_path(os.temp_dir(), 'pressure-' + rand.uuid_v4())
+	defer { os.rmdir_all(root) or {} }
+	id := plan_room(root, 128, 'abc de '.repeat(6))!
+	policy := CompactionPolicy{ reserve_tokens: 10, keep_recent_tokens: 336, background_tokens: 10 }
+	mut ns := []i64{cap: 100}
+	for round in 0 .. 110 {
+		timer := time.new_stopwatch()
+		result := context_pressure(root, 'shop', id, 129, 'Next steps', 1548, policy)!
+		elapsed := timer.elapsed().nanoseconds()
+		assert result == ContextPressure{'blocking', 1536, 3, 1539, 100, 0, 128}
+		if round >= 10 { ns << elapsed }
+	}
+	mut sorted := ns.clone()
+	sorted.sort()
+	println(encode(json2.Any({
+		'messages':        json2.Any(128)
+		'covered':         100
+		'estimatedTokens': 1539
+		'warmup':          10
+		'samples':         ns.len
+		'ns':              json2.Any(ns.map(json2.Any(it)))
+		'p50Ns':           sorted[49]
+		'p95Ns':           sorted[94]
+		'p99Ns':           sorted[98]
+	})))
+}
+
 fn test_summary_plan_benchmark() ! {
 	if os.getenv('HASHISH_SUMMARY_BENCH') != '1' { return }
 	root := os.join_path(os.temp_dir(), 'plans-' + rand.uuid_v4())

@@ -299,6 +299,10 @@ fn (session MapSession) handle(request map[string]json2.Any) !json2.Any {
 			host := if tool == 'vroom.handoff' { session.portfolio_host(source.host) } else { source.host }
 			return host.call(source.root, Operation{ action: action, request: request }) or {
 				// Never echo user-controlled arguments or internal paths to the browser.
+				// Host.call adds a trace ID. Only release the fixed guidance.
+				if tool in ['vroom.generate', 'vroom.run'] && err.msg().all_before(' (trace ') == review_required {
+					return error(review_required)
+				}
 				if tool.starts_with('vroom.') {
 					return error('Vroom request declined. Refresh the room and check the revision, access and input.')
 				}

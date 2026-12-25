@@ -27,6 +27,7 @@ fn (h Harness) model_providers(actor string) []json2.Any {
 			'name':        json2.Any(name)
 			'description': json2.Any(skill.description)
 		}
+		if skill.worker.compaction.reserve > 0 { item['compaction'] = pressure_offer(skill.worker) }
 		if skill.worker.allow_tool_search { item['allowToolSearch'] = true }
 		if skill.worker.max_tool_calls > 0 { item['maxToolCalls'] = skill.worker.max_tool_calls }
 		if skill.worker.model_ids.len > 0 { item['modelIds'] = strings_any(skill.worker.model_ids) }
@@ -73,12 +74,13 @@ fn (h Harness) queue_generation(host Host, args map[string]json2.Any) !json2.Any
 	if 'attachments' in args {
 		h.require_attachment_access(host, h.map_skills(host.actor, false), true)!
 	}
+	worker := h.broker.skills[provider].worker
+	h.check_pressure(worker, str_field(args, 'id'), field(args, 'revision').int(), args)!
 	packet := h.model_context(host, str_field(args, 'id'), field(args, 'revision').int(), args)!
 	mut submission := args.clone()
 	submission['action'] = 'generate'
 	submission['contextDigest'] = field(packet.as_map(), 'digest')
 	submission['policyDigest'] = h.broker.pin
-	worker := h.broker.skills[provider].worker
 	if worker.retry.len > 0 { submission['retryPolicy'] = worker.retry }
 	if worker.max_polls > 0 { submission['maxPolls'] = worker.max_polls }
 	if 'includeTools' in args {
@@ -176,6 +178,12 @@ fn (h Harness) run_generation(host Host, id string, task_id string, info map[str
 		if str_field(original.as_map(), 'digest') != str_field(info, 'contextDigest') {
 			durable.decline_follow_up(h.root, product, actor, id, info)!
 			return error('Generation context changed')
+		}
+		// A follow-up is the only turn whose authorized input revision can
+		// advance. Check the answer before publishing this queued prompt.
+		h.check_pressure(h.broker.skills[provider].worker, id, ready, info) or {
+			durable.decline_follow_up(h.root, product, actor, id, info)!
+			return err
 		}
 		packet := h.model_context(host, id, ready, info) or {
 			durable.decline_follow_up(h.root, product, actor, id, info)!

@@ -15,7 +15,7 @@ pub fn vroom_metrics(root string, user string) !json2.Any {
 			ROW_NUMBER() OVER (PARTITION BY action ORDER BY duration_ms) AS position,
 			COUNT(*) OVER (PARTITION BY action) AS n" + source + "
 		AND action IN ('vroom.create','vroom.rename','vroom.message','vroom.pin','vroom.unpin',
-			'vroom.reset','vroom.compact','vroom.plan_summary','vroom.draft_summary','vroom.summary_inference','vroom.summary_retry','vroom.cancel_summary','vroom.tasks','vroom.fork','vroom.archive','vroom.restore','vroom.read','vroom.watch','vroom.entries','vroom.export','vroom.link','vroom.search','vroom.history',
+			'vroom.reset','vroom.compact','vroom.plan_summary','vroom.pressure','vroom.draft_summary','vroom.summary_inference','vroom.summary_retry','vroom.cancel_summary','vroom.tasks','vroom.fork','vroom.archive','vroom.restore','vroom.read','vroom.watch','vroom.entries','vroom.export','vroom.link','vroom.search','vroom.history',
 			'vroom.files','vroom.file','vroom.put_file','vroom.move_file','vroom.remove_file','vroom.checkout',
 			'vroom.edit_file','vroom.comment_file','vroom.set_provider','vroom.provider_setting','vroom.tool_search','vroom.tool_setting','vroom.clear_tools','map.vroom.seen',
 			'vroom.supervise','vroom.worker','vroom.view','vroom.scan','vroom.submit','vroom.run','vroom.generate','vroom.schedule','vroom.release','vroom.inference','vroom.tool_call','vroom.tool_discovery','vroom.tool_load','vroom.poll','vroom.cancel_deferred','vroom.preview','vroom.first_delta','vroom.first_preview','vroom.abort','vroom.context','vroom.list','vroom.handoff','vroom.resolve')

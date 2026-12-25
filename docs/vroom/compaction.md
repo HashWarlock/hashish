@@ -2,7 +2,7 @@
 
 The [V planner](../../hashish/internal/durable/compaction.v) implements the deterministic part of Pi Durable compaction at the [pinned revision](upstream.json). It works on authorized, resolved messages in memory. Provider calls, scheduling, checkpoints, hooks and recovery remain separate responsibilities.
 
-The [Vroom review](summaries.md) uses the cut selection and estimates below. A reviewer can write a note or ask an approved model for a private draft. Saving the reviewed text is always a separate action. V callers can evaluate the automatic policy functions. Vroom does not schedule background summaries.
+The [Vroom review](summaries.md) uses the cut selection and estimates below. A reviewer can write a note or ask an approved model for a private draft. Saving the reviewed text is always a separate action. Vroom can apply these thresholds to approved workers before generation. The reviewer controls summarization and publication.
 
 ## Building a plan
 
@@ -14,6 +14,16 @@ The [Vroom review](summaries.md) uses the cut selection and estimates below. A r
 [Cut selection](../../hashish/internal/durable/compaction_context.v) walks contributions backward to the recent-token budget, then looks forward for a user or assistant boundary with prior content to summarize. Steering messages before a matching tool result cannot split the exchange. If the final tool result exhausts the budget, the last eligible boundary remains available. `compaction_select_cut` returns the zero-based first kept entry or `none`.
 
 `compaction_summarized_messages(view, cut)` returns an independent copy of the prefix, including any previous marker. Results appear in call order after their assistant. For each call the first matching result before the next assistant wins. Missing results become synthetic errors. Orphans and extra results drop out.
+
+## Checking before generation
+
+[Configure a budget](summaries.md#configure-a-context-budget) on a model worker to enable Vroom checks. The policy comes from the approved registry. Without this optional field, the host skips the scan and preserves existing provider behavior. Conversational tokens include the entire active text history at the input revision and the planned prompt. The reserve must account for instructions, evidence, tool definitions, attachments and output. This estimate cannot predict the provider's exact usage.
+
+The [V implementation](../../hashish/internal/durable/pressure.v) shares its cut with the [review planner](../../hashish/internal/durable/summary_plan.v). Both traverse frozen parent revisions and honor resets and previous summaries. The estimate includes Pi's wrapper around the earlier summary. The manual selection digest still covers its original text. Only committed messages may be selected. The prompt can change the warning without changing the cut.
+
+The [verified decision](../../hashish/internal/contracts/summary_pressure.v) requires a cut that advances the marker and retains recent context. With no such cut the result is `ready`, even for an oversize prompt. Otherwise a strict crossing of `contextWindow - reserveTokens` blocks the turn. Crossing the earlier threshold warns when the background allowance is positive. A preview returns counts without saving anything. The host [enforces the same decision](../../hashish/internal/engine/generation.v) before enqueueing a turn, even without a preview. A queued follow-up is checked again when the preceding answer advances its input revision. If blocked, the child is declined before its prompt is published or a model attempt begins.
+
+The [pinned comparison](../../scripts/vroom-pressure-conformance.mjs) exercises Pi's real generation preparation with a simulated runtime. The [V test](../../hashish/internal/durable/pressure_conformance_test.v) matches 25 decisions, token counts and boundaries, including five previous summaries. It repeats every decision after a later append. Pi also suppresses duplicate background work and re-enters preparation after a blocking child. Those scheduler checks run on Pi only. Vroom currently requires a reviewer to save a summary and resubmit. It does not start a background model or silently post a note.
 
 ## Summary prompts
 
@@ -37,6 +47,9 @@ Run these commands at the repository root with a local Pi clone containing the p
 
 ```sh
 node scripts/vroom-compaction-conformance.mjs /path/to/pi --check
+node --disable-warning=ExperimentalWarning scripts/vroom-pressure-conformance.mjs /path/to/pi --check
+.tools/v/v -cc gcc hashish/internal/durable/pressure_conformance_test.v
+HASHISH_PRESSURE_BENCH=1 .tools/v/v -cc gcc hashish/internal/durable/summary_plan_test.v
 node scripts/vroom-summary-prompt-conformance.mjs /path/to/pi --check
 node scripts/vroom-summary-retry-conformance.mjs /path/to/pi --check
 .tools/v/v -cc gcc hashish/internal/durable/compaction_test.v

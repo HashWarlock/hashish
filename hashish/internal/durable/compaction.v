@@ -91,12 +91,8 @@ pub fn compaction_threshold(view CompactionView, planned []json2.Any, context_wi
 	if !policy.enabled || context_window <= 0 { return '' }
 	tokens := compaction_estimate_context(view, planned)!
 	blocking := context_window - policy.reserve_tokens
-	if tokens <= blocking && (policy.background_tokens == 0
-		|| tokens <= blocking - policy.background_tokens) {
-		return ''
-	}
-	if _ := compaction_select_cut(view, policy.keep_recent_tokens) {
-		return if tokens > blocking { 'blocking' } else { 'background' }
-	}
-	return ''
+	early := blocking - policy.background_tokens
+	if tokens <= early { return '' }
+	_ := compaction_select_cut(view, policy.keep_recent_tokens) or { return '' }
+	return pressure_status(tokens, blocking, early, true)
 }

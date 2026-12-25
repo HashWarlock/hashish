@@ -241,6 +241,7 @@ fn (h Harness) vroom_tool(host Host, tool string, args map[string]json2.Any) !js
 	// Only stable, schema-checked action labels enter metrics.
 	action := if tool == 'vroom.write' { 'vroom.' + str_field(args, 'action') }
 		else if tool == 'vroom.generate' && ('waitForRelease' in args || 'wakeAt' in args) { 'vroom.schedule' }
+		else if tool == 'vroom.context' && 'provider' in args { 'vroom.pressure' }
 		else if tool == 'vroom.context' && 'keepRecentTokens' in args { 'vroom.plan_summary' }
 		else if tool == 'vroom.read' && 'exportRevision' in args { 'vroom.export' }
 		else if tool == 'vroom.read' && 'toolSetting' in args { 'vroom.tool_setting' }
@@ -378,6 +379,9 @@ fn (h Harness) vroom_request(host Host, tool string, args map[string]json2.Any, 
 			return durable.read(h.root, product, id)!
 		}
 		'vroom.context' {
+			if args.keys().any(it in ['provider', 'prompt', 'modelId', 'thinkingLevel', 'runThinkingLevel']) {
+				return h.preview_pressure(host, skills, args)!
+			}
 			if 'keepRecentTokens' in args {
 				if args.len != 3 { return error('Summary planning does not accept a packet byte budget') }
 				plan := durable.summary_plan(h.root, product, id, field(args, 'revision').int(),

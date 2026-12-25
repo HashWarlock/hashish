@@ -660,6 +660,12 @@ dialog:has(.handoff) { width: min(690px,94vw) }
 .room-timing-options label:has(:focus-visible) { outline: 2px solid var(--accent); outline-offset: 1px }
 .room-timing input[type=datetime-local] { width: 100%; min-height: 40px }
 .room-disclosure { background: var(--wash); padding: 12px; border-radius: 10px; font-size: 13px }
+.context-pressure { border-left: 3px solid #d4a321; border-radius: 8px; background: var(--cream); padding: 12px; gap: 6px; font-size: 13px; scroll-margin-bottom: 16px }
+.context-pressure h3 { color: var(--amber); outline: none }
+.pressure-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 6px }
+.pressure-actions:empty { display: none }
+.pressure-actions button { flex: 1 0 auto }
+@media (max-width: 520px) { .pressure-actions button { flex-basis: 100% } }
 .room-ask-button { color: var(--accent) }
 .room-prompt { text-align: center; display: grid; gap: 8px; justify-items: center; padding: 12% 5% 6% }
 .room-prompt svg { color: var(--accent); background: var(--mint); width: 50px; height: 50px; border-radius: 16px; padding: 12px }

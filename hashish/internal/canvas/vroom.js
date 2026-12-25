@@ -918,6 +918,29 @@ function canSummarize(p,room) {
     pluginEnabled(p,'pi.context');
 }
 
+function pressurePolicy(policy) {
+  const count = n => Number.isSafeInteger(n) && n >= 0 && n <= 10000000;
+  return policy && Object.keys(policy).length === 4 && count(policy.contextWindow) &&
+    count(policy.reserveTokens) && policy.reserveTokens > 0 && count(policy.backgroundTokens) &&
+    count(policy.keepRecentTokens) && policy.keepRecentTokens >= 1 && policy.keepRecentTokens <= 20000 &&
+    Math.max(policy.keepRecentTokens,policy.backgroundTokens) <= policy.contextWindow-policy.reserveTokens;
+}
+
+// The host estimates the text and selects a cut. Only display counts for
+// the selected provider, its reviewed limits and this exact transcript.
+function validPressure(value,room,provider,policy) {
+  const count = n => Number.isSafeInteger(n) && n >= 0;
+  return value && Object.keys(value).length === 15 && value.id === room.id && value.product === room.product &&
+    value.revision === room.revision && value.provider === provider &&
+    Object.keys(policy).every(key=>value[key] === policy[key]) &&
+    ['ready','background','blocking'].includes(value.status) &&
+    count(value.historyTokens) && count(value.promptTokens) && value.promptTokens > 0 &&
+    count(value.estimatedTokens) && value.estimatedTokens === value.historyTokens + value.promptTokens &&
+    count(value.total) && value.total === room.messageCount && value.previousThrough === (room.compactedThrough || 0) &&
+    count(value.through) && value.through >= value.previousThrough && value.through < Math.max(1,value.total) &&
+    (value.status === 'ready' || value.through > value.previousThrough);
+}
+
 const summaryModel = value => typeof value === 'string' && /^[a-zA-Z0-9][a-zA-Z0-9_./:@-]{0,127}$/.test(value);
 function summaryChoices(owner,plan) {
   // Only the host can offer drafting for this exact cut. A saved room
@@ -3303,9 +3326,10 @@ class Vrooms {
     }
   }
 
-  summarize(room) {
+  summarize(room,keepRecentTokens = 256,fromPrompt = null) {
     const owner = product;
-    if (busy || dialog.open || this.current !== room || !canSummarize(owner,room)) return;
+    if (busy || (fromPrompt ? !dialog.open || !fromPrompt.isConnected : dialog.open) ||
+        this.current !== room || !canSummarize(owner,room)) return;
     const {id,revision} = room;
     const {user,id:productId} = owner;
     const grants = owner.permissions.slice();
@@ -3467,7 +3491,7 @@ class Vrooms {
         review.append(form);
         return view;
       });
-    return preview(256);
+    return preview(keepRecentTokens);
   }
 
   context() {
@@ -3993,7 +4017,9 @@ class Vrooms {
     prompt.maxLength = 4096;
     prompt.value = draft?.prompt || '';
     prompt.placeholder = 'Ask about this product or the pinned records…';
+    let pressure;
     const remember = () => {
+      pressure?.abort();
       const value = {...(reviewed || {provider:''}),prompt:prompt.value,requestId:crypto.randomUUID()};
       if (files) Object.assign(value,files.metadata());
       if (timing) value.timing = {...timing.state};
@@ -4022,8 +4048,9 @@ class Vrooms {
       form.firstChild.after(muted('This follow-up waits for the previous answer and uses context through that answer.'),
         node('details','',node('summary','','Previous prompt'),node('p','body',previous.prompt || '')));
     }
-    form.onsubmit = e => {
+    form.onsubmit = async e => {
       e.preventDefault();
+      if (pressure || busy) return;
       const text = composerText(prompt);
       if (!text) {
         $('#problem').textContent = 'Enter a prompt of 1 to 4,096 bytes.';
@@ -4045,8 +4072,106 @@ class Vrooms {
       const current = this.drafts.get(key);
       const {requestId} = current?.prompt === prompt.value && RoomProviderMenu.same(current,pair) &&
         current.includeTools===files?.metadata().includeTools ? current : remember();
-      submit.textContent = previous || fields.wakeAt || fields.waitForRelease ? 'Queuing…' : 'Generating…';
-      this.write(product,'generate',{prompt:text,...pair,requestId,...fields,...files?.metadata(),...files?.takePermission()});
+      const send = () => {
+        submit.textContent = previous || fields.wakeAt || fields.waitForRelease ? 'Queuing…' : 'Generating…';
+        this.write(product,'generate',{prompt:text,...pair,requestId,...fields,...files?.metadata(),...files?.takePermission()});
+      };
+      const owner = product, {id,revision} = room;
+      const offer = owner.providers.filter(p=>p.name === pair.provider);
+      if (offer.length === 1 && !Object.hasOwn(offer[0],'compaction')) return send();
+      const policy = offer.length === 1 && offer[0].compaction;
+      if (!pressurePolicy(policy) || !owner.user || !canAttachFiles(owner) || !allow('vroom.write') || !allow('vroom.run')) {
+        $('#problem').textContent = 'Context check unavailable. Review the provider and context access.';
+        return;
+      }
+      // Keep the controls editable while checking. Changing any selection
+      // discards the answer, including an outstanding Send anyway choice.
+      const op = pressure = new AbortController();
+      const pending = muted('Checking context…');
+      const view = node('section','stack context-pressure',pending);
+      const controls = submit.parentElement;
+      view.setAttribute('role','status');
+      controls.hidden = true;
+      controls.before(view);
+      $('#problem').textContent = '';
+      op.signal.onabort = () => {
+        pressure = null;
+        controls.hidden = false;
+        view.remove();
+      };
+      dialog.addEventListener('close',()=>op.abort(),{once:true,signal:op.signal});
+      const live = () => pressure === op && dialog.open && view.isConnected && room === this.current &&
+        room.revision === revision && product === owner && mode === 'vroom' && !busy;
+      const validate = () => {
+        const latest = target();
+        if (!live() || !latest || !RoomProviderMenu.same(pair,latest) || !this.approved(pair) ||
+            this.drafts.get(key)?.requestId !== requestId || composerText(prompt) !== text ||
+            (files && !files.canSubmit()) || (timing && JSON.stringify(timing.fields()) !== JSON.stringify(fields))) {
+          throw Error();
+        }
+      };
+      const verify = async () => {
+        validate();
+        const map = await request('map.view',active,owner.id,op.signal);
+        validate();
+        const p = map.products.find(p=>p.id === owner.id);
+        const row = p?.vrooms?.find(r=>r.id === id && r.product === owner.id);
+        if (!canAttachFiles(p) || p.user !== owner.user || row?.revision !== revision || row.archived ||
+            row.activeTasks !== room.activeTasks || p.catalogDigest !== owner.catalogDigest ||
+            JSON.stringify(p.permissions) !== JSON.stringify(owner.permissions) ||
+            JSON.stringify(p.capabilities) !== JSON.stringify(owner.capabilities) ||
+            JSON.stringify(p.providers) !== JSON.stringify(owner.providers)) {
+          op.abort();
+          dialog.close();
+          await refresh();
+          if (data) tell('The Vroom or your access changed. Check the current prompt before sending.',true);
+          return false;
+        }
+        return true;
+      };
+      const failed = () => {
+        if (pressure !== op) return;
+        if (dialog.open && form.isConnected) $('#problem').textContent = 'Context check unavailable. Review the prompt and try again.';
+        op.abort();
+      };
+      try {
+        if (!(await verify())) return;
+        validate();
+        // Never consume the one-time tool consent for a text estimate.
+        const report = await request('vroom.context',{id,revision,...pair,prompt:text},owner.id,op.signal);
+        if (!validPressure(report,room,pair.provider,policy)) throw Error();
+        if (!(await verify())) return;
+        validate();
+        if (report.status === 'ready') {
+          op.abort();
+          return send();
+        }
+        const blocking = report.status === 'blocking';
+        const actions = node('div','pressure-actions');
+        const decide = async review => {
+          if (!live() || actions.inert || (!review && blocking)) return;
+          actions.inert = true;
+          try {
+            if (!(await verify())) return;
+            validate();
+            op.abort();
+            if (review) this.summarize(room,report.keepRecentTokens,form);
+            else send();
+          } catch { failed() }
+        };
+        if (canSummarize(owner,room)) actions.append(button('Review older messages',()=>decide(true),'primary'));
+        if (!blocking) actions.append(button('Send anyway',()=>decide(false)));
+        const heading = node('h3','',blocking ? 'Context review required' : 'Context is filling up');
+        heading.tabIndex = -1;
+        view.replaceChildren(heading,node('p','',report.estimatedTokens.toLocaleString()+' estimated tokens · '+
+          (report.contextWindow-report.reserveTokens).toLocaleString()+' available'),
+          muted(report.historyTokens.toLocaleString()+' in history · '+report.promptTokens.toLocaleString()+
+            ' in this prompt. Excludes tools and attachments.'),
+          muted(room.activeTasks ? 'Review older messages after pending turns finish. Your prompt is saved here.' :
+            'Your prompt stays in this draft while you review.'),actions);
+        heading.focus({preventScroll:true});
+        view.scrollIntoView({block:'nearest'});
+      } catch { failed() }
     };
     modal(previous ? 'Queue follow-up' : 'Ask model',form);
     (worker.value ? prompt : worker).focus();

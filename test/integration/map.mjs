@@ -1,5 +1,5 @@
 import { isolatedKeyring } from './keyring.mjs';
-import { modelFixture, exerciseGeneration } from './generation.mjs';
+import { modelFixture, exerciseGeneration, exerciseContextPressure } from './generation.mjs';
 import { exerciseModelTools } from './model-tools.mjs';
 import { exerciseRoleAccess } from './role-access.mjs';
 import { exerciseRoomWorker } from './vroom-worker.mjs';
@@ -206,6 +206,7 @@ export async function exerciseMap(t, cli, home, session, user, secrets) {
 
     await measureVroom(mapper, root);
     await exerciseGeneration(cli, root, command, first, peer, mapper, curator, model, file, policy, user);
+    await exerciseContextPressure({cli,home,first,peer,policy,user,model,start,secrets});
     const checkTerminalRevoked = await exerciseTerminal({cli, root, first, mapper, fork, secrets});
 
     const blockWorker = blocked => {

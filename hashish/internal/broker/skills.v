@@ -167,7 +167,7 @@ pub fn (s Skill) input_schema() map[string]json2.Any {
 			'enum': json2.Any(strings_any(['plan', 'design', 'build', 'verify', 'release', 'operate', 'respond', 'retire']))
 		})
 	}
-	if last in ['vroom.write', 'vroom.generate'] {
+	if last in ['vroom.write', 'vroom.generate', 'vroom.context'] {
 		properties['modelId'] = json2.Any({
 			'type': json2.Any('string')
 			'minLength': 1
@@ -209,6 +209,8 @@ pub fn (s Skill) input_schema() map[string]json2.Any {
 		properties['revision'] = integer_schema(1, 2147483647)
 	}
 	if last == 'vroom.context' {
+		properties['provider'] = text
+		properties['prompt'] = text
 		properties['revision'] = integer_schema(1, 2147483647)
 		properties['budgetBytes'] = integer_schema(2048, 65536)
 	}

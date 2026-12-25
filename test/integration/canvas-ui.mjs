@@ -1120,6 +1120,230 @@ const modelProviders = [
   {name:'worker.operations',description:'Review operations evidence.'},
 ];
 
+async function openPressure(t,{mobile=false,status='background',thinking=false,busy=false}={}) {
+  const compaction = {contextWindow:1200,reserveTokens:200,keepRecentTokens:124,backgroundTokens:200};
+  const provider = {...modelProviders[1],compaction,maxToolCalls:1,...(thinking ?
+    {modelIds:['review/queue'],thinkingLevels:{'review/queue':['low','high']}} : {})};
+  const fixture = await openSummary(t,{mobile,providers:[provider],draftProviders:[]});
+  const {page,room,product,add,calls,btn} = fixture;
+  const checks = [], reply = {status};
+  const prompt = page.locator('#vroom-prompt'), panel = page.locator('.context-pressure');
+  const generate = () => calls.filter(c=>c.tool==='vroom.generate');
+  await page.route(origin+'/api',async route=>{
+    const request = route.request().postDataJSON();
+    if (request.tool==='vroom.read' && request.args.toolSetting) {
+      return route.fulfill({json:{id:room.id,revision:room.revision,tools:[{name:'queue'}],catalogReads:['queue']}});
+    }
+    if (request.tool!=='vroom.context' || !('prompt' in request.args)) return route.fallback();
+    checks.push(request);
+    const estimatedTokens = reply.status==='blocking' ? 1087 : reply.status==='background' ? 877 : 767;
+    const receipt = {product:room.product,id:room.id,revision:room.revision,provider:provider.name,...compaction,
+      status:reply.status,estimatedTokens,promptTokens:18,historyTokens:estimatedTokens-18,
+      previousThrough:room.compactedThrough,through:2,total:room.messageCount,...reply.change};
+    if (reply.wait) await reply.wait;
+    if (reply.deny) return route.fulfill({status:403,json:{error:'Private diagnostic'}});
+    await route.fulfill({json:receipt});
+  });
+  if (busy) {
+    const task = {id:randomUUID(),kind:'generation',actor:'mapper@'+product.user,provider:provider.name,
+      prompt:'Pending task',status:'pending',attempt:0};
+    room.tasks.push(task);
+    add(room,{action:'generate',taskId:task.id,message:task.prompt,provider:provider.name});
+    await btn('Refresh').click();
+  }
+  await btn(busy ? 'Queue follow-up' : 'Ask model').click();
+  await prompt.fill('Who owns the release review?');
+  const send = page.getByRole('dialog').getByRole('button',{name:busy ? 'Queue follow-up' : 'Generate response',exact:true});
+  return {...fixture,prompt,panel,send,reply,checks,generate,compaction,
+    review:btn('Review older messages'),anyway:btn('Send anyway')};
+}
+
+test('context pressure sends the exact model pair without tool consent and proceeds when no cut is available',async t=>{
+  const {page,room,checks,reply,send,generate} = await openPressure(t,{thinking:true,status:'ready'});
+  const revision = room.revision;
+  reply.change = {through:1,estimatedTokens:1100,historyTokens:1082};
+  await page.getByLabel('Include selected tools for this prompt').check();
+  await page.getByLabel('Allow one catalog read for this prompt').check();
+  assert.deepEqual(checks,[]);
+  await send.click();
+  await page.locator('.room-response').waitFor();
+  const args = {id:room.id,revision,provider:'worker.operations',prompt:'Who owns the release review?',
+    modelId:'review/queue',thinkingLevel:'medium',runThinkingLevel:'high'};
+  assert.deepEqual(checks,[{tool:'vroom.context',product:room.product,args}]);
+  assert.deepEqual(generate().map(c=>c.args),[{...args,requestId:room.tasks[0].id,includeTools:true,allowToolCalls:true}]);
+});
+
+test('context pressure excludes reviewed attachments until the generation request',async t=>{
+  const compaction = {contextWindow:1200,reserveTokens:200,keepRecentTokens:124,backgroundTokens:200};
+  const provider = {...modelProviders[0],compaction};
+  const {page,room,btn,prompt,load,pick,review,refs,submit,packets,generate} = await filePrompt(t,false,[provider]);
+  const checks = [], {id,revision} = room;
+  await page.route(origin+'/api',async route=>{
+    const request = route.request().postDataJSON();
+    if (request.tool!=='vroom.context' || !('prompt' in request.args)) return route.fallback();
+    checks.push(request.args);
+    return route.fulfill({json:{id,revision,product:room.product,provider:provider.name,...compaction,
+      status:'ready',historyTokens:0,promptTokens:4,estimatedTokens:4,total:0,through:0,previousThrough:0}});
+  });
+  await btn('Ask model').click();
+  await prompt.fill('Review files.');
+  await load();
+  await pick(0);
+  await review();
+  const attachments = refs(0);
+  assert.equal(packets.length,1);
+  assert.deepEqual(checks,[]);
+  await submit.click();
+  await page.locator('.room-response').waitFor();
+  assert.deepEqual(checks,[{id,revision,provider:provider.name,prompt:'Review files.'}]);
+  assert.deepEqual(generate(),[{...checks[0],requestId:room.tasks[0].id,attachments}]);
+});
+
+test('phone context pressure offers review or one explicit send with a preserved draft',async t=>{
+  const {page,room,panel,send,review,anyway,checks,generate,previews,writes} = await openPressure(t,{mobile:true});
+  const revision = room.revision;
+  await send.tap();
+  await review.waitFor();
+  await anyway.waitFor();
+  await panel.getByText('877 estimated tokens · 1,000 available').waitFor();
+  assert.ok(await panel.evaluate(el=>el.scrollWidth<=el.clientWidth && el.closest('dialog').scrollWidth<=el.closest('dialog').clientWidth));
+  assert.equal(await send.isVisible(),false);
+  await page.locator('.room-ask').evaluate(el=>el.requestSubmit());
+  await wakeCapture(page,'Phone-context-pressure');
+  assert.deepEqual(checks,[{tool:'vroom.context',product:room.product,args:{
+    id:room.id,revision,provider:'worker.operations',prompt:'Who owns the release review?'}}]);
+  assert.deepEqual([generate(),previews,writes()],[[],[],[]]);
+  await anyway.tap();
+  await page.locator('.room-response').waitFor();
+  assert.deepEqual(generate().map(c=>c.args),[{...checks[0].args,requestId:room.tasks[0].id}]);
+  assert.deepEqual(writes(),[]);
+});
+
+test('blocking context pressure opens the retained budget in review without sending or publishing',async t=>{
+  const {page,btn,panel,prompt,send,review,anyway,checks,generate,previews,writes,compaction} =
+    await openPressure(t,{status:'blocking'});
+  await send.click();
+  await panel.getByText('Context review required').waitFor();
+  assert.equal(await anyway.count(),0);
+  const old = await review.elementHandle();
+  await review.click();
+  await page.getByLabel('Your summary').waitFor();
+  assert.equal(await page.getByLabel('Recent tokens to keep').inputValue(),String(compaction.keepRecentTokens));
+  assert.deepEqual(previews.map(c=>c.args),[{id:checks[0].args.id,revision:checks[0].args.revision,keepRecentTokens:124}]);
+  await page.getByLabel('Your summary').fill('Operations will review the queue.');
+  await btn('Review summary').click();
+  await btn('Save summary').waitFor();
+  assert.deepEqual([generate(),writes()],[[],[]]);
+  await btn('Save summary').click();
+  await page.getByText('Summarized through message 2').waitFor();
+  await btn('Ask model').click();
+  assert.equal(await prompt.inputValue(),'Who owns the release review?');
+  await old.evaluate(el=>el.click());
+  assert.equal(previews.length,1);
+  assert.equal(writes().length,1);
+  assert.deepEqual(generate(),[]);
+});
+
+test('context pressure rejects malformed counts, changed limits, other rooms and host diagnostics',async t=>{
+  const {page,prompt,send,checks,generate,reply,panel} = await openPressure(t,{status:'ready'});
+  for (const change of [{id:randomUUID()},{product:'returns'},{provider:'unknown'},{revision:2},
+      {historyTokens:-1},{promptTokens:'18'},{estimatedTokens:766},{keepRecentTokens:125},
+      {previousThrough:0},{total:4},{through:3},{status:'background',through:1},
+      {status:'other'},{text:'Private diagnostic'},null]) {
+    reply.change = change;
+    reply.deny = !change;
+    await prompt.fill('Check '+checks.length);
+    await send.click();
+    await page.locator('#problem').filter({hasText:/Context check unavailable/}).waitFor();
+    assert.equal(await panel.count(),0);
+    assert.ok(!(await page.getByRole('dialog').textContent()).includes('Private diagnostic'));
+    assert.deepEqual(generate(),[]);
+  }
+});
+
+test('context pressure ignores late replies, changed options and detached send controls',async t=>{
+  const {page,btn,prompt,panel,send,anyway,reply,checks,generate} = await openPressure(t);
+  const gate = Promise.withResolvers();
+  reply.wait = gate.promise;
+  const checking = page.waitForRequest(r=>r.method()==='POST' && r.postDataJSON().tool==='vroom.context');
+  await send.click();
+  await checking;
+  try {
+    await prompt.fill('Edited during review');
+    await panel.waitFor({state:'detached'});
+  } finally { gate.resolve() }
+  reply.wait = null;
+  await send.click();
+  const old = await anyway.elementHandle();
+  await page.getByText('Hold',{exact:true}).click();
+  await panel.waitFor({state:'detached'});
+  await old.evaluate(b=>b.click());
+  assert.deepEqual(generate(),[]);
+  await btn('Hold prompt').click();
+  await anyway.click();
+  await page.locator('.room-ask').waitFor({state:'detached'});
+  assert.equal(checks.length,3);
+  assert.equal(checks[2].args.prompt,'Edited during review');
+  assert.ok(!('waitForRelease' in checks[2].args));
+  assert.deepEqual(generate().map(c=>c.args),[{...checks[2].args,requestId:generate()[0].args.requestId,waitForRelease:true}]);
+});
+
+test('context pressure holds a scheduled prompt until the selected time is rechecked',async t=>{
+  const {page,btn,checks,anyway,generate} = await openPressure(t);
+  const {local,at} = await wakeClock(page);
+  await page.getByText('Schedule',{exact:true}).click();
+  await page.locator('#vroom-wake-at').fill(local);
+  await btn('Schedule prompt').click();
+  await anyway.waitFor();
+  assert.ok(!('wakeAt' in checks[0].args));
+  await page.clock.fastForward(60001);
+  await anyway.click();
+  await btn('Schedule prompt').waitFor();
+  assert.ok(await page.evaluate(()=>Date.now())>at);
+  assert.deepEqual(generate(),[]);
+});
+
+test('context pressure checks queued follow-ups without offering review during active tasks',async t=>{
+  const {page,room,prompt,panel,send,checks,review,anyway,generate,reply} = await openPressure(t,{busy:true,status:'blocking'});
+  await send.click();
+  await panel.getByText(/after pending turns finish/).waitFor();
+  assert.equal(await review.count(),0);
+  assert.equal(await anyway.count(),0);
+  assert.deepEqual(generate(),[]);
+  reply.status = 'background';
+  await prompt.fill('Shorter question');
+  await send.click();
+  await anyway.waitFor();
+  assert.equal(await review.count(),0);
+  await anyway.click();
+  await page.locator('.room-ask').waitFor({state:'detached'});
+  assert.equal(checks.length,2);
+  assert.ok(!('afterTaskId' in checks[1].args));
+  assert.deepEqual(generate().map(c=>c.args),[{...checks[1].args,requestId:room.tasks[1].id,afterTaskId:room.tasks[0].id}]);
+});
+
+test('context pressure rechecks live grants and provider limits before continuing',async t=>{
+  const {page,btn,product,prompt,send,anyway,review,checks,generate,previews} = await openPressure(t);
+  await send.click();
+  await anyway.waitFor();
+  product.providers[0].compaction.reserveTokens++;
+  await anyway.click();
+  await page.locator('.room-ask').waitFor({state:'detached'});
+  await btn('Ask model').click();
+  assert.equal(await prompt.inputValue(),'Who owns the release review?');
+  await send.click();
+  await review.waitFor();
+  product.permissions = product.permissions.filter(k=>k!=='vroom.context');
+  await review.click();
+  await page.locator('.room-ask').waitFor({state:'detached'});
+  await btn('Ask model').click();
+  await prompt.fill('Do not forward without context access');
+  await send.click();
+  await page.getByText(/Review the provider and context access/).waitFor();
+  assert.equal(checks.length,2);
+  assert.deepEqual([generate(),previews],[[],[]]);
+});
+
 async function openSummaryDraft(t,{mobile = false,plain = false,draftRetry} = {}) {
   const provider = plain ? modelProviders[0] : {...modelProviders[0],modelIds:['review/v2:fast'],
     thinkingLevels:{'review/v2:fast':['off','high']}};

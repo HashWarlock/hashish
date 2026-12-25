@@ -33,6 +33,27 @@ fn with_window(candidate string, value string) string {
 	return candidate.replace('"protocol":1,', '"protocol":1,"contextWindow":' + value + ',')
 }
 
+fn test_reviewed_pressure_policy_is_closed_and_fits_the_model() ! {
+	source := with_window(model_candidate, '24000')
+	assert approved_model(source)!.compaction.reserve == 0
+	valid := '{"reserveTokens":4000,"keepRecentTokens":20000,"backgroundTokens":20000}'
+	configured := source.replace('"protocol":1,', '"protocol":1,"compaction":' + valid + ',')
+	worker := approved_model(configured)!
+	assert worker.compaction == CompactionBudget{4000, 20000, 20000}
+	assert approved_model(configured.replace('Tokens":20000}', 'Tokens":0}'))!.compaction.background == 0
+	for invalid in [configured.replace('"contextWindow":24000,', ''),
+		configured.replace('24000', '23999'), configured.replace(':4000,', ':0,'),
+		configured.replace(':4000,', ':24000,'), configured.replace(':4000,', ':0.5,'),
+		configured.replace(':4000,', ':"4000",'), configured.replace('20000,', '0,'),
+		configured.replace('20000,', '20001,'), configured.replace('20000}', '20001}'),
+		configured.replace('20000}', '-1}'), configured.replace('20000}', '1,"enabled":true}'),
+		configured.replace(',"backgroundTokens":20000', ''), configured.replace(valid, 'null')] {
+		if _ := approved_model(invalid) {
+			assert false, invalid
+		}
+	}
+}
+
 fn selectable(candidate string, ids string) string {
 	return candidate.replace('"input":{', '"modelIds":' + ids + ',"input":{"modelId":"string",')
 }

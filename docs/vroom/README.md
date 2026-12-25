@@ -8,6 +8,8 @@ Open [Lifecycle files](files.md) in any Vroom to store product work from plannin
 
 Use the [personal dashboard](dashboard.md) to pin products, rooms and metrics. Navigate or rearrange tiles with arrow keys, typed commands and optional voice input. In a Vroom with model access, type `/tools` to [find approved tools and review your selection](tool-search.md).
 
+For providers with a reviewed context budget, **Ask model** [checks the room and proposed prompt](summaries.md#check-context-before-sending) before sending. A warning lets you review older messages or continue. Above the blocking threshold, shorten the prompt or save a reviewed summary first.
+
 Open **Metrics** in a Vroom to review your model usage, task outcomes and latency. Use `hashish vroom telemetry` for a [private Chord batch](durable-telemetry.md#personal-phase-telemetry) of recent phase durations.
 
 Press **Ctrl + K** or **Command + K** to [search messages](search.md) across readable products, jump to an exact entry or copy a reference.
@@ -99,7 +101,7 @@ See [request examples, retry semantics and task recovery](../durable.md). For li
 | `vroom_read` | None | List summaries, inspect active tasks, read a transcript, list or read files, search messages and history or watch up to 100 local revisions after a cursor |
 | `vroom_stats` | `vroom.read` | Show product storage, your action timings and [accepted responses and tokens by model](quality.md#personal-model-usage) |
 | `vroom_write` | `vroom.read` | Edit room content or change files at a known revision. Checks require execution access. Saving a summary requires context access. A [private draft](summaries.md#optional-model-request) also requires run, generate and provider access |
-| `vroom_context` | `vroom.read`, `context.build` | Resolve an exact room revision against the current authorized product view or plan a summary |
+| `vroom_context` | `vroom.read`, `context.build` | Resolve an exact room revision against the current authorized product view, plan a summary or preview pressure for an authorized model turn |
 | `vroom_handoff` | `vroom.read`, `vroom.context`, `context.build` | Render selected references for one destination. Records and fields require `context.get` at the source |
 | `vroom_run` | `vroom.read`, `vroom.write`, `vroom.context`, `context.build` | Claim or resume the requesting actor's check or authorized generation |
 | `vroom_generate` (optional) | `vroom.run` and its prerequisites, plus a direct model provider grant | Record a prompt and queue one response |

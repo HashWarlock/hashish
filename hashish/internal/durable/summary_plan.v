@@ -74,18 +74,21 @@ fn check_retained_index(root string, product string, source string, ordinal int,
 }
 
 fn summary_prefix(root string, product string, summary map[string]json2.Any, total int,
-	previous int, text string) !SummaryPrefix {
+	previous int, text string, wrap_marker bool) !SummaryPrefix {
 	// Reserve 1 KiB for the closed envelope, including its digest, bounded
 	// product ID, room ID and numeric fields. Count escaped JSON bytes.
 	mut prefix := SummaryPrefix{
 		left: summary_byte_limit - 1024 - encode(json2.Any(text)).len
 	}
 	if previous > 0 {
+		// Charge Pi's rendered marker for generation. Keep the original
+		// review envelope and its digest stable for existing draft receipts.
+		marker := if wrap_marker { summary_prefix_text + text + summary_suffix_text } else { text }
 		prefix.records << json2.Any({
 			'id':    json2.Any(previous)
 			'head':  previous
 			'kind':  'summary'
-			'model': [summary_model_message('user', text)]
+			'model': [summary_model_message('user', marker)]
 		})
 	}
 	mut cursor := previous
@@ -135,12 +138,35 @@ pub fn summary_plan(root string, product string, id string, revision int, keep_r
 		ids := field(summary, 'activeTaskIds')
 		if ids !is []json2.Any || ids.len != 0 { return error('Inconsistent Vroom task queue') }
 	}
+	selection := summary_selection(root, product, snapshot, summary, keep_recent, false)!
+	result := summary_envelope(product, id, revision, keep_recent, selection)!
+	// A long scan can overlap appends, resets, task starts or archiving.
+	if chord.select_docs(root, product, id, ['summary'])!.revision != revision {
+		return error('Revision conflict')
+	}
+	return result
+}
+
+struct SummarySelection {
+	total     int
+	previous  int
+	text      string
+	entries   []json2.Any
+	estimated i64
+	retained  i64
+}
+
+// Use the identical cut for the pre-send check and for human review. Only
+// the latter needs to be idle and on the current revision. A queued turn
+// can replay an earlier, immutable cut.
+fn summary_selection(root string, product string, snapshot chord.Snapshot, summary map[string]json2.Any,
+	keep_recent int, wrap_marker bool) !SummarySelection {
 	saved := saved_summary(snapshot, summary)!
 	total := number(field(summary, 'messageCount'))!
 	previous := if saved.len == 0 { 0 } else { number(field(saved, 'through'))! }
 	text := str_field(saved, 'message')
 	if previous > total { return error('Invalid Vroom summary position') }
-	prefix := summary_prefix(root, product, summary, total, previous, text)!
+	prefix := summary_prefix(root, product, summary, total, previous, text, wrap_marker)!
 	view := context_range(prefix.records, true)!.plan
 	estimated := summary_token_sum(compaction_estimate_context(view, [])!, prefix.suffix_tokens)!
 	// Every projected entry is eligible for retention and has positive
@@ -162,26 +188,33 @@ pub fn summary_plan(root string, product string, id string, revision int, keep_r
 		for row in view.rows[cut..] { retained = summary_token_sum(retained, row.tokens)! }
 		if retained < keep_recent { return error('Invalid retained Vroom context') }
 	}
+	return SummarySelection{
+		total:     total
+		previous:  previous
+		text:      text
+		entries:   prefix.items[..covered]
+		estimated: estimated
+		retained:  retained
+	}
+}
+
+fn summary_envelope(product string, id string, revision int, keep_recent int, selection SummarySelection) !json2.Any {
 	mut plan := {
 		'product':          json2.Any(product)
 		'id':               json2.Any(id)
 		'revision':         json2.Any(revision)
 		'keepRecentTokens': json2.Any(keep_recent)
-		'total':            json2.Any(total)
-		'through':          json2.Any(previous + covered)
-		'previousThrough':  json2.Any(previous)
-		'previousSummary':  json2.Any(text)
-		'entries':          json2.Any(prefix.items[..covered])
-		'estimatedTokens':  json2.Any(estimated)
-		'retainedTokens':   json2.Any(retained)
+		'total':            json2.Any(selection.total)
+		'through':          json2.Any(selection.previous + selection.entries.len)
+		'previousThrough':  json2.Any(selection.previous)
+		'previousSummary':  json2.Any(selection.text)
+		'entries':          json2.Any(selection.entries)
+		'estimatedTokens':  json2.Any(selection.estimated)
+		'retainedTokens':   json2.Any(selection.retained)
 	}
 	plan['hash'] = digest(plan)
 	if encode(plan).len > summary_byte_limit {
 		return error('Vroom summary plan exceeds byte limit')
-	}
-	// A long scan can overlap appends, resets, task starts or archiving.
-	if chord.select_docs(root, product, id, ['summary'])!.revision != revision {
-		return error('Revision conflict')
 	}
 	return plan
 }

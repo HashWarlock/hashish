@@ -16,12 +16,35 @@ pub:
 	digest          string
 	retry           map[string]json2.Any
 	context_window  int
+	compaction      CompactionBudget
 	max_polls       int
 	max_tool_calls  int
 	allow_tool_search bool
 	cancel_deferred bool
 	model_ids       []string
 	thinking_levels map[string][]string
+}
+
+// A zero reserve means the reviewed worker did not opt into checks.
+pub struct CompactionBudget {
+pub:
+	reserve    i64
+	keep       i64
+	background i64
+}
+
+fn approved_compaction(value json2.Any, window int) !CompactionBudget {
+	if value !is map[string]json2.Any || value.as_map().len != 3 {
+		return error('Expected a closed model compaction policy')
+	}
+	raw := value.as_map()
+	reserve, a := schema.schema_integer(field(raw, 'reserveTokens'))
+	keep, b := schema.schema_integer(field(raw, 'keepRecentTokens'))
+	background, c := schema.schema_integer(field(raw, 'backgroundTokens'))
+	if a != 0 || b != 0 || c != 0 || !contracts.summary_budget(window, reserve, keep, background) {
+		return error('Invalid model compaction budget or context window')
+	}
+	return CompactionBudget{reserve, keep, background}
 }
 
 fn approved_model_ids(value json2.Any) ![]string {
@@ -142,6 +165,9 @@ pub fn registry(policy map[string]json2.Any, tools []string, chains []string) !m
 			digest: digest
 			retry: retry
 			context_window: window
+			compaction: if value := data['compaction'] {
+				approved_compaction(value, window)!
+			} else { CompactionBudget{} }
 			max_polls: polls
 			max_tool_calls: calls
 			allow_tool_search: 'allowToolSearch' in data

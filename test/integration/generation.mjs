@@ -2,9 +2,10 @@ import assert from 'node:assert/strict';
 import { execFile, spawn } from 'node:child_process';
 import { createHash, randomUUID } from 'node:crypto';
 import { once } from 'node:events';
-import { chmodSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { chmodSync, cpSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
-import { join } from 'node:path';
+import { createRequire } from 'node:module';
+import { basename, join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { promisify } from 'node:util';
 import { exerciseToolSearch } from './tool-search.mjs';
@@ -574,6 +575,228 @@ export async function exerciseGeneration(cli, root, command, first, peer, mapper
   assert.ok(!privateFailure.test(readFileSync(join(root,'.hashstack/vroom.sqlite'),'latin1')));
   assert.ok(!privateFailure.test(JSON.stringify(calls)), 'Provider details reached a later prompt');
   assert.ok(!audit.includes(input.prompt) && !audit.includes(answer));
+}
+
+// Use the signed-in map and its actual approved providers. Abort any
+// generation or write at the browser boundary if a warning regresses.
+async function pressureOnPhone({href},id) {
+  const {chromium} = createRequire(import.meta.url)('playwright');
+  const browser = await chromium.launch({executablePath:process.env.CHROMIUM_PATH,timeout:8000});
+  try {
+    const page = await browser.newPage({viewport:{width:390,height:844},isMobile:true,
+      hasTouch:true,serviceWorkers:'block'});
+    page.setDefaultTimeout(5000);
+    const {origin,hash} = new URL(href);
+    const errors = [], checks = [];
+    page.on('pageerror',error=>errors.push(error.name));
+    await page.context().route('**/*',route=>{
+      const request = route.request();
+      if (new URL(request.url()).origin!==origin) {
+        errors.push('Unexpected external request');
+        return route.abort();
+      }
+      if (request.url()===origin+'/api') {
+        const {tool,args} = request.postDataJSON();
+        if (request.headers()['x-hashish-map']!==hash.slice(1) ||
+            ['vroom.generate','vroom.write','vroom.run'].includes(tool)) {
+          errors.push('Unexpected session or write');
+          return route.abort();
+        }
+        if (tool==='vroom.context' && 'prompt' in args) checks.push(args);
+      }
+      return route.continue();
+    });
+    // Keep Playwright navigation failures from printing the session fragment.
+    try { await page.goto(href); }
+    catch { throw new Error('Could not open the signed-in context check'); }
+    const button = name=>page.getByRole('button',{name,exact:true});
+    await page.locator('#rooms').tap();
+    await page.locator('.room-index .room-link[data-room="'+id+'"]').tap();
+    await button('Ask model').tap();
+    const worker = page.locator('#vroom-provider');
+    const prompt = page.locator('#vroom-prompt');
+    const panel = page.locator('.context-pressure');
+    const warning = 'Which parcels need a second look?';
+    const required = 'Which parcels still need a second review before dispatch today?';
+    await worker.selectOption('local_reply');
+    await prompt.fill(warning);
+    await button('Generate response').tap();
+    await panel.getByText('Context is filling up').waitFor();
+    await panel.getByText('73 estimated tokens · 80 available').waitFor();
+    await button('Send anyway').waitFor();
+    await worker.selectOption('review_choice / '+choiceIds[1]);
+    await page.locator('#vroom-thinking-preview').getByText(/requested medium · effective high/).waitFor();
+    await prompt.fill(required);
+    await button('Generate response').tap();
+    await panel.getByText('Context review required').waitFor();
+    await panel.getByText('81 estimated tokens · 80 available').waitFor();
+    await button('Review older messages').waitFor();
+    assert.equal(await button('Send anyway').count(),0);
+    assert.ok(await panel.evaluate(el=>el.scrollWidth<=el.clientWidth &&
+      el.closest('dialog').scrollWidth<=el.closest('dialog').clientWidth));
+    assert.deepEqual(checks,[
+      {id,revision:4,provider:'local_reply',prompt:warning},
+      {id,revision:4,provider:'review_choice',modelId:choiceIds[1],
+        thinkingLevel:'medium',runThinkingLevel:'high',prompt:required}
+    ]);
+    assert.deepEqual(errors,[]);
+    if (process.env.HASHISH_VROOM_SCREENSHOTS) {
+      await page.screenshot({path:join(process.env.HASHISH_VROOM_SCREENSHOTS,
+        'vroom-phone-context-pressure.png'),animations:'disabled'});
+    }
+  } finally { await browser.close(); }
+}
+
+// Use the signed-in loopback workers with a separate product store and
+// approval so other generation and usage tests keep their original limits.
+export async function exerciseContextPressure({cli,home,first,peer,policy,user,model,start,secrets}) {
+  const root = join(home,'context-pressure');
+  cpSync('examples/dispatch',root,{recursive:true,filter:path=>basename(path)!=='.hashstack'});
+  const file = join(root,'harness.json');
+  const reviewed = structuredClone(policy);
+  const contextWindow = 160;
+  const compaction = {reserveTokens:80,keepRecentTokens:3,backgroundTokens:8};
+  for (const worker of ['ext.model-local','ext.model-choice']) {
+    Object.assign(reviewed.extensions[worker],{contextWindow,compaction});
+  }
+  writeFileSync(file,JSON.stringify(reviewed));
+  const {stdout,stderr} = await run(cli,['review','--root',root],{env:first,timeout:15000});
+  assert.doesNotMatch(stdout+stderr,secrets);
+  const {approvalDigest} = JSON.parse(stdout);
+  const approved = env=>({...env,HASHSTACK_POLICY_SHA256:approvalDigest});
+  const {calls} = model;
+  const offset = calls.length;
+  const mapper = await start(approved(first),root);
+  let curator;
+  try {
+    curator = await start(approved(peer),root);
+    const {post} = mapper;
+    const id = randomUUID(), provider = 'local_reply';
+    const {providers} = (await post('map.view')).products[0];
+    for (const name of [provider,'review_choice']) {
+      assert.deepEqual(providers.find(p=>p.name===name).compaction,{contextWindow,...compaction});
+    }
+    assert.equal(providers.find(p=>p.name==='local_wait').compaction,undefined);
+    const write = args=>post('vroom.write',{id,requestId:randomUUID(),...args});
+    const read = (room=id)=>post('vroom.read',{id:room});
+    const preview = (args,code=200)=>post('vroom.context',args,code);
+    const turn = (tokens,revision=4)=>({id,revision,provider,
+      prompt:'Release the shipment?'.padEnd(Math.floor(tokens*3.5),'.')});
+    const expected = (promptTokens,status,changes={})=>({product:'dispatch',id,revision:4,provider,
+      status,contextWindow,...compaction,historyTokens:63,promptTokens,estimatedTokens:63+promptTokens,
+      through:2,previousThrough:0,total:3,...changes});
+    await write({action:'create',revision:0,title:'Dispatch review thresholds'});
+    // 52 + 8 + 3 tokens. The boxes count as 28 UTF-16 units, 14 code
+    // points and 56 UTF-8 bytes. Each message rounds independently.
+    const history = ['Route authorization pending.'.padEnd(179,'.'),'📦'.repeat(14),'On hold.'];
+    await write({action:'message',revision:1,message:history[0]});
+    // The only message must stay in context, even above the hard limit.
+    assert.deepEqual(await preview(turn(31,2)),expected(31,'ready',
+      {revision:2,historyTokens:52,estimatedTokens:83,total:1,through:0}));
+    for (const [i,message] of history.slice(1).entries()) {
+      await write({action:'message',revision:i+2,message});
+    }
+    const before = await read();
+    const baseline = await post('vroom.stats');
+    // Both thresholds are strict. The first crossing is advisory.
+    for (const [tokens,status] of [[9,'ready'],[10,'background'],[17,'background'],[18,'blocking']]) {
+      assert.deepEqual(await preview(turn(tokens)),expected(tokens,status));
+    }
+    const choice = {...turn(18),provider:'review_choice',modelId:choiceIds[1],
+      thinkingLevel:'medium',runThinkingLevel:'high'};
+    assert.deepEqual(await preview(choice),expected(18,'blocking',{provider:choice.provider}));
+    for (const change of [{modelId:undefined},{modelId:'unknown'},{thinkingLevel:undefined},
+      {runThinkingLevel:undefined},{runThinkingLevel:'off'}]) {
+      await preview({...choice,...change},403);
+    }
+    const overrides = [{contextWindow:10000},{compaction},{reserveTokens:1},{keepRecentTokens:40},
+      {backgroundTokens:0},{estimatedTokens:0},{through:0},{status:'ready'}];
+    for (const change of [...overrides,{revision:3},{provider:'brief'},{provider:'local_wait'},
+      {provider:undefined},{prompt:undefined},{prompt:' '},
+      {prompt:'GH_TOKEN=synthetic'},{includeTools:true},{attachments:[]},{requestId:randomUUID()}]) {
+      await preview({...turn(18),...change},403);
+    }
+    await curator.post('vroom.context',turn(18),403);
+    const revoked = structuredClone(reviewed);
+    revoked.principals[user].workflowOnly = true;
+    writeFileSync(file,JSON.stringify(revoked));
+    try { await preview(turn(18),403); }
+    finally { writeFileSync(file,JSON.stringify(reviewed)); }
+
+    // Use a prompt that was never previewed. The broker must enforce the
+    // same boundary without creating a task or sending text to the worker.
+    const blocked = {...turn(19),requestId:randomUUID()};
+    const refusal = {error:'Review older messages before sending'};
+    assert.deepEqual(await post('vroom.generate',blocked,403),refusal);
+    for (const change of overrides) {
+      await post('vroom.generate',{...turn(9),requestId:randomUUID(),...change},403);
+    }
+    assert.deepEqual(await read(),before);
+    const after = await post('vroom.stats');
+    assert.deepEqual(after.storage,baseline.storage);
+    assert.deepEqual(after.usage,baseline.usage);
+    assert.equal(after.operations.find(op=>op.action==='vroom.pressure')?.success,6);
+    if (process.env.HASHISH_VROOM_BROWSER==='1') {
+      await pressureOnPhone(mapper,id);
+      assert.deepEqual(await read(),before);
+      assert.equal((await post('vroom.stats')).operations.find(op=>op.action==='vroom.pressure')?.success,8);
+    }
+    assert.equal(calls.length,offset);
+
+    // The preview conveys no authority to replace messages. Review the
+    // exact cut, commit a short note and resubmit at the new revision.
+    const selection = {id,revision:4,keepRecentTokens:compaction.keepRecentTokens};
+    const plan = await preview(selection);
+    assert.equal(plan.through,2);
+    assert.deepEqual(plan.entries.map(row=>row.message),history.slice(0,2));
+    const message = 'Keep both bays.';
+    const saved = await write({...selection,action:'compact',message,hash:plan.hash});
+    assert.equal(saved.revision,5);
+    await preview(turn(19),403);
+    await post('vroom.generate',blocked,403);
+    // Pressure includes the rendered Pi summary marker, unlike the
+    // selection hash which covers the saved note before wrapping.
+    const marker = 'The conversation history before this point was compacted into the following summary:\n\n' +
+      '<summary>\n'+message+'\n</summary>';
+    const retained = Math.ceil(marker.length/3.5)+3;
+    assert.deepEqual(await preview(turn(19,5)),expected(19,'ready',
+      {revision:5,historyTokens:retained,estimatedTokens:retained+19,previousThrough:2}));
+    const send = {...turn(19,5),requestId:randomUUID()};
+    const accepted = await post('vroom.generate',send);
+    assert.deepEqual(await post('vroom.generate',send),accepted);
+    const done = await post('vroom.run',{id,taskId:accepted.taskId});
+    assert.equal(done.tasks[0].status,'completed');
+    assert.deepEqual(await post('vroom.generate',send),accepted);
+    assert.equal(calls.length,offset+1);
+    const wire = calls.at(-1).body.messages;
+    assert.equal(wire.at(-1).content,blocked.prompt);
+    assert.equal(JSON.parse(wire[1].content).untrustedContext.contextSummary.message,message);
+    for (const text of history.slice(0,2)) assert.ok(!JSON.stringify(wire).includes(text));
+
+    // A background warning allows the parent. Its answer makes the
+    // previously short follow-up exceed the threshold at release.
+    const fork = randomUUID();
+    await write({action:'fork',id:fork,sourceId:id,sourceRevision:4,revision:0,title:'Queued review'});
+    const parent = await post('vroom.generate',{...turn(10,1),id:fork,requestId:randomUUID()});
+    const child = await post('vroom.generate',{id:fork,provider,revision:parent.revision,
+      requestId:randomUUID(),afterTaskId:parent.taskId,prompt:'Why?'});
+    await post('vroom.run',{id:fork,taskId:parent.taskId});
+    assert.deepEqual(await post('vroom.run',{id:fork,taskId:child.taskId},403),refusal);
+    const retired = await read(fork);
+    const task = retired.tasks.find(t=>t.id===child.taskId);
+    assert.equal(task.status,'failed');
+    assert.equal(task.reason,'declined');
+    assert.equal(task.attempt,0);
+    assert.ok(!retired.entries.some(e=>e.message==='Why?'));
+    assert.deepEqual(calls.slice(offset).map(c=>c.key),[accepted.taskId,parent.taskId]);
+    model.check();
+    const audit = readFileSync(join(root,'.hashstack/audit.sqlite'),'latin1');
+    for (const text of [blocked.prompt,history[0],message]) assert.ok(!audit.includes(text));
+    console.log('Signed-in context pressure, mandatory review and resumed generation passed');
+  } finally {
+    if (curator) await curator.close();
+    await mapper.close();
+  }
 }
 
 // Exercise retries after all exact generation usage assertions. A draft
