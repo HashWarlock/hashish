@@ -163,6 +163,33 @@ fn test_link_channel_fences_track_their_own_pongs() ! {
 	}
 }
 
+fn test_link_channel_saturates_silence_and_never_reuses_a_token() ! {
+	for codec in channel_test_codecs {
+		mut timed := channel_test_open(codec)!
+		timed.tick(1, 1)!
+		assert timed.silent_ms == 15000
+		assert timed.tick(max_i64, 0)![0].reason == .heartbeat
+		assert timed.silent_ms == max_i64
+		mut c := channel_test_open(codec)!
+		c.pings = max_u64 - 1
+		c.pongs = max_u64 - 1
+		assert c.fence(7)!.len == 1
+		before := c.status()
+		if _ := c.fence(8) { assert false }
+		assert c.status() == before
+		pong := channel_test_wire(codec, '["P"]')!
+		assert c.receive(pong, 0)![0].token == 7
+		assert c.receive(pong, 0)!.len == 0 && c.pongs == max_u64
+		assert c.tick(15000, 0)![0].reason == .protocol
+		assert c.pings == max_u64
+		mut handler := channel_test_open(codec)!
+		handler.deliveries = max_u64
+		frame := channel_test_wire(codec, '["R",1]')!
+		assert handler.receive(frame, 0)![0].reason == .protocol
+		assert handler.deliveries == max_u64 && !handler.waiting
+	}
+}
+
 fn test_link_channel_async_ordering_and_owned_input() ! {
 	for codec in channel_test_codecs {
 		mut c := channel_test_open(codec)!

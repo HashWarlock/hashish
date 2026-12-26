@@ -4,8 +4,8 @@ set -euo pipefail
 # Default release runs ask the solver to recheck every query. Only opt in
 # to V's trusted exact-query cache when iterating locally.
 scope=full
-if [[ ${1:-} == --core ]]; then
-    scope=core
+if [[ ${1:-} == --core || ${1:-} == --recovery ]]; then
+    scope=${1#--}
     shift
 fi
 proof_cache=
@@ -14,7 +14,7 @@ if [[ $# == 2 && $1 == --cache-dir && -n $2 && $2 != -* ]]; then
     shift 2
 fi
 if [[ $# != 0 ]]; then
-    echo "Usage: bash scripts/verify.sh [--core] [--cache-dir TRUSTED_DIRECTORY]" >&2
+    echo "Usage: bash scripts/verify.sh [--core|--recovery] [--cache-dir TRUSTED_DIRECTORY]" >&2
     exit 2
 fi
 
@@ -59,6 +59,12 @@ verify_module() {
 if [[ $scope == core ]]; then
     echo "Focused proof run for access, broker, security rules and workflow execution"
     verify_module hashish/internal/contracts/{access,broker,extensions,rbac,role_commands,rules,graph,messaging,routing,workflow}.v
+    exit 0
+fi
+
+if [[ $scope == recovery ]]; then
+    echo "Focused proof run for durable recovery, transport and Vroom acknowledgement"
+    verify_module hashish/internal/contracts/{durable,recovery,retry,deferred,wake,overflow_recovery,summary_draft,jsonl,jsonl_commit,jsonl_history,jsonl_scan,chord,chord_link,channel,connection,transport}.v
     exit 0
 fi
 

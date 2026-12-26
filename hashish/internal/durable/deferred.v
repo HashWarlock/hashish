@@ -149,9 +149,6 @@ pub fn check_generation_lease(root string, product string, actor string, id stri
 	snapshot := chord.select_docs(root, product, id, ['summary', 'task-' + task_id])!
 	checked_summary(snapshot, product)!
 	task := stored_task(snapshot, task_id)!
-	if str_field(task, 'kind') != 'generation' || !contracts.durable_settle(str_field(task, 'actor') == actor,
-		str_field(task, 'status') == 'running', lease != '' && str_field(task, 'lease') == lease,
-		time.now().unix_milli() < field(task, 'leaseUntil').i64()) {
-		return error('Vroom task lease lost')
-	}
+	if str_field(task, 'kind') != 'generation' { return error('Vroom task lease lost') }
+	check_task_lease(task, actor, lease, time.now().unix_milli())!
 }

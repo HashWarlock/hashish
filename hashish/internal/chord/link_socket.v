@@ -1,5 +1,7 @@
 module chord
 
+import hashish.internal.contracts
+
 // Binary transport adapter from Pi packages/chord/src/link/websocket.ts.
 // See docs/vroom/PI-LICENSE. The owner provides and serializes the socket.
 // This module does not open a connection or start an event loop.
@@ -117,18 +119,14 @@ fn (mut s WebSocketLink) socket_event(event WebSocketEvent, data WebSocketData) 
 }
 
 pub fn (mut s WebSocketLink) send(data []u8) {
-	if s.stopped || s.detached {
-		return
-	}
-	if data.len > max_link_bytes {
+	action := contracts.link_send(s.stopped || s.detached, s.connecting, s.pending.len,
+		s.pending_bytes, data.len)
+	if action == 0 { return }
+	if action == 1 {
 		s.close()
 		return
 	}
-	if s.connecting {
-		if !link_can_enqueue(s.pending.len, s.pending_bytes, data.len) {
-			s.close()
-			return
-		}
+	if action == 2 {
 		// Restrict spare capacity before cloning a reusable caller buffer.
 		s.pending << data[..data.len].clone()
 		s.pending_bytes += data.len

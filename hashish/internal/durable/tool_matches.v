@@ -78,11 +78,7 @@ pub fn save_tool_matches(root string, product string, actor string, id string, t
 		snapshot := chord.select_docs(root, product, id, ['summary', 'task-' + task_id, key, marker])!
 		mut summary := checked_summary(snapshot, product)!
 		task := stored_task(snapshot, task_id)!
-		if !contracts.durable_settle(str_field(task, 'actor') == actor,
-			str_field(task, 'status') == 'running', lease != '' && str_field(task, 'lease') == lease,
-			time.now().unix_milli() < field(task, 'leaseUntil').i64()) {
-			return error('Vroom task lease lost')
-		}
+		until := check_task_lease(task, actor, lease, time.now().unix_milli())!
 		matches := matched_names(task, packet)!
 		original := if 'queuedRevision' in task { number(field(task, 'queuedRevision'))! - 1 }
 			else { number(field(task, 'inputRevision'))! }
@@ -95,10 +91,9 @@ pub fn save_tool_matches(root string, product string, actor string, id string, t
 			return false
 		}
 		guard()!
-		until := field(task, 'leaseUntil').i64()
 		final_check := fn [guard, until] () ! {
 			guard()!
-			if time.now().unix_milli() >= until { return error('Vroom task lease lost') }
+			if contracts.lease_window(until, time.now().unix_milli()) != 1 { return error('Vroom task lease lost') }
 		}
 		mut entry := {
 			'action':    json2.Any('tool_load')

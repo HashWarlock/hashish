@@ -49,11 +49,13 @@ struct ModelReadCoercion {
 // Pi uses a configurable restart threshold. The fixture sets it to the
 // Vroom lease limit, with an expired lease for every interrupted attempt.
 fn model_read_claim(restarts int) !int {
-	return claim_decision({
+	mut task := {
 		'status':     json2.Any(if restarts == 0 { 'pending' } else { 'running' })
 		'attempt':    restarts
-		'leaseUntil': 10
-	}, true, 10)!
+		'leaseUntil': if restarts == 0 { 0 } else { 10 }
+	}
+	if restarts > 0 { task['lease'] = '00000000-0000-4000-8000-000000000001' }
+	return claim_decision(task, true, 10)!
 }
 
 fn test_pinned_model_call_admission_and_replay() ! {

@@ -74,13 +74,19 @@ bash scripts/verify.sh
 
 Both Linux CI jobs and `mise run release` run the same check as `mise run verify`. The [script](../scripts/verify.sh) passes every file in `hashish/internal/contracts` explicitly to `v verify` so the verifier rejects files excluded on the current platform. A skipped function, missing proved postcondition, counterexample, unknown result or solver error fails verification. V evaluates contracts at runtime in ordinary builds and removes those checks in `-prod` builds. The decision functions themselves run in both builds.
 
-For a shorter development run, use `mise run verify-core` or `bash scripts/verify.sh --core`. This checks all source boundaries and proves the access, broker, extension, role, security, graph, messaging, routing and workflow decisions. It applies the same zero-skip and postcondition checks to that subset. Use the full command above before release.
+For a shorter development run, choose a scope below. Both commands check all source boundaries and require a proved postcondition for every function in the selected files. Use the full command above before release.
 
-For repeated edits, use V’s [exact-query cache](https://github.com/vlang/v/blob/396bde5bf02b30ab3c3e5e7f01fbcc5078f25e92/doc/formal_verification.md) in a directory that only you control. For example, in Bash you can run the second command again after an edit.
+| Command | Equivalent mise task | Decisions |
+| --- | --- | --- |
+| `bash scripts/verify.sh --core` | `mise run verify-core` | Access, broker, extensions, roles, security rules, graph, messaging, routing and workflow |
+| `bash scripts/verify.sh --recovery` | `mise run verify-recovery` | Durable leases, retries, polling, wake, overflow, summary dispatch, JSONL recovery, Chord commits, reconnects, queues, heartbeats and Vroom acknowledgements |
+
+For repeated edits, use V’s [exact-query cache](https://github.com/vlang/v/blob/396bde5bf02b30ab3c3e5e7f01fbcc5078f25e92/doc/formal_verification.md) in a directory that only you control. Rerun your chosen scope in the same shell. Changes to the working directory, process environment or solver can invalidate cached proofs.
 
 ```sh
 proof_cache=$(mktemp -d)
 bash scripts/verify.sh --core --cache-dir "$proof_cache"
+bash scripts/verify.sh --recovery --cache-dir "$proof_cache"
 ```
 
 The cache is opt-in. V reports the number of identical successful queries it reused. Anyone able to write to the cache can influence verification. Keep it private and separate from source control and downloaded artifacts. Both Linux CI jobs and the release task always use a fresh proof run.
@@ -104,6 +110,10 @@ The harness passes typed facts to a [pure V module](../hashish/internal/contract
 | [Context](../hashish/internal/contracts/context.v) | Page endpoints and packet budget reservations including separators | UTF-8 boundaries, encoded lengths, evidence selection and final serialization |
 | [Chord workers](../hashish/internal/contracts/chord_worker.v), [held addresses](../hashish/internal/contracts/worker_route.v) and [browser views](../hashish/internal/contracts/worker_views.v) | Idle eligibility, idle limits, hold counts, capacity, browser view actions and expiry, launch gates and recovery after a lost link | Monotonic clock, event ordering, process termination, lock release, scoped task discovery and settlement |
 | [Vroom](../hashish/internal/contracts/vroom.v), [Durable](../hashish/internal/contracts/durable.v) and [Chord](../hashish/internal/contracts/chord.v) | Access prerequisites, anchor freshness, reset boundaries, room transitions, lease ownership, retry bounds, revision conflicts and page limits | Registry selection, SQLite isolation, replay, recovery, delta compatibility, exact encoded sizes, UI and real credential checks |
+| [Lease recovery](../hashish/internal/contracts/recovery.v) and [retries](../hashish/internal/contracts/retry.v) | Exact expiry, invalid checkpoints, attempt limits, retry and poll precedence, failure classification and overflow continuation | Typed timestamps, lease UUIDs, reviewed policy, stored request identity, worker effects and atomic commits |
+| [JSONL recovery](../hashish/internal/contracts/jsonl.v) | Newer base selection, confirmation and bounds of the retained byte range after each record | Reading complete lines, matching a marker to the exact sidecar, reconstructing state and publishing the copy |
+| [Reconnects](../hashish/internal/contracts/connection.v), [channels](../hashish/internal/contracts/channel.v) and [transports](../hashish/internal/contracts/transport.v) | Callback identity, timeout and wake decisions, capped backoff, queue limits, pause accounting, heartbeat expiry and fence acknowledgement | Event order, clock readings, current handles, actual socket and IPC delivery, listener cleanup |
+| [Vroom link](../hashish/internal/contracts/chord_link.v) | Poll eligibility, bounded contiguous revisions and advancement only on acknowledgement of an outstanding page | Authenticating each read, checking room and product identity, decoding entries, retaining the offer and saving the client cursor |
 | [Canvas](../hashish/internal/contracts/canvas.v) and [map](../hashish/internal/contracts/productmap.v) | Endpoint selection, request size and authorization facts, browser operation allowlist, direct access and case visibility | HTTP parsing, loopback binding, random session keys, identity checks, product selection, skill resolution and browser behavior |
 | [Layout](../hashish/internal/contracts/layout.v) | Integer coordinate bounds, edit type and field count, required membership and distinct endpoints | Decoding numbers, resolving portfolio membership and permissions, ordering product IDs, storage and transactions |
 | [Discussion](../hashish/internal/contracts/discussion.v) | Revision and size requirements, reply scope, independent review and eligibility for context | Hash comparison, credential detection, authoritative actor identity, SQL transactions and replay |

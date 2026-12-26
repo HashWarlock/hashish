@@ -126,3 +126,52 @@ fn test_connection_many_failures_saturate_without_wrapping() ! {
 	c.advance(kind: .retry_denied, at_ms: c.now_ms, id: 4)!
 	assert c.stopped() && c.status() == .waiting
 }
+
+fn test_connection_wake_expires_once_and_only_a_current_denial_stops_retry() ! {
+	for elapsed in [26000, 26001] {
+		mut c := ConnectionLoop{}
+		c.advance(kind: .start)!
+		link := c.link
+		c.advance(kind: .opened, id: link)!
+		c.advance(kind: .wake, at_ms: 100)!
+		assert c.due_ms == 25001
+		timer := c.timer
+		now := i64(100 + elapsed)
+		c.advance(kind: .closed, id: link, at_ms: now, offline: true)!
+		assert c.due_ms == if elapsed == 26000 { now } else { now + 5000 }
+		assert c.backoff == 500 && c.woken_at == -1
+		assert c.advance(kind: .timer, id: timer, at_ms: now)!.len == 0
+		question := c.question
+		c.advance(kind: .timer, id: c.timer, at_ms: c.due_ms)!
+		c.advance(kind: .retry_allowed, id: question, at_ms: c.now_ms)!
+		c.advance(kind: .closed, id: c.link, at_ms: c.now_ms)!
+		assert c.due_ms == c.now_ms + 500 && c.question != question
+		assert c.advance(kind: .retry_denied, id: question, at_ms: c.now_ms)!.len == 0
+		assert !c.stopped()
+		c.advance(kind: .retry_denied, id: c.question, at_ms: c.now_ms)!
+		assert c.stopped() && c.timer == 0 && c.question == 0
+	}
+}
+
+fn test_connection_frame_at_stale_boundary_and_clock_headroom() ! {
+	for elapsed in [25000, 25001] {
+		mut c := ConnectionLoop{}
+		c.advance(kind: .start)!
+		c.advance(kind: .opened, id: c.link)!
+		c.advance(kind: .wake, at_ms: 1)!
+		c.advance(kind: .received, id: c.link, at_ms: 2)!
+		c.advance(kind: .timer, id: c.timer, at_ms: 2 + elapsed)!
+		assert (c.status() == .connected) == (elapsed == 25000)
+		assert (c.timer == 0) == (elapsed == 25000)
+	}
+	mut loop := ConnectionLoop{}
+	last := max_i64 - 26000
+	loop.advance(kind: .start, at_ms: last)!
+	assert loop.due_ms == last + 20000
+	loop.advance(kind: .opened, id: loop.link, at_ms: last)!
+	loop.advance(kind: .wake, at_ms: last)!
+	assert loop.due_ms == last + 25001
+	before := loop
+	if _ := loop.advance(kind: .closed, at_ms: last + 1, id: loop.link) { assert false }
+	assert loop == before
+}

@@ -1,8 +1,8 @@
 module durable
 
 import hashish.internal.chord
+import hashish.internal.contracts
 import hashish.internal.model { field, str_field }
-import hashish.internal.schema { schema_integer }
 import json2
 
 // The worker stores a pending task with a validated retry deadline. Its
@@ -11,8 +11,7 @@ import json2
 fn room_graph_record(task map[string]json2.Any, ordinal i64) !(TaskGraphRecord, int) {
 	status := str_field(task, 'status')
 	attempt := number(field(task, 'attempt'))!
-	lease_until, problem := schema_integer(field(task, 'leaseUntil'))
-	if status !in ['sleeping', 'pending', 'running'] || problem != 0 || 'result' in task || 'reason' in task {
+	if status !in ['sleeping', 'pending', 'running'] || 'result' in task || 'reason' in task {
 		return error('Invalid active Vroom task')
 	}
 	validate_actor(str_field(task, 'actor'))!
@@ -24,10 +23,7 @@ fn room_graph_record(task map[string]json2.Any, ordinal i64) !(TaskGraphRecord, 
 	} else if !valid_name(str_field(task, 'skill')) || 'preview' in task || 'provider' in task {
 		return error('Invalid Vroom check')
 	}
-	if status == 'running' {
-		if attempt == 0 || !graph_id(lease_until) { return error('Invalid running Vroom task') }
-		validate_id(str_field(task, 'lease'))!
-	} else if 'lease' in task || lease_until != 0 || 'preview' in task {
+	if status != 'running' && 'preview' in task {
 		return error('Invalid pending Vroom task')
 	}
 	if 'retryPolicy' !in task && (attempt > 3 || (status == 'pending' && attempt == 3 && 'resumePending' !in task)) {
@@ -42,7 +38,7 @@ fn room_graph_record(task map[string]json2.Any, ordinal i64) !(TaskGraphRecord, 
 	} else if status == 'pending' && ('retry' in task || 'deferred' in task) {
 		retry := field(field(task, 'retry').as_map(), 'at').i64()
 		poll := field(field(task, 'deferred').as_map(), 'at').i64()
-		state = TaskGraphState{ status: 'sleeping', until: f64(if retry > 0 { retry } else { poll }) }
+		state = TaskGraphState{ status: 'sleeping', until: f64(contracts.recovery_deadline(retry, poll)) }
 	}
 	return TaskGraphRecord{
 		id:              ordinal

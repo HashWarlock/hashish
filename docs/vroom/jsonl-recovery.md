@@ -47,6 +47,8 @@ A zero exit code establishes structural consistency within the supported profile
 
 ## What recovery does
 
+The [recovery contracts](../../hashish/internal/contracts/jsonl.v) track the retained byte range after each complete sidecar record. Obsolete records may precede the retained range. Unconfirmed records may follow it. A later commit after that tail or an attempt to reclaim a retained prefix stops recovery. The [native tests](../../hashish/internal/durable/jsonl_recovery_test.v) check all 81 four-record orderings and compare recovered bytes and state with Pi.
+
 The [V reader](../../hashish/internal/storage/jsonl_store.v) checks the recognized names and sizes, reads each file through protected handles, then rechecks the bytes and directory inventory. These checks can catch a changing source but cannot provide an atomic view of a running writer.
 
 - Read `main.jsonl`, `doc-N.jsonl`, `task-N.jsonl` and the matching sidecar `.reclaim` files. N is a canonical nonnegative decimal integer. Unrelated files and subdirectories are outside the copy. A main log is required, even for an empty store.

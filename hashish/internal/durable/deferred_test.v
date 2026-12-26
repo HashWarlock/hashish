@@ -26,6 +26,7 @@ fn polling_task(attempt int, policy json2.Any, previous i64) map[string]json2.An
 		'kind':              json2.Any('generation')
 		'providerRequestId': rand.uuid_v4()
 		'status':            'running'
+		'leaseUntil':        0
 		'maxPolls':          12
 		'attempt':           attempt
 		'retryPolicy':       policy

@@ -110,7 +110,8 @@ fn (d SummaryDraft) schedule_retry(reservation DraftClaim, failure ModelFailure,
 
 fn (d SummaryDraft) store_retry(reservation DraftClaim, failure ModelFailure, now i64, at i64, expired bool) !json2.Any {
 	snapshot := chord.select_docs(d.root, d.product, d.object, [d.key, 'active'])!
-	if !d.owns(reservation, snapshot) || expired != (now >= reservation.until) {
+	expected := if expired { 2 } else { 1 }
+	if !d.owns(reservation, snapshot) || contracts.lease_window(reservation.until, now) != expected {
 		return error('Summary lease changed')
 	}
 	mut row := reservation.record.clone()
@@ -124,9 +125,9 @@ fn (d SummaryDraft) store_retry(reservation DraftClaim, failure ModelFailure, no
 	chord.commit_checked(d.root, d.product, d.object, snapshot.revision, rand.uuid_v4(), d.fingerprint,
 		{
 			d.key: json2.Any(row)
-		}, ['active'], fn [d, reservation, expired] () ! {
+		}, ['active'], fn [d, reservation, expected] () ! {
 			d.check()!
-			if expired != (time.now().unix_milli() >= reservation.until) {
+			if contracts.lease_window(reservation.until, time.now().unix_milli()) != expected {
 				return error('Summary lease changed')
 			}
 		})!

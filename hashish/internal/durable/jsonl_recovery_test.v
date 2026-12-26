@@ -1,5 +1,6 @@
 module durable
 
+import hashish.internal.contracts
 import hashish.internal.model { digest, encode, field, sha, str_field }
 import json2
 import os
@@ -85,6 +86,38 @@ fn test_jsonl_storage_rejects_unrecognized_paths_and_excess_input() ! {
 		'task-3.jsonl': 'x'
 	}) {
 		assert false
+	}
+}
+
+fn test_sidecar_recovery_accepts_only_prefix_then_retained_range_then_tail() {
+	// Enumerate all 4-record sequences of reclaimed, retained and
+	// unconfirmed records. No later cut may hide a retained byte.
+	for code in 0 .. 81 {
+		mut first := -1
+		mut end := 40
+		mut tail := false
+		mut previous := -1
+		mut value := code
+		mut kept := []int{}
+		for i in 0 .. 4 {
+			kind := value % 3
+			value /= 3
+			action, lower, upper := contracts.jsonl_record_action(kind != 2, tail, kind == 0,
+				first, end, i * 10)
+			if kind < previous {
+				assert action == 0
+				assert lower == first && upper == end
+				break
+			}
+			assert action == [2, 3, 1][kind]
+			if kind == 1 { kept << i }
+			assert lower == if kept.len == 0 { -1 } else { kept.first() * 10 }
+			if kind == 2 && !tail { assert upper == i * 10 } else { assert upper == end }
+			first = lower
+			end = upper
+			tail = kind == 2
+			previous = kind
+		}
 	}
 }
 

@@ -181,8 +181,11 @@ fn (d SummaryDraft) reserve(now i64) !DraftClaim {
 	}
 	if !matches { return error('Summary request changed') }
 	if d.cancel { return d.cancel_retry(snapshot, prior, matches)! }
-	active := field(snapshot.docs, 'active').as_map()
-	busy := 'active' in snapshot.docs && field(active, 'until').i64() > now
+	mut busy := false
+	if 'active' in snapshot.docs {
+		fence, _ := draft_fence(field(snapshot.docs, 'active').as_map(), now)!
+		busy = fence == 1
+	}
 	route := if d.policy.enabled {
 		d.retry_route(prior, state, attempts, busy, now)!
 	} else {
@@ -191,9 +194,11 @@ fn (d SummaryDraft) reserve(now i64) !DraftClaim {
 	if route == 4 {
 		// A crash consumes its authorized attempt. Record a sleep first,
 		// so a restart cannot bypass the provider's backoff or budget.
+		fence, until := draft_fence(prior, now)!
+		if fence != 2 { return error('Summary lease changed') }
 		stale := DraftClaim{
 			lease:  str_field(prior, 'lease')
-			until:  field(prior, 'until').i64()
+			until:  until
 			record: prior
 		}
 		return DraftClaim{ cached: d.schedule_retry(stale, ModelFailure{ interrupted: true }, now, true)! }
@@ -212,7 +217,7 @@ fn (d SummaryDraft) reserve(now i64) !DraftClaim {
 	}
 	if route != 1 { return error('Summary draft unavailable. Check the request and active lease.') }
 	lease := rand.uuid_v4()
-	until := now + contracts.durable_lease(true)
+	until := lease_deadline(now, true)!
 	mut row := {
 		'state':    json2.Any('running')
 		'digest':   d.fingerprint
@@ -237,8 +242,9 @@ fn (d SummaryDraft) reserve(now i64) !DraftClaim {
 
 fn (d SummaryDraft) owns(reservation DraftClaim, snapshot chord.Snapshot) bool {
 	active := field(snapshot.docs, 'active').as_map()
+	_, until := draft_fence(active, 0) or { return false }
 	return reservation.lease != '' && str_field(active, 'lease') == reservation.lease
-		&& field(active, 'until').i64() == reservation.until
+		&& until == reservation.until
 		&& digest(field(snapshot.docs, d.key)) == digest(reservation.record)
 }
 
@@ -288,7 +294,8 @@ fn (d SummaryDraft) store_result(reservation DraftClaim, result map[string]json2
 		put, ['active'], fn [d, reservation, owns] () ! {
 			approved := if _ := d.guard() { true } else { false }
 			reviewed := chord.select_docs(d.root, d.product, d.room, ['summary'])!.revision == d.revision
-			if !contracts.summary_draft_settle(owns, time.now().unix_milli() < reservation.until, reviewed, approved) {
+			if !contracts.summary_draft_settle(owns, contracts.lease_window(reservation.until,
+				time.now().unix_milli()) == 1, reviewed, approved) {
 				return error('Summary authorization or lease changed')
 			}
 		})!
@@ -324,7 +331,9 @@ fn (d SummaryDraft) run(invoke fn (map[string]json2.Any) !json2.Any) !json2.Any 
 	])!) {
 		return error('Summary lease changed')
 	}
-	if time.now().unix_milli() >= reservation.until { return error('Summary lease expired') }
+	if contracts.lease_window(reservation.until, time.now().unix_milli()) != 1 {
+		return error('Summary lease expired')
+	}
 	reply := invoke(input) or {
 		if d.policy.enabled && err is ModelFailure {
 			waiting := d.schedule_retry(reservation, err, time.now().unix_milli(), false) or {

@@ -143,6 +143,63 @@ fn test_room_link_snapshot_and_root_replacement_are_chord_frames() ! {
 	assert encode(chord.apply_delta(parse_json(before)!, ops)!) == after
 }
 
+fn test_room_link_checks_exact_cursor_and_contiguous_entries_before_offering() ! {
+	mut link := room_link_fixture()!
+	link.accept(chord.decode_text(room_link_hold.bytes())!)!
+	// The fixture has no backing product or room. Exercise the adapter
+	// directly, without invoking an authorized reader for malformed pages.
+	page := '{"id":"","product":"","since":4,"entries":[{"revision":5},{"revision":6}]}'
+	assert link.page_end(parse_json(page)!.as_map())! == 6
+	for invalid in [
+		page.replace('"id":""', '"id":"other"'),
+		page.replace('"product":""', '"product":"other"'),
+		page.replace('"since":4', '"since":4294967300'),
+		page.replace('"since":4', '"since":"4"'),
+		page.replace('"since":4', '"since":4.5'),
+		page.replace('"revision":5', '"revision":6'),
+		page.replace('"revision":6', '"revision":5'),
+		page.replace('"revision":6', '"revision":7'),
+		page.replace('"revision":6', '"revision":4294967302'),
+		page.replace('"revision":6', '"revision":6.5'),
+		page.replace('{"revision":6}', 'null'),
+	] {
+		if _ := link.page_end(parse_json(invalid)!.as_map()) { assert false, invalid }
+	}
+	assert link.initial && link.cursor == 4 && !link.outstanding
+	if _ := link.poll(max_i64) { assert false }
+	assert link.next_poll == 0
+	empty := '{"id":"","product":"","since":4,"entries":[]}'
+	assert link.page_end(parse_json(empty)!.as_map())! == 4
+	link.initial = false
+	assert link.page_end(parse_json(empty)!.as_map())! == 0
+	link.cursor = 2147483646
+	last := '{"id":"","product":"","since":2147483646,"entries":[{"revision":2147483647}]}'
+	assert link.page_end(parse_json(last)!.as_map())! == 2147483647
+	if _ := link.page_end(parse_json(last.replace(']}', ',{"revision":2147483648}]}'))!.as_map()) {
+		assert false
+	}
+}
+
+fn test_room_link_rejects_out_of_window_ack_and_releases_without_advancing() ! {
+	mut link := room_link_fixture()!
+	link.accept(chord.decode_text(room_link_hold.bytes())!)!
+	link.outstanding = true
+	link.initial = false
+	ack := chord.decode_text('["a"]'.bytes())!
+	for offered in [-1, 0, 3, 21, 2147483647] {
+		link.offered = offered
+		if _ := link.accept(ack) { assert false }
+		assert link.cursor == 4 && link.outstanding
+	}
+	link.offered = 4
+	assert !link.accept(ack)!
+	assert !link.outstanding && link.cursor == 4
+	link.offered = 20
+	link.outstanding = true
+	assert link.accept(chord.decode_text('["R",7]'.bytes())!)!
+	assert link.cursor == 4
+}
+
 // The reader must yield control on partial input and return from a complete
 // frame while the sender still holds stdin open, including on Windows.
 fn testsuite_begin() {

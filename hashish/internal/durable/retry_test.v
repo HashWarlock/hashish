@@ -1,5 +1,6 @@
 module durable
 
+import hashish.internal.chord
 import hashish.internal.contracts
 import hashish.internal.model { ModelFailure, encode, field, parse_json, sha, str_field }
 import json2
@@ -30,6 +31,7 @@ fn test_retry_decisions_against_pinned_durable_and_ai() ! {
 			'kind': json2.Any('generation')
 			'status': json2.Any('running')
 			'attempt': field(item, 'attempt')
+			'leaseUntil': 0
 			'retryPolicy': field(item, 'policy')
 		}
 		interrupted := str_field(item, 'kind') == 'interrupted'
@@ -171,6 +173,7 @@ fn test_invalid_retry_state_cannot_wake_or_extend_a_task() ! {
 		'kind': json2.Any('generation')
 		'status': json2.Any('pending')
 		'attempt': json2.Any(1)
+		'leaseUntil': 0
 		'retryPolicy': base
 	}
 	if _ := claim_decision(task, true, 9999) { assert false }
@@ -190,6 +193,115 @@ fn test_invalid_retry_state_cannot_wake_or_extend_a_task() ! {
 	assert contracts.retry_deadline(0, 1) == 0
 	assert contracts.retry_delay(128, 600000, 600000) == 600000
 	assert contracts.retry_delay(129, 600000, 600000) == 0
+}
+
+fn test_malformed_persisted_leases_cannot_settle_recover_or_enter_discovery() ! {
+	root := os.join_path(os.temp_dir(), 'lease-' + rand.uuid_v4())
+	defer { os.rmdir_all(root) or {} }
+	actor := 'mapper@' + sha('lease')
+	id := retry_room(root, actor)!
+	ack := generate(root, 'shop', actor, delayed_request(id, 1)!)!
+	job := str_field(ack.as_map(), 'taskId')
+	key := 'task-' + job
+	claim(root, 'shop', actor, id, job)!
+	active := stored_task(chord.read(root, 'shop', id)!, job)!
+	lease := str_field(active, 'lease')
+	until := field(active, 'leaseUntil').i64()
+	assert check_task_lease(active, actor, lease, until - 1)! == until
+	if _ := check_task_lease(active, actor, lease, until) { assert false }
+	assert claim_decision(active, true, until)! == 2
+	assert claim_decision(active, false, until)! == 0
+	for raw in ['{"leaseUntil":null}', '{"leaseUntil":false}', '{"leaseUntil":"1"}',
+		'{"leaseUntil":1.5}', '{"leaseUntil":-1}', '{"leaseUntil":0}', '{"leaseUntil":9007199254740992}',
+		'{"lease":"invalid"}', '{"attempt":0}', 'leaseUntil', 'lease'] {
+		mut damaged := map[string]json2.Any{}
+		for k, v in active {
+			if k != raw { damaged[k] = v }
+		}
+		patch := if raw.starts_with('{') { raw } else { '{}' }
+		for k, v in parse_json(patch)!.as_map() { damaged[k] = v }
+		snapshot := chord.read(root, 'shop', id)!
+		mut summary := checked_summary(snapshot, 'shop')!
+		summary['revision'] = snapshot.revision + 1
+		chord.commit(root, 'shop', id, snapshot.revision, rand.uuid_v4(), sha(raw), {
+			'summary': json2.Any(summary)
+			key:       json2.Any(damaged)
+		}, [])!
+		if _ := pending_for(root, 'shop', actor, 1, ['local']) { assert false, raw }
+		if _ := room_task_graph(root, 'shop', id) { assert false, raw }
+		if _ := checkpoint(root, 'shop', actor, id, job, .claim, '', {}, false, until) { assert false, raw }
+		if _ := checkpoint(root, 'shop', actor, id, job, .fail, lease, {}, false, until - 1) { assert false, raw }
+		assert chord.read(root, 'shop', id)!.revision == snapshot.revision + 1
+	}
+}
+
+fn test_lease_writes_fit_the_portable_clock_and_resume_keeps_the_budget() ! {
+	last := i64(9007199254740991)
+	for generation in [false, true] {
+		start := last - contracts.durable_lease(generation)
+		assert lease_deadline(start, generation)! == last
+		for now in [i64(-1), 0, start + 1, max_i64] {
+			if _ := lease_deadline(now, generation) { assert false }
+		}
+	}
+	mut task := {
+		'kind':                  json2.Any('generation')
+		'status':                'pending'
+		'leaseUntil':            0
+		'attempt':               3
+		'resumePending':         true
+		'resumeRequestId':       rand.uuid_v4()
+		'overflowInputRevision': 2
+		'inputRevision':         5
+	}
+	assert claim_decision(task, true, 100)! == 1
+	assert claim_decision(task, false, 100)! == 0
+	for change in ['{"attempt":0}', '{"attempt":4}', '{"kind":""}', '{"leaseUntil":100}',
+		'{"retry":{}}', '{"overflowInputRevision":0}', '{"overflowInputRevision":5}'] {
+		mut invalid := task.clone()
+		for key, value in parse_json(change)!.as_map() { invalid[key] = value }
+		if _ := claim_decision(invalid, true, 100) { assert false, change }
+	}
+	start_attempt(mut task, 3, 100)!
+	assert field(task, 'attempt').int() == 3 && 'resumePending' !in task
+}
+
+fn test_lease_expiring_inside_the_writer_rolls_back_claim_reply_and_meter() ! {
+	root := os.join_path(os.temp_dir(), 'lease-commit-' + rand.uuid_v4())
+	defer { os.rmdir_all(root) or {} }
+	actor := 'mapper@' + sha('commit')
+	id := retry_room(root, actor)!
+	ack := generate(root, 'shop', actor, delayed_request(id, 1)!)!
+	job := str_field(ack.as_map(), 'taskId')
+	mut times := [i64(91000), 1000]
+	late_claim := fn [mut times] () i64 { return times.pop() }
+	if _ := checkpoint_at(root, 'shop', actor, id, job, .claim, '', {}, false, late_claim) {
+		assert false
+	} else {
+		assert err.msg() == 'Vroom task lease lost'
+	}
+	assert chord.read(root, 'shop', id)!.revision == 2
+	active := checkpoint(root, 'shop', actor, id, job, .claim, '', {}, false, 1000)!.as_map()
+	lease := str_field(active, 'lease')
+	reply := {
+		'model':        json2.Any('local')
+		'text':         'Only once.'
+		'inputTokens':  6
+		'outputTokens': 3
+	}
+	mut ticks := [i64(91000), 90999]
+	late_reply := fn [mut ticks] () i64 { return ticks.pop() }
+	if _ := checkpoint_at(root, 'shop', actor, id, job, .respond, lease, reply, false, late_reply) {
+		assert false
+	} else {
+		assert err.msg() == 'Vroom task lease lost'
+	}
+	snapshot := chord.read(root, 'shop', id)!
+	assert snapshot.revision == 3 && str_field(stored_task(snapshot, job)!, 'lease') == lease
+	assert field(usage(root, 'shop', sha('commit'))!.as_map(), 'responses').int() == 0
+	assert !encode(read(root, 'shop', id)!).contains('Only once.')
+	lost := checkpoint(root, 'shop', actor, id, job, .claim, '', {}, false, 91000)!.as_map()
+	assert str_field(lost, 'status') == 'pending' && 'retry' in lost && 'lease' !in lost
 }
 
 fn test_provider_limit_fences_a_retry_even_after_a_transient_response() ! {

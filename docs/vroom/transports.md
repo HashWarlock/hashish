@@ -24,6 +24,10 @@ The [CLI pipe](../../hashish/internal/engine/room_pipe.v) carries one binding fo
 
 ## Verification
 
+Run `bash scripts/verify.sh --recovery` from the repository root to prove the [send and queue decisions](../../hashish/internal/contracts/transport.v), [heartbeat and fence rules](../../hashish/internal/contracts/channel.v), [reconnect policy](../../hashish/internal/contracts/connection.v) and [reader acknowledgements](../../hashish/internal/contracts/chord_link.v). A queued pong can acknowledge only a ping already sent when it arrived. A Vroom page must contain consecutive revisions starting immediately after the requested cursor. Only an acknowledgement of the outstanding page can advance that cursor.
+
+These proofs use the clock, frame sizes and registration IDs supplied by the adapters. Run the native tests to check the adapters and callback ordering.
+
 The [public API inventory](transport-api.json) maps every symbol from the [pinned link entry point](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/packages/chord/src/link/index.ts) to a native declaration, test and scope note. **Matched** indicates the tested behavior for that symbol. **Adapted** identifies an intentional host, scheduling or safety difference. **Partial** indicates outstanding work. These statuses apply to individual symbols only.
 
 The [comparison script](../../scripts/vroom-transport-conformance.mjs) reads the pinned Git objects and checks all 16 exports. It executes the reference endpoint code using deterministic ports. The [V replay](../../hashish/internal/chord/link_transport_test.v) checks each event at the step where it occurred, including callbacks that close their own link. The suite contains 41 named scenarios and 48 deterministic generated schedules.

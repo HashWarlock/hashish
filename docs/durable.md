@@ -75,6 +75,12 @@ A fork inherits active pins and the source transcript from after its latest rese
 
 ## Recovery and limits
 
+Discovery, direct claims, the room graph and publication use the same [lease checks](../hashish/internal/durable/lease.v). A running task needs a valid lease UUID, a started attempt and a positive integer deadline within the JSON safe range. Other tasks carry no lease and a zero deadline. At the deadline the old worker loses publication rights. A scheduled generation records its interrupted attempt before any replacement worker can run. An invalid lease stops recovery without advancing the room revision.
+
+The writer rechecks the deadline inside the transaction immediately before commit. If the lease expires while the worker waits for storage, the task update, transcript entry and usage charge roll back together. A tool result that extends a lease must still meet the original deadline.
+
+A retry after an interrupted poll uses the saved retry deadline. The old poll already fired, even if the wall clock later moved backward. A reviewed overflow continuation keeps the original attempt and cannot also be a retry or a poll. Run `bash scripts/verify.sh --recovery` to check the [decision contracts](platforms.md#formal-verification).
+
 A context check is committed as `pending` before work starts. Run `hashish vroom run <id> <taskId>` as the submitting actor, or use the map. A claim records the running attempt and a 30-second lease. The host rechecks the grant, skill and catalog revision before invoking the deterministic read. A completion stores a digest, encoded byte count, evidence count and omission count. Raw context stays out of the task result.
 
 Reopen the product and run the task again to recover pending work or an expired claim. A stale worker cannot publish after a replacement claim or an abort. The third interrupted or retryable attempt exhausts the context check budget. A permanent denial fails immediately. Repeating a terminal task returns its stored status. Running work is limited to 32 unfinished tasks per room. Settle or abort unfinished tasks before resetting or archiving. Revoking the submitter's access leaves their pending tasks in place. A separately authorized reader with write access can fork at a known revision to keep working. Only the original actor can settle the pending task after an operator restores the required grants. Use the app, CLI or foreground worker for recovery. An external read can repeat after a crash. The transaction guarantees one accepted result.

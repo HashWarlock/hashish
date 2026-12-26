@@ -1,14 +1,12 @@
 module chord
 
+import hashish.internal.contracts
+
 // Port of Pi packages/chord/src/surfaces/connection.ts (MIT, docs/vroom/PI-LICENSE).
 // The owner serializes callbacks and executes intents in order. This loop
 // has no clock, link handles, timers, or policy callbacks of its own.
 const connection_first_ms = 250
-const connection_max_ms = 5_000
-const connection_stable_ms = 10_000
 const connection_timeout_ms = 20_000
-const connection_stale_ms = 25_000
-const connection_grace_ms = 1_000
 
 pub enum ConnectionState {
 	idle
@@ -122,22 +120,10 @@ fn (mut c ConnectionLoop) disconnect(local bool, offline bool, mut out []Connect
 	c.cancel(mut out)
 	c.report(.waiting, mut out)
 	if c.stopped { return }
-	if c.opened_at >= 0 && c.now_ms - c.opened_at >= connection_stable_ms {
-		c.backoff = connection_first_ms
-	}
-	// A wake buys a single immediate retry. Even this retry and an offline
-	// retry count toward the next delay, which saturates at five seconds.
-	woke := c.woken_at >= 0 && c.now_ms - c.woken_at <= connection_stale_ms + connection_grace_ms
+	due, following := contracts.connection_retry(c.now_ms, c.opened_at, c.woken_at, offline, c.backoff)
 	c.woken_at = -1
-	delay := if woke {
-		0
-	} else if offline {
-		connection_max_ms
-	} else {
-		c.backoff
-	}
-	c.backoff = if c.backoff * 2 > connection_max_ms { connection_max_ms } else { c.backoff * 2 }
-	c.schedule(c.now_ms + delay, mut out)
+	c.backoff = following
+	c.schedule(due, mut out)
 	if c.question == 0 {
 		c.serial++
 		c.question = c.serial
@@ -161,7 +147,7 @@ fn (mut c ConnectionLoop) stop(mut out []ConnectionIntent) {
 pub fn (mut c ConnectionLoop) advance(e ConnectionEvent) ![]ConnectionIntent {
 	mut out := []ConnectionIntent{}
 	if c.stopped { return out }
-	if e.at_ms < c.now_ms || e.at_ms > max_i64 - connection_stale_ms - connection_grace_ms {
+	if !contracts.connection_clock(c.now_ms, e.at_ms) {
 		return error('Invalid connection clock')
 	}
 	if c.serial > max_u64 - 2 && e.kind !in [.stop, .retry_denied] {
@@ -183,7 +169,7 @@ pub fn (mut c ConnectionLoop) advance(e ConnectionEvent) ![]ConnectionIntent {
 			}
 		}
 		.opened, .received, .closed {
-			if c.link == 0 || c.link != e.id { return out }
+			if !contracts.connection_callback(c.link, e.id) { return out }
 			if e.kind == .closed {
 				c.disconnect(false, e.offline, mut out)
 			} else {
@@ -196,11 +182,13 @@ pub fn (mut c ConnectionLoop) advance(e ConnectionEvent) ![]ConnectionIntent {
 			}
 		}
 		.timer {
-			if c.timer == 0 || c.timer != e.id || c.now_ms < c.due_ms { return out }
+			action := contracts.connection_timer(c.timer, e.id, c.now_ms, c.due_ms, c.last_frame,
+				c.state == .waiting, c.state == .connecting)
+			if action == 0 { return out }
 			c.timer = 0
-			if c.state == .waiting {
+			if action == 1 {
 				c.connect(mut out)
-			} else if c.state == .connecting || c.now_ms - c.last_frame > connection_stale_ms {
+			} else if action == 2 {
 				c.disconnect(true, e.offline, mut out)
 			}
 		}
@@ -211,13 +199,11 @@ pub fn (mut c ConnectionLoop) advance(e ConnectionEvent) ![]ConnectionIntent {
 				c.connect(mut out)
 			} else if c.state == .connected {
 				c.cancel(mut out)
-				grace := c.now_ms + connection_grace_ms
-				stale := c.last_frame + connection_stale_ms + 1
-				c.schedule(if stale > grace { stale } else { grace }, mut out)
+				c.schedule(contracts.connection_wake(c.now_ms, c.last_frame), mut out)
 			}
 		}
 		.retry_allowed, .retry_denied, .retry_rejected {
-			if c.question == 0 || c.question != e.id { return out }
+			if !contracts.connection_callback(c.question, e.id) { return out }
 			c.question = 0
 			if e.kind == .retry_denied { c.stop(mut out) }
 		}

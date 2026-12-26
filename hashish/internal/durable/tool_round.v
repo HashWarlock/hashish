@@ -162,7 +162,7 @@ fn save_tool_progress(mut task map[string]json2.Any, operation Operation, result
 			return error('Unexpected catalog result')
 		}
 		task['toolOutputDigest'] = hash
-		task['leaseUntil'] = now + contracts.durable_lease(true)
+		task['leaseUntil'] = lease_deadline(now, true)!
 	}
 }
 

@@ -3,6 +3,7 @@ module chord
 // Transport-independent port of Pi packages/chord/src/link/channel.ts
 // (MIT, see docs/vroom/PI-LICENSE). The owner supplies a monotonic clock,
 // serializes calls, and applies each returned batch of effects in order.
+import hashish.internal.contracts
 import json2
 
 const channel_queue_frames = 131_072
@@ -205,8 +206,8 @@ pub fn (mut c LinkChannel) peer_closed() ![]LinkEffect {
 }
 
 fn (c LinkChannel) fits(size int) bool {
-	return c.queue.len - c.first < c.options.max_queue_frames
-		&& size <= c.options.max_queue_bytes - c.queued_bytes
+	return contracts.channel_room(c.queue.len - c.first, c.queued_bytes, size,
+		c.options.max_queue_frames, c.options.max_queue_bytes)
 }
 
 fn (mut c LinkChannel) transmit(data []u8) ![]LinkEffect {
@@ -236,6 +237,7 @@ pub fn (mut c LinkChannel) fence(token u64) ![]LinkEffect {
 	if c.state == .closed { return [] }
 	if token == 0 || c.fences.any(it.token == token) { return error('Invalid link fence token') }
 	if c.fences.len >= c.options.max_fences { return error('Link fence limit reached') }
+	if c.pings == max_u64 { return error('Link ping sequence exhausted') }
 	out := c.transmit(c.ping.clone())!
 	c.pings++
 	c.fences << LinkFence{ token: token, ping: c.pings }
@@ -262,12 +264,12 @@ pub fn (mut c LinkChannel) tick(now_ms i64, paused_ms i64) ![]LinkEffect {
 	elapsed := now_ms - c.now_ms - paused_ms
 	c.now_ms = now_ms
 	c.last_tick_ms = now_ms
-	c.silent_ms = if elapsed > max_i64 - c.silent_ms { max_i64 } else { c.silent_ms + elapsed }
-	if paused_ms > 0 && c.silent_ms < c.options.ping_ms {
-		c.silent_ms = c.options.ping_ms
-	}
-	if c.silent_ms >= c.options.close_ms { return [c.finish(.heartbeat, '')] }
-	if c.state == .open && !c.pinged && c.silent_ms >= c.options.ping_ms {
+	c.silent_ms = contracts.channel_silence(c.silent_ms, elapsed, paused_ms > 0, c.options.ping_ms)
+	action := contracts.channel_heartbeat(c.state == .open, c.pinged, c.silent_ms,
+		c.options.ping_ms, c.options.close_ms)
+	if action == 2 { return [c.finish(.heartbeat, '')] }
+	if action == 1 {
+		if c.pings == max_u64 { return [c.finish(.protocol, 'Link ping sequence exhausted')] }
 		c.pinged = true
 		c.pings++
 		return c.transmit(c.ping.clone())!
@@ -337,14 +339,19 @@ fn (mut c LinkChannel) handle(data []u8, pings_at_arrival u64, mut out []LinkEff
 		}
 		'P' {
 			// Never credit unsolicited or already held pongs to future pings.
-			if c.pongs >= pings_at_arrival { return }
-			c.pongs++
-			if c.fences.len > 0 && c.fences[0].ping == c.pongs {
+			fence := if c.fences.len > 0 { c.fences[0].ping } else { u64(0) }
+			credited, release := contracts.channel_pong(c.pongs, pings_at_arrival, fence)
+			c.pongs = credited
+			if release {
 				out << LinkEffect{ kind: .fenced, token: c.fences[0].token }
 				c.fences.delete(0)
 			}
 		}
 		else {
+			if c.deliveries == max_u64 {
+				out << c.finish(.protocol, 'Link delivery sequence exhausted')
+				return
+			}
 			c.waiting = true
 			c.deliveries++
 			out << LinkEffect{ kind: .message, frame: frame, token: c.deliveries }
@@ -358,7 +365,9 @@ fn (mut c LinkChannel) handle(data []u8, pings_at_arrival u64, mut out []LinkEff
 // handler is active cannot resume that handler.
 pub fn (mut c LinkChannel) resume(token u64, ok bool) ![]LinkEffect {
 	if c.state == .closed { return [] }
-	if !c.waiting || token != c.deliveries { return error('Invalid link delivery token') }
+	if !c.waiting || !contracts.connection_callback(c.deliveries, token) {
+		return error('Invalid link delivery token')
+	}
 	if !ok { return [c.finish(.protocol, 'Link message handler failed')] }
 	c.waiting = false
 	mut out := []LinkEffect{}

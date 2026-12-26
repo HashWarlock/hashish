@@ -74,7 +74,9 @@ fn (mut link RoomLink) accept(frame chord.LinkFrame) !bool {
 	if f.len == 0 || frame.segments.len != 0 { return error('Unexpected Vroom link message') }
 	tag := f[0].str()
 	same := tag == 'R' && f.len == 2 && f[1].i64() == link.hold
-	match contracts.link_command(tag, f.len, link.bound, link.outstanding, same) {
+	action, acknowledged := contracts.link_command(tag, f.len, link.bound, link.outstanding, same,
+		link.cursor, link.offered)
+	match action {
 		1 {
 			link.cursor = watch_cursor(f)!
 			link.hold = f[1].i64()
@@ -83,7 +85,7 @@ fn (mut link RoomLink) accept(frame chord.LinkFrame) !bool {
 			link.next_poll = 0
 		}
 		2 {
-			link.cursor = link.offered
+			link.cursor = acknowledged
 			link.outstanding = false
 			link.next_poll = 0
 		}
@@ -114,8 +116,30 @@ fn watch_frame(hold i64, initial bool, page json2.Any, compression bool) !chord.
 	}
 }
 
+// Check the exact revisions supplied by the reader before encoding bytes.
+// Never infer continuity from the page length alone.
+fn (link &RoomLink) page_end(result map[string]json2.Any) !int {
+	since, invalid := schema_integer(field(result, 'since'))
+	if invalid != 0 || str_field(result, 'id') != link.room
+		|| str_field(result, 'product') != link.source.product || field(result, 'entries') !is []json2.Any {
+		return error('Vroom link page mismatch')
+	}
+	entries := field(result, 'entries').as_array()
+	through := contracts.link_page(link.cursor, since, entries.len, link.initial)
+	if through < 0 { return error('Unavailable Vroom link revision') }
+	for i, entry in entries {
+		revision, outside := schema_integer(field(entry.as_map(), 'revision'))
+		if outside != 0 || !contracts.link_revision(link.cursor, i, revision) {
+			return error('Noncontiguous Vroom link page')
+		}
+	}
+	return through
+}
+
 fn (mut link RoomLink) poll(now_ms i64) ![]chord.LinkEffect {
-	if !link.bound || link.outstanding || now_ms < link.next_poll { return [] }
+	next := contracts.link_poll(link.bound, link.outstanding, now_ms, link.next_poll)
+	if next == 0 { return [] }
+	if next < 0 { return error('Invalid Vroom link poll clock') }
 	result := link.source.host.call(link.source.root, Operation{
 		action:  'vroom.link'
 		request: {
@@ -124,19 +148,11 @@ fn (mut link RoomLink) poll(now_ms i64) ![]chord.LinkEffect {
 			'since':   link.cursor
 		}
 	})!.as_map()
-	if str_field(result, 'id') != link.room || str_field(result, 'product') != link.source.product
-		|| field(result, 'since').int() != link.cursor || field(result, 'entries') !is []json2.Any {
-		return error('Vroom link page mismatch')
-	}
-	entries := field(result, 'entries').as_array()
-	if !link.initial && entries.len == 0 {
-		link.next_poll = now_ms + 1000
+	through := link.page_end(result)!
+	if through == 0 {
+		link.next_poll = next
 		return []
 	}
-	if !contracts.link_page(link.cursor, entries.len, link.initial) {
-		return error('Unavailable Vroom link revision')
-	}
-	through := link.cursor + entries.len
 	mut page := result.clone()
 	page['revision'] = through
 	emitted := link.channel.send(watch_frame(link.hold, link.initial, page, link.compression)!)!

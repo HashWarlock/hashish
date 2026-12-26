@@ -188,6 +188,16 @@ enum Operation {
 // every previous worker. A crash consumes one approved attempt.
 fn checkpoint(root string, product string, actor string, id string, task_id string, operation Operation,
 	lease string, result map[string]json2.Any, retryable bool, clock_ms i64, hooks GenerationHooks) !json2.Any {
+	clock := fn [clock_ms] () i64 {
+		if clock_ms != 0 { return clock_ms }
+		return time.now().unix_milli()
+	}
+	return checkpoint_at(root, product, actor, id, task_id, operation, lease, result, retryable,
+		clock, hooks)!
+}
+
+fn checkpoint_at(root string, product string, actor string, id string, task_id string, operation Operation,
+	lease string, result map[string]json2.Any, retryable bool, clock fn () i64, hooks GenerationHooks) !json2.Any {
 	validate_scope(product)!
 	validate_actor(actor)!
 	validate_id(id)!
@@ -202,9 +212,9 @@ fn checkpoint(root string, product string, actor string, id string, task_id stri
 		mut task := stored_task(snapshot, task_id)!
 		owner := str_field(task, 'actor') == actor
 		status := str_field(task, 'status')
-		attempt := field(task, 'attempt').int()
-		now := if clock_ms == 0 { time.now().unix_milli() } else { clock_ms }
-		expired := now >= field(task, 'leaseUntil').i64()
+		attempt := number(field(task, 'attempt'))!
+		now := clock()
+		mut guarded_until := i64(0)
 		mut action := operation.str()
 		mut wake := ''
 		if operation == .decline {
@@ -239,7 +249,8 @@ fn checkpoint(root string, product string, actor string, id string, task_id stri
 					start_attempt(mut task, attempt, now)!
 					task['status'] = 'running'
 					task['lease'] = rand.uuid_v4()
-					task['leaseUntil'] = now + contracts.durable_lease(str_field(task, 'kind') == 'generation')
+					guarded_until = lease_deadline(now, str_field(task, 'kind') == 'generation')!
+					task['leaseUntil'] = guarded_until
 				}
 				2 {
 					if wake in ['expired', 'declined'] {
@@ -257,10 +268,7 @@ fn checkpoint(root string, product string, actor string, id string, task_id stri
 				else { return error('Vroom task unavailable') }
 			}
 		} else {
-			matches := lease != '' && lease == str_field(task, 'lease')
-			if !contracts.durable_settle(owner, status == 'running', matches, !expired) {
-				return error('Vroom task lease lost')
-			}
+			guarded_until = check_task_lease(task, actor, lease, now)!
 			if operation in [.provider_error, .interrupt, .overflow] {
 				if str_field(task, 'kind') != 'generation' {
 					return error('Wrong failure type for Vroom task')
@@ -355,7 +363,16 @@ fn checkpoint(root string, product string, actor string, id string, task_id stri
 		update_queue(root, product, mut summary, task)!
 		// Retry a raced meter update against the same snapshot as the task.
 		if meter != '' { put_usage(snapshot, meter, str_field(task, 'provider'), result, mut put)! }
-		committed := commit_entry(root, product, digest(entry), snapshot.revision, mut summary, mut entry, mut put) or {
+		// The revision check protects lease identity. Time can still pass
+		// waiting for the writer. Check the original deadline even when
+		// this update would clear or extend it.
+		guard := fn [guarded_until, clock] () ! {
+			if guarded_until != 0 && contracts.lease_window(guarded_until, clock()) != 1 {
+				return error('Vroom task lease lost')
+			}
+		}
+		committed := commit_entry_checked(root, product, digest(entry), snapshot.revision,
+			mut summary, mut entry, mut put, guard) or {
 			if err.msg() == 'Revision conflict' { continue }
 			return err
 		}

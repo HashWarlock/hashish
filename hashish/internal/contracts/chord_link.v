@@ -35,27 +35,65 @@ pub fn link_carrier(keys int, name int, value int, printable bool) bool
 
 // A single remote reader has exactly one outstanding page. A release
 // applies to that same binding, including when a page is awaiting its ack.
-pub fn link_command(tag string, fields int, bound bool, outstanding bool, same bool) int
+pub fn link_command(tag string, fields int, bound bool, outstanding bool, same bool,
+	cursor int, offered int) (action int, acknowledged int)
 	ensures
-		result >= 0 && result <= 3
-		(result == 1) == (tag == 'H' && fields == 7 && !bound && !outstanding)
-		(result == 2) == (tag == 'a' && fields == 1 && bound && outstanding)
-		(result == 3) == (tag == 'R' && fields == 2 && bound && same)
+		action >= 0 && action <= 3
+		(action == 1) == (tag == 'H' && fields == 7 && !bound && !outstanding)
+		(action == 2) == (tag == 'a' && fields == 1 && bound && outstanding && cursor >= 0
+			&& offered > 0 && offered >= cursor && offered - cursor <= 16)
+		(action == 3) == (tag == 'R' && fields == 2 && bound && same)
+		(action == 2 && acknowledged == offered) || (action != 2 && acknowledged == cursor)
+		acknowledged >= cursor
 {
-	if tag == 'H' && fields == 7 && !bound && !outstanding { return 1 }
-	if tag == 'a' && fields == 1 && bound && outstanding { return 2 }
-	if tag == 'R' && fields == 2 && bound && same { return 3 }
-	return 0
+	if tag == 'H' && fields == 7 && !bound && !outstanding { return 1, cursor }
+	if tag == 'R' && fields == 2 && bound && same { return 3, cursor }
+	if tag == 'a' && fields == 1 && bound && outstanding && cursor >= 0
+		&& offered > 0 && offered >= cursor && offered - cursor <= 16 {
+		return 2, offered
+	}
+	return 0, cursor
 }
 
-pub fn link_page(since int, count int, initial bool) bool
+// The owner may read a page only with a free window. Return the next
+// empty-poll deadline, 0 to wait, or -1 for an unrepresentable deadline.
+pub fn link_poll(bound bool, outstanding bool, now i64, due i64) i64
 	ensures
-		result == (since >= 0 && count >= 0 && count <= 16 && since <= 2147483647 - count
-			&& (count > 0 || (initial && since > 0)))
+		(result == 0) == (!bound || outstanding || now < due)
+		(result == -1) == (bound && !outstanding && now >= due && (due < 0 || now > 9223372036854774807))
+		result == 0 || result == -1 || (result > now && result == now + 1000 && now >= 0)
 {
-	if since < 0 || count < 0 || count > 16 { return false }
-	if count == 0 { return initial && since > 0 && since <= 2147483647 }
-	return since <= 2147483647 - count
+	if !bound || outstanding || now < due { return 0 }
+	if due < 0 || now > max_i64 - 1000 { return -1 }
+	return now + 1000
+}
+
+// -1 rejects a mismatched or unrepresentable page. 0 waits for changes.
+// A positive revision is an offer only, including an empty first snapshot.
+pub fn link_page(since int, source i64, count int, initial bool) int
+	ensures
+		result >= -1 && result <= 2147483647
+		(result >= 0) == (since >= 0 && source == since && count >= 0 && count <= 16
+			&& since <= 2147483647 - count && (count > 0 || !initial || since > 0))
+		(result == 0) == (result >= 0 && count == 0 && !initial)
+		result <= 0 || (result == since + count && result >= since && result - since <= 16)
+{
+	if since < 0 || source != since || count < 0 || count > 16 || since > 2147483647 - count { return -1 }
+	if count == 0 {
+		if !initial { return 0 }
+		if since == 0 { return -1 }
+	}
+	return since + count
+}
+
+pub fn link_revision(since int, index int, revision i64) bool
+	ensures
+		result == (since >= 0 && index >= 0 && index < 16 && since <= 2147483646 - index
+			&& revision == since + index + 1)
+		!result || (revision > since && revision <= 2147483647)
+{
+	if since < 0 || index < 0 || index >= 16 || since > 2147483646 - index { return false }
+	return revision == since + index + 1
 }
 
 // The threshold applies to the UTF-8 byte length at the origin. A peer

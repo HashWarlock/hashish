@@ -1,5 +1,7 @@
 module chord
 
+import hashish.internal.contracts
+
 // Port of packages/chord/src/link/ipc.ts. See docs/vroom/PI-LICENSE.
 // Calls and callbacks run serially on the port owner's event loop.
 
@@ -60,7 +62,7 @@ fn (mut link IpcLink) end_ipc() {
 
 pub fn (mut link IpcLink) send(data []u8) {
 	mut port := link.port or { return }
-	if data.len > max_link_bytes {
+	if contracts.link_send(false, false, 0, 0, data.len) != 3 {
 		link.close()
 		return
 	}

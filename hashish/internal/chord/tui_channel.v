@@ -4,6 +4,7 @@ module chord
 // Calls are serialized on the owner's loop. The transport takes only inert
 // SandboxMessages. It is responsible for authorizing each requested action.
 import encoding.utf8
+import hashish.internal.contracts
 
 pub struct BridgeStart {
 pub:
@@ -186,16 +187,14 @@ mut:
 }
 
 pub fn (mut link RelayLink) send(data []u8) {
-	if link.closing || link.is_closed() { return }
-	if data.len > max_link_bytes {
+	action := contracts.link_send(link.closing || link.is_closed(), link.connecting,
+		link.pending.len, link.pending_bytes, data.len)
+	if action == 0 { return }
+	if action == 1 {
 		link.close()
 		return
 	}
-	if link.connecting {
-		if !link_can_enqueue(link.pending.len, link.pending_bytes, data.len) {
-			link.close()
-			return
-		}
+	if action == 2 {
 		link.pending << data[..data.len].clone()
 		link.pending_bytes += data.len
 		return

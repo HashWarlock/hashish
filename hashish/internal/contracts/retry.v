@@ -24,6 +24,31 @@ pub fn retry_http(status int, provider_limit bool) bool
 		|| status == 520 || status == 524 || status == 525
 }
 
+// 0 rejects conflicting evidence, 1 is terminal, 2 permits a transient
+// retry, 3 records an interruption, 4 requires separate overflow review.
+pub fn model_failure(status int, limited bool, interrupted bool, overflow bool) int
+	ensures
+		result >= 0 && result <= 4
+		(result == 1 || result == 2) == (!overflow && !interrupted)
+		(result == 2) == (!overflow && !interrupted && !limited && (status == 429 || status == 500
+			|| status == 502 || status == 503 || status == 504 || status == 520 || status == 524 || status == 525))
+		(result == 3) == (interrupted && !overflow && !limited && status == 0)
+		(result == 4) == (overflow && !interrupted && limited && (status == 400 || status == 413
+			|| status == 429 || status == 500 || status == 502 || status == 503 || status == 504
+			|| status == 520 || status == 524 || status == 525))
+{
+	if interrupted {
+		if overflow || limited || status != 0 { return 0 }
+		return 3
+	}
+	if overflow {
+		if limited && (status == 400 || status == 413 || retry_http(status, false)) { return 4 }
+		return 0
+	}
+	if retry_http(status, limited) { return 2 }
+	return 1
+}
+
 pub fn retry_allowed(enabled bool, transient bool, attempt int, limit int) bool
 	ensures
 		result == (enabled && transient && attempt >= 1 && attempt <= limit && limit <= 8)

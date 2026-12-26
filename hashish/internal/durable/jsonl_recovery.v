@@ -32,10 +32,6 @@ fn (p RecoveryPoint) key(filename string) string {
 	return filename + ':' + p.seq.str() + ':' + p.ordinal.str()
 }
 
-fn (p RecoveryPoint) before(other RecoveryPoint) bool {
-	return p.seq < other.seq || (p.seq == other.seq && p.ordinal < other.ordinal)
-}
-
 struct RecoveryBatch {
 	seq    i64
 	writes []json2.Any
@@ -172,13 +168,13 @@ fn (mut r RecoveryIndex) find_bases() {
 			op := raw.as_map()
 			if str_field(op, 'type') !in ['document.create', 'document.change'] { continue }
 			filename := recovery_file(op)
-			if !r.current_only[filename] { continue }
 			point := RecoveryPoint{ seq: batch.seq, ordinal: recovery_num(op, 'ordinal') }
 			index := r.positions[point.key(filename)] or { continue }
 			payload := r.records[index].payload
-			if str_field(payload, 'type') == 'document' && recovery_file(payload) == filename
-				&& str_field(field(payload, 'content').as_map(), 'kind') == 'base'
-				&& (filename !in r.bases || r.bases[filename].before(point)) {
+			prior := r.bases[filename] or { RecoveryPoint{} }
+			if contracts.jsonl_new_base(r.current_only[filename], str_field(payload, 'type') == 'document',
+				recovery_file(payload) == filename, str_field(field(payload, 'content').as_map(), 'kind') == 'base',
+				prior.seq, prior.ordinal, point.seq, point.ordinal) {
 				r.bases[filename] = point
 			}
 		}
@@ -186,7 +182,8 @@ fn (mut r RecoveryIndex) find_bases() {
 }
 
 fn (r &RecoveryIndex) optional(filename string, point RecoveryPoint) bool {
-	older := filename in r.bases && point.before(r.bases[filename])
+	base := r.bases[filename] or { RecoveryPoint{} }
+	older := contracts.jsonl_follows(point.seq, point.ordinal, base.seq, base.ordinal, true)
 	return contracts.jsonl_reclaimed(filename.starts_with('task-'), r.terminal[filename],
 		r.current_only[filename], r.retired[filename], older)
 }
@@ -244,27 +241,24 @@ fn (mut r RecoveryIndex) resolve(op map[string]json2.Any, seq i64) !json2.Any {
 // Obsolete payloads form a prefix. Uncommitted payloads form a suffix.
 // Preserve retained records verbatim, including number and string spelling.
 fn (mut r RecoveryIndex) retained(filename string, bytes string) !string {
-	mut first := 0
+	mut first := -1
 	mut end := r.ends[filename]
 	mut tail := false
 	for index in r.by_file[filename] {
 		record := r.records[index]
-		action := contracts.jsonl_record_action(index in r.confirmed, tail, r.optional(filename, record.point))
+		action, lower, upper := contracts.jsonl_record_action(index in r.confirmed, tail,
+			r.optional(filename, record.point), first, end, record.start)
 		match action {
-			0 { return error('Committed Durable record after an unconfirmed tail') }
+			0 { return error('Invalid Durable sidecar retention order') }
 			1 {
-				if !tail { end = record.start }
 				r.unconfirmed++
 				tail = true
 			}
-			2 {
-				r.reclaimed++
-				first = -1
-			}
-			else {
-				if first < 0 { first = record.start }
-			}
+			2 { r.reclaimed++ }
+			else {}
 		}
+		first = lower
+		end = upper
 	}
 	if first < 0 { return '' }
 	return bytes[first..end]
