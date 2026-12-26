@@ -8,6 +8,8 @@ The [Vroom document API](vroom/documents.md) adds versioned declarations, pinned
 
 The [live state API](vroom/registries.md) combines contributions, publishes changes to observers and drops obsolete results on withdrawal. Its values live in the process. Save decisions that must survive restart in Vroom documents.
 
+[Resume a Billing check](vroom/jobs.md) after a restart. A second host reads the saved result and runs only the final handler.
+
 ## Storage behavior
 
 | Call | Result |

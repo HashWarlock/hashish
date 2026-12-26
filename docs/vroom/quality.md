@@ -147,6 +147,12 @@ The [pinned comparison](../../scripts/vroom-registries-conformance.mjs) runs Pi'
 
 Run `HASHISH_MEMORY_BENCH=1 .tools/v/v -cc gcc hashish/internal/chord/live_registry_test.v`. The timer covers a two-source commit, one owner withdrawal, two observed derived values, detachment and an unobserved write. It excludes setup and the final on-demand read. Native CI checks delivery counts and recomputes nearest-rank p50, p95 and p99 from 100 nanosecond samples after ten warmups. These are in-process costs. See the [handoff example](registries.md).
 
+## Registered job recovery
+
+The [pinned comparison](../../scripts/vroom-jobs-conformance.mjs) records Pi job phases and outcomes using its transaction and SQLite implementations. The [V tests](../../hashish/internal/durable/job_host_test.v) also check two competing claimants, interrupted commits, stale handlers, independent waits and deterministic backoff.
+
+Run `HASHISH_MEMORY_BENCH=1 .tools/v/v -cc gcc hashish/internal/durable/job_host_test.v`. Each [job](jobs.md) uses a fresh object. Timing starts after opening the first host. It includes start, reservation, one progress update, saved result, close, reopen, final retirement, result lookup and close. Native CI checks five commits and reports 100 raw nanosecond samples after ten warmups with nearest-rank p50, p95 and p99. The handler makes no network calls.
+
 ## Document transactions
 
 The [pinned comparison](../../scripts/vroom-documents-conformance.mjs) runs Pi’s actual document slots, transaction queue, admission fence and SQLite engine. It checks versioned definitions, the old and new values around cancellation, and eviction at the ten-minute boundary. The [V tests](../../hashish/internal/durable/document_host_test.v) also exercise failed validation, blocked SQLite writers, a failed final guard, stale versions, a concurrent cold load, retirement and mixed storage. The [decision models](../../test/verification/document_steps.v) cover two-document publication and stale cleanup.

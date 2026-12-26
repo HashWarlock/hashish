@@ -33,9 +33,13 @@ fn doc_json(text string) !json2.Any {
 // These two FNV lanes identify Pi schemas. The local declaration also
 // binds the canonical schema's SHA-256 digest, independent of this label.
 fn doc_fingerprint(normal string) string {
+	return chord_hash64('{"normalFormVersion":2,"value":' + normal + '}')
+}
+
+fn chord_hash64(text string) string {
 	mut low := u32(0x811c9dc5)
 	mut high := u32(0xcbf29ce4)
-	for b in '{"normalFormVersion":2,"value":' + normal + '}' {
+	for b in text {
 		low = (low ^ u32(b)) * u32(0x01000193)
 		high = (high ^ u32(b)) * u32(0x01000197)
 	}

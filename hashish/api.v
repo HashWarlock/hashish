@@ -71,6 +71,51 @@ pub fn new_vroom_state() VroomState {
 	return VroomState(chord.new_live_state())
 }
 
+// One trusted job declaration for an already authorized Vroom object.
+pub type VroomJob = durable.JobHost
+
+pub type VroomInvocation = durable.JobInvocation
+
+pub fn open_vroom_job(root string, object_id string, declaration string) !VroomJob {
+	return VroomJob(durable.open_job(root, object_id, declaration)!)
+}
+
+@[noinit]
+pub struct VroomWorker {
+	job    VroomJob
+	run    fn (VroomInvocation) !string @[required]
+	finish fn (json2.Any) ! @[required]
+}
+
+pub fn (job VroomJob) bind(run fn (VroomInvocation) !string, finish fn (json2.Any) !) VroomWorker {
+	return VroomWorker{job, run, finish}
+}
+
+// Advance one ready phase. The caller controls scheduling and shutdown.
+// Callbacks run outside the host mutex and database write transaction.
+pub fn (worker VroomWorker) step() !bool {
+	claimed := worker.job.claim()!
+	if claimed.len == 0 { return false }
+	work := claimed[0]
+	if work.phase == 'finishing' {
+		worker.finish(work.outcome) or {
+			work.retry_finish()!
+			return true
+		}
+		work.finish()!
+	} else {
+		result := worker.run(VroomInvocation(work)) or {
+			work.fail()!
+			return true
+		}
+		work.succeed(result) or {
+			if err.msg() != durable.job_invalid { return err }
+			work.fail()!
+		}
+	}
+	return true
+}
+
 // Product catalog and local graph.
 pub type Index = storage.Index
 

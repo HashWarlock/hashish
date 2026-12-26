@@ -1,0 +1,272 @@
+{
+  "revision": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "definition": {
+    "name": "release.check",
+    "version": 1,
+    "args": {
+      "additionalProperties": false,
+      "properties": {
+        "service": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "service"
+      ],
+      "type": "object"
+    },
+    "result": {
+      "type": "string"
+    },
+    "state": {
+      "name": "progress",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "n": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "n"
+        ],
+        "additionalProperties": false
+      },
+      "version": 1,
+      "initial": {
+        "n": 0
+      },
+      "persist": true
+    },
+    "concurrency": 1,
+    "persist": {
+      "resume": "rerun"
+    }
+  },
+  "phases": [
+    {
+      "id": "run",
+      "version": 1,
+      "key": "review",
+      "args": {
+        "service": "billing"
+      },
+      "state": {
+        "n": 0
+      },
+      "phase": "running"
+    },
+    {
+      "id": "run",
+      "version": 1,
+      "key": "review",
+      "args": {
+        "service": "billing"
+      },
+      "state": {
+        "n": 0
+      },
+      "phase": "running"
+    },
+    {
+      "id": "run",
+      "version": 1,
+      "key": "review",
+      "args": {
+        "service": "billing"
+      },
+      "state": {
+        "n": 0
+      },
+      "phase": "running"
+    },
+    {
+      "id": "run",
+      "version": 1,
+      "key": "review",
+      "args": {
+        "service": "billing"
+      },
+      "state": {
+        "n": 0
+      },
+      "phase": "finishing"
+    },
+    {
+      "id": "run",
+      "version": 1,
+      "phase": "blocked",
+      "reason": "finish_failed"
+    },
+    {
+      "id": "run",
+      "version": 1,
+      "phase": "blocked",
+      "reason": "version"
+    }
+  ],
+  "stages": [
+    [
+      {
+        "id": "run",
+        "version": 1,
+        "key": "review",
+        "args": {
+          "service": "billing"
+        },
+        "state": {
+          "n": 0
+        },
+        "phase": "running"
+      }
+    ],
+    [
+      {
+        "id": "run",
+        "version": 1,
+        "key": "review",
+        "args": {
+          "service": "billing"
+        },
+        "state": {
+          "n": 0
+        },
+        "phase": "running"
+      }
+    ],
+    [
+      {
+        "id": "run",
+        "version": 1,
+        "key": "review",
+        "args": {
+          "service": "billing"
+        },
+        "state": {
+          "n": 0
+        },
+        "phase": "finishing"
+      }
+    ],
+    [
+      {
+        "id": "run",
+        "version": 1,
+        "key": "review",
+        "args": {
+          "service": "billing"
+        },
+        "state": {
+          "n": 0
+        },
+        "phase": "finishing"
+      }
+    ],
+    []
+  ],
+  "stored": {
+    "version": 1,
+    "fingerprint": "203e9ed8e057010b",
+    "args": {
+      "service": "billing"
+    },
+    "key": "review",
+    "phase": "running",
+    "restarts": 0,
+    "finishFailures": 0
+  },
+  "done": {
+    "id": "run",
+    "args": {
+      "service": "billing"
+    },
+    "state": {
+      "n": 0
+    },
+    "kind": "done",
+    "result": "passed"
+  },
+  "aborted": {
+    "id": "run",
+    "args": {
+      "service": "billing"
+    },
+    "state": {
+      "n": 0
+    },
+    "kind": "failed",
+    "error": {
+      "kind": "aborted",
+      "reason": "abort"
+    }
+  },
+  "restart": {
+    "id": "run",
+    "args": {
+      "service": "billing"
+    },
+    "state": {
+      "n": 0
+    },
+    "kind": "failed",
+    "error": {
+      "kind": "aborted",
+      "reason": "restart"
+    }
+  },
+  "restarts": [
+    {
+      "phase": "pending",
+      "restarts": 1
+    },
+    {
+      "phase": "pending",
+      "restarts": 2
+    },
+    {
+      "phase": "pending",
+      "restarts": 3
+    },
+    {
+      "phase": "pending",
+      "restarts": 4
+    },
+    {
+      "phase": "finishing",
+      "restarts": 5
+    }
+  ],
+  "limit": {
+    "id": "run",
+    "args": {
+      "service": "billing"
+    },
+    "state": {
+      "n": 0
+    },
+    "kind": "failed",
+    "error": {
+      "kind": "restart_limit",
+      "restarts": 5
+    }
+  },
+  "mismatch": [
+    {
+      "id": "run",
+      "version": 1,
+      "phase": "blocked",
+      "reason": "version"
+    }
+  ],
+  "retired": [],
+  "reports": [
+    "job_interrupted",
+    "job_dropped"
+  ],
+  "delays": [
+    1000,
+    2000,
+    4000,
+    8000
+  ]
+}
