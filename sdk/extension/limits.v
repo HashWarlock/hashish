@@ -2,17 +2,6 @@ module extension
 
 import encoding.utf8
 
-// model_limit_candidate identifies the statuses on which a limit signal
-// can matter. Standalone workers need no harness imports. Only the host
-// decides whether an attempt can be scheduled.
-pub fn model_limit_candidate(status int) bool {
-	return status in [400, 413] || retry_status(status)
-}
-
-fn retry_status(status int) bool {
-	return status in [429, 500, 502, 503, 504, 520, 524, 525]
-}
-
 // model_http_response handles a complete HTTP error, before any preview.
 // Only a limit can override the status, never a suggestion to retry.
 pub fn model_http_response(status int, body string) IError {

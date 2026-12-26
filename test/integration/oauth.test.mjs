@@ -16,7 +16,10 @@ import { exerciseMap } from './map.mjs';
 
 const run = promisify(execFile);
 const cli = resolve('bin/hashish');
-const suiteSeconds = 480;
+// The browser run also compiles the worker fixtures, drives mobile and
+// desktop sessions, and exercises process recovery before revoking access.
+// Keep the per-request and individual worker deadlines independent.
+const suiteSeconds = process.env.HASHISH_VROOM_BROWSER === '1' ? 720 : 480;
 const read = name => JSON.parse(readFileSync(name, 'utf8'));
 const secrets = /fixture-token|fixture-device|fixture-subject/;
 

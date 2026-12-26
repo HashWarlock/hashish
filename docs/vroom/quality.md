@@ -532,6 +532,16 @@ HASHISH_OVERFLOW_BENCH=1 .tools/v/v -cc gcc hashish/internal/durable/overflow_be
 
 The timer starts at confirmation after an overflow with four earlier messages and one question. Each run uses a fixed local summary of three messages, ten warmups and 100 measured pairs. Resume includes authorization callbacks, rebuilding the packet and committing the note and task together. Replay retrieves the receipt. The test checks the task identity, unchanged attempt, one recorded question and usage. It excludes network latency, interactive review and the final answer. The `Vroom overflow recovery batch` marker carries raw nanoseconds and nearest-rank percentiles.
 
+## Stream errors without an HTTP failure
+
+The [pinned classifier](../../scripts/vroom-stream-errors-conformance.mjs) supplies 223 messages that exercise all 71 transient patterns in Pi’s `isRetryableAssistantError`. The [V worker](../../sdk/extension/stream_errors.v) matched 95 retry candidates and 128 refusals. Each positive case also has a billing veto. Extra controls distinguish status numbers from identifiers and cover whitespace, non-ASCII separators and plan codes.
+
+Run `node scripts/vroom-stream-errors-conformance.mjs /path/to/pi --check` to reproduce the oracle. Run `node test/integration/provider-errors.mjs` to send the same inputs in HTTP 200 event streams. Sixteen additional cases check typed errors, mixed replies, duplicate keys, context limits, missing terminators and chunk boundaries. The test checks the entire reply and stderr for every worker.
+
+On shared Linux x64 with V 0.5.3 and GCC, the 223 [timed cases](stream-errors-ns.json) took **16.22 ms at the median, 27.86 ms at p95 and 36.95 ms at p99**. Each sample includes a new worker process, a loopback request and process exit. Compilation, the extra controls, scheduling and live inference are excluded. Percentiles use nearest rank.
+
+`bash scripts/verify.sh --recovery` proves [six SDK decisions](../../sdk/extension/retry_decisions.v) and [two worker decisions](../../examples/extensions/local-model/stream_decisions.v). The rules cover failure flags, status codes, input limits, veto precedence, code boundaries, optional separators, error admission and final stream outcomes. The [SDK tests](../../sdk/extension/stream_errors_test.v) also enumerate 4,816 status and flag combinations, of which 219 can produce a frame. Protocol decoding and phrase matching use differential and integration tests.
+
 ## Scheduled model retries
 
 The [pinned comparison](../../scripts/vroom-retry-conformance.mjs) executes Pi’s Durable request, interruption and retry phases with a simulated clock. It covers every HTTP status from 400 through 599 and 52 timing cases. Of those, 32 schedule another attempt and 20 finish. Run `node scripts/vroom-retry-conformance.mjs /path/to/pi --check` with Node 24. The [V tests](../../hashish/internal/durable/retry_test.v) compare the classifier, timestamps, terminal reasons and next attempt against the [fixture](../../hashish/internal/durable/testdata/pi-retry.json). The comparison also passes the status and a synthetic JSON diagnostic to the pinned Durable classifier with automatic compaction disabled.

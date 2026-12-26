@@ -87,22 +87,17 @@ struct FailureReply {
 }
 
 fn failure_frame(name string, failure ModelFailure) !string {
-	mut fields := map[string]json2.Any{}
-	if failure.interrupted && failure.status == 0 && !failure.provider_limit && !failure.context_overflow {
-		fields['interrupted'] = true
-	} else if !failure.interrupted && failure.status >= 400 && failure.status <= 599 {
-		fields['httpStatus'] = failure.status
-		if failure.context_overflow {
-			if failure.provider_limit || !model_limit_candidate(failure.status) {
-				return error('Invalid context overflow')
-			}
-			fields['contextOverflow'] = true
-		} else if failure.provider_limit {
-			if !retry_status(failure.status) { return error('Invalid provider limit') }
-			fields['providerLimit'] = true
-		}
-	} else {
+	if !worker_failure_valid(failure.status, failure.interrupted, failure.provider_limit,
+		failure.context_overflow) {
 		return error('Invalid model failure')
+	}
+	mut fields := map[string]json2.Any{}
+	if failure.interrupted {
+		fields['interrupted'] = true
+	} else {
+		fields['httpStatus'] = failure.status
+		if failure.context_overflow { fields['contextOverflow'] = true }
+		if failure.provider_limit { fields['providerLimit'] = true }
 	}
 	return json2.encode(FailureReply{name: name, failure: fields})
 }

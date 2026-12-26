@@ -1,0 +1,76 @@
+module extension
+
+// Standalone workers cannot import the harness. Prove the local gates on
+// the same bodies they use before emitting a redacted interruption.
+fn retry_status(status int) bool
+	ensures
+		result == (status == 429 || status == 500 || status == 502 || status == 503
+			|| status == 504 || status == 520 || status == 524 || status == 525)
+{
+	return status == 429 || status == 500 || (status >= 502 && status <= 504)
+		|| status == 520 || status == 524 || status == 525
+}
+
+// model_limit_candidate identifies the statuses on which a limit signal
+// can matter. Only the host decides whether an attempt can be scheduled.
+pub fn model_limit_candidate(status int) bool
+	ensures
+		result == (status == 400 || status == 413 || status == 429 || status == 500
+			|| status == 502 || status == 503 || status == 504 || status == 520
+			|| status == 524 || status == 525)
+{
+	return status == 400 || status == 413 || retry_status(status)
+}
+
+// The wire carries one status with at most one veto, or one interruption.
+// Context overflow is distinct from a provider limit at this boundary.
+fn worker_failure_valid(status int, interrupted bool, limited bool, overflow bool) bool
+	ensures
+		result == ((interrupted && status == 0 && !limited && !overflow)
+			|| (!interrupted && status >= 400 && status <= 599 && !limited && !overflow)
+			|| (!interrupted && limited && !overflow && (status == 429 || status == 500
+				|| status == 502 || status == 503 || status == 504 || status == 520 || status == 524 || status == 525))
+			|| (!interrupted && !limited && overflow && (status == 400 || status == 413 || status == 429
+				|| status == 500 || status == 502 || status == 503 || status == 504 || status == 520
+				|| status == 524 || status == 525)))
+		!result || (!limited || !overflow)
+		!result || !interrupted || (status == 0 && !limited && !overflow)
+{
+	if interrupted { return status == 0 && !limited && !overflow }
+	if limited { return !overflow && retry_status(status) }
+	if overflow { return model_limit_candidate(status) }
+	return status >= 400 && status <= 599
+}
+
+fn stream_retry_allowed(size int, valid bool, limited bool, overflow bool, transient bool) bool
+	ensures
+		result == (size > 0 && size <= 65536 && valid && !limited && !overflow && transient)
+		!result || (!limited && !overflow)
+{
+	if !valid || size < 1 || size > 65536 || limited || overflow { return false }
+	return transient
+}
+
+// The caller supplies the adjacent byte or -1 at an edge. Numeric HTTP
+// statuses allow an underscore next to the code. Socket errors do not.
+fn stream_code_edge(adjacent int, socket bool) bool
+	ensures
+		result == (adjacent >= -1 && adjacent <= 255 && !(adjacent >= 48 && adjacent <= 57)
+			&& !(adjacent >= 65 && adjacent <= 90) && !(adjacent >= 97 && adjacent <= 122)
+			&& (!socket || adjacent != 95))
+{
+	if adjacent < -1 || adjacent > 255 || (adjacent >= 48 && adjacent <= 57)
+		|| (adjacent >= 65 && adjacent <= 90) || (adjacent >= 97 && adjacent <= 122) { return false }
+	return !socket || adjacent != 95
+}
+
+// Pi uses one optional ECMAScript dot without the unicode flag. It cannot
+// span an astral character or one of the four line terminators.
+fn stream_separator(code int) bool
+	ensures
+		result == (code >= 0 && code <= 65535 && code != 10 && code != 13 && code != 8232
+			&& code != 8233 && (code < 55296 || code > 57343))
+{
+	if code < 0 || code > 65535 || (code >= 55296 && code <= 57343) { return false }
+	return code != 10 && code != 13 && code != 8232 && code != 8233
+}

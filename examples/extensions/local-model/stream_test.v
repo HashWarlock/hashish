@@ -84,6 +84,37 @@ fn test_receive_fragments_split_inside_utf8_crlf_and_json() ! {
 
 fn discard(_ string, _ string, _ string) ! {}
 
+fn test_terminal_stream_error_cannot_publish_text_or_override_a_finished_answer() ! {
+	marker := 'event: error\r\n'
+	body := 'data: {"error":{"message":"private-fixture Server error"}}\r\n\r\n'
+	for prefix in ['', first_event] {
+		mut updates := &Updates{}
+		mut stream := CompletionStream{
+			forward: fn [mut updates] (_ string, _ string, fragment string) ! { updates.items << fragment }
+		}
+		stream.wire(stream_head.bytes(), u64(stream_head.len))!
+		for ch in prefix + marker + body + end_event {
+			stream.body([ch], 200)!
+		}
+		assert stream.failure != none
+		assert updates.items == if prefix == '' { []string{} } else { ['First 🌅'] }
+		assert stream.content == if prefix == '' { '' } else { 'First 🌅' }
+		if _ := stream.finish() {
+			assert false
+		} else {
+			assert err.msg() == 'Model request failed'
+		}
+	}
+	for source in [marker + first_event, marker + '\n', marker + marker + body,
+		first_event + stop_event + body, first_event + stop_event + usage_event + body,
+		body + first_event, body + body, body + end_event + end_event] {
+		if _ := read_stream(stream_head, 200, source) { assert false }
+	}
+	// The same diagnostic inside a valid answer stays ordinary assistant text.
+	ordinary := complete_stream.replace('First 🌅', 'Network error')
+	assert read_stream(stream_head, 200, ordinary)!.text == 'Network error second.'
+}
+
 fn read_stream(head string, status int, raw string) !Answer {
 	mut stream := CompletionStream{forward: discard}
 	stream.wire((head + raw).bytes(), u64(head.len + raw.len))!

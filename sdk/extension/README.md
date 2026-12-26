@@ -33,13 +33,15 @@ Implement `fn cancel(request_id string) !`. The host sends only the original UUI
 
 ## Reporting model failures
 
-An approved `ext.model-*` tool can return `extension.model_http_error(status)` after observing HTTP 400 through 599, or `extension.model_interrupted()` after a transport interruption. Never infer either result from provider text. Use an ordinary error for malformed data, unsupported content, redirects or failed validation.
+An approved `ext.model-*` tool can return `extension.model_http_error(status)` after observing HTTP 400 through 599, or `extension.model_interrupted()` after a transport interruption. Only report an HTTP status that the worker actually observed. Use an ordinary error for malformed data, unsupported content, redirects or failed validation.
 
 Call `extension.model_limit_candidate(status)` to decide whether to collect a complete error body. For supported UTF-8 media, use `extension.model_http_response(status, body)` after checking the framing, declared format and 65,536-byte limit. Never pass an incomplete response.
 
 - HTTP 400 and 413 qualify for context checks alongside 429, 500, 502, 503, 504, 520, 524 and 525. A recognized diagnostic such as `context_length_exceeded` sets `contextOverflow`. A bare 413 stays a generic error. This differs from Pi because a proxy can reject a request for unrelated size limits.
 - Billing, quota and subscription limits take priority. They set `providerLimit` on the eight otherwise retryable statuses. HTTP 400 and 413 remain status-only in this case. Throttling messages containing “rate limit” or “too many requests” also suppress overflow detection.
 - Each signal prevents a normal HTTP retry. Only a verified overflow can inform a separate context review. Neither flag grants permission to publish a summary or send another request. A retry suggestion cannot promote a permanent status.
+
+For a terminal provider error inside a successful HTTP stream, use `extension.model_stream_error(diagnostic)`. Validate the error envelope first. Only release the result after checking the complete response, including the final chunk or content length. The [V classifier](stream_errors.v) accepts up to 65,536 bytes of valid UTF-8. Quota, billing and context limits veto a retry. Recognized transient errors produce the existing interruption frame. Other errors fail locally. Never pass assistant output, user text, raw exceptions or an unfinished event to this helper.
 
 See the [local adapter](../../examples/extensions/local-model/provider.v) and the [Pi license](../../docs/vroom/PI-LICENSE).
 

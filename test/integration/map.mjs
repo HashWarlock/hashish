@@ -51,7 +51,8 @@ export async function exerciseMap(t, cli, home, session, user, secrets) {
   async function start(env, directory = root) {
     // Both sessions span all room, model, terminal and revocation cases.
     // Leave time for cleanup before the outer sign-in deadline.
-    const child = spawn(cli, [env === first ? 'vroom' : 'map', '--root', directory], { env, timeout: 360000 });
+    const lifetime = process.env.HASHISH_VROOM_BROWSER === '1' ? 540000 : 360000;
+    const child = spawn(cli, [env === first ? 'vroom' : 'map', '--root', directory], { env, timeout: lifetime });
     const finished = once(child, 'close');
     const close = () => { child.kill(); return finished; };
     cleanup.push(close);

@@ -9,6 +9,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 const oracle = JSON.parse(readFileSync('hashish/internal/durable/testdata/pi-retry.json','utf8'));
+const streamErrors = JSON.parse(readFileSync('sdk/extension/testdata/pi-stream-errors.json','utf8'));
+assert.equal(streamErrors.revision, oracle.revision);
 const cases = [
   ...oracle.limits.map(row=>({...row,signal:'providerLimit'})),
   ...oracle.overflow.map(row=>({...row,signal:'contextOverflow'}))
@@ -115,6 +117,47 @@ async function run(worker, name, wire, expected) {
   return elapsed;
 }
 
+// The adapter can send only one redacted interruption for a complete,
+// transient stream error. A permanent failure never becomes a retry.
+async function checkStreamErrors(worker) {
+  const sse = (text, length) => frame(text,200,'text/event-stream',length);
+  const event = detail => 'data: '+JSON.stringify({error:detail})+'\n\n';
+  const interrupted = {interrupted:true};
+  const ns = [];
+  for (const [index, row] of streamErrors.cases.entries()) {
+    const message = event({message:row.message});
+    ns.push(await run(worker,'stream diagnostic '+index,sse(message),row.retry ? interrupted : null));
+  }
+  const retry = event({message:'private-fixture network error'});
+  const typed = event({message:'private-fixture',type:'api_error'});
+  const marked = 'event: error\n'+retry;
+  const data = 'data: [DONE]\n\n';
+  const checks = [
+    ['marker and end',sse(marked+data),interrupted],
+    ['typed',sse(typed),interrupted],
+    ['plan code veto',sse(event({message:'overloaded',code:1308})),null],
+    ['billing veto',sse(event({message:'billing',type:'api_error'})),null],
+    ['context veto',sse(event({message:'prompt too long, network error'})),null],
+    ['no message',sse(event({type:'api_error'})),null],
+    ['unrecognized fields',sse(event({message:'timeout',retry:true})),null],
+    ['invalid type',sse(event({message:'timeout',type:500})),null],
+    ['duplicate',sse('data: {"error":{"message":"network error","mess\\u0061ge":"timeout"}}\n\n'),null],
+    ['mixed',sse('data: {"error":{"message":"network error"},"choices":[]}\n\n'),null],
+    ['second error',sse(retry+typed),null],
+    ['second end',sse(marked+data+data),null],
+    ['missing boundary',sse(retry.trimEnd()),null],
+    ['short terminal error',sse(marked,Buffer.byteLength(marked)+1),null],
+    ['unfinished chunk',head(200,'text/event-stream')+'Transfer-Encoding: chunked\r\n\r\n'+chunk(retry),null],
+    ['split chunk',head(200,'text/event-stream')+'Transfer-Encoding: chunked\r\n\r\n'
+      +chunk(marked.slice(0,19))+chunk(marked.slice(19))+'0\r\n\r\n',interrupted],
+  ];
+  for (const row of checks) await run(worker,...row);
+  const sorted = ns.toSorted((a,b)=>a-b);
+  const rank = p => sorted[Math.ceil(ns.length*p)-1];
+  console.log('Vroom stream diagnostics', JSON.stringify({framing:checks.length,samples:ns.length,
+    p50Ns:rank(.5),p95Ns:rank(.95),p99Ns:rank(.99),ns}));
+}
+
 server.listen(0,'127.0.0.1');
 await once(server,'listening');
 const dir = mkdtempSync(join(tmpdir(),'vroom-errors-'));
@@ -129,6 +172,7 @@ try {
       {timeout:180000,stdio:'inherit'});
     for (const row of framing) await run(worker,...row);
     for (const row of overflow) await run(worker,...row);
+    if (streaming) await checkStreamErrors(worker);
     const ns = [];
     for (const [index,{status,body,limited,signal}] of cases.entries()) {
       const expected = limited ? {httpStatus:status,[signal]:true} : {httpStatus:status};

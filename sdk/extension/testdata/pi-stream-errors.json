@@ -1,0 +1,898 @@
+{
+  "revision": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "expressions": 71,
+  "cases": [
+    {
+      "message": "overloaded",
+      "retry": true
+    },
+    {
+      "message": "server_busy",
+      "retry": true
+    },
+    {
+      "message": "servers are currently busy",
+      "retry": true
+    },
+    {
+      "message": "currently experiencing high demand",
+      "retry": true
+    },
+    {
+      "message": "model is at capacity",
+      "retry": true
+    },
+    {
+      "message": "admission ceiling",
+      "retry": true
+    },
+    {
+      "message": "rateLimit",
+      "retry": true
+    },
+    {
+      "message": "rate_limit",
+      "retry": true
+    },
+    {
+      "message": "too many requests",
+      "retry": true
+    },
+    {
+      "message": "Throttling error: Slow down",
+      "retry": true
+    },
+    {
+      "message": "rate increased too quickly",
+      "retry": true
+    },
+    {
+      "message": "serviceUnavailable",
+      "retry": true
+    },
+    {
+      "message": "Service is temporarily unavailable",
+      "retry": true
+    },
+    {
+      "message": "Service is unavailable",
+      "retry": true
+    },
+    {
+      "message": "service.temporarily-unavailable",
+      "retry": true
+    },
+    {
+      "message": "PROVIDER_TEMPORARILY_UNAVAILABLE",
+      "retry": true
+    },
+    {
+      "message": "Provider is temporarily unavailable",
+      "retry": true
+    },
+    {
+      "message": "Server error",
+      "retry": true
+    },
+    {
+      "message": "internalError",
+      "retry": true
+    },
+    {
+      "message": "Provider returned an error",
+      "retry": true
+    },
+    {
+      "message": "providerReturnedError",
+      "retry": true
+    },
+    {
+      "message": "\"type\" \t: \"api_error\"",
+      "retry": true
+    },
+    {
+      "message": "\"type\"﻿: \"api_error\"",
+      "retry": true
+    },
+    {
+      "message": "exceeded request buffer limit while retrying upstream",
+      "retry": true
+    },
+    {
+      "message": "unable to forward upstream",
+      "retry": true
+    },
+    {
+      "message": "upstream request failed",
+      "retry": true
+    },
+    {
+      "message": "upstream_stream_read_error",
+      "retry": true
+    },
+    {
+      "message": "stream was interrupted",
+      "retry": true
+    },
+    {
+      "message": "HTTP/2 stream failed",
+      "retry": true
+    },
+    {
+      "message": "http2 stream failed",
+      "retry": true
+    },
+    {
+      "message": "upstream SSE stream failed",
+      "retry": true
+    },
+    {
+      "message": "NetworkError",
+      "retry": true
+    },
+    {
+      "message": "connection_error",
+      "retry": true
+    },
+    {
+      "message": "connection refused",
+      "retry": true
+    },
+    {
+      "message": "connection-lost",
+      "retry": true
+    },
+    {
+      "message": "ConnectionClosed",
+      "retry": true
+    },
+    {
+      "message": "other side closed",
+      "retry": true
+    },
+    {
+      "message": "fetch failed",
+      "retry": true
+    },
+    {
+      "message": "request to https://example.invalid/path failed, reason: E",
+      "retry": true
+    },
+    {
+      "message": "getaddrinfo",
+      "retry": true
+    },
+    {
+      "message": "connection reset by peer",
+      "retry": true
+    },
+    {
+      "message": "ENOTFOUND",
+      "retry": true
+    },
+    {
+      "message": "EAI_AGAIN",
+      "retry": true
+    },
+    {
+      "message": "upstream connect",
+      "retry": true
+    },
+    {
+      "message": "reset before headers",
+      "retry": true
+    },
+    {
+      "message": "socket hang up",
+      "retry": true
+    },
+    {
+      "message": "socket connection was closed",
+      "retry": true
+    },
+    {
+      "message": "time out",
+      "retry": true
+    },
+    {
+      "message": "timed out",
+      "retry": true
+    },
+    {
+      "message": "timeout",
+      "retry": true
+    },
+    {
+      "message": "terminated",
+      "retry": true
+    },
+    {
+      "message": "schema_enforcement_failed",
+      "retry": true
+    },
+    {
+      "message": "websocket closed",
+      "retry": true
+    },
+    {
+      "message": "WebSocketError",
+      "retry": true
+    },
+    {
+      "message": "Websocket connection limit reached",
+      "retry": true
+    },
+    {
+      "message": "ended without",
+      "retry": true
+    },
+    {
+      "message": "stream ended before message_stop",
+      "retry": true
+    },
+    {
+      "message": "stream ended before a terminal response event",
+      "retry": true
+    },
+    {
+      "message": "http2 request did not get a response",
+      "retry": true
+    },
+    {
+      "message": "Provider finish_reason: error",
+      "retry": true
+    },
+    {
+      "message": "Provider stopped with: error",
+      "retry": true
+    },
+    {
+      "message": "Provider stopped with: MALFORMED_RESPONSE",
+      "retry": true
+    },
+    {
+      "message": "returned an empty response",
+      "retry": true
+    },
+    {
+      "message": "stopped before completing the response",
+      "retry": true
+    },
+    {
+      "message": "stream disconnected before completion",
+      "retry": true
+    },
+    {
+      "message": "cut short after the reply had begun",
+      "retry": true
+    },
+    {
+      "message": "ended the response before it was complete",
+      "retry": true
+    },
+    {
+      "message": "connection to the provider was reset",
+      "retry": true
+    },
+    {
+      "message": "reported a failure while generating the response",
+      "retry": true
+    },
+    {
+      "message": "pending stream has been canceled",
+      "retry": true
+    },
+    {
+      "message": "retry delay",
+      "retry": true
+    },
+    {
+      "message": "you can retry your request",
+      "retry": true
+    },
+    {
+      "message": "try your request again",
+      "retry": true
+    },
+    {
+      "message": "please retry your request",
+      "retry": true
+    },
+    {
+      "message": "repeat the request later",
+      "retry": true
+    },
+    {
+      "message": "ResourceExhausted",
+      "retry": true
+    },
+    {
+      "message": "subscription_sharing_usage_unavailable",
+      "retry": true
+    },
+    {
+      "message": "subscription_sharing_user_unavailable",
+      "retry": true
+    },
+    {
+      "message": "http_429_gateway",
+      "retry": true
+    },
+    {
+      "message": "http_500_gateway",
+      "retry": true
+    },
+    {
+      "message": "http_502_gateway",
+      "retry": true
+    },
+    {
+      "message": "http_503_gateway",
+      "retry": true
+    },
+    {
+      "message": "http_504_gateway",
+      "retry": true
+    },
+    {
+      "message": "http_520_gateway",
+      "retry": true
+    },
+    {
+      "message": "http_524_gateway",
+      "retry": true
+    },
+    {
+      "message": "http_525_gateway",
+      "retry": true
+    },
+    {
+      "message": "Socket: ECONNRESET!",
+      "retry": true
+    },
+    {
+      "message": "Socket: ECONNABORTED!",
+      "retry": true
+    },
+    {
+      "message": "Socket: ECONNREFUSED!",
+      "retry": true
+    },
+    {
+      "message": "Socket: ETIMEDOUT!",
+      "retry": true
+    },
+    {
+      "message": "Socket: EPIPE!",
+      "retry": true
+    },
+    {
+      "message": "badEPIPE (EPIPE)",
+      "retry": true
+    },
+    {
+      "message": "x429 +429",
+      "retry": true
+    },
+    {
+      "message": "rate—limit",
+      "retry": true
+    },
+    {
+      "message": "provider.is:temporarily.unavailable",
+      "retry": true
+    },
+    {
+      "message": "overloaded billing",
+      "retry": false
+    },
+    {
+      "message": "server_busy billing",
+      "retry": false
+    },
+    {
+      "message": "servers are currently busy billing",
+      "retry": false
+    },
+    {
+      "message": "currently experiencing high demand billing",
+      "retry": false
+    },
+    {
+      "message": "model is at capacity billing",
+      "retry": false
+    },
+    {
+      "message": "admission ceiling billing",
+      "retry": false
+    },
+    {
+      "message": "rateLimit billing",
+      "retry": false
+    },
+    {
+      "message": "rate_limit billing",
+      "retry": false
+    },
+    {
+      "message": "too many requests billing",
+      "retry": false
+    },
+    {
+      "message": "Throttling error: Slow down billing",
+      "retry": false
+    },
+    {
+      "message": "rate increased too quickly billing",
+      "retry": false
+    },
+    {
+      "message": "serviceUnavailable billing",
+      "retry": false
+    },
+    {
+      "message": "Service is temporarily unavailable billing",
+      "retry": false
+    },
+    {
+      "message": "Service is unavailable billing",
+      "retry": false
+    },
+    {
+      "message": "service.temporarily-unavailable billing",
+      "retry": false
+    },
+    {
+      "message": "PROVIDER_TEMPORARILY_UNAVAILABLE billing",
+      "retry": false
+    },
+    {
+      "message": "Provider is temporarily unavailable billing",
+      "retry": false
+    },
+    {
+      "message": "Server error billing",
+      "retry": false
+    },
+    {
+      "message": "internalError billing",
+      "retry": false
+    },
+    {
+      "message": "Provider returned an error billing",
+      "retry": false
+    },
+    {
+      "message": "providerReturnedError billing",
+      "retry": false
+    },
+    {
+      "message": "\"type\" \t: \"api_error\" billing",
+      "retry": false
+    },
+    {
+      "message": "\"type\"﻿: \"api_error\" billing",
+      "retry": false
+    },
+    {
+      "message": "exceeded request buffer limit while retrying upstream billing",
+      "retry": false
+    },
+    {
+      "message": "unable to forward upstream billing",
+      "retry": false
+    },
+    {
+      "message": "upstream request failed billing",
+      "retry": false
+    },
+    {
+      "message": "upstream_stream_read_error billing",
+      "retry": false
+    },
+    {
+      "message": "stream was interrupted billing",
+      "retry": false
+    },
+    {
+      "message": "HTTP/2 stream failed billing",
+      "retry": false
+    },
+    {
+      "message": "http2 stream failed billing",
+      "retry": false
+    },
+    {
+      "message": "upstream SSE stream failed billing",
+      "retry": false
+    },
+    {
+      "message": "NetworkError billing",
+      "retry": false
+    },
+    {
+      "message": "connection_error billing",
+      "retry": false
+    },
+    {
+      "message": "connection refused billing",
+      "retry": false
+    },
+    {
+      "message": "connection-lost billing",
+      "retry": false
+    },
+    {
+      "message": "ConnectionClosed billing",
+      "retry": false
+    },
+    {
+      "message": "other side closed billing",
+      "retry": false
+    },
+    {
+      "message": "fetch failed billing",
+      "retry": false
+    },
+    {
+      "message": "request to https://example.invalid/path failed, reason: E billing",
+      "retry": false
+    },
+    {
+      "message": "getaddrinfo billing",
+      "retry": false
+    },
+    {
+      "message": "connection reset by peer billing",
+      "retry": false
+    },
+    {
+      "message": "ENOTFOUND billing",
+      "retry": false
+    },
+    {
+      "message": "EAI_AGAIN billing",
+      "retry": false
+    },
+    {
+      "message": "upstream connect billing",
+      "retry": false
+    },
+    {
+      "message": "reset before headers billing",
+      "retry": false
+    },
+    {
+      "message": "socket hang up billing",
+      "retry": false
+    },
+    {
+      "message": "socket connection was closed billing",
+      "retry": false
+    },
+    {
+      "message": "time out billing",
+      "retry": false
+    },
+    {
+      "message": "timed out billing",
+      "retry": false
+    },
+    {
+      "message": "timeout billing",
+      "retry": false
+    },
+    {
+      "message": "terminated billing",
+      "retry": false
+    },
+    {
+      "message": "schema_enforcement_failed billing",
+      "retry": false
+    },
+    {
+      "message": "websocket closed billing",
+      "retry": false
+    },
+    {
+      "message": "WebSocketError billing",
+      "retry": false
+    },
+    {
+      "message": "Websocket connection limit reached billing",
+      "retry": false
+    },
+    {
+      "message": "ended without billing",
+      "retry": false
+    },
+    {
+      "message": "stream ended before message_stop billing",
+      "retry": false
+    },
+    {
+      "message": "stream ended before a terminal response event billing",
+      "retry": false
+    },
+    {
+      "message": "http2 request did not get a response billing",
+      "retry": false
+    },
+    {
+      "message": "Provider finish_reason: error billing",
+      "retry": false
+    },
+    {
+      "message": "Provider stopped with: error billing",
+      "retry": false
+    },
+    {
+      "message": "Provider stopped with: MALFORMED_RESPONSE billing",
+      "retry": false
+    },
+    {
+      "message": "returned an empty response billing",
+      "retry": false
+    },
+    {
+      "message": "stopped before completing the response billing",
+      "retry": false
+    },
+    {
+      "message": "stream disconnected before completion billing",
+      "retry": false
+    },
+    {
+      "message": "cut short after the reply had begun billing",
+      "retry": false
+    },
+    {
+      "message": "ended the response before it was complete billing",
+      "retry": false
+    },
+    {
+      "message": "connection to the provider was reset billing",
+      "retry": false
+    },
+    {
+      "message": "reported a failure while generating the response billing",
+      "retry": false
+    },
+    {
+      "message": "pending stream has been canceled billing",
+      "retry": false
+    },
+    {
+      "message": "retry delay billing",
+      "retry": false
+    },
+    {
+      "message": "you can retry your request billing",
+      "retry": false
+    },
+    {
+      "message": "try your request again billing",
+      "retry": false
+    },
+    {
+      "message": "please retry your request billing",
+      "retry": false
+    },
+    {
+      "message": "repeat the request later billing",
+      "retry": false
+    },
+    {
+      "message": "ResourceExhausted billing",
+      "retry": false
+    },
+    {
+      "message": "subscription_sharing_usage_unavailable billing",
+      "retry": false
+    },
+    {
+      "message": "subscription_sharing_user_unavailable billing",
+      "retry": false
+    },
+    {
+      "message": "http_429_gateway billing",
+      "retry": false
+    },
+    {
+      "message": "http_500_gateway billing",
+      "retry": false
+    },
+    {
+      "message": "http_502_gateway billing",
+      "retry": false
+    },
+    {
+      "message": "http_503_gateway billing",
+      "retry": false
+    },
+    {
+      "message": "http_504_gateway billing",
+      "retry": false
+    },
+    {
+      "message": "http_520_gateway billing",
+      "retry": false
+    },
+    {
+      "message": "http_524_gateway billing",
+      "retry": false
+    },
+    {
+      "message": "http_525_gateway billing",
+      "retry": false
+    },
+    {
+      "message": "Socket: ECONNRESET! billing",
+      "retry": false
+    },
+    {
+      "message": "Socket: ECONNABORTED! billing",
+      "retry": false
+    },
+    {
+      "message": "Socket: ECONNREFUSED! billing",
+      "retry": false
+    },
+    {
+      "message": "Socket: ETIMEDOUT! billing",
+      "retry": false
+    },
+    {
+      "message": "Socket: EPIPE! billing",
+      "retry": false
+    },
+    {
+      "message": "badEPIPE (EPIPE) billing",
+      "retry": false
+    },
+    {
+      "message": "x429 +429 billing",
+      "retry": false
+    },
+    {
+      "message": "rate—limit billing",
+      "retry": false
+    },
+    {
+      "message": "provider.is:temporarily.unavailable billing",
+      "retry": false
+    },
+    {
+      "message": "",
+      "retry": false
+    },
+    {
+      "message": "access denied",
+      "retry": false
+    },
+    {
+      "message": "bad API key",
+      "retry": false
+    },
+    {
+      "message": "invalid request",
+      "retry": false
+    },
+    {
+      "message": "prefix throttling error:",
+      "retry": false
+    },
+    {
+      "message": "a429",
+      "retry": false
+    },
+    {
+      "message": "429b",
+      "retry": false
+    },
+    {
+      "message": "bad_500x",
+      "retry": false
+    },
+    {
+      "message": "1520",
+      "retry": false
+    },
+    {
+      "message": "5020",
+      "retry": false
+    },
+    {
+      "message": "HTTP 501",
+      "retry": false
+    },
+    {
+      "message": "529",
+      "retry": false
+    },
+    {
+      "message": "_EPIPE",
+      "retry": false
+    },
+    {
+      "message": "EPIPE_",
+      "retry": false
+    },
+    {
+      "message": "ECONNRESET2",
+      "retry": false
+    },
+    {
+      "message": "xETIMEDOUT",
+      "retry": false
+    },
+    {
+      "message": "rate🌐limit",
+      "retry": false
+    },
+    {
+      "message": "rate\rlimit",
+      "retry": false
+    },
+    {
+      "message": "rate\nlimit",
+      "retry": false
+    },
+    {
+      "message": "rate limit",
+      "retry": false
+    },
+    {
+      "message": "rate limit",
+      "retry": false
+    },
+    {
+      "message": "rate  limit",
+      "retry": false
+    },
+    {
+      "message": "network\nerror",
+      "retry": false
+    },
+    {
+      "message": "request to  failed, reason:",
+      "retry": false
+    },
+    {
+      "message": "request to x y failed, reason:",
+      "retry": false
+    },
+    {
+      "message": "request to x y failed, reason:",
+      "retry": false
+    },
+    {
+      "message": "\"type\":\"api_errors\"",
+      "retry": false
+    },
+    {
+      "message": "\"type\":",
+      "retry": false
+    },
+    {
+      "message": "type: api_error",
+      "retry": false
+    },
+    {
+      "message": "quota exceeded, try your request again",
+      "retry": false
+    },
+    {
+      "message": "server_busy \"code\" : \"1308\"",
+      "retry": false
+    },
+    {
+      "message": "subscription_sharing_usage_limit_exceeded: HTTP 429",
+      "retry": false
+    },
+    {
+      "message": "overloaded, insufficient_quota",
+      "retry": false
+    }
+  ]
+}

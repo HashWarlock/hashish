@@ -18,6 +18,8 @@ mut:
 	received  int
 	line      []u8
 	data      string
+	error_event bool
+	failure   ?IError
 	assistant bool
 	content   string
 	deltas    int
@@ -60,9 +62,15 @@ fn (mut s CompletionStream) body(raw []u8, status int) ! {
 			if s.data != '' {
 				s.event(s.data)!
 				s.data = ''
+				s.error_event = false
+			} else if s.error_event {
+				return error('Missing provider error data')
 			}
 		} else if line.starts_with(':') && !s.done {
 			continue
+		} else if line in ['event: error', 'event:error'] && !s.done && !s.error_event
+			&& s.data == '' && s.failure == none && !s.metered && s.reason == '' {
+			s.error_event = true
 		} else if !s.done && line.starts_with('data:') && s.data == '' {
 			s.data = line[5..].trim(' \t')
 			if s.data == '' { return error('Empty stream event') }
@@ -123,13 +131,22 @@ fn decoded_members(value json2.Any, depth int) !int {
 }
 
 fn (mut s CompletionStream) event(raw string) ! {
-	if raw == '[DONE]' && s.metered && !s.done {
+	if raw == '[DONE]' && (s.metered || s.failure != none) && !s.done && !s.error_event {
 		s.done = true
 		return
 	}
 	data := json2.decode[map[string]json2.Any](raw, strict: true)!
-	if s.metered || member_count(raw)! != decoded_members(data, 0)! || 'error' in data
-		|| data['model']! != json2.Any(s.selected) || data['choices']! !is []json2.Any {
+	unique := member_count(raw)! == decoded_members(data, 0)!
+	action := stream_event_kind(unique, data.len, s.error_event, 'error' in data,
+		s.reason != '', s.metered, s.failure != none)
+	if action == 0 { return error('Invalid stream event') }
+	if action == 2 {
+		// Keep only the redacted outcome. Release it after HTTP framing,
+		// length and the end of the stream have all been validated.
+		s.failure = extension.model_stream_error(stream_diagnostic(data)!)
+		return
+	}
+	if data['model']! != json2.Any(s.selected) || data['choices']! !is []json2.Any {
 		return error('Invalid stream event')
 	}
 	choices := data['choices']!.as_array()
@@ -189,18 +206,46 @@ fn (mut s CompletionStream) event(raw string) ! {
 	if fragment != '' { s.forward(provider, s.selected, fragment)! }
 }
 
+// Precisely one error object. Model output, usage, arbitrary metadata or
+// a mixed response cannot turn untrusted conversation text into a retry.
+fn stream_diagnostic(data map[string]json2.Any) !string {
+	if data.len != 1 || data['error']! !is map[string]json2.Any {
+		return error('Expected a provider error')
+	}
+	detail := data['error']!.as_map()
+	message := detail['message']!
+	if message !is string || message.str().trim_space() == '' {
+		return error('Missing provider diagnostic')
+	}
+	mut codes := map[string]json2.Any{}
+	for key, value in detail {
+		if key == 'message' { continue }
+		if key !in ['code', 'type'] || (value !is string && !(key == 'code'
+			&& (value is int || value is i64 || value is u64))) {
+			return error('Invalid provider error field')
+		}
+		codes[key] = value
+	}
+	if codes.len == 0 { return message.str() }
+	return message.str() + '\n' + json2.encode(codes)
+}
+
 fn (s CompletionStream) finish() !Answer {
 	// A clean EOF at a verified event boundary can still cut short a stream.
 	// Broken, unvalidated event data is a protocol failure instead.
-	if s.line.len != 0 || s.data != '' || !s.response.ready {
-		return error('Invalid model stream')
+	pending := s.line.len != 0 || s.data != '' || s.error_event
+	action := stream_end_action(s.response.ready, s.response.status, s.received,
+		s.response.expected, pending, s.failure != none, s.done, s.deltas > 0,
+		s.clock.elapsed() > 55 * time.second)
+	match action {
+		1 {
+			failure := s.failure or { return error('Missing model failure') }
+			return failure
+		}
+		2 { return extension.model_interrupted() }
+		3 { return s.result }
+		else { return error('Invalid model stream') }
 	}
-	if !s.done && s.deltas == 0 { return error('Empty model stream') }
-	if !s.done || (s.response.expected >= 0 && s.received != s.response.expected)
-		|| s.clock.elapsed() > 55 * time.second {
-		return extension.model_interrupted()
-	}
-	return s.result
 }
 
 fn stream_chat(input Prompt, selected string, forward Preview, options RequestOptions) !Answer {
@@ -216,7 +261,10 @@ fn stream_chat(input Prompt, selected string, forward Preview, options RequestOp
 	request.on_progress_body = fn [mut stream] (_ &http.Request, raw []u8, _ u64, _ u64, status int) ! {
 		stream.body(raw, status)!
 	}
-	response := stream.response.exchange(request)!
+	response := stream.response.exchange(request) or {
+		if stream.error_event || stream.failure != none { return error('Invalid provider error stream') }
+		return err
+	}
 	if response.body.len != stream.received {
 		return error('Invalid stream response')
 	}

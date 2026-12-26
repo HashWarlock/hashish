@@ -65,10 +65,14 @@ fi
 if [[ $scope == recovery ]]; then
     echo "Focused proof run for durable recovery, transport and Vroom acknowledgement"
     verify_module hashish/internal/contracts/{durable,recovery,retry,deferred,wake,overflow_recovery,summary_draft,jsonl,jsonl_commit,jsonl_history,jsonl_scan,chord,chord_link,channel,connection,transport,follow,vroom}.v
+    verify_module sdk/extension/retry_decisions.v
+    verify_module examples/extensions/local-model/stream_decisions.v
     exit 0
 fi
 
 verify_module hashish/internal/contracts/*.v
+verify_module sdk/extension/retry_decisions.v
+verify_module examples/extensions/local-model/stream_decisions.v
 verify_module examples/extensions/new-domain/routing/routing.v
 
 # This V revision accepts ensures in the verifier and rejects it in the

@@ -160,6 +160,16 @@ Both builds validate the HTTP status and headers before processing the body. A v
 
 An explicit context limit adds `contextOverflow: true` to the status. Vroom requires positive evidence even on HTTP 413 because a proxy may enforce an unrelated size limit. A missing body, unsupported media type or unrecognized diagnostic leaves the status unchanged. Billing, quota and subscription limits take priority over context limits. They add `providerLimit: true` only on otherwise retryable statuses. Neither signal permits a normal retry, and neither can authorize sharing history.
 
-When inspecting an error body, the worker waits for HTTP framing to finish, including the last chunk of a chunked response. A truncated, oversized or invalidly framed error fails without a final frame. A provider cannot request a retry through a message in its response body.
+When inspecting an error body, the worker waits for HTTP framing to finish, including the last chunk of a chunked response. A truncated, oversized or invalidly framed error fails without a final frame. Text in an HTTP failure body can only suppress the normal status-based retry.
+
+In an HTTP 200 stream, the provider can end a turn with a single error event. A preceding `event: error` line and a following `[DONE]` event are optional. The sole top-level key is `error`. It must contain a nonempty string `message` and may include a string `type` or a string or integer `code`. For example, this event indicates a transient disconnect.
+
+```text
+event: error
+data: {"error":{"message":"Connection reset by peer"}}
+
+```
+
+The [stream classifier](../../../sdk/extension/stream_errors.v) recognizes the pinned provider patterns. A transient error can emit only `{"interrupted":true}` inside the worker failure frame. Quotas, context limits and unknown diagnostics fail locally. A completed answer, duplicate fields, a second error or a malformed envelope preclude recovery through this path. Rebuild and approve the worker digest to use the updated adapter.
 
 Connection refusal, recognized socket errors, timeouts and early termination of a declared success response length report an interruption. A stream that ends cleanly between validated events after text has arrived also reports an interruption if it lacks the final marker. Earlier previews remain provisional. A malformed event, unsupported success media type, redirect or invalid completion fails without a final frame.
