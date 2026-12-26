@@ -3,7 +3,7 @@ module engine
 import hashish.internal.auth { Identity }
 import hashish.internal.catalog { init_catalog }
 import hashish.internal.chord
-import hashish.internal.model { encode, field, parse_json, pretty, str_field, string_list, strings_any }
+import hashish.internal.model { LayoutConflict, encode, field, parse_json, pretty, str_field, string_list, strings_any }
 import hashish.internal.roomsearch
 import hashish.internal.storage { local, read_object, set_owner_grant, write_new }
 import hashish.internal.telemetry { audit_report }
@@ -329,8 +329,8 @@ fn test_map_layout_is_shared_only_within_the_checked_portfolio() ! {
 	session := MapSession{[main, peer]}
 	before := map_read(session, '{}')!
 	assert before['layout']!.as_map()['editable']!.bool()
-	move := '{"tool":"map.layout","args":{"action":"move","id":"returns","x":-12,"y":46}}'
-	link := '{"tool":"map.layout","args":{"action":"connect","from":"dispatch","to":"returns"}}'
+	move := '{"tool":"map.layout","args":{"action":"move","id":"returns","x":-12,"y":46,"revision":0}}'
+	link := '{"tool":"map.layout","args":{"action":"connect","from":"dispatch","to":"returns","revision":0}}'
 	session.handle(parse_json(move)!.as_map())!
 	board := session.handle(parse_json(link)!.as_map())!
 	assert board.as_map()['editable']!.bool()
@@ -368,12 +368,25 @@ fn test_map_layout_is_shared_only_within_the_checked_portfolio() ! {
 	}) {
 		assert false, 'Cross-product connection without a checked portfolio'
 	}
-	unlinked := teammate.handle(parse_json(link.replace('connect', 'disconnect'))!.as_map())!
+	for raw in [move, link] {
+		if _ := teammate.handle(parse_json(raw)!.as_map()) {
+			assert false, 'Session silently overwrote a map edit'
+		} else {
+			assert err is LayoutConflict
+		}
+	}
+	assert map_read(teammate, '{}')!['layout']! == board
+	drop := link.replace('connect', 'disconnect').replace('"revision":0','"revision":1')
+	unlinked := teammate.handle(parse_json(drop)!.as_map())!
+	assert unlinked.as_map()['removed']!.as_array()[0].as_map()['revision']!.int() == 2
+	assert 'removed' !in map_read(limited, '{}')!['layout']!.as_map()
 	assert unlinked.as_map()['connections']!.as_array().len == 0
 	assert map_read(session, '{}')!['layout']! == unlinked
 	events := audit_report(first, teammate_identity()!.principal()!, '', 100)!.as_map()['events']!.as_array()
 	assert events.any(str_field(it.as_map(), 'action') == 'tool.map.layout'
 		&& str_field(it.as_map(), 'outcome') == 'success')
+	assert events.any(str_field(it.as_map(), 'action') == 'tool.map.layout'
+		&& str_field(it.as_map(), 'outcome') == 'failure')
 	assert !encode(events).contains('returns')
 }
 

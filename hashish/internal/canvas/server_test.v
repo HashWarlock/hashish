@@ -126,6 +126,16 @@ fn test_map_session_key_cannot_be_copied_into_data() {
 	assert send_body(post_headers, '{"message":"session planning"}').status_code == 200
 }
 
+fn test_layout_rejects_ambiguous_revision_and_coordinate_before_dispatch() {
+	start := '{"tool":"map.layout","args":{"action":"move","id":"a","x":0,"y":1,'
+	for tail in ['"revision":0,"revision":1', '"revision":0,"revi\\u0073ion":1',
+		'"revision":1.00000000000000001', '"revision":1e0', '"revision":0,"x":5'] {
+		assert send_body(post_headers, start + tail + '}}').status_code == 403
+	}
+	assert send_body(post_headers, start + '"revision":0}}').status_code == 200
+	assert send_body(post_headers, start.replace('"y":1','"y":1.0') + '"revision":2}}').status_code == 403
+}
+
 fn test_generation_consent_rejects_ambiguous_json_only_for_read_requests() {
 	start := '{"tool":"vroom.generate","product":"dispatch","args":{'
 	args := '"allowToolCalls":true,"toolCallLimit":2,"prompt":"Find 1.5e3: items"'

@@ -11,6 +11,8 @@ bin/hashish run examples/map/comment.json --root "$PRODUCT"
 bin/hashish run examples/map/context.json --root "$PRODUCT"
 ```
 
+The move uses revision zero for the first placement. To move Dispatch again, read the current revision in `layout.positions` and put it in a copy of `move.json`. See [conflicting edits](../../docs/map.md#resolve-a-conflicting-edit).
+
 The submission returns `pending`. The context packet contains no matching evidence. In the curator's session inspect the message, its author and its target before accepting it.
 
 ```sh

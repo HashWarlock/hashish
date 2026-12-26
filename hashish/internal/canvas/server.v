@@ -188,6 +188,10 @@ fn (s LocalCanvas) api(request http.Request) http.Response {
 	if value !is map[string]json2.Any {
 		return rejected(.bad_request, 'Expected a JSON object')
 	}
+	if model.str_field(value, 'tool') == 'map.layout'
+		&& (model.json_member_count(request.data, true) < 0 || !model.unique_json_keys(request.data, value)) {
+		return rejected(.forbidden, 'Invalid map layout fields')
+	}
 	if model.str_field(value, 'tool') in ['vroom.generate', 'vroom.write', 'vroom.context']
 		&& !model.valid_read_consent(request.data, value, model.field(value, 'args').as_map()) {
 		return rejected(.forbidden, 'Ambiguous catalog read consent')
@@ -203,7 +207,10 @@ fn (s LocalCanvas) api(request http.Request) http.Response {
 	defer {
 		gate.unlock()
 	}
-	result := s.handler.handle(value) or { return rejected(.forbidden, err.msg()) }
+	result := s.handler.handle(value) or {
+		if err is model.LayoutConflict { return rejected(.conflict, err.msg()) }
+		return rejected(.forbidden, err.msg())
+	}
 	return response(.ok, json_type, model.encode(result))
 }
 

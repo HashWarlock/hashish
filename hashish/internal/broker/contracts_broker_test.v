@@ -94,6 +94,10 @@ fn test_layout_is_a_separately_approved_write() ! {
 		tools := field(b.contract(agent).as_map(), 'tools').as_array()
 		edit := tools.filter(str_field(it.as_map(), 'name') == 'map_layout')
 		assert edit.len == 1
+		spec := edit[0].as_map()['inputSchema']!.as_map()
+		assert 'revision' in string_list(spec, 'required')
+		rev := spec['properties']!.as_map()['revision']!.as_map()
+		assert rev['minimum']!.int() == 0 && rev['maximum']!.int() == 2147483647, rev.str()
 		assert !edit[0].as_map()['annotations']!.as_map()['readOnlyHint']!.bool()
 	}
 	policy['productManagement'] = strings_any(string_list(policy, 'productManagement').filter(it != 'map.layout'))

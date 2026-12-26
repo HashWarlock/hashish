@@ -45,7 +45,7 @@ async function openMap(t, { editable = true, mobile = false, prepare, roomWorker
   const index = { root: digest('0'), total: 0, matched: 0, items: [] };
   prepare?.(products, index);
   const layout = { editable, connections: [], positions: [
-    { id: 'dispatch', x: 0, y: 0 }, { id: 'returns', x: 450, y: 100 },
+    { id: 'dispatch', x: 0, y: 0, revision: 1 }, { id: 'returns', x: 450, y: 100, revision: 1 },
   ] };
   let sessionKey = secret;
   await page.route('**/*', async route => {
@@ -70,9 +70,13 @@ async function openMap(t, { editable = true, mobile = false, prepare, roomWorker
     writes.push(request);
     if (editable && tool === 'map.layout' && Object.keys(request).length === 2) {
       const { action, id, x, y, from, to } = args;
-      if (action === 'move') layout.positions = layout.positions.map(p => p.id === id ? { id, x, y } : p);
-      if (action === 'connect') layout.connections.push({ from, to });
-      if (action === 'disconnect') layout.connections = [];
+      const prior = action === 'move' ? layout.positions.find(p => p.id === id)
+        : [...layout.connections,...(layout.removed || [])].find(e => [e.from,e.to].includes(from) && [e.from,e.to].includes(to));
+      if (args.revision !== (prior?.revision ?? 0)) return route.fulfill({ status: 409, json: { error: 'Changed' } });
+      const revision = args.revision + 1;
+      if (action === 'move') layout.positions = layout.positions.map(p => p.id === id ? { id, x, y, revision } : p);
+      if (action === 'connect') { layout.connections.push({ from, to, revision }); delete layout.removed; }
+      if (action === 'disconnect') { layout.connections = []; layout.removed = [{from,to,revision}]; }
       return route.fulfill({ json: layout });
     }
     if (editable && tool === 'map.comment') {
@@ -92,7 +96,7 @@ async function openMap(t, { editable = true, mobile = false, prepare, roomWorker
     assert.equal(page.url(), origin + '/');
   }
   await open();
-  return { page, writes, open };
+  return { page, writes, open, layout };
 }
 
 async function center(locator) {
@@ -133,7 +137,7 @@ test('drag, connect, reopen a shared layout, then remove the connection', async 
   await moved;
   const [move] = writes;
   const { x, y } = move.args;
-  assert.deepEqual(move, { tool: 'map.layout', args: { action: 'move', id: 'dispatch', x, y } });
+  assert.deepEqual(move, { tool: 'map.layout', args: { action: 'move', id: 'dispatch', x, y, revision: 1 } });
   assert.ok(Number.isInteger(x) && x > 0 && Number.isInteger(y) && y > 0);
   await page.locator('main:not([inert])').waitFor();
   const other = page.locator(returns + ' .node-main');
@@ -142,7 +146,7 @@ test('drag, connect, reopen a shared layout, then remove the connection', async 
   await connected;
   const edge = page.locator('path.edge-hit');
   await edge.waitFor();
-  assert.deepEqual(writes[1].args, { action: 'connect', from: 'dispatch', to: 'returns' });
+  assert.deepEqual(writes[1].args, { action: 'connect', from: 'dispatch', to: 'returns', revision: 0 });
   await open();
   await edge.waitFor();
   // The camera may recenter on load. Compare relative offsets in the same scene.
@@ -159,6 +163,44 @@ test('drag, connect, reopen a shared layout, then remove the connection', async 
   await edge.waitFor({ state: 'detached' });
   assert.deepEqual(writes.map(r => r.args.action), ['move', 'connect', 'disconnect']);
   assert.deepEqual([writes[2].args.from, writes[2].args.to].sort(), ['dispatch', 'returns']);
+});
+
+test('a stale map gesture refreshes once and waits for an explicit retry', async t => {
+  const { page, writes, layout, open } = await openMap(t);
+  const main = page.locator(dispatch + ' .node-main');
+  const other = page.locator(returns + ' .node-main');
+  const ready = () => page.locator('main:not([inert])').waitFor();
+  const connect = async () => {
+    await page.getByRole('button',{name:'Connect',exact:true}).click();
+    await other.click();
+    await main.click();
+  };
+  // Another signed-in editor changed the card while the client was idle.
+  Object.assign(layout.positions[0],{x:50,y:60,revision:2});
+  await main.press('ArrowRight');
+  await page.getByText(/This card changed in another session/).waitFor();
+  assert.deepEqual(writes.map(r=>r.args.revision),[1]);
+  assert.equal(await main.evaluate(el=>el===document.activeElement),true);
+  await page.keyboard.press('ArrowDown');
+  await ready();
+  assert.deepEqual(writes[1].args,{action:'move',id:'dispatch',x:50,y:70,revision:2});
+  // The same two endpoints were connected and disconnected while idle.
+  layout.removed = [{from:'dispatch',to:'returns',revision:2}];
+  await connect();
+  await page.getByText(/This connection changed in another session/).waitFor();
+  assert.deepEqual(writes.map(r=>r.args.revision),[1,2,0]);
+  await connect();
+  await page.locator('.edge-mark').waitFor();
+  assert.equal(writes[3].args.revision,2);
+  await open();
+  layout.connections[0].revision = 5;
+  await page.locator('.edge-mark').click();
+  await page.keyboard.press('Delete');
+  await page.getByText(/This connection changed in another session/).waitFor();
+  await page.locator('.edge-mark').click();
+  await page.keyboard.press('Delete');
+  await page.locator('.edge-mark').waitFor({state:'detached'});
+  assert.deepEqual(writes.map(r=>r.args.revision),[1,2,0,2,3,5]);
 });
 
 test('a denied move restores the last authorized position', async t => {
@@ -192,16 +234,17 @@ test('cancel a drag, nudge a product and connect by selecting endpoints', async 
   await main.press('ArrowDown');
   await saved;
   await page.locator('main:not([inert])').waitFor();
-  assert.deepEqual(writes[0].args,{ action:'move', id:'dispatch', x:0, y:10 });
+  assert.deepEqual(writes[0].args,{ action:'move', id:'dispatch', x:0, y:10, revision:1 });
   await page.getByRole('button',{name:'Connect',exact:true}).click();
   await main.click();
   await page.locator(returns + ' .node-main').click();
   await page.locator('.edge-mark').waitFor();
-  assert.deepEqual(writes[1].args,{ action:'connect', from:'dispatch', to:'returns' });
+  assert.deepEqual(writes[1].args,{ action:'connect', from:'dispatch', to:'returns', revision:0 });
   await page.locator('.edge-mark').click();
   await page.keyboard.press('Delete');
   await page.locator('.edge-mark').waitFor({ state:'detached' });
   assert.equal(writes[2].args.action,'disconnect');
+  assert.equal(writes[2].args.revision,1);
 });
 
 test('touch interaction posts a comment against the tapped product and its revision', async t => {

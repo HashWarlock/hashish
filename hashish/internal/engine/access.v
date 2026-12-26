@@ -4,7 +4,7 @@ import hashish.internal.auth { oauth_identity, oauth_login, oauth_logout }
 import hashish.internal.contracts
 import hashish.internal.durable
 import hashish.internal.keystore
-import hashish.internal.model { field, registry_entries, str_field, string_list }
+import hashish.internal.model { LayoutConflict, field, registry_entries, str_field, string_list }
 import hashish.internal.storage { object_from }
 import hashish.internal.telemetry { RunTrace, audit_report, metrics }
 import json2
@@ -148,6 +148,7 @@ fn (host Host) call(root string, op Operation) !json2.Any {
 	session := Host{ ...host, user: user, trace: t }
 	result := h.dispatch(session, scoped, access) or {
 		t.event(host.actor, op.action, '', 'failure', timer)!
+		if op.action == 'map.write' && err is LayoutConflict { return err }
 		return error('${err.msg()} (trace ${t.id})')
 	}
 	t.event(host.actor, op.action, '', 'success', timer)!

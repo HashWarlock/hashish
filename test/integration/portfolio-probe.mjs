@@ -12,6 +12,7 @@ import { tmpdir } from 'node:os';
 import { promisify } from 'node:util';
 import test from 'node:test';
 import { isolatedKeyring } from './keyring.mjs';
+import { editSharedMap, reopenSharedMap } from './map-conflicts.mjs';
 
 const cli = resolve('bin/hashish'), run = promisify(execFile);
 const read = file => JSON.parse(readFileSync(file,'utf8'));
@@ -150,6 +151,7 @@ test('signed-in map creates two product Vrooms, exports transcripts, restores co
     env.HASHISH_MAP_PORTFOLIO = join(home,'portfolio.json');
     writeFileSync(env.HASHISH_MAP_PORTFOLIO,JSON.stringify({products:[
       {root:root('returns'),agent:'mapper',approvalDigest:approvals.returns}]}));
+    let savedBoard;
     const rooms = new Map();
     async function authorized(post) {
       const snapshot = (await post('map.view')).products;
@@ -306,6 +308,11 @@ test('signed-in map creates two product Vrooms, exports transcripts, restores co
           await button('Back to map').click();
           await button('Close panel').click();
         }
+        stage = 'stale browser moves and connection edits';
+        savedBoard = await mapSession(env,root('dispatch'),async (_url,peer,peerPid) => {
+          assert.notEqual(peerPid,pid);
+          return editSharedMap(page,url,post,peer);
+        });
         assert.deepEqual(errors,[]);
         assert.notEqual(rooms.get('dispatch').roomId,rooms.get('returns').roomId);
         return pid;
@@ -315,6 +322,12 @@ test('signed-in map creates two product Vrooms, exports transcripts, restores co
     await mapSession(env,root('dispatch'),async (_url,post,pid) => {
       assert.notEqual(first,pid);
       const restored = await authorized(post);
+      stage = 'both launchers recover the shared layout';
+      await mapSession(env,root('dispatch'),async (_other,peer,peerPid) => {
+        assert.notEqual(peerPid,pid);
+        await reopenSharedMap(post,peer,savedBoard);
+      });
+      t.diagnostic('Map conflicts checked across two launchers and a restart. Five stale edits refused.');
       for (const id of products) {
         stage = id + ' restored room';
         const {roomId,context,target,bytes} = rooms.get(id);
@@ -376,6 +389,7 @@ test('signed-in map creates two product Vrooms, exports transcripts, restores co
       const policy = read(file);
       policy.principals[user].workflowOnly = true;
       writeFileSync(file,JSON.stringify(policy));
+      await post('map.layout',undefined,{action:'connect',from:'dispatch',to:'returns',revision:0},403);
       await post('vroom.stats','returns',{},403);
       await post('vroom.stats','returns',{telemetry:true},403);
       await post('vroom.read','returns',{id:roomId},403);

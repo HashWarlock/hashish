@@ -2,6 +2,12 @@
 
 For transcript search, see the [pinned comparisons and benchmark](search.md#reference-checks-and-timings) and [raw samples](search-measurements.json).
 
+## Concurrent map edits
+
+The [two-launcher test](../../test/integration/map-conflicts.mjs) saves different cards concurrently and submits five stale edits. The browser checks the warning and explicitly repeats a move, a connection and a removal from refreshed state. Both launchers restart. Each then refuses a stale edit, saves a fresh one and reads the same final map. The test uses a synthetic portfolio on one machine.
+
+The [native store tests](../../hashish/internal/layout/layout_test.v) cover simultaneous writes, migrations and rollback. Run `bash scripts/verify.sh --recovery` for the [revision rules](../../hashish/internal/contracts/layout.v) and [competing edits, independent keys and reconnect sequences](../../test/verification/layout_steps.v). The proofs assume atomic commits and correct key selection. Native and browser tests exercise those assumptions.
+
 ## Product roles and owner grants
 
 Run `HASHISH_GRANT_BENCH=1 .tools/v/v -cc gcc hashish/internal/storage/owner_grants_test.v` to measure a fresh lookup at the maximum of 128 direct grants with 64-byte aliases. Each timed call opens and closes the product store, validates the path and schema, and loads the latest revision. CI checks every returned list, then recomputes p50, p95 and p99 from 100 samples after ten warmups. Sign-in, policy compilation, owner edits and rendering are outside this timer.

@@ -19,6 +19,17 @@ Use a fresh `UsageState{}` for each conversation. Apply one sample per charge. T
 - Input, output, cache read, cache write and total tokens accumulate independently. One-hour cache writes, reasoning and image output are optional breakdowns. They remain absent until reported, including when the first reported value is zero. Never add these subsets again to the total.
 - Input, output, cache read, cache write and total costs are independent finite, nonnegative floating-point amounts. The total can differ from a sum of the other fields. Following the pinned reducer, the first record’s optional `total_from_provider` flag survives further additions. It says nothing about the provenance of later charges. Preserve separate source records for billing reconciliation.
 
+## Estimate a model call
+
+Call [`durable.calculate_cost(pricing, sample)!`](../../hashish/internal/durable/pricing.v) once per model call with rates per million tokens. A call with 31,000 input, 500 cache reads and 501 cache writes crosses a 32,000-token threshold. At the pinned gateway rates, with 200 one-hour writes and 1,000 output tokens, the estimate is 0.06562. Aggregating calls before pricing can select a different tier.
+
+- Supply a `ModelPricing` with base `ModelRates`, optional `image_output` rate and optional `PriceTier` entries. The highest threshold strictly below the input plus both cache counts applies. Ties retain the first matching entry. One-hour writes cost twice the selected input rate.
+- An image rate applies to at most the reported output. A missing image count charges all output at that rate. An explicit zero leaves all output at the selected output rate.
+- The [integer contracts](../../hashish/internal/contracts/pricing.v) cover tier comparison, input sums and token splits. Pricing counts and thresholds must fit 0 through 9,007,199,254,740,991. Invalid rates, excessive one-hour writes and nonfinite totals fail. Native tests check floating-point amounts.
+- The returned `UsageCost` marks `total_from_provider` false and leaves the sample untouched. Use a separate estimate ledger if recording both provider amounts and local estimates. The [ledger example in the tests](../../hashish/internal/durable/pricing_test.v) keeps them separate. This function does not fetch prices or bill a user.
+
+Run `node scripts/vroom-pricing-conformance.mjs /path/to/pi --check` to compare the pinned calculation and rate fixtures. Run `HASHISH_PRICING_BENCH=1 .tools/v/v -cc gcc hashish/internal/durable/pricing_test.v` for 132 cases and 100 timed batches after 10 warmups. Each amount must agree within 0.000000000001.
+
 ## Vroom integration
 
 The [model meter](../../hashish/internal/durable/model_meter.v) uses the model bucket for accepted responses and keeps the original [per-user totals](../../hashish/internal/durable/usage.v) readable. Only model ID, provider, response counts and token totals are available from this path. Each user’s meter retains up to 256 provider/model pairs per room. [Private summary drafts](summaries.md#recover-a-draft-request) use a separate meter in the private record for each product, actor and room. The same limit applies independently there. Additional distinct pairs still contribute to overall counts. Their usage and older counts without a model breakdown appear in `usageByModel.unattributed`. The reducer supports tool usage and detailed provider counters when supplied. Its existence provides no evidence of tool charges, cache costs, failed attempts or billed amounts for existing rooms.

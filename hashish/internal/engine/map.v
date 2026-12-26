@@ -6,7 +6,7 @@ import hashish.internal.discussion
 import hashish.internal.durable
 import hashish.internal.layout
 import hashish.internal.memory { memory_graph }
-import hashish.internal.model { Graph, field, sorted_keys, str_field, string_list, strings_any, valid_digest }
+import hashish.internal.model { Graph, LayoutConflict, field, sorted_keys, str_field, string_list, strings_any, valid_digest }
 import hashish.internal.productmap
 import hashish.internal.storage { read_object }
 import json2
@@ -92,6 +92,7 @@ fn (h Harness) map_snapshot(host Host, skills map[string]string, interactive boo
 
 fn board_state(value json2.Any, editable bool) json2.Any {
 	mut board := value.as_map().clone()
+	if !editable { board.delete('removed') }
 	board['editable'] = editable
 	return board
 }
@@ -311,6 +312,7 @@ fn (session MapSession) handle(request map[string]json2.Any) !json2.Any {
 	}
 	if route == 4 {
 		return session.edit_layout(args) or {
+			if err is LayoutConflict { return err }
 			return error('Layout edit declined. Check all product permissions and refresh the map.')
 		}
 	}

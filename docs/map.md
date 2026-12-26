@@ -14,7 +14,15 @@ Select **Dashboard** for a [personal tile layout](vroom/dashboard.md) with produ
 - Drag the background to pan. Scroll, pinch or use the zoom buttons to change scale. **Fit all products** returns to the whole map. The camera is local to your tab.
 - Press **V** to select, **H** to pan, **L** to connect, **C** to comment or **F** to fit. Move a focused product with the arrow keys, holding Shift for larger steps. Press Escape to cancel a gesture or dismiss a panel.
 
-The launcher defines which products appear. [Add a second product](#add-products-to-the-canvas) to draw a connection. A shared layout belongs to the primary product directory and the exact set of product IDs. Changing that set opens a separate layout. Returning to the same set restores the prior one. Each drop or connection edit saves automatically. Different products and connections can change independently. For concurrent edits to the same card or pair, the last committed edit wins. Use **Refresh** to see a teammate's edits immediately or wait for the next 20-second refresh.
+The launcher defines which products appear. [Add a second product](#add-products-to-the-canvas) to draw a connection. A shared layout belongs to the primary product directory and the exact set of product IDs. Changing that set opens a separate layout. Returning to the same set restores the prior one. Each drop or connection edit saves automatically. Different products and connections can change independently. Use **Refresh** to see a teammate's edits immediately or wait for the next 20-second refresh.
+
+### Resolve a conflicting edit
+
+If another session saves the same card or connection first, the canvas shows the saved map and identifies the conflict. Review the new position or connection and make a fresh edit if needed. The canvas never retries your gesture automatically. This also protects a connection that changed and then returned to its previous state.
+
+When using the CLI, MCP or local API, read `map.view` first. Send the integer `revision` for that card or undirected pair with every `map.layout` request. Use `positions` for cards and `connections` for active pairs. Editors can also see `removed` entries for disconnected pairs. Use zero only when no row exists for the target. Missing or invalid revisions fail validation. On HTTP 409 or a CLI conflict, fetch the latest map before deciding whether to try again.
+
+Saved rows on older boards start at revision 1. The first successful edit upgrades the database in the same transaction. Each successful edit advances only its target. An item at revision 2,147,483,647 refuses further edits. Upgrade all launchers together when sharing a board.
 
 ### Create a room with the keyboard
 

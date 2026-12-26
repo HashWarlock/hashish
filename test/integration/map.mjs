@@ -105,9 +105,13 @@ export async function exerciseMap(t, cli, home, session, user, secrets) {
     assert.ok(product.permissions.includes('map.comment'));
     assert.ok(!product.permissions.includes('map.review'));
     assert.match(index.root, /^sha256:[a-f0-9]{64}$/);
-    const move = { action: 'move', id: product.id, x: -85, y: 211 };
+    const example = (env, name) => command(env, 'run', 'examples/map/' + name + '.json');
+    const placed = await example(first, 'move');
+    assert.deepEqual(placed.positions, [{ id: 'dispatch', x: 120, y: -60, revision: 1 }]);
+    assert.deepEqual((await curator.post('map.view')).layout, placed);
+    const move = { action: 'move', id: product.id, x: -85, y: 211, revision: 1 };
     const layout = await mapper.post('map.layout', move);
-    assert.deepEqual(layout, { editable: true, connections: [], positions: [{ id: product.id, x: -85, y: 211 }] });
+    assert.deepEqual(layout, { editable: true, connections: [], positions: [{ id: product.id, x: -85, y: 211, revision: 2 }] });
     // Check the layout receipt before subsequent edits rotate the bounded activity window.
     const layoutEvents = (await command(first, 'activity', '--limit', '500')).events;
     assert.ok(layoutEvents.some(e => e.action === 'tool.map.layout' && e.outcome === 'success'
@@ -115,7 +119,10 @@ export async function exerciseMap(t, cli, home, session, user, secrets) {
     const peerView = await curator.post('map.view');
     assert.deepEqual(peerView.layout, layout);
     assert.equal(peerView.index.root, index.root);
-    await mapper.post('map.layout', { action: 'connect', from: product.id, to: 'unknown' }, 403);
+    await mapper.post('map.layout', { action: 'connect', from: product.id, to: 'unknown', revision: 0 }, 403);
+    const stale = await curator.post('map.layout', { ...move, x: 100 }, 409);
+    assert.deepEqual(stale, { error: 'This map item changed. Refresh the map before editing it again.' });
+    await curator.post('map.layout', { ...move, revision: undefined }, 403);
     await curator.post('map.layout', { ...move, x: 0.5 }, 403);
     assert.deepEqual((await mapper.post('map.view')).layout, layout);
     const { id: target, hash } = product.nodes.find(n => n.id === 'product:dispatch');
@@ -167,10 +174,8 @@ export async function exerciseMap(t, cli, home, session, user, secrets) {
     assert.ok(!readFileSync(join(root, '.hashstack/audit.sqlite'), 'latin1').includes(message));
 
     // Exercise the published CLI examples against the exact Dispatch node.
-    const example = (env, name) => command(env, 'run', 'examples/map/' + name + '.json');
-    const placed = await example(first, 'move');
-    assert.deepEqual(placed.positions, [{ id: 'dispatch', x: 120, y: -60 }]);
-    assert.deepEqual((await curator.post('map.view')).layout, placed);
+    await assert.rejects(example(first, 'move'), error => /This map item changed/.test(error.stderr));
+    assert.deepEqual((await curator.post('map.view')).layout, layout);
     assert.equal((await example(first, 'view')).products[0].id, 'dispatch');
     const receipt = await example(first, 'comment');
     assert.deepEqual(await example(first, 'comment'), receipt);

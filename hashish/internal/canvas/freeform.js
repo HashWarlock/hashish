@@ -137,6 +137,8 @@ class Freeform {
     const layout = snapshot.layout || {positions:[],connections:[],editable:false};
     this.editable = layout.editable;
     this.edges = layout.connections;
+    this.removed = layout.removed || [];
+    this.revisions = new Map(layout.positions.map(p => [p.id,p.revision]));
     this.points = new Map(layout.positions.map(({id,x,y}) => [id,{x,y}]));
     this.tools.querySelector('[data-tool="connect"]').disabled = !this.editable || this.products.length < 2;
     this.status(this.editable ? 'Saved' : 'View only');
@@ -275,7 +277,10 @@ class Freeform {
     if (id === from) return;
     const existing = this.edges.find(e => e.from === from && e.to === id || e.to === from && e.from === id);
     if (existing) this.chooseEdge(existing);
-    else this.write({action:'connect',from,to:id});
+    else {
+      const prior = this.removed.find(e => e.from === from && e.to === id || e.from === id && e.to === from);
+      this.write({action:'connect',from,to:id,revision:prior ? prior.revision : 0});
+    }
   }
 
   chooseEdge(edge) {
@@ -287,9 +292,9 @@ class Freeform {
 
   disconnect() {
     if (!this.edge || !this.editable) return;
-    const {from,to} = this.edge;
+    const {from,to,revision} = this.edge;
     this.cancel();
-    this.write({action:'disconnect',from,to});
+    this.write({action:'disconnect',from,to,revision});
   }
 
   // Keep the same scene point beneath the pointer throughout zoom and pan.
@@ -483,7 +488,8 @@ class Freeform {
 
   commitMove(id,point) {
     this.autoFit = false;
-    this.write({action:'move',id,...point});
+    const revision = this.revisions.has(id) ? this.revisions.get(id) : 0;
+    this.write({action:'move',id,...point,revision});
   }
 
   cancel() {

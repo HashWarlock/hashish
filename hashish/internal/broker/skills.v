@@ -41,7 +41,7 @@ pub fn (s Skill) input_schema() map[string]json2.Any {
 			}
 			'map.comment' { required << ['target', 'hash', 'message'] }
 			'map.review' { required << ['id', 'verdict'] }
-			'map.layout' { required << 'action' }
+			'map.layout' { required << ['action', 'revision'] }
 			'vroom.write' { required << ['id', 'action', 'requestId', 'revision'] }
 			'vroom.context' { required << ['id', 'revision'] }
 			'vroom.handoff' { required << ['id', 'revision', 'template', 'objective', 'stage', 'references'] }
@@ -247,6 +247,7 @@ pub fn (s Skill) input_schema() map[string]json2.Any {
 		properties['id'] = text
 	}
 	if last == 'map.layout' {
+		properties['revision'] = integer_schema(0, 2147483647)
 		properties['action'] = json2.Any({
 			'type': json2.Any('string')
 			'enum': json2.Any(strings_any(['move', 'connect', 'disconnect']))

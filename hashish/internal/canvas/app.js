@@ -60,7 +60,7 @@ async function request(tool, args, productId = product?.id, signal) {
     keepalive:tool === 'vroom.worker' && args.action === 'release',
     headers:{'Content-Type':'application/json', 'X-Hashish-Map':key}, body:JSON.stringify(payload)});
   const value = await res.json();
-  if (!res.ok) throw new Error(value.error || 'Map request failed');
+  if (!res.ok) throw Object.assign(new Error(value.error || 'Map request failed'), {status:res.status});
   return value;
 }
 function lock(value) {
@@ -275,7 +275,17 @@ async function applyLayout(args) {
     // Restore the authorized snapshot even when the response to a committed write was lost.
     lock(false);
     await refresh();
-    if (data) tell('Layout could not be confirmed. ' + err.message,true);
+    if (!data) return;
+    if (err.status === 409) {
+      // Never replay a gesture against a newer card or edge. A new gesture
+      // must start from the authorized snapshot the user can now see.
+      const what = args.action === 'move' ? 'card' : 'connection';
+      const retry = data.layout?.editable ? ' Review it before trying again.' : '';
+      tell('This ' + what + ' changed in another session. The latest map is shown.' + retry, true);
+      if (args.id) studio?.focusProduct(args.id);
+    } else {
+      tell('Layout could not be confirmed. ' + err.message,true);
+    }
     return;
   } finally { lock(false) }
   if (args.id && data) studio.focusProduct(args.id);
