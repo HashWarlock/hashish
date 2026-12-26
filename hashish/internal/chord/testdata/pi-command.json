@@ -1,0 +1,84 @@
+{
+  "revision": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "limit": 65536,
+  "marker": "FINAL-MARKER",
+  "cases": [
+    {
+      "name": "short",
+      "word": "61",
+      "count": 6,
+      "rounds": 1,
+      "bytes": 18,
+      "dropped_bytes": 0,
+      "dropped_lines": 0,
+      "retained": 18,
+      "digest": "cd31c51f6cb678148de9023944f129e16a95c623aaa42d209a21b39d7dc20b9d"
+    },
+    {
+      "name": "exact",
+      "word": "62",
+      "count": 65524,
+      "rounds": 1,
+      "bytes": 65536,
+      "dropped_bytes": 0,
+      "dropped_lines": 0,
+      "retained": 65536,
+      "digest": "1aaeb3ede66eb649d0281b6b721a0fb043d13cbc9b70f92e13f8bdd991129fa5"
+    },
+    {
+      "name": "one-over",
+      "word": "63",
+      "count": 65525,
+      "rounds": 1,
+      "bytes": 65537,
+      "dropped_bytes": 1,
+      "dropped_lines": 0,
+      "retained": 65536,
+      "digest": "f9b24353bb445ce5761cdcc10eeca505722f07c2f87b4afcbbebaad922d8d909"
+    },
+    {
+      "name": "large",
+      "word": "7a",
+      "count": 8192,
+      "rounds": 256,
+      "bytes": 2097164,
+      "dropped_bytes": 2031628,
+      "dropped_lines": 0,
+      "retained": 65536,
+      "digest": "6bdea7cbd903bdc0062046fa24c8c1e57d93f8b960772649bcecf9b62d07f228"
+    },
+    {
+      "name": "lines",
+      "word": "30313233343536370a",
+      "count": 1000,
+      "rounds": 256,
+      "bytes": 2304012,
+      "dropped_bytes": 2238480,
+      "dropped_lines": 248720,
+      "retained": 65532,
+      "digest": "2e7682fdc08c235808c34eafa56766989ed6f554257b061a862f388c8406e845"
+    },
+    {
+      "name": "split",
+      "word": "cf83ceb7cebcceb5e1bf96cebfcebdf09f9fa0",
+      "count": 347,
+      "rounds": 256,
+      "bytes": 1687820,
+      "dropped_bytes": 1622285,
+      "dropped_lines": 0,
+      "retained": 65535,
+      "digest": "6dc1a70a8bdc4a57ba8b659ddeb6dadda18ff01d2fce8c2fb93918ce4c62c8ca"
+    },
+    {
+      "name": "control",
+      "word": "1b5b33316d7761726e696e67731b5b306d0a",
+      "count": 384,
+      "rounds": 256,
+      "bytes": 1769484,
+      "dropped_bytes": 1703952,
+      "dropped_lines": 94664,
+      "retained": 32772,
+      "digest": "7e9b32ee3ecbcd2703ed9c8dadc9f6bb8a708d7ffd16f7d6d4b7a5fa135e3e8b"
+    }
+  ]
+}

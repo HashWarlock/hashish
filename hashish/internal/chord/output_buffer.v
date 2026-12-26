@@ -1,6 +1,7 @@
 module chord
 
 import encoding.utf8
+import hashish.internal.contracts
 import strings
 
 // Counts describe the decoded, unsanitized text omitted before a tail
@@ -205,7 +206,7 @@ fn (mut b OutputBuffer) accept(text string) bool {
 		old := b.chunks[b.first]
 		after := b.stored - old.text.len
 		lines := b.stored_newlines - old.newlines
-		if after <= i64(b.limits.max_bytes) + 1 && lines <= i64(b.limits.max_lines) + 1 { break }
+		if !contracts.drop_output_chunk(after, lines, b.limits.max_bytes, b.limits.max_lines) { break }
 		b.chunks[b.first] = OutputChunk{}
 		b.first++
 		b.stored = after

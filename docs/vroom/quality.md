@@ -377,6 +377,10 @@ The [V buffer](../../hashish/internal/chord/output_buffer.v) retains the first o
 
 The [pinned comparison](../../scripts/vroom-output-conformance.mjs) checks 5,642 byte and line windows and 17 streams against Chord. [Offline tests](../../hashish/internal/chord/output_parity_test.v) also compare retained bytes before and after each snapshot, dropped lines and final decoder flush. Separate [scheduler tests](../../hashish/internal/chord/progress_test.v) cover early timer wakeups, commit overlap, error handling and shutdown. A wait requested after stop fails immediately.
 
+[Command tests](../../hashish/internal/chord/output_command_test.v) launch a synthetic child that exits with code 23. Seven payloads run once on stdout and once on stderr. Each run compares the final diagnostic with the pinned command wrapper, including the exact 65,536-byte limit, one byte over, multi-megabyte output, lines, split UTF-8 and terminal controls. The tests compare the retained text digest and length, the discarded bytes and lines and the final marker. The [retention decision](../../hashish/internal/contracts/transport.v) reserves the preceding byte or newline without incrementing a maximum integer. An unlimited line count previously reduced a multi-chunk diagnostic to its last chunk.
+
+These checks cover one pipe at a time. They do not establish ordering between concurrent writers or cancellation of a process tree. The [worker protocol](../extensions.md) continues to withhold private diagnostics from model responses.
+
 ```sh
 .tools/v/v -cc gcc test hashish/internal/chord
 node scripts/vroom-output-conformance.mjs /path/to/pi --check

@@ -80,6 +80,56 @@ if (mode === '--write') writeFileSync(path,content);
 else assert.equal(readFileSync(path,'utf8'),content,'Chord output oracle changed');
 console.log('Chord output:', windows, 'windows and',streams.length,'streams',mode);
 
+// Run only the fixed local fixture below. The pinned command wrapper uses
+// one tail for both pipes. Isolate the pipes to avoid ordering assumptions.
+const commandSource = execFileSync('git',['--no-replace-objects','-C',repo,'cat-file','blob',
+  revision + ':packages/chord/src/node/plugins/command.ts'],{encoding:'utf8'});
+const commandJs = stripTypeScriptTypes(commandSource,{mode:'strip'});
+const outputUrl = 'data:text/javascript;base64,' + Buffer.from(js).toString('base64');
+const imported = commandJs.replace('"../../output.ts"',JSON.stringify(outputUrl));
+assert.notEqual(commandJs,imported);
+const { runCommand, OUTPUT_TAIL } = await import('data:text/javascript;base64,' + Buffer.from(imported).toString('base64'));
+assert.equal(OUTPUT_TAIL,65536);
+const marker = 'FINAL-MARKER';
+const emit = `
+  const [pipe,word,count,rounds,marker] = process.argv.slice(1);
+  const data = Buffer.from(word.repeat(Number(count)));
+  function write(block) {
+    let pos=0;
+    while (pos<block.length) pos+=require('node:fs').writeSync(Number(pipe),block,pos,block.length-pos);
+  }
+  for(let i=0;i<Number(rounds);i++) write(data);
+  write(Buffer.from(marker));
+  process.exitCode=23;
+`;
+const cases=[];
+for (const [name,word,count,rounds] of [
+  ['short','a',6,1],['exact','b',OUTPUT_TAIL-marker.length,1],
+  ['one-over','c',OUTPUT_TAIL+1-marker.length,1],['large','z',8192,256],
+  ['lines','01234567\n',1000,256],['split','σημεῖον🟠',347,256],
+  ['control','\x1b[31mwarnings\x1b[0m\n',384,256],
+]) {
+  const input = word.repeat(count*rounds)+marker;
+  const tail = new pi.OutputBuffer({retain:'tail',maxBytes:OUTPUT_TAIL,maxLines:Infinity});
+  tail.push(input);
+  const view = tail.snapshot();
+  const message = view.text.trim();
+  assert.ok(message.endsWith(marker) && Buffer.byteLength(message)<=OUTPUT_TAIL);
+  for (const pipe of ['1','2']) {
+    const args=['-e',emit,pipe,word,String(count),String(rounds),marker];
+    await assert.rejects(runCommand(process.execPath,args,process.cwd(),'fixture',{}),
+      error=>error.message==='fixture failed (exit 23): '+message,name+' pipe '+pipe);
+  }
+  cases.push({name,word:hex(word),count,rounds,bytes:Buffer.byteLength(input),
+    dropped_bytes:view.droppedBytes,dropped_lines:view.droppedLines,
+    retained:Buffer.byteLength(message),digest:createHash('sha256').update(message).digest('hex')});
+}
+const commandPath = new URL('../hashish/internal/chord/testdata/pi-command.json',import.meta.url);
+const commandContent = JSON.stringify({revision,limit:OUTPUT_TAIL,marker,cases},null,2)+'\n';
+if (mode==='--write') writeFileSync(commandPath,commandContent);
+else assert.equal(readFileSync(commandPath,'utf8'),commandContent,'Chord command tails changed');
+console.log('Chord failed commands:',cases.length*2,'processes,',OUTPUT_TAIL,'byte tail',mode);
+
 if (process.env.HASHISH_CHORD_OUTPUT_BENCH === '1') {
   const input = Buffer.from('transfer 👋 1234\x1b[32m ready\x1b[0m\r\n'.repeat(8));
   const compiler = process.platform === 'win32' ? '.tools/v/v.exe' : '.tools/v/v';

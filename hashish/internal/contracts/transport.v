@@ -44,3 +44,17 @@ pub fn link_notice(closed bool, local bool, silent bool) int
 	if closed || silent { return 0 }
 	return if local { 1 } else { 2 }
 }
+
+// The byte before a tail window and the preceding newline can affect
+// its first line. Discard an older chunk only when the remaining suffix
+// has room for that lookbehind. A maximum integer limit must not wrap.
+pub fn drop_output_chunk(bytes int, lines int, byte_limit int, line_limit int) bool
+	ensures
+		result == (bytes >= 0 && lines >= 0 && byte_limit >= 0 && line_limit >= 0
+			&& ((bytes > 0 && bytes - 1 > byte_limit) || (lines > 0 && lines - 1 > line_limit)))
+		!result || bytes > byte_limit || lines > line_limit
+		!result || (bytes > 1 || lines > 1)
+{
+	if bytes < 0 || lines < 0 || byte_limit < 0 || line_limit < 0 { return false }
+	return (bytes > 1 && bytes - 1 > byte_limit) || (lines > 1 && lines - 1 > line_limit)
+}
