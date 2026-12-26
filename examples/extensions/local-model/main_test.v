@@ -521,3 +521,27 @@ fn test_approved_model_is_the_only_routing_field_and_must_match_the_answer() ! {
 	if _ := answer_for(response, model) { assert false, 'Mismatched response' }
 	if _ := answer_for(synthetic(completion), chosen) { assert false }
 }
+
+fn test_empty_assistant_turn_on_the_wire_is_explicit_and_has_no_synthetic_text() ! {
+	row := '{"role":"assistant","message":"","emptyTurn":true,"trust":"untrusted"}'
+	for raw in [row, row.replace('assistant', 'user'), row.replace('assistant', 'system'),
+		row.replace('true', 'false'), row.replace('true', '"true"'), row.replace('untrusted', 'trusted'),
+		row.replace('""', '"answer"'), row.replace('""', '" "'), row.replace('"emptyTurn":true,', '')] {
+		input := Prompt{
+			request_id: request_id
+			prompt: question
+			context: json2.decode[map[string]json2.Any]('{"entries":[' + raw + ']}')!
+		}
+		if raw != row {
+			if _ := messages(input, false, extension.ReadTurn{}) { assert false, raw }
+			continue
+		}
+		for stream in [false, true] {
+			request := request_for(input, model, stream)!
+			chat := json2.decode[Chat](request.data)!
+			assert chat.messages.len == 4 && chat.messages[2] == Message{'assistant', ''}
+			assert chat.messages[3] == Message{'user', question}
+			assert !request.data.contains('emptyTurn')
+		}
+	}
+}

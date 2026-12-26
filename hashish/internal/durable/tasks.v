@@ -90,6 +90,10 @@ fn edit_task(root string, product string, snapshot chord.Snapshot, mut summary m
 				task['maxPolls'] = field(entry, 'maxPolls')
 				entry.delete('maxPolls')
 			}
+			if 'onOverflow' in entry {
+				task['onOverflow'] = field(entry, 'onOverflow')
+				entry.delete('onOverflow')
+			}
 			task['inputRevision'] = snapshot.revision
 			for key in ['provider', 'prompt', 'contextDigest', 'policyDigest'] {
 				task[key] = field(entry, key)

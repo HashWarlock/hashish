@@ -91,6 +91,11 @@ fn (h Harness) queue_generation(host Host, args map[string]json2.Any) !json2.Any
 	submission['policyDigest'] = h.broker.pin
 	if worker.retry.len > 0 { submission['retryPolicy'] = worker.retry }
 	if worker.max_polls > 0 { submission['maxPolls'] = worker.max_polls }
+	if 'onOverflow' in submission {
+		hooks := h.automatic_hooks(host, turn_choice(submission))!
+		return durable.generate_with_overflow(h.root, h.broker.product_id, host.actor + '@' + host.user,
+			submission, hooks)!
+	}
 	if 'includeTools' in args {
 		return durable.generate_checked(h.root, h.broker.product_id, host.actor + '@' + host.user,
 			submission, fn [h, host] () ! { h.recheck_tool_access(host)! })!
@@ -159,7 +164,45 @@ fn includes_answer(packet map[string]json2.Any, revision int) bool {
 		&& 'sourceId' !in last && str_field(last, 'message') != ''
 }
 
+struct ApprovedRejection {
+	Error
+}
+
+fn (_ ApprovedRejection) msg() string { return 'Generation requires the approved overflow review' }
+
+// A successful answer (including a short length stop) never enters this
+// path. A fresh worker may reopen the failed checkpoint after a crash.
 fn (h Harness) run_generation(host Host, id string, task_id string, info map[string]json2.Any) !json2.Any {
+	if 'onOverflow' !in info { return h.generation_attempt(host, id, task_id, info)! }
+	if str_field(info, 'status') != 'failed' || 'overflowReview' !in info {
+		result := h.generation_attempt(host, id, task_id, info) or {
+			if err is ApprovedRejection { return h.recover_once(host, id, task_id, info)! }
+			return err
+		}
+		return result
+	}
+	return h.recover_once(host, id, task_id, info)!
+}
+
+fn (h Harness) recover_once(host Host, id string, task_id string, info map[string]json2.Any) !json2.Any {
+	actor := host.actor + '@' + host.user
+	if str_field(info, 'actor') != actor || !h.approved_model(host.actor, turn_choice(info)) {
+		return error('Overflow recovery unavailable')
+	}
+	product := h.broker.product_id
+	hooks := h.automatic_hooks(host, turn_choice(info))!
+	span := host.trace.start(host.actor, 'vroom.resume_overflow', '')!
+	durable.recover_approved(h.root, product, actor, id, task_id, hooks) or {
+		span.finish('failure')!
+		return error('Overflow recovery unavailable')
+	}
+	span.finish('success')!
+	resumed := durable.task_info(h.root, product, id, task_id)!.as_map()
+	// This is the only continuation. A second rejection ends the task.
+	return h.generation_attempt(host, id, task_id, resumed)!
+}
+
+fn (h Harness) generation_attempt(host Host, id string, task_id string, info map[string]json2.Any) !json2.Any {
 	product := h.broker.product_id
 	actor := host.actor + '@' + host.user
 	choice := turn_choice(info)
@@ -296,6 +339,9 @@ fn (h Harness) run_generation(host Host, id string, task_id string, info map[str
 				phase.fail(false)!
 			} else if err is ModelFailure {
 				phase.model_failed(err, hooks)!
+				if err.context_overflow && 'onOverflow' in task && 'resumeRequestId' !in task {
+					return ApprovedRejection{}
+				}
 			} else if 'retryPolicy' in task {
 				// An invalid output, failed digest check or unknown worker
 				// failure is not a provider signal to spend another attempt.
@@ -310,9 +356,9 @@ fn (h Harness) run_generation(host Host, id string, task_id string, info map[str
 			phase.fail(false)!
 			return error('Generation response withheld')
 		}
-		window := h.broker.skills[provider].worker.context_window
+		worker := h.broker.skills[provider].worker
 		settled := durable.respond_in_window(h.root, product, actor, id, task_id, lease,
-			reply.as_map(), window) or {
+			reply.as_map(), worker.context_window, max_output_tokens: worker.max_output_tokens) or {
 			span.finish('failure')!
 			phase.fail(false)!
 			return error('Generation response rejected')

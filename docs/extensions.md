@@ -91,7 +91,7 @@ Each request body, stdout and stderr is independently limited to 65,536 bytes. T
 
 ### Model completion
 
-The `ext.model-*` prefix requires a model tool with the closed request and reply shapes. An operator can approve an additional `stopReason` output and an optional `contextWindow` token count. Each changes the registry fingerprint. See [completion signals](vroom/completions.md) for the upgrade order, limits and zero-output receipts.
+The `ext.model-*` prefix requires a model tool with the closed request and reply shapes. An operator can approve an additional `stopReason` output, an optional `contextWindow` token count and a fixed `maxOutputTokens` declaration for workers reporting the stop reason. Each changes the registry fingerprint. See [completion signals](vroom/completions.md) for the upgrade order, limits and zero-output receipts.
 
 ### Model selection
 

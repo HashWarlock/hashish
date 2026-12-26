@@ -28,7 +28,10 @@ const source=[
   'const AssistantEntry="pi.assistant", GenerationTask={definition:{name:"pi.generation"}};',
   excerpt(harness('agent'),'export function agentHooks('),
   excerpt(context,'const EXCLUDED_STOP_REASONS:',';'),
-  excerpt(context,'function contribute('),
+  'const SystemEntry={is:entry=>entry.kind==="pi.system"};',
+  ...['contribute','deriveRange','selectActive','settle','findBaseline','carriesSystemMessage','leadWithSystem'].map(
+    name=>excerpt(context,'function '+name+'(')),
+  excerpt(context,'export function orderToolResults('),
   excerpt(inbox,'export async function prepareBoundary('),
   excerpt(inbox,'export async function applyBoundary('),
   excerpt(inbox,'export function hasQueuedReset('),
@@ -41,13 +44,16 @@ const source=[
     name=>excerpt(generation,'async function '+name+'(')),
   excerpt(generation,'function takesContinuation('),
   excerpt(generation,'export function plainAnswer('),
-  'export {classify,contribute};',
+  'export {classify,contribute,deriveRange};',
 ].join('\n');
 const js=stripTypeScriptTypes(source,{mode:'strip'});
 assert.doesNotMatch(js,/^import\s/m);
 const pi=await import('data:text/javascript;base64,'+Buffer.from(js).toString('base64'));
 
 const cases=[];
+let nextTurn;
+const question='Review the remaining context.';
+const follow='Which shipment is next?';
 async function check(reason,input,cacheRead,output,window,errorMessage) {
   const text=reason==='stop' ? 'Ready.' : output===0 ? '' : 'Cut short';
   const model={provider:'local',modelId:'demo'};
@@ -89,6 +95,16 @@ async function check(reason,input,cacheRead,output,window,errorMessage) {
   assert.deepEqual(commits,[{status:'terminal',outcome:{status:'completed',result:{entryId:2}}}]);
   assert.deepEqual(entries,[{kind:'pi.assistant',id:2,model:[message]}]);
   assert.deepEqual(pi.contribute(entries[0],undefined),[message]);
+  // Project the committed assistant entry in between two user turns.
+  // Compare the role and text on the wire, excluding adapter framing.
+  if (!text) {
+    const user=(id,content)=>({id,kind:'pi.input',model:[{role:'user',content}]});
+    const {view}=pi.deriveRange({tail:3},[user(1,question),entries[0],user(3,follow)],true);
+    const turns=view.messages.map(m=>({role:m.role,
+      content:typeof m.content==='string'?m.content:m.content.map(c=>c.text).join('')}));
+    assert.deepEqual(turns,[{role:'user',content:question},{role:'assistant',content:''},{role:'user',content:follow}]);
+    nextTurn=turns;
+  }
   assert.deepEqual(docs['pi.usage'].models,{'local/demo':message.usage});
   assert.deepEqual(docs['pi.live'],{});
   assert.deepEqual(settlements,[{id:1,status:'done',answer:2}]);
@@ -128,7 +144,30 @@ for (const reason of ['length','stop']) {
 }
 assert.equal(new Set(cases.map(row=>JSON.stringify(row))).size,cases.length);
 const target=new URL('../hashish/internal/durable/testdata/pi-completion.json',import.meta.url);
-const content=JSON.stringify({revision,cases},null,2)+'\n';
+// Keep the original request limit independent of any window clamping.
+const limits=[];
+function probe(reason,input,cacheRead,output,original,window) {
+  const message={stopReason:reason,usage:{input,cacheRead,output}};
+  const overflow=pi.isContextOverflow(message,window);
+  const short=pi.isRecoverableLength(message,original);
+  limits.push({reason,input,cacheRead,output,original,window,overflow,short});
+}
+for (const reason of ['length','stop']) for (const input of [50,989,990,1000,1001])
+  for (const output of [0,1,255,256,257]) probe(reason,input,0,output,256,1000);
+assert.equal(limits.filter(x=>x.short&&!x.overflow).length,12);
+assert.equal(limits.filter(x=>x.short&&x.overflow).length,3);
+for (const original of [0,1,1024,128000,max])
+  for (const output of new Set([0,1,original-1,original,original+1,max])) {
+    if (output<0 || output>max) continue;
+    for (const reason of ['stop','length']) probe(reason,1,5,output,original,0);
+  }
+probe('length',3,253584,16,128000,1048576);
+probe('length',4062,0,1024,1024,4096);
+probe('length',100,0,0,128000,0);
+assert.ok(nextTurn);
+console.log('Original limits:',limits.length,'signals,',limits.filter(x=>x.short).length,
+  'short,',limits.filter(x=>x.short&&!x.overflow).length,'without overflow');
+const content=JSON.stringify({revision,cases,limits,nextTurn},null,2)+'\n';
 if (mode==='--write') writeFileSync(target,content);
 else assert.equal(readFileSync(target,'utf8'),content,'Durable completion oracle changed');
 console.log('Durable completions:',cases.length,'answers,',cases.filter(row=>row.overflow).length,

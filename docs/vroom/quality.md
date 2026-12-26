@@ -477,14 +477,14 @@ The [two-product browser scenario](../../test/integration/portfolio-probe.mjs) c
 
 ## Successful model completions
 
-The [pinned comparison](../../scripts/vroom-completion-conformance.mjs) exercises 77 normal stops and 159 length stops across 18 window settings, including an absent window. All 236 settle. The separate AI overflow check flags 16 normal and 59 length stops. The [V tests](../../hashish/internal/durable/completion_test.v) check each decision, including the 81 cases without text. See [completion signals](completions.md) for the conversation projection difference.
+The [pinned comparison](../../scripts/vroom-completion-conformance.mjs) exercises 77 normal stops and 159 length stops across 18 window settings, including an absent window. All 236 settle. The separate AI overflow check flags 16 normal and 59 length stops. The [V tests](../../hashish/internal/durable/completion_test.v) check each decision, including the 81 cases without text. A further 99 original-limit probes produce 27 short stops, including 24 without a context warning. The [next conversation](completions.md#preserve-conversation-order) retains the empty assistant slot between two user messages.
 
-The [loopback check](../../test/integration/provider-completions.mjs) starts one worker per synthetic Chat Completions request. It times process creation through exit, including HTTP and decoding. Each mode adds four untimed valid controls and 24 refusals, including fractional and underflow counts. Across both modes this covers 528 launches. Compilation, assertions, real model inference and host persistence are outside the measured interval.
+The [loopback check](../../test/integration/provider-completions.mjs) starts one worker per synthetic Chat Completions request. It times process creation through exit, including HTTP and decoding. Each mode adds four untimed valid controls, one next-turn history check and 24 refusals, including fractional and underflow counts. Across both modes this covers 530 launches. Compilation, assertions, real model inference and host persistence are outside the measured interval.
 
 | Linux x64 worker | Timed requests | p50 ms | p95 ms | p99 ms |
 |---|---:|---:|---:|---:|
-| Single response | 236 | 21.344 | 55.683 | 109.773 |
-| Streaming | 236 | 10.285 | 20.206 | 68.985 |
+| Single response | 236 | 17.029 | 29.284 | 54.019 |
+| Streaming | 236 | 20.668 | 32.418 | 58.998 |
 
 [Raw samples](completion-ns.json) are in fixture order. Percentiles use nearest rank. These sequential runs shared the host with compiler work, so relative times reflect different workloads. Each native CI job records its own samples. Run `node test/integration/provider-completions.mjs` with Node 24 and the pinned V toolchain.
 
@@ -522,7 +522,7 @@ The [source comparison](../../scripts/vroom-overflow-recovery-conformance.mjs) d
 | Wait for transient retry | 4 | Advance the attempt under the approved retry policy. |
 | Stop immediately | 7 | No additional request. Includes repeated overflow with another possible cut. |
 
-Pi runs the resumed provider request in this comparison. Vroom adds [fresh review](summaries.md#recover-a-rejected-prompt). The [V recovery tests](../../hashish/internal/durable/overflow_recovery_test.v) cover a lost receipt, interruption before publication, changed grants and context, concurrent edits, a second overflow and the remaining retry budget after a previous 503. The [signed-in test](../../test/integration/generation.mjs) exercises the local HTTP provider, actor and task binding, duplicate prevention, mobile review, usage and replay in a new CLI process. A real remote provider may apply different billing or token accounting.
+Pi runs the resumed provider request in this comparison. Vroom accepts [interactive review](summaries.md#recover-a-rejected-prompt) or [one prior approval](summaries.md#approve-one-recovery-before-sending). The [V recovery tests](../../hashish/internal/durable/overflow_recovery_test.v) cover a lost receipt, interruption before publication, changed grants and context, concurrent edits, a second overflow and the remaining retry budget after a previous 503. The [signed-in test](../../test/integration/generation.mjs) exercises the local HTTP provider, actor and task binding, duplicate prevention, mobile review, usage and replay in a new CLI process. In both preapproved cases the provider sees three requests with distinct keys. The first request fails, the second summarizes and the third either answers or ends the task on a second rejection. Exact replay makes no further calls. A real remote provider may apply different billing or token accounting.
 
 Each native CI target runs the following [benchmark](../../hashish/internal/durable/overflow_bench_test.v).
 

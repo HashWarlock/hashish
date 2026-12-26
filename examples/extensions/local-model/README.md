@@ -111,7 +111,7 @@ The worker forwards up to 300 nonempty text fragments to the host for provisiona
 
 ## Retain length-limited answers
 
-Use `-d local_model_finish` to accept both `stop` and `length` as the final reason in either mode. The worker returns a fifth field named `stopReason`. The default build rejects length stops. See [completion signals](../../../docs/vroom/completions.md) before enabling this option. All hosts sharing the store must support empty receipts. Update the approved output schema and executable digest together.
+Use `-d local_model_finish` to accept both `stop` and `length` as the final reason in either mode. The worker returns a fifth field named `stopReason`. The default build rejects length stops. See [completion signals](../../../docs/vroom/completions.md) before enabling this option. All hosts and workers sharing the store must support empty assistant turns. Update the approved output schema and executable digest together. For the short-answer indicator, declare `"maxOutputTokens": 256` on the extension to match this worker’s fixed request limit. Omit it if you change to a variable limit.
 
 ## Register and use
 

@@ -75,6 +75,9 @@ fn public_summary(snapshot chord.Snapshot, product string) !map[string]json2.Any
 	mut summary := checked_summary(snapshot, product)!
 	summary.delete('activeTaskIds')
 	summary.delete('independentAt')
+	summary.delete('emptyIndexAt')
+	summary.delete('emptyHead')
+	summary.delete('legacyThrough')
 	summary.delete('summaryDigest')
 	summary.delete('hasResetMessage')
 	return summary
@@ -158,6 +161,7 @@ fn read_room(root string, product string, id string, with_provider bool) !json2.
 			mut task := stored_task(snapshot, task_id)!
 			public_task(mut task)!
 			// Only the worker lookup needs the original prompt budget for placement.
+			task.delete('onOverflow')
 			task.delete('resumeRequestId')
 			task.delete('resumePending')
 			task.delete('overflowInputRevision')

@@ -16,6 +16,7 @@ pub:
 	digest          string
 	retry           map[string]json2.Any
 	context_window  int
+	max_output_tokens int
 	compaction      CompactionBudget
 	allow_auto_compact bool
 	max_polls       int
@@ -124,6 +125,14 @@ pub fn registry(policy map[string]json2.Any, tools []string, chains []string) !m
 			}
 			window = int(tokens)
 		}
+		mut max_output := 0
+		if value := data['maxOutputTokens'] {
+			tokens, outside := schema.schema_integer(value)
+			if outside != 0 || !contracts.completion_budget(tokens, str_field(output, 'stopReason') == 'string') {
+				return error('Expected a reviewed output limit and completion stop reason')
+			}
+			max_output = int(tokens)
+		}
 		mut polls := 0
 		if value := data['maxPolls'] {
 			limit, outside := schema.schema_integer(value)
@@ -171,6 +180,7 @@ pub fn registry(policy map[string]json2.Any, tools []string, chains []string) !m
 			digest: digest
 			retry: retry
 			context_window: window
+			max_output_tokens: max_output
 			compaction: if value := data['compaction'] {
 				approved_compaction(value, window)!
 			} else { CompactionBudget{} }
@@ -184,7 +194,7 @@ pub fn registry(policy map[string]json2.Any, tools []string, chains []string) !m
 		}
 		// A malformed model declaration must not fall back to ordinary tool
 		// execution, which would skip model-specific credential checks.
-		if (name.starts_with('ext.model-') || window != 0 || calls != 0 || ids.len > 0) && !worker.model_interface() {
+		if (name.starts_with('ext.model-') || window != 0 || max_output != 0 || calls != 0 || ids.len > 0) && !worker.model_interface() {
 			return error('Expected an approved model interface: ' + name)
 		}
 		if 'retry' in data {

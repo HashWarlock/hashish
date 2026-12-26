@@ -208,3 +208,33 @@ fn test_tools_share_the_packet_budget_and_credential_scan_and_change_the_digest(
 		}
 	}
 }
+
+fn test_only_terminal_zero_output_assistant_receipts_contribute_empty_turns() ! {
+	graph := sample_graph()!
+	mut room := sample_room()!
+	valid := '{"action":"respond","status":"completed","role":"assistant","revision":5,"at":"now",
+		"taskId":"private-id","provider":"private-provider","result":{"stopReason":"length",
+		"outputTokens":0,"inputTokens":1001,"contextOverflow":true,"recoverableLength":true}}'
+	room['entries'] = parse_json('[' + valid + ']')!
+	projected := packet(graph, room, 2048)!.as_map()
+	row := field(projected, 'entries').as_array()[0].as_map()
+	assert row.len == 6
+	assert field(row, 'message') == json2.Any('') && field(row, 'emptyTurn') == json2.Any(true)
+	assert str_field(row, 'role') == 'assistant' && str_field(row, 'trust') == 'untrusted'
+	assert field(row, 'revision').int() == 5 && field(projected, 'omittedEntries').int() == 0
+	for key in ['private-id', 'private-provider', 'outputTokens', 'stopReason', 'recoverableLength', 'contextOverflow'] {
+		assert !encode(projected).contains(key)
+	}
+	assert encode(packet(graph, room, 2048)!) == encode(projected)
+	assert field(projected, 'bytes').int() == encode(projected).len
+	for bad in [valid.replace('respond', 'preview'), valid.replace('completed', 'running'),
+		valid.replace('assistant', 'user'), valid.replace('length', 'stop'),
+		valid.replace('Tokens":0', 'Tokens":1'), valid.replace('Tokens":0', 'Tokens":"0"'),
+		valid.replace('"at"', '"message":"","at"'), valid.replace('"at"', '"message":null,"at"')] {
+		room['entries'] = parse_json('[' + bad + ']')!
+		assert field(packet(graph, room, 2048)!.as_map(), 'entries').as_array().len == 0, bad
+	}
+	room['entries'] = parse_json('[' + valid + ']')!
+	room['resetRevision'] = 5
+	assert field(packet(graph, room, 2048)!.as_map(), 'entries').as_array().len == 0
+}

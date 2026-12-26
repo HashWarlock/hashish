@@ -172,12 +172,23 @@ fn test_model_window_and_completion_signature_require_independent_approval() ! {
 			ask := reviewed.authorize('worker', 'ask')!
 			assert ask.worker.digest == sha('fixture')
 			assert ask.worker.context_window == window
+			if source == extended {
+				for limit in [1, 256, 8192] {
+					bounded := config.replace('"protocol":1,', '"protocol":1,"maxOutputTokens":' + limit.str() + ',')
+					variant := new_broker(c, extension_policy(bounded)!)!
+					assert variant.pin !in pins
+					pins << variant.pin
+					assert variant.authorize('worker', 'ask')!.worker.max_output_tokens == limit
+					assert variant.contract('worker') == original.contract('worker')
+				}
+			}
 			assert ('stopReason' in ask.worker.output) == (source == extended)
 			// Reviewed settings and result fields never become caller inputs.
 			assert reviewed.contract('worker') == original.contract('worker')
 			mut input := parse_json('{"requestId":"id","prompt":"Hello","context":{}}')!.as_map()
 			ask.validate_args(input)!
-			for key, value in {'contextWindow': json2.Any(4096), 'stopReason': json2.Any('length')} {
+			for key, value in {'contextWindow': json2.Any(4096), 'stopReason': json2.Any('length'),
+				'maxOutputTokens': json2.Any(256), 'recoverableLength': json2.Any(true)} {
 				input[key] = value
 				if _ := ask.validate_args(input) { assert false, key }
 				input.delete(key)

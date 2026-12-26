@@ -2986,7 +2986,8 @@ for (const mobile of [false,true]) test((mobile ? 'mobile' : 'desktop') + ' comp
   const provider = modelProviders[0].name, model = 'qwen3:0.6b';
   const finish = (prompt,message,stopReason,inputTokens,outputTokens,overflow) => {
     const taskId = randomUUID();
-    const result = {model,inputTokens,outputTokens,stopReason,...(overflow ? {contextOverflow:true} : {})};
+    const result = {model,inputTokens,outputTokens,stopReason,...(overflow ? {contextOverflow:true} : {}),
+      ...(mobile && stopReason==='length' ? {recoverableLength:true} : {})};
     room.tasks.push({id:taskId,kind:'generation',actor:'mapper@' + product.user,provider,status:'completed',attempt:1,result});
     add(room,{action:'generate',taskId,provider,message:prompt});
     add(room,{action:'claim',taskId,attempt:1});
@@ -3002,7 +3003,8 @@ for (const mobile of [false,true]) test((mobile ? 'mobile' : 'desktop') + ' comp
   finish('Review remaining context.','','length',990,0,true);
   await btn('Refresh').click();
   const log = page.locator('.vroom-log');
-  const receipt = 'No text returned. The prompt used at least 99% of the context window.';
+  const receipt = mobile ? 'No text returned. The model stopped early with little context space left.' :
+    'No text returned. The prompt used at least 99% of the context window.';
   await log.getByText(receipt,{exact:true}).waitFor();
   const item = log.locator('.room-receipt').last();
   assert.ok(await item.evaluate(el => {
@@ -3013,7 +3015,8 @@ for (const mobile of [false,true]) test((mobile ? 'mobile' : 'desktop') + ' comp
   assert.deepEqual(await log.locator('.room-response .body').allTextContents(),
     ['The dispatch team.','The last change was on <b>Friday</b>.','Verify the courier']);
   assert.equal(await log.locator('.room-response .body b').count(),0);
-  const warnings = ['Reported input exceeded the context window.','Output limit reached. The answer may be incomplete.'];
+  const warnings = ['Reported input exceeded the context window.',mobile ?
+    'The answer stopped early. Review it before continuing.' : 'Output limit reached. The answer may be incomplete.'];
   assert.deepEqual(await log.locator('.room-completion').allTextContents(),warnings);
   assert.deepEqual(await page.locator('.room-task .room-completion').allTextContents(),[receipt,...warnings.reverse()]);
   assert.equal(await log.locator('[data-entry-revision]').count(),7);

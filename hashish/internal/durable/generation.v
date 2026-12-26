@@ -64,19 +64,28 @@ pub fn respond(root string, product string, actor string, id string, task_id str
 	return respond_in_window(root, product, actor, id, task_id, lease, result, 0)!
 }
 
+// Only the reviewed worker manifest supplies these facts. Zero disables
+// the corresponding advisory. Neither setting is a worker response field.
+@[params]
+pub struct CompletionLimits {
+pub:
+	max_output_tokens int
+}
+
 // The caller has rechecked the reviewed policy and the original context.
 // A usage signal annotates the answer. It never reopens the lease or spends
 // another attempt. Keep plain four-field receipts unchanged by default.
 pub fn respond_in_window(root string, product string, actor string, id string, task_id string,
-	lease string, result map[string]json2.Any, window int) !json2.Any {
-	accepted := completion_result(result, window)!
+	lease string, result map[string]json2.Any, window int, limits CompletionLimits) !json2.Any {
+	accepted := completion_result(result, window, limits)!
 	return checkpoint(root, product, actor, id, task_id, .respond, lease, accepted, false, 0)!
 }
 
-fn completion_result(result map[string]json2.Any, window int) !map[string]json2.Any {
+fn completion_result(result map[string]json2.Any, window int, limits CompletionLimits) !map[string]json2.Any {
 	extended := 'stopReason' in result
 	if result.len != 4 + int(extended) || field(result, 'text') !is string
-		|| !valid_model(str_field(result, 'model')) || window < 0 || window > 10000000 {
+		|| !valid_model(str_field(result, 'model')) || window < 0 || window > 10000000
+		|| (limits.max_output_tokens != 0 && !contracts.completion_budget(limits.max_output_tokens, extended)) {
 		return error('Invalid Vroom generation result')
 	}
 	input_tokens := number(field(result, 'inputTokens'))!
@@ -92,6 +101,9 @@ fn completion_result(result map[string]json2.Any, window int) !map[string]json2.
 	mut accepted := result.clone()
 	if contracts.completion_overflow(reason, input_tokens, output_tokens, window) {
 		accepted['contextOverflow'] = true
+	}
+	if contracts.completion_short(reason, output_tokens, limits.max_output_tokens) {
+		accepted['recoverableLength'] = true
 	}
 	return accepted
 }

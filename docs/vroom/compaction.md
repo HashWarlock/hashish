@@ -27,13 +27,13 @@ The [pinned comparison](../../scripts/vroom-pressure-conformance.mjs) exercises 
 
 ## Provider overflow
 
-A budget estimate can miss a provider's token limit. When a worker reports [a verified pre-stream overflow](../extensions.md#model-failures), the host records `context_overflow` and suppresses transient backoff. The original task remains failed until the author [approves a specific selection](summaries.md#recover-a-rejected-prompt). Closing the review leaves the failure unchanged.
+A budget estimate can miss a provider's token limit. When a worker reports [a verified pre-stream overflow](../extensions.md#model-failures), the host records `context_overflow` and suppresses transient backoff. By default the task stays failed until the author [approves a specific selection](summaries.md#recover-a-rejected-prompt). Closing the review leaves the failure unchanged.
 
 The [recovery handler](../../hashish/internal/durable/overflow_recovery.v) checks the stored task, current permissions, provider policy, original packet digest and immutable task history. Only the original prompt and its claim and retry events may intervene. It takes the cut from the frozen pre-prompt revision. The head plan retains the original question in addition to the provider's recent-token target, up to 20,000 tokens. The cut must match the original eligible prefix.
 
 A successful confirmation writes a shared untrusted summary and a `resume` event in one Chord transaction. A new request key distinguishes the changed input at the provider. The room keeps one task ID, a single question and the original attempt number. The worker rebuilds context from the saved summary and retained pre-prompt history. Stale approvals, interrupted previews and another overflow cannot reopen that task. An exact replay returns its receipt without issuing a new summary call. A provider may charge twice if the process dies before saving a completed response and the lease expires.
 
-Pi can schedule a child directly. Vroom requires a fresh, single-use disclosure decision and rejects a cut that would still exceed the input budget. A successful reply with a usage warning, a quota rejection or a bare HTTP 413 cannot request recovery. See the [behavior comparison and measurements](quality.md#overflow-recovery).
+The author can also [approve one selection in advance](summaries.md#approve-one-recovery-before-sending). The [host](../../hashish/internal/durable/approved_overflow.v) rebuilds the approved selection at the original revision and compares the previous summary, both boundaries and the selected entries with the recovery plan. The retained suffix includes the submitted prompt. A changed selection or an input that still exceeds the budget stops publication. A successful reply with a usage warning, a quota rejection or a bare HTTP 413 cannot request recovery. See the [behavior comparison and measurements](quality.md#overflow-recovery).
 
 ## Automatic placement
 

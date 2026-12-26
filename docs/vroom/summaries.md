@@ -53,6 +53,32 @@ If a provider reports that a request was too large, the original prompt stays in
 
 This option covers immediate text prompts without files, tools, scheduled release, follow-ups or a partial answer. It needs an idle room, a usable prefix of older messages, and a retained context that can fit the configured budget. If review is unavailable, use a shorter new prompt or [review the history manually](#review-in-the-map).
 
+### Approve one recovery before sending
+
+Use the CLI or `vroom.generate` when the author can review a selection now and the task may run later without a live reviewer. **This authorizes sharing the generated summary unedited with product readers.** The summary and resumed request may both incur charges. Omit `onOverflow` to keep the interactive review.
+
+1. [Preview the prompt](#preview-a-prompt) in an idle room with a synchronous provider that allows automatic compaction. The prompt must fit the current estimate. For a blocking prompt use [Summarize and send](#summarize-and-send).
+2. Run `hashish vroom plan-summary <id> <revision> <keepRecentTokens>` using the provider’s retention target. Review the previous summary and every selected message. The plan must advance the summary boundary.
+3. Save a private `generate.json` with the current IDs, a new request UUID, the reviewed hash and the chosen provider settings. Submit it with `hashish vroom generate generate.json`.
+
+```json
+{
+  "id": "307f13d0-c1f2-4528-90a3-a9d29a38c0ae",
+  "revision": 4,
+  "requestId": "458eaa87-87bd-40ea-bc2f-234c48a1e2d9",
+  "provider": "local_reply",
+  "prompt": "Which delivery risks still need a decision?",
+  "onOverflow": {
+    "hash": "<hash from the reviewed plan>",
+    "share": true
+  }
+}
+```
+
+Run `hashish vroom run <id> <taskId>` as the original actor or let the room worker pick up the prompt. Only a verified context rejection before any preview can spend the approval. The host checks current access, policy and the exact original selection again. The summary and resume commit together. A second rejection ends the task. A successful length stop never spends the approval.
+
+If the process stops after persisting the rejection and before publishing the summary, rerun the same task ID. Background workers do not scan failed tasks for approvals. A saved draft can be reused. As with other provider calls, a crash before the response is saved can lead to repeat billing. The `vroom.resume_overflow` span records the recovery outcome.
+
 ### Recover from the CLI
 
 Run `hashish vroom show <id>` and check that the latest entry is a failed task with reason `context_overflow`. Its task must have `overflowReview: true`. Replace the example IDs and revision in `review.json` with the room ID, its current revision and the original task ID.

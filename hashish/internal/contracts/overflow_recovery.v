@@ -24,3 +24,15 @@ pub fn overflow_resume(completed bool, placed bool) bool
 {
 	return completed && placed
 }
+
+// Neither permission to compact nor approval of a previous plan authorizes
+// sharing a different selection or replaying a second overflow.
+pub fn overflow_preapproved(allowed bool, consent bool, immediate bool, rejected bool,
+	reviewable bool, resumed bool, same_plan bool) bool
+	ensures
+		result == (allowed && consent && immediate && rejected && reviewable && !resumed && same_plan)
+		!result || (consent && !resumed && same_plan)
+{
+	if !allowed || !consent || !immediate || !same_plan { return false }
+	return rejected && reviewable && !resumed
+}

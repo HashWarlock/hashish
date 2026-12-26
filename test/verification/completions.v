@@ -1,0 +1,51 @@
+module contracts
+
+// The real response gate, independent usage checks, and model history
+// projection must agree on both kinds of successful terminal reply.
+pub fn completion_history(reason string, size int, output int, valid bool, original int,
+	input int, window int, reset int, revision int) (empty bool, short bool, overflow bool)
+	requires
+		reset >= 0 && revision > reset
+		original == 0 || (original > 0 && original <= 10000000)
+		input >= 0 && input <= 10000000
+		window >= 0 && window <= 10000000
+	ensures
+		!empty || (reason == 'length' && size == 0 && output == 0)
+		reason != 'length' || size != 0 || output != 0 || empty
+		!empty || original == 0 || short
+		!short || (reason == 'length' && output >= 0 && output < original)
+		!short || !overflow || output == 0
+		!overflow || (window > 0 && input * 100 >= window * 99)
+{
+	if !completion_text(reason, size, output, valid) { return false, false, false }
+	return completion_receipt('respond', 'assistant', 'completed', size != 0, reason,
+		output == 0, false, reset, revision),
+		completion_short(reason, output, original),
+		completion_overflow(reason, input, output, window)
+}
+
+// A reopened chain cannot cycle, cross the reset, or advance beyond the
+// requested snapshot, even when an otherwise valid link is spliced in.
+pub fn replay_receipts(older int, newer int, current int, reset int, head int) bool
+	ensures
+		!result || (current <= head && current > newer && newer > reset && reset >= 0)
+		!result || older == 0 || (older > reset && older < newer && older < current)
+		!result || current != older
+{
+	return completion_link(newer, current, reset, head) && completion_link(older, newer, reset, current)
+}
+
+// Apply the same gates to two consecutive provider rejections. Only an
+// approved, completed and placed summary can reach the second request.
+pub fn one_overflow(allowed bool, consent bool, immediate bool, advances bool, same_plan bool,
+	completed bool, placed bool) (resume bool, repeat bool)
+	ensures
+		resume == (allowed && consent && immediate && advances && same_plan && completed && placed)
+		!repeat
+{
+	first := overflow_recovery(true, false, allowed, advances, true)
+	approved := overflow_preapproved(allowed, consent, immediate, true, first == 1, false, same_plan)
+	if !approved || !overflow_resume(completed, placed) { return false, false }
+	second := overflow_recovery(true, true, allowed, advances, true)
+	return true, overflow_preapproved(allowed, consent, immediate, true, second == 1, true, same_plan)
+}

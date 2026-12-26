@@ -109,6 +109,11 @@ fn validate(args map[string]json2.Any, operation string) !int {
 				if 'saveToolMatches' in args { names << 'saveToolMatches' }
 			}
 			names << ['prompt', 'contextDigest', 'policyDigest']
+			if 'onOverflow' in args {
+				if !immediate_text(args) { return error('Overflow consent requires an immediate text turn') }
+				overflow_consent(field(args, 'onOverflow'))!
+				names << 'onOverflow'
+			}
 			if 'includeTools' in args {
 				if field(args, 'includeTools') != json2.Any(true) { return error('Expected explicit tool selection') }
 				names << 'includeTools'

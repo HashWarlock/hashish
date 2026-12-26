@@ -9,12 +9,13 @@ import json2
 // Each page is bound to one revision even when a concurrent writer resets
 // the room. Only consult the frozen parent when we reach inherited history.
 fn recent(root string, product string, snapshot chord.Snapshot, depth int, budget int, through int,
-	mut messages []json2.Any) ! {
+	mut messages []json2.Any) !int {
 	summary := checked_summary(snapshot, product)!
 	reset := number(field(summary, 'resetRevision'))!
 	mut count := number(field(summary, 'messageCount'))!
 	mut left := budget
 	mut previous := snapshot.revision
+	mut empty := empty_turns(summary, snapshot.revision)!
 	for count > through && left > 64 {
 		mut names := []string{}
 		for i in 0 .. 32 {
@@ -23,6 +24,7 @@ fn recent(root string, product string, snapshot chord.Snapshot, depth int, budge
 		}
 		index := chord.select_at(root, product, snapshot.id, snapshot.revision, names)!
 		mut revisions := []int{}
+		mut upper := previous
 		for offset, name in names {
 			if name !in index.docs { break }
 			revision := number(field(index.docs, name))!
@@ -47,11 +49,22 @@ fn recent(root string, product string, snapshot chord.Snapshot, depth int, budge
 				if !contracts.vroom_message(str_field(entry, 'action'), 'message' in entry, false, reset, revision) {
 					return error('Unexpected Vroom message index target')
 				}
+				for raw in empty.after(root, product, snapshot, reset, revision, upper)! {
+					if left < 64 { return count }
+					left -= 64
+					mut turn := raw.as_map().clone()
+					if depth > 0 {
+						turn['inherited'] = true
+						turn['sourceId'] = snapshot.id
+					}
+					messages << json2.Any(turn)
+				}
+				upper = revision - 1
 				// The packet's timestamp, trust, revision and JSON framing add
 				// at least 64 bytes. The builder accounts for exact encoding,
 				// source IDs, evidence and the remaining envelope afterwards.
 				left -= 64 + str_field(entry, 'message').len
-				if left < 0 { return }
+				if left < 0 { return count }
 				if depth > 0 {
 					entry['inherited'] = true
 					entry['sourceId'] = snapshot.id
@@ -61,7 +74,7 @@ fn recent(root string, product string, snapshot chord.Snapshot, depth int, budge
 			}
 		}
 		if revisions.len < names.len && left > 64 {
-			if reset != 0 || depth >= 16 || 'sourceId' !in summary {
+			if empty.head != 0 || reset != 0 || depth >= 16 || 'sourceId' !in summary {
 				return error('Missing Vroom message index')
 			}
 			source := str_field(summary, 'sourceId')
@@ -71,10 +84,11 @@ fn recent(root string, product string, snapshot chord.Snapshot, depth int, budge
 			if number(field(checked_summary(parent, product)!, 'messageCount'))! != count {
 				return error('Inconsistent Vroom fork message count')
 			}
-			recent(root, product, parent, depth + 1, left, through, mut messages)!
-			return
+			return recent(root, product, parent, depth + 1, left, through, mut messages)!
 		}
 	}
+	if count == 0 && empty.head != 0 { return error('Unanchored Vroom empty turn') }
+	return count
 }
 
 // Build the bounded input to the context packet. This projection neither
@@ -110,9 +124,10 @@ fn project_with_summary(root string, product string, snapshot chord.Snapshot, bu
 	mut result := public_summary(snapshot, product)!
 	mut messages := []json2.Any{}
 	if projection.len > 0 { result['contextSummary'] = projection }
-	recent(root, product, snapshot, 0, budget, field(projection, 'through').int(), mut messages)!
+	omitted := recent(root, product, snapshot, 0, budget, field(projection, 'through').int(), mut messages)!
 	result['entries'] = messages.reverse()
-	result['omittedEntries'] = field(result, 'messageCount').int() - messages.len
+	// Receipts have no text ordinal. Count omitted text messages only.
+	result['omittedEntries'] = omitted
 	result['pins'] = field(snapshot.docs, 'pins')
 	return result
 }

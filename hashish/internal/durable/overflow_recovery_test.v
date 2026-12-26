@@ -226,3 +226,132 @@ fn test_concurrent_edit_invalidates_approved_overflow_without_publishing() ! {
 		assert false
 	}
 }
+
+fn approved_turn(root string) !map[string]json2.Any {
+	id := rand.uuid_v4()
+	hooks := recovery_hooks()
+	apply(root, 'shop', recovery_actor, {
+		'id': json2.Any(id)
+		'requestId': rand.uuid_v4()
+		'revision': 0
+		'action': 'create'
+		'title': 'Prior approval'
+	})!
+	for i, message in ['Check the outgoing parcels.', 'Review a delivery.', recovery_tail] {
+		apply(root, 'shop', recovery_actor, {
+			'id': json2.Any(id)
+			'requestId': rand.uuid_v4()
+			'revision': i + 1
+			'action': 'message'
+			'message': message
+		})!
+	}
+	plan := summary_plan(root, 'shop', id, 4, 6)!.as_map()
+	return {
+		'id': json2.Any(id)
+		'requestId': rand.uuid_v4()
+		'revision': 4
+		'action': 'generate'
+		'prompt': recovery_prompt
+		'provider': 'local_reply'
+		'policyDigest': hooks.pin
+		'retryPolicy': hooks.retry
+		'contextDigest': digest(read_context_at(root, 'shop', id, 4, 32768)!)
+		'onOverflow': json2.Any({'share': json2.Any(true), 'hash': field(plan, 'hash')})
+	}
+}
+
+fn test_prior_approval_recovers_once_with_a_reusable_draft_and_no_second_consent() ! {
+	root := os.join_path(os.temp_dir(), 'approved-recovery-' + rand.uuid_v4())
+	defer { os.rmdir_all(root) or {} }
+	hooks := recovery_hooks()
+	no_call := AutoSummary{ ...hooks, invoke: recovery_no_call }
+	args := approved_turn(root)!
+	id := str_field(args, 'id')
+	job := str_field(args, 'requestId')
+	pin := str_field(field(args, 'onOverflow').as_map(), 'hash')
+	for invalid in [
+		{'share': json2.Any(false), 'hash': pin},
+		{'share': json2.Any(true), 'hash': sha('different')},
+		{'share': json2.Any(true), 'hash': pin, 'other': true},
+		{'hash': json2.Any(pin)},
+	] {
+		mut bad := json2.decode[map[string]json2.Any](encode(args))!
+		bad['onOverflow'] = invalid.clone()
+		if _ := generate_with_overflow(root, 'shop', recovery_actor, bad, no_call) { assert false }
+	}
+	for key in ['attachments','includeTools','afterTaskId','maxPolls','waitForRelease','wakeAt','autoCompact'] {
+		mut bad := json2.decode[map[string]json2.Any](encode(args))!
+		bad[key] = true
+		if _ := generate_with_overflow(root, 'shop', recovery_actor, bad, no_call) { assert false, key }
+	}
+	ack := generate_with_overflow(root, 'shop', recovery_actor, args, no_call)!
+	assert generate_with_overflow(root, 'shop', recovery_actor, args, no_call)! == ack
+	if _ := recover_approved(root, 'shop', recovery_actor, id, job, no_call) { assert false }
+	running := claim(root, 'shop', recovery_actor, id, job)!.as_map()
+	model_failed(root, 'shop', recovery_actor, id, job, str_field(running, 'lease'), recovery_signal(), recovery_gate())!
+	unchanged := chord.read(root, 'shop', id)!
+	if _ := recover_approved(root, 'shop', 'mapper@' + sha('peer'), id, job, no_call) { assert false }
+	if _ := recover_approved(root, 'shop', recovery_actor, id, job, AutoSummary{ ...no_call, pin: sha('changed') }) {
+		assert false
+	}
+	if _ := recover_approved(root, 'shop', recovery_actor, id, job, AutoSummary{ ...no_call,
+		guard: fn () ! { return error('Permission revoked') }
+	}) { assert false }
+	// Failure after private completion must not share a partial pair.
+	interrupted := AutoSummary{ ...hooks,
+		packet: fn (room map[string]json2.Any) !string {
+			if 'contextSummary' in room { return error('Publication unavailable') }
+			return digest(room)
+		}
+	}
+	if _ := recover_approved(root, 'shop', recovery_actor, id, job, interrupted) { assert false }
+	assert chord.read(root, 'shop', id)! == unchanged
+	saved := recover_approved(root, 'shop', recovery_actor, id, job, no_call)!.as_map()
+	assert str_field(saved, 'taskId') == job && str_field(saved, 'requestId') != job
+	assert pending(root, 'shop', recovery_actor, 8)!.len == 1
+	resumed := claim(root, 'shop', recovery_actor, id, job)!.as_map()
+	assert field(resumed, 'attempt').int() == 1 && 'onOverflow' !in resumed
+	second := model_failed(root, 'shop', recovery_actor, id, job, str_field(resumed, 'lease'), recovery_signal(), recovery_gate())!.as_map()
+	assert 'overflowReview' !in second && 'retry' !in second && str_field(second, 'status') == 'failed'
+	if _ := recover_approved(root, 'shop', recovery_actor, id, job, no_call) { assert false }
+	assert pending(root, 'shop', recovery_actor, 8)!.len == 0
+	assert generate_with_overflow(root, 'shop', recovery_actor, args, no_call)! == ack
+	room := read(root, 'shop', id)!.as_map()
+	assert !encode(room).contains('onOverflow')
+	events := field(room, 'entries').as_array()
+	assert events.filter(str_field(it.as_map(), 'message') == recovery_prompt).len == 1
+	assert events.filter(str_field(it.as_map(), 'action') == 'compact').len == 1
+	assert field(usage(root, 'shop', sha('reviewer'))!.as_map(), 'responses').int() == 1
+}
+
+fn test_prior_approval_ends_on_new_edit_or_missing_consent() ! {
+	root := os.join_path(os.temp_dir(), 'changed-recovery-' + rand.uuid_v4())
+	defer { os.rmdir_all(root) or {} }
+	hooks := AutoSummary{ ...recovery_hooks(), invoke: recovery_no_call }
+	for authorized in [true, false] {
+		mut args := approved_turn(root)!
+		id := str_field(args, 'id')
+		job := str_field(args, 'requestId')
+		if authorized {
+			generate_with_overflow(root, 'shop', recovery_actor, args, hooks)!
+		} else {
+			args.delete('onOverflow')
+			generate(root, 'shop', recovery_actor, args)!
+		}
+		running := claim(root, 'shop', recovery_actor, id, job)!.as_map()
+		model_failed(root, 'shop', recovery_actor, id, job, str_field(running, 'lease'), recovery_signal(), recovery_gate())!
+		if authorized {
+			apply(root, 'shop', recovery_actor, {
+				'id': json2.Any(id)
+				'requestId': rand.uuid_v4()
+				'revision': 7
+				'action': 'message'
+				'message': 'Change the plan'
+			})!
+		}
+		before := chord.read(root, 'shop', id)!
+		if _ := recover_approved(root, 'shop', recovery_actor, id, job, hooks) { assert false }
+		assert chord.read(root, 'shop', id)! == before
+	}
+}

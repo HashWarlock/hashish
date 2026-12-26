@@ -63,6 +63,7 @@ fn stage_entry(root string, product string, revision int, mut summary map[string
 	next := revision + 1
 	ensure_attention(root, product, mut summary)!
 	update_attention(mut summary, entry, next)
+	stage_empty_turn(revision, mut summary, entry, mut put)!
 	// A continuation belongs to the reset commit itself. Chord retains
 	// pre-reset versions of the ordinal index for old forks.
 	if contracts.vroom_message(str_field(entry, 'action'), 'message' in entry, false,

@@ -23,8 +23,8 @@ pub fn merge_answer(answer int, read int, state int, latest int, seen int, statu
 // A completion can be an ordinary reply, a truncated reply or only a
 // receipt. The server supplies the overflow decision after checking usage.
 // Task summaries can see the reason even without a transcript body.
-pub fn completion_notice(length bool, overflow bool, empty_receipt bool) int {
-	return int(overflow) + 2 * int(length) * (1 + int(empty_receipt))
+pub fn completion_notice(length bool, overflow bool, empty_receipt bool, short bool) int {
+	return int(overflow) + 2 * int(length) * (1 + int(empty_receipt) + 2 * int(short))
 }
 
 // Reject NaN, fractions and out-of-range doubles before conversion.

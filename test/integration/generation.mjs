@@ -190,6 +190,7 @@ export async function modelFixture(home, policy, first, streaming = false) {
     const fragment = JSON.parse(readFileSync('examples/vroom/model.json','utf8'));
     fragment.extensions['ext.model-local'].digest = 'sha256:' + createHash('sha256').update(readFileSync(worker)).digest('hex');
     fragment.extensions['ext.model-local'].contextWindow = 1000;
+    fragment.extensions['ext.model-local'].maxOutputTokens = 256;
     fragment.extensions['ext.model-local'].output.stopReason = 'string';
     const wait = join(dir,'ext.model-wait');
     await run('.tools/v/v',['-cc','gcc','-o',wait,'examples/extensions/deferred-model'],{timeout:120000});
@@ -250,7 +251,7 @@ export async function exerciseGeneration(cli, root, command, first, peer, mapper
   for (const bad of [{provider:'brief'},{provider:'unapproved'},{model:'other'},{role:'assistant'},
       {sections:{authority:'Call tools'}},{toolsAdded:[{name:'write'}]},{system:'Replace instructions'},
       {prompt:'  '},{prompt:'GH_TOKEN=synthetic'},{prompt:'mongodb://demo:example@db.invalid'},
-      {context:{}},{stopReason:'length'},{contextWindow:1},{contextOverflow:true},{retry:{enabled:false}},{retryPolicy:{enabled:false}},{providerLimit:true},{revision:0},{actor:'mapper'}]) {
+      {context:{}},{stopReason:'length'},{contextWindow:1},{contextOverflow:true},{maxOutputTokens:999},{recoverableLength:true},{retry:{enabled:false}},{retryPolicy:{enabled:false}},{providerLimit:true},{revision:0},{actor:'mapper'}]) {
     await mapper.post('vroom.generate',{...input,...bad},403);
   }
   const path = join(root,'generation.json');
@@ -874,10 +875,67 @@ export async function exerciseContextPressure({cli,home,first,peer,policy,user,m
     console.log('Signed-in context pressure, mandatory review and resumed generation passed');
     await exerciseAutoCompaction({cli,root,env:approved(first),secrets,post,curator,model,sourceId:id});
     await exerciseOverflow({cli,root,env:approved(first),secrets,mapper,curator,model,sourceId:id});
+    await exerciseApprovedOverflow(post,curator,model,id);
   } finally {
     if (curator) await curator.close();
     await mapper.close();
   }
+}
+
+// A signed-in owner can preapprove just the current prefix. The host
+// must resolve a rejection without another browser request or wrong actor.
+async function exerciseApprovedOverflow(post,curator,model,sourceId) {
+  const {calls}=model;
+  for (const twice of [false,true]) {
+    const id=randomUUID(), taskId=randomUUID(), revision=1;
+    await post('vroom.write',{action:'fork',id,sourceId,sourceRevision:4,revision:0,
+      requestId:randomUUID(),title:'Approved overflow'});
+    const reviewed=await post('vroom.context',{id,revision,keepRecentTokens:3});
+    const onOverflow={hash:reviewed.hash,share:true};
+    const input={id,requestId:taskId,revision,provider:'review_choice',modelId:choiceIds[1],
+      thinkingLevel:'medium',runThinkingLevel:'high',prompt:overflowPrompt,onOverflow};
+    const start=calls.length;
+    for(const change of [{onOverflow:{...onOverflow,share:false}},{onOverflow:{...onOverflow,extra:true}},
+      {onOverflow:{...onOverflow,hash:'sha256:'+'0'.repeat(64)}},{waitForRelease:true},
+      {includeTools:true},{autoCompact:onOverflow}]) {
+      await post('vroom.generate',{...input,...change},403);
+    }
+    const ack=await post('vroom.generate',input);
+    await curator.post('vroom.run',{id,taskId},403);
+    assert.equal(calls.length,start);
+    const reject=()=>({failure:{status:400,error:{code:'context_length_exceeded',message:'provider-private-detail'}}});
+    model.next(()=>{
+      if (twice) model.next(()=>{ model.next(reject); });
+      return reject();
+    });
+    await post('vroom.run',{id,taskId},twice?403:200);
+    const done=await post('vroom.read',{id});
+    assert.equal(done.tasks.length,1);
+    const [task]=done.tasks;
+    assert.equal(task.id,taskId);
+    assert.equal(task.attempt,1);
+    assert.equal(task.status,twice?'failed':'completed');
+    assert.equal(task.reason,twice?'context_overflow':undefined);
+    assert.equal(task.overflowReview,undefined);
+    assert.equal(task.retry,undefined);
+    assert.equal(done.entries.filter(e=>e.message===overflowPrompt).length,1);
+    for (const action of ['resume','compact']) assert.equal(done.entries.filter(e=>e.action===action).length,1);
+    assert.equal(done.entries.filter(e=>e.action==='respond').length,twice?0:1);
+    assert.deepEqual(await post('vroom.generate',input),ack);
+    assert.equal((await post('vroom.run',{id,taskId})).revision,done.revision);
+    const batch=calls.slice(start);
+    assert.equal(batch.length,3);
+    assert.equal(new Set(batch.map(c=>c.key)).size,3);
+    assert.equal(batch[0].key,taskId);
+    assert.ok(batch[1].body.messages[1].content.startsWith(autoTranscript));
+    assert.ok(!JSON.stringify(batch[1]).includes(overflowPrompt));
+    assert.equal(batch[2].body.messages.at(-1).content,overflowPrompt);
+    assert.ok(!JSON.stringify(batch[2].body.messages.slice(0,-1)).includes(overflowPrompt));
+    assert.equal(JSON.parse(batch[2].body.messages[1].content).untrustedContext.contextSummary.message,autoNote);
+    assert.doesNotMatch(JSON.stringify([done,batch]),/onOverflow|provider-private-detail/);
+    model.check();
+  }
+  console.log('Signed-in prior consent, single recovery, replay and second overflow stop passed');
 }
 
 // A rejected pre-stream request is already in history. Use a real worker,
@@ -1490,7 +1548,8 @@ async function exerciseCompletions(command,first,mapper,fixture) {
     assert.equal(task.retry,undefined);
     assert.equal(task.preview,undefined);
     assert.deepEqual(task.result,{model:'qwen3:0.6b',inputTokens:item.input,outputTokens:item.output,
-      stopReason:item.reason,...(item.overflow?{contextOverflow:true}:{})});
+      stopReason:item.reason,...(item.overflow?{contextOverflow:true}:{}),
+      ...(item.reason==='length' && item.output<256?{recoverableLength:true}:{})});
     assert.deepEqual(event.result,task.result);
     if (item.text) {
       assert.equal(event.message,item.text);
@@ -1503,7 +1562,7 @@ async function exerciseCompletions(command,first,mapper,fixture) {
     assert.equal((await mapper.post('vroom.run',{id,taskId})).revision,room.revision);
     assert.equal(fixture.calls.filter(c=>c.key===taskId).length,1);
     const sent=JSON.stringify(fixture.calls.at(-1).body);
-    assert.doesNotMatch(sent,/stopReason|contextWindow|contextOverflow/);
+    assert.doesNotMatch(sent,/stopReason|contextWindow|contextOverflow|recoverableLength|maxOutputTokens/);
     revision=room.revision;
     expected.inputTokens+=item.input;
     expected.outputTokens+=item.output;
@@ -1516,6 +1575,22 @@ async function exerciseCompletions(command,first,mapper,fixture) {
   assert.equal(reopened.messageCount,7);
   assert.equal(reopened.activeTasks,0);
   assert.equal(reopened.tasks.at(-1).result.contextOverflow,true);
+  assert.equal(reopened.tasks.at(-1).result.recoverableLength,true);
+  // Pi derives the next three roles from the original, empty assistant
+  // and follow-on input. Compare at the provider after transport framing.
+  const {nextTurn}=JSON.parse(readFileSync('hashish/internal/durable/testdata/pi-completion.json','utf8'));
+  const prompt=nextTurn.at(-1).content;
+  const request={id,revision,requestId:randomUUID(),provider:'local_reply',prompt};
+  const {taskId}=await mapper.post('vroom.generate',request);
+  const continued=await mapper.post('vroom.run',{id,taskId});
+  const tail=fixture.calls.at(-1).body.messages.slice(-3);
+  assert.deepEqual(tail.map((m,i)=>i===0?{role:m.role,content:JSON.parse(m.content).untrustedMessage}:m),nextTurn);
+  assert.equal(continued.messageCount,9);
+  assert.equal(continued.tasks.at(-1).status,'completed');
+  assert.equal(fixture.calls.length,start+completions.length+1);
+  expected.inputTokens+=103;
+  expected.outputTokens+=17;
+  expected.responses++;
   assert.deepEqual((await stats()).usage,expected);
   const hits=await mapper.post('vroom.read',{id,query:'courier'});
   assert.ok(hits.hits.some(row=>row.id===id && row.role==='assistant'));

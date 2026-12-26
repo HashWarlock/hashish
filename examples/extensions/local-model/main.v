@@ -196,6 +196,14 @@ fn messages(input Prompt, think bool, read extension.ReadTurn) ![]Message {
 		if role !is string || role.str() !in ['user', 'assistant'] || content !is string {
 			return error('Unexpected Vroom role or message')
 		}
+		if 'emptyTurn' in entry {
+			if entry['emptyTurn']! != json2.Any(true) || role.str() != 'assistant' || content.str() != ''
+				|| entry['trust']! != json2.Any('untrusted') {
+				return error('Invalid empty assistant turn')
+			}
+			turns << Message{'assistant', ''}
+			continue
+		}
 		turns << Message{role.str(), json2.encode({
 			'untrustedMessage': text(content.str())!
 		})}

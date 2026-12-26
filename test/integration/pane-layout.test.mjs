@@ -104,6 +104,10 @@ test('completion notices keep the context advisory separate from the provider st
   assert.equal(notice(true,true,false),3);
   assert.equal(notice(true,false,true),4);
   assert.equal(notice(true,true,true),5);
+  for (const empty of [false,true]) for (const overflow of [false,true]) {
+    assert.equal(notice(false,overflow,empty,true),Number(overflow));
+    assert.equal(notice(true,overflow,empty,true),6+Number(overflow)+2*Number(empty));
+  }
 });
 
 test('V separates immediate prompts, scheduled starts, holds, expiry and accepted releases',()=>{

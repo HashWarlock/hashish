@@ -10,10 +10,14 @@ const fileAddress = (room,path) => roomAddress(room) + '/file/' + room.revision 
 const turn = entry => ['message','generate'].includes(entry.action) ||
   (['respond','reset'].includes(entry.action) && typeof entry.message === 'string' && entry.message.length > 0);
 function completionNotice(result,empty=false) {
-  const code=globalThis.VroomPanes.completion_notice(result?.stopReason==='length', result?.contextOverflow===true, empty);
+  const code=globalThis.VroomPanes.completion_notice(result?.stopReason==='length', result?.contextOverflow===true, empty, result?.recoverableLength===true);
   return ['', 'Reported input exceeded the context window.', 'Output limit reached. The answer may be incomplete.',
     'Output limit reached with little context space remaining.', 'Output limit reached. No text returned.',
-    'No text returned. The prompt used at least 99% of the context window.'][code];
+    'No text returned. The prompt used at least 99% of the context window.',
+    'The answer stopped early. Review it before continuing.',
+    'The answer stopped early. The prompt nearly filled the context window.',
+    'The model stopped early without returning text.',
+    'No text returned. The model stopped early with little context space left.'][code];
 }
 function composerText(input,optional=false) {
   const text = input.value.trim();

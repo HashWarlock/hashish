@@ -150,6 +150,7 @@ fn stage_resume(root string, product string, recovery OverflowTurn, turn map[str
 	mut task := recovery.task.clone()
 	task.delete('reason')
 	task.delete('overflowReview')
+	task.delete('onOverflow')
 	task['inputRevision'] = field(turn, 'revision')
 	task['contextDigest'] = field(turn, 'contextDigest')
 	task['resumeRequestId'] = field(turn, 'requestId')

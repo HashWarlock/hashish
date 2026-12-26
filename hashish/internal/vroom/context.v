@@ -98,8 +98,11 @@ fn source_packet(graph Graph, room map[string]json2.Any, budget int, files []jso
 	reset := field(room, 'resetRevision').int()
 	for item in entries {
 		entry := item.as_map()
-		if contracts.vroom_message(str_field(entry, 'action'), str_field(entry, 'message') != '', field(entry, 'inherited').bool(),
-			reset, field(entry, 'revision').int()) {
+		action := str_field(entry, 'action')
+		inherited := field(entry, 'inherited').bool()
+		revision := field(entry, 'revision').int()
+		if contracts.vroom_message(action, str_field(entry, 'message') != '', inherited, reset, revision)
+			|| model.empty_assistant(entry, reset, revision) {
 			messages << item
 		}
 	}
@@ -170,6 +173,10 @@ fn source_packet(graph Graph, room map[string]json2.Any, budget int, files []jso
 			'revision': field(entry, 'revision')
 			'at': field(entry, 'at')
 			'trust': json2.Any('untrusted')
+		}
+		if 'message' !in entry {
+			note['message'] = ''
+			note['emptyTurn'] = true
 		}
 		if 'sourceId' in entry { note['sourceId'] = field(entry, 'sourceId') }
 		remaining := contracts.context_reserve(left, encode(note).len, true)

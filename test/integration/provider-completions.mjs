@@ -102,7 +102,15 @@ const server = createServer(async (request,response)=>{
   const chat = JSON.parse(Buffer.concat(parts).toString('utf8'));
   assert.equal(chat.model,model);
   assert.equal(chat.stream,current.stream);
-  assert.deepEqual(chat.messages.at(-1),{role:'user',content:prompt});
+  assert.equal(chat.max_tokens,256);
+  if (current.history) {
+    const turns=chat.messages.slice(2);
+    assert.deepEqual(turns.map((m,i)=>i===0?{role:m.role,content:JSON.parse(m.content).untrustedMessage}:m),
+      oracle.nextTurn);
+    assert.ok(!JSON.stringify(chat).includes('emptyTurn'));
+  } else {
+    assert.deepEqual(chat.messages.at(-1),{role:'user',content:prompt});
+  }
   response.writeHead(200,{
     'content-type':current.stream ? 'text/event-stream' : 'application/json',
     'content-length':Buffer.byteLength(current.body),
@@ -111,14 +119,22 @@ const server = createServer(async (request,response)=>{
   response.end(current.body);
 });
 
-async function run(worker,stream,label,{body,reply,deltas}) {
-  active = {stream,body,calls:0};
+async function run(worker,stream,label,{body,reply,deltas},history=false) {
+  active = {stream,body,calls:0,history};
   const start = process.hrtime.bigint();
   const child = spawn(worker,[],{timeout:10000});
   let out = '', diagnostics = '';
   child.stdout.setEncoding('utf8').on('data',data=>{out+=data;});
   child.stderr.setEncoding('utf8').on('data',data=>{diagnostics+=data;});
-  child.stdin.end(input);
+  if (history) {
+    const frame=JSON.parse(input);
+    frame.input.prompt=oracle.nextTurn[2].content;
+    frame.input.context.entries=[
+      {role:'user',message:oracle.nextTurn[0].content,trust:'untrusted',revision:2},
+      {role:'assistant',message:'',trust:'untrusted',revision:4,emptyTurn:true},
+    ];
+    child.stdin.end(JSON.stringify(frame)+'\n');
+  } else child.stdin.end(input);
   const [code] = await once(child,'close');
   const elapsed = Number(process.hrtime.bigint()-start);
   assert.equal(active.calls,1,label);
@@ -161,6 +177,8 @@ try {
     for (const [index,row] of extras.entries()) {
       await run(worker,stream,mode+' extra '+index,completion(stream,{input:1,cacheRead:7,...row},!row.text));
     }
+    await run(worker,stream,mode+' empty history',
+      completion(stream,{input:1,cacheRead:7,...extras[0]}),true);
     const invalid = malformed(stream);
     for (const [label,body] of invalid) await run(worker,stream,mode+' '+label,{body});
     const ns = [];
@@ -171,7 +189,7 @@ try {
     assert.ok(ns.every(n=>Number.isSafeInteger(n) && n>0));
     const sorted = ns.toSorted((a,b)=>a-b);
     const rank = p => sorted[Math.ceil(p*ns.length)-1];
-    console.log('Vroom completions '+JSON.stringify({mode,accepted:extras.length,rejected:invalid.length,
+    console.log('Vroom completions '+JSON.stringify({mode,accepted:extras.length,history:1,rejected:invalid.length,
       samples:ns.length,p50Ns:rank(.50),p95Ns:rank(.95),p99Ns:rank(.99),ns}));
   }
 } finally {

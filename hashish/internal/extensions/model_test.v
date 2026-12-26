@@ -357,3 +357,30 @@ fn test_length_requires_a_converged_stream_or_an_explicit_empty_completion() ! {
 	assert partial.consume(delta[..delta.len - 1], 0)! == ''
 	reject_output(worker, length, partial)
 }
+
+fn test_original_generation_limit_requires_reviewed_finish_metadata() ! {
+	with_reason := declare_reason(model_candidate, 'string')
+	assert approved_model(with_reason)!.max_output_tokens == 0
+	for raw in ['1', '256', '10000000'] {
+		property := '"maxOutputTokens":' + raw + ','
+		for source in [with_reason, selectable(with_reason, '["local"]')] {
+			worker := approved_model(source.replace('"protocol":1,', '"protocol":1,' + property))!
+			assert worker.max_output_tokens == raw.int() && worker.model_interface()
+			assert worker.context_window == 0
+			for key in ['maxOutputTokens', 'recoverableLength', 'contextOverflow'] {
+				forged := result_frame.replace('"text":', '"stopReason":"length","' + key + '":true,"text":')
+				if _ := worker.response(forged) { assert false, key }
+			}
+		}
+		for invalid in [model_candidate, with_reason.replace('ext.model-test', 'ext.plain')] {
+			if _ := approved_model(invalid.replace('"protocol":1,', '"protocol":1,' + property)) {
+				assert false, invalid
+			}
+		}
+	}
+	for bad in ['null','false','0','-1','1.5','"256"','10000001','4294967297','9223372036854775808'] {
+		if _ := approved_model(with_reason.replace('"protocol":1,', '"protocol":1,"maxOutputTokens":' + bad + ',')) {
+			assert false, bad
+		}
+	}
+}

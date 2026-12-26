@@ -194,6 +194,15 @@ pub fn (s Skill) input_schema() map[string]json2.Any {
 		properties['overflowTaskId'] = text
 	}
 	if last == 'vroom.generate' {
+		properties['onOverflow'] = json2.Any({
+			'type': json2.Any('object')
+			'additionalProperties': false
+			'required': strings_any(['hash', 'share'])
+			'properties': json2.Any({
+				'hash': json2.Any({'type': json2.Any('string'), 'minLength': 71, 'maxLength': 71})
+				'share': json2.Any({'type': json2.Any('boolean')})
+			})
+		})
 		properties['autoCompact'] = json2.Any({
 			'type': json2.Any('object')
 			'additionalProperties': false

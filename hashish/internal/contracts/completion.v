@@ -28,3 +28,51 @@ pub fn completion_overflow(reason string, input int, output int, window int) boo
 	if reason == 'stop' { return input > window }
 	return reason == 'length' && output == 0 && input * 100 >= window * 99
 }
+
+// A trusted declaration describes the original generation limit, before
+// provider clamping. A caller or a completion cannot opt into recovery.
+pub fn completion_budget(tokens i64, reports_reason bool) bool
+	ensures
+		result == (reports_reason && tokens >= 1 && tokens <= 10000000)
+{
+	if !reports_reason { return false }
+	return tokens > 0 && tokens <= 10000000
+}
+
+// The provider can underreport input. A short length stop is an independent
+// observation, including when the model's context window is unknown.
+pub fn completion_short(reason string, output int, original int) bool
+	ensures
+		result == (reason == 'length' && original > 0 && original <= 10000000
+			&& output >= 0 && output < original)
+		!result || (output < 10000000 && output < original)
+{
+	if reason != 'length' || original <= 0 || original > 10000000 { return false }
+	return output >= 0 && output < original
+}
+
+// A zero-output terminal receipt contributes an empty assistant turn to
+// model history. It never acquires a transcript ordinal or an unread mark.
+pub fn completion_receipt(action string, role string, status string, has_body bool, reason string,
+	zero_output bool, inherited bool, reset int, revision int) bool
+	ensures
+		result == (action == 'respond' && role == 'assistant' && status == 'completed'
+			&& !has_body && reason == 'length' && zero_output && revision > 0 && reset >= 0
+			&& (reset == 0 || (!inherited && revision > reset)))
+{
+	if revision <= 0 || reset < 0 || (reset != 0 && (inherited || revision <= reset)) { return false }
+	if action != 'respond' || role != 'assistant' || status != 'completed' { return false }
+	return !has_body && reason == 'length' && zero_output
+}
+
+// A previous pointer must strictly decrease within one room and reset.
+// Zero ends the chain. An unindexed legacy prefix is read separately.
+pub fn completion_link(previous int, current int, floor int, head int) bool
+	ensures
+		result == (floor >= 0 && current > floor && current <= head
+			&& (previous == 0 || (previous > floor && previous < current)))
+		!result || (current > 0 && previous >= 0 && previous < current)
+{
+	if floor < 0 || current <= floor || current > head { return false }
+	return previous == 0 || (previous > floor && previous < current)
+}
