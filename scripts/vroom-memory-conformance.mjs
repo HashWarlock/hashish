@@ -251,6 +251,42 @@ const expected='{"revision":"'+revision+'","scenarios":[\n'+scenarios.map(s=>
 if (mode==='--write') writeFileSync(fixture,expected);
 else assert.equal(readFileSync(fixture,'utf8'),expected);
 
+// Enumerate the legal serial results of two applies of the same handle,
+// two page reads and an ID allocation. The V test also checks real-time
+// precedence when comparing overlapping calls with these serial histories.
+function* orders(left,prefix=[]) {
+  if (!left.length) yield prefix;
+  for (const i of left) yield* orders(left.filter(j=>j!==i),[...prefix,i]);
+}
+const schedules=[];
+const writes=[entry(8),entry(9)];
+for (const order of orders([0,1,2,3,4])) {
+  const memory=new MemoryStorage();
+  try {
+    await memory.commit([[root]],()=>{},{});
+    const plan=memory.prepareCommit(writes,7);
+    const observed=[];
+    for (const index of order) {
+      if (index<2) observed[index]=plan.apply();
+      else if (index===4) observed[index]=await memory.mintId();
+      else {
+        const page=await memory.scanEntries({conversationId:1,order:'ascending'},4,undefined,{});
+        assert.deepEqual(page,{items:page.items.length ? writes.map(w=>w.value) : []});
+        observed[index]=page.items.length;
+      }
+    }
+    assert.equal((await memory.entry(9,{})).commitSeq,7);
+    schedules.push({order,observed});
+  } finally { await memory.close({}); }
+}
+assert.equal(schedules.length,120);
+assert.equal(new Set(schedules.map(s=>s.observed.join(','))).size,8);
+const race=new URL('../hashish/internal/durable/testdata/pi-memory-race.json',import.meta.url);
+const serial='{"revision":"'+revision+'","writes":'+JSON.stringify(writes)+',"schedules":[\n'+
+  schedules.map(s=>JSON.stringify(s)).join(',\n')+'\n]}\n';
+if (mode==='--write') writeFileSync(race,serial);
+else assert.equal(readFileSync(race,'utf8'),serial);
+
 // All variants start from the same prepared inputs, with a fresh store
 // inside the timer. Validate every receipt, item and cursor after the timer.
 if (process.env.HASHISH_PI_MEMORY_BENCH==='1') {
@@ -291,5 +327,5 @@ if (process.env.HASHISH_PI_MEMORY_BENCH==='1') {
     'additional scenarios,',all.length,'steps,',ops.size,'operations,',
     all.reduce((count,s)=>count+(s.result?.receipts?.length ?? 0),0),'receipts,',
     refused.length,'refusals including',refused.filter(s=>s.result.stored>0).length,'stored prefixes,',
-    all.filter(s=>s.error).length,'request errors, injected apply failure verified');
+    all.filter(s=>s.error).length,'request errors, injected apply failure verified,',schedules.length,'serial orders');
 }

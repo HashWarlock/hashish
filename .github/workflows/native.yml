@@ -469,6 +469,15 @@ jobs:
           }
           console.log('Vroom terminal batch', JSON.stringify({view,filter}));
           NODE
+      - name: Verify the public Vroom memory example
+        shell: bash
+        run: |
+          .tools/v/v -cc ${{ matrix.cc }} run examples/vroom/memory/shared > "$RUNNER_TEMP/memory-example.txt"
+          node - "$RUNNER_TEMP/memory-example.txt" <<'NODE'
+          const assert = require('node:assert/strict');
+          const output = require('node:fs').readFileSync(process.argv[2],'utf8').trim().split(/\r?\n/);
+          assert.deepEqual(output, ['Receipts 1 and 1','Stale preparation rejected','Conversations {"items":[{"id":1}]}']);
+          NODE
       - name: Measure Vroom JSONL, phase export and Chord telemetry
         shell: bash
         env:
@@ -483,9 +492,9 @@ jobs:
           HASHISH_MEMORY_BENCH: '1'
           HASHISH_PORTABLE_BENCH: '1'
         run: |
-          for name in phases ingest_batch ingest_recorder ingest_span ingest_sender jsonl_codec jsonl_recovery jsonl_query memory portable; do
+          for name in phases ingest_batch ingest_recorder ingest_span ingest_sender jsonl_codec jsonl_recovery jsonl_query memory shared_memory portable; do
             domain=telemetry
-            if [[ $name == portable || $name == memory || $name == jsonl_* ]]; then domain=durable; fi
+            if [[ $name == portable || $name == memory || $name == shared_memory || $name == jsonl_* ]]; then domain=durable; fi
             .tools/v/v -cc ${{ matrix.cc }} "hashish/internal/$domain/${name}_test.v" > "$RUNNER_TEMP/$name.jsonl"
             node - "$name" "$RUNNER_TEMP/$name.jsonl" <<'NODE'
           const assert = require('node:assert/strict');
@@ -495,12 +504,16 @@ jobs:
           for (const {ns,...run} of runs) {
             assert.deepEqual([run.warmup,run.samples,ns.length],[10,100,100]);
             if (name==='memory') assert.deepEqual([run.batches,run.writes,run.entries,run.pages],[16,257,256,16]);
+            if (name==='shared_memory') {
+              assert.deepEqual([run.workers,run.orders],[5,120]);
+              assert.ok(Number.isInteger(run.overlapping) && run.overlapping>=0 && run.overlapping<=run.samples);
+            }
             if (name==='jsonl_query') assert.deepEqual([run.stores,run.requests,run.errors,run.missing],[3,175,15,28]);
             if (name==='jsonl_recovery') assert.deepEqual([run.commits,run.records,run.bytes],[256,257,64224]);
             assert.ok(ns.every(n=>Number.isSafeInteger(n) && n>0));
             ns.sort((a,b)=>a-b);
             assert.deepEqual([run.p50Ns,run.p95Ns,run.p99Ns],[ns[49],ns[94],ns[98]]);
-            console.log(name==='memory' ? 'Vroom Durable' : ['jsonl_codec','jsonl_recovery','jsonl_query','portable'].includes(name) ? 'Vroom JSONL' : 'Vroom telemetry',name,JSON.stringify(run));
+            console.log(['memory','shared_memory'].includes(name) ? 'Vroom Durable' : ['jsonl_codec','jsonl_recovery','jsonl_query','portable'].includes(name) ? 'Vroom JSONL' : 'Vroom telemetry',name,JSON.stringify(run));
           }
           NODE
           done

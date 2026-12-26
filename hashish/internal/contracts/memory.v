@@ -41,6 +41,17 @@ pub fn memory_can_apply(closed bool, actual i64, base i64, candidate i64) bool
 	return candidate > base && candidate <= 9007199254740991
 }
 
+// Minting an ID or a later commit cannot invalidate an existing receipt.
+// Zero is the unpublished sentinel. Closing a store revokes every handle.
+pub fn memory_can_replay(closed bool, actual i64, receipt i64) bool
+	ensures
+		result == (!closed && receipt > 0 && receipt <= actual && actual <= 9007199254740991)
+		!result || (receipt <= 9007199254740991 && actual > 0)
+{
+	if closed || receipt <= 0 || actual < receipt { return false }
+	return actual <= 9007199254740991
+}
+
 // Publishing is an explicit decision. A staged but unapplied edit is
 // neither a committed change nor an instruction to discard the edit.
 pub fn memory_can_publish(staged bool, closed bool, pending bool, actual i64, expected i64) bool

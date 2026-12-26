@@ -86,20 +86,29 @@ fn (s &MemoryStorage) prepare(writes []json2.Any, seq i64, mut copies JsonlCopyB
 	return s.state.draft(writes, seq, mut copies)!
 }
 
-// The caller receives its own tree, including resolved document copies.
-// The single staged batch remains invisible until apply succeeds.
-pub fn (mut s MemoryStorage) prepare_commit(writes []json2.Any, seq ?i64) !MemoryPreview {
+fn (s &MemoryStorage) detached_draft(writes []json2.Any, seq ?i64) !MemoryDraft {
 	if s.closed { return error(memory_closed) }
 	mut copies := JsonlCopyBudget{}
 	mut d := s.prepare(writes, seq or { s.state.seq + 1 }, mut copies)!
 	d.writes = tail_snapshot(d.writes).as_array()
-	// A rejected replacement leaves the previous proposal available.
-	s.pending = d
-	s.applied = 0
+	return d
+}
+
+fn (d &MemoryDraft) preview() MemoryPreview {
 	return MemoryPreview{
 		seq: d.part.seq
 		writes: tail_snapshot(d.writes).as_array()
 	}
+}
+
+// The caller receives its own tree, including resolved document copies.
+// The single staged batch remains invisible until apply succeeds.
+pub fn (mut s MemoryStorage) prepare_commit(writes []json2.Any, seq ?i64) !MemoryPreview {
+	d := s.detached_draft(writes, seq)!
+	// A rejected replacement leaves the previous proposal available.
+	s.pending = d
+	s.applied = 0
+	return d.preview()
 }
 
 pub fn (mut s MemoryStorage) discard() ! {
@@ -127,7 +136,7 @@ fn (mut s MemoryStorage) install(d &MemoryDraft) ! {
 pub fn (mut s MemoryStorage) apply() !i64 {
 	if s.closed { return error(memory_closed) }
 	d := s.pending or {
-		if s.applied != 0 { return s.applied }
+		if contracts.memory_can_replay(s.closed, s.state.seq, s.applied) { return s.applied }
 		return error(memory_refusal)
 	}
 	s.install(d)!

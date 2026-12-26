@@ -1,5 +1,7 @@
 # Try a Durable store in memory
 
+For concurrent V callers, run `.tools/v/v -cc gcc run examples/vroom/memory/shared` from the repository root. [The example](shared/main.v) retries a prepared conversation from two threads and rejects an older plan. See [shared storage](../../../docs/vroom/memory.md#share-a-store-between-v-callers) for the expected output.
+
 Use the built Hashish CLI from the repository root. These examples use synthetic data and require no account. The optional directory supplies the committed state of a stopped Pi Durable JSONL store. Each process keeps its changes in memory and discards them on exit.
 
 ```sh

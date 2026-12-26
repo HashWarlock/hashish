@@ -23,6 +23,32 @@ bin/hashish vroom inspect-store reviewed
 
 The last publication receipt is `{"result":{"copied":true,"previousSequence":4,"lastSequence":8,"stored":2}}`. Sequence numbers may have gaps. The number stored counts batches actually applied.
 
+## Share a store between V callers
+
+Run the [example](../../examples/vroom/memory/shared/main.v) from the repository root.
+
+```sh
+.tools/v/v -cc gcc run examples/vroom/memory/shared
+```
+
+Two threads apply the same prepared conversation. Both receive sequence 1. A second plan prepared from the old revision is rejected. One conversation is visible.
+
+```text
+Receipts 1 and 1
+Stale preparation rejected
+Conversations {"items":[{"id":1}]}
+```
+
+Import `hashish` and call `hashish.new_vroom_memory()` for an empty store or `hashish.open_vroom_memory(files)!` with a private map of format 1 filenames to contents. Only pass records and handles to authorized code. The library keeps the recovered state in this process. It never publishes files or opens a live room.
+
+- Copies of a `hashish.VroomMemory` handle share one store, one ID allocator and one lock. Each call to `query`, `mint_id`, `prepare_commit`, `apply`, `commit` or `close` observes the result of the preceding operation under that lock. A series of calls can span several revisions.
+- `plan := store.prepare_commit(writes, none)!` captures an independent batch. Supply an explicit increasing `i64` sequence in place of `none` to preserve gaps. `plan.preview` holds a detached copy. Keep inputs unchanged during a call. Drop unused plans when finished.
+- `plan.apply()!` installs once. Copies of that plan return the same receipt on retry, even after a later commit. A different plan based on an older revision must be prepared again. ID allocation alone leaves plans valid.
+- `store.commit(batches, receive)!` makes the accepted prefix visible together. Inspect `refused` and `receipts` on the result. The callback receives the zero-based index and sequence of each accepted batch in order after the lock is released. It can call the store again and may see a newer revision.
+- `store.close()` closes all handles, including pending plans and receipt retries. Check with `is_closed()`. Opening the input files again creates a separate store.
+
+The [pinned Pi comparison](../../scripts/vroom-memory-conformance.mjs) checks shared retries, reads and ID reservations. Hashish adds two safety checks for concurrent callers. It rejects stale plans and rejects retries after close. The command-line sessions below retain one pending slot each.
+
 ## Send requests
 
 Start a process without input redirection. Send one UTF-8 JSON object per line and read one reply before sending the next command. Each process owns one ordered session. It accepts LF and CRLF and flushes each reply. For example, send these lines to a fresh `memory-store`.
@@ -77,4 +103,4 @@ Publication replays the encoded batches, reclaims unused records and verifies th
 - Each line allows 65,536 bytes excluding the line ending. An oversized or unterminated line ends either session. Use a binary pipe for byte-exact framing. On Windows, direct console or redirected file input may use the C runtime's text translation.
 - The [recovery limits](jsonl-recovery.md) constrain JSON values, bytes and edit work. Sessions admit up to 65,536 write operations less the number of IDs in a seed. Ordinary queries preserve the selector and page bounds of `query-store`. Checkpoints must also fit format 1 before reclamation. Storage validation cannot establish the business validity of a record.
 - The [reference runner](../../scripts/vroom-memory-conformance.mjs) executes Pi's 32 storage conformance cases plus six additional scenarios. The [V backend](../../hashish/internal/durable/memory.v) replays all 536 calls, including the six after close. The [pipe tests](../../test/integration/memory-store.mjs) cover all 530 reachable exchanges. The [publication tests](../../test/integration/stage-store.mjs) compare receipts and bytes across the 34 pinned commit scenarios.
-- The [V contracts](../../hashish/internal/contracts/memory.v) cover ID exhaustion, sequence checks, eligibility to apply a prepared batch and the publication decision. They do not prove the I/O, decoder, state merge or complete transaction. See [performance and methodology](quality.md#memory-storage).
+- The [V contracts](../../hashish/internal/contracts/memory.v) cover ID exhaustion, sequence checks, eligibility to install a prepared batch or return a receipt and the publication decision. [Two sequence proofs](../../test/verification/memory_race.v) check competing plans in either order and replay after a later commit. The proofs assume serialized calls. [Threaded tests](../../hashish/internal/durable/shared_memory_test.v) exercise the lock and callbacks. They do not prove the I/O, decoder, state merge or complete transaction. See [performance and methodology](quality.md#memory-storage).

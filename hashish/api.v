@@ -1,6 +1,7 @@
 module hashish
 
 import hashish.internal.catalog
+import hashish.internal.durable
 import hashish.internal.engine
 import hashish.internal.github
 import hashish.internal.model
@@ -18,6 +19,17 @@ pub fn compact(value json2.Any) string {
 
 pub fn pretty(value json2.Any) string {
 	return model.pretty(value)
+}
+
+// Volatile Vroom storage for cooperating callers within one process.
+pub type VroomMemory = durable.SharedMemory
+
+pub fn new_vroom_memory() VroomMemory {
+	return VroomMemory(durable.new_shared_memory())
+}
+
+pub fn open_vroom_memory(files map[string]string) !VroomMemory {
+	return VroomMemory(durable.open_shared_memory(files)!)
 }
 
 // Product catalog and local graph.

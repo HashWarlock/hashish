@@ -135,6 +135,12 @@ HASHISH_MEMORY_BENCH=1 .tools/v/v -prod -cc gcc hashish/internal/durable/memory_
 HASHISH_PI_MEMORY_BENCH=1 node --disable-warning=ExperimentalWarning scripts/vroom-memory-conformance.mjs ../pi --check
 ```
 
+### Concurrent memory calls
+
+Run `HASHISH_MEMORY_BENCH=1 .tools/v/v -cc gcc hashish/internal/durable/shared_memory_test.v`. The [test](../../hashish/internal/durable/shared_memory_test.v) releases five waiting threads together. Two apply the same plan, two scan the notes and one reserves an ID. Every result must fit one of [120 Pi orders](../../hashish/internal/durable/testdata/pi-memory-race.json) consistent with the measured call intervals. Each page must be empty or contain both exact records. A separate check rejects impossible orders and partial pages.
+
+Native CI measures 100 groups after 10 warmups. The timer covers release through joining all five workers, including page checks. Setup, thread creation, matching the history and final state checks are outside the timer. `overlapping` counts measured groups where a read and an apply overlapped in time. Scheduling varies by machine. These measurements describe a whole group on one process. They do not measure disk writes, CLI startup or network latency.
+
 ## Personal phase telemetry
 
 The [window benchmark](../../hashish/internal/telemetry/phases_test.v) creates 100,000 earlier measurements for the same principal and 810 measurements in the requested window. It times opening the private audit snapshot, selecting the 90 closed intervals, grouping all nine outcome series, producing the Chord batch and validating it in V. Each call checks that all 810 rows survive. Authentication, process startup, rendering and JSON serialization are outside this measurement.
