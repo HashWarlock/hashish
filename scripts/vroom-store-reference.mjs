@@ -5,7 +5,7 @@ import {execFileSync} from 'node:child_process';
 import {readFileSync} from 'node:fs';
 import {registerHooks,stripTypeScriptTypes} from 'node:module';
 
-export async function storeReference(repo,{documents=false,registries=false,jobs=false}={}) {
+export async function storeReference(repo,{documents=false,registries=false,jobs=false,persistence=false}={}) {
   const {revision}=JSON.parse(readFileSync(new URL('../docs/vroom/upstream.json',import.meta.url)));
   assert.equal(revision,'24110871cb139a4a4cfb77fcec32cc6ceb147708');
   const native=new Set(['node:sqlite','node:path','node:fs/promises']);
@@ -48,13 +48,19 @@ export async function storeReference(repo,{documents=false,registries=false,jobs
     const {openNodeSqliteDatabase}=await import('pin:/chord/src/sqlite/node.ts');
     const {BACKGROUND_CONTEXT:context}=await import('pin:/chord/src/context/index.ts');
     const base={revision,StoreStorage,openStore,sqliteBackend,applyBatch,importStore,openNodeSqliteDatabase,context};
-    if(!documents&&!jobs)return base;
+    if(!documents&&!jobs&&!persistence)return base;
     const {Batch}=await import('pin:/chord/src/state/batch.ts');
     const {Documents}=await import('pin:/chord/src/documents/documents.ts');
     const {SealToken}=await import('pin:/chord/src/documents/fence.ts');
     const {defineDocument}=await import('pin:/chord/src/documents/definition.ts');
     const {obj,int,str}=await import('pin:/chord/src/contracts/index.ts');
     const docs={...base,Batch,Documents,SealToken,defineDocument,obj,int,str};
+    if(persistence){
+      const {Persistence,storedAfter}=await import('pin:/chord/src/documents/persistence.ts');
+      const {track}=await import('pin:/chord/src/delta/index.ts');
+      const {DurableObjectSqliteDatabase}=await import('pin:/chord/src/sqlite/cloudflare.ts');
+      return {...docs,Persistence,storedAfter,track,DurableObjectSqliteDatabase};
+    }
     if(!jobs)return docs;
     const {defineJob}=await import('pin:/chord/src/jobs/definition.ts');
     const {JobRecords}=await import('pin:/chord/src/jobs/records.ts');

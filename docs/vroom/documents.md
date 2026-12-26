@@ -15,6 +15,8 @@ Reopened  |  0 open  |  Ship
 
 ## Use the library
 
+For applications exchanging SQLite files with Pi Chord, use the [schema 4 document adapter](persistence.md). It keeps the original record IDs, revisions and outbox.
+
 1. The host authenticates the user, checks product and tool access, then selects a private directory and an object ID. Call `hashish.open_vroom_documents(root, object_id, declarations)`. Use one live object per owner. Close it when finished. The API grants local read and write access, so keep the host and all three inputs under application control.
 2. Call `docs.attempt()` for each independently cancellable review. Call `attempt.open(name, key)` for every document it will need before beginning a transaction. Use an empty key for a singleton. Each open takes one pin. Copies of a handle share its pin. Calling `release()` twice releases it once.
 3. Use `handle.get()` to read one committed value or `docs.snapshot([a, b])` to read related values together. The result is detached JSON. A missing keyed document reads as null. A singleton without a stored value reads its declared initial value.

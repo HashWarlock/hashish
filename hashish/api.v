@@ -64,6 +64,16 @@ pub fn open_vroom_documents(root string, object_id string, declarations string) 
 	return VroomDocuments(durable.open_document_set(root, object_id, declarations)!)
 }
 
+// Pi Chord schema 4 on a dedicated SQLite file. The trusted host
+// selects the owner, file, access mode and persistent declarations.
+pub type VroomPiDocuments = durable.PiDocuments
+
+pub fn open_vroom_pi_documents(root string, file string, mode string, owner string, declarations string,
+	checkpoint_after int) !VroomPiDocuments {
+	return VroomPiDocuments(durable.open_pi_documents(root, file, mode, owner, declarations,
+		checkpoint_after)!)
+}
+
 // In-process Chord registries, sources and observers for one trusted host.
 pub type VroomState = chord.LiveState
 

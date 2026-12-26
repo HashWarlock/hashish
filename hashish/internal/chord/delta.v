@@ -283,7 +283,7 @@ fn (mut d Diff) compare(before json2.Any, after json2.Any, path []json2.Any, cos
 	d.ops << json2.Any([json2.Any('s'), json2.Any(path), after])
 }
 
-fn difference(previous json2.Any, current json2.Any) []json2.Any {
+pub fn difference(previous json2.Any, current json2.Any) []json2.Any {
 	base := [json2.Any([json2.Any('r'), current])]
 	mut d := Diff{}
 	d.compare(previous, current, [], 0) or { return base }

@@ -10,6 +10,8 @@ The [live state API](vroom/registries.md) combines contributions, publishes chan
 
 [Resume a Billing check](vroom/jobs.md) after a restart. A second host reads the saved result and runs only the final handler.
 
+For applications exchanging SQLite files with Pi Chord, use the [schema 4 document adapter](vroom/persistence.md). It keeps the original record IDs, revisions and outbox.
+
 ## Storage behavior
 
 | Call | Result |

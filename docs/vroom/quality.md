@@ -153,6 +153,12 @@ The [pinned comparison](../../scripts/vroom-jobs-conformance.mjs) records Pi job
 
 Run `HASHISH_MEMORY_BENCH=1 .tools/v/v -cc gcc hashish/internal/durable/job_host_test.v`. Each [job](jobs.md) uses a fresh object. Timing starts after opening the first host. It includes start, reservation, one progress update, saved result, close, reopen, final retirement, result lookup and close. Native CI checks five commits and reports 100 raw nanosecond samples after ten warmups with nearest-rank p50, p95 and p99. The handler makes no network calls.
 
+## Pi document storage
+
+The [pinned comparison](../../scripts/vroom-persistence-conformance.mjs) runs Chord's Node and Durable Object adapters over local on-disk SQLite. It checks schema DDL, nine snapshots, Unicode key pages, record metadata, checkpoint boundaries, retirement order and eight outbox commits. The [exchange driver](../../test/integration/pi_documents/main.v) alternates Pi and V writes with both possible starting hosts. Both implementations then read every committed state. See the [reproduction steps](persistence.md#verify-the-exchange).
+
+Run `HASHISH_MEMORY_BENCH=1 .tools/v/v -cc gcc hashish/internal/durable/pi_documents_test.v`. The timer starts on an open file. A base and two deltas are committed, the file closes and reopens for replay, a checkpoint replaces the history, then a second reopen reads the final value. Timing ends after close. Each native runner checks four commits, two deltas and two reopens, and reports nearest-rank percentiles and 100 individual samples after ten warmups.
+
 ## Document transactions
 
 The [pinned comparison](../../scripts/vroom-documents-conformance.mjs) runs Pi’s actual document slots, transaction queue, admission fence and SQLite engine. It checks versioned definitions, the old and new values around cancellation, and eviction at the ten-minute boundary. The [V tests](../../hashish/internal/durable/document_host_test.v) also exercise failed validation, blocked SQLite writers, a failed final guard, stale versions, a concurrent cold load, retirement and mixed storage. The [decision models](../../test/verification/document_steps.v) cover two-document publication and stale cleanup.

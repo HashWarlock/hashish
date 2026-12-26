@@ -24,6 +24,8 @@ In **Browse messages**, choose **Export transcript** to [save a fixed revision a
 
 [Resume a Billing check](jobs.md) after a restart. A second host reads the saved result and runs only the final handler.
 
+For applications exchanging SQLite files with Pi Chord, use the [schema 4 document adapter](persistence.md). It keeps the original record IDs, revisions and outbox.
+
 [Run a two-record release review](documents.md) to see what stays visible during an edit, after cancellation and after reopening.
 
 [Replay a Durable session with Chord](chord-store.md) to check that an empty replica recovers the same decisions, indexes and retired documents as the source.

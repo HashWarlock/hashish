@@ -1,0 +1,774 @@
+{
+  "revision": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "owner": "app.store",
+  "declarations": [
+    {
+      "name": "notes.note",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "n": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "title",
+          "n"
+        ],
+        "additionalProperties": false
+      },
+      "version": 1,
+      "initial": {
+        "title": "",
+        "n": 0
+      },
+      "persist": true,
+      "keyed": true
+    }
+  ],
+  "checkpoint": 2,
+  "batches": [
+    [
+      {
+        "name": "notes.note",
+        "key": "a",
+        "id": 0,
+        "revision": 0,
+        "value": {
+          "title": "",
+          "n": 1
+        }
+      }
+    ],
+    [
+      {
+        "name": "notes.note",
+        "key": "a",
+        "id": 2,
+        "revision": 1,
+        "value": {
+          "title": "",
+          "n": 2
+        }
+      }
+    ],
+    [
+      {
+        "name": "notes.note",
+        "key": "a",
+        "id": 2,
+        "revision": 2,
+        "value": {
+          "title": "",
+          "n": 3
+        }
+      }
+    ],
+    [
+      {
+        "name": "notes.note",
+        "key": "a",
+        "id": 2,
+        "revision": 3,
+        "value": {
+          "title": "",
+          "n": 4
+        }
+      }
+    ],
+    [
+      {
+        "name": "notes.note",
+        "key": "b",
+        "id": 0,
+        "revision": 0,
+        "value": {
+          "title": "",
+          "n": 2
+        }
+      },
+      {
+        "name": "notes.note",
+        "key": "a",
+        "id": 2,
+        "revision": 4,
+        "value": {
+          "title": "",
+          "n": 3
+        },
+        "retire": true
+      },
+      {
+        "name": "notes.note",
+        "key": "c",
+        "id": 0,
+        "revision": 0,
+        "retire": true
+      }
+    ],
+    [
+      {
+        "name": "notes.note",
+        "key": "👍",
+        "id": 0,
+        "revision": 0,
+        "value": {
+          "title": "",
+          "n": 8
+        }
+      },
+      {
+        "name": "notes.note",
+        "key": "",
+        "id": 0,
+        "revision": 0,
+        "value": {
+          "title": "",
+          "n": 7
+        }
+      },
+      {
+        "name": "notes.note",
+        "key": "é",
+        "id": 0,
+        "revision": 0,
+        "value": {
+          "title": "",
+          "n": 5
+        }
+      },
+      {
+        "name": "notes.note",
+        "key": "a",
+        "id": 4,
+        "revision": 1,
+        "value": {
+          "title": "",
+          "n": 6
+        }
+      }
+    ],
+    [
+      {
+        "name": "notes.note",
+        "key": "a",
+        "id": 4,
+        "revision": 2,
+        "retire": true
+      },
+      {
+        "name": "notes.note",
+        "key": "b",
+        "id": 3,
+        "revision": 1,
+        "retire": true
+      }
+    ],
+    [
+      {
+        "name": "notes.note",
+        "key": "a",
+        "id": 0,
+        "revision": 0,
+        "value": {
+          "title": "",
+          "n": 11
+        }
+      }
+    ]
+  ],
+  "frames": [
+    {
+      "sequence": 0,
+      "keys": [],
+      "rows": []
+    },
+    {
+      "sequence": 1,
+      "keys": [
+        "a"
+      ],
+      "rows": [
+        {
+          "value": {
+            "title": "",
+            "n": 1
+          },
+          "stored": {
+            "id": 2,
+            "revision": 1,
+            "version": 1,
+            "deltasSinceBase": 0
+          }
+        }
+      ]
+    },
+    {
+      "sequence": 2,
+      "keys": [
+        "a"
+      ],
+      "rows": [
+        {
+          "value": {
+            "title": "",
+            "n": 2
+          },
+          "stored": {
+            "id": 2,
+            "revision": 2,
+            "version": 1,
+            "deltasSinceBase": 1
+          }
+        }
+      ]
+    },
+    {
+      "sequence": 3,
+      "keys": [
+        "a"
+      ],
+      "rows": [
+        {
+          "value": {
+            "title": "",
+            "n": 3
+          },
+          "stored": {
+            "id": 2,
+            "revision": 3,
+            "version": 1,
+            "deltasSinceBase": 2
+          }
+        }
+      ]
+    },
+    {
+      "sequence": 4,
+      "keys": [
+        "a"
+      ],
+      "rows": [
+        {
+          "value": {
+            "title": "",
+            "n": 4
+          },
+          "stored": {
+            "id": 2,
+            "revision": 4,
+            "version": 1,
+            "deltasSinceBase": 0
+          }
+        }
+      ]
+    },
+    {
+      "sequence": 5,
+      "keys": [
+        "a",
+        "b"
+      ],
+      "rows": [
+        {
+          "value": {
+            "title": "",
+            "n": 3
+          },
+          "stored": {
+            "id": 4,
+            "revision": 1,
+            "version": 1,
+            "deltasSinceBase": 0
+          }
+        },
+        {
+          "value": {
+            "title": "",
+            "n": 2
+          },
+          "stored": {
+            "id": 3,
+            "revision": 1,
+            "version": 1,
+            "deltasSinceBase": 0
+          }
+        }
+      ]
+    },
+    {
+      "sequence": 6,
+      "keys": [
+        "a",
+        "b",
+        "é",
+        "",
+        "👍"
+      ],
+      "rows": [
+        {
+          "value": {
+            "title": "",
+            "n": 6
+          },
+          "stored": {
+            "id": 4,
+            "revision": 2,
+            "version": 1,
+            "deltasSinceBase": 1
+          }
+        },
+        {
+          "value": {
+            "title": "",
+            "n": 2
+          },
+          "stored": {
+            "id": 3,
+            "revision": 1,
+            "version": 1,
+            "deltasSinceBase": 0
+          }
+        },
+        {
+          "value": {
+            "title": "",
+            "n": 5
+          },
+          "stored": {
+            "id": 7,
+            "revision": 1,
+            "version": 1,
+            "deltasSinceBase": 0
+          }
+        },
+        {
+          "value": {
+            "title": "",
+            "n": 7
+          },
+          "stored": {
+            "id": 6,
+            "revision": 1,
+            "version": 1,
+            "deltasSinceBase": 0
+          }
+        },
+        {
+          "value": {
+            "title": "",
+            "n": 8
+          },
+          "stored": {
+            "id": 5,
+            "revision": 1,
+            "version": 1,
+            "deltasSinceBase": 0
+          }
+        }
+      ]
+    },
+    {
+      "sequence": 7,
+      "keys": [
+        "é",
+        "",
+        "👍"
+      ],
+      "rows": [
+        {
+          "value": {
+            "title": "",
+            "n": 5
+          },
+          "stored": {
+            "id": 7,
+            "revision": 1,
+            "version": 1,
+            "deltasSinceBase": 0
+          }
+        },
+        {
+          "value": {
+            "title": "",
+            "n": 7
+          },
+          "stored": {
+            "id": 6,
+            "revision": 1,
+            "version": 1,
+            "deltasSinceBase": 0
+          }
+        },
+        {
+          "value": {
+            "title": "",
+            "n": 8
+          },
+          "stored": {
+            "id": 5,
+            "revision": 1,
+            "version": 1,
+            "deltasSinceBase": 0
+          }
+        }
+      ]
+    },
+    {
+      "sequence": 8,
+      "keys": [
+        "a",
+        "é",
+        "",
+        "👍"
+      ],
+      "rows": [
+        {
+          "value": {
+            "title": "",
+            "n": 11
+          },
+          "stored": {
+            "id": 8,
+            "revision": 1,
+            "version": 1,
+            "deltasSinceBase": 0
+          }
+        },
+        {
+          "value": {
+            "title": "",
+            "n": 5
+          },
+          "stored": {
+            "id": 7,
+            "revision": 1,
+            "version": 1,
+            "deltasSinceBase": 0
+          }
+        },
+        {
+          "value": {
+            "title": "",
+            "n": 7
+          },
+          "stored": {
+            "id": 6,
+            "revision": 1,
+            "version": 1,
+            "deltasSinceBase": 0
+          }
+        },
+        {
+          "value": {
+            "title": "",
+            "n": 8
+          },
+          "stored": {
+            "id": 5,
+            "revision": 1,
+            "version": 1,
+            "deltasSinceBase": 0
+          }
+        }
+      ]
+    }
+  ],
+  "commits": [
+    {
+      "seq": 1,
+      "nextId": 3,
+      "writes": [
+        {
+          "kind": "document.create",
+          "record": {
+            "id": 2,
+            "owner": "app.store",
+            "namespace": "chord",
+            "kind": "notes.note",
+            "key": "a",
+            "history": "none",
+            "createdAt": 1,
+            "revision": 1,
+            "version": 1,
+            "fingerprint": "011303774e772464"
+          },
+          "base": {
+            "version": 1,
+            "fingerprint": "011303774e772464",
+            "value": {
+              "title": "",
+              "n": 1
+            }
+          }
+        }
+      ]
+    },
+    {
+      "seq": 2,
+      "nextId": 3,
+      "writes": [
+        {
+          "kind": "document.change",
+          "id": 2,
+          "revision": 1,
+          "content": {
+            "kind": "delta",
+            "version": 1,
+            "ops": [
+              [
+                "s",
+                [
+                  "n"
+                ],
+                2
+              ]
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "seq": 3,
+      "nextId": 3,
+      "writes": [
+        {
+          "kind": "document.change",
+          "id": 2,
+          "revision": 2,
+          "content": {
+            "kind": "delta",
+            "version": 1,
+            "ops": [
+              [
+                "s",
+                [
+                  "n"
+                ],
+                3
+              ]
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "seq": 4,
+      "nextId": 3,
+      "writes": [
+        {
+          "kind": "document.change",
+          "id": 2,
+          "revision": 3,
+          "content": {
+            "kind": "base",
+            "version": 1,
+            "fingerprint": "011303774e772464",
+            "value": {
+              "title": "",
+              "n": 4
+            }
+          }
+        }
+      ]
+    },
+    {
+      "seq": 5,
+      "nextId": 5,
+      "writes": [
+        {
+          "kind": "document.retire",
+          "id": 2,
+          "revision": 4
+        },
+        {
+          "kind": "document.create",
+          "record": {
+            "id": 3,
+            "owner": "app.store",
+            "namespace": "chord",
+            "kind": "notes.note",
+            "key": "b",
+            "history": "none",
+            "createdAt": 5,
+            "revision": 1,
+            "version": 1,
+            "fingerprint": "011303774e772464"
+          },
+          "base": {
+            "version": 1,
+            "fingerprint": "011303774e772464",
+            "value": {
+              "title": "",
+              "n": 2
+            }
+          }
+        },
+        {
+          "kind": "document.create",
+          "record": {
+            "id": 4,
+            "owner": "app.store",
+            "namespace": "chord",
+            "kind": "notes.note",
+            "key": "a",
+            "history": "none",
+            "createdAt": 5,
+            "revision": 1,
+            "version": 1,
+            "fingerprint": "011303774e772464"
+          },
+          "base": {
+            "version": 1,
+            "fingerprint": "011303774e772464",
+            "value": {
+              "title": "",
+              "n": 3
+            }
+          }
+        }
+      ]
+    },
+    {
+      "seq": 6,
+      "nextId": 8,
+      "writes": [
+        {
+          "kind": "document.create",
+          "record": {
+            "id": 5,
+            "owner": "app.store",
+            "namespace": "chord",
+            "kind": "notes.note",
+            "key": "👍",
+            "history": "none",
+            "createdAt": 6,
+            "revision": 1,
+            "version": 1,
+            "fingerprint": "011303774e772464"
+          },
+          "base": {
+            "version": 1,
+            "fingerprint": "011303774e772464",
+            "value": {
+              "title": "",
+              "n": 8
+            }
+          }
+        },
+        {
+          "kind": "document.create",
+          "record": {
+            "id": 6,
+            "owner": "app.store",
+            "namespace": "chord",
+            "kind": "notes.note",
+            "key": "",
+            "history": "none",
+            "createdAt": 6,
+            "revision": 1,
+            "version": 1,
+            "fingerprint": "011303774e772464"
+          },
+          "base": {
+            "version": 1,
+            "fingerprint": "011303774e772464",
+            "value": {
+              "title": "",
+              "n": 7
+            }
+          }
+        },
+        {
+          "kind": "document.create",
+          "record": {
+            "id": 7,
+            "owner": "app.store",
+            "namespace": "chord",
+            "kind": "notes.note",
+            "key": "é",
+            "history": "none",
+            "createdAt": 6,
+            "revision": 1,
+            "version": 1,
+            "fingerprint": "011303774e772464"
+          },
+          "base": {
+            "version": 1,
+            "fingerprint": "011303774e772464",
+            "value": {
+              "title": "",
+              "n": 5
+            }
+          }
+        },
+        {
+          "kind": "document.change",
+          "id": 4,
+          "revision": 1,
+          "content": {
+            "kind": "delta",
+            "version": 1,
+            "ops": [
+              [
+                "s",
+                [
+                  "n"
+                ],
+                6
+              ]
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "seq": 7,
+      "nextId": 8,
+      "writes": [
+        {
+          "kind": "document.retire",
+          "id": 4,
+          "revision": 2
+        },
+        {
+          "kind": "document.retire",
+          "id": 3,
+          "revision": 1
+        }
+      ]
+    },
+    {
+      "seq": 8,
+      "nextId": 9,
+      "writes": [
+        {
+          "kind": "document.create",
+          "record": {
+            "id": 8,
+            "owner": "app.store",
+            "namespace": "chord",
+            "kind": "notes.note",
+            "key": "a",
+            "history": "none",
+            "createdAt": 8,
+            "revision": 1,
+            "version": 1,
+            "fingerprint": "011303774e772464"
+          },
+          "base": {
+            "version": 1,
+            "fingerprint": "011303774e772464",
+            "value": {
+              "title": "",
+              "n": 11
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
