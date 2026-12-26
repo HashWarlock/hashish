@@ -1,0 +1,2762 @@
+{
+  "revision": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "cases": [
+    {
+      "name": "history",
+      "owner": "harness",
+      "requests": [
+        {
+          "op": "commit",
+          "expectedSequence": 1,
+          "batches": [
+            [
+              {
+                "type": "conversation",
+                "value": {
+                  "id": 1
+                }
+              }
+            ]
+          ]
+        },
+        {
+          "op": "mintId"
+        },
+        {
+          "op": "mintId"
+        },
+        {
+          "op": "mintId"
+        },
+        {
+          "op": "commit",
+          "expectedSequence": 2,
+          "batches": [
+            [
+              {
+                "type": "document.create",
+                "record": {
+                  "id": 2,
+                  "kind": "r",
+                  "scope": {
+                    "kind": "conversation",
+                    "conversationId": 1
+                  },
+                  "history": "rewindable",
+                  "fork": "asOf"
+                },
+                "content": {
+                  "kind": "base",
+                  "version": 1,
+                  "value": {
+                    "n": 0
+                  }
+                }
+              },
+              {
+                "type": "document.create",
+                "record": {
+                  "id": 3,
+                  "kind": "l",
+                  "scope": {
+                    "kind": "conversation",
+                    "conversationId": 1
+                  },
+                  "history": "latest",
+                  "fork": "current"
+                },
+                "content": {
+                  "kind": "base",
+                  "version": 1,
+                  "value": {
+                    "n": 0
+                  }
+                }
+              }
+            ],
+            [
+              {
+                "type": "document.change",
+                "id": 2,
+                "content": {
+                  "kind": "delta",
+                  "version": 1,
+                  "ops": [
+                    [
+                      "s",
+                      [
+                        "n"
+                      ],
+                      1
+                    ]
+                  ]
+                }
+              }
+            ],
+            [
+              {
+                "type": "document.change",
+                "id": 3,
+                "content": {
+                  "kind": "delta",
+                  "version": 1,
+                  "ops": [
+                    [
+                      "s",
+                      [
+                        "n"
+                      ],
+                      2
+                    ]
+                  ]
+                }
+              },
+              {
+                "type": "document.retire",
+                "id": 3
+              },
+              {
+                "type": "document.create",
+                "record": {
+                  "id": 4,
+                  "kind": "e",
+                  "scope": {
+                    "kind": "session"
+                  }
+                },
+                "content": {
+                  "kind": "base",
+                  "version": 1,
+                  "value": {
+                    "n": 3
+                  }
+                }
+              },
+              {
+                "type": "document.retire",
+                "id": 4
+              }
+            ]
+          ]
+        },
+        {
+          "op": "commit",
+          "expectedSequence": 5,
+          "batches": [
+            [
+              {
+                "type": "entry",
+                "value": {
+                  "id": 5,
+                  "conversationId": 1,
+                  "head": 1,
+                  "kind": "note",
+                  "data": {
+                    "score": 0.75
+                  }
+                }
+              }
+            ],
+            [
+              {
+                "type": "task",
+                "value": {
+                  "id": 6,
+                  "conversationId": 1,
+                  "kind": "review",
+                  "background": true,
+                  "state": {
+                    "status": "pending"
+                  }
+                }
+              }
+            ],
+            [
+              {
+                "type": "submission",
+                "value": {
+                  "id": 7,
+                  "conversationId": 1,
+                  "status": "queued",
+                  "requestId": "review-🧭"
+                }
+              }
+            ],
+            [
+              {
+                "type": "task",
+                "value": {
+                  "id": 6,
+                  "conversationId": 1,
+                  "kind": "review",
+                  "background": true,
+                  "state": {
+                    "status": "sleeping"
+                  }
+                }
+              },
+              {
+                "type": "submission",
+                "value": {
+                  "id": 7,
+                  "conversationId": 1,
+                  "status": "placed",
+                  "requestId": "review-🧭"
+                }
+              }
+            ]
+          ]
+        }
+      ],
+      "results": [
+        {
+          "kind": "stored",
+          "stored": 1,
+          "receipts": [
+            [
+              0,
+              2
+            ]
+          ]
+        },
+        2,
+        3,
+        4,
+        {
+          "kind": "stored",
+          "stored": 3,
+          "receipts": [
+            [
+              0,
+              3
+            ],
+            [
+              1,
+              4
+            ],
+            [
+              2,
+              5
+            ]
+          ]
+        },
+        {
+          "kind": "stored",
+          "stored": 4,
+          "receipts": [
+            [
+              0,
+              6
+            ],
+            [
+              1,
+              7
+            ],
+            [
+              2,
+              8
+            ],
+            [
+              3,
+              9
+            ]
+          ]
+        }
+      ],
+      "commits": [
+        {
+          "seq": 1,
+          "nextId": 2,
+          "writes": [
+            {
+              "kind": "table",
+              "table": "harness:record_ids",
+              "version": 1,
+              "state": "ready",
+              "columns": {
+                "id": {
+                  "type": "int"
+                },
+                "record_type": {
+                  "type": "str"
+                }
+              },
+              "key": [
+                "id"
+              ],
+              "fingerprint": "3b12a004f5e9f237"
+            },
+            {
+              "kind": "table",
+              "table": "harness:conversations",
+              "version": 1,
+              "state": "ready",
+              "columns": {
+                "id": {
+                  "type": "int"
+                },
+                "owner_conversation_id": {
+                  "type": "int"
+                },
+                "owner_task_id": {
+                  "type": "int"
+                },
+                "record": {
+                  "type": "json",
+                  "version": 1,
+                  "fingerprint": "c23ed8f0cea7ec19"
+                }
+              },
+              "key": [
+                "id"
+              ],
+              "fingerprint": "1fc99af4a75bcba7"
+            },
+            {
+              "kind": "index",
+              "table": "harness:conversations",
+              "name": "by_owner_conversation",
+              "columns": [
+                "owner_conversation_id"
+              ]
+            },
+            {
+              "kind": "index",
+              "table": "harness:conversations",
+              "name": "by_owner_task",
+              "columns": [
+                "owner_task_id"
+              ]
+            },
+            {
+              "kind": "table",
+              "table": "harness:entries",
+              "version": 1,
+              "state": "ready",
+              "columns": {
+                "id": {
+                  "type": "int"
+                },
+                "conversation_id": {
+                  "type": "int"
+                },
+                "commit_seq": {
+                  "type": "int"
+                },
+                "record": {
+                  "type": "json",
+                  "version": 1,
+                  "fingerprint": "c23ed8f0cea7ec19"
+                }
+              },
+              "key": [
+                "id"
+              ],
+              "fingerprint": "850d7550058d07c9"
+            },
+            {
+              "kind": "index",
+              "table": "harness:entries",
+              "name": "by_conversation",
+              "columns": [
+                "conversation_id"
+              ]
+            },
+            {
+              "kind": "table",
+              "table": "harness:entry_heads",
+              "version": 1,
+              "state": "ready",
+              "columns": {
+                "id": {
+                  "type": "int"
+                },
+                "conversation_id": {
+                  "type": "int"
+                }
+              },
+              "key": [
+                "id"
+              ],
+              "fingerprint": "bea63f09dcc0fb58"
+            },
+            {
+              "kind": "index",
+              "table": "harness:entry_heads",
+              "name": "by_conversation",
+              "columns": [
+                "conversation_id"
+              ]
+            },
+            {
+              "kind": "table",
+              "table": "harness:tasks",
+              "version": 2,
+              "state": "ready",
+              "columns": {
+                "id": {
+                  "type": "int"
+                },
+                "conversation_id": {
+                  "type": "int"
+                },
+                "kind": {
+                  "type": "str"
+                },
+                "status": {
+                  "type": "str"
+                },
+                "abort_requested": {
+                  "type": "int"
+                },
+                "background": {
+                  "type": "int"
+                },
+                "record": {
+                  "type": "json",
+                  "version": 1,
+                  "fingerprint": "c23ed8f0cea7ec19"
+                }
+              },
+              "key": [
+                "id"
+              ],
+              "fingerprint": "ab39659b5022fe84"
+            },
+            {
+              "kind": "index",
+              "table": "harness:tasks",
+              "name": "by_status",
+              "columns": [
+                "status"
+              ]
+            },
+            {
+              "kind": "index",
+              "table": "harness:tasks",
+              "name": "by_conversation",
+              "columns": [
+                "conversation_id"
+              ]
+            },
+            {
+              "kind": "index",
+              "table": "harness:tasks",
+              "name": "by_kind",
+              "columns": [
+                "kind"
+              ]
+            },
+            {
+              "kind": "index",
+              "table": "harness:tasks",
+              "name": "by_abort_requested",
+              "columns": [
+                "abort_requested"
+              ]
+            },
+            {
+              "kind": "index",
+              "table": "harness:tasks",
+              "name": "by_background",
+              "columns": [
+                "background"
+              ]
+            },
+            {
+              "kind": "table",
+              "table": "harness:submissions",
+              "version": 2,
+              "state": "ready",
+              "columns": {
+                "id": {
+                  "type": "int"
+                },
+                "conversation_id": {
+                  "type": "int"
+                },
+                "request_id": {
+                  "type": "str"
+                },
+                "status": {
+                  "type": "str"
+                },
+                "record": {
+                  "type": "json",
+                  "version": 1,
+                  "fingerprint": "c23ed8f0cea7ec19"
+                }
+              },
+              "key": [
+                "id"
+              ],
+              "fingerprint": "e00c49ecc0a71f7b"
+            },
+            {
+              "kind": "index",
+              "table": "harness:submissions",
+              "name": "by_request",
+              "columns": [
+                "conversation_id",
+                "request_id"
+              ]
+            },
+            {
+              "kind": "index",
+              "table": "harness:submissions",
+              "name": "by_conversation",
+              "columns": [
+                "conversation_id"
+              ]
+            },
+            {
+              "kind": "index",
+              "table": "harness:submissions",
+              "name": "by_status",
+              "columns": [
+                "status"
+              ]
+            }
+          ]
+        },
+        {
+          "seq": 2,
+          "nextId": 2,
+          "writes": [
+            {
+              "kind": "put",
+              "table": "harness:record_ids",
+              "row": {
+                "id": 1,
+                "record_type": "conversation"
+              },
+              "version": 1,
+              "columns": {}
+            },
+            {
+              "kind": "put",
+              "table": "harness:conversations",
+              "row": {
+                "id": 1,
+                "owner_conversation_id": 0,
+                "owner_task_id": 0,
+                "record": {
+                  "id": 1
+                }
+              },
+              "version": 1,
+              "columns": {
+                "record": 1
+              }
+            }
+          ]
+        },
+        {
+          "seq": 3,
+          "nextId": 5,
+          "writes": [
+            {
+              "kind": "put",
+              "table": "harness:record_ids",
+              "row": {
+                "id": 2,
+                "record_type": "document"
+              },
+              "version": 1,
+              "columns": {}
+            },
+            {
+              "kind": "document.create",
+              "record": {
+                "id": 2,
+                "owner": "harness",
+                "namespace": "conversation:1",
+                "kind": "r",
+                "history": "rewindable",
+                "createdAt": 3,
+                "meta": "{\"id\":2,\"kind\":\"r\",\"scope\":{\"kind\":\"conversation\",\"conversationId\":1},\"history\":\"rewindable\",\"fork\":\"asOf\",\"createdAt\":3}",
+                "revision": 1,
+                "version": 1,
+                "fingerprint": ""
+              },
+              "base": {
+                "version": 1,
+                "fingerprint": "",
+                "value": {
+                  "n": 0
+                }
+              }
+            },
+            {
+              "kind": "put",
+              "table": "harness:record_ids",
+              "row": {
+                "id": 3,
+                "record_type": "document"
+              },
+              "version": 1,
+              "columns": {}
+            },
+            {
+              "kind": "document.create",
+              "record": {
+                "id": 3,
+                "owner": "harness",
+                "namespace": "conversation:1",
+                "kind": "l",
+                "history": "latest",
+                "createdAt": 3,
+                "meta": "{\"id\":3,\"kind\":\"l\",\"scope\":{\"kind\":\"conversation\",\"conversationId\":1},\"history\":\"latest\",\"fork\":\"current\",\"createdAt\":3}",
+                "revision": 1,
+                "version": 1,
+                "fingerprint": ""
+              },
+              "base": {
+                "version": 1,
+                "fingerprint": "",
+                "value": {
+                  "n": 0
+                }
+              }
+            }
+          ]
+        },
+        {
+          "seq": 4,
+          "nextId": 5,
+          "writes": [
+            {
+              "kind": "document.change",
+              "id": 2,
+              "revision": 1,
+              "content": {
+                "kind": "delta",
+                "version": 1,
+                "ops": [
+                  [
+                    "s",
+                    [
+                      "n"
+                    ],
+                    1
+                  ]
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "seq": 5,
+          "nextId": 5,
+          "writes": [
+            {
+              "kind": "document.change",
+              "id": 3,
+              "revision": 1,
+              "content": {
+                "kind": "delta",
+                "version": 1,
+                "ops": [
+                  [
+                    "s",
+                    [
+                      "n"
+                    ],
+                    2
+                  ]
+                ]
+              }
+            },
+            {
+              "kind": "document.retire",
+              "id": 3,
+              "revision": 2
+            },
+            {
+              "kind": "put",
+              "table": "harness:record_ids",
+              "row": {
+                "id": 4,
+                "record_type": "document"
+              },
+              "version": 1,
+              "columns": {}
+            },
+            {
+              "kind": "document.create",
+              "record": {
+                "id": 4,
+                "owner": "harness",
+                "namespace": "session",
+                "kind": "e",
+                "history": "latest",
+                "createdAt": 5,
+                "retiredAt": 5,
+                "meta": "{\"id\":4,\"kind\":\"e\",\"scope\":{\"kind\":\"session\"},\"createdAt\":5}",
+                "revision": 1,
+                "version": 1,
+                "fingerprint": ""
+              },
+              "base": {
+                "version": 1,
+                "fingerprint": "",
+                "value": {
+                  "n": 3
+                }
+              }
+            }
+          ]
+        },
+        {
+          "seq": 6,
+          "nextId": 8,
+          "writes": [
+            {
+              "kind": "put",
+              "table": "harness:record_ids",
+              "row": {
+                "id": 5,
+                "record_type": "entry"
+              },
+              "version": 1,
+              "columns": {}
+            },
+            {
+              "kind": "put",
+              "table": "harness:entries",
+              "row": {
+                "id": 5,
+                "conversation_id": 1,
+                "commit_seq": 6,
+                "record": {
+                  "id": 5,
+                  "conversationId": 1,
+                  "head": 1,
+                  "kind": "note",
+                  "data": {
+                    "score": 0.75
+                  }
+                }
+              },
+              "version": 1,
+              "columns": {
+                "record": 1
+              }
+            },
+            {
+              "kind": "put",
+              "table": "harness:entry_heads",
+              "row": {
+                "id": 5,
+                "conversation_id": 1
+              },
+              "version": 1,
+              "columns": {}
+            }
+          ]
+        },
+        {
+          "seq": 7,
+          "nextId": 8,
+          "writes": [
+            {
+              "kind": "put",
+              "table": "harness:record_ids",
+              "row": {
+                "id": 6,
+                "record_type": "task"
+              },
+              "version": 1,
+              "columns": {}
+            },
+            {
+              "kind": "put",
+              "table": "harness:tasks",
+              "row": {
+                "id": 6,
+                "conversation_id": 1,
+                "kind": "review",
+                "status": "pending",
+                "abort_requested": 0,
+                "background": 1,
+                "record": {
+                  "id": 6,
+                  "conversationId": 1,
+                  "kind": "review",
+                  "background": true,
+                  "state": {
+                    "status": "pending"
+                  }
+                }
+              },
+              "version": 2,
+              "columns": {
+                "record": 1
+              }
+            }
+          ]
+        },
+        {
+          "seq": 8,
+          "nextId": 8,
+          "writes": [
+            {
+              "kind": "put",
+              "table": "harness:record_ids",
+              "row": {
+                "id": 7,
+                "record_type": "submission"
+              },
+              "version": 1,
+              "columns": {}
+            },
+            {
+              "kind": "put",
+              "table": "harness:submissions",
+              "row": {
+                "id": 7,
+                "conversation_id": 1,
+                "request_id": "review-🧭",
+                "status": "queued",
+                "record": {
+                  "id": 7,
+                  "conversationId": 1,
+                  "status": "queued",
+                  "requestId": "review-🧭"
+                }
+              },
+              "version": 2,
+              "columns": {
+                "record": 1
+              }
+            }
+          ]
+        },
+        {
+          "seq": 9,
+          "nextId": 8,
+          "writes": [
+            {
+              "kind": "put",
+              "table": "harness:tasks",
+              "row": {
+                "id": 6,
+                "conversation_id": 1,
+                "kind": "review",
+                "status": "sleeping",
+                "abort_requested": 0,
+                "background": 1,
+                "record": {
+                  "id": 6,
+                  "conversationId": 1,
+                  "kind": "review",
+                  "background": true,
+                  "state": {
+                    "status": "sleeping"
+                  }
+                }
+              },
+              "version": 2,
+              "columns": {
+                "record": 1
+              }
+            },
+            {
+              "kind": "put",
+              "table": "harness:submissions",
+              "row": {
+                "id": 7,
+                "conversation_id": 1,
+                "request_id": "review-🧭",
+                "status": "placed",
+                "record": {
+                  "id": 7,
+                  "conversationId": 1,
+                  "status": "placed",
+                  "requestId": "review-🧭"
+                }
+              },
+              "version": 2,
+              "columns": {
+                "record": 1
+              }
+            }
+          ]
+        }
+      ],
+      "parts": [
+        {
+          "kind": "manifest",
+          "format": 1,
+          "schema": 4,
+          "lastSeq": 9,
+          "nextId": 8
+        },
+        {
+          "kind": "table",
+          "table": "harness:conversations",
+          "version": 1,
+          "state": "ready",
+          "columns": {
+            "id": {
+              "type": "int"
+            },
+            "owner_conversation_id": {
+              "type": "int"
+            },
+            "owner_task_id": {
+              "type": "int"
+            },
+            "record": {
+              "type": "json",
+              "version": 1,
+              "fingerprint": "c23ed8f0cea7ec19"
+            }
+          },
+          "key": [
+            "id"
+          ],
+          "fingerprint": "1fc99af4a75bcba7"
+        },
+        {
+          "kind": "put",
+          "table": "harness:conversations",
+          "row": {
+            "id": 1,
+            "owner_conversation_id": 0,
+            "owner_task_id": 0,
+            "record": {
+              "id": 1
+            }
+          },
+          "version": 1,
+          "columns": {
+            "record": 1
+          }
+        },
+        {
+          "kind": "index",
+          "table": "harness:conversations",
+          "name": "by_owner_conversation",
+          "columns": [
+            "owner_conversation_id"
+          ]
+        },
+        {
+          "kind": "index",
+          "table": "harness:conversations",
+          "name": "by_owner_task",
+          "columns": [
+            "owner_task_id"
+          ]
+        },
+        {
+          "kind": "table",
+          "table": "harness:entries",
+          "version": 1,
+          "state": "ready",
+          "columns": {
+            "id": {
+              "type": "int"
+            },
+            "conversation_id": {
+              "type": "int"
+            },
+            "commit_seq": {
+              "type": "int"
+            },
+            "record": {
+              "type": "json",
+              "version": 1,
+              "fingerprint": "c23ed8f0cea7ec19"
+            }
+          },
+          "key": [
+            "id"
+          ],
+          "fingerprint": "850d7550058d07c9"
+        },
+        {
+          "kind": "put",
+          "table": "harness:entries",
+          "row": {
+            "id": 5,
+            "conversation_id": 1,
+            "commit_seq": 6,
+            "record": {
+              "id": 5,
+              "conversationId": 1,
+              "head": 1,
+              "kind": "note",
+              "data": {
+                "score": 0.75
+              }
+            }
+          },
+          "version": 1,
+          "columns": {
+            "record": 1
+          }
+        },
+        {
+          "kind": "index",
+          "table": "harness:entries",
+          "name": "by_conversation",
+          "columns": [
+            "conversation_id"
+          ]
+        },
+        {
+          "kind": "table",
+          "table": "harness:entry_heads",
+          "version": 1,
+          "state": "ready",
+          "columns": {
+            "id": {
+              "type": "int"
+            },
+            "conversation_id": {
+              "type": "int"
+            }
+          },
+          "key": [
+            "id"
+          ],
+          "fingerprint": "bea63f09dcc0fb58"
+        },
+        {
+          "kind": "put",
+          "table": "harness:entry_heads",
+          "row": {
+            "id": 5,
+            "conversation_id": 1
+          },
+          "version": 1,
+          "columns": {}
+        },
+        {
+          "kind": "index",
+          "table": "harness:entry_heads",
+          "name": "by_conversation",
+          "columns": [
+            "conversation_id"
+          ]
+        },
+        {
+          "kind": "table",
+          "table": "harness:record_ids",
+          "version": 1,
+          "state": "ready",
+          "columns": {
+            "id": {
+              "type": "int"
+            },
+            "record_type": {
+              "type": "str"
+            }
+          },
+          "key": [
+            "id"
+          ],
+          "fingerprint": "3b12a004f5e9f237"
+        },
+        {
+          "kind": "put",
+          "table": "harness:record_ids",
+          "row": {
+            "id": 1,
+            "record_type": "conversation"
+          },
+          "version": 1,
+          "columns": {}
+        },
+        {
+          "kind": "put",
+          "table": "harness:record_ids",
+          "row": {
+            "id": 2,
+            "record_type": "document"
+          },
+          "version": 1,
+          "columns": {}
+        },
+        {
+          "kind": "put",
+          "table": "harness:record_ids",
+          "row": {
+            "id": 3,
+            "record_type": "document"
+          },
+          "version": 1,
+          "columns": {}
+        },
+        {
+          "kind": "put",
+          "table": "harness:record_ids",
+          "row": {
+            "id": 4,
+            "record_type": "document"
+          },
+          "version": 1,
+          "columns": {}
+        },
+        {
+          "kind": "put",
+          "table": "harness:record_ids",
+          "row": {
+            "id": 5,
+            "record_type": "entry"
+          },
+          "version": 1,
+          "columns": {}
+        },
+        {
+          "kind": "put",
+          "table": "harness:record_ids",
+          "row": {
+            "id": 6,
+            "record_type": "task"
+          },
+          "version": 1,
+          "columns": {}
+        },
+        {
+          "kind": "put",
+          "table": "harness:record_ids",
+          "row": {
+            "id": 7,
+            "record_type": "submission"
+          },
+          "version": 1,
+          "columns": {}
+        },
+        {
+          "kind": "table",
+          "table": "harness:submissions",
+          "version": 2,
+          "state": "ready",
+          "columns": {
+            "id": {
+              "type": "int"
+            },
+            "conversation_id": {
+              "type": "int"
+            },
+            "request_id": {
+              "type": "str"
+            },
+            "status": {
+              "type": "str"
+            },
+            "record": {
+              "type": "json",
+              "version": 1,
+              "fingerprint": "c23ed8f0cea7ec19"
+            }
+          },
+          "key": [
+            "id"
+          ],
+          "fingerprint": "e00c49ecc0a71f7b"
+        },
+        {
+          "kind": "put",
+          "table": "harness:submissions",
+          "row": {
+            "id": 7,
+            "conversation_id": 1,
+            "request_id": "review-🧭",
+            "status": "placed",
+            "record": {
+              "id": 7,
+              "conversationId": 1,
+              "status": "placed",
+              "requestId": "review-🧭"
+            }
+          },
+          "version": 2,
+          "columns": {
+            "record": 1
+          }
+        },
+        {
+          "kind": "index",
+          "table": "harness:submissions",
+          "name": "by_request",
+          "columns": [
+            "conversation_id",
+            "request_id"
+          ]
+        },
+        {
+          "kind": "index",
+          "table": "harness:submissions",
+          "name": "by_conversation",
+          "columns": [
+            "conversation_id"
+          ]
+        },
+        {
+          "kind": "index",
+          "table": "harness:submissions",
+          "name": "by_status",
+          "columns": [
+            "status"
+          ]
+        },
+        {
+          "kind": "table",
+          "table": "harness:tasks",
+          "version": 2,
+          "state": "ready",
+          "columns": {
+            "id": {
+              "type": "int"
+            },
+            "conversation_id": {
+              "type": "int"
+            },
+            "kind": {
+              "type": "str"
+            },
+            "status": {
+              "type": "str"
+            },
+            "abort_requested": {
+              "type": "int"
+            },
+            "background": {
+              "type": "int"
+            },
+            "record": {
+              "type": "json",
+              "version": 1,
+              "fingerprint": "c23ed8f0cea7ec19"
+            }
+          },
+          "key": [
+            "id"
+          ],
+          "fingerprint": "ab39659b5022fe84"
+        },
+        {
+          "kind": "put",
+          "table": "harness:tasks",
+          "row": {
+            "id": 6,
+            "conversation_id": 1,
+            "kind": "review",
+            "status": "sleeping",
+            "abort_requested": 0,
+            "background": 1,
+            "record": {
+              "id": 6,
+              "conversationId": 1,
+              "kind": "review",
+              "background": true,
+              "state": {
+                "status": "sleeping"
+              }
+            }
+          },
+          "version": 2,
+          "columns": {
+            "record": 1
+          }
+        },
+        {
+          "kind": "index",
+          "table": "harness:tasks",
+          "name": "by_status",
+          "columns": [
+            "status"
+          ]
+        },
+        {
+          "kind": "index",
+          "table": "harness:tasks",
+          "name": "by_conversation",
+          "columns": [
+            "conversation_id"
+          ]
+        },
+        {
+          "kind": "index",
+          "table": "harness:tasks",
+          "name": "by_kind",
+          "columns": [
+            "kind"
+          ]
+        },
+        {
+          "kind": "index",
+          "table": "harness:tasks",
+          "name": "by_abort_requested",
+          "columns": [
+            "abort_requested"
+          ]
+        },
+        {
+          "kind": "index",
+          "table": "harness:tasks",
+          "name": "by_background",
+          "columns": [
+            "background"
+          ]
+        },
+        {
+          "kind": "document.create",
+          "record": {
+            "id": 2,
+            "owner": "harness",
+            "namespace": "conversation:1",
+            "kind": "r",
+            "history": "rewindable",
+            "createdAt": 3,
+            "meta": "{\"id\":2,\"kind\":\"r\",\"scope\":{\"kind\":\"conversation\",\"conversationId\":1},\"history\":\"rewindable\",\"fork\":\"asOf\",\"createdAt\":3}",
+            "revision": 2,
+            "version": 1,
+            "fingerprint": ""
+          }
+        },
+        {
+          "kind": "document.revision",
+          "id": 2,
+          "seq": 3,
+          "content": {
+            "kind": "base",
+            "version": 1,
+            "value": {
+              "n": 0
+            }
+          }
+        },
+        {
+          "kind": "document.revision",
+          "id": 2,
+          "seq": 4,
+          "content": {
+            "kind": "delta",
+            "version": 1,
+            "ops": [
+              [
+                "s",
+                [
+                  "n"
+                ],
+                1
+              ]
+            ]
+          }
+        },
+        {
+          "kind": "document.create",
+          "record": {
+            "id": 3,
+            "owner": "harness",
+            "namespace": "conversation:1",
+            "kind": "l",
+            "history": "latest",
+            "createdAt": 3,
+            "retiredAt": 5,
+            "meta": "{\"id\":3,\"kind\":\"l\",\"scope\":{\"kind\":\"conversation\",\"conversationId\":1},\"history\":\"latest\",\"fork\":\"current\",\"createdAt\":3}",
+            "revision": 2,
+            "version": 1,
+            "fingerprint": ""
+          }
+        },
+        {
+          "kind": "document.create",
+          "record": {
+            "id": 4,
+            "owner": "harness",
+            "namespace": "session",
+            "kind": "e",
+            "history": "latest",
+            "createdAt": 5,
+            "retiredAt": 5,
+            "meta": "{\"id\":4,\"kind\":\"e\",\"scope\":{\"kind\":\"session\"},\"createdAt\":5}",
+            "revision": 1,
+            "version": 1,
+            "fingerprint": ""
+          }
+        },
+        {
+          "kind": "end",
+          "writes": 35
+        }
+      ]
+    },
+    {
+      "name": "copy",
+      "owner": "@studio/review",
+      "requests": [
+        {
+          "op": "commit",
+          "expectedSequence": 1,
+          "batches": [
+            [
+              {
+                "type": "conversation",
+                "value": {
+                  "id": 1
+                }
+              }
+            ]
+          ]
+        },
+        {
+          "op": "mintId"
+        },
+        {
+          "op": "mintId"
+        },
+        {
+          "op": "mintId"
+        },
+        {
+          "op": "commit",
+          "expectedSequence": 2,
+          "batches": [
+            [
+              {
+                "type": "document.create",
+                "record": {
+                  "id": 2,
+                  "kind": "roadmap",
+                  "scope": {
+                    "kind": "conversation",
+                    "conversationId": 1
+                  },
+                  "history": "rewindable",
+                  "fork": "asOf",
+                  "key": "plan"
+                },
+                "content": {
+                  "kind": "base",
+                  "version": 1,
+                  "value": {
+                    "n": 0
+                  }
+                }
+              },
+              {
+                "type": "document.create",
+                "record": {
+                  "id": 3,
+                  "kind": "preview",
+                  "scope": {
+                    "kind": "conversation",
+                    "conversationId": 1
+                  },
+                  "history": "latest",
+                  "fork": "current",
+                  "key": ""
+                },
+                "content": {
+                  "kind": "base",
+                  "version": 1,
+                  "value": {
+                    "n": 0
+                  }
+                }
+              },
+              {
+                "type": "conversation",
+                "value": {
+                  "id": 4
+                }
+              }
+            ],
+            [
+              {
+                "type": "document.change",
+                "id": 2,
+                "content": {
+                  "kind": "delta",
+                  "version": 1,
+                  "ops": [
+                    [
+                      "s",
+                      [
+                        "n"
+                      ],
+                      2
+                    ]
+                  ]
+                }
+              },
+              {
+                "type": "document.change",
+                "id": 3,
+                "content": {
+                  "kind": "delta",
+                  "version": 1,
+                  "ops": [
+                    [
+                      "s",
+                      [
+                        "n"
+                      ],
+                      3
+                    ]
+                  ]
+                }
+              }
+            ],
+            [
+              {
+                "type": "document.copy",
+                "record": {
+                  "id": 5,
+                  "kind": "roadmap",
+                  "scope": {
+                    "kind": "conversation",
+                    "conversationId": 4
+                  },
+                  "history": "rewindable",
+                  "fork": "asOf",
+                  "key": "plan"
+                },
+                "source": {
+                  "id": 2,
+                  "at": 3
+                }
+              }
+            ],
+            [
+              {
+                "type": "document.change",
+                "id": 3,
+                "content": {
+                  "kind": "base",
+                  "version": 2,
+                  "value": {
+                    "n": 4
+                  }
+                }
+              },
+              {
+                "type": "document.retire",
+                "id": 2
+              },
+              {
+                "type": "document.create",
+                "record": {
+                  "id": 6,
+                  "kind": "roadmap",
+                  "scope": {
+                    "kind": "conversation",
+                    "conversationId": 1
+                  },
+                  "history": "rewindable",
+                  "fork": "asOf",
+                  "key": "plan"
+                },
+                "content": {
+                  "kind": "base",
+                  "version": 1,
+                  "value": {
+                    "n": 0
+                  }
+                }
+              }
+            ],
+            [
+              {
+                "type": "document.change",
+                "id": 5,
+                "content": {
+                  "kind": "base",
+                  "version": 2,
+                  "value": {
+                    "n": 8
+                  }
+                }
+              }
+            ]
+          ]
+        },
+        {
+          "op": "commit",
+          "expectedSequence": 7,
+          "batches": [
+            [
+              {
+                "type": "conversation",
+                "value": {
+                  "id": 7
+                }
+              }
+            ],
+            [
+              {
+                "type": "conversation",
+                "value": {
+                  "id": 1
+                }
+              }
+            ],
+            [
+              {
+                "type": "conversation",
+                "value": {
+                  "id": 8
+                }
+              }
+            ]
+          ]
+        }
+      ],
+      "results": [
+        {
+          "kind": "stored",
+          "stored": 1,
+          "receipts": [
+            [
+              0,
+              2
+            ]
+          ]
+        },
+        2,
+        3,
+        4,
+        {
+          "kind": "stored",
+          "stored": 5,
+          "receipts": [
+            [
+              0,
+              3
+            ],
+            [
+              1,
+              4
+            ],
+            [
+              2,
+              5
+            ],
+            [
+              3,
+              6
+            ],
+            [
+              4,
+              7
+            ]
+          ]
+        },
+        {
+          "kind": "refused",
+          "stored": 1,
+          "receipts": [
+            [
+              0,
+              8
+            ]
+          ]
+        }
+      ],
+      "commits": [
+        {
+          "seq": 1,
+          "nextId": 2,
+          "writes": [
+            {
+              "kind": "table",
+              "table": "@studio/review:record_ids",
+              "version": 1,
+              "state": "ready",
+              "columns": {
+                "id": {
+                  "type": "int"
+                },
+                "record_type": {
+                  "type": "str"
+                }
+              },
+              "key": [
+                "id"
+              ],
+              "fingerprint": "3b12a004f5e9f237"
+            },
+            {
+              "kind": "table",
+              "table": "@studio/review:conversations",
+              "version": 1,
+              "state": "ready",
+              "columns": {
+                "id": {
+                  "type": "int"
+                },
+                "owner_conversation_id": {
+                  "type": "int"
+                },
+                "owner_task_id": {
+                  "type": "int"
+                },
+                "record": {
+                  "type": "json",
+                  "version": 1,
+                  "fingerprint": "c23ed8f0cea7ec19"
+                }
+              },
+              "key": [
+                "id"
+              ],
+              "fingerprint": "1fc99af4a75bcba7"
+            },
+            {
+              "kind": "index",
+              "table": "@studio/review:conversations",
+              "name": "by_owner_conversation",
+              "columns": [
+                "owner_conversation_id"
+              ]
+            },
+            {
+              "kind": "index",
+              "table": "@studio/review:conversations",
+              "name": "by_owner_task",
+              "columns": [
+                "owner_task_id"
+              ]
+            },
+            {
+              "kind": "table",
+              "table": "@studio/review:entries",
+              "version": 1,
+              "state": "ready",
+              "columns": {
+                "id": {
+                  "type": "int"
+                },
+                "conversation_id": {
+                  "type": "int"
+                },
+                "commit_seq": {
+                  "type": "int"
+                },
+                "record": {
+                  "type": "json",
+                  "version": 1,
+                  "fingerprint": "c23ed8f0cea7ec19"
+                }
+              },
+              "key": [
+                "id"
+              ],
+              "fingerprint": "850d7550058d07c9"
+            },
+            {
+              "kind": "index",
+              "table": "@studio/review:entries",
+              "name": "by_conversation",
+              "columns": [
+                "conversation_id"
+              ]
+            },
+            {
+              "kind": "table",
+              "table": "@studio/review:entry_heads",
+              "version": 1,
+              "state": "ready",
+              "columns": {
+                "id": {
+                  "type": "int"
+                },
+                "conversation_id": {
+                  "type": "int"
+                }
+              },
+              "key": [
+                "id"
+              ],
+              "fingerprint": "bea63f09dcc0fb58"
+            },
+            {
+              "kind": "index",
+              "table": "@studio/review:entry_heads",
+              "name": "by_conversation",
+              "columns": [
+                "conversation_id"
+              ]
+            },
+            {
+              "kind": "table",
+              "table": "@studio/review:tasks",
+              "version": 2,
+              "state": "ready",
+              "columns": {
+                "id": {
+                  "type": "int"
+                },
+                "conversation_id": {
+                  "type": "int"
+                },
+                "kind": {
+                  "type": "str"
+                },
+                "status": {
+                  "type": "str"
+                },
+                "abort_requested": {
+                  "type": "int"
+                },
+                "background": {
+                  "type": "int"
+                },
+                "record": {
+                  "type": "json",
+                  "version": 1,
+                  "fingerprint": "c23ed8f0cea7ec19"
+                }
+              },
+              "key": [
+                "id"
+              ],
+              "fingerprint": "ab39659b5022fe84"
+            },
+            {
+              "kind": "index",
+              "table": "@studio/review:tasks",
+              "name": "by_status",
+              "columns": [
+                "status"
+              ]
+            },
+            {
+              "kind": "index",
+              "table": "@studio/review:tasks",
+              "name": "by_conversation",
+              "columns": [
+                "conversation_id"
+              ]
+            },
+            {
+              "kind": "index",
+              "table": "@studio/review:tasks",
+              "name": "by_kind",
+              "columns": [
+                "kind"
+              ]
+            },
+            {
+              "kind": "index",
+              "table": "@studio/review:tasks",
+              "name": "by_abort_requested",
+              "columns": [
+                "abort_requested"
+              ]
+            },
+            {
+              "kind": "index",
+              "table": "@studio/review:tasks",
+              "name": "by_background",
+              "columns": [
+                "background"
+              ]
+            },
+            {
+              "kind": "table",
+              "table": "@studio/review:submissions",
+              "version": 2,
+              "state": "ready",
+              "columns": {
+                "id": {
+                  "type": "int"
+                },
+                "conversation_id": {
+                  "type": "int"
+                },
+                "request_id": {
+                  "type": "str"
+                },
+                "status": {
+                  "type": "str"
+                },
+                "record": {
+                  "type": "json",
+                  "version": 1,
+                  "fingerprint": "c23ed8f0cea7ec19"
+                }
+              },
+              "key": [
+                "id"
+              ],
+              "fingerprint": "e00c49ecc0a71f7b"
+            },
+            {
+              "kind": "index",
+              "table": "@studio/review:submissions",
+              "name": "by_request",
+              "columns": [
+                "conversation_id",
+                "request_id"
+              ]
+            },
+            {
+              "kind": "index",
+              "table": "@studio/review:submissions",
+              "name": "by_conversation",
+              "columns": [
+                "conversation_id"
+              ]
+            },
+            {
+              "kind": "index",
+              "table": "@studio/review:submissions",
+              "name": "by_status",
+              "columns": [
+                "status"
+              ]
+            }
+          ]
+        },
+        {
+          "seq": 2,
+          "nextId": 2,
+          "writes": [
+            {
+              "kind": "put",
+              "table": "@studio/review:record_ids",
+              "row": {
+                "id": 1,
+                "record_type": "conversation"
+              },
+              "version": 1,
+              "columns": {}
+            },
+            {
+              "kind": "put",
+              "table": "@studio/review:conversations",
+              "row": {
+                "id": 1,
+                "owner_conversation_id": 0,
+                "owner_task_id": 0,
+                "record": {
+                  "id": 1
+                }
+              },
+              "version": 1,
+              "columns": {
+                "record": 1
+              }
+            }
+          ]
+        },
+        {
+          "seq": 3,
+          "nextId": 7,
+          "writes": [
+            {
+              "kind": "put",
+              "table": "@studio/review:record_ids",
+              "row": {
+                "id": 4,
+                "record_type": "conversation"
+              },
+              "version": 1,
+              "columns": {}
+            },
+            {
+              "kind": "put",
+              "table": "@studio/review:conversations",
+              "row": {
+                "id": 4,
+                "owner_conversation_id": 0,
+                "owner_task_id": 0,
+                "record": {
+                  "id": 4
+                }
+              },
+              "version": 1,
+              "columns": {
+                "record": 1
+              }
+            },
+            {
+              "kind": "put",
+              "table": "@studio/review:record_ids",
+              "row": {
+                "id": 2,
+                "record_type": "document"
+              },
+              "version": 1,
+              "columns": {}
+            },
+            {
+              "kind": "document.create",
+              "record": {
+                "id": 2,
+                "owner": "@studio/review",
+                "namespace": "conversation:1",
+                "kind": "roadmap",
+                "key": "plan",
+                "history": "rewindable",
+                "createdAt": 3,
+                "meta": "{\"id\":2,\"kind\":\"roadmap\",\"scope\":{\"kind\":\"conversation\",\"conversationId\":1},\"history\":\"rewindable\",\"fork\":\"asOf\",\"key\":\"plan\",\"createdAt\":3}",
+                "revision": 1,
+                "version": 1,
+                "fingerprint": ""
+              },
+              "base": {
+                "version": 1,
+                "fingerprint": "",
+                "value": {
+                  "n": 0
+                }
+              }
+            },
+            {
+              "kind": "put",
+              "table": "@studio/review:record_ids",
+              "row": {
+                "id": 3,
+                "record_type": "document"
+              },
+              "version": 1,
+              "columns": {}
+            },
+            {
+              "kind": "document.create",
+              "record": {
+                "id": 3,
+                "owner": "@studio/review",
+                "namespace": "conversation:1",
+                "kind": "preview",
+                "key": "",
+                "history": "latest",
+                "createdAt": 3,
+                "meta": "{\"id\":3,\"kind\":\"preview\",\"scope\":{\"kind\":\"conversation\",\"conversationId\":1},\"history\":\"latest\",\"fork\":\"current\",\"key\":\"\",\"createdAt\":3}",
+                "revision": 1,
+                "version": 1,
+                "fingerprint": ""
+              },
+              "base": {
+                "version": 1,
+                "fingerprint": "",
+                "value": {
+                  "n": 0
+                }
+              }
+            }
+          ]
+        },
+        {
+          "seq": 4,
+          "nextId": 7,
+          "writes": [
+            {
+              "kind": "document.change",
+              "id": 2,
+              "revision": 1,
+              "content": {
+                "kind": "delta",
+                "version": 1,
+                "ops": [
+                  [
+                    "s",
+                    [
+                      "n"
+                    ],
+                    2
+                  ]
+                ]
+              }
+            },
+            {
+              "kind": "document.change",
+              "id": 3,
+              "revision": 1,
+              "content": {
+                "kind": "delta",
+                "version": 1,
+                "ops": [
+                  [
+                    "s",
+                    [
+                      "n"
+                    ],
+                    3
+                  ]
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "seq": 5,
+          "nextId": 7,
+          "writes": [
+            {
+              "kind": "put",
+              "table": "@studio/review:record_ids",
+              "row": {
+                "id": 5,
+                "record_type": "document"
+              },
+              "version": 1,
+              "columns": {}
+            },
+            {
+              "kind": "document.create",
+              "record": {
+                "id": 5,
+                "owner": "@studio/review",
+                "namespace": "conversation:4",
+                "kind": "roadmap",
+                "key": "plan",
+                "history": "rewindable",
+                "createdAt": 5,
+                "meta": "{\"id\":5,\"kind\":\"roadmap\",\"scope\":{\"kind\":\"conversation\",\"conversationId\":4},\"history\":\"rewindable\",\"fork\":\"asOf\",\"key\":\"plan\",\"createdAt\":5}",
+                "revision": 1,
+                "version": 1,
+                "fingerprint": ""
+              },
+              "base": {
+                "version": 1,
+                "fingerprint": "",
+                "value": {
+                  "n": 0
+                }
+              }
+            }
+          ]
+        },
+        {
+          "seq": 6,
+          "nextId": 7,
+          "writes": [
+            {
+              "kind": "document.change",
+              "id": 3,
+              "revision": 2,
+              "content": {
+                "kind": "base",
+                "version": 2,
+                "fingerprint": "",
+                "value": {
+                  "n": 4
+                }
+              }
+            },
+            {
+              "kind": "document.retire",
+              "id": 2,
+              "revision": 2
+            },
+            {
+              "kind": "put",
+              "table": "@studio/review:record_ids",
+              "row": {
+                "id": 6,
+                "record_type": "document"
+              },
+              "version": 1,
+              "columns": {}
+            },
+            {
+              "kind": "document.create",
+              "record": {
+                "id": 6,
+                "owner": "@studio/review",
+                "namespace": "conversation:1",
+                "kind": "roadmap",
+                "key": "plan",
+                "history": "rewindable",
+                "createdAt": 6,
+                "meta": "{\"id\":6,\"kind\":\"roadmap\",\"scope\":{\"kind\":\"conversation\",\"conversationId\":1},\"history\":\"rewindable\",\"fork\":\"asOf\",\"key\":\"plan\",\"createdAt\":6}",
+                "revision": 1,
+                "version": 1,
+                "fingerprint": ""
+              },
+              "base": {
+                "version": 1,
+                "fingerprint": "",
+                "value": {
+                  "n": 0
+                }
+              }
+            }
+          ]
+        },
+        {
+          "seq": 7,
+          "nextId": 7,
+          "writes": [
+            {
+              "kind": "document.change",
+              "id": 5,
+              "revision": 1,
+              "content": {
+                "kind": "base",
+                "version": 2,
+                "fingerprint": "",
+                "value": {
+                  "n": 8
+                }
+              }
+            }
+          ]
+        },
+        {
+          "seq": 8,
+          "nextId": 9,
+          "writes": [
+            {
+              "kind": "put",
+              "table": "@studio/review:record_ids",
+              "row": {
+                "id": 7,
+                "record_type": "conversation"
+              },
+              "version": 1,
+              "columns": {}
+            },
+            {
+              "kind": "put",
+              "table": "@studio/review:conversations",
+              "row": {
+                "id": 7,
+                "owner_conversation_id": 0,
+                "owner_task_id": 0,
+                "record": {
+                  "id": 7
+                }
+              },
+              "version": 1,
+              "columns": {
+                "record": 1
+              }
+            }
+          ]
+        }
+      ],
+      "parts": [
+        {
+          "kind": "manifest",
+          "format": 1,
+          "schema": 4,
+          "lastSeq": 8,
+          "nextId": 9
+        },
+        {
+          "kind": "table",
+          "table": "@studio/review:conversations",
+          "version": 1,
+          "state": "ready",
+          "columns": {
+            "id": {
+              "type": "int"
+            },
+            "owner_conversation_id": {
+              "type": "int"
+            },
+            "owner_task_id": {
+              "type": "int"
+            },
+            "record": {
+              "type": "json",
+              "version": 1,
+              "fingerprint": "c23ed8f0cea7ec19"
+            }
+          },
+          "key": [
+            "id"
+          ],
+          "fingerprint": "1fc99af4a75bcba7"
+        },
+        {
+          "kind": "put",
+          "table": "@studio/review:conversations",
+          "row": {
+            "id": 1,
+            "owner_conversation_id": 0,
+            "owner_task_id": 0,
+            "record": {
+              "id": 1
+            }
+          },
+          "version": 1,
+          "columns": {
+            "record": 1
+          }
+        },
+        {
+          "kind": "put",
+          "table": "@studio/review:conversations",
+          "row": {
+            "id": 4,
+            "owner_conversation_id": 0,
+            "owner_task_id": 0,
+            "record": {
+              "id": 4
+            }
+          },
+          "version": 1,
+          "columns": {
+            "record": 1
+          }
+        },
+        {
+          "kind": "put",
+          "table": "@studio/review:conversations",
+          "row": {
+            "id": 7,
+            "owner_conversation_id": 0,
+            "owner_task_id": 0,
+            "record": {
+              "id": 7
+            }
+          },
+          "version": 1,
+          "columns": {
+            "record": 1
+          }
+        },
+        {
+          "kind": "index",
+          "table": "@studio/review:conversations",
+          "name": "by_owner_conversation",
+          "columns": [
+            "owner_conversation_id"
+          ]
+        },
+        {
+          "kind": "index",
+          "table": "@studio/review:conversations",
+          "name": "by_owner_task",
+          "columns": [
+            "owner_task_id"
+          ]
+        },
+        {
+          "kind": "table",
+          "table": "@studio/review:entries",
+          "version": 1,
+          "state": "ready",
+          "columns": {
+            "id": {
+              "type": "int"
+            },
+            "conversation_id": {
+              "type": "int"
+            },
+            "commit_seq": {
+              "type": "int"
+            },
+            "record": {
+              "type": "json",
+              "version": 1,
+              "fingerprint": "c23ed8f0cea7ec19"
+            }
+          },
+          "key": [
+            "id"
+          ],
+          "fingerprint": "850d7550058d07c9"
+        },
+        {
+          "kind": "index",
+          "table": "@studio/review:entries",
+          "name": "by_conversation",
+          "columns": [
+            "conversation_id"
+          ]
+        },
+        {
+          "kind": "table",
+          "table": "@studio/review:entry_heads",
+          "version": 1,
+          "state": "ready",
+          "columns": {
+            "id": {
+              "type": "int"
+            },
+            "conversation_id": {
+              "type": "int"
+            }
+          },
+          "key": [
+            "id"
+          ],
+          "fingerprint": "bea63f09dcc0fb58"
+        },
+        {
+          "kind": "index",
+          "table": "@studio/review:entry_heads",
+          "name": "by_conversation",
+          "columns": [
+            "conversation_id"
+          ]
+        },
+        {
+          "kind": "table",
+          "table": "@studio/review:record_ids",
+          "version": 1,
+          "state": "ready",
+          "columns": {
+            "id": {
+              "type": "int"
+            },
+            "record_type": {
+              "type": "str"
+            }
+          },
+          "key": [
+            "id"
+          ],
+          "fingerprint": "3b12a004f5e9f237"
+        },
+        {
+          "kind": "put",
+          "table": "@studio/review:record_ids",
+          "row": {
+            "id": 1,
+            "record_type": "conversation"
+          },
+          "version": 1,
+          "columns": {}
+        },
+        {
+          "kind": "put",
+          "table": "@studio/review:record_ids",
+          "row": {
+            "id": 2,
+            "record_type": "document"
+          },
+          "version": 1,
+          "columns": {}
+        },
+        {
+          "kind": "put",
+          "table": "@studio/review:record_ids",
+          "row": {
+            "id": 3,
+            "record_type": "document"
+          },
+          "version": 1,
+          "columns": {}
+        },
+        {
+          "kind": "put",
+          "table": "@studio/review:record_ids",
+          "row": {
+            "id": 4,
+            "record_type": "conversation"
+          },
+          "version": 1,
+          "columns": {}
+        },
+        {
+          "kind": "put",
+          "table": "@studio/review:record_ids",
+          "row": {
+            "id": 5,
+            "record_type": "document"
+          },
+          "version": 1,
+          "columns": {}
+        },
+        {
+          "kind": "put",
+          "table": "@studio/review:record_ids",
+          "row": {
+            "id": 6,
+            "record_type": "document"
+          },
+          "version": 1,
+          "columns": {}
+        },
+        {
+          "kind": "put",
+          "table": "@studio/review:record_ids",
+          "row": {
+            "id": 7,
+            "record_type": "conversation"
+          },
+          "version": 1,
+          "columns": {}
+        },
+        {
+          "kind": "table",
+          "table": "@studio/review:submissions",
+          "version": 2,
+          "state": "ready",
+          "columns": {
+            "id": {
+              "type": "int"
+            },
+            "conversation_id": {
+              "type": "int"
+            },
+            "request_id": {
+              "type": "str"
+            },
+            "status": {
+              "type": "str"
+            },
+            "record": {
+              "type": "json",
+              "version": 1,
+              "fingerprint": "c23ed8f0cea7ec19"
+            }
+          },
+          "key": [
+            "id"
+          ],
+          "fingerprint": "e00c49ecc0a71f7b"
+        },
+        {
+          "kind": "index",
+          "table": "@studio/review:submissions",
+          "name": "by_request",
+          "columns": [
+            "conversation_id",
+            "request_id"
+          ]
+        },
+        {
+          "kind": "index",
+          "table": "@studio/review:submissions",
+          "name": "by_conversation",
+          "columns": [
+            "conversation_id"
+          ]
+        },
+        {
+          "kind": "index",
+          "table": "@studio/review:submissions",
+          "name": "by_status",
+          "columns": [
+            "status"
+          ]
+        },
+        {
+          "kind": "table",
+          "table": "@studio/review:tasks",
+          "version": 2,
+          "state": "ready",
+          "columns": {
+            "id": {
+              "type": "int"
+            },
+            "conversation_id": {
+              "type": "int"
+            },
+            "kind": {
+              "type": "str"
+            },
+            "status": {
+              "type": "str"
+            },
+            "abort_requested": {
+              "type": "int"
+            },
+            "background": {
+              "type": "int"
+            },
+            "record": {
+              "type": "json",
+              "version": 1,
+              "fingerprint": "c23ed8f0cea7ec19"
+            }
+          },
+          "key": [
+            "id"
+          ],
+          "fingerprint": "ab39659b5022fe84"
+        },
+        {
+          "kind": "index",
+          "table": "@studio/review:tasks",
+          "name": "by_status",
+          "columns": [
+            "status"
+          ]
+        },
+        {
+          "kind": "index",
+          "table": "@studio/review:tasks",
+          "name": "by_conversation",
+          "columns": [
+            "conversation_id"
+          ]
+        },
+        {
+          "kind": "index",
+          "table": "@studio/review:tasks",
+          "name": "by_kind",
+          "columns": [
+            "kind"
+          ]
+        },
+        {
+          "kind": "index",
+          "table": "@studio/review:tasks",
+          "name": "by_abort_requested",
+          "columns": [
+            "abort_requested"
+          ]
+        },
+        {
+          "kind": "index",
+          "table": "@studio/review:tasks",
+          "name": "by_background",
+          "columns": [
+            "background"
+          ]
+        },
+        {
+          "kind": "document.create",
+          "record": {
+            "id": 2,
+            "owner": "@studio/review",
+            "namespace": "conversation:1",
+            "kind": "roadmap",
+            "key": "plan",
+            "history": "rewindable",
+            "createdAt": 3,
+            "retiredAt": 6,
+            "meta": "{\"id\":2,\"kind\":\"roadmap\",\"scope\":{\"kind\":\"conversation\",\"conversationId\":1},\"history\":\"rewindable\",\"fork\":\"asOf\",\"key\":\"plan\",\"createdAt\":3}",
+            "revision": 2,
+            "version": 1,
+            "fingerprint": ""
+          }
+        },
+        {
+          "kind": "document.revision",
+          "id": 2,
+          "seq": 3,
+          "content": {
+            "kind": "base",
+            "version": 1,
+            "value": {
+              "n": 0
+            }
+          }
+        },
+        {
+          "kind": "document.revision",
+          "id": 2,
+          "seq": 4,
+          "content": {
+            "kind": "delta",
+            "version": 1,
+            "ops": [
+              [
+                "s",
+                [
+                  "n"
+                ],
+                2
+              ]
+            ]
+          }
+        },
+        {
+          "kind": "document.create",
+          "record": {
+            "id": 3,
+            "owner": "@studio/review",
+            "namespace": "conversation:1",
+            "kind": "preview",
+            "history": "latest",
+            "createdAt": 3,
+            "meta": "{\"id\":3,\"kind\":\"preview\",\"scope\":{\"kind\":\"conversation\",\"conversationId\":1},\"history\":\"latest\",\"fork\":\"current\",\"key\":\"\",\"createdAt\":3}",
+            "revision": 3,
+            "version": 2,
+            "fingerprint": ""
+          }
+        },
+        {
+          "kind": "document.revision",
+          "id": 3,
+          "seq": 6,
+          "content": {
+            "kind": "base",
+            "version": 2,
+            "value": {
+              "n": 4
+            }
+          }
+        },
+        {
+          "kind": "document.create",
+          "record": {
+            "id": 5,
+            "owner": "@studio/review",
+            "namespace": "conversation:4",
+            "kind": "roadmap",
+            "key": "plan",
+            "history": "rewindable",
+            "createdAt": 5,
+            "meta": "{\"id\":5,\"kind\":\"roadmap\",\"scope\":{\"kind\":\"conversation\",\"conversationId\":4},\"history\":\"rewindable\",\"fork\":\"asOf\",\"key\":\"plan\",\"createdAt\":5}",
+            "revision": 2,
+            "version": 2,
+            "fingerprint": ""
+          }
+        },
+        {
+          "kind": "document.revision",
+          "id": 5,
+          "seq": 5,
+          "content": {
+            "kind": "base",
+            "version": 1,
+            "value": {
+              "n": 0
+            }
+          }
+        },
+        {
+          "kind": "document.revision",
+          "id": 5,
+          "seq": 7,
+          "content": {
+            "kind": "base",
+            "version": 2,
+            "value": {
+              "n": 8
+            }
+          }
+        },
+        {
+          "kind": "document.create",
+          "record": {
+            "id": 6,
+            "owner": "@studio/review",
+            "namespace": "conversation:1",
+            "kind": "roadmap",
+            "key": "plan",
+            "history": "rewindable",
+            "createdAt": 6,
+            "meta": "{\"id\":6,\"kind\":\"roadmap\",\"scope\":{\"kind\":\"conversation\",\"conversationId\":1},\"history\":\"rewindable\",\"fork\":\"asOf\",\"key\":\"plan\",\"createdAt\":6}",
+            "revision": 1,
+            "version": 1,
+            "fingerprint": ""
+          }
+        },
+        {
+          "kind": "document.revision",
+          "id": 6,
+          "seq": 6,
+          "content": {
+            "kind": "base",
+            "version": 1,
+            "value": {
+              "n": 0
+            }
+          }
+        },
+        {
+          "kind": "end",
+          "writes": 38
+        }
+      ]
+    }
+  ]
+}

@@ -2,11 +2,11 @@
   "meta": {
     "id": "hashish",
     "status": "draft",
-    "lastGenerated": "2026-12-26T12:58:43.275Z",
+    "lastGenerated": "2026-12-26T13:52:47.521Z",
     "sources": [
       "https://github.com/HashWarlock/hashstack"
     ],
-    "digest": "sha256:5185666292abe4f946786117a27bcd4bb2323a63b75afc9caeb84486deb154de"
+    "digest": "sha256:342f00d94dd3d14ad0b6bf545445472390e8532cc94f072c9aecc62db3e41fc3"
   },
   "identity": {
     "name": "hashish",

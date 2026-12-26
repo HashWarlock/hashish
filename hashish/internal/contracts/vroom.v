@@ -8,7 +8,7 @@ pub fn vroom_command(action string, argc int) bool
 			|| (action == 'worker' && argc >= 1 && argc <= 3)
 			|| ((action == 'supervise' || action == 'telemetry') && (argc == 1 || argc == 2))
 			|| ((action == 'show' || action == 'tools' || action == 'inspect-export' || action == 'inspect-store' || action == 'tasks' || action == 'entries' || action == 'search' || action == 'handoff' || action == 'generate' || action == 'write' || action == 'create') && argc == 2)
-			|| ((action == 'plan-summary' || action == 'commit-store') && argc == 4)
+			|| ((action == 'plan-summary' || action == 'commit-store' || action == 'chord-store') && argc == 4)
 			|| ((action == 'watch' || action == 'export' || action == 'recover-store' || action == 'query-store' || action == 'live-store' || action == 'run' || action == 'link') && argc == 3)
 			|| ((action == 'history' || action == 'file' || action == 'follow' || action == 'sqlite-store') && (argc == 3 || argc == 4))
 			|| ((action == 'context' || action == 'files' || action == 'checkout' || action == 'stage-store') && (argc == 2 || argc == 3)))
@@ -21,7 +21,7 @@ pub fn vroom_command(action string, argc int) bool
 	if action == 'list' || action == 'stats' || action == 'drain' { return argc == 1 }
 	if action == 'show' || action == 'tools' || action == 'inspect-export' || action == 'inspect-store' || action == 'tasks' || action == 'entries' || action == 'search' || action == 'handoff' || action == 'generate' || action == 'write' || action == 'create' { return argc == 2 }
 	if action == 'context' || action == 'files' || action == 'checkout' || action == 'stage-store' { return argc == 2 || argc == 3 }
-	if action == 'plan-summary' || action == 'commit-store' { return argc == 4 }
+	if action == 'plan-summary' || action == 'commit-store' || action == 'chord-store' { return argc == 4 }
 	if action == 'history' || action == 'file' || action == 'follow' || action == 'sqlite-store' { return argc == 3 || argc == 4 }
 	return argc == 3 && (action == 'watch' || action == 'export' || action == 'recover-store' || action == 'query-store' || action == 'live-store' || action == 'run' || action == 'link')
 }

@@ -64,10 +64,10 @@ verify_sequences() (
     local dir
     dir=$(mktemp -d)
     trap 'rm -f "$dir"/*.v && rmdir "$dir"' EXIT
-    cp hashish/internal/contracts/{chord_link,connection,follow,retry,retry_checkpoint,recovery,completion,overflow_recovery,wake,attachments,tool_loop,tool_recovery,memory,journal,pi_sqlite}.v "$dir/"
+    cp hashish/internal/contracts/{chord_link,connection,follow,retry,retry_checkpoint,recovery,completion,overflow_recovery,wake,attachments,tool_loop,tool_recovery,memory,journal,pi_sqlite,store_adapter}.v "$dir/"
     sed '1s/^module extension$/module contracts/' sdk/extension/retry_decisions.v > "$dir/retry_decisions.v"
     sed '1s/^module main$/module contracts/' examples/extensions/local-model/stream_decisions.v > "$dir/stream_decisions.v"
-    cp test/verification/{transport,policy,delay,completions,retained,memory_race,journal_steps,sqlite_steps}.v "$dir/"
+    cp test/verification/{transport,policy,delay,completions,retained,memory_race,journal_steps,sqlite_steps,store_steps}.v "$dir/"
     verify_module "$dir"/*.v
 )
 
@@ -84,7 +84,7 @@ fi
 
 if [[ $scope == recovery ]]; then
     echo "Focused proof run for durable recovery, transport and Vroom acknowledgement"
-    verify_module hashish/internal/contracts/{durable,completion,recovery,retry,retry_checkpoint,deferred,wake,overflow_recovery,summary_draft,jsonl,jsonl_commit,jsonl_history,jsonl_scan,chord,chord_link,channel,connection,transport,follow,vroom,attachments,tool_loop,tool_recovery,memory,journal,pi_sqlite}.v
+    verify_module hashish/internal/contracts/{durable,completion,recovery,retry,retry_checkpoint,deferred,wake,overflow_recovery,summary_draft,jsonl,jsonl_commit,jsonl_history,jsonl_scan,chord,chord_link,channel,connection,transport,follow,vroom,attachments,tool_loop,tool_recovery,memory,journal,pi_sqlite,store_adapter}.v
     verify_module sdk/extension/retry_decisions.v
     verify_module examples/extensions/local-model/stream_decisions.v
     exit 0

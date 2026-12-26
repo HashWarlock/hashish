@@ -20,6 +20,8 @@ Press **Ctrl + K** or **Command + K** to [search messages](search.md) across rea
 
 In **Browse messages**, choose **Export transcript** to [save a fixed revision as a Pi Durable JSONL file](portable.md). Anyone who can open the downloaded file can read the messages.
 
+[Replay a Durable session with Chord](chord-store.md) to check that an empty replica recovers the same decisions, indexes and retired documents as the source.
+
 [Open a private Pi SQLite database](sqlite.md) to read, migrate or append changes with V. For an existing Pi Durable journal, [inspect or recover its JSONL files](jsonl-recovery.md) offline. [Query a record, page through results or commit changes to a new copy](jsonl-queries.md). [Work interactively in memory](memory.md) to preview changes and optionally publish the reviewed result. The original stays unchanged. To append records, refresh readers and recover in place, [open a private local journal](live-store.md).
 
 ## Launch from a product

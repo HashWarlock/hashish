@@ -36,6 +36,14 @@ pub fn vroom_command(root string, policy string, args []string) !json2.Any {
 			}
 			return json2.Any(json2.null)
 		}
+		'chord-store' {
+			if policy != '' { return error('Local Chord sessions require filesystem access. Omit --policy.') }
+			store := durable.open_chord_store(root, args[2], args[1], args[3]) or {
+				return error('Cannot open Durable Chord store. Check mode, directory, owner and history.')
+			}
+			serve_persistent_store(store)!
+			return json2.Any(json2.null)
+		}
 		'sqlite-store' {
 			if policy != '' { return error('Local SQLite sessions require filesystem access. Omit --policy.') }
 			serve_pi_store(root, args)!

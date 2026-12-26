@@ -280,6 +280,10 @@ interface PersistentSession {
 
 fn exchange_store(s PersistentSession, text string) !json2.Any {
 	request, count, used := parse_memory_frame(text)!
+	return dispatch_store(s, text, request, count, used)!
+}
+
+fn dispatch_store(s PersistentSession, text string, request map[string]json2.Any, count int, used int) !json2.Any {
 	op := str_field(request, 'op')
 	match op {
 		'status', 'refresh', 'close', 'mintId' {

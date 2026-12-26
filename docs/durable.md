@@ -4,6 +4,8 @@ A Vroom is a conversation shared by authorized readers of one catalog product. T
 
 [Summarize earlier context](vroom/summaries.md) to carry decisions into subsequent model turns or [inspect active tasks](vroom/task-graph.md#inspect-a-vroom-queue) to check what is queued at a specific room revision.
 
+For an offline transfer, [open a private Chord store](vroom/chord-store.md), replay its outbox and check the resulting archive.
+
 ## Commit and retry
 
 Use `hashish vroom create "Missed pickups"` from the enrolled product to create a conversation. The receipt includes a generated room ID and revision 1. The map and the CLI use the same broker-authorized operations. Use `hashish vroom show <id>` to read the current revision before editing. For example, save a request like this in a file with your actual room ID, the revision you read and a fresh lowercase UUID for `requestId`.

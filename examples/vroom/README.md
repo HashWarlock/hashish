@@ -60,6 +60,8 @@ Omit both thinking fields for workers without `thinkingLevels`. A worker with no
 
 ## Related examples
 
+Run `.tools/v/v -cc gcc run examples/vroom/chord` to [replay a release decision](chord/main.v) into an empty Chord store and verify its history after retirement. See [the storage guide](../../docs/vroom/chord-store.md).
+
 For a synthetic worker that finishes on a later invocation, try the [deferred model example](../../docs/vroom/deferred.md) and its [registry fragment](deferred-model.json).
 
 For answers cut short by a model limit, enable [completion signals](../../docs/vroom/completions.md). The dashboard identifies limited replies and warns when reported prompt usage suggests missing context.

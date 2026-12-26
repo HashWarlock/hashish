@@ -1,0 +1,251 @@
+[
+  {
+    "kind": "table",
+    "table": "record_ids",
+    "version": 1,
+    "state": "ready",
+    "columns": {
+      "id": {
+        "type": "int"
+      },
+      "record_type": {
+        "type": "str"
+      }
+    },
+    "key": [
+      "id"
+    ],
+    "fingerprint": "3b12a004f5e9f237"
+  },
+  {
+    "kind": "table",
+    "table": "conversations",
+    "version": 1,
+    "state": "ready",
+    "columns": {
+      "id": {
+        "type": "int"
+      },
+      "owner_conversation_id": {
+        "type": "int"
+      },
+      "owner_task_id": {
+        "type": "int"
+      },
+      "record": {
+        "type": "json",
+        "version": 1,
+        "fingerprint": "c23ed8f0cea7ec19"
+      }
+    },
+    "key": [
+      "id"
+    ],
+    "fingerprint": "1fc99af4a75bcba7"
+  },
+  {
+    "kind": "index",
+    "table": "conversations",
+    "name": "by_owner_conversation",
+    "columns": [
+      "owner_conversation_id"
+    ]
+  },
+  {
+    "kind": "index",
+    "table": "conversations",
+    "name": "by_owner_task",
+    "columns": [
+      "owner_task_id"
+    ]
+  },
+  {
+    "kind": "table",
+    "table": "entries",
+    "version": 1,
+    "state": "ready",
+    "columns": {
+      "id": {
+        "type": "int"
+      },
+      "conversation_id": {
+        "type": "int"
+      },
+      "commit_seq": {
+        "type": "int"
+      },
+      "record": {
+        "type": "json",
+        "version": 1,
+        "fingerprint": "c23ed8f0cea7ec19"
+      }
+    },
+    "key": [
+      "id"
+    ],
+    "fingerprint": "850d7550058d07c9"
+  },
+  {
+    "kind": "index",
+    "table": "entries",
+    "name": "by_conversation",
+    "columns": [
+      "conversation_id"
+    ]
+  },
+  {
+    "kind": "table",
+    "table": "entry_heads",
+    "version": 1,
+    "state": "ready",
+    "columns": {
+      "id": {
+        "type": "int"
+      },
+      "conversation_id": {
+        "type": "int"
+      }
+    },
+    "key": [
+      "id"
+    ],
+    "fingerprint": "bea63f09dcc0fb58"
+  },
+  {
+    "kind": "index",
+    "table": "entry_heads",
+    "name": "by_conversation",
+    "columns": [
+      "conversation_id"
+    ]
+  },
+  {
+    "kind": "table",
+    "table": "tasks",
+    "version": 2,
+    "state": "ready",
+    "columns": {
+      "id": {
+        "type": "int"
+      },
+      "conversation_id": {
+        "type": "int"
+      },
+      "kind": {
+        "type": "str"
+      },
+      "status": {
+        "type": "str"
+      },
+      "abort_requested": {
+        "type": "int"
+      },
+      "background": {
+        "type": "int"
+      },
+      "record": {
+        "type": "json",
+        "version": 1,
+        "fingerprint": "c23ed8f0cea7ec19"
+      }
+    },
+    "key": [
+      "id"
+    ],
+    "fingerprint": "ab39659b5022fe84"
+  },
+  {
+    "kind": "index",
+    "table": "tasks",
+    "name": "by_status",
+    "columns": [
+      "status"
+    ]
+  },
+  {
+    "kind": "index",
+    "table": "tasks",
+    "name": "by_conversation",
+    "columns": [
+      "conversation_id"
+    ]
+  },
+  {
+    "kind": "index",
+    "table": "tasks",
+    "name": "by_kind",
+    "columns": [
+      "kind"
+    ]
+  },
+  {
+    "kind": "index",
+    "table": "tasks",
+    "name": "by_abort_requested",
+    "columns": [
+      "abort_requested"
+    ]
+  },
+  {
+    "kind": "index",
+    "table": "tasks",
+    "name": "by_background",
+    "columns": [
+      "background"
+    ]
+  },
+  {
+    "kind": "table",
+    "table": "submissions",
+    "version": 2,
+    "state": "ready",
+    "columns": {
+      "id": {
+        "type": "int"
+      },
+      "conversation_id": {
+        "type": "int"
+      },
+      "request_id": {
+        "type": "str"
+      },
+      "status": {
+        "type": "str"
+      },
+      "record": {
+        "type": "json",
+        "version": 1,
+        "fingerprint": "c23ed8f0cea7ec19"
+      }
+    },
+    "key": [
+      "id"
+    ],
+    "fingerprint": "e00c49ecc0a71f7b"
+  },
+  {
+    "kind": "index",
+    "table": "submissions",
+    "name": "by_request",
+    "columns": [
+      "conversation_id",
+      "request_id"
+    ]
+  },
+  {
+    "kind": "index",
+    "table": "submissions",
+    "name": "by_conversation",
+    "columns": [
+      "conversation_id"
+    ]
+  },
+  {
+    "kind": "index",
+    "table": "submissions",
+    "name": "by_status",
+    "columns": [
+      "status"
+    ]
+  }
+]

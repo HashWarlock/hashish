@@ -26,8 +26,10 @@ pub:
 // validated request so 0.999999999999999999 cannot satisfy sequence 1.
 // A write is under batches (depth 4) or prepared writes (depth 3). Keep
 // document values, Chord literals and application data free to use decimals.
+// Chord applyBatch places the write at depth 5 and a primary row's
+// Durable record at depth 7. Guard both the index and the source record.
 fn check_commit_numbers(text string, write_depth int) ! {
-	mut keys := []string{len: 7}
+	mut keys := []string{len: 9}
 	mut depth := 0
 	mut start := -1
 	mut end := -1
@@ -49,6 +51,12 @@ fn check_commit_numbers(text string, write_depth int) ! {
 				json2.decode[string](text[start..end + 1], strict: true) or { return error(invalid_commit) }
 			} else { key }
 		} else if c == `.` || (c in [`E`, `e`] && i > 0 && text[i - 1].is_digit()) {
+			if write_depth == 5 && ((depth == 6 && keys[5] in ['row', 'record'])
+				|| (depth == 7 && keys[6] == 'record' && keys[7] in ['id', 'head', 'conversationId', 'taskId'])
+				|| (depth == 8 && keys[6] == 'record' && keys[7] in ['parent', 'owner']
+				&& keys[8] in ['conversationId', 'taskId', 'at'])) {
+				return error(invalid_commit)
+			}
 			if depth <= write_depth || (write_depth == 0 && depth == 1 && keys[depth] in ['createdAt', 'retiredAt'])
 				|| (depth == write_depth + 1 && keys[depth] in ['id', 'at', 'version', 'conversationId', 'taskId', 'head'])
 				|| (depth == write_depth + 2 && keys[depth - 1] in ['scope', 'parent', 'owner']

@@ -48,6 +48,14 @@ pub fn open_vroom_sqlite(root string, name string, mode string, prefix string) !
 	return VroomSqlite(durable.open_pi_sqlite(root, name, mode, prefix)!)
 }
 
+// A private Durable stream. A replica accepts validated Pi outbox
+// packets. Only source handles may publish new Durable records.
+pub type VroomChord = durable.ChordStore
+
+pub fn open_vroom_chord(root string, name string, mode string, owner string) !VroomChord {
+	return VroomChord(durable.open_chord_store(root, name, mode, owner)!)
+}
+
 // Product catalog and local graph.
 pub type Index = storage.Index
 

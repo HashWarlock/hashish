@@ -141,6 +141,12 @@ Run `HASHISH_MEMORY_BENCH=1 .tools/v/v -cc gcc hashish/internal/durable/shared_m
 
 Native CI measures 100 groups after 10 warmups. The timer covers release through joining all five workers, including page checks. Setup, thread creation, matching the history and final state checks are outside the timer. `overlapping` counts measured groups where a read and an apply overlapped in time. Scheduling varies by machine. These measurements describe a whole group on one process. They do not measure disk writes, CLI startup or network latency.
 
+## Durable on Chord
+
+The [source comparison](../../scripts/vroom-store-conformance.mjs) covers two owners in independent stores. It compares 17 commits and 77 archive parts, including a copy from a past revision, a replacement at the same address, a refused suffix and a document created and retired in one commit. The [CLI tests](../../test/integration/chord-store.mjs) check restart, the effects of 18 malformed suffixes, access modes, invalid numeric selectors and an on-disk edit. See [the interchange instructions](chord-store.md#check-interchange).
+
+Run `HASHISH_MEMORY_BENCH=1 .tools/v/v -cc gcc hashish/internal/durable/chord_store_test.v`. The timer starts on a new replica handle and includes decoding and publishing nine commits, closing the handle, opening an independent reader, exporting 37 archive parts and closing the reader. The test compares the full archive after each measurement. CI checks 100 samples after ten warmups and recomputes nearest-rank p50, p95 and p99. This workload uses one small local session with an untrimmed outbox.
+
 ## Pi SQLite
 
 Run `HASHISH_MEMORY_BENCH=1 .tools/v/v -cc gcc hashish/internal/durable/pi_sqlite_test.v`. Each sample commits one four-write batch, reads current and historical document content, closes the writer, reopens a reader, checks the current value and closes it. Setup and the first three commits are outside the timer. CI checks all 100 observations after ten warmups and recomputes nearest-rank p50, p95 and p99. The small prefixed database measures a complete local update and reopen. Larger histories require more work to validate.

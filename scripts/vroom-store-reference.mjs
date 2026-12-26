@@ -1,0 +1,41 @@
+// Run only selected source modules from the pinned Git object database.
+// The facade excludes UI, host and network entry points.
+import assert from 'node:assert/strict';
+import {execFileSync} from 'node:child_process';
+import {readFileSync} from 'node:fs';
+import {registerHooks,stripTypeScriptTypes} from 'node:module';
+
+export async function storeReference(repo) {
+  const {revision}=JSON.parse(readFileSync(new URL('../docs/vroom/upstream.json',import.meta.url)));
+  assert.equal(revision,'24110871cb139a4a4cfb77fcec32cc6ceb147708');
+  const native=new Set(['node:sqlite','node:path','node:fs/promises']);
+  const alias=new Map([
+    ['@earendil-works/chord','pin:/chord/src/store-exports.ts'],
+    ['@earendil-works/chord/delta','pin:/chord/src/delta/index.ts'],
+    ['@earendil-works/pi-schema','pin:/schema/src/index.ts'],
+    ['@earendil-works/pi-telemetry','pin:/telemetry/src/index.ts'],
+  ]);
+  const facade=['contracts/index','store/adapter','store/apply-batch','store/engine','store/index']
+    .map(n=>"export * from './"+n+".ts';").join('\n');
+  const hooks=registerHooks({
+    resolve(specifier,{parentURL}) {
+      if(native.has(specifier))return {url:specifier,shortCircuit:true};
+      const url=alias.get(specifier)??new URL(specifier,parentURL).href;
+      assert.match(url,/^pin:\/(chord|durable|schema|telemetry)\/src\/[a-zA-Z0-9/_-]+\.ts$/);
+      return {url,shortCircuit:true};
+    },
+    load(url,context,next) {
+      if(native.has(url))return next(url,context);
+      if(url===alias.get('@earendil-works/chord'))return {format:'module',source:facade,shortCircuit:true};
+      const source=execFileSync('git',['--no-replace-objects','-C',repo,'cat-file','blob',revision+':packages/'+url.slice(5)],{encoding:'utf8'});
+      return {format:'module',source:stripTypeScriptTypes(source),shortCircuit:true};
+    },
+  });
+  try {
+    const {StoreStorage}=await import('pin:/durable/src/storage/store/index.ts');
+    const {openStore,sqliteBackend,applyBatch,importStore}=await import('pin:/chord/src/store-exports.ts');
+    const {openNodeSqliteDatabase}=await import('pin:/chord/src/sqlite/node.ts');
+    const {BACKGROUND_CONTEXT:context}=await import('pin:/chord/src/context/index.ts');
+    return {revision,StoreStorage,openStore,sqliteBackend,applyBatch,importStore,openNodeSqliteDatabase,context};
+  }finally{hooks.deregister()}
+}

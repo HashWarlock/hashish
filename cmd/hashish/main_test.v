@@ -120,6 +120,7 @@ fn test_telemetry_scopes_and_formats() ! {
 fn test_vroom_subcommands_reject_ambiguous_arguments() ! {
 	for args in [['vroom'], ['vroom','export','id','4'], ['vroom','inspect-store','a'], ['vroom','recover-store','a','b'], ['vroom','query-store','a','request.json'],
 		['vroom','commit-store','a','request.json','out'], ['vroom','memory-store'], ['vroom','memory-store','a'],
+		['vroom','chord-store','replica','example','harness'],
 		['vroom','sqlite-store','read','test.sqlite'], ['vroom','sqlite-store','create','test.sqlite','p_'],
 		['vroom','live-store','read','journal'], ['vroom','stage-store','out'], ['vroom','stage-store','a','out'],
 		['vroom','inspect-export','main.jsonl'], ['vroom','telemetry'], ['vroom','telemetry','10000'], ['vroom', 'plugin-plan'], ['vroom', 'plugin-plan', 'plan.json'],
@@ -138,6 +139,7 @@ fn test_vroom_subcommands_reject_ambiguous_arguments() ! {
 	for args in [['vroom','export','id'], ['vroom','export','id',''], ['vroom','export','id','-1'],
 		['vroom','export','id','2','extra'],
 		['vroom','stage-store'], ['vroom','stage-store','a','b','c'], ['vroom','stage-store','a',''],
+		['vroom','chord-store','replica','example'], ['vroom','chord-store','read','example','owner','extra'],
 		['vroom','sqlite-store','read'], ['vroom','sqlite-store','read','test.sqlite','p_','extra'],
 		['vroom','live-store','read'], ['vroom','live-store','read','a','b'], ['vroom','memory-store','a','b'], ['vroom','memory-store',''],
 		['vroom','inspect-store'], ['vroom','inspect-store','a','b'],
