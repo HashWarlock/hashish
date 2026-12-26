@@ -3,6 +3,7 @@ module chord
 import crypto.sha256
 import encoding.hex
 import hashish.internal.contracts
+import hashish.internal.nativeprocess
 import json2
 import os
 import time
@@ -61,6 +62,7 @@ fn check_command_tail(ref CommandTails, i int, stream string) ! {
 	mut child := os.new_process(os.executable())
 	child.set_args(['--chord-diagnostic', stream, i.str()])
 	child.set_redirect_stdio()
+	if _ := nativeprocess.read_child_bytes(mut child, .stdout) { assert false }
 	child.run()
 	defer {
 		if child.is_alive() { child.signal_kill() }
@@ -68,14 +70,16 @@ fn check_command_tail(ref CommandTails, i int, stream string) ! {
 		child.close()
 	}
 	assert child.pid > 0
+	if _ := nativeprocess.read_child_bytes(mut child, .stdin) { assert false }
 	mut buffer := output_buffer(OutputLimits{ref.limit, max_int, .tail})!
+	pipe := if stream == 'stdout' { os.ChildProcessPipeKind.stdout } else { os.ChildProcessPipeKind.stderr }
 	mut total := 0
 	timer := time.new_stopwatch()
 	for {
 		if timer.elapsed() > 30 * time.second { return error('Diagnostic fixture timed out') }
 		alive := child.is_alive()
-		chunk := if stream == 'stdout' { child.stdout_read() } else { child.stderr_read() }
-		if chunk == '' {
+		chunk := nativeprocess.read_child_bytes(mut child, pipe)!
+		if chunk.len == 0 {
 			if !alive { break }
 			time.sleep(100 * time.microsecond)
 			continue
@@ -85,7 +89,7 @@ fn check_command_tail(ref CommandTails, i int, stream string) ! {
 		// crossing chunk plus a lookbehind may precede the visible tail.
 		for at := 0; at < chunk.len; at += 2053 {
 			end := int_min(at + 2053, chunk.len)
-			buffer.push_bytes(chunk[at..end].bytes(), none)!
+			buffer.push_bytes(chunk[at..end], none)!
 			assert buffer.stored_bytes() <= ref.limit + 2053 + 4
 		}
 	}
