@@ -87,19 +87,12 @@ fn put_usage(snapshot chord.Snapshot, key string, provider string, result map[st
 	put[subkey] = encoded
 }
 
-// One read transaction covers both generations of meters, including rooms
-// written by an older binary since the last model-specific charge.
-pub fn usage_report(root string, product string, user string) !map[string]json2.Any {
-	validate_scope(product)!
-	key := meter_key(user)!
+fn read_meter(view chord.ReadView, product string, key string, mut meter ModelMeter) !(map[string]json2.Any, map[string]json2.Any) {
 	subkey := 'models-' + key
-	mut view := chord.read_view(root)!
-	defer { view.close() }
 	mut breakdown := map[string]json2.Any{}
 	for snapshot in view.list(product, subkey)! {
 		breakdown[snapshot.id] = field(snapshot.docs, subkey)
 	}
-	mut meter := ModelMeter{}
 	mut total := empty_usage()
 	mut legacy := empty_usage()
 	for snapshot in view.list(product, key)! {
@@ -114,20 +107,59 @@ pub fn usage_report(root string, product string, user string) !map[string]json2.
 		breakdown.delete(snapshot.id)
 	}
 	if breakdown.len != 0 { return error('Missing Vroom usage totals') }
+	return total, legacy
+}
+
+fn display_counts(counts map[string]json2.Any, attempts bool) map[string]json2.Any {
+	if !attempts { return counts }
+	return {
+		'attempts':     field(counts, 'responses')
+		'inputTokens':  field(counts, 'inputTokens')
+		'outputTokens': field(counts, 'outputTokens')
+	}
+}
+
+fn (meter ModelMeter) breakdown(legacy map[string]json2.Any, attempts bool) !map[string]json2.Any {
 	mut models := []json2.Any{}
 	for name in sorted_keys(meter.responses.keys()) {
 		provider, model_id := name.split_once('/') or { return error('Invalid Vroom model key') }
-		mut row := meter.counts(name)
+		mut row := display_counts(meter.counts(name), attempts)
 		row['provider'] = provider
 		row['model'] = model_id
 		row['totalTokens'] = meter.state.models[name].total_tokens
 		models << json2.Any(row)
 	}
 	return {
-		'usage':        json2.Any(total)
-		'usageByModel': json2.Any({
-			'models':       json2.Any(models)
-			'unattributed': json2.Any(legacy)
-		})
+		'models':       json2.Any(models)
+		'unattributed': json2.Any(display_counts(legacy, attempts))
 	}
+}
+
+fn (meter ModelMeter) attempts(total map[string]json2.Any, rest map[string]json2.Any) !map[string]json2.Any {
+	mut report := meter.breakdown(rest, true)!
+	for key, value in display_counts(total, true) { report[key] = value }
+	return report
+}
+
+// One snapshot covers replies, tool proposals and explicitly metered failures.
+// Keep the accepted response totals and their original shape for old clients.
+pub fn usage_report(root string, product string, user string) !map[string]json2.Any {
+	validate_scope(product)!
+	key := meter_key(user)!
+	mut view := chord.read_view(root)!
+	defer { view.close() }
+	mut accepted := ModelMeter{}
+	total, legacy := read_meter(view, product, key, mut accepted)!
+	mut report := {
+		'usage':        json2.Any(total)
+		'usageByModel': json2.Any(accepted.breakdown(legacy, false)!)
+	}
+	mut failed := ModelMeter{}
+	failures, rest := read_meter(view, product, 'failed-' + key, mut failed)!
+	if field(failures, 'responses').i64() > 0 {
+		report['failedUsage'] = failed.attempts(failures, rest)!
+		for name, _ in failed.responses { accepted.record(name, failed.counts(name))! }
+		report['reportedUsage'] = accepted.attempts(sum_usage(total, failures)!, sum_usage(legacy, rest)!)!
+	}
+	return report
 }

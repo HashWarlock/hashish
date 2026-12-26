@@ -41,6 +41,14 @@ Call `extension.model_limit_candidate(status)` to decide whether to collect a co
 - Billing, quota and subscription limits take priority. They set `providerLimit` on the eight otherwise retryable statuses. HTTP 400 and 413 remain status-only in this case. Throttling messages containing “rate limit” or “too many requests” also suppress overflow detection.
 - Each signal prevents a normal HTTP retry. Only a verified overflow can inform a separate context review. Neither flag grants permission to publish a summary or send another request. A retry suggestion cannot promote a permanent status.
 
+When a provider explicitly returns final input and output counts for a failed attempt, wrap its typed failure once with `extension.model_failure_usage(cause, model, input, output)`. The model ID must match the request and any streamed prefix. Both counts must be integers from 0 through 10,000,000. Omit the wrapper if counts are unknown. An explicit pair of zeroes records an attempt. The wrapper preserves the existing status, retry hint and vetoes. It rejects untyped errors and duplicate receipts.
+
+```json
+{"protocol":1,"name":"ext.model-local","failure":{"httpStatus":429,"retryAfterMs":2750,"usage":{"model":"mini","inputTokens":19,"outputTokens":2}}}
+```
+
+The host supplies provider and identity from the authorized task. The [private report](../../docs/vroom/usage-state.md#reported-failures) counts a failed attempt when its outcome commits. Never include prices, prompts, request identifiers or diagnostics in `usage`.
+
 For a terminal provider error inside a successful HTTP stream, use `extension.model_stream_error(diagnostic)`. Validate the error envelope first. Only release the result after checking the complete response, including the final chunk or content length. The [V classifier](stream_errors.v) accepts up to 65,536 bytes of valid UTF-8. Quota, billing and context limits veto a retry. Recognized transient errors produce the existing interruption frame. Other errors fail locally. Never pass assistant output, user text, raw exceptions or an unfinished event to this helper.
 
 See the [local adapter](../../examples/extensions/local-model/provider.v) and the [Pi license](../../docs/vroom/PI-LICENSE).

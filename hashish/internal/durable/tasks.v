@@ -203,7 +203,15 @@ fn checkpoint_at(root string, product string, actor string, id string, task_id s
 	validate_id(task_id)!
 	key := 'task-' + task_id
 	mut names := ['summary', key]
-	meter := if operation in [.respond, .tool_intent] { meter_key(actor.all_after('@'))! } else { '' }
+	failure := operation in [.provider_error, .interrupt, .overflow]
+	route := contracts.attempt_meter(operation in [.respond, .tool_intent], failure, 'attemptUsage' in result)
+	meter := match route {
+		0 { '' }
+		1 { meter_key(actor.all_after('@'))! }
+		2 { 'failed-' + meter_key(actor.all_after('@'))! }
+		else { return error('Invalid attempt outcome') }
+	}
+	item := if route == 2 { field(result, 'attemptUsage').as_map() } else { result }
 	if meter != '' { names << [meter, 'models-' + meter] }
 	for _ in 0 .. 8 {
 		snapshot := chord.select_docs(root, product, id, names)!
@@ -268,7 +276,15 @@ fn checkpoint_at(root string, product string, actor string, id string, task_id s
 			}
 		} else {
 			guarded_until = check_task_lease(task, actor, lease, now)!
-			if operation in [.provider_error, .interrupt, .overflow] {
+			if failure {
+				if route == 2 {
+					name := str_field(item, 'model')
+					if !contracts.attempt_matches('modelId' in task, name == str_field(task, 'modelId'),
+						'preview' in task, name == str_field(field(task, 'preview').as_map(), 'model'),
+						'toolIntent' in task, name == str_field(field(task, 'toolIntent').as_map(), 'model')) {
+						return error('Attempt model changed')
+					}
+				}
 				if str_field(task, 'kind') != 'generation' {
 					return error('Wrong failure type for Vroom task')
 				}
@@ -373,7 +389,7 @@ fn checkpoint_at(root string, product string, actor string, id string, task_id s
 		settle_follow_ups(root, product, snapshot, task, mut summary, mut entry, mut put)!
 		update_queue(root, product, mut summary, task)!
 		// Retry a raced meter update against the same snapshot as the task.
-		if meter != '' { put_usage(snapshot, meter, str_field(task, 'provider'), result, mut put)! }
+		if meter != '' { put_usage(snapshot, meter, str_field(task, 'provider'), item, mut put)! }
 		// The revision check protects lease identity. Time can still pass
 		// waiting for the writer. Check the original deadline even when
 		// this update would clear or extend it.

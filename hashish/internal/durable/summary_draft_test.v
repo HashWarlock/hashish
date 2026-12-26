@@ -2,7 +2,7 @@ module durable
 
 import hashish.internal.chord
 import hashish.internal.contracts
-import hashish.internal.model { ModelFailure, encode, field, parse_json, sha, str_field, valid_read_consent }
+import hashish.internal.model { AttemptUsage, ModelFailure, encode, field, parse_json, sha, str_field, valid_read_consent }
 import json2
 import os
 import rand
@@ -569,4 +569,56 @@ fn test_draft_provider_wait_reopens_without_reusing_a_superseded_lease() ! {
 		assert false
 	}
 	other.settle(resumed, {})!
+}
+
+fn test_draft_failed_usage_is_fenced_private_and_distinct_from_replies() ! {
+	root := os.join_path(os.temp_dir(), 'draft-usage-' + rand.uuid_v4())
+	defer { os.rmdir_all(root) or {} }
+	args := draft_setup(root)!
+	id := str_field(args, 'id')
+	before := encode(read(root, 'shop', id)!)
+	failure := ModelFailure{http_status: 429, usage: AttemptUsage{'fixture', 7, 1}}
+	request := retry_request(args)
+	d := prepare_summary(root, 'shop', draft_author, draft_pin, request, draft_allow, draft_settings())!
+	now := time.now().unix_milli()
+	work := d.reserve(now)!
+	wrong := ModelFailure{http_status: 429, usage: AttemptUsage{'other', 1, 2}}
+	if _ := d.schedule_retry(work, wrong, now, false) { assert false }
+	if _ := d.schedule_retry(work, failure, work.until, false) { assert false }
+	if _ := d.schedule_retry(work, failure, work.until, true) { assert false }
+	denied := SummaryDraft{...d, guard: fn () ! { return error('Revoked') }}
+	if _ := denied.schedule_retry(work, failure, now, false) { assert false }
+	assert 'failedUsage' !in usage_report(root, 'shop', draft_user)!
+	waiting := d.schedule_retry(work, failure, now, false)!
+	assert str_field(waiting.as_map(), 'status') == 'retry'
+	assert !encode(waiting).contains('inputTokens')
+	if _ := d.schedule_retry(work, failure, now, false) { assert false }
+	assert draft_count(root)! == 0
+	assert field(field(usage_report(root, 'shop', draft_user)!, 'failedUsage').as_map(), 'attempts').int() == 1
+	reopened := prepare_summary(root, 'shop', draft_author, draft_pin, request, draft_allow, draft_settings())!
+	next := reopened.reserve(now + 2000)!
+	if _ := d.schedule_retry(work, failure, now, false) { assert false }
+	reply := reopened.settle(next, draft_reply())!
+	assert reopened.run(unexpected_draft)! == reply
+	assert draft_count(root)! == 1
+	// No retry consent. A terminal HTTP failure still has a valid receipt.
+	if _ := draft_summary(root, 'shop', draft_author, draft_pin, args, draft_allow,
+		fn (_ map[string]json2.Any) !json2.Any {
+			return ModelFailure{http_status: 400, usage: AttemptUsage{'fixture', 9, 0}}
+		}) {
+		assert false
+	} else {
+		assert err.msg() == 'Summary inference failed'
+	}
+	report := usage_report(root, 'shop', draft_user)!
+	failed := field(report, 'failedUsage').as_map()
+	total := field(report, 'reportedUsage').as_map()
+	assert field(failed, 'attempts').int() == 2
+	assert field(failed, 'inputTokens').int() == 16 && field(failed, 'outputTokens').int() == 1
+	assert field(total, 'attempts').int() == 3
+	assert field(total, 'inputTokens').int() == 32 && field(total, 'outputTokens').int() == 5
+	assert field(total, 'models').as_array().len == 1
+	assert draft_count(root)! == 1
+	assert 'failedUsage' !in usage_report(root, 'shop', sha('other'))!
+	assert encode(read(root, 'shop', id)!) == before
 }

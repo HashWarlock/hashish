@@ -3358,7 +3358,7 @@ test('supervised holds allow release or abort without an expiry or manual model 
 });
 
 test('Vroom model prompts use a selected worker and leave ordinary messages independent', async t => {
-  const {page,room,btn,calls} = await openVroom(t,true,modelProviders);
+  const {page,room,btn,calls,stats} = await openVroom(t,true,modelProviders);
   await page.setViewportSize({width:320,height:810});
   const input = page.locator('#vroom-message'), prompt = page.locator('#vroom-prompt');
   await input.fill('Separate draft');
@@ -3387,11 +3387,21 @@ test('Vroom model prompts use a selected worker and leave ordinary messages inde
   assert.ok(await page.locator('#board').evaluate(el => el.scrollWidth <= el.clientWidth));
   await btn('Metrics').tap();
   await page.getByText('Your model usage').waitFor();
-  await page.getByText(/Only responses to your prompts/).waitFor();
+  await page.getByText(/Accepted responses across/).waitFor();
+  assert.equal(await page.locator('.room-failed-models').count(),0);
   assert.deepEqual(await page.locator('.room-usage dt').allTextContents(),['Responses','Input tokens','Output tokens']);
   assert.deepEqual(await page.locator('.room-usage dd').allTextContents(),['1','40','11']);
   assert.deepEqual(await page.locator('.room-models tbody th').allTextContents(),['worker.operations / fixture-model']);
   assert.deepEqual(await page.locator('.room-models tbody td').allTextContents(),['1','40','11']);
+  assert.ok(await page.locator('dialog').evaluate(el => el.scrollWidth <= el.clientWidth));
+  await btn('Close dialog').tap();
+  stats.failedUsage = {models:[{provider:'worker.operations',model:'fixture-model',attempts:1,inputTokens:19,outputTokens:2}],
+    unattributed:{attempts:0,inputTokens:0,outputTokens:0}};
+  stats.reportedUsage = {attempts:2,inputTokens:59,outputTokens:13};
+  await btn('Metrics').tap();
+  await page.getByText('All reported attempts').waitFor();
+  assert.deepEqual(await page.locator('.room-failed-models tbody td').allTextContents(),['1','19','2']);
+  assert.deepEqual(await page.locator('.room-reported dd').allTextContents(),['2','59','13']);
   assert.ok(await page.locator('dialog').evaluate(el => el.scrollWidth <= el.clientWidth));
   await btn('Close dialog').tap();
   assert.equal(await input.inputValue(),'Separate draft');

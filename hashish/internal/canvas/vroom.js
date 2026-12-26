@@ -3856,13 +3856,13 @@ class Vrooms {
   }
 
   metrics() {
-    return this.report('vroom.stats',{},'Vroom metrics',({storage,operations,phases,usage,usageByModel}) => {
+    return this.report('vroom.stats',{},'Vroom metrics',({storage,operations,phases,usage,usageByModel,failedUsage,reportedUsage}) => {
       const counter = (label,value) => node('div','',node('dt','',label),node('dd','',value));
       const view = node('div','stack',node('h3','',product.name + ' · Product storage'),
         muted(storage.objects + ' objects · ' + storage.commits + ' commits · ' + storage.versions + ' versions'),
         muted(storage.liveBytes + ' live bytes · ' + storage.storedBytes + ' bytes including history'),
         node('h3','','Your model usage'),
-        muted('Only responses to your prompts across this product’s Vrooms are counted.'),
+        muted('Accepted responses across this product’s Vrooms.'),
         node('dl','room-usage',counter('Responses',usage.responses),counter('Input tokens',usage.inputTokens),
           counter('Output tokens',usage.outputTokens)));
       const table = (name,label,headings,rows) => {
@@ -3883,6 +3883,17 @@ class Vrooms {
         const rows = usageByModel.models.map(row => [row.provider + ' / ' + row.model,...tokens(row)]);
         if (usageByModel.unattributed.responses) rows.push(['Unattributed',...tokens(usageByModel.unattributed)]);
         table('room-models','Your model usage',['Provider / model','Responses','Input','Output'],rows);
+      }
+      if (failedUsage && reportedUsage) {
+        view.append(node('h3','','Failed attempts'),
+          muted('Only attempts with reported token counts are included.'));
+        const tokens = row => [row.attempts,row.inputTokens,row.outputTokens];
+        const rows = failedUsage.models.map(row => [row.provider + ' / ' + row.model,...tokens(row)]);
+        if (failedUsage.unattributed.attempts) rows.push(['Unattributed',...tokens(failedUsage.unattributed)]);
+        table('room-failed-models','Your failed attempts',['Provider / model','Attempts','Input','Output'],rows);
+        view.append(node('h3','','All reported attempts'),
+          node('dl','room-usage room-reported',counter('Attempts',reportedUsage.attempts),
+            counter('Input tokens',reportedUsage.inputTokens),counter('Output tokens',reportedUsage.outputTokens)));
       }
       const percentiles = row => [row.p50Ms,row.p95Ms,row.p99Ms];
       if (phases) {

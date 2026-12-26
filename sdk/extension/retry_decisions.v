@@ -98,3 +98,11 @@ fn worker_hint_valid(status int, interrupted bool, limited bool, overflow bool, 
 	if hint == 0 { return true }
 	return hint > 0 && hint <= 60000 && !interrupted && !limited && !overflow && retry_status(status)
 }
+
+// Check counts before any conversion to machine-sized integers.
+fn worker_usage_valid(input i64, output i64) bool
+	ensures
+		result == (input >= 0 && input <= 10000000 && output >= 0 && output <= 10000000)
+{
+	return input >= 0 && input <= 10000000 && output >= 0 && output <= 10000000
+}

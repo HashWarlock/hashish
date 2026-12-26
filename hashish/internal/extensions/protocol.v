@@ -35,21 +35,34 @@ fn model_failure(raw string, name string, reply map[string]json2.Any) IError {
 		failure is map[string]json2.Any) {
 		return error(invalid_response)
 	}
-	detail := failure.as_map()
-	if detail.len !in [1, 2] || json_member_count(raw, true) != 3 + detail.len {
+	mut detail := failure.as_map().clone()
+	present := 'usage' in detail
+	if json_member_count(raw, true) != 3 + detail.len + 3 * int(present) {
 		return error(invalid_response)
 	}
+	mut usage := ?model.AttemptUsage(none)
+	if present {
+		row := field(detail, 'usage').as_map()
+		id := str_field(row, 'model')
+		input, bad_input := schema.schema_integer(field(row, 'inputTokens'))
+		output, bad_output := schema.schema_integer(field(row, 'outputTokens'))
+		if !contracts.failure_counts(row.len, model.valid_model_id(id), bad_input == 0 && bad_output == 0,
+			input, output) { return error(invalid_response) }
+		usage = model.AttemptUsage{id, input, output}
+		detail.delete('usage')
+	}
+	if detail.len !in [1, 2] { return error(invalid_response) }
 	if detail.len == 1 && field(detail, 'interrupted') == json2.Any(true) {
-		return ModelFailure{interrupted: true}
+		return ModelFailure{interrupted: true, usage: usage}
 	}
 	status := field(detail, 'httpStatus')
 	code, invalid := schema.schema_integer(status)
 	if invalid != 0 || code < 400 || code > 599 { return error(invalid_response) }
-	if detail.len == 1 { return ModelFailure{http_status: int(code)} }
+	if detail.len == 1 { return ModelFailure{http_status: int(code), usage: usage} }
 	if 'retryAfterMs' in detail {
 		ms, bad := schema.schema_integer(field(detail, 'retryAfterMs'))
 		if bad != 0 || !contracts.retry_hint_valid(int(code), ms) { return error(invalid_response) }
-		return ModelFailure{http_status: int(code), retry_after_ms: int(ms)}
+		return ModelFailure{http_status: int(code), retry_after_ms: int(ms), usage: usage}
 	}
 	// Both typed limits veto ordinary retries. Only one exact field is
 	// allowed, so mixed signals cannot turn a quota into an overflow.
@@ -60,7 +73,7 @@ fn model_failure(raw string, name string, reply map[string]json2.Any) IError {
 	} else if !transient || field(detail, 'providerLimit') != json2.Any(true) {
 		return error(invalid_response)
 	}
-	return ModelFailure{http_status: int(code), provider_limit: true, context_overflow: overflow}
+	return ModelFailure{http_status: int(code), provider_limit: true, context_overflow: overflow, usage: usage}
 }
 
 // The closed output schema establishes the field types. Check the model
@@ -226,9 +239,15 @@ fn (worker Manifest) finish_response(raw string, stream ModelStream) !json2.Any 
 	output := worker.response(raw) or {
 		// A provider status precedes the body. Once a delta is accepted
 		// only interruption can describe an unfinished response.
-		if stream.count > 0 {
-			if err is ModelDeferred { return error(invalid_response) }
-			if err is ModelFailure && !err.interrupted { return error(invalid_response) }
+		if stream.count > 0 && err is ModelDeferred { return error(invalid_response) }
+		if err is ModelFailure {
+			if stream.count > 0 && !err.interrupted { return error(invalid_response) }
+			if receipt := err.usage {
+				if !contracts.attempt_matches(stream.expected_model != '', receipt.model == stream.expected_model,
+					stream.count > 0, receipt.model == stream.model, false, false) {
+					return error(invalid_response)
+				}
+			}
 		}
 		return err
 	}

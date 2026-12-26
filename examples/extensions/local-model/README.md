@@ -107,7 +107,7 @@ For a provider with Chat Completions streaming and usage reporting, add `-d loca
 
 This build requests `stream: true` and `stream_options.include_usage: true`. The server must return HTTP 200 with uncompressed UTF-8 `text/event-stream`. Each event uses one `data:` line followed by a blank line. Use LF or CRLF. The first delta must identify the assistant. Each choice must use index zero and set `finish_reason` to null until `stop`. Supply usage with the stop event or in a subsequent event with empty `choices`, then send `[DONE]`. Every JSON event must identify the configured model.
 
-The worker forwards up to 300 nonempty text fragments to the host for provisional display. A later failure can interrupt a preview. Only the completed, validated answer supplies final token counts. The same text and wire limits apply across the entire stream. Missing usage, missing completion markers, duplicate JSON fields or unsupported deltas fail the request. There is no automatic fallback to a second inference.
+The worker forwards up to 300 nonempty text fragments to the host for provisional display. A later failure can interrupt a preview. A validated usage event followed by clean HTTP completion without `[DONE]` reports an interrupted attempt with counts. Earlier interruptions have no counts. The same text and wire limits apply across the entire stream. Missing usage, missing completion markers, duplicate JSON fields or unsupported deltas fail the request. There is no automatic fallback to a second inference.
 
 ## Retain length-limited answers
 
@@ -157,6 +157,12 @@ Prompt, history message and reply text each have a 4,096 UTF-8 byte limit. Token
 ## Provider errors
 
 Both builds validate the HTTP status and headers before processing the body. A verified HTTP 400 through 599 can produce an [SDK failure frame](../../../sdk/extension/README.md#reporting-model-failures). For HTTP 400, 413, 429, 500, 502, 503, 504, 520, 524 and 525 the worker checks a complete, uncompressed UTF-8 error body for [provider limits](../../../docs/durable.md#model-retry-policy). Supported media types are `application/json`, `application/problem+json` and `text/plain`. Nonempty JSON diagnostics must parse and contain no duplicate members. Headers, reason phrases and error text stay in the worker. Error responses never produce a preview.
+
+For these ten candidate statuses, a complete JSON failure can report usage. The body must have exactly `error`, `model` and `usage`. The error requires a message and permits an optional code and type. The model must match the request. Counts are unsigned integers up to 10,000,000 each. An optional `total_tokens` must equal their sum. A malformed receipt fails locally. The worker sends only the typed failure and [bounded counters](../../../docs/vroom/usage-state.md#reported-failures) to the host.
+
+```json
+{"error":{"message":"Too many requests"},"model":"qwen3:0.6b","usage":{"prompt_tokens":19,"completion_tokens":2,"total_tokens":21}}
+```
 
 For eligible failures both builds support [provider retry delays](../../../docs/durable.md#provider-retry-delays). The worker checks a unique `Retry-After-Ms` first. If absent or malformed, it tries `Retry-After` as seconds or an IMF-fixdate such as `Mon, 02 Mar 2026 10:00:05 GMT`. Unsigned decimals round up to the next whole millisecond when needed. A zero, past date or unusable pair leaves the approved backoff in force. Duplicate headers invalidate the response. A delay above 60 seconds becomes a provider veto. The adapter reads only headers on a failed HTTP request. Neither body text nor an HTTP 200 error event supplies a delay.
 

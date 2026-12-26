@@ -2,7 +2,7 @@ module durable
 
 import hashish.internal.chord
 import hashish.internal.contracts
-import hashish.internal.model { ModelFailure, encode, field, parse_json, sha, str_field }
+import hashish.internal.model { AttemptUsage, ModelFailure, encode, field, parse_json, sha, str_field }
 import json2
 import os
 import rand
@@ -296,6 +296,20 @@ fn test_lease_expiring_inside_the_writer_rolls_back_claim_reply_and_meter() ! {
 	} else {
 		assert err.msg() == 'Vroom task lease lost'
 	}
+	mut failed_ticks := [i64(91000), 90999]
+	late_failure := fn [mut failed_ticks] () i64 { return failed_ticks.pop() }
+	signal := {
+		'attemptUsage': json2.Any(failure_usage(ModelFailure{
+			http_status: 503
+			usage:       AttemptUsage{'local', 17, 2}
+		})!)
+	}
+	if _ := checkpoint_at(root, 'shop', actor, id, job, .provider_error, lease, signal, true, late_failure) {
+		assert false
+	} else {
+		assert err.msg() == 'Vroom task lease lost'
+	}
+	assert 'failedUsage' !in usage_report(root, 'shop', sha('commit'))!
 	snapshot := chord.read(root, 'shop', id)!
 	assert snapshot.revision == 3 && str_field(stored_task(snapshot, job)!, 'lease') == lease
 	assert field(usage(root, 'shop', sha('commit'))!.as_map(), 'responses').int() == 0
@@ -404,4 +418,112 @@ fn test_saved_retry_hint_requires_consistency_and_an_approved_policy() ! {
 	fail := model_failed(root, 'shop', actor, id, job, lease,
 		ModelFailure{http_status:429, retry_after_ms:3000})!.as_map()
 	assert str_field(fail, 'status') == 'failed' && 'retry' !in fail
+}
+
+fn test_failed_attempts_match_pi_across_reopen_retry_and_replay() ! {
+	raw := $embed_file('@VMODROOT/hashish/internal/durable/testdata/pi-attempts.json').to_string()
+	traces := field(parse_json(raw)!.as_map(), 'traces').as_array()
+	assert traces.len == 4
+	for sample in traces {
+		root := os.join_path(os.temp_dir(), 'attempt-' + rand.uuid_v4())
+		defer { os.rmdir_all(root) or {} }
+		user := sha('reviewer')
+		actor := 'mapper@' + user
+		id := retry_room(root, actor)!
+		trace := sample.as_map()
+		entries := field(trace, 'entries').as_array()
+		first := entries[0].as_map()
+		mut last := entries[1].as_map().clone()
+		last['text'] = 'Confirmed.'
+		mut request := delayed_request(id, 1)!
+		if field(first, 'model') == field(last, 'model') { request['modelId'] = field(first, 'model') }
+		ack := generate(root, 'shop', actor, request)!
+		job := str_field(ack.as_map(), 'taskId')
+		running := checkpoint(root, 'shop', actor, id, job, .claim, '', {}, false, 0)!.as_map()
+		lease := str_field(running, 'lease')
+		observation := AttemptUsage{
+			model:         str_field(first, 'model')
+			input_tokens:  field(first, 'inputTokens').i64()
+			output_tokens: field(first, 'outputTokens').i64()
+		}
+		failure := ModelFailure{http_status: 503, usage: observation}
+		hooks := GenerationHooks{}
+		if _ := model_failed(root, 'shop', actor, id, job, rand.uuid_v4(), failure, hooks) { assert false }
+		if _ := model_failed(root, 'shop', 'mapper@' + sha('other'), id, job, lease, failure, hooks) { assert false }
+		for bad in [ModelFailure{usage: observation},
+			ModelFailure{http_status: 429, usage: AttemptUsage{'other', -1, 0}},
+			ModelFailure{http_status: 429, usage: AttemptUsage{'other', 0, 10000001}}] {
+			if _ := model_failed(root, 'shop', actor, id, job, lease, bad, hooks) { assert false }
+		}
+		if 'modelId' in request {
+			wrong := ModelFailure{http_status: 503, usage: AttemptUsage{'unexpected', 3, 4}}
+			if _ := model_failed(root, 'shop', actor, id, job, lease, wrong, hooks) { assert false }
+		}
+		assert 'failedUsage' !in usage_report(root, 'shop', user)!
+		pending := model_failed(root, 'shop', actor, id, job, lease, failure, hooks)!.as_map()
+		assert str_field(pending, 'status') == 'pending' && 'attemptUsage' !in pending
+		assert !encode(read(root, 'shop', id)!).contains('inputTokens')
+		assert !encode(read(root, 'shop', id)!).contains('httpStatus')
+		waiting := usage_report(root, 'shop', user)!
+		assert field(field(waiting, 'usage').as_map(), 'responses').i64() == 0
+		failed := field(waiting, 'failedUsage').as_map()
+		assert field(failed, 'attempts').i64() == 1
+		assert field(failed, 'inputTokens').i64() == observation.input_tokens
+		assert field(failed, 'outputTokens').i64() == observation.output_tokens
+		assert field(waiting, 'reportedUsage') == field(waiting, 'failedUsage')
+		assert 'failedUsage' !in usage_report(root, 'shop', sha('other'))!
+		assert 'failedUsage' !in usage_report(root, 'another', user)!
+		if _ := model_failed(root, 'shop', actor, id, job, lease, failure, hooks) { assert false }
+		due := field(field(pending, 'retry').as_map(), 'at').i64()
+		second := checkpoint(root, 'shop', actor, id, job, .claim, '', {}, false, due)!.as_map()
+		assert field(second, 'attempt').int() == 2
+		if _ := model_failed(root, 'shop', actor, id, job, lease, failure, hooks) { assert false }
+		next := str_field(second, 'lease')
+		respond(root, 'shop', actor, id, job, next, last)!
+		if _ := respond(root, 'shop', actor, id, job, next, last) { assert false }
+		if _ := model_failed(root, 'shop', actor, id, job, next, failure, hooks) { assert false }
+		assert generate(root, 'shop', actor, request)! == ack
+		report := usage_report(root, 'shop', user)!
+		assert field(report, 'failedUsage') == field(waiting, 'failedUsage')
+		assert field(field(report, 'usage').as_map(), 'responses').i64() == 1
+		combined := field(report, 'reportedUsage').as_map()
+		assert field(combined, 'attempts').i64() == 2
+		assert field(combined, 'inputTokens').i64() == observation.input_tokens + 103
+		assert field(combined, 'outputTokens').i64() == observation.output_tokens + 17
+		assert parse_json(encode(field(combined, 'models')))!.as_array() == field(trace, 'models').as_array()
+	}
+}
+
+fn test_reported_usage_preserves_terminal_vetoes_and_interruption_policy() ! {
+	root := os.join_path(os.temp_dir(), 'terminal-usage-' + rand.uuid_v4())
+	defer { os.rmdir_all(root) or {} }
+	user := sha('terminal')
+	actor := 'mapper@' + user
+	counts := AttemptUsage{'local', 10, 3}
+	for i, failure in [
+		ModelFailure{http_status: 429, provider_limit: true, usage: counts},
+		ModelFailure{http_status: 400, provider_limit: true, context_overflow: true, usage: counts},
+		ModelFailure{http_status: 403, usage: counts},
+		ModelFailure{interrupted: true, usage: counts},
+	] {
+		id := retry_room(root, actor)!
+		ack := generate(root, 'shop', actor, delayed_request(id, 1)!)!
+		job := str_field(ack.as_map(), 'taskId')
+		lease := str_field(claim(root, 'shop', actor, id, job)!.as_map(), 'lease')
+		if failure.interrupted {
+			preview(root, 'shop', actor, id, job, lease, 'local', 'Work in progress')!
+			if _ := model_failed(root, 'shop', actor, id, job, lease, ModelFailure{
+				interrupted: true
+				usage: AttemptUsage{'wrong', 1, 1}
+			}) { assert false }
+		}
+		result := model_failed(root, 'shop', actor, id, job, lease, failure)!.as_map()
+		assert ('retry' in result) == failure.interrupted
+		assert (str_field(result, 'status') == 'failed') == !failure.interrupted
+		assert (str_field(result, 'reason') == 'context_overflow') == failure.context_overflow
+		report := usage_report(root, 'shop', user)!
+		assert field(field(report, 'usage').as_map(), 'responses').int() == 0
+		assert field(field(report, 'failedUsage').as_map(), 'attempts').int() == i + 1
+		assert field(field(report, 'reportedUsage').as_map(), 'inputTokens').int() == 10 * (i + 1)
+	}
 }

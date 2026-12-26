@@ -164,7 +164,8 @@ export async function modelFixture(home, policy, first, streaming = false) {
         event({choices:[],usage}) + 'data: [DONE]\n\n');
       return;
     }
-    const payload = JSON.stringify(failure ? {error:failure.error} : { model, choices:[{finish_reason:reason,message:{role:'assistant',content,...privateChannel}}], usage });
+    const receipt = prompt === 'Retry a model turn' ? {model,usage:{prompt_tokens:19,completion_tokens:2}} : {};
+    const payload = JSON.stringify(failure ? {error:failure.error,...receipt} : { model, choices:[{finish_reason:reason,message:{role:'assistant',content,...privateChannel}}], usage });
     if (failure?.chunked) {
       // Split a permanent-limit marker across HTTP chunks, independent of TCP packet boundaries.
       const cut = payload.indexOf('usage') + 2;
@@ -336,6 +337,13 @@ export async function exerciseGeneration(cli, root, command, first, peer, mapper
   assert.equal(pending.retry.reason,'transient');
   assert.equal(pending.retry.at-pending.retry.from,2750);
   assert.equal(pending.retry.retryAfterMs,2750);
+  assert.equal(JSON.stringify(queued).includes('attemptUsage'),false);
+  const noneReported = {attempts:0,inputTokens:0,outputTokens:0};
+  const reported = (attempts,inputTokens,outputTokens) => ({
+    attempts,inputTokens,outputTokens,unattributed:noneReported,
+    models:[{provider:'local_reply',model:'qwen3:0.6b',attempts,inputTokens,outputTokens,totalTokens:inputTokens+outputTokens}]
+  });
+  assert.deepEqual((await command(first,'vroom','stats')).failedUsage,reported(1,19,2));
   const graph = await mapper.post('vroom.read',{id,taskGraph:true});
   assert.deepEqual(graph.nodes,[{kind:'generation',attempt:1,id:retry.taskId,status:'sleeping',retryAt:pending.retry.at}]);
   assert.equal(graph.revision,queued.revision);
@@ -432,6 +440,10 @@ export async function exerciseGeneration(cli, root, command, first, peer, mapper
     outputTokens:before.outputTokens+51});
   const noUsage = {responses:0,inputTokens:0,outputTokens:0};
   const other = await command(peer,'vroom','stats');
+  assert.deepEqual(stats.failedUsage,reported(1,19,2));
+  assert.deepEqual(stats.reportedUsage,reported(before.responses+4,before.inputTokens+328,before.outputTokens+53));
+  assert.equal(other.failedUsage,undefined);
+  assert.equal(other.reportedUsage,undefined);
   assert.deepEqual(other.usage, noUsage);
   assert.deepEqual(other.usageByModel, {models:[], unattributed:noUsage});
   assert.equal(firstPreviews(other),0);
@@ -524,6 +536,9 @@ export async function exerciseGeneration(cli, root, command, first, peer, mapper
   }
   assert.deepEqual(final.usage,stats.usage);
   assert.deepEqual(final.usageByModel,stats.usageByModel);
+  assert.deepEqual(final.failedUsage,stats.failedUsage);
+  assert.deepEqual(final.reportedUsage,stats.reportedUsage);
+  console.log('Vroom private failed usage verified after restart and retry');
   assert.equal(firstPreviews(final) - firstPreviews(stats),fixture.streaming ? 1 : 0);
   // A reviewed summary travels only in the untrusted context envelope.
   // Committed originals remain readable but are absent from this new turn.

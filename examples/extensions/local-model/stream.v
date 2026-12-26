@@ -100,7 +100,7 @@ fn member_count(raw string) !int {
 				key := previous.literal()
 				if depth == 1 {
 					root = key
-				} else if (root == 'usage' && depth == 2 && key in ['prompt_tokens', 'completion_tokens'])
+				} else if (root == 'usage' && depth == 2 && key in ['prompt_tokens', 'completion_tokens', 'total_tokens'])
 					|| (root == 'choices' && depth == 3 && key == 'index') {
 					number := scanner.next()!
 					if number.kind != .int || !number.lit.all(it.is_digit()) {
@@ -234,15 +234,23 @@ fn (s CompletionStream) finish() !Answer {
 	// A clean EOF at a verified event boundary can still cut short a stream.
 	// Broken, unvalidated event data is a protocol failure instead.
 	pending := s.line.len != 0 || s.data != '' || s.error_event
+	expired := s.clock.elapsed() > 55 * time.second
 	action := stream_end_action(s.response.ready, s.response.status, s.received,
 		s.response.expected, pending, s.failure != none, s.done, s.deltas > 0,
-		s.clock.elapsed() > 55 * time.second)
+		expired)
 	match action {
 		1 {
 			failure := s.failure or { return error('Missing model failure') }
 			return failure
 		}
-		2 { return extension.model_interrupted() }
+		2 {
+			// Missing [DONE] after a complete, validated usage event.
+			if s.metered && !expired && (s.response.expected == -1 || s.received == s.response.expected) {
+				return extension.model_failure_usage(extension.model_interrupted(), s.selected,
+					s.result.input_tokens, s.result.output_tokens)
+			}
+			return extension.model_interrupted()
+		}
 		3 { return s.result }
 		else { return error('Invalid model stream') }
 	}
@@ -251,6 +259,7 @@ fn (s CompletionStream) finish() !Answer {
 fn stream_chat(input Prompt, selected string, forward Preview, options RequestOptions) !Answer {
 	mut request := request_for(input, selected, true, options)!
 	mut stream := &CompletionStream{
+		response: ProviderHead{selected: selected}
 		forward: forward
 		selected: selected
 		separate_reasoning: options.thinking_level != none

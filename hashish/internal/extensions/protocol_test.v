@@ -358,3 +358,38 @@ fn test_only_a_transient_model_status_can_deliver_a_bounded_delay() ! {
 	}
 	expect_invalid_model_response(worker, prefix + '"interrupted":true,"retryAfterMs":1}}')
 }
+
+fn test_failed_usage_requires_exact_counters_and_matching_model() ! {
+	base := retry_worker()
+	mut inputs := base.input.clone()
+	inputs['modelId'] = 'string'
+	worker := Manifest{...base, input: inputs, model_ids: ['mini', 'other']}
+	usage := '{"model":"mini","inputTokens":0,"outputTokens":10000000}'
+	frame := '{"protocol":1,"name":"ext.model-local","failure":{"httpStatus":429,"retryAfterMs":2500,"usage":' + usage + '}}'
+	if _ := worker.finish_response(frame, ModelStream{expected_model: 'mini'}) {
+		assert false
+	} else {
+		if err is ModelFailure {
+			assert err.http_status == 429 && err.retry_after_ms == 2500
+			observation := err.usage or { return error('Missing failed usage') }
+			assert observation.model == 'mini'
+			assert observation.input_tokens == 0 && observation.output_tokens == 10000000
+		} else { assert false, err.msg() }
+	}
+	partial := frame.replace('"httpStatus":429,"retryAfterMs":2500', '"interrupted":true')
+	prefix := ModelStream{expected_model: 'mini', count: 1, model: 'mini', text: 'Start'}
+	if _ := worker.finish_response(partial, prefix) { assert false } else { assert err is ModelFailure }
+	for wrong in [ModelStream{expected_model: 'other'}, ModelStream{expected_model: 'mini', count: 1, model: 'other', text: 'Start'}] {
+		if _ := worker.finish_response(partial, wrong) { assert false } else { assert err !is ModelFailure }
+	}
+	if _ := worker.finish_response(frame, prefix) { assert false } else { assert err !is ModelFailure }
+	for bad in ['null', '{}', '[]', usage.replace('mini', 'two words'),
+		usage.replace('10000000', '10000001'), usage.replace('10000000','-1'),
+		usage.replace('10000000','1e3'), usage.replace('10000000','1.0'),
+		usage.replace('10000000','"1"'), usage.replace('10000000','true'),
+		usage.replace('"inputTokens":0,', ''), usage.replace(':0,', ':0,"inputTok\\u0065ns":2,'),
+		usage.replace(':0,', ':0,"provider":"other",')] {
+		expect_invalid_model_response(worker, frame.replace(usage, bad))
+	}
+	expect_invalid_model_response(worker, frame.replace('"usage":', '"us\\u0061ge":{},"usage":'))
+}

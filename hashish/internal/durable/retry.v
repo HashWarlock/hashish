@@ -5,6 +5,26 @@ import hashish.internal.model { ModelFailure, field, str_field }
 import hashish.internal.schema
 import json2
 
+// The host binds provider and actor from its reservation. A generic worker
+// failure or a lease lost to a crash has no observable usage.
+fn failure_usage(failure ModelFailure) !map[string]json2.Any {
+	observation := failure.usage or { return error('Missing attempt usage') }
+	decision := contracts.model_failure(failure.http_status, failure.provider_limit,
+		failure.interrupted, failure.context_overflow)
+	if decision == 0 || (!failure.interrupted && failure.http_status !in 400 .. 600)
+		|| (failure.retry_after_ms != 0 && (decision != 2
+		|| !contracts.retry_hint_valid(failure.http_status, failure.retry_after_ms)))
+		|| !contracts.failure_counts(3, valid_model(observation.model), true, observation.input_tokens,
+			observation.output_tokens) {
+		return error('Invalid attempt usage')
+	}
+	return {
+		'model':        json2.Any(observation.model)
+		'inputTokens':  observation.input_tokens
+		'outputTokens': observation.output_tokens
+	}
+}
+
 // Only trusted model adapters call this function. Neither a diagnostic nor
 // a raw response is a retry request. The status itself stays out of storage.
 pub fn model_failed(root string, product string, actor string, id string, task_id string,
@@ -19,12 +39,13 @@ pub fn model_failed(root string, product string, actor string, id string, task_i
 		if failure.context_overflow { return error('Ambiguous context overflow') }
 		return error('Ambiguous model failure')
 	}
+	mut signal := map[string]json2.Any{}
+	if failure.usage != none { signal['attemptUsage'] = failure_usage(failure)! }
 	if decision == 4 {
-		return checkpoint(root, product, actor, id, task_id, .overflow, lease, {}, false, 0, hooks)!
+		return checkpoint(root, product, actor, id, task_id, .overflow, lease, signal, false, 0, hooks)!
 	}
 	operation := if decision == 3 { Operation.interrupt } else { Operation.provider_error }
 	retryable := decision in [2, 3]
-	mut signal := map[string]json2.Any{}
 	if failure.retry_after_ms > 0 { signal['retryAfterMs'] = failure.retry_after_ms }
 	return checkpoint(root, product, actor, id, task_id, operation, lease, signal, retryable, 0, hooks)!
 }

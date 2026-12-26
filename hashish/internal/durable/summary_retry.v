@@ -97,12 +97,12 @@ fn (d SummaryDraft) retry_route(prior map[string]json2.Any, state string, attemp
 	return contracts.summary_retry_route(state, attempts, d.policy.limit, busy, due)
 }
 
-// A worker signal replaces the running lease with a durable sleep. No
-// response text, HTTP code, user focus or partial usage enters this row.
+// A worker signal can replace a running lease with a durable sleep. A
+// metered terminal failure returns null after settling the same lease.
 fn (d SummaryDraft) schedule_retry(reservation DraftClaim, failure ModelFailure, now i64, expired bool) !json2.Any {
 	attempt := number(field(reservation.record, 'attempts'))!
 	at := summary_retry_action(d.policy, attempt, now, failure)!
-	if at == 0 { return error('Summary cannot retry') }
+	if at == 0 && failure.usage == none { return error('Summary cannot retry') }
 	for i in 0 .. 3 {
 		return d.store_retry(reservation, failure, now, at, expired) or {
 			if i < 2 && err.msg() == 'Revision conflict' { continue }
@@ -113,25 +113,40 @@ fn (d SummaryDraft) schedule_retry(reservation DraftClaim, failure ModelFailure,
 }
 
 fn (d SummaryDraft) store_retry(reservation DraftClaim, failure ModelFailure, now i64, at i64, expired bool) !json2.Any {
-	snapshot := chord.select_docs(d.root, d.product, d.object, [d.key, 'active'])!
+	meter := 'failed-' + d.meter
+	mut names := [d.key, 'active']
+	if observation := failure.usage {
+		if expired || ('modelId' in d.input && observation.model != str_field(d.input, 'modelId')) {
+			return error('Invalid summary attempt')
+		}
+		names << [meter, 'models-' + meter]
+	}
+	snapshot := chord.select_docs(d.root, d.product, d.object, names)!
 	expected := if expired { 2 } else { 1 }
 	if !d.owns(reservation, snapshot) || contracts.lease_window(reservation.until, now) != expected {
 		return error('Summary lease changed')
 	}
 	mut row := reservation.record.clone()
-	row['state'] = 'retry'
-	attempt := number(field(row, 'attempts'))!
-	row['retry'] = retry_record(d.policy, attempt, now, at, failure.interrupted)
-	seal_draft(mut row)
+	if at == 0 {
+		row['state'] = 'failed'
+	} else {
+		row['state'] = 'retry'
+		attempt := number(field(row, 'attempts'))!
+		row['retry'] = retry_record(d.policy, attempt, now, at, failure.interrupted)
+	}
+	if d.policy.enabled { seal_draft(mut row) }
+	mut put := {d.key: json2.Any(row)}
+	if failure.usage != none {
+		put_usage(snapshot, meter, str_field(d.metadata, 'provider'), failure_usage(failure)!, mut put)!
+	}
 	chord.commit_checked(d.root, d.product, d.object, snapshot.revision, rand.uuid_v4(), d.fingerprint,
-		{
-			d.key: json2.Any(row)
-		}, ['active'], fn [d, reservation, expected] () ! {
+		put, ['active'], fn [d, reservation, expected] () ! {
 			d.check()!
 			if contracts.lease_window(reservation.until, time.now().unix_milli()) != expected {
 				return error('Summary lease changed')
 			}
 		})!
+	if at == 0 { return json2.null }
 	d.scheduled()!
 	d.check()!
 	return d.wait_receipt(row)

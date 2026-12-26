@@ -197,6 +197,35 @@ async function checkDelayHeaders(worker,mode) {
     p50Ns:rank(.50),p95Ns:rank(.95),p99Ns:rank(.99),ns}));
 }
 
+async function checkFailureUsage(worker,mode) {
+  const model='qwen3:0.6b';
+  const usage={model,inputTokens:19,outputTokens:2};
+  const details={error:{message:'private-fixture'},model,usage:{prompt_tokens:19,completion_tokens:2}};
+  const valid=JSON.stringify(details);
+  const checks=[
+    ['explicit usage',frame(valid),{...transient,usage}],
+    ['zero counts',frame(JSON.stringify({...details,usage:{prompt_tokens:0,completion_tokens:0,total_tokens:0}})),
+      {...transient,usage:{model,inputTokens:0,outputTokens:0}}],
+    ['receipt with hint',frame(valid).replace('Content-Length:','Retry-After-Ms: 2750\r\nContent-Length:'),
+      {...transient,retryAfterMs:2750,usage}],
+    ['quota veto',frame(JSON.stringify({...details,...JSON.parse(body)})),{...limited,usage}],
+    ['context veto',frame(JSON.stringify({...details,...JSON.parse(context)}),400),{...positive,usage}],
+    ['status only',frame(valid,403),{httpStatus:403}],
+    ['wrong model',frame(valid.replace(model,'other')),null],
+    ['decimal count',frame(valid.replace(':19',':19.0')),null],
+    ['exponent count',frame(valid.replace(':19',':19e0')),null],
+    ['incomplete pair',frame(valid.replace('"prompt_tokens":19,','')),null],
+    ['duplicate key',frame(valid.replace(':19',':19,"prompt_tok\\u0065ns":10')),null],
+    ['counter limit',frame(valid.replace(':19',':10000001')),null],
+    ['inconsistent total',frame(valid.replace(':19',':19,"total_tokens":22')),null],
+    ['foreign provider',frame(JSON.stringify({...details,provider:'someone'})),null],
+    ['mixed choices',frame(JSON.stringify({...details,choices:[]})),null],
+    ['truncated',frame(valid,429,undefined,valid.length+1),null],
+  ];
+  for(const row of checks) await run(worker,...row);
+  console.log('Vroom failed usage',JSON.stringify({mode,checks:checks.length}));
+}
+
 server.listen(0,'127.0.0.1');
 await once(server,'listening');
 const dir = mkdtempSync(join(tmpdir(),'vroom-errors-'));
@@ -212,6 +241,7 @@ try {
     for (const row of framing) await run(worker,...row);
     for (const row of overflow) await run(worker,...row);
     await checkDelayHeaders(worker,mode);
+    await checkFailureUsage(worker,mode);
     if (streaming) await checkStreamErrors(worker);
     const ns = [];
     for (const [index,{status,body,limited,signal}] of cases.entries()) {

@@ -335,11 +335,12 @@ fn (d SummaryDraft) run(invoke fn (map[string]json2.Any) !json2.Any) !json2.Any 
 		return error('Summary lease expired')
 	}
 	reply := invoke(input) or {
-		if d.policy.enabled && err is ModelFailure {
+		if err is ModelFailure && (d.policy.enabled || err.usage != none) {
 			waiting := d.schedule_retry(reservation, err, time.now().unix_milli(), false) or {
 				return error('Summary inference failed')
 			}
 			completed = true
+			if waiting is json2.Null { return error('Summary inference failed') }
 			return waiting
 		}
 		return error('Summary inference failed')

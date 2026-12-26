@@ -22,7 +22,12 @@ function blob(project,file) {
 const usage=blob('packages/durable','harness/usage.ts');
 const begin=usage.indexOf('export type UsageState =');
 assert.ok(begin>0);
-const text=[blob('packages/chord','json.ts'),'const defineDoc = spec => spec;',usage.slice(begin)].join('\n');
+const generation=blob('packages/durable','harness/generation.ts');
+const start=generation.indexOf('async function appendAssistant(');
+const end=generation.indexOf('\n}',start);
+assert.ok(start>0 && end>start);
+const text=[blob('packages/chord','json.ts'),'const defineDoc = spec => spec;',usage.slice(begin),
+  'const AssistantEntry = "assistant";',generation.slice(start,end+2),'export {appendAssistant};'].join('\n');
 const js=stripTypeScriptTypes(text,{mode:'strip'});
 assert.doesNotMatch(js,/\bimport\s*[(.'"]|^\s*import\s/m);
 const pi=await import('data:text/javascript;base64,'+Buffer.from(js).toString('base64'));
@@ -114,3 +119,41 @@ if(mode==='--write')writeFileSync(path,content);
 else assert.equal(readFileSync(path,'utf8'),content,'Durable usage fixture differs from pinned Pi');
 console.log('Durable usage:',pairs.length,'additions,',groups.flatMap(g=>g.records).length,'records,',
   groups.length,'merges',mode);
+
+// Exercise Pi's real assistant writer. Compare only the input and output
+// counters available at the V worker boundary, never inferred provider costs.
+const traces=[];
+for (const [failed,reply,input,output] of [
+  ['mini','mini',19,2],['owner/alpha','mini',31,0],['mini','other',0,0],
+  ['other','other',10000000,10000000],
+]) {
+  const state=pi.UsageDoc.initial(), entries=[];
+  const tx={
+    doc(doc,id){assert.equal(doc,pi.UsageDoc);assert.equal(id,'retry');return state;},
+    appendEntry(type,id,{model:[message]}) {
+      assert.equal(type,'assistant');
+      assert.equal(id,'retry');
+      const key=message.provider+'/'+message.model;
+      assert.ok(Object.hasOwn(state.models,key));
+      entries.push({model:message.model,inputTokens:message.usage.input,outputTokens:message.usage.output});
+    }
+  };
+  for (const [model,stopReason,i,o] of [[failed,'error',input,output],[reply,'stop',103,17]]) {
+    await pi.appendAssistant(tx,'retry',{role:'assistant',provider:'local',model,stopReason,usage:{
+      input:i,output:o,cacheRead:0,cacheWrite:0,totalTokens:i+o,
+      cost:{input:0,output:0,cacheRead:0,cacheWrite:0,total:0}
+    }});
+  }
+  assert.equal(entries.length,2);
+  const models=Object.keys(state.models).sort().map(key=>{
+    const u=state.models[key], model=key.slice('local/'.length);
+    return {provider:'local',model,attempts:entries.filter(e=>e.model===model).length,
+      inputTokens:u.input,outputTokens:u.output,totalTokens:u.totalTokens};
+  });
+  traces.push({entries,models});
+}
+const attemptsPath=new URL('pi-attempts.json',path);
+const attempts=JSON.stringify({revision,traces},null,2)+'\n';
+if(mode==='--write')writeFileSync(attemptsPath,attempts);
+else assert.equal(readFileSync(attemptsPath,'utf8'),attempts,'Assistant attempt fixture differs from pinned Pi');
+console.log('Durable failed usage:',traces.length,'failure and retry traces',mode);

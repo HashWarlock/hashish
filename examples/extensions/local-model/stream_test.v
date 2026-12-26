@@ -346,7 +346,15 @@ fn test_known_interruptions_are_distinct_from_broken_frames() ! {
 		}
 		assert extension.respond[Prompt, Answer](worker_request, .tool, provider, run)! == interrupted_reply
 	}
-	for cutoff in [first_event, first_event + next_event, complete_stream.replace(end_event, '')] {
+	// A fully validated usage event remains attributable when the final
+	// stream marker is missing. An earlier cutoff has no known counts.
+	missing_end := fn (_ Prompt) !Answer {
+		return read_stream(stream_head, 200, complete_stream.replace(end_event, ''))!
+	}
+	metered := extension.respond[Prompt, Answer](worker_request, .tool, provider, missing_end)!
+	assert metered == interrupted_reply.replace('"interrupted":true',
+		'"interrupted":true,"usage":{"inputTokens":11,"model":"' + model + '","outputTokens":2}')
+	for cutoff in [first_event, first_event + next_event] {
 		run := fn [cutoff] (_ Prompt) !Answer {
 			return read_stream(stream_head, 200, cutoff)!
 		}

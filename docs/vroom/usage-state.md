@@ -32,11 +32,24 @@ Run `node scripts/vroom-pricing-conformance.mjs /path/to/pi --check` to compare 
 
 ## Vroom integration
 
-The [model meter](../../hashish/internal/durable/model_meter.v) uses the model bucket for accepted responses and keeps the original [per-user totals](../../hashish/internal/durable/usage.v) readable. Only model ID, provider, response counts and token totals are available from this path. Each user’s meter retains up to 256 provider/model pairs per room. [Private summary drafts](summaries.md#recover-a-draft-request) use a separate meter in the private record for each product, actor and room. The same limit applies independently there. Additional distinct pairs still contribute to overall counts. Their usage and older counts without a model breakdown appear in `usageByModel.unattributed`. The reducer supports tool usage and detailed provider counters when supplied. Its existence provides no evidence of tool charges, cache costs, failed attempts or billed amounts for existing rooms.
+The [model meter](../../hashish/internal/durable/model_meter.v) uses the model bucket for accepted responses and keeps the original [per-user totals](../../hashish/internal/durable/usage.v) readable. Only model ID, provider, response counts and token totals are available from this path. Each user’s meter retains up to 256 provider/model pairs per room. [Private summary drafts](summaries.md#recover-a-draft-request) use a separate meter in the private record for each product, actor and room. The same limit applies independently there. Additional distinct pairs still contribute to overall counts. Their usage and older counts without a model breakdown appear in `usageByModel.unattributed`. The reducer supports tool usage and detailed provider counters when supplied. Tool charges, cache costs and provider invoices remain outside the live report.
 
 The signed-in summary is private to the principal. Shared transcripts still expose response-level model, provider and token fields to room readers. The companion meter contains no prompt, answer, request ID or credential. The server reads all of the principal’s matching meters in one transaction and checks the totals per room. At the 256-pair limit it continues updating known pairs and total usage. A new ID beyond the limit contributes to unattributed usage. Draft totals contribute to the personal report even when the draft remains unpublished.
 
 A charge to a tracked pair versions the full model document. With the maximum 193-byte label and three 19-digit counters, the additional JSON per revision is under 80 KiB. Most rooms have much smaller ledgers. Storage grows with retained history, and memory for the report scales with the number and size of matching rooms. The reducer benchmark below excludes durable reads, writes and storage overhead.
+
+## Reported failures
+
+A worker may attach [two observed counts](../../sdk/extension/README.md#reporting-model-failures) to a typed failure. The host validates the model against any selection, published prefix and tool proposal. A failed response has its own private counters, with the same 256-pair limit per room or draft. It cannot change the accepted response count. Both explicit zeroes count as one reported attempt. A timeout with no receipt, a malformed response, a duplicate delivery or discovery of a dead process adds nothing.
+
+The [task writer](../../hashish/internal/durable/tasks.v) commits the failed attempt alongside its retry deadline or terminal state. The [draft writer](../../hashish/internal/durable/summary_retry.v) does the same for a private summary, including terminal errors when retries are disabled. The writer checks the lease and revision again at commit. A lost race repeats the storage check without repeating the provider call. A process that dies before the write can lose the receipt.
+
+When at least one failed attempt reports counts, the same snapshot supplies two extra sections in `vroom stats`. Each includes `attempts`, `inputTokens`, `outputTokens`, a sorted `models` array and an `unattributed` remainder.
+
+- `failedUsage` counts only reported failures.
+- `reportedUsage` adds accepted response counters and reported failure counters, including private drafts. It uses the same checked integer addition as the underlying ledgers.
+
+For example, a 429 with 19 input tokens and 2 output tokens followed by a reply using 103 and 17 produces two attempts, 122 input tokens and 19 output tokens. The original `usage` still shows one response, 103 input tokens and 17 output tokens. These totals describe observed model invocations. They cannot establish how a provider handles duplicate requests or bills a retry.
 
 ## Verify
 
@@ -45,10 +58,15 @@ Use Node 24, the pinned V compiler and a local Pi repository containing the pinn
 ```sh
 node scripts/vroom-usage-conformance.mjs /path/to/pi --check
 .tools/v/v -cc gcc hashish/internal/durable/usage_state_test.v
+.tools/v/v -cc gcc hashish/internal/durable/retry_test.v
+.tools/v/v -cc gcc hashish/internal/durable/summary_draft_test.v
+bash scripts/verify.sh --sequences
 HASHISH_USAGE_BENCH=1 .tools/v/v -cc gcc hashish/internal/durable/usage_state_test.v
 ```
 
 The [generator](../../scripts/vroom-usage-conformance.mjs) checks the pinned Durable and Chord trees and runs the actual ledger functions and Chord JSON copy routine. A memory-only transaction supplies one document with own-key writes. There is no provider, SQLite or Pi host process in this comparison.
+
+The generator also runs Pi’s [assistant writer](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/packages/durable/src/harness/generation.ts#L1386) for [four failure and success pairs](../../hashish/internal/durable/testdata/pi-attempts.json). The [V replay](../../hashish/internal/durable/retry_test.v) checks the per-model totals after reopening the task and replaying its request. The [sequence proofs](../../test/verification/attempt_steps.v) cover worker and host agreement, expiry at the writer and duplicate settlement after a lease change. They assume a fresh lease and a successful atomic storage transaction.
 
 The [V tests](../../hashish/internal/durable/usage_state_test.v) replay [64 additions, 83 records and 13 merges](../../hashish/internal/durable/testdata/pi-usage.json). Cases include all presence combinations of the three optional counters, empty conversations, shared names across buckets, slash-containing model IDs and prototype-like tool names. Native tests also check exact integer limits, non-finite and negative costs, rejection without mutation, self-merges and source independence. The JavaScript comparison uses small exact integers and binary fractions. It does not establish JavaScript numeric interoperability beyond its safe integer range.
 

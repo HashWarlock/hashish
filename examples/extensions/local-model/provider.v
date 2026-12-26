@@ -9,6 +9,7 @@ import sdk.extension
 import time
 
 struct ProviderHead {
+	selected string = model
 mut:
 	head       []u8
 	ready      bool
@@ -113,19 +114,44 @@ fn (s ProviderHead) validate(response http.Response) ! {
 		// A broken or ambiguous JSON document cannot establish an overflow.
 		// Check its structure here, then classify only the original body.
 		if s.error_json && response.body != '' {
-			validate_diagnostic(response.body) or { return error('Invalid provider diagnostic') }
+			data := validate_diagnostic(response.body) or { return error('Invalid provider diagnostic') }
+			if data is map[string]json2.Any && 'usage' in data {
+				return s.reported_failure(data)
+			}
 		}
 		body := if s.status_only { '' } else { response.body }
 		return extension.model_http_response_after(s.status, body, s.retry_ms)
 	}
 }
 
-fn validate_diagnostic(body string) ! {
+// An explicit receipt has a closed shape. Classify only the diagnostic
+// so labels and counters cannot trigger or suppress a retry.
+fn (s ProviderHead) reported_failure(data map[string]json2.Any) IError {
+	invalid := error('Invalid provider usage')
+	if data.len != 3 || (data['model'] or { return invalid }) != json2.Any(s.selected) {
+		return invalid
+	}
+	detail := data['error'] or { return invalid }
+	message := stream_diagnostic({'error': detail}) or { return invalid }
+	usage := (data['usage'] or { return invalid }).as_map()
+	if usage.len !in [2, 3] { return invalid }
+	input := count(usage['prompt_tokens'] or { return invalid }) or { return invalid }
+	output := count(usage['completion_tokens'] or { return invalid }) or { return invalid }
+	if usage.len == 3 {
+		total := usage['total_tokens'] or { return invalid }
+		if json2.encode(total) != (input + output).str() { return invalid }
+	}
+	cause := extension.model_http_response_after(s.status, message, s.retry_ms)
+	return extension.model_failure_usage(cause, s.selected, input, output)
+}
+
+fn validate_diagnostic(body string) !json2.Any {
 	if !utf8.validate_str(body) { return error('Invalid diagnostic encoding') }
 	data := json2.decode[json2.Any](body, strict: true)!
 	if member_count(body)! != decoded_members(data, 0)! {
 		return error('Ambiguous diagnostic')
 	}
+	return data
 }
 
 // The HTTP client unwraps errors raised by progress callbacks. Preserve

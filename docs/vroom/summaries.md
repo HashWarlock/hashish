@@ -267,7 +267,7 @@ Only one draft can run at a time for this product, actor and room. If the host s
 
 Every start for the same request reuses the worker's idempotency key. A provider can still bill more than once. If the budget runs out, review the selection and decide whether to start a fresh request.
 
-Vroom stores a private record scoped to the product, actor and room in the same local `.hashstack/vroom.sqlite` database. Closing the browser does not erase that record. A successful draft and its personal usage update commit together once. A completed replay adds no usage. Protect the database, backups and local request files.
+Vroom stores a private record scoped to the product, actor and room in the same local `.hashstack/vroom.sqlite` database. Closing the browser does not erase that record. The draft outcome and any [reported usage](usage-state.md#reported-failures) commit together once, including a failed attempt followed by a retry. A completed replay adds no usage. Protect the database, backups and local request files.
 
 ## Configure a context budget
 

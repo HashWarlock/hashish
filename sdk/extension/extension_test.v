@@ -225,3 +225,21 @@ fn test_context_overflow_requires_a_verified_diagnostic_and_never_discloses_it()
 		if _ := failure_frame(name, failure) { assert false }
 	}
 }
+
+fn test_worker_failure_usage_wraps_one_typed_signal_without_changing_retry_policy() ! {
+	cause := model_http_response_after(429, 'Busy', 2750)
+	report := model_failure_usage(cause, 'provider/mini:1', 0, 10000000)
+	if report is ModelFailure {
+		assert report.status == 429 && report.retry_after_ms == 2750
+		observation := report.usage or { return error('Missing usage') }
+		assert observation.input_tokens == 0 && observation.output_tokens == 10000000
+		assert observation.model == 'provider/mini:1'
+	} else { assert false }
+	for invalid in [model_failure_usage(error('HTTP 503'), 'mini', 1, 2),
+		model_failure_usage(report, 'mini', 1, 2),
+		model_failure_usage(cause, 'two words', 0, 0),
+		model_failure_usage(cause, 'mini', -1, 0),
+		model_failure_usage(model_interrupted(), 'mini', 0, 10000001)] {
+		assert invalid !is ModelFailure
+	}
+}

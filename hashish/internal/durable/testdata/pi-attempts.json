@@ -1,0 +1,117 @@
+{
+  "revision": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "traces": [
+    {
+      "entries": [
+        {
+          "model": "mini",
+          "inputTokens": 19,
+          "outputTokens": 2
+        },
+        {
+          "model": "mini",
+          "inputTokens": 103,
+          "outputTokens": 17
+        }
+      ],
+      "models": [
+        {
+          "provider": "local",
+          "model": "mini",
+          "attempts": 2,
+          "inputTokens": 122,
+          "outputTokens": 19,
+          "totalTokens": 141
+        }
+      ]
+    },
+    {
+      "entries": [
+        {
+          "model": "owner/alpha",
+          "inputTokens": 31,
+          "outputTokens": 0
+        },
+        {
+          "model": "mini",
+          "inputTokens": 103,
+          "outputTokens": 17
+        }
+      ],
+      "models": [
+        {
+          "provider": "local",
+          "model": "mini",
+          "attempts": 1,
+          "inputTokens": 103,
+          "outputTokens": 17,
+          "totalTokens": 120
+        },
+        {
+          "provider": "local",
+          "model": "owner/alpha",
+          "attempts": 1,
+          "inputTokens": 31,
+          "outputTokens": 0,
+          "totalTokens": 31
+        }
+      ]
+    },
+    {
+      "entries": [
+        {
+          "model": "mini",
+          "inputTokens": 0,
+          "outputTokens": 0
+        },
+        {
+          "model": "other",
+          "inputTokens": 103,
+          "outputTokens": 17
+        }
+      ],
+      "models": [
+        {
+          "provider": "local",
+          "model": "mini",
+          "attempts": 1,
+          "inputTokens": 0,
+          "outputTokens": 0,
+          "totalTokens": 0
+        },
+        {
+          "provider": "local",
+          "model": "other",
+          "attempts": 1,
+          "inputTokens": 103,
+          "outputTokens": 17,
+          "totalTokens": 120
+        }
+      ]
+    },
+    {
+      "entries": [
+        {
+          "model": "other",
+          "inputTokens": 10000000,
+          "outputTokens": 10000000
+        },
+        {
+          "model": "other",
+          "inputTokens": 103,
+          "outputTokens": 17
+        }
+      ],
+      "models": [
+        {
+          "provider": "local",
+          "model": "other",
+          "attempts": 2,
+          "inputTokens": 10000103,
+          "outputTokens": 10000017,
+          "totalTokens": 20000120
+        }
+      ]
+    }
+  ]
+}

@@ -214,7 +214,7 @@ fn messages(input Prompt, think bool, read extension.ReadTurn) ![]Message {
 
 fn chat_request_for(input Prompt, selected string, options RequestOptions) !(http.Request, &ProviderHead) {
 	mut request := request_for(input, selected, false, options)!
-	mut response := &ProviderHead{}
+	mut response := &ProviderHead{selected: selected}
 	request.on_progress = fn [mut response] (_ &http.Request, raw []u8, received u64) ! {
 		response.accept(raw, received, false)!
 	}

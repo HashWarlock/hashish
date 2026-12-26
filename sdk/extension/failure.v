@@ -11,6 +11,27 @@ struct ModelFailure {
 	provider_limit   bool
 	context_overflow bool
 	retry_after_ms   int
+	usage            ?FailureUsage
+}
+
+struct FailureUsage {
+	model         string
+	input_tokens  i64
+	output_tokens i64
+}
+
+// Attach only final provider counters to an existing typed failure. This
+// cannot upgrade an arbitrary diagnostic to a retry or replace a receipt.
+pub fn model_failure_usage(cause IError, model string, input i64, output i64) IError {
+	if cause is ModelFailure {
+		if cause.usage == none && worker_usage_valid(input, output) && model_label(model) {
+			return ModelFailure{
+				...cause
+				usage: FailureUsage{model, input, output}
+			}
+		}
+	}
+	return error('Invalid model failure usage')
 }
 
 fn (_ ModelFailure) msg() string {
@@ -101,6 +122,13 @@ fn failure_frame(name string, failure ModelFailure) !string {
 		if failure.context_overflow { fields['contextOverflow'] = true }
 		if failure.provider_limit { fields['providerLimit'] = true }
 		if failure.retry_after_ms > 0 { fields['retryAfterMs'] = failure.retry_after_ms }
+	}
+	if usage := failure.usage {
+		fields['usage'] = {
+			'model':        json2.Any(usage.model)
+			'inputTokens':  usage.input_tokens
+			'outputTokens': usage.output_tokens
+		}
 	}
 	return json2.encode(FailureReply{name: name, failure: fields})
 }

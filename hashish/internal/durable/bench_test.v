@@ -1,7 +1,7 @@
 module durable
 
 import hashish.internal.chord
-import hashish.internal.model { encode, field, sha, str_field }
+import hashish.internal.model { AttemptUsage, ModelFailure, encode, field, sha, str_field }
 import json2
 import os
 import rand
@@ -308,18 +308,27 @@ fn test_preview_benchmark() ! {
 		assert field(room, 'messageCount').int() == 110
 		result[product + 'Storage'] = stats
 	}
-	measure_retries(root, actor, reply, mut result)!
+	measure_retries(root, actor, reply, 'delays', mut result)!
+	measure_retries(root, actor, reply, 'metered', mut result)!
 	println(encode(json2.Any(result)))
 }
 
 // Use wall time for SQLite costs and an injected clock for eligibility.
 // Both the early rejection and the successful claim reopen the task.
-fn measure_retries(root string, actor string, reply map[string]json2.Any,
+fn measure_retries(root string, actor string, reply map[string]json2.Any, product string,
 	mut result map[string]json2.Any) ! {
 	id := rand.uuid_v4()
 	mut start := bench_edit(id, 0, 'create')
 	start['title'] = 'Delayed recovery'
-	apply(root, 'delays', actor, start)!
+	apply(root, product, actor, start)!
+	metered := product == 'metered'
+	mut signal := map[string]json2.Any{}
+	if metered {
+		signal['attemptUsage'] = failure_usage(ModelFailure{
+			http_status: 429
+			usage:       AttemptUsage{'fixture:1', 19, 2}
+		})!
+	}
 	mut schedule := []i64{}
 	mut early := []i64{}
 	mut resume := []i64{}
@@ -332,34 +341,50 @@ fn measure_retries(root string, actor string, reply map[string]json2.Any,
 			'baseDelayMs': json2.Any(2000)
 			'maxAgentDelayMs': json2.Any(60000)
 		}
-		job := str_field(generate(root, 'delays', actor, args)!.as_map(), 'taskId')
-		first := checkpoint(root, 'delays', actor, id, job, .claim, '', {}, false, 1000)!.as_map()
+		job := str_field(generate(root, product, actor, args)!.as_map(), 'taskId')
+		first := checkpoint(root, product, actor, id, job, .claim, '', {}, false, 1000)!.as_map()
 		lease := str_field(first, 'lease')
 		timer.restart()
-		wait := checkpoint(root, 'delays', actor, id, job, .provider_error, lease, {}, true, 1001)!
+		wait := checkpoint(root, product, actor, id, job, .provider_error, lease, signal, true, 1001)!
 		schedule_ns := timer.elapsed().nanoseconds()
 		assert field(field(wait.as_map(), 'retry').as_map(), 'at').i64() == 3001
 		timer.restart()
-		if _ := checkpoint(root, 'delays', actor, id, job, .claim, '', {}, false, 3000) {
+		if _ := checkpoint(root, product, actor, id, job, .claim, '', {}, false, 3000) {
 			assert false
 		} else {
 			assert err.msg() == 'Vroom task unavailable'
 		}
 		early_ns := timer.elapsed().nanoseconds()
 		timer.restart()
-		next := checkpoint(root, 'delays', actor, id, job, .claim, '', {}, false, 3001)!.as_map()
+		next := checkpoint(root, product, actor, id, job, .claim, '', {}, false, 3001)!.as_map()
 		resume_ns := timer.elapsed().nanoseconds()
 		assert field(next, 'attempt').int() == 2 && 'retry' !in next
-		checkpoint(root, 'delays', actor, id, job, .respond, str_field(next, 'lease'), reply,
+		checkpoint(root, product, actor, id, job, .respond, str_field(next, 'lease'), reply,
 			false, 3002)!
 		if i < 10 { continue }
 		schedule << schedule_ns
 		early << early_ns
 		resume << resume_ns
 	}
-	assert field(usage(root, 'delays', sha('demo'))!.as_map(), 'responses').i64() == 110
-	assert field(chord.metrics(root, 'delays')!.as_map(), 'commits').int() == 551
+	assert field(usage(root, product, sha('demo'))!.as_map(), 'responses').i64() == 110
+	assert field(chord.metrics(root, product)!.as_map(), 'commits').int() == 551
+	if metered {
+		totals := usage_report(root, product, sha('demo'))!
+		failed := field(totals, 'failedUsage').as_map()
+		combined := field(totals, 'reportedUsage').as_map()
+		assert field(failed, 'attempts').int() == 110
+		assert field(failed, 'inputTokens').int() == 2090 && field(failed, 'outputTokens').int() == 220
+		assert field(combined, 'attempts').int() == 220
+		assert field(combined, 'models').as_array().len == 1
+		assert schedule.len == 100 && schedule.all(it > 0)
+		result['meteredRetry'] = sample_stats(schedule)
+		result['meteredRetryNs'] = schedule
+		result['meteredStorage'] = chord.metrics(root, product)!
+		return
+	}
 	result['scheduleRetry'] = sample_stats(schedule)
+	result['scheduleRetryNs'] = schedule
+	result['retryStorage'] = chord.metrics(root, product)!
 	result['rejectEarly'] = sample_stats(early)
 	result['resumeDue'] = sample_stats(resume)
 }
