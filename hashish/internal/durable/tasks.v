@@ -359,6 +359,9 @@ fn checkpoint_at(root string, product string, actor string, id string, task_id s
 		}
 		if wake in ['expired', 'time', 'signal'] { entry['wake'] = wake }
 		if action == 'claim' && wake in ['time', 'signal'] {
+			// Keep the clock used by the claim decision. A later wall clock
+			// or the formatted write time cannot establish when it fired.
+			if wake == 'time' { entry['activatedAt'] = now }
 			entry['action'] = 'generate'
 			entry['role'] = 'user'
 			entry['provider'] = field(task, 'provider')

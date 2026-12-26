@@ -5,6 +5,7 @@ import hashish.internal.model { ModelFailure, digest, encode, field, sha, str_fi
 import json2
 import os
 import rand
+import time
 
 const recovery_actor = 'mapper@' + sha('reviewer')
 const recovery_prompt = 'Which parcel needs review?'
@@ -354,4 +355,55 @@ fn test_prior_approval_ends_on_new_edit_or_missing_consent() ! {
 		if _ := recover_approved(root, 'shop', recovery_actor, id, job, hooks) { assert false }
 		assert chord.read(root, 'shop', id)! == before
 	}
+}
+
+fn test_scheduled_overflow_waits_for_first_lease_and_reuses_prompt_once() ! {
+	root := os.join_path(os.temp_dir(), 'scheduled-overflow-' + rand.uuid_v4())
+	defer { os.rmdir_all(root) or {} }
+	hooks := recovery_hooks()
+	no_call := AutoSummary{ ...hooks, invoke: recovery_no_call }
+	mut args := approved_turn(root)!
+	id := str_field(args, 'id')
+	job := str_field(args, 'requestId')
+	at := time.now().unix_milli() + 60000
+	args['wakeAt'] = at
+	mut held := args.clone()
+	held['waitForRelease'] = true
+	if _ := generate_with_overflow(root, 'shop', recovery_actor, held, no_call) { assert false }
+	ack := generate_with_overflow(root, 'shop', recovery_actor, args, no_call)!
+	if _ := checkpoint(root, 'shop', recovery_actor, id, job, .claim, '', {}, false, at - 1) { assert false }
+	if _ := recover_approved(root, 'shop', recovery_actor, id, job, no_call) { assert false }
+	assert !encode(read_context_at(root, 'shop', id, 5, 32768)!).contains(recovery_prompt)
+	running := checkpoint(root, 'shop', recovery_actor, id, job, .claim, '', {}, false, at)!.as_map()
+	assert 'wakeAt' !in running && field(running, 'attempt').int() == 1
+	rejected := model_failed(root, 'shop', recovery_actor, id, job, str_field(running, 'lease'),
+		recovery_signal(), recovery_gate())!.as_map()
+	assert field(rejected, 'overflowReview') == json2.Any(true)
+	saved := recover_approved(root, 'shop', recovery_actor, id, job, hooks)!.as_map()
+	assert str_field(saved, 'taskId') == job
+	assert generate_with_overflow(root, 'shop', recovery_actor, args, no_call)! == ack
+	assert pending(root, 'shop', recovery_actor, 8)!.len == 1
+	// Even if the clock rolls back after the recorded activation, the
+	// timer stays spent and the authorized continuation keeps its attempt.
+	resumed := claim(root, 'shop', recovery_actor, id, job)!.as_map()
+	assert field(resumed, 'attempt').int() == 1 && 'wakeAt' !in resumed && 'onOverflow' !in resumed
+	input := resumed_context(root, 'shop', id, number(field(resumed, 'inputRevision'))!, resumed)!
+	assert digest(input) == str_field(resumed, 'contextDigest')
+	assert !encode(input).contains(recovery_prompt) && encode(input).contains(recovery_tail)
+	respond(root, 'shop', recovery_actor, id, job, str_field(resumed, 'lease'), {
+		'model': json2.Any('local')
+		'text': 'Delivered.'
+		'inputTokens': 30
+		'outputTokens': 2
+	})!
+	if _ := recover_approved(root, 'shop', recovery_actor, id, job, no_call) { assert false }
+	assert pending(root, 'shop', recovery_actor, 8)!.len == 0
+	room := read(root, 'shop', id)!.as_map()
+	assert field(room, 'tasks').as_array().len == 1
+	events := field(room, 'entries').as_array()
+	for action in ['hold', 'generate', 'compact', 'resume', 'respond'] {
+		assert events.filter(str_field(it.as_map(), 'action') == action).len == 1
+	}
+	assert events.filter(str_field(it.as_map(), 'message') == recovery_prompt).len == 1
+	assert field(events[5].as_map(), 'activatedAt').i64() == at
 }

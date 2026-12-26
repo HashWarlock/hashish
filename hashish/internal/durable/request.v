@@ -110,7 +110,7 @@ fn validate(args map[string]json2.Any, operation string) !int {
 			}
 			names << ['prompt', 'contextDigest', 'policyDigest']
 			if 'onOverflow' in args {
-				if !immediate_text(args) { return error('Overflow consent requires an immediate text turn') }
+				if !overflow_text(args) { return error('Overflow consent requires a direct text turn') }
 				overflow_consent(field(args, 'onOverflow'))!
 				names << 'onOverflow'
 			}

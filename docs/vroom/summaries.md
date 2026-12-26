@@ -51,7 +51,7 @@ If a provider reports that a request was too large, the original prompt stays in
 3. Choose **Summarize and resume** only if product readers may see the unedited summary. The summary and resumed request may both incur charges. The original question is excluded from the summary request and sent exactly once in the resumed request.
 4. The room saves the summary and reopens the original task together. The task keeps its attempt number and remaining retry budget. A second overflow stops that task. An unrelated edit or an earlier automatic summary for this turn prevents recovery.
 
-This option covers immediate text prompts without files, tools, scheduled release, follow-ups or a partial answer. It needs an idle room, a usable prefix of older messages, and a retained context that can fit the configured budget. If review is unavailable, use a shorter new prompt or [review the history manually](#review-in-the-map).
+This option covers immediate and [timed](signals.md) text prompts without files, tools, release holds, follow-ups or a partial answer. It needs an idle room, a usable prefix of older messages, and a retained context that can fit the configured budget. If review is unavailable, use a shorter new prompt or [review the history manually](#review-in-the-map).
 
 ### Approve one recovery before sending
 
@@ -74,6 +74,8 @@ Use the CLI or `vroom.generate` when the author can review a selection now and t
   }
 }
 ```
+
+For a timed start, add `wakeAt` with a future Unix timestamp in whole milliseconds to the original submission. The worker waits until the scheduled instant. The prompt enters history when the first worker claims it. Recovery checks the recorded activation time against the original schedule. A release hold with a deadline is ineligible.
 
 Run `hashish vroom run <id> <taskId>` as the original actor or let the room worker pick up the prompt. Only a verified context rejection before any preview can spend the approval. The host checks current access, policy and the exact original selection again. The summary and resume commit together. A second rejection ends the task. A successful length stop never spends the approval.
 

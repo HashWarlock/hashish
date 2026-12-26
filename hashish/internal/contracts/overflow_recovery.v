@@ -27,12 +27,24 @@ pub fn overflow_resume(completed bool, placed bool) bool
 
 // Neither permission to compact nor approval of a previous plan authorizes
 // sharing a different selection or replaying a second overflow.
-pub fn overflow_preapproved(allowed bool, consent bool, immediate bool, rejected bool,
+pub fn overflow_preapproved(allowed bool, consent bool, eligible bool, rejected bool,
 	reviewable bool, resumed bool, same_plan bool) bool
 	ensures
-		result == (allowed && consent && immediate && rejected && reviewable && !resumed && same_plan)
+		result == (allowed && consent && eligible && rejected && reviewable && !resumed && same_plan)
 		!result || (consent && !resumed && same_plan)
 {
-	if !allowed || !consent || !immediate || !same_plan { return false }
+	if !allowed || !consent || !eligible || !same_plan { return false }
 	return rejected && reviewable && !resumed
+}
+
+// Only a scheduled prompt whose first lease was actually granted at or
+// after its start can be recovered. A release deadline is not a start.
+pub fn overflow_timer(held bool, wake string, start i64, activated i64) bool
+	ensures
+		result == (!held && wake == 'time' && start >= 1 && start <= 8640000000000000
+			&& activated >= start && activated <= 8640000000000000)
+		!result || (!held && activated >= start && activated > 0)
+{
+	if held || wake != 'time' || start <= 0 || start > 8640000000000000 { return false }
+	return activated >= start && activated <= 8640000000000000
 }

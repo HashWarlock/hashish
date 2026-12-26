@@ -886,7 +886,8 @@ export async function exerciseContextPressure({cli,home,first,peer,policy,user,m
 // must resolve a rejection without another browser request or wrong actor.
 async function exerciseApprovedOverflow(post,curator,model,sourceId) {
   const {calls}=model;
-  for (const twice of [false,true]) {
+  for (const scenario of ['success','rejected','scheduled']) {
+    const scheduled=scenario==='scheduled', twice=scenario==='rejected';
     const id=randomUUID(), taskId=randomUUID(), revision=1;
     await post('vroom.write',{action:'fork',id,sourceId,sourceRevision:4,revision:0,
       requestId:randomUUID(),title:'Approved overflow'});
@@ -895,12 +896,20 @@ async function exerciseApprovedOverflow(post,curator,model,sourceId) {
     const input={id,requestId:taskId,revision,provider:'review_choice',modelId:choiceIds[1],
       thinkingLevel:'medium',runThinkingLevel:'high',prompt:overflowPrompt,onOverflow};
     const start=calls.length;
-    for(const change of [{onOverflow:{...onOverflow,share:false}},{onOverflow:{...onOverflow,extra:true}},
+    if (!scheduled) for(const change of [{onOverflow:{...onOverflow,share:false}},{onOverflow:{...onOverflow,extra:true}},
       {onOverflow:{...onOverflow,hash:'sha256:'+'0'.repeat(64)}},{waitForRelease:true},
       {includeTools:true},{autoCompact:onOverflow}]) {
       await post('vroom.generate',{...input,...change},403);
     }
+    if (scheduled) input.wakeAt=Date.now()+2000;
     const ack=await post('vroom.generate',input);
+    if (scheduled) {
+      const before=await post('vroom.read',{id});
+      assert.equal(before.tasks[0].status,'sleeping');
+      assert.equal(before.entries.at(-1).action,'hold');
+      assert.ok(!before.entries.some(e=>e.message===overflowPrompt));
+      await delay(Math.max(0,input.wakeAt-Date.now()));
+    }
     await curator.post('vroom.run',{id,taskId},403);
     assert.equal(calls.length,start);
     const reject=()=>({failure:{status:400,error:{code:'context_length_exceeded',message:'provider-private-detail'}}});
@@ -918,6 +927,13 @@ async function exerciseApprovedOverflow(post,curator,model,sourceId) {
     assert.equal(task.reason,twice?'context_overflow':undefined);
     assert.equal(task.overflowReview,undefined);
     assert.equal(task.retry,undefined);
+    if (scheduled) {
+      const activation=done.entries.find(e=>e.action==='generate');
+      assert.equal(activation.wake,'time');
+      assert.ok(activation.activatedAt>=input.wakeAt);
+      assert.equal(done.entries.filter(e=>e.action==='hold').length,1);
+      assert.equal(task.wakeAt,undefined);
+    }
     assert.equal(done.entries.filter(e=>e.message===overflowPrompt).length,1);
     for (const action of ['resume','compact']) assert.equal(done.entries.filter(e=>e.action===action).length,1);
     assert.equal(done.entries.filter(e=>e.action==='respond').length,twice?0:1);
@@ -935,7 +951,7 @@ async function exerciseApprovedOverflow(post,curator,model,sourceId) {
     assert.doesNotMatch(JSON.stringify([done,batch]),/onOverflow|provider-private-detail/);
     model.check();
   }
-  console.log('Signed-in prior consent, single recovery, replay and second overflow stop passed');
+  console.log('Signed-in immediate and timed prior consent, single recovery, replay and second overflow stop passed');
 }
 
 // A rejected pre-stream request is already in history. Use a real worker,

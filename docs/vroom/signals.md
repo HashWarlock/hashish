@@ -50,6 +50,8 @@ hashish vroom tasks 918608ee-9c48-48ab-87f9-57ad5c661228
 
 For a scheduled start, replace `"waitForRelease": true` with `"wakeAt": 1893456000000` and choose a future Unix timestamp in whole milliseconds. The sample instant is 1 January 2030 at 00:00 UTC. Use both properties to set a release deadline. Omit both for immediate generation. A wait cannot be combined with `afterTaskId`.
 
+A timed text prompt can [authorize one overflow recovery](summaries.md#approve-one-recovery-before-sending) before submission. Only `wakeAt` without `waitForRelease` qualifies. The host rechecks that the first activation occurred at or after the scheduled instant. The resumed request keeps its task and attempt, with no new timer. An edit between admission and rejection prevents recovery.
+
 To release your hold, copy the current room revision and the task ID from the queue. Save `release.json` with a new request UUID.
 
 ```json

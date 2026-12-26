@@ -5,9 +5,9 @@ import hashish.internal.contracts
 import hashish.internal.model { digest, field, str_field, valid_digest }
 import json2
 
-fn immediate_text(turn map[string]json2.Any) bool {
+fn overflow_text(turn map[string]json2.Any) bool {
 	return turn.keys().all(it !in ['attachments', 'includeTools', 'allowToolCalls', 'afterTaskId',
-		'wakeAt', 'waitForRelease', 'maxPolls', 'autoCompact', 'queuedRevision'])
+		'waitForRelease', 'maxPolls', 'autoCompact', 'queuedRevision'])
 }
 
 fn overflow_consent(value json2.Any) !string {
@@ -51,8 +51,8 @@ fn original_selection(root string, product string, id string, revision int, pin 
 pub fn generate_with_overflow(root string, product string, actor string, turn map[string]json2.Any,
 	hooks AutoSummary) !json2.Any {
 	validate_actor(actor)!
-	if !immediate_text(turn) || str_field(turn, 'policyDigest') != hooks.pin {
-		return error('Expected a reviewed immediate text generation')
+	if !overflow_text(turn) || str_field(turn, 'policyDigest') != hooks.pin {
+		return error('Expected a reviewed direct text generation')
 	}
 	pin := overflow_consent(field(turn, 'onOverflow'))!
 	id := str_field(turn, 'id')
@@ -87,7 +87,7 @@ pub fn recover_approved(root string, product string, actor string, id string, ta
 	for key in ['previousThrough', 'previousSummary', 'through', 'entries'] {
 		if digest(field(plan, key)) != digest(field(original, key)) { matches = false }
 	}
-	if !contracts.overflow_preapproved(hooks.allowed, valid_digest(pin), immediate_text(task),
+	if !contracts.overflow_preapproved(hooks.allowed, valid_digest(pin), overflow_text(task),
 		str_field(task, 'status') == 'failed' && str_field(task, 'reason') == 'context_overflow',
 		field(task, 'overflowReview') == json2.Any(true), 'resumeRequestId' in task, matches) {
 		return error('Overflow selection changed')

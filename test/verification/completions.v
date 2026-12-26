@@ -37,15 +37,31 @@ pub fn replay_receipts(older int, newer int, current int, reset int, head int) b
 
 // Apply the same gates to two consecutive provider rejections. Only an
 // approved, completed and placed summary can reach the second request.
-pub fn one_overflow(allowed bool, consent bool, immediate bool, advances bool, same_plan bool,
+pub fn one_overflow(allowed bool, consent bool, eligible bool, advances bool, same_plan bool,
 	completed bool, placed bool) (resume bool, repeat bool)
 	ensures
-		resume == (allowed && consent && immediate && advances && same_plan && completed && placed)
+		resume == (allowed && consent && eligible && advances && same_plan && completed && placed)
 		!repeat
 {
 	first := overflow_recovery(true, false, allowed, advances, true)
-	approved := overflow_preapproved(allowed, consent, immediate, true, first == 1, false, same_plan)
+	approved := overflow_preapproved(allowed, consent, eligible, true, first == 1, false, same_plan)
 	if !approved || !overflow_resume(completed, placed) { return false, false }
 	second := overflow_recovery(true, true, allowed, advances, true)
-	return true, overflow_preapproved(allowed, consent, immediate, true, second == 1, true, same_plan)
+	return true, overflow_preapproved(allowed, consent, eligible, true, second == 1, true, same_plan)
+}
+
+// A clock change after activation cannot manufacture the first claim.
+// A held generation has a release deadline, never a timer-only route.
+pub fn timed_overflow(owner bool, held bool, released bool, start i64, now i64, consent bool,
+	same_plan bool, resumed bool) bool
+	requires
+		start >= 1 && start <= 8640000000000000
+		now >= 0 && now <= 8640000000000000
+	ensures
+		result == (owner && !held && !released && now >= start && consent && same_plan && !resumed)
+		!result || (now >= start && !held && !resumed)
+{
+	if generation_wake(owner, held, released, now >= start) != 1 { return false }
+	if !overflow_timer(held, 'time', start, now) { return false }
+	return overflow_preapproved(true, consent, true, true, true, resumed, same_plan)
 }

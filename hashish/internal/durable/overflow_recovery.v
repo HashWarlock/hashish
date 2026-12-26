@@ -24,6 +24,20 @@ fn overflow_chain(root string, product string, id string, failed int, task map[s
 	if str_field(before, 'action') == 'compact' && str_field(before, 'requestId') == auto_child_id(task_id) {
 		return false
 	}
+	// In both routes the first two events admit and start the prompt.
+	// For a timer, publication belongs to the first claim, not admission.
+	first := committed_entry(history.docs, input + 1) or { return false }
+	scheduled := str_field(first, 'action') == 'hold'
+	if str_field(first, 'requestId') != task_id || 'wake' in first {
+		return false
+	}
+	if scheduled {
+		start := start_ms(field(first, 'wakeAt')) or { return false }
+		activation := committed_entry(history.docs, input + 2) or { return false }
+		at := start_ms(field(activation, 'activatedAt')) or { return false }
+		if 'message' in first || !contracts.overflow_timer('waitForRelease' in first,
+			str_field(activation, 'wake'), start, at) { return false }
+	} else if 'wakeAt' in first || 'waitForRelease' in first { return false }
 	for r in input + 1 .. failed {
 		row := committed_entry(history.docs, r) or { return false }
 		if str_field(row, 'taskId') != task_id || field(row, 'actor') != field(task, 'actor')
@@ -31,11 +45,10 @@ fn overflow_chain(root string, product string, id string, failed int, task map[s
 			return false
 		}
 		action := str_field(row, 'action')
-		if r == input + 1 {
-			if action != 'generate' || str_field(row, 'requestId') != task_id
-				|| field(row, 'message') != field(task, 'prompt') || 'wake' in row {
-				return false
-			}
+		if scheduled && r == input + 1 { continue }
+		if 'wake' in row && (!scheduled || r != input + 2) { return false }
+		if r == input + 1 || (scheduled && r == input + 2) {
+			if action != 'generate' || field(row, 'message') != field(task, 'prompt') { return false }
 		} else if (r - input) % 2 == 0 {
 			if action != 'claim' { return false }
 		} else if action != 'fail' || str_field(row, 'status') != 'pending' {
