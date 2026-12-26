@@ -13,7 +13,19 @@ A retry with a wake time and a [deferred model reply](deferred.md) both report `
 
 The [phase writer](../../hashish/internal/telemetry/phases.v) validates each histogram sample before writing a fixed audit action. Audit and room commits use separate databases. A crash between them can leave a committed result without a measurement. A missing sample does not justify rerunning a model. Counts cover recorded attempts only. They exclude queue wait and have no historical backfill.
 
-The two stream timings share an inference start. **First worker text** ends at the first valid text delta on the worker pipe. **First saved preview** includes buffering, permission checks and persistence. A fast streaming reply may have only the former. An ordinary response without deltas has neither. These timings include local worker startup. The host cannot observe when a provider produced its first token.
+### Provider streams
+
+Open **Metrics** to compare your attempts by approved provider and outcome. The table shows median durations in milliseconds. A dash indicates no sample. A zero is a measured duration under one millisecond. In `hashish vroom stats`, each row of `streams` includes `attempts`, `withText` and `deltas`. Each available clock has its own `count`, `totalMs`, `p50Ms`, `p95Ms` and `p99Ms`.
+
+| Clock | Starts | Ends |
+|---|---|---|
+| Provider text (`firstText`) | The streaming worker prepares to dispatch the HTTP request | The adapter validates its first nonempty public text delta |
+| Worker text (`firstDelta`) | The host invokes the worker | The host accepts the first text frame |
+| Saved preview (`firstPreview`) | The host invokes the worker | A preview passes permission checks and commits to local storage |
+
+The provider measurement includes network time. It approximates time to first visible token. Only the server knows when it generated an individual token. One delta can contain several tokens. Roles, heartbeats, empty strings and private reasoning contribute no text samples. Older workers can omit the [optional timer](../../sdk/extension/README.md#streaming-text). Fast replies can finish before the preview timer fires. A nonstreaming reply records zero deltas.
+
+A completed reply, transport interruption, other failure or observed cancellation records `completed`, `interrupted`, `failed` or `aborted`. A retry gets its own observation. A pending poll, private summary, catalog tool round or rejected launch supplies no terminal sample. The [host](../../hashish/internal/engine/room_phase.v) waits for a matching settlement before recording. Crashes can leave gaps. Each observation in the product’s private audit database contains the principal, provider, outcome, delta count and three durations. It excludes text, model IDs, room IDs and diagnostics. These observations stay separate from exported phase batches.
 
 ### Read a closed window
 

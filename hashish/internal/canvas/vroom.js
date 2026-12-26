@@ -3856,7 +3856,7 @@ class Vrooms {
   }
 
   metrics() {
-    return this.report('vroom.stats',{},'Vroom metrics',({storage,operations,phases,usage,usageByModel,failedUsage,reportedUsage}) => {
+    return this.report('vroom.stats',{},'Vroom metrics',({storage,operations,phases,streams,usage,usageByModel,failedUsage,reportedUsage}) => {
       const counter = (label,value) => node('div','',node('dt','',label),node('dd','',value));
       const view = node('div','stack',node('h3','',product.name + ' · Product storage'),
         muted(storage.objects + ' objects · ' + storage.commits + ' commits · ' + storage.versions + ' versions'),
@@ -3896,6 +3896,15 @@ class Vrooms {
             counter('Input tokens',reportedUsage.inputTokens),counter('Output tokens',reportedUsage.outputTokens)));
       }
       const percentiles = row => [row.p50Ms,row.p95Ms,row.p99Ms];
+      if (streams?.length) {
+        view.append(node('h3','','Your provider streams'),
+          muted('Deltas are pieces of public text. One piece can contain several tokens.'),
+          muted('Median times in milliseconds. A dash means no measurement.'));
+        table('room-streams','Your provider streams',
+          ['Provider','Outcome','Attempts','With text','Deltas','Provider text','Worker text','Saved preview'],
+          streams.map(row => [row.provider,row.outcome,row.attempts,row.withText,row.deltas,
+            row.firstText?.p50Ms ?? '—',row.firstDelta?.p50Ms ?? '—',row.firstPreview?.p50Ms ?? '—']));
+      }
       if (phases) {
         view.append(node('h3','','Your task phases'));
         if (!phases.length) view.append(muted('No task phases recorded yet.'));

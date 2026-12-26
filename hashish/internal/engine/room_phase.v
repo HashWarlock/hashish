@@ -11,6 +11,7 @@ import time
 struct RoomPhase {
 	trace       telemetry.RunTrace
 	agent       string
+	provider    string
 	phase       telemetry.TaskPhase
 	timer       time.StopWatch
 	stream      &telemetry.StreamTimings = &telemetry.StreamTimings{}
@@ -31,6 +32,7 @@ fn (h Harness) room_phase(host Host, phase telemetry.TaskPhase, id string, task_
 	return RoomPhase{
 		trace:       host.trace
 		agent:       host.actor
+		provider:    str_field(task, 'provider')
 		phase:       phase
 		timer:       time.new_stopwatch()
 		root:        h.root
@@ -48,7 +50,10 @@ fn (h Harness) room_phase(host Host, phase telemetry.TaskPhase, id string, task_
 fn (p RoomPhase) record(checkpoint json2.Any) ! {
 	task := checkpoint.as_map()
 	p.trace.record_phase(p.agent, p.phase, str_field(task, 'status'), 'retry' in task || 'deferred' in task, p.timer)!
-	if p.phase == .request { p.stream.record(p.trace, p.agent)! }
+	if p.phase == .request {
+		p.stream.record(p.trace, p.agent)!
+		p.stream.record_stream(p.trace, p.provider, str_field(task, 'status'))!
+	}
 }
 
 // A cancellation revokes the lease. Only attribute an abort to this

@@ -65,19 +65,19 @@ fn (h Harness) invoke_extension(host Host, operation string, worker Manifest, ar
 fn invoke_model_or_worker(host Host, worker Manifest, input map[string]json2.Any) !json2.Any {
 	if host.model_poll {
 		if !host.model_turn { return error('Generation lease required') }
-		return worker.poll_model(str_field(input, 'requestId'), str_field(input, 'modelId'), host.preview, host.first_delta)!
+		return worker.poll_model(str_field(input, 'requestId'), str_field(input, 'modelId'), host.preview, host.first_delta, host.stream_observer)!
 	}
-	return execute_worker(worker, input, host.model_turn, host.preview, host.first_delta)!
+	return execute_worker(worker, input, host.model_turn, host.preview, host.first_delta, host.stream_observer)!
 }
 
-fn execute_worker(worker Manifest, input map[string]json2.Any, inference bool, publish extensions.PublishPreview, first_delta extensions.ObserveDelta) !json2.Any {
+fn execute_worker(worker Manifest, input map[string]json2.Any, inference bool, publish extensions.PublishPreview, first_delta extensions.ObserveDelta, observer extensions.StreamObserver) !json2.Any {
 	// Screen the whole packet before the transport can stage a temporary
 	// request. Direct calls to an approved model are subject to the same check.
 	model_worker := worker.model_interface()
 	if model_worker && !outcome_matches('noCredentials', json2.Any(json2.null), input) {
 		return error('Model request contains a potential credential')
 	}
-	if inference { return worker.generate(input, publish, first_delta)! }
+	if inference { return worker.generate(input, publish, first_delta, observer)! }
 	reply := worker.invoke(input)!
 	if model_worker && !outcome_matches('noCredentials', json2.Any(json2.null), reply) {
 		return error('Model output contains a potential credential')

@@ -308,7 +308,22 @@ fn (h Harness) generation_attempt(host Host, id string, task_id string, info map
 		}
 		if model_id != '' { input['modelId'] = model_id }
 		if choice.run_thinking != '' { input['thinkingLevel'] = choice.run_thinking }
-		worker_host := Host{ ...host, model_turn: true, model_poll: polling, preview: publish, first_delta: first_delta }
+		// Catalog turns can run several nonstreaming calls on one lease.
+		observer := if 'allowToolCalls' in task {
+			extensions.StreamObserver{}
+		} else {
+			extensions.StreamObserver{
+				finish: fn [mut timings] (count int, ms i64) { timings.observe(count, ms) }
+			}
+		}
+		worker_host := Host{
+			...host
+			model_turn: true
+			model_poll: polling
+			preview: publish
+			first_delta: first_delta
+			stream_observer: observer
+		}
 		reply := h.generation_reply(worker_host, id, task, input, mut phase) or {
 			// A rejected prefix is terminal, even if a subsequent check
 			// would pass. A transport failure may still be retried.
@@ -323,6 +338,7 @@ fn (h Harness) generation_attempt(host Host, id string, task_id string, info map
 				return error('Generation response withheld')
 			}
 			if err is ModelDeferred {
+				timings.wait_for_poll()
 				delay := err.poll_after_ms
 				saved := durable.defer_generation(h.root, product, actor, id, task_id, lease, delay, hooks) or {
 					span.finish('failure')!
@@ -335,6 +351,7 @@ fn (h Harness) generation_attempt(host Host, id string, task_id string, info map
 			}
 			span.finish('failure')!
 			if err is ModelFailure {
+				if err.interrupted { timings.interrupt() }
 				phase.model_failed(err, hooks)!
 				if err.context_overflow && 'onOverflow' in task && 'resumeRequestId' !in task {
 					return ApprovedRejection{}

@@ -150,7 +150,7 @@ fn has_read_fields(packet map[string]json2.Any) bool {
 
 // A longer deadline is reserved for model inference after broker admission.
 // Direct tool calls always retain the normal five-second bound.
-pub fn (worker Manifest) generate(input map[string]json2.Any, publish PublishPreview, first_delta ObserveDelta) !json2.Any {
+pub fn (worker Manifest) generate(input map[string]json2.Any, publish PublishPreview, first_delta ObserveDelta, observer StreamObserver) !json2.Any {
 	if !worker.model_interface() { return error('Invalid model worker') }
 	if worker.max_polls != 0 && (!worker.can_poll() || !valid_uuid(str_field(input, 'requestId'))) {
 		return error('Invalid deferred model request')
@@ -159,7 +159,7 @@ pub fn (worker Manifest) generate(input map[string]json2.Any, publish PublishPre
 	if has_read_fields(packet) {
 		worker.read_state(packet)!
 	}
-	return worker.execute(input, .generate, worker.input_model(input)!, publish, first_delta)!
+	return worker.execute(input, .generate, worker.input_model(input)!, publish, first_delta, observer)!
 }
 
 // Reuse the private host-generated request ID. Never resend the prompt or
@@ -170,11 +170,11 @@ pub fn (worker Manifest) poll(request_id string, publish PublishPreview, first_d
 
 // The expected model stays with the host. Only the private request ID
 // travels to the worker when resuming an already submitted request.
-pub fn (worker Manifest) poll_model(request_id string, model_id string, publish PublishPreview, first_delta ObserveDelta) !json2.Any {
+pub fn (worker Manifest) poll_model(request_id string, model_id string, publish PublishPreview, first_delta ObserveDelta, observer StreamObserver) !json2.Any {
 	if !worker.can_poll() || !valid_uuid(request_id) || !worker.allows_model(model_id) {
 		return error('Invalid deferred model poll')
 	}
-	return worker.execute({'requestId': json2.Any(request_id)}, .poll, model_id, publish, first_delta)!
+	return worker.execute({'requestId': json2.Any(request_id)}, .poll, model_id, publish, first_delta, observer)!
 }
 
 // Cancellation is separately reviewed. Use the five-second exchange with
@@ -212,7 +212,7 @@ enum WorkerMode {
 	poll
 }
 
-fn (worker Manifest) execute(input map[string]json2.Any, mode WorkerMode, model_id string, publish PublishPreview, first_delta ObserveDelta) !json2.Any {
+fn (worker Manifest) execute(input map[string]json2.Any, mode WorkerMode, model_id string, publish PublishPreview, first_delta ObserveDelta, observer StreamObserver) !json2.Any {
 	mut envelope := {
 		'protocol': json2.Any(1)
 		'kind':     worker.kind
@@ -224,6 +224,9 @@ fn (worker Manifest) execute(input map[string]json2.Any, mode WorkerMode, model_
 		expected_model: model_id
 		publish: publish
 		first_delta: first_delta
+	}
+	defer {
+		if stream.started && mode != .direct { observer.finish(stream.count, stream.provider_ms) }
 	}
 	raw := exchange_bounded(worker.name, worker.digest, encode(envelope), mode != .direct, mut stream)!
 	if mode == .generate && worker.model_interface() && str_field(field(input, 'context').as_map(), 'toolMode') == 'read' {

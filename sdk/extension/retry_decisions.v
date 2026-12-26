@@ -106,3 +106,10 @@ fn worker_usage_valid(input i64, output i64) bool
 {
 	return input >= 0 && input <= 10000000 && output >= 0 && output <= 10000000
 }
+
+fn worker_first_text(ms i64) bool
+	ensures
+		result == (ms >= 0 && ms <= 55000)
+{
+	return ms >= 0 && ms <= 55000
+}

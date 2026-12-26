@@ -314,6 +314,7 @@ fn (h Harness) vroom_request(host Host, tool string, args map[string]json2.Any, 
 			report['storage'] = chord.metrics(h.root, product)!
 			report['operations'] = telemetry.vroom_metrics(h.root, host.user)!
 			report['phases'] = telemetry.phase_metrics(h.root, host.user)!
+			report['streams'] = telemetry.stream_metrics(h.root, host.user)!
 			h.recheck_room_permission(host, 'vroom.stats')!
 			return report
 		}

@@ -243,3 +243,13 @@ fn test_worker_failure_usage_wraps_one_typed_signal_without_changing_retry_polic
 		assert invalid !is ModelFailure
 	}
 }
+
+fn test_progress_frame_preserves_exact_first_text_zero_and_rejects_impossible_durations() ! {
+	for ms in [i64(0), 1, 55000] {
+		frame := progress_frame('ext.model-local', 'local', 'a', ms)!
+		assert frame == '\x1e{"protocol":1,"name":"ext.model-local","model":"local","delta":"a","firstTextMs":' + ms.str() + '}\n'
+	}
+	for ms in [i64(-1), 55001] {
+		if _ := progress_frame('ext.model-local', 'local', 'a', ms) { assert false }
+	}
+}

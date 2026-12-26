@@ -109,6 +109,8 @@ This build requests `stream: true` and `stream_options.include_usage: true`. The
 
 The worker forwards up to 300 nonempty text fragments to the host for provisional display. A later failure can interrupt a preview. A validated usage event followed by clean HTTP completion without `[DONE]` reports an interrupted attempt with counts. Earlier interruptions have no counts. The same text and wire limits apply across the entire stream. Missing usage, missing completion markers, duplicate JSON fields or unsupported deltas fail the request. There is no automatic fallback to a second inference.
 
+The first public text frame includes [adapter timing](../../../sdk/extension/README.md#streaming-text) in milliseconds. Both the fixed model and model selection builds use this measurement in streaming mode. Upgrade Hashish before replacing the worker. See [provider streams](../../../docs/vroom/durable-telemetry.md#provider-streams) for the three clocks and their coverage.
+
 ## Retain length-limited answers
 
 Use `-d local_model_finish` to accept both `stop` and `length` as the final reason in either mode. The worker returns a fifth field named `stopReason`. The default build rejects length stops. See [completion signals](../../../docs/vroom/completions.md) before enabling this option. All hosts and workers sharing the store must support empty assistant turns. Update the approved output schema and executable digest together. For the short-answer indicator, declare `"maxOutputTokens": 256` on the extension to match this worker’s fixed request limit. Omit it if you change to a variable limit.

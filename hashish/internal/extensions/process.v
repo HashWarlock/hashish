@@ -164,6 +164,7 @@ fn exchange_bounded(name string, digest string, request string, inference bool, 
 	timer := time.new_stopwatch()
 	mut child := nativeprocess.launch(path, input) or { return error(worker_error) }
 	defer { child.close() }
+	stream.started = true
 	mut output := strings.new_builder(1024)
 	mut diagnostics := 0
 	mut received := 0

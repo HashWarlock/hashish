@@ -25,6 +25,7 @@ struct Host {
 	model_poll bool
 	preview extensions.PublishPreview = extensions.ignore_preview
 	first_delta extensions.ObserveDelta = extensions.ignore_delta
+	stream_observer extensions.StreamObserver
 	// Set only by MapSession after checking each portfolio member.
 	map_products []string
 	// Set by map_request after interactive feature checks. Repeat those

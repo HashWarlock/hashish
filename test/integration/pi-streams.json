@@ -1,0 +1,30 @@
+{
+  "revision": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "streams": [
+    {
+      "deltas": [
+        "Parcel ",
+        "review ",
+        "ready."
+      ],
+      "end": "done",
+      "stopReason": "stop",
+      "outcome": "completed"
+    },
+    {
+      "deltas": [
+        "Hold",
+        " dispatch."
+      ],
+      "end": "error",
+      "stopReason": "aborted",
+      "outcome": "interrupted"
+    },
+    {
+      "deltas": [],
+      "end": "error",
+      "stopReason": "error",
+      "outcome": "failed"
+    }
+  ]
+}

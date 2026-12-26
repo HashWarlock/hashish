@@ -170,3 +170,50 @@ const content=JSON.stringify({revision,traces},null,2)+'\n';
 if (mode==='--write') writeFileSync(path,content);
 else assert.equal(readFileSync(path,'utf8'),content,'Durable partial oracle changed');
 console.log('Durable partials:',traces.length,'traces and',traces.flatMap(t=>t.previews).length,'previews',mode);
+
+// Feed the pinned event queue directly. Count only visible text emitted
+// before termination. The local fixture uses a clean early EOF to represent
+// transport loss, which Pi describes with an error event and a partial.
+const types=blob('ai/src/types.ts');
+for (const name of ['text_delta','done','error']) assert.ok(types.includes('type: "'+name+'"'));
+const js=stripTypeScriptTypes(blob('ai/src/utils/event-stream.ts'));
+assert.doesNotMatch(js,/\bimport\s*[(.'"]|^\s*import\s/m);
+const {createAssistantMessageEventStream}=await import('data:text/javascript;base64,'+Buffer.from(js).toString('base64'));
+async function exchange(parts,stopReason) {
+  const stream=createAssistantMessageEventStream();
+  const partial=assistant('','stop');
+  if (parts.length) {
+    partial.content.push({type:'text',text:''});
+    stream.push({type:'start',partial});
+    stream.push({type:'text_start',contentIndex:0,partial});
+    for (const delta of parts) {
+      partial.content[0].text+=delta;
+      stream.push({type:'text_delta',contentIndex:0,delta,partial});
+    }
+    stream.push({type:'text_end',contentIndex:0,content:textOf(partial),partial});
+  }
+  const message=assistant(parts.join(''),stopReason);
+  if (stopReason==='stop') stream.push({type:'done',reason:stopReason,message});
+  else stream.push({type:'error',reason:stopReason,error:message});
+  stream.push({type:'text_delta',contentIndex:0,delta:'ignored after terminal',partial});
+  const deltas=[];
+  let end;
+  for await (const event of stream) {
+    if (event.type==='text_delta' && event.delta) deltas.push(event.delta);
+    if (event.type==='done' || event.type==='error') end=event.type;
+  }
+  assert.deepEqual(deltas,parts.filter(Boolean));
+  assert.equal(await stream.result(),message);
+  const outcome=end==='done' ? 'completed' : message.stopReason==='aborted' ? 'interrupted' : 'failed';
+  return {deltas,end,stopReason,outcome};
+}
+const streams=[
+  await exchange(['Parcel ','review ','ready.'],'stop'),
+  await exchange(['Hold',' dispatch.'],'aborted'),
+  await exchange([],'error'),
+];
+const file=new URL('../test/integration/pi-streams.json',import.meta.url);
+const payload=JSON.stringify({revision,streams},null,2)+'\n';
+if (mode==='--write') writeFileSync(file,payload);
+else assert.equal(readFileSync(file,'utf8'),payload,'Assistant stream oracle changed');
+console.log('Assistant event streams:',streams.length,'terminal traces',mode);

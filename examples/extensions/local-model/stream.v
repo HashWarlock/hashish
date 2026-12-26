@@ -8,8 +8,11 @@ import time
 
 type Preview = fn (string, string, string) !
 
+type FirstText = fn (string, string, string, i64) !
+
 struct CompletionStream {
 	forward Preview @[required]
+	first_text ?FirstText
 	selected string = model
 	separate_reasoning bool
 	clock   time.StopWatch = time.new_stopwatch()
@@ -203,7 +206,14 @@ fn (mut s CompletionStream) event(raw string) ! {
 		s.result = measured_answer(s.selected, s.content, s.reason, data['usage']!.as_map())!
 		s.metered = true
 	}
-	if fragment != '' { s.forward(provider, s.selected, fragment)! }
+	if fragment == '' { return }
+	if s.deltas == 1 {
+		if first := s.first_text {
+			first(provider, s.selected, fragment, s.clock.elapsed().milliseconds())!
+			return
+		}
+	}
+	s.forward(provider, s.selected, fragment)!
 }
 
 // Precisely one error object. Model output, usage, arbitrary metadata or
@@ -261,6 +271,7 @@ fn stream_chat(input Prompt, selected string, forward Preview, options RequestOp
 	mut stream := &CompletionStream{
 		response: ProviderHead{selected: selected}
 		forward: forward
+		first_text: extension.timed_preview
 		selected: selected
 		separate_reasoning: options.thinking_level != none
 	}

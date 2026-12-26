@@ -393,3 +393,31 @@ fn test_failed_usage_requires_exact_counters_and_matching_model() ! {
 	}
 	expect_invalid_model_response(worker, frame.replace('"usage":', '"us\\u0061ge":{},"usage":'))
 }
+
+fn test_first_text_time_is_bounded_exact_and_allowed_only_once() ! {
+	name := 'ext.model-local'
+	prefix := '\x1e{"protocol":1,"name":"ext.model-local","model":"m","delta":"a"'
+	plain := prefix + '}\n'
+	timed := prefix + ',"firstTextMs":'
+	for bad in ['-1', '55001', 'false', '"5"', '5.0', '5e0', 'null', '1,"firstTextMs":1',
+		'0,"first\\u0054extMs":0', '0,"extra":true'] {
+		mut stream := ModelStream{name: name}
+		if _ := stream.consume(timed + bad + '}\n', 60 * time.second) { assert false, bad }
+		assert stream.count == 0 && stream.provider_ms == -1
+	}
+	for n in [0, 5, 55000] {
+		delta := timed + n.str() + '}\n'
+		mut stream := ModelStream{name: name}
+		if n > 0 {
+			if _ := stream.consume(delta, (n - 1) * time.millisecond) { assert false }
+		}
+		stream.consume(delta + plain, n * time.millisecond)!
+		assert stream.count == 2 && stream.provider_ms == n
+		if _ := stream.consume(delta, time.minute) { assert false }
+		assert stream.count == 2 && stream.provider_ms == n
+		mut legacy := ModelStream{name: name}
+		legacy.consume(plain, 0)!
+		if _ := legacy.consume(delta, time.minute) { assert false }
+		assert legacy.provider_ms == -1 && legacy.count == 1
+	}
+}

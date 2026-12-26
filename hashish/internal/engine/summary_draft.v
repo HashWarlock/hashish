@@ -75,6 +75,7 @@ fn (h Harness) summary_invocation(host Host, choice TurnChoice) fn (map[string]j
 			model_poll:  false
 			preview:     extensions.ignore_preview
 			first_delta: extensions.ignore_delta
+			stream_observer: extensions.StreamObserver{}
 		}
 		reply := h.invoke(worker_host, choice.provider, input) or {
 			span.finish('failure')!

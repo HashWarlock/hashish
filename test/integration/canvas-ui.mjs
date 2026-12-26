@@ -825,6 +825,13 @@ test('create, use, archive, reopen and restore a product Vroom', async t => {
 test('mobile Vroom metrics separate task phases, first worker text and first saved preview', async t => {
   const {page,btn,calls,stats} = await openVroom(t,true);
   await page.setViewportSize({width:320,height:810});
+  stats.streams = [
+    {provider:'local_reply',outcome:'completed',attempts:4,withText:3,deltas:7,
+      firstText:{p50Ms:0},firstDelta:{p50Ms:18},firstPreview:{p50Ms:130}},
+    {provider:'review_choice',outcome:'interrupted',attempts:1,withText:1,deltas:2,
+      firstText:{p50Ms:19},firstDelta:{p50Ms:20}},
+    {provider:'review_choice',outcome:'failed',attempts:2,withText:0,deltas:0},
+  ];
   stats.phases = ['done','sleeping','faulted','aborted','next=request','next=check'].map((outcome,i) => ({
     task:i === 5 ? 'vroom.context' : 'pi.generation',phase:i === 5 ? 'check' : 'request',outcome,
     count:10+i,p50Ms:i,p95Ms:100+i,p99Ms:500+i,
@@ -834,6 +841,13 @@ test('mobile Vroom metrics separate task phases, first worker text and first sav
     {action:'vroom.first_preview',completed:4,failure:0,denied:0,p50Ms:30,p95Ms:82,p99Ms:93});
   await btn('Metrics').tap();
   const dialog = page.locator('dialog');
+  const streams = dialog.getByRole('table',{name:'Your provider streams'});
+  await streams.waitFor();
+  assert.deepEqual(await streams.locator('tbody tr').evaluateAll(rows=>rows.map(r=>[...r.cells].map(c=>c.textContent))),[
+    ['local_reply','completed','4','3','7','0','18','130'],
+    ['review_choice','interrupted','1','1','2','19','20','—'],
+    ['review_choice','failed','2','0','0','—','—','—'],
+  ]);
   const table = dialog.getByRole('table',{name:'Your task phases'});
   await table.waitFor();
   assert.deepEqual(calls.filter(c => c.tool === 'vroom.stats'),[{tool:'vroom.stats',product:'dispatch',args:{}}]);
@@ -861,6 +875,7 @@ test('Vroom metrics handle older hosts, empty phases and streams without saved p
   await btn('Metrics').click();
   await page.locator('.room-operations').waitFor();
   assert.equal(await page.getByText('Your task phases',{exact:true}).count(),0);
+  assert.equal(await page.locator('.room-streams').count(),0);
   await btn('Close dialog').click();
   stats.phases = [];
   stats.operations.push({action:'vroom.first_delta',completed:1,failure:0,denied:0,p50Ms:0,p95Ms:0,p99Ms:0});

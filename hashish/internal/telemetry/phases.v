@@ -58,6 +58,11 @@ pub struct StreamTimings {
 mut:
 	first_delta_ms   i64 = -1
 	first_preview_ms i64 = -1
+	provider_ms      i64 = -1
+	deltas           int
+	observed         bool
+	waiting          bool
+	interrupted      bool
 }
 
 pub fn (mut s StreamTimings) delta(timer time.StopWatch) {

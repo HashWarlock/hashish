@@ -136,6 +136,12 @@ export async function modelFixture(home, policy, first, streaming = false) {
     const interruptedDraft = streaming && prompt.startsWith(draftTranscript) &&
       prompt.endsWith('Additional focus: ' + draftCutoff);
     const failure = automatic || prompt===overflowPrompt ? scripted?.failure : interruptedDraft ? undefined : providerError(prompt,attempt);
+    const probe = scripted?.stream;
+    if (probe?.stopReason === 'error') {
+      res.writeHead(403,{'content-type':'application/json'});
+      res.end(JSON.stringify({error:'provider-private-detail'}));
+      return;
+    }
     if (streaming && !failure) {
       const hold = afterPrefix;
       afterPrefix = undefined;
@@ -143,6 +149,16 @@ export async function modelFixture(home, policy, first, streaming = false) {
       const part = (delta,finish_reason = null) => event({choices:[{index:0,delta,finish_reason}]});
       const cut = content === answer ? content.indexOf(' ', 10) : content.length - 1;
       res.writeHead(200, {'content-type':'text/event-stream'});
+      if (probe) {
+        // A valid role and a private reasoning delta precede public text.
+        // Hold EOF long enough for the 100 ms preview timer to fire.
+        res.write(part({role:'assistant',...privateChannel}));
+        await delay(180);
+        for (const fragment of probe.deltas) res.write(part({content:fragment}));
+        await delay(550);
+        res.end(probe.end === 'done' ? part({},reason) + event({choices:[],usage}) + 'data: [DONE]\n\n' : '');
+        return;
+      }
       if (selected) res.write(part({role:'assistant',...privateChannel}));
       res.write(part({role:'assistant',content:content.slice(0,cut)}));
       // The browser/CLI must see a durable prefix before the provider
@@ -604,6 +620,7 @@ export async function exerciseGeneration(cli, root, command, first, peer, mapper
   await exerciseFileAttachments(root,command,first,mapper,curator,fixture);
   await exerciseToolSearch(root,command,first,mapper,curator,fixture);
   await exerciseSummaryRetry(root,command,first,mapper,curator,fixture,file,policy,user);
+  if (fixture.streaming) await exerciseStreams(command,first,mapper,curator,fixture);
   const audit = readFileSync(join(root,'.hashstack/audit.sqlite'),'latin1');
   for (const marker of [draftSource,draftFocus,draftQuota,draftCutoff,draftReply.slice(0,-1)]) {
     assert.ok(!audit.includes(marker));
@@ -2128,4 +2145,60 @@ async function exerciseFileAttachments(root,command,first,mapper,curator,fixture
   assert.equal(fixture.calls.length,start+3);
   fixture.check();
   console.log('Signed-in file attachments, frozen context and scoped preview passed');
+}
+
+// Compare the provider queue at the source pin with each streaming worker.
+// Query a fresh CLI process and a different principal after settlement.
+async function exerciseStreams(command,first,mapper,curator,fixture) {
+  const oracle = JSON.parse(readFileSync('test/integration/pi-streams.json','utf8'));
+  assert.equal(oracle.revision,JSON.parse(readFileSync('docs/vroom/upstream.json','utf8')).revision);
+  assert.deepEqual(oracle.streams.map(s=>s.outcome),['completed','interrupted','failed']);
+  const report = async viewer => (await viewer.post('vroom.stats',{})).streams;
+  const peer = await report(curator);
+  const before = await report(mapper);
+  const samples = [];
+  for (const provider of ['local_reply','review_choice']) {
+    const options = provider==='local_reply' ? {prompt:'Inspect the parcel review.'} :
+      {prompt:selectedQuestion,modelId:choiceIds[1],thinkingLevel:'medium',runThinkingLevel:'high'};
+    for (const stream of oracle.streams) {
+      const {id} = await command(first,'vroom','create','Delivery stream check');
+      const {taskId} = await mapper.post('vroom.generate',{id,revision:1,requestId:randomUUID(),provider,...options});
+      fixture.next(()=>({stream}));
+      const accepted = stream.end==='done';
+      await mapper.post('vroom.run',{id,taskId},accepted ? 200 : 403);
+      const room = await mapper.post('vroom.read',{id});
+      if (accepted) {
+        assert.equal(room.tasks[0].status,'completed');
+        await mapper.post('vroom.run',{id,taskId});
+      } else if (stream.outcome==='interrupted') {
+        assert.equal(room.tasks[0].status,'pending');
+        await mapper.post('vroom.write',{id,action:'abort',taskId,revision:room.revision,requestId:randomUUID()});
+      } else assert.equal(room.tasks[0].status,'failed');
+      assert.equal(fixture.calls.filter(c=>c.key===taskId).length,1);
+      const find = rows=>rows.find(r=>r.provider===provider && r.outcome===stream.outcome);
+      const previous = find(before);
+      const row = find(await report(mapper));
+      const diff = name=>row[name]-(previous?.[name] ?? 0);
+      const deltas = stream.deltas.length;
+      assert.equal(diff('attempts'),1);
+      assert.equal(diff('deltas'),deltas);
+      assert.equal(diff('withText'),Number(deltas>0));
+      const sample = {provider,outcome:stream.outcome,deltas};
+      for (const key of ['firstText','firstDelta','firstPreview']) {
+        assert.equal((row[key]?.count ?? 0)-(previous?.[key]?.count ?? 0),Number(deltas>0));
+        if (deltas) sample[key]=row[key].totalMs-(previous?.[key]?.totalMs ?? 0);
+      }
+      if (deltas) {
+        assert.ok(sample.firstText >= 160 && sample.firstText <= sample.firstDelta, JSON.stringify(sample));
+        assert.ok(sample.firstDelta + 90 <= sample.firstPreview, JSON.stringify(sample));
+      }
+      samples.push(sample);
+    }
+  }
+  fixture.check();
+  const after = await report(mapper);
+  assert.deepEqual((await command(first,'vroom','stats')).streams,after);
+  assert.deepEqual(await report(curator),peer);
+  assert.doesNotMatch(JSON.stringify(after),/Parcel|dispatch|private-fixture-marker|qwen3|provider-private-detail/i);
+  console.log('Vroom provider streams '+JSON.stringify(samples));
 }

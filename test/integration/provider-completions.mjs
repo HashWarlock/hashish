@@ -150,7 +150,12 @@ async function run(worker,stream,label,{body,reply,deltas},history=false) {
   assert.equal(frames.length,deltas.length,label);
   for (const [i,frame] of frames.entries()) {
     assert.equal(frame[0],'\x1e',label);
-    assert.deepEqual(JSON.parse(frame.slice(1)),{protocol:1,name,model,delta:deltas[i]},label);
+    const value = JSON.parse(frame.slice(1));
+    if (i === 0) {
+      assert.ok(Number.isInteger(value.firstTextMs) && value.firstTextMs >= 0 && value.firstTextMs <= 55000,label);
+      delete value.firstTextMs;
+    }
+    assert.deepEqual(value,{protocol:1,name,model,delta:deltas[i]},label);
   }
   assert.deepEqual(JSON.parse(final),{protocol:1,name,output:reply},label);
   return elapsed;

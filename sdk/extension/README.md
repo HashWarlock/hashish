@@ -15,6 +15,12 @@ Hashish supplies the product ID to a connector and the scoped metrics snapshot t
 
 The [local model example](../../examples/extensions/local-model/main.v) shows how to build a worker that reports a final `stopReason`. Review the [manifest and output contract](../../docs/vroom/completions.md) before enabling that field. A worker must never set the host's overflow advisory.
 
+## Streaming text
+
+Use `extension.preview(name, model, delta)!` for each nonempty public text increment. With an updated host, the first call can instead use `extension.timed_preview(name, model, delta, elapsed_ms)!`. Start a monotonic clock just before making the request. Stop at the first validated public text. Exclude role, reasoning and empty events.
+
+The optional first-frame member `firstTextMs` accepts an integer from 0 through 55,000 within the host’s measured elapsed time. A repeated member, a later timestamp or an invalid duration rejects the stream. Legacy four-field frames remain valid. Upgrade the host before deploying a timed worker and review its new digest.
+
 ## Deferring a model answer
 
 An approved `ext.model-*` tool can use `extension.serve_deferred[Prompt, Answer](name, start, poll)`. The [deferred example](../../examples/extensions/deferred-model/README.md) runs without a provider. Use `extension.respond_deferred[Prompt, Answer](body, name, start, poll)` to test one frame in memory.
