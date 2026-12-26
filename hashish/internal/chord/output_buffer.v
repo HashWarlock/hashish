@@ -150,10 +150,8 @@ fn (mut b OutputBuffer) push(decoded string, decoder OutputDecoder, string_chunk
 	// Validate the whole push before changing the decoder or any counters.
 	mut omitted := i64(0)
 	if skip := skipped {
-		if b.limits.retain != .tail { return error('Skipped output requires tail retention') }
-		if skip.bytes < 0 || skip.newlines < 0 || skip.newlines > skip.bytes
-			|| (skip.ends_with_newline && skip.newlines == 0)
-			|| (!skip.ends_with_newline && skip.bytes > 0 && skip.newlines == skip.bytes) {
+		if !contracts.output_skip_valid(b.limits.retain == .tail, skip.bytes, skip.newlines, skip.ends_with_newline) {
+			if b.limits.retain != .tail { return error('Skipped output requires tail retention') }
 			return error('Invalid skipped output counts')
 		}
 		omitted = skip.bytes
@@ -281,4 +279,9 @@ pub fn (mut b OutputBuffer) snapshot() !BoundedOutput {
 		dropped_bytes: b.total_bytes - kept.bytes
 		dropped_lines: total_lines - kept_lines
 	}
+}
+
+// Includes discarded and skipped bytes, excluding an incomplete UTF-8 prefix.
+pub fn (b OutputBuffer) observed_bytes() i64 {
+	return b.total_bytes
 }

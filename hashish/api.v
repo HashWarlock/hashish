@@ -86,6 +86,23 @@ pub type VroomJob = durable.JobHost
 
 pub type VroomInvocation = durable.JobInvocation
 
+pub type VroomToolLimits = durable.ToolLimits
+pub type VroomToolStream = durable.ToolStream
+pub type VroomToolFrame = durable.ToolFrame
+pub type VroomOutputSkip = chord.OutputSkip
+
+// Run host-supplied code under the current job ticket. The host is
+// responsible for approving the tool and filtering what it may report.
+pub fn (work VroomInvocation) stream(limits VroomToolLimits, execute fn (VroomToolStream) !,
+	deliver fn (VroomToolFrame) !) !VroomToolFrame {
+	result := work.run_tool(durable.ToolLimits(limits), fn [execute] (out durable.ToolStream) ! {
+		execute(VroomToolStream(out))!
+	}, fn [deliver] (frame durable.ToolFrame) ! {
+		deliver(VroomToolFrame(frame))!
+	})!
+	return VroomToolFrame(result)
+}
+
 pub fn open_vroom_job(root string, object_id string, declaration string) !VroomJob {
 	return VroomJob(durable.open_job(root, object_id, declaration)!)
 }

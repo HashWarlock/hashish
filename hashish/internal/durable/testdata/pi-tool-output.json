@@ -1,0 +1,650 @@
+{
+  "revision": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "results": [
+    {
+      "label": "empty",
+      "tail": false,
+      "max_bytes": 32,
+      "max_lines": 2,
+      "steps": [],
+      "before": [],
+      "commits": [],
+      "final": {
+        "text": "",
+        "bytes": 0,
+        "lines": 0,
+        "warning": ""
+      }
+    },
+    {
+      "label": "unterminated",
+      "tail": true,
+      "max_bytes": 9,
+      "max_lines": 3,
+      "steps": [
+        {
+          "raw": "f09f",
+          "repeat": 1
+        },
+        {
+          "raw": "99",
+          "repeat": 1
+        }
+      ],
+      "before": [
+        {
+          "text": "",
+          "truncated": false
+        },
+        {
+          "text": "",
+          "truncated": false
+        }
+      ],
+      "commits": [],
+      "final": {
+        "text": "�",
+        "bytes": 0,
+        "lines": 0,
+        "warning": ""
+      }
+    },
+    {
+      "label": "split",
+      "tail": false,
+      "max_bytes": 24,
+      "max_lines": 2,
+      "steps": [
+        {
+          "raw": "ef",
+          "repeat": 1
+        },
+        {
+          "raw": "bbbf41f09f",
+          "repeat": 1
+        },
+        {
+          "raw": "9982e282",
+          "repeat": 1
+        }
+      ],
+      "before": [
+        {
+          "text": "",
+          "truncated": false
+        },
+        {
+          "text": "A",
+          "truncated": false
+        },
+        {
+          "text": "A🙂",
+          "truncated": false
+        }
+      ],
+      "commits": [
+        {
+          "text": "A",
+          "bytes": 0,
+          "lines": 0
+        }
+      ],
+      "final": {
+        "text": "A🙂�",
+        "bytes": 0,
+        "lines": 0,
+        "warning": ""
+      }
+    },
+    {
+      "label": "bytes",
+      "tail": true,
+      "max_bytes": 10,
+      "max_lines": 2,
+      "steps": [
+        {
+          "raw": "efbbbf6162",
+          "repeat": 1
+        },
+        {
+          "raw": "c0af7f0a",
+          "repeat": 1
+        },
+        {
+          "text": "é🔥\n",
+          "repeat": 1
+        }
+      ],
+      "before": [
+        {
+          "text": "ab",
+          "truncated": false
+        },
+        {
+          "text": "ab��\n",
+          "truncated": false
+        },
+        {
+          "text": "é🔥\n",
+          "truncated": true
+        }
+      ],
+      "commits": [
+        {
+          "text": "ab",
+          "bytes": 0,
+          "lines": 0
+        }
+      ],
+      "final": {
+        "text": "é🔥\n",
+        "bytes": 10,
+        "lines": 1,
+        "warning": "Output truncated to its end: 1 lines, 10 bytes dropped"
+      }
+    },
+    {
+      "label": "head",
+      "tail": false,
+      "max_bytes": 19,
+      "max_lines": 3,
+      "steps": [
+        {
+          "text": "review\n",
+          "repeat": 1
+        },
+        {
+          "text": "test 🙂\n",
+          "repeat": 262144
+        },
+        {
+          "text": "done\n",
+          "repeat": 1
+        }
+      ],
+      "before": [
+        {
+          "text": "review\n",
+          "truncated": false
+        },
+        {
+          "text": "review\ntest 🙂\n",
+          "truncated": true
+        },
+        {
+          "text": "review\ntest 🙂\n",
+          "truncated": true
+        }
+      ],
+      "commits": [
+        {
+          "text": "review\n",
+          "bytes": 0,
+          "lines": 0
+        }
+      ],
+      "final": {
+        "text": "review\ntest 🙂\n",
+        "bytes": 2621435,
+        "lines": 262144,
+        "warning": "Output truncated to its beginning: 262144 lines, 2621435 bytes dropped"
+      }
+    },
+    {
+      "label": "tail",
+      "tail": true,
+      "max_bytes": 19,
+      "max_lines": 3,
+      "steps": [
+        {
+          "text": "review\n",
+          "repeat": 1
+        },
+        {
+          "text": "test 🙂\n",
+          "repeat": 262144
+        },
+        {
+          "text": "done\n",
+          "repeat": 1
+        }
+      ],
+      "before": [
+        {
+          "text": "review\n",
+          "truncated": false
+        },
+        {
+          "text": "test 🙂\n",
+          "truncated": true
+        },
+        {
+          "text": "test 🙂\ndone\n",
+          "truncated": true
+        }
+      ],
+      "commits": [
+        {
+          "text": "review\n",
+          "bytes": 0,
+          "lines": 0
+        }
+      ],
+      "final": {
+        "text": "test 🙂\ndone\n",
+        "bytes": 2621437,
+        "lines": 262144,
+        "warning": "Output truncated to its end: 262144 lines, 2621437 bytes dropped"
+      }
+    },
+    {
+      "label": "skip",
+      "tail": true,
+      "max_bytes": 10,
+      "max_lines": 2,
+      "steps": [
+        {
+          "text": "old\n",
+          "repeat": 1
+        },
+        {
+          "text": "start\nok\nend\n",
+          "repeat": 1,
+          "skip": {
+            "bytes": 91273,
+            "newlines": 211,
+            "endsWithNewline": true
+          }
+        }
+      ],
+      "before": [
+        {
+          "text": "old\n",
+          "truncated": false
+        },
+        {
+          "text": "ok\nend\n",
+          "truncated": true
+        }
+      ],
+      "commits": [
+        {
+          "text": "old\n",
+          "bytes": 0,
+          "lines": 0
+        }
+      ],
+      "final": {
+        "text": "ok\nend\n",
+        "bytes": 91283,
+        "lines": 213,
+        "warning": "Output truncated to its end: 213 lines, 91283 bytes dropped"
+      }
+    },
+    {
+      "label": "gap",
+      "tail": true,
+      "max_bytes": 12,
+      "max_lines": 2,
+      "steps": [
+        {
+          "raw": "6162f09f",
+          "repeat": 1
+        },
+        {
+          "raw": "6162636465666768696a6b6c6d6e6f70",
+          "repeat": 1,
+          "skip": {
+            "bytes": 4294967299,
+            "newlines": 2,
+            "endsWithNewline": false
+          }
+        },
+        {
+          "text": "!\n",
+          "repeat": 1
+        }
+      ],
+      "before": [
+        {
+          "text": "ab",
+          "truncated": false
+        },
+        {
+          "text": "efghijklmnop",
+          "truncated": true
+        },
+        {
+          "text": "ghijklmnop!\n",
+          "truncated": true
+        }
+      ],
+      "commits": [
+        {
+          "text": "ab",
+          "bytes": 0,
+          "lines": 0
+        }
+      ],
+      "final": {
+        "text": "ghijklmnop!\n",
+        "bytes": 4294967310,
+        "lines": 2,
+        "warning": "Output truncated to its end: 2 lines, 4294967310 bytes dropped"
+      }
+    },
+    {
+      "label": "controls",
+      "tail": false,
+      "max_bytes": 23,
+      "max_lines": 3,
+      "steps": [
+        {
+          "text": "\u001b[31mBilling\u001b[0m\n",
+          "repeat": 1
+        },
+        {
+          "text": "API\n",
+          "repeat": 1
+        },
+        {
+          "raw": "e282",
+          "repeat": 1
+        }
+      ],
+      "before": [
+        {
+          "text": "Billing\n",
+          "truncated": false
+        },
+        {
+          "text": "Billing\nAPI\n",
+          "truncated": false
+        },
+        {
+          "text": "Billing\nAPI\n",
+          "truncated": false
+        }
+      ],
+      "commits": [
+        {
+          "text": "Billing\n",
+          "bytes": 0,
+          "lines": 0
+        }
+      ],
+      "final": {
+        "text": "Billing\nAPI\n",
+        "bytes": 3,
+        "lines": 1,
+        "warning": "Output truncated to its beginning: 1 lines, 3 bytes dropped"
+      }
+    },
+    {
+      "label": "no-window",
+      "tail": true,
+      "max_bytes": 0,
+      "max_lines": 0,
+      "steps": [
+        {
+          "text": "hidden\n",
+          "repeat": 1
+        },
+        {
+          "text": "even more\n",
+          "repeat": 1
+        }
+      ],
+      "before": [
+        {
+          "text": "",
+          "truncated": true
+        },
+        {
+          "text": "",
+          "truncated": true
+        }
+      ],
+      "commits": [
+        {
+          "text": "",
+          "bytes": 7,
+          "lines": 1
+        }
+      ],
+      "final": {
+        "text": "",
+        "bytes": 17,
+        "lines": 2,
+        "warning": "Output truncated to its end: 2 lines, 17 bytes dropped"
+      }
+    },
+    {
+      "label": "line",
+      "tail": false,
+      "max_bytes": 256,
+      "max_lines": 1,
+      "steps": [
+        {
+          "text": "first",
+          "repeat": 1
+        },
+        {
+          "text": "\nsecond\n",
+          "repeat": 1
+        },
+        {
+          "text": "third",
+          "repeat": 1
+        }
+      ],
+      "before": [
+        {
+          "text": "first",
+          "truncated": false
+        },
+        {
+          "text": "first\n",
+          "truncated": true
+        },
+        {
+          "text": "first\n",
+          "truncated": true
+        }
+      ],
+      "commits": [
+        {
+          "text": "first",
+          "bytes": 0,
+          "lines": 0
+        }
+      ],
+      "final": {
+        "text": "first\n",
+        "bytes": 12,
+        "lines": 2,
+        "warning": "Output truncated to its beginning: 2 lines, 12 bytes dropped"
+      }
+    },
+    {
+      "label": "long-line",
+      "tail": true,
+      "max_bytes": 13,
+      "max_lines": 1,
+      "steps": [
+        {
+          "text": "header",
+          "repeat": 1
+        },
+        {
+          "text": "é💡",
+          "repeat": 32768
+        },
+        {
+          "text": "end",
+          "repeat": 1
+        }
+      ],
+      "before": [
+        {
+          "text": "header",
+          "truncated": false
+        },
+        {
+          "text": "é💡é💡",
+          "truncated": true
+        },
+        {
+          "text": "💡é💡end",
+          "truncated": true
+        }
+      ],
+      "commits": [
+        {
+          "text": "header",
+          "bytes": 0,
+          "lines": 0
+        }
+      ],
+      "final": {
+        "text": "💡é💡end",
+        "bytes": 196604,
+        "lines": 0,
+        "warning": "Output truncated to its end: 0 lines, 196604 bytes dropped"
+      }
+    },
+    {
+      "label": "tail-repeated",
+      "tail": true,
+      "max_bytes": 5,
+      "max_lines": 2,
+      "steps": [
+        {
+          "text": "same\n",
+          "repeat": 1
+        },
+        {
+          "text": "same\n",
+          "repeat": 1
+        },
+        {
+          "text": "same\n",
+          "repeat": 1
+        }
+      ],
+      "before": [
+        {
+          "text": "same\n",
+          "truncated": false
+        },
+        {
+          "text": "same\n",
+          "truncated": true
+        },
+        {
+          "text": "same\n",
+          "truncated": true
+        }
+      ],
+      "commits": [
+        {
+          "text": "same\n",
+          "bytes": 0,
+          "lines": 0
+        }
+      ],
+      "final": {
+        "text": "same\n",
+        "bytes": 10,
+        "lines": 2,
+        "warning": "Output truncated to its end: 2 lines, 10 bytes dropped"
+      }
+    },
+    {
+      "label": "default",
+      "tail": false,
+      "max_bytes": 51200,
+      "max_lines": 2000,
+      "steps": [
+        {
+          "text": "ok.\n",
+          "repeat": 1
+        },
+        {
+          "text": "ok.\n",
+          "repeat": 2101
+        }
+      ],
+      "before": [
+        {
+          "text": "ok.\n",
+          "truncated": false
+        },
+        {
+          "text": "ok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\n",
+          "truncated": true
+        }
+      ],
+      "commits": [
+        {
+          "text": "ok.\n",
+          "bytes": 0,
+          "lines": 0
+        }
+      ],
+      "final": {
+        "text": "ok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\nok.\n",
+        "bytes": 408,
+        "lines": 102,
+        "warning": "Output truncated to its beginning: 102 lines, 408 bytes dropped"
+      }
+    }
+  ],
+  "costs": [
+    {
+      "from": "same",
+      "to": "same",
+      "bytes": 0
+    },
+    {
+      "from": "ok",
+      "to": "oké",
+      "bytes": 2
+    },
+    {
+      "from": "old💡abc",
+      "to": "💡abcd",
+      "bytes": 1
+    },
+    {
+      "from": "old💡abc",
+      "to": "✨abc",
+      "bytes": 6
+    },
+    {
+      "from": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "to": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx💡",
+      "bytes": 4
+    },
+    {
+      "from": "😎",
+      "to": "",
+      "bytes": 0
+    },
+    {
+      "from": "old👨‍👩‍👧",
+      "to": "👨‍👩‍👧!",
+      "bytes": 1
+    },
+    {
+      "from": "ababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababab",
+      "to": "ababababababababababababababababababababababababababababababababababababababababababababab!",
+      "bytes": 91
+    },
+    {
+      "from": "🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐",
+      "to": "🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐🌐 data",
+      "bytes": 5
+    }
+  ]
+}

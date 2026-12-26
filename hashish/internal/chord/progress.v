@@ -189,6 +189,18 @@ fn (mut b ProgressBatch) commit(write fn () !int, on_error fn (IError)) int {
 	return size
 }
 
+// Keep the timer select in a direct helper so the native compiler
+// retains its channel support in a binary that only spawns the worker.
+@[markused]
+fn (p &Progress) wait_timer(delay time.Duration) {
+	select {
+		_ := <-p.cancel {
+		}
+		delay {
+		}
+	}
+}
+
 fn (mut p Progress) run_progress(first ProgressBatch) {
 	mut work := first
 	for {
@@ -197,12 +209,7 @@ fn (mut p Progress) run_progress(first ProgressBatch) {
 		if work.delay > 0 {
 			// Keep conversion to native timer deadlines within range.
 			delay := if work.delay > time.hour { time.hour } else { work.delay }
-			select {
-				_ := <-p.cancel {
-				}
-				delay {
-				}
-			}
+			p.wait_timer(delay)
 		} else {
 			size = work.commit(p.write, p.on_error)
 		}

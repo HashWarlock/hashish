@@ -419,6 +419,18 @@ HASHISH_DOCUMENT_BENCH=1 .tools/v/v -cc gcc hashish/internal/roomfs/document_con
 HASHISH_CHECKOUT_BENCH=1 .tools/v/v -cc gcc hashish/internal/durable/checkout_test.v
 ```
 
+## Live tool output
+
+The [job host](tool-output.md) runs a local tool and delivers bounded progress followed by a terminal frame. The [comparison](../../scripts/vroom-tool-output-conformance.mjs) exercises the pinned Durable attempt, Chord progress publisher and Durable final result with a synthetic clock and an in-memory slot. It covers 14 invocations, 35 intermediate views, nine overlap costs, skipped bytes and the final warning. The [V tests](../../hashish/internal/durable/tool_output_test.v) also cover late writes, observer failure, cancellation, counter bounds and an observer held open while the tool returns. Live scheduling can coalesce intermediate progress. A successful attempt always delivers a terminal frame.
+
+```sh
+node --disable-warning=ExperimentalWarning scripts/vroom-tool-output-conformance.mjs "$PI_REPO" --check
+HASHISH_MEMORY_BENCH=1 .tools/v/v -cc gcc hashish/internal/durable/tool_output_test.v
+.tools/v/v -cc gcc run examples/vroom/tool-output
+```
+
+The benchmark starts with a claimed job. One local tool emits 229,376 bytes of repeated lines, reports a gap of 65,536 bytes, then writes an 18-byte summary. The 24-byte, two-line tail must contain the complete summary. The timer includes delivery to a local channel and joining the observer. After 10 warmups, the harness reports 100 samples and nearest-rank percentiles in nanoseconds. The test excludes external tools, database writes, network latency and terminal rendering.
+
 ## Chord output streams
 
 The [V buffer](../../hashish/internal/chord/output_buffer.v) retains the first or last lines of tool output within byte and line limits. It decodes split UTF-8 sequences, accounts for omitted chunks, and strips terminal control sequences from the displayed snapshot. The [progress scheduler](../../hashish/internal/chord/progress.v) coalesces pending changes, paces callbacks at 100 KiB/s with a configurable minimum interval, and lets a final writer settle pending waiters on stop. These primitives run in the Chord library. The existing model protocol still commits a complete reply.

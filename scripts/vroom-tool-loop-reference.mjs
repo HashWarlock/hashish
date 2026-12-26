@@ -6,7 +6,7 @@ import {execFileSync} from 'node:child_process';
 import {readFileSync} from 'node:fs';
 import {registerHooks,stripTypeScriptTypes} from 'node:module';
 
-export async function toolReference(repo,{branches=false}={}) {
+export async function toolReference(repo,{branches=false,output=false}={}) {
   const {revision,projects}=JSON.parse(readFileSync(new URL('../docs/vroom/upstream.json',import.meta.url)));
   assert.match(revision,/^[0-9a-f]{40}$/);
   const git=(...args)=>execFileSync('git',['--no-replace-objects','-C',repo,...args],{
@@ -73,6 +73,15 @@ export async function toolReference(repo,{branches=false}={}) {
       'export {InboxDoc} from "./durable/src/harness/inbox.ts";',
     ]],
   ]);
+  if (output) {
+    selected.get('pin:/tool.ts').push(
+      'import {toolSlot} from "./live.ts";',
+      'import {utf8ByteLength} from "./chord/src/output.ts";',
+      'import {overlap} from "./chord/src/delta/index.ts";',
+      'export {startAttempt,finalResult,overlap};',
+    );
+    selected.get('pin:/rounds.ts').push('export {startAttempt,finalResult,overlap} from "./tool.ts";');
+  }
   if (branches) selected.get('pin:/rounds.ts').push(
     'export {createAgent} from "./live.ts";',
     'export {SessionImpl} from "./durable/src/session/session.ts";',

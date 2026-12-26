@@ -1,0 +1,43 @@
+// Build independent examples two at a time. Each runs against its own
+// disposable store. Finish this whole step before timing any benchmark.
+import assert from 'node:assert/strict';
+import {execFile} from 'node:child_process';
+import {resolve} from 'node:path';
+import {promisify} from 'node:util';
+
+const run=promisify(execFile);
+const compiler=resolve('.tools/v',process.platform==='win32'?'v.exe':'v');
+const cc=process.argv[2]??(process.platform==='darwin'?'clang':'gcc');
+assert.ok(['gcc','clang'].includes(cc) && process.argv.length<=3);
+const checks=[
+  ['memory/shared',['Receipts 1 and 1','Stale preparation rejected','Conversations {"items":[{"id":1}]}']],
+  ['journal',['Confirmed change 1','Confirmed change 2','Writer sees Hold',
+    'Reader before refresh sees Review','Reader after refresh sees Hold',
+    'Reopened history at change 1 shows Review','Reopened current decision is Hold']],
+  ['sqlite',['Committed change 1','Committed change 2','Stale retry rejected',
+    'Reader before refresh sees pending','Reader after refresh sees running','Next ID after reopening is 3']],
+  ['documents',['Saved  |  1 open  |  Hold','During edit  |  1 open  |  Hold',
+    'After cancellation  |  1 open  |  Hold','Reopened  |  0 open  |  Ship']],
+  ['registry',['Billing  |  Billing team  |  Hold','Billing  |  Platform  |  Hold','Billing  |  Platform  |  Ship']],
+  ['jobs',['Queued  |  1 run','Checked  |  Billing','Reopened  |  1 check  |  passed','Complete  |  0 active']],
+  ['persistence',['Billing API  |  revision 1  |  1 open','Reopened  |  revision 2  |  0 open']],
+  ['tool-output',['Build passed','Ready','Omitted  |  517 lines  |  6742 bytes']],
+];
+async function check([name,expected]) {
+  const path='examples/vroom/'+name;
+  const start=performance.now();
+  const {stdout,stderr}=await run(compiler,['-cc',cc,'run',path],{encoding:'utf8'});
+  if(stderr)process.stderr.write(stderr);
+  const lines=stdout.trim().split(/\r?\n/);
+  assert.deepEqual(lines,expected,path+' produced unexpected output');
+  return {path,lines,elapsedMs:Math.round(performance.now()-start)};
+}
+for(let i=0;i<checks.length;i+=2){
+  const pair=await Promise.allSettled(checks.slice(i,i+2).map(check));
+  for(const result of pair){
+    if(result.status==='rejected')throw result.reason;
+    const {path,lines,elapsedMs}=result.value;
+    console.log('Verified',path,elapsedMs+' ms');
+    console.log(lines.join('\n'));
+  }
+}
