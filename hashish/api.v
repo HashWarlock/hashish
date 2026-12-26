@@ -56,6 +56,13 @@ pub fn open_vroom_chord(root string, name string, mode string, owner string) !Vr
 	return VroomChord(durable.open_chord_store(root, name, mode, owner)!)
 }
 
+// Private Chord documents. Handles share the object and its seal fence.
+pub type VroomDocuments = durable.DocumentSet
+
+pub fn open_vroom_documents(root string, object_id string, declarations string) !VroomDocuments {
+	return VroomDocuments(durable.open_document_set(root, object_id, declarations)!)
+}
+
 // Product catalog and local graph.
 pub type Index = storage.Index
 

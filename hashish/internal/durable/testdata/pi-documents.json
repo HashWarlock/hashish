@@ -1,0 +1,98 @@
+{
+  "revision": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "definitions": [
+    {
+      "name": "billing",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "n": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "n"
+        ],
+        "additionalProperties": false
+      },
+      "version": 1,
+      "keyed": true,
+      "persist": true,
+      "fingerprint": "cada44406ffcc1ab"
+    },
+    {
+      "name": "status",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "s": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "s"
+        ],
+        "additionalProperties": false
+      },
+      "version": 1,
+      "keyed": false,
+      "persist": true,
+      "fingerprint": "e3eed4d9b024c964"
+    }
+  ],
+  "start": [
+    null,
+    "draft"
+  ],
+  "ready": [
+    1,
+    "ready"
+  ],
+  "during": [
+    1,
+    "ready"
+  ],
+  "afterCut": [
+    1,
+    "ready"
+  ],
+  "successor": [
+    3,
+    "successor"
+  ],
+  "early": {
+    "before": [
+      3,
+      "successor"
+    ],
+    "after": [
+      3,
+      "successor"
+    ],
+    "revision": 2
+  },
+  "late": {
+    "before": [
+      3,
+      "successor"
+    ],
+    "after": [
+      4,
+      "approved"
+    ],
+    "revision": 3
+  },
+  "retentionMs": 600000,
+  "pins": [
+    true,
+    true,
+    true,
+    true,
+    false,
+    true
+  ],
+  "restored": [
+    4,
+    "approved"
+  ]
+}
