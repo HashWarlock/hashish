@@ -5,6 +5,8 @@ import hashish.internal.context
 import hashish.internal.model { Graph, Node, digest, encode, field, sha, str_field }
 import hashish.internal.vroom
 import json2
+import os
+import time
 
 fn read_harness() Harness {
 	return Harness{
@@ -203,4 +205,87 @@ fn test_replay_catalog_chain_rechecks_each_offer_and_reconstructs_the_exact_pref
 	if _ := h.catalog_step('reader', third, over) { assert false }
 	almost := vroom.with_tool_result(packet.as_map(), find, 'x'.repeat(16384))!
 	if _ := vroom.with_tool_result(almost.as_map(), get, 'y'.repeat(16384)) { assert false }
+}
+
+// A fresh query against this fixture returns Inventory. Only an exact
+// projection can preserve the distinct text of the committed result.
+fn test_restore_catalog_results_uses_the_bound_output_without_reexecuting_a_query() ! {
+	h := read_harness()
+	offers := [json2.Any({'name': json2.Any('find')})]
+	room := {
+		'product':  json2.Any('shop')
+		'revision': 1
+		'pins':     json2.Any([]json2.Any{})
+		'entries':  json2.Any([]json2.Any{})
+	}
+	for limit in [1, 4] {
+		packet := vroom.read_packet_limit(h.graph, room, 32768, [], offers, h.graph.digest, limit)!
+		input := {'context': packet, 'requestId': json2.Any('initial')}
+		mut task := {
+			'retainToolResults': json2.Any(true)
+			'toolRequestId':     'initial'
+		}
+		mut current := packet
+		mut history := []json2.Any{}
+		mut outputs := []json2.Any{}
+		for i in 0 .. limit {
+			call := {
+				'name':      json2.Any('find')
+				'id':        'read_${i}'
+				'arguments': '{"query":"inventory"}'
+				'replay':    'safe'
+				'requestId': 'follow_${i}'
+			}
+			output := '[{"id":"product:shop","title":"recorded-${i}"}]'
+			current = vroom.with_tool_result(current.as_map(), call, output)!
+			outputs << json2.Any(output)
+			task['toolOutputs'] = outputs.clone()
+			task['toolIntent'] = call
+			task['toolOutputDigest'] = digest(current)
+			if history.len > 0 { task['toolHistory'] = history.clone() }
+			turn, projection := h.restore_reads('reader', input, task, false)!
+			assert field(turn, 'context') == current
+			assert projection.hashes.len == i + 1
+			assert str_field(turn, 'requestId') == 'follow_${i}'
+			assert projection.hashes.last() == digest(current)
+			history << json2.Any({'intent':json2.Any(call), 'digest':digest(current)})
+		}
+		if os.getenv('HASHISH_RETAINED_BENCH') == '1' { measure_retained_reads(h, input, task, current, limit)! }
+		if _, _ := h.restore_reads('revoked', input, task, true) { assert false }
+		mut tampered := outputs.clone()
+		tampered[0] = json2.Any('[]')
+		task['toolOutputs'] = tampered
+		if _, _ := h.restore_reads('reader', input, task, false) { assert false }
+		tampered[0] = json2.Any('[{"id":"unknown"}]')
+		task['toolOutputs'] = tampered
+		if _, _ := h.restore_reads('reader', input, task, true) { assert false }
+	}
+}
+
+// Measure only reauthorization and reconstruction on a loaded graph.
+// Database, lease, session and provider latency are separate workloads.
+fn measure_retained_reads(h Harness, input map[string]json2.Any, task map[string]json2.Any,
+	expected json2.Any, pairs int) ! {
+	mut ns := []i64{cap: 100}
+	mut timer := time.new_stopwatch()
+	for i in 0 .. 110 {
+		timer.restart()
+		turn, projection := h.restore_reads('reader', input, task, false)!
+		elapsed := timer.elapsed().nanoseconds()
+		assert projection.hashes.len == pairs && field(turn, 'context') == expected
+		if i >= 10 { ns << elapsed }
+	}
+	assert ns.len == 100 && ns.all(it > 0)
+	mut ordered := ns.clone()
+	ordered.sort()
+	println(json2.encode({
+		'pairs':   json2.Any(pairs)
+		'bytes':   encode(expected).len
+		'warmup':  10
+		'samples': 100
+		'ns':      json2.Any(ns.map(json2.Any(it)))
+		'p50Ns':   ordered[49]
+		'p95Ns':   ordered[94]
+		'p99Ns':   ordered[98]
+	}))
 }

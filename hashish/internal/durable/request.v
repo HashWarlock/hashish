@@ -110,13 +110,17 @@ fn validate(args map[string]json2.Any, operation string) !int {
 			}
 			names << ['prompt', 'contextDigest', 'policyDigest']
 			if 'onOverflow' in args {
-				if !overflow_text(args) { return error('Overflow consent requires a direct text turn') }
+				if !overflow_eligible(args) { return error('Overflow consent requires a direct turn') }
 				overflow_consent(field(args, 'onOverflow'))!
 				names << 'onOverflow'
 			}
 			if 'includeTools' in args {
 				if field(args, 'includeTools') != json2.Any(true) { return error('Expected explicit tool selection') }
 				names << 'includeTools'
+			}
+			if 'retainToolResults' in args {
+				if !retained_reads(args) { return error('Retention requires approved fixed catalog reads') }
+				names << 'retainToolResults'
 			}
 			if 'allowToolCalls' in args {
 				if field(args, 'allowToolCalls') != json2.Any(true) || 'includeTools' !in args

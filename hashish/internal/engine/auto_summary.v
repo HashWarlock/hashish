@@ -61,6 +61,9 @@ fn (h Harness) automatic_hooks(host Host, choice TurnChoice) !durable.AutoSummar
 		retry:          worker.retry
 		guard:          guard
 		packet:         packet
+		reads:          fn [h, host] (room map[string]json2.Any, task map[string]json2.Any) !durable.ReadProjection {
+			return h.project_reads(host, room, task)!
+		}
 		invoke:         h.summary_invocation(host, choice)
 	}
 }

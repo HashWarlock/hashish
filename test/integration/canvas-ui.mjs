@@ -1177,6 +1177,27 @@ test('context pressure sends the exact model pair without tool consent and proce
   assert.deepEqual(generate().map(c=>c.args),[{...args,requestId:room.tasks[0].id,includeTools:true,allowToolCalls:true}]);
 });
 
+test('catalog recovery consent resets on edit and stays out of the pressure check',async t=>{
+  const {page,checks,send,generate,prompt} = await openPressure(t,{status:'ready',automatic:true});
+  await page.getByLabel('Include selected tools for this prompt').check();
+  const reads = page.getByLabel('Allow one catalog read for this prompt');
+  const retain = page.getByLabel('Keep results in private room history for recovery');
+  await reads.check();
+  assert.equal(await retain.isChecked(),false);
+  await retain.check();
+  await prompt.fill('Review the directory.');
+  assert.equal(await retain.isVisible(),false);
+  await reads.check();
+  assert.equal(await retain.isChecked(),false);
+  await retain.check();
+  await send.click();
+  await page.locator('.room-response').waitFor();
+  assert.equal(checks.length,1);
+  assert.ok(!('retainToolResults' in checks[0].args));
+  assert.equal(generate().length,1);
+  assert.equal(generate()[0].args.retainToolResults,true);
+});
+
 test('context pressure excludes reviewed attachments until the generation request',async t=>{
   const compaction = {contextWindow:1200,reserveTokens:200,keepRecentTokens:124,backgroundTokens:200};
   const provider = {...modelProviders[0],compaction};
@@ -1578,7 +1599,7 @@ test('automatic summary reconciles lost or inconsistent receipts without a dupli
   }
 });
 
-async function openOverflow(t,{mobile=false,thinking=false,supervised=false,files=false,timed=false}={}) {
+async function openOverflow(t,{mobile=false,thinking=false,supervised=false,files=false,timed=false,reads=false}={}) {
   const provider = {...modelProviders[1],allowAutoCompact:true,
     compaction:{contextWindow:1200,reserveTokens:200,keepRecentTokens:10,backgroundTokens:200},
     ...(thinking ? {modelIds:['review/queue'],thinkingLevels:{'review/queue':['low','high']}} : {})};
@@ -1589,6 +1610,7 @@ async function openOverflow(t,{mobile=false,thinking=false,supervised=false,file
     attempt:1,reason:'context_overflow',overflowReview:true,inputRevision:room.revision,provider:provider.name,
     prompt:'Who owns the release review?',...(thinking ?
       {modelId:'review/queue',thinkingLevel:'medium',runThinkingLevel:'high'} : {})};
+  if (reads) Object.assign(task,{includeTools:true,allowToolCalls:true,retainToolResults:true});
   if (files) task.attachments=[{path:'plan/checks.md',revision:task.inputRevision,digest:digest('e')}];
   room.tasks.push(task);
   if (timed) {
@@ -1599,6 +1621,7 @@ async function openOverflow(t,{mobile=false,thinking=false,supervised=false,file
     add(room,{action:'generate',taskId:task.id,provider:task.provider,message:task.prompt,requestId:task.id});
     add(room,{action:'claim',taskId:task.id,status:'running'});
   }
+  if (reads) for(const action of ['tool_intent','tool_result']) add(room,{taskId:task.id,action,status:'running'});
   room.sessionStatus = 'failed';
   room.failureCode = task.reason;
   add(room,{action:'fail',taskId:task.id,status:'failed',reason:task.reason});
@@ -1698,6 +1721,17 @@ for (const mobile of [false,true]) test((mobile?'mobile':'desktop')+' overflow r
   assert.equal(generation()[0].args.autoCompact.overflowTaskId,task.id);
   assert.ok(!('attachments' in generation()[0].args));
   assert.equal(runs().length,1);
+});
+
+test('phone overflow recovery references saved catalog reads without sending private data',async t=>{
+  const {page,task,panel,preview,approve,generation} = await openOverflow(t,{mobile:true,reads:true});
+  await preview();
+  assert.match(await panel.textContent(),/summary excludes catalog results/);
+  await approve.click();
+  await page.locator('.room-response').waitFor();
+  const [request] = generation();
+  assert.equal(request.args.autoCompact.overflowTaskId,task.id);
+  assert.doesNotMatch(JSON.stringify(request),/retainToolResults|toolOutputs|allowToolCalls|includeTools/);
 });
 
 test('overflow recovery binds the original approved model and both thinking levels on double click',async t=>{

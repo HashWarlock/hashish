@@ -93,7 +93,7 @@ fn edit_task(root string, product string, snapshot chord.Snapshot, mut summary m
 			for key in ['provider', 'prompt', 'contextDigest', 'policyDigest'] {
 				task[key] = field(entry, key)
 			}
-			for key in ['modelId', 'thinkingLevel', 'runThinkingLevel', 'includeTools', 'allowToolCalls', 'toolCallLimit',
+			for key in ['modelId', 'thinkingLevel', 'runThinkingLevel', 'includeTools', 'allowToolCalls', 'toolCallLimit', 'retainToolResults',
 				'allowToolSearch', 'toolSearchDigest', 'includeSavedTools', 'saveToolMatches'] {
 				if key in entry {
 					task[key] = field(entry, key)
@@ -323,7 +323,9 @@ fn checkpoint_at(root string, product string, actor string, id string, task_id s
 		if str_field(task, 'status') !in ['running', 'pending'] {
 			task.delete('providerRequestId')
 			task.delete('deferred')
-			clear_tool_progress(mut task)
+			if !('retainToolResults' in task && 'overflowReview' in task) {
+				clear_tool_progress(mut task)
+			}
 		}
 		at := timestamp()
 		task['updatedAt'] = at

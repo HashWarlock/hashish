@@ -68,16 +68,22 @@ fn check_tool_state(task map[string]json2.Any) ! {
 	saved := 'toolIntent' in task
 	finished := 'toolOutputDigest' in task
 	if 'allowToolCalls' !in task {
-		if active || saved || finished || 'toolHistory' in task || 'toolCallLimit' in task {
+		if active || saved || finished || 'toolHistory' in task || 'toolCallLimit' in task
+			|| 'retainToolResults' in task || 'toolOutputs' in task {
 			return error('Unapproved catalog read')
 		}
 		return
 	}
 	limit := model.tool_call_limit(task, 4)!
 	mut history := read_history(task, limit)!
+	review := 'overflowReview' in task
+	if review && (field(task, 'overflowReview') != json2.Any(true)
+		|| str_field(task, 'status') != 'failed' || str_field(task, 'reason') != 'context_overflow'
+		|| 'resumeRequestId' in task) { return error('Invalid saved overflow state') }
+	check_retained(task, limit, history.len, review)!
 	if field(task, 'allowToolCalls') != json2.Any(true) || field(task, 'includeTools') != json2.Any(true)
 		|| str_field(task, 'kind') != 'generation' || 'preview' in task || 'retryPolicy' in task
-		|| 'maxPolls' in task || active != (str_field(task, 'status') in ['pending', 'running']
+		|| 'maxPolls' in task || active != ((review || str_field(task, 'status') in ['pending', 'running'])
 		&& number(field(task, 'attempt'))! > 0) || (saved && !active)
 		|| ((finished || history.len > 0) && !saved) {
 		return error('Invalid catalog read state')
@@ -156,17 +162,25 @@ fn save_tool_progress(mut task map[string]json2.Any, operation Operation, result
 		check_tool_state(task)!
 	} else {
 		hash := str_field(result, 'digest')
-		if 'toolIntent' !in task || 'toolOutputDigest' in task || !valid_digest(hash)
-			|| (limit == 1 && 'requestId' in result)
-			|| (limit > 1 && str_field(result, 'requestId') != str_field(field(task, 'toolIntent').as_map(), 'requestId')) {
+		retain := 'retainToolResults' in task
+		if retain != ('output' in result) || 'toolIntent' !in task || 'toolOutputDigest' in task || !valid_digest(hash)
+			|| (!retain && limit == 1 && 'requestId' in result)
+			|| ((retain || limit > 1) && str_field(result, 'requestId') != str_field(field(task, 'toolIntent').as_map(), 'requestId')) {
 			return error('Unexpected catalog result')
 		}
 		task['toolOutputDigest'] = hash
+		if retain {
+			mut outputs := if 'toolOutputs' in task { field(task, 'toolOutputs').as_array().clone() } else { []json2.Any{} }
+			outputs << field(result, 'output')
+			task['toolOutputs'] = outputs
+			check_tool_state(task)!
+		}
 		task['leaseUntil'] = lease_deadline(now, true)!
 	}
 }
 
 fn clear_tool_progress(mut task map[string]json2.Any) {
+	task.delete('toolOutputs')
 	task.delete('toolRequestId')
 	task.delete('toolIntent')
 	task.delete('toolHistory')

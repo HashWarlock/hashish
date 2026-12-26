@@ -16,7 +16,7 @@ const callId = 'call_private_01';
 const search = {query:'dEpOt dIrEcToRy',limit:1};
 const answer = 'The catalog lists a directory service.';
 const cap = 3;
-const privateFields = ['toolMode','modelTools','toolResult','toolResults','toolHistory','toolRequestId',
+const privateFields = ['toolOutputs','toolMode','modelTools','toolResult','toolResults','toolHistory','toolRequestId',
   'toolOutputDigest','toolIntent','toolCallLimit','allowToolSearch','toolSearchDigest','toolSearch',
   'saveToolMatches','includeSavedTools','initialToolCount','withSaved','toolNames','selectionDigest','control'];
 
@@ -39,7 +39,7 @@ function hidden(value) {
   assert.doesNotMatch(JSON.stringify(value),
     /"allowToolSearch"|"toolSearchDigest"|"toolSearch"|"addTools"|catalogsearchmarker|Loaded 1 tool\./);
   assert.doesNotMatch(JSON.stringify(value),
-    /call_private_|dEpOt dIrEcToRy|Depot directory|cArRiEr eVeNtS|Carrier events|gEt \/hEaLtH|GET \/health|case:round-review|private-case-marker|"find"|"tool_calls"|"toolResults?"|"modelTools"|"toolRequestId"|"toolHistory"|"toolIntent"|"toolOutputDigest"|"toolCallLimit"/);
+    /call_private_|dEpOt dIrEcToRy|Depot directory|cArRiEr eVeNtS|Carrier events|gEt \/hEaLtH|GET \/health|case:round-review|private-case-marker|"find"|"tool_calls"|"toolResults?"|"modelTools"|"toolRequestId"|"toolHistory"|"toolIntent"|"toolOutputs"|"toolOutputDigest"|"toolCallLimit"/);
 }
 
 async function saveDiscoveredTools({command,post,calls,replies,tools}) {
@@ -613,6 +613,110 @@ async function summaryDraft({command,post,calls,replies,change,user}) {
   console.log('Signed-in private summary draft, replay, revocation and explicit publication passed');
 }
 
+// Approve the history only. The saved call and output must be attached
+// together by the host, without running the catalog tool a second time.
+async function recoverCatalogReads({command,post,calls,replies,change}) {
+  const count = stats=>stats.operations.find(s=>s.action==='vroom.tool_call')?.success ?? 0;
+  const reject = ()=>({failure:{status:400,error:{code:'context_length_exceeded',message:'private-provider-error'}}});
+  const note = 'Two deliveries need a bay.';
+  const prompt = 'Which directory handles this parcel?';
+  const messages = ['Two vans will arrive today.', 'Check the available bays.', 'Keep this recent note.'];
+  for (const mode of ['review','prior','second','duplicate']) {
+    const prior = mode!=='review';
+    const n = mode==='prior' ? 2 : 1;
+    const {id} = await command('vroom','create','Catalog recovery');
+    const write = args=>post('vroom.write',{id,requestId:randomUUID(),...args});
+    await write({revision:1,action:'tool_search',query:'literal',limit:1});
+    for(const [i,message] of messages.entries()) await write({action:'message',revision:2+i,message});
+    const start = calls.length;
+    const before = await post('vroom.stats');
+    const initial = {id,revision:5,requestId:randomUUID(),provider,prompt,includeTools:true,
+      allowToolCalls:true,retainToolResults:true,...(prior ? {toolCallLimit:2} : {})};
+    if (prior) {
+      const plan = await post('vroom.context',{id,revision:5,keepRecentTokens:3});
+      initial.onOverflow = {share:true,hash:plan.hash};
+    } else {
+      for(const edit of [{allowToolCalls:undefined},{retainToolResults:false},{waitForRelease:true},
+        {toolOutputs:[]},{toolOutputDigest:'sha256:'+'0'.repeat(64)},
+        {allowToolSearch:true,toolCallLimit:2,toolSearchDigest:(await command('vroom','tools',id)).toolSearch.digest}]) {
+        await post('vroom.generate',{...initial,...edit},403);
+      }
+    }
+    const receipt = await post('vroom.generate',initial);
+    const taskId = receipt.taskId;
+    replies.push(call('find',search));
+    if (n===2) replies.push(call('find',{query:'cArRiEr eVeNtS',limit:1},'call_private_two'));
+    replies.push(reject(),text(note));
+    replies.push(mode==='second' ? reject() : mode==='duplicate' ? call('find',search) : text(answer));
+    await post('vroom.run',{id,taskId},mode==='prior'?200:403);
+    if (!prior) {
+      const failed = await command('vroom','show',id);
+      hidden(failed);
+      assert.equal(failed.tasks[0].reason,'context_overflow');
+      assert.equal(failed.tasks[0].overflowReview,true);
+      const review = {id,revision:failed.revision,overflowTaskId:taskId};
+      const plan = await post('vroom.context',review);
+      hidden(plan);
+      const resume = {id,revision:failed.revision,provider,prompt,requestId:randomUUID(),
+        autoCompact:{overflowTaskId:taskId,hash:plan.hash,share:true}};
+      await post('vroom.generate',{...resume,retainToolResults:true},403);
+      await change('revoke');
+      await post('vroom.context',review,403);
+      await post('vroom.generate',resume,403);
+      assert.equal(calls.length,start+2);
+      await change('grant');
+      const ack = await post('vroom.generate',resume);
+      assert.equal(ack.taskId,taskId);
+      assert.equal(calls.length,start+3);
+      hidden(await post('vroom.read',{id}));
+      // A new CLI process must use the just-published checkpoint.
+      await command('vroom','run',id,taskId);
+      assert.deepEqual(await post('vroom.generate',resume),ack);
+    }
+    const done = await command('vroom','run',id,taskId);
+    hidden(done);
+    hidden(await post('vroom.read',{id,exportRevision:done.revision}));
+    hidden(await post('vroom.read',{id,since:1}));
+    assert.deepEqual(await post('vroom.generate',initial),receipt);
+    const [task] = done.tasks;
+    assert.equal(task.attempt,1);
+    assert.equal(task.status,['second','duplicate'].includes(mode)?'failed':'completed');
+    assert.equal(task.reason,mode==='second'?'context_overflow':mode==='duplicate'?'declined':undefined);
+    assert.equal(task.overflowReview,undefined);
+    for(const [action,expected] of [['tool_intent',n],['tool_result',n],['compact',1],['resume',1]]) {
+      assert.equal(done.entries.filter(e=>e.action===action).length,expected);
+    }
+    const after = await post('vroom.stats');
+    assert.equal(count(after)-count(before),n);
+    const answers = task.status==='completed' ? 2 : 1; // summary plus any accepted final answer
+    assert.deepEqual(after.usage,{responses:before.usage.responses+n+answers,
+      inputTokens:before.usage.inputTokens+n*11+answers*24,
+      outputTokens:before.usage.outputTokens+n*2+answers*7});
+    const batch = calls.slice(start);
+    assert.equal(batch.length,n+3);
+    assert.equal(new Set(batch.map(c=>c.key)).size,batch.length);
+    const [rejected,summary,resumed] = batch.slice(-3).map(c=>c.body);
+    hidden(summary);
+    assert.ok(!JSON.stringify(summary).includes(prompt));
+    assert.equal(summary.tools,undefined);
+    assert.ok(JSON.stringify(resumed).includes(note));
+    assert.equal(resumed.messages.filter(m=>m.content===prompt).length,1);
+    const pairs = resumed.messages.slice(-2*n);
+    assert.deepEqual(pairs,rejected.messages.slice(-2*n));
+    assert.deepEqual(pairs.map(m=>m.role),Array(n).fill(['assistant','tool']).flat());
+    assert.deepEqual(resumed.tools,rejected.tools);
+    for(let i=0;i<n;i++) {
+      const key = i===0 ? callId : 'call_private_two';
+      assert.equal(pairs[2*i].tool_calls[0].id,key);
+      assert.equal(pairs[2*i+1].tool_call_id,key);
+      assert.equal(JSON.parse(pairs[2*i+1].content)[0].title,i===0?'Depot directory':'Carrier events');
+    }
+    assert.equal(replies.length,0);
+    assert.deepEqual((await post('vroom.stats')).usage,after.usage);
+  }
+  console.log('Signed-in saved catalog recovery, fresh CLI replay, revocation, duplicate and second overflow stops passed');
+}
+
 // Compile the nonstreaming worker against a separate loopback endpoint.
 // The streaming tests retain their original worker, policy and usage.
 export async function exerciseModelTools({cli,home,session,user,peer,reviewer,secrets,start}) {
@@ -627,8 +731,8 @@ export async function exerciseModelTools({cli,home,session,user,peer,reviewer,se
     calls.push({body:JSON.parse(body),url:req.url,method:req.method,key:req.headers['idempotency-key']});
     const reply = replies.shift();
     const next = typeof reply==='function' ? await reply() : reply;
-    const payload = JSON.stringify(next ?? {error:'Unexpected request'});
-    res.writeHead(next ? 200 : 500,{'content-type':'application/json','content-length':Buffer.byteLength(payload)});
+    const payload = JSON.stringify(next?.failure ? {error:next.failure.error} : next ?? {error:'Unexpected request'});
+    res.writeHead(next?.failure?.status ?? (next ? 200 : 500),{'content-type':'application/json','content-length':Buffer.byteLength(payload)});
     res.end(payload);
   });
   server.listen(0,'127.0.0.1');
@@ -674,6 +778,8 @@ export async function exerciseModelTools({cli,home,session,user,peer,reviewer,se
       await assert.rejects(command('review'),denied);
     }
     manifest.maxToolCalls = cap;
+    Object.assign(manifest,{contextWindow:65536,allowAutoCompact:true,
+      compaction:{reserveTokens:2048,keepRecentTokens:3,backgroundTokens:8}});
     writeFileSync(file,JSON.stringify(policy));
     env.HASHSTACK_POLICY_SHA256 = plainApproval;
     await assert.rejects(command('skills'),denied);
@@ -898,6 +1004,9 @@ export async function exerciseModelTools({cli,home,session,user,peer,reviewer,se
     assert.equal(replies.length,0);
     console.log('Signed-in catalog tool call, closed second request, usage and replay passed');
     await summaryDraft({command,post,calls,replies,change,user});
+    await change('grant');
+    await recoverCatalogReads({command,post,calls,replies,change});
+    hidden(await command('activity','--limit','500'));
   } finally {
     server.close();
     server.closeAllConnections();

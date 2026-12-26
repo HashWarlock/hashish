@@ -53,7 +53,7 @@ If a provider reports that a request was too large, the original prompt stays in
 
 If you attached [saved files](files.md#attach-files-to-a-prompt), check their paths and versions in the review. The summary request excludes the files. Only the resumed answer receives the original selection, in the same order. To change the selection, start a new prompt.
 
-This option covers immediate and [timed](signals.md) prompts. Tools, release holds, follow-ups and partial answers prevent recovery. It needs an idle room, a usable prefix of older messages, and a retained context that can fit the configured budget. If review is unavailable, use a shorter new prompt or [review the history manually](#review-in-the-map).
+This option covers immediate and [timed](signals.md) prompts. For prompts that use tools, first opt into [saving catalog results](tool-search.md#keep-catalog-results-for-recovery). Recovery requires at least one completed read and no unfinished call. Review and approval requests reference the task ID only. Discovery, metadata-only tool selections, release holds, follow-ups and partial answers prevent recovery. It needs an idle room, a usable prefix of older messages, and a retained context that can fit the configured budget. If review is unavailable, use a shorter new prompt or [review the history manually](#review-in-the-map).
 
 ### Approve one recovery before sending
 

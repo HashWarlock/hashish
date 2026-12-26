@@ -5,17 +5,24 @@ import hashish.internal.contracts
 import hashish.internal.model { digest, field, str_field }
 import json2
 
-// Only one direct, unmodified text turn can be resumed. The immutable log
-// between the original cut and the rejection may contain that turn's claims
-// and transient failures, never another message, preview or policy choice.
+// Only a direct, unmodified turn may resume. Validate every intervening
+// event, including the paired intent and result of each retained read.
+// Any other room edit, preview, discovery or policy choice closes review.
 fn overflow_chain(root string, product string, id string, failed int, task map[string]json2.Any) bool {
-	if str_field(task, 'kind') != 'generation' || task.keys().any(it in ['includeTools',
-		'afterTaskId', 'queuedRevision', 'maxPolls', 'resumeRequestId', 'overflowInputRevision']) {
+	if str_field(task, 'kind') != 'generation' || !overflow_eligible(task)
+		|| 'resumeRequestId' in task || 'overflowInputRevision' in task {
 		return false
 	}
 	input := number(field(task, 'inputRevision')) or { return false }
 	attempt := number(field(task, 'attempt')) or { return false }
-	if input < 1 || attempt < 1 || attempt > 9 || failed - input != 1 + 2 * attempt { return false }
+	if input < 1 || attempt < 1 || attempt > 9 { return false }
+	pairs := if 'toolOutputs' in task { field(task, 'toolOutputs').as_array().len } else { 0 }
+	if 'retainToolResults' in task {
+		if pairs !in 1 .. 5 || failed - input != 2 + attempt + 2 * pairs { return false }
+		limit := model.tool_call_limit(task, 4) or { return false }
+		history := read_history(task, limit) or { return false }
+		check_retained(task, limit, history.len, true) or { return false }
+	} else if failed - input != 1 + 2 * attempt { return false }
 	mut names := []string{}
 	for r in input .. failed { names << 'entry-' + r.str() }
 	history := chord.select_at(root, product, id, failed - 1, names) or { return false }
@@ -38,6 +45,8 @@ fn overflow_chain(root string, product string, id string, failed int, task map[s
 		if 'message' in first || !contracts.overflow_timer('waitForRelease' in first,
 			str_field(activation, 'wake'), start, at) { return false }
 	} else if 'wakeAt' in first || 'waitForRelease' in first { return false }
+	mut position := 0
+	mut claims := 1
 	for r in input + 1 .. failed {
 		row := committed_entry(history.docs, r) or { return false }
 		if str_field(row, 'taskId') != task_id || field(row, 'actor') != field(task, 'actor')
@@ -49,13 +58,18 @@ fn overflow_chain(root string, product string, id string, failed int, task map[s
 		if 'wake' in row && (!scheduled || r != input + 2) { return false }
 		if r == input + 1 || (scheduled && r == input + 2) {
 			if action != 'generate' || field(row, 'message') != field(task, 'prompt') { return false }
+		} else if pairs > 0 && r - input > 2 {
+			position = contracts.retained_event(position, pairs, action)
+			if action == 'claim' { claims++ }
+			if position < 0 || str_field(row, 'status') != 'running'
+				|| field(row, 'attempt').int() != claims { return false }
 		} else if (r - input) % 2 == 0 {
 			if action != 'claim' { return false }
 		} else if action != 'fail' || str_field(row, 'status') != 'pending' {
 			return false
 		}
 	}
-	return true
+	return pairs == 0 || (position == pairs * 2 && claims == attempt)
 }
 
 struct OverflowTurn {
@@ -99,7 +113,7 @@ fn overflow_turn(root string, product string, actor string, id string, revision 
 		resolve_attachments(root, product, id, generation_source_revision(input, task)!,
 			field(task, 'attachments'))!
 	} else { []json2.Any{} }
-	if hooks.packet(original, attached)! != str_field(task, 'contextDigest') {
+	if hooks.projection(original, attached, task, true)!.base != str_field(task, 'contextDigest') {
 		return error('Original generation context changed')
 	}
 	pressure := context_pressure(root, product, id, input, str_field(task, 'prompt'), hooks.context_window, hooks.policy)!
@@ -169,6 +183,7 @@ pub fn resumed_context(root string, product string, id string, revision int,
 			field(submitted, 'attachments') == field(task, 'attachments')) {
 		return error('Recovery source changed')
 	}
+	check_resumed_reads(submitted, task)!
 	note := committed_entry(mid.docs, revision)!
 	if str_field(note, 'action') != 'compact' || str_field(note, 'requestId') != auto_child_id(request)
 		|| field(note, 'actor') != field(task, 'actor') || field(note, 'automatic') != json2.Any(true) {
@@ -178,7 +193,7 @@ pub fn resumed_context(root string, product string, id string, revision int,
 }
 
 fn stage_resume(root string, product string, recovery OverflowTurn, turn map[string]json2.Any,
-	mut summary map[string]json2.Any, mut entry map[string]json2.Any, mut put map[string]json2.Any) ! {
+	hashes []string, mut summary map[string]json2.Any, mut entry map[string]json2.Any, mut put map[string]json2.Any) ! {
 	mut task := recovery.task.clone()
 	task.delete('reason')
 	task.delete('overflowReview')
@@ -189,6 +204,7 @@ fn stage_resume(root string, product string, recovery OverflowTurn, turn map[str
 	task['overflowInputRevision'] = recovery.input
 	task['resumePending'] = true
 	task['status'] = 'pending'
+	if 'retainToolResults' in task { bind_recovered_reads(mut task, hashes)! }
 	task['updatedAt'] = field(entry, 'at')
 	entry['action'] = 'resume'
 	entry['taskId'] = field(task, 'id')

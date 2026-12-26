@@ -3,7 +3,7 @@ module engine
 import hashish.internal.context
 import hashish.internal.contracts
 import hashish.internal.durable
-import hashish.internal.model { ModelToolCall, digest, encode, field, node_value, read_alias, read_arguments, str_field }
+import hashish.internal.model { ModelFailure, ModelToolCall, digest, encode, field, node_value, read_alias, read_arguments, str_field }
 import hashish.internal.security { outcome_matches }
 import hashish.internal.toolsearch
 import hashish.internal.vroom
@@ -79,7 +79,14 @@ fn (h Harness) generation_reply(host Host, id string, task map[string]json2.Any,
 	mut turn := input.clone()
 	mut saved := task.clone()
 	mut completed := 0
-	if 'toolHistory' in task {
+	retain := 'retainToolResults' in task
+	if retain && 'toolOutputs' in task {
+		h.check_catalog_turn(host, id, task)!
+		restored, projection := h.restore_reads(host.actor, input, task, false)!
+		turn = restored.clone()
+		completed = projection.hashes.len
+		h.check_catalog_turn(host, id, task)!
+	} else if 'toolHistory' in task {
 		for item in field(task, 'toolHistory').as_array() {
 			h.check_catalog_turn(host, id, task)!
 			turn = h.replay_catalog_read(host.actor, turn, item.as_map())!
@@ -89,8 +96,15 @@ fn (h Harness) generation_reply(host Host, id string, task map[string]json2.Any,
 	// run_generation has already checked the initial request and lease.
 	// After a restart the latest intent may still need its result committed.
 	for completed <= limit {
-		if 'toolIntent' in saved {
+		if 'toolIntent' in saved && (!retain || 'toolOutputDigest' !in saved) {
 			h.check_catalog_turn(host, id, saved)!
+			if retain {
+				prior := if 'toolHistory' in saved { field(saved, 'toolHistory').as_array().len } else { 0 }
+				count := if 'toolOutputs' in saved { field(saved, 'toolOutputs').as_array().len } else { 0 }
+				if contracts.retained_action(true, 'toolOutputDigest' in saved, prior + 1, count, completed) != 2 {
+					return error('Catalog call already completed')
+				}
+			}
 			action := if 'allowToolSearch' in saved && str_field(field(saved, 'toolIntent').as_map(), 'name') == 'tool_search' {
 				'vroom.tool_discovery'
 			} else { 'vroom.tool_call' }
@@ -106,6 +120,9 @@ fn (h Harness) generation_reply(host Host, id string, task map[string]json2.Any,
 		if answer := h.invoke(host, provider, turn) {
 			return answer
 		} else {
+			// Only a typed limit rejection after a committed pair can
+			// authorize review. Other tool failures remain terminal.
+			if err is ModelFailure && err.context_overflow && retain && completed > 0 { return err }
 			if err !is ModelToolCall { return error('Model read request failed') }
 			if !contracts.read_slot(limit, completed, false) {
 				return error('Model read request failed')
@@ -153,6 +170,15 @@ fn (h Harness) catalog_continuation(host Host, id string, task map[string]json2.
 	hash := digest(field(next, 'context'))
 	if 'toolOutputDigest' in task {
 		if str_field(task, 'toolOutputDigest') != hash { return error('Catalog read changed') }
+	} else if 'retainToolResults' in task {
+		packet := field(next, 'context').as_map()
+		pair := if 'toolResults' in packet { field(packet, 'toolResults').as_array().last() }
+			else { field(packet, 'toolResult') }
+		if field(pair.as_map(), 'id') != field(intent, 'id') { return error('Mismatched catalog result') }
+		h.check_catalog_turn(host, id, task)!
+		phase.lease_until = durable.retain_tool_result(h.root, h.broker.product_id, str_field(task, 'actor'),
+			id, str_field(task, 'id'), str_field(task, 'lease'), hash, str_field(intent, 'requestId'),
+			str_field(pair.as_map(), 'output'))!
 	} else if 'toolCallLimit' in task {
 		phase.lease_until = durable.next_tool_result(h.root, h.broker.product_id, str_field(task, 'actor'), id,
 			str_field(task, 'id'), str_field(task, 'lease'), hash, str_field(intent, 'requestId'))!

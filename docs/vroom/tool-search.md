@@ -142,7 +142,28 @@ Each search saves new names before the next provider call. A later failure or ca
 
 ### Recovery during a model read
 
-The host saves the approved request under the task lease before executing it. Its private version history can include the call ID, name, arguments and host request IDs. The next checkpoint stores a digest of the continuation. After an interruption Vroom recomputes every saved read in order, verifies the digest of each committed continuation and reuses the request ID for the unfinished step. Each read and provider request requires the original account, policy and context, a current lease and current permissions for the provider and selected tools. A change of role or grant scope during a running attempt stops release. There are at most three lease attempts. A provider that ignores idempotency keys can repeat inference.
+The host saves the approved request under the task lease before executing it. Its private version history can include the call ID, name, arguments and host request IDs. By default, the next checkpoint stores a digest of the continuation. After an interruption Vroom recomputes each of these reads in order, verifies the digest of each committed continuation and reuses the request ID for the unfinished step. Each read and provider request requires the original account, policy and context, a current lease and current permissions for the provider and selected tools. A change of role or grant scope during a running attempt stops release. There are at most three lease attempts. A provider that ignores idempotency keys can repeat inference.
+
+#### Keep catalog results for recovery
+
+For a specific prompt, choose **Include selected tools for this prompt**, allow catalog reads, then select **Keep results in private room history for recovery**. The last option starts off. Changing the prompt or provider clears that permission. A worker must have both `maxToolCalls` and `allowAutoCompact` with a valid compaction budget. Choose individual catalog tools first. Discovery, saving new matches, follow-ups and release holds cannot use this option.
+
+To use the CLI or MCP, add these fields to the original generation request. This example permits two reads.
+
+```json
+{
+  "includeTools": true,
+  "allowToolCalls": true,
+  "toolCallLimit": 2,
+  "retainToolResults": true
+}
+```
+
+**Storage and access** — Each result can contain up to 16,384 bytes. The model packet, including all results, must fit in 32,768 bytes. Vroom checks the full source records for credentials. It saves the output and continuation digest together under the active lease. The raw output stays in the private version history of the local store even after the task ends. Protect the store and its backups accordingly. Omit `retainToolResults` when that retention is unsuitable.
+
+After a verified rejection for excess context, [review the summary](summaries.md#recover-a-rejected-prompt) or use a previously approved selection. Saving results alone never authorizes sharing a summary. The summary request excludes the pending question, calls and results. Vroom validates each original catalog offer and the account's current access. The smaller request includes each saved call immediately followed by its output, in order. It uses a fresh provider request key and keeps the original read budget. A committed result never triggers another execution during recovery. An intent without a committed result can still execute after a crash. A distinct provider call ID can request another authorized read if the original budget allows.
+
+#### Discovery checkpoints
 
 When saving matches, Vroom records `tool_result` first. A separate `tool_load` commit adds new aliases and the shared **Loaded matching tools** activity together. A fork at the result keeps the previous selection. A fork at the load includes the additions for that person and agent. The host verifies the recorded result and rechecks access and lease expiry after acquiring the write lock. Recovery can finish an interrupted save. Misses, duplicates and retries of a completed save add no load entry.
 

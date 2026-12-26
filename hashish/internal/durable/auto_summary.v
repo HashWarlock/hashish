@@ -16,6 +16,9 @@ pub:
 	retry          map[string]json2.Any
 	guard          fn () ! @[required]
 	packet         fn (map[string]json2.Any, []json2.Any) !string @[required]
+	reads          fn (map[string]json2.Any, map[string]json2.Any) !ReadProjection = fn (_ map[string]json2.Any, _ map[string]json2.Any) !ReadProjection {
+		return error('Catalog recovery unavailable')
+	}
 	invoke         fn (map[string]json2.Any) !json2.Any @[required]
 }
 
@@ -218,8 +221,9 @@ fn (draft SummaryDraft) publish_turn(snapshot chord.Snapshot, actor string, mess
 	}
 	room := summarized_room(root, product, input, mid)!
 	attached := recovery.attached
-	packet := hooks.packet(room, attached)!
-	turn['contextDigest'] = packet
+	source := recovery.task
+	packet := hooks.projection(room, attached, source, false)!
+	turn['contextDigest'] = packet.base
 	turn['revision'] = revision + 1
 	validate(turn, 'generate')!
 	mut entry := if overflow_id == '' {
@@ -237,16 +241,17 @@ fn (draft SummaryDraft) publish_turn(snapshot chord.Snapshot, actor string, mess
 	if overflow_id == '' {
 		edit_task(root, product, mid, mut next, mut entry, mut second)!
 	} else {
-		stage_resume(root, product, recovery, turn, mut next, mut entry, mut second)!
+		stage_resume(root, product, recovery, turn, packet.hashes, mut next, mut entry, mut second)!
 	}
 	if stage_entry(root, product, revision + 1, mut next, mut entry, mut second)!.len != 0 {
 		return error('Unexpected generation retirement')
 	}
 	committed := chord.commit_pair(root, product, id, revision,
 		chord.PairWrite{child, child_fingerprint, first}, chord.PairWrite{request, fingerprint, second},
-		fn [hooks, room, packet, origin, original, attached] () ! {
+		fn [hooks, room, packet, origin, original, attached, source] () ! {
 			hooks.guard()!
-			if hooks.packet(original, attached)! != origin || hooks.packet(room, attached)! != packet {
+			if hooks.projection(original, attached, source, true)!.base != origin
+				|| hooks.projection(room, attached, source, false)! != packet {
 				return error('Generation context changed')
 			}
 		})!

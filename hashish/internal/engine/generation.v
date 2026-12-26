@@ -79,6 +79,9 @@ fn (h Harness) queue_generation(host Host, args map[string]json2.Any) !json2.Any
 		h.require_attachment_access(host, h.map_skills(host.actor, false), true)!
 	}
 	worker := h.broker.skills[provider].worker
+	if 'retainToolResults' in args && !worker.allow_auto_compact {
+		return error('Catalog recovery requires an approved compaction policy')
+	}
 	h.check_pressure(worker, str_field(args, 'id'), field(args, 'revision').int(), args)!
 	packet := h.model_context(host, str_field(args, 'id'), field(args, 'revision').int(), args)!
 	mut submission := args.clone()
@@ -331,13 +334,13 @@ fn (h Harness) generation_attempt(host Host, id string, task_id string, info map
 				return durable.read(h.root, product, id)!
 			}
 			span.finish('failure')!
-			if 'allowToolCalls' in task {
-				phase.fail(false)!
-			} else if err is ModelFailure {
+			if err is ModelFailure {
 				phase.model_failed(err, hooks)!
 				if err.context_overflow && 'onOverflow' in task && 'resumeRequestId' !in task {
 					return ApprovedRejection{}
 				}
+			} else if 'allowToolCalls' in task {
+				phase.fail(false)!
 			} else if 'retryPolicy' in task {
 				// An invalid output, failed digest check or unknown worker
 				// failure is not a provider signal to spend another attempt.

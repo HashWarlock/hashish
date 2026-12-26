@@ -537,3 +537,161 @@ fn test_source_revisions_reject_conflicting_provenance() ! {
 		if _ := generation_source_revision(10, bad) { assert false }
 	}
 }
+
+fn retained_turn(root string) !map[string]json2.Any {
+	mut args := approved_turn(root)!
+	args.delete('retryPolicy')
+	args['includeTools'] = true
+	args['allowToolCalls'] = true
+	args['retainToolResults'] = true
+	args['toolCallLimit'] = 2
+	return args
+}
+
+fn retained_hooks() AutoSummary {
+	return AutoSummary{
+		...recovery_hooks()
+		retry: map[string]json2.Any{}
+		reads: fn (room map[string]json2.Any, task map[string]json2.Any) !ReadProjection {
+			assert field(task, 'toolOutputs').as_array().len == 1
+			hash := if field(room, 'revision').int() == 4 { sha('original pair') } else { sha('smaller pair') }
+			return ReadProjection{digest(room), [hash]}
+		}
+		invoke: fn (request map[string]json2.Any) !json2.Any {
+			assert !encode(request).contains('catalog-marker')
+			assert !encode(request).contains('private_call')
+			assert !encode(request).contains(recovery_prompt)
+			return {
+				'model':        json2.Any('local')
+				'text':         'Review dispatch.'
+				'inputTokens':  42
+				'outputTokens': 3
+			}
+		}
+	}
+}
+
+fn retained_proposal() map[string]json2.Any {
+	return {
+		'name':         json2.Any('find')
+		'model':        'local'
+		'id':           'private_call'
+		'arguments':    '{"query":"route","limit":1}'
+		'inputTokens':  8
+		'outputTokens': 2
+	}
+}
+
+fn test_retained_read_requires_complete_pair_and_survives_lease_change() ! {
+	root := os.join_path(os.temp_dir(), 'read-recovery-' + rand.uuid_v4())
+	defer { os.rmdir_all(root) or {} }
+	hooks := retained_hooks()
+	args := retained_turn(root)!
+	id := str_field(args, 'id')
+	job := str_field(args, 'requestId')
+	generate_with_overflow(root, 'shop', recovery_actor, args, hooks)!
+	running := claim(root, 'shop', recovery_actor, id, job)!.as_map()
+	lease := str_field(running, 'lease')
+	call := tool_intent(root, 'shop', recovery_actor, id, job, lease, retained_proposal())!.as_map()
+	key := str_field(field(call, 'toolIntent').as_map(), 'requestId')
+	hash := sha('original pair')
+	output := '[{"id":"route","title":"catalog-marker"}]'
+	for bad in ['', '2', 'x', '{"password":"do-not-persist"}', ' '.repeat(16385)] {
+		if _ := retain_tool_result(root, 'shop', recovery_actor, id, job, lease, hash, key, bad) {
+			assert false, bad.len.str()
+		}
+	}
+	if _ := next_tool_result(root, 'shop', recovery_actor, id, job, lease, hash, key) { assert false }
+	if _ := retain_tool_result(root, 'shop', recovery_actor, id, job, lease, hash, rand.uuid_v4(), output) {
+		assert false
+	}
+	until := retain_tool_result(root, 'shop', recovery_actor, id, job, lease, hash, key, output)!
+	if _ := retain_tool_result(root, 'shop', recovery_actor, id, job, lease, hash, key, output) { assert false }
+	restored := checkpoint(root, 'shop', recovery_actor, id, job, .claim, '', {}, false, until)!.as_map()
+	assert field(restored, 'toolOutputs').as_array()[0].str() == output
+	if _ := model_failed(root, 'shop', recovery_actor, id, job, lease, recovery_signal(), recovery_gate()) { assert false }
+	failed := model_failed(root, 'shop', recovery_actor, id, job, str_field(restored, 'lease'),
+		recovery_signal(), recovery_gate())!.as_map()
+	assert field(failed, 'overflowReview') == json2.Any(true)
+	for value in [read(root, 'shop', id)!, task_info(root, 'shop', id, job)!] {
+		assert !encode(value).contains('catalog-marker')
+		assert !encode(value).contains('private_call')
+		assert !encode(value).contains('toolOutputs')
+	}
+	wrong := AutoSummary{
+		...hooks
+		invoke: recovery_no_call
+		reads: fn (room map[string]json2.Any, _ map[string]json2.Any) !ReadProjection {
+			return ReadProjection{digest(room), [sha('changed')]}
+		}
+	}
+	if _ := recover_approved(root, 'shop', recovery_actor, id, job, wrong) { assert false }
+	recover_approved(root, 'shop', recovery_actor, id, job, hooks)!
+	resumed := claim(root, 'shop', recovery_actor, id, job)!.as_map()
+	assert field(resumed, 'attempt').int() == 2
+	assert str_field(resumed, 'toolOutputDigest') == sha('smaller pair')
+	assert field(resumed, 'toolOutputs').as_array()[0].str() == output
+	intent := field(resumed, 'toolIntent').as_map()
+	assert str_field(intent, 'id') == 'private_call'
+	assert str_field(intent, 'requestId') != key
+	at := field(resumed, 'inputRevision').int()
+	resumed_context(root, 'shop', id, at, resumed)!
+	for field_name in ['toolIntent', 'toolOutputs', 'toolCallLimit', 'toolRequestId', 'retainToolResults'] {
+		mut changed := resumed.clone()
+		changed.delete(field_name)
+		if _ := resumed_context(root, 'shop', id, at, changed) { assert false, field_name }
+	}
+	mut replaced := resumed.clone()
+	replaced['toolOutputs'] = [json2.Any('[]')]
+	if _ := resumed_context(root, 'shop', id, at, replaced) { assert false }
+	mut replayed := resumed.clone()
+	replayed['toolIntent'] = field(call, 'toolIntent')
+	if _ := resumed_context(root, 'shop', id, at, replayed) { assert false }
+	next_lease := str_field(resumed, 'lease')
+	mut another := retained_proposal()
+	if _ := next_tool_intent(root, 'shop', recovery_actor, id, job, next_lease, another,
+		sha('smaller pair')) { assert false }
+	another['id'] = 'private_call_two'
+	if _ := next_tool_intent(root, 'shop', recovery_actor, id, job, next_lease, another, hash) { assert false }
+	next := next_tool_intent(root, 'shop', recovery_actor, id, job, next_lease, another, sha('smaller pair'))!.as_map()
+	assert field(next, 'toolHistory').as_array().len == 1
+	resumed_context(root, 'shop', id, at, next)!
+	latest := str_field(field(next, 'toolIntent').as_map(), 'requestId')
+	retain_tool_result(root, 'shop', recovery_actor, id, job, next_lease, sha('new pair'), latest, '[]')!
+	another['id'] = 'private_call_extra'
+	if _ := next_tool_intent(root, 'shop', recovery_actor, id, job, next_lease, another, sha('new pair')) { assert false }
+	final_task := model_failed(root, 'shop', recovery_actor, id, job, next_lease,
+		recovery_signal(), recovery_gate())!.as_map()
+	assert 'overflowReview' !in final_task && 'toolOutputs' !in final_task
+	assert str_field(final_task, 'status') == 'failed'
+}
+
+fn test_retained_read_refuses_incomplete_or_interleaved_overflow() ! {
+	for cut in ['empty', 'pending', 'edited'] {
+		root := os.join_path(os.temp_dir(), 'read-recovery-cut-' + rand.uuid_v4())
+		defer { os.rmdir_all(root) or {} }
+		args := retained_turn(root)!
+		id := str_field(args, 'id')
+		job := str_field(args, 'requestId')
+		generate_with_overflow(root, 'shop', recovery_actor, args, retained_hooks())!
+		task := claim(root, 'shop', recovery_actor, id, job)!.as_map()
+		lease := str_field(task, 'lease')
+		if cut != 'empty' {
+			call := tool_intent(root, 'shop', recovery_actor, id, job, lease, retained_proposal())!.as_map()
+			if cut == 'edited' {
+				key := str_field(field(call, 'toolIntent').as_map(), 'requestId')
+				retain_tool_result(root, 'shop', recovery_actor, id, job, lease, sha('original pair'), key, '[]')!
+				apply(root, 'shop', recovery_actor, {
+					'id': json2.Any(id)
+					'requestId': rand.uuid_v4()
+					'revision': 8
+					'action': 'message'
+					'message': 'Unrelated update.'
+				})!
+			}
+		}
+		failed := model_failed(root, 'shop', recovery_actor, id, job, lease, recovery_signal(), recovery_gate())!.as_map()
+		assert 'overflowReview' !in failed && 'toolOutputs' !in failed
+		if _ := recover_approved(root, 'shop', recovery_actor, id, job, retained_hooks()) { assert false }
+	}
+}

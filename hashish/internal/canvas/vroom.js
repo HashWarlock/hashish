@@ -498,7 +498,7 @@ function promptDiscovery(room,provider,live,remember,updateSubmit) {
   return {view,reset,ready,permission};
 }
 
-function promptReferences(room,draft,remember,submit,prompt,selected) {
+function promptReferences(room,draft,remember,submit,prompt,selected,canRetain) {
   const owner = product, revision = room.revision;
   const copy = ({path,digest,revision}) => ({path,digest,revision});
   let refs = (draft?.attachments || []).map(copy);
@@ -559,6 +559,13 @@ function promptReferences(room,draft,remember,submit,prompt,selected) {
   limit.setAttribute('aria-label','Maximum catalog reads');
   limit.name='toolCallLimit';
   limit.autocomplete='off';
+  const retain=node('input');
+  retain.type='checkbox';
+  retain.name='retainToolResults';
+  retain.autocomplete='off';
+  retain.onchange=remember;
+  const retainOption=node('label','room-include-tools',retain,
+    'Keep results in private room history for recovery');
   let approvedReads=0;
   const readCap=()=>include.checked && selectedTools && readNames.length ? selected()?.maxToolCalls ?? 0 : 0;
   const explain=()=>{
@@ -570,6 +577,8 @@ function promptReferences(room,draft,remember,submit,prompt,selected) {
   const resetRead=()=>{
     discovery.reset();
     allowRead.checked=false;
+    retain.checked=false;
+    retainOption.hidden=retain.disabled=true;
     approvedReads=0;
     const cap=readCap();
     readOption.hidden=allowRead.disabled=!cap;
@@ -584,6 +593,7 @@ function promptReferences(room,draft,remember,submit,prompt,selected) {
     if (!allowRead.checked || !cap) resetRead();
     else {
       approvedReads=1;
+      retainOption.hidden=retain.disabled=!canRetain();
       if (cap>1) {
         limit.replaceChildren();
         for (let n=1;n<=cap;n++) limit.add(new Option(n===1 ? '1 read' : n+' reads',String(n)));
@@ -598,6 +608,7 @@ function promptReferences(room,draft,remember,submit,prompt,selected) {
     if (!allowRead.checked || limit.disabled || !Number.isInteger(n) || n<1 || n>readCap()) resetRead();
     else {
       approvedReads=n;
+      retain.checked=false;
       explain();
     }
     remember();
@@ -608,9 +619,11 @@ function promptReferences(room,draft,remember,submit,prompt,selected) {
     const search=discovery.permission();
     const n=approvedReads, cap=readCap();
     const consent=allowRead.checked && n>0 && n<=cap && live() && (cap===1 || limit.value===String(n));
+    const keep=consent && retain.checked && !retain.disabled && canRetain();
     resetRead();
     if (search) return search;
-    return consent ? {allowToolCalls:true,...(n>1 ? {toolCallLimit:n} : {})} : {};
+    return consent ? {allowToolCalls:true,...(n>1 ? {toolCallLimit:n} : {}),
+      ...(keep ? {retainToolResults:true} : {})} : {};
   };
   const ready=()=>!toolRead && discovery.ready() && (!include.checked || (selectedTools && live()));
   const canSubmit = () => ready() && !pending && (!refs.length || (live() && valid() && reviewed === refs));
@@ -618,7 +631,7 @@ function promptReferences(room,draft,remember,submit,prompt,selected) {
     ...(include.checked && selectedTools ? {includeTools:true} : {})});
   if (permitted(owner)) {
     view.append(node('label','room-include-tools',include,'Include selected tools for this prompt'),
-      toolStatus,readOption,limitLabel,discovery.view);
+      toolStatus,readOption,limitLabel,retainOption,discovery.view);
     include.onchange=async()=>{
       toolRead?.abort();
       toolRead=null;
@@ -1041,7 +1054,9 @@ function overflowOffer(owner,room,task) {
       !task.id || typeof task.prompt !== 'string' || !task.prompt.trim() ||
       ('attachments' in task && (!validTaskFiles(owner,task) ||
         task.attachments.some(ref=>ref.revision!==task.inputRevision))) ||
-      ['includeTools','afterTaskId','waitingFor','queuedRevision','wakeAt','waitForRelease',
+      (['includeTools','allowToolCalls','retainToolResults'].some(k=>k in task) &&
+       !(task.includeTools===true && task.allowToolCalls===true && task.retainToolResults===true)) ||
+      ['afterTaskId','waitingFor','queuedRevision','wakeAt','waitForRelease',
        'released','retry','deferred','maxPolls','resumeRequestId','overflowInputRevision'].some(k=>k in task)) return;
   const last = room.entries.at(-1);
   if (last?.action !== 'fail' || last.inherited || last.revision !== room.revision || last.actor !== task.actor ||
@@ -1087,6 +1102,8 @@ function automaticSummaryReview(owner,room,pair,text,plan,back,confirm,resume=fa
   const panel = node('div','stack context-preview context-review auto-summary',
     muted(owner.name + ' · ' + room.title + ' · Revision ' + room.revision),
     node('strong','',RoomProviderMenu.detail(pair)));
+  if (resume && pair.retainToolResults) panel.append(
+    muted('The summary excludes catalog results. The model gets the saved results after Vroom checks access again.'));
   if (resume && pair.attachments) panel.append(...taskFiles(pair),
     muted('Only the resumed answer uses these saved file versions. The summary excludes them.'));
   if (plan.previousSummary) panel.append(node('h3','','Previous summary · Untrusted text'),
@@ -4345,7 +4362,9 @@ class Vrooms {
     prompt.oninput = edit;
     const submit = node('button','primary',previous ? 'Queue follow-up' : 'Generate response');
     const timing = previous ? null : promptTiming(draft,edit,submit,this.supervised());
-    const files = promptReferences(room,draft,remember,submit,prompt,selected);
+    const files = promptReferences(room,draft,remember,submit,prompt,selected,
+      () => !previous && timing.state.mode !== 2 &&
+        product.providers.some(p=>p.name===target()?.provider && p.allowAutoCompact===true));
     const form = node('form','form room-ask',
       muted(product.name + ' · ' + room.title + ' · Revision ' + room.revision),
       node('label','','Provider',worker),description,levelLabel,note,node('label','','Prompt',prompt),
