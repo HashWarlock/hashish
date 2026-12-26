@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import {spawn,spawnSync} from 'node:child_process';
 import {once} from 'node:events';
-import {linkSync,mkdtempSync,readFileSync,realpathSync,rmSync,symlinkSync,writeFileSync} from 'node:fs';
+import {closeSync,linkSync,mkdtempSync,openSync,readFileSync,realpathSync,rmSync,symlinkSync,writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join,resolve} from 'node:path';
 import {createInterface} from 'node:readline';
@@ -33,8 +33,20 @@ function workspace(t) {
     rmSync(root,{recursive:true,force:true,maxRetries:3});
   });
   function run(mode,name,requests=[],prefix='',reject=false,extra=[]) {
-    const p=spawnSync(program,[...args(mode,name,prefix),...extra],
-      {...options,input:requests.map(line).join(''),encoding:'utf8'});
+    const argv=[...args(mode,name,prefix),...extra];
+    const input=requests.map(line).join('');
+    const opts={...options,encoding:'utf8'};
+    let p;
+    if(reject && input) {
+      // An invalid store must fail before it reads stdin. On macOS this can
+      // race spawnSync's pipe write (EPIPE). Queue the same frames in a
+      // private file so the child can exit without waiting for a writer.
+      const path=join(root,'rejected-input.jsonl');
+      writeFileSync(path,input,{mode:0o600});
+      const fd=openSync(path,'r');
+      try { p=spawnSync(program,argv,{...opts,stdio:[fd,'pipe','pipe']}); }
+      finally { closeSync(fd); }
+    } else p=spawnSync(program,argv,{...opts,input});
     assert.ifError(p.error);
     if(reject) {
       assert.ok(p.status>0 && p.stdout==='',name+' unexpectedly opened');
