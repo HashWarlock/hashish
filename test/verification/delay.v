@@ -26,6 +26,19 @@ fn reopened_delay(backoff int, cap_ms int, elapsed i64) int
 	return retry_checkpoint_delay(backoff, cap_ms, 0, false, true)
 }
 
+// Recomputing the deadline from a valid start and the recovered delay
+// must produce the exact saved timestamp, even at the last safe millisecond.
+fn replay_deadline(start i64, deadline i64, delay int) i64
+	requires
+		delay >= 1 && delay <= 600000
+		start >= 1 && start <= 9007199254740991 - delay
+		deadline == start + delay
+	ensures
+		result == deadline
+{
+	return retry_deadline(start, delay)
+}
+
 // An eligible transient worker can extend only within both ceilings.
 // Save the normalized delay only when it changes the owner's schedule.
 // The exact stored deadline must be recoverable, or scheduling must fail.
@@ -43,6 +56,9 @@ pub fn checkpoint_roundtrip(backoff int, cap_ms int, hint int, start i64) (saved
 	ms := provider_wait(backoff, cap_ms, hint)
 	deadline := retry_deadline(start, ms)
 	if deadline == 0 { return 0, 0 }
-	checked := reopened_delay(backoff, cap_ms, deadline - start)
-	return deadline, retry_deadline(start, checked)
+	elapsed := deadline - start
+	assert elapsed == ms
+	checked := reopened_delay(backoff, cap_ms, elapsed)
+	assert checked == ms
+	return deadline, replay_deadline(start, deadline, checked)
 }
