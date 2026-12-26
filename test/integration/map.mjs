@@ -10,6 +10,7 @@ import { exerciseVroom } from './vroom.mjs';
 import { exerciseTerminal, exerciseTerminalBrowser } from './terminal.mjs';
 import { exerciseVroomLink } from './vroom-link.mjs';
 import assert from 'node:assert/strict';
+import { exerciseRemote } from './vroom-remote.mjs';
 import { execFile, spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { basename, join } from 'node:path';
@@ -220,6 +221,8 @@ export async function exerciseMap(t, cli, home, session, user, secrets) {
     await exerciseRoomViews({ start, first, mapper, curator, model, block: blockWorker });
 
     await exerciseTerminalBrowser({cli, root, first, mapper, block:blockWorker});
+
+    await exerciseRemote({ start, first, peer, mapper, curator, secrets, block:blockWorker });
 
     // Existing sessions must respect a changed policy on the next call.
     await exerciseVroomLink(cli, root, first, mapper, curator, fork, secrets, () => {

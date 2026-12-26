@@ -10,6 +10,7 @@ import hashish.internal.telemetry { audit_report }
 import json2
 import os
 import rand
+import time
 
 fn map_identity() !Identity {
 	return Identity{'https://example.invalid', 'map-user'}
@@ -833,4 +834,226 @@ fn test_map_preserves_exact_usage_in_nested_metric_rows() {
 	assert str_field(display, 'outputTokens') == max_i64.str()
 	assert str_field(display, 'model') == 'test-model'
 	assert field(row.as_map(), 'inputTokens') == json2.Any(wide)
+}
+
+// Re-execute this test binary as the product host with a synthetic identity.
+// Everything after identity lookup uses the same policy, store and pipe as
+// the installed binary. The signed-in HTTPS suite covers the keystore.
+fn testsuite_begin() {
+	$if !windows { os.signal_ignore(.pipe) }
+	if os.args.len != 6 || os.args[1] != 'vroom' || os.args[2] != 'link' { return }
+	root := os.args[5].all_after_first('--root=')
+	source := map_source(root, Host{ ...harness_host(''), identify: map_identity }) or { exit(2) }
+	serve_source_link(source, os.args[3], os.args[4]) or { exit(3) }
+	exit(0)
+}
+
+const map_test_origin = 'http://127.0.0.1:12345'
+
+fn remote_greeting(product string, id string, cursor int) string {
+	return '{"sequence":0,"frames":[["h",5,"00000000-0000-7000-8000-000000000001",1],'
+		+ '["H",1,"hashish.vroom.watch",2,"1f2270ae50d2c9df",[0,{"since":' + cursor.str()
+		+ '}],["hashish",{"product":"' + product + '","room":"' + id + '"}]]]}'
+}
+
+struct RemoteProbe {
+mut:
+	key   string
+	turn  int
+	log   []string
+}
+
+fn (mut peer RemoteProbe) step(mut host RemoteHost, body string) !bool {
+	raw := host.handle(map_test_origin, peer.key, body)!
+	result := parse_json(raw)!.as_map()
+	if peer.turn == 0 {
+		peer.key = str_field(result, 'link')
+		assert peer.key.len == 64
+	} else {
+		assert 'link' !in result
+	}
+	peer.turn++
+	assert field(result, 'next').int() == peer.turn
+	for tuple in field(result, 'frames').as_array() {
+		peer.log << encode(tuple)
+	}
+	return field(result, 'closed').bool()
+}
+
+fn (mut peer RemoteProbe) send(mut host RemoteHost, frames string) !bool {
+	return peer.step(mut host, '{"sequence":' + peer.turn.str() + ',"frames":[' + frames + ']}')!
+}
+
+fn (mut peer RemoteProbe) wait_for(mut host RemoteHost, wanted string) ! {
+	clock := time.new_stopwatch()
+	for !peer.log.any(it.starts_with(wanted)) {
+		if clock.elapsed() > 10 * time.second { return error('Timed out waiting for ' + wanted) }
+		time.sleep(30 * time.millisecond)
+		assert !peer.send(mut host, '')!
+	}
+}
+
+fn test_remote_two_products_hold_queue_cancel_release_and_resume() ! {
+	base := os.join_path(os.temp_dir(), 'hs-relay-' + rand.uuid_v4())
+	defer { os.rmdir_all(base) or {} }
+	mut sources := []MapSource{}
+	for product in ['dispatch', 'returns'] {
+		root := os.join_path(base, product)
+		sources << map_source(root, map_fixture(root, product)!)!
+	}
+	session := MapSession{sources}
+	id := rand.uuid_v4()
+	for source in sources {
+		handoff_fixture_write(session, source.product, id, 0, source.product + ' only')!
+	}
+	mut host := RemoteHost{session: session, clock: time.new_stopwatch()}
+	defer { host.sweep(max_i64) }
+	mut left := RemoteProbe{}
+	mut right := RemoteProbe{}
+	assert !left.step(mut host, remote_greeting('dispatch', id, 0))!
+	assert !right.step(mut host, remote_greeting('returns', id, 0))!
+	assert left.key != right.key && host.links.len == 2
+	left.wait_for(mut host, '["b",')!
+	right.wait_for(mut host, '["b",')!
+	assert left.log.len == 2 && left.log[0].ends_with(',8]')
+	assert left.log[1].contains('dispatch only') && !left.log[1].contains('returns only')
+	assert right.log[1].contains('returns only') && !right.log[1].contains('dispatch only')
+	assert host.links.all(it.waiting && it.bound && it.cursor == 0)
+	// A mismatched web origin and stale or skipped turn cannot grant credit.
+	for epoch in [left.turn - 1, left.turn, left.turn + 1] {
+		origin := if epoch == left.turn { 'http://127.0.0.1:12346' } else { map_test_origin }
+		if _ := host.handle(origin, left.key, '{"sequence":' + epoch.str() + ',"frames":[["a"]]}') {
+			assert false
+		}
+	}
+	assert host.links.all(it.waiting && it.cursor == 0)
+	// A call can see the new revision while an unacknowledged page still
+	// blocks state. Two aborts discard an active and a queued result.
+	handoff_fixture_write(session, 'dispatch', id, 1, 'New message')!
+	assert !left.send(mut host, '["c",1,1,0],["c",2,1,0],["c",3,1,0],["c",4,1,0],["x",3],["x",1]')!
+	left.wait_for(mut host, '["r",4,')!
+	assert left.log[2..] == ['["r",2,[0,2]]', '["r",4,[0,2]]']
+	assert host.links[0].waiting && host.links[0].cursor == 0
+	assert !left.send(mut host, '["a"]')!
+	left.wait_for(mut host, '["s",')!
+	assert left.log.last().contains('New message') && host.links[0].cursor == 1
+	assert left.send(mut host, '["R",1]')!
+	if _ := left.send(mut host, '') { assert false, 'Released link was reusable' }
+	assert host.links.len == 1 && host.links[0].source.product == 'returns'
+	mut resumed := RemoteProbe{}
+	assert !resumed.step(mut host, remote_greeting('dispatch', id, 1))!
+	resumed.wait_for(mut host, '["b",')!
+	assert resumed.log.last().contains('New message') && !resumed.log.last().contains('dispatch only')
+	assert resumed.key != left.key
+	mut expired := host.links[0]
+	host.sweep(expired.renewed + 30000)
+	assert expired.closed && expired.child == none
+}
+
+fn test_remote_never_routes_unapproved_targets_and_retires_on_permission_loss() ! {
+	base := os.join_path(os.temp_dir(), 'hs-link-guard-' + rand.uuid_v4())
+	defer { os.rmdir_all(base) or {} }
+	host := map_fixture(base, 'dispatch')!
+	source := map_source(base, host)!
+	id := rand.uuid_v4()
+	session := MapSession{[source]}
+	handoff_fixture_write(session, 'dispatch', id, 0, 'Private room')!
+	view := map_source(base, Host{ ...host, actor: 'viewer' })!
+	mut denied := RemoteHost{session: MapSession{[view]}, clock: time.new_stopwatch()}
+	request := remote_greeting('dispatch', id, 0)
+	if _ := denied.handle(map_test_origin, '', request) { assert false }
+	assert denied.links.len == 0
+	mut active := RemoteHost{session: session, clock: time.new_stopwatch()}
+	defer { active.sweep(max_i64) }
+	for bad in [request.replace('dispatch', 'unknown'), request.replace(id, 'bad-room'),
+		request.replace('hashish.vroom.watch', 'hashish.vroom.write'),
+		request.replace('1f2270ae50d2c9df', '8bb526bc07a20964'),
+		request.replace('{"since":0}', '{"since":0,"user":"foreign"}'),
+		request.replace('"product":', '"product":"other","product":'),
+		request.replace(']]]}', '],{"kind":"owner"}]]}'),
+		request.replace('["H",', '["@",8,["H",').replace(']]]}', ']]]]}')] {
+		if _ := active.handle(map_test_origin, '', bad) { assert false }
+		assert active.links.len == 0
+	}
+	mut reader := RemoteProbe{}
+	assert !reader.step(mut active, request)!
+	reader.wait_for(mut active, '["b",')!
+	assert !reader.send(mut active, '["a"]')!
+	handoff_fixture_write(session, 'dispatch', id, 1, 'Protected update')!
+	path := local(base, 'harness.json')!
+	old := os.read_file(path)!
+	os.write_file(path, '{}')!
+	if _ := reader.send(mut active, '["c",7,1,0]') { assert false }
+	assert active.links.len == 0
+	os.write_file(path, old)!
+	if _ := reader.send(mut active, '') { assert false }
+	assert !reader.log.join('').contains('Protected update')
+}
+
+struct RelayIdentity {
+mut:
+	watch   ?&RemoteLink
+	tripped bool
+}
+
+// Change the identity between checking a new turn and publishing its reply.
+// The relay must discard an already prepared frame and retire the sibling
+// link for the same principal and product. Another product stays connected.
+fn test_remote_rechecks_the_subject_before_delivering_a_buffered_page() ! {
+	base := os.join_path(os.temp_dir(), 'hs-relay-user-' + rand.uuid_v4())
+	defer { os.rmdir_all(base) or {} }
+	mut checks := &RelayIdentity{}
+	identify := fn [mut checks] () !Identity {
+		if pending := checks.watch {
+			if pending.waiting {
+				checks.tripped = true
+				return teammate_identity()!
+			}
+		}
+		return map_identity()!
+	}
+	mut sources := []MapSource{}
+	for product in ['dispatch', 'returns'] {
+		root := os.join_path(base, product)
+		host := map_fixture(root, product)!
+		sources << map_source(root, Host{ ...host, identify: identify })!
+	}
+	session := MapSession{sources}
+	id := rand.uuid_v4()
+	for source in sources {
+		handoff_fixture_write(session, source.product, id, 0, source.product + ' only')!
+	}
+	mut host := RemoteHost{session: session, clock: time.new_stopwatch()}
+	defer { host.sweep(max_i64) }
+	mut a := RemoteProbe{}
+	mut b := RemoteProbe{}
+	mut c := RemoteProbe{}
+	assert !a.step(mut host, remote_greeting('dispatch', id, 0))!
+	assert !b.step(mut host, remote_greeting('dispatch', id, 0))!
+	assert !c.step(mut host, remote_greeting('returns', id, 0))!
+	a.wait_for(mut host, '["b",')!
+	assert !a.send(mut host, '["a"]')!
+	handoff_fixture_write(session, 'dispatch', id, 1, 'Private second page')!
+	link := host.links[0]
+	assert !link.waiting
+	checks.watch = link
+	wait := time.new_stopwatch()
+	for !checks.tripped {
+		assert wait.elapsed() < 10 * time.second
+		if _ := a.send(mut host, '') {
+			assert !checks.tripped
+			time.sleep(25 * time.millisecond)
+		} else {
+			assert checks.tripped
+		}
+	}
+	assert link.offered == 2 && link.cursor == 1
+	checks.watch = none
+	assert link.closed && link.child == none
+	assert host.links.len == 1 && host.links[0].source.product == 'returns'
+	if _ := b.send(mut host, '') { assert false }
+	assert !a.log.join('').contains('Private second page')
+	c.wait_for(mut host, '["b",')!
+	assert c.send(mut host, '["R",1]')!
+	assert host.links.len == 0
 }

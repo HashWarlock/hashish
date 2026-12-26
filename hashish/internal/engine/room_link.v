@@ -14,6 +14,8 @@ import time
 // Chord's wire. Its version marker is independent of the session identity.
 const watch_type = 'hashish.vroom.watch'
 const watch_version = '8bb526bc07a20964'
+// Version 2 adds one argument-free revision() method to the watch.
+const watch_revision_version = '1f2270ae50d2c9df'
 
 struct RoomLink {
 	source      MapSource
@@ -28,6 +30,8 @@ mut:
 	cursor      int
 	offered     int
 	next_poll   i64
+	revisions   bool
+	last_call   i64 = -1
 }
 
 // The request is always constructed by the launcher. The peer can select
@@ -38,6 +42,12 @@ fn (h Harness) link_read(host Host, access UserAccess, request map[string]json2.
 	}
 	skills := h.map_skills(host.actor, access.workflow_only)
 	name := skills['vroom.read'] or { return error('Vroom link access denied') }
+	if 'since' !in request {
+		summary := h.invoke(host, name, {'id': field(request, 'id')})!.as_map()
+		h.recheck_room_read(host)!
+		if str_field(summary, 'id') != str_field(request, 'id') { return error('Invalid room') }
+		return field(summary, 'revision')
+	}
 	args := {
 		'id':    field(request, 'id')
 		'since': field(request, 'since')
@@ -49,8 +59,9 @@ fn (h Harness) link_read(host Host, access UserAccess, request map[string]json2.
 }
 
 fn watch_cursor(fields []json2.Any) !int {
-	if fields.len != 7 || fields[2].str() != watch_type || fields[3].i64() != 1
-		|| fields[4].str() != watch_version {
+	if fields.len != 7 || fields[2].str() != watch_type
+		|| !((fields[3].i64() == 1 && fields[4].str() == watch_version)
+		|| (fields[3].i64() == 2 && fields[4].str() == watch_revision_version)) {
 		return error('Unsupported Vroom binding')
 	}
 	// Shared validation already established the part and address pairs.
@@ -81,6 +92,7 @@ fn (mut link RoomLink) accept(frame chord.LinkFrame) !bool {
 		1 {
 			link.cursor = watch_cursor(f)!
 			link.hold = f[1].i64()
+			link.revisions = f[3].i64() == 2
 			link.bound = true
 			link.initial = true
 			link.next_poll = 0
@@ -176,6 +188,20 @@ fn (mut link RoomLink) dispatch(mut wire chord.ByteLink, inbox &RoomInbox, effec
 				if inbox.ended || inbox.rejected { return error('Vroom output failed') }
 			}
 			.message {
+				if link.revisions && effect.frame.tuple[0].str() in ['c', 'x'] {
+					// The provider executes synchronously. By the time an abort
+					// arrives, the reply is on the pipe. The relay discards it.
+					if effect.frame.tuple[0].str() == 'c' {
+						reply := link.revision_call(effect.frame)!
+						for write in link.channel.send(reply)! {
+							if write.kind != .write { return error('Vroom call failed') }
+							wire.send(write.data)
+							if inbox.ended || inbox.rejected { return error('Vroom output failed') }
+						}
+					}
+					if link.channel.resume(effect.token, true)!.len != 0 { return error('Queued Vroom call') }
+					continue
+				}
 				release := link.accept(effect.frame)!
 				resumed := link.channel.resume(effect.token, true)!
 				if resumed.len != 0 { return error('Unexpected queued message') }
@@ -247,6 +273,10 @@ fn serve_room_link(root string, policy string, room string, codec string) ! {
 		return error('Expected a room ID and link codec')
 	}
 	source := map_source(root, harness_host(policy))!
+	serve_source_link(source, room, codec)!
+}
+
+fn serve_source_link(source MapSource, room string, codec string) ! {
 	binding := os.getenv('HASHISH_ROOM_BINDING')
 	if binding != '' && binding != supervisor_binding(source, room) {
 		return error('Vroom link identity changed')
@@ -268,4 +298,27 @@ fn serve_room_link(root string, policy string, room string, codec string) ! {
 	mut pipe := &RoomPipe{}
 	mut wire := chord.ipc_link(mut pipe)
 	link.run(mut wire, fn [mut pipe] () ! { pipe.advance()! })!
+}
+
+// Deliver a fresh head without advancing the separately acknowledged page.
+// Reading it is a real, brokered operation in the product process.
+fn (mut link RoomLink) revision_call(frame chord.LinkFrame) !chord.LinkFrame {
+	f := frame.tuple
+	if f.len != 4 || f[0].str() != 'c' || frame.segments.len != 0 || link.hold != 1
+		|| !contracts.remote_method(link.bound && !link.initial && link.revisions, f.len,
+			f[2].i64(), f[3].i64(), link.last_call, f[1].i64(), 0) {
+		return error('Invalid Vroom call')
+	}
+	link.last_call = f[1].i64()
+	head := link.source.host.call(link.source.root, Operation{
+		action: 'vroom.link'
+		request: {'product': json2.Any(link.source.product), 'id': link.room}
+	})!
+	number, invalid := schema_integer(head)
+	if invalid != 0 || number < link.offered || number < 1 || number > max_int {
+		return error('Invalid Vroom revision')
+	}
+	return chord.LinkFrame{
+		tuple: [json2.Any('r'), f[1], json2.Any([json2.Any(0), head])]
+	}
 }

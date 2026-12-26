@@ -53,4 +53,4 @@ The optional tests require Node 24. The IPC fixture forks a real child with adva
 
 The [map tests](../../hashish/internal/engine/map_test.v) give two products the same room ID, then read through a memory pair with the real policy and storage engine and synthetic identities. The [signed-in integration](../../test/integration/vroom-link.mjs) repeats the pipe path using disposable OAuth users and the system keyring.
 
-See [transport timings](quality.md#in-memory-link-transport) and the [port ledger](parity.md). Remote product authorization, host-to-host routing and plugin worker execution remain separate work.
+See [transport timings](quality.md#in-memory-link-transport) and the [port ledger](parity.md). The [portfolio relay](remote.md) adds authenticated loopback sessions and routes watches to product processes. General remote routing and plugin worker execution remain separate work.

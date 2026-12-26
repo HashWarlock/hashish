@@ -61,6 +61,8 @@ Checks pause while the tab is hidden, a dialog is open or a foreground operation
 
 Following uses the current host's product store. It cannot synchronize copies on other computers. From a terminal, [follow a room by revision](link.md) with automatic reconnect and a summary for each page.
 
+For a separate local client, [connect to the signed-in map through its read-only relay](remote.md). Each client can follow one authorized room and check its current revision. The launcher keeps this endpoint off by default.
+
 ## Start a new context
 
 In an idle Vroom, open **Manage** and choose **Reset context**. Write an optional **Continuation note** with the next decision, owner or open question. Choose **Reset context** to confirm. The note becomes the first user message and is shared with product readers. Leave it empty to start fresh. No model runs.

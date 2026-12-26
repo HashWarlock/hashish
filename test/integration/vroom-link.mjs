@@ -142,6 +142,12 @@ async function followSession({cli, root, env, id, secrets}, since, run, denied =
 export async function exerciseVroomLink(cli, root, env, mapper, curator, otherId, secrets, revoke) {
   const id = randomUUID();
   const options = {cli, root, env, id, secrets};
+  // The relay test has already used both accounts. Only the mapper opens
+  // these CLI links. Its reads must not change the curator's measurements.
+  const operation = async account => (await account.post('vroom.stats')).operations
+    .find(op => op.action === 'vroom.link');
+  const prior = await operation(curator);
+  const before = (await operation(mapper))?.success ?? 0;
   await mapper.post('vroom.write', {action:'create', id, revision:0,
     title:'Delivery watch-probe', requestId:randomUUID()});
   let revision = 1;
@@ -248,8 +254,8 @@ export async function exerciseVroomLink(cli, root, env, mapper, curator, otherId
   await session(options, 'binary', async ({send}) => send(Buffer.from([1,1,0x80])), true);
 
   const metrics = await mapper.post('vroom.stats');
-  assert.ok(metrics.operations.some(op => op.action === 'vroom.link' && op.success >= 9));
-  assert.ok(!(await curator.post('vroom.stats')).operations.some(op => op.action === 'vroom.link'));
+  assert.ok(metrics.operations.some(op => op.action === 'vroom.link' && op.success >= before + 9));
+  assert.deepEqual(await operation(curator), prior);
   assert.ok(!JSON.stringify(metrics).includes(id) && !JSON.stringify(metrics).includes('watch-probe'));
 
   // Reuse the policy change that the map suite also verifies. An authorized

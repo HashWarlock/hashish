@@ -8,4 +8,6 @@ mise.local.toml
 
 /bin/hashish
 /bin/hashish.exe
+/bin/vroom-reader
+/bin/vroom-reader.exe
 /.tools/

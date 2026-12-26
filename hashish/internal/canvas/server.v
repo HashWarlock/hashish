@@ -22,10 +22,15 @@ pub interface Handler {
 	handle(request map[string]json2.Any) !json2.Any
 }
 
+// Only the map launcher can install a link endpoint. All link input is
+// passed as original bytes so the Chord decoder can check key uniqueness.
+pub type LinkHandler = fn (origin string, key string, body string) !string
+
 struct LocalCanvas {
 	address string
 	secret  string
 	handler Handler
+	links   ?LinkHandler
 	gate    &sync.Mutex = sync.new_mutex()
 }
 
@@ -33,6 +38,10 @@ struct LocalCanvas {
 // travels in the HTTP request target. Only the person launching the command
 // receives the link, which expires when the listener exits.
 pub fn serve(handler Handler) ! {
+	serve_with_links(handler, none)!
+}
+
+pub fn serve_with_links(handler Handler, links ?LinkHandler) ! {
 	secret := rand.bytes(32)!.hex()
 	mut listener := net.listen_tcp(.ip, '127.0.0.1:0')!
 	defer {
@@ -42,7 +51,7 @@ pub fn serve(handler Handler) ! {
 	if !address.starts_with('127.0.0.1:') {
 		return error('Could not bind the product map to loopback')
 	}
-	server := LocalCanvas{ address: address, secret: secret, handler: handler }
+	server := LocalCanvas{ address: address, secret: secret, handler: handler, links: links }
 	// Browsers open speculative connections. Bound concurrency so idle
 	// preconnections cannot consume an unlimited number of threads.
 	connections := chan &net.TcpConn{cap: 8}
@@ -117,7 +126,7 @@ fn (s LocalCanvas) dispatch(request http.Request) http.Response {
 		3 {
 			return response(.ok, 'text/css; charset=utf-8', $embed_file('@VMODROOT/hashish/internal/canvas/app.css').to_string())
 		}
-		4 {
+		4, 10 {
 			return s.api(request)
 		}
 		5 {
@@ -158,6 +167,22 @@ fn (s LocalCanvas) api(request http.Request) http.Response {
 	}
 	if !utf8.validate_str(request.data) || request.data.contains('\x00') {
 		return rejected(.bad_request, 'Invalid JSON')
+	}
+	if request.url == '/link' {
+		links := s.links or { return rejected(.not_found, 'Unknown map endpoint') }
+		keys := request.header.custom_values('X-Hashish-Link')
+		if keys.len > 1 || (keys.len == 1 && keys[0].len != 64) || request.data.len > 8192 {
+			return rejected(.forbidden, 'Vroom link unavailable')
+		}
+		key := if keys.len == 1 { keys[0] } else { '' }
+		// Use the launcher origin, never a value from a frame.
+		mut gate := s.gate
+		gate.lock()
+		defer { gate.unlock() }
+		result := links('http://' + s.address, key, request.data) or {
+			return rejected(.forbidden, 'Vroom link unavailable')
+		}
+		return response(.ok, json_type, result)
 	}
 	value := model.parse_json(request.data) or { return rejected(.bad_request, 'Invalid JSON') }
 	if value !is map[string]json2.Any {

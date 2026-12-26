@@ -281,3 +281,29 @@ fn test_room_link_initial_backlog_never_bypasses_the_input_limit() ! {
 	}
 	assert local.is_closed() && peer.pump(2) == 1 && peer.is_closed()
 }
+
+fn test_revision_watch_replays_pi_single_member_binding_and_updates() ! {
+	raw := $embed_file('@VMODROOT/hashish/internal/chord/testdata/pi-remote.json').to_string()
+	frames := parse_json(raw)!.as_map()['frames']!.as_array()
+	assert frames.len == 9
+	mut link := RoomLink{
+		source: MapSource{product: 'billing'}
+		room: '00000000-0000-7000-8000-000000000001'
+	}
+	ready := remote_hold(0)
+	assert !link.accept(ready)!
+	assert link.revisions && link.hold == 1 && link.initial
+	for i, tuple in frames {
+		actual := chord.decode_text(tuple.str().bytes())!
+		page := follow_page(actual, link.initial)!
+		assert link.page_end(page)! == i + 1
+		encoded := chord.encode_text(watch_frame(1, link.initial, page, false)!)!
+		assert chord.decode_text(encoded)!.tuple == actual.tuple
+		link.initial = false
+		link.offered = i + 1
+		link.outstanding = true
+		assert !link.accept(chord.decode_text('["a"]'.bytes())!)!
+		assert link.cursor == i + 1 && !link.outstanding
+	}
+	assert link.accept(chord.decode_text('["R",1]'.bytes())!)!
+}

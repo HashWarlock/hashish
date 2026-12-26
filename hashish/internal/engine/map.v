@@ -1,7 +1,6 @@
 module engine
 
 import hashish.internal.auth { Identity }
-import hashish.internal.canvas
 import hashish.internal.contracts
 import hashish.internal.discussion
 import hashish.internal.durable
@@ -341,7 +340,7 @@ pub fn serve_map(root string, path string) ! {
 	if os.getenv('HASHISH_VROOM_WORKERS') == '1' {
 		return serve_worker_map(session)
 	}
-	canvas.serve(session)!
+	serve_map_endpoints(session, session)!
 }
 
 // The canvas parses JSON into IEEE-754 numbers. Preserve exact integer

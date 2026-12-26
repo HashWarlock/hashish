@@ -172,6 +172,13 @@ fn (h Harness) dispatch_scoped(host Host, op Operation, access UserAccess) !json
 		'map.plugins.read', 'map.plugins.preview', 'map.plugins.save' {
 			return h.map_request(host, op, access)!
 		}
+		'vroom.route' {
+			if h.broker.product_id != str_field(op.request, 'product')
+				|| 'vroom.read' !in h.map_skills(host.actor, access.workflow_only) {
+				return error('Vroom route unavailable')
+			}
+			return json2.Any(true)
+		}
 		'vroom.link' { return h.link_read(host, access, op.request)! }
 		'vroom.resolve' { return h.resolve_batch(host, access, op)! }
 		'vroom.view' {

@@ -1,6 +1,5 @@
 module engine
 
-import hashish.internal.canvas
 import hashish.internal.contracts
 import hashish.internal.model { field, str_field }
 import hashish.internal.roomfs
@@ -210,5 +209,5 @@ fn serve_worker_map(session MapSession) ! {
 		inbox <- ViewMessage{}
 		owner.wait()
 	}
-	canvas.serve(WorkerMap{session, inbox})!
+	serve_map_endpoints(session, WorkerMap{session, inbox})!
 }

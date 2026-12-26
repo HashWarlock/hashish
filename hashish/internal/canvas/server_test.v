@@ -183,3 +183,40 @@ fn test_body_and_framing_limits_and_private_errors() {
 	assert send(post_headers + 'Content-Length: 4\r\n\r\n{}').status_code == 400
 	assert send_body(post_headers + 'Transfer-Encoding: chunked\r\n', '{}').status_code == 400
 }
+
+struct TestLinks {
+mut:
+	calls int
+}
+
+fn test_link_transport_uses_identical_origin_secret_and_method_checks() ! {
+	mut observed := &TestLinks{}
+	links := fn [mut observed] (origin string, key string, text string) !string {
+		observed.calls++
+		assert origin == 'http://' + test_address
+		assert key == '' || key == 'a'.repeat(64)
+		if text == '{}' { return '{"ok":true}' }
+		return error('private content')
+	}
+	server := LocalCanvas{address: test_address, secret: test_key, handler: Echo{}, links: links}
+	headers := post_headers.replace('/api', '/link')
+	token := 'X-Hashish-Link: ' + 'a'.repeat(64) + '\r\n'
+	for i, header in [
+		headers, headers + token, headers, headers + token + token, headers + 'X-Hashish-Link: short\r\n',
+		headers.replace(test_key, 'other'), headers + 'Origin: http://' + test_address + '\r\n',
+		headers.replace('Origin: http:', 'Origin: https:'), headers.replace('POST', 'GET'),
+		headers.replace('Host: 127', 'Host: 128'), headers.replace('/link', '/link/'),
+		headers.replace('application/json', 'text/plain'), headers,
+	] {
+		body := if i == 2 { '{"secret":1}' } else if i == 12 { ' '.repeat(8193) } else { '{}' }
+		raw := header + 'Content-Length: ' + body.len.str() + '\r\n\r\n' + body
+		mut reader := io.new_buffered_reader(reader: io.new_string_reader(raw))
+		result := server.read_response(mut reader)
+		reader.free()
+		assert result.status_code == if i < 2 { 200 } else if i in [8, 9, 10] { 404 } else { 403 }
+		assert !result.body.contains('private') && !result.body.contains(test_key)
+		assert result.header.values(.cache_control) == ['no-store']
+	}
+	assert observed.calls == 3
+	assert send_body(headers, '{}').status_code == 404
+}
