@@ -64,7 +64,7 @@ The [V reader](../../hashish/internal/storage/jsonl_store.v) checks the recogniz
 
 The inspector accepts up to 63 source path components, 256 recognized files, 16 MiB of input, 65,536 complete records, 65,536 writes and 1,048,576 parsed JSON values in total. Individual lines have the [codec limits](jsonl-codec.md#bounds-and-evidence). Replay also bounds materialized state and cumulative edit work. A batch can include up to 512 literal Chord edits. The reader checks delta application eagerly and requires valid scope IDs, object results and supported task and submission statuses. It may reject inputs that Pi would defer validating until a later read.
 
-The [contract checks](../../hashish/internal/contracts/jsonl.v) cover record ordering, eligibility for reclamation, confirmation and uncommitted suffixes. Authentication of external data, I/O, OS guarantees and complete state reconstruction fall outside those proofs. [Read committed records, page through history or apply changes to a fresh copy](jsonl-queries.md). Live commits, in-place repair and coordinated recovery with a running writer remain open.
+The [contract checks](../../hashish/internal/contracts/jsonl.v) cover record ordering, eligibility for reclamation, confirmation and uncommitted suffixes. Authentication of external data, I/O, OS guarantees and complete state reconstruction fall outside those proofs. [Read committed records, page through history or apply changes to a fresh copy](jsonl-queries.md). [Open a local journal](live-store.md) to commit, refresh a reader or repair in place.
 
 ## Reproduce the checks
 

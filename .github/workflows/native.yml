@@ -171,8 +171,8 @@ jobs:
       - name: Build the native harness
         shell: bash
         run: .tools/v/v -cc ${{ matrix.cc }} -o bin/hashish cmd/hashish
-      - name: Verify Durable store recovery, volatile sessions and private publication
-        run: node --test --test-isolation=none --test-reporter=spec test/integration/jsonl-store.mjs test/integration/jsonl-query.mjs test/integration/jsonl-commit.mjs test/integration/memory-store.mjs test/integration/stage-store.mjs
+      - name: Verify Durable recovery, live journals and private publication
+        run: node --test --test-isolation=none --test-reporter=spec test/integration/jsonl-store.mjs test/integration/jsonl-query.mjs test/integration/jsonl-commit.mjs test/integration/memory-store.mjs test/integration/stage-store.mjs test/integration/live-store.mjs
       - name: Verify recovery folder and file permissions on Windows
         if: runner.os == 'Windows'
         shell: pwsh
@@ -478,6 +478,17 @@ jobs:
           const output = require('node:fs').readFileSync(process.argv[2],'utf8').trim().split(/\r?\n/);
           assert.deepEqual(output, ['Receipts 1 and 1','Stale preparation rejected','Conversations {"items":[{"id":1}]}']);
           NODE
+      - name: Verify the public Vroom journal example
+        shell: bash
+        run: |
+          .tools/v/v -cc ${{ matrix.cc }} run examples/vroom/journal > "$RUNNER_TEMP/journal-example.txt"
+          node - "$RUNNER_TEMP/journal-example.txt" <<'NODE'
+          const assert = require('node:assert/strict');
+          const lines = require('node:fs').readFileSync(process.argv[2],'utf8').trim().split(/\r?\n/);
+          assert.deepEqual(lines, ['Confirmed change 1','Confirmed change 2','Writer sees Hold',
+            'Reader before refresh sees Review','Reader after refresh sees Hold',
+            'Reopened history at change 1 shows Review','Reopened current decision is Hold']);
+          NODE
       - name: Measure Vroom JSONL, phase export and Chord telemetry
         shell: bash
         env:
@@ -492,9 +503,9 @@ jobs:
           HASHISH_MEMORY_BENCH: '1'
           HASHISH_PORTABLE_BENCH: '1'
         run: |
-          for name in phases ingest_batch ingest_recorder ingest_span ingest_sender jsonl_codec jsonl_recovery jsonl_query memory shared_memory portable; do
+          for name in phases ingest_batch ingest_recorder ingest_span ingest_sender jsonl_codec jsonl_recovery jsonl_query memory shared_memory live_store portable; do
             domain=telemetry
-            if [[ $name == portable || $name == memory || $name == shared_memory || $name == jsonl_* ]]; then domain=durable; fi
+            if [[ $name == portable || $name == memory || $name == shared_memory || $name == live_store || $name == jsonl_* ]]; then domain=durable; fi
             .tools/v/v -cc ${{ matrix.cc }} "hashish/internal/$domain/${name}_test.v" > "$RUNNER_TEMP/$name.jsonl"
             node - "$name" "$RUNNER_TEMP/$name.jsonl" <<'NODE'
           const assert = require('node:assert/strict');
@@ -504,6 +515,10 @@ jobs:
           for (const {ns,...run} of runs) {
             assert.deepEqual([run.warmup,run.samples,ns.length],[10,100,100]);
             if (name==='memory') assert.deepEqual([run.batches,run.writes,run.entries,run.pages],[16,257,256,16]);
+            if (name==='live_store') {
+              assert.deepEqual([run.batches,run.sidecars,run.reads],[2,3,3]);
+              run.ns=ns.slice();
+            }
             if (name==='shared_memory') {
               assert.deepEqual([run.workers,run.orders],[5,120]);
               assert.ok(Number.isInteger(run.overlapping) && run.overlapping>=0 && run.overlapping<=run.samples);
@@ -513,7 +528,7 @@ jobs:
             assert.ok(ns.every(n=>Number.isSafeInteger(n) && n>0));
             ns.sort((a,b)=>a-b);
             assert.deepEqual([run.p50Ns,run.p95Ns,run.p99Ns],[ns[49],ns[94],ns[98]]);
-            console.log(['memory','shared_memory'].includes(name) ? 'Vroom Durable' : ['jsonl_codec','jsonl_recovery','jsonl_query','portable'].includes(name) ? 'Vroom JSONL' : 'Vroom telemetry',name,JSON.stringify(run));
+            console.log(['memory','shared_memory','live_store'].includes(name) ? 'Vroom Durable' : ['jsonl_codec','jsonl_recovery','jsonl_query','portable'].includes(name) ? 'Vroom JSONL' : 'Vroom telemetry',name,JSON.stringify(run));
           }
           NODE
           done

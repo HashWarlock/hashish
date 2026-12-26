@@ -32,6 +32,15 @@ pub fn open_vroom_memory(files map[string]string) !VroomMemory {
 	return VroomMemory(durable.open_shared_memory(files)!)
 }
 
+// Persistent Pi format 1 storage. Use create for a fresh child, read for
+// a stable refreshable snapshot, or write to resume one private journal.
+// Always close the handle. Copies share the same writer lease.
+pub type VroomJournal = durable.LiveStore
+
+pub fn open_vroom_journal(root string, name string, mode string) !VroomJournal {
+	return VroomJournal(durable.open_live_store(root, name, mode)!)
+}
+
 // Product catalog and local graph.
 pub type Index = storage.Index
 

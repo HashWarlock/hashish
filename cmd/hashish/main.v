@@ -35,6 +35,7 @@ User commands
   hashish vroom inspect-export <relative.jsonl>       Verify a Vroom export offline
   hashish vroom inspect-store <directory>             Check a stopped Pi Durable JSONL store
   hashish vroom recover-store <directory> <new-name>  Recover a separate copy under --root
+  hashish vroom live-store <create|read|write> <name>  Open a persistent local JSONL journal
   hashish vroom memory-store [directory]              Read JSON lines from stdin in a temporary store
   hashish vroom stage-store [directory] <new-name>    Publish a temporary store to a fresh directory
   hashish vroom query-store <directory> <query.json>  Read committed records from a stopped store
@@ -202,7 +203,7 @@ fn run(args []string) !int {
 		return 0
 	}
 	result := execute(cmd)!
-	if cmd.command == 'vroom' && (cmd.args[0] in ['link', 'supervise', 'memory-store', 'stage-store'] || (cmd.args[0] == 'worker' && cmd.args.len > 1)) { return 0 }
+	if cmd.command == 'vroom' && (cmd.args[0] in ['link', 'supervise', 'memory-store', 'stage-store', 'live-store'] || (cmd.args[0] == 'worker' && cmd.args.len > 1)) { return 0 }
 	if cmd.command == 'vroom' && cmd.args[0] == 'query-store' {
 		// Results may include deeply nested records. Avoid indent amplification
 		// and check even a short write to a redirected output device.

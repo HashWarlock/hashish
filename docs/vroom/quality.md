@@ -141,6 +141,12 @@ Run `HASHISH_MEMORY_BENCH=1 .tools/v/v -cc gcc hashish/internal/durable/shared_m
 
 Native CI measures 100 groups after 10 warmups. The timer covers release through joining all five workers, including page checks. Setup, thread creation, matching the history and final state checks are outside the timer. `overlapping` counts measured groups where a read and an apply overlapped in time. Scheduling varies by machine. These measurements describe a whole group on one process. They do not measure disk writes, CLI startup or network latency.
 
+## Live journal
+
+Run `HASHISH_MEMORY_BENCH=1 .tools/v/v -cc gcc hashish/internal/durable/live_store_test.v`. After ten warmups, each of 100 samples commits two batches across three sidecars, reads the current and historical versions, closes the writer, reopens a reader, checks the current value and closes it. Seeding and opening the writer are outside the timer. CI checks all samples and nearest-rank p50, p95 and p99 on each native runner. Disk and cache behavior vary by host.
+
+The [native tests](../../hashish/internal/durable/live_store_test.v) compare 34 Pi commits and 46 recovery cases, force a reader to retry under the writer lock, interrupt nine publication and four cleanup steps, and check reentrant receipts and preserved history. The [CLI tests](../../test/integration/live-store.mjs) repeat all 175 reference queries in both modes, stop a writer after a receipt and check rejection of damaged logs and unsafe paths. The [journal guide](live-store.md) explains the limits of these checks.
+
 ## Personal phase telemetry
 
 The [window benchmark](../../hashish/internal/telemetry/phases_test.v) creates 100,000 earlier measurements for the same principal and 810 measurements in the requested window. It times opening the private audit snapshot, selecting the 90 closed intervals, grouping all nine outcome series, producing the Chord batch and validating it in V. Each call checks that all 810 rows survive. Authentication, process startup, rendering and JSON serialization are outside this measurement.

@@ -30,13 +30,7 @@ pub fn (mut s MemoryStorage) exchange(text string) !json2.Any {
 
 fn (mut s MemoryStorage) dispatch_request(text string) !json2.Any {
 	if s.sealed { return error(memory_refusal) }
-	if text.len > jsonl_request_bytes { return error(memory_refusal) }
-	count := jsonl_members(text, true) or { return error(memory_refusal) }
-	raw := parse_json(text) or { return error(memory_refusal) }
-	if raw !is map[string]json2.Any { return error(memory_refusal) }
-	mut budget := JsonlBudget{ bytes: jsonl_request_bytes }
-	if !budget.accepts(raw, 0) || budget.members != count { return error(memory_refusal) }
-	request := raw.as_map()
+	request, count, used := parse_memory_frame(text)!
 	op := str_field(request, 'op')
 	match op {
 		'mintId', 'close', 'discard', 'apply' {
@@ -80,9 +74,20 @@ fn (mut s MemoryStorage) dispatch_request(text string) !json2.Any {
 			return result.response()
 		}
 		else {
-			if count > 32 || jsonl_max_values - budget.values > 40
+			if count > 32 || used > 40
 				|| json_member_count(text, true) != count { return error(memory_refusal) }
 			return s.query(request)!
 		}
 	}
+}
+
+fn parse_memory_frame(text string) !(map[string]json2.Any, int, int) {
+	if text.len > jsonl_request_bytes { return error(memory_refusal) }
+	count := jsonl_members(text, true) or { return error(memory_refusal) }
+	raw := parse_json(text) or { return error(memory_refusal) }
+	if raw !is map[string]json2.Any { return error(memory_refusal) }
+	mut budget := JsonlBudget{ bytes: jsonl_request_bytes }
+	if !budget.accepts(raw, 0) || budget.members != count { return error(memory_refusal) }
+	request := raw.as_map()
+	return request, count, jsonl_max_values - budget.values
 }

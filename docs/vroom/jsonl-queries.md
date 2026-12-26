@@ -73,7 +73,7 @@ A document record has an ID and address fields. Conversation records for documen
 
 The [V planner](../../hashish/internal/durable/jsonl_commit.v) stops at the first rejected batch, as Pi does. The CLI publishes **only complete requests**. It recovers the projected files, verifies a stable reopen and rechecks the original snapshot before exclusive publication. Receipt pairs contain the zero-based batch index and sequence. Rejected or stale requests exit with 1. If a directory sync fails after publication, verify the new directory separately. Keep writers stopped throughout. The final recheck cannot exclude a concurrent write.
 
-Validation covers the storage format and replay. It cannot establish application-level consistency, provenance, authorization or task safety. For example, an imported conversation can reference an absent parent. A successful reopen does not validate all such references. There is no live append or in-place update.
+Validation covers the storage format and replay. It cannot establish application-level consistency, provenance, authorization or task safety. For example, an imported conversation can reference an absent parent. A successful reopen does not validate all such references. For in-place updates, [open a local journal](live-store.md).
 
 ## Evidence
 

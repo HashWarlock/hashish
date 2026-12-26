@@ -50,7 +50,7 @@ Run `hashish vroom` with an approved, signed-in mapper. Select a product in **My
 
 Choose **Summarize context** to review earlier messages. Write the note yourself or [request a private model draft](docs/vroom/summaries.md#request-a-private-draft) from an approved provider. You can [opt into retries](docs/vroom/summaries.md#retry-a-private-draft) for eligible providers. Each attempt may incur a charge. Only **Save summary** shares the reviewed note with room readers.
 
-[Get started with Vroom](docs/vroom/README.md) · [Summarize context](docs/vroom/summaries.md) · [Browse in a terminal](docs/vroom/terminal.md) · [Search transcripts](docs/vroom/search.md) · [Export a transcript](docs/vroom/portable.md) · [Recover a stopped store](docs/vroom/jsonl-recovery.md) · [Query and update a copy](docs/vroom/jsonl-queries.md) · [Work in memory](docs/vroom/memory.md) · [Durable transcripts](docs/durable.md) · [Follow a room](docs/vroom/link.md) · [Chord storage](docs/chord.md) · [Port coverage](docs/vroom/parity.md) · [Quality measurements](docs/vroom/quality.md)
+[Get started with Vroom](docs/vroom/README.md) · [Summarize context](docs/vroom/summaries.md) · [Browse in a terminal](docs/vroom/terminal.md) · [Search transcripts](docs/vroom/search.md) · [Export a transcript](docs/vroom/portable.md) · [Recover a stopped store](docs/vroom/jsonl-recovery.md) · [Query and update a copy](docs/vroom/jsonl-queries.md) · [Work in memory](docs/vroom/memory.md) · [Keep a journal open](docs/vroom/live-store.md) · [Durable transcripts](docs/durable.md) · [Follow a room](docs/vroom/link.md) · [Chord storage](docs/chord.md) · [Port coverage](docs/vroom/parity.md) · [Quality measurements](docs/vroom/quality.md)
 
 ## Collaborate on a product map
 

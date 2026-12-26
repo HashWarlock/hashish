@@ -156,6 +156,39 @@ await check('prefix-reclamation-survives-refusal',live,[
   [task(2,terminal)],[entry(3,'Committed')],[room(4),copy(target,99)],[entry(6,'Skipped')],
 ],2);
 
+// Record the reference call order with filesystem sync enabled. Also check
+// the live projection against the projection reconstructed on a second open.
+{
+  const sample=cases.find(c=>c.name==='interleaved-ordinals');
+  const raw=filesystem(sample.files);
+  const events=[];
+  const fs={
+    ...raw,
+    exists(path) { assert.equal(path,dir); return {ok:true,value:true}; },
+    appendFile(path,bytes) {
+      events.push('append:'+path.slice(dir.length+1));
+      return raw.appendFile(path,bytes);
+    },
+    flushFile(path) { events.push('flush:'+path.slice(dir.length+1)); return {ok:true}; },
+    flushDir(path) { assert.equal(path,dir); events.push('directory'); return {ok:true}; },
+  };
+  const writer=await JsonlStorage.open(dir,fs,{},{fsync:true});
+  const reader=await JsonlStorage.open(dir,fs,{},{readOnly:true});
+  events.length=0;
+  await writer.commit(sample.request.batches,(_,seq)=>events.push('receipt:'+seq),{});
+  assert.deepEqual(events,['append:task-2.jsonl','append:doc-3.jsonl','append:task-4.jsonl',
+    'flush:task-2.jsonl','flush:doc-3.jsonl','flush:task-4.jsonl','directory','append:main.jsonl',
+    'receipt:2','receipt:3']);
+  assert.equal((await reader.document(3,'current',{}))==null,true);
+  const reopened=await JsonlStorage.open(dir,fs,{},{readOnly:true});
+  for (const [at,count] of [[2,0],['current',1]]) {
+    const live=await writer.document(3,at,{});
+    assert.equal(live.value.count,count);
+    assert.deepEqual(await reopened.document(3,at,{}),live);
+  }
+  for (const store of [reader,writer,reopened]) await store.close({});
+}
+
 const fixture=new URL('../hashish/internal/durable/testdata/pi-jsonl-commit.json',import.meta.url);
 const expected='{"revision":"'+revision+'","cases":[\n'+cases.map(c=>JSON.stringify(c)).join(',\n')+'\n]}\n';
 if (mode==='--write') writeFileSync(fixture,expected);

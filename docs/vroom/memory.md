@@ -1,6 +1,6 @@
 # Work with a Durable store in memory
 
-Use `memory-store` to explore records and try changes. Use `stage-store` to save a reviewed session to a new private directory. Both commands open a stopped Pi Durable format 1 store once. Omit the source to start empty. These are offline tools. Live product Vrooms continue to use SQLite and their normal sign-in and product grants.
+Use [a local journal](live-store.md) for ongoing writes to a private directory. Use `memory-store` to explore records and try changes. Use `stage-store` to save a reviewed session to a new private directory. Both commands open a stopped Pi Durable format 1 store once. Omit the source to start empty. These are offline tools. Live product Vrooms continue to use SQLite and their normal sign-in and product grants.
 
 **Use trusted input and a private terminal.** Reading or copying a log can expose private records, credentials, tool arguments and prompts. Only open files you have permission to read. Back up the source and keep writers stopped. The commands use local file permissions, never contact providers and never execute stored tasks.
 

@@ -12,6 +12,7 @@ const refused_commit = 'Durable commit refused. No copy was published.'
 
 pub struct JsonlCommit {
 	appended map[string]string
+	sidecars []string
 pub:
 	files     map[string]string
 	previous  i64
@@ -185,7 +186,10 @@ fn (mut state JsonlState) prepare_batch(raw json2.Any, mut copies JsonlCopyBudge
 // Build a clean, independently readable result for the accepted prefix.
 // Reject torn inputs instead of implicitly discarding any original bytes.
 pub fn plan_jsonl_commit(files map[string]string, text string) !JsonlCommit {
-	request := commit_request(text)!
+	return plan_batches(files, commit_request(text)!)!
+}
+
+fn plan_batches(files map[string]string, request map[string]json2.Any) !JsonlCommit {
 	expected := field(request, 'expectedSequence').i64()
 	batches := field(request, 'batches').as_array()
 	source := recover_jsonl(files)!
@@ -213,6 +217,7 @@ pub fn plan_jsonl_commit(files map[string]string, text string) !JsonlCommit {
 	if projected.state.seq != expected + receipts.len { return error(refused_commit) }
 	return JsonlCommit{
 		appended: appended
+		sidecars: fragments.keys().filter(it != 'main.jsonl')
 		files: projected.files
 		previous: expected
 		requested: batches.len

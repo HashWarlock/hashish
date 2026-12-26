@@ -22,7 +22,7 @@
 | Worker declarations, request and reply validation, digest checks and execution limits | [extensions](internal/extensions) |
 | GitHub API, CLI credentials and repository seeding | [github](internal/github) |
 | JSON-RPC, protocol negotiation and stdio framing | [mcp](internal/mcp) |
-| Vroom conversation storage, shared memory handles, offline recovery and checkpoints | [durable](internal/durable) |
+| Vroom conversation storage, shared memory handles, live JSONL journals, offline recovery and checkpoints | [durable](internal/durable) |
 | Case history, messages, decisions and observations | [memory](internal/memory) |
 | Typed workflow messages, immutable payloads and envelope validation | [messaging](internal/messaging) |
 | Ordered edge selection, delivery tracking and branch completion | [routing](internal/routing) |

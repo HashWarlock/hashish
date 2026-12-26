@@ -150,3 +150,25 @@ fn test_changed_store_cannot_publish_a_commit() ! {
 	assert os.ls(root)! == ['copy']
 	assert os.read_file(main)! == 'concurrent change'
 }
+
+fn test_journal_replacement_must_leave_a_readable_interrupted_store() ! {
+	mut files := {
+		'main.jsonl': 'main'
+	}
+	check_staging_space(files, store_byte_limit - 4)!
+	if _ := check_staging_space(files, store_byte_limit - 3) {
+		assert false
+	}
+	for i in 1 .. 255 {
+		files['doc-${i}.jsonl'] = 'data'
+	}
+	// Old .reclaim files are discarded before the first new replacement.
+	files['doc-1.jsonl.reclaim'] = 'x'
+	check_staging_space(files, 4)!
+	files.delete('doc-1.jsonl.reclaim')
+	files['doc-255.jsonl'] = 'data'
+	if _ := check_staging_space(files, 4) {
+		assert false
+	}
+	check_staging_space(files, 0)!
+}
