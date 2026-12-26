@@ -6,6 +6,7 @@ import json2
 import net
 import net.http
 import sdk.extension
+import time
 
 struct ProviderHead {
 mut:
@@ -14,12 +15,14 @@ mut:
 	status     int
 	expected   int
 	error_json bool
+	retry_ms   int
+	status_only bool
 }
 
 // net.http delivers the raw HTTP bytes before each decoded body fragment.
 // Check the headers before allowing any text to reach the host, even when
 // the first event arrives in the same read as the response status.
-fn response_headers(head string, streaming bool) !(int, int, bool) {
+fn response_headers(head string, streaming bool) !(int, int, bool, int, bool) {
 	lines := head.split('\r\n')
 	status := lines[0]
 	if status.len < 13 || status[..9] !in ['HTTP/1.1 ', 'HTTP/1.0 '] || status[12] != ` `
@@ -27,13 +30,16 @@ fn response_headers(head string, streaming bool) !(int, int, bool) {
 		return error('Invalid provider status')
 	}
 	mut headers := map[string]string{}
+	mut after := ''
 	for line in lines[1..] {
 		name := line.all_before(':').to_lower()
 		if name == '' || !line.contains(':') || name.bytes().any(!it.is_alnum() && it != `-`)
 			|| name in headers || line.contains_any('\r\n') {
 			return error('Invalid stream headers')
 		}
-		headers[name] = line.all_after(':').trim(' \t').to_lower()
+		value := line.all_after(':').trim(' \t')
+		if name == 'retry-after' { after = value }
+		headers[name] = value.to_lower_ascii()
 	}
 	if 'transfer-encoding' in headers && ('content-length' in headers
 		|| headers['transfer-encoding'] != 'chunked') {
@@ -55,17 +61,19 @@ fn response_headers(head string, streaming bool) !(int, int, bool) {
 	if code != 200 {
 		// Only a candidate status can require its body. Other errors, including
 		// redirects, remain on the status-only path and never reach a preview.
-		if !extension.model_limit_candidate(code) || !identity || !utf8_media
-			|| media[0] !in ['application/json', 'application/problem+json', 'text/plain'] {
-			return extension.model_http_error(code)
-		}
-		return code, size, media[0] != 'text/plain'
+		if !extension.model_limit_candidate(code) { return extension.model_http_error(code) }
+		wait_ms := extension.model_retry_after(headers['retry-after-ms'] or { '' }, after,
+			time.now().unix_milli())
+		status_only := !identity || !utf8_media
+			|| media[0] !in ['application/json', 'application/problem+json', 'text/plain']
+		if status_only && wait_ms == 0 { return extension.model_http_error(code) }
+		return code, size, !status_only && media[0] != 'text/plain', wait_ms, status_only
 	}
 	expected := if streaming { 'text/event-stream' } else { 'application/json' }
 	if media[0] != expected || (streaming && !utf8_media) || !identity {
 		return error('Unsupported provider headers')
 	}
-	return code, size, false
+	return code, size, false, 0, false
 }
 
 fn (mut s ProviderHead) accept(raw []u8, received u64, streaming bool) ! {
@@ -79,7 +87,8 @@ fn (mut s ProviderHead) accept(raw []u8, received u64, streaming bool) ! {
 		}
 		s.head << b
 		if s.head.len >= 4 && b == `\n` && s.head[s.head.len - 4..] == '\r\n\r\n'.bytes() {
-			s.status, s.expected, s.error_json = response_headers(s.head[..s.head.len - 4].bytestr(), streaming)!
+			s.status, s.expected, s.error_json, s.retry_ms, s.status_only =
+				response_headers(s.head[..s.head.len - 4].bytestr(), streaming)!
 			s.ready = true
 			return
 		}
@@ -106,7 +115,8 @@ fn (s ProviderHead) validate(response http.Response) ! {
 		if s.error_json && response.body != '' {
 			validate_diagnostic(response.body) or { return error('Invalid provider diagnostic') }
 		}
-		return extension.model_http_response(s.status, response.body)
+		body := if s.status_only { '' } else { response.body }
+		return extension.model_http_response_after(s.status, body, s.retry_ms)
 	}
 }
 

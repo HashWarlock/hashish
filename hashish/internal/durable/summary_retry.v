@@ -23,7 +23,11 @@ fn summary_retry_action(policy schema.RetryPolicy, attempt int, now i64, failure
 	}
 	transient := failure.interrupted || contracts.retry_http(failure.http_status, failure.provider_limit)
 	if !contracts.retry_allowed(policy.enabled, transient, attempt, policy.limit) { return 0 }
-	at := contracts.retry_deadline(now, delay_for(policy, attempt))
+	if failure.retry_after_ms != 0
+		&& !contracts.retry_hint_valid(failure.http_status, failure.retry_after_ms) { return 0 }
+	delay := contracts.provider_wait(delay_for(policy, attempt), policy.cap_ms, failure.retry_after_ms)
+	if delay == 0 { return 0 }
+	at := contracts.retry_deadline(now, delay)
 	if at <= now { return error('Invalid summary retry deadline') }
 	return at
 }
@@ -116,11 +120,8 @@ fn (d SummaryDraft) store_retry(reservation DraftClaim, failure ModelFailure, no
 	}
 	mut row := reservation.record.clone()
 	row['state'] = 'retry'
-	row['retry'] = {
-		'from':   json2.Any(now)
-		'at':     at
-		'reason': if failure.interrupted { 'interrupted' } else { 'transient' }
-	}
+	attempt := number(field(row, 'attempts'))!
+	row['retry'] = retry_record(d.policy, attempt, now, at, failure.interrupted)
 	seal_draft(mut row)
 	chord.commit_checked(d.root, d.product, d.object, snapshot.revision, rand.uuid_v4(), d.fingerprint,
 		{

@@ -194,7 +194,7 @@ Look for `draftRetry` on the selected entry in `draftProviders`. This field appe
 
 To opt in, add `"allowDraftRetry": true` to `draft.json` **before the first submission**. Omit the field to stop after a reported provider failure. The host rejects `false`, unapproved retries and client-supplied limits or deadlines. Each attempt uses the same reviewed input. The delay doubles from `baseDelayMs` up to `maxAgentDelayMs`. Recognized billing, quota and context limits end the request even when the HTTP status would otherwise allow a retry.
 
-When another attempt is available, the response preserves the selection, request ID and provider. It contains `status` set to `retry`, the one-based `attempt`, `maxRetries` and a `retry` object. The reason is `transient` or `interrupted`. Both `retry.from` and `retry.at` are Unix timestamps in milliseconds.
+When another attempt is available, the response preserves the selection, request ID and provider. It contains `status` set to `retry`, the one-based `attempt`, `maxRetries` and a `retry` object. The reason is `transient` or `interrupted`. Both `retry.from` and `retry.at` are Unix timestamps in milliseconds. A [provider wait](../durable.md#provider-retry-delays) can add `retry.retryAfterMs` when it extends the backoff. The browser and host use the same [V checkpoint rule](../../hashish/internal/contracts/retry_checkpoint.v) to reject a duration that disagrees with the policy or timestamps.
 
 Run `hashish vroom write draft.json` again at or after `retry.at`. An earlier replay returns the same waiting receipt without starting the worker or extending the delay. If the host stopped mid-call, follow [crash recovery](#recover-a-draft-request).
 

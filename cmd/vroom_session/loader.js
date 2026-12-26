@@ -4,13 +4,19 @@
 globalThis.VroomSession = (() => {
   const bytes = Uint8Array.from(atob('@WASM@'),c => c.charCodeAt(0));
   const {exports:v} = new WebAssembly.Instance(new WebAssembly.Module(bytes));
-  if (typeof v.provider_choice !== 'function' || typeof v.provider_command !== 'function' ||
+  if (typeof v.retry_checkpoint_delay !== 'function' ||
+      typeof v.provider_choice !== 'function' || typeof v.provider_command !== 'function' ||
       typeof v.tool_command !== 'function' || typeof v.thinking_rank !== 'function' ||
       typeof v.compact_command !== 'function' || typeof v.compact_focus_step !== 'function' ||
       typeof v.follow_probe !== 'function' || typeof v.follow_reply !== 'function') {
     throw Error('Incomplete Vroom session module');
   }
   // Wasm i32 arguments silently truncate fractions and wrap large integers.
+  function retryWait(backoff,cap,hint,present,transient) {
+    if (![backoff,cap].every(n=>Number.isInteger(n) && n>=1 && n<=600000) ||
+        !Number.isSafeInteger(hint) || typeof present!=='boolean' || typeof transient!=='boolean') return 0;
+    return v.retry_checkpoint_delay(backoff,cap,BigInt(hint),present,transient);
+  }
   function follow_probe(enabled,visible,blocked,authorized,inFlight) {
     if (![enabled,visible,blocked,authorized,inFlight].every(flag => typeof flag === 'boolean')) return 0;
     return v.follow_probe(enabled,visible,blocked,authorized,inFlight);
@@ -38,6 +44,6 @@ globalThis.VroomSession = (() => {
     }
     return true;
   }
-  return Object.freeze({compact,compactFocus,follow_probe,follow_reply,choice:v.provider_choice,command:v.provider_command,tools:v.tool_command,
+  return Object.freeze({compact,compactFocus,retryWait,follow_probe,follow_reply,choice:v.provider_choice,command:v.provider_command,tools:v.tool_command,
     thinking:v.thinking_rank,levels:Object.freeze(@LEVELS@)});
 })();

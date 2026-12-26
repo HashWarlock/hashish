@@ -2304,6 +2304,22 @@ test('phone context summary retries only opted requests at approved deadlines wi
   assert.deepEqual(writes(),[]);
 });
 
+test('context summary honors a provider wait without starting a fresh request',async t => {
+  const {page,btn,send,cancel,consent,reply,drafts,start,wait} = await openSummaryRetry(t);
+  const receipt = wait();
+  receipt.retry = {...receipt.retry,at:start+2750,retryAfterMs:2750};
+  reply.outcome = receipt;
+  await consent.check();
+  await send.click();
+  await cancel.waitFor();
+  await page.clock.fastForward(2749);
+  assert.equal(drafts.length,1);
+  reply.outcome = undefined;
+  await page.clock.fastForward(1);
+  await btn('Use draft').waitFor();
+  assert.deepEqual(drafts,[drafts[0],drafts[0]]);
+});
+
 test('context summary cancellation reuses the opted request and cannot become a draft after a lost reply',async t => {
   const {page,author,send,consent,focus,cancel,panel,reply,drafts,writes,btn} = await openSummaryRetry(t,{plain:false});
   await author.fill('Keep my work');
@@ -2371,6 +2387,12 @@ test('context summary refuses tampered retry metadata, stale timestamps and prov
       {attempt:2},{maxRetries:4},{attempt:1.5},{code:'private diagnostic'},{text:'private diagnostic'},
       {retry:{...retry,reason:'private diagnostic'}},{retry:{...retry,code:'private diagnostic'}},
       {retry:{...retry,at:start+2001}},{retry:{...retry,at:String(retry.at)}},
+      {retry:{...retry,retryAfterMs:2000}},
+      {retry:{...retry,retryAfterMs:2500}},
+      {retry:{...retry,retryAfterMs:2500,at:start+2500,reason:'interrupted'}},
+      {retry:{...retry,retryAfterMs:3001,at:start+3001}},
+      {retry:{...retry,retryAfterMs:'2500',at:start+2500}},
+      {retry:{...retry,retryAfterMs:4294969796,at:start+2500}},
       {retry:{from:start-4000,at:start-2000,reason:'transient'}},wait(1,start+5000)]) {
     reply.change = change;
     await focus.fill('Draft '+drafts.length);

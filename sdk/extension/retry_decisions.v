@@ -74,3 +74,27 @@ fn stream_separator(code int) bool
 	if code < 0 || code > 65535 || (code >= 55296 && code <= 57343) { return false }
 	return code != 10 && code != 13 && code != 8232 && code != 8233
 }
+
+// A header longer than the default Pi provider cap is a veto. Do not
+// truncate it to an earlier wake. Zero means no positive lower bound.
+fn bounded_header_delay(deadline i64, now i64) int
+	ensures
+		result >= 0 && result <= 60001
+		(result == 0) == (now < 0 || now > 9007199254740991 || deadline <= now)
+		(result == 60001) == (now >= 0 && now <= 9007199254740991 && deadline > now + 60000)
+		result == 0 || result == 60001 || result == deadline - now
+{
+	if now < 0 || now > 9007199254740991 || deadline <= now { return 0 }
+	if deadline > now + 60000 { return 60001 }
+	return int(deadline - now)
+}
+
+fn worker_hint_valid(status int, interrupted bool, limited bool, overflow bool, hint int) bool
+	ensures
+		result == (hint == 0 || (hint > 0 && hint <= 60000 && !interrupted && !limited
+			&& !overflow && (status == 429 || status == 500 || status == 502 || status == 503
+				|| status == 504 || status == 520 || status == 524 || status == 525)))
+{
+	if hint == 0 { return true }
+	return hint > 0 && hint <= 60000 && !interrupted && !limited && !overflow && retry_status(status)
+}

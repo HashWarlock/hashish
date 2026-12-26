@@ -4,7 +4,7 @@ set -euo pipefail
 # Default release runs ask the solver to recheck every query. Only opt in
 # to V's trusted exact-query cache when iterating locally.
 scope=full
-if [[ ${1:-} == --core || ${1:-} == --recovery ]]; then
+if [[ ${1:-} == --core || ${1:-} == --recovery || ${1:-} == --sequences ]]; then
     scope=${1#--}
     shift
 fi
@@ -14,7 +14,7 @@ if [[ $# == 2 && $1 == --cache-dir && -n $2 && $2 != -* ]]; then
     shift 2
 fi
 if [[ $# != 0 ]]; then
-    echo "Usage: bash scripts/verify.sh [--core|--recovery] [--cache-dir TRUSTED_DIRECTORY]" >&2
+    echo "Usage: bash scripts/verify.sh [--core|--recovery|--sequences] [--cache-dir TRUSTED_DIRECTORY]" >&2
     exit 2
 fi
 
@@ -56,6 +56,26 @@ verify_module() {
 '
 }
 
+# Cross-process models exercise the production decision functions together.
+# Put copies in one disposable V module to make private worker gates visible.
+# Production obligations rechecked here are not new proof coverage.
+verify_sequences() (
+    echo "Checking recovery and transport sequences, including shared dependencies"
+    local dir
+    dir=$(mktemp -d)
+    trap 'rm -f "$dir"/*.v && rmdir "$dir"' EXIT
+    cp hashish/internal/contracts/{chord_link,connection,follow,retry,retry_checkpoint,recovery}.v "$dir/"
+    sed '1s/^module extension$/module contracts/' sdk/extension/retry_decisions.v > "$dir/retry_decisions.v"
+    sed '1s/^module main$/module contracts/' examples/extensions/local-model/stream_decisions.v > "$dir/stream_decisions.v"
+    cp test/verification/{transport,policy,delay}.v "$dir/"
+    verify_module "$dir"/*.v
+)
+
+if [[ $scope == sequences ]]; then
+    verify_sequences
+    exit 0
+fi
+
 if [[ $scope == core ]]; then
     echo "Focused proof run for access, broker, security rules and workflow execution"
     verify_module hashish/internal/contracts/{access,broker,extensions,rbac,role_commands,rules,graph,messaging,routing,workflow}.v
@@ -64,7 +84,7 @@ fi
 
 if [[ $scope == recovery ]]; then
     echo "Focused proof run for durable recovery, transport and Vroom acknowledgement"
-    verify_module hashish/internal/contracts/{durable,recovery,retry,deferred,wake,overflow_recovery,summary_draft,jsonl,jsonl_commit,jsonl_history,jsonl_scan,chord,chord_link,channel,connection,transport,follow,vroom}.v
+    verify_module hashish/internal/contracts/{durable,recovery,retry,retry_checkpoint,deferred,wake,overflow_recovery,summary_draft,jsonl,jsonl_commit,jsonl_history,jsonl_scan,chord,chord_link,channel,connection,transport,follow,vroom}.v
     verify_module sdk/extension/retry_decisions.v
     verify_module examples/extensions/local-model/stream_decisions.v
     exit 0
@@ -86,3 +106,4 @@ sed 's|^// verify ||' cmd/vroom_session/choices.v > "$review_dir/choices.v"
 verify_module "$review_dir/choices.v"
 sed 's|^// verify ||' cmd/vroom_mentions/choices.v > "$review_dir/choices.v"
 verify_module "$review_dir/choices.v"
+verify_sequences

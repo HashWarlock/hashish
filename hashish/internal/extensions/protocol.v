@@ -46,6 +46,11 @@ fn model_failure(raw string, name string, reply map[string]json2.Any) IError {
 	code, invalid := schema.schema_integer(status)
 	if invalid != 0 || code < 400 || code > 599 { return error(invalid_response) }
 	if detail.len == 1 { return ModelFailure{http_status: int(code)} }
+	if 'retryAfterMs' in detail {
+		ms, bad := schema.schema_integer(field(detail, 'retryAfterMs'))
+		if bad != 0 || !contracts.retry_hint_valid(int(code), ms) { return error(invalid_response) }
+		return ModelFailure{http_status: int(code), retry_after_ms: int(ms)}
+	}
 	// Both typed limits veto ordinary retries. Only one exact field is
 	// allowed, so mixed signals cannot turn a quota into an overflow.
 	transient := contracts.retry_http(int(code), false)

@@ -5,7 +5,13 @@ import encoding.utf8
 // model_http_response handles a complete HTTP error, before any preview.
 // Only a limit can override the status, never a suggestion to retry.
 pub fn model_http_response(status int, body string) IError {
-	if !model_limit_candidate(status) || body.len == 0 {
+	return model_http_response_after(status, body, 0)
+}
+
+// model_http_response_after accepts the normalized delay from model_retry_after.
+// A request beyond the provider cap is a terminal veto, never an early retry.
+pub fn model_http_response_after(status int, body string, wait_ms int) IError {
+	if !model_limit_candidate(status) {
 		return model_http_error(status)
 	}
 	if body.len > max_bytes || !utf8.validate_str(body) {
@@ -17,7 +23,12 @@ pub fn model_http_response(status int, body string) IError {
 	if provider_limit(text) {
 		return ModelFailure{status: status, provider_limit: retry_status(status)}
 	}
-	return ModelFailure{status: status, context_overflow: provider_overflow(text)}
+	if provider_overflow(text) { return ModelFailure{status: status, context_overflow: true} }
+	if !retry_status(status) { return model_http_error(status) }
+	if !worker_hint_valid(status, false, false, false, wait_ms) {
+		return ModelFailure{status: status, provider_limit: true}
+	}
+	return ModelFailure{status: status, retry_after_ms: wait_ms}
 }
 
 // Pi 2411087, packages/ai/src/utils/retry.ts. See docs/vroom/PI-LICENSE.

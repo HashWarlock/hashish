@@ -11,6 +11,7 @@ pub:
 	interrupted      bool
 	provider_limit   bool
 	context_overflow bool
+	retry_after_ms   int
 }
 
 pub fn (_ ModelFailure) msg() string {

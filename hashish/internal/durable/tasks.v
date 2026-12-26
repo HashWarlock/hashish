@@ -257,7 +257,7 @@ fn checkpoint_at(root string, product string, actor string, id string, task_id s
 						task['status'] = 'failed'
 						task['reason'] = if wake == 'expired' { 'release_expired' } else { 'declined' }
 					} else if 'retryPolicy' in task {
-						schedule_generation(mut task, now, true, true)!
+						schedule_generation(mut task, now, true, true, 0)!
 					} else {
 						task['status'] = 'failed'
 						task['reason'] = 'restart_limit'
@@ -302,7 +302,14 @@ fn checkpoint_at(root string, product string, actor string, id string, task_id s
 					task['overflowReview'] = true
 				}
 			} else if 'retryPolicy' in task && (operation != .fail || retryable) {
-				schedule_generation(mut task, now, retryable, operation == .interrupt)!
+				hint := if operation == .provider_error && 'retryAfterMs' in result {
+					number(field(result, 'retryAfterMs'))!
+				} else { 0 }
+				schedule_generation(mut task, now, retryable, operation == .interrupt, hint)!
+			} else if operation == .provider_error && 'retryAfterMs' in result {
+				// A legacy immediate retry cannot honor a required wait.
+				task['status'] = 'failed'
+				task['reason'] = 'model_error'
 			} else if contracts.durable_retry(retryable, attempt) {
 				task['status'] = 'pending'
 			} else {

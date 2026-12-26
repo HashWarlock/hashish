@@ -173,6 +173,7 @@ export async function modelFixture(home, policy, first, streaming = false) {
       res.end(payload.slice(cut));
       return;
     }
+    if (failure && prompt==='Retry a model turn') res.setHeader('Retry-After-Ms','2750');
     res.writeHead(failure?.status ?? 200,
       {'content-type':'application/json','content-length':Buffer.byteLength(payload)});
     res.end(payload);
@@ -332,7 +333,8 @@ export async function exerciseGeneration(cli, root, command, first, peer, mapper
   assert.equal(pending.attempt,1);
   assert.equal(pending.lease,undefined);
   assert.equal(pending.retry.reason,'transient');
-  assert.equal(pending.retry.at-pending.retry.from,2000);
+  assert.equal(pending.retry.at-pending.retry.from,2750);
+  assert.equal(pending.retry.retryAfterMs,2750);
   const graph = await mapper.post('vroom.read',{id,taskGraph:true});
   assert.deepEqual(graph.nodes,[{kind:'generation',attempt:1,id:retry.taskId,status:'sleeping',retryAt:pending.retry.at}]);
   assert.equal(graph.revision,queued.revision);

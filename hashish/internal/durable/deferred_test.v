@@ -63,7 +63,7 @@ fn test_pinned_generation_poll_timing_and_interrupted_recovery() ! {
 		attempt := field(item, 'attempt').int()
 		mut task := polling_task(attempt, field(item, 'policy'), field(item, 'pollAt').i64())
 		identity := str_field(task, 'providerRequestId')
-		schedule_generation(mut task, field(item, 'now').i64(), true, true)!
+		schedule_generation(mut task, field(item, 'now').i64(), true, true, 0)!
 		until := field(item, 'until').i64()
 		if until == 0 {
 			assert str_field(task, 'status') == 'failed'

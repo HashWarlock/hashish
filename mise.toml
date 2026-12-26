@@ -35,6 +35,11 @@ description = "Prove the broker, rules, routing and workflow contracts during de
 depends = ["compiler"]
 run = "bash scripts/verify.sh --core"
 
+[tasks.verify-sequences]
+description = "Prove transport and retry behavior across decision boundaries"
+depends = ["compiler"]
+run = "bash scripts/verify.sh --sequences"
+
 [tasks.verify-recovery]
 description = "Prove durable recovery, transport and acknowledgement contracts during development"
 depends = ["compiler"]

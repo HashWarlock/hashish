@@ -147,9 +147,15 @@ A complete diagnostic identifying an oversized context can set `contextOverflow:
 
 Report a status from 400 through 599 only before sending any increments. Use `providerLimit` only with a status eligible for retry, and only with the boolean value `true`. The flag suppresses a retry for a quota, billing or context limit. It cannot enable one. The host rejects extra fields, duplicate keys and any combination of an interruption with a status or a limit. Existing workers can still send just a status.
 
+A worker can add one positive integer `retryAfterMs` from 1 to 60,000 to an otherwise retryable HTTP status. It cannot mix that field with any flag or an interruption. Duplicate, extra, fractional and out-of-range values are rejected. The [host policy](durable.md#provider-retry-delays) remains authoritative.
+
+```json
+{"protocol":1,"name":"ext.model-local","failure":{"httpStatus":429,"retryAfterMs":2750}}
+```
+
 Upgrade the host before the worker. Rebuild and approve the new worker digest. Earlier hosts reject the new two-field failure record. The flag crosses the worker pipe and stays out of task history and telemetry.
 
-An interrupted stream can follow increments. The [V SDK](../sdk/extension/README.md) constructs these records. The [host](durable.md#model-retry-policy) classifies failures, schedules eligible attempts and stores only a bounded reason. Provider error bodies, response headers and suggested delays stay outside the protocol.
+An interrupted stream can follow increments. The [V SDK](../sdk/extension/README.md) constructs these records. The [host](durable.md#model-retry-policy) classifies failures, schedules eligible attempts and records a bounded reason and the effective wait. Provider bodies, raw headers and credentials stay outside the protocol.
 
 ## Installation and trust
 

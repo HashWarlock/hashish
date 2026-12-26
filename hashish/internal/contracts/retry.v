@@ -124,3 +124,14 @@ pub fn scheduled_claim(status string, owner bool, expired bool, now i64, deadlin
 	if status == 'completed' || status == 'failed' || status == 'aborted' { return 3 }
 	return 0
 }
+
+// Only a transient HTTP status may carry the worker's optional positive
+// lower bound. Check the original width before converting it to int.
+pub fn retry_hint_valid(status int, hint i64) bool
+	ensures
+		result == (hint > 0 && hint <= 60000 && (status == 429 || status == 500
+			|| status == 502 || status == 503 || status == 504 || status == 520
+			|| status == 524 || status == 525))
+{
+	return hint > 0 && hint <= 60000 && retry_http(status, false)
+}

@@ -548,3 +548,25 @@ fn test_summary_retry_only_typed_transient_failures_can_sleep() ! {
 	}
 	assert draft_count(root)! == 0
 }
+
+fn test_draft_provider_wait_reopens_without_reusing_a_superseded_lease() ! {
+	root := os.join_path(os.temp_dir(), 'draft-provider-wait-' + rand.uuid_v4())
+	defer { os.rmdir_all(root) or {} }
+	req := retry_request(draft_setup(root)!)
+	now := time.now().unix_milli()
+	d := prepare_summary(root, 'shop', draft_author, draft_pin, req, draft_allow, draft_settings())!
+	work := d.reserve(now)!
+	wait := d.schedule_retry(work, ModelFailure{http_status:429, retry_after_ms:4700}, now, false)!
+	retry := field(wait.as_map(), 'retry').as_map()
+	assert field(retry, 'at').i64() == now + 4700 && field(retry, 'retryAfterMs').int() == 4700
+	other := prepare_summary(root, 'shop', draft_author, draft_pin, req, draft_allow, draft_settings())!
+	assert encode(other.reserve(now + 4699)!.cached) == encode(wait)
+	resumed := other.reserve(now + 4700)!
+	assert str_field(resumed.record, 'workerId') == str_field(work.record, 'workerId')
+	assert number(field(resumed.record, 'attempts'))! == 2
+	if _ := d.settle(work, draft_reply()) { assert false }
+	if _ := other.schedule_retry(resumed, ModelFailure{http_status:503, retry_after_ms:5001}, now + 4700, false) {
+		assert false
+	}
+	other.settle(resumed, {})!
+}

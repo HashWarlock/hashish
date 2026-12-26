@@ -63,7 +63,9 @@ For a valid request, the SDK converts a typed error into one final protocol 1 fr
 {"protocol":1,"name":"ext.model-local","failure":{"interrupted":true}}
 ```
 
-Use at most one flag with `httpStatus`. The host rejects false flags, duplicate fields, mixed signals, diagnostics and HTTP failures following a preview. An interrupted stream may already have sent provisional text before losing its connection. Ordinary errors, unsupported worker types and invalid requests continue to propagate as SDK errors.
+To honor delay headers, call `extension.model_retry_after(milliseconds, after, now_ms)` with the unique `Retry-After-Ms` and `Retry-After` values and a Unix millisecond clock. Supply an empty string for an absent header. Pass its return value unchanged to `extension.model_http_response_after(status, body, wait_ms)` after validating the response. Zero keeps the approved schedule. A value of 60,001 marks a delay above Pi’s default maximum and suppresses another attempt. Only 1 through 60,000 can cross the worker pipe as `retryAfterMs`. See [owner limits](../../docs/durable.md#provider-retry-delays).
+
+Use at most one additional field with `httpStatus`. The host rejects false flags, duplicate fields, mixed signals, diagnostics and HTTP failures following a preview. An interrupted stream may already have sent provisional text before losing its connection. Ordinary errors, unsupported worker types and invalid requests continue to propagate as SDK errors.
 
 ## Propose a catalog read
 

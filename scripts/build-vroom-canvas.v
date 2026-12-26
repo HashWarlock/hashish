@@ -36,7 +36,7 @@ fn main() {
 		eprintln('Use --write to regenerate or --check to verify the browser module.')
 		exit(2)
 	}
-	panes := browser_module('cmd/vroom_canvas', 65536)
+	panes := browser_module('cmd/vroom_canvas', 65536, false)
 	words := vocabulary('commands', 'const cmd_') or { panic(err) }
 	keys := vocabulary('keys', 'const key_') or { panic(err) }
 	mobile_words := vocabulary('mobile', 'const mobile_') or { panic(err) }
@@ -45,23 +45,35 @@ fn main() {
 	levels := os.read_file('hashish/internal/model/identifiers.v') or { panic(err) }
 	words_json := levels.all_after('pub const thinking_levels = ').all_before('\n').trim_space().replace("'", '"')
 	if !words_json.starts_with('[') || !words_json.ends_with(']') { panic('Missing thinking levels') }
-	emit('session.js', browser_module('cmd/vroom_session', 9216).replace('@LEVELS@', words_json))
-	emit('mentions.js', browser_module('cmd/vroom_mentions', 20480))
+	// Keep the original budget for choices and rank. Allow one more KiB
+	// for the complete session with the two shared retry functions.
+	browser_module('cmd/vroom_session', 9216, false)
+	emit('session.js', browser_module('cmd/vroom_session', 10240, true).replace('@LEVELS@', words_json))
+	emit('mentions.js', browser_module('cmd/vroom_mentions', 20480, false))
 }
 
-fn browser_module(dir string, limit int) string {
+fn browser_module(dir string, limit int, with_retry bool) string {
 	tmp := os.join_path(os.temp_dir(), 'hashish-canvas-' + rand.uuid_v4() + '.wasm')
 	defer { os.rm(tmp) or {} }
-	// Compile the very same rank function as the broker. V's Wasm backend
+	// Share the native rank and retry decisions with the browser. V's Wasm backend
 	// cannot parse ensures yet, so remove only the verified postconditions.
 	source := if dir == 'cmd/vroom_session' { tmp + '.v' } else { dir }
 	if source != dir {
 		choices := os.read_file(dir + '/choices.v') or { panic(err) }
-		contract := os.read_file('hashish/internal/contracts/thinking.v') or { panic(err) }
-		rank := contract.replace('\r\n', '\n').all_after('module contracts\n')
-		pre, rest := rank.split_once('\n\tensures\n') or { panic('Missing rank contract') }
-		_, body := rest.split_once('\n{\n') or { panic('Missing rank implementation') }
-		os.write_file(source, choices + '\n' + pre + '\n{\n' + body) or { panic(err) }
+		mut source_code := choices
+		mut contracts := ['thinking']
+		if with_retry { contracts << 'retry_checkpoint' }
+		for file in contracts {
+			contract := os.read_file('hashish/internal/contracts/' + file + '.v') or { panic(err) }
+			mut skipping := false
+			for line in contract.replace('\r\n', '\n').all_after('module contracts\n').split('\n') {
+				if line == '\tensures' { skipping = true }
+				if line == '{' { skipping = false }
+				if !skipping { source_code += '\n' + line }
+			}
+			if skipping { panic('Unterminated contract in ' + file) }
+		}
+		os.write_file(source, source_code) or { panic(err) }
 	}
 	defer {
 		if source != dir { os.rm(source) or {} }

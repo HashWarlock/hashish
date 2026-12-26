@@ -158,6 +158,45 @@ async function checkStreamErrors(worker) {
     p50Ns:rank(.5),p95Ns:rank(.95),p99Ns:rank(.99),ns}));
 }
 
+// Exercise the actual V request parser and one redacted worker reply.
+// Absolute dates use a fixed clock in the SDK test. This socket has a live clock.
+async function checkDelayHeaders(worker,mode) {
+  const fixture=JSON.parse(readFileSync('sdk/extension/testdata/pi-provider-delay.json','utf8'));
+  assert.equal(fixture.revision,oracle.revision);
+  const withHeaders=(headers,wire=frame('{}'))=>wire.replace('\r\n','\r\n'+headers);
+  const ns=[];
+  for(const [i,{ms,after,hint}] of fixture.cases.entries()){
+    if(after.endsWith(' GMT')) continue;
+    const headers=(ms?'ReTRY-AFter-MS: '+ms+'\r\n':'')+(after?'Retry-After: '+after+'\r\n':'');
+    const expected=hint>60000 ? limited : hint ? {...transient,retryAfterMs:hint} : transient;
+    ns.push(await run(worker,'delay '+i,withHeaders(headers),expected));
+  }
+  const h='Retry-After: 3\r\n';
+  const delayed={httpStatus:429,retryAfterMs:3000};
+  const checks=[
+    ['duplicate lower bound',withHeaders(h+'retry-after: 4\r\n'),null],
+    ['duplicated alternate',withHeaders('Retry-After-Ms: 2\r\nretry-after-ms: 3\r\n'),null],
+    ['quota wins',withHeaders(h,frame(body)),limited],
+    ['context wins',withHeaders(h,frame('prompt too long',429,'text/plain')),{httpStatus:429,contextOverflow:true}],
+    ['nonretryable',withHeaders(h,frame('{}',403)),{httpStatus:403}],
+    ['unsupported type',withHeaders(h,frame(body,429,'text/html')),delayed],
+    ['missing body',withHeaders(h,frame('')),delayed],
+    ['invalid JSON',withHeaders(h,frame('{')),null],
+    ['body is not a header',frame('{"retryAfterMs":4000}'),transient],
+    ['short with wait',withHeaders(h,frame('{}',429,undefined,20)),null],
+    ['truncated error',withHeaders(h,chunked),null],
+    ['chunked with wait',withHeaders(h,head()+'Transfer-Encoding: chunked\r\n\r\n'+chunk('{}')+'0\r\n\r\n'),delayed],
+    ['trailing noise',withHeaders('Retry-After: 4s\r\n'),transient],
+    ['expired date',withHeaders('Retry-After: Sun, 06 Nov 1994 08:49:37 GMT\r\n'),transient],
+    ['distant date',withHeaders('Retry-After: '+new Date(Date.now()+86400000).toUTCString()+'\r\n'),limited],
+  ];
+  for(const row of checks) await run(worker,...row);
+  const sorted=ns.toSorted((a,b)=>a-b);
+  const rank=p=>sorted[Math.ceil(ns.length*p)-1];
+  console.log('Vroom retry headers',JSON.stringify({mode,checks:checks.length,samples:ns.length,
+    p50Ns:rank(.50),p95Ns:rank(.95),p99Ns:rank(.99),ns}));
+}
+
 server.listen(0,'127.0.0.1');
 await once(server,'listening');
 const dir = mkdtempSync(join(tmpdir(),'vroom-errors-'));
@@ -172,6 +211,7 @@ try {
       {timeout:180000,stdio:'inherit'});
     for (const row of framing) await run(worker,...row);
     for (const row of overflow) await run(worker,...row);
+    await checkDelayHeaders(worker,mode);
     if (streaming) await checkStreamErrors(worker);
     const ns = [];
     for (const [index,{status,body,limited,signal}] of cases.entries()) {

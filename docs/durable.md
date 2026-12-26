@@ -215,13 +215,31 @@ The [local model example](../examples/vroom/model.json) opts into three retries 
 
 HTTP 429, 500, 502, 503, 504, 520, 524 and 525 are eligible for another attempt. The [local worker](../examples/extensions/local-model/README.md#provider-errors) checks for an exhausted budget, subscription limit or oversized prompt before the host schedules a retry. Under a retry policy, billing and quota limits end the turn with `model_error`. A verified context rejection ends it with `context_overflow`. An eligible author can [review one recovery](vroom/summaries.md#recover-a-rejected-prompt) to resume the task with a smaller packet. Reopening the failed task alone never starts a summary.
 
-An ordinary throttle still follows the approved delay. For example, “too many requests” can qualify for another attempt even when the error mentions tokens. A billing or quota error takes precedence over that wording. The check uses diagnostic text from the response body, so it can miss unusual provider formats and can flag unrelated mentions of billing. [Coverage and examples](vroom/quality.md#scheduled-model-retries) describe the tested cases.
+An ordinary throttle with no delay header follows the approved backoff. For example, “too many requests” can qualify for another attempt even when the error mentions tokens. A billing or quota error takes precedence over that wording. The check uses diagnostic text from the response body, so it can miss unusual provider formats and can flag unrelated mentions of billing. [Coverage and examples](vroom/quality.md#scheduled-model-retries) describe the tested cases.
 
 A provider can interrupt a successful HTTP stream with a [terminal error event](../examples/extensions/local-model/README.md#provider-errors). A recognized transient diagnostic emits the same interruption signal as a lost connection. Only the approved retry budget and schedule can authorize another attempt. The diagnostic stays inside the worker. Quota, billing and context limits override transient wording. This path cannot start a summary.
 
 The host also retries interrupted model transports and expired generation leases. It uses the time an expired lease is discovered as the start of the delay. Other status codes and malformed worker replies end the turn under the new policy. Authorization, digest and content checks still apply. The broker checks the approved policy and the saved budget before another call. Policy changes require a fresh submission.
 
-The failure event and task record share a `retry` object with `from` and `at` in Unix milliseconds and a `reason` of `transient` or `interrupted`. A new claim clears that object from the task. The event remains in history. Queue discovery skips delayed tasks before applying its limit. A direct claim checks the same deadline inside the transaction. These deadlines depend on the host clock.
+The failure event and task record share a `retry` object with `from` and `at` in Unix milliseconds and a `reason` of `transient` or `interrupted`. A new claim clears that object from the task. The event remains in history. When a provider extends a wait, the object also carries `retryAfterMs` as described below. Queue discovery skips delayed tasks before applying its limit. A direct claim checks the same deadline inside the transaction. These deadlines depend on the host clock.
+
+#### Provider retry delays
+
+A [local model worker](../examples/extensions/local-model/README.md#provider-errors) can request a minimum wait for an eligible HTTP failure. The host first checks the approved retry policy, status, vetoes and remaining attempts. A missing policy cannot schedule a provider wait. A provider can only extend the approved backoff. If its wait exceeds either 60 seconds or `maxAgentDelayMs`, the host ends the attempt without issuing another request. An owner’s own schedule can exceed 60 seconds when the owner approved a larger cap.
+
+For a two-second first backoff and a five-second owner cap, the host applies these decisions.
+
+| Response on an eligible attempt | Result |
+| --- | --- |
+| No delay header or `Retry-After: 1` | Wait 2 seconds |
+| `Retry-After-Ms: 2750` and `Retry-After: 4` | Wait 2.75 seconds |
+| `Retry-After: 5` | Wait 5 seconds |
+| `Retry-After: 6` | Stop |
+| Billing, quota or context rejection | No ordinary retry |
+
+Only a longer effective wait adds `retryAfterMs` to the transient retry record. A restart rechecks the approved policy, attempt, reason, duration and exact deadline. It cannot reschedule from the current time. A new claim clears the delay and the next attempt uses the normal schedule unless its own response also extends it. Recovery after an interrupted lease cannot inherit a stale provider wait.
+
+The [source comparison](vroom/quality.md#provider-retry-delays) separates Pi’s provider header parser from its agent backoff. Vroom persists one deadline and one attempt count. It starts no second retry loop inside the worker.
 
 Use **Abort** to cancel while waiting. In manual mode, **Resume generation** becomes available at the deadline. A running worker picks up eligible work on its next scan. A one-shot drain or a room worker that reaches its idle timeout can exit before that time. Run another drain or reopen the supervised room to continue. The browser timer only refreshes the controls.
 

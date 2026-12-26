@@ -10,6 +10,7 @@ struct ModelFailure {
 	interrupted      bool
 	provider_limit   bool
 	context_overflow bool
+	retry_after_ms   int
 }
 
 fn (_ ModelFailure) msg() string {
@@ -88,7 +89,8 @@ struct FailureReply {
 
 fn failure_frame(name string, failure ModelFailure) !string {
 	if !worker_failure_valid(failure.status, failure.interrupted, failure.provider_limit,
-		failure.context_overflow) {
+		failure.context_overflow) || !worker_hint_valid(failure.status, failure.interrupted,
+		failure.provider_limit, failure.context_overflow, failure.retry_after_ms) {
 		return error('Invalid model failure')
 	}
 	mut fields := map[string]json2.Any{}
@@ -98,6 +100,7 @@ fn failure_frame(name string, failure ModelFailure) !string {
 		fields['httpStatus'] = failure.status
 		if failure.context_overflow { fields['contextOverflow'] = true }
 		if failure.provider_limit { fields['providerLimit'] = true }
+		if failure.retry_after_ms > 0 { fields['retryAfterMs'] = failure.retry_after_ms }
 	}
 	return json2.encode(FailureReply{name: name, failure: fields})
 }

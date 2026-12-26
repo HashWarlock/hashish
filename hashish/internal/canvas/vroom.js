@@ -1150,13 +1150,18 @@ function summaryDraftPanel(plan,choices,author,live,verify,initialFocus) {
   // consecutive receipt under the reviewed policy. Closing stops this timer.
   function waitForRetry(receipt,policy,flow,op) {
     const {attempt,maxRetries,retry:delay} = receipt;
+    const hinted = !!delay && Object.hasOwn(delay,'retryAfterMs');
     const now = Date.now();
     if (!policy || Object.keys(receipt).length !== 11 || maxRetries !== policy.maxRetries ||
-        attempt !== flow.attempt + 1 || attempt > maxRetries || !delay || Object.keys(delay).length !== 3 ||
+        attempt !== flow.attempt + 1 || attempt > maxRetries || !delay || Object.keys(delay).length !== (hinted ? 4 : 3) ||
         !['transient','interrupted'].includes(delay.reason) || !Number.isSafeInteger(delay.from) ||
         !Number.isSafeInteger(delay.at) || delay.from <= 0 || delay.from > now + 1000 ||
         delay.from < flow.lastDeadline || delay.at < now - 1000 ||
-        delay.at - delay.from !== Math.min(policy.maxAgentDelayMs,policy.baseDelayMs * 2**(attempt-1))) throw Error();
+        delay.at <= delay.from) throw Error();
+    const backoff = Math.min(policy.maxAgentDelayMs,policy.baseDelayMs * 2**(attempt-1));
+    const expected = globalThis.VroomSession.retryWait(backoff,policy.maxAgentDelayMs,
+      hinted ? delay.retryAfterMs : 0,hinted,delay.reason === 'transient');
+    if (expected <= 0 || delay.at - delay.from !== expected) throw Error();
     flow.attempt = attempt;
     flow.lastDeadline = delay.at;
     const due = delay.at <= now ? now + 1000 : delay.at;

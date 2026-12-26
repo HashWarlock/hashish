@@ -38,7 +38,7 @@ fn test_retry_decisions_against_pinned_durable_and_ai() ! {
 		retryable := interrupted || contracts.retry_http(field(item, 'status').int(), false)
 		start := field(item, 'from').i64()
 		deadline := field(item, 'until').i64()
-		schedule_generation(mut task, start, retryable, interrupted)!
+		schedule_generation(mut task, start, retryable, interrupted, 0)!
 		assert str_field(task, 'reason') == str_field(item, 'reason')
 		if deadline == 0 {
 			assert str_field(task, 'status') == 'failed' && 'retry' !in task
@@ -333,4 +333,75 @@ fn test_provider_limit_fences_a_retry_even_after_a_transient_response() ! {
 	if _ := model_failed(root, 'shop', actor, id, job, lease, transient) { assert false }
 	history := encode(read(root, 'shop', id)!)
 	assert !history.contains('httpStatus') && !history.contains('providerLimit')
+}
+
+fn test_provider_delay_survives_reload_and_does_not_repeat_on_a_new_attempt() ! {
+	root := os.join_path(os.temp_dir(), 'delay-' + rand.uuid_v4())
+	defer { os.rmdir_all(root) or {} }
+	actor := 'mapper@' + sha('delay')
+	id := retry_room(root, actor)!
+	ack := generate(root, 'shop', actor, delayed_request(id, 1)!)!
+	job := str_field(ack.as_map(), 'taskId')
+	active := claim(root, 'shop', actor, id, job)!.as_map()
+	lease := str_field(active, 'lease')
+	for invalid in [ModelFailure{http_status:429, retry_after_ms:60001},
+		ModelFailure{http_status:403, retry_after_ms:100},
+		ModelFailure{interrupted:true, retry_after_ms:1},
+		ModelFailure{http_status:429, provider_limit:true, retry_after_ms:1}] {
+		if _ := model_failed(root, 'shop', actor, id, job, lease, invalid) { assert false }
+	}
+	waiting := model_failed(root, 'shop', actor, id, job, lease,
+		ModelFailure{http_status:503, retry_after_ms:55000})!.as_map()
+	assert encode(task_info(root, 'shop', id, job)!) == encode(json2.Any(waiting))
+	retry := field(waiting, 'retry').as_map()
+	due := field(retry, 'at').i64()
+	assert due - field(retry, 'from').i64() == 55000
+	assert field(retry, 'retryAfterMs').int() == 55000
+	assert 'httpStatus' !in retry && 'lease' !in waiting
+	assert pending_for(root, 'shop', actor, 1, ['local'])!.len == 0
+	if _ := checkpoint(root, 'shop', actor, id, job, .claim, '', {}, false, due - 1) { assert false }
+	resumed := checkpoint(root, 'shop', actor, id, job, .claim, '', {}, false, due)!.as_map()
+	assert 'retry' !in resumed && field(resumed, 'attempt').int() == 2
+	next := checkpoint(root, 'shop', actor, id, job, .provider_error, str_field(resumed, 'lease'),
+		{}, true, due + 1)!.as_map()
+	again := field(next, 'retry').as_map()
+	assert 'retryAfterMs' !in again && field(again, 'at').i64() == due + 4001
+}
+
+fn test_saved_retry_hint_requires_consistency_and_an_approved_policy() ! {
+	base := field(retry_cases()!, 'defaults')
+	mut task := {
+		'kind': json2.Any('generation')
+		'status': json2.Any('pending')
+		'attempt': json2.Any(1)
+		'leaseUntil': json2.Any(0)
+		'retryPolicy': base
+	}
+	for bad in ['null','true','{}','[]','"3000"','-1','0','1999','2000','3000.5',
+		'60001','4294970296','3000,"other":1'] {
+		task['retry'] = parse_json('{"from":1,"at":3001,"reason":"transient","retryAfterMs":' + bad + '}')!
+		if _ := claim_decision(task, true, 80000) { assert false, bad }
+	}
+	for bad in ['{"from":1,"at":3001,"reason":"interrupted","retryAfterMs":3000}',
+		'{"from":1,"at":2001,"reason":"transient","retryAfterMs":3000}',
+		'{"from":1,"at":2001,"reason":"transient","retryAfterMs":2000}',
+		'{"from":1,"at":60002,"reason":"transient","retryAfterMs":60001}'] {
+		task['retry'] = parse_json(bad)!
+		if _ := claim_decision(task, true, 80000) { assert false, bad }
+	}
+	assert contracts.provider_wait(2000, 5000, 5001) == 0
+	assert contracts.provider_wait(2000, 5000, -1) == 0
+	assert contracts.retry_checkpoint_delay(2000, 5000, 2500, false, true) == 0
+	root := os.join_path(os.temp_dir(), 'unapproved-delay-' + rand.uuid_v4())
+	defer { os.rmdir_all(root) or {} }
+	actor := 'mapper@' + sha('legacy')
+	id := retry_room(root, actor)!
+	mut request := delayed_request(id, 1)!
+	request.delete('retryPolicy')
+	ack := generate(root, 'shop', actor, request)!
+	job := str_field(ack.as_map(), 'taskId')
+	lease := str_field(claim(root, 'shop', actor, id, job)!.as_map(), 'lease')
+	fail := model_failed(root, 'shop', actor, id, job, lease,
+		ModelFailure{http_status:429, retry_after_ms:3000})!.as_map()
+	assert str_field(fail, 'status') == 'failed' && 'retry' !in fail
 }

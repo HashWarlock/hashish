@@ -331,3 +331,30 @@ fn test_provider_limit_is_an_exact_pre_stream_http_failure() {
 	}
 	expect_invalid_model_response(Manifest{...worker, kind: 'connector'}, frame)
 }
+
+fn test_only_a_transient_model_status_can_deliver_a_bounded_delay() ! {
+	worker := retry_worker()
+	prefix := '{"protocol":1,"name":"ext.model-local","failure":{'
+	for status in 400 .. 600 {
+		frame := prefix + '"httpStatus":' + status.str() + ',"retryAfterMs":60000}}'
+		if !contracts.retry_http(status, false) {
+			expect_invalid_model_response(worker, frame)
+			continue
+		}
+		if _ := worker.response(frame) {
+			assert false
+		} else {
+			assert err is ModelFailure
+			if err is ModelFailure {
+				assert err.http_status == status && err.retry_after_ms == 60000
+				assert !err.interrupted && !err.provider_limit && !err.context_overflow
+			}
+		}
+	}
+	for bad in ['0','-1','null','true','"1"','[]','{}','1.5','60001','4294967297','1e99',
+		'1200.0','12e2','1,"retryAfterMs":2','1,"retryAfter\\u004ds":2',
+		'1,"providerLimit":true','1,"contextOverflow":true','1,"interrupted":true'] {
+		expect_invalid_model_response(worker, prefix + '"httpStatus":429,"retryAfterMs":' + bad + '}}')
+	}
+	expect_invalid_model_response(worker, prefix + '"interrupted":true,"retryAfterMs":1}}')
+}

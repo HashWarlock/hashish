@@ -74,12 +74,15 @@ bash scripts/verify.sh
 
 Both Linux CI jobs and `mise run release` run the same check as `mise run verify`. The [script](../scripts/verify.sh) passes every file in `hashish/internal/contracts` explicitly to `v verify` so the verifier rejects files excluded on the current platform. A skipped function, missing proved postcondition, counterexample, unknown result or solver error fails verification. V evaluates contracts at runtime in ordinary builds and removes those checks in `-prod` builds. The decision functions themselves run in both builds.
 
-For a shorter development run, choose a scope below. Both commands check all source boundaries and require a proved postcondition for every function in the selected files. Use the full command above before release.
+For a shorter development run, choose a scope below. All three commands check all source boundaries and require a proved postcondition for every function in the selected files. Use the full command above before release.
 
 | Command | Equivalent mise task | Decisions |
 | --- | --- | --- |
 | `bash scripts/verify.sh --core` | `mise run verify-core` | Access, broker, extensions, roles, security rules, graph, messaging, routing and workflow |
 | `bash scripts/verify.sh --recovery` | `mise run verify-recovery` | Durable leases, retries, polling, wake, overflow, summary dispatch, JSONL recovery, Chord commits, reconnects, queues, heartbeats, Vroom commands, access, page output, acknowledgements and worker stream error gates |
+| `bash scripts/verify.sh --sequences` | `mise run verify-sequences` | Combined writer, reader, reconnect timer, worker, retry, lease and restart decisions |
+
+The full run includes [sequence checks](../test/verification). The script puts the original decision functions in a temporary module, changing only the two private workers’ module declarations. This lets the verifier call their private functions without exposing them to production callers. It also rechecks their dependencies. Count the new obligations in the three sequence files separately to avoid counting those dependencies twice. The models assume that inputs were decoded correctly and that callers apply the decisions in the specified order. Integration tests cover the corresponding I/O and storage paths.
 
 For repeated edits, use V’s [exact-query cache](https://github.com/vlang/v/blob/396bde5bf02b30ab3c3e5e7f01fbcc5078f25e92/doc/formal_verification.md) in a directory that only you control. Rerun your chosen scope in the same shell. Changes to the working directory, process environment or solver can invalidate cached proofs.
 
