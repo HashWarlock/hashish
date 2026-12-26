@@ -12,7 +12,7 @@ const auto_author = 'editor@' + auto_user
 
 fn auto_allow() ! {}
 
-fn auto_packet(room map[string]json2.Any) !string {
+fn auto_packet(room map[string]json2.Any, _ []json2.Any) !string {
 	return digest(room)
 }
 
@@ -93,7 +93,7 @@ fn test_auto_summary_recovery_before_publication_and_after_lost_reply() ! {
 	// A stopped host after a valid private result leaves no shared entry.
 	fail_after := AutoSummary{
 		...auto_hooks()
-		packet: fn (room map[string]json2.Any) !string {
+		packet: fn (room map[string]json2.Any, _ []json2.Any) !string {
 			if 'contextSummary' in room { return error('Packet unavailable') }
 			return digest(room)
 		}
@@ -166,7 +166,7 @@ fn test_auto_summary_rechecks_catalog_in_transaction_and_rejects_other_actions()
 	flag := os.join_path(root, 'changed')
 	torn := AutoSummary{
 		...auto_hooks()
-		packet: fn [flag] (room map[string]json2.Any) !string {
+		packet: fn [flag] (room map[string]json2.Any, _ []json2.Any) !string {
 			if 'contextSummary' in room {
 				os.write_file(flag, 'test')!
 			} else if os.exists(flag) {

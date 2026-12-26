@@ -9,7 +9,7 @@ import json2
 // between the original cut and the rejection may contain that turn's claims
 // and transient failures, never another message, preview or policy choice.
 fn overflow_chain(root string, product string, id string, failed int, task map[string]json2.Any) bool {
-	if str_field(task, 'kind') != 'generation' || task.keys().any(it in ['attachments', 'includeTools',
+	if str_field(task, 'kind') != 'generation' || task.keys().any(it in ['includeTools',
 		'afterTaskId', 'queuedRevision', 'maxPolls', 'resumeRequestId', 'overflowInputRevision']) {
 		return false
 	}
@@ -60,6 +60,7 @@ fn overflow_chain(root string, product string, id string, failed int, task map[s
 
 struct OverflowTurn {
 	original map[string]json2.Any
+	attached []json2.Any
 	task     map[string]json2.Any
 	input    int
 	keep     i64
@@ -92,7 +93,13 @@ fn overflow_turn(root string, product string, actor string, id string, revision 
 	}
 	input := number(field(task, 'inputRevision'))!
 	original := read_context_at(root, product, id, input, 32768)!.as_map()
-	if hooks.packet(original)! != str_field(task, 'contextDigest') {
+	// Reopen only the original immutable file versions. Never put file
+	// projections into the conversation from which the summary is drafted.
+	attached := if 'attachments' in task {
+		resolve_attachments(root, product, id, generation_source_revision(input, task)!,
+			field(task, 'attachments'))!
+	} else { []json2.Any{} }
+	if hooks.packet(original, attached)! != str_field(task, 'contextDigest') {
 		return error('Original generation context changed')
 	}
 	pressure := context_pressure(root, product, id, input, str_field(task, 'prompt'), hooks.context_window, hooks.policy)!
@@ -103,7 +110,7 @@ fn overflow_turn(root string, product string, actor string, id string, revision 
 		hooks.policy.enabled, pressure.through > pressure.previous_through, false) != 1 {
 		return error('No eligible overflow selection')
 	}
-	return OverflowTurn{original, task, input, keep, pressure}
+	return OverflowTurn{original, attached, task, input, keep, pressure}
 }
 
 // The review cannot include the question in its summary child. The
@@ -148,8 +155,20 @@ pub fn resumed_context(root string, product string, id string, revision int,
 		return error('Invalid recovery revision')
 	}
 	input := chord.select_at(root, product, id, base, ['summary', 'pins', 'context-summary'])!
+	task_id := str_field(task, 'id')
+	validate_id(task_id)!
 	mid := chord.select_at(root, product, id, revision, ['summary', 'context-summary',
-		'entry-' + revision.str()])!
+		'entry-' + revision.str(), 'task-' + task_id])!
+	// The summary and continuation commit together. At the first revision
+	// the task still holds its original, authorized source references.
+	submitted := stored_task(mid, task_id)!
+	if str_field(submitted, 'status') != 'failed' || str_field(submitted, 'reason') != 'context_overflow'
+		|| field(submitted, 'actor') != field(task, 'actor')
+		|| !contracts.attachment_resume(number(field(submitted, 'inputRevision'))!, base,
+			'attachments' in submitted, 'attachments' in task,
+			field(submitted, 'attachments') == field(task, 'attachments')) {
+		return error('Recovery source changed')
+	}
 	note := committed_entry(mid.docs, revision)!
 	if str_field(note, 'action') != 'compact' || str_field(note, 'requestId') != auto_child_id(request)
 		|| field(note, 'actor') != field(task, 'actor') || field(note, 'automatic') != json2.Any(true) {

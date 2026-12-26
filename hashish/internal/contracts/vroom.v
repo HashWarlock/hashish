@@ -156,24 +156,3 @@ pub fn model_grant(registered int, supplied bool, matched bool) bool
 	if registered < 1 || registered > 32 { return false }
 	return supplied && matched
 }
-
-// A file reference is an ordered member of one reviewed room snapshot.
-// The resolver supplies the duplicate check and verified digest match.
-pub fn attachment_slot(index int, revision int, expected int, duplicate bool, matches bool) bool
-	ensures
-		result == (index >= 0 && index < 4 && revision > 0 && revision == expected
-			&& !duplicate && matches)
-{
-	if index < 0 || index >= 4 || revision <= 0 || revision != expected { return false }
-	return !duplicate && matches
-}
-
-// File context requires both read and context access. Sending this
-// evidence to a model also requires a current generation grant.
-pub fn attachment_access(read bool, context bool, generate bool, sending bool) bool
-	ensures
-		result == (read && context && (!sending || generate))
-{
-	if !read || !context { return false }
-	return !sending || generate
-}

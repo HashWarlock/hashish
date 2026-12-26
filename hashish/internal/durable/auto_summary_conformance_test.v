@@ -109,7 +109,7 @@ fn check_blocking_case(root string, actor string, row BlockingCase) ! {
 		context_window: row.context_window
 		policy:         row.policy
 		guard:          fn () ! {}
-		packet:         fn (room map[string]json2.Any) !string {
+		packet:         fn (room map[string]json2.Any, _ []json2.Any) !string {
 			return digest(room)
 		}
 		invoke:         fn [mut calls, row] (input map[string]json2.Any) !json2.Any {

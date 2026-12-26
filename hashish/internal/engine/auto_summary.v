@@ -40,10 +40,14 @@ fn (h Harness) automatic_hooks(host Host, choice TurnChoice) !durable.AutoSummar
 			return error('Automatic compaction access changed')
 		}
 	}
-	packet := fn [h, host] (room map[string]json2.Any) !string {
+	packet := fn [h, host] (room map[string]json2.Any, files []json2.Any) !string {
 		current := host.open(h.root, false)!
+		if files.len > 0 {
+			access := current.grants(host.user, host.actor)!
+			current.require_attachment_access(host, current.map_skills(host.actor, access.workflow_only), true)!
+		}
 		view := current.view(host.actor, Graph{})!
-		return str_field(vroom.packet(view, room, 32768)!.as_map(), 'digest')
+		return str_field(vroom.packet_with_attachments(view, room, 32768, files)!.as_map(), 'digest')
 	}
 	return durable.AutoSummary{
 		allowed:        worker.allow_auto_compact

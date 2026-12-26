@@ -1578,7 +1578,7 @@ test('automatic summary reconciles lost or inconsistent receipts without a dupli
   }
 });
 
-async function openOverflow(t,{mobile=false,thinking=false,supervised=false}={}) {
+async function openOverflow(t,{mobile=false,thinking=false,supervised=false,files=false,timed=false}={}) {
   const provider = {...modelProviders[1],allowAutoCompact:true,
     compaction:{contextWindow:1200,reserveTokens:200,keepRecentTokens:10,backgroundTokens:200},
     ...(thinking ? {modelIds:['review/queue'],thinkingLevels:{'review/queue':['low','high']}} : {})};
@@ -1589,9 +1589,16 @@ async function openOverflow(t,{mobile=false,thinking=false,supervised=false}={})
     attempt:1,reason:'context_overflow',overflowReview:true,inputRevision:room.revision,provider:provider.name,
     prompt:'Who owns the release review?',...(thinking ?
       {modelId:'review/queue',thinkingLevel:'medium',runThinkingLevel:'high'} : {})};
+  if (files) task.attachments=[{path:'plan/checks.md',revision:task.inputRevision,digest:digest('e')}];
   room.tasks.push(task);
-  add(room,{action:'generate',taskId:task.id,provider:task.provider,message:task.prompt,requestId:task.id});
-  add(room,{action:'claim',taskId:task.id,status:'running'});
+  if (timed) {
+    add(room,{action:'hold',taskId:task.id,requestId:task.id,wakeAt:1740000000000});
+    add(room,{action:'generate',taskId:task.id,provider:task.provider,message:task.prompt,requestId:randomUUID(),
+      wake:'time',activatedAt:1740000000001});
+  } else {
+    add(room,{action:'generate',taskId:task.id,provider:task.provider,message:task.prompt,requestId:task.id});
+    add(room,{action:'claim',taskId:task.id,status:'running'});
+  }
   room.sessionStatus = 'failed';
   room.failureCode = task.reason;
   add(room,{action:'fail',taskId:task.id,status:'failed',reason:task.reason});
@@ -1678,6 +1685,21 @@ test('phone overflow recovery reviews the exact text, resumes once and preserves
   assert.equal(await prompt.inputValue(),'Unrelated new question');
 });
 
+for (const mobile of [false,true]) test((mobile?'mobile':'desktop')+' overflow recovery displays frozen files and sends only the task key',async t=>{
+  const {page,task,panel,approve,preview,generation,runs} = await openOverflow(t,{mobile,files:true,timed:mobile});
+  await preview();
+  const visible=await panel.textContent();
+  assert.ok(visible.includes('plan/checks.md') && visible.includes('Revision '+task.inputRevision));
+  assert.match(visible,/summary excludes them/);
+  assert.ok(await panel.evaluate(el=>el.scrollWidth<=el.clientWidth));
+  await approve.click();
+  await page.locator('.room-response').waitFor();
+  assert.equal(generation().length,1);
+  assert.equal(generation()[0].args.autoCompact.overflowTaskId,task.id);
+  assert.ok(!('attachments' in generation()[0].args));
+  assert.equal(runs().length,1);
+});
+
 test('overflow recovery binds the original approved model and both thinking levels on double click',async t=>{
   const {page,task,panel,preview,approve,generation,runs} = await openOverflow(t,{thinking:true});
   await preview();
@@ -1695,6 +1717,9 @@ test('overflow recovery requires the last failure, direct turn, ownership, idle 
   for (const change of [
     {task:{actor:'other'}},{task:{status:'pending'}},{task:{overflowReview:false}},{task:{reason:'model_error'}},
     {task:{runThinkingLevel:'low'}},{task:{includeTools:true}},{task:{attachments:[]}},{task:{afterTaskId:randomUUID()}},
+    {task:{attachments:[{path:'plan/other.md',revision:100000,digest:digest('a')}]}},
+    {task:{attachments:[{path:'../other',revision:1,digest:digest('a')}]}},
+
     {task:{maxPolls:2}},{task:{overflowInputRevision:1}},{task:{resumeRequestId:randomUUID()}},
     {room:{activeTasks:1}},{room:{archived:true}},{last:{taskId:randomUUID()}},{last:{action:'rename'}},
     {original:{message:'Changed'}},{original:{requestId:randomUUID()}},{original:{inherited:true}},{original:{wake:'time'}},

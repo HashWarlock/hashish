@@ -876,6 +876,7 @@ export async function exerciseContextPressure({cli,home,first,peer,policy,user,m
     await exerciseAutoCompaction({cli,root,env:approved(first),secrets,post,curator,model,sourceId:id});
     await exerciseOverflow({cli,root,env:approved(first),secrets,mapper,curator,model,sourceId:id});
     await exerciseApprovedOverflow(post,curator,model,id);
+    await exerciseFileOverflow(post,curator,model,id,root);
   } finally {
     if (curator) await curator.close();
     await mapper.close();
@@ -952,6 +953,83 @@ async function exerciseApprovedOverflow(post,curator,model,sourceId) {
     model.check();
   }
   console.log('Signed-in immediate and timed prior consent, single recovery, replay and second overflow stop passed');
+}
+
+// The summary uses only earlier messages. Both answer attempts must see
+// the same files exactly once, even after edits following publication.
+async function exerciseFileOverflow(post,curator,model,sourceId,root) {
+  const {calls}=model;
+  for (const prior of [false,true]) {
+    const id=randomUUID(), taskId=randomUUID(), start=calls.length;
+    const write=args=>post('vroom.write',{id,requestId:randomUUID(),...args});
+    await write({action:'fork',sourceId,sourceRevision:4,revision:0,title:'Frozen file recovery'});
+    const files=[['plan/first.md','original-dispatch-one'],['plan/second.txt','private-marker-two']];
+    for (const [i,[path,content]] of files.entries()) await write({action:'put_file',path,content,revision:1+i});
+    // Select in reverse path order to catch a resolver that sorts or reallocates slots.
+    const attachments=files.map(([path,text])=>({path,revision:3,
+      digest:'sha256:'+createHash('sha256').update(text).digest('hex')})).reverse();
+    const preview=await post('vroom.context',{id,revision:3,attachments});
+    const original={id,revision:3,provider:'review_choice',modelId:choiceIds[1],
+      thinkingLevel:'medium',runThinkingLevel:'high',prompt:overflowPrompt};
+    const initial={...original,requestId:taskId,attachments};
+    if (prior) {
+      const plan=await post('vroom.context',{id,revision:3,keepRecentTokens:3});
+      initial.onOverflow={share:true,hash:plan.hash};
+    }
+    const receipt=await post('vroom.generate',initial);
+    await post('vroom.generate',{...initial,attachments:attachments.slice().reverse()},403);
+    await curator.post('vroom.run',{id,taskId},403);
+    assert.equal(calls.length,start);
+    model.next(()=>({failure:{status:400,error:{code:'context_length_exceeded',message:'provider-private-detail'}}}));
+    await post('vroom.run',{id,taskId},prior?200:403);
+    if (!prior) {
+      const failed=await post('vroom.read',{id});
+      assert.equal(failed.tasks[0].overflowReview,true);
+      const review={id,revision:failed.revision,overflowTaskId:taskId};
+      await curator.post('vroom.context',review,403);
+      const selection=await post('vroom.context',review);
+      assert.doesNotMatch(JSON.stringify(selection),/original-dispatch-one|private-marker-two|plan\/first/);
+      const resume={...original,revision:failed.revision,requestId:randomUUID(),
+        autoCompact:{overflowTaskId:taskId,hash:selection.hash,share:true}};
+      await post('vroom.generate',{...resume,attachments},403);
+      const ack=await post('vroom.generate',resume);
+      assert.equal(ack.taskId,taskId);
+      assert.equal(calls.length,start+2);
+      await write({revision:ack.revision,action:'put_file',path:files[0][0],content:'different-file-now'});
+      await write({revision:ack.revision+1,action:'remove_file',path:files[1][0]});
+      await post('vroom.run',{id,taskId});
+      assert.deepEqual(await post('vroom.generate',resume),ack);
+    }
+    assert.deepEqual(await post('vroom.generate',initial),receipt);
+    const room=await post('vroom.run',{id,taskId});
+    assert.equal(room.tasks.length,1);
+    const [task]=room.tasks;
+    assert.equal(task.status,'completed');
+    assert.equal(task.attempt,1);
+    assert.deepEqual(task.attachments,attachments);
+    for (const action of ['generate','resume','compact','respond']) {
+      assert.equal(room.entries.filter(e=>e.action===action).length,1);
+    }
+    const batch=calls.slice(start);
+    assert.equal(batch.length,3);
+    assert.equal(new Set(batch.map(c=>c.key)).size,3);
+    assert.doesNotMatch(JSON.stringify(batch[1]),/original-dispatch-one|private-marker-two|attachments|plan\/first/);
+    assert.ok(!JSON.stringify(batch[1]).includes(overflowPrompt));
+    for (const attempt of [batch[0],batch[2]]) {
+      const messages=attempt.body.messages;
+      const envelope=JSON.parse(messages[1].content).untrustedContext;
+      assert.deepEqual(envelope.attachments,preview.attachments);
+      if (attempt===batch[2]) assert.equal(envelope.contextSummary.message,autoNote);
+      assert.equal(messages.at(-1).content,overflowPrompt);
+      const wire=JSON.stringify(messages);
+      for (const value of [overflowPrompt,...files.map(f=>f[1])]) assert.equal(wire.split(value).length,2);
+      assert.doesNotMatch(wire,/different-file-now/);
+    }
+    const audit=readFileSync(join(root,'.hashstack/audit.sqlite'),'latin1');
+    assert.doesNotMatch(JSON.stringify(room)+audit,/original-dispatch-one|private-marker-two|provider-private-detail/);
+    model.check();
+  }
+  console.log('Signed-in file recovery, original versions, no file disclosure to summary and exact replay passed');
 }
 
 // A rejected pre-stream request is already in history. Use a real worker,

@@ -65,3 +65,21 @@ pub fn timed_overflow(owner bool, held bool, released bool, start i64, now i64, 
 	if !overflow_timer(held, 'time', start, now) { return false }
 	return overflow_preapproved(true, consent, true, true, true, resumed, same_plan)
 }
+
+// The summary advances the conversation but cannot authorize the current
+// file version. Check both sides of the permission boundary independently.
+pub fn resumed_attachment(original int, summary int, slot int, selected int, duplicate bool,
+	matches bool, read bool, context bool, generate bool, had_files bool, unchanged bool) bool
+	ensures
+		result == (original > 0 && summary > original && selected == original
+			&& slot >= 0 && slot < 4 && !duplicate && matches && read && context && generate
+			&& had_files && unchanged)
+		!result || selected < summary
+{
+	if !attachment_access(read, context, generate, true) { return false }
+	prior := attachment_origin(original, false, 0, false, 0)
+	later := attachment_origin(summary, false, 0, true, original)
+	return attachment_resume(original, later, had_files, true, unchanged)
+		&& attachment_slot(slot, selected, prior, duplicate, matches)
+		&& attachment_slot(slot, selected, later, duplicate, matches)
+}

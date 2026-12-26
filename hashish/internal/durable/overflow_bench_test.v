@@ -17,7 +17,7 @@ fn overflow_bench_hooks() AutoSummary {
 		context_window: 256
 		policy:         CompactionPolicy{true, 20, 30, 10}
 		guard:          fn () ! {}
-		packet:         fn (room map[string]json2.Any) !string {
+		packet:         fn (room map[string]json2.Any, _ []json2.Any) !string {
 			return digest(room)
 		}
 		invoke:         fn (input map[string]json2.Any) !json2.Any {

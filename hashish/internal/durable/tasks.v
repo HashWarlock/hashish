@@ -31,15 +31,10 @@ fn stored_task(snapshot chord.Snapshot, id string) !map[string]json2.Any {
 			|| ('queuedRevision' in task) != ('afterTaskId' in task) {
 			return error('Invalid stored Vroom attachment owner')
 		}
-		mut original := input
-		if 'queuedRevision' in task {
-			validate_id(str_field(task, 'afterTaskId'))!
-			original = number(field(task, 'queuedRevision'))! - 1
-			if original > input || ('waitingFor' in task && original != input) {
-				return error('Invalid stored Vroom attachment revision')
-			}
-		}
-		if original < 1 || ('includeTools' in task && field(task, 'includeTools') != json2.Any(true)) {
+		original := generation_source_revision(input, task)!
+		if 'queuedRevision' in task { validate_id(str_field(task, 'afterTaskId'))! }
+		if ('waitingFor' in task && original != input)
+			|| ('includeTools' in task && field(task, 'includeTools') != json2.Any(true)) {
 			return error('Invalid Vroom model context selection')
 		}
 		if 'attachments' in task { validate_attachments(field(task, 'attachments'), original)! }

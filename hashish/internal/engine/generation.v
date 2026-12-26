@@ -48,17 +48,13 @@ fn (h Harness) model_providers(actor string) []json2.Any {
 // that exact revision avoids duplicating the prompt or including later edits.
 // Catalog facts and reviewed discussion always come from the live product.
 fn (h Harness) model_context(host Host, id string, revision int, source map[string]json2.Any) !json2.Any {
-	if 'overflowInputRevision' in source {
-		cut := durable.resumed_context(h.root,h.broker.product_id,id,revision,source)!
-		return vroom.packet(h.view(host.actor,Graph{})!,cut.as_map(),32768)!
+	room := if 'overflowInputRevision' in source {
+		durable.resumed_context(h.root, h.broker.product_id, id, revision, source)!
+	} else {
+		durable.read_context_at(h.root, h.broker.product_id, id, revision, 32768)!
 	}
-	room := durable.read_context_at(h.root, h.broker.product_id, id, revision, 32768)!
 	if 'attachments' in source || 'includeTools' in source {
-		// A waiting turn advances to include its predecessor's answer.
-		// Files and tool declarations keep the reviewed revision.
-		source_revision := if 'queuedRevision' in source {
-			field(source, 'queuedRevision').int() - 1
-		} else { revision }
+		source_revision := durable.generation_source_revision(revision, source)!
 		return h.context_with_sources(host, room.as_map(), source_revision, source, 32768)!
 	}
 	return vroom.packet(h.view(host.actor, Graph{})!, room.as_map(), 32768)!

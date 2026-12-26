@@ -333,12 +333,18 @@ function canAttachFiles(p) {
     p.permissions.includes('vroom.generate') && pluginEnabled(p,'pi.context');
 }
 
+function validTaskFiles(owner,task) {
+  const refs = task.attachments;
+  return canAttachFiles(owner) && Array.isArray(refs) && refs.length > 0 && refs.length <= 4 &&
+    refs.every(ref=>validFilePath(ref?.path) && Number.isSafeInteger(ref.revision) && ref.revision > 0 &&
+      typeof ref.digest === 'string' && /^sha256:[0-9a-f]{64}$/.test(ref.digest)) &&
+    new Set(refs.map(ref=>ref.path)).size === refs.length;
+}
+
 function taskFiles(task,room) {
-  if (!canAttachFiles(product) || !Array.isArray(task.attachments) || !task.attachments.length || task.attachments.length > 4) return [];
+  if (!validTaskFiles(product,task)) return [];
   const list = node('ul','room-task-files');
   for (const ref of task.attachments) {
-    if (!validFilePath(ref?.path) || !Number.isSafeInteger(ref.revision) || ref.revision < 1 ||
-        typeof ref.digest !== 'string' || !/^sha256:[0-9a-f]{64}$/.test(ref.digest)) return [];
     const name = room ? button(ref.path,() => openAttachment(room,task,ref),'link') : ref.path;
     if (room) {
       name.setAttribute('aria-haspopup','dialog');
@@ -1033,14 +1039,22 @@ function overflowOffer(owner,room,task) {
       !Array.isArray(owner.providers) || !owner.capabilities?.agents?.[0]?.name ||
       task.actor !== owner.capabilities.agents[0].name + '@' + owner.user ||
       !task.id || typeof task.prompt !== 'string' || !task.prompt.trim() ||
-      ['attachments','includeTools','afterTaskId','waitingFor','queuedRevision','wakeAt','waitForRelease',
+      ('attachments' in task && (!validTaskFiles(owner,task) ||
+        task.attachments.some(ref=>ref.revision!==task.inputRevision))) ||
+      ['includeTools','afterTaskId','waitingFor','queuedRevision','wakeAt','waitForRelease',
        'released','retry','deferred','maxPolls','resumeRequestId','overflowInputRevision'].some(k=>k in task)) return;
   const last = room.entries.at(-1);
   if (last?.action !== 'fail' || last.inherited || last.revision !== room.revision || last.actor !== task.actor ||
       last.taskId !== task.id || last.status !== task.status || last.reason !== task.reason) return;
   const original = room.entries.findLast(turn);
-  if (original?.action !== 'generate' || original.inherited || 'wake' in original || 'afterTaskId' in original ||
-      original.revision !== task.inputRevision + 1 || original.requestId !== task.id || original.taskId !== task.id ||
+  const timed = original?.wake === 'time';
+  const admission = timed ? room.entries.find(e=>!e.inherited && e.revision===task.inputRevision+1) : original;
+  if (timed && (admission?.action!=='hold' || admission.actor!==task.actor || 'waitForRelease' in admission ||
+      !Number.isSafeInteger(admission.wakeAt) || admission.wakeAt<1 ||
+      !Number.isSafeInteger(original.activatedAt) || original.activatedAt<admission.wakeAt)) return;
+  if (original?.action !== 'generate' || original.inherited || (!timed && 'wake' in original) || 'afterTaskId' in original ||
+      original.revision !== task.inputRevision + (timed ? 2 : 1) || admission.requestId !== task.id ||
+      admission.taskId !== task.id || original.taskId !== task.id ||
       original.actor !== task.actor || original.provider !== task.provider || original.message !== task.prompt ||
       room.entries.some(e=>!e.inherited && e.taskId === task.id && e.action === 'resume')) return;
   const offers = owner.providers.filter(p=>p.name === task.provider);
@@ -1073,6 +1087,8 @@ function automaticSummaryReview(owner,room,pair,text,plan,back,confirm,resume=fa
   const panel = node('div','stack context-preview context-review auto-summary',
     muted(owner.name + ' · ' + room.title + ' · Revision ' + room.revision),
     node('strong','',RoomProviderMenu.detail(pair)));
+  if (resume && pair.attachments) panel.append(...taskFiles(pair),
+    muted('Only the resumed answer uses these saved file versions. The summary excludes them.'));
   if (plan.previousSummary) panel.append(node('h3','','Previous summary · Untrusted text'),
     node('p','body',plan.previousSummary));
   panel.append(node('h3','','Messages to summarize · ' + plan.entries.length),

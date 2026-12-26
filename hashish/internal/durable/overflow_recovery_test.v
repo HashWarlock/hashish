@@ -32,7 +32,7 @@ fn recovery_hooks() AutoSummary {
 			'maxAgentDelayMs': 8
 		}
 		guard:          fn () ! {}
-		packet:         fn (room map[string]json2.Any) !string { return digest(room) }
+		packet:         fn (room map[string]json2.Any, _ []json2.Any) !string { return digest(room) }
 		invoke:         fn (input map[string]json2.Any) !json2.Any {
 			assert !encode(input).contains(recovery_prompt)
 			assert !encode(input).contains(recovery_tail)
@@ -121,7 +121,7 @@ fn test_overflow_continues_same_task_and_budget_after_interruption() ! {
 	// Provider accepted, then authorization ceased before shared placement.
 	stopped := AutoSummary{
 		...hooks
-		packet: fn (room map[string]json2.Any) !string {
+		packet: fn (room map[string]json2.Any, _ []json2.Any) !string {
 			if 'contextSummary' in room { return error('Approval withdrawn') }
 			return digest(room)
 		}
@@ -177,7 +177,7 @@ fn test_only_owner_can_resume_reviewed_overflow_and_only_once() ! {
 	if _ := auto_compact(root, 'shop', recovery_actor, args, AutoSummary{ ...no_call, pin: sha('withdrawn') }) {
 		assert false
 	}
-	if _ := auto_compact(root, 'shop', recovery_actor, args, AutoSummary{ ...no_call, packet: fn (_ map[string]json2.Any) !string {
+	if _ := auto_compact(root, 'shop', recovery_actor, args, AutoSummary{ ...no_call, packet: fn (_ map[string]json2.Any, _ []json2.Any) !string {
 		return sha('new catalog')
 	} }) {
 		assert false
@@ -301,7 +301,7 @@ fn test_prior_approval_recovers_once_with_a_reusable_draft_and_no_second_consent
 	}) { assert false }
 	// Failure after private completion must not share a partial pair.
 	interrupted := AutoSummary{ ...hooks,
-		packet: fn (room map[string]json2.Any) !string {
+		packet: fn (room map[string]json2.Any, _ []json2.Any) !string {
 			if 'contextSummary' in room { return error('Publication unavailable') }
 			return digest(room)
 		}
@@ -406,4 +406,134 @@ fn test_scheduled_overflow_waits_for_first_lease_and_reuses_prompt_once() ! {
 	}
 	assert events.filter(str_field(it.as_map(), 'message') == recovery_prompt).len == 1
 	assert field(events[5].as_map(), 'activatedAt').i64() == at
+}
+
+fn recovered_file_packet(room map[string]json2.Any, attached []json2.Any) !string {
+	assert attached.len == 2
+	assert attached.map(str_field(it.as_map(), 'content')) == ['south-original', 'north-original']
+	assert attached.all(str_field(it.as_map(), 'trust') == 'untrusted')
+	return digest(json2.Any({'room': json2.Any(room), 'files': attached}))
+}
+
+fn test_file_recovery_revalidates_original_selection_without_summary_disclosure() ! {
+	root := os.join_path(os.temp_dir(), 'file-overflow-' + rand.uuid_v4())
+	defer { os.rmdir_all(root) or {} }
+	mut args := approved_turn(root)!
+	id := str_field(args, 'id')
+	job := str_field(args, 'requestId')
+	mut refs := []json2.Any{}
+	for i, name in ['north', 'south'] {
+		path := 'plan/' + name + '.md'
+		content := name + '-original'
+		apply(root, 'shop', recovery_actor, {
+			'action':    json2.Any('put_file')
+			'id':        id
+			'requestId': rand.uuid_v4()
+			'revision':  4 + i
+			'path':      path
+			'content':   content
+		})!
+		refs.prepend(json2.Any({'path': json2.Any(path), 'revision': 6, 'digest': sha(content)}))
+	}
+	attached := resolve_attachments(root, 'shop', id, 6, refs)!
+	hooks := AutoSummary{
+		...recovery_hooks()
+		packet: recovered_file_packet
+		invoke: fn (input map[string]json2.Any) !json2.Any {
+			text := encode(input)
+			assert !text.contains('-original') && !text.contains('plan/') && !text.contains('attachments')
+			assert !text.contains(recovery_prompt)
+			return {
+				'model':        json2.Any('local')
+				'text':         'Review two shipments.'
+				'inputTokens':  20
+				'outputTokens': 3
+			}
+		}
+	}
+	args['attachments'] = refs
+	args['revision'] = 6
+	args['contextDigest'] = hooks.packet(read_context_at(root, 'shop', id, 6, 32768)!.as_map(), attached)!
+	plan := summary_plan(root, 'shop', id, 6, 6)!.as_map()
+	args['onOverflow'] = json2.Any({'share': json2.Any(true), 'hash': field(plan, 'hash')})
+	receipt := generate_with_overflow(root, 'shop', recovery_actor, args, hooks)!
+	running := claim(root, 'shop', recovery_actor, id, job)!.as_map()
+	failed := model_failed(root, 'shop', recovery_actor, id, job, str_field(running, 'lease'),
+		recovery_signal(), recovery_gate())!.as_map()
+	assert field(failed, 'overflowReview') == json2.Any(true)
+	before := chord.read(root, 'shop', id)!
+	// A declined source check may not leak a private draft into the room.
+	denied := AutoSummary{
+		...hooks
+		packet: fn (room map[string]json2.Any, batch []json2.Any) !string {
+			if 'contextSummary' in room { return error('File access withdrawn') }
+			return recovered_file_packet(room, batch)
+		}
+	}
+	if _ := recover_approved(root, 'shop', recovery_actor, id, job, denied) { assert false }
+	assert chord.read(root, 'shop', id)! == before
+	reopen := AutoSummary{ ...hooks, invoke: recovery_no_call }
+	saved := recover_approved(root, 'shop', recovery_actor, id, job, reopen)!.as_map()
+	assert str_field(saved, 'taskId') == job
+	assert generate_with_overflow(root, 'shop', recovery_actor, args, reopen)! == receipt
+	assert field(usage(root, 'shop', sha('reviewer'))!.as_map(), 'responses').int() == 1
+	mut changed := args.clone()
+	changed['attachments'] = refs.reverse()
+	if _ := generate_with_overflow(root, 'shop', recovery_actor, changed, reopen) { assert false }
+	apply(root, 'shop', recovery_actor, {
+		'action':    json2.Any('remove_file')
+		'id':        id
+		'requestId': rand.uuid_v4()
+		'revision':  field(saved, 'revision')
+		'path':      'plan/north.md'
+	})!
+	resumed := claim(root, 'shop', recovery_actor, id, job)!.as_map()
+	assert field(resumed, 'attempt').int() == 1
+	revision := number(field(resumed, 'inputRevision'))!
+	source := generation_source_revision(revision, resumed)!
+	assert source == 6 && revision > source
+	input := resumed_context(root, 'shop', id, revision, resumed)!
+	assert !encode(input).contains('-original') && !encode(input).contains(recovery_prompt)
+	reloaded := resolve_attachments(root, 'shop', id, source, field(resumed, 'attachments'))!
+	assert reloaded == attached
+	assert hooks.packet(input.as_map(), reloaded)! == str_field(resumed, 'contextDigest')
+	for mode in ['drop', 'reorder', 'newer', 'queued'] {
+		mut broken := json2.decode[map[string]json2.Any](encode(resumed))!
+		match mode {
+			'drop' { broken.delete('attachments') }
+			'reorder' { broken['attachments'] = refs.reverse() }
+			'newer' { broken['overflowInputRevision'] = source + 1 }
+			else {
+				broken['queuedRevision'] = source + 1
+				if _ := generation_source_revision(revision, broken) { assert false }
+				continue
+			}
+		}
+		if _ := resumed_context(root, 'shop', id, revision, broken) { assert false, mode }
+	}
+	respond(root, 'shop', recovery_actor, id, job, str_field(resumed, 'lease'), {
+		'model':        json2.Any('local')
+		'text':         'Final review complete.'
+		'inputTokens':  40
+		'outputTokens': 3
+	})!
+	assert !encode(read(root, 'shop', id)!).contains('-original')
+	assert field(usage(root, 'shop', sha('reviewer'))!.as_map(), 'responses').int() == 2
+}
+
+fn test_source_revisions_reject_conflicting_provenance() ! {
+	assert generation_source_revision(10, {})! == 10
+	assert generation_source_revision(10, {'queuedRevision': json2.Any(8)})! == 7
+	assert generation_source_revision(10, {'queuedRevision': json2.Any(11)})! == 10
+	for bad in [
+		{'queuedRevision': json2.Any(0)},
+		{'queuedRevision': json2.Any(12)},
+		{'overflowInputRevision': json2.Any(6)},
+		{'resumeRequestId': json2.Any(rand.uuid_v4())},
+		{'overflowInputRevision': json2.Any(10), 'resumeRequestId': rand.uuid_v4()},
+		{'overflowInputRevision': json2.Any(0), 'resumeRequestId': rand.uuid_v4()},
+		{'overflowInputRevision': json2.Any(2), 'resumeRequestId': 'bad'},
+	] {
+		if _ := generation_source_revision(10, bad) { assert false }
+	}
 }

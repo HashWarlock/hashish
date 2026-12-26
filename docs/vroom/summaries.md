@@ -51,7 +51,9 @@ If a provider reports that a request was too large, the original prompt stays in
 3. Choose **Summarize and resume** only if product readers may see the unedited summary. The summary and resumed request may both incur charges. The original question is excluded from the summary request and sent exactly once in the resumed request.
 4. The room saves the summary and reopens the original task together. The task keeps its attempt number and remaining retry budget. A second overflow stops that task. An unrelated edit or an earlier automatic summary for this turn prevents recovery.
 
-This option covers immediate and [timed](signals.md) text prompts without files, tools, release holds, follow-ups or a partial answer. It needs an idle room, a usable prefix of older messages, and a retained context that can fit the configured budget. If review is unavailable, use a shorter new prompt or [review the history manually](#review-in-the-map).
+If you attached [saved files](files.md#attach-files-to-a-prompt), check their paths and versions in the review. The summary request excludes the files. Only the resumed answer receives the original selection, in the same order. To change the selection, start a new prompt.
+
+This option covers immediate and [timed](signals.md) prompts. Tools, release holds, follow-ups and partial answers prevent recovery. It needs an idle room, a usable prefix of older messages, and a retained context that can fit the configured budget. If review is unavailable, use a shorter new prompt or [review the history manually](#review-in-the-map).
 
 ### Approve one recovery before sending
 
@@ -75,6 +77,8 @@ Use the CLI or `vroom.generate` when the author can review a selection now and t
 }
 ```
 
+For file context, include the reviewed [attachment references](files.md#attach-files-to-a-prompt) in the original submission. Leave space for file content and metadata outside the history estimate.
+
 For a timed start, add `wakeAt` with a future Unix timestamp in whole milliseconds to the original submission. The worker waits until the scheduled instant. The prompt enters history when the first worker claims it. Recovery checks the recorded activation time against the original schedule. A release hold with a deadline is ineligible.
 
 Run `hashish vroom run <id> <taskId>` as the original actor or let the room worker pick up the prompt. Only a verified context rejection before any preview can spend the approval. The host checks current access, policy and the exact original selection again. The summary and resume commit together. A second rejection ends the task. A successful length stop never spends the approval.
@@ -93,7 +97,7 @@ Run `hashish vroom show <id>` and check that the latest entry is a failed task w
 }
 ```
 
-Run `hashish vroom context review.json` and check the selection and prior summary. The retention count already includes the existing question. For `resume.json`, use the same room, revision and original task ID. Copy the task's provider, prompt and any model and thinking fields exactly. Use a fresh request UUID and the returned plan hash. The placeholder hash below cannot authorize a real request.
+Run `hashish vroom context review.json` and check the selection and prior summary. The retention count already includes the existing question. For `resume.json`, use the same room, revision and original task ID. Copy the task's provider, prompt and any model and thinking fields exactly. Omit `attachments` from the approval even if the original task included files. The host recovers them from the failed task and rejects replacements. Use a fresh request UUID and the returned plan hash. The placeholder hash below cannot authorize a real request.
 
 ```json
 {

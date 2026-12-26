@@ -15,7 +15,7 @@ pub:
 	policy         CompactionPolicy
 	retry          map[string]json2.Any
 	guard          fn () ! @[required]
-	packet         fn (map[string]json2.Any) !string    @[required]
+	packet         fn (map[string]json2.Any, []json2.Any) !string @[required]
 	invoke         fn (map[string]json2.Any) !json2.Any @[required]
 }
 
@@ -126,7 +126,7 @@ pub fn auto_compact(root string, product string, actor string, args map[string]j
 		recovery.original
 	}
 	origin := if overflow_id == '' {
-		hooks.packet(original)!
+		hooks.packet(original, [])!
 	} else {
 		str_field(recovery.task, 'contextDigest')
 	}
@@ -217,7 +217,8 @@ fn (draft SummaryDraft) publish_turn(snapshot chord.Snapshot, actor string, mess
 		chord.select_at(root, product, id, recovery.input, ['summary', 'pins', 'context-summary'])!
 	}
 	room := summarized_room(root, product, input, mid)!
-	packet := hooks.packet(room)!
+	attached := recovery.attached
+	packet := hooks.packet(room, attached)!
 	turn['contextDigest'] = packet
 	turn['revision'] = revision + 1
 	validate(turn, 'generate')!
@@ -243,9 +244,9 @@ fn (draft SummaryDraft) publish_turn(snapshot chord.Snapshot, actor string, mess
 	}
 	committed := chord.commit_pair(root, product, id, revision,
 		chord.PairWrite{child, child_fingerprint, first}, chord.PairWrite{request, fingerprint, second},
-		fn [hooks, room, packet, origin, original] () ! {
+		fn [hooks, room, packet, origin, original, attached] () ! {
 			hooks.guard()!
-			if hooks.packet(original)! != origin || hooks.packet(room)! != packet {
+			if hooks.packet(original, attached)! != origin || hooks.packet(room, attached)! != packet {
 				return error('Generation context changed')
 			}
 		})!

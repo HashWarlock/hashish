@@ -59,6 +59,8 @@ The first search loads the saved file list for this room. Vroom ranks names loca
 
 Under **Vroom tasks**, choose the file path to open the full, read-only version from the original selection. For a queued follow-up, the selected file stays at its original revision even as conversation context advances. The saved file can contain more lines than the model preview. Vroom verifies the room, path, revision, byte length and digest before showing the file. If access changes or verification fails, the viewer withholds the text. It never substitutes a newer version.
 
+If the provider rejects a prompt for length, [overflow recovery](summaries.md#recover-a-rejected-prompt) can keep the selected versions. The summary request excludes the attachment list and contents. The worker checks your access again before sending the resumed prompt. To use an edited file, submit a new prompt and review that version.
+
 The host checks read and context access. Sending also requires generation access and an approved provider. Interactive requests require the context plugin. The browser sends a list of references. The V host reads saved text within the authorized product and room. Local paths, arbitrary uploads, binary files, links to other rooms and unsaved changes are excluded. Use [handoffs](handoffs.md) for scoped cross-room references.
 
 ### Preview from the CLI

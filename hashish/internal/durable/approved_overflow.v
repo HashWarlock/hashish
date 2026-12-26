@@ -6,7 +6,7 @@ import hashish.internal.model { digest, field, str_field, valid_digest }
 import json2
 
 fn overflow_text(turn map[string]json2.Any) bool {
-	return turn.keys().all(it !in ['attachments', 'includeTools', 'allowToolCalls', 'afterTaskId',
+	return turn.keys().all(it !in ['includeTools', 'allowToolCalls', 'afterTaskId',
 		'waitForRelease', 'maxPolls', 'autoCompact', 'queuedRevision'])
 }
 

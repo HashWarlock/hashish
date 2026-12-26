@@ -262,3 +262,17 @@ pub fn resolve_attachments(root string, product string, id string, revision int,
 	snapshot, _ := file_snapshot(root, product, id, revision, names)!
 	return project_attachments(snapshot, refs)!
 }
+
+// Use the same source for stored-reference validation and model dispatch.
+// A caller may supply references, never a queue or recovery revision.
+pub fn generation_source_revision(input int, task map[string]json2.Any) !int {
+	queued := 'queuedRevision' in task
+	resumed := 'overflowInputRevision' in task
+	if resumed != ('resumeRequestId' in task) { return error('Incomplete recovery provenance') }
+	if resumed { validate_id(str_field(task, 'resumeRequestId'))! }
+	admission := if queued { number(field(task, 'queuedRevision'))! } else { 0 }
+	original := if resumed { number(field(task, 'overflowInputRevision'))! } else { 0 }
+	source := contracts.attachment_origin(input, queued, admission, resumed, original)
+	if source == 0 { return error('Invalid Vroom attachment revision') }
+	return source
+}
