@@ -3898,12 +3898,18 @@ class Vrooms {
       const percentiles = row => [row.p50Ms,row.p95Ms,row.p99Ms];
       if (streams?.length) {
         view.append(node('h3','','Your provider streams'),
-          muted('Deltas are pieces of public text. One piece can contain several tokens.'),
-          muted('Median times in milliseconds. A dash means no measurement.'));
+          muted('Each delta is a piece of public text. It can contain several tokens.'));
         table('room-streams','Your provider streams',
-          ['Provider','Outcome','Attempts','With text','Deltas','Provider text','Worker text','Saved preview'],
-          streams.map(row => [row.provider,row.outcome,row.attempts,row.withText,row.deltas,
-            row.firstText?.p50Ms ?? '—',row.firstDelta?.p50Ms ?? '—',row.firstPreview?.p50Ms ?? '—']));
+          ['Provider','Outcome','Attempts','With text','Deltas'],
+          streams.map(row => [row.provider,row.outcome,row.attempts,row.withText,row.deltas]));
+        if (streams.some(row => row.firstDelta)) {
+          view.append(node('h3','','Time to first text'),
+            muted('Median times in milliseconds. A dash means no measurement.'));
+          table('room-stream-times','Time to first text',
+            ['Provider','Outcome','Provider text','Worker text','Saved preview'],
+            streams.map(row => [row.provider,row.outcome,row.firstText?.p50Ms ?? '—',
+              row.firstDelta?.p50Ms ?? '—',row.firstPreview?.p50Ms ?? '—']));
+        }
       }
       if (phases) {
         view.append(node('h3','','Your task phases'));

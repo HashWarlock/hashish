@@ -602,6 +602,8 @@ dialog:has(.handoff) { width: min(690px,94vw) }
 .room-metrics th, .room-metrics td { padding: 6px; border-bottom: 1px solid var(--line) }
 .room-metrics th:first-child { text-align: left }
 .room-phases tr > :nth-child(-n+3) { text-align: left }
+.room-streams, .room-stream-times { white-space: nowrap }
+.room-streams tr > :nth-child(2), .room-stream-times tr > :nth-child(2) { text-align: left }
 .room-metrics thead { color: var(--soft); background: var(--wash) }
 .room-usage { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 10px; margin: 0; padding: 12px; border-radius: 10px; background: var(--mint) }
 .room-usage dt { color: var(--soft); font-size: 12px }

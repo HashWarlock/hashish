@@ -844,10 +844,22 @@ test('mobile Vroom metrics separate task phases, first worker text and first sav
   const streams = dialog.getByRole('table',{name:'Your provider streams'});
   await streams.waitFor();
   assert.deepEqual(await streams.locator('tbody tr').evaluateAll(rows=>rows.map(r=>[...r.cells].map(c=>c.textContent))),[
-    ['local_reply','completed','4','3','7','0','18','130'],
-    ['review_choice','interrupted','1','1','2','19','20','—'],
-    ['review_choice','failed','2','0','0','—','—','—'],
+    ['local_reply','completed','4','3','7'],
+    ['review_choice','interrupted','1','1','2'],
+    ['review_choice','failed','2','0','0'],
   ]);
+  const timings = dialog.getByRole('table',{name:'Time to first text'});
+  assert.deepEqual(await timings.locator('tbody tr').evaluateAll(rows=>rows.map(r=>[...r.cells].map(c=>c.textContent))),[
+    ['local_reply','completed','0','18','130'],
+    ['review_choice','interrupted','19','20','—'],
+    ['review_choice','failed','—','—','—'],
+  ]);
+  const fits = grid => grid.evaluate(el=>el.parentElement.scrollWidth <= el.parentElement.clientWidth);
+  for (const grid of [streams,timings]) {
+    assert.ok(!await fits(grid));
+    assert.ok(await grid.evaluate(el=>[...el.rows].every(r=>[...r.cells].every(c=>
+      c.offsetHeight <= parseFloat(getComputedStyle(c).lineHeight) + 14))));
+  }
   const table = dialog.getByRole('table',{name:'Your task phases'});
   await table.waitFor();
   assert.deepEqual(calls.filter(c => c.tool === 'vroom.stats'),[{tool:'vroom.stats',product:'dispatch',args:{}}]);
@@ -868,6 +880,8 @@ test('mobile Vroom metrics separate task phases, first worker text and first sav
     parent.scrollLeft = parent.scrollWidth;
     return parent.scrollLeft > 0 && el.getBoundingClientRect().right <= parent.getBoundingClientRect().right + 1;
   }));
+  await page.setViewportSize({width:1440,height:1100});
+  for (const grid of [streams,timings]) assert.ok(await fits(grid));
 });
 
 test('Vroom metrics handle older hosts, empty phases and streams without saved previews', async t => {
