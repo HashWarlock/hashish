@@ -10,7 +10,7 @@ pub fn vroom_command(action string, argc int) bool
 			|| ((action == 'show' || action == 'tools' || action == 'inspect-export' || action == 'inspect-store' || action == 'tasks' || action == 'entries' || action == 'search' || action == 'handoff' || action == 'generate' || action == 'write' || action == 'create') && argc == 2)
 			|| ((action == 'plan-summary' || action == 'commit-store') && argc == 4)
 			|| ((action == 'watch' || action == 'export' || action == 'recover-store' || action == 'query-store' || action == 'live-store' || action == 'run' || action == 'link') && argc == 3)
-			|| ((action == 'history' || action == 'file' || action == 'follow') && (argc == 3 || argc == 4))
+			|| ((action == 'history' || action == 'file' || action == 'follow' || action == 'sqlite-store') && (argc == 3 || argc == 4))
 			|| ((action == 'context' || action == 'files' || action == 'checkout' || action == 'stage-store') && (argc == 2 || argc == 3)))
 {
 	if action == '' { return argc == 0 }
@@ -22,7 +22,7 @@ pub fn vroom_command(action string, argc int) bool
 	if action == 'show' || action == 'tools' || action == 'inspect-export' || action == 'inspect-store' || action == 'tasks' || action == 'entries' || action == 'search' || action == 'handoff' || action == 'generate' || action == 'write' || action == 'create' { return argc == 2 }
 	if action == 'context' || action == 'files' || action == 'checkout' || action == 'stage-store' { return argc == 2 || argc == 3 }
 	if action == 'plan-summary' || action == 'commit-store' { return argc == 4 }
-	if action == 'history' || action == 'file' || action == 'follow' { return argc == 3 || argc == 4 }
+	if action == 'history' || action == 'file' || action == 'follow' || action == 'sqlite-store' { return argc == 3 || argc == 4 }
 	return argc == 3 && (action == 'watch' || action == 'export' || action == 'recover-store' || action == 'query-store' || action == 'live-store' || action == 'run' || action == 'link')
 }
 

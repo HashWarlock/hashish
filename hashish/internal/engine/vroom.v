@@ -36,6 +36,11 @@ pub fn vroom_command(root string, policy string, args []string) !json2.Any {
 			}
 			return json2.Any(json2.null)
 		}
+		'sqlite-store' {
+			if policy != '' { return error('Local SQLite sessions require filesystem access. Omit --policy.') }
+			serve_pi_store(root, args)!
+			return json2.Any(json2.null)
+		}
 		'live-store' {
 			if policy != '' { return error('Local Durable journals require filesystem access. Omit --policy.') }
 			serve_live_store(root, args[2], args[1])!

@@ -34,6 +34,7 @@ fn C.sqlite3_bind_parameter_count(voidptr) i32
 fn C.sqlite3_stmt_readonly(voidptr) i32
 fn C.sqlite3_get_autocommit(voidptr) i32
 fn C.sqlite3_changes(voidptr) i32
+fn C.sqlite3_limit(voidptr, i32, i32) i32
 
 pub struct Connection {
 mut:
@@ -156,8 +157,7 @@ fn (stmt Statement) bind(args []string, insert bool) ! {
 	}
 }
 
-// Every prepared write in Hashish is a single INSERT. A trigger can
-// suppress it even though the statement itself completed successfully.
+// Enforce one changed row for inserts, upserts and metadata updates.
 pub fn (stmt Statement) insert_one(args []string, missing string) ! {
 	stmt.bind(args, true)!
 	step := C.sqlite3_step(stmt.handle)
@@ -175,7 +175,33 @@ pub fn (stmt Statement) close() {
 	C.sqlite3_finalize(stmt.handle)
 }
 
+// Keep the row-size limit on the selected connection. SQLITE_LIMIT_LENGTH
+// is 0 in the stable SQLite ABI. SQLite may impose a stricter limit.
+pub fn (db &Connection) limit_length(bytes int) ! {
+	if isnil(db.handle) || bytes <= 0 { return error('Invalid SQLite limit') }
+	C.sqlite3_limit(db.handle, 0, bytes)
+	limit := C.sqlite3_limit(db.handle, 0, -1)
+	if limit <= 0 || limit > bytes { return error('Cannot set SQLite limit') }
+}
+
+// A bound delete can affect zero or more rows. A statement error or
+// unexpected end of the enclosing transaction must invalidate the batch.
+pub fn (stmt Statement) delete_rows(args []string) ! {
+	stmt.bind(args, true)!
+	step := C.sqlite3_step(stmt.handle)
+	reset := C.sqlite3_reset(stmt.handle)
+	if !contracts.sqlite_completed(step, reset) || C.sqlite3_get_autocommit(stmt.db.handle) != 0 {
+		return stmt.db.failure()
+	}
+}
+
 pub fn (db &Connection) query(statement string, args []string) ![][]string {
+	return db.query_limited(statement, args, max_int, max_i64)!
+}
+
+// Bound the result before allocating a new row or copying native text.
+pub fn (db &Connection) query_limited(statement string, args []string, max_rows int, max_bytes i64) ![][]string {
+	mut remaining := max_bytes
 	stmt := db.prepare(statement)!
 	defer { stmt.close() }
 	stmt.bind(args, false)!
@@ -189,6 +215,7 @@ pub fn (db &Connection) query(statement string, args []string) ![][]string {
 		if !read {
 			return db.failure()
 		}
+		if rows.len >= max_rows { return error('SQLite row limit exceeded') }
 		mut row := []string{cap: count}
 		for i in 0 .. count {
 			text := C.sqlite3_column_text(stmt.handle, i)
@@ -196,6 +223,8 @@ pub fn (db &Connection) query(statement string, args []string) ![][]string {
 				return error('Unexpected NULL in memory index')
 			}
 			size := C.sqlite3_column_bytes(stmt.handle, i)
+			if size < 0 || size > remaining { return error('SQLite result limit exceeded') }
+			remaining -= size
 			// Column memory expires on the next step, even before finalize.
 			row << unsafe { text.vstring_with_len(size).clone() }
 		}

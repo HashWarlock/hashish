@@ -1,11 +1,11 @@
 // Node 24. Resolve only the pinned Pi sources below.
-// The comparison runners use synthetic stores with no live filesystem adapter.
+// Fixtures use synthetic records. Only the SQLite suite needs Node filesystem and database modules.
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { registerHooks, stripTypeScriptTypes } from 'node:module';
 
-export async function reference(repo,{memorySuite=false}={}) {
+export async function reference(repo,{memorySuite=false,sqliteSuite=false}={}) {
   const { revision } = JSON.parse(readFileSync(new URL('../docs/vroom/upstream.json',import.meta.url)));
   assert.match(revision,/^[0-9a-f]{40}$/);
   const sources=new Map();
@@ -13,22 +13,31 @@ export async function reference(repo,{memorySuite=false}={}) {
     'durable/src/storage/jsonl/storage','durable/src/errors','durable/src/ids',
     'durable/src/storage/memory','durable/src/storage/scan','chord/src/json',
     ...['index','diff','pending','tracker','apply-immutable-trusted'].map(name=>'chord/src/delta/'+name),
+    ...(sqliteSuite ? [
+      ...['commit','migrations','node','rows','schema','statements','storage'].map(n=>'durable/src/storage/sqlite/'+n),
+      ...['database','index','migrations','node','schema'].map(n=>'chord/src/sqlite/'+n),
+    ] : []),
     ...(memorySuite ? [
       'durable/src/testing/storage-conformance','durable/src/testing/commit-writes','durable/src/types',
       'chord/src/context/index','telemetry/src/index','telemetry/src/metrics','telemetry/src/noop','telemetry/src/memory',
     ] : []),
   ]) sources.set('pin:/'+file+'.ts',execFileSync('git',['--no-replace-objects','-C',repo,
     'cat-file','blob',revision+':packages/'+file+'.ts'],{encoding:'utf8'}));
+  const native=new Set(sqliteSuite?['node:fs/promises','node:path','node:sqlite']:[]);
   const hooks=registerHooks({
     resolve(specifier,{parentURL}) {
-      const url=specifier==='@earendil-works/chord/delta'?'pin:/chord/src/delta/index.ts':
+      if (native.has(specifier)) return {url:specifier,shortCircuit:true};
+      const url=specifier==='@earendil-works/chord/sqlite'?'pin:/chord/src/sqlite/index.ts':
+        specifier==='@earendil-works/chord/sqlite/node'?'pin:/chord/src/sqlite/node.ts':
+        specifier==='@earendil-works/chord/delta'?'pin:/chord/src/delta/index.ts':
         specifier==='@earendil-works/chord/context'?'pin:/chord/src/context/index.ts':
         specifier==='@earendil-works/pi-telemetry'?'pin:/telemetry/src/index.ts':
         new URL(specifier,parentURL).href;
       assert.ok(sources.has(url),'Unexpected oracle dependency '+url);
       return {url,shortCircuit:true};
     },
-    load(url) {
+    load(url,context,next) {
+      if (native.has(url)) return next(url,context);
       return {format:'module',source:stripTypeScriptTypes(sources.get(url)),shortCircuit:true};
     },
   });
@@ -38,8 +47,13 @@ export async function reference(repo,{memorySuite=false}={}) {
     const {StorageRequestError}=await import('pin:/durable/src/errors.ts');
     const {MemoryStorage}=await import('pin:/durable/src/storage/memory.ts');
     const suite=memorySuite ? await import('pin:/durable/src/testing/storage-conformance.ts') : undefined;
+    const sqlite=sqliteSuite ? {
+      ...await import('pin:/durable/src/storage/sqlite/node.ts'),
+      ...await import('pin:/durable/src/storage/sqlite/migrations.ts'),
+      ...await import('pin:/durable/src/storage/sqlite/schema.ts'),
+    } : undefined;
     return {
-      revision,JsonlStorage,JsonlCorruptionError,JsonlStorageReadOnlyError,StorageRequestError,
+      revision,sqlite,JsonlStorage,JsonlCorruptionError,JsonlStorageReadOnlyError,StorageRequestError,
       MemoryStorage,createStorageConformance:suite?.createStorageConformance,
       commit:(...batches)=>commit(JsonlStorage,...batches),
     };

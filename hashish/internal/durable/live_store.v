@@ -266,6 +266,19 @@ pub fn (s LiveStore) commit(text string, receive fn (int, i64)) !LiveCommit {
 // The stream accepts the same bounded frames as memory-store, with a
 // mandatory expectedSequence for writes. No path is accepted in a frame.
 pub fn (s LiveStore) exchange(text string) !json2.Any {
+	return exchange_store(s,text)!
+}
+
+interface PersistentSession {
+	status() !json2.Any
+	refresh() !i64
+	mint_id() !i64
+	close()
+	publish(map[string]json2.Any, fn (int,i64)) !LiveCommit
+	query(map[string]json2.Any) !json2.Any
+}
+
+fn exchange_store(s PersistentSession, text string) !json2.Any {
 	request, count, used := parse_memory_frame(text)!
 	op := str_field(request, 'op')
 	match op {

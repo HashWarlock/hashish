@@ -41,6 +41,13 @@ pub fn open_vroom_journal(root string, name string, mode string) !VroomJournal {
 	return VroomJournal(durable.open_live_store(root, name, mode)!)
 }
 
+// A local Pi SQLite session. Select access and table prefix at open time.
+pub type VroomSqlite = durable.SqliteStore
+
+pub fn open_vroom_sqlite(root string, name string, mode string, prefix string) !VroomSqlite {
+	return VroomSqlite(durable.open_pi_sqlite(root, name, mode, prefix)!)
+}
+
 // Product catalog and local graph.
 pub type Index = storage.Index
 

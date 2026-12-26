@@ -49,7 +49,8 @@ fn check_commit_numbers(text string, write_depth int) ! {
 				json2.decode[string](text[start..end + 1], strict: true) or { return error(invalid_commit) }
 			} else { key }
 		} else if c == `.` || (c in [`E`, `e`] && i > 0 && text[i - 1].is_digit()) {
-			if depth <= write_depth || (depth == write_depth + 1 && keys[depth] in ['id', 'at', 'version', 'conversationId', 'taskId', 'head'])
+			if depth <= write_depth || (write_depth == 0 && depth == 1 && keys[depth] in ['createdAt', 'retiredAt'])
+				|| (depth == write_depth + 1 && keys[depth] in ['id', 'at', 'version', 'conversationId', 'taskId', 'head'])
 				|| (depth == write_depth + 2 && keys[depth - 1] in ['scope', 'parent', 'owner']
 				&& keys[depth] in ['conversationId', 'taskId', 'at']) {
 				return error(invalid_commit)
