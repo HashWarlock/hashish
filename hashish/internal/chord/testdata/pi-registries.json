@@ -1,0 +1,692 @@
+{
+  "revision": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "token": {
+    "kind": "registry",
+    "name": "app.release",
+    "version": 3
+  },
+  "snapshots": [
+    {
+      "value": {
+        "table": [
+          {
+            "plugin": "@a/one",
+            "version": 3,
+            "value": {
+              "routes": {
+                "/x": "one",
+                "/y": "one"
+              },
+              "items": [
+                {
+                  "name": "late",
+                  "order": 1
+                },
+                {
+                  "name": "first",
+                  "order": 0
+                }
+              ]
+            }
+          },
+          {
+            "plugin": "@a/one",
+            "type": "a.store",
+            "version": 2,
+            "value": {
+              "routes": {
+                "/old": "old"
+              }
+            }
+          },
+          {
+            "plugin": "@b/two",
+            "type": "b.store",
+            "version": 3,
+            "value": {
+              "routes": {
+                "/x": "two"
+              },
+              "items": [
+                {
+                  "name": "second",
+                  "order": 1
+                }
+              ]
+            }
+          }
+        ],
+        "keyed": [
+          [
+            "/x",
+            {
+              "value": "one",
+              "plugin": "@a/one"
+            }
+          ],
+          [
+            "/y",
+            {
+              "value": "one",
+              "plugin": "@a/one"
+            }
+          ],
+          [
+            "/old",
+            {
+              "value": "old",
+              "plugin": "@a/one",
+              "type": "a.store"
+            }
+          ]
+        ],
+        "ordered": [
+          {
+            "value": {
+              "name": "first",
+              "order": 0
+            },
+            "plugin": "@a/one"
+          },
+          {
+            "value": {
+              "name": "late",
+              "order": 1
+            },
+            "plugin": "@a/one"
+          },
+          {
+            "value": {
+              "name": "second",
+              "order": 1
+            },
+            "plugin": "@b/two",
+            "type": "b.store"
+          }
+        ]
+      },
+      "projected": "@a/one,@a/one,@b/two",
+      "composes": 1,
+      "upgrades": 1,
+      "projections": 1,
+      "reports": [
+        {
+          "kind": "contribution_refused",
+          "registry": "app.release",
+          "plugin": "@c/three",
+          "version": 4
+        },
+        {
+          "kind": "contribution_refused",
+          "registry": "app.release",
+          "plugin": "@d/four",
+          "version": 1
+        },
+        {
+          "kind": "registry_conflict",
+          "registry": "app.release",
+          "message": "\"/x\" is contributed twice",
+          "plugins": [
+            "@a/one",
+            "@b/two"
+          ]
+        }
+      ],
+      "calls": []
+    },
+    {
+      "value": {
+        "table": [
+          {
+            "plugin": "@a/one",
+            "version": 3,
+            "value": {
+              "routes": {
+                "/x": "one",
+                "/y": "one"
+              },
+              "items": [
+                {
+                  "name": "late",
+                  "order": 1
+                },
+                {
+                  "name": "first",
+                  "order": 0
+                }
+              ]
+            }
+          },
+          {
+            "plugin": "@a/one",
+            "type": "a.store",
+            "version": 2,
+            "value": {
+              "routes": {
+                "/old": "new"
+              }
+            }
+          },
+          {
+            "plugin": "@b/two",
+            "type": "b.store",
+            "version": 3,
+            "value": {
+              "routes": {
+                "/x": "new"
+              },
+              "items": [
+                {
+                  "name": "check",
+                  "order": 0
+                }
+              ]
+            }
+          }
+        ],
+        "keyed": [
+          [
+            "/x",
+            {
+              "value": "one",
+              "plugin": "@a/one"
+            }
+          ],
+          [
+            "/y",
+            {
+              "value": "one",
+              "plugin": "@a/one"
+            }
+          ],
+          [
+            "/old",
+            {
+              "value": "new",
+              "plugin": "@a/one",
+              "type": "a.store"
+            }
+          ]
+        ],
+        "ordered": [
+          {
+            "value": {
+              "name": "first",
+              "order": 0
+            },
+            "plugin": "@a/one"
+          },
+          {
+            "value": {
+              "name": "check",
+              "order": 0
+            },
+            "plugin": "@b/two",
+            "type": "b.store"
+          },
+          {
+            "value": {
+              "name": "late",
+              "order": 1
+            },
+            "plugin": "@a/one"
+          }
+        ]
+      },
+      "projected": "@a/one,@a/one,@b/two",
+      "composes": 2,
+      "upgrades": 2,
+      "projections": 2,
+      "reports": [],
+      "calls": [
+        [
+          "@a/one",
+          "@a/one",
+          "@b/two"
+        ]
+      ]
+    },
+    {
+      "value": {
+        "table": [
+          {
+            "plugin": "@a/one",
+            "type": "a.store",
+            "version": 2,
+            "value": {
+              "routes": {
+                "/old": "new"
+              }
+            }
+          },
+          {
+            "plugin": "@b/two",
+            "type": "b.store",
+            "version": 3,
+            "value": {
+              "routes": {
+                "/x": "new"
+              },
+              "items": [
+                {
+                  "name": "check",
+                  "order": 0
+                }
+              ]
+            }
+          }
+        ],
+        "keyed": [
+          [
+            "/old",
+            {
+              "value": "new",
+              "plugin": "@a/one",
+              "type": "a.store"
+            }
+          ],
+          [
+            "/x",
+            {
+              "value": "new",
+              "plugin": "@b/two",
+              "type": "b.store"
+            }
+          ]
+        ],
+        "ordered": [
+          {
+            "value": {
+              "name": "check",
+              "order": 0
+            },
+            "plugin": "@b/two",
+            "type": "b.store"
+          }
+        ]
+      },
+      "projected": "@a/one,@b/two",
+      "composes": 3,
+      "upgrades": 2,
+      "projections": 3,
+      "reports": [],
+      "calls": [
+        [
+          "@a/one",
+          "@b/two"
+        ]
+      ]
+    },
+    {
+      "value": {
+        "table": [
+          {
+            "plugin": "@a/one",
+            "type": "a.store",
+            "version": 2,
+            "value": {
+              "routes": {
+                "/old": "new"
+              }
+            }
+          },
+          {
+            "plugin": "@b/two",
+            "type": "b.store",
+            "version": 3,
+            "value": {
+              "routes": {
+                "/x": "new"
+              },
+              "items": [
+                {
+                  "name": "check",
+                  "order": 0
+                }
+              ]
+            }
+          }
+        ],
+        "keyed": [
+          [
+            "/old",
+            {
+              "value": "new",
+              "plugin": "@a/one",
+              "type": "a.store"
+            }
+          ],
+          [
+            "/x",
+            {
+              "value": "new",
+              "plugin": "@b/two",
+              "type": "b.store"
+            }
+          ]
+        ],
+        "ordered": [
+          {
+            "value": {
+              "name": "check",
+              "order": 0
+            },
+            "plugin": "@b/two",
+            "type": "b.store"
+          }
+        ]
+      },
+      "projected": "@a/one,@b/two",
+      "composes": 3,
+      "upgrades": 2,
+      "projections": 3,
+      "reports": [],
+      "calls": []
+    },
+    {
+      "value": {
+        "table": [
+          {
+            "plugin": "@a/one",
+            "version": 3,
+            "value": {
+              "routes": {
+                "/x": "one",
+                "/y": "one"
+              },
+              "items": [
+                {
+                  "name": "late",
+                  "order": 1
+                },
+                {
+                  "name": "first",
+                  "order": 0
+                }
+              ]
+            }
+          },
+          {
+            "plugin": "@a/one",
+            "type": "a.store",
+            "version": 2,
+            "value": {
+              "routes": {
+                "/old": "new"
+              }
+            }
+          },
+          {
+            "plugin": "@b/two",
+            "type": "b.store",
+            "version": 3,
+            "value": {
+              "routes": {
+                "/x": "new"
+              },
+              "items": [
+                {
+                  "name": "check",
+                  "order": 0
+                }
+              ]
+            }
+          }
+        ],
+        "keyed": [
+          [
+            "/x",
+            {
+              "value": "one",
+              "plugin": "@a/one"
+            }
+          ],
+          [
+            "/y",
+            {
+              "value": "one",
+              "plugin": "@a/one"
+            }
+          ],
+          [
+            "/old",
+            {
+              "value": "new",
+              "plugin": "@a/one",
+              "type": "a.store"
+            }
+          ]
+        ],
+        "ordered": [
+          {
+            "value": {
+              "name": "first",
+              "order": 0
+            },
+            "plugin": "@a/one"
+          },
+          {
+            "value": {
+              "name": "check",
+              "order": 0
+            },
+            "plugin": "@b/two",
+            "type": "b.store"
+          },
+          {
+            "value": {
+              "name": "late",
+              "order": 1
+            },
+            "plugin": "@a/one"
+          }
+        ]
+      },
+      "projected": "@a/one,@a/one,@b/two",
+      "composes": 4,
+      "upgrades": 2,
+      "projections": 4,
+      "reports": [
+        {
+          "kind": "registry_conflict",
+          "registry": "app.release",
+          "message": "\"/x\" is contributed twice",
+          "plugins": [
+            "@a/one",
+            "@b/two"
+          ]
+        }
+      ],
+      "calls": [
+        [
+          "@a/one",
+          "@a/one",
+          "@b/two"
+        ]
+      ]
+    },
+    {
+      "value": {
+        "table": [
+          {
+            "plugin": "@a/one",
+            "version": 3,
+            "value": {
+              "routes": {
+                "/x": "one",
+                "/y": "one"
+              },
+              "items": [
+                {
+                  "name": "late",
+                  "order": 1
+                },
+                {
+                  "name": "first",
+                  "order": 0
+                }
+              ]
+            }
+          },
+          {
+            "plugin": "@a/one",
+            "type": "a.store",
+            "version": 2,
+            "value": {
+              "routes": {
+                "/old": "new"
+              }
+            }
+          }
+        ],
+        "keyed": [
+          [
+            "/x",
+            {
+              "value": "one",
+              "plugin": "@a/one"
+            }
+          ],
+          [
+            "/y",
+            {
+              "value": "one",
+              "plugin": "@a/one"
+            }
+          ],
+          [
+            "/old",
+            {
+              "value": "new",
+              "plugin": "@a/one",
+              "type": "a.store"
+            }
+          ]
+        ],
+        "ordered": [
+          {
+            "value": {
+              "name": "first",
+              "order": 0
+            },
+            "plugin": "@a/one"
+          },
+          {
+            "value": {
+              "name": "late",
+              "order": 1
+            },
+            "plugin": "@a/one"
+          }
+        ]
+      },
+      "projected": "@a/one,@a/one",
+      "composes": 5,
+      "upgrades": 2,
+      "projections": 5,
+      "reports": [],
+      "calls": []
+    },
+    {
+      "value": {
+        "table": [
+          {
+            "plugin": "@a/one",
+            "type": "a.store",
+            "version": 2,
+            "value": {
+              "routes": {
+                "/old": "new"
+              }
+            }
+          }
+        ],
+        "keyed": [
+          [
+            "/old",
+            {
+              "value": "new",
+              "plugin": "@a/one",
+              "type": "a.store"
+            }
+          ]
+        ],
+        "ordered": []
+      },
+      "projected": "@a/one",
+      "composes": 6,
+      "upgrades": 2,
+      "projections": 6,
+      "reports": [],
+      "calls": []
+    }
+  ],
+  "outcomes": [
+    [
+      "value",
+      3
+    ],
+    [
+      "failed",
+      3
+    ],
+    [
+      "failed",
+      3
+    ],
+    [
+      "failed",
+      null
+    ],
+    [
+      "value",
+      3
+    ],
+    [
+      "failed",
+      3
+    ],
+    [
+      "failed",
+      null
+    ]
+  ],
+  "failureReports": [
+    "registry_failed",
+    "registry_failed"
+  ],
+  "reactive": {
+    "initial": [
+      5,
+      6
+    ],
+    "events": [
+      [
+        "value",
+        [
+          9,
+          20
+        ]
+      ],
+      [
+        "failed"
+      ],
+      [
+        "value",
+        [
+          9,
+          20
+        ]
+      ]
+    ],
+    "beforeRead": 6,
+    "final": [
+      15,
+      56
+    ],
+    "computes": 7,
+    "errors": [
+      "derive_failed"
+    ]
+  }
+}

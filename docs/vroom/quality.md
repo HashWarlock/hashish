@@ -141,6 +141,12 @@ Run `HASHISH_MEMORY_BENCH=1 .tools/v/v -cc gcc hashish/internal/durable/shared_m
 
 Native CI measures 100 groups after 10 warmups. The timer covers release through joining all five workers, including page checks. Setup, thread creation, matching the history and final state checks are outside the timer. `overlapping` counts measured groups where a read and an apply overlapped in time. Scheduling varies by machine. These measurements describe a whole group on one process. They do not measure disk writes, CLI startup or network latency.
 
+## Registry contributions and reactive batches
+
+The [pinned comparison](../../scripts/vroom-registries-conformance.mjs) runs Pi's registry, source, batch and derive implementations. The [V tests](../../hashish/internal/chord/live_registry_test.v) compare seven snapshots, event order, fallback availability, adapter calls and computation counts. They also check conflicts, obsolete handles, three levels of dependent registries, failure recovery, invalid batches, reentrant writes, concurrent dispatch and disposal.
+
+Run `HASHISH_MEMORY_BENCH=1 .tools/v/v -cc gcc hashish/internal/chord/live_registry_test.v`. The timer covers a two-source commit, one owner withdrawal, two observed derived values, detachment and an unobserved write. It excludes setup and the final on-demand read. Native CI checks delivery counts and recomputes nearest-rank p50, p95 and p99 from 100 nanosecond samples after ten warmups. These are in-process costs. See the [handoff example](registries.md).
+
 ## Document transactions
 
 The [pinned comparison](../../scripts/vroom-documents-conformance.mjs) runs Pi’s actual document slots, transaction queue, admission fence and SQLite engine. It checks versioned definitions, the old and new values around cancellation, and eviction at the ten-minute boundary. The [V tests](../../hashish/internal/durable/document_host_test.v) also exercise failed validation, blocked SQLite writers, a failed final guard, stale versions, a concurrent cold load, retirement and mixed storage. The [decision models](../../test/verification/document_steps.v) cover two-document publication and stale cleanup.

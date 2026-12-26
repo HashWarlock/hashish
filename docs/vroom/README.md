@@ -20,6 +20,8 @@ Press **Ctrl + K** or **Command + K** to [search messages](search.md) across rea
 
 In **Browse messages**, choose **Export transcript** to [save a fixed revision as a Pi Durable JSONL file](portable.md). Anyone who can open the downloaded file can read the messages.
 
+[Try a live handoff](registries.md) between the Billing and Platform teams. Watch the release decision change when both checks pass.
+
 [Run a two-record release review](documents.md) to see what stays visible during an edit, after cancellation and after reopening.
 
 [Replay a Durable session with Chord](chord-store.md) to check that an empty replica recovers the same decisions, indexes and retired documents as the source.

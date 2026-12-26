@@ -1,6 +1,7 @@
 module hashish
 
 import hashish.internal.catalog
+import hashish.internal.chord
 import hashish.internal.durable
 import hashish.internal.engine
 import hashish.internal.github
@@ -61,6 +62,13 @@ pub type VroomDocuments = durable.DocumentSet
 
 pub fn open_vroom_documents(root string, object_id string, declarations string) !VroomDocuments {
 	return VroomDocuments(durable.open_document_set(root, object_id, declarations)!)
+}
+
+// In-process Chord registries, sources and observers for one trusted host.
+pub type VroomState = chord.LiveState
+
+pub fn new_vroom_state() VroomState {
+	return VroomState(chord.new_live_state())
 }
 
 // Product catalog and local graph.

@@ -5,7 +5,7 @@ import {execFileSync} from 'node:child_process';
 import {readFileSync} from 'node:fs';
 import {registerHooks,stripTypeScriptTypes} from 'node:module';
 
-export async function storeReference(repo,{documents=false}={}) {
+export async function storeReference(repo,{documents=false,registries=false}={}) {
   const {revision}=JSON.parse(readFileSync(new URL('../docs/vroom/upstream.json',import.meta.url)));
   assert.equal(revision,'24110871cb139a4a4cfb77fcec32cc6ceb147708');
   const native=new Set(['node:sqlite','node:path','node:fs/promises']);
@@ -32,6 +32,17 @@ export async function storeReference(repo,{documents=false}={}) {
     },
   });
   try {
+    if(registries){
+      const {BACKGROUND_CONTEXT:context}=await import('pin:/chord/src/context/index.ts');
+      const {Batch}=await import('pin:/chord/src/state/batch.ts');
+      const {WritableSource}=await import('pin:/chord/src/state/writable.ts');
+      const {Derive}=await import('pin:/chord/src/state/derive.ts');
+      const {defineRegistry,keyedEntries,orderedEntries}=await import('pin:/chord/src/registries/index.ts');
+      const {RegistryRecord}=await import('pin:/chord/src/registries/record.ts');
+      const {RegistryContribution}=await import('pin:/chord/src/registries/contribution.ts');
+      return {revision,context,Batch,WritableSource,Derive,defineRegistry,keyedEntries,orderedEntries,
+        RegistryRecord,RegistryContribution};
+    }
     const {StoreStorage}=await import('pin:/durable/src/storage/store/index.ts');
     const {openStore,sqliteBackend,applyBatch,importStore}=await import('pin:/chord/src/store-exports.ts');
     const {openNodeSqliteDatabase}=await import('pin:/chord/src/sqlite/node.ts');
