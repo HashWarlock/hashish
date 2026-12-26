@@ -4,11 +4,11 @@ Use a local link to follow one product's transcript from another process. The V 
 
 ## Try it
 
-Sign in with `hashish login` for the chosen product. The approved mapper must have direct access to `vroom.read`. Copy a room ID from `hashish vroom list`. From the repository root, run the [Node example](../../examples/vroom/follow.mjs) with your product directory and the built CLI.
+Sign in with `hashish login` for the chosen product. The approved mapper must have direct access to `vroom.read`. Copy a room ID from `hashish vroom list`. The native V client uses the same executable for both ends of a private pipe.
 
 ```sh
-node examples/vroom/follow.mjs "$ROOM_ID" --once --root "$PRODUCT" --cli ./bin/hashish
-node examples/vroom/follow.mjs "$ROOM_ID" 16 --root "$PRODUCT" --cli ./bin/hashish
+hashish vroom follow "$ROOM_ID" 0 once --root "$PRODUCT"
+hashish vroom follow "$ROOM_ID" 16 --root "$PRODUCT"
 ```
 
 Use `hashish.exe` on Windows. Add `--policy <file>` for a custom registry. The client uses the signed-in CLI's operating system keystore. Keep the local client and its pipes private. A reader of the raw frames can see the room's entries.
@@ -19,7 +19,15 @@ The first command prints a single summary. For a room with at least 16 revisions
 {"id":"00000000-0000-7000-8000-000000000001","since":0,"revision":16,"count":16}
 ```
 
-The second command follows the same room after revision 16. Substitute the last revision you processed. Add a message in Vroom and watch the next summary appear. Press **Ctrl+C** to release the link. The example suppresses message content and private diagnostics and exits nonzero on failure. The caller is responsible for saving the last applied revision.
+The second command follows the same room after revision 16. Substitute the last revision you processed. Add a message in Vroom and watch the next summary appear. The caller saves the last applied revision for a later launch. A successful write means the operating system accepted the summary. It cannot guarantee that a downstream consumer saved it.
+
+## Recover a live reader
+
+Keep stdin open for continuous use. A launcher can send `offline`, `wake` or `stop` on separate lines. Offline releases the child and holds all retries. Wake opens a waiting link immediately or checks the health of an active one. Stop or EOF ends the session. Windows launchers use redirected pipes for controls. In a Windows console, press **Ctrl+C** to stop. The `once` form ignores stdin and exits after its first summary.
+
+The [V client](../../hashish/internal/engine/follow.v) uses the [Chord connection loop](connection.md). After an unexpected disconnect it discards partial bytes and requests a new snapshot at the last revision written to stdout. An empty first snapshot reports the current revision. An empty replacement at that same revision is acknowledged silently. Each replacement signs in through the keystore again and must match the original product, room, user, agent and policy approval. The server rechecks read access for every page.
+
+Five consecutive retries without a valid page exhaust the retry budget. A child diagnostic, an explicit failure exit, invalid data or a failed summary write ends the command with a generic error. No private child diagnostics or room entries reach the caller. The [Node example](../../examples/vroom/follow.mjs) remains available for independent clients of the wire protocol.
 
 ## Write a client
 
@@ -62,11 +70,13 @@ The [transport guide](transports.md) covers V memory links, close notifications,
 ```sh
 node scripts/vroom-link-conformance.mjs /path/to/pi --check
 .tools/v/v -cc gcc test hashish/internal/chord
+.tools/v/v -cc gcc hashish/internal/engine/follow_test.v
+bash scripts/verify.sh --recovery
 node --test test/integration/vroom-follow.test.mjs
 ```
 
 The comparison reads the pinned Git objects with Node 24. The V tests use a [checked-in fixture](../../hashish/internal/chord/testdata/pi-link.json) offline. They compare 85 frames across 20 kinds and four additional length boundaries, including raw segments and opaque compressed bytes. They reject 29 malformed text frames, 20 malformed binary frames, 8,394 truncated prefixes and two malformed plain parts. The channel suite replays 19 scenarios in each codec, checking ordered effects, lifecycle, fences, heartbeat and closure. V limits pending work, counts heartbeat bytes and refuses to credit unsolicited pongs toward future fences.
 
-The [Linux integration](../../test/integration/vroom-link.mjs) uses disposable OAuth accounts, the native keystore and a second writer. It checks replay, pressure from unacknowledged pages, compression with an independent inflater, live commits, invalid input, release and permission loss.
+The [Linux integration](../../test/integration/vroom-link.mjs) uses disposable OAuth accounts, the native keystore and a second writer. It checks replay, pressure from unacknowledged pages, compression with an independent inflater, live commits, invalid input, release and permission loss. The native reader and Node example must agree on the first page. The native reader then resumes across a write while offline and must refuse a replacement after revocation.
 
 This local subscription is specific to Hashish. The browser continues using its existing signed-in loopback API. Production network sessions, worker hosting, general remote calls and multi-host synchronization remain [open work](parity.md).

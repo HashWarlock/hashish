@@ -49,6 +49,7 @@ User commands
   hashish vroom files <id> [revision] | file <id> <stage/name.md> [revision]
   hashish vroom checkout <id> [revision]
   hashish vroom write <args.json> | watch <id> <after>
+  hashish vroom follow <id> <after> [once]           Stream revision summaries with reconnect
   hashish vroom link <id> <text|binary>[+deflate]     Follow a room over framed standard I/O
   hashish vroom context <id> <revision> | context <args.json> | run <id> <taskId>
   hashish vroom tasks <id>
@@ -110,6 +111,7 @@ fn parse(args []string) !Arguments {
 		if !contracts.access_command(positional[0] or { '' }, positional.len) { return error(usage) }
 	} else if command == 'vroom' {
 		if !contracts.vroom_command(positional[0] or { '' }, positional.len) { return error(usage) }
+		if positional.len == 4 && positional[0] == 'follow' && positional[3] != 'once' { return error(usage) }
 		// A bare room ID requires its revision. Only a JSON request
 		// may supply the room and revision in one argument.
 		if positional.len == 2 && positional[0] == 'context' && !positional[1].ends_with('.json') {
@@ -192,6 +194,11 @@ fn run(args []string) !int {
 	}
 	if cmd.command == 'vroom' && cmd.args[0] == 'tui' {
 		terminal_loop(cmd)!
+		return 0
+	}
+	if cmd.command == 'vroom' && cmd.args[0] == 'follow' {
+		$if !windows { os.signal_ignore(.pipe) }
+		execute(cmd)!
 		return 0
 	}
 	result := execute(cmd)!

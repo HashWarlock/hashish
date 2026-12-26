@@ -4,6 +4,21 @@ import time
 
 #include <windows.h>
 
+fn write_link_line(handle voidptr, line string) int {
+	if isnil(handle) || line.len < 1 || line.len > 512 { return -1 }
+	mut n := u32(0)
+	if !C.WriteFile(handle, line.str, u32(line.len), voidptr(&n), unsafe { nil }) { return -1 }
+	return int(n)
+}
+
+fn (p &RoomProcess) write_link(line string) int {
+	return write_link_line(p.input, line)
+}
+
+pub fn write_follow_summary(line string) int {
+	return write_link_line(C.GetStdHandle(C.STD_OUTPUT_HANDLE), line)
+}
+
 // Link clients spawn the CLI with redirected pipes. Preserve EOF separately
 // from idle so the caller can run timers without leaving ReadFile blocked.
 pub fn link_input() !(string, bool) {

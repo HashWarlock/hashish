@@ -24,6 +24,12 @@ pub fn vroom_command(root string, policy string, args []string) !json2.Any {
 	mut tool := 'vroom.read'
 	mut path := ''
 	match args[0] {
+		'follow' {
+			follow_room(root, policy, args) or {
+				return error('Vroom follow stopped. Check access, revision and streams.')
+			}
+			return json2.Any(json2.null)
+		}
 		'link' {
 			serve_room_link(root, policy, args[1], args[2]) or {
 				return error('Vroom link closed. Check access, protocol and revision.')

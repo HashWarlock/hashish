@@ -52,7 +52,7 @@ fn room_group_leader() bool {
 }
 
 // One serialized owner. Keep the child PID reserved until group cleanup.
-// The control stream has no write API. Closing the writer requests EOF.
+// Workers receive EOF only. LinkProcess can also write bounded frames.
 @[noinit]
 pub struct RoomProcess {
 mut:
@@ -184,6 +184,7 @@ fn spawn_room(args []string, env map[string]string, embedded bool) !&RoomProcess
 	defer { diagnostics.close() }
 	room_nonblocking(output.read_fd)!
 	room_nonblocking(diagnostics.read_fd)!
+	room_nonblocking(input.write_fd)!
 	mut actions := C.posix_spawn_file_actions_t{}
 	if C.posix_spawn_file_actions_init(&actions) != 0 { return error(room_launch_failed) }
 	defer { C.posix_spawn_file_actions_destroy(&actions) }

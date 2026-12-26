@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict';
-import { execFile, spawn } from 'node:child_process';
+import { execFile, spawn, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { inflateRawSync } from 'node:zlib';
 import { randomUUID } from 'node:crypto';
 import { once } from 'node:events';
 import { createInterface } from 'node:readline';
+import { setTimeout as delay } from 'node:timers/promises';
 
 const type = 'hashish.vroom.watch';
 const fingerprint = '8bb526bc07a20964';
@@ -89,6 +90,53 @@ async function session({cli, root, env, id, secrets}, codec, run, denied = false
   }
 }
 
+// The Linux sign-in fixture owns both processes. Wait for the peer to
+// disappear before changing policy or committing a revision while offline.
+async function followSession({cli, root, env, id, secrets}, since, run, denied = false) {
+  const child = spawn(cli, ['vroom','follow',id,String(since),'--root',root], {env, timeout:25000});
+  const closed = once(child, 'close');
+  const lines = createInterface({input:child.stdout, crlfDelay:Infinity})[Symbol.asyncIterator]();
+  let diagnostic = '', writeError;
+  child.stderr.setEncoding('utf8').on('data', data => { diagnostic += data; });
+  child.stdin.on('error', error => { writeError = error; });
+  async function summary(start, end) {
+    const {done, value} = await lines.next();
+    assert.ok(!done && !secrets.test(value) && !value.includes('watch-probe'));
+    assert.deepEqual(JSON.parse(value), {id, since:start, revision:end, count:end-start});
+  }
+  async function offline() {
+    const children = () => {
+      const ps = spawnSync('ps', ['--ppid', String(child.pid), '-o', 'pid='], {encoding:'utf8'});
+      assert.ifError(ps.error);
+      assert.ok([0,1].includes(ps.status) && !ps.stderr && child.exitCode === null);
+      return ps.stdout.trim();
+    };
+    assert.match(children(), /^\d+$/);
+    child.stdin.write('off');
+    child.stdin.write('line\r\n');
+    for (let i = 0; i < 250; ++i) {
+      if (!children()) return;
+      await delay(20);
+    }
+    assert.fail('Offline did not release the peer');
+  }
+  try {
+    await run({summary, offline, wake:() => child.stdin.write('wake\n')});
+    if (!denied) child.stdin.end('stop\n');
+    assert.ok((await lines.next()).done, 'Unexpected duplicate or unauthorized summary');
+    const [status, signal] = await closed;
+    assert.equal(signal, null);
+    assert.ifError(writeError);
+    assert.equal(status, denied ? 1 : 0);
+    assert.equal(diagnostic.trim(), denied
+      ? 'hashish: Vroom follow stopped. Check access, revision and streams.' : '');
+  } finally {
+    child.kill();
+    await closed;
+    assert.ok(!secrets.test(diagnostic) && !diagnostic.includes(id) && !diagnostic.includes(root));
+  }
+}
+
 // Called only after the other signed-in tests have finished counting rooms.
 // Compare every field to the durable watch, including the local revision cursor.
 export async function exerciseVroomLink(cli, root, env, mapper, curator, otherId, secrets, revoke) {
@@ -149,6 +197,22 @@ export async function exerciseVroomLink(cli, root, env, mapper, curator, otherId
   ], {env, timeout:15000});
   assert.equal(stderr, '');
   assert.deepEqual(JSON.parse(stdout), {id, since:0, revision:16, count:16});
+  const native = await promisify(execFile)(cli, [
+    'vroom','follow',id,'0','once','--root',root,
+  ], {env, timeout:15000});
+  assert.equal(native.stderr, '');
+  assert.deepEqual(JSON.parse(native.stdout), JSON.parse(stdout));
+  await followSession(options, 0, async ({summary, offline, wake}) => {
+    await summary(0, 16);
+    await summary(16, revision);
+    await offline();
+    const saved = revision;
+    await append();
+    wake();
+    await summary(saved, revision);
+    await append();
+    await summary(revision - 1, revision);
+  });
 
   // Reconnect from the last acknowledged cursor with a different codec.
   await session(options, 'binary', async ({send,next}) => {
@@ -193,7 +257,12 @@ export async function exerciseVroomLink(cli, root, env, mapper, curator, otherId
   await session(options, 'text', async ({send,next}) => {
     send(hold({since:0}));
     assert.deepEqual(await next(), bound(first));
-    revoke();
-    send(['a']);
+    await followSession(options, revision, async ({summary, offline, wake}) => {
+      await summary(revision, revision);
+      await offline();
+      revoke();
+      wake();
+      send(['a']);
+    }, true);
   }, true);
 }

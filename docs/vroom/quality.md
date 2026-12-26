@@ -210,6 +210,22 @@ The [transport benchmark](../../hashish/internal/chord/link_transport_bench_test
 HASHISH_TRANSPORT_BENCH=1 .tools/v/v -cc gcc hashish/internal/chord/link_transport_bench_test.v
 ```
 
+## Native follow snapshots
+
+The [V client benchmark](../../hashish/internal/engine/follow_test.v) feeds a fresh binding in 4,096-byte chunks. Each entry carries 4,096 ASCII message bytes. Timing starts before the first chunk and ends after canonical base64 decoding, Chord validation, the room and revision checks and a summary write to an in-memory log. It excludes process startup, authentication, I/O, storage and the reconnect delay.
+
+| Entries | Encoded bytes including LF | Median ms | p95 ms | p99 ms |
+| ---: | ---: | ---: | ---: | ---: |
+| 0 | 173 | 0.025 | 0.050 | 1.243 |
+| 1 | 5,669 | 0.272 | 2.732 | 4.892 |
+| 16 | 88,165 | 8.851 | 29.698 | 58.784 |
+
+The [raw samples](follow-measurements.json) come from one shared Linux x64 host with a four-core quota, V 0.5.3 at 396bde5 and GCC. Other tests were running concurrently. Each row uses 10 warmups and 100 timed samples with nearest-rank percentiles. These measurements describe local processing. See the [live tests](link.md#verify-the-port) for process and access checks.
+
+```sh
+HASHISH_FOLLOW_BENCH=1 .tools/v/v -cc gcc hashish/internal/engine/follow_test.v
+```
+
 ## Chord link codecs
 
 The [protocol comparison](link.md#verify-the-port) checks 20 message kinds against the pinned Chord source. The [benchmark](../../hashish/internal/chord/link_bench_test.v) decodes and re-encodes the same 85 frames and verifies every output byte after each timed batch. It runs 10 warmups followed by 100 measured batches per codec. The additional four length boundary cases run in conformance tests only.

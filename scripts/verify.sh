@@ -64,7 +64,7 @@ fi
 
 if [[ $scope == recovery ]]; then
     echo "Focused proof run for durable recovery, transport and Vroom acknowledgement"
-    verify_module hashish/internal/contracts/{durable,recovery,retry,deferred,wake,overflow_recovery,summary_draft,jsonl,jsonl_commit,jsonl_history,jsonl_scan,chord,chord_link,channel,connection,transport}.v
+    verify_module hashish/internal/contracts/{durable,recovery,retry,deferred,wake,overflow_recovery,summary_draft,jsonl,jsonl_commit,jsonl_history,jsonl_scan,chord,chord_link,channel,connection,transport,follow,vroom}.v
     exit 0
 fi
 

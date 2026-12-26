@@ -47,7 +47,7 @@ Vroom checks immediately and again two seconds after each completed check. A sin
 
 Checks pause while the tab is hidden, a dialog is open or a foreground operation is busy. Closing the room, opening its files, archiving it or losing access ends following. A failed check stops the faster updates and refreshes permissions. Normal map refreshes continue. Refresh and review any newer messages before resending a rejected draft.
 
-Following uses the current host's product store. It cannot synchronize copies on other computers. See the [local link protocol](link.md) to follow a room from another process.
+Following uses the current host's product store. It cannot synchronize copies on other computers. From a terminal, [follow a room by revision](link.md) with automatic reconnect and a summary for each page.
 
 ## Start a new context
 
@@ -93,6 +93,7 @@ hashish vroom tools <id>
 hashish vroom history <id> "dispatch appro*" 42
 hashish vroom write request.json
 hashish vroom watch <id> <after-revision>
+hashish vroom follow <id> <after-revision> [once]
 hashish vroom link <id> <text|binary>[+deflate]
 hashish vroom context <id> <current-revision>
 hashish vroom context preview.json

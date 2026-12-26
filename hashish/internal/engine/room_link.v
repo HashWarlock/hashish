@@ -6,6 +6,7 @@ import hashish.internal.model { field, str_field }
 import hashish.internal.roomfs
 import hashish.internal.schema { schema_integer }
 import json2
+import os
 import rand
 import time
 
@@ -119,17 +120,22 @@ fn watch_frame(hold i64, initial bool, page json2.Any, compression bool) !chord.
 // Check the exact revisions supplied by the reader before encoding bytes.
 // Never infer continuity from the page length alone.
 fn (link &RoomLink) page_end(result map[string]json2.Any) !int {
+	return watch_page_end(link.room, link.source.product, link.cursor, link.initial, result)!
+}
+
+fn watch_page_end(room string, product string, cursor int, initial bool, result map[string]json2.Any) !int {
 	since, invalid := schema_integer(field(result, 'since'))
-	if invalid != 0 || str_field(result, 'id') != link.room
-		|| str_field(result, 'product') != link.source.product || field(result, 'entries') !is []json2.Any {
+	if invalid != 0 || str_field(result, 'id') != room
+		|| str_field(result, 'product') != product || field(result, 'entries') !is []json2.Any {
 		return error('Vroom link page mismatch')
 	}
 	entries := field(result, 'entries').as_array()
-	through := contracts.link_page(link.cursor, since, entries.len, link.initial)
+	through := contracts.link_page(cursor, since, entries.len, initial)
 	if through < 0 { return error('Unavailable Vroom link revision') }
 	for i, entry in entries {
+		if entry !is map[string]json2.Any { return error('Invalid Vroom entry') }
 		revision, outside := schema_integer(field(entry.as_map(), 'revision'))
-		if outside != 0 || !contracts.link_revision(link.cursor, i, revision) {
+		if outside != 0 || !contracts.link_revision(cursor, i, revision) {
 			return error('Noncontiguous Vroom link page')
 		}
 	}
@@ -241,6 +247,10 @@ fn serve_room_link(root string, policy string, room string, codec string) ! {
 		return error('Expected a room ID and link codec')
 	}
 	source := map_source(root, harness_host(policy))!
+	binding := os.getenv('HASHISH_ROOM_BINDING')
+	if binding != '' && binding != supervisor_binding(source, room) {
+		return error('Vroom link identity changed')
+	}
 	mut link := RoomLink{
 		source:      source
 		room:        room
