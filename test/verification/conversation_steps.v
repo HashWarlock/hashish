@@ -15,7 +15,7 @@ pub fn agent_creation_step(built bool, hooks bool, applied bool, initialized boo
 
 pub fn agent_fork_step(source i64, seq i64, latest i64, visible bool, allowed bool) i64
 	ensures
-		result == 0 || (allowed && visible && result == seq && seq <= latest)
+		result == 0 || (allowed && visible && result == seq && seq > 0 && seq <= latest)
 		(result > 0) == (source > 0 && seq > 0 && seq <= latest && visible && allowed)
 {
 	point := agent_point(visible,source,seq,latest)

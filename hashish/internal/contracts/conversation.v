@@ -76,7 +76,7 @@ pub fn agent_callable(registered bool, allowed bool, selected bool, caller bool)
 
 pub fn agent_point(visible bool, source i64, seq i64, latest i64) i64
 	ensures
-		result == 0 || (visible && result == seq && seq <= latest && source > 0)
+		result == 0 || (visible && result == seq && seq > 0 && seq <= latest && source > 0)
 		(result > 0) == (visible && source > 0 && seq > 0 && seq <= latest)
 {
 	if !visible || source <= 0 || seq <= 0 || seq > latest { return 0 }
