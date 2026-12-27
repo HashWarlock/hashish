@@ -11,7 +11,7 @@ const aliases=new Map([
   ['@earendil-works/pi-schema','schema/src/index.ts'],
   ['@earendil-works/pi-telemetry','telemetry/src/index.ts'],
 ]);
-export async function sessionReference(git,revision) {
+export async function sessionReference(git,revision,creationSource) {
   const hooks=registerHooks({
     resolve(specifier,{parentURL}) {
       const url=aliases.has(specifier) ? 'settings:/'+aliases.get(specifier) : new URL(specifier,parentURL).href;
@@ -19,7 +19,8 @@ export async function sessionReference(git,revision) {
       return {url,shortCircuit:true};
     },
     load(url) {
-      const source=git('cat-file','blob',revision+':packages/'+url.slice('settings:/'.length));
+      const source=creationSource && url==='settings:/durable/src/harness/fixture-creation.ts' ?
+        creationSource : git('cat-file','blob',revision+':packages/'+url.slice('settings:/'.length));
       return {format:'module',source:stripTypeScriptTypes(source),shortCircuit:true};
     },
   });
@@ -30,7 +31,8 @@ export async function sessionReference(git,revision) {
     const agent=await import('settings:/durable/src/harness/agent.ts');
     const {UserEntry,ResetEntry}=await import('settings:/durable/src/entries.ts');
     const {BACKGROUND_CONTEXT}=await import('settings:/chord/src/context/index.ts');
-    return {SessionImpl,MemoryStorage,range,agent,UserEntry,ResetEntry,context:BACKGROUND_CONTEXT};
+    const creation=creationSource ? await import('settings:/durable/src/harness/fixture-creation.ts') : undefined;
+    return {SessionImpl,MemoryStorage,range,agent,UserEntry,ResetEntry,context:BACKGROUND_CONTEXT,creation};
   } finally {
     hooks.deregister();
   }

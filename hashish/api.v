@@ -62,6 +62,19 @@ pub fn import_vroom_chord(root string, name string, owner string, parts []json2.
 	return VroomChord(durable.import_chord_archive(root, name, owner, parts)!)
 }
 
+// A private conversation history with rewindable agent settings. The host
+// supplies current grants and code. Documents persist names and data only.
+pub type VroomConversations = durable.ConversationSession
+pub type VroomConversationHost = durable.ConversationHost
+pub type VroomConversationHook = durable.ConversationHook
+pub type VroomConversationOptions = durable.ConversationOptions
+pub type VroomAgentExtension = durable.AgentExtension
+pub type VroomAgentTool = durable.AgentTool
+
+pub fn open_vroom_conversations(root string, name string, mode string, owner string, host VroomConversationHost) !VroomConversations {
+	return VroomConversations(durable.open_conversations(root, name, mode, owner, durable.ConversationHost(host))!)
+}
+
 // Data-only continuations with host-selected, versioned V tools.
 // Each native host supplies an authorized private root and replay-safe callbacks.
 pub type VroomTurns = durable.TurnSession

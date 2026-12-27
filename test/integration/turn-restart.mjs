@@ -13,8 +13,8 @@ const env=windows?{SystemRoot:process.env.SystemRoot,Path:process.env.PATH}:{};
 const events=['model','tool','decide','stored','finish','answer','idle'];
 const lines=text=>text.trim().split(/\r?\n/);
 
-async function stop(root,point) {
-  const child=spawn(program,[root,'create',point],{cwd:root,env,timeout:30000,windowsHide:true});
+async function stop(root,point,expected=['resume-3-model',...events.slice(0,events.indexOf(point)+1)],args=[]) {
+  const child=spawn(program,[root,'create',point,...args],{cwd:root,env,timeout:30000,windowsHide:true});
   let output='',errors='',killed=false;
   child.stdout.setEncoding('utf8').on('data',chunk=>{
     output+=chunk;
@@ -29,11 +29,11 @@ async function stop(root,point) {
   assert.equal(killed,true);
   assert.notEqual(code,0);
   if(!windows)assert.equal(signal,'SIGKILL');
-  assert.deepEqual(lines(output),['resume-3-model',...events.slice(0,events.indexOf(point)+1),'held']);
+  assert.deepEqual(lines(output),[...expected,'held']);
 }
 
-function resume(root) {
-  const child=spawnSync(program,[root,'write','none'],{cwd:root,env,encoding:'utf8',timeout:30000,windowsHide:true});
+function resume(root,args=[]) {
+  const child=spawnSync(program,[root,'write','none',...args],{cwd:root,env,encoding:'utf8',timeout:30000,windowsHide:true});
   assert.ifError(child.error);
   assert.equal(child.stderr,'');
   assert.equal(child.status,0);
@@ -50,6 +50,25 @@ for(const [point,checkpoint,offset] of [
       await stop(root,point);
       assert.deepEqual(resume(root),['resume-'+checkpoint,...events.slice(offset)]);
       assert.deepEqual(resume(root),['resume-8-idle','idle']);
+    } finally {
+      rmSync(root,{force:true,recursive:true,maxRetries:3});
+    }
+  });
+}
+
+const creation=['root-created','root-init','root-saved','revision-2','fork-created','fork-init','fork-saved'];
+const args=['conversations'];
+for(const point of creation.filter(name=>name!=='revision-2')) {
+  test('Recover a conversation after process loss at '+point,async()=>{
+    const root=realpathSync(mkdtempSync(join(tmpdir(),'vroom-agent-')));
+    try {
+      await stop(root,point,creation.slice(0,creation.indexOf(point)+1),args);
+      const published=point==='fork-saved';
+      const revision=point.startsWith('root')?2:published?5:4;
+      const rootHooks=point.startsWith('root') && point!=='root-saved' ? creation.slice(0,2):[];
+      assert.deepEqual(resume(root,args),[...rootHooks,'revision-'+revision,
+        ...(published?[]:creation.slice(4)),'complete']);
+      assert.deepEqual(resume(root,args),['revision-5','complete']);
     } finally {
       rmSync(root,{force:true,recursive:true,maxRetries:3});
     }

@@ -831,3 +831,20 @@ HASHISH_MEMORY_BENCH=1 v -cc gcc hashish/internal/durable/turn_compaction_test.v
 ```
 
 Set `HASHISH_TEST_KEYSTORE=1` in an isolated test account to include the private job test. CI runs all three adapters. The benchmark creates a conversation, saves a prompt and answer, schedules a summary, reopens for a hook decision and reopens to repeat the same request. It checks six commits, two reopens and zero provider calls. Each native runner records 100 samples after 10 warmups.
+
+## Agent settings and creation
+
+The [comparison](../../scripts/vroom-agents-conformance.mjs) runs the pinned Pi creation methods and document definitions with a real Pi memory session. The [V tests](../../hashish/internal/durable/conversation_session_test.v) compare 96 steps in 13 conversations, including 39 observations during creation. Each of nine fields is set, omitted, reopened, saved at a message, cleared and recovered through a fork. Provider IDs differ by design. Each host checks version, uniqueness and stability. Separate tests check task ownership, hidden entries, grant withdrawal, invalid patches, close during a hook and competing writers.
+
+The [process test](../../test/integration/turn-restart.mjs) kills a native V process during a creation hook, during the initializer and just after publication, once each for a root and a fork. Each case checks two subsequent processes. The [seven contracts](../../hashish/internal/contracts/conversation.v) and [four sequence models](../../test/verification/conversation_steps.v) cover field replacement, numeric bounds, tool grants, visible history and ordered publication. The solver checks these decisions. The callback code and underlying storage are covered by runtime tests.
+
+```sh
+node --disable-warning=ExperimentalWarning scripts/vroom-agents-conformance.mjs ../pi --check
+bash scripts/verify.sh --recovery
+bash scripts/verify.sh --sequences
+v -cc gcc -o bin/turn-restart test/integration/turn_restart
+node --test test/integration/turn-restart.mjs
+HASHISH_MEMORY_BENCH=1 v -cc gcc hashish/internal/durable/conversation_session_test.v
+```
+
+The benchmark times creation, one message, a settings change, a historical fork, two reopens and reads of both agents. It includes five commits with the stream declaration. On shared Linux x86-64 with V 0.5.3 (396bde5) and GCC 14.2, 100 measured cycles after ten warmups took 53.22 ms at p50, 81.10 ms at p95 and 141.12 ms at p99. Concurrent builds were running. Native CI records each platform separately under `conversation_session` with all 100 samples.
