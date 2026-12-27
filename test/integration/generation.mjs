@@ -613,14 +613,15 @@ export async function exerciseGeneration(cli, root, command, first, peer, mapper
   fixture.check();
   await exerciseFollowUp(command,first,mapper,curator,fixture);
   await exerciseCompletions(command,first,mapper,fixture);
-  await exerciseDeferred(command,first,mapper,curator,file,policy,user);
   await exerciseWake(command,first,mapper,curator,fixture,file,policy,user);
   await exerciseProviderSetting(root,command,first,mapper,curator,fixture,policy);
   await exerciseModelIds(root,command,first,mapper,curator,fixture,policy);
+  const finishCleanup = await exerciseDeferred(command,first,mapper,curator,file,policy,user);
   await exerciseFileAttachments(root,command,first,mapper,curator,fixture);
   await exerciseToolSearch(root,command,first,mapper,curator,fixture);
   await exerciseSummaryRetry(root,command,first,mapper,curator,fixture,file,policy,user);
   if (fixture.streaming) await exerciseStreams(command,first,mapper,curator,fixture);
+  await finishCleanup();
   const audit = readFileSync(join(root,'.hashstack/audit.sqlite'),'latin1');
   for (const marker of [draftSource,draftFocus,draftQuota,draftCutoff,draftReply.slice(0,-1)]) {
     assert.ok(!audit.includes(marker));
@@ -1815,7 +1816,16 @@ async function exerciseDeferred(command,first,mapper,curator,file,policy,user) {
   assert.equal(failed(final)-failed(after),1);
   assert.equal(cancellations(final),cancellations(after));
   assert.deepEqual(final.usage,after.usage);
-  console.log('Signed-in deferred reply passed');
+  // Other checks can run during the 30-second delivery reservation.
+  const retryAt = Date.now()+30020;
+  return async () => {
+    await delay(Math.max(0,retryAt-Date.now()));
+    assert.deepEqual(await drain(),{selected:1,completed:0,failed:0,cancelled:1});
+    assert.deepEqual(await read(),retired);
+    assert.equal(cancellations(await stats())-cancellations(final),1);
+    assert.equal((await drain()).selected,0);
+    console.log('Signed-in deferred reply and restored adapter cleanup passed');
+  };
 }
 
 // Hold a generation across separate signed-in commands. The prompt is

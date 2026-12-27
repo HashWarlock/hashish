@@ -1,5 +1,6 @@
 module durable
 
+import hashish.internal.chord
 import hashish.internal.contracts
 import hashish.internal.model { digest, encode, field, parse_json, sha, str_field }
 import json2
@@ -207,9 +208,13 @@ fn test_poll_cap_cancel_and_preview_do_not_spend_usage() ! {
 		if _ := check_generation_lease(root, 'shop', actor, id, job, lease) { assert false }
 		if _ := check_generation_lease(root, 'shop', 'other@' + user, id, job, owner) { assert false }
 		calls := chan string{cap: 4}
-		hooks := GenerationHooks{cancel: fn [calls] (prior map[string]json2.Any) {
-			calls <- str_field(prior, 'providerRequestId')
-		}}
+		hooks := GenerationHooks{
+			cancel_enabled: fn (_ map[string]json2.Any) bool { return true }
+			cancel:         fn [calls] (prior map[string]json2.Any, _ i64) bool {
+				calls <- str_field(prior, 'providerRequestId')
+				return true
+			}
+		}
 		match stop {
 			'cap' { defer_generation(root, 'shop', actor, id, job, owner, 0, hooks)! }
 			'interrupted' { checkpoint(root, 'shop', actor, id, job, .interrupt, owner, {}, true, 0, hooks)! }
@@ -277,12 +282,16 @@ fn test_pinned_deferred_cancellation_at_rest_and_in_retry() ! {
 		hooks := if provider == 'missing' {
 			GenerationHooks{}
 		} else {
-			GenerationHooks{cancel: fn [root, id, job, provider, calls, reports] (task map[string]json2.Any) {
-				saved := task_info(root, 'shop', id, job) or { panic(err) }
-				assert str_field(saved.as_map(), 'status') == 'aborted'
-				calls <- str_field(task, 'providerRequestId')
-				if provider == 'throws' { reports <- 'failure' }
-			}}
+			GenerationHooks{
+				cancel_enabled: fn (_ map[string]json2.Any) bool { return true }
+				cancel:         fn [root, id, job, provider, calls, reports] (task map[string]json2.Any, _ i64) bool {
+					saved := task_info(root, 'shop', id, job) or { panic(err) }
+					assert str_field(saved.as_map(), 'status') == 'aborted'
+					calls <- str_field(task, 'providerRequestId')
+					if provider == 'throws' { reports <- 'failure' }
+					return provider != 'throws'
+				}
+			}
 		}
 		room := read(root, 'shop', id)!.as_map()
 		args := {
@@ -301,5 +310,80 @@ fn test_pinned_deferred_cancellation_at_rest_and_in_retry() ! {
 		}
 		assert reports.len == field(item, 'reports').int()
 		assert str_field(task_info(root, 'shop', id, job)!.as_map(), 'status') == str_field(item, 'reason')
+	}
+}
+
+fn test_reconcile_after_missing_ack_uses_only_the_committed_poll() ! {
+	root := os.join_path(os.temp_dir(), 'vroom-reconcile-' + rand.uuid_v4())
+	defer { os.rmdir_all(root) or {} }
+	user := sha('operator')
+	actor := 'mapper@' + user
+	pin := sha('policy')
+	for stop in ['abort', 'poll_limit'] {
+		job := rand.uuid_v4()
+		id := create_poll_room(root, actor, job, 1)!
+		start := claim(root, 'shop', actor, id, job)!.as_map()
+		identity := str_field(start, 'providerRequestId')
+		defer_generation(root, 'shop', actor, id, job, str_field(start, 'lease'), 0)!
+		assert pending_in_room(root, 'shop', actor, id, 1, ['wait'], pin: sha('other'))!.len == 0
+		assert pending_in_room(root, 'shop', actor, id, 1, ['other'], pin: pin)!.len == 0
+		assert pending_in_room(root, 'shop', actor, id, 1, ['wait'], pin: pin)!.len == 1
+		denied := GenerationHooks{
+			authorize: fn (_ map[string]json2.Any) !bool { return false }
+		}
+		before := digest(read(root, 'shop', id)!)
+		if _ := claim(root, 'shop', actor, id, job, denied) {
+			assert false
+		}
+		assert digest(read(root, 'shop', id)!) == before
+		task := claim(root, 'shop', actor, id, job)!.as_map()
+		if _ := checkpoint(root, 'shop', actor, id, job, .claim, '', {}, false,
+			field(task, 'leaseUntil').i64(), denied) {
+			assert false
+		}
+		assert str_field(task_info(root, 'shop', id, job)!.as_map(), 'status') == 'running'
+		calls := chan string{cap: 4}
+		deadlines := chan i64{cap: 4}
+		hooks := GenerationHooks{
+			cancel_enabled: fn (_ map[string]json2.Any) bool { return true }
+			cancel:         fn [calls, deadlines] (prior map[string]json2.Any, until i64) bool {
+				calls <- str_field(prior, 'providerRequestId')
+				deadlines <- until
+				return calls.len == 2
+			}
+		}
+		if stop == 'abort' {
+			abort(root, 'shop', actor, {
+				'id':        json2.Any(id)
+				'requestId': rand.uuid_v4()
+				'action':    'abort'
+				'revision':  5
+				'taskId':    job
+			}, hooks)!
+		} else {
+			defer_generation(root, 'shop', actor, id, job, str_field(task, 'lease'), 0, hooks)!
+		}
+		assert calls.len == 1 && deadlines.len == 1
+		until := <-deadlines
+		closed := read(root, 'shop', id)!
+		assert !encode(closed).contains(identity)
+		assert field(closed.as_map(), 'activeTasks').int() == 0
+		assert !encode(room_task_graph(root, 'shop', id)!).contains(identity)
+		intent := chord.DeliveryIntent{ owner: actor, binding: pin, item: job }
+		at := fn [until] () i64 { return until }
+		assert !deliver_cancel_at(root, 'shop', id, chord.DeliveryIntent{ ...intent, owner: 'peer@' + user }, at, hooks)!
+		assert !deliver_cancel_at(root, 'shop', id, chord.DeliveryIntent{ ...intent, binding: sha('other') }, at, hooks)!
+		assert !deliver_cancel_at(root, 'shop', id, intent, fn [until] () i64 { return until - 1 }, hooks)!
+		assert calls.len == 1
+		assert deliver_cancel_at(root, 'shop', id, intent, at, hooks)!
+		assert !deliver_cancel_at(root, 'shop', id, intent, at, hooks)!
+		assert calls.len == 2
+		for _ in 0 .. 2 {
+			sent := <-calls
+			assert sent == identity
+		}
+		assert digest(read(root, 'shop', id)!) == digest(closed)
+		assert chord.due_delivery(root, 'shop', actor, pin, '', until + 300000)!.revision == 0
+		assert field(usage(root, 'shop', user)!.as_map(), 'responses').int() == 0
 	}
 }

@@ -1028,5 +1028,43 @@
       "reports": 1,
       "reason": "aborted"
     }
+  ],
+  "bindings": [
+    {
+      "provider": "lake",
+      "modelId": "demo.wait",
+      "available": false,
+      "attempt": 2,
+      "fetches": 0,
+      "status": "failed",
+      "reason": "no_model"
+    },
+    {
+      "provider": "lake",
+      "modelId": "demo.wait",
+      "available": true,
+      "attempt": 2,
+      "fetches": 1,
+      "status": "completed",
+      "reason": ""
+    },
+    {
+      "provider": "hill",
+      "modelId": "demo.wait",
+      "available": false,
+      "attempt": 2,
+      "fetches": 0,
+      "status": "failed",
+      "reason": "no_model"
+    },
+    {
+      "provider": "hill",
+      "modelId": "demo.wait",
+      "available": true,
+      "attempt": 2,
+      "fetches": 1,
+      "status": "completed",
+      "reason": ""
+    }
   ]
 }

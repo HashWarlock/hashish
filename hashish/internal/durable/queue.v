@@ -1,6 +1,7 @@
 module durable
 
 import hashish.internal.chord
+import hashish.internal.contracts
 import hashish.internal.model { field, str_field, strings_any }
 import json2
 import time
@@ -87,7 +88,7 @@ struct Candidate {
 }
 
 pub fn pending(root string, product string, actor string, limit int) ![]json2.Any {
-	return discover(root, product, actor, limit, false, [], '')!
+	return discover(root, product, actor, limit, false, [], '', '')!
 }
 
 // Aliases cannot contain a slash. Preserve the legacy bare alias only
@@ -107,8 +108,8 @@ pub fn queue_choice(provider string, model_id string, thinking string, run_think
 
 // Filter generations before choosing the oldest tasks. Revoked providers
 // cannot crowd out newer runnable work. An empty list permits checks only.
-pub fn pending_for(root string, product string, actor string, limit int, allowed_providers []string) ![]json2.Any {
-	return discover(root, product, actor, limit, true, allowed_providers, '')!
+pub fn pending_for(root string, product string, actor string, limit int, allowed_providers []string, opts QueuePolicy) ![]json2.Any {
+	return discover(root, product, actor, limit, true, allowed_providers, '', opts.pin)!
 }
 
 // Check the current summary only. A browser view must not launch workers
@@ -121,19 +122,25 @@ pub fn room_open(root string, product string, id string) !bool {
 	return field(summary, 'archived') == json2.Any(false)
 }
 
+@[params]
+pub struct QueuePolicy {
+pub:
+	pin string
+}
+
 // A room worker must never fall back to a product-wide scan. Read exactly
 // this room, even when another room has an older task or a broken queue.
 pub fn pending_in_room(root string, product string, actor string, id string, limit int,
-	allowed_providers []string) ![]json2.Any {
+	allowed_providers []string, opts QueuePolicy) ![]json2.Any {
 	validate_id(id)!
-	return discover(root, product, actor, limit, true, allowed_providers, id)!
+	return discover(root, product, actor, limit, true, allowed_providers, id, opts.pin)!
 }
 
 // Discovery never grants a lease. Read each room at its summary revision,
 // keep only the earliest limit candidates, then let claim recheck ownership,
 // status and expiry against the most recent state.
 fn discover(root string, product string, actor string, limit int, restrict_providers bool,
-	allowed_providers []string, room string) ![]json2.Any {
+	allowed_providers []string, room string, pin string) ![]json2.Any {
 	validate_scope(product)!
 	validate_actor(actor)!
 	if limit < 1 || limit > 100 { return error('Expected a Vroom task limit of 1 to 100') }
@@ -159,7 +166,8 @@ fn discover(root string, product string, actor string, limit int, restrict_provi
 				provider := str_field(task, 'provider')
 				key := queue_choice(provider, str_field(task, 'modelId'), str_field(task, 'thinkingLevel'),
 					str_field(task, 'runThinkingLevel'))
-				if !valid_name(provider) || key !in allowed {
+				if !contracts.poll_route(valid_name(provider), key in allowed, 'deferred' in task,
+					pin != '', str_field(task, 'policyDigest') == pin) {
 					continue
 				}
 			}

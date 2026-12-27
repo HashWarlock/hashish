@@ -35,7 +35,7 @@ Do not send previews before deferring. Keep provider job handles and credentials
 
 Use `extension.serve_deferred_with_cancel[Prompt, Answer](name, start, poll, cancel)` when the provider supports cancellation. For an in-memory test, call `extension.respond_deferred_with_cancel[Prompt, Answer](body, name, start, poll, cancel)`. The original deferred methods reject cancellation requests.
 
-Implement `fn cancel(request_id string) !`. The host sends only the original UUID inside `cancel`. Make this operation safe to repeat. Return successfully to acknowledge cancellation. Any error exits without an acknowledgement, model failure frame or pending result. A cancellation cannot return text, usage or provider data. See the [example exchange](../../examples/extensions/deferred-model/README.md#cancel-a-request).
+Implement `fn cancel(request_id string) !`. The host sends only the original UUID inside `cancel`. Make this operation safe to repeat. The [recovery worker](../../docs/vroom/deferred.md#abort-and-provider-cleanup) may resend the same UUID after a lost reply or process exit. Return successfully to acknowledge cancellation, including when the job is already cancelled. Any error exits without an acknowledgement, model failure frame or pending result. A cancellation cannot return text, usage or provider data. See the [example exchange](../../examples/extensions/deferred-model/README.md#cancel-a-request).
 
 ## Reporting model failures
 

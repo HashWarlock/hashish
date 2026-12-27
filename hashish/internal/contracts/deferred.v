@@ -43,3 +43,15 @@ pub fn generation_attempt(attempt int, polling bool, retrying bool) int
 	if attempt == 9 { return 0 }
 	return attempt + 1
 }
+
+// An explicit provider choice includes its selected model and thinking
+// levels. A saved poll can only resume under the policy that issued it.
+pub fn poll_route(named bool, approved bool, polling bool, scoped bool, same_policy bool) bool
+	ensures
+		result == (named && approved && (!polling || !scoped || same_policy))
+		!result || (named && approved)
+		!result || !polling || !scoped || same_policy
+{
+	if !named || !approved { return false }
+	return !polling || !scoped || same_policy
+}

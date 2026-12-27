@@ -275,7 +275,7 @@ pub fn commit(root string, scope string, id string, expected int, request_id str
 // before publication. The guard may read the committed view but must never
 // write to Chord. A failed check rolls back the entire transaction.
 pub fn commit_checked(root string, scope string, id string, expected int, request_id string, fingerprint string,
-	put map[string]json2.Any, remove []string, guard fn () !) !Receipt {
+	put map[string]json2.Any, remove []string, guard fn () !, intent DeliveryIntent) !Receipt {
 	address(scope, id)!
 	request(request_id, fingerprint)!
 	if expected < 0 { return error('Invalid expected revision') }
@@ -295,6 +295,7 @@ pub fn commit_checked(root string, scope string, id string, expected int, reques
 	ensure_generations(db)!
 	next := head + 1
 	append_revision(db, scope, id, next, request_id, fingerprint, docs, size)!
+	stage_delivery(db, scope, id, next, intent)!
 	guard()!
 	db.commit()!
 	return Receipt{next, false}

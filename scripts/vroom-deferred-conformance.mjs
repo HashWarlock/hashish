@@ -54,7 +54,7 @@ const source=[
   excerpt(generation,'export function checkpointAnswer('),
   excerpt(generation,'export async function convertPartial('),
   ...['classify','answer','concludeAnswer','asksAfterRun','appendAssistant','interrupted',
-      'cancelDeferred','prepareFailure','endFailedRun'].map(name=>excerpt(generation,'async function '+name+'(')),
+      'cancelDeferred','prepareFailure','endFailedRun','failNoModel'].map(name=>excerpt(generation,'async function '+name+'(')),
   'export {classify,DEFAULT_POLL_AFTER_MS}; export const phases={',
   excerpt(generation,'poll: async (task, runtime, context) => {','\n\t\t},'),
   excerpt(generation,'retry: async (task, runtime, context) => {','\n\t\t},'),
@@ -73,7 +73,7 @@ const message={
   usage:{input:1,cacheRead:0,output:1,cacheWrite:0,totalTokens:2,
     cost:{input:0,cacheRead:0,output:0,cacheWrite:0,total:0}},
 };
-function simulation(now,attempt,retry={},provider='available') {
+function simulation(now,attempt,retry={},provider='available',binding=model) {
   const live={run:{taskId:1,inputs:[1],first:1,turns:0},generation:{attempt}};
   const docs={'pi.live':live,'pi.inbox':{items:[]},'pi.agent':{extensions:[]},'pi.usage':{models:{},tools:{}}};
   const entries=[], settlements=[], notes=[], fetches=[], cancellations=[], reports=[];
@@ -97,16 +97,16 @@ function simulation(now,attempt,retry={},provider='available') {
     sleepUntil(until,checkpoint) { state.next={status:'sleeping',until,checkpoint}; },
     models:{
       getModel(name,id) {
-        assert.deepEqual({provider:name,modelId:id},model);
-        return provider==='missing' ? undefined : model;
+        assert.deepEqual({provider:name,modelId:id},binding);
+        return provider==='missing' ? undefined : binding;
       },
       async fetchDeferred(ref,token) {
-        assert.deepEqual(ref,model);
+        assert.deepEqual(ref,binding);
         fetches.push(structuredClone(token));
         return state.respond();
       },
       async cancelDeferred(ref,token) {
-        assert.deepEqual(ref,model);
+        assert.deepEqual(ref,binding);
         cancellations.push(structuredClone(token));
         if (provider==='throws') throw failure;
       },
@@ -274,11 +274,44 @@ for (const phase of ['poll','retry']) {
     cancellations.push({phase,provider,calls:s.cancellations.length,reports:s.reports.length,reason});
   }
 }
-for (const rows of [cases,interruptions,cancellations])
+// Two providers offer the same model. Reopen with a fresh runtime at the
+// retry boundary. A missing model must never cause a call to the other one.
+const bindings=[];
+for (const provider of ['lake','hill']) {
+  const ref={provider,modelId:'demo.wait'};
+  const token={...handle,...ref,id:provider+'-job',pollAfterMs:0};
+  const response={...message,provider,model:ref.modelId};
+  const original=simulation(epoch,1,{},'available',ref);
+  await pi.classify(original.runtime,{...choice,model:ref,attempt:1,compacted:1},
+    {...response,stopReason:'deferred',content:[],deferred:token},{});
+  await original.run('poll',1);
+  assert.equal(original.next.checkpoint.phase,'retry');
+  assert.deepEqual(original.fetches,[]);
+  for (const available of [false,true]) {
+    const s=simulation(original.next.until,1,{},available?'available':'missing',ref);
+    s.next=structuredClone(original.next);
+    Object.assign(s.live,structuredClone(original.live));
+    await s.run('retry');
+    const {model:choiceAtRestart,attempt,handle:reopened}=s.next.checkpoint;
+    assert.deepEqual(choiceAtRestart,ref);
+    assert.deepEqual(reopened,token);
+    assert.equal(attempt,2);
+    s.respond=()=>({...response,stopReason:'stop',content:[{type:'text',text:'Ready.'}]});
+    await s.run('poll');
+    assert.deepEqual(s.fetches,available?[token]:[]);
+    assert.equal(s.entries.length,available?1:0);
+    const {status,error}=s.next.outcome;
+    assert.equal(status,available?'completed':'failed');
+    const reason=error?.detail.reason ?? '';
+    assert.equal(reason,available?'':'no_model');
+    bindings.push({...ref,available,attempt,fetches:s.fetches.length,status,reason});
+  }
+}
+for (const rows of [cases,interruptions,cancellations,bindings])
   assert.equal(new Set(rows.map(row=>JSON.stringify(row))).size,rows.length);
 const target=new URL('../hashish/internal/durable/testdata/pi-deferred.json',import.meta.url);
-const content=JSON.stringify({revision,defaultPollMs,cases,interruptions,cancellations},null,2)+'\n';
+const content=JSON.stringify({revision,defaultPollMs,cases,interruptions,cancellations,bindings},null,2)+'\n';
 if (mode==='--write') writeFileSync(target,content);
 else assert.equal(readFileSync(target,'utf8'),content,'Durable deferred oracle changed');
 console.log('Durable deferred',cases.length,'poll schedules,',interruptions.length,'interruptions,',
-  cancellations.length,'Pi cancellations',mode);
+  cancellations.length,'Pi cancellations,',bindings.length,'provider restarts',mode);

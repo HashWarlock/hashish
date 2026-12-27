@@ -250,6 +250,10 @@ fn checkpoint_at(root string, product string, actor string, id string, task_id s
 				clear_sleep(mut task)
 			} else {
 				decision = claim_decision(task, owner, now)!
+				// A revoked or remapped job must keep its original budget and lease.
+				if 'deferred' in task && decision in [1, 2] && !hooks.authorize(task)! {
+					return error('Generation poll no longer approved')
+				}
 			}
 			match decision {
 				1 {
@@ -398,14 +402,13 @@ fn checkpoint_at(root string, product string, actor string, id string, task_id s
 				return error('Vroom task lease lost')
 			}
 		}
+		intent := hooks.cancel_intent(snapshot, actor, task_id, action, str_field(task, 'reason'))!
 		committed := commit_entry_checked(root, product, digest(entry), snapshot.revision,
-			mut summary, mut entry, mut put, guard) or {
+			mut summary, mut entry, mut put, guard, intent) or {
 			if err.msg() == 'Revision conflict' { continue }
 			return err
 		}
-		if !committed.duplicate && action == 'fail' && str_field(task, 'reason') in ['interrupted', 'poll_limit'] {
-			hooks.cancel_previous(snapshot, task_id)
-		}
+		if !committed.duplicate { hooks.deliver_cancel(root, product, id, intent) }
 		return task
 	}
 	return error('Revision conflict')

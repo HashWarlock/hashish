@@ -198,6 +198,20 @@ fn (h Harness) dispatch_scoped(host Host, op Operation, access UserAccess) !json
 			}
 			return json2.Any(true)
 		}
+		'vroom.reconcile' {
+			product := h.broker.product_id
+			skills := h.map_skills(host.actor, access.workflow_only)
+			if str_field(op.request, 'product') != product || 'vroom.run' !in skills
+				|| 'vroom.generate' !in skills {
+				return error('Vroom cleanup unavailable')
+			}
+			room := str_field(op.request, 'room')
+			if !durable.reconcile_cancel(h.root, product, host.actor + '@' + host.user, h.broker.pin,
+				room, str_field(op.request, 'taskId'), h.generation_hooks(host, room))! {
+				return error('Vroom cleanup not acknowledged')
+			}
+			return json2.Any(true)
+		}
 		'vroom.scan' {
 			if str_field(op.request, 'product') != h.broker.product_id { return error('Vroom worker product changed') }
 			return h.pending_turns(host, access, str_field(op.request, 'room'))!

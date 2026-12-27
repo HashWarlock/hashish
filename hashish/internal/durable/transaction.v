@@ -49,10 +49,10 @@ fn commit_entry(root string, product string, fingerprint string, revision int, m
 }
 
 fn commit_entry_checked(root string, product string, fingerprint string, revision int, mut summary map[string]json2.Any,
-	mut entry map[string]json2.Any, mut put map[string]json2.Any, guard fn () !) !chord.Receipt {
+	mut entry map[string]json2.Any, mut put map[string]json2.Any, guard fn () !, intent chord.DeliveryIntent) !chord.Receipt {
 	remove := stage_entry(root, product, revision, mut summary, mut entry, mut put)!
 	return chord.commit_checked(root, product, str_field(summary, 'id'), revision, str_field(entry, 'requestId'),
-		fingerprint, put, remove, guard)!
+		fingerprint, put, remove, guard, intent)!
 }
 
 // Build the same ordinal, queue and attention projections for both a
@@ -323,16 +323,15 @@ fn write_attempt(root string, product string, actor string, args map[string]json
 	// Check summary publication again under the writer lock. Other operations
 	// may have mutating guards and must keep them outside the transaction.
 	commit_guard := if action == 'compact' { guard } else { fn () ! {} }
+	intent := hooks.cancel_intent(snapshot, actor, str_field(args, 'taskId'), action, '')!
 	committed := commit_entry_checked(root, product, fingerprint, revision, mut summary, mut entry,
-		mut put, commit_guard) or {
+		mut put, commit_guard, intent) or {
 		if action == 'abort' && retries > 0 && err.msg() == 'Revision conflict' {
 			return write_attempt(root, product, actor, args, operation, retries - 1, guard, hooks)!
 		}
 		return err
 	}
-	if action == 'abort' && !committed.duplicate {
-		hooks.cancel_previous(snapshot, str_field(args, 'taskId'))
-	}
+	if !committed.duplicate { hooks.deliver_cancel(root, product, id, intent) }
 	// Another writer can win with this same request during the first
 	// guard. Reauthorize the resulting replay as on the lookup path.
 	if action in ['compact', 'set_provider', 'generate'] && committed.duplicate { guard()! }

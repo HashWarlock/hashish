@@ -576,7 +576,9 @@ See [how to run the benchmark](signals.md#reproduce-the-checks). The OS matrix c
 
 ## Deferred model turns
 
-The [source-pinned comparison](../../scripts/vroom-deferred-conformance.mjs) covers 56 poll schedules, 28 interrupted polls and six cancellation cases. [Durable tests](../../hashish/internal/durable/deferred_test.v) compare wake times and recovery decisions and check lease expiry, duplicate abort receipts and metering. The [signed-in flow](../../test/integration/generation.mjs) exercises a follow-up, a later edit, revoked access and an unavailable worker during cleanup.
+The [source-pinned comparison](../../scripts/vroom-deferred-conformance.mjs) covers 56 poll schedules, 28 interrupted polls, six cancellation cases and four restarts across two providers. [Durable tests](../../hashish/internal/durable/deferred_test.v) compare wake times and recovery decisions and check lease expiry, duplicate abort receipts and metering. The [signed-in flow](../../test/integration/generation.mjs) exercises a follow-up, a later edit, revoked access and an unavailable worker during cleanup. The [interruption test](../../test/integration/deferred-recovery.mjs) kills the host during cancellation and while polling each of two synthetic adapters. It checks recovery under the original identity, provider and policy after expiry.
+
+The [storage benchmark](../../hashish/internal/chord/delivery_test.v) measures one commit, two cancellation claims, one due scan and one acknowledgement on a private database. Each operation opens its own connection. A simulated clock replaces the reservation wait. The benchmark excludes worker and provider time. After 10 warmups, CI checks all 100 samples and recomputes the nearest-rank percentiles for each native target.
 
 | Synthetic worker on Linux x86-64 | Pairs | p50 | p95 | p99 |
 | --- | ---: | ---: | ---: | ---: |

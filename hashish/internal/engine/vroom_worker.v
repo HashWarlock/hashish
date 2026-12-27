@@ -13,10 +13,12 @@ fn (h Harness) pending_turns(host Host, access UserAccess, room string) !json2.A
 	product := h.broker.product_id
 	actor := host.actor + '@' + host.user
 	mut providers := []string{}
+	mut cleanup := false
 	if 'vroom.generate' in skills {
 		for item in h.model_providers(host.actor) {
 			provider := str_field(item.as_map(), 'name')
 			worker := h.broker.skills[provider].worker
+			if worker.cancel_deferred { cleanup = true }
 			if worker.model_ids.len == 0 { providers << provider }
 			for id in worker.model_ids {
 				if worker.thinking_levels.len == 0 {
@@ -34,10 +36,17 @@ fn (h Harness) pending_turns(host Host, access UserAccess, room string) !json2.A
 		}
 	}
 	mut ready := []json2.Any{}
+	// Reserve at most one slot for outstanding cleanup. A provider outage
+	// must not monopolize the scheduler or consume a generation attempt.
+	if cleanup {
+		item := durable.pending_cancel(h.root, product, actor, h.broker.pin, room)!
+		if item.as_map().len > 0 { ready << item }
+	}
+	limit := 8 - ready.len
 	candidates := if room == '' {
-		durable.pending_for(h.root, product, actor, 8, providers)!
+		durable.pending_for(h.root, product, actor, limit, providers, pin: h.broker.pin)!
 	} else {
-		durable.pending_in_room(h.root, product, actor, room, 8, providers)!
+		durable.pending_in_room(h.root, product, actor, room, limit, providers, pin: h.broker.pin)!
 	}
 	for candidate in candidates {
 		row := candidate.as_map()
@@ -64,11 +73,23 @@ fn scan_turns(source MapSource, room string) ![]json2.Any {
 // immediate retry of that same task within this round.
 enum TurnOutcome {
 	completed
+	cancelled
 	deferred
 	failed
 }
 
 fn run_candidate(source MapSource, item json2.Any) TurnOutcome {
+	if field(item.as_map(), 'cleanup') == json2.Any(true) {
+		source.host.call(source.root, Operation{
+			action: 'vroom.reconcile'
+			request: {
+				'product': json2.Any(source.product)
+				'room':    field(item.as_map(), 'id')
+				'taskId':  field(item.as_map(), 'taskId')
+			}
+		}) or { return .failed }
+		return .cancelled
+	}
 	room := source.host.call(source.root, Operation{
 		action: 'vroom.cli'
 		request: {
@@ -91,20 +112,23 @@ fn run_candidate(source MapSource, item json2.Any) TurnOutcome {
 fn drain_turns(source MapSource) !json2.Any {
 	candidates := scan_turns(source, '')!
 	mut completed := 0
+	mut cancelled := 0
 	mut deferred := 0
 	for item in candidates {
 		match run_candidate(source, item) {
 			.completed { completed++ }
+			.cancelled { cancelled++ }
 			.deferred { deferred++ }
 			.failed {}
 		}
 	}
 	mut totals := {
 		'completed': json2.Any(completed)
-		'failed':    candidates.len - completed - deferred
+		'failed':    candidates.len - completed - deferred - cancelled
 		'selected':  candidates.len
 	}
 	if deferred > 0 { totals['deferred'] = deferred }
+	if cancelled > 0 { totals['cancelled'] = cancelled }
 	return totals
 }
 

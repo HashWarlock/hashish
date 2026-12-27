@@ -6,7 +6,7 @@ The [V example](../../examples/extensions/deferred-model/README.md) uses synthet
 
 ## Enable one product
 
-**Upgrade every reader and runner of the shared store first.** Older builds can expose private job IDs and misinterpret a pending generation without a retry deadline. To roll back, stop new submissions and have each owner finish or abort all poll-enabled jobs with the current build. Only then remove the polling and cancellation settings, restore compatible workers and review the policy again.
+**Upgrade every reader and runner of the shared store first.** Older builds can expose private job IDs and misinterpret a pending generation without a retry deadline. To roll back, stop new submissions and have each owner finish or abort all poll-enabled jobs with the current build. Allow any pending cancellation to finish with the original approved worker. Confirm outstanding jobs with the provider before removing the settings or changing the policy.
 
 Build from the repository root with the [pinned V toolchain](../platforms.md). This Linux example stages a private test installation.
 
@@ -80,6 +80,8 @@ Pi’s [DeferredHandle](https://github.com/earendil-works/pi/blob/24110871cb139a
 
 The host rechecks the submitting identity, current grants, approved provider, policy and context before polling and before publishing. A changed policy or evidence digest can prevent the job from continuing. The worker receives no new conversation content on a poll.
 
+**Provider selection survives restart.** A signed-in queue scan matches the saved provider, model, thinking settings and policy digest. The host revalidates the choice and context before it spends a poll or retry. Another provider offering the same model cannot take the job. Pi ends a poll with `no_model` when its model is missing. Vroom leaves the request in place while approval is missing. Restore the original reviewed configuration and access to resume, or abort locally and check the provider directly.
+
 ## Abort and provider cleanup
 
 While a job is pending or running, select **Abort** or use `hashish vroom write abort.json`. Use the latest room revision, the existing task ID and a fresh request UUID for the abort itself.
@@ -94,9 +96,13 @@ While a job is pending or running, select **Abort** or use `hashish vroom write 
 }
 ```
 
-**Local settlement commits first.** An abort prevents late replies from being published. For a saved deferred job with `cancelDeferred` enabled, only the process that commits an abort or terminal failure with reason `interrupted` or `poll_limit` can request provider cleanup. The host rechecks identity, grants, context, policy and worker approval before the five-second cancellation exchange.
+**An abort is final in the room.** A late answer cannot publish or add usage. If a saved job has `cancelDeferred` enabled under its original approved policy, the same transaction records a private cancellation request. This also applies to terminal failures with reason `interrupted` or `poll_limit`. The request points to the saved revision. It contains no prompt, token or copy of the provider UUID.
 
-Cleanup is best effort. A denial, worker failure or host interruption leaves the local outcome intact. The provider may keep working or charging. A crash after settlement can prevent delivery. Replaying the local receipt does not rerun the callback. Make cancellation safe to repeat and reconcile outstanding provider jobs independently.
+The writer attempts delivery after commit. A crash before that attempt leaves the request immediately available. A lost acknowledgement or a failed attempt leaves a 30-second reservation. Further attempts reserve the job for five minutes each. Only a valid reply for the current reservation can retire it. Replaying an abort receipt never invokes the worker.
+
+**To resume cleanup**, sign in as the original user and agent under the same approved policy. Run `hashish vroom drain` when due or keep a [worker](workers.md) active. One of the eight slots per pass can retry a cancellation. The host checks the terminal record, identity, grants, context and worker approval before each five-second exchange. A successful retry adds `cancelled` to the drain report. It leaves room history and token counts unchanged.
+
+Delivery can repeat with the original UUID. Make cancellation idempotent and acknowledge a job already stopped. A provider may continue work or charges until it processes the request. Cleanup can stall indefinitely if workers stop, access is revoked or the adapter is unavailable. If the original approval is gone, verify the job directly with the provider.
 
 ## Worker protocol
 
@@ -126,15 +132,20 @@ Use `extension.model_deferred(none)` to emit an empty `deferred` object and requ
 
 ## Observe and verify
 
-Open **Metrics** or run `hashish vroom stats` to compare `vroom.inference`, `vroom.poll` and `vroom.cancel_deferred` counts and durations. [Phase telemetry](durable-telemetry.md#personal-phase-telemetry) records `sleeping` for scheduled waits. The usage meter counts accepted answers once. A successful poll can request another wait.
+Open **Metrics** or run `hashish vroom stats` to compare `vroom.inference`, `vroom.poll` and `vroom.cancel_deferred` counts and durations. The `vroom.reconcile` operation measures a worker retry through acknowledgement. [Phase telemetry](durable-telemetry.md#personal-phase-telemetry) records `sleeping` for scheduled waits. The usage meter counts accepted answers once. A successful poll can request another wait.
 
-The [pinned Pi comparison](../../scripts/vroom-deferred-conformance.mjs) covers 56 poll schedules, 28 interruptions and six cancellation cases with a simulated provider. Run these checks from the repository root with Node 24, the pinned V compiler and a local Pi checkout containing the [reference revision](upstream.json).
+The [pinned Pi comparison](../../scripts/vroom-deferred-conformance.mjs) covers 56 poll schedules, 28 interruptions, six cancellation cases and four provider restarts with a simulated provider. Run these checks from the repository root with Node 24, the pinned V compiler and a local Pi checkout containing the [reference revision](upstream.json).
 
 ```sh
 node --disable-warning=ExperimentalWarning scripts/vroom-deferred-conformance.mjs ../pi --check
 .tools/v/v -cc gcc test sdk/extension examples/extensions/deferred-model
 .tools/v/v -cc gcc hashish/internal/durable/deferred_test.v
+HASHISH_DELIVERY_BENCH=1 .tools/v/v -cc gcc hashish/internal/chord/delivery_test.v
+bash scripts/verify.sh --recovery
+bash scripts/verify.sh --sequences
 node test/integration/deferred-worker.mjs
 ```
+
+The [signed-in Linux test](../../test/integration/deferred-recovery.mjs) interrupts two provider polls and a cancellation in separate processes. It waits for real lease expiry, tests a different identity and a withdrawn model, then checks the recovered answers, cancellation and usage. The [sequence proofs](../../test/verification/cancel_steps.v) cover the V decisions. The storage and provider exchanges run in tests.
 
 The [process check](../../test/integration/deferred-worker.mjs) measures 32 start/poll pairs, verifies three cancellation acknowledgements and rejects 90 malformed inputs. Its p50, p95 and p99 include process startup and pipe I/O. The requested delay, host authorization and any remote service latency are outside the timing window.

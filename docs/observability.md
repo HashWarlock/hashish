@@ -10,6 +10,8 @@ The [summary review](vroom/summaries.md) records `vroom.plan_summary` for select
 
 Use `vroom.summary_inference` to count provider attempts. Each newly recorded [retry delay](vroom/summaries.md#retry-a-private-draft) adds one `vroom.summary_retry` success. An early replay returns the waiting receipt without adding a delay or provider attempt. The `vroom.cancel_summary` operation tracks cancellation requests. A completed replay adds no inference or usage. Only an accepted draft adds to personal token totals. These totals cannot establish how much a provider charged for interrupted calls.
 
+For [deferred replies](vroom/deferred.md#abort-and-provider-cleanup), `vroom.poll` tracks a check of a pending job. Each attempted provider cancellation uses `vroom.cancel_deferred`. A worker retry uses `vroom.reconcile` through the local receipt check. One abort may cause several delivery attempts. A retry adds no model usage.
+
 The operation `vroom.tool_discovery` tracks a model-requested tool search. The operation `vroom.tool_call` tracks an approved catalog read. Both include the local result checkpoint. The user's manual search has its own operation, `vroom.tool_search`.
 
 For a [prompt with saved tools and search](vroom/tool-search.md#use-saved-tools-with-search), offering saved aliases produces no load event. A saved read followed by a search and a read of a new match contributes two `vroom.tool_call` operations and one `vroom.tool_discovery` operation. Together they use three calls from the same prompt limit.

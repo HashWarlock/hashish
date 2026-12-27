@@ -123,21 +123,14 @@ fn schedule_poll(mut task map[string]json2.Any, now i64, delay_ms int) ! {
 	}
 }
 
-// Only the winner of a terminal commit can request external cleanup.
-// The prior snapshot holds the private job identity removed by settlement.
+// The engine revalidates approval before delivering any cancellation.
 @[params]
 pub struct GenerationHooks {
 pub:
 	overflow_review fn (map[string]json2.Any) bool = fn (_ map[string]json2.Any) bool { return false }
 	authorize fn (map[string]json2.Any) !bool = fn (_ map[string]json2.Any) !bool { return true }
-	cancel fn (map[string]json2.Any) = fn (_ map[string]json2.Any) {}
-}
-
-fn (hooks GenerationHooks) cancel_previous(snapshot chord.Snapshot, task_id string) {
-	task := stored_task(snapshot, task_id) or { return }
-	if 'deferred' !in task { return }
-	poll_at(task, number(field(task, 'attempt')) or { return }) or { return }
-	hooks.cancel(task)
+	cancel_enabled fn (map[string]json2.Any) bool = fn (_ map[string]json2.Any) bool { return false }
+	cancel fn (map[string]json2.Any, i64) bool = fn (_ map[string]json2.Any, _ i64) bool { return false }
 }
 
 // Recheck the fence after rebuilding potentially slow context and access

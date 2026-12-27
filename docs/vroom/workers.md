@@ -11,7 +11,7 @@ Use a room worker when a local application needs to process queued work for one 
 
 A [scheduled or held prompt](signals.md) becomes eligible at the selected time or after its owner releases it. An expired hold is eligible for cleanup only. A room worker can stop while work sleeps. Restart the worker or run `vroom drain` when due. A released prompt remains eligible after its former deadline.
 
-A [deferred reply](deferred.md) releases the lease until its deadline. `vroom drain` includes a `deferred` count when a worker schedules another poll. Each drain makes a single pass. Keep a foreground worker active or run another drain when the job is due.
+A [deferred reply](deferred.md) releases the lease until its deadline. `vroom drain` includes a `deferred` count when a worker schedules another poll. One of the eight slots can retry an outstanding [provider cancellation](deferred.md#abort-and-provider-cleanup). A successful acknowledgement contributes to `cancelled`. A failed retry contributes to `failed` and remains eligible after its reservation expires. Each drain makes a single pass. Keep a foreground worker active or run another drain when the job is due.
 
 `<id>` is the lowercase UUID from `hashish vroom list`. The optional idle interval accepts 1 through 86,400 whole seconds. Select the product with `--root` and its reviewed policy with `--policy` as needed. Keep the existing OAuth session in the OS credential store. The caller needs the [grants for Vroom execution](README.md#cli-and-broker). Provider-specific grants also apply to generation.
 
@@ -118,7 +118,7 @@ Input lines are limited to 1,024 bytes before the newline. A partial line has fi
 
 ## Data, recovery and telemetry
 
-- Discovery checks a single summary and its active task IDs. Another room's queue cannot displace a task. A fresh broker call rechecks the product, principal, agent, policy and grants on each scan and each execution. The worker polls after one second, then backs off to five seconds. It checks the queue again before an idle exit.
+- Room discovery checks a single summary, its active task IDs and any due cancellation scoped to that room. Another room's queue cannot displace a task. A fresh broker call rechecks the product, principal, agent, policy and grants on each scan and each execution. The worker polls after one second, then backs off to five seconds. It checks the queue again before an idle exit.
 - A private SQLite transaction on a dedicated file in `.hashstack` holds one lock per product, room, agent and user within the product root. The name is a digest of the address. A second room worker for the same address fails immediately. The file remains in place when the owner exits. The OS releases the lock even after a crash. Use local storage with reliable SQLite file locking.
 - Stop is cooperative. A synchronous turn already in progress can finish. The worker checks the pipe before claiming the next turn, including within a batch. To cancel the turn itself use the [durable abort operation](../durable.md). After an abrupt exit, a replacement must respect outstanding task leases and retry limits. Product-wide scans and explicit `run` calls continue to use durable fencing.
 - `hashish vroom stats` reports the signed-in user's terminal `vroom.worker` and `vroom.scan` events and duration percentiles. Worker duration covers the managed process loop. Generation and task results have separate events. A process killed externally can leave a start record without a terminal event. The control stream contains no task text, lease or identity.
