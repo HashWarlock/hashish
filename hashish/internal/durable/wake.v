@@ -44,7 +44,7 @@ fn generation_sleep(task map[string]json2.Any) !TaskGraphState {
 		return error('Invalid sleeping generation')
 	}
 	for key in ['afterTaskId', 'waitingFor', 'readyRevision', 'lease', 'retry', 'deferred',
-		'providerRequestId', 'preview', 'reason', 'result', 'released'] {
+		'providerRequestId', 'providerTicket', 'preview', 'reason', 'result', 'released'] {
 		if key in task { return error('Inconsistent sleeping generation') }
 	}
 	if 'retryPolicy' in task { schema.retry_policy(field(task, 'retryPolicy'))! }
@@ -120,6 +120,7 @@ fn public_task(mut task map[string]json2.Any) ! {
 	}
 	task.delete('lease')
 	task.delete('providerRequestId')
+	task.delete('providerTicket')
 	task.delete('memos')
 	clear_tool_progress(mut task)
 }

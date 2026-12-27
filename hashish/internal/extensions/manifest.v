@@ -23,6 +23,7 @@ pub:
 	max_tool_calls  int
 	allow_tool_search bool
 	cancel_deferred bool
+	deferred_api string
 	model_ids       []string
 	thinking_levels map[string][]string
 }
@@ -167,6 +168,10 @@ pub fn registry(policy map[string]json2.Any, tools []string, chains []string) !m
 			cancel_deferred = value.bool()
 		}
 		ids := if value := data['modelIds'] { approved_model_ids(value)! } else { []string{} }
+		api := str_field(data, 'deferredApi')
+		if 'deferredApi' in data && (polls == 0 || ids.len == 0 || !plan_id(api)) {
+			return error('A private job handle requires an approved API, polls and named models')
+		}
 		levels := if value := data['thinkingLevels'] {
 			approved_thinking_levels(value, ids)!
 		} else {
@@ -189,6 +194,7 @@ pub fn registry(policy map[string]json2.Any, tools []string, chains []string) !m
 			allow_tool_search: 'allowToolSearch' in data
 			allow_auto_compact: 'allowAutoCompact' in data
 			cancel_deferred: cancel_deferred
+			deferred_api: api
 			model_ids: ids
 			thinking_levels: levels
 		}

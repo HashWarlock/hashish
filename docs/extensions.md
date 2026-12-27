@@ -107,7 +107,7 @@ Every preview and the final reply must echo the requested ID in `model`. A defer
 
 ### Deferred model replies
 
-A reviewed `maxPolls` limit from 1 through 256 enables [deferred replies](vroom/deferred.md). Include a retry policy even when retries are disabled. The host restricts this interface to leased Vroom generations. Initial requests include a host-issued request UUID. Later polls carry only this UUID. Set `cancelDeferred` to `true` to approve a separate five-second cancellation exchange after local settlement. See the [V example](../examples/extensions/deferred-model/README.md).
+A reviewed `maxPolls` limit from 1 through 256 enables [deferred replies](vroom/deferred.md). Include a retry policy even when retries are disabled. The host restricts this interface to leased Vroom generations. Initial requests include a host-issued request UUID. By default later polls carry only this UUID. An approved [private provider job](vroom/deferred.md#private-provider-jobs) also receives the job handle over a pipe. Set `cancelDeferred` to `true` to approve a separate five-second cancellation exchange after local settlement. See the [V example](../examples/extensions/deferred-model/README.md).
 
 ### Model progress
 
@@ -163,4 +163,4 @@ An interrupted stream can follow increments. The [V SDK](../sdk/extension/README
 
 Keep the installation, its ancestors, libraries and temporary directory under operator control. The digest covers only the worker file. Keep deployments stable between checking and launching it. Use regular, single-link executables up to 64 MiB. Symlinks for the worker or its directory are refused. On Unix the directory and file must belong to root or the effective user with no group or world write access. Privileged executable bits are forbidden. On Windows restrict access with ACLs.
 
-The host uses the worker directory as its working directory, supplies no command arguments and passes a minimal environment without OAuth tokens, policy pins or connection strings. It stages stdin in an exclusively created temporary file and removes it after the call. Protect the OS temporary directory and account for leftover files after a crash. Never put credentials in skill arguments or worker results.
+The host uses the worker directory as its working directory, supplies no command arguments and passes a minimal environment without OAuth tokens, policy pins or connection strings. Private job polls and cancellations receive stdin through an anonymous pipe. For other calls, the host stages stdin in an exclusively created temporary file and removes it after the call. Protect the OS temporary directory and account for leftover files after a crash. Never put credentials in skill arguments or worker results.

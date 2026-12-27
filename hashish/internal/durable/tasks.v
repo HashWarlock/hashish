@@ -131,6 +131,7 @@ fn edit_task(root string, product string, snapshot chord.Snapshot, mut summary m
 	task.delete('lease')
 	task.delete('retry')
 	task.delete('providerRequestId')
+	task.delete('providerTicket')
 	task.delete('deferred')
 	clear_tool_progress(mut task)
 	clear_sleep(mut task)
@@ -163,8 +164,8 @@ pub fn complete(root string, product string, actor string, id string, task_id st
 }
 
 pub fn fail(root string, product string, actor string, id string, task_id string, lease string,
-	retryable bool) !json2.Any {
-	return checkpoint(root, product, actor, id, task_id, .fail, lease, {}, retryable, 0)!
+	retryable bool, hooks GenerationHooks) !json2.Any {
+	return checkpoint(root, product, actor, id, task_id, .fail, lease, {}, retryable, 0, hooks)!
 }
 
 enum Operation {
@@ -300,8 +301,16 @@ fn checkpoint_at(root string, product string, actor string, id string, task_id s
 			if operation in [.tool_intent, .tool_result] {
 				save_tool_progress(mut task, operation, result, now)!
 			} else if operation == .deferred {
+				if !contracts.handle_transition('deferred' in task, 'providerTicket' in task,
+					'providerTicket' in result, 'modelId' in task) {
+					return error('Deferred job mode changed')
+				}
 				schedule_poll(mut task, now, number(field(result, 'delayMs'))!)!
-				if str_field(task, 'status') == 'failed' { action = 'fail' }
+				if str_field(task, 'status') == 'failed' {
+					action = 'fail'
+				} else if 'providerTicket' in result {
+					task['providerTicket'] = field(result, 'providerTicket')
+				}
 			} else if operation == .preview {
 				task['preview'] = result
 			} else if operation in [.complete, .respond] {
@@ -342,6 +351,7 @@ fn checkpoint_at(root string, product string, actor string, id string, task_id s
 		}
 		if str_field(task, 'status') !in ['running', 'pending'] {
 			task.delete('providerRequestId')
+			task.delete('providerTicket')
 			task.delete('deferred')
 			if !('retainToolResults' in task && 'overflowReview' in task) {
 				clear_tool_progress(mut task)
@@ -407,6 +417,12 @@ fn checkpoint_at(root string, product string, actor string, id string, task_id s
 			mut summary, mut entry, mut put, guard, intent) or {
 			if err.msg() == 'Revision conflict' { continue }
 			return err
+		}
+		previous := field(snapshot.docs, key).as_map()
+		replaced := 'providerTicket' in previous
+			&& str_field(previous, 'providerTicket') != str_field(task, 'providerTicket')
+		if contracts.handle_retire(!committed.duplicate, replaced, intent.item != '', false) {
+			hooks.retire(product, id, previous)
 		}
 		if !committed.duplicate { hooks.deliver_cancel(root, product, id, intent) }
 		return task

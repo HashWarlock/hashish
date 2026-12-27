@@ -29,13 +29,33 @@ An approved `ext.model-*` tool can use `extension.serve_deferred[Prompt, Answer]
 - `fn poll(request_id string) !Answer` receives only the same lowercase UUID. The host decides when to poll. The worker gets a fresh process each time.
 - Either handler can return an ordinary model answer, a typed model failure or `extension.model_deferred(delay)`. The SDK encodes the pending result separately from failures. Pass an integer from 0 through 600,000 milliseconds. Zero requests an immediate poll. Pass `none` to omit the delay and use the host default of 5,000 ms.
 
-Do not send previews before deferring. Keep provider job handles and credentials out of the protocol. Use the request ID to correlate work and make both handlers safe to repeat after an interruption. The host validates authorization and the registered answer schema independently. Existing `serve` and `respond` workers accept only their original input frame.
+Do not send previews before deferring. Keep provider job handles out of UUID-only frames. Keep account credentials out of all frames. Use the request ID to correlate work and make both handlers safe to repeat after an interruption. The host validates authorization and the registered answer schema independently. Existing `serve` and `respond` workers accept only their original input frame.
 
 ### Optional cancellation
 
 Use `extension.serve_deferred_with_cancel[Prompt, Answer](name, start, poll, cancel)` when the provider supports cancellation. For an in-memory test, call `extension.respond_deferred_with_cancel[Prompt, Answer](body, name, start, poll, cancel)`. The original deferred methods reject cancellation requests.
 
 Implement `fn cancel(request_id string) !`. The host sends only the original UUID inside `cancel`. Make this operation safe to repeat. The [recovery worker](../../docs/vroom/deferred.md#abort-and-provider-cleanup) may resend the same UUID after a lost reply or process exit. Return successfully to acknowledge cancellation, including when the job is already cancelled. Any error exits without an acknowledgement, model failure frame or pending result. A cancellation cannot return text, usage or provider data. See the [example exchange](../../examples/extensions/deferred-model/README.md#cancel-a-request).
+
+### Private job handles
+
+Use `extension.serve_deferred_job[Prompt, Answer](name, start, poll, cancel)` with a reviewed [deferredApi policy](../../docs/vroom/deferred.md#private-provider-jobs). Import `sdk.extension.job`. The host chooses the provider and creates the request UUID. A worker may return a normal answer immediately or ask the host to save a private job.
+
+```v
+return extension.model_deferred_job(job.Handle{
+    id:         provider_job_id
+    api:        'batch'
+    model_id:   input.model_id
+    data:       '{"row":7,"fields":["answer","usage"]}'
+    expires_at: 0
+}, 2000)
+```
+
+Both `fn poll(request_id string, handle job.Handle) !Answer` and `fn cancel(request_id string, handle job.Handle) !` receive the saved handle. Each poll that requests another wait must return its full current handle. Repeating a start with the same host UUID must identify the same job. A retry can deliver a cancellation again.
+
+Use a nonempty job ID of at most 1,024 bytes. Set `data` to the original JSON text needed to interpret the response, up to 2,048 bytes. Leave it empty when absent. Set `expires_at` to Unix milliseconds or zero for no declared expiry. The encoded handle must fit in 3,500 bytes. The API and model must match the approved selection. Never include account credentials or copy private fields to previews, answers, logs or diagnostics.
+
+See the [two-provider V fixture](../../test/integration/fixtures/deferred/main.v) for complete handlers and the [interruption test](../../test/integration/deferred-recovery.mjs) for token replacement and cancellation.
 
 ## Reporting model failures
 

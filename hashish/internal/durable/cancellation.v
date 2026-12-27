@@ -70,7 +70,7 @@ fn deliver_cancel_at(root string, product string, id string, intent chord.Delive
 	same_provider := str_field(prior, 'provider') == str_field(task, 'provider')
 		&& str_field(prior, 'modelId') == str_field(task, 'modelId')
 	same_task := number(field(entry, 'revision'))! == ticket.revision && str_field(entry, 'taskId') == ticket.item
-		&& str_field(task, 'kind') == 'generation' && 'providerRequestId' !in task && 'deferred' !in task
+		&& str_field(task, 'kind') == 'generation' && 'providerRequestId' !in task && 'providerTicket' !in task && 'deferred' !in task
 	saved := poll_at(prior, number(field(prior, 'attempt'))!)! > 0
 	enabled := contracts.queue_cancellation(saved, hooks.cancel_enabled(prior), action, reason)
 	if !contracts.cancellation_source(terminal, same_actor, same_policy, same_provider, same_task,
@@ -78,7 +78,11 @@ fn deliver_cancel_at(root string, product string, id string, intent chord.Delive
 		return false
 	}
 	accepted := hooks.cancel(prior, ticket.fence)
-	return chord.acknowledge_delivery(root, product, intent, ticket, accepted, clock)!
+	ack := chord.acknowledge_delivery(root, product, intent, ticket, accepted, clock)!
+	if contracts.handle_retire(accepted, 'providerTicket' in prior, true, ack) {
+		hooks.retire(product, id, prior)
+	}
+	return ack
 }
 
 // The private worker sees only a room and task, never the job handle.

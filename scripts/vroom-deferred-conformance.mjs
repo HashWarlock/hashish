@@ -279,7 +279,9 @@ for (const phase of ['poll','retry']) {
 const bindings=[];
 for (const provider of ['lake','hill']) {
   const ref={provider,modelId:'demo.wait'};
-  const token={...handle,...ref,id:provider+'-job',pollAfterMs:0};
+  const token={...handle,...ref,id:provider+'-job',pollAfterMs:0,expiresAt:4102444800000,
+    data:{layout:provider==='lake'?'array':'object',row:7,columns:['text','units'],flags:[false,null],
+      marker:'line\n"quoted" / 試'}};
   const response={...message,provider,model:ref.modelId};
   const original=simulation(epoch,1,{},'available',ref);
   await pi.classify(original.runtime,{...choice,model:ref,attempt:1,compacted:1},
@@ -304,7 +306,8 @@ for (const provider of ['lake','hill']) {
     assert.equal(status,available?'completed':'failed');
     const reason=error?.detail.reason ?? '';
     assert.equal(reason,available?'':'no_model');
-    bindings.push({...ref,available,attempt,fetches:s.fetches.length,status,reason});
+    bindings.push({...ref,available,attempt,fetches:s.fetches.length,status,reason,
+      api:reopened.api,expiresAt:reopened.expiresAt,data:reopened.data});
   }
 }
 for (const rows of [cases,interruptions,cancellations,bindings])

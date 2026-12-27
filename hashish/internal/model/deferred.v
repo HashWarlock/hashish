@@ -1,11 +1,12 @@
 module model
 
 // A scheduling hint from an approved model, consumed only by the host.
-// No provider handle, request identifier or free-form diagnostic crosses.
+// A private job is never included in diagnostics or passed to room storage.
 pub struct ModelDeferred {
 	Error
 pub:
 	poll_after_ms int
+	private_job string
 }
 
 pub fn (_ ModelDeferred) msg() string {

@@ -331,6 +331,10 @@ fn write_attempt(root string, product string, actor string, args map[string]json
 		}
 		return err
 	}
+	if action == 'abort' && !committed.duplicate && intent.item == '' {
+		previous := field(snapshot.docs, 'task-' + str_field(args, 'taskId')).as_map()
+		if 'providerTicket' in previous { hooks.retire(product, id, previous) }
+	}
 	if !committed.duplicate { hooks.deliver_cancel(root, product, id, intent) }
 	// Another writer can win with this same request during the first
 	// guard. Reauthorize the resulting replay as on the lookup path.

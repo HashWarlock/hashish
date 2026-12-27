@@ -384,3 +384,15 @@ fn test_original_generation_limit_requires_reviewed_finish_metadata() ! {
 		}
 	}
 }
+
+fn test_private_job_api_requires_reviewed_polls_and_named_models() ! {
+	base := model_candidate.replace('"protocol":1,', '"protocol":1,"retry":{"enabled":false,"maxRetries":0,"baseDelayMs":2000,"maxAgentDelayMs":60000},"maxPolls":2,"deferredApi":"faux",')
+	source := selectable(base, '["local"]')
+	assert approved_model(source)!.deferred_api == 'faux'
+	assert approved_model(source.replace('"deferredApi":"faux",', ''))!.deferred_api == ''
+	for invalid in [base, source.replace('"maxPolls":2,', ''), source.replace('"retry":{"enabled":false,"maxRetries":0,"baseDelayMs":2000,"maxAgentDelayMs":60000},', ''),
+		source.replace('"faux"', '42'), source.replace('"faux"', 'null'), source.replace('faux', ''),
+		source.replace('faux', 'space here'), source.replace('faux', '../other')] {
+		if _ := approved_model(invalid) { assert false, invalid }
+	}
+}

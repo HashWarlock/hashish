@@ -5,25 +5,55 @@ import hashish.internal.contracts
 import hashish.internal.model { ModelDeferred, ModelFailure, ModelToolCall, encode, field, json_member_count, parse_json, str_field, valid_uuid }
 import hashish.internal.schema { CatalogSchema }
 import json2
+import sdk.extension.job
+import time
 
 const invalid_response = 'Invalid extension response'
 
-// Accept only a delay. A second field or even a duplicate spelling of an
-// existing key would otherwise be hidden by decoding the object to a map.
-fn model_deferred(raw string, name string, reply map[string]json2.Any) IError {
+// The optional handle has a closed shape. Conversion data is opaque
+// JSON text, so number spellings are not changed by a host round trip.
+fn (worker Manifest) model_deferred(raw string, reply map[string]json2.Any) IError {
 	deferred := field(reply, 'deferred')
 	if !contracts.extension_reply(reply.len, encode(field(reply, 'protocol')) == '1',
-		str_field(reply, 'name') == name, deferred is map[string]json2.Any) {
+		str_field(reply, 'name') == worker.name, deferred is map[string]json2.Any) {
 		return error(invalid_response)
 	}
 	detail := deferred.as_map()
-	if detail.len > 1 || json_member_count(raw, true) != 3 + detail.len {
+	present := 'handle' in detail
+	if detail.len != int(present) + int('pollAfterMs' in detail)
+		|| json_member_count(raw, true) != 3 + detail.len + 5 * int(present)
+		|| present != (worker.deferred_api != '') {
 		return error(invalid_response)
 	}
-	if detail.len == 0 { return ModelDeferred{poll_after_ms: 5000} }
-	delay, invalid := schema.schema_integer(field(detail, 'pollAfterMs'))
-	if invalid != 0 || delay < 0 || delay > 600000 { return error(invalid_response) }
-	return ModelDeferred{poll_after_ms: int(delay)}
+	mut ms := 5000
+	if 'pollAfterMs' in detail {
+		delay, invalid := schema.schema_integer(field(detail, 'pollAfterMs'))
+		if invalid != 0 || delay < 0 || delay > 600000 { return error(invalid_response) }
+		ms = int(delay)
+	}
+	if !present { return ModelDeferred{poll_after_ms: ms} }
+	h := job.read(field(detail, 'handle')) or { return error(invalid_response) }
+	if h.api != worker.deferred_api || !worker.allows_model(h.model_id) {
+		return error(invalid_response)
+	}
+	return ModelDeferred{poll_after_ms: ms, private_job: encode(field(detail, 'handle'))}
+}
+
+// Check against the task's original model, even when one executable
+// serves multiple models. No caller chooses a keychain account.
+pub fn (worker Manifest) check_job(raw string, model_id string) !json2.Any {
+	if raw.len !in 1 .. 3501 || json_member_count(raw, true) != 5 {
+		return error(invalid_response)
+	}
+	packet := parse_json(raw) or { return error(invalid_response) }
+	h := job.read(packet) or { return error(invalid_response) }
+	bound := contracts.handle_route(worker.deferred_api != '', true, model_id != '',
+		h.api == worker.deferred_api, h.model_id == model_id)
+	if !contracts.handle_release(bound, worker.can_poll() && worker.allows_model(model_id),
+		h.expires_at, time.now().unix_milli()) {
+		return error(invalid_response)
+	}
+	return packet
 }
 
 // Check both raw and decoded member counts. Duplicate keys, even escaped
@@ -104,7 +134,7 @@ fn (worker Manifest) response(raw string) !json2.Any {
 	if model_worker {
 		if 'deferred' in reply {
 			if !worker.can_poll() { return error(invalid_response) }
-			return model_deferred(raw, worker.name, reply)
+			return worker.model_deferred(raw, reply)
 		}
 		if 'failure' in reply { return model_failure(raw, worker.name, reply) }
 		if json_member_count(raw, true) != 3 + worker.output.len { return error(invalid_response) }
@@ -163,33 +193,50 @@ pub fn (worker Manifest) generate(input map[string]json2.Any, publish PublishPre
 }
 
 // Reuse the private host-generated request ID. Never resend the prompt or
-// the context packet, and never accept an external handle from a worker.
+// the context packet. Legacy workers still receive only the UUID.
 pub fn (worker Manifest) poll(request_id string, publish PublishPreview, first_delta ObserveDelta) !json2.Any {
 	return worker.poll_model(request_id, '', publish, first_delta)!
 }
 
-// The expected model stays with the host. Only the private request ID
-// travels to the worker when resuming an already submitted request.
 pub fn (worker Manifest) poll_model(request_id string, model_id string, publish PublishPreview, first_delta ObserveDelta, observer StreamObserver) !json2.Any {
-	if !worker.can_poll() || !valid_uuid(request_id) || !worker.allows_model(model_id) {
-		return error('Invalid deferred model poll')
-	}
-	return worker.execute({'requestId': json2.Any(request_id)}, .poll, model_id, publish, first_delta, observer)!
+	return worker.poll_job(request_id, model_id, '', publish, first_delta, observer)!
 }
 
-// Cancellation is separately reviewed. Use the five-second exchange with
-// no preview stream and send only the host's private request ID.
-pub fn (worker Manifest) cancel(request_id string) ! {
-	if !worker.cancel_deferred || !worker.can_poll() || !valid_uuid(request_id) {
-		return error('Invalid deferred model cancellation')
+fn (worker Manifest) control(request_id string, model_id string, stored string) !map[string]json2.Any {
+	if !worker.can_poll() || !valid_uuid(request_id) || (worker.deferred_api != '') != (stored != '') {
+		return error('Invalid deferred model control')
 	}
+	mut packet := {'requestId': json2.Any(request_id)}
+	if stored != '' { packet['handle'] = worker.check_job(stored, model_id)! }
+	return packet
+}
+
+pub fn (worker Manifest) poll_job(request_id string, model_id string, stored string,
+	publish PublishPreview, first_delta ObserveDelta, observer StreamObserver) !json2.Any {
+	if !worker.allows_model(model_id) { return error('Invalid deferred model poll') }
+	packet := worker.control(request_id, model_id, stored) or { return error('Invalid deferred model poll') }
+	return worker.execute(packet, .poll, model_id,
+		publish, first_delta, observer)!
+}
+
+pub fn (worker Manifest) cancel(request_id string) ! {
+	worker.cancel_job(request_id, '', '')!
+}
+
+pub fn (worker Manifest) cancel_job(request_id string, model_id string, stored string) ! {
+	if !worker.cancel_deferred { return error('Invalid deferred model cancellation') }
 	envelope := {
 		'protocol': json2.Any(1)
 		'kind':     worker.kind
 		'name':     worker.name
-		'cancel':   {'requestId': json2.Any(request_id)}
+		'cancel':   worker.control(request_id, model_id, stored) or { return error('Invalid deferred model cancellation') }
 	}
-	raw := exchange(worker.name, worker.digest, encode(envelope))!
+	mut stream := ModelStream{}
+	raw := if stored == '' {
+		exchange(worker.name, worker.digest, encode(envelope))!
+	} else {
+		exchange_private(worker, encode(envelope), false, mut stream)!
+	}
 	worker.cancellation_receipt(raw)!
 }
 
@@ -228,7 +275,11 @@ fn (worker Manifest) execute(input map[string]json2.Any, mode WorkerMode, model_
 	defer {
 		if stream.started && mode != .direct { observer.finish(stream.count, stream.provider_ms) }
 	}
-	raw := exchange_bounded(worker.name, worker.digest, encode(envelope), mode != .direct, mut stream)!
+	raw := if mode == .poll && worker.deferred_api != '' {
+		exchange_private(worker, encode(envelope), true, mut stream)!
+	} else {
+		exchange_bounded(worker.name, worker.digest, encode(envelope), mode != .direct, mut stream)!
+	}
 	if mode == .generate && worker.model_interface() && str_field(field(input, 'context').as_map(), 'toolMode') == 'read' {
 		return worker.read_response(raw, stream, field(input, 'context').as_map())!
 	}
@@ -242,7 +293,10 @@ fn (worker Manifest) finish_response(raw string, stream ModelStream) !json2.Any 
 	output := worker.response(raw) or {
 		// A provider status precedes the body. Once a delta is accepted
 		// only interruption can describe an unfinished response.
-		if stream.count > 0 && err is ModelDeferred { return error(invalid_response) }
+		if err is ModelDeferred {
+			if stream.count > 0 { return error(invalid_response) }
+			if err.private_job != '' { worker.check_job(err.private_job, stream.expected_model)! }
+		}
 		if err is ModelFailure {
 			if stream.count > 0 && !err.interrupted { return error(invalid_response) }
 			if receipt := err.usage {

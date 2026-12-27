@@ -5,7 +5,9 @@ import io
 import json2
 import os
 import rand
+import time
 
+const saved_job = '{"id":"job-17","api":"faux","modelId":"local","data":"[1.125,true,null]","expiresAt":0}'
 const pending = '{"protocol":1,"name":"ext.model-wait","deferred":{}}'
 const cancelled = '{"protocol":1,"name":"ext.model-wait","cancelled":true}'
 const completed = '{"protocol":1,"name":"ext.model-wait","output":{"text":"Ready","model":"local","inputTokens":7,"outputTokens":1}}'
@@ -192,6 +194,15 @@ fn testsuite_begin() {
 	} else if frame == prefix + '"input":' + selected_input('local') + '}\n'
 		|| frame == prefix + '"input":' + selected_input('other') + '}\n' {
 		print(completed)
+	} else if frame == prefix + '"poll":{"requestId":"' + request_id + '","handle":' + saved_job + '}}\n'
+		|| frame == prefix + '"cancel":{"requestId":"' + request_id + '","handle":' + saved_job + '}}\n' {
+		$if linux {
+			info := os.stat('/dev/stdin') or { exit(4) }
+			if info.get_filetype() != .fifo { exit(5) }
+		}
+		if os.getenv('HASHISH_EXTENSIONS_DIR') != '' || os.args.len != 1
+			|| os.real_path(os.getwd()) != os.real_path(os.dir(os.executable())) { exit(6) }
+		print(if frame.contains('"poll":') { completed } else { cancelled })
 	} else if frame == prefix + '"poll":{"requestId":"' + request_id + '"}}\n' {
 		print('\x1e{"protocol":1,"name":"ext.model-wait","model":"local","delta":"Rea"}\n')
 		print(completed)
@@ -282,6 +293,14 @@ fn check_model_selection(base Manifest, answer json2.Any) ! {
 	}
 	direct := Manifest{...worker, max_polls: 0, cancel_deferred: false}
 	selected := parse_json(selected_input('local'))!.as_map()
+	secured := Manifest{...worker, deferred_api: 'faux'}
+	assert secured.poll_job(request_id, 'local', saved_job, ignore_preview, ignore_delta)! == answer
+	secured.cancel_job(request_id, 'local', saved_job)!
+	if os.getenv('HASHISH_JOB_PIPE_BENCH') == '1' { measure_job_poll(secured, answer)! }
+	if _ := secured.poll_model(request_id, 'local', ignore_preview, ignore_delta) { assert false }
+	if _ := secured.poll_job(request_id, 'other', saved_job, ignore_preview, ignore_delta) { assert false }
+	if _ := worker.poll_job(request_id, 'local', saved_job, ignore_preview, ignore_delta) { assert false }
+	if _ := secured.cancel(request_id) { assert false }
 	assert direct.invoke(selected)! == answer
 	assert worker.generate(selected, ignore_preview, ignore_delta)! == answer
 	wrong := parse_json(selected_input('other'))!.as_map()
@@ -346,4 +365,67 @@ fn check_model_selection(base Manifest, answer json2.Any) ! {
 	assert thinking.poll_model(request_id, 'local', ignore_preview, first)! == answer
 	assert seen.len == 2
 	thinking.cancel(request_id)!
+}
+
+fn test_job_frames_require_matching_api_model_and_explicit_enrollment() ! {
+	base := polling_worker()!
+	mut fields := base.input.clone()
+	fields['modelId'] = 'string'
+	worker := Manifest{...base, input: fields, model_ids: ['local', 'other'], deferred_api: 'faux'}
+	stream := ModelStream{expected_model: 'local'}
+	frame := pending.replace('{}', '{"handle":' + saved_job + ',"pollAfterMs":0}')
+	if _ := worker.finish_response(frame, stream) {
+		assert false
+	} else {
+		if err is ModelDeferred {
+			assert err.private_job == saved_job
+			assert err.poll_after_ms == 0
+			assert !err.msg().contains('job-17')
+		} else { assert false, err.msg() }
+	}
+	reject_deferred(base, frame, ModelStream{})
+	reject_deferred(worker, pending, stream)
+	reject_deferred(worker, frame, ModelStream{expected_model: 'other'})
+	reject_deferred(worker, frame, ModelStream{expected_model: 'local', count: 1})
+	for invalid in [
+		saved_job.replace('faux', 'other'),
+		saved_job.replace('local', 'other'),
+		saved_job.replace('job-17', ''),
+		saved_job.replace('"id":', '"i\\u0064":"other","id":'),
+		saved_job.replace('"id":', '"url":"x","id":'),
+		saved_job.replace('"id":', '"extra":'),
+		saved_job.replace('"id":"job-17"', '"id":true'),
+		saved_job.replace('[1.125,true,null]', '{'),
+		saved_job.replace('[1.125,true,null]', '1'.repeat(2049)),
+		saved_job.replace(':0}', ':0.0}'),
+		saved_job.replace(':0}', ':1}'),
+		saved_job.replace(':0}', ':-1}'),
+		saved_job.replace(':0}', ':9007199254740992}'),
+	] {
+		reject_deferred(worker, frame.replace(saved_job, invalid), stream)
+		if _ := worker.check_job(invalid, 'local') { assert false }
+	}
+}
+
+// Time one verified worker launch, private poll and decoded response.
+// Exclude the keystore, network, scheduling and SQLite from this measurement.
+fn measure_job_poll(worker Manifest, answer json2.Any) ! {
+	mut ns := []i64{cap: 100}
+	for i in 0 .. 110 {
+		sw := time.new_stopwatch()
+		got := worker.poll_job(request_id, 'local', saved_job, ignore_preview, ignore_delta)!
+		elapsed := sw.elapsed().nanoseconds()
+		assert got == answer
+		if i >= 10 { ns << elapsed }
+	}
+	mut sorted := ns.clone()
+	sorted.sort()
+	println(json2.encode({
+		'warmup':  json2.Any(10)
+		'samples': ns.len
+		'p50Ns':   sorted[49]
+		'p95Ns':   sorted[94]
+		'p99Ns':   sorted[98]
+		'ns':      ns.map(json2.Any(it))
+	}))
 }

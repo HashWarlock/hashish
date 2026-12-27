@@ -8,6 +8,7 @@ import time
 
 fn (h Harness) generation_hooks(host Host, id string) durable.GenerationHooks {
 	return durable.GenerationHooks{
+		retire: retire_job
 		overflow_review: fn [h, id] (task map[string]json2.Any) bool {
 			worker := h.broker.skills[str_field(task, 'provider')].worker
 			if !worker.allow_auto_compact || worker.max_polls != 0 { return false }
@@ -20,7 +21,15 @@ fn (h Harness) generation_hooks(host Host, id string) durable.GenerationHooks {
 			if !h.current_request(host, id, task)! { return false }
 			if !h.approved_model(host.actor, turn_choice(task)) { return error('Model activation unavailable') }
 			worker := h.broker.skills[provider].worker
-			return same_retry_policy(task, worker.retry) && same_poll_policy(task, worker.max_polls)
+			if !same_retry_policy(task, worker.retry) || !same_poll_policy(task, worker.max_polls) {
+				return false
+			}
+			if 'deferred' in task {
+				restore_job(h.broker.product_id, id, task, worker) or {
+					return error('Deferred job unavailable under the current OS login')
+				}
+			}
+			return true
 		}
 		cancel_enabled: fn [h] (task map[string]json2.Any) bool {
 			skill := h.broker.skills[str_field(task, 'provider')] or { return false }
@@ -52,11 +61,21 @@ fn (h Harness) cancel_deferred(host Host, id string, task map[string]json2.Any, 
 		span.finish('denied') or {}
 		return false
 	}
+	stored := restore_job(h.broker.product_id, id, task, worker) or {
+		span.finish('failure') or {}
+		return false
+	}
+	if stored != '' {
+		h.verify_release(host, id, task) or {
+			span.finish('denied') or {}
+			return false
+		}
+	}
 	if contracts.lease_window(fence, time.now().unix_milli()) != 1 {
 		span.finish('failure') or {}
 		return false
 	}
-	worker.cancel(str_field(task, 'providerRequestId')) or {
+	worker.cancel_job(str_field(task, 'providerRequestId'), str_field(task, 'modelId'), stored) or {
 		span.finish('failure') or {}
 		return false
 	}

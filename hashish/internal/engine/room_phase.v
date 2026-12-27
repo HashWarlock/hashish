@@ -77,7 +77,7 @@ fn (p RoomPhase) interrupted(latest map[string]json2.Any) bool {
 }
 
 fn (p RoomPhase) fail(retryable bool) ! {
-	task := durable.fail(p.root, p.product, p.actor, p.id, p.task_id, p.lease, retryable) or {
+	task := durable.fail(p.root, p.product, p.actor, p.id, p.task_id, p.lease, retryable, retire: retire_job) or {
 		p.record_abort()!
 		return err
 	}

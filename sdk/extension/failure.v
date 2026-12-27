@@ -81,6 +81,12 @@ fn check_model_members(body string, exact_protocol bool) ! {
 					if version.kind != .int || version.literal() != '1' {
 						return error('Invalid model protocol')
 					}
+				} else if exact_protocol && objects.len == 3 && envelope_key in ['poll', 'cancel']
+					&& input_key == 'handle' && key == 'expiresAt' {
+					expiry := scanner.next()!
+					if expiry.kind != .int || !expiry.lit.all(it.is_digit()) {
+						return error('Invalid job expiry')
+					}
 				} else if exact_protocol && objects.len == 3 && envelope_key == 'input'
 					&& input_key == 'context' {
 					if key == 'includeSavedTools' { return error('Unexpected model tool approval') }

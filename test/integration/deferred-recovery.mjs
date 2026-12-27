@@ -1,6 +1,7 @@
 // Run real V adapters in separate signed-in CLI processes. A control point
 // holds each loopback reply until the parent process has been terminated.
 import assert from 'node:assert/strict';
+import {isolatedKeyring} from './keyring.mjs';
 import {execFile, spawn} from 'node:child_process';
 import {createHash, randomUUID} from 'node:crypto';
 import {once} from 'node:events';
@@ -8,7 +9,7 @@ import {basename, join} from 'node:path';
 import {chmodSync, copyFileSync, cpSync, mkdirSync, readFileSync, writeFileSync} from 'node:fs';
 import {createServer} from 'node:http';
 import {setTimeout as delay} from 'node:timers/promises';
-import {promisify} from 'node:util';
+import {promisify, isDeepStrictEqual} from 'node:util';
 
 const exec = promisify(execFile);
 const load = path => JSON.parse(readFileSync(path, 'utf8'));
@@ -26,21 +27,52 @@ export async function startPendingRecovery(t, {cli, home, session, user, peer, r
   mkdirSync(dir, {mode:0o700});
   const first = {...session, HASHSTACK_AGENT:'mapper', HASHISH_EXTENSIONS_DIR:dir};
   const other = {...peer, HASHSTACK_AGENT:'mapper', HASHISH_EXTENSIONS_DIR:dir};
+  // Only count object paths on this fixture's disposable Secret Service.
+  // Never unlock, fetch or print a stored value.
+  const countItems = async () => {
+    const {stdout} = await exec('gdbus',['call','--session','--dest','org.freedesktop.secrets',
+      '--object-path','/org/freedesktop/secrets','--method','org.freedesktop.Secret.Service.SearchItems','{}'],
+      {env:first,timeout:5000});
+    return (stdout.match(/\/org\/freedesktop\/secrets\/collection\//g) || []).length;
+  };
+  const baseline = await countItems();
+  assert(baseline>0);
   const calls = [];
   const jobs = new Map();
   let hold;
   const server = createServer(async (req,res) => {
-    let key = '';
-    for await (const part of req) key += part;
+    req.setEncoding('utf8');
+    let packet = '';
+    for await (const part of req) packet += part;
+    const {requestId:key,handle} = JSON.parse(packet);
     const [,worker,action] = req.url.split('/');
     calls.push({worker,action,key});
     if (!providers.map(name).includes(worker) || !/^[0-9a-f-]{36}$/.test(key)) {
       res.writeHead(400).end(); return;
     }
-    if (action === 'start' && !jobs.has(key)) jobs.set(key,{worker,cancelled:false});
+    if (action === 'start' && !jobs.has(key)) {
+      const provider = providers.find(p=>name(p)===worker);
+      const {api,expiresAt,data} = expected(provider,true);
+      // Neither the job ID nor the exact conversion record can be recomputed
+      // from the request UUID. Only the provider and keychain hold them.
+      const token = {api,modelId,expiresAt,id:'private-job-'+randomUUID(),
+        data:JSON.stringify({...data,nonce:'private-data-'+randomUUID()},null,1)};
+      jobs.set(key,{worker,token,cancelled:false});
+    }
     const job = jobs.get(key);
     if (job?.worker !== worker || !['start','poll','cancel'].includes(action)) {
       res.writeHead(409).end(); return;
+    }
+    if (action === 'start') {
+      if (handle !== undefined) { res.writeHead(409).end(); return; }
+      res.end(JSON.stringify(job.token)); return;
+    }
+    if (!isDeepStrictEqual(handle,job.token)) { res.writeHead(409).end(); return; }
+    if (action === 'poll' && job.rotate) {
+      job.rotate = false;
+      job.token = {...job.token,id:'private-job-'+randomUUID(),
+        data:JSON.stringify({...JSON.parse(job.token.data),nonce:'private-data-'+randomUUID()})};
+      res.end(JSON.stringify(job.token)); return;
     }
     if (action === 'cancel') job.cancelled = true;
     if (hold?.action === action && hold.worker === worker) {
@@ -70,7 +102,7 @@ export async function startPendingRecovery(t, {cli, home, session, user, peer, r
   policy.agents.mapper.push('vroom_generate');
   for (const provider of providers) {
     const worker = name(provider);
-    policy.extensions[worker] = {...template,digest,input:{...template.input,modelId:'string'},modelIds:[modelId,'demo.backup']};
+    policy.extensions[worker] = {...template,digest,deferredApi:expected(provider,true).api,input:{...template.input,modelId:'string'},modelIds:[modelId,'demo.backup']};
     policy.skills[provider] = {description:'Review deferred work.',steps:[worker]};
     policy.tools.push(worker);
     policy.agents.mapper.push(provider);
@@ -80,6 +112,7 @@ export async function startPendingRecovery(t, {cli, home, session, user, peer, r
   const command = async (env,...args) => {
     const {stdout,stderr} = await exec(cli,[...args,'--root',root],{env,timeout:18000});
     assert.doesNotMatch(stdout+stderr,secrets);
+    assert.doesNotMatch(stdout+stderr,/providerTicket|private-job-|private-data-/);
     return JSON.parse(stdout);
   };
   const use = async policy => {
@@ -112,6 +145,7 @@ export async function startPendingRecovery(t, {cli, home, session, user, peer, r
     const done = once(child,'close');
     const response = await Promise.race([latch.promise,done.then(()=>{
       assert.doesNotMatch(diagnostics,secrets);
+      assert.doesNotMatch(diagnostics,/providerTicket|private-job-|private-data-/);
       throw Error('Adapter exited before '+action+' reached the fixture');
     })]);
     assert.equal(calls.at(-1).key,job.key);
@@ -124,6 +158,7 @@ export async function startPendingRecovery(t, {cli, home, session, user, peer, r
         assert.equal(signal,'SIGKILL');
       } else assert.equal(code,1);
       assert.doesNotMatch(diagnostics,secrets);
+      assert.doesNotMatch(diagnostics,/providerTicket|private-job-|private-data-/);
       assert(!diagnostics.includes(job.key));
     };
   };
@@ -131,6 +166,7 @@ export async function startPendingRecovery(t, {cli, home, session, user, peer, r
   // A separate poll is already in flight when the user aborts. The adapter
   // accepts the cancel but the parent dies before it can read the receipt.
   const stopped = await submit('lake');
+  assert.equal(await countItems(),baseline+1);
   const late = await holdReply(stopped,'poll',['run',stopped.id,stopped.taskId]);
   const abort = {id:stopped.id,taskId:stopped.taskId,revision:(await show(stopped.id)).revision,
     requestId:randomUUID(),action:'abort'};
@@ -155,6 +191,7 @@ export async function startPendingRecovery(t, {cli, home, session, user, peer, r
     assert.equal(room.tasks[0].status,'running');
     pending.push({...job,until:room.tasks[0].leaseUntil,revision:room.revision});
   }
+  assert.equal(await countItems(),baseline+3);
   // Other signed-in checks can run while the real 90-second leases expire.
   return async () => {
     await delay(Math.max(0,Math.max(...pending.map(job=>job.until))-Date.now()+10));
@@ -211,6 +248,37 @@ export async function startPendingRecovery(t, {cli, home, session, user, peer, r
       assert(!reports.includes(job.key));
       assert(!readFileSync(join(root,'.hashstack/audit.sqlite'),'latin1').includes(job.key));
     }
+    assert.equal(await countItems(),baseline);
+    // A replacement has a new token and distinct conversion record. Only
+    // the new slot remains live after the waiting checkpoint advances.
+    const rotated = await submit('hill');
+    const queued = await show(rotated.id);
+    const exported = await exec(cli,['vroom','export',rotated.id,String(queued.revision),'--root',root],{env:first});
+    assert.match(exported.stdout,/Check the release/);
+    assert.doesNotMatch(exported.stdout+exported.stderr,/private-job-|private-data-|providerTicket|providerRequestId/);
+    assert(!exported.stdout.includes(rotated.key));
+    // Same user, policy, product and worker, but a different OS keystore.
+    // The missing secret must stop before counting a poll or opening a pipe.
+    const anotherHome = join(home,'other-keystore');
+    mkdirSync(anotherHome,{mode:0o700});
+    const elsewhere = {...first,HOME:anotherHome,...await isolatedKeyring(t,anotherHome)};
+    assert.equal((await command(elsewhere,'login')).user,user);
+    const beforeMissing = calls.length;
+    await assert.rejects(command(elsewhere,'vroom','run',rotated.id,rotated.taskId),e=>e.code===1 && !e.stdout);
+    assert.equal(calls.length,beforeMissing);
+    assert.deepEqual(await show(rotated.id),queued);
+    jobs.get(rotated.key).rotate = true;
+    const waiting = await run('run',rotated.id,rotated.taskId);
+    assert.equal(waiting.tasks[0].deferred.count,1);
+    assert.equal(await countItems(),baseline+1);
+    assert.equal((await run('run',rotated.id,rotated.taskId)).tasks[0].status,'completed');
+    assert.equal(await countItems(),baseline);
+    assert.deepEqual(calls.filter(x=>x.key===rotated.key).map(x=>x.action),['start','poll','poll']);
+    for (const db of ['vroom.sqlite','audit.sqlite']) {
+      const bytes = readFileSync(join(root,'.hashstack',db),'latin1');
+      assert(!bytes.includes('private-job-') && !bytes.includes('private-data-'));
+    }
+    console.log('Private API, provider job IDs, expiry and exact conversion records matched on both adapters');
     console.log('Vroom recovered two interrupted provider polls and one lost cancellation acknowledgement');
   };
 }

@@ -88,3 +88,38 @@ fn test_generation_retry_budget_must_match_approval() {
 	changed['baseDelayMs'] = 1
 	assert !same_retry_policy({'retryPolicy': json2.Any(changed)}, policy)
 }
+
+fn test_private_job_scope_follows_approval_and_request_across_leases() ! {
+	room := rand.uuid_v4()
+	slot := rand.uuid_v4()
+	mut task := {
+		'actor':             json2.Any('mapper@a')
+		'policyDigest':      json2.Any(sha('approved'))
+		'provider':          json2.Any('ext.model-wait')
+		'modelId':           json2.Any('local')
+		'id':                json2.Any(rand.uuid_v4())
+		'providerRequestId': json2.Any(rand.uuid_v4())
+	}
+	scope := job_scope('billing', room, task, slot)!
+	task['lease'] = rand.uuid_v4()
+	assert job_scope('billing', room, task, slot)! == scope
+	assert job_scope('orders', room, task, slot)! != scope
+	assert job_scope('billing', rand.uuid_v4(), task, slot)! != scope
+	assert job_scope('billing', room, task, rand.uuid_v4())! != scope
+	for key, changed in {
+		'actor':             'mapper@b'
+		'policyDigest':      sha('changed')
+		'provider':          'ext.other'
+		'modelId':           'remote'
+		'id':                rand.uuid_v4()
+		'providerRequestId': rand.uuid_v4()
+	} {
+		mut other := task.clone()
+		other[key] = changed
+		assert job_scope('billing', room, other, slot)! != scope
+		other[key] = ''
+		if _ := job_scope('billing', room, other, slot) { assert false, key }
+	}
+	if _ := job_scope('billing', 'invalid', task, slot) { assert false }
+	if _ := job_scope('billing', room, task, 'invalid') { assert false }
+}

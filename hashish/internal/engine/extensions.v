@@ -61,11 +61,11 @@ fn (h Harness) invoke_extension(host Host, operation string, worker Manifest, ar
 }
 
 // The broker still validates the frozen packet on each invocation.
-// Only the host-issued request ID is sent across a poll boundary.
+// Only leased polling can supply a keychain-backed job to the worker.
 fn invoke_model_or_worker(host Host, worker Manifest, input map[string]json2.Any) !json2.Any {
 	if host.model_poll {
 		if !host.model_turn { return error('Generation lease required') }
-		return worker.poll_model(str_field(input, 'requestId'), str_field(input, 'modelId'), host.preview, host.first_delta, host.stream_observer)!
+		return worker.poll_job(str_field(input, 'requestId'), str_field(input, 'modelId'), host.private_job, host.preview, host.first_delta, host.stream_observer)!
 	}
 	return execute_worker(worker, input, host.model_turn, host.preview, host.first_delta, host.stream_observer)!
 }

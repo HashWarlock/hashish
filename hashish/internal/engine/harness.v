@@ -23,6 +23,7 @@ struct Host {
 	model_turn bool
 	// Never derived from CLI or browser input. Set only on a leased poll.
 	model_poll bool
+	private_job string
 	preview extensions.PublishPreview = extensions.ignore_preview
 	first_delta extensions.ObserveDelta = extensions.ignore_delta
 	stream_observer extensions.StreamObserver

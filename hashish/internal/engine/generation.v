@@ -267,6 +267,13 @@ fn (h Harness) generation_attempt(host Host, id string, task_id string, info map
 			return error('Generation context or policy changed')
 		}
 		polling := 'deferred' in task
+		// The keychain may have locked since admission. Leave the lease
+		// recoverable and recheck both approval and time after loading.
+		stored := if polling {
+			restore_job(product, id, task, h.broker.skills[provider].worker) or {
+				return error('Deferred job unavailable under the current OS login')
+			}
+		} else { '' }
 		request_id := if 'maxPolls' in task { str_field(task, 'providerRequestId') }
 			else if 'allowToolCalls' in task { str_field(task, 'toolRequestId') }
 			else if 'resumeRequestId' in task { str_field(task, 'resumeRequestId') }
@@ -320,6 +327,7 @@ fn (h Harness) generation_attempt(host Host, id string, task_id string, info map
 			...host
 			model_turn: true
 			model_poll: polling
+			private_job: stored
 			preview: publish
 			first_delta: first_delta
 			stream_observer: observer
@@ -339,8 +347,7 @@ fn (h Harness) generation_attempt(host Host, id string, task_id string, info map
 			}
 			if err is ModelDeferred {
 				timings.wait_for_poll()
-				delay := err.poll_after_ms
-				saved := durable.defer_generation(h.root, product, actor, id, task_id, lease, delay, hooks) or {
+				saved := h.save_deferred(host, id, task, err, hooks) or {
 					span.finish('failure')!
 					phase.fail(false)!
 					return error('Generation deferral rejected')
@@ -374,7 +381,7 @@ fn (h Harness) generation_attempt(host Host, id string, task_id string, info map
 		}
 		worker := h.broker.skills[provider].worker
 		settled := durable.respond_in_window(h.root, product, actor, id, task_id, lease,
-			reply.as_map(), worker.context_window, max_output_tokens: worker.max_output_tokens) or {
+			reply.as_map(), worker.context_window, max_output_tokens: worker.max_output_tokens, hooks: hooks) or {
 			span.finish('failure')!
 			phase.fail(false)!
 			return error('Generation response rejected')

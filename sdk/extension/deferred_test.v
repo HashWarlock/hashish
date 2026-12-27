@@ -1,6 +1,7 @@
 module extension
 
 import json2
+import sdk.extension.job
 
 const wait_name = 'ext.model-wait'
 const wait_id = 'd7f72a44-a6f0-4c0b-a7e8-ac25c182d0c6'
@@ -311,4 +312,40 @@ fn test_deferred_model_selector_is_opt_in_and_applies_only_to_start() ! {
 			assert false, 'Unexpected model selection'
 		}
 	}
+}
+
+fn test_private_job_controls_preserve_raw_conversion_data_and_do_not_mix_modes() ! {
+	token := job.Handle{
+		id: 'batch-one/row:2'
+		model_id: 'demo.wait'
+		api: 'faux'
+		data: '{"raw":1.5000,"large":9007199254740997,"v":[true,null]}'
+		expires_at: 4102444800000
+	}
+	launch := fn [token] (_ WaitInput) !WaitOutput { return model_deferred_job(token, 0) }
+	resume := fn [token] (id string, received job.Handle) !WaitOutput {
+		assert id == wait_id
+		assert received == token
+		return wait_resume(id)!
+	}
+	cancel := fn [token] (id string, received job.Handle) ! {
+		assert id == wait_id
+		assert received == token
+	}
+	raw := respond_deferred_job[WaitInput, WaitOutput](wait_start, wait_name, launch, resume, cancel)!
+	expected := json2.encode(token.fields()!)
+	assert raw.contains('"handle":' + expected)
+	poll := wait_poll.replace('}}', ',"handle":' + expected + '}}')
+	ok := respond_deferred_job[WaitInput, WaitOutput](poll, wait_name, launch, resume, cancel)!
+	assert ok.contains('"text":"Done."')
+	stop := poll.replace('"poll":', '"cancel":')
+	assert respond_deferred_job[WaitInput, WaitOutput](stop, wait_name, launch, resume, cancel)!.contains('"cancelled":true')
+	for bad in [wait_poll, wait_cancel, poll.replace('"handle":', '"handle":{},"handle":'),
+		poll.replace('4102444800000', '4102444800000.0'), poll.replace('4102444800000', '4e12'),
+		stop.replace('"requestId":', '"control":'), poll.replace('"id":', '"wrong":')] {
+		if _ := respond_deferred_job[WaitInput, WaitOutput](bad, wait_name, launch, resume, cancel) { assert false }
+	}
+	if _ := respond_deferred_job[WaitInput, WaitOutput](wait_start, wait_name, wait_begin, resume, cancel) { assert false }
+	if _ := respond_deferred[WaitInput, WaitOutput](wait_start, wait_name, launch, wait_resume) { assert false }
+	if _ := respond_deferred[WaitInput, WaitOutput](poll, wait_name, wait_begin, wait_resume) { assert false }
 }

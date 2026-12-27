@@ -12,9 +12,19 @@ import time
 // handle, URL, token or response body belongs in a Vroom checkpoint.
 pub fn defer_generation(root string, product string, actor string, id string, task_id string,
 	lease string, delay_ms int, hooks GenerationHooks) !json2.Any {
-	return checkpoint(root, product, actor, id, task_id, .deferred, lease, {
-		'delayMs': json2.Any(delay_ms)
-	}, false, 0, hooks)!
+	return defer_with_ticket(root, product, actor, id, task_id, lease, delay_ms, '', hooks)!
+}
+
+// The credential stays in the OS keystore. Only this attempt's private,
+// host-generated slot may be committed under the live lease.
+pub fn defer_with_ticket(root string, product string, actor string, id string, task_id string,
+	lease string, delay_ms int, ticket string, hooks GenerationHooks) !json2.Any {
+	mut result := {'delayMs': json2.Any(delay_ms)}
+	if ticket != '' {
+		validate_id(ticket)!
+		result['providerTicket'] = ticket
+	}
+	return checkpoint(root, product, actor, id, task_id, .deferred, lease, result, false, 0, hooks)!
 }
 
 fn poll_limit(value json2.Any) !int {
@@ -31,6 +41,12 @@ fn poll_time(value json2.Any) !i64 {
 
 fn poll_at(task map[string]json2.Any, attempt int) !i64 {
 	has_job := 'providerRequestId' in task
+	if 'providerTicket' in task {
+		if !has_job || 'deferred' !in task || 'modelId' !in task {
+			return error('Inconsistent deferred ticket')
+		}
+		validate_id(str_field(task, 'providerTicket'))!
+	}
 	if 'maxPolls' !in task {
 		if has_job || 'deferred' in task { return error('Unapproved poll checkpoint') }
 		return 0
@@ -129,6 +145,7 @@ pub struct GenerationHooks {
 pub:
 	overflow_review fn (map[string]json2.Any) bool = fn (_ map[string]json2.Any) bool { return false }
 	authorize fn (map[string]json2.Any) !bool = fn (_ map[string]json2.Any) !bool { return true }
+	retire fn (string, string, map[string]json2.Any) = fn (_ string, _ string, _ map[string]json2.Any) {}
 	cancel_enabled fn (map[string]json2.Any) bool = fn (_ map[string]json2.Any) bool { return false }
 	cancel fn (map[string]json2.Any, i64) bool = fn (_ map[string]json2.Any, _ i64) bool { return false }
 }

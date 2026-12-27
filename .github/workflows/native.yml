@@ -69,7 +69,7 @@ jobs:
       - &linux_tools
         name: Install Linux SQLite, Secret Service and Z3
         if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y libsqlite3-dev libsecret-1-0 gnome-keyring dbus-daemon z3
+        run: sudo apt-get update && sudo apt-get install -y libsqlite3-dev libsecret-1-0 libglib2.0-bin gnome-keyring dbus-daemon z3
       - &windows_tools
         name: Install Windows UCRT compiler and SQLite
         if: runner.os == 'Windows'
@@ -179,6 +179,21 @@ jobs:
 
       - name: Exercise deferred model starts, polls and malformed frames
         run: node test/integration/deferred-worker.mjs
+
+      - name: Measure private model job pipes
+        shell: bash
+        run: |
+          HASHISH_JOB_PIPE_BENCH=1 .tools/v/v -cc ${{ matrix.cc }} hashish/internal/extensions/deferred_test.v > "$RUNNER_TEMP/job-pipe.json"
+          node - "$RUNNER_TEMP/job-pipe.json" <<'NODE'
+          const assert = require('node:assert/strict');
+          const run = JSON.parse(require('node:fs').readFileSync(process.argv[2], 'utf8'));
+          const {warmup,samples,ns,p50Ns,p95Ns,p99Ns}=run;
+          assert.deepEqual([warmup,samples,ns.length],[10,100,100]);
+          assert.ok(ns.every(n=>Number.isSafeInteger(n) && n>0));
+          const sorted=ns.toSorted((a,b)=>a-b);
+          assert.deepEqual([p50Ns,p95Ns,p99Ns],[sorted[49],sorted[94],sorted[98]]);
+          console.log('Vroom private job pipe '+JSON.stringify(run));
+          NODE
 
       - name: Test the streaming worker with stop reasons
         if: matrix.os == 'ubuntu-24.04'

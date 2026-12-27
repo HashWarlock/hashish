@@ -1037,7 +1037,22 @@
       "attempt": 2,
       "fetches": 0,
       "status": "failed",
-      "reason": "no_model"
+      "reason": "no_model",
+      "api": "faux",
+      "expiresAt": 4102444800000,
+      "data": {
+        "layout": "array",
+        "row": 7,
+        "columns": [
+          "text",
+          "units"
+        ],
+        "flags": [
+          false,
+          null
+        ],
+        "marker": "line\n\"quoted\" / 試"
+      }
     },
     {
       "provider": "lake",
@@ -1046,7 +1061,22 @@
       "attempt": 2,
       "fetches": 1,
       "status": "completed",
-      "reason": ""
+      "reason": "",
+      "api": "faux",
+      "expiresAt": 4102444800000,
+      "data": {
+        "layout": "array",
+        "row": 7,
+        "columns": [
+          "text",
+          "units"
+        ],
+        "flags": [
+          false,
+          null
+        ],
+        "marker": "line\n\"quoted\" / 試"
+      }
     },
     {
       "provider": "hill",
@@ -1055,7 +1085,22 @@
       "attempt": 2,
       "fetches": 0,
       "status": "failed",
-      "reason": "no_model"
+      "reason": "no_model",
+      "api": "faux",
+      "expiresAt": 4102444800000,
+      "data": {
+        "layout": "object",
+        "row": 7,
+        "columns": [
+          "text",
+          "units"
+        ],
+        "flags": [
+          false,
+          null
+        ],
+        "marker": "line\n\"quoted\" / 試"
+      }
     },
     {
       "provider": "hill",
@@ -1064,7 +1109,22 @@
       "attempt": 2,
       "fetches": 1,
       "status": "completed",
-      "reason": ""
+      "reason": "",
+      "api": "faux",
+      "expiresAt": 4102444800000,
+      "data": {
+        "layout": "object",
+        "row": 7,
+        "columns": [
+          "text",
+          "units"
+        ],
+        "flags": [
+          false,
+          null
+        ],
+        "marker": "line\n\"quoted\" / 試"
+      }
     }
   ]
 }

@@ -3,10 +3,12 @@ module extension
 import encoding.utf8
 import json2
 import os
+import sdk.extension.job
 
 struct Deferred {
 	Error
 	after ?int
+	handle ?job.Handle
 }
 
 fn (_ Deferred) msg() string {
@@ -25,11 +27,22 @@ pub fn model_deferred(poll_after_ms ?int) IError {
 struct DeferredReply {
 	protocol int = 1
 	name     string
-	deferred map[string]int
+	deferred map[string]json2.Any
 }
 
-fn deferred_frame(name string, pending Deferred) string {
-	mut fields := map[string]int{}
+// model_deferred_job requests a private checkpoint. Each new wait may
+// replace the previous handle. It must describe the same API and model.
+pub fn model_deferred_job(handle job.Handle, poll_after_ms ?int) IError {
+	handle.fields() or { return error('Invalid deferred job') }
+	if delay := poll_after_ms {
+		if delay < 0 || delay > 600000 { return error('Invalid model poll delay') }
+	}
+	return Deferred{after: poll_after_ms, handle: handle}
+}
+
+fn deferred_frame(name string, pending Deferred) !string {
+	mut fields := map[string]json2.Any{}
+	if handle := pending.handle { fields['handle'] = handle.fields()! }
 	if delay := pending.after { fields['pollAfterMs'] = delay }
 	return json2.encode(DeferredReply{name: name, deferred: fields})
 }
@@ -66,11 +79,7 @@ fn model_label(id string) bool {
 		&& id.bytes().all(it.is_alnum() || it in [`_`, `-`, `.`, `/`, `:`, `@`])
 }
 
-fn dispatch_deferred[I, O](frame map[string]json2.Any, start fn (I) !O, poll fn (string) !O) !O {
-	if 'poll' in frame {
-		id := control_request_id(frame['poll']!)!
-		return poll(id)!
-	}
+fn deferred_start[I, O](frame map[string]json2.Any, start fn (I) !O) !O {
 	packet := frame['input']!
 	if packet !is map[string]json2.Any { return error('Invalid model input') }
 	args := packet.as_map()
@@ -155,6 +164,21 @@ pub fn respond_deferred_with_cancel[I, O](body string, name string, start fn (I)
 	$if I !is $struct || O !is $struct {
 		$compile_error('Extension inputs and outputs must be structs')
 	}
+	frame := deferred_request(body, name)!
+	if 'cancel' in frame {
+		id := control_request_id(frame['cancel']!)!
+		cancel(id)!
+		return json2.encode(CancelledReply{name: name})
+	}
+	output := if 'poll' in frame {
+		poll(control_request_id(frame['poll']!)!) or { return deferred_error(name, err, false)! }
+	} else {
+		deferred_start[I, O](frame, start) or { return deferred_error(name, err, false)! }
+	}
+	return deferred_output[O](name, output)!
+}
+
+fn deferred_request(body string, name string) !map[string]json2.Any {
 	if !model_name(name) || body.len > max_bytes || body.contains_any('\r\n') || !utf8.validate_str(body) {
 		return error('Invalid deferred model request')
 	}
@@ -164,17 +188,19 @@ pub fn respond_deferred_with_cancel[I, O](body string, name string, start fn (I)
 		return error('Unexpected deferred model request')
 	}
 	check_model_members(body, true)!
-	if 'cancel' in frame {
-		id := control_request_id(frame['cancel']!)!
-		cancel(id)!
-		return json2.encode(CancelledReply{name: name})
+	if 'input' !in frame && 'poll' !in frame && 'cancel' !in frame {
+		return error('Unknown model request')
 	}
-	output := dispatch_deferred[I, O](frame, start, poll) or {
-		if err is Deferred { return deferred_frame(name, err) }
-		if err is ModelFailure { return failure_frame(name, err)! }
-		return err
+	return frame
+}
+
+fn deferred_error(name string, err IError, handles bool) !string {
+	if err is Deferred {
+		if (err.handle != none) != handles { return error('Wrong deferred worker mode') }
+		return deferred_frame(name, err)!
 	}
-	return deferred_output[O](name, output)!
+	if err is ModelFailure { return failure_frame(name, err)! }
+	return err
 }
 
 // serve_deferred reads one start or poll frame followed by EOF and writes
@@ -188,4 +214,37 @@ pub fn serve_deferred_with_cancel[I, O](name string, start fn (I) !O, poll fn (s
 	cancel fn (string) !) ! {
 	body := read_request(os.stdin())!
 	write_reply(respond_deferred_with_cancel[I, O](body, name, start, poll, cancel)!)!
+}
+
+// respond_deferred_job is the opt-in private-handle interface. Legacy
+// callers cannot supply a handle or silently downgrade this worker.
+pub fn respond_deferred_job[I, O](body string, name string, start fn (I) !O,
+	poll fn (string, job.Handle) !O, cancel fn (string, job.Handle) !) !string {
+	$if I !is $struct || O !is $struct {
+		$compile_error('Extension inputs and outputs must be structs')
+	}
+	frame := deferred_request(body, name)!
+	if 'input' in frame {
+		output := deferred_start[I, O](frame, start) or { return deferred_error(name, err, true)! }
+		return deferred_output[O](name, output)!
+	}
+	key := if 'cancel' in frame { 'cancel' } else { 'poll' }
+	packet := frame[key]!
+	if body.len >= 4096 || packet !is map[string]json2.Any || packet.as_map().len != 2 {
+		return error('Invalid job control')
+	}
+	id := model_request_id(packet.as_map()['requestId']!)!
+	handle := job.read(packet.as_map()['handle']!)!
+	if key == 'cancel' {
+		cancel(id, handle)!
+		return json2.encode(CancelledReply{name: name})
+	}
+	output := poll(id, handle) or { return deferred_error(name, err, true)! }
+	return deferred_output[O](name, output)!
+}
+
+pub fn serve_deferred_job[I, O](name string, start fn (I) !O,
+	poll fn (string, job.Handle) !O, cancel fn (string, job.Handle) !) ! {
+	body := read_request(os.stdin())!
+	write_reply(respond_deferred_job[I, O](body, name, start, poll, cancel)!)!
 }

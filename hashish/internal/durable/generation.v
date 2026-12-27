@@ -70,6 +70,7 @@ pub fn respond(root string, product string, actor string, id string, task_id str
 pub struct CompletionLimits {
 pub:
 	max_output_tokens int
+	hooks GenerationHooks
 }
 
 // The caller has rechecked the reviewed policy and the original context.
@@ -78,7 +79,7 @@ pub:
 pub fn respond_in_window(root string, product string, actor string, id string, task_id string,
 	lease string, result map[string]json2.Any, window int, limits CompletionLimits) !json2.Any {
 	accepted := completion_result(result, window, limits)!
-	return checkpoint(root, product, actor, id, task_id, .respond, lease, accepted, false, 0)!
+	return checkpoint(root, product, actor, id, task_id, .respond, lease, accepted, false, 0, limits.hooks)!
 }
 
 fn completion_result(result map[string]json2.Any, window int, limits CompletionLimits) !map[string]json2.Any {

@@ -165,6 +165,23 @@ fn exchange_bounded(name string, digest string, request string, inference bool, 
 	mut child := nativeprocess.launch(path, input) or { return error(worker_error) }
 	defer { child.close() }
 	stream.started = true
+	return drain_worker(mut child, timer, inference, mut stream)!
+}
+
+fn exchange_private(worker Manifest, request string, inference bool, mut stream ModelStream) !string {
+	if !contracts.handle_frame(worker.deferred_api != '' && worker.can_poll(), request.len)
+		|| request.contains_any('\r\n\x00') || !utf8.validate_str(request) {
+		return error(worker_error)
+	}
+	path := worker_path(worker.name, worker.digest)!
+	timer := time.new_stopwatch()
+	mut child := nativeprocess.launch_private(path, request + '\n') or { return error(worker_error) }
+	defer { child.close() }
+	stream.started = true
+	return drain_worker(mut child, timer, inference, mut stream)!
+}
+
+fn drain_worker[T](mut child T, timer time.StopWatch, inference bool, mut stream ModelStream) !string {
 	mut output := strings.new_builder(1024)
 	mut diagnostics := 0
 	mut received := 0

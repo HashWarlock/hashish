@@ -57,6 +57,17 @@ mut:
 const failed = 'Worker launch failed'
 
 pub fn launch(path string, input string) !Worker {
+	return launch_input(path, input, '')!
+}
+
+// Preload at most 4 KiB into a fresh 64 KiB pipe. Only the read end can
+// enter the job, and the writer is closed before CreateProcessW.
+pub fn launch_private(path string, frame string) !Worker {
+	if frame.len < 1 || frame.len > 4096 { return error(failed) }
+	return launch_input(path, '', frame)!
+}
+
+fn launch_input(path string, input string, frame string) !Worker {
 	exe := path.to_wide()
 	cmd := ('"' + path + '"').to_wide()
 	folder := os.dir(path).to_wide()
@@ -83,7 +94,16 @@ pub fn launch(path string, input string) !Worker {
 	mut sa := C.SECURITY_ATTRIBUTES{}
 	sa.nLength = sizeof(C.SECURITY_ATTRIBUTES)
 	sa.bInheritHandle = 1
-	handles[0] = C.CreateFileW(stdin, C.GENERIC_READ, C.FILE_SHARE_READ, &sa, C.OPEN_EXISTING, C.FILE_ATTRIBUTE_NORMAL, 0)
+	if frame != '' {
+		mut writer := voidptr(0)
+		if !C.CreatePipe(&handles[0], &writer, &sa, 65536) { return error(failed) }
+		mut count := u32(0)
+		ok := C.WriteFile(writer, frame.str, u32(frame.len), voidptr(&count), unsafe { nil })
+		C.CloseHandle(writer)
+		if !ok || count != u32(frame.len) { return error(failed) }
+	} else {
+		handles[0] = C.CreateFileW(stdin, C.GENERIC_READ, C.FILE_SHARE_READ, &sa, C.OPEN_EXISTING, C.FILE_ATTRIBUTE_NORMAL, 0)
+	}
 	if handles[0] == C.INVALID_HANDLE_VALUE || !C.CreatePipe(&w.output, &handles[1], &sa, 65536)
 		|| !C.CreatePipe(&w.diagnostics, &handles[2], &sa, 65536)
 		|| !C.SetHandleInformation(w.output, C.HANDLE_FLAG_INHERIT, 0)

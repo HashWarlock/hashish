@@ -62,6 +62,7 @@ mut:
 	diagnostics int = -1
 	code        int = -1
 	killed      bool
+	in_room     bool
 }
 
 struct RoomPipe {
@@ -157,7 +158,21 @@ pub fn launch_room(args []string, env map[string]string) !&RoomProcess {
 
 // Only re-execute this binary. No shell, PATH search or implicit environment.
 fn spawn_room(args []string, env map[string]string, embedded bool) !&RoomProcess {
-	exe := os.executable()
+	return spawn_piped(os.executable(), args, env, embedded, '')!
+}
+
+type SpawnChdir = fn (&C.posix_spawn_file_actions_t, &char) i32
+
+// Fill the anonymous pipe before spawn, with the reader still open. A
+// nonblocking short write cannot expose a prefix or hang the launcher.
+// There is never a temporary file, inherited secret or command argument.
+pub fn launch_private(path string, frame string) !&RoomProcess {
+	if frame.len < 1 || frame.len > 4096 { return error(room_launch_failed) }
+	return spawn_piped(path, [], {'LC_ALL': 'C'}, true, frame)!
+}
+
+fn spawn_piped(exe string, args []string, env map[string]string, embedded bool,
+	frame string) !&RoomProcess {
 	if !os.is_abs_path(exe) { return error(room_launch_failed) }
 	mut argv := []&char{cap: args.len + 2}
 	argv << &char(exe.str)
@@ -193,10 +208,24 @@ fn spawn_room(args []string, env map[string]string, embedded bool) !&RoomProcess
 			return error(room_launch_failed)
 		}
 	}
+	owner := room_owner.get() or { 0 }
+	in_room := frame != '' && owner == os.getpid() && room_group_leader()
+	if frame != '' {
+		symbol := C.dlsym(voidptr(C.RTLD_DEFAULT), c'posix_spawn_file_actions_addchdir_np')
+		if isnil(symbol) { return error(room_launch_failed) }
+		chdir := SpawnChdir(symbol)
+		dir := os.dir(exe)
+		if chdir(&actions, &char(dir.str)) != 0
+			|| C.write(i32(input.write_fd), frame.str, uint(frame.len)) != frame.len {
+			return error(room_launch_failed)
+		}
+		os.fd_close(input.write_fd)
+		input.write_fd = -1
+	}
 	mut attr := C.posix_spawnattr_t{}
 	if C.posix_spawnattr_init(&attr) != 0 { return error(room_launch_failed) }
 	defer { C.posix_spawnattr_destroy(&attr) }
-	mut flags := i16(C.POSIX_SPAWN_SETPGROUP)
+	mut flags := if in_room { i16(0) } else { i16(C.POSIX_SPAWN_SETPGROUP) }
 	$if macos {
 		flags |= i16(C.POSIX_SPAWN_CLOEXEC_DEFAULT)
 	} $else $if linux {
@@ -211,7 +240,7 @@ fn spawn_room(args []string, env map[string]string, embedded bool) !&RoomProcess
 	if C.hashish_room_spawn(&pid, &char(exe.str), &actions, &attr, argv.data, envp.data) != 0 {
 		return error(room_launch_failed)
 	}
-	child := &RoomProcess{ pid: pid, input: input.write_fd, output: output.read_fd, diagnostics: diagnostics.read_fd }
+	child := &RoomProcess{ pid: pid, in_room: in_room, input: input.write_fd, output: output.read_fd, diagnostics: diagnostics.read_fd }
 	input.write_fd = -1
 	output.read_fd = -1
 	diagnostics.read_fd = -1
@@ -227,7 +256,11 @@ pub fn (mut p RoomProcess) shutdown() {
 
 pub fn (mut p RoomProcess) kill() {
 	if p.pid > 1 && !p.killed {
-		C.kill(-p.pid, C.SIGKILL)
+		if p.in_room {
+			C.kill(p.pid, C.SIGKILL)
+		} else {
+			C.kill(-p.pid, C.SIGKILL)
+		}
 		p.killed = true
 		p.shutdown()
 	}
@@ -294,6 +327,10 @@ pub fn (mut p RoomProcess) finish() int {
 }
 
 pub fn (mut p RoomProcess) close() {
+	if p.in_room && p.pid > 1 {
+		mut flag := interrupted
+		flag.set(true)
+	}
 	p.kill()
 	p.reap()
 	p.shutdown()

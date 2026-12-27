@@ -36,7 +36,7 @@ fn follow_up_inbox(task map[string]json2.Any) !Inbox {
 		|| !text_ok(prompt, 4096, true) || str_field(task, 'status') != 'pending'
 		|| str_field(task, 'kind') != 'generation' || number(field(task, 'attempt'))! != 0
 		|| number(field(task, 'leaseUntil'))! != 0 || 'lease' in task || 'retry' in task
-		|| 'deferred' in task || 'providerRequestId' in task
+		|| 'deferred' in task || 'providerRequestId' in task || 'providerTicket' in task
 		|| str_field(task, 'waitingFor') != str_field(task, 'afterTaskId') {
 		return error('Invalid queued Vroom follow-up')
 	}

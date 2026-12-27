@@ -32,6 +32,7 @@ Set these fields on `extensions.ext.model-wait` in the reviewed policy. Generati
 |---|---|
 | `maxPolls` | Opts into polling. Choose an integer from 1 through 256. The example allows four poll claims across all attempts. The initial start consumes no poll. |
 | `retry` | Required with `maxPolls`, even when `enabled` is false. The [retry policy](../extensions.md#model-failures) allows 0–8 retries. The example allows two, with delays of 2 and 4 seconds. |
+| `deferredApi` | Optional API name for [private provider jobs](#private-provider-jobs). Requires `maxPolls` and explicit `modelIds`. Use 1–48 lowercase letters, digits, underscores or hyphens, starting with a letter. |
 | `cancelDeferred` | Optional boolean requiring `maxPolls`. The example enables cancellation with `true`. Omitting the field or using `false` keeps cancellation local. |
 
 ## Run a turn
@@ -76,7 +77,17 @@ The client's `requestId` becomes the room task ID. At first claim the host creat
 
 Keep the provider UUID private. It identifies work and grants no authority. The host omits it from ordinary room reads and task graphs and removes it from current task state on settlement. Trusted database history and backups can retain earlier versions. Protect those stores and keep provider credentials in the system keystore.
 
-Pi’s [DeferredHandle](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/packages/ai/src/types.ts#L571) can carry provider tokens and conversion data. Vroom excludes those fields from the protocol and transcript exports. A real adapter must maintain its own durable job mapping.
+Pi’s [DeferredHandle](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/packages/ai/src/types.ts#L571) can carry provider tokens and conversion data. By default the adapter maintains the mapping from host UUID to provider job. To keep that mapping in the host OS keystore, enable the following option.
+
+## Private provider jobs
+
+Set `deferredApi` on a reviewed model worker with a named model. Build the worker with [serve_deferred_job](../../sdk/extension/README.md#private-job-handles). Review the updated digest and policy. Run every poll or cancellation under the submitting OS account with its original unlocked keystore. On Linux this requires Secret Service and a libc supporting spawn-time directory and descriptor isolation.
+
+The worker returns a job token, API, model ID, expiry and the exact conversion data needed to interpret the response. Each wait gets a fresh slot in Secret Service, Keychain or Windows Credential Manager. Only the slot ID and scheduling information enter the private task checkpoint. The host binds the slot to the product, room, actor, policy digest, provider, model, task and host request ID. Room reads, task graphs and transcript exports omit the slot and its contents.
+
+The host checks the original authorization and the keystore before claiming a poll. A missing item, a different OS login or an expired token blocks release. The poll count stays unchanged when admission fails. After a claim the host repeats the check before dispatch. A private poll or cancel uses an anonymous pipe with a 4,096-byte limit including the newline. Provider secrets never enter worker arguments, the environment or a staged input file. Never use a job token as a substitute for authentication.
+
+A replacement retires the old slot only after a successful commit. A cancelled task keeps its handle until a current delivery receives a valid acknowledgement. A late reply or stale acknowledgement cannot erase it. Local-only aborts and settled tasks without outstanding cleanup release their slots. The keystore and SQLite have separate transactions. A crash between writes or a locked vault during cleanup can leave an unused item with an account name starting with `deferred-v1-` followed by a digest. Keep the original store available for recovery. The host has no plaintext fallback. Expired jobs and lost keystores require checking provider status directly before starting another job.
 
 The host rechecks the submitting identity, current grants, approved provider, policy and context before polling and before publishing. A changed policy or evidence digest can prevent the job from continuing. The worker receives no new conversation content on a poll.
 
@@ -112,7 +123,8 @@ Use the [V SDK](../../sdk/extension/README.md#deferring-a-model-answer) from the
 |---|---|
 | `serve` | Ordinary input only |
 | `serve_deferred` | Start and poll |
-| `serve_deferred_with_cancel` | Start, poll and cancel |
+| `serve_deferred_with_cancel` | Start, poll and cancel by UUID |
+| `serve_deferred_job` | Start, poll and cancel with a private handle |
 
 Each invocation reads one newline-terminated JSON object followed by EOF. Each body is bounded to 65,536 bytes. Start `input` contains `requestId`, `prompt` and `context`. The host sends a separate frame to poll an existing request.
 
@@ -120,7 +132,7 @@ Each invocation reads one newline-terminated JSON object followed by EOF. Each b
 {"protocol":1,"kind":"tool","name":"ext.model-wait","poll":{"requestId":"d7f72a44-a6f0-4c0b-a7e8-ac25c182d0c6"}}
 ```
 
-A cancellation uses `cancel` in place of `poll`. Both accept only the host-issued UUID. Duplicate keys, mixed request types and extra control data fail validation.
+A cancellation uses `cancel` in place of `poll`. The default controls accept only the host-issued UUID. A worker with `deferredApi` also requires a matching `handle` in both controls. Duplicate keys, mixed request types and extra control data fail validation.
 
 Start or poll can return a [model answer](completions.md), a [typed failure](../extensions.md#model-failures) or a pending result. Return `extension.model_deferred(2000)` to emit this frame.
 
@@ -146,6 +158,8 @@ bash scripts/verify.sh --sequences
 node test/integration/deferred-worker.mjs
 ```
 
-The [signed-in Linux test](../../test/integration/deferred-recovery.mjs) interrupts two provider polls and a cancellation in separate processes. It waits for real lease expiry, tests a different identity and a withdrawn model, then checks the recovered answers, cancellation and usage. The [sequence proofs](../../test/verification/cancel_steps.v) cover the V decisions. The storage and provider exchanges run in tests.
+To benchmark private control messages, run `HASHISH_JOB_PIPE_BENCH=1 .tools/v/v -cc gcc hashish/internal/extensions/deferred_test.v` with the compiler for your platform. After 10 warmups, 100 samples include executable digest checks, a fresh worker, the pipe and response validation. Keystore, storage and remote provider time are excluded.
+
+The [signed-in Linux test](../../test/integration/deferred-recovery.mjs) interrupts two provider polls and a cancellation in separate processes. It waits for real lease expiry, tests a different identity and a withdrawn model, then checks the recovered answers, cancellation and usage. Both workers compare job IDs and conversion data with their original values. The test rotates a token, attempts to poll from another keystore and verifies cleanup, transcript privacy and database contents. The [sequence proofs](../../test/verification/cancel_steps.v) cover the V decisions. The storage and provider exchanges run in tests.
 
 The [process check](../../test/integration/deferred-worker.mjs) measures 32 start/poll pairs, verifies three cancellation acknowledgements and rejects 90 malformed inputs. Its p50, p95 and p99 include process startup and pipe I/O. The requested delay, host authorization and any remote service latency are outside the timing window.

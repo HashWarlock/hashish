@@ -25,6 +25,7 @@
         "required": ["protocol", "kind", "digest", "input", "output"],
         "dependencies": {
           "cancelDeferred": ["maxPolls"],
+          "deferredApi": ["maxPolls", "modelIds"],
           "thinkingLevels": ["modelIds"],
           "compaction": ["contextWindow"],
           "allowAutoCompact": ["compaction"],
@@ -73,6 +74,7 @@
           "allowToolSearch": { "type": "boolean", "const": true },
           "maxPolls": { "type": "integer", "minimum": 1, "maximum": 256 },
           "cancelDeferred": { "type": "boolean" },
+          "deferredApi": { "type": "string", "pattern": "^[a-z][a-z0-9_-]*$", "maxLength": 48 },
           "retry": {
             "type": "object", "additionalProperties": false,
             "required": ["enabled", "maxRetries", "baseDelayMs", "maxAgentDelayMs"],

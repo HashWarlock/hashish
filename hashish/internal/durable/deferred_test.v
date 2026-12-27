@@ -387,3 +387,72 @@ fn test_reconcile_after_missing_ack_uses_only_the_committed_poll() ! {
 		assert field(usage(root, 'shop', user)!.as_map(), 'responses').int() == 0
 	}
 }
+
+fn test_private_ticket_cannot_be_downgraded_replayed_or_retired_before_commit() ! {
+	root := os.join_path(os.temp_dir(), 'deferred-vault-' + rand.uuid_v4())
+	defer { os.rmdir_all(root) or {} }
+	actor := 'mapper@' + sha('reader')
+	id := rand.uuid_v4()
+	job := rand.uuid_v4()
+	apply(root, 'shop', actor, {
+		'id': json2.Any(id)
+		'requestId': rand.uuid_v4()
+		'revision': 0
+		'action': 'create'
+		'title': 'Ticket test'
+	})!
+	generate(root, 'shop', actor, {
+		'action': json2.Any('generate')
+		'id': id
+		'requestId': job
+		'revision': 1
+		'provider': 'wait'
+		'modelId': 'demo.wait'
+		'prompt': 'Review the route.'
+		'contextDigest': sha('context')
+		'policyDigest': sha('policy')
+		'retryPolicy': deferred_policy()!
+		'maxPolls': 4
+	})!
+	first := claim(root, 'shop', actor, id, job)!.as_map()
+	lease := str_field(first, 'lease')
+	old := rand.uuid_v4()
+	next := rand.uuid_v4()
+	retired := chan string{cap: 4}
+	hooks := GenerationHooks{
+		retire: fn [retired] (_ string, _ string, previous map[string]json2.Any) {
+			retired <- str_field(previous, 'providerTicket')
+		}
+	}
+	if _ := defer_with_ticket(root, 'shop', actor, id, job, lease, 0, 'provider-x', hooks) { assert false }
+	defer_with_ticket(root, 'shop', actor, id, job, lease, 0, old, hooks)!
+	for view in [task_info(root, 'shop', id, job)!, read(root, 'shop', id)!, room_task_graph(root, 'shop', id)!] {
+		assert !encode(view).contains(old) && !encode(view).contains('providerTicket')
+	}
+	denied := GenerationHooks{authorize: fn (_ map[string]json2.Any) !bool { return false }}
+	if _ := claim(root, 'shop', actor, id, job, denied) { assert false }
+	second := claim(root, 'shop', actor, id, job, hooks)!.as_map()
+	assert field(field(second, 'deferred').as_map(), 'count').int() == 1
+	assert str_field(second, 'providerTicket') == old
+	active := str_field(second, 'lease')
+	if _ := defer_generation(root, 'shop', actor, id, job, active, 0, hooks) { assert false }
+	if _ := defer_with_ticket(root, 'shop', actor, id, job, lease, 0, next, hooks) { assert false }
+	assert retired.len == 0
+	defer_with_ticket(root, 'shop', actor, id, job, active, 0, next, hooks)!
+	assert retired.len == 1
+	first_retired := <-retired
+	assert first_retired == old
+	room := read(root, 'shop', id)!.as_map()
+	args := {
+		'id': json2.Any(id)
+		'requestId': rand.uuid_v4()
+		'revision': field(room, 'revision')
+		'action': 'abort'
+		'taskId': job
+	}
+	abort(root, 'shop', actor, args, hooks)!
+	abort(root, 'shop', actor, args, hooks)!
+	assert retired.len == 1
+	second_retired := <-retired
+	assert second_retired == next
+}
