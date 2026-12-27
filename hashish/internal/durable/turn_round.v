@@ -15,14 +15,17 @@ fn (mut d TurnDraft) append_message(kind string, message json2.Any) i64 {
 		d.state.head = id
 		entry['head'] = id
 		d.state.messages = []
+		d.state.entries = []
 	}
 	d.emit('entry',entry)
+	d.state.entries << json2.Any(entry)
 	d.state.messages << message
 	return id
 }
 
 fn (mut d TurnDraft) model(b TurnBindings, raw json2.Any) ! {
 	if raw !is map[string]json2.Any || raw.as_map().len != 1 { return error(turn_invalid) }
+	d.state.checked_run = 0
 	response := raw.as_map()
 	final := 'answer' in response
 	mut blocks := []json2.Any{}

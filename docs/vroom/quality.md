@@ -813,3 +813,21 @@ HASHISH_MEMORY_BENCH=1 v -cc gcc hashish/internal/durable/turn_session_test.v
 The [pinned comparison](../../scripts/vroom-turns-conformance.mjs) exercises Pi's generation phases, hook tasks, inbox and settlements with synthetic completions. V checks 64 schedules including both completion orders, host and tool serialization, two independent queue modes and termination by tools or a hook. The [process test](../../test/integration/turn-restart.mjs) kills a private worker at seven boundaries and checks the exact callback sequence after reopening twice. The native test holds callbacks at a barrier to observe overlap. Recovery tests close before and after recording a hook task and check access revocation, stale publication and invalid history.
 
 Each timed iteration creates a private store, records one prompt, requests two parallel tools, queues a steer, reopens, completes the round, reopens again and reads the final answer. Seven committed sequences include the declaration and registry. CI retains 100 samples after 10 warmups and checks the nearest-rank median, p95 and p99 on each native runner.
+
+## Conversation-owned summaries
+
+The [private summary host](turn-summaries.md) uses [eight decision contracts](../../hashish/internal/contracts/turn_summary.v) and [four sequence models](../../test/verification/turn_summary_steps.v). The solver checks hook precedence, resets, abort ownership and poll eligibility. The [comparison](../../scripts/vroom-summary-hooks-conformance.mjs) runs the pinned scheduler hook loop and compaction, submission and boundary functions with synthetic storage, model replies and time. V checks 30 schedules across idle, busy, reset, handoff, background and blocking cases.
+
+The [native tests](../../hashish/internal/durable/turn_compaction_test.v) hold the foreground and background callbacks at a barrier, stop each independently and reopen. They also exercise access revocation, changed registry settings, an eight-item inbox and cancellation under blocking pressure. The [restart test](../../test/integration/summary-restart.mjs) uses real SDK adapters with synthetic providers in fresh processes. It checks a pending response, one poll, one usage record, stable replay and no private handle in output or product files. On Linux a second isolated Secret Service session must refuse recovery. The pinned Pi summary path strips deferred mode. Deferred summary support is an extension in V.
+
+```sh
+bash scripts/verify.sh --recovery
+bash scripts/verify.sh --sequences
+node --disable-warning=ExperimentalWarning scripts/vroom-summary-hooks-conformance.mjs ../pi --check
+v -cc gcc test hashish/internal/durable/turn_compaction_test.v
+v -cc gcc -o bin/summary-restart test/integration/summary_restart
+node --test test/integration/summary-restart.mjs
+HASHISH_MEMORY_BENCH=1 v -cc gcc hashish/internal/durable/turn_compaction_test.v
+```
+
+Set `HASHISH_TEST_KEYSTORE=1` in an isolated test account to include the private job test. CI runs all three adapters. The benchmark creates a conversation, saves a prompt and answer, schedules a summary, reopens for a hook decision and reopens to repeat the same request. It checks six commits, two reopens and zero provider calls. Each native runner records 100 samples after 10 warmups.

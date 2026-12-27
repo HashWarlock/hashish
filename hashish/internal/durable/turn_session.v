@@ -20,6 +20,8 @@ mut:
 	gate     &sync.Mutex = sync.new_mutex()
 	drained  &sync.WaitGroup = sync.new_waitgroup()
 	lease    chord.WorkerLock
+	driver   ?TurnSummaryDriver
+	summary_busy bool
 	closing  bool
 	busy     bool
 	released bool
@@ -33,10 +35,17 @@ fn (b TurnBindings) allowed() bool {
 	for name, _ in b.tools {
 		if !b.host.authorize('tool',name) { return false }
 	}
+	if cfg := b.host.compaction {
+		if !cfg.allowed(b.host) { return false }
+	}
 	return b.host.after_tools == none || b.host.authorize('hook','afterTools')
 }
 
 pub fn open_turn_session(root string, name string, mode string, owner string, host TurnHost, tools []TurnTool) !TurnSession {
+	return open_turn_session_with_driver(root,name,mode,owner,host,tools,none)!
+}
+
+pub fn open_turn_session_with_driver(root string, name string, mode string, owner string, host TurnHost, tools []TurnTool, driver ?TurnSummaryDriver) !TurnSession {
 	if mode !in ['create','write'] { return error(turn_invalid) }
 	b := turn_bind(host,tools) or { return error(turn_invalid) }
 	if !b.allowed() { return error(turn_invalid) }
@@ -46,7 +55,7 @@ pub fn open_turn_session(root string, name string, mode string, owner string, ho
 		lease.release()
 		return error(turn_invalid)
 	}
-	mut r := &TurnRunner{store: store, bindings: b, lease: lease}
+	mut r := &TurnRunner{store: store, bindings: b, lease: lease, driver:driver}
 	r.drained.add(1)
 	session := TurnSession{r}
 	r.restore(mode == 'create') or {
@@ -57,7 +66,7 @@ pub fn open_turn_session(root string, name string, mode string, owner string, ho
 }
 
 fn (mut r TurnRunner) release_if_ready() {
-	if contracts.turn_release(r.closing,r.busy,r.released) {
+	if contracts.turn_release(r.closing,r.busy || r.summary_busy,r.released) {
 		r.released = true
 		r.store.close()
 		r.lease.release()
@@ -194,6 +203,7 @@ fn (mut r TurnRunner) begin() !TurnState {
 	r.gate.lock()
 	defer { r.gate.unlock() }
 	if r.closing || r.busy || !r.bindings.allowed() { return error(turn_invalid) }
+	r.schedule_threshold()!
 	r.busy = true
 	return r.state
 }
@@ -213,6 +223,7 @@ pub fn (s TurnSession) step() !json2.Any {
 	defer { r.end() }
 	phase := before.phase()
 	if phase == 0 { return json2.null }
+	if before.summary.owner != 0 && before.summary.active() { return before.view() }
 	reply := r.bindings.dispatch(before) or { return error(turn_invalid) }
 	r.gate.lock()
 	defer { r.gate.unlock() }

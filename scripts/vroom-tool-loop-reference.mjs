@@ -6,7 +6,7 @@ import {execFileSync} from 'node:child_process';
 import {readFileSync} from 'node:fs';
 import {registerHooks,stripTypeScriptTypes} from 'node:module';
 
-export async function toolReference(repo,{branches=false,output=false,turns=false}={}) {
+export async function toolReference(repo,{branches=false,output=false,turns=false,summaries=false}={}) {
   const {revision,projects}=JSON.parse(readFileSync(new URL('../docs/vroom/upstream.json',import.meta.url)));
   assert.match(revision,/^[0-9a-f]{40}$/);
   const git=(...args)=>execFileSync('git',['--no-replace-objects','-C',repo,...args],{
@@ -73,6 +73,34 @@ export async function toolReference(repo,{branches=false,output=false,turns=fals
       'export {InboxDoc} from "./durable/src/harness/inbox.ts";',
     ]],
   ]);
+  if (summaries) {
+    const source=harness('scheduler'),compact=harness('compaction');
+    // The synthetic runtime supplies reporting and cancellation. Run the
+    // scheduler's own iteration and catch logic without loading a worker.
+    const runner=excerpt(source,'const hooks: HookRunner<Record<string, unknown>> = {','\n\t\t};');
+    selected.set('pin:/summary.ts',[
+      'import {defineTask} from "./durable/src/tasks.ts";',
+      'import {CompactionEntry} from "./durable/src/entries.ts";',
+      'import {defineDoc} from "./durable/src/documents.ts";',
+      'import {copyJson} from "./chord/src/json.ts";',
+      'import {calculateContextTokens,estimateMessageTokens} from "./ai/src/utils/estimate.ts";',
+      'import {recordUsage} from "./durable/src/harness/usage.ts";',
+      'import {agentHooks,LiveDoc,cutOffTooOften,addCompactionStatus,removeCompactionStatus} from "./live.ts";',
+      'import {InboxDoc,applyBoundary,hasQueuedReset,prepareBoundary,isDisplayOnly,isStale} from "./durable/src/harness/inbox.ts";',
+      excerpt(harness('provider'),'export const ProviderDoc =',''),
+      excerpt(harness('context'),'export function orderToolResults',''),
+      excerpt(harness('submissions'),'export async function admitSubmission('),
+      excerpt(compact,'const TOOL_RESULT_MAX_CHARS',''),
+      excerpt(source,'function reportTask(','conversationId: task.conversationId };\n}'),
+      'export class FixtureHooks {',
+      '  #report; constructor(report){this.#report=report}',
+      '  run(agent,phase,invocation){',runner,'return hooks;}}',
+    ]);
+    selected.get('pin:/rounds.ts').push(
+      'export {FixtureHooks,CompactionTask,createCompaction,ProviderDoc,providerSessionsByRuntime} from "./summary.ts";',
+      'export {applyBoundary,prepareBoundary};',
+    );
+  }
   if (turns) selected.get('pin:/rounds.ts').push(
     'import {ResetEntry} from "./durable/src/entries.ts";',
     'import {copyJson} from "./chord/src/json.ts";',

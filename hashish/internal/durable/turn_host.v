@@ -20,6 +20,7 @@ pub:
 	sequential     bool
 	authorize      fn (string, string) bool @[required]
 	generate       fn (json2.Any) !json2.Any @[required]
+	compaction     ?TurnCompaction
 	after_tools    ?fn (json2.Any) !json2.Any
 	finish_hook    ?fn (json2.Any) !bool
 }
@@ -62,7 +63,7 @@ fn turn_bind(host TurnHost, tools []TurnTool) !TurnBindings {
 			'terminate': tool.terminate
 		})
 	}
-	manifest := json2.Any({
+	mut manifest := {
 		'id': json2.Any(1)
 		'turnSession': 1
 		'model': host.model
@@ -72,8 +73,13 @@ fn turn_bind(host TurnHost, tools []TurnTool) !TurnBindings {
 		'followUpMode': host.follow_up
 		'afterTools': host.after_tools != none
 		'tools': definitions
-	})
-	return TurnBindings{host, indexed, manifest}
+	}
+	if cfg := host.compaction {
+		manifest['compaction'] = cfg.manifest()!
+		bound := TurnCompaction{...cfg, before: cfg.before.clone()}
+		return TurnBindings{TurnHost{...host,compaction:bound}, indexed, json2.Any(manifest)}
+	}
+	return TurnBindings{host, indexed, json2.Any(manifest)}
 }
 
 fn turn_text(value json2.Any) bool {

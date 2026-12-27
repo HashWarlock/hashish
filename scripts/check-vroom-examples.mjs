@@ -11,6 +11,7 @@ const cc=process.argv[2]??(process.platform==='darwin'?'clang':'gcc');
 assert.ok(['gcc','clang'].includes(cc) && process.argv.length<=3);
 const checks=[
   ['task-session',['Billing approved']],
+  ['summary',['Billing summary saved once. No provider usage.']],
   ['turns',['Billing passed review. Start a staged rollout.']],
   ['memory/shared',['Receipts 1 and 1','Stale preparation rejected','Conversations {"items":[{"id":1}]}']],
   ['journal',['Confirmed change 1','Confirmed change 2','Writer sees Hold',

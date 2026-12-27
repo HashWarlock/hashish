@@ -15,6 +15,7 @@ struct TurnInput {
 	run     i64
 	entry   i64
 	answer  i64
+	reason  string
 }
 
 fn (i TurnInput) row() map[string]json2.Any {
@@ -24,6 +25,10 @@ fn (i TurnInput) row() map[string]json2.Any {
 		'type': 'input'
 		'requestId': i.key
 		'status': if i.entry == 0 { 'queued' } else if i.answer == 0 { 'placed' } else { 'done' }
+	}
+	if i.reason != '' {
+		data['status'] = 'unanswered'
+		data['reason'] = i.reason
 	}
 	if i.entry > 0 { data['entry'] = i.entry }
 	if i.answer > 0 { data['answer'] = i.answer }
@@ -45,6 +50,12 @@ mut:
 	requests  []TurnInput
 	run       i64
 	messages  []json2.Any
+	entries   []json2.Any
+	summary   TurnSummary
+	finished  []TurnSummary
+	checked_run i64
+	usage     Usage
+	charged   int
 	assistant i64
 	calls     []TurnCall
 	results   []json2.Any
@@ -57,12 +68,18 @@ fn (s &TurnState) phase() int {
 }
 
 fn (s &TurnState) view() json2.Any {
-	return {
+	mut view := {
 		'sequence': json2.Any(s.seq)
 		'runId': s.run
 		'phase': ['idle','model','tools','afterTools','hook'][s.phase()]
 		'submissions': s.requests.map(it.view())
 	}
+	if s.summary.id > 0 {
+		view['summary'] = s.summary.view()
+		view['summaryUsage'] = {'records':json2.Any(s.charged), 'inputTokens':s.usage.input,
+			'outputTokens':s.usage.output}
+	}
+	return view
 }
 
 fn (s &TurnState) admission(open bool, key string, content string, mode string) !int {
@@ -123,6 +140,7 @@ fn (mut d TurnDraft) place(plan InboxPlan) ! {
 		}
 		if !found { return error(turn_invalid) }
 		d.emit('entry',plan.entries[i])
+		d.state.entries << plan.entries[i]
 		d.state.messages << field(entry, 'model').as_array()
 	}
 }
@@ -160,6 +178,7 @@ fn (mut d TurnDraft) advance(host TurnHost, final bool) ! {
 		d.state.run = 0
 	}
 	d.state.assistant = 0
+	d.flush_summary(host)!
 	at := if final { 'final' } else { 'postTools' }
 	boundary := d.boundary(host,at,d.state.next,d.state.queue.rows.len)
 	plan := d.state.queue.apply_boundary(boundary)!
@@ -169,9 +188,11 @@ fn (mut d TurnDraft) advance(host TurnHost, final bool) ! {
 fn (b TurnBindings) reduce(s TurnState, op string, raw json2.Any) !TurnDraft {
 	if s.seq >= 65536 { return error(turn_invalid) }
 	mut d := TurnDraft{state: TurnState{...s, seq: s.seq + 1,
-		requests: s.requests.clone(), messages: s.messages.clone()}}
+		requests: s.requests.clone(), messages: s.messages.clone(),
+		entries: s.entries.clone(), finished: s.finished.clone()}}
 	phase := s.phase()
-	if op != 'submit' && (phase < 1 || op != ['','model','tools','plan','finish'][phase]) {
+	if op == 'model' && s.summary.owner != 0 && s.summary.active() { return error(turn_invalid) }
+	if op !in ['submit','compact','summary','abort','stopSummary','reset'] && (phase < 1 || op != ['','model','tools','plan','finish'][phase]) {
 		return error(turn_invalid)
 	}
 	event_id := d.allocate()
@@ -179,6 +200,18 @@ fn (b TurnBindings) reduce(s TurnState, op string, raw json2.Any) !TurnDraft {
 		'data': {'op': json2.Any(op), 'value': raw}})
 	match op {
 		'submit' { d.input(b.host,raw)! }
+		'compact' { d.begin_summary(b.host,raw)! }
+		'summary' { d.summary_event(b.host,raw)! }
+		'stopSummary' {
+			d.abort_summary(b.host,raw)!
+			if s.summary.owner != 0 { d.stop_run(b.host,'model_error')! }
+		}
+		'abort' { d.abort_run(b.host,raw)! }
+		'reset' {
+			if s.run != 0 || !turn_text(raw) { return error(turn_invalid) }
+			d.append_message('pi.reset',{'role': json2.Any('user'),'content':raw,'timestamp': d.state.seq})
+			d.flush_summary(b.host)!
+		}
 		'model' { d.model(b,raw)! }
 		'tools' { d.outcomes(b,raw)! }
 		'plan' { d.plan_hook(b.host,raw)! }

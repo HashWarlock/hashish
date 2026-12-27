@@ -67,10 +67,12 @@ pub fn import_vroom_chord(root string, name string, owner string, parts []json2.
 pub type VroomTurns = durable.TurnSession
 pub type VroomTurnHost = durable.TurnHost
 pub type VroomTurnTool = durable.TurnTool
+pub type VroomCompaction = durable.TurnCompaction
+pub type VroomSummaryHook = durable.TurnSummaryHook
 
 pub fn open_vroom_turns(root string, name string, mode string, owner string, host VroomTurnHost, tools []VroomTurnTool) !VroomTurns {
-	return VroomTurns(durable.open_turn_session(root, name, mode, owner, durable.TurnHost(host),
-		tools.map(durable.TurnTool(it)))!)
+	return VroomTurns(durable.open_turn_session_with_driver(root, name, mode, owner, durable.TurnHost(host),
+		tools.map(durable.TurnTool(it)), engine.turn_summary_driver())!)
 }
 
 pub type VroomTasks = durable.TaskSession

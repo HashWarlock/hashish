@@ -37,6 +37,10 @@ Call `step()` to advance once. Concurrent submissions can enter while the callba
 
 A handoff replaces the model context before new input enters. A plain answer or termination settles all active inputs and starts one successor for selected queued messages. `view()` exposes metadata. Use `answer(request_id)` to read the completed assistant entry. On tool termination that entry contains the calls.
 
+## Summarize earlier context
+
+Set the optional [compaction policy](turn-summaries.md) to run summary hooks or a provider in a separate worker. Each call to `step_summary()` advances at most one checkpoint. A blocking summary pauses foreground model dispatch until the decision is committed. Stopping a foreground run leaves a conversation-owned summary active.
+
 ## Recover and close
 
 Keep the same registry when reopening. The host checks the manifest, replays the event history without invoking the model, tools or hook, and compares each derived write with the stored batch. The next step resumes from the last commit. Before a hook task is recorded the deciding hook can run again. Once recorded, recovery goes directly to the task.
