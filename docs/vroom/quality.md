@@ -959,3 +959,26 @@ bash scripts/verify.sh --sequences
 Use clang on macOS and add `.exe` to Windows output names. The [test](../../test/integration/plugin-base.mjs) reports executable size, time to verify and capture the build, time to start the first child, and ten later launches with their median and maximum. Times are in nanoseconds. Each launch includes fresh authorization, the address lock, image verification and the readiness exchange. The first also writes the private image. Timing stops before the version check and teardown. These are observations from a synthetic local installation.
 
 On Linux, run `node --disable-warning=ExperimentalWarning scripts/vroom-worker-base-conformance.mjs ../pi --check` with a trusted Pi checkout and Node 24. The reference uses the pinned `readRecorded` and `workerBaseOf` on a prebuilt module. It starts five child processes. The reference peer uses its own directory for the same build. In V two rooms can use one private directory. The [contract checks](../../hashish/internal/contracts/worker_base.v) and [sequence models](../../test/verification/worker_base_steps.v) cover the 256-child limit, refusal after close, cleanup after the last release and restoration only when idle. The [private filesystem tests](../../hashish/internal/extensions/base_test.v) check the actual OS behavior.
+
+## Multi-room plugin updates
+
+Run these commands from the repository root with Node 24, the V compiler and a trusted Pi checkout at `$PI_REPO`. The first two commands run on Linux in CI. The native tests run on Linux, macOS and Windows. Substitute clang on macOS and add `.exe` to the Windows output names.
+
+```sh
+node --disable-warning=ExperimentalWarning scripts/vroom-source-admission-conformance.mjs "$PI_REPO" --check
+node --disable-warning=ExperimentalWarning scripts/vroom-rollout-conformance.mjs "$PI_REPO" --check
+mkdir -p bin
+.tools/v/v -cc gcc hashish/internal/pluginworker/origin_test.v
+.tools/v/v -cc gcc hashish/internal/pluginworker/rollout_test.v
+.tools/v/v -cc gcc -o bin/rollout-host test/integration/rollout_host
+.tools/v/v -cc gcc -o bin/rollout-v1 test/integration/rollout_fixture
+.tools/v/v -cc gcc -d next_plugin -o bin/rollout-v2 test/integration/rollout_fixture
+node test/integration/plugin-rollout.mjs
+bash scripts/verify.sh --sequences
+```
+
+The [policy replay](../../hashish/internal/pluginworker/origin_test.v) covers 480 decisions about installer-supplied keys. The [delivery replay](../../hashish/internal/pluginworker/rollout_test.v) checks 104 decisions and an eight-step worker history. The pinned reference records which version is applied after a build failure, plugin failure and host failure. The [native test](../../test/integration/plugin-rollout.mjs) induces these with a digest mismatch, method disagreement and late grant denial. It compares the applied, failed or unchanged outcome, active methods, call counts, process identities and staged files. It also tests process loss, revocation and close during calls and updates. In the Pi comparison the failure is an outcome category. The public V API withholds diagnostic details.
+
+The native test logs raw nanoseconds around `apply` for a two-room host. In one Linux x64 run with V 0.5.3 and GCC, ten alternating replacements took 93.37 ms at the median and 122.42 ms at most. Reapplying the active version after ten warmups took 0.166 ms at the median, 0.484 ms at p95 and 0.807 ms at p99 over 100 samples. A replacement includes verifying the installed build, starting two workers, checking grants and retiring the previous workers. Timing excludes installing the file and calling methods afterward. These observations depend on the machine and load.
+
+The [source decisions](../../hashish/internal/contracts/plugin_origin.v), [update decisions](../../hashish/internal/contracts/plugin_rollout.v) and [six sequence models](../../test/verification/rollout_steps.v) cover explicit policy, deadlines, writer exclusion, retry, delivery and close. The proofs assume the supplied facts about grants, readiness and clocks. Native tests cover parsing, filesystem operations, process lifetime and selected thread interleavings.

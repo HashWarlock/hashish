@@ -157,6 +157,13 @@ jobs:
           .tools/v/v -cc ${{ matrix.cc }} -o bin/base-v1 test/integration/base_fixture
           .tools/v/v -cc ${{ matrix.cc }} -d next_plugin -o bin/base-v2 test/integration/base_fixture
           node test/integration/plugin-base.mjs
+      - name: Verify two-room plugin updates, source policy and recovery
+        shell: bash
+        run: |
+          .tools/v/v -cc ${{ matrix.cc }} -o bin/rollout-host test/integration/rollout_host
+          .tools/v/v -cc ${{ matrix.cc }} -o bin/rollout-v1 test/integration/rollout_fixture
+          .tools/v/v -cc ${{ matrix.cc }} -d next_plugin -o bin/rollout-v2 test/integration/rollout_fixture
+          node test/integration/plugin-rollout.mjs
       - name: Refresh external MCP tools across private turns
         shell: bash
         run: |

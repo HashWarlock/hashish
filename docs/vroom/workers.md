@@ -169,11 +169,13 @@ Approval denied
 - One child handles one approved plugin with up to 32 named methods. Request and result text are limited to 2,048 UTF-8 bytes each. The encoded pipe frame must fit in 4,096 bytes. The exchange deadline defaults to five seconds and accepts 1 through 30,000 milliseconds. Diagnostics are counted separately and capped at 65,536 bytes. Keep host grant lookups bounded because synchronous callbacks cannot be interrupted.
 - Calls are serialized by refusing overlaps. The host checks the grants before sending and before publishing. Expiry of the original grant, clock rollback or closing the handle can suppress a late reply. A close during a call retires the handle immediately and lets the caller release the process. An orderly shutdown allows three seconds for cleanup before forced termination.
 - After lost, invalid or expired replies the host retires the process. It never repeats the request. Reconcile any remote effect before starting another worker. Reopen with fresh authorization. A worker can have performed its action even if the caller received no result.
-- This API is for native hosts. The browser cannot install code or launch arbitrary processes. Loading a set of JavaScript facets and applying live reloads remain separate work.
+- This API is for native hosts. The browser cannot install code or launch arbitrary processes. Use the [native plugin host](plugins.md#update-a-native-plugin) for explicit updates across rooms. The host runs prebuilt native workers only.
 
 See [native worker checks](quality.md#native-plugin-workers) for the V tests and pinned Chord replay.
 
 ## Keep one build until restart
+
+This section describes a fixed worker base. A [host with explicit updates](plugins.md#update-a-native-plugin) owns a separate base per version and keeps the room addresses across changes.
 
 For a long-running native host, take one snapshot of an approved V executable when the host starts. Reuse the handle across Vrooms. Each launch still checks the user, product, room, approved digest and permissions. An installation update cannot change an existing snapshot. Revoke the old permission and close existing workers if the old version must stop.
 

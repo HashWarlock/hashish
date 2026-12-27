@@ -32,6 +32,26 @@ pub type VroomPluginSpec = pluginworker.Spec
 pub type VroomPluginWorker = pluginworker.Worker
 pub type VroomPluginBase = pluginworker.Base
 
+pub type VroomPluginHost = pluginworker.Host
+pub type VroomPluginOrigin = pluginworker.OriginPolicy
+
+// Source keys come from the operator's provenance record. This grant
+// cannot be reused on a direct worker or one registered to another source.
+pub fn vroom_plugin_host_binding(origin VroomPluginOrigin, principal string, product string,
+	room string, spec VroomPluginSpec) !string {
+	return pluginworker.host_binding(pluginworker.OriginPolicy(origin), principal, product,
+		room, pluginworker.Spec(spec))!
+}
+
+// Hold one approved plugin in a fixed set of rooms. All handles to this
+// host see one revision. Calling apply upgrades the group or retains it.
+pub fn open_vroom_plugin_host(root string, scratch string, principal string, product string,
+	rooms []string, origin VroomPluginOrigin, spec VroomPluginSpec,
+	expiry fn (string, string, string, string, string, string) i64) !VroomPluginHost {
+	return VroomPluginHost(pluginworker.open_host(root, scratch, principal, product, rooms,
+		pluginworker.OriginPolicy(origin), pluginworker.Spec(spec), expiry)!)
+}
+
 // Snapshot a reviewed installation once at native host startup. Each
 // base.start checks fresh address and method grants as for a direct worker.
 pub fn build_vroom_plugin_base(scratch string, spec VroomPluginSpec) !VroomPluginBase {

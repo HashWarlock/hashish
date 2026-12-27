@@ -92,7 +92,7 @@ mut:
 	busy    bool
 	closed  bool
 	child   &nativeprocess.RoomProcess
-	address chord.WorkerLock
+	address ?chord.WorkerLock
 	slot    chord.WorkerSlot
 }
 
@@ -114,12 +114,29 @@ fn open_worker(root string, principal string, product string, room string, spec 
 	if !contracts.plugin_publish(started, time.now().unix(), lease, lease, false) {
 		return error(unavailable)
 	}
-	mut owner := chord.lock_worker(root, product, room, 'plugin:' + plugin.name, principal) or {
+	owner := chord.lock_worker(root, product, room, 'plugin:' + plugin.name, principal) or {
 		return error(unavailable)
 	}
-	// Both launch modes verify the image immediately before opening the pipes.
-	child := launch(spec, base) or {
-		owner.release()
+	return start_child(grant, base, owner, started, lease)!
+}
+
+// A direct worker owns its address. A rolling host owns the same exclusive
+// lock across both the old and staged children, including failed starts.
+fn release_address(owner ?chord.WorkerLock) {
+	if value := owner {
+		mut address := value
+		address.release()
+	}
+}
+
+fn start_child(grant Grant, base ?extensions.WorkerBase, owner ?chord.WorkerLock,
+	started i64, lease i64) !Worker {
+	if !contracts.plugin_publish(started, time.now().unix(), lease, lease, false) {
+		release_address(owner)
+		return error(unavailable)
+	}
+	child := launch(grant.plugin, base) or {
+		release_address(owner)
 		return error(unavailable)
 	}
 	mut s := &Session{

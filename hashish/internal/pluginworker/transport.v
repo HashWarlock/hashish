@@ -143,7 +143,7 @@ fn (mut s Session) exchange(line string, ticket string, member string, start i64
 // A failed exchange never sends another request. The native owner always
 // reaps the process group or Job before releasing the address.
 fn (mut s Session) release(graceful bool) {
-	defer { s.address.release() }
+	defer { release_address(s.address) }
 	action := s.slot.advance(chord.WorkerEvent{
 		kind:        if graceful { chord.WorkerEventKind.stop } else { chord.WorkerEventKind.fatal }
 		incarnation: 1

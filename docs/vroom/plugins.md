@@ -156,4 +156,51 @@ The [discovery comparisons](../../scripts/vroom-discovery-conformance.mjs) cover
 
 The [workspace cases](../../hashish/internal/roomplugins/testdata/pi-workspaces.json) compare 282 decisions against the pinned reference. They cover 240 membership checks, 14 install roots, eight package digests and 20 nearest-package lookups. The [generator](../../scripts/vroom-workspace-conformance.mjs) checks both supported workspace formats. Native CLI tests cover ancestor overrides, recovery after a malformed edit and redaction of package contents.
 
-The app uses native Vroom features for the three switches above. The offline tools cover metadata and switch decisions. Trusting, installing, activating, reloading and rolling back external code remain open. Test counts describe the upstream inventory. Each plugin’s behavior needs separate verification.
+The app uses native Vroom features for the three switches above. The offline tools cover metadata and switch decisions. A native embedding application can also run a preinstalled worker as described below. Package installation, discovery of remote code, server and web contributions remain open. Test counts describe the upstream inventory. Each plugin’s behavior needs separate verification.
+
+## Update a native plugin
+
+Use this option when several Vrooms need the same version of one approved plugin. The embedding V application controls updates. The product settings switches above do not install or start executables.
+
+For example, the release and security review rooms can share a Billing plugin. The host supplies the signed-in principal, product root, room UUIDs, two reviewed [worker specifications](workers.md#run-an-approved-v-plugin) and a permission lookup. The [executable example](../../test/integration/rollout_host/main.v) uses synthetic grants.
+
+```v
+origin := hashish.VroomPluginOrigin{
+    source: 'git:git.example.test/org/release'
+    allow:  ['git:git.example.test/org/*']
+}
+rooms := [release_room, security_room]
+host := hashish.open_vroom_plugin_host(root, scratch, principal, 'billing',
+    rooms, origin, current, expiry)!
+defer { host.close() }
+reviewed := host.revision()
+report := host.call(release_room, 'check', 'billing')!
+// After the operator installs and approves the replacement
+revision := host.apply(reviewed, replacement)!
+```
+
+### Trust and permissions
+
+A trusted installer supplies the origin and executable digest. Use one canonical key per installation. An origin is an assertion by the installer. It cannot establish who published a binary. The host never downloads, resolves or runs a source key. Protect the [installation and staging directories](workers.md#keep-one-build-until-restart) and use only reviewed programs. These processes have the operating system permissions of the running account.
+
+| Key | Matching rule |
+| --- | --- |
+| `npm:@org/release` | An unscoped pattern matches only unscoped packages. Use `npm:@org/*` for a specific scope. |
+| `git:git.example.test:8443/org/release` | Match the complete host, each case-sensitive path segment and any specified port. An omitted port in a pattern allows any port. |
+| `dir:` and an absolute local folder | Match that existing directory or a descendant on a component boundary. Use canonical local paths without symlinks. |
+
+Use an explicit allowlist in production. An empty list rejects all origins. Without a list, valid Git and npm keys pass this filter and `own_folders` controls directory keys. A malformed rule rejects the whole list. Keys are limited to 1,024 bytes and lists to 64 rules. An asterisk matches within a single package or path segment. The host accepts a restricted ASCII syntax for package and Git keys. It rejects credentials, URLs, versions and traversal segments.
+
+Approve `hashish.vroom_plugin_host_binding(origin, principal, product, room, spec)!` for each room and specification. The binding includes the origin, identity, address, plugin name, digest, ordered methods and timeout. A direct worker grant or a grant for another origin cannot substitute. The server callback receives principal, product, room, plugin name, binding and method. Return an exclusive Unix deadline in seconds, or zero to deny. The empty method checks the plugin itself. Each call checks the requested method too. Keep the lookup bounded, thread-safe and safe to repeat. To withdraw access, revoke the grants. To change the origin policy, close the host and open one with the revised policy.
+
+### Update and recovery
+
+- Open one to eight distinct rooms for one principal, product and plugin. The host checks the entire group before taking any room lock. Revision 1 means the initial workers passed their startup checks.
+- Calls in separate rooms can overlap. A second call in a busy room, a stale revision, a call during an update or an update during a call fails immediately. There is no implicit queue or replay.
+- The host stages the new image and checks the method list and readiness of each worker. It checks grants again and uses the earliest deadline across existing and renewed grants. Only then can all rooms move to a single new revision. The old processes exit before the update returns.
+- A failed replacement leaves the revision and previous routes intact. Correct the installation or grants and retry explicitly. An identical healthy version rechecks access and keeps its processes. After a worker exits, reapplying the approved version rebuilds the group from the installed bytes. A failed call may have had effects. Check the record before resubmitting.
+- Closing suppresses pending replies and prevents further updates. The last operation releases the addresses after child cleanup. A failed update never restores revoked access. Failures return `Private Vroom plugin unavailable`.
+
+The revision is local to the host lifetime. Choose an approved version again after restart. During staging, old and new processes coexist briefly. Keep startup free of external side effects. Discarding staged workers cannot undo such effects. This API coordinates a single worker plugin in one host. It does not coordinate separate hosts or load web or server plugins.
+
+See [reproduction commands and timings](quality.md#multi-room-plugin-updates).
