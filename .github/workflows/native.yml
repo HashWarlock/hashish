@@ -148,6 +148,7 @@ jobs:
         shell: bash
         run: |
           .tools/v/v -cc ${{ matrix.cc }} -o bin/mcp-catalog test/integration/mcp_catalog
+          .tools/v/v -cc ${{ matrix.cc }} -o bin/mcp-stdio test/integration/mcp_stdio
           node --test --test-reporter=spec test/integration/mcp-catalog.mjs
           if [[ "$RUNNER_OS" == macOS ]]; then
             keychain="$RUNNER_TEMP/hashish-test.keychain-db"

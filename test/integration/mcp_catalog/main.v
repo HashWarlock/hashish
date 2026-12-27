@@ -163,11 +163,7 @@ fn run() ! {
 }
 
 fn main() {
-	if os.args.len == 1 {
-		stdio_server() or { exit(1) }
-		return
-	}
-	if os.args[1] == '--peers' {
+	if os.args.len > 1 && os.args[1] == '--peers' {
 		transport_probe() or {
 			eprintln('Transport probe failed')
 			exit(1)

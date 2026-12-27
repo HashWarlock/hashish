@@ -888,10 +888,11 @@ The [comparison](../../scripts/vroom-mcp-peers-conformance.mjs) runs Pi's reques
 node --disable-warning=ExperimentalWarning scripts/vroom-mcp-peers-conformance.mjs ../pi --check
 v -cc gcc hashish/internal/mcpclient/peers_test.v
 v -cc gcc -o bin/mcp-catalog test/integration/mcp_catalog
+v -cc gcc -o bin/mcp-stdio test/integration/mcp_stdio
 HASHISH_TEST_KEYSTORE=1 node --test --test-reporter=spec test/integration/mcp-peers.mjs
 ```
 
-The [native test](../../test/integration/mcp-peers.mjs) starts a temporary installed worker and a loopback server. Both must list only the permitted tool, complete an approved call and refuse the next call after revocation. The tests exercise a changed executable, stalled and broken pipes, oversized replies, redirects, session mismatches, lost responses and credential replacement. The HTTP test uses a fresh synthetic identity and bearer per scenario. Run it on a test account. Linux uses a private Secret Service bus. CI unlocks a disposable macOS Keychain and uses the Windows runner's Credential Manager. Without the environment flag the HTTP test is skipped.
+The [native test](../../test/integration/mcp-peers.mjs) starts a [separate V worker](../../test/integration/mcp_stdio/main.v) and a loopback server. Before registration it checks that the worker can run in its own directory without the parent’s search path. Both must list only the permitted tool, complete an approved call and refuse the next call after revocation. The tests exercise a changed executable, stalled and broken pipes, oversized replies, redirects, session mismatches, lost responses and credential replacement. The HTTP test uses a fresh synthetic identity and bearer per scenario. Run it on a test account. Linux uses a private Secret Service bus. CI unlocks a disposable macOS Keychain and uses the Windows runner's Credential Manager. Without the environment flag the HTTP test is skipped.
 
 The test also records 100 call durations per transport after ten warmups. Each sample includes a fresh list, grant checks, a single echo call and result validation. HTTP includes four reads from the system credential store. Process startup, first discovery and credential provisioning are excluded. Use the raw nanoseconds to compare equivalent environments. Loopback traffic cannot estimate remote provider latency.
 

@@ -1,7 +1,7 @@
 // Test the exact transport, sanitized process environment and the real
 // system vault with a fresh random identity and synthetic bearer for each run.
 import assert from 'node:assert/strict';
-import {spawn} from 'node:child_process';
+import {spawn,spawnSync} from 'node:child_process';
 import {createHash,randomBytes} from 'node:crypto';
 import {once} from 'node:events';
 import {chmodSync,copyFileSync,mkdtempSync,readFileSync,realpathSync,rmSync} from 'node:fs';
@@ -13,6 +13,7 @@ import {isolatedKeyring} from './keyring.mjs';
 
 const windows=process.platform==='win32';
 const program=resolve(process.env.HASHISH_MCP_FIXTURE || (windows?'bin/mcp-catalog.exe':'bin/mcp-catalog'));
+const worker=resolve(process.env.HASHISH_MCP_STDIO || (windows?'bin/mcp-stdio.exe':'bin/mcp-stdio'));
 const base=windows?{SystemRoot:process.env.SystemRoot,Path:process.env.PATH}:{};
 const random=()=>randomBytes(32).toString('hex');
 
@@ -53,8 +54,21 @@ async function probe(home,type,endpoint,mode,env,secret=''){
 test('A pinned MCP executable runs with private pipes and current grants',async t=>{
   const home=homeFor(t);
   const image=join(home,windows?'ext.mcp-review.exe':'ext.mcp-review');
-  copyFileSync(program,image);
+  copyFileSync(worker,image);
   chmodSync(image,0o700);
+  // Check that the installed program starts without the parent's PATH or
+  // shared libraries before exercising V's digest and private process gates.
+  const launch=spawnSync(image,[],{
+    cwd:home,env:windows?{SystemRoot:base.SystemRoot,LC_ALL:'C'}:{LC_ALL:'C'},
+    encoding:'utf8',timeout:5000,windowsHide:true,
+    input:JSON.stringify({jsonrpc:'2.0',id:'probe',method:'initialize'})+'\n',
+  });
+  assert.ifError(launch.error);
+  assert.equal(launch.status,0,'Isolated stdio fixture failed to start');
+  assert.equal(launch.stderr,'');
+  const response=JSON.parse(launch.stdout);
+  assert.equal(response.id,'probe');
+  assert.equal(response.result.protocolVersion,'2025-06-18');
   const pin='sha256:'+createHash('sha256').update(readFileSync(image)).digest('hex');
   await probe(home,'stdio','sha256:'+random(),'invalid',base);
   for(const mode of ['ready','exit','duplicate','overflow','stall','benchmark'])await probe(home,'stdio',pin,mode,base);
