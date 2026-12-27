@@ -1,6 +1,8 @@
 module engine
 
 import encoding.base64
+import json2
+import hashish.internal.telemetry
 import hashish.internal.chord
 import os
 import time
@@ -306,4 +308,40 @@ fn test_revision_watch_replays_pi_single_member_binding_and_updates() ! {
 		assert link.cursor == i + 1 && !link.outstanding
 	}
 	assert link.accept(chord.decode_text('["R",1]'.bytes())!)!
+}
+
+fn test_revision_trace_carrier_is_bound_to_supervised_call() ! {
+	data := $embed_file('@VMODROOT/hashish/internal/roomtelemetry/testdata/pi-telemetry-link.json').to_string()
+	ref := parse_json(data)!.as_map()
+	scope := ref['instance']!.str()
+	trace := revision_trace(scope,1)!
+	assert trace == ref['call']!.as_map()['id']!.str()
+	assert trace == ref['method']!.as_map()['parentId']!.str()
+	assert trace == ref['method']!.as_map()['traceId']!.str()
+	assert 'method:' + trace.all_after(':') == ref['method']!.as_map()['id']!.str()
+	fields := [json2.Any('c'), 1, 1, 0, json2.Any(json2.null), json2.Any(json2.null),
+		telemetry.root_carrier(trace)]
+	data_frame := chord.encode_text(chord.LinkFrame{tuple:fields})!
+	assert data_frame.len < 381
+	good := chord.decode_text(data_frame)!.tuple
+	assert revision_parent(scope,good)! == trace
+	assert revision_parent('',good[..4])! == ''
+	if _ := revision_parent('',good) { assert false }
+	if _ := revision_parent(ref['sample']!.str(),good) { assert false }
+	for n in [0,1,2,3,5,6] {
+		if _ := revision_parent(scope,good[..n]) { assert false }
+	}
+	for i in [1,4,5,6,7,8] {
+		mut bad := good.clone()
+		if i < 7 {
+			bad[i] = json2.Any(2)
+		} else if i == 7 {
+			mut extra := good[6].as_map().clone()
+			extra['who'] = 'admin'
+			bad[6] = extra
+		} else {
+			bad << json2.Any(true)
+		}
+		if _ := revision_parent(scope,bad) { assert false }
+	}
 }

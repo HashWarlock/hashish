@@ -947,6 +947,35 @@ fn test_remote_two_products_hold_queue_cancel_release_and_resume() ! {
 	left.wait_for(mut host, '["r",4,')!
 	assert left.log[2..] == ['["r",2,[0,2]]', '["r",4,[0,2]]']
 	assert host.links[0].waiting && host.links[0].cursor == 0
+	// Read both process writers on every native target. Only forwarded
+	// calls have traces. A valid late result still closes the parent span.
+	scope := host.links[0].up.status().peer
+	user := sources[0].host.user
+	for call in [1, 2, 3, 4] {
+		trace := revision_trace(scope, call)!
+		report := audit_report(sources[0].root, user, trace, 10)!.as_map()
+		rows := field(report, 'events').as_array()
+		if call == 3 {
+			assert rows.len == 0
+			continue
+		}
+		assert rows.len == 4
+		assert rows.map(str_field(it.as_map(), 'outcome')) == ['success', 'success', 'started', 'started']
+		assert rows.map(str_field(it.as_map(), 'action')) == ['chord.call', 'chord.method', 'chord.method', 'chord.call']
+		for i, row in rows {
+			event := row.as_map()
+			assert str_field(event, 'trace') == trace && str_field(event, 'user') == user
+			if i in [1, 2] {
+				assert str_field(event, 'parentId') == trace
+				assert str_field(event, 'spanId') == 'method:' + scope + ':' + call.str()
+			} else {
+				assert 'parentId' !in event && str_field(event, 'spanId') == trace
+			}
+		}
+		assert !encode(json2.Any(rows)).contains(id)
+		other := audit_report(sources[1].root, user, trace, 10)!.as_map()
+		assert field(other, 'events').as_array().len == 0
+	}
 	assert !left.send(mut host, '["a"]')!
 	left.wait_for(mut host, '["s",')!
 	assert left.log.last().contains('New message') && host.links[0].cursor == 1

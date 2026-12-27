@@ -40,7 +40,7 @@ Both commands authenticate the current user and recheck the approved policy. The
 | `tool`, `connector` | Authorized tool steps, denied publications and nested driver pulls or publications |
 | `extension` | Independent tool and exporter workers. A worker pull is counted under `connector`. The enclosing tool has its own event. |
 | `policy`, `rule` | The policy applied to a workflow and the security agent's individual checks |
-| `other` | Historical or unrecognized action prefixes |
+| `other` | [Revision spans](vroom/telemetry-link.md#trace-a-revision-request) from the map relay and product process, plus historical or unrecognized action prefixes |
 
 Each event belongs to one category. Several categories can share a trace, so use the summary for distinct trace counts. A failed driver call can also fail its containing tool, skill and request. These counters measure operations at each layer. Use the activity log for the exact sequence and individual names. Offline catalog checks and policy inspection remain independent of sign-in and the activity database.
 

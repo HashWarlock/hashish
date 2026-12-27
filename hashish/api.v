@@ -7,6 +7,7 @@ import hashish.internal.engine
 import hashish.internal.github
 import hashish.internal.model
 import hashish.internal.pipelines
+import hashish.internal.roomtelemetry
 import hashish.internal.roomterminal
 import hashish.internal.storage
 import hashish.internal.telemetry as observations
@@ -20,6 +21,20 @@ pub fn compact(value json2.Any) string {
 
 pub fn pretty(value json2.Any) string {
 	return model.pretty(value)
+}
+
+// Dedicated telemetry links. Both ends require a trusted, principal-bound
+// policy supplied independently of the wire. See docs/vroom/telemetry-link.md.
+pub type VroomTelemetryBinding = roomtelemetry.Binding
+pub type VroomTelemetrySender = roomtelemetry.Sender
+pub type VroomTelemetryCollector = roomtelemetry.Collector
+
+pub fn new_vroom_telemetry_sender(binding VroomTelemetryBinding) !VroomTelemetrySender {
+	return VroomTelemetrySender(roomtelemetry.new_sender(roomtelemetry.Binding(binding))!)
+}
+
+pub fn new_vroom_telemetry_collector(binding VroomTelemetryBinding) !VroomTelemetryCollector {
+	return VroomTelemetryCollector(roomtelemetry.new_collector(roomtelemetry.Binding(binding))!)
 }
 
 // Volatile Vroom storage for cooperating callers within one process.

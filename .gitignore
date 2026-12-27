@@ -10,4 +10,6 @@ mise.local.toml
 /bin/hashish.exe
 /bin/vroom-reader
 /bin/vroom-reader.exe
+/bin/telemetry-peer
+/bin/telemetry-peer.exe
 /.tools/

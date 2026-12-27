@@ -106,7 +106,7 @@ pub fn audit_report(root string, user string, trace string, limit int) !json2.An
 	mut events := []json2.Any{}
 	for row in db.query('SELECT seq,at,trace,principal,agent,action,node,outcome,duration_ms' +
 		source + ' ORDER BY seq DESC LIMIT ?', args)! {
-		events << json2.Any({
+		mut event := {
 			'seq':        json2.Any(row[0].i64())
 			'at':         row[1]
 			'trace':      row[2]
@@ -116,7 +116,12 @@ pub fn audit_report(root string, user string, trace string, limit int) !json2.An
 			'node':       row[6]
 			'outcome':    row[7]
 			'durationMs': row[8].i64()
-		})
+		}
+		if row[2].starts_with('watch:') && row[5] in ['chord.call', 'chord.method'] {
+			event['spanId'] = row[6]
+			if row[5] == 'chord.method' { event['parentId'] = row[2] }
+		}
+		events << json2.Any(event)
 	}
 	return {
 		'summary':   json2.Any(summary)

@@ -53,7 +53,7 @@ function client(app, secrets) {
   return {step,until,received,key:()=>key,origin:url.origin};
 }
 
-export async function exerciseRemote({start,first,peer,mapper,curator,secrets,block}) {
+export async function exerciseRemote({start,command,first,peer,mapper,curator,secrets,block}) {
   const id = randomUUID();
   const write = (revision, data) => curator.post('vroom.write',
     {id,requestId:randomUUID(),revision,...data});
@@ -92,6 +92,27 @@ export async function exerciseRemote({start,first,peer,mapper,curator,secrets,bl
     await left.step([...calls,['x',2],['x',1]]);
     await left.until(f=>f[0]==='r' && f[1]===8);
     const callsMs = performance.now()-callStart;
+    // Read through a fresh CLI after the two separate writers have finished.
+    const events = (await command(first,'activity','--limit','500')).events;
+    const trace = events.find(e=>e.action==='chord.call' && e.trace.endsWith(':8'))?.trace;
+    assert.match(trace,/^watch:[0-9a-f-]{36}:8$/);
+    const select = async account => (await command(account,'activity','--trace',trace)).events.reverse();
+    const spans = await select(first);
+    assert.deepEqual(spans.map(e=>[e.action,e.outcome]),[
+      ['chord.call','started'],['chord.method','started'],
+      ['chord.method','success'],['chord.call','success']
+    ]);
+    assert.ok(spans.every(e=>e.trace===trace && e.user===spans[0].user && e.agent==='mapper'));
+    for (const e of spans) {
+      const child = e.action==='chord.method';
+      assert.equal(e.spanId,child ? trace.replace('watch:','method:') : trace);
+      assert.equal(e.parentId,child ? spans[0].spanId : undefined);
+    }
+    assert.deepEqual(await select(peer),[]);
+    assert.ok(![left.key(),right.key(),id,'Release evidence'].some(v=>JSON.stringify(spans).includes(v)));
+    assert.ok(!JSON.stringify(left.received).includes(trace));
+    assert.ok(!events.some(e=>e.trace===trace.slice(0,-1)+'2'));
+    console.log('Vroom trace verified across relay and product with private activity');
     assert.deepEqual(left.received.filter(f=>f[0]==='r'),
       [3,4,5,6,7,8].map(n=>['r',n,[0,2]]));
     assert.ok(!left.received.some(f=>f[0]==='s'));
@@ -120,6 +141,12 @@ export async function exerciseRemote({start,first,peer,mapper,curator,secrets,bl
     } finally { block(false); }
     await right.step([],403);
     assert.ok(!JSON.stringify(right.received).includes('Protected revision'));
+    // An HTTP caller may select the method but cannot supply a parent.
+    const forged = client(a,secrets);
+    await forged.step(greeting(2));
+    await forged.until(f=>f[0]==='b');
+    await forged.step([['c',8,1,0,null,null,{'pi-sqlite-span':trace,'pi-sqlite-trace':trace}]],403);
+    assert.deepEqual(await select(first),spans);
     const resumed = client(a,secrets);
     await resumed.step(greeting(2));
     const replay = await resumed.until(f=>f[0]==='b');

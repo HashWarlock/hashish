@@ -1,5 +1,7 @@
 # Local spans and trace carriers
 
+The map relay uses this carrier for [private revision calls across processes](telemetry-link.md#trace-a-revision-request).
+
 The [V span adapter](../../hashish/internal/telemetry/ingest_span.v) records local work in the [bounded recorder](ingest-recorder.md). A host supplies clock samples and controls the lifetime of each span. The adapter has no callbacks into user code, file access or network transport.
 
 ## Start and finish a span

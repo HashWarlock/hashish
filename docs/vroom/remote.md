@@ -53,7 +53,7 @@ Send JSON to `POST /link` at the exact launcher origin. Include `Content-Type: a
 }
 ```
 
-This version 2 fingerprint identifies the Hashish contract. The local version 1 [pipe](link.md) is unchanged. The relay removes the address before sending the hold upstream. The returned object has `next`, `closed` and `frames`. The opening response alone also supplies a random 256-bit `link` value. Keep it in memory and send it as the single `X-Hashish-Link` header on later posts alongside the original map header. Serialize calls and pass the preceding response's `next` as `sequence`. An opening response can arrive before the product has produced its first page.
+This version 2 fingerprint identifies the Hashish contract. The local version 1 [pipe](link.md) is unchanged. The relay removes the address before sending the hold upstream. Only the relay can add a [private trace carrier](telemetry-link.md#trace-a-revision-request) to a revision request on the supervised pipe. The returned object has `next`, `closed` and `frames`. The opening response alone also supplies a random 256-bit `link` value. Keep it in memory and send it as the single `X-Hashish-Link` header on later posts alongside the original map header. Serialize calls and pass the preceding response's `next` as `sequence`. An opening response can arrive before the product has produced its first page.
 
 | Direction | Frame | Meaning |
 | --- | --- | --- |

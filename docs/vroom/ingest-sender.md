@@ -1,5 +1,7 @@
 # Chord telemetry sender
 
+The [telemetry link](telemetry-link.md) connects this sender to a remote Chord collector. See the [public example](../../examples/vroom/telemetry-link/main.v) for disconnects and late replies.
+
 The [V sender](../../hashish/internal/telemetry/ingest_sender.v) turns queued [recorder](ingest-recorder.md) samples into validated [page or worker batches](ingest-batch.md). It has no network or filesystem access. A host supplies time, checks the current grant and handles delivery. The personal [Vroom phase export](durable-telemetry.md#personal-phase-telemetry) continues to work without a sender.
 
 ## Use a local receiver

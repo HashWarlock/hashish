@@ -203,7 +203,7 @@ The [window benchmark](../../hashish/internal/telemetry/phases_test.v) creates 1
 
 After 10 warmups, [100 samples](phase-window-ns.json) on shared Linux x64 with GCC 14.2 and V 0.5.3 at `396bde5` measured 17.267 ms p50, 45.561 ms p95 and 48.123 ms p99. Use `HASHISH_PHASE_BENCH=1 .tools/v/v -cc gcc hashish/internal/telemetry/phases_test.v` to repeat. These figures describe the fixture on this machine. They do not set latency guarantees.
 
-[Native CI](../../.github/workflows/native.yml) also measures [batch validation](ingest-batch.md), [recorder ingestion and draining](ingest-recorder.md), [local spans](ingest-span.md), [sender dispatch](ingest-sender.md#measurement), the four JSONL benchmarks and the memory storage workload on each platform. It checks the sample counts and recalculates all three percentiles from the raw times.
+[Native CI](../../.github/workflows/native.yml) also measures [batch validation](ingest-batch.md), [recorder ingestion and draining](ingest-recorder.md), [local spans](ingest-span.md), [sender dispatch](ingest-sender.md#measurement), [a complete worker telemetry exchange](telemetry-link.md#verify), the four JSONL benchmarks and the memory storage workload on each platform. It checks the sample counts and recalculates all three percentiles from the raw times.
 
 ## Dependent model turns
 

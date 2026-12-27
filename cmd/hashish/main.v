@@ -64,8 +64,8 @@ User commands
   hashish vroom worker <id> [idle-seconds]            Run one room with a local control pipe
   hashish map [--policy harness.json]
   hashish harness-mcp [--policy harness.json]
-  hashish activity [--user sha256:...] [--trace uuid] [--limit 50] [--policy harness.json]
-  hashish telemetry [--user sha256:...] [--trace uuid] [--format json|prometheus] [--policy harness.json]
+  hashish activity [--user sha256:...] [--trace id] [--limit 50] [--policy harness.json]
+  hashish telemetry [--user sha256:...] [--trace id] [--format json|prometheus] [--policy harness.json]
 
 All commands accept --root <product-directory> (default current directory).
 Telemetry prints JSON by default. Choose --format prometheus for a text snapshot.

@@ -13,6 +13,11 @@ pub struct IngestContext {
 	trace_id string
 }
 
+// Internal trace root used by trusted process-to-process callers.
+pub fn root_carrier(id string) json2.Any {
+	return IngestContext{true, id, id}.inject()
+}
+
 pub fn ingest_extract(carrier json2.Any) IngestContext {
 	if carrier !is map[string]json2.Any { return IngestContext{} }
 	id := field(carrier, 'pi-sqlite-span')

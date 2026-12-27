@@ -1,5 +1,7 @@
 # Chord telemetry recorder
 
+Use [telemetry links](telemetry-link.md) to connect the bounded queue to a host-authorized Chord sender or collector.
+
 The [V recorder](../../hashish/internal/telemetry/ingest_recorder.v) keeps settled spans and aggregate metrics in memory. One host serializes calls and supplies UTC wall times in milliseconds. Use a separate recorder for every destination and access scope. The queue has no file, socket, credentials or persistence callback.
 
 ## Record and drain

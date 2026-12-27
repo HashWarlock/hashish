@@ -2,9 +2,10 @@ module engine
 
 import hashish.internal.chord
 import hashish.internal.contracts
-import hashish.internal.model { field, str_field }
+import hashish.internal.model { field, str_field, valid_uuid }
 import hashish.internal.roomfs
 import hashish.internal.schema { schema_integer }
+import hashish.internal.telemetry
 import json2
 import os
 import rand
@@ -21,6 +22,7 @@ struct RoomLink {
 	source      MapSource
 	room        string
 	compression bool
+	trace_scope string
 mut:
 	channel     chord.LinkChannel
 	hold        i64
@@ -281,7 +283,9 @@ fn serve_source_link(source MapSource, room string, codec string) ! {
 	if binding != '' && binding != supervisor_binding(source, room) {
 		return error('Vroom link identity changed')
 	}
+	incarnation := rand.uuid_v7()
 	mut link := RoomLink{
+		trace_scope: if binding != '' { incarnation } else { '' }
 		source:      source
 		room:        room
 		compression: codec.ends_with('+deflate')
@@ -291,7 +295,7 @@ fn serve_source_link(source MapSource, room string, codec string) ! {
 			} else {
 				chord.LinkCodec.binary
 			}
-			incarnation: rand.uuid_v7()
+			incarnation: incarnation
 			calls:       i64(1)
 		}, 0)!
 	}
@@ -300,16 +304,59 @@ fn serve_source_link(source MapSource, room string, codec string) ! {
 	link.run(mut wire, fn [mut pipe] () ! { pipe.advance()! })!
 }
 
+fn revision_trace(scope string, id i64) !string {
+	if !valid_uuid(scope) || id < 0 || id > 9007199254740991 {
+		return error('Invalid Vroom trace')
+	}
+	return 'watch:' + scope + ':' + id.str()
+}
+
+// The relay alone may supply a parent. A carrier never confers authority.
+// Reconstruct its exact value from this pipe and call before recording it.
+fn revision_parent(scope string, f []json2.Any) !string {
+	mut expected := ''
+	mut exact := false
+	empty := f.len == 7 && f[4] is json2.Null && f[5] is json2.Null
+	if empty && scope != '' && f[6] is map[string]json2.Any && f[6].as_map().len == 2 {
+		expected = revision_trace(scope, f[1].i64())!
+		exact = telemetry.ingest_extract(f[6]).inject() == telemetry.root_carrier(expected)
+	}
+	if !contracts.revision_envelope(f.len, scope != '', empty, exact) {
+		return error('Invalid Vroom trace')
+	}
+	return expected
+}
+
+fn (source MapSource) revision_span(trace string, method bool) !telemetry.Span {
+	run := telemetry.RunTrace{source.root, trace, source.host.user}
+	if method {
+		return run.start(source.host.actor, 'chord.method', 'method:' + trace.all_after(':'))!
+	}
+	return run.start(source.host.actor, 'chord.call', trace)!
+}
+
 // Deliver a fresh head without advancing the separately acknowledged page.
 // Reading it is a real, brokered operation in the product process.
 fn (mut link RoomLink) revision_call(frame chord.LinkFrame) !chord.LinkFrame {
 	f := frame.tuple
-	if f.len != 4 || f[0].str() != 'c' || frame.segments.len != 0 || link.hold != 1
-		|| !contracts.remote_method(link.bound && !link.initial && link.revisions, f.len,
+	parent := revision_parent(link.trace_scope, f)!
+	if f[0].str() != 'c' || frame.segments.len != 0 || link.hold != 1
+		|| !contracts.remote_method(link.bound && !link.initial && link.revisions, 4,
 			f[2].i64(), f[3].i64(), link.last_call, f[1].i64(), 0) {
 		return error('Invalid Vroom call')
 	}
 	link.last_call = f[1].i64()
+	if parent == '' { return link.read_revision(f[1])! }
+	span := link.source.revision_span(parent, true)!
+	reply := link.read_revision(f[1]) or {
+		span.finish('failure')!
+		return err
+	}
+	span.finish('success')!
+	return reply
+}
+
+fn (link &RoomLink) read_revision(call json2.Any) !chord.LinkFrame {
 	head := link.source.host.call(link.source.root, Operation{
 		action: 'vroom.link'
 		request: {'product': json2.Any(link.source.product), 'id': link.room}
@@ -319,6 +366,6 @@ fn (mut link RoomLink) revision_call(frame chord.LinkFrame) !chord.LinkFrame {
 		return error('Invalid Vroom revision')
 	}
 	return chord.LinkFrame{
-		tuple: [json2.Any('r'), f[1], json2.Any([json2.Any(0), head])]
+		tuple: [json2.Any('r'), call, json2.Any([json2.Any(0), head])]
 	}
 }

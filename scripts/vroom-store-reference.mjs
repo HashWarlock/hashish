@@ -5,7 +5,7 @@ import {execFileSync} from 'node:child_process';
 import {readFileSync} from 'node:fs';
 import {registerHooks,stripTypeScriptTypes} from 'node:module';
 
-export async function storeReference(repo,{documents=false,registries=false,jobs=false,persistence=false,entries=false}={}) {
+export async function storeReference(repo,{documents=false,registries=false,jobs=false,persistence=false,entries=false,telemetry=false}={}) {
   const {revision}=JSON.parse(readFileSync(new URL('../docs/vroom/upstream.json',import.meta.url)));
   assert.equal(revision,'24110871cb139a4a4cfb77fcec32cc6ceb147708');
   const native=new Set(['node:sqlite','node:path','node:fs/promises']);
@@ -32,6 +32,19 @@ export async function storeReference(repo,{documents=false,registries=false,jobs
     },
   });
   try {
+    if(telemetry){
+      const {textCodec}=await import('pin:/chord/src/link/text.ts');
+      const {TelemetryRecorder}=await import('pin:/chord/src/telemetry-ingest/recorder.ts');
+      const {sendPageTelemetry,sendWorkerTelemetry}=await import('pin:/chord/src/telemetry-ingest/sender.ts');
+      const {carrierOf,parentOf}=await import('pin:/chord/src/telemetry.ts');
+      const {telemetryIngestFacet}=await import('pin:/chord/src/telemetry-ingest/facet.ts');
+      const {BACKGROUND_CONTEXT:context}=await import('pin:/chord/src/context/index.ts');
+      const {hostKind}=await import('pin:/chord/src/contracts/index.ts');
+      const {createHost}=await import('pin:/chord/src/host/index.ts');
+      const {memoryLinkPair}=await import('pin:/chord/src/link/link.ts');
+      return {revision,context,hostKind,createHost,memoryLinkPair,textCodec,TelemetryRecorder,
+        sendPageTelemetry,sendWorkerTelemetry,carrierOf,parentOf,telemetryIngestFacet};
+    }
     if(registries){
       const {BACKGROUND_CONTEXT:context}=await import('pin:/chord/src/context/index.ts');
       const {Batch}=await import('pin:/chord/src/state/batch.ts');

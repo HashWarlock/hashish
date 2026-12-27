@@ -1,0 +1,643 @@
+{
+  "revision": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "principal": "sha256:4444444444444444444444444444444444444444444444444444444444444444",
+  "sample": "00000000-0000-4000-8000-000000000001",
+  "instance": "00000000-0000-4000-8000-000000000002",
+  "call": {
+    "id": "watch:00000000-0000-4000-8000-000000000002:1",
+    "traceId": "watch:00000000-0000-4000-8000-000000000002:1",
+    "name": "chord.call"
+  },
+  "method": {
+    "id": "method:00000000-0000-4000-8000-000000000002:1",
+    "traceId": "watch:00000000-0000-4000-8000-000000000002:1",
+    "parentId": "watch:00000000-0000-4000-8000-000000000002:1",
+    "name": "chord.method"
+  },
+  "cases": [
+    {
+      "role": "page",
+      "frames": [
+        [
+          "h",
+          5,
+          "00000000-0000-4000-8000-000000000002",
+          10000
+        ],
+        [
+          "h",
+          5,
+          "00000000-0000-4000-8000-000000000001",
+          10000
+        ],
+        [
+          "H",
+          0,
+          "chord.telemetry.page",
+          1,
+          "76a09fe5055ae1a6",
+          [
+            0,
+            {}
+          ],
+          [
+            "server",
+            {}
+          ]
+        ],
+        [
+          "b",
+          [
+            [
+              0,
+              [],
+              []
+            ]
+          ]
+        ],
+        [
+          "a"
+        ],
+        [
+          "c",
+          0,
+          0,
+          0,
+          [
+            0,
+            {
+              "spans": [
+                {
+                  "id": "browser:00000000-0000-4000-8000-000000000001:1",
+                  "traceId": "browser:00000000-0000-4000-8000-000000000001:1",
+                  "name": "invoice.check",
+                  "startedMs": 5,
+                  "endedMs": 8,
+                  "attributes": {
+                    "chord.host": "untrusted",
+                    "ok": true
+                  },
+                  "status": {
+                    "status": "ok"
+                  },
+                  "events": [],
+                  "links": []
+                }
+              ]
+            }
+          ]
+        ],
+        [
+          "r",
+          0,
+          [
+            0,
+            {
+              "written": 1,
+              "dropped": 0
+            }
+          ]
+        ],
+        [
+          "c",
+          1,
+          0,
+          0,
+          [
+            0,
+            {
+              "spans": [
+                {
+                  "id": "browser:00000000-0000-4000-8000-000000000001:2",
+                  "traceId": "browser:00000000-0000-4000-8000-000000000001:2",
+                  "name": "invoice.check",
+                  "startedMs": 5,
+                  "endedMs": 8,
+                  "attributes": {
+                    "chord.host": "untrusted",
+                    "ok": true
+                  },
+                  "status": {
+                    "status": "ok"
+                  },
+                  "events": [],
+                  "links": []
+                }
+              ]
+            }
+          ]
+        ],
+        [
+          "r",
+          1,
+          [
+            0,
+            {
+              "written": 1,
+              "dropped": 0
+            }
+          ]
+        ],
+        [
+          "h",
+          5,
+          "00000000-0000-4000-8000-000000000002",
+          10000
+        ],
+        [
+          "h",
+          5,
+          "00000000-0000-4000-8000-000000000001",
+          10000
+        ],
+        [
+          "H",
+          0,
+          "chord.telemetry.page",
+          1,
+          "76a09fe5055ae1a6",
+          [
+            0,
+            {}
+          ],
+          [
+            "server",
+            {}
+          ]
+        ],
+        [
+          "b",
+          [
+            [
+              0,
+              [],
+              []
+            ]
+          ]
+        ],
+        [
+          "a"
+        ],
+        [
+          "c",
+          0,
+          0,
+          0,
+          [
+            0,
+            {
+              "spans": [
+                {
+                  "id": "browser:00000000-0000-4000-8000-000000000001:3",
+                  "traceId": "browser:00000000-0000-4000-8000-000000000001:3",
+                  "name": "invoice.check",
+                  "startedMs": 5,
+                  "endedMs": 8,
+                  "attributes": {
+                    "chord.host": "untrusted",
+                    "ok": true
+                  },
+                  "status": {
+                    "status": "ok"
+                  },
+                  "events": [],
+                  "links": []
+                }
+              ]
+            }
+          ]
+        ],
+        [
+          "r",
+          0,
+          [
+            0,
+            {
+              "written": 1,
+              "dropped": 0
+            }
+          ]
+        ],
+        [
+          "R",
+          0
+        ]
+      ],
+      "history": [
+        [
+          1,
+          0
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          2
+        ],
+        [
+          1,
+          2
+        ],
+        [
+          0,
+          3
+        ]
+      ],
+      "stored": {
+        "spans": [
+          {
+            "id": "browser:00000000-0000-4000-8000-000000000001:1",
+            "traceId": "browser:00000000-0000-4000-8000-000000000001:1",
+            "name": "invoice.check",
+            "startedMs": 5,
+            "endedMs": 8,
+            "attributes": {
+              "chord.host": "browser",
+              "ok": true,
+              "chord.principal": "sha256:4444444444444444444444444444444444444444444444444444444444444444"
+            },
+            "status": {
+              "status": "ok"
+            },
+            "events": [],
+            "links": []
+          },
+          {
+            "id": "browser:00000000-0000-4000-8000-000000000001:2",
+            "traceId": "browser:00000000-0000-4000-8000-000000000001:2",
+            "name": "invoice.check",
+            "startedMs": 5,
+            "endedMs": 8,
+            "attributes": {
+              "chord.host": "browser",
+              "ok": true,
+              "chord.principal": "sha256:4444444444444444444444444444444444444444444444444444444444444444"
+            },
+            "status": {
+              "status": "ok"
+            },
+            "events": [],
+            "links": []
+          },
+          {
+            "id": "browser:00000000-0000-4000-8000-000000000001:3",
+            "traceId": "browser:00000000-0000-4000-8000-000000000001:3",
+            "name": "invoice.check",
+            "startedMs": 5,
+            "endedMs": 8,
+            "attributes": {
+              "chord.host": "browser",
+              "ok": true,
+              "chord.principal": "sha256:4444444444444444444444444444444444444444444444444444444444444444"
+            },
+            "status": {
+              "status": "ok"
+            },
+            "events": [],
+            "links": []
+          }
+        ],
+        "metrics": []
+      }
+    },
+    {
+      "role": "worker",
+      "frames": [
+        [
+          "h",
+          5,
+          "00000000-0000-4000-8000-000000000002",
+          10000
+        ],
+        [
+          "h",
+          5,
+          "00000000-0000-4000-8000-000000000001",
+          10000
+        ],
+        [
+          "H",
+          0,
+          "chord.telemetry.worker",
+          1,
+          "db6ca40d57839d72",
+          [
+            0,
+            {}
+          ],
+          [
+            "server",
+            {}
+          ]
+        ],
+        [
+          "b",
+          [
+            [
+              0,
+              [
+                0,
+                1
+              ],
+              []
+            ]
+          ]
+        ],
+        [
+          "a"
+        ],
+        [
+          "c",
+          0,
+          0,
+          0,
+          [
+            0,
+            {
+              "spans": [
+                {
+                  "id": "worker:00000000-0000-4000-8000-000000000001:1",
+                  "traceId": "worker:00000000-0000-4000-8000-000000000001:1",
+                  "name": "invoice.check",
+                  "startedMs": 5,
+                  "endedMs": 8,
+                  "attributes": {
+                    "chord.host": "untrusted",
+                    "ok": true
+                  },
+                  "status": {
+                    "status": "ok"
+                  },
+                  "events": [],
+                  "links": []
+                }
+              ],
+              "metrics": [
+                {
+                  "name": "checks",
+                  "kind": "counter",
+                  "intervalMs": 0,
+                  "count": 1,
+                  "sum": 1,
+                  "min": 1,
+                  "max": 1,
+                  "attributes": {}
+                }
+              ]
+            }
+          ]
+        ],
+        [
+          "r",
+          0,
+          [
+            0,
+            {
+              "written": 1,
+              "dropped": 0
+            }
+          ]
+        ],
+        [
+          "c",
+          1,
+          0,
+          0,
+          [
+            0,
+            {
+              "spans": [
+                {
+                  "id": "worker:00000000-0000-4000-8000-000000000001:2",
+                  "traceId": "worker:00000000-0000-4000-8000-000000000001:2",
+                  "name": "invoice.check",
+                  "startedMs": 5,
+                  "endedMs": 8,
+                  "attributes": {
+                    "chord.host": "untrusted",
+                    "ok": true
+                  },
+                  "status": {
+                    "status": "ok"
+                  },
+                  "events": [],
+                  "links": []
+                }
+              ],
+              "metrics": [
+                {
+                  "name": "checks",
+                  "kind": "counter",
+                  "intervalMs": 0,
+                  "count": 1,
+                  "sum": 1,
+                  "min": 1,
+                  "max": 1,
+                  "attributes": {}
+                }
+              ]
+            }
+          ]
+        ],
+        [
+          "r",
+          1,
+          [
+            0,
+            {
+              "written": 1,
+              "dropped": 0
+            }
+          ]
+        ],
+        [
+          "h",
+          5,
+          "00000000-0000-4000-8000-000000000002",
+          10000
+        ],
+        [
+          "h",
+          5,
+          "00000000-0000-4000-8000-000000000001",
+          10000
+        ],
+        [
+          "H",
+          0,
+          "chord.telemetry.worker",
+          1,
+          "db6ca40d57839d72",
+          [
+            0,
+            {}
+          ],
+          [
+            "server",
+            {}
+          ]
+        ],
+        [
+          "b",
+          [
+            [
+              0,
+              [
+                0,
+                1
+              ],
+              []
+            ]
+          ]
+        ],
+        [
+          "a"
+        ],
+        [
+          "c",
+          0,
+          0,
+          0,
+          [
+            0,
+            {
+              "spans": [
+                {
+                  "id": "worker:00000000-0000-4000-8000-000000000001:3",
+                  "traceId": "worker:00000000-0000-4000-8000-000000000001:3",
+                  "name": "invoice.check",
+                  "startedMs": 5,
+                  "endedMs": 8,
+                  "attributes": {
+                    "chord.host": "untrusted",
+                    "ok": true
+                  },
+                  "status": {
+                    "status": "ok"
+                  },
+                  "events": [],
+                  "links": []
+                }
+              ],
+              "metrics": [
+                {
+                  "name": "checks",
+                  "kind": "counter",
+                  "intervalMs": 0,
+                  "count": 1,
+                  "sum": 1,
+                  "min": 1,
+                  "max": 1,
+                  "attributes": {}
+                }
+              ]
+            }
+          ]
+        ],
+        [
+          "r",
+          0,
+          [
+            0,
+            {
+              "written": 1,
+              "dropped": 0
+            }
+          ]
+        ],
+        [
+          "R",
+          0
+        ]
+      ],
+      "history": [
+        [
+          1,
+          0
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          2
+        ],
+        [
+          1,
+          2
+        ],
+        [
+          0,
+          3
+        ]
+      ],
+      "stored": {
+        "spans": [
+          {
+            "id": "worker:00000000-0000-4000-8000-000000000001:1",
+            "traceId": "worker:00000000-0000-4000-8000-000000000001:1",
+            "name": "invoice.check",
+            "startedMs": 5,
+            "endedMs": 8,
+            "attributes": {
+              "chord.host": "billing|jobs",
+              "ok": true
+            },
+            "status": {
+              "status": "ok"
+            },
+            "events": [],
+            "links": []
+          },
+          {
+            "id": "worker:00000000-0000-4000-8000-000000000001:2",
+            "traceId": "worker:00000000-0000-4000-8000-000000000001:2",
+            "name": "invoice.check",
+            "startedMs": 5,
+            "endedMs": 8,
+            "attributes": {
+              "chord.host": "billing|jobs",
+              "ok": true
+            },
+            "status": {
+              "status": "ok"
+            },
+            "events": [],
+            "links": []
+          },
+          {
+            "id": "worker:00000000-0000-4000-8000-000000000001:3",
+            "traceId": "worker:00000000-0000-4000-8000-000000000001:3",
+            "name": "invoice.check",
+            "startedMs": 5,
+            "endedMs": 8,
+            "attributes": {
+              "chord.host": "billing|jobs",
+              "ok": true
+            },
+            "status": {
+              "status": "ok"
+            },
+            "events": [],
+            "links": []
+          }
+        ],
+        "metrics": [
+          {
+            "name": "checks",
+            "kind": "counter",
+            "intervalMs": 0,
+            "count": 3,
+            "sum": 3,
+            "min": 1,
+            "max": 1,
+            "attributes": {}
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -8,6 +8,7 @@ import hashish.internal.model { field, str_field }
 import hashish.internal.nativeprocess
 import hashish.internal.roomfs
 import hashish.internal.schema { schema_integer }
+import hashish.internal.telemetry
 import json2
 import rand
 
@@ -57,7 +58,7 @@ mut:
 	lines     FollowLines
 	calls     chord.CallWindow
 	last_call i64 = -1
-	on_pipe   map[i64]bool
+	on_pipe   map[i64]telemetry.Span
 	cursor    int
 	offered   int
 	waiting   bool
@@ -70,6 +71,7 @@ mut:
 fn (mut r RemoteLink) close() {
 	r.closed = true
 	r.calls = chord.CallWindow{}
+	for _, pending in r.on_pipe { pending.finish('failure') or {} }
 	r.on_pipe.clear()
 	r.lines = FollowLines{}
 	if mut child := r.child {
@@ -99,8 +101,12 @@ fn (mut r RemoteLink) start_calls(batch []chord.RemoteCall) ! {
 		// Aborting a synchronous call frees a logical slot immediately,
 		// but the pipe can still contain its result. Bound that debt too.
 		if r.on_pipe.len >= 8 { return error(remote_denied) }
-		r.on_pipe[item.id] = true
-		r.send(chord.LinkFrame{tuple: [json2.Any('c'), item.id, item.hold, 0]})!
+		// Only an admitted, argument-free browser call can reach this pipe.
+		// Mint the carrier here using the product process's own hello.
+		trace := revision_trace(r.up.status().peer, item.id)!
+		r.on_pipe[item.id] = r.source.revision_span(trace, false)!
+		r.send(chord.LinkFrame{tuple: [json2.Any('c'), item.id, item.hold, 0,
+			json2.Any(json2.null), json2.Any(json2.null), telemetry.root_carrier(trace)]})!
 	}
 }
 
@@ -162,7 +168,11 @@ fn (mut r RemoteLink) reply(t []json2.Any) ![]chord.LinkEffect {
 	if part[0].i64() != 0 || invalid != 0 { return error(remote_denied) }
 	action := contracts.remote_reply(id in r.on_pipe, r.calls.running(id), number, r.offered)
 	if action == 0 { return error(remote_denied) }
+	span := r.on_pipe[id] or { return error(remote_denied) }
 	r.on_pipe.delete(id)
+	// A valid late response still completed in the worker. The aborted
+	// request cannot release another credit or expose this result.
+	span.finish('success')!
 	if action == 1 { return [] }
 	writes := r.down.send(chord.LinkFrame{
 		tuple: [json2.Any('r'), id, json2.Any([json2.Any(0), number])]

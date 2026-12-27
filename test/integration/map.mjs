@@ -235,7 +235,7 @@ export async function exerciseMap(t, cli, home, session, user, secrets) {
 
     await exerciseTerminalBrowser({cli, root, first, mapper, block:blockWorker});
 
-    await exerciseRemote({ start, first, peer, mapper, curator, secrets, block:blockWorker });
+    await exerciseRemote({ start, command, first, peer, mapper, curator, secrets, block:blockWorker });
 
     // Existing sessions must respect a changed policy on the next call.
     await exerciseVroomLink(cli, root, first, mapper, curator, fork, secrets, () => {
