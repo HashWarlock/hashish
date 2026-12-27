@@ -2,6 +2,8 @@
 
 A Vroom is a conversation shared by authorized readers of one catalog product. The V implementation in [internal/durable](../hashish/internal/durable) stores a revisioned transcript, pinned catalog records and resumable context checks and model turns in [Chord](chord.md). The store lives in `.hashstack/vroom.sqlite` beside the product. Keep this file in private storage and include it in SQLite backups. Rebuilding the catalog leaves conversations intact.
 
+Use [private task sessions](vroom/task-session.md) for a bounded group of signal-driven tools. A V host can observe committed task changes and resume a join after restart.
+
 [Summarize earlier context](vroom/summaries.md) to carry decisions into subsequent model turns or [inspect active tasks](vroom/task-graph.md#inspect-a-vroom-queue) to check what is queued at a specific room revision.
 
 For an offline transfer, [open a private Chord store](vroom/chord-store.md), replay its outbox or [restore a snapshot and continue the session](vroom/chord-store.md#restore-a-session).

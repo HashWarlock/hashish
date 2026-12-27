@@ -62,6 +62,32 @@ pub fn import_vroom_chord(root string, name string, owner string, parts []json2.
 	return VroomChord(durable.import_chord_archive(root, name, owner, parts)!)
 }
 
+// Data-only continuations with host-selected, versioned V tools.
+pub type VroomTasks = durable.TaskSession
+pub type VroomTaskTool = durable.TaskTool
+
+pub fn open_vroom_tasks(root string, name string, mode string, owner string, tools []VroomTaskTool) !VroomTasks {
+	return VroomTasks(durable.open_task_session(root, name, mode, owner, tools.map(durable.TaskTool(it)))!)
+}
+
+// Pluggable host timers. An empty host uses the native fallback.
+pub type VroomTimers = durable.TaskTimers
+pub type VroomAlarm = durable.TaskAlarm
+pub type VroomTimerRegistration = durable.TimerRegistration
+
+pub fn new_vroom_timers() VroomTimers {
+	return VroomTimers(durable.task_timers(durable.TimerHost{}))
+}
+
+pub fn vroom_host_timers(arm fn (fn (), i64, bool) !VroomTimerRegistration, report fn (string)) VroomTimers {
+	return VroomTimers(durable.task_timers(durable.TimerHost{
+		arm: fn [arm] (fire fn (), delay i64, background bool) !durable.TimerRegistration {
+			return durable.TimerRegistration(arm(fire, delay, background)!)
+		}
+		report: report
+	}))
+}
+
 // Private Chord documents. Handles share the object and its seal fence.
 pub type VroomDocuments = durable.DocumentSet
 

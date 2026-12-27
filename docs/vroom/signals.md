@@ -77,6 +77,8 @@ Personal metrics count calls to `vroom.schedule` and `vroom.release`, including 
 
 ## Signal API in V
 
+[Task sessions](task-session.md) connect these primitives to private Chord records and replay-safe V continuations. An authorized host can deliver a typed event to one child and step its parent after reopening.
+
 The [typed signal module](../../hashish/internal/durable/signals.v) follows [Pi signals at 2411087](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/packages/durable/src/signals.ts). Use a unique name without a slash, a positive integer version and a trusted V validator. The host validates JSON size, shape and depth. Optional migration callbacks must return a value accepted by the current version.
 
 | Operation | Behavior |

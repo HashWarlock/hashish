@@ -778,3 +778,20 @@ The numbers are single-run baselines for regression investigation. Repeat under 
 The [keyboard reader](terminal.md) uses [native navigation](navigation.md), the V transcript reader and [output filtering](terminal-filter.md). Reproduce the [navigation timing](terminal.md#measure-a-navigation-step) separately from the [signed-in terminal check](../../test/integration/vroom-terminal.py). The latter requires the Linux integration environment, Python 3 with its standard library and a pseudo-terminal. Run it via the OAuth suite so it has a disposable identity, an isolated keyring and a synthetic product. It never prints the terminal recording.
 
 The [launcher protocol](pipe.md), [channel](channel.md) and [prompt controller](terminal-prompts.md) can be replayed independently. A successful protocol test grants no authority to open a URL, read a file, use the clipboard or run a plugin. The V contracts cover [page progression and live following](../../hashish/internal/contracts/terminal.v) alongside the existing argument and access decisions. Native keyboard handling, the protocol and the renderer are covered by tests.
+
+## Private task sessions
+
+The [task session example](task-session.md) resumes a typed review from the private Chord adapter. The [reference comparison](../../scripts/vroom-task-session-conformance.mjs) runs the pinned Pi scheduler decision methods, signal code, example tools and timer wrapper with a controlled clock. It checks eight scenarios with 72 request and response pairs and 12 timer cases. With `HASHISH_STORE_CLI` set, Pi also imports the V archive and compares the task records. The [integration tests](../../test/integration/task-session.mjs) reopen the V process around each command. The [native tests](../../hashish/internal/durable/task_session_test.v) cover simultaneous observers, stale writers and rollback when a callback fails.
+
+```sh
+HASHISH_STORE_CLI="$PWD/bin/hashish" node --disable-warning=ExperimentalWarning scripts/vroom-task-session-conformance.mjs ../pi --check
+node --test test/integration/task-session.mjs
+.tools/v/v -cc gcc hashish/internal/durable/task_timers_test.v
+HASHISH_MEMORY_BENCH=1 .tools/v/v -cc gcc hashish/internal/durable/task_session_test.v
+bash scripts/verify.sh --recovery
+bash scripts/verify.sh --sequences
+```
+
+The benchmark times a new private store, declaration, two deliveries in reverse order, two steps, two reopens and final close. The six commits include initial storage creation. It drops ten warmups and retains 100 nanosecond samples. Compare like filesystems, compilers and runners. The measured interval excludes network delays and external workers.
+
+The [task](../../hashish/internal/contracts/task_session.v) and [timer](../../hashish/internal/contracts/task_timers.v) contracts specify admission, routing, joins, checkpoints, publication and timer selection. The [sequence models](../../test/verification/task_session_steps.v) compose these decisions across retries, partial completion and cancellation. Native locking, I/O, clock scheduling and host callbacks require separate tests.

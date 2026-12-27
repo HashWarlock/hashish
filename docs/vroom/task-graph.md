@@ -1,5 +1,7 @@
 # Durable task graph
 
+A [private task session](task-session.md) exposes a live, writer-local watch with a sequence and the active task IDs, kinds, ownership and waits. Delivery alone leaves that graph unchanged.
+
 The V model in `hashish/internal/durable/task_graph*.v` projects one authorized session into a live graph. It ports the decisions in Pi `packages/durable/src/harness/task-graph.ts` and selected traversal and blocking logic in `scheduler.ts` at [24110871](https://github.com/earendil-works/pi/tree/24110871cb139a4a4cfb77fcec32cc6ceb147708/packages/durable/src/harness). See the [upstream license](PI-LICENSE).
 
 ## Inspect a Vroom queue

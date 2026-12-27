@@ -36,6 +36,14 @@ pub fn vroom_command(root string, policy string, args []string) !json2.Any {
 			}
 			return json2.Any(json2.null)
 		}
+		'task-store' {
+			if policy != '' { return error('Local task sessions require private filesystem access. Omit --policy.') }
+			store := durable.open_task_session(root, args[2], args[1], args[3], durable.review_tools()) or {
+				return error('Cannot open task session. Check the directory, owner, writer and records.')
+			}
+			serve_persistent_store(store)!
+			return json2.Any(json2.null)
+		}
 		'chord-store' {
 			if policy != '' { return error('Local Chord sessions require filesystem access. Omit --policy.') }
 			if args[1] == 'import' {
