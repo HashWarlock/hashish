@@ -6,7 +6,7 @@ import {execFileSync} from 'node:child_process';
 import {readFileSync} from 'node:fs';
 import {registerHooks,stripTypeScriptTypes} from 'node:module';
 
-export async function toolReference(repo,{branches=false,output=false}={}) {
+export async function toolReference(repo,{branches=false,output=false,turns=false}={}) {
   const {revision,projects}=JSON.parse(readFileSync(new URL('../docs/vroom/upstream.json',import.meta.url)));
   assert.match(revision,/^[0-9a-f]{40}$/);
   const git=(...args)=>execFileSync('git',['--no-replace-objects','-C',repo,...args],{
@@ -73,6 +73,12 @@ export async function toolReference(repo,{branches=false,output=false}={}) {
       'export {InboxDoc} from "./durable/src/harness/inbox.ts";',
     ]],
   ]);
+  if (turns) selected.get('pin:/rounds.ts').push(
+    'import {ResetEntry} from "./durable/src/entries.ts";',
+    'import {copyJson} from "./chord/src/json.ts";',
+    excerpt(harness('compaction'),'export const CompactionTask =','\n});'),
+    'export {startToolRound,concludeAnswer,prepareBoundary};',
+  );
   if (output) {
     selected.get('pin:/tool.ts').push(
       'import {toolSlot} from "./live.ts";',

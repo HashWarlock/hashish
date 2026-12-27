@@ -795,3 +795,21 @@ bash scripts/verify.sh --sequences
 The benchmark times a new private store, declaration, two deliveries in reverse order, two steps, two reopens and final close. The six commits include initial storage creation. It drops ten warmups and retains 100 nanosecond samples. Compare like filesystems, compilers and runners. The measured interval excludes network delays and external workers.
 
 The [task](../../hashish/internal/contracts/task_session.v) and [timer](../../hashish/internal/contracts/task_timers.v) contracts specify admission, routing, joins, checkpoints, publication and timer selection. The [sequence models](../../test/verification/task_session_steps.v) compose these decisions across retries, partial completion and cancellation. Native locking, I/O, clock scheduling and host callbacks require separate tests.
+
+## Private turn sessions
+
+The [turn host](turns.md) uses [eight decision contracts](../../hashish/internal/contracts/turns.v) and [four sequence models](../../test/verification/turn_steps.v). The models cover the hook commit boundary, last handoff, grouped follow-ups and close while a callback is in flight. The solver checks the pure decisions. Native tests cover callback scheduling, process-local locks, storage and replay.
+
+```sh
+bash scripts/verify.sh --recovery
+bash scripts/verify.sh --sequences
+node --disable-warning=ExperimentalWarning scripts/vroom-turns-conformance.mjs ../pi --check
+v -cc gcc test hashish/internal/durable/turn_session_test.v hashish/internal/durable/turn_recovery_test.v
+v -cc gcc -o bin/turn-restart test/integration/turn_restart
+node --test test/integration/turn-restart.mjs
+HASHISH_MEMORY_BENCH=1 v -cc gcc hashish/internal/durable/turn_session_test.v
+```
+
+The [pinned comparison](../../scripts/vroom-turns-conformance.mjs) exercises Pi's generation phases, hook tasks, inbox and settlements with synthetic completions. V checks 64 schedules including both completion orders, host and tool serialization, two independent queue modes and termination by tools or a hook. The [process test](../../test/integration/turn-restart.mjs) kills a private worker at seven boundaries and checks the exact callback sequence after reopening twice. The native test holds callbacks at a barrier to observe overlap. Recovery tests close before and after recording a hook task and check access revocation, stale publication and invalid history.
+
+Each timed iteration creates a private store, records one prompt, requests two parallel tools, queues a steer, reopens, completes the round, reopens again and reads the final answer. Seven committed sequences include the declaration and registry. CI retains 100 samples after 10 warmups and checks the nearest-rank median, p95 and p99 on each native runner.

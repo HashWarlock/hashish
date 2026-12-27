@@ -63,6 +63,16 @@ pub fn import_vroom_chord(root string, name string, owner string, parts []json2.
 }
 
 // Data-only continuations with host-selected, versioned V tools.
+// Each native host supplies an authorized private root and replay-safe callbacks.
+pub type VroomTurns = durable.TurnSession
+pub type VroomTurnHost = durable.TurnHost
+pub type VroomTurnTool = durable.TurnTool
+
+pub fn open_vroom_turns(root string, name string, mode string, owner string, host VroomTurnHost, tools []VroomTurnTool) !VroomTurns {
+	return VroomTurns(durable.open_turn_session(root, name, mode, owner, durable.TurnHost(host),
+		tools.map(durable.TurnTool(it)))!)
+}
+
 pub type VroomTasks = durable.TaskSession
 pub type VroomTaskTool = durable.TaskTool
 

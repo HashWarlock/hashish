@@ -141,6 +141,8 @@ Register the dotted tool names in `tools` and both `vroom.write` and `vroom.run`
 
 Type `@` in **Ask model** or **Queue follow-up** to [find and attach up to four saved files](files.md#attach-files-to-a-prompt). Try `@plan/out`, select a result and choose **Preview files**. Vroom checks the selected revision and digest, then shows the untrusted text each file contributes. To inspect a saved version later, choose its path in **Vroom tasks**. Searches stay within the selected room.
 
+[Run a private model turn](turns.md) with parallel tools, handoffs, steering and a recoverable review hook.
+
 [Run dependent tasks](task-session.md) in a private V application. Park a release review, resume it from an approved event and inspect the result after a restart.
 
 Choose **Now**, **Schedule** or **Hold** when you [submit a model prompt](signals.md). A scheduled prompt starts on the next authorized run after its due time. A held prompt needs your explicit release. Its optional deadline closes the hold without inference if it passes first.

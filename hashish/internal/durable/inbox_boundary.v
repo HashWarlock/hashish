@@ -2,6 +2,7 @@ module durable
 
 // Ordered placement from Pi Durable's inbox.ts. All output is provisional
 // until a host commits the entire plan and replaces the same queue revision.
+import hashish.internal.contracts
 import hashish.internal.model { field, str_field }
 import json2
 
@@ -73,10 +74,10 @@ pub fn (q Inbox) apply_boundary(b InboxBoundary) !InboxPlan {
 	for row in q.rows {
 		if row.mode == 'write' {
 			selected << row
-		} else if row.mode == 'steer' && (!steered || b.steering_mode == 'all') {
+		} else if row.mode == 'steer' && contracts.turn_select(true, is_final, steered, b.steering_mode == 'all') {
 			inputs << row
 			steered = true
-		} else if row.mode == 'followUp' && is_final && (!followed || b.follow_up_mode == 'all') {
+		} else if row.mode == 'followUp' && contracts.turn_select(false, is_final, followed, b.follow_up_mode == 'all') {
 			inputs << row
 			followed = true
 		} else {
