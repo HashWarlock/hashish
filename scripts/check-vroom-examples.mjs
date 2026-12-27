@@ -10,6 +10,7 @@ const compiler=resolve('.tools/v',process.platform==='win32'?'v.exe':'v');
 const cc=process.argv[2]??(process.platform==='darwin'?'clang':'gcc');
 assert.ok(['gcc','clang'].includes(cc) && process.argv.length<=3);
 const checks=[
+  ['provider-stream',['Review in progress','Billing review complete.']],
   ['conversations',['Billing fork restored the saved agent.']],
   ['task-session',['Billing approved']],
   ['summary',['Billing summary saved once. No provider usage.']],

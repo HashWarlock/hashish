@@ -1,6 +1,7 @@
 // Node 24. Replay text and tool argument streams through pinned Durable and Chord sources.
 // The provider, timer and transactions run in memory. No npm dependencies.
 import assert from 'node:assert/strict';
+import {compareBlocks} from './vroom-provider-blocks.mjs';
 import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { registerHooks, stripTypeScriptTypes } from 'node:module';
@@ -242,6 +243,7 @@ for (const name of ['text_delta','done','error']) assert.ok(types.includes('type
 const js=stripTypeScriptTypes(blob('ai/src/utils/event-stream.ts'));
 assert.doesNotMatch(js,/\bimport\s*[(.'"]|^\s*import\s/m);
 const {createAssistantMessageEventStream}=await import('data:text/javascript;base64,'+Buffer.from(js).toString('base64'));
+await compareBlocks(pi,createAssistantMessageEventStream,revision,mode);
 async function exchange(parts,stopReason) {
   const stream=createAssistantMessageEventStream();
   const partial=assistant('','stop');

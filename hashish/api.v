@@ -62,6 +62,14 @@ pub fn import_vroom_chord(root string, name string, owner string, parts []json2.
 	return VroomChord(durable.import_chord_archive(root, name, owner, parts)!)
 }
 
+// One authorized provider request. Partial blocks are private to the
+// host. Only ordinary completed answer text can pass through answer().
+pub type VroomProviderStream = durable.ProviderStream
+
+pub fn open_vroom_provider_stream(provider string, model_id string, authorize fn (string,string) bool) !VroomProviderStream {
+	return VroomProviderStream(durable.open_provider_stream(provider,model_id,authorize)!)
+}
+
 // A private conversation history with rewindable agent settings. The host
 // supplies current grants and code. Documents persist names and data only.
 pub type VroomConversations = durable.ConversationSession

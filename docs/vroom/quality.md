@@ -848,3 +848,18 @@ HASHISH_MEMORY_BENCH=1 v -cc gcc hashish/internal/durable/conversation_session_t
 ```
 
 The benchmark times creation, one message, a settings change, a historical fork, two reopens and reads of both agents. It includes five commits with the stream declaration. On shared Linux x86-64 with V 0.5.3 (396bde5) and GCC 14.2, 100 measured cycles after ten warmups took 53.22 ms at p50, 81.10 ms at p95 and 141.12 ms at p99. Concurrent builds were running. Native CI records each platform separately under `conversation_session` with all 100 samples.
+
+## Private provider blocks
+
+The [comparison](../../scripts/vroom-provider-blocks.mjs) runs Pi's assistant event queue, partial writer and Chord tracker on 18 synthetic response traces. The [V tests](../../hashish/internal/durable/provider_stream_test.v) compare all 165 frames. The cases include interleaved and corrected text, redacted status blocks, Unicode, tool argument updates, error before start, interruption, truncation and deferral. The tests also reopen a completed turn and check that the status block and obsolete text stayed private.
+
+[Five decision functions](../../hashish/internal/contracts/provider_events.v) and [four sequence models](../../test/verification/provider_steps.v) check ordering, block identity, byte bounds, terminal admission and extraction of ordinary answer text. The parser, callbacks and event queue have separate runtime tests. The [host](provider-stream.md) operates on normalized messages with explicit grants.
+
+```sh
+node --disable-warning=ExperimentalWarning scripts/vroom-partial-conformance.mjs ../pi --check
+bash scripts/verify.sh --recovery
+bash scripts/verify.sh --sequences
+HASHISH_MEMORY_BENCH=1 v -cc gcc hashish/internal/durable/provider_stream_test.v
+```
+
+Each timed cycle opens a private stream, consumes 15 events across three interleaved blocks, takes 15 snapshots and closes. On shared Linux x86-64 with V 0.5.3 (396bde5) and GCC 14.2, 100 measured cycles after ten warmups took 0.745 ms at p50, 1.952 ms at p95 and 2.937 ms at p99. This measures local processing. It excludes inference and network time. Each native CI target logs the raw samples under `provider_stream`.

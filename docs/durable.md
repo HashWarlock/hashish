@@ -2,7 +2,7 @@
 
 A Vroom is a conversation shared by authorized readers of one catalog product. The V implementation in [internal/durable](../hashish/internal/durable) stores a revisioned transcript, pinned catalog records and resumable context checks and model turns in [Chord](chord.md). The store lives in `.hashstack/vroom.sqlite` beside the product. Keep this file in private storage and include it in SQLite backups. Rebuilding the catalog leaves conversations intact.
 
-A native V host can [create conversations with saved agent settings and fork them at a message](vroom/conversations.md). It can [run a private model turn](vroom/turns.md) with concurrent tools, queued steers and recoverable review tasks. It can [summarize earlier context](vroom/turn-summaries.md) in the background.
+A native V host can [create conversations with saved agent settings and fork them at a message](vroom/conversations.md). An approved native provider can [stream private response blocks](vroom/provider-stream.md). The host can [run a private model turn](vroom/turns.md) with concurrent tools, queued steers and recoverable review tasks. It can [summarize earlier context](vroom/turn-summaries.md) in the background.
 
 Use [private task sessions](vroom/task-session.md) for a bounded group of signal-driven tools. A V host can observe committed task changes and resume a join after restart.
 
