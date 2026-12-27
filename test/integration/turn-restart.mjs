@@ -29,7 +29,11 @@ async function stop(root,point,expected=['resume-3-model',...events.slice(0,even
   assert.equal(killed,true);
   assert.notEqual(code,0);
   if(!windows)assert.equal(signal,'SIGKILL');
-  assert.deepEqual(lines(output),[...expected,'held']);
+  const printed=lines(output);
+  const trace=args.length===0 ? printed.shift() : undefined;
+  if (args.length===0) assert.match(trace,/^trace turn-[0-9a-f-]{36}:1$/);
+  assert.deepEqual(printed,[...expected,'held']);
+  return trace?.slice(6);
 }
 
 function resume(root,args=[]) {
@@ -47,9 +51,28 @@ for(const [point,checkpoint,offset] of [
   test('Resume at '+checkpoint+' after process loss at '+point,async()=>{
     const root=realpathSync(mkdtempSync(join(tmpdir(),'vroom-turn-')));
     try {
-      await stop(root,point);
-      assert.deepEqual(resume(root),['resume-'+checkpoint,...events.slice(offset)]);
-      assert.deepEqual(resume(root),['resume-8-idle','idle']);
+      const trace=await stop(root,point);
+      const recovered=resume(root);
+      const {spans,metrics}=JSON.parse(recovered.pop());
+      assert.deepEqual(recovered,['resume-'+checkpoint,...events.slice(offset)]);
+      const phases=events.slice(offset).filter(name=>name!=='stored' && name!=='idle');
+      const expected={model:'model',tool:'tools',decide:'afterTools',finish:'hook',answer:'model'};
+      assert.deepEqual(spans.map(s=>s.attributes.phase),phases.map(name=>expected[name]));
+      for (const [i,span] of spans.entries()) {
+        assert.equal(span.name,'pi.durable.phase');
+        assert.equal(span.parentId,trace);
+        assert.equal(span.traceId,trace);
+        assert.equal(span.attributes.resumed,i===0);
+        assert.equal(span.status.status,'ok');
+      }
+      const replay=spans.flatMap(s=>s.events).filter(e=>e.name==='pi.durable.replay');
+      assert.deepEqual(replay.map(e=>e.attributes),point==='decide'?[{'tool.name':'review'}]:[]);
+      const activity=metrics.filter(m=>m.name==='pi.durable.tasks.active');
+      assert.equal(activity.reduce((n,m)=>n+m.sum,0),0);
+      assert.equal(activity.reduce((n,m)=>n+m.count,0),phases.length?2:0);
+      const completed=resume(root);
+      assert.deepEqual(JSON.parse(completed.pop()),{spans:[],metrics:[]});
+      assert.deepEqual(completed,['resume-8-idle','idle']);
     } finally {
       rmSync(root,{force:true,recursive:true,maxRetries:3});
     }

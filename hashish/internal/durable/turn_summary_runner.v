@@ -111,10 +111,15 @@ fn (r &TurnRunner) poll_frame(cfg TurnCompaction, driver TurnSummaryDriver, q Tu
 struct SummaryReply {
 	result json2.Any
 	secret string
+	reports int
 }
 
 fn (r &TurnRunner) drive_summary(cfg TurnCompaction, q TurnSummary, phase int) !SummaryReply {
-	if phase == 1 { return SummaryReply{result:cfg.decide(r.bindings,q)!} }
+	if phase == 1 {
+		mut failures := []string{}
+		result := cfg.choose_summary(r.bindings,q,mut failures)!
+		return SummaryReply{result:result,reports:failures.len}
+	}
 	driver := r.driver or { return error(turn_invalid) }
 	frame := if phase == 2 { cfg.start_frame(q)! } else { r.poll_frame(cfg,driver,q)! }
 	if !r.bindings.allowed() { return error(turn_invalid) }
@@ -135,17 +140,24 @@ fn (r &TurnRunner) drive_summary(cfg TurnCompaction, q TurnSummary, phase int) !
 	return SummaryReply{result:value}
 }
 
-fn (mut r TurnRunner) begin_summary_step() !TurnSummary {
+fn (mut r TurnRunner) begin_summary_step(cfg TurnCompaction) !(TurnSummary,int,TurnObservation) {
 	r.gate.lock()
 	defer { r.gate.unlock() }
 	if r.closing || r.summary_busy || !r.bindings.allowed() { return error(turn_invalid) }
 	r.summary_busy = true
-	return r.state.summary
+	q := r.state.summary
+	phase := contracts.turn_summary_dispatch(q.route(),time.now().unix_milli(),q.due,q.polls,cfg.max_polls,true)
+	if phase == 0 { return q,phase,TurnObservation{} }
+	return q,phase,r.signals.invocation(r.state,true,false)
 }
 
-fn (mut r TurnRunner) end_summary_step() {
+fn (mut r TurnRunner) end_summary_step(obs TurnObservation, publishing bool) {
 	r.gate.lock()
 	defer { r.gate.unlock() }
+	if !publishing && obs.span != none {
+		interrupted := r.closing || r.state.summary.id != obs.id || !r.state.summary.active()
+		r.signals.rejected_step(obs,interrupted,false)
+	}
 	r.summary_busy = false
 	r.release_if_ready()
 }
@@ -157,13 +169,14 @@ fn (mut r TurnRunner) end_summary_step() {
 pub fn (s TurnSession) step_summary() !json2.Any {
 	mut r := s.owner
 	cfg := r.bindings.host.compaction or { return error(turn_invalid) }
-	q := r.begin_summary_step()!
-	defer { r.end_summary_step() }
-	phase := contracts.turn_summary_dispatch(q.route(),time.now().unix_milli(),q.due,q.polls,cfg.max_polls,true)
+	q,phase,obs := r.begin_summary_step(cfg)!
+	mut publishing := false
+	defer { r.end_summary_step(obs,publishing) }
 	if phase == 0 { return json2.null }
 	reply := r.drive_summary(cfg,q,phase) or { return error(turn_invalid) }
 	r.gate.lock()
 	defer { r.gate.unlock() }
+	for _ in 0 .. reply.reports { r.signals.report(obs,'extension_error') }
 	current := r.state.summary
 	same := current.id == q.id && current.phase == q.phase && current.polls == q.polls
 	if !contracts.turn_summary_publish(!r.closing,!r.closing && r.bindings.allowed(),same,phase,
@@ -177,7 +190,8 @@ pub fn (s TurnSession) step_summary() !json2.Any {
 		if slot != '' { r.retire(TurnSummary{...q,ticket:slot}) }
 		return error(turn_invalid)
 	}
-	r.publish('summary',{'requestId':json2.Any(q.request),'at':time.now().unix_milli(),'result':reply.result}) or {
+	publishing = true
+	r.publish_observed('summary',{'requestId':json2.Any(q.request),'at':time.now().unix_milli(),'result':reply.result},obs) or {
 		if !r.closing && slot != '' { r.retire(TurnSummary{...q,ticket:slot}) }
 		return error(turn_invalid)
 	}

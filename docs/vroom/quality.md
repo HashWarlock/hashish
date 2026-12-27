@@ -796,6 +796,22 @@ The benchmark times a new private store, declaration, two deliveries in reverse 
 
 The [task](../../hashish/internal/contracts/task_session.v) and [timer](../../hashish/internal/contracts/task_timers.v) contracts specify admission, routing, joins, checkpoints, publication and timer selection. The [sequence models](../../test/verification/task_session_steps.v) compose these decisions across retries, partial completion and cancellation. Native locking, I/O, clock scheduling and host callbacks require separate tests.
 
+## Private turn telemetry
+
+```sh
+node --disable-warning=ExperimentalWarning scripts/vroom-turn-telemetry-conformance.mjs /path/to/pi --check
+HASHISH_MEMORY_BENCH=1 v -cc gcc hashish/internal/durable/turn_telemetry_test.v
+v -cc gcc -o bin/turn-restart test/integration/turn_restart
+node --test test/integration/turn-restart.mjs
+bash scripts/verify.sh --sequences
+```
+
+The [comparison](../../scripts/vroom-turn-telemetry-conformance.mjs) executes the pinned Pi submission and phase wrappers, publication loop, report function and typed instruments. Two supplied histories use V checkpoint names and committed effects. The [V tests](../../hashish/internal/durable/turn_telemetry_test.v) produce those histories through actual private turns. They compare 15 spans, 20 events and 23 measurements, with parent and link positions replacing random IDs. Status excludes diagnostics. Timing checks use measured durations and event order. Counts and signed sums cover aggregation across ten-second boundaries.
+
+The [process test](../../test/integration/turn-restart.mjs) kills the host at seven turn boundaries. Each fresh process checks the prior trace, exactly one resumed phase when work remains, replay after tool commit, and balanced task counts in the recovered lease. A second restart of an idle turn must produce empty arrays. Additional tests cover late callbacks, revoked reads, a stale writer, note isolation, compaction, hook failure and recorder capacity.
+
+The [V contracts](../../hashish/internal/contracts/durable_signals.v) and [sequence checks](../../test/verification/signal_steps.v) model task replacement, release, interrupted publication, recovery and due polls. They do not prove the clock, callbacks, recorder implementation or storage. Native CI times creation, admission, close, drain, reopen, completion and final drain with a local model. Each measured run has two spans and five samples. Ten warmups precede 100 recorded runs.
+
 ## Private turn sessions
 
 The [turn host](turns.md) uses [eight decision contracts](../../hashish/internal/contracts/turns.v) and [four sequence models](../../test/verification/turn_steps.v). The models cover the hook commit boundary, last handoff, grouped follow-ups and close while a callback is in flight. The solver checks the pure decisions. Native tests cover callback scheduling, process-local locks, storage and replay.

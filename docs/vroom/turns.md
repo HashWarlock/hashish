@@ -25,6 +25,10 @@ Call `hashish.open_vroom_turns(root, name, mode, owner, host, tools)` from trust
 
 `submit(request_id, content, mode)` returns the current submission record. An identical retry returns that record without writing. A changed request under the same ID fails. Idle input starts a run. When busy, `reject` refuses the submission, `steer` joins the next eligible boundary and `followUp` waits for the final boundary. The default takes one item of each eligible kind. Set `steering` or `follow_up` to `all` independently. Selected prompts enter in submission order.
 
+Use `write_note(request_id, text, caller)` to save a private display note during or between turns. Read it with `note(request_id)`. Grant `authorize('note','write')` and `authorize('note','read')` separately. The note lives in the product journal. Model and summary callbacks receive none of its text.
+
+Use `continue_turn(request_id, caller)` to start a generation from an existing idle transcript. A continuation adds no user message. The immutable request key space is shared by notes, continuations and inputs. Pass an empty string for `caller` or supply a trusted [turn trace root](durable-telemetry.md#private-turns).
+
 Call `step()` to advance once. Concurrent submissions can enter while the callback is active. A second step cannot enter until the first returns. The following phases appear in `view()`.
 
 | Phase | Next action |

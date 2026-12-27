@@ -1,0 +1,578 @@
+{
+  "revision": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "spans": [
+    {
+      "name": "pi.durable.submit",
+      "attributes": {
+        "submission.type": "input",
+        "conversation.id": 1,
+        "submission.id": 3,
+        "result": "placed"
+      },
+      "parent": -1,
+      "links": [],
+      "status": "ok",
+      "events": [
+        {
+          "name": "pi.durable.entry",
+          "attributes": {
+            "entry.id": 4,
+            "entry.kind": "pi.user"
+          }
+        }
+      ]
+    },
+    {
+      "name": "pi.durable.phase",
+      "attributes": {
+        "task.id": 3,
+        "task.name": "pi.generation",
+        "phase": "model",
+        "kind": "run",
+        "resumed": false,
+        "outcome": "next=tools"
+      },
+      "parent": 0,
+      "links": [],
+      "status": "ok",
+      "events": [
+        {
+          "name": "pi.durable.entry",
+          "attributes": {
+            "entry.id": 6,
+            "entry.kind": "pi.assistant"
+          }
+        },
+        {
+          "name": "pi.durable.checkpoint",
+          "attributes": {
+            "phase": "tools"
+          }
+        }
+      ]
+    },
+    {
+      "name": "pi.durable.phase",
+      "attributes": {
+        "task.id": 3,
+        "task.name": "pi.generation",
+        "phase": "tools",
+        "kind": "run",
+        "resumed": false,
+        "outcome": "next=afterTools"
+      },
+      "parent": 0,
+      "links": [],
+      "status": "ok",
+      "events": [
+        {
+          "name": "pi.durable.entry",
+          "attributes": {
+            "entry.id": 8,
+            "entry.kind": "pi.tool-result"
+          }
+        },
+        {
+          "name": "pi.durable.checkpoint",
+          "attributes": {
+            "phase": "afterTools"
+          }
+        }
+      ]
+    },
+    {
+      "name": "pi.durable.phase",
+      "attributes": {
+        "task.id": 3,
+        "task.name": "pi.generation",
+        "phase": "afterTools",
+        "kind": "run",
+        "resumed": true,
+        "outcome": "next=model"
+      },
+      "parent": 0,
+      "links": [],
+      "status": "ok",
+      "events": [
+        {
+          "name": "pi.durable.replay",
+          "attributes": {
+            "tool.name": "review"
+          }
+        },
+        {
+          "name": "pi.durable.checkpoint",
+          "attributes": {
+            "phase": "model"
+          }
+        }
+      ]
+    },
+    {
+      "name": "pi.durable.phase",
+      "attributes": {
+        "task.id": 3,
+        "task.name": "pi.generation",
+        "phase": "model",
+        "kind": "run",
+        "resumed": false,
+        "outcome": "done"
+      },
+      "parent": 0,
+      "links": [],
+      "status": "ok",
+      "events": [
+        {
+          "name": "pi.durable.entry",
+          "attributes": {
+            "entry.id": 11,
+            "entry.kind": "pi.assistant"
+          }
+        },
+        {
+          "name": "pi.durable.submission",
+          "attributes": {
+            "submission.id": 3,
+            "status": "done",
+            "answer.entry_id": 11
+          }
+        }
+      ]
+    },
+    {
+      "name": "pi.durable.submit",
+      "attributes": {
+        "submission.type": "input",
+        "conversation.id": 1,
+        "submission.id": 13,
+        "result": "placed"
+      },
+      "parent": -1,
+      "links": [
+        0
+      ],
+      "status": "ok",
+      "events": [
+        {
+          "name": "pi.durable.entry",
+          "attributes": {
+            "entry.id": 14,
+            "entry.kind": "pi.user"
+          }
+        }
+      ]
+    },
+    {
+      "name": "pi.durable.phase",
+      "attributes": {
+        "task.id": 13,
+        "task.name": "pi.generation",
+        "phase": "model",
+        "kind": "abort",
+        "resumed": false,
+        "outcome": "aborted"
+      },
+      "parent": 5,
+      "links": [],
+      "status": "ok",
+      "events": [
+        {
+          "name": "pi.durable.submission",
+          "attributes": {
+            "submission.id": 13,
+            "status": "unanswered"
+          }
+        }
+      ]
+    },
+    {
+      "name": "pi.durable.submit",
+      "attributes": {
+        "submission.type": "input",
+        "conversation.id": 1,
+        "submission.id": 17,
+        "result": "placed"
+      },
+      "parent": -1,
+      "links": [],
+      "status": "ok",
+      "events": [
+        {
+          "name": "pi.durable.entry",
+          "attributes": {
+            "entry.id": 18,
+            "entry.kind": "pi.user"
+          }
+        }
+      ]
+    },
+    {
+      "name": "pi.durable.phase",
+      "attributes": {
+        "task.id": 17,
+        "task.name": "pi.generation",
+        "phase": "model",
+        "kind": "run",
+        "resumed": false,
+        "outcome": "faulted"
+      },
+      "parent": 7,
+      "links": [],
+      "status": "error",
+      "events": [
+        {
+          "name": "pi.durable.report",
+          "attributes": {
+            "type": "task_error",
+            "task.id": 17
+          }
+        }
+      ]
+    }
+  ],
+  "metrics": [
+    {
+      "kind": "upDownCounter",
+      "name": "pi.durable.tasks.active",
+      "attributes": {
+        "task": "pi.generation"
+      },
+      "value": 1
+    },
+    {
+      "kind": "histogram",
+      "name": "pi.durable.phase.duration",
+      "attributes": {
+        "task": "pi.generation",
+        "phase": "model",
+        "outcome": "next=tools"
+      },
+      "unit": "ms"
+    },
+    {
+      "kind": "histogram",
+      "name": "pi.durable.phase.duration",
+      "attributes": {
+        "task": "pi.generation",
+        "phase": "tools",
+        "outcome": "next=afterTools"
+      },
+      "unit": "ms"
+    },
+    {
+      "kind": "upDownCounter",
+      "name": "pi.durable.tasks.active",
+      "attributes": {
+        "task": "pi.generation"
+      },
+      "value": -1
+    },
+    {
+      "kind": "upDownCounter",
+      "name": "pi.durable.tasks.active",
+      "attributes": {
+        "task": "pi.generation"
+      },
+      "value": 1
+    },
+    {
+      "kind": "histogram",
+      "name": "pi.durable.phase.duration",
+      "attributes": {
+        "task": "pi.generation",
+        "phase": "afterTools",
+        "outcome": "next=model"
+      },
+      "unit": "ms"
+    },
+    {
+      "kind": "upDownCounter",
+      "name": "pi.durable.tasks.active",
+      "attributes": {
+        "task": "pi.generation"
+      },
+      "value": -1
+    },
+    {
+      "kind": "histogram",
+      "name": "pi.durable.phase.duration",
+      "attributes": {
+        "task": "pi.generation",
+        "phase": "model",
+        "outcome": "done"
+      },
+      "unit": "ms"
+    },
+    {
+      "kind": "upDownCounter",
+      "name": "pi.durable.tasks.active",
+      "attributes": {
+        "task": "pi.generation"
+      },
+      "value": 1
+    },
+    {
+      "kind": "upDownCounter",
+      "name": "pi.durable.tasks.active",
+      "attributes": {
+        "task": "pi.generation"
+      },
+      "value": -1
+    },
+    {
+      "kind": "histogram",
+      "name": "pi.durable.phase.duration",
+      "attributes": {
+        "task": "pi.generation",
+        "phase": "model",
+        "outcome": "aborted"
+      },
+      "unit": "ms"
+    },
+    {
+      "kind": "upDownCounter",
+      "name": "pi.durable.tasks.active",
+      "attributes": {
+        "task": "pi.generation"
+      },
+      "value": 1
+    },
+    {
+      "kind": "counter",
+      "name": "pi.durable.reports",
+      "attributes": {
+        "type": "task_error"
+      },
+      "value": 1
+    },
+    {
+      "kind": "histogram",
+      "name": "pi.durable.phase.duration",
+      "attributes": {
+        "task": "pi.generation",
+        "phase": "model",
+        "outcome": "faulted"
+      },
+      "unit": "ms"
+    },
+    {
+      "kind": "upDownCounter",
+      "name": "pi.durable.tasks.active",
+      "attributes": {
+        "task": "pi.generation"
+      },
+      "value": -1
+    }
+  ],
+  "notes": {
+    "spans": [
+      {
+        "name": "pi.durable.submit",
+        "attributes": {
+          "submission.type": "input",
+          "conversation.id": 1,
+          "submission.id": 3,
+          "result": "placed"
+        },
+        "parent": -1,
+        "links": [],
+        "status": "ok",
+        "events": [
+          {
+            "name": "pi.durable.entry",
+            "attributes": {
+              "entry.id": 4,
+              "entry.kind": "pi.user"
+            }
+          }
+        ]
+      },
+      {
+        "name": "pi.durable.submit",
+        "attributes": {
+          "submission.type": "continue",
+          "conversation.id": 1
+        },
+        "parent": -1,
+        "links": [],
+        "status": "error",
+        "events": []
+      },
+      {
+        "name": "pi.durable.submit",
+        "attributes": {
+          "submission.type": "write",
+          "conversation.id": 1,
+          "submission.id": 6,
+          "result": "done"
+        },
+        "parent": 0,
+        "links": [],
+        "status": "ok",
+        "events": [
+          {
+            "name": "pi.durable.entry",
+            "attributes": {
+              "entry.id": 7,
+              "entry.kind": "app.note"
+            }
+          },
+          {
+            "name": "pi.durable.submission",
+            "attributes": {
+              "submission.id": 6,
+              "status": "done"
+            }
+          }
+        ]
+      },
+      {
+        "name": "pi.durable.phase",
+        "attributes": {
+          "task.id": 3,
+          "task.name": "pi.generation",
+          "phase": "model",
+          "kind": "run",
+          "resumed": false,
+          "outcome": "done"
+        },
+        "parent": 0,
+        "links": [],
+        "status": "ok",
+        "events": [
+          {
+            "name": "pi.durable.entry",
+            "attributes": {
+              "entry.id": 9,
+              "entry.kind": "pi.assistant"
+            }
+          },
+          {
+            "name": "pi.durable.submission",
+            "attributes": {
+              "submission.id": 3,
+              "status": "done",
+              "answer.entry_id": 9
+            }
+          }
+        ]
+      },
+      {
+        "name": "pi.durable.submit",
+        "attributes": {
+          "submission.type": "continue",
+          "conversation.id": 1,
+          "submission.id": 11,
+          "result": "placed"
+        },
+        "parent": -1,
+        "links": [
+          0
+        ],
+        "status": "ok",
+        "events": []
+      },
+      {
+        "name": "pi.durable.phase",
+        "attributes": {
+          "task.id": 11,
+          "task.name": "pi.generation",
+          "phase": "model",
+          "kind": "run",
+          "resumed": true,
+          "outcome": "done"
+        },
+        "parent": 4,
+        "links": [],
+        "status": "ok",
+        "events": [
+          {
+            "name": "pi.durable.entry",
+            "attributes": {
+              "entry.id": 13,
+              "entry.kind": "pi.assistant"
+            }
+          },
+          {
+            "name": "pi.durable.submission",
+            "attributes": {
+              "submission.id": 11,
+              "status": "done",
+              "answer.entry_id": 13
+            }
+          }
+        ]
+      }
+    ],
+    "metrics": [
+      {
+        "kind": "upDownCounter",
+        "name": "pi.durable.tasks.active",
+        "attributes": {
+          "task": "pi.generation"
+        },
+        "value": 1
+      },
+      {
+        "kind": "upDownCounter",
+        "name": "pi.durable.tasks.active",
+        "attributes": {
+          "task": "pi.generation"
+        },
+        "value": -1
+      },
+      {
+        "kind": "histogram",
+        "name": "pi.durable.phase.duration",
+        "attributes": {
+          "task": "pi.generation",
+          "phase": "model",
+          "outcome": "done"
+        },
+        "unit": "ms"
+      },
+      {
+        "kind": "upDownCounter",
+        "name": "pi.durable.tasks.active",
+        "attributes": {
+          "task": "pi.generation"
+        },
+        "value": 1
+      },
+      {
+        "kind": "upDownCounter",
+        "name": "pi.durable.tasks.active",
+        "attributes": {
+          "task": "pi.generation"
+        },
+        "value": -1
+      },
+      {
+        "kind": "upDownCounter",
+        "name": "pi.durable.tasks.active",
+        "attributes": {
+          "task": "pi.generation"
+        },
+        "value": 1
+      },
+      {
+        "kind": "upDownCounter",
+        "name": "pi.durable.tasks.active",
+        "attributes": {
+          "task": "pi.generation"
+        },
+        "value": -1
+      },
+      {
+        "kind": "histogram",
+        "name": "pi.durable.phase.duration",
+        "attributes": {
+          "task": "pi.generation",
+          "phase": "model",
+          "outcome": "done"
+        },
+        "unit": "ms"
+      }
+    ]
+  }
+}

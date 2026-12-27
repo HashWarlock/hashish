@@ -5,6 +5,7 @@ module durable
 import hashish.internal.chord
 import hashish.internal.contracts
 import hashish.internal.model { encode, field, str_field }
+import hashish.internal.telemetry
 import json2
 import sync
 
@@ -26,6 +27,7 @@ mut:
 	busy     bool
 	released bool
 	state    TurnState
+	signals  TurnSignals
 }
 
 // Revalidate the entire scope before using historical model input.
@@ -62,12 +64,14 @@ pub fn open_turn_session_with_driver(root string, name string, mode string, owne
 		session.close()
 		return error(turn_invalid)
 	}
+	r.start_signals()
 	return session
 }
 
 fn (mut r TurnRunner) release_if_ready() {
 	if contracts.turn_release(r.closing,r.busy || r.summary_busy,r.released) {
 		r.released = true
+		r.signals.transition(r.state,TurnState{})
 		r.store.close()
 		r.lease.release()
 		r.drained.done()
@@ -130,23 +134,84 @@ fn (mut r TurnRunner) restore(create bool) ! {
 }
 
 fn (mut r TurnRunner) publish(op string, raw json2.Any) ! {
-	draft := r.bindings.reduce(r.state,op,raw) or { return error(turn_invalid) }
+	r.publish_observed(op,raw,TurnObservation{})!
+}
+
+fn (mut r TurnRunner) publish_observed(op string, raw json2.Any, observation TurnObservation) ! {
+	draft := r.bindings.reduce(r.state,op,raw) or {
+		r.signals.rejected_step(observation,false,false)
+		return error(turn_invalid)
+	}
+	obs := if op in ['abort','stopSummary'] {
+		r.signals.invocation(r.state,op == 'stopSummary',true)
+	} else { observation }
 	r.write_batch(r.state.seq,draft.writes) or {
+		r.signals.rejected_step(obs,false,true)
 		// A failed persistence attempt must be reconciled by reopening.
 		r.closing = true
 		r.release_if_ready()
 		return error(turn_invalid)
 	}
+	r.signals.committed(obs,r.state,draft)
 	r.state = draft.state
 }
 
 pub fn (s TurnSession) submit(request_id string, content string, mode string) !json2.Any {
+	return s.submit_linked(request_id,content,mode,'')!
+}
+
+// Link an input to a prior turn root. A caller cannot supply the new
+// root, choose a parent for its run or override the admission receipt.
+pub fn (s TurnSession) submit_linked(request_id string, content string, mode string, caller string) !json2.Any {
+	return s.admit('input',request_id,content,mode,caller)!
+}
+
+// Append a display-only note. Notes never enter model or summary input.
+pub fn (s TurnSession) write_note(request_id string, text string, caller string) !json2.Any {
+	return s.admit('write',request_id,text,'reject',caller)!
+}
+
+// Start a new generation from an idle transcript without inventing input.
+pub fn (s TurnSession) continue_turn(request_id string, caller string) !json2.Any {
+	return s.admit('continue',request_id,'','reject',caller)!
+}
+
+pub fn (s TurnSession) note(request_id string) !string {
 	mut r := s.owner
 	r.gate.lock()
 	defer { r.gate.unlock() }
-	index := r.state.admission(!r.closing && r.bindings.allowed(),request_id,content,mode)!
+	if r.closing || !r.bindings.allowed() || !r.bindings.host.authorize('note','read') {
+		return error(turn_invalid)
+	}
+	for item in r.state.requests {
+		if item.kind == 'write' && item.key == request_id { return item.content }
+	}
+	return error(turn_invalid)
+}
+
+fn (s TurnSession) admit(kind string, request_id string, content string, mode string, caller string) !json2.Any {
+	if caller != '' && !turn_trace_id(caller) { return error(turn_invalid) }
+	mut r := s.owner
+	r.gate.lock()
+	defer { r.gate.unlock() }
+	allowed := !r.closing && r.bindings.allowed() && (kind != 'write' || r.bindings.host.authorize('note','write'))
+	index := r.state.admission(allowed,kind,request_id,content,mode)!
 	if index >= 0 { return r.state.requests[index].view() }
-	r.publish('submit',{'requestId': json2.Any(request_id),'content': content,'mode': mode})!
+	parent := if caller == '' { telemetry.IngestContext{} } else {
+		telemetry.ingest_extract(telemetry.root_carrier(caller))
+	}
+	mut steer := ''
+	if r.signals.recorder != none && mode == 'steer' && r.state.run != 0 {
+		for item in r.state.requests {
+			if item.id == r.state.run { steer = item.trace; break }
+		}
+	}
+	obs := r.signals.admission(kind,parent,steer)
+	mut event := {'requestId': json2.Any(request_id),'content': content,'mode': mode}
+	trace := obs.carrier()
+	if trace != '' { event['trace'] = trace }
+	op := if kind == 'input' { 'submit' } else { kind }
+	r.publish_observed(op,event,obs)!
 	return r.state.requests.last().view()
 }
 
@@ -199,18 +264,24 @@ fn (b TurnBindings) dispatch(s TurnState) !json2.Any {
 	}
 }
 
-fn (mut r TurnRunner) begin() !TurnState {
+fn (mut r TurnRunner) begin() !(TurnState,TurnObservation) {
 	r.gate.lock()
 	defer { r.gate.unlock() }
 	if r.closing || r.busy || !r.bindings.allowed() { return error(turn_invalid) }
 	r.schedule_threshold()!
 	r.busy = true
-	return r.state
+	if r.state.phase() == 0 || (r.state.summary.owner != 0 && r.state.summary.active()) {
+		return r.state,TurnObservation{}
+	}
+	return r.state,r.signals.invocation(r.state,false,false)
 }
 
-fn (mut r TurnRunner) end() {
+fn (mut r TurnRunner) end(obs TurnObservation, publishing bool) {
 	r.gate.lock()
 	defer { r.gate.unlock() }
+	if !publishing && obs.span != none {
+		r.signals.rejected_step(obs,r.closing || r.state.run != obs.id,false)
+	}
 	r.busy = false
 	r.release_if_ready()
 }
@@ -219,8 +290,9 @@ fn (mut r TurnRunner) end() {
 // revision while a callback is running. Reduce against the current queue.
 pub fn (s TurnSession) step() !json2.Any {
 	mut r := s.owner
-	before := r.begin()!
-	defer { r.end() }
+	before,obs := r.begin()!
+	mut publishing := false
+	defer { r.end(obs,publishing) }
 	phase := before.phase()
 	if phase == 0 { return json2.null }
 	if before.summary.owner != 0 && before.summary.active() { return before.view() }
@@ -229,6 +301,7 @@ pub fn (s TurnSession) step() !json2.Any {
 	defer { r.gate.unlock() }
 	if !contracts.turn_publish(r.closing,!r.closing && r.bindings.allowed(),before.run == r.state.run,
 		r.state.phase(),phase,before.seq,r.state.seq) { return error(turn_invalid) }
-	r.publish(['','model','tools','plan','finish'][phase],reply)!
+	publishing = true
+	r.publish_observed(['','model','tools','plan','finish'][phase],reply,obs)!
 	return r.state.view()
 }

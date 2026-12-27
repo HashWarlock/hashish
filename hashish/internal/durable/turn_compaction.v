@@ -91,6 +91,7 @@ struct TurnSummary {
 	reason     string
 	focus      string
 	owner      i64
+	origin     i64 // causal generation, including independent threshold work
 	phase      string
 	plan       CompactionPlan
 	source     []json2.Any
@@ -176,6 +177,11 @@ fn (q &TurnSummary) selection() !json2.Any {
 // Each hook gets its own copy. Neither callback failures nor their text
 // cross into another hook. Stop invoking hooks at the first decision.
 fn (cfg TurnCompaction) decide(bindings TurnBindings, q TurnSummary) !json2.Any {
+	mut failures := []string{}
+	return cfg.choose_summary(bindings,q,mut failures)!
+}
+
+fn (cfg TurnCompaction) choose_summary(bindings TurnBindings, q TurnSummary, mut failures []string) !json2.Any {
 	selection := q.selection()!
 	for h in cfg.before {
 		if !bindings.allowed() { return error(turn_invalid) }
@@ -195,6 +201,7 @@ fn (cfg TurnCompaction) decide(bindings TurnBindings, q TurnSummary) !json2.Any 
 			} else { failed = true }
 		} else if value !is json2.Null { failed = true }
 		if failed {
+			failures << h.name
 			if report := cfg.report { report(h.name) }
 		}
 		match contracts.turn_summary_choice(0,proposed,failed) {

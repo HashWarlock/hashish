@@ -10,7 +10,9 @@ import json2
 struct TurnInput {
 	id      i64
 	key     string
+	kind    string = 'input'
 	content string
+	trace   string
 	mode    string
 	run     i64
 	entry   i64
@@ -22,9 +24,9 @@ fn (i TurnInput) row() map[string]json2.Any {
 	mut data := {
 		'id': json2.Any(i.id)
 		'conversationId': 1
-		'type': 'input'
+		'type': i.kind
 		'requestId': i.key
-		'status': if i.entry == 0 { 'queued' } else if i.answer == 0 { 'placed' } else { 'done' }
+		'status': if i.kind == 'write' || i.answer > 0 { 'done' } else if i.run == 0 { 'queued' } else { 'placed' }
 	}
 	if i.reason != '' {
 		data['status'] = 'unanswered'
@@ -71,7 +73,7 @@ fn (s &TurnState) view() json2.Any {
 	mut view := {
 		'sequence': json2.Any(s.seq)
 		'runId': s.run
-		'phase': ['idle','model','tools','afterTools','hook'][s.phase()]
+		'phase': generation_phases[s.phase()]
 		'submissions': s.requests.map(it.view())
 	}
 	if s.summary.id > 0 {
@@ -82,16 +84,19 @@ fn (s &TurnState) view() json2.Any {
 	return view
 }
 
-fn (s &TurnState) admission(open bool, key string, content string, mode string) !int {
+fn (s &TurnState) admission(open bool, kind string, key string, content string, mode string) !int {
 	for index, item in s.requests {
 		if item.key != key { continue }
-		if contracts.turn_submit(open, true, item.content == content && item.mode == mode,
+		if contracts.turn_submit(open, true, item.kind == kind && item.content == content && item.mode == mode,
 			s.requests.len, s.queue.rows.len) != 1 { return error(turn_invalid) }
 		return index
 	}
 	if contracts.turn_submit(open, false, false, s.requests.len, s.queue.rows.len) != 2
-		|| !task_label(key) || !turn_text(content) || encode(content).len > 1024
-		|| mode !in ['reject','steer','followUp'] { return error(turn_invalid) }
+		|| !task_label(key) || encode(content).len > 1024
+		|| mode !in ['reject','steer','followUp']
+		|| (kind != 'input' && mode != 'reject')
+		|| (kind == 'continue' && (content != '' || s.messages.len == 0))
+		|| (kind != 'continue' && !turn_text(content)) { return error(turn_invalid) }
 	return -1
 }
 
@@ -145,23 +150,45 @@ fn (mut d TurnDraft) place(plan InboxPlan) ! {
 	}
 }
 
-fn (mut d TurnDraft) input(host TurnHost, raw json2.Any) ! {
+fn (mut d TurnDraft) input(host TurnHost, kind string, raw json2.Any) ! {
 	if raw !is map[string]json2.Any { return error(turn_invalid) }
 	event := raw.as_map()
-	query_keys(event, ['requestId','content','mode'])!
+	query_keys(event, ['requestId','content','mode','trace'])!
+	trace := str_field(event,'trace')
+	if 'trace' in event && !turn_trace_id(trace) { return error(turn_invalid) }
 	key := str_field(event,'requestId')
 	content := str_field(event,'content')
 	mode := str_field(event,'mode')
-	if d.state.admission(true,key,content,mode)! >= 0 { return error(turn_invalid) }
+	if field(event,'content') !is string || d.state.admission(true,kind,key,content,mode)! >= 0 {
+		return error(turn_invalid)
+	}
 	id := d.allocate()
-	admitted := d.state.queue.admit_submission({
-		'type': json2.Any('input')
-		'requestId': key
-		'content': content
-		'whenBusy': mode
-	}, InboxAdmissionState{next_id: id, busy: d.state.run != 0,
-		boundary: d.boundary(host,'final',d.state.next,1)})!
-	item := TurnInput{id: id, key: key, content: content, mode: mode}
+	mut proposal := {'type':json2.Any(kind),'requestId':key}
+	if kind == 'input' {
+		proposal['content'] = content
+		proposal['whenBusy'] = mode
+	} else if kind == 'write' {
+		proposal['entry'] = {'kind':json2.Any('app.note'),'data':content}
+	}
+	admitted := d.state.queue.admit_submission(proposal, InboxAdmissionState{next_id:id,
+		busy:d.state.run != 0,boundary:d.boundary(host,'final',d.state.next,1)})!
+	item := TurnInput{id:id,key:key,kind:kind,content:content,mode:mode,trace:trace}
+	if kind == 'write' {
+		// A private display note is never part of the model context.
+		if admitted.status != 'done' || admitted.plan.entries.len != 1
+			|| admitted.plan.first != d.allocate() { return error(turn_invalid) }
+		d.state.requests << TurnInput{...item,entry:admitted.plan.first}
+		d.emit('entry',admitted.plan.entries[0])
+		d.emit('submission',admitted.created)
+		return
+	}
+	if kind == 'continue' {
+		if admitted.status != 'placed' || admitted.plan.entries.len != 0 { return error(turn_invalid) }
+		d.state.run = id
+		d.state.requests << TurnInput{...item,run:id}
+		d.emit('submission',admitted.created)
+		return
+	}
 	d.state.requests << item
 	if admitted.status == 'queued' { d.emit('submission',item.row()) }
 	d.place(admitted.plan)!
@@ -192,14 +219,15 @@ fn (b TurnBindings) reduce(s TurnState, op string, raw json2.Any) !TurnDraft {
 		entries: s.entries.clone(), finished: s.finished.clone()}}
 	phase := s.phase()
 	if op == 'model' && s.summary.owner != 0 && s.summary.active() { return error(turn_invalid) }
-	if op !in ['submit','compact','summary','abort','stopSummary','reset'] && (phase < 1 || op != ['','model','tools','plan','finish'][phase]) {
+	if op !in ['submit','write','continue','compact','summary','abort','stopSummary','reset'] && (phase < 1 || op != ['','model','tools','plan','finish'][phase]) {
 		return error(turn_invalid)
 	}
 	event_id := d.allocate()
 	d.emit('entry',{'kind': json2.Any('vroom.turn'), 'id': event_id, 'conversationId': 1,
 		'data': {'op': json2.Any(op), 'value': raw}})
 	match op {
-		'submit' { d.input(b.host,raw)! }
+		'submit' { d.input(b.host,'input',raw)! }
+		'write','continue' { d.input(b.host,op,raw)! }
 		'compact' { d.begin_summary(b.host,raw)! }
 		'summary' { d.summary_event(b.host,raw)! }
 		'stopSummary' {

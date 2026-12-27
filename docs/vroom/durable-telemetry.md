@@ -1,5 +1,35 @@
 # Durable telemetry
 
+## Private turns
+
+The [offline V example](../../examples/vroom/turn-telemetry/main.v) admits one Billing question, closes its writer, reopens the private journal and finishes the generation. A Chord worker sends both batches to a local collector.
+
+```sh
+v -cc gcc run examples/vroom/turn-telemetry
+```
+
+```text
+Billing  |  resumed  |  done
+Collector  |  2 spans  |  0 active tasks
+```
+
+Set `telemetry: true` on the trusted [turn host](turns.md) for each lease. Grant `authorize('telemetry','read')` only to a principal allowed to inspect that product. Both `session.telemetry_stats()!` and `session.take_telemetry(partial)!` recheck the current grant and the model, tool and hook permissions. Recording defaults to off. It opens no network connection and updates no shared dashboard.
+
+Each take removes up to 16 settled spans and the eligible metric rows. Pass `false` to collect closed ten-second intervals. On shutdown call `close()`, then take with `true` until both arrays are empty. The [worker sender](telemetry-link.md) can accept each batch through `record`. Keep failed deliveries separate from model retries. The host can monitor `queuedSpans`, `queuedMetrics`, `droppedSpans`, `droppedMetrics` and `rejected`. The recorder holds up to 128 spans and 128 metric series across intervals. Overflow drops new data. Loss never reverses a committed turn.
+
+| Signal | What the private host records |
+| --- | --- |
+| `pi.durable.submit` | One span through admission and commit. Inputs and continuations begin traces. A note is a child of its supplied caller. An identical retry returns its receipt directly. |
+| `pi.durable.phase` | One dispatched generation or compaction step, including the decision commit. Only the first dispatch of each restored task carries `resumed: true`. A committed abort and a late interrupted callback have status `ok` and outcome `aborted`. A fault has status `error`. |
+| `pi.durable.entry` and `pi.durable.submission` | Committed entry numbers and kinds, plus terminal submission status and an answer number when available. Journal control rows and provisional writes are excluded. |
+| `pi.durable.checkpoint` and `pi.durable.replay` | A changed running phase, or one registered tool name per saved result consumed by a resumed `afterTools` callback. Reopening or viewing a session alone emits neither event. |
+| `pi.durable.report` and `pi.durable.reports` | Fixed report types and optional task numbers on spans. The type counter also covers storage failures outside a span. |
+| `pi.durable.phase.duration` and `pi.durable.tasks.active` | Monotonic elapsed milliseconds for each invocation, plus task starts and retirements per lease. Labels exclude record IDs. |
+
+Pass a previously recorded turn root as the optional link via `submit_linked(request_id, content, mode, caller)`. Use a trusted root ID or an empty string for `caller`. Follow-ups grouped in a new generation share its first admission as parent. Steering links to the active generation and keeps the original parent. The private journal retains the opaque admission span ID so reopened phases can preserve their parent. It carries no permission. Older journals resume without a parent when none was saved.
+
+The [recorder](../../hashish/internal/durable/turn_telemetry.v) validates observations against the schema below. Review tool registrations as public metadata. Conversation text, notes, requests, arguments, results and diagnostics stay out of the batch. Protect the underlying journal, which contains those records. Process loss can discard buffered observations, including a final retirement. An interrupted tool **before** its commit may execute again. The [checks](quality.md#private-turn-telemetry) cover the private V host. Browser collection, Pi's nested sandbox and arbitrary scheduler extensions remain separate work.
+
 ## Personal phase telemetry
 
 Open **Metrics** in a Vroom or run `hashish vroom stats`. The [V host](../../hashish/internal/engine/room_phase.v) measures each newly claimed context check and model request from receipt of its lease through settlement. The signed-in principal sees counts and nearest-rank p50, p95 and p99 durations in milliseconds for each combination of task, phase and outcome in the product's private audit history.

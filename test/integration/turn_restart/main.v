@@ -33,9 +33,10 @@ fn run() ! {
 	host := hashish.VroomTurnHost{
 		model: 'demo'
 		version: 1
+		telemetry: true
 		authorize: fn (kind string, name string) bool {
 			return (kind == 'model' && name == 'demo') || (kind == 'tool' && name == 'review')
-				|| (kind == 'hook' && name == 'afterTools')
+				|| (kind == 'hook' && name == 'afterTools') || (kind == 'telemetry' && name == 'read')
 		}
 		generate: fn (request json2.Any) !json2.Any {
 			messages := request.as_map()['messages']!.as_array()
@@ -78,6 +79,11 @@ fn run() ! {
 	session := hashish.open_vroom_turns(os.args[1],'review',os.args[2],'demo',host,[tool])!
 	defer { session.close() }
 	session.submit('release','Review','reject')!
+	if os.args[2] == 'create' {
+		admission := session.take_telemetry(true)!.as_map()['spans']!.as_array()
+		if admission.len != 1 { return error('No admission') }
+		println('trace ' + admission[0].as_map()['id']!.str())
+	}
 	view := session.view()!.as_map()
 	println('resume-' + view['sequence']!.i64().str() + '-' + view['phase']!.str())
 	for _ in 0 .. 6 {
@@ -92,4 +98,6 @@ fn run() ! {
 		return error('Wrong answer')
 	}
 	mark('idle')
+	session.close()
+	println(json2.encode(session.take_telemetry(true)!))
 }

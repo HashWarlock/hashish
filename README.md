@@ -78,6 +78,8 @@ OAuth sessions now live in Linux Secret Service, macOS Keychain or Windows Crede
 
 After signing in, run `hashish telemetry` for outcome counts and latency histograms. Add `--trace <trace-id>` to inspect a single request or `--format prometheus` for a text snapshot. [Telemetry and activity](docs/observability.md) share access checks and the local audit history.
 
+[Trace a private model turn across a restart](docs/vroom/durable-telemetry.md#private-turns). Run `v -cc gcc run examples/vroom/turn-telemetry` to send the two linked spans and task counts to a local collector.
+
 Trace a revision call between the map and a product process, or [send page and worker telemetry in V](docs/vroom/telemetry-link.md). The example shows how to recover from a lost receipt.
 
 ## Test and verify

@@ -18,6 +18,7 @@ pub:
 	steering       string = 'one-at-a-time'
 	follow_up      string = 'one-at-a-time'
 	sequential     bool
+	telemetry      bool // private, bounded recording for this lease only
 	authorize      fn (string, string) bool @[required]
 	generate       fn (json2.Any) !json2.Any @[required]
 	compaction     ?TurnCompaction
