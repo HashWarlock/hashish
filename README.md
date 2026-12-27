@@ -82,6 +82,10 @@ After signing in, run `hashish telemetry` for outcome counts and latency histogr
 
 Trace a revision call between the map and a product process, or [send page and worker telemetry in V](docs/vroom/telemetry-link.md). The example shows how to recover from a lost receipt.
 
+## External tools in Vroom
+
+Run `v -cc gcc run examples/vroom/mcp-catalog` for a private Billing review. The [MCP host guide](docs/vroom/mcp-catalog.md) explains how to bind connections, filter tools and retire an outdated offer.
+
 ## Test and verify
 
 Use the [domain guide](hashish/README.md) to locate code and tests for a change.

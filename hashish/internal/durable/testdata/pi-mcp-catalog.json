@@ -1,0 +1,2121 @@
+{
+  "revision": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "cases": [
+    {
+      "servers": [
+        {
+          "id": "billing",
+          "name": "Billing",
+          "alias": "Product / API",
+          "granted": true,
+          "instructions": "Use:\n  Read the product catalog.\nCheck the owner.",
+          "tools": [
+            {
+              "name": "lookup",
+              "description": "  Find a product  ",
+              "inputSchema": {
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "id"
+                ],
+                "additionalProperties": false
+              },
+              "outputSchema": {
+                "type": "object",
+                "properties": {
+                  "open": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            },
+            {
+              "name": "a-b",
+              "inputSchema": {},
+              "title": "  Staged release  "
+            },
+            {
+              "name": "a_b",
+              "inputSchema": {}
+            },
+            {
+              "name": "🚀 launch",
+              "inputSchema": {}
+            },
+            {
+              "name": "reference",
+              "inputSchema": {
+                "type": "object"
+              },
+              "outputSchema": {
+                "type": "object",
+                "$defs": {
+                  "item": {
+                    "type": "string"
+                  }
+                },
+                "properties": {
+                  "default": {
+                    "$ref": "#/$defs/item"
+                  },
+                  "example": {
+                    "default": {
+                      "$ref": "#"
+                    }
+                  },
+                  "nested": {
+                    "anyOf": [
+                      {
+                        "$ref": "#"
+                      },
+                      {
+                        "$ref": "https://example.org/spec"
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "id": "gateway",
+          "name": "Product_API",
+          "alias": "",
+          "granted": true,
+          "instructions": "",
+          "tools": [
+            {
+              "name": "lookup",
+              "description": "Gateway status",
+              "inputSchema": {
+                "type": "object",
+                "properties": {
+                  "status": {
+                    "type": "integer"
+                  }
+                }
+              },
+              "outputSchema": {
+                "type": "object",
+                "properties": {
+                  "open": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            },
+            {
+              "name": "trace-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+              "inputSchema": {}
+            }
+          ]
+        },
+        {
+          "id": "private",
+          "name": "Billing",
+          "alias": "Product / API",
+          "granted": false,
+          "instructions": "Use:\n  Read the product catalog.\nCheck the owner.",
+          "tools": [
+            {
+              "name": "lookup",
+              "description": "  Find a product  ",
+              "inputSchema": {
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "id"
+                ],
+                "additionalProperties": false
+              },
+              "outputSchema": {
+                "type": "object",
+                "properties": {
+                  "open": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            },
+            {
+              "name": "a-b",
+              "inputSchema": {},
+              "title": "  Staged release  "
+            },
+            {
+              "name": "a_b",
+              "inputSchema": {}
+            },
+            {
+              "name": "🚀 launch",
+              "inputSchema": {}
+            },
+            {
+              "name": "reference",
+              "inputSchema": {
+                "type": "object"
+              },
+              "outputSchema": {
+                "type": "object",
+                "$defs": {
+                  "item": {
+                    "type": "string"
+                  }
+                },
+                "properties": {
+                  "default": {
+                    "$ref": "#/$defs/item"
+                  },
+                  "example": {
+                    "default": {
+                      "$ref": "#"
+                    }
+                  },
+                  "nested": {
+                    "anyOf": [
+                      {
+                        "$ref": "#"
+                      },
+                      {
+                        "$ref": "https://example.org/spec"
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "expected": [
+        {
+          "name": "mcp__Product_API_0c95c7_____launch",
+          "namespace": {
+            "name": "mcp__Product_API_0c95c7",
+            "description": "The MCP server \"Billing\": Read the product catalog.",
+            "instructions": "Use:\n  Read the product catalog.\nCheck the owner."
+          },
+          "description": "The MCP tool 🚀 launch of Billing.",
+          "parameters": {
+            "type": "object",
+            "properties": {}
+          },
+          "structuredOutputSchema": {
+            "type": "object",
+            "properties": {
+              "content": {
+                "type": "array",
+                "items": {
+                  "title": "McpContent",
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "enum": [
+                        "text",
+                        "image",
+                        "audio",
+                        "resource_link",
+                        "resource"
+                      ]
+                    },
+                    "text": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "string"
+                    },
+                    "mimeType": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "type"
+                  ],
+                  "additionalProperties": true
+                }
+              },
+              "structuredContent": {},
+              "isError": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "content"
+            ],
+            "additionalProperties": true
+          }
+        },
+        {
+          "name": "mcp__Product_API_0c95c7__a_b_7cb444bd",
+          "namespace": {
+            "name": "mcp__Product_API_0c95c7",
+            "description": "The MCP server \"Billing\": Read the product catalog.",
+            "instructions": "Use:\n  Read the product catalog.\nCheck the owner."
+          },
+          "description": "Staged release",
+          "parameters": {
+            "type": "object",
+            "properties": {}
+          },
+          "structuredOutputSchema": {
+            "type": "object",
+            "properties": {
+              "content": {
+                "type": "array",
+                "items": {
+                  "title": "McpContent",
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "enum": [
+                        "text",
+                        "image",
+                        "audio",
+                        "resource_link",
+                        "resource"
+                      ]
+                    },
+                    "text": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "string"
+                    },
+                    "mimeType": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "type"
+                  ],
+                  "additionalProperties": true
+                }
+              },
+              "structuredContent": {},
+              "isError": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "content"
+            ],
+            "additionalProperties": true
+          }
+        },
+        {
+          "name": "mcp__Product_API_0c95c7__a_b_b6e4d94f",
+          "namespace": {
+            "name": "mcp__Product_API_0c95c7",
+            "description": "The MCP server \"Billing\": Read the product catalog.",
+            "instructions": "Use:\n  Read the product catalog.\nCheck the owner."
+          },
+          "description": "The MCP tool a_b of Billing.",
+          "parameters": {
+            "type": "object",
+            "properties": {}
+          },
+          "structuredOutputSchema": {
+            "type": "object",
+            "properties": {
+              "content": {
+                "type": "array",
+                "items": {
+                  "title": "McpContent",
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "enum": [
+                        "text",
+                        "image",
+                        "audio",
+                        "resource_link",
+                        "resource"
+                      ]
+                    },
+                    "text": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "string"
+                    },
+                    "mimeType": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "type"
+                  ],
+                  "additionalProperties": true
+                }
+              },
+              "structuredContent": {},
+              "isError": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "content"
+            ],
+            "additionalProperties": true
+          }
+        },
+        {
+          "name": "mcp__Product_API_0c95c7__lookup",
+          "namespace": {
+            "name": "mcp__Product_API_0c95c7",
+            "description": "The MCP server \"Billing\": Read the product catalog.",
+            "instructions": "Use:\n  Read the product catalog.\nCheck the owner."
+          },
+          "description": "Find a product",
+          "parameters": {
+            "properties": {
+              "id": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id"
+            ],
+            "additionalProperties": false,
+            "type": "object"
+          },
+          "structuredOutputSchema": {
+            "type": "object",
+            "properties": {
+              "content": {
+                "type": "array",
+                "items": {
+                  "title": "McpContent",
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "enum": [
+                        "text",
+                        "image",
+                        "audio",
+                        "resource_link",
+                        "resource"
+                      ]
+                    },
+                    "text": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "string"
+                    },
+                    "mimeType": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "type"
+                  ],
+                  "additionalProperties": true
+                }
+              },
+              "structuredContent": {
+                "type": "object",
+                "properties": {
+                  "open": {
+                    "type": "boolean"
+                  }
+                }
+              },
+              "isError": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "content"
+            ],
+            "additionalProperties": true
+          }
+        },
+        {
+          "name": "mcp__Product_API_0c95c7__reference",
+          "namespace": {
+            "name": "mcp__Product_API_0c95c7",
+            "description": "The MCP server \"Billing\": Read the product catalog.",
+            "instructions": "Use:\n  Read the product catalog.\nCheck the owner."
+          },
+          "description": "The MCP tool reference of Billing.",
+          "parameters": {
+            "type": "object",
+            "properties": {}
+          },
+          "structuredOutputSchema": {
+            "type": "object",
+            "properties": {
+              "content": {
+                "type": "array",
+                "items": {
+                  "title": "McpContent",
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "enum": [
+                        "text",
+                        "image",
+                        "audio",
+                        "resource_link",
+                        "resource"
+                      ]
+                    },
+                    "text": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "string"
+                    },
+                    "mimeType": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "type"
+                  ],
+                  "additionalProperties": true
+                }
+              },
+              "structuredContent": {
+                "type": "object",
+                "$defs": {
+                  "item": {
+                    "type": "string"
+                  }
+                },
+                "properties": {
+                  "default": {
+                    "$ref": "#/properties/structuredContent/$defs/item"
+                  },
+                  "example": {
+                    "default": {
+                      "$ref": "#"
+                    }
+                  },
+                  "nested": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/properties/structuredContent"
+                      },
+                      {
+                        "$ref": "https://example.org/spec"
+                      }
+                    ]
+                  }
+                }
+              },
+              "isError": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "content"
+            ],
+            "additionalProperties": true
+          }
+        },
+        {
+          "name": "mcp__Product_API__lookup",
+          "namespace": {
+            "name": "mcp__Product_API",
+            "description": "The MCP server \"Product_API\"."
+          },
+          "description": "Gateway status",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "status": {
+                "type": "integer"
+              }
+            }
+          },
+          "structuredOutputSchema": {
+            "type": "object",
+            "properties": {
+              "content": {
+                "type": "array",
+                "items": {
+                  "title": "McpContent",
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "enum": [
+                        "text",
+                        "image",
+                        "audio",
+                        "resource_link",
+                        "resource"
+                      ]
+                    },
+                    "text": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "string"
+                    },
+                    "mimeType": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "type"
+                  ],
+                  "additionalProperties": true
+                }
+              },
+              "structuredContent": {
+                "type": "object",
+                "properties": {
+                  "open": {
+                    "type": "boolean"
+                  }
+                }
+              },
+              "isError": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "content"
+            ],
+            "additionalProperties": true
+          }
+        },
+        {
+          "name": "mcp__Product_API__trace_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx_7065a060",
+          "namespace": {
+            "name": "mcp__Product_API",
+            "description": "The MCP server \"Product_API\"."
+          },
+          "description": "The MCP tool trace-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx of Product_API.",
+          "parameters": {
+            "type": "object",
+            "properties": {}
+          },
+          "structuredOutputSchema": {
+            "type": "object",
+            "properties": {
+              "content": {
+                "type": "array",
+                "items": {
+                  "title": "McpContent",
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "enum": [
+                        "text",
+                        "image",
+                        "audio",
+                        "resource_link",
+                        "resource"
+                      ]
+                    },
+                    "text": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "string"
+                    },
+                    "mimeType": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "type"
+                  ],
+                  "additionalProperties": true
+                }
+              },
+              "structuredContent": {},
+              "isError": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "content"
+            ],
+            "additionalProperties": true
+          }
+        }
+      ]
+    },
+    {
+      "servers": [
+        {
+          "id": "gateway",
+          "name": "Product_API",
+          "alias": "",
+          "granted": true,
+          "instructions": "",
+          "tools": [
+            {
+              "name": "lookup",
+              "description": "Gateway status",
+              "inputSchema": {
+                "type": "object",
+                "properties": {
+                  "status": {
+                    "type": "integer"
+                  }
+                }
+              },
+              "outputSchema": {
+                "type": "object",
+                "properties": {
+                  "open": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            },
+            {
+              "name": "trace-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+              "inputSchema": {}
+            }
+          ]
+        },
+        {
+          "id": "billing",
+          "name": "Billing",
+          "alias": "Product / API",
+          "granted": true,
+          "instructions": "Use:\n  Read the product catalog.\nCheck the owner.",
+          "tools": [
+            {
+              "name": "lookup",
+              "description": "  Find a product  ",
+              "inputSchema": {
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "id"
+                ],
+                "additionalProperties": false
+              },
+              "outputSchema": {
+                "type": "object",
+                "properties": {
+                  "open": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            },
+            {
+              "name": "a-b",
+              "inputSchema": {},
+              "title": "  Staged release  "
+            },
+            {
+              "name": "a_b",
+              "inputSchema": {}
+            },
+            {
+              "name": "🚀 launch",
+              "inputSchema": {}
+            },
+            {
+              "name": "reference",
+              "inputSchema": {
+                "type": "object"
+              },
+              "outputSchema": {
+                "type": "object",
+                "$defs": {
+                  "item": {
+                    "type": "string"
+                  }
+                },
+                "properties": {
+                  "default": {
+                    "$ref": "#/$defs/item"
+                  },
+                  "example": {
+                    "default": {
+                      "$ref": "#"
+                    }
+                  },
+                  "nested": {
+                    "anyOf": [
+                      {
+                        "$ref": "#"
+                      },
+                      {
+                        "$ref": "https://example.org/spec"
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "expected": [
+        {
+          "name": "mcp__Product_API_4ea5ee__lookup",
+          "namespace": {
+            "name": "mcp__Product_API_4ea5ee",
+            "description": "The MCP server \"Product_API\"."
+          },
+          "description": "Gateway status",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "status": {
+                "type": "integer"
+              }
+            }
+          },
+          "structuredOutputSchema": {
+            "type": "object",
+            "properties": {
+              "content": {
+                "type": "array",
+                "items": {
+                  "title": "McpContent",
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "enum": [
+                        "text",
+                        "image",
+                        "audio",
+                        "resource_link",
+                        "resource"
+                      ]
+                    },
+                    "text": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "string"
+                    },
+                    "mimeType": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "type"
+                  ],
+                  "additionalProperties": true
+                }
+              },
+              "structuredContent": {
+                "type": "object",
+                "properties": {
+                  "open": {
+                    "type": "boolean"
+                  }
+                }
+              },
+              "isError": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "content"
+            ],
+            "additionalProperties": true
+          }
+        },
+        {
+          "name": "mcp__Product_API_4ea5ee__trace_xxxxxxxxxxxxxxxxxxxxxxxx_3ef423ed",
+          "namespace": {
+            "name": "mcp__Product_API_4ea5ee",
+            "description": "The MCP server \"Product_API\"."
+          },
+          "description": "The MCP tool trace-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx of Product_API.",
+          "parameters": {
+            "type": "object",
+            "properties": {}
+          },
+          "structuredOutputSchema": {
+            "type": "object",
+            "properties": {
+              "content": {
+                "type": "array",
+                "items": {
+                  "title": "McpContent",
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "enum": [
+                        "text",
+                        "image",
+                        "audio",
+                        "resource_link",
+                        "resource"
+                      ]
+                    },
+                    "text": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "string"
+                    },
+                    "mimeType": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "type"
+                  ],
+                  "additionalProperties": true
+                }
+              },
+              "structuredContent": {},
+              "isError": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "content"
+            ],
+            "additionalProperties": true
+          }
+        },
+        {
+          "name": "mcp__Product_API_____launch",
+          "namespace": {
+            "name": "mcp__Product_API",
+            "description": "The MCP server \"Billing\": Read the product catalog.",
+            "instructions": "Use:\n  Read the product catalog.\nCheck the owner."
+          },
+          "description": "The MCP tool 🚀 launch of Billing.",
+          "parameters": {
+            "type": "object",
+            "properties": {}
+          },
+          "structuredOutputSchema": {
+            "type": "object",
+            "properties": {
+              "content": {
+                "type": "array",
+                "items": {
+                  "title": "McpContent",
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "enum": [
+                        "text",
+                        "image",
+                        "audio",
+                        "resource_link",
+                        "resource"
+                      ]
+                    },
+                    "text": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "string"
+                    },
+                    "mimeType": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "type"
+                  ],
+                  "additionalProperties": true
+                }
+              },
+              "structuredContent": {},
+              "isError": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "content"
+            ],
+            "additionalProperties": true
+          }
+        },
+        {
+          "name": "mcp__Product_API__a_b_236d469f",
+          "namespace": {
+            "name": "mcp__Product_API",
+            "description": "The MCP server \"Billing\": Read the product catalog.",
+            "instructions": "Use:\n  Read the product catalog.\nCheck the owner."
+          },
+          "description": "Staged release",
+          "parameters": {
+            "type": "object",
+            "properties": {}
+          },
+          "structuredOutputSchema": {
+            "type": "object",
+            "properties": {
+              "content": {
+                "type": "array",
+                "items": {
+                  "title": "McpContent",
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "enum": [
+                        "text",
+                        "image",
+                        "audio",
+                        "resource_link",
+                        "resource"
+                      ]
+                    },
+                    "text": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "string"
+                    },
+                    "mimeType": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "type"
+                  ],
+                  "additionalProperties": true
+                }
+              },
+              "structuredContent": {},
+              "isError": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "content"
+            ],
+            "additionalProperties": true
+          }
+        },
+        {
+          "name": "mcp__Product_API__a_b_2d115262",
+          "namespace": {
+            "name": "mcp__Product_API",
+            "description": "The MCP server \"Billing\": Read the product catalog.",
+            "instructions": "Use:\n  Read the product catalog.\nCheck the owner."
+          },
+          "description": "The MCP tool a_b of Billing.",
+          "parameters": {
+            "type": "object",
+            "properties": {}
+          },
+          "structuredOutputSchema": {
+            "type": "object",
+            "properties": {
+              "content": {
+                "type": "array",
+                "items": {
+                  "title": "McpContent",
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "enum": [
+                        "text",
+                        "image",
+                        "audio",
+                        "resource_link",
+                        "resource"
+                      ]
+                    },
+                    "text": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "string"
+                    },
+                    "mimeType": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "type"
+                  ],
+                  "additionalProperties": true
+                }
+              },
+              "structuredContent": {},
+              "isError": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "content"
+            ],
+            "additionalProperties": true
+          }
+        },
+        {
+          "name": "mcp__Product_API__lookup",
+          "namespace": {
+            "name": "mcp__Product_API",
+            "description": "The MCP server \"Billing\": Read the product catalog.",
+            "instructions": "Use:\n  Read the product catalog.\nCheck the owner."
+          },
+          "description": "Find a product",
+          "parameters": {
+            "properties": {
+              "id": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id"
+            ],
+            "additionalProperties": false,
+            "type": "object"
+          },
+          "structuredOutputSchema": {
+            "type": "object",
+            "properties": {
+              "content": {
+                "type": "array",
+                "items": {
+                  "title": "McpContent",
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "enum": [
+                        "text",
+                        "image",
+                        "audio",
+                        "resource_link",
+                        "resource"
+                      ]
+                    },
+                    "text": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "string"
+                    },
+                    "mimeType": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "type"
+                  ],
+                  "additionalProperties": true
+                }
+              },
+              "structuredContent": {
+                "type": "object",
+                "properties": {
+                  "open": {
+                    "type": "boolean"
+                  }
+                }
+              },
+              "isError": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "content"
+            ],
+            "additionalProperties": true
+          }
+        },
+        {
+          "name": "mcp__Product_API__reference",
+          "namespace": {
+            "name": "mcp__Product_API",
+            "description": "The MCP server \"Billing\": Read the product catalog.",
+            "instructions": "Use:\n  Read the product catalog.\nCheck the owner."
+          },
+          "description": "The MCP tool reference of Billing.",
+          "parameters": {
+            "type": "object",
+            "properties": {}
+          },
+          "structuredOutputSchema": {
+            "type": "object",
+            "properties": {
+              "content": {
+                "type": "array",
+                "items": {
+                  "title": "McpContent",
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "enum": [
+                        "text",
+                        "image",
+                        "audio",
+                        "resource_link",
+                        "resource"
+                      ]
+                    },
+                    "text": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "string"
+                    },
+                    "mimeType": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "type"
+                  ],
+                  "additionalProperties": true
+                }
+              },
+              "structuredContent": {
+                "type": "object",
+                "$defs": {
+                  "item": {
+                    "type": "string"
+                  }
+                },
+                "properties": {
+                  "default": {
+                    "$ref": "#/properties/structuredContent/$defs/item"
+                  },
+                  "example": {
+                    "default": {
+                      "$ref": "#"
+                    }
+                  },
+                  "nested": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/properties/structuredContent"
+                      },
+                      {
+                        "$ref": "https://example.org/spec"
+                      }
+                    ]
+                  }
+                }
+              },
+              "isError": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "content"
+            ],
+            "additionalProperties": true
+          }
+        }
+      ]
+    },
+    {
+      "servers": [
+        {
+          "id": "billing",
+          "name": "Billing",
+          "alias": "Product / API",
+          "granted": true,
+          "instructions": "Use:\n  Read the product catalog.\nCheck the owner.",
+          "tools": [
+            {
+              "name": "lookup",
+              "description": "  Find a product  ",
+              "inputSchema": {
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "id"
+                ],
+                "additionalProperties": false
+              },
+              "outputSchema": {
+                "type": "object",
+                "properties": {
+                  "open": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            },
+            {
+              "name": "a-b",
+              "inputSchema": {},
+              "title": "  Staged release  "
+            },
+            {
+              "name": "a_b",
+              "inputSchema": {}
+            },
+            {
+              "name": "🚀 launch",
+              "inputSchema": {}
+            },
+            {
+              "name": "reference",
+              "inputSchema": {
+                "type": "object"
+              },
+              "outputSchema": {
+                "type": "object",
+                "$defs": {
+                  "item": {
+                    "type": "string"
+                  }
+                },
+                "properties": {
+                  "default": {
+                    "$ref": "#/$defs/item"
+                  },
+                  "example": {
+                    "default": {
+                      "$ref": "#"
+                    }
+                  },
+                  "nested": {
+                    "anyOf": [
+                      {
+                        "$ref": "#"
+                      },
+                      {
+                        "$ref": "https://example.org/spec"
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "id": "gateway",
+          "name": "Product_API",
+          "alias": "",
+          "granted": true,
+          "instructions": "",
+          "tools": [
+            {
+              "name": "lookup",
+              "description": "Gateway status",
+              "inputSchema": {
+                "type": "object",
+                "properties": {
+                  "status": {
+                    "type": "integer"
+                  }
+                }
+              },
+              "outputSchema": {
+                "type": "object",
+                "properties": {
+                  "open": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            },
+            {
+              "name": "trace-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+              "inputSchema": {}
+            }
+          ]
+        },
+        {
+          "id": "extension",
+          "name": "Product_API_0c95c7",
+          "alias": "",
+          "granted": true,
+          "instructions": "詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細",
+          "tools": [
+            {
+              "name": "lookup",
+              "inputSchema": {}
+            }
+          ]
+        }
+      ],
+      "expected": [
+        {
+          "name": "mcp__Product_API_0c95c7__lookup",
+          "namespace": {
+            "name": "mcp__Product_API_0c95c7",
+            "description": "The MCP server \"Product_API_0c95c7\": 詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳…",
+            "instructions": "詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細詳細"
+          },
+          "description": "The MCP tool lookup of Product_API_0c95c7.",
+          "parameters": {
+            "type": "object",
+            "properties": {}
+          },
+          "structuredOutputSchema": {
+            "type": "object",
+            "properties": {
+              "content": {
+                "type": "array",
+                "items": {
+                  "title": "McpContent",
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "enum": [
+                        "text",
+                        "image",
+                        "audio",
+                        "resource_link",
+                        "resource"
+                      ]
+                    },
+                    "text": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "string"
+                    },
+                    "mimeType": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "type"
+                  ],
+                  "additionalProperties": true
+                }
+              },
+              "structuredContent": {},
+              "isError": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "content"
+            ],
+            "additionalProperties": true
+          }
+        },
+        {
+          "name": "mcp__Product_API_0c95c7ec_____launch",
+          "namespace": {
+            "name": "mcp__Product_API_0c95c7ec",
+            "description": "The MCP server \"Billing\": Read the product catalog.",
+            "instructions": "Use:\n  Read the product catalog.\nCheck the owner."
+          },
+          "description": "The MCP tool 🚀 launch of Billing.",
+          "parameters": {
+            "type": "object",
+            "properties": {}
+          },
+          "structuredOutputSchema": {
+            "type": "object",
+            "properties": {
+              "content": {
+                "type": "array",
+                "items": {
+                  "title": "McpContent",
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "enum": [
+                        "text",
+                        "image",
+                        "audio",
+                        "resource_link",
+                        "resource"
+                      ]
+                    },
+                    "text": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "string"
+                    },
+                    "mimeType": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "type"
+                  ],
+                  "additionalProperties": true
+                }
+              },
+              "structuredContent": {},
+              "isError": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "content"
+            ],
+            "additionalProperties": true
+          }
+        },
+        {
+          "name": "mcp__Product_API_0c95c7ec__a_b_7725912f",
+          "namespace": {
+            "name": "mcp__Product_API_0c95c7ec",
+            "description": "The MCP server \"Billing\": Read the product catalog.",
+            "instructions": "Use:\n  Read the product catalog.\nCheck the owner."
+          },
+          "description": "The MCP tool a_b of Billing.",
+          "parameters": {
+            "type": "object",
+            "properties": {}
+          },
+          "structuredOutputSchema": {
+            "type": "object",
+            "properties": {
+              "content": {
+                "type": "array",
+                "items": {
+                  "title": "McpContent",
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "enum": [
+                        "text",
+                        "image",
+                        "audio",
+                        "resource_link",
+                        "resource"
+                      ]
+                    },
+                    "text": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "string"
+                    },
+                    "mimeType": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "type"
+                  ],
+                  "additionalProperties": true
+                }
+              },
+              "structuredContent": {},
+              "isError": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "content"
+            ],
+            "additionalProperties": true
+          }
+        },
+        {
+          "name": "mcp__Product_API_0c95c7ec__a_b_96200628",
+          "namespace": {
+            "name": "mcp__Product_API_0c95c7ec",
+            "description": "The MCP server \"Billing\": Read the product catalog.",
+            "instructions": "Use:\n  Read the product catalog.\nCheck the owner."
+          },
+          "description": "Staged release",
+          "parameters": {
+            "type": "object",
+            "properties": {}
+          },
+          "structuredOutputSchema": {
+            "type": "object",
+            "properties": {
+              "content": {
+                "type": "array",
+                "items": {
+                  "title": "McpContent",
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "enum": [
+                        "text",
+                        "image",
+                        "audio",
+                        "resource_link",
+                        "resource"
+                      ]
+                    },
+                    "text": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "string"
+                    },
+                    "mimeType": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "type"
+                  ],
+                  "additionalProperties": true
+                }
+              },
+              "structuredContent": {},
+              "isError": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "content"
+            ],
+            "additionalProperties": true
+          }
+        },
+        {
+          "name": "mcp__Product_API_0c95c7ec__lookup",
+          "namespace": {
+            "name": "mcp__Product_API_0c95c7ec",
+            "description": "The MCP server \"Billing\": Read the product catalog.",
+            "instructions": "Use:\n  Read the product catalog.\nCheck the owner."
+          },
+          "description": "Find a product",
+          "parameters": {
+            "properties": {
+              "id": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id"
+            ],
+            "additionalProperties": false,
+            "type": "object"
+          },
+          "structuredOutputSchema": {
+            "type": "object",
+            "properties": {
+              "content": {
+                "type": "array",
+                "items": {
+                  "title": "McpContent",
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "enum": [
+                        "text",
+                        "image",
+                        "audio",
+                        "resource_link",
+                        "resource"
+                      ]
+                    },
+                    "text": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "string"
+                    },
+                    "mimeType": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "type"
+                  ],
+                  "additionalProperties": true
+                }
+              },
+              "structuredContent": {
+                "type": "object",
+                "properties": {
+                  "open": {
+                    "type": "boolean"
+                  }
+                }
+              },
+              "isError": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "content"
+            ],
+            "additionalProperties": true
+          }
+        },
+        {
+          "name": "mcp__Product_API_0c95c7ec__reference",
+          "namespace": {
+            "name": "mcp__Product_API_0c95c7ec",
+            "description": "The MCP server \"Billing\": Read the product catalog.",
+            "instructions": "Use:\n  Read the product catalog.\nCheck the owner."
+          },
+          "description": "The MCP tool reference of Billing.",
+          "parameters": {
+            "type": "object",
+            "properties": {}
+          },
+          "structuredOutputSchema": {
+            "type": "object",
+            "properties": {
+              "content": {
+                "type": "array",
+                "items": {
+                  "title": "McpContent",
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "enum": [
+                        "text",
+                        "image",
+                        "audio",
+                        "resource_link",
+                        "resource"
+                      ]
+                    },
+                    "text": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "string"
+                    },
+                    "mimeType": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "type"
+                  ],
+                  "additionalProperties": true
+                }
+              },
+              "structuredContent": {
+                "type": "object",
+                "$defs": {
+                  "item": {
+                    "type": "string"
+                  }
+                },
+                "properties": {
+                  "default": {
+                    "$ref": "#/properties/structuredContent/$defs/item"
+                  },
+                  "example": {
+                    "default": {
+                      "$ref": "#"
+                    }
+                  },
+                  "nested": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/properties/structuredContent"
+                      },
+                      {
+                        "$ref": "https://example.org/spec"
+                      }
+                    ]
+                  }
+                }
+              },
+              "isError": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "content"
+            ],
+            "additionalProperties": true
+          }
+        },
+        {
+          "name": "mcp__Product_API__lookup",
+          "namespace": {
+            "name": "mcp__Product_API",
+            "description": "The MCP server \"Product_API\"."
+          },
+          "description": "Gateway status",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "status": {
+                "type": "integer"
+              }
+            }
+          },
+          "structuredOutputSchema": {
+            "type": "object",
+            "properties": {
+              "content": {
+                "type": "array",
+                "items": {
+                  "title": "McpContent",
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "enum": [
+                        "text",
+                        "image",
+                        "audio",
+                        "resource_link",
+                        "resource"
+                      ]
+                    },
+                    "text": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "string"
+                    },
+                    "mimeType": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "type"
+                  ],
+                  "additionalProperties": true
+                }
+              },
+              "structuredContent": {
+                "type": "object",
+                "properties": {
+                  "open": {
+                    "type": "boolean"
+                  }
+                }
+              },
+              "isError": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "content"
+            ],
+            "additionalProperties": true
+          }
+        },
+        {
+          "name": "mcp__Product_API__trace_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx_7065a060",
+          "namespace": {
+            "name": "mcp__Product_API",
+            "description": "The MCP server \"Product_API\"."
+          },
+          "description": "The MCP tool trace-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx of Product_API.",
+          "parameters": {
+            "type": "object",
+            "properties": {}
+          },
+          "structuredOutputSchema": {
+            "type": "object",
+            "properties": {
+              "content": {
+                "type": "array",
+                "items": {
+                  "title": "McpContent",
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "enum": [
+                        "text",
+                        "image",
+                        "audio",
+                        "resource_link",
+                        "resource"
+                      ]
+                    },
+                    "text": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "string"
+                    },
+                    "mimeType": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "type"
+                  ],
+                  "additionalProperties": true
+                }
+              },
+              "structuredContent": {},
+              "isError": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "content"
+            ],
+            "additionalProperties": true
+          }
+        }
+      ]
+    },
+    {
+      "servers": [
+        {
+          "id": "gateway",
+          "name": "Product_API",
+          "alias": "★",
+          "granted": true,
+          "instructions": "",
+          "tools": [
+            {
+              "name": "run",
+              "inputSchema": {}
+            }
+          ]
+        },
+        {
+          "id": "billing",
+          "name": "Billing",
+          "alias": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaa--b",
+          "granted": true,
+          "instructions": "Use:\n  Read the product catalog.\nCheck the owner.",
+          "tools": [
+            {
+              "name": "lookup",
+              "description": "  Find a product  ",
+              "inputSchema": {
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "id"
+                ],
+                "additionalProperties": false
+              },
+              "outputSchema": {
+                "type": "object",
+                "properties": {
+                  "open": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "expected": [
+        {
+          "name": "mcp__aaaaaaaaaaaaaaaaaaaaaaaaaaaaa__lookup",
+          "namespace": {
+            "name": "mcp__aaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "description": "The MCP server \"Billing\": Read the product catalog.",
+            "instructions": "Use:\n  Read the product catalog.\nCheck the owner."
+          },
+          "description": "Find a product",
+          "parameters": {
+            "properties": {
+              "id": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id"
+            ],
+            "additionalProperties": false,
+            "type": "object"
+          },
+          "structuredOutputSchema": {
+            "type": "object",
+            "properties": {
+              "content": {
+                "type": "array",
+                "items": {
+                  "title": "McpContent",
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "enum": [
+                        "text",
+                        "image",
+                        "audio",
+                        "resource_link",
+                        "resource"
+                      ]
+                    },
+                    "text": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "string"
+                    },
+                    "mimeType": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "type"
+                  ],
+                  "additionalProperties": true
+                }
+              },
+              "structuredContent": {
+                "type": "object",
+                "properties": {
+                  "open": {
+                    "type": "boolean"
+                  }
+                }
+              },
+              "isError": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "content"
+            ],
+            "additionalProperties": true
+          }
+        },
+        {
+          "name": "mcp__server__run",
+          "namespace": {
+            "name": "mcp__server",
+            "description": "The MCP server \"Product_API\"."
+          },
+          "description": "The MCP tool run of Product_API.",
+          "parameters": {
+            "type": "object",
+            "properties": {}
+          },
+          "structuredOutputSchema": {
+            "type": "object",
+            "properties": {
+              "content": {
+                "type": "array",
+                "items": {
+                  "title": "McpContent",
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "enum": [
+                        "text",
+                        "image",
+                        "audio",
+                        "resource_link",
+                        "resource"
+                      ]
+                    },
+                    "text": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "string"
+                    },
+                    "mimeType": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "type"
+                  ],
+                  "additionalProperties": true
+                }
+              },
+              "structuredContent": {},
+              "isError": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "content"
+            ],
+            "additionalProperties": true
+          }
+        }
+      ]
+    },
+    {
+      "servers": [
+        {
+          "id": "private",
+          "name": "Billing",
+          "alias": "Product / API",
+          "granted": false,
+          "instructions": "Use:\n  Read the product catalog.\nCheck the owner.",
+          "tools": [
+            {
+              "name": "lookup",
+              "description": "  Find a product  ",
+              "inputSchema": {
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "id"
+                ],
+                "additionalProperties": false
+              },
+              "outputSchema": {
+                "type": "object",
+                "properties": {
+                  "open": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            },
+            {
+              "name": "a-b",
+              "inputSchema": {},
+              "title": "  Staged release  "
+            },
+            {
+              "name": "a_b",
+              "inputSchema": {}
+            },
+            {
+              "name": "🚀 launch",
+              "inputSchema": {}
+            },
+            {
+              "name": "reference",
+              "inputSchema": {
+                "type": "object"
+              },
+              "outputSchema": {
+                "type": "object",
+                "$defs": {
+                  "item": {
+                    "type": "string"
+                  }
+                },
+                "properties": {
+                  "default": {
+                    "$ref": "#/$defs/item"
+                  },
+                  "example": {
+                    "default": {
+                      "$ref": "#"
+                    }
+                  },
+                  "nested": {
+                    "anyOf": [
+                      {
+                        "$ref": "#"
+                      },
+                      {
+                        "$ref": "https://example.org/spec"
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "expected": []
+    }
+  ]
+}

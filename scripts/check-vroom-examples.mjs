@@ -10,6 +10,7 @@ const compiler=resolve('.tools/v',process.platform==='win32'?'v.exe':'v');
 const cc=process.argv[2]??(process.platform==='darwin'?'clang':'gcc');
 assert.ok(['gcc','clang'].includes(cc) && process.argv.length<=3);
 const checks=[
+  ['mcp-catalog',['Billing  |  Review complete','Billing  |  Previous tool withdrawn','Billing  |  Release approved']],
   ['turn-telemetry',['Billing  |  resumed  |  done','Collector  |  2 spans  |  0 active tasks']],
   ['telemetry-link',['Offline  |  1 queued','Sender  |  1 confirmed  |  1 unconfirmed','Collector  |  2 spans']],
   ['provider-stream',['Review in progress','Billing review complete.']],

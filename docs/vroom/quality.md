@@ -879,3 +879,21 @@ HASHISH_MEMORY_BENCH=1 v -cc gcc hashish/internal/durable/provider_stream_test.v
 ```
 
 Each timed cycle opens a private stream, consumes 15 events across three interleaved blocks, takes 15 snapshots and closes. On shared Linux x86-64 with V 0.5.3 (396bde5) and GCC 14.2, 100 measured cycles after ten warmups took 0.745 ms at p50, 1.952 ms at p95 and 2.937 ms at p99. This measures local processing. It excludes inference and network time. Each native CI target logs the raw samples under `provider_stream`.
+
+## External MCP catalog
+
+The [comparison](../../scripts/vroom-mcp-catalog-conformance.mjs) runs the pinned Pi worker's grant selection and collision logic with its namespace and schema builders. The [V tests](../../hashish/internal/durable/mcp_catalog_test.v) compare all 24 declarations in five configurations in both tool orders. They exercise stale revisions, grant changes, reentrant calls, malformed envelopes, credential markers, output validation and a concurrent change notification.
+
+```sh
+node --disable-warning=ExperimentalWarning scripts/vroom-mcp-catalog-conformance.mjs ../pi --check
+HASHISH_MEMORY_BENCH=1 v -cc gcc hashish/internal/durable/mcp_catalog_test.v
+mkdir -p bin
+v -cc gcc -o bin/mcp-catalog test/integration/mcp_catalog
+node --test --test-reporter=spec test/integration/mcp-catalog.mjs
+bash scripts/verify.sh --recovery
+bash scripts/verify.sh --sequences
+```
+
+The [HTTP test](../../test/integration/mcp-catalog.mjs) records which raw tools reach each loopback peer. Two private turns cover cursor paging, overlapping names, reordered listings, a silent withdrawal, a new grant and durable answers. The [example](mcp-catalog.md) runs offline. For the local benchmark, each sample opens one private catalog, initializes a synthetic peer, reads its listing twice, checks and executes one read and closes. CI checks 100 raw durations after 10 warmups. Network latency and real provider costs are excluded.
+
+The [six production decisions](../../hashish/internal/contracts/mcp_catalog.v) and [four sequence models](../../test/verification/mcp_catalog_steps.v) cover the operation lease, handshake, page limits, revision reuse, dispatch, name length and late replies. The proofs assume accurate host grants and transport observations. The compiler, peer behavior, JSON parsing, callback scheduling and network are tested separately.

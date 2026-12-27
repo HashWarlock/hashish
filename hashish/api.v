@@ -111,6 +111,15 @@ pub fn open_vroom_turns(root string, name string, mode string, owner string, hos
 		tools.map(durable.TurnTool(it)), engine.turn_summary_driver())!)
 }
 
+// Caller-owned MCP connections. Only trusted native code supplies the
+// transport and checks current server and tool grants for this principal.
+pub type VroomMcpCatalog = durable.McpCatalog
+pub type VroomMcpServer = durable.McpServer
+
+pub fn open_vroom_mcp(principal string, servers []VroomMcpServer, authorize fn (string, string, string) bool) !VroomMcpCatalog {
+	return VroomMcpCatalog(durable.open_mcp_catalog(principal, servers.map(durable.McpServer(it)), authorize)!)
+}
+
 pub type VroomTasks = durable.TaskSession
 pub type VroomTaskTool = durable.TaskTool
 

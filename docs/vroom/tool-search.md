@@ -2,6 +2,8 @@
 
 Use this feature to ask which approved read skill fits a task, what it accepts or how to prepare a request. Finding a tool does not run it. Select **Include selected tools for this prompt** to share your existing selection. To find tools on demand, use [prompt tool search](#let-the-model-find-a-tool). You can also [offer saved catalog tools alongside search](#use-saved-tools-with-search).
 
+For tools on external servers, use the [private V catalog](mcp-catalog.md). The host filters server and tool grants before ranking. A search result names a candidate. Each call checks the listing and the current grant again.
+
 ## From chat
 
 1. Select the room in **Dashboard**. On a phone, swipe to the room or type `panels` and then its number with a slash.

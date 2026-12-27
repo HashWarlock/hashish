@@ -1,0 +1,87 @@
+module contracts
+
+// A busy lease covers the whole refresh or call, including its transport
+// callbacks. An empty revision can never authorize use of a cached offer.
+pub fn mcp_acquire(closed bool, busy bool, reading bool, present bool, matches bool) bool
+	ensures
+		result == (!closed && !busy && (!reading || (present && matches)))
+		!result || (!busy && !closed)
+{
+	if closed || busy { return false }
+	return !reading || (present && matches)
+}
+
+// Stages 0 new, 1 accepted initialize, 2 ready. Actions 1 initialize,
+// 2 initialized notification, 3 list, 4 call. Recheck the same grant
+// after the transport returns before releasing any result.
+pub fn mcp_exchange(stage int, action int, current bool, server bool, tool bool) bool
+	ensures
+		result == (current && server && ((stage == 0 && action == 1)
+			|| (stage == 1 && action == 2) || (stage == 2 && action == 3)
+			|| (stage == 2 && action == 4 && tool)))
+		!result || action != 4 || (current && server && tool && stage == 2)
+{
+	if !current || !server { return false }
+	if stage == 0 { return action == 1 }
+	if stage == 1 { return action == 2 }
+	return stage == 2 && (action == 3 || (action == 4 && tool))
+}
+
+// The page count includes this reply. Bound wire work even for tools
+// removed by policy. 0 refuses, 1 complete, 2 request the next page.
+pub fn mcp_page(pages int, prior int, count int, bytes int, more bool, repeated bool) int
+	ensures
+		result >= 0 && result <= 2
+		(result == 1) == (pages >= 1 && pages <= 16 && prior >= 0 && prior <= 256
+			&& count >= 0 && count <= 256 - prior && bytes > 0 && bytes <= 1048576 && !more)
+		(result == 2) == (pages >= 1 && pages < 16 && prior >= 0 && prior <= 256
+			&& count >= 0 && count <= 256 - prior && bytes > 0 && bytes <= 1048576 && more && !repeated)
+		result == 0 || (prior + count <= 256 && prior + count >= 0)
+{
+	if pages < 1 || pages > 16 || prior < 0 || prior > 256 || count < 0
+		|| count > 256 - prior || bytes < 1 || bytes > 1048576 { return 0 }
+	if !more { return 1 }
+	if pages == 16 || repeated { return 0 }
+	return 2
+}
+
+// 0 discard, 1 reuse an existing revision, 2 replace with a fresh one.
+// A public name can stay the same while its raw server binding changes.
+pub fn mcp_publish(current bool, grants bool, prior bool, identical bool) int
+	ensures
+		result >= 0 && result <= 2
+		(result == 0) == (!current || !grants)
+		(result == 1) == (current && grants && prior && identical)
+		(result == 2) == (current && grants && (!prior || !identical))
+{
+	if !current || !grants { return 0 }
+	if prior && identical { return 1 }
+	return 2
+}
+
+// A call uses the current host's private mapping. The wire never supplies
+// the server, its credentials, or the target tool's original name.
+pub fn mcp_dispatch(current bool, same_revision bool, listed bool, server bool, tool bool, valid bool) bool
+	ensures
+		result == (current && same_revision && listed && server && tool && valid)
+		!result || (same_revision && listed && server && tool)
+{
+	if !current || !same_revision || !listed { return false }
+	return server && tool && valid
+}
+
+// Stable namespace disambiguation. The longest tool name is 64 ASCII
+// characters, including the separator and eight digits of the suffix.
+pub fn mcp_prefix(length int, collision bool) int
+	ensures
+		result >= 0 && result <= 64
+		(result == 0) == (length <= 0)
+		collision || length <= 0 || length > 64 || result == length
+		length <= 0 || (!collision && length <= 64) || result + 9 <= 64
+		length > 55 || length <= 0 || result == length
+		length <= 55 || (!collision && length <= 64) || result == 55
+{
+	if length <= 0 { return 0 }
+	if length <= 55 || (!collision && length <= 64) { return length }
+	return 55
+}
