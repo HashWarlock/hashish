@@ -121,6 +121,7 @@ fn test_vroom_subcommands_reject_ambiguous_arguments() ! {
 	for args in [['vroom'], ['vroom','export','id','4'], ['vroom','inspect-store','a'], ['vroom','recover-store','a','b'], ['vroom','query-store','a','request.json'],
 		['vroom','commit-store','a','request.json','out'], ['vroom','memory-store'], ['vroom','memory-store','a'],
 		['vroom','chord-store','replica','example','harness'],
+		['vroom','chord-store','import','example','harness'],
 		['vroom','sqlite-store','read','test.sqlite'], ['vroom','sqlite-store','create','test.sqlite','p_'],
 		['vroom','live-store','read','journal'], ['vroom','stage-store','out'], ['vroom','stage-store','a','out'],
 		['vroom','inspect-export','main.jsonl'], ['vroom','telemetry'], ['vroom','telemetry','10000'], ['vroom', 'plugin-plan'], ['vroom', 'plugin-plan', 'plan.json'],

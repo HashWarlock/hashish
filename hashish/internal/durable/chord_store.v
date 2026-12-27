@@ -44,14 +44,21 @@ fn (o &StoreOwner) load() !(&StoreProjection, int, bool) {
 			if change.put.len != 1 || change.remove.len != 0 { return error(store_invalid) }
 			data := query_object(change.put, 'batch')!
 			role := field(data, 'replica')
-			items := field(data, 'commits')
-			if data.len != 3 || str_field(data, 'owner') != o.label || role !is bool
-				|| items !is []json2.Any || items.as_array().len !in 1 .. 65 { return error(store_invalid) }
+			if data.len != 3 || str_field(data, 'owner') != o.label || role !is bool { return error(store_invalid) }
 			if revision == 0 { replica = role.bool() }
 			if replica != role.bool() { return error(store_invalid) }
 			publication := view.lookup(store_scope, o.name, change.revision.str(), sha(encode(data)))!
 			if !publication.duplicate || publication.revision != change.revision { return error(store_invalid) }
-			projection.replay(items.as_array())!
+			if 'archive' in data {
+				items := field(data, 'archive')
+				if items !is []json2.Any || !contracts.archive_target(replica, revision,
+					projection.memory.state.seq == 0, true) { return error(store_invalid) }
+				projection = store_from_archive(o.label, items.as_array())!
+			} else {
+				items := field(data, 'commits')
+				if items !is []json2.Any || items.as_array().len !in 1 .. 65 { return error(store_invalid) }
+				projection.replay(items.as_array())!
+			}
 			revision = change.revision
 		}
 	}
@@ -64,6 +71,10 @@ fn (mut o StoreOwner) persist(start int) ! {
 		'replica': o.replica
 		'commits': o.projection.commits[start..]
 	}
+	o.publish_batch(data)!
+}
+
+fn (mut o StoreOwner) publish_batch(data map[string]json2.Any) ! {
 	publication := chord.commit(o.root, store_scope, o.name, o.revision, (o.revision + 1).str(),
 		sha(encode(data)), {'batch': json2.Any(data)}, [])!
 	if publication.duplicate || publication.revision != o.revision + 1 { return error(store_invalid) }
@@ -71,9 +82,7 @@ fn (mut o StoreOwner) persist(start int) ! {
 	o.mint = o.projection.next
 }
 
-// The host chooses a private root, logical store and owner before reading
-// any untrusted frame. The replica's first accepted transfer creates it.
-pub fn open_chord_store(root string, name string, mode string, owner string) !ChordStore {
+fn new_store_owner(root string, name string, mode string, owner string) !&StoreOwner {
 	if mode !in ['create', 'read', 'write', 'replica'] || name.len !in 1 .. 129
 		|| !name.bytes().all(it.is_alnum() || it in [45, 46, 95]) || owner.len !in 1 .. 129
 		|| !owner.bytes().all(it.is_digit() || (it >= 97 && it <= 122) || it in [45, 46, 47, 64, 95, 126])
@@ -83,8 +92,14 @@ pub fn open_chord_store(root string, name string, mode string, owner string) !Ch
 	$if !windows {
 		if os.lstat(base)!.mode & 0o077 != 0 { return error(store_invalid) }
 	}
-	mut o := &StoreOwner{root: base, name: name, label: owner, writable: mode != 'read',
+	return &StoreOwner{root: base, name: name, label: owner, writable: mode != 'read',
 		replica: mode == 'replica', projection: &StoreProjection{owner: owner}}
+}
+
+// The host chooses a private root, logical store and owner before reading
+// any untrusted frame. The replica's first accepted transfer creates it.
+pub fn open_chord_store(root string, name string, mode string, owner string) !ChordStore {
+	mut o := new_store_owner(root, name, mode, owner)!
 	loaded, revision, replica := o.load()!
 	if revision == 0 {
 		if mode == 'create' {
@@ -109,6 +124,7 @@ pub fn (s ChordStore) close() {
 	o.closed = true
 	o.projection.memory.close()
 	o.projection.commits = []
+	o.projection.base = []
 }
 
 pub fn (s ChordStore) is_closed() bool {
@@ -123,8 +139,10 @@ pub fn (s ChordStore) status() !json2.Any {
 	o.gate.lock()
 	defer { o.gate.unlock() }
 	if o.closed { return error(store_invalid) }
-	return {'readOnly': json2.Any(!o.writable), 'replica': o.replica, 'owner': o.label,
+	mut result := {'readOnly': json2.Any(!o.writable), 'replica': o.replica, 'owner': o.label,
 		'lastSequence': o.projection.memory.state.seq, 'nextId': o.mint}
+	if o.projection.floor > 0 { result['outboxFloor'] = o.projection.floor }
+	return result
 }
 
 pub fn (s ChordStore) refresh() !i64 {
@@ -135,6 +153,7 @@ pub fn (s ChordStore) refresh() !i64 {
 	loaded, revision, replica := o.load()!
 	if revision < o.revision || (revision > 0 && replica != o.replica)
 		|| loaded.commits.len < o.projection.commits.len { return error(store_invalid) }
+	store_same(o.projection.base, loaded.base)!
 	for i, old in o.projection.commits { store_same(old, loaded.commits[i])! }
 	o.projection = loaded
 	o.revision = revision
@@ -174,6 +193,12 @@ pub fn (s ChordStore) query(request map[string]json2.Any) !json2.Any {
 fn (mut o StoreOwner) restore(start int) {
 	if o.projection.commits.len == start { return }
 	mut restored := &StoreProjection{owner: o.label}
+	if o.projection.floor > 0 {
+		restored = store_from_archive(o.label, o.projection.base) or {
+			o.closed = true
+			return
+		}
+	}
 	restored.replay(o.projection.commits[..start]) or {
 		o.closed = true
 		return
@@ -185,7 +210,7 @@ fn (mut o StoreOwner) write(expected i64, items []json2.Any, importing bool) !Li
 	o.gate.lock()
 	defer { o.gate.unlock() }
 	start := o.projection.commits.len
-	if !contracts.store_publish(o.closed, o.writable, o.replica, importing, start, expected)
+	if !contracts.store_publish(o.closed, o.writable, o.replica, importing, o.projection.memory.state.seq, expected)
 		|| items.len > 64 { return error(store_invalid) }
 	if items.len == 0 { return LiveCommit{previous: expected} }
 	mut persisted := false
@@ -258,9 +283,10 @@ pub fn (s ChordStore) outbox(after i64, limit i64) !json2.Any {
 	o.gate.lock()
 	defer { o.gate.unlock() }
 	length := o.projection.commits.len
-	if o.closed || after < 0 || after > length || limit < 1 || limit > 1000 { return error(store_invalid) }
-	end := if after + limit < length { int(after + limit) } else { length }
-	return tail_snapshot(o.projection.commits[int(after)..end])
+	offset := contracts.archive_offset(o.projection.floor, o.projection.memory.state.seq, after)
+	if o.closed || offset < 0 || offset > length || limit < 1 || limit > 1000 { return error(store_invalid) }
+	end := if offset + int(limit) < length { offset + int(limit) } else { length }
+	return tail_snapshot(o.projection.commits[offset..end])
 }
 
 pub fn (s ChordStore) export_archive() !json2.Any {
@@ -268,7 +294,7 @@ pub fn (s ChordStore) export_archive() !json2.Any {
 	o.gate.lock()
 	defer { o.gate.unlock() }
 	if o.closed { return error(store_invalid) }
-	return o.projection.archive(o.mint)
+	return o.projection.archive()
 }
 
 pub fn (s ChordStore) exchange(text string) !json2.Any {

@@ -22,6 +22,26 @@ fn serve_pi_store(root string, args []string) ! {
 	serve_persistent_store(store)!
 }
 
+// A restore consumes exactly one complete export frame. Check EOF before
+// publishing so a truncated file or trailing command cannot create a store.
+fn import_store_stream(root string, name string, owner string) !json2.Any {
+	mut data := []u8{}
+	for {
+		chunk, eof := memory_chunk()!
+		if eof { break }
+		if chunk.len > durable.archive_bytes - data.len { return error('Archive too large') }
+		data << chunk.bytes()
+	}
+	if data.len < 2 || data.last() != `\n` { return error('Incomplete archive') }
+	end := if data[data.len - 2] == `\r` { data.len - 2 } else { data.len - 1 }
+	line := data[..end].bytestr()
+	if line.contains('\r') { return error('Invalid archive') }
+	parts := durable.decode_chord_archive(line)!
+	store := durable.import_chord_archive(root, name, owner, parts)!
+	defer { store.close() }
+	return store.status()!
+}
+
 interface StoreStream {
 	exchange(string) !json2.Any
 	is_closed() bool

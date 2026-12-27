@@ -38,6 +38,11 @@ pub fn vroom_command(root string, policy string, args []string) !json2.Any {
 		}
 		'chord-store' {
 			if policy != '' { return error('Local Chord sessions require filesystem access. Omit --policy.') }
+			if args[1] == 'import' {
+				return import_store_stream(root, args[2], args[3]) or {
+					return error('Cannot import Durable Chord archive. Check the archive, owner and unused store name.')
+				}
+			}
 			store := durable.open_chord_store(root, args[2], args[1], args[3]) or {
 				return error('Cannot open Durable Chord store. Check mode, directory, owner and history.')
 			}

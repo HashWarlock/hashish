@@ -4,7 +4,7 @@ Use `chord-store` to transfer one owner's product history to an empty local repl
 
 ## Try the V example
 
-Run `.tools/v/v -cc gcc run examples/vroom/chord` from the Hashish checkout. The [example](../../examples/vroom/chord/main.v) creates a temporary directory, commits a release decision, retires it and reopens the replica.
+Run `.tools/v/v -cc gcc run examples/vroom/chord` from the Hashish checkout. The [example](../../examples/vroom/chord/main.v) creates a temporary directory, commits a release decision, retires it, reopens the replica and continues the session from its archive.
 
 ```text
 Committed change 2
@@ -14,6 +14,8 @@ Replayed 4 commits
 Archives match after reopening
 Decision at change 3 is approved
 The decision has been retired
+Committed change 5
+Resumed with entry 3 and preserved the earlier decision
 ```
 
 Commit 1 declares six tables and their indexes. The decision is live at sequence 3. At sequence 4, the current lookup returns null. A rewindable record retains its history after retirement. A latest-only record retains its lifetime information and drops its revisions on retirement. A document created and retired at the same sequence is never current.
@@ -25,6 +27,7 @@ Open `hashish.open_vroom_chord(root, name, mode, owner)!` and call `defer { stor
 | Mode | Access |
 | --- | --- |
 | `create` | Create a new source and declare the tables. An existing store is refused. |
+| `import` | Initialize a new source from one private archive using the CLI. In V call `hashish.import_vroom_chord`. |
 | `write` | Reopen a source. Check the expected sequence before each series. |
 | `read` | Inspect a source or a replica. A missing store stays absent. |
 | `replica` | Accept complete, consecutive transfers. The first valid transfer establishes the replica. Ordinary writes and minting are disabled. |
@@ -50,11 +53,42 @@ Each line returns a result or a generic error. Inspect the commit's `kind`, `sto
 
 Use `outbox(after, limit)` to read up to 1,000 complete commits strictly after the cursor. Transfer at most 64 at once using `replica.apply_commits(cursor, page.as_array())!`. The return value is the new sequence. The CLI equivalent takes an object with `op` set to `applyBatch`, an integer `expectedSequence` and the `commits` array. The first page starts at zero and includes the declaration. Send the next page only after the previous one succeeds. A malformed suffix rejects the entire page. Reconnect with the same owner and resume from `status.lastSequence`.
 
-Use `export_archive()` or `{"op":"export"}` on each store at the same sequence with no uncommitted ID allocations. Compare the full manifest, table rows, indexes, document records, revisions and end count. The [Durable queries](jsonl-queries.md) work on a stable view. A replica validates its received data but cannot authenticate who sent it. Use a trusted channel.
+Use `export_archive()` or `{"op":"export"}` on each store at the same sequence. The manifest reports the committed allocator. Pending ID reservations stay local to the writer. Compare the full manifest, table rows, indexes, document records, revisions and end count. The [Durable queries](jsonl-queries.md) work on a stable view. A replica validates its received data but cannot authenticate who sent it. Use a trusted channel.
+
+## Restore a session
+
+Use a fresh name and the original owner. The following commands continue the `billing` example above. Run them in a private directory and preserve UTF-8 bytes. Treat the archive as sensitive. It includes private prompts, tool arguments and results, tasks and retained document revisions. It carries no proof of origin. Only import archives from a trusted source.
+
+```sh
+printf '%s\n' '{"op":"export"}' |
+  bin/hashish vroom chord-store read billing product --root "$dir" > "$dir/session.json"
+bin/hashish vroom chord-store import resumed product --root "$dir" < "$dir/session.json"
+bin/hashish vroom chord-store write resumed product --root "$dir" <<'EOF'
+{"op":"status"}
+{"op":"mintId"}
+{"op":"commit","expectedSequence":2,"batches":[[{"type":"entry","value":{"id":2,"conversationId":1,"kind":"pi.user","model":[{"role":"user","content":"Review the release","timestamp":1}]}}]]}
+{"op":"outbox","after":2,"limit":10}
+EOF
+```
+
+Here the archive ends at sequence 2 with `nextId` 2. Only the new commit at sequence 3 appears in the restored outbox. For other sessions use the actual `lastSequence` from the receipt and IDs returned by `mintId`. After a lost reply, open the destination in `read` mode and check `status` before attempting another restore.
+
+The CLI reads the complete `{"result":[…]}` export line through EOF. Use one LF or CRLF terminator. Truncated input and trailing commands fail before publication. The native V API takes the array of parts directly.
+
+```v
+parts := source.export_archive()!.as_array()
+resumed := hashish.import_vroom_chord(root, 'resumed', 'product', parts)!
+defer { resumed.close() }
+assert resumed.export_archive()!.as_array().len == parts.len
+```
+
+The importer checks the owner, schema, ID claims, projections, indexes, document lifetimes, retained content and trailer. It publishes the entire snapshot in one conditional Chord commit. An existing source or replica cannot be replaced. Validation treats application data such as model messages as records. It never executes imported calls, grants capabilities or authenticates the producer.
+
+The original entry IDs, commit sequences, fork cutoffs, head markers and retained document revisions remain queryable. The source archive contains the latest rows and retained revisions. It omits earlier outbox commits and discarded content. `status.outboxFloor` on a restored store is the original `lastSeq`. A cursor below that floor is refused. To copy a full outbox use replica replay from zero on the original source.
 
 ## Limits
 
-The command accepts one JSON line up to 65,536 bytes. Use smaller pages or the native API for larger transfers. Each atomic Chord publication must fit in 1 MiB including metadata. This adapter keeps the complete bounded outbox in memory. It allows up to 65,536 sequences and 16 MiB of encoded commits, subject to the shared Durable record, depth and edit limits. A reopen validates every committed group. Trimming, unrelated Chord plugins, multi-owner sequences, archive ingestion into V and larger-than-memory histories remain open.
+Regular requests accept one JSON line up to 65,536 bytes. Use smaller pages or the native API for larger transfers. A one-shot import accepts up to 1 MiB on stdin and 65,536 JSON values. The canonical single-owner archive must match the pinned table order, definitions and indexes. Each atomic Chord publication must fit in 1 MiB including metadata. This adapter keeps the complete bounded outbox in memory. It allows up to 65,536 sequences and 16 MiB of encoded commits, subject to the shared Durable record, depth and edit limits. A reopen validates every committed group. Trimming, unrelated Chord plugins, multi-owner sequences, host archives and larger-than-memory histories remain open.
 
 ## Check interchange
 
@@ -62,10 +96,11 @@ Use a trusted checkout of [the pinned Pi revision](upstream.json), Node 24 and t
 
 ```sh
 .tools/v/v -cc gcc -o bin/hashish cmd/hashish
+.tools/v/v -cc gcc hashish/internal/durable/chord_import_test.v
 HASHISH_STORE_CLI="$PWD/bin/hashish" node --disable-warning=ExperimentalWarning scripts/vroom-store-conformance.mjs ../pi --check
 .tools/v/v -cc gcc hashish/internal/durable/chord_store_test.v
 node --test --test-isolation=none test/integration/chord-store.mjs
 bash scripts/verify.sh --sequences
 ```
 
-The comparison runs Pi's `StoreStorage`, applies the V outbox to a fresh Pi store, imports the V archive separately, then checks a V replica of the Pi outbox. See [quality](quality.md#durable-on-chord) for the timed workload and [platforms](../platforms.md) for the limits of the proofs.
+The comparison runs Pi's `StoreStorage`, applies the V outbox to a fresh Pi store, imports the V archive separately, then checks a V replica of the Pi outbox. It also restores Pi's rich transcript in V, appends a turn, compares the new outbox and reopens the V export in Pi. See [quality](quality.md#durable-on-chord) for the timed workload and [platforms](../platforms.md) for the limits of the proofs.

@@ -4,6 +4,8 @@ Use **Browse messages → Export transcript → Download main.jsonl** to save th
 
 **Keep the file private.** Anyone who can open the file can read its contents. Revoking product access prevents new downloads but cannot revoke existing copies. Messages can contain business data or names even though the file omits room and product identifiers, authors, timestamps, references, tasks, previews, model metadata, leases and credentials stored by the host.
 
+For a private Durable store with tool calls, results, summary markers and retained document history, use [Chord archive export and restore](chord-store.md#restore-a-session). A signed-in room download remains a text transcript. Keep private store archives separate from shared product files.
+
 ## Export from the CLI
 
 With a [signed-in, approved reader](README.md#launch-from-a-product), choose a room and revision. Write to a new file in a private directory. Use a shell that preserves UTF-8 bytes on redirection. On Windows, use Command Prompt or PowerShell 7.4 or newer.

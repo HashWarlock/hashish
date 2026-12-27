@@ -100,18 +100,27 @@ struct StoreProjection {
 mut:
 	memory    &MemoryStorage = new_memory_store()
 	revisions map[i64]i64
+	// An imported archive retains state at floor. Only later commits exist.
+	base      []json2.Any
+	floor     i64
 	commits   []json2.Any
 	next      i64 = 2
 	bytes     int
+}
+
+fn store_other_address(record map[string]json2.Any) !string {
+	if str_field(record, 'key') != '' { return '' }
+	mut other := tail_snapshot(record).as_map()
+	if 'key' in other { other.delete('key') } else { other['key'] = '' }
+	address, _ := jsonl_address(other)!
+	return address
 }
 
 // Empty and absent keys share an engine address. MemoryStorage indexes
 // them separately. Check the other spelling against the post-commit view.
 fn store_address(state &JsonlState, d &MemoryDraft, life JsonlLifetime) ! {
 	if life.retired != 0 || str_field(life.record, 'key') != '' { return }
-	mut other := life.record.clone()
-	if 'key' in other { other.delete('key') } else { other['key'] = '' }
-	address, _ := jsonl_address(other)!
+	address := store_other_address(life.record)!
 	if address in d.part.current || (address !in d.addresses && address in state.current) {
 		return error(store_invalid)
 	}

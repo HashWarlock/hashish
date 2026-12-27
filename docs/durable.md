@@ -4,7 +4,7 @@ A Vroom is a conversation shared by authorized readers of one catalog product. T
 
 [Summarize earlier context](vroom/summaries.md) to carry decisions into subsequent model turns or [inspect active tasks](vroom/task-graph.md#inspect-a-vroom-queue) to check what is queued at a specific room revision.
 
-For an offline transfer, [open a private Chord store](vroom/chord-store.md), replay its outbox and check the resulting archive.
+For an offline transfer, [open a private Chord store](vroom/chord-store.md), replay its outbox or [restore a snapshot and continue the session](vroom/chord-store.md#restore-a-session).
 
 ## Commit and retry
 

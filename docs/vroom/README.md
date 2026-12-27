@@ -30,7 +30,7 @@ For applications exchanging SQLite files with Pi Chord, use the [schema 4 docume
 
 [Run a two-record release review](documents.md) to see what stays visible during an edit, after cancellation and after reopening.
 
-[Replay a Durable session with Chord](chord-store.md) to check that an empty replica recovers the same decisions, indexes and retired documents as the source.
+[Replay a Durable session with Chord](chord-store.md) to check that an empty replica recovers the same decisions, indexes and retired documents as the source. To continue from the retained history, [restore the archive](chord-store.md#restore-a-session) under a new name.
 
 [Open a private Pi SQLite database](sqlite.md) to read, migrate or append changes with V. For an existing Pi Durable journal, [inspect or recover its JSONL files](jsonl-recovery.md) offline. [Query a record, page through results or commit changes to a new copy](jsonl-queries.md). [Work interactively in memory](memory.md) to preview changes and optionally publish the reviewed result. The original stays unchanged. To append records, refresh readers and recover in place, [open a private local journal](live-store.md).
 

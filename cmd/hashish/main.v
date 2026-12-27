@@ -35,7 +35,7 @@ User commands
   hashish vroom inspect-export <relative.jsonl>       Verify a Vroom export offline
   hashish vroom inspect-store <directory>             Check a stopped Pi Durable JSONL store
   hashish vroom recover-store <directory> <new-name>  Recover a separate copy under --root
-  hashish vroom chord-store <create|read|write|replica> <name> <owner>  Open a private Durable store
+  hashish vroom chord-store <create|read|write|replica|import> <name> <owner>  Open a private Durable store
   hashish vroom sqlite-store <create|read|write> <name.sqlite> [prefix]  Open a local Pi database
   hashish vroom live-store <create|read|write> <name>  Open a persistent local JSONL journal
   hashish vroom memory-store [directory]              Read JSON lines from stdin in a temporary store
@@ -205,6 +205,14 @@ fn run(args []string) !int {
 		return 0
 	}
 	result := execute(cmd)!
+	if cmd.command == 'vroom' && cmd.args[0] == 'chord-store' && cmd.args[1] == 'import' {
+		unbuffer_stdout()
+		mut out := os.stdout()
+		out.write_string(hashish.compact({'result': result}) + '\n') or {
+			return error('Cannot write import receipt. Check store status before retrying.')
+		}
+		return 0
+	}
 	if cmd.command == 'vroom' && (cmd.args[0] in ['link', 'supervise', 'memory-store', 'stage-store', 'live-store', 'sqlite-store', 'chord-store'] || (cmd.args[0] == 'worker' && cmd.args.len > 1)) { return 0 }
 	if cmd.command == 'vroom' && cmd.args[0] == 'query-store' {
 		// Results may include deeply nested records. Avoid indent amplification

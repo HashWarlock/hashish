@@ -5,11 +5,12 @@ import {spawnSync} from 'node:child_process';
 import {mkdtempSync,readFileSync,rmSync,writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
+import {exchange} from './vroom-archive-reference.mjs';
 import {storeReference} from './vroom-store-reference.mjs';
 
 const [repo,mode]=process.argv.slice(2);
 assert.ok(repo && ['--check','--write'].includes(mode) && process.argv.length===4);
-const {revision,StoreStorage,sqliteBackend,openStore,openNodeSqliteDatabase,applyBatch,importStore,context}=await storeReference(repo);
+const {revision,StoreStorage,sqliteBackend,openStore,openNodeSqliteDatabase,applyBatch,importStore,context,entries}=await storeReference(repo,{entries:true});
 const cli=process.env.HASHISH_STORE_CLI;
 const root=mkdtempSync(join(tmpdir(),'vroom-chord-reference-'));
 const backend=async()=>sqliteBackend(await openNodeSqliteDatabase(':memory:'));
@@ -113,4 +114,7 @@ try {
     console.log(name,commits.length,'commits',parts.length,'archive parts',cli?'Pi and V':'Pi');
   }
   compare('testdata/pi-chord-store.json',{revision,cases});
+  const session=await exchange({entries,make,change,create:empty,context,StoreStorage,archive,run,cli,
+    restore:async parts=>importStore(await backend(),parts,context,{outbox:true})});
+  compare('testdata/pi-archive-resume.json',{revision,...session});
 }finally{rmSync(root,{recursive:true,force:true})}

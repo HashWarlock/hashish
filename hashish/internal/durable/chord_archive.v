@@ -50,22 +50,42 @@ fn (mut a StoreArchive) add(commit map[string]json2.Any) ! {
 	seq := query_id(commit, 'seq')!
 	for item in field(commit, 'writes').as_array() {
 		op := item.as_map()
-		table := str_field(op, 'table')
 		kind := str_field(op, 'kind')
 		match kind {
-			'table' { a.tables[table] = item }
-			'index' { a.indexes[table] << item }
-			'put' { a.rows[table][query_id(query_object(op, 'row')!, 'id')!] = item }
+			'table', 'index', 'put' { a.retain(item)! }
 			else { a.document(op, kind, seq)! }
 		}
 	}
 }
 
-fn (s &StoreProjection) archive(next i64) !json2.Any {
+fn (s &StoreProjection) archive() !json2.Any {
 	mut a := StoreArchive{}
+	// Start from the validated snapshot, then fold only the new outbox.
+	for item in s.base { a.retain(item)! }
 	for commit in s.commits { a.add(commit.as_map())! }
+	return a.parts(s.memory.state.seq, s.next)!
+}
+
+fn (mut a StoreArchive) retain(item json2.Any) ! {
+	op := item.as_map()
+	table := str_field(op, 'table')
+	match str_field(op, 'kind') {
+		'manifest', 'end' {}
+		'table' { a.tables[table] = item }
+		'index' { a.indexes[table] << item }
+		'put' { a.rows[table][query_id(query_object(op, 'row')!, 'id')!] = item }
+		'document.create' {
+			record := query_object(op, 'record')!
+			a.records[query_id(record, 'id')!] = record.clone()
+		}
+		'document.revision' { a.revisions[query_id(op, 'id')!] << item }
+		else { return error(store_invalid) }
+	}
+}
+
+fn (a &StoreArchive) parts(head i64, next i64) !json2.Any {
 	mut parts := [json2.Any({'kind': json2.Any('manifest'), 'format': 1, 'schema': 4,
-		'lastSeq': s.memory.state.seq, 'nextId': next})]
+		'lastSeq': head, 'nextId': next})]
 	for name in sorted_keys(a.tables.keys()) {
 		parts << a.tables[name]!
 		if rows := a.rows[name] { for row in jsonl_ordered(rows) { parts << row } }

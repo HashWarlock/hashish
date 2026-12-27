@@ -483,10 +483,10 @@ jobs:
           HASHISH_MEMORY_BENCH: '1'
           HASHISH_PORTABLE_BENCH: '1'
         run: |
-          for name in phases ingest_batch ingest_recorder ingest_span ingest_sender jsonl_codec jsonl_recovery jsonl_query memory shared_memory live_store pi_sqlite chord_store document_host job_host pi_documents tool_output remote_calls live_registry delivery portable; do
+          for name in phases ingest_batch ingest_recorder ingest_span ingest_sender jsonl_codec jsonl_recovery jsonl_query memory shared_memory live_store pi_sqlite chord_store chord_import document_host job_host pi_documents tool_output remote_calls live_registry delivery portable; do
             domain=telemetry
             if [[ $name == live_registry || $name == remote_calls || $name == delivery ]]; then domain=chord; fi
-            if [[ $name == portable || $name == memory || $name == shared_memory || $name == live_store || $name == pi_sqlite || $name == chord_store || $name == document_host || $name == job_host || $name == pi_documents || $name == tool_output || $name == jsonl_* ]]; then domain=durable; fi
+            if [[ $name == portable || $name == memory || $name == shared_memory || $name == live_store || $name == pi_sqlite || $name == chord_store || $name == chord_import || $name == document_host || $name == job_host || $name == pi_documents || $name == tool_output || $name == jsonl_* ]]; then domain=durable; fi
             .tools/v/v -cc ${{ matrix.cc }} "hashish/internal/$domain/${name}_test.v" > "$RUNNER_TEMP/$name.jsonl"
             node - "$name" "$RUNNER_TEMP/$name.jsonl" <<'NODE'
           const assert = require('node:assert/strict');
@@ -524,6 +524,10 @@ jobs:
               assert.deepEqual([run.commits,run.discarded,run.documents],[2,1,2]);
               run.ns=ns.slice();
             }
+            if (name==='chord_import') {
+              assert.deepEqual([run.entries,run.commits,run.reopens],[8,2,2]);
+              run.ns=ns.slice();
+            }
             if (name==='chord_store') {
               assert.deepEqual([run.commits,run.parts],[9,37]);
               run.ns=ns.slice();
@@ -545,7 +549,7 @@ jobs:
             assert.ok(ns.every(n=>Number.isSafeInteger(n) && n>0));
             ns.sort((a,b)=>a-b);
             assert.deepEqual([run.p50Ns,run.p95Ns,run.p99Ns],[ns[49],ns[94],ns[98]]);
-            console.log(['live_registry','remote_calls','delivery'].includes(name) ? 'Vroom Chord' : ['memory','shared_memory','live_store','pi_sqlite','chord_store','document_host','job_host','pi_documents','tool_output'].includes(name) ? 'Vroom Durable' : ['jsonl_codec','jsonl_recovery','jsonl_query','portable'].includes(name) ? 'Vroom JSONL' : 'Vroom telemetry',name,JSON.stringify(run));
+            console.log(['live_registry','remote_calls','delivery'].includes(name) ? 'Vroom Chord' : ['memory','shared_memory','live_store','pi_sqlite','chord_store','chord_import','document_host','job_host','pi_documents','tool_output'].includes(name) ? 'Vroom Durable' : ['jsonl_codec','jsonl_recovery','jsonl_query','portable'].includes(name) ? 'Vroom JSONL' : 'Vroom telemetry',name,JSON.stringify(run));
           }
           NODE
           done
@@ -788,6 +792,9 @@ jobs:
       - *linux_tools
       - *v_bootstrap
       - *v_build
+      - name: Build the private session exchange CLI
+        shell: bash
+        run: .tools/v/v -cc gcc -o "$RUNNER_TEMP/hashish" cmd/hashish
       - name: Build the private document exchange test
         shell: bash
         run: .tools/v/v -cc gcc -o "$RUNNER_TEMP/exchange" test/integration/pi_documents
@@ -804,6 +811,7 @@ jobs:
         shell: bash
         run: |
           node scripts/vroom-inventory.mjs .reference/pi --check
+          export HASHISH_STORE_CLI="$RUNNER_TEMP/hashish"
           for comparison in scripts/vroom-*-conformance.mjs; do
             echo "Checking $comparison"
             node --disable-warning=ExperimentalWarning "$comparison" .reference/pi --check

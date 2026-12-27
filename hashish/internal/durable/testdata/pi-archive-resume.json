@@ -1,0 +1,3498 @@
+{
+  "revision": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "owner": "harness",
+  "reserved": [
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14
+  ],
+  "initial": {
+    "op": "commit",
+    "expectedSequence": 1,
+    "batches": [
+      [
+        {
+          "type": "conversation",
+          "value": {
+            "id": 1
+          }
+        },
+        {
+          "type": "document.create",
+          "record": {
+            "id": 2,
+            "kind": "release",
+            "scope": {
+              "kind": "conversation",
+              "conversationId": 1
+            },
+            "history": "rewindable",
+            "fork": "asOf"
+          },
+          "content": {
+            "kind": "base",
+            "version": 1,
+            "value": {
+              "n": 0
+            }
+          }
+        },
+        {
+          "type": "task",
+          "value": {
+            "id": 3,
+            "conversationId": 1,
+            "kind": "review",
+            "state": {
+              "status": "terminal",
+              "result": "ok"
+            }
+          }
+        }
+      ],
+      [
+        {
+          "type": "entry",
+          "value": {
+            "id": 4,
+            "conversationId": 1,
+            "kind": "pi.system",
+            "model": [
+              {
+                "role": "system",
+                "content": "",
+                "sections": {
+                  "scope": "Read the release plan."
+                },
+                "timestamp": 1004
+              }
+            ]
+          }
+        },
+        {
+          "type": "entry",
+          "value": {
+            "id": 5,
+            "conversationId": 1,
+            "kind": "pi.user",
+            "model": [
+              {
+                "role": "user",
+                "content": "Review Café ☕",
+                "timestamp": 1005
+              }
+            ]
+          }
+        }
+      ],
+      [
+        {
+          "type": "entry",
+          "value": {
+            "id": 6,
+            "conversationId": 1,
+            "kind": "pi.assistant",
+            "model": [
+              {
+                "role": "assistant",
+                "api": "openai-responses",
+                "model": "fixture",
+                "provider": "test",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Checking."
+                  },
+                  {
+                    "type": "toolCall",
+                    "id": "plan",
+                    "name": "lookup",
+                    "arguments": {
+                      "key": "release"
+                    }
+                  },
+                  {
+                    "type": "toolCall",
+                    "id": "team",
+                    "name": "owner",
+                    "arguments": {
+                      "region": "EU"
+                    }
+                  }
+                ],
+                "stopReason": "toolUse",
+                "usage": {
+                  "input": 8,
+                  "output": 4,
+                  "totalTokens": 12,
+                  "cacheRead": 0,
+                  "cacheWrite": 0,
+                  "cost": {
+                    "input": 0.001,
+                    "output": 0.002,
+                    "cacheRead": 0,
+                    "cacheWrite": 0,
+                    "total": 0.003
+                  }
+                },
+                "timestamp": 1006
+              }
+            ],
+            "byTaskId": 3
+          }
+        }
+      ],
+      [
+        {
+          "type": "entry",
+          "value": {
+            "id": 7,
+            "conversationId": 1,
+            "kind": "pi.tool-result",
+            "model": [
+              {
+                "role": "toolResult",
+                "toolCallId": "team",
+                "toolName": "owner",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Design"
+                  }
+                ],
+                "isError": false,
+                "timestamp": 1007
+              }
+            ],
+            "byTaskId": 3,
+            "data": {
+              "diagnostics": []
+            }
+          }
+        },
+        {
+          "type": "entry",
+          "value": {
+            "id": 8,
+            "conversationId": 1,
+            "kind": "pi.tool-result",
+            "model": [
+              {
+                "role": "toolResult",
+                "toolCallId": "plan",
+                "toolName": "lookup",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Approved"
+                  }
+                ],
+                "isError": false,
+                "timestamp": 1008
+              }
+            ],
+            "byTaskId": 3,
+            "data": {
+              "diagnostics": []
+            }
+          }
+        },
+        {
+          "type": "document.change",
+          "id": 2,
+          "content": {
+            "kind": "delta",
+            "version": 1,
+            "ops": [
+              [
+                "s",
+                [
+                  "n"
+                ],
+                1
+              ]
+            ]
+          }
+        }
+      ],
+      [
+        {
+          "type": "entry",
+          "value": {
+            "id": 9,
+            "conversationId": 1,
+            "kind": "pi.assistant",
+            "model": [
+              {
+                "role": "assistant",
+                "api": "openai-responses",
+                "model": "fixture",
+                "provider": "test",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Design approved the release."
+                  }
+                ],
+                "stopReason": "stop",
+                "usage": {
+                  "input": 8,
+                  "output": 4,
+                  "totalTokens": 12,
+                  "cacheRead": 0,
+                  "cacheWrite": 0,
+                  "cost": {
+                    "input": 0.001,
+                    "output": 0.002,
+                    "cacheRead": 0,
+                    "cacheWrite": 0,
+                    "total": 0.003
+                  }
+                },
+                "timestamp": 1009
+              }
+            ]
+          }
+        }
+      ],
+      [
+        {
+          "type": "entry",
+          "value": {
+            "id": 10,
+            "conversationId": 1,
+            "kind": "pi.compaction",
+            "model": [
+              {
+                "role": "user",
+                "content": "<summary>Release approved.</summary>",
+                "timestamp": 1010
+              }
+            ],
+            "head": 5,
+            "data": {
+              "reason": "manual"
+            }
+          }
+        }
+      ],
+      [
+        {
+          "type": "conversation",
+          "value": {
+            "id": 11,
+            "parent": {
+              "conversationId": 1,
+              "at": 10
+            }
+          }
+        }
+      ],
+      [
+        {
+          "type": "entry",
+          "value": {
+            "id": 12,
+            "conversationId": 1,
+            "kind": "pi.reset",
+            "model": [
+              {
+                "role": "user",
+                "content": "Prepare handoff.",
+                "timestamp": 1012
+              }
+            ],
+            "head": 12
+          }
+        }
+      ]
+    ]
+  },
+  "accepted": {
+    "kind": "stored",
+    "stored": 8,
+    "receipts": [
+      [
+        0,
+        2
+      ],
+      [
+        1,
+        3
+      ],
+      [
+        2,
+        4
+      ],
+      [
+        3,
+        5
+      ],
+      [
+        4,
+        6
+      ],
+      [
+        5,
+        7
+      ],
+      [
+        6,
+        8
+      ],
+      [
+        7,
+        9
+      ]
+    ]
+  },
+  "unused": 15,
+  "parts": [
+    {
+      "kind": "manifest",
+      "format": 1,
+      "schema": 4,
+      "lastSeq": 9,
+      "nextId": 15
+    },
+    {
+      "kind": "table",
+      "table": "harness:conversations",
+      "version": 1,
+      "state": "ready",
+      "columns": {
+        "id": {
+          "type": "int"
+        },
+        "owner_conversation_id": {
+          "type": "int"
+        },
+        "owner_task_id": {
+          "type": "int"
+        },
+        "record": {
+          "type": "json",
+          "version": 1,
+          "fingerprint": "c23ed8f0cea7ec19"
+        }
+      },
+      "key": [
+        "id"
+      ],
+      "fingerprint": "1fc99af4a75bcba7"
+    },
+    {
+      "kind": "put",
+      "table": "harness:conversations",
+      "row": {
+        "id": 1,
+        "owner_conversation_id": 0,
+        "owner_task_id": 0,
+        "record": {
+          "id": 1
+        }
+      },
+      "version": 1,
+      "columns": {
+        "record": 1
+      }
+    },
+    {
+      "kind": "put",
+      "table": "harness:conversations",
+      "row": {
+        "id": 11,
+        "owner_conversation_id": 0,
+        "owner_task_id": 0,
+        "record": {
+          "id": 11,
+          "parent": {
+            "conversationId": 1,
+            "at": 10
+          }
+        }
+      },
+      "version": 1,
+      "columns": {
+        "record": 1
+      }
+    },
+    {
+      "kind": "index",
+      "table": "harness:conversations",
+      "name": "by_owner_conversation",
+      "columns": [
+        "owner_conversation_id"
+      ]
+    },
+    {
+      "kind": "index",
+      "table": "harness:conversations",
+      "name": "by_owner_task",
+      "columns": [
+        "owner_task_id"
+      ]
+    },
+    {
+      "kind": "table",
+      "table": "harness:entries",
+      "version": 1,
+      "state": "ready",
+      "columns": {
+        "id": {
+          "type": "int"
+        },
+        "conversation_id": {
+          "type": "int"
+        },
+        "commit_seq": {
+          "type": "int"
+        },
+        "record": {
+          "type": "json",
+          "version": 1,
+          "fingerprint": "c23ed8f0cea7ec19"
+        }
+      },
+      "key": [
+        "id"
+      ],
+      "fingerprint": "850d7550058d07c9"
+    },
+    {
+      "kind": "put",
+      "table": "harness:entries",
+      "row": {
+        "id": 4,
+        "conversation_id": 1,
+        "commit_seq": 3,
+        "record": {
+          "id": 4,
+          "conversationId": 1,
+          "kind": "pi.system",
+          "model": [
+            {
+              "role": "system",
+              "content": "",
+              "sections": {
+                "scope": "Read the release plan."
+              },
+              "timestamp": 1004
+            }
+          ]
+        }
+      },
+      "version": 1,
+      "columns": {
+        "record": 1
+      }
+    },
+    {
+      "kind": "put",
+      "table": "harness:entries",
+      "row": {
+        "id": 5,
+        "conversation_id": 1,
+        "commit_seq": 3,
+        "record": {
+          "id": 5,
+          "conversationId": 1,
+          "kind": "pi.user",
+          "model": [
+            {
+              "role": "user",
+              "content": "Review Café ☕",
+              "timestamp": 1005
+            }
+          ]
+        }
+      },
+      "version": 1,
+      "columns": {
+        "record": 1
+      }
+    },
+    {
+      "kind": "put",
+      "table": "harness:entries",
+      "row": {
+        "id": 6,
+        "conversation_id": 1,
+        "commit_seq": 4,
+        "record": {
+          "id": 6,
+          "conversationId": 1,
+          "kind": "pi.assistant",
+          "model": [
+            {
+              "role": "assistant",
+              "api": "openai-responses",
+              "model": "fixture",
+              "provider": "test",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "Checking."
+                },
+                {
+                  "type": "toolCall",
+                  "id": "plan",
+                  "name": "lookup",
+                  "arguments": {
+                    "key": "release"
+                  }
+                },
+                {
+                  "type": "toolCall",
+                  "id": "team",
+                  "name": "owner",
+                  "arguments": {
+                    "region": "EU"
+                  }
+                }
+              ],
+              "stopReason": "toolUse",
+              "usage": {
+                "input": 8,
+                "output": 4,
+                "totalTokens": 12,
+                "cacheRead": 0,
+                "cacheWrite": 0,
+                "cost": {
+                  "input": 0.001,
+                  "output": 0.002,
+                  "cacheRead": 0,
+                  "cacheWrite": 0,
+                  "total": 0.003
+                }
+              },
+              "timestamp": 1006
+            }
+          ],
+          "byTaskId": 3
+        }
+      },
+      "version": 1,
+      "columns": {
+        "record": 1
+      }
+    },
+    {
+      "kind": "put",
+      "table": "harness:entries",
+      "row": {
+        "id": 7,
+        "conversation_id": 1,
+        "commit_seq": 5,
+        "record": {
+          "id": 7,
+          "conversationId": 1,
+          "kind": "pi.tool-result",
+          "model": [
+            {
+              "role": "toolResult",
+              "toolCallId": "team",
+              "toolName": "owner",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "Design"
+                }
+              ],
+              "isError": false,
+              "timestamp": 1007
+            }
+          ],
+          "byTaskId": 3,
+          "data": {
+            "diagnostics": []
+          }
+        }
+      },
+      "version": 1,
+      "columns": {
+        "record": 1
+      }
+    },
+    {
+      "kind": "put",
+      "table": "harness:entries",
+      "row": {
+        "id": 8,
+        "conversation_id": 1,
+        "commit_seq": 5,
+        "record": {
+          "id": 8,
+          "conversationId": 1,
+          "kind": "pi.tool-result",
+          "model": [
+            {
+              "role": "toolResult",
+              "toolCallId": "plan",
+              "toolName": "lookup",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "Approved"
+                }
+              ],
+              "isError": false,
+              "timestamp": 1008
+            }
+          ],
+          "byTaskId": 3,
+          "data": {
+            "diagnostics": []
+          }
+        }
+      },
+      "version": 1,
+      "columns": {
+        "record": 1
+      }
+    },
+    {
+      "kind": "put",
+      "table": "harness:entries",
+      "row": {
+        "id": 9,
+        "conversation_id": 1,
+        "commit_seq": 6,
+        "record": {
+          "id": 9,
+          "conversationId": 1,
+          "kind": "pi.assistant",
+          "model": [
+            {
+              "role": "assistant",
+              "api": "openai-responses",
+              "model": "fixture",
+              "provider": "test",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "Design approved the release."
+                }
+              ],
+              "stopReason": "stop",
+              "usage": {
+                "input": 8,
+                "output": 4,
+                "totalTokens": 12,
+                "cacheRead": 0,
+                "cacheWrite": 0,
+                "cost": {
+                  "input": 0.001,
+                  "output": 0.002,
+                  "cacheRead": 0,
+                  "cacheWrite": 0,
+                  "total": 0.003
+                }
+              },
+              "timestamp": 1009
+            }
+          ]
+        }
+      },
+      "version": 1,
+      "columns": {
+        "record": 1
+      }
+    },
+    {
+      "kind": "put",
+      "table": "harness:entries",
+      "row": {
+        "id": 10,
+        "conversation_id": 1,
+        "commit_seq": 7,
+        "record": {
+          "id": 10,
+          "conversationId": 1,
+          "kind": "pi.compaction",
+          "model": [
+            {
+              "role": "user",
+              "content": "<summary>Release approved.</summary>",
+              "timestamp": 1010
+            }
+          ],
+          "head": 5,
+          "data": {
+            "reason": "manual"
+          }
+        }
+      },
+      "version": 1,
+      "columns": {
+        "record": 1
+      }
+    },
+    {
+      "kind": "put",
+      "table": "harness:entries",
+      "row": {
+        "id": 12,
+        "conversation_id": 1,
+        "commit_seq": 9,
+        "record": {
+          "id": 12,
+          "conversationId": 1,
+          "kind": "pi.reset",
+          "model": [
+            {
+              "role": "user",
+              "content": "Prepare handoff.",
+              "timestamp": 1012
+            }
+          ],
+          "head": 12
+        }
+      },
+      "version": 1,
+      "columns": {
+        "record": 1
+      }
+    },
+    {
+      "kind": "index",
+      "table": "harness:entries",
+      "name": "by_conversation",
+      "columns": [
+        "conversation_id"
+      ]
+    },
+    {
+      "kind": "table",
+      "table": "harness:entry_heads",
+      "version": 1,
+      "state": "ready",
+      "columns": {
+        "id": {
+          "type": "int"
+        },
+        "conversation_id": {
+          "type": "int"
+        }
+      },
+      "key": [
+        "id"
+      ],
+      "fingerprint": "bea63f09dcc0fb58"
+    },
+    {
+      "kind": "put",
+      "table": "harness:entry_heads",
+      "row": {
+        "id": 10,
+        "conversation_id": 1
+      },
+      "version": 1,
+      "columns": {}
+    },
+    {
+      "kind": "put",
+      "table": "harness:entry_heads",
+      "row": {
+        "id": 12,
+        "conversation_id": 1
+      },
+      "version": 1,
+      "columns": {}
+    },
+    {
+      "kind": "index",
+      "table": "harness:entry_heads",
+      "name": "by_conversation",
+      "columns": [
+        "conversation_id"
+      ]
+    },
+    {
+      "kind": "table",
+      "table": "harness:record_ids",
+      "version": 1,
+      "state": "ready",
+      "columns": {
+        "id": {
+          "type": "int"
+        },
+        "record_type": {
+          "type": "str"
+        }
+      },
+      "key": [
+        "id"
+      ],
+      "fingerprint": "3b12a004f5e9f237"
+    },
+    {
+      "kind": "put",
+      "table": "harness:record_ids",
+      "row": {
+        "id": 1,
+        "record_type": "conversation"
+      },
+      "version": 1,
+      "columns": {}
+    },
+    {
+      "kind": "put",
+      "table": "harness:record_ids",
+      "row": {
+        "id": 2,
+        "record_type": "document"
+      },
+      "version": 1,
+      "columns": {}
+    },
+    {
+      "kind": "put",
+      "table": "harness:record_ids",
+      "row": {
+        "id": 3,
+        "record_type": "task"
+      },
+      "version": 1,
+      "columns": {}
+    },
+    {
+      "kind": "put",
+      "table": "harness:record_ids",
+      "row": {
+        "id": 4,
+        "record_type": "entry"
+      },
+      "version": 1,
+      "columns": {}
+    },
+    {
+      "kind": "put",
+      "table": "harness:record_ids",
+      "row": {
+        "id": 5,
+        "record_type": "entry"
+      },
+      "version": 1,
+      "columns": {}
+    },
+    {
+      "kind": "put",
+      "table": "harness:record_ids",
+      "row": {
+        "id": 6,
+        "record_type": "entry"
+      },
+      "version": 1,
+      "columns": {}
+    },
+    {
+      "kind": "put",
+      "table": "harness:record_ids",
+      "row": {
+        "id": 7,
+        "record_type": "entry"
+      },
+      "version": 1,
+      "columns": {}
+    },
+    {
+      "kind": "put",
+      "table": "harness:record_ids",
+      "row": {
+        "id": 8,
+        "record_type": "entry"
+      },
+      "version": 1,
+      "columns": {}
+    },
+    {
+      "kind": "put",
+      "table": "harness:record_ids",
+      "row": {
+        "id": 9,
+        "record_type": "entry"
+      },
+      "version": 1,
+      "columns": {}
+    },
+    {
+      "kind": "put",
+      "table": "harness:record_ids",
+      "row": {
+        "id": 10,
+        "record_type": "entry"
+      },
+      "version": 1,
+      "columns": {}
+    },
+    {
+      "kind": "put",
+      "table": "harness:record_ids",
+      "row": {
+        "id": 11,
+        "record_type": "conversation"
+      },
+      "version": 1,
+      "columns": {}
+    },
+    {
+      "kind": "put",
+      "table": "harness:record_ids",
+      "row": {
+        "id": 12,
+        "record_type": "entry"
+      },
+      "version": 1,
+      "columns": {}
+    },
+    {
+      "kind": "table",
+      "table": "harness:submissions",
+      "version": 2,
+      "state": "ready",
+      "columns": {
+        "id": {
+          "type": "int"
+        },
+        "conversation_id": {
+          "type": "int"
+        },
+        "request_id": {
+          "type": "str"
+        },
+        "status": {
+          "type": "str"
+        },
+        "record": {
+          "type": "json",
+          "version": 1,
+          "fingerprint": "c23ed8f0cea7ec19"
+        }
+      },
+      "key": [
+        "id"
+      ],
+      "fingerprint": "e00c49ecc0a71f7b"
+    },
+    {
+      "kind": "index",
+      "table": "harness:submissions",
+      "name": "by_request",
+      "columns": [
+        "conversation_id",
+        "request_id"
+      ]
+    },
+    {
+      "kind": "index",
+      "table": "harness:submissions",
+      "name": "by_conversation",
+      "columns": [
+        "conversation_id"
+      ]
+    },
+    {
+      "kind": "index",
+      "table": "harness:submissions",
+      "name": "by_status",
+      "columns": [
+        "status"
+      ]
+    },
+    {
+      "kind": "table",
+      "table": "harness:tasks",
+      "version": 2,
+      "state": "ready",
+      "columns": {
+        "id": {
+          "type": "int"
+        },
+        "conversation_id": {
+          "type": "int"
+        },
+        "kind": {
+          "type": "str"
+        },
+        "status": {
+          "type": "str"
+        },
+        "abort_requested": {
+          "type": "int"
+        },
+        "background": {
+          "type": "int"
+        },
+        "record": {
+          "type": "json",
+          "version": 1,
+          "fingerprint": "c23ed8f0cea7ec19"
+        }
+      },
+      "key": [
+        "id"
+      ],
+      "fingerprint": "ab39659b5022fe84"
+    },
+    {
+      "kind": "put",
+      "table": "harness:tasks",
+      "row": {
+        "id": 3,
+        "conversation_id": 1,
+        "kind": "review",
+        "status": "terminal",
+        "abort_requested": 0,
+        "background": 0,
+        "record": {
+          "id": 3,
+          "conversationId": 1,
+          "kind": "review",
+          "state": {
+            "status": "terminal",
+            "result": "ok"
+          }
+        }
+      },
+      "version": 2,
+      "columns": {
+        "record": 1
+      }
+    },
+    {
+      "kind": "index",
+      "table": "harness:tasks",
+      "name": "by_status",
+      "columns": [
+        "status"
+      ]
+    },
+    {
+      "kind": "index",
+      "table": "harness:tasks",
+      "name": "by_conversation",
+      "columns": [
+        "conversation_id"
+      ]
+    },
+    {
+      "kind": "index",
+      "table": "harness:tasks",
+      "name": "by_kind",
+      "columns": [
+        "kind"
+      ]
+    },
+    {
+      "kind": "index",
+      "table": "harness:tasks",
+      "name": "by_abort_requested",
+      "columns": [
+        "abort_requested"
+      ]
+    },
+    {
+      "kind": "index",
+      "table": "harness:tasks",
+      "name": "by_background",
+      "columns": [
+        "background"
+      ]
+    },
+    {
+      "kind": "document.create",
+      "record": {
+        "id": 2,
+        "owner": "harness",
+        "namespace": "conversation:1",
+        "kind": "release",
+        "history": "rewindable",
+        "createdAt": 2,
+        "meta": "{\"id\":2,\"kind\":\"release\",\"scope\":{\"kind\":\"conversation\",\"conversationId\":1},\"history\":\"rewindable\",\"fork\":\"asOf\",\"createdAt\":2}",
+        "revision": 2,
+        "version": 1,
+        "fingerprint": ""
+      }
+    },
+    {
+      "kind": "document.revision",
+      "id": 2,
+      "seq": 2,
+      "content": {
+        "kind": "base",
+        "version": 1,
+        "value": {
+          "n": 0
+        }
+      }
+    },
+    {
+      "kind": "document.revision",
+      "id": 2,
+      "seq": 5,
+      "content": {
+        "kind": "delta",
+        "version": 1,
+        "ops": [
+          [
+            "s",
+            [
+              "n"
+            ],
+            1
+          ]
+        ]
+      }
+    },
+    {
+      "kind": "end",
+      "writes": 46
+    }
+  ],
+  "reads": [
+    [
+      {
+        "op": "scanEntries",
+        "query": {
+          "conversationId": 1,
+          "order": "ascending"
+        },
+        "limit": 100
+      },
+      {
+        "items": [
+          {
+            "id": 4,
+            "conversationId": 1,
+            "kind": "pi.system",
+            "model": [
+              {
+                "role": "system",
+                "content": "",
+                "sections": {
+                  "scope": "Read the release plan."
+                },
+                "timestamp": 1004
+              }
+            ]
+          },
+          {
+            "id": 5,
+            "conversationId": 1,
+            "kind": "pi.user",
+            "model": [
+              {
+                "role": "user",
+                "content": "Review Café ☕",
+                "timestamp": 1005
+              }
+            ]
+          },
+          {
+            "id": 6,
+            "conversationId": 1,
+            "kind": "pi.assistant",
+            "model": [
+              {
+                "role": "assistant",
+                "api": "openai-responses",
+                "model": "fixture",
+                "provider": "test",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Checking."
+                  },
+                  {
+                    "type": "toolCall",
+                    "id": "plan",
+                    "name": "lookup",
+                    "arguments": {
+                      "key": "release"
+                    }
+                  },
+                  {
+                    "type": "toolCall",
+                    "id": "team",
+                    "name": "owner",
+                    "arguments": {
+                      "region": "EU"
+                    }
+                  }
+                ],
+                "stopReason": "toolUse",
+                "usage": {
+                  "input": 8,
+                  "output": 4,
+                  "totalTokens": 12,
+                  "cacheRead": 0,
+                  "cacheWrite": 0,
+                  "cost": {
+                    "input": 0.001,
+                    "output": 0.002,
+                    "cacheRead": 0,
+                    "cacheWrite": 0,
+                    "total": 0.003
+                  }
+                },
+                "timestamp": 1006
+              }
+            ],
+            "byTaskId": 3
+          },
+          {
+            "id": 7,
+            "conversationId": 1,
+            "kind": "pi.tool-result",
+            "model": [
+              {
+                "role": "toolResult",
+                "toolCallId": "team",
+                "toolName": "owner",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Design"
+                  }
+                ],
+                "isError": false,
+                "timestamp": 1007
+              }
+            ],
+            "byTaskId": 3,
+            "data": {
+              "diagnostics": []
+            }
+          },
+          {
+            "id": 8,
+            "conversationId": 1,
+            "kind": "pi.tool-result",
+            "model": [
+              {
+                "role": "toolResult",
+                "toolCallId": "plan",
+                "toolName": "lookup",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Approved"
+                  }
+                ],
+                "isError": false,
+                "timestamp": 1008
+              }
+            ],
+            "byTaskId": 3,
+            "data": {
+              "diagnostics": []
+            }
+          },
+          {
+            "id": 9,
+            "conversationId": 1,
+            "kind": "pi.assistant",
+            "model": [
+              {
+                "role": "assistant",
+                "api": "openai-responses",
+                "model": "fixture",
+                "provider": "test",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Design approved the release."
+                  }
+                ],
+                "stopReason": "stop",
+                "usage": {
+                  "input": 8,
+                  "output": 4,
+                  "totalTokens": 12,
+                  "cacheRead": 0,
+                  "cacheWrite": 0,
+                  "cost": {
+                    "input": 0.001,
+                    "output": 0.002,
+                    "cacheRead": 0,
+                    "cacheWrite": 0,
+                    "total": 0.003
+                  }
+                },
+                "timestamp": 1009
+              }
+            ]
+          },
+          {
+            "id": 10,
+            "conversationId": 1,
+            "kind": "pi.compaction",
+            "model": [
+              {
+                "role": "user",
+                "content": "<summary>Release approved.</summary>",
+                "timestamp": 1010
+              }
+            ],
+            "head": 5,
+            "data": {
+              "reason": "manual"
+            }
+          },
+          {
+            "id": 12,
+            "conversationId": 1,
+            "kind": "pi.reset",
+            "model": [
+              {
+                "role": "user",
+                "content": "Prepare handoff.",
+                "timestamp": 1012
+              }
+            ],
+            "head": 12
+          }
+        ]
+      }
+    ],
+    [
+      {
+        "op": "findLatestHeadMarker",
+        "conversationId": 1,
+        "atOrBeforeEntryId": 9
+      },
+      null
+    ],
+    [
+      {
+        "op": "findLatestHeadMarker",
+        "conversationId": 1,
+        "atOrBeforeEntryId": 10
+      },
+      {
+        "id": 10,
+        "conversationId": 1,
+        "kind": "pi.compaction",
+        "model": [
+          {
+            "role": "user",
+            "content": "<summary>Release approved.</summary>",
+            "timestamp": 1010
+          }
+        ],
+        "head": 5,
+        "data": {
+          "reason": "manual"
+        }
+      }
+    ],
+    [
+      {
+        "op": "findLatestHeadMarker",
+        "conversationId": 1,
+        "atOrBeforeEntryId": 12
+      },
+      {
+        "id": 12,
+        "conversationId": 1,
+        "kind": "pi.reset",
+        "model": [
+          {
+            "role": "user",
+            "content": "Prepare handoff.",
+            "timestamp": 1012
+          }
+        ],
+        "head": 12
+      }
+    ],
+    [
+      {
+        "op": "entry",
+        "conversationId": 1,
+        "id": 4
+      },
+      {
+        "entry": {
+          "id": 4,
+          "conversationId": 1,
+          "kind": "pi.system",
+          "model": [
+            {
+              "role": "system",
+              "content": "",
+              "sections": {
+                "scope": "Read the release plan."
+              },
+              "timestamp": 1004
+            }
+          ]
+        },
+        "commitSeq": 3
+      }
+    ],
+    [
+      {
+        "op": "entry",
+        "conversationId": 1,
+        "id": 5
+      },
+      {
+        "entry": {
+          "id": 5,
+          "conversationId": 1,
+          "kind": "pi.user",
+          "model": [
+            {
+              "role": "user",
+              "content": "Review Café ☕",
+              "timestamp": 1005
+            }
+          ]
+        },
+        "commitSeq": 3
+      }
+    ],
+    [
+      {
+        "op": "entry",
+        "conversationId": 1,
+        "id": 6
+      },
+      {
+        "entry": {
+          "id": 6,
+          "conversationId": 1,
+          "kind": "pi.assistant",
+          "model": [
+            {
+              "role": "assistant",
+              "api": "openai-responses",
+              "model": "fixture",
+              "provider": "test",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "Checking."
+                },
+                {
+                  "type": "toolCall",
+                  "id": "plan",
+                  "name": "lookup",
+                  "arguments": {
+                    "key": "release"
+                  }
+                },
+                {
+                  "type": "toolCall",
+                  "id": "team",
+                  "name": "owner",
+                  "arguments": {
+                    "region": "EU"
+                  }
+                }
+              ],
+              "stopReason": "toolUse",
+              "usage": {
+                "input": 8,
+                "output": 4,
+                "totalTokens": 12,
+                "cacheRead": 0,
+                "cacheWrite": 0,
+                "cost": {
+                  "input": 0.001,
+                  "output": 0.002,
+                  "cacheRead": 0,
+                  "cacheWrite": 0,
+                  "total": 0.003
+                }
+              },
+              "timestamp": 1006
+            }
+          ],
+          "byTaskId": 3
+        },
+        "commitSeq": 4
+      }
+    ],
+    [
+      {
+        "op": "entry",
+        "conversationId": 1,
+        "id": 7
+      },
+      {
+        "entry": {
+          "id": 7,
+          "conversationId": 1,
+          "kind": "pi.tool-result",
+          "model": [
+            {
+              "role": "toolResult",
+              "toolCallId": "team",
+              "toolName": "owner",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "Design"
+                }
+              ],
+              "isError": false,
+              "timestamp": 1007
+            }
+          ],
+          "byTaskId": 3,
+          "data": {
+            "diagnostics": []
+          }
+        },
+        "commitSeq": 5
+      }
+    ],
+    [
+      {
+        "op": "entry",
+        "conversationId": 1,
+        "id": 8
+      },
+      {
+        "entry": {
+          "id": 8,
+          "conversationId": 1,
+          "kind": "pi.tool-result",
+          "model": [
+            {
+              "role": "toolResult",
+              "toolCallId": "plan",
+              "toolName": "lookup",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "Approved"
+                }
+              ],
+              "isError": false,
+              "timestamp": 1008
+            }
+          ],
+          "byTaskId": 3,
+          "data": {
+            "diagnostics": []
+          }
+        },
+        "commitSeq": 5
+      }
+    ],
+    [
+      {
+        "op": "entry",
+        "conversationId": 1,
+        "id": 9
+      },
+      {
+        "entry": {
+          "id": 9,
+          "conversationId": 1,
+          "kind": "pi.assistant",
+          "model": [
+            {
+              "role": "assistant",
+              "api": "openai-responses",
+              "model": "fixture",
+              "provider": "test",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "Design approved the release."
+                }
+              ],
+              "stopReason": "stop",
+              "usage": {
+                "input": 8,
+                "output": 4,
+                "totalTokens": 12,
+                "cacheRead": 0,
+                "cacheWrite": 0,
+                "cost": {
+                  "input": 0.001,
+                  "output": 0.002,
+                  "cacheRead": 0,
+                  "cacheWrite": 0,
+                  "total": 0.003
+                }
+              },
+              "timestamp": 1009
+            }
+          ]
+        },
+        "commitSeq": 6
+      }
+    ],
+    [
+      {
+        "op": "entry",
+        "conversationId": 1,
+        "id": 10
+      },
+      {
+        "entry": {
+          "id": 10,
+          "conversationId": 1,
+          "kind": "pi.compaction",
+          "model": [
+            {
+              "role": "user",
+              "content": "<summary>Release approved.</summary>",
+              "timestamp": 1010
+            }
+          ],
+          "head": 5,
+          "data": {
+            "reason": "manual"
+          }
+        },
+        "commitSeq": 7
+      }
+    ],
+    [
+      {
+        "op": "entry",
+        "conversationId": 1,
+        "id": 12
+      },
+      {
+        "entry": {
+          "id": 12,
+          "conversationId": 1,
+          "kind": "pi.reset",
+          "model": [
+            {
+              "role": "user",
+              "content": "Prepare handoff.",
+              "timestamp": 1012
+            }
+          ],
+          "head": 12
+        },
+        "commitSeq": 9
+      }
+    ],
+    [
+      {
+        "op": "scanEntries",
+        "query": {
+          "conversationId": 11,
+          "order": "ascending"
+        },
+        "limit": 100
+      },
+      {
+        "items": [
+          {
+            "id": 4,
+            "conversationId": 1,
+            "kind": "pi.system",
+            "model": [
+              {
+                "role": "system",
+                "content": "",
+                "sections": {
+                  "scope": "Read the release plan."
+                },
+                "timestamp": 1004
+              }
+            ]
+          },
+          {
+            "id": 5,
+            "conversationId": 1,
+            "kind": "pi.user",
+            "model": [
+              {
+                "role": "user",
+                "content": "Review Café ☕",
+                "timestamp": 1005
+              }
+            ]
+          },
+          {
+            "id": 6,
+            "conversationId": 1,
+            "kind": "pi.assistant",
+            "model": [
+              {
+                "role": "assistant",
+                "api": "openai-responses",
+                "model": "fixture",
+                "provider": "test",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Checking."
+                  },
+                  {
+                    "type": "toolCall",
+                    "id": "plan",
+                    "name": "lookup",
+                    "arguments": {
+                      "key": "release"
+                    }
+                  },
+                  {
+                    "type": "toolCall",
+                    "id": "team",
+                    "name": "owner",
+                    "arguments": {
+                      "region": "EU"
+                    }
+                  }
+                ],
+                "stopReason": "toolUse",
+                "usage": {
+                  "input": 8,
+                  "output": 4,
+                  "totalTokens": 12,
+                  "cacheRead": 0,
+                  "cacheWrite": 0,
+                  "cost": {
+                    "input": 0.001,
+                    "output": 0.002,
+                    "cacheRead": 0,
+                    "cacheWrite": 0,
+                    "total": 0.003
+                  }
+                },
+                "timestamp": 1006
+              }
+            ],
+            "byTaskId": 3
+          },
+          {
+            "id": 7,
+            "conversationId": 1,
+            "kind": "pi.tool-result",
+            "model": [
+              {
+                "role": "toolResult",
+                "toolCallId": "team",
+                "toolName": "owner",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Design"
+                  }
+                ],
+                "isError": false,
+                "timestamp": 1007
+              }
+            ],
+            "byTaskId": 3,
+            "data": {
+              "diagnostics": []
+            }
+          },
+          {
+            "id": 8,
+            "conversationId": 1,
+            "kind": "pi.tool-result",
+            "model": [
+              {
+                "role": "toolResult",
+                "toolCallId": "plan",
+                "toolName": "lookup",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Approved"
+                  }
+                ],
+                "isError": false,
+                "timestamp": 1008
+              }
+            ],
+            "byTaskId": 3,
+            "data": {
+              "diagnostics": []
+            }
+          },
+          {
+            "id": 9,
+            "conversationId": 1,
+            "kind": "pi.assistant",
+            "model": [
+              {
+                "role": "assistant",
+                "api": "openai-responses",
+                "model": "fixture",
+                "provider": "test",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Design approved the release."
+                  }
+                ],
+                "stopReason": "stop",
+                "usage": {
+                  "input": 8,
+                  "output": 4,
+                  "totalTokens": 12,
+                  "cacheRead": 0,
+                  "cacheWrite": 0,
+                  "cost": {
+                    "input": 0.001,
+                    "output": 0.002,
+                    "cacheRead": 0,
+                    "cacheWrite": 0,
+                    "total": 0.003
+                  }
+                },
+                "timestamp": 1009
+              }
+            ]
+          },
+          {
+            "id": 10,
+            "conversationId": 1,
+            "kind": "pi.compaction",
+            "model": [
+              {
+                "role": "user",
+                "content": "<summary>Release approved.</summary>",
+                "timestamp": 1010
+              }
+            ],
+            "head": 5,
+            "data": {
+              "reason": "manual"
+            }
+          }
+        ]
+      }
+    ],
+    [
+      {
+        "op": "findLatestHeadMarker",
+        "conversationId": 11,
+        "atOrBeforeEntryId": 9
+      },
+      null
+    ],
+    [
+      {
+        "op": "findLatestHeadMarker",
+        "conversationId": 11,
+        "atOrBeforeEntryId": 10
+      },
+      {
+        "id": 10,
+        "conversationId": 1,
+        "kind": "pi.compaction",
+        "model": [
+          {
+            "role": "user",
+            "content": "<summary>Release approved.</summary>",
+            "timestamp": 1010
+          }
+        ],
+        "head": 5,
+        "data": {
+          "reason": "manual"
+        }
+      }
+    ],
+    [
+      {
+        "op": "findLatestHeadMarker",
+        "conversationId": 11,
+        "atOrBeforeEntryId": 12
+      },
+      {
+        "id": 10,
+        "conversationId": 1,
+        "kind": "pi.compaction",
+        "model": [
+          {
+            "role": "user",
+            "content": "<summary>Release approved.</summary>",
+            "timestamp": 1010
+          }
+        ],
+        "head": 5,
+        "data": {
+          "reason": "manual"
+        }
+      }
+    ],
+    [
+      {
+        "op": "entry",
+        "conversationId": 11,
+        "id": 4
+      },
+      {
+        "entry": {
+          "id": 4,
+          "conversationId": 1,
+          "kind": "pi.system",
+          "model": [
+            {
+              "role": "system",
+              "content": "",
+              "sections": {
+                "scope": "Read the release plan."
+              },
+              "timestamp": 1004
+            }
+          ]
+        },
+        "commitSeq": 3
+      }
+    ],
+    [
+      {
+        "op": "entry",
+        "conversationId": 11,
+        "id": 5
+      },
+      {
+        "entry": {
+          "id": 5,
+          "conversationId": 1,
+          "kind": "pi.user",
+          "model": [
+            {
+              "role": "user",
+              "content": "Review Café ☕",
+              "timestamp": 1005
+            }
+          ]
+        },
+        "commitSeq": 3
+      }
+    ],
+    [
+      {
+        "op": "entry",
+        "conversationId": 11,
+        "id": 6
+      },
+      {
+        "entry": {
+          "id": 6,
+          "conversationId": 1,
+          "kind": "pi.assistant",
+          "model": [
+            {
+              "role": "assistant",
+              "api": "openai-responses",
+              "model": "fixture",
+              "provider": "test",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "Checking."
+                },
+                {
+                  "type": "toolCall",
+                  "id": "plan",
+                  "name": "lookup",
+                  "arguments": {
+                    "key": "release"
+                  }
+                },
+                {
+                  "type": "toolCall",
+                  "id": "team",
+                  "name": "owner",
+                  "arguments": {
+                    "region": "EU"
+                  }
+                }
+              ],
+              "stopReason": "toolUse",
+              "usage": {
+                "input": 8,
+                "output": 4,
+                "totalTokens": 12,
+                "cacheRead": 0,
+                "cacheWrite": 0,
+                "cost": {
+                  "input": 0.001,
+                  "output": 0.002,
+                  "cacheRead": 0,
+                  "cacheWrite": 0,
+                  "total": 0.003
+                }
+              },
+              "timestamp": 1006
+            }
+          ],
+          "byTaskId": 3
+        },
+        "commitSeq": 4
+      }
+    ],
+    [
+      {
+        "op": "entry",
+        "conversationId": 11,
+        "id": 7
+      },
+      {
+        "entry": {
+          "id": 7,
+          "conversationId": 1,
+          "kind": "pi.tool-result",
+          "model": [
+            {
+              "role": "toolResult",
+              "toolCallId": "team",
+              "toolName": "owner",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "Design"
+                }
+              ],
+              "isError": false,
+              "timestamp": 1007
+            }
+          ],
+          "byTaskId": 3,
+          "data": {
+            "diagnostics": []
+          }
+        },
+        "commitSeq": 5
+      }
+    ],
+    [
+      {
+        "op": "entry",
+        "conversationId": 11,
+        "id": 8
+      },
+      {
+        "entry": {
+          "id": 8,
+          "conversationId": 1,
+          "kind": "pi.tool-result",
+          "model": [
+            {
+              "role": "toolResult",
+              "toolCallId": "plan",
+              "toolName": "lookup",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "Approved"
+                }
+              ],
+              "isError": false,
+              "timestamp": 1008
+            }
+          ],
+          "byTaskId": 3,
+          "data": {
+            "diagnostics": []
+          }
+        },
+        "commitSeq": 5
+      }
+    ],
+    [
+      {
+        "op": "entry",
+        "conversationId": 11,
+        "id": 9
+      },
+      {
+        "entry": {
+          "id": 9,
+          "conversationId": 1,
+          "kind": "pi.assistant",
+          "model": [
+            {
+              "role": "assistant",
+              "api": "openai-responses",
+              "model": "fixture",
+              "provider": "test",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "Design approved the release."
+                }
+              ],
+              "stopReason": "stop",
+              "usage": {
+                "input": 8,
+                "output": 4,
+                "totalTokens": 12,
+                "cacheRead": 0,
+                "cacheWrite": 0,
+                "cost": {
+                  "input": 0.001,
+                  "output": 0.002,
+                  "cacheRead": 0,
+                  "cacheWrite": 0,
+                  "total": 0.003
+                }
+              },
+              "timestamp": 1009
+            }
+          ]
+        },
+        "commitSeq": 6
+      }
+    ],
+    [
+      {
+        "op": "entry",
+        "conversationId": 11,
+        "id": 10
+      },
+      {
+        "entry": {
+          "id": 10,
+          "conversationId": 1,
+          "kind": "pi.compaction",
+          "model": [
+            {
+              "role": "user",
+              "content": "<summary>Release approved.</summary>",
+              "timestamp": 1010
+            }
+          ],
+          "head": 5,
+          "data": {
+            "reason": "manual"
+          }
+        },
+        "commitSeq": 7
+      }
+    ],
+    [
+      {
+        "op": "entry",
+        "conversationId": 11,
+        "id": 12
+      },
+      null
+    ],
+    [
+      {
+        "op": "document",
+        "id": 2,
+        "at": 2
+      },
+      {
+        "record": {
+          "id": 2,
+          "kind": "release",
+          "scope": {
+            "kind": "conversation",
+            "conversationId": 1
+          },
+          "history": "rewindable",
+          "fork": "asOf",
+          "createdAt": 2
+        },
+        "version": 1,
+        "value": {
+          "n": 0
+        },
+        "deltasSinceBase": 0
+      }
+    ],
+    [
+      {
+        "op": "document",
+        "id": 2,
+        "at": 5
+      },
+      {
+        "record": {
+          "id": 2,
+          "kind": "release",
+          "scope": {
+            "kind": "conversation",
+            "conversationId": 1
+          },
+          "history": "rewindable",
+          "fork": "asOf",
+          "createdAt": 2
+        },
+        "version": 1,
+        "value": {
+          "n": 1
+        },
+        "deltasSinceBase": 1
+      }
+    ],
+    [
+      {
+        "op": "document",
+        "id": 2,
+        "at": 9
+      },
+      {
+        "record": {
+          "id": 2,
+          "kind": "release",
+          "scope": {
+            "kind": "conversation",
+            "conversationId": 1
+          },
+          "history": "rewindable",
+          "fork": "asOf",
+          "createdAt": 2
+        },
+        "version": 1,
+        "value": {
+          "n": 1
+        },
+        "deltasSinceBase": 1
+      }
+    ]
+  ],
+  "ids": [
+    15,
+    16
+  ],
+  "request": {
+    "op": "commit",
+    "expectedSequence": 9,
+    "batches": [
+      [
+        {
+          "type": "entry",
+          "value": {
+            "id": 15,
+            "conversationId": 1,
+            "kind": "pi.user",
+            "model": [
+              {
+                "role": "user",
+                "content": "Who approved?",
+                "timestamp": 1015
+              }
+            ]
+          }
+        }
+      ],
+      [
+        {
+          "type": "entry",
+          "value": {
+            "id": 16,
+            "conversationId": 1,
+            "kind": "pi.assistant",
+            "model": [
+              {
+                "role": "assistant",
+                "api": "openai-responses",
+                "model": "fixture",
+                "provider": "test",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Design."
+                  }
+                ],
+                "stopReason": "stop",
+                "usage": {
+                  "input": 8,
+                  "output": 4,
+                  "totalTokens": 12,
+                  "cacheRead": 0,
+                  "cacheWrite": 0,
+                  "cost": {
+                    "input": 0.001,
+                    "output": 0.002,
+                    "cacheRead": 0,
+                    "cacheWrite": 0,
+                    "total": 0.003
+                  }
+                },
+                "timestamp": 1016
+              }
+            ]
+          }
+        },
+        {
+          "type": "document.change",
+          "id": 2,
+          "content": {
+            "kind": "delta",
+            "version": 1,
+            "ops": [
+              [
+                "s",
+                [
+                  "n"
+                ],
+                2
+              ]
+            ]
+          }
+        }
+      ]
+    ]
+  },
+  "outcome": {
+    "kind": "stored",
+    "stored": 2,
+    "receipts": [
+      [
+        0,
+        10
+      ],
+      [
+        1,
+        11
+      ]
+    ]
+  },
+  "suffix": [
+    {
+      "seq": 10,
+      "nextId": 17,
+      "writes": [
+        {
+          "kind": "put",
+          "table": "harness:record_ids",
+          "row": {
+            "id": 15,
+            "record_type": "entry"
+          },
+          "version": 1,
+          "columns": {}
+        },
+        {
+          "kind": "put",
+          "table": "harness:entries",
+          "row": {
+            "id": 15,
+            "conversation_id": 1,
+            "commit_seq": 10,
+            "record": {
+              "id": 15,
+              "conversationId": 1,
+              "kind": "pi.user",
+              "model": [
+                {
+                  "role": "user",
+                  "content": "Who approved?",
+                  "timestamp": 1015
+                }
+              ]
+            }
+          },
+          "version": 1,
+          "columns": {
+            "record": 1
+          }
+        }
+      ]
+    },
+    {
+      "seq": 11,
+      "nextId": 17,
+      "writes": [
+        {
+          "kind": "put",
+          "table": "harness:record_ids",
+          "row": {
+            "id": 16,
+            "record_type": "entry"
+          },
+          "version": 1,
+          "columns": {}
+        },
+        {
+          "kind": "put",
+          "table": "harness:entries",
+          "row": {
+            "id": 16,
+            "conversation_id": 1,
+            "commit_seq": 11,
+            "record": {
+              "id": 16,
+              "conversationId": 1,
+              "kind": "pi.assistant",
+              "model": [
+                {
+                  "role": "assistant",
+                  "api": "openai-responses",
+                  "model": "fixture",
+                  "provider": "test",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "Design."
+                    }
+                  ],
+                  "stopReason": "stop",
+                  "usage": {
+                    "input": 8,
+                    "output": 4,
+                    "totalTokens": 12,
+                    "cacheRead": 0,
+                    "cacheWrite": 0,
+                    "cost": {
+                      "input": 0.001,
+                      "output": 0.002,
+                      "cacheRead": 0,
+                      "cacheWrite": 0,
+                      "total": 0.003
+                    }
+                  },
+                  "timestamp": 1016
+                }
+              ]
+            }
+          },
+          "version": 1,
+          "columns": {
+            "record": 1
+          }
+        },
+        {
+          "kind": "document.change",
+          "id": 2,
+          "revision": 2,
+          "content": {
+            "kind": "delta",
+            "version": 1,
+            "ops": [
+              [
+                "s",
+                [
+                  "n"
+                ],
+                2
+              ]
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "after": [
+    [
+      {
+        "op": "entry",
+        "id": 15
+      },
+      {
+        "entry": {
+          "id": 15,
+          "conversationId": 1,
+          "kind": "pi.user",
+          "model": [
+            {
+              "role": "user",
+              "content": "Who approved?",
+              "timestamp": 1015
+            }
+          ]
+        },
+        "commitSeq": 10
+      }
+    ],
+    [
+      {
+        "op": "entry",
+        "id": 16
+      },
+      {
+        "entry": {
+          "id": 16,
+          "conversationId": 1,
+          "kind": "pi.assistant",
+          "model": [
+            {
+              "role": "assistant",
+              "api": "openai-responses",
+              "model": "fixture",
+              "provider": "test",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "Design."
+                }
+              ],
+              "stopReason": "stop",
+              "usage": {
+                "input": 8,
+                "output": 4,
+                "totalTokens": 12,
+                "cacheRead": 0,
+                "cacheWrite": 0,
+                "cost": {
+                  "input": 0.001,
+                  "output": 0.002,
+                  "cacheRead": 0,
+                  "cacheWrite": 0,
+                  "total": 0.003
+                }
+              },
+              "timestamp": 1016
+            }
+          ]
+        },
+        "commitSeq": 11
+      }
+    ],
+    [
+      {
+        "op": "document",
+        "id": 2,
+        "at": "current"
+      },
+      {
+        "record": {
+          "id": 2,
+          "kind": "release",
+          "scope": {
+            "kind": "conversation",
+            "conversationId": 1
+          },
+          "history": "rewindable",
+          "fork": "asOf",
+          "createdAt": 2
+        },
+        "version": 1,
+        "value": {
+          "n": 2
+        },
+        "deltasSinceBase": 2
+      }
+    ]
+  ],
+  "updated": [
+    {
+      "kind": "manifest",
+      "format": 1,
+      "schema": 4,
+      "lastSeq": 11,
+      "nextId": 17
+    },
+    {
+      "kind": "table",
+      "table": "harness:conversations",
+      "version": 1,
+      "state": "ready",
+      "columns": {
+        "id": {
+          "type": "int"
+        },
+        "owner_conversation_id": {
+          "type": "int"
+        },
+        "owner_task_id": {
+          "type": "int"
+        },
+        "record": {
+          "type": "json",
+          "version": 1,
+          "fingerprint": "c23ed8f0cea7ec19"
+        }
+      },
+      "key": [
+        "id"
+      ],
+      "fingerprint": "1fc99af4a75bcba7"
+    },
+    {
+      "kind": "put",
+      "table": "harness:conversations",
+      "row": {
+        "id": 1,
+        "owner_conversation_id": 0,
+        "owner_task_id": 0,
+        "record": {
+          "id": 1
+        }
+      },
+      "version": 1,
+      "columns": {
+        "record": 1
+      }
+    },
+    {
+      "kind": "put",
+      "table": "harness:conversations",
+      "row": {
+        "id": 11,
+        "owner_conversation_id": 0,
+        "owner_task_id": 0,
+        "record": {
+          "id": 11,
+          "parent": {
+            "conversationId": 1,
+            "at": 10
+          }
+        }
+      },
+      "version": 1,
+      "columns": {
+        "record": 1
+      }
+    },
+    {
+      "kind": "index",
+      "table": "harness:conversations",
+      "name": "by_owner_conversation",
+      "columns": [
+        "owner_conversation_id"
+      ]
+    },
+    {
+      "kind": "index",
+      "table": "harness:conversations",
+      "name": "by_owner_task",
+      "columns": [
+        "owner_task_id"
+      ]
+    },
+    {
+      "kind": "table",
+      "table": "harness:entries",
+      "version": 1,
+      "state": "ready",
+      "columns": {
+        "id": {
+          "type": "int"
+        },
+        "conversation_id": {
+          "type": "int"
+        },
+        "commit_seq": {
+          "type": "int"
+        },
+        "record": {
+          "type": "json",
+          "version": 1,
+          "fingerprint": "c23ed8f0cea7ec19"
+        }
+      },
+      "key": [
+        "id"
+      ],
+      "fingerprint": "850d7550058d07c9"
+    },
+    {
+      "kind": "put",
+      "table": "harness:entries",
+      "row": {
+        "id": 4,
+        "conversation_id": 1,
+        "commit_seq": 3,
+        "record": {
+          "id": 4,
+          "conversationId": 1,
+          "kind": "pi.system",
+          "model": [
+            {
+              "role": "system",
+              "content": "",
+              "sections": {
+                "scope": "Read the release plan."
+              },
+              "timestamp": 1004
+            }
+          ]
+        }
+      },
+      "version": 1,
+      "columns": {
+        "record": 1
+      }
+    },
+    {
+      "kind": "put",
+      "table": "harness:entries",
+      "row": {
+        "id": 5,
+        "conversation_id": 1,
+        "commit_seq": 3,
+        "record": {
+          "id": 5,
+          "conversationId": 1,
+          "kind": "pi.user",
+          "model": [
+            {
+              "role": "user",
+              "content": "Review Café ☕",
+              "timestamp": 1005
+            }
+          ]
+        }
+      },
+      "version": 1,
+      "columns": {
+        "record": 1
+      }
+    },
+    {
+      "kind": "put",
+      "table": "harness:entries",
+      "row": {
+        "id": 6,
+        "conversation_id": 1,
+        "commit_seq": 4,
+        "record": {
+          "id": 6,
+          "conversationId": 1,
+          "kind": "pi.assistant",
+          "model": [
+            {
+              "role": "assistant",
+              "api": "openai-responses",
+              "model": "fixture",
+              "provider": "test",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "Checking."
+                },
+                {
+                  "type": "toolCall",
+                  "id": "plan",
+                  "name": "lookup",
+                  "arguments": {
+                    "key": "release"
+                  }
+                },
+                {
+                  "type": "toolCall",
+                  "id": "team",
+                  "name": "owner",
+                  "arguments": {
+                    "region": "EU"
+                  }
+                }
+              ],
+              "stopReason": "toolUse",
+              "usage": {
+                "input": 8,
+                "output": 4,
+                "totalTokens": 12,
+                "cacheRead": 0,
+                "cacheWrite": 0,
+                "cost": {
+                  "input": 0.001,
+                  "output": 0.002,
+                  "cacheRead": 0,
+                  "cacheWrite": 0,
+                  "total": 0.003
+                }
+              },
+              "timestamp": 1006
+            }
+          ],
+          "byTaskId": 3
+        }
+      },
+      "version": 1,
+      "columns": {
+        "record": 1
+      }
+    },
+    {
+      "kind": "put",
+      "table": "harness:entries",
+      "row": {
+        "id": 7,
+        "conversation_id": 1,
+        "commit_seq": 5,
+        "record": {
+          "id": 7,
+          "conversationId": 1,
+          "kind": "pi.tool-result",
+          "model": [
+            {
+              "role": "toolResult",
+              "toolCallId": "team",
+              "toolName": "owner",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "Design"
+                }
+              ],
+              "isError": false,
+              "timestamp": 1007
+            }
+          ],
+          "byTaskId": 3,
+          "data": {
+            "diagnostics": []
+          }
+        }
+      },
+      "version": 1,
+      "columns": {
+        "record": 1
+      }
+    },
+    {
+      "kind": "put",
+      "table": "harness:entries",
+      "row": {
+        "id": 8,
+        "conversation_id": 1,
+        "commit_seq": 5,
+        "record": {
+          "id": 8,
+          "conversationId": 1,
+          "kind": "pi.tool-result",
+          "model": [
+            {
+              "role": "toolResult",
+              "toolCallId": "plan",
+              "toolName": "lookup",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "Approved"
+                }
+              ],
+              "isError": false,
+              "timestamp": 1008
+            }
+          ],
+          "byTaskId": 3,
+          "data": {
+            "diagnostics": []
+          }
+        }
+      },
+      "version": 1,
+      "columns": {
+        "record": 1
+      }
+    },
+    {
+      "kind": "put",
+      "table": "harness:entries",
+      "row": {
+        "id": 9,
+        "conversation_id": 1,
+        "commit_seq": 6,
+        "record": {
+          "id": 9,
+          "conversationId": 1,
+          "kind": "pi.assistant",
+          "model": [
+            {
+              "role": "assistant",
+              "api": "openai-responses",
+              "model": "fixture",
+              "provider": "test",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "Design approved the release."
+                }
+              ],
+              "stopReason": "stop",
+              "usage": {
+                "input": 8,
+                "output": 4,
+                "totalTokens": 12,
+                "cacheRead": 0,
+                "cacheWrite": 0,
+                "cost": {
+                  "input": 0.001,
+                  "output": 0.002,
+                  "cacheRead": 0,
+                  "cacheWrite": 0,
+                  "total": 0.003
+                }
+              },
+              "timestamp": 1009
+            }
+          ]
+        }
+      },
+      "version": 1,
+      "columns": {
+        "record": 1
+      }
+    },
+    {
+      "kind": "put",
+      "table": "harness:entries",
+      "row": {
+        "id": 10,
+        "conversation_id": 1,
+        "commit_seq": 7,
+        "record": {
+          "id": 10,
+          "conversationId": 1,
+          "kind": "pi.compaction",
+          "model": [
+            {
+              "role": "user",
+              "content": "<summary>Release approved.</summary>",
+              "timestamp": 1010
+            }
+          ],
+          "head": 5,
+          "data": {
+            "reason": "manual"
+          }
+        }
+      },
+      "version": 1,
+      "columns": {
+        "record": 1
+      }
+    },
+    {
+      "kind": "put",
+      "table": "harness:entries",
+      "row": {
+        "id": 12,
+        "conversation_id": 1,
+        "commit_seq": 9,
+        "record": {
+          "id": 12,
+          "conversationId": 1,
+          "kind": "pi.reset",
+          "model": [
+            {
+              "role": "user",
+              "content": "Prepare handoff.",
+              "timestamp": 1012
+            }
+          ],
+          "head": 12
+        }
+      },
+      "version": 1,
+      "columns": {
+        "record": 1
+      }
+    },
+    {
+      "kind": "put",
+      "table": "harness:entries",
+      "row": {
+        "id": 15,
+        "conversation_id": 1,
+        "commit_seq": 10,
+        "record": {
+          "id": 15,
+          "conversationId": 1,
+          "kind": "pi.user",
+          "model": [
+            {
+              "role": "user",
+              "content": "Who approved?",
+              "timestamp": 1015
+            }
+          ]
+        }
+      },
+      "version": 1,
+      "columns": {
+        "record": 1
+      }
+    },
+    {
+      "kind": "put",
+      "table": "harness:entries",
+      "row": {
+        "id": 16,
+        "conversation_id": 1,
+        "commit_seq": 11,
+        "record": {
+          "id": 16,
+          "conversationId": 1,
+          "kind": "pi.assistant",
+          "model": [
+            {
+              "role": "assistant",
+              "api": "openai-responses",
+              "model": "fixture",
+              "provider": "test",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "Design."
+                }
+              ],
+              "stopReason": "stop",
+              "usage": {
+                "input": 8,
+                "output": 4,
+                "totalTokens": 12,
+                "cacheRead": 0,
+                "cacheWrite": 0,
+                "cost": {
+                  "input": 0.001,
+                  "output": 0.002,
+                  "cacheRead": 0,
+                  "cacheWrite": 0,
+                  "total": 0.003
+                }
+              },
+              "timestamp": 1016
+            }
+          ]
+        }
+      },
+      "version": 1,
+      "columns": {
+        "record": 1
+      }
+    },
+    {
+      "kind": "index",
+      "table": "harness:entries",
+      "name": "by_conversation",
+      "columns": [
+        "conversation_id"
+      ]
+    },
+    {
+      "kind": "table",
+      "table": "harness:entry_heads",
+      "version": 1,
+      "state": "ready",
+      "columns": {
+        "id": {
+          "type": "int"
+        },
+        "conversation_id": {
+          "type": "int"
+        }
+      },
+      "key": [
+        "id"
+      ],
+      "fingerprint": "bea63f09dcc0fb58"
+    },
+    {
+      "kind": "put",
+      "table": "harness:entry_heads",
+      "row": {
+        "id": 10,
+        "conversation_id": 1
+      },
+      "version": 1,
+      "columns": {}
+    },
+    {
+      "kind": "put",
+      "table": "harness:entry_heads",
+      "row": {
+        "id": 12,
+        "conversation_id": 1
+      },
+      "version": 1,
+      "columns": {}
+    },
+    {
+      "kind": "index",
+      "table": "harness:entry_heads",
+      "name": "by_conversation",
+      "columns": [
+        "conversation_id"
+      ]
+    },
+    {
+      "kind": "table",
+      "table": "harness:record_ids",
+      "version": 1,
+      "state": "ready",
+      "columns": {
+        "id": {
+          "type": "int"
+        },
+        "record_type": {
+          "type": "str"
+        }
+      },
+      "key": [
+        "id"
+      ],
+      "fingerprint": "3b12a004f5e9f237"
+    },
+    {
+      "kind": "put",
+      "table": "harness:record_ids",
+      "row": {
+        "id": 1,
+        "record_type": "conversation"
+      },
+      "version": 1,
+      "columns": {}
+    },
+    {
+      "kind": "put",
+      "table": "harness:record_ids",
+      "row": {
+        "id": 2,
+        "record_type": "document"
+      },
+      "version": 1,
+      "columns": {}
+    },
+    {
+      "kind": "put",
+      "table": "harness:record_ids",
+      "row": {
+        "id": 3,
+        "record_type": "task"
+      },
+      "version": 1,
+      "columns": {}
+    },
+    {
+      "kind": "put",
+      "table": "harness:record_ids",
+      "row": {
+        "id": 4,
+        "record_type": "entry"
+      },
+      "version": 1,
+      "columns": {}
+    },
+    {
+      "kind": "put",
+      "table": "harness:record_ids",
+      "row": {
+        "id": 5,
+        "record_type": "entry"
+      },
+      "version": 1,
+      "columns": {}
+    },
+    {
+      "kind": "put",
+      "table": "harness:record_ids",
+      "row": {
+        "id": 6,
+        "record_type": "entry"
+      },
+      "version": 1,
+      "columns": {}
+    },
+    {
+      "kind": "put",
+      "table": "harness:record_ids",
+      "row": {
+        "id": 7,
+        "record_type": "entry"
+      },
+      "version": 1,
+      "columns": {}
+    },
+    {
+      "kind": "put",
+      "table": "harness:record_ids",
+      "row": {
+        "id": 8,
+        "record_type": "entry"
+      },
+      "version": 1,
+      "columns": {}
+    },
+    {
+      "kind": "put",
+      "table": "harness:record_ids",
+      "row": {
+        "id": 9,
+        "record_type": "entry"
+      },
+      "version": 1,
+      "columns": {}
+    },
+    {
+      "kind": "put",
+      "table": "harness:record_ids",
+      "row": {
+        "id": 10,
+        "record_type": "entry"
+      },
+      "version": 1,
+      "columns": {}
+    },
+    {
+      "kind": "put",
+      "table": "harness:record_ids",
+      "row": {
+        "id": 11,
+        "record_type": "conversation"
+      },
+      "version": 1,
+      "columns": {}
+    },
+    {
+      "kind": "put",
+      "table": "harness:record_ids",
+      "row": {
+        "id": 12,
+        "record_type": "entry"
+      },
+      "version": 1,
+      "columns": {}
+    },
+    {
+      "kind": "put",
+      "table": "harness:record_ids",
+      "row": {
+        "id": 15,
+        "record_type": "entry"
+      },
+      "version": 1,
+      "columns": {}
+    },
+    {
+      "kind": "put",
+      "table": "harness:record_ids",
+      "row": {
+        "id": 16,
+        "record_type": "entry"
+      },
+      "version": 1,
+      "columns": {}
+    },
+    {
+      "kind": "table",
+      "table": "harness:submissions",
+      "version": 2,
+      "state": "ready",
+      "columns": {
+        "id": {
+          "type": "int"
+        },
+        "conversation_id": {
+          "type": "int"
+        },
+        "request_id": {
+          "type": "str"
+        },
+        "status": {
+          "type": "str"
+        },
+        "record": {
+          "type": "json",
+          "version": 1,
+          "fingerprint": "c23ed8f0cea7ec19"
+        }
+      },
+      "key": [
+        "id"
+      ],
+      "fingerprint": "e00c49ecc0a71f7b"
+    },
+    {
+      "kind": "index",
+      "table": "harness:submissions",
+      "name": "by_request",
+      "columns": [
+        "conversation_id",
+        "request_id"
+      ]
+    },
+    {
+      "kind": "index",
+      "table": "harness:submissions",
+      "name": "by_conversation",
+      "columns": [
+        "conversation_id"
+      ]
+    },
+    {
+      "kind": "index",
+      "table": "harness:submissions",
+      "name": "by_status",
+      "columns": [
+        "status"
+      ]
+    },
+    {
+      "kind": "table",
+      "table": "harness:tasks",
+      "version": 2,
+      "state": "ready",
+      "columns": {
+        "id": {
+          "type": "int"
+        },
+        "conversation_id": {
+          "type": "int"
+        },
+        "kind": {
+          "type": "str"
+        },
+        "status": {
+          "type": "str"
+        },
+        "abort_requested": {
+          "type": "int"
+        },
+        "background": {
+          "type": "int"
+        },
+        "record": {
+          "type": "json",
+          "version": 1,
+          "fingerprint": "c23ed8f0cea7ec19"
+        }
+      },
+      "key": [
+        "id"
+      ],
+      "fingerprint": "ab39659b5022fe84"
+    },
+    {
+      "kind": "put",
+      "table": "harness:tasks",
+      "row": {
+        "id": 3,
+        "conversation_id": 1,
+        "kind": "review",
+        "status": "terminal",
+        "abort_requested": 0,
+        "background": 0,
+        "record": {
+          "id": 3,
+          "conversationId": 1,
+          "kind": "review",
+          "state": {
+            "status": "terminal",
+            "result": "ok"
+          }
+        }
+      },
+      "version": 2,
+      "columns": {
+        "record": 1
+      }
+    },
+    {
+      "kind": "index",
+      "table": "harness:tasks",
+      "name": "by_status",
+      "columns": [
+        "status"
+      ]
+    },
+    {
+      "kind": "index",
+      "table": "harness:tasks",
+      "name": "by_conversation",
+      "columns": [
+        "conversation_id"
+      ]
+    },
+    {
+      "kind": "index",
+      "table": "harness:tasks",
+      "name": "by_kind",
+      "columns": [
+        "kind"
+      ]
+    },
+    {
+      "kind": "index",
+      "table": "harness:tasks",
+      "name": "by_abort_requested",
+      "columns": [
+        "abort_requested"
+      ]
+    },
+    {
+      "kind": "index",
+      "table": "harness:tasks",
+      "name": "by_background",
+      "columns": [
+        "background"
+      ]
+    },
+    {
+      "kind": "document.create",
+      "record": {
+        "id": 2,
+        "owner": "harness",
+        "namespace": "conversation:1",
+        "kind": "release",
+        "history": "rewindable",
+        "createdAt": 2,
+        "meta": "{\"id\":2,\"kind\":\"release\",\"scope\":{\"kind\":\"conversation\",\"conversationId\":1},\"history\":\"rewindable\",\"fork\":\"asOf\",\"createdAt\":2}",
+        "revision": 3,
+        "version": 1,
+        "fingerprint": ""
+      }
+    },
+    {
+      "kind": "document.revision",
+      "id": 2,
+      "seq": 2,
+      "content": {
+        "kind": "base",
+        "version": 1,
+        "value": {
+          "n": 0
+        }
+      }
+    },
+    {
+      "kind": "document.revision",
+      "id": 2,
+      "seq": 5,
+      "content": {
+        "kind": "delta",
+        "version": 1,
+        "ops": [
+          [
+            "s",
+            [
+              "n"
+            ],
+            1
+          ]
+        ]
+      }
+    },
+    {
+      "kind": "document.revision",
+      "id": 2,
+      "seq": 11,
+      "content": {
+        "kind": "delta",
+        "version": 1,
+        "ops": [
+          [
+            "s",
+            [
+              "n"
+            ],
+            2
+          ]
+        ]
+      }
+    },
+    {
+      "kind": "end",
+      "writes": 51
+    }
+  ]
+}

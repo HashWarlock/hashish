@@ -29,6 +29,12 @@ pub:
 // Chord applyBatch places the write at depth 5 and a primary row's
 // Durable record at depth 7. Guard both the index and the source record.
 fn check_commit_numbers(text string, write_depth int) ! {
+	check_record_numbers(text, write_depth, write_depth == 5)!
+}
+
+// Chord rows appear at depth 5 in applyBatch and depth 3 in an archive.
+// Memory prepare also uses depth 3, with a different record shape.
+fn check_record_numbers(text string, write_depth int, chord_rows bool) ! {
 	mut keys := []string{len: 9}
 	mut depth := 0
 	mut start := -1
@@ -51,10 +57,11 @@ fn check_commit_numbers(text string, write_depth int) ! {
 				json2.decode[string](text[start..end + 1], strict: true) or { return error(invalid_commit) }
 			} else { key }
 		} else if c == `.` || (c in [`E`, `e`] && i > 0 && text[i - 1].is_digit()) {
-			if write_depth == 5 && ((depth == 6 && keys[5] in ['row', 'record'])
-				|| (depth == 7 && keys[6] == 'record' && keys[7] in ['id', 'head', 'conversationId', 'taskId'])
-				|| (depth == 8 && keys[6] == 'record' && keys[7] in ['parent', 'owner']
-				&& keys[8] in ['conversationId', 'taskId', 'at'])) {
+			if chord_rows && ((depth == write_depth + 1 && keys[write_depth] in ['row', 'record'])
+				|| (depth == write_depth + 2 && keys[depth - 1] == 'record'
+				&& keys[depth] in ['id', 'head', 'conversationId', 'taskId'])
+				|| (depth == write_depth + 3 && keys[depth - 2] == 'record'
+				&& keys[depth - 1] in ['parent', 'owner'] && keys[depth] in ['conversationId', 'taskId', 'at'])) {
 				return error(invalid_commit)
 			}
 			if depth <= write_depth || (write_depth == 0 && depth == 1 && keys[depth] in ['createdAt', 'retiredAt'])

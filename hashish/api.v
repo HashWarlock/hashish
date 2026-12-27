@@ -57,6 +57,11 @@ pub fn open_vroom_chord(root string, name string, mode string, owner string) !Vr
 	return VroomChord(durable.open_chord_store(root, name, mode, owner)!)
 }
 
+// Initialize a new, private source from the parts returned by export_archive.
+pub fn import_vroom_chord(root string, name string, owner string, parts []json2.Any) !VroomChord {
+	return VroomChord(durable.import_chord_archive(root, name, owner, parts)!)
+}
+
 // Private Chord documents. Handles share the object and its seal fence.
 pub type VroomDocuments = durable.DocumentSet
 

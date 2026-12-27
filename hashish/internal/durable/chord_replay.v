@@ -104,7 +104,7 @@ fn (mut s StoreProjection) replay(commits []json2.Any) ! {
 	mut copies := JsonlCopyBudget{}
 	for raw in commits {
 		if raw !is map[string]json2.Any { return error(store_invalid) }
-		if s.commits.len == 0 {
+		if s.memory.state.seq == 0 {
 			s.declare(raw)!
 			continue
 		}

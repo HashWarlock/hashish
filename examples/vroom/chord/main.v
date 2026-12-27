@@ -41,4 +41,16 @@ fn main() {
 	current := reader.exchange('{"op":"document","id":2,"at":"current"}')!
 	if hashish.compact(current) != 'null' { panic('Expected retirement') }
 	println('The decision has been retired')
+	parts := reader.export_archive()!.as_array()
+	resumed := hashish.import_vroom_chord(root, 'handoff', 'product', parts)!
+	defer { resumed.close() }
+	id := resumed.mint_id()!
+	turn := resumed.commit('{"expectedSequence":${seq},"batches":[[{"type":"entry",
+		"value":{"id":${id},"conversationId":1,"kind":"pi.user","model":[
+		{"role":"user","content":"Review the next release","timestamp":1}]}}]]}', received)!
+	if turn.refused || resumed.outbox(seq, 1)!.as_array().len != 1
+		|| hashish.compact(resumed.exchange('{"op":"document","id":2,"at":3}')!) != hashish.compact(doc) {
+		panic('Could not resume the archive')
+	}
+	println('Resumed with entry ${id} and preserved the earlier decision')
 }

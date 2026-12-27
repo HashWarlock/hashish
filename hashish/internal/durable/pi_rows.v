@@ -199,6 +199,17 @@ fn (s &PiSchema) load(db &sqlite.Connection) !&MemoryStorage {
 	for row in p.read(db, 'SELECT document_id,seq,kind,version,content FROM ${s.prefix}document_revisions ORDER BY document_id,seq')! {
 		p.revision(row)!
 	}
+	p.materialize(false)!
+	mut memory := memory_from_store(JsonlRecovery{ state: p.state })
+	if !contracts.pi_metadata(next_id, memory.next_id - 1, next_seq, p.last_seen) {
+		return error(pi_corrupt)
+	}
+	memory.next_id = next_id
+	return memory
+}
+
+// Both SQLite snapshots and Chord archives replay at the original sequence.
+fn (mut p PiProjection) materialize(singletons bool) ! {
 	for _, doc in p.docs {
 		if doc.previous == 0 && !(doc.latest && doc.retired != 0) { return error(pi_corrupt) }
 	}
@@ -213,13 +224,15 @@ fn (s &PiSchema) load(db &sqlite.Connection) !&MemoryStorage {
 			actions[event.id] = action
 		}
 		p.state.apply_actions(actions, seq)!
+		if singletons {
+			// Chord maps a missing and an empty key to the same address.
+			for _, action in actions {
+				if action.create.len == 0 || action.retire { continue }
+				other := store_other_address(action.create)!
+				if other != '' && other in p.state.current { return error(pi_corrupt) }
+			}
+		}
 	}
 	if p.state.lifetimes.len != p.docs.len { return error(pi_corrupt) }
 	p.state.seq = p.head
-	mut memory := memory_from_store(JsonlRecovery{ state: p.state })
-	if !contracts.pi_metadata(next_id, memory.next_id - 1, next_seq, p.last_seen) {
-		return error(pi_corrupt)
-	}
-	memory.next_id = next_id
-	return memory
 }
