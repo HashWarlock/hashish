@@ -17,20 +17,18 @@ fn pressure_offer(worker extensions.Manifest) map[string]json2.Any {
 	}
 }
 
-fn (h Harness) pressure(worker extensions.Manifest, id string, revision int, args map[string]json2.Any) !durable.ContextPressure {
+fn (h Harness) pressure(worker extensions.Manifest, id string, revision int, args map[string]json2.Any,
+	policy durable.CompactionPolicy) !durable.ContextPressure {
 	return durable.context_pressure(h.root, h.broker.product_id, id, revision, str_field(args, 'prompt'),
-		worker.context_window, durable.CompactionPolicy{
-		reserve_tokens:     worker.compaction.reserve
-		keep_recent_tokens: worker.compaction.keep
-		background_tokens:  worker.compaction.background
-	})
+		worker.context_window, policy)!
 }
 
 // Enforce on the host even if the client skipped the preview. A replay
 // uses its original snapshot, never messages written after submission.
 fn (h Harness) check_pressure(worker extensions.Manifest, id string, revision int, args map[string]json2.Any) ! {
-	if worker.compaction.reserve == 0 { return }
-	if h.pressure(worker, id, revision, args)!.status == 'blocking' {
+	policy, _ := h.room_budget(worker, turn_choice(args), id, revision)!
+	if !policy.enabled { return }
+	if h.pressure(worker, id, revision, args, policy)!.status == 'blocking' {
 		return error(review_required)
 	}
 }
@@ -48,7 +46,13 @@ fn (h Harness) preview_pressure(host Host, skills map[string]string, args map[st
 	product := h.broker.product_id
 	id := str_field(args, 'id')
 	revision := field(args, 'revision').int()
-	result := h.pressure(worker, id, revision, args)!
+	policy, profile := h.room_budget(worker, choice, id, revision)!
+	// Manual mode still shows the same measured history. It cannot
+	// trigger automatic summaries or an automatic overflow retry.
+	result := h.pressure(worker, id, revision, args, durable.CompactionPolicy{
+		...policy
+		enabled: true
+	})!
 	current := h.summary_authority(host, true)!
 	access := current.grants(host.user, host.actor)!
 	if !can_draft(current.map_skills(host.actor, access.workflow_only))
@@ -59,11 +63,19 @@ fn (h Harness) preview_pressure(host Host, skills map[string]string, args map[st
 		return error('Revision conflict')
 	}
 	mut view := pressure_offer(worker)
+	if worker.budgets.len > 0 {
+		view['modelId'] = choice.model_id
+		view['profile'] = profile
+		view['enabled'] = policy.enabled
+		view['reserveTokens'] = policy.reserve_tokens
+		view['keepRecentTokens'] = policy.keep_recent_tokens
+		view['backgroundTokens'] = policy.background_tokens
+	}
 	view['product'] = product
 	view['id'] = id
 	view['revision'] = revision
 	view['provider'] = choice.provider
-	view['status'] = result.status
+	view['status'] = if policy.enabled { result.status } else { 'ready' }
 	view['historyTokens'] = result.history_tokens
 	view['promptTokens'] = result.prompt_tokens
 	view['estimatedTokens'] = result.estimated_tokens

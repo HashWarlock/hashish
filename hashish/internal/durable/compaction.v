@@ -3,6 +3,7 @@ module durable
 // Pi packages/durable/src/harness/{agent,compaction,generation}.ts (MIT,
 // docs/vroom/PI-LICENSE). These functions plan work without invoking a
 // provider, writing a checkpoint, or mutating the caller's transcript.
+import hashish.internal.model
 import json2
 
 const compaction_safe = i64(9007199254740991)
@@ -35,25 +36,22 @@ fn compaction_check(policy CompactionPolicy) ! {
 	}
 }
 
-// Model-specific settings beat general ones field by field. A disabled
-// conversation can be re-enabled only by its own model-specific override.
+fn (layer CompactionOverride) budget_layer() model.BudgetLayer {
+	return model.BudgetLayer{
+		enabled: layer.enabled
+		reserve: layer.reserve_tokens
+		keep: layer.keep_recent_tokens
+		background: layer.background_tokens
+	}
+}
+
+// A worker is already provider-scoped. Pi transcript keys include both
+// names. Both paths use the same precedence and enablement decisions.
 pub fn compaction_policy(harness CompactionSettings, conversation CompactionSettings, provider string, model_id string) !CompactionPolicy {
 	key := provider + '/' + model_id
-	mut policy := CompactionPolicy{}
-	for layer in [harness.defaults, conversation.defaults, harness.model_overrides[key],
-		conversation.model_overrides[key]] {
-		policy = CompactionPolicy{
-			enabled:            layer.enabled or { policy.enabled }
-			reserve_tokens:     layer.reserve_tokens or { policy.reserve_tokens }
-			keep_recent_tokens: layer.keep_recent_tokens or { policy.keep_recent_tokens }
-			background_tokens:  layer.background_tokens or { policy.background_tokens }
-		}
-		compaction_check(policy)!
-	}
-	if !(conversation.defaults.enabled or { true }) && conversation.model_overrides[key].enabled == none {
-		return CompactionPolicy{ ...policy, enabled: false }
-	}
-	return policy
+	resolved := model.resolve_budget(harness.defaults.budget_layer(), conversation.defaults.budget_layer(),
+		harness.model_overrides[key].budget_layer(), conversation.model_overrides[key].budget_layer())!
+	return CompactionPolicy{resolved.enabled, resolved.reserve, resolved.keep, resolved.background}
 }
 
 // CompactionPlan identifies a prefix at a fixed revision. The caller must

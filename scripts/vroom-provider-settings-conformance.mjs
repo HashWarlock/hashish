@@ -1,6 +1,7 @@
 // Node 24. Run Pi's agent document and conversation forks over its real
 // in-memory session. No package installation or model access is required.
 import assert from 'node:assert/strict';
+import {profileCases} from './vroom-profile-reference.mjs';
 import {execFileSync} from 'node:child_process';
 import {readFileSync, writeFileSync} from 'node:fs';
 import {registerHooks, stripTypeScriptTypes} from 'node:module';
@@ -95,6 +96,13 @@ const implicit='fixture';
 class SettingsSession extends SessionImpl {
   conversationCreated(tx,record) { return agent.createAgent(tx,record); }
 }
+const budgets=await profileCases({revision,git,agent,Session:SettingsSession,MemoryStorage,UserEntry,ResetEntry,context});
+const budgetFile=new URL('../hashish/internal/durable/testdata/pi-budget-profiles.json',import.meta.url);
+const data=JSON.stringify({...budgets,steps:undefined}).slice(0,-1)+',\n"steps":[\n'+
+  budgets.steps.map(step=>'  '+JSON.stringify(step)).join(',\n')+'\n]}\n';
+if(mode==='--write') writeFileSync(budgetFile,data);
+else assert.equal(readFileSync(budgetFile,'utf8'),data,'Compaction profiles changed');
+console.log('Compaction profiles',budgets.steps.length,'revisions and reads',budgets.ids.length,'models',mode);
 const steps=[], rooms=new Map(), entries=new Map();
 const now=()=>steps.length+1;
 const session=new SettingsSession(new MemoryStorage(),now);

@@ -144,6 +144,8 @@ Each read checks current access. A historical revision grants no additional perm
 
 ## Shared model provider
 
+A [room context budget](vroom/summaries.md#choose-a-room-budget) can be set independently of the default model. The host applies model-specific thresholds to the approved provider when previewing a prompt, admitting work, preparing a queued follow-up and recovering an overflow. Selecting a different provider leaves the reference intact.
+
 The [dashboard model menu](vroom/dashboard.md#choose-a-vroom-provider) and broker share one setting per Vroom. A caller needs current room read, write, generate and run permissions. Generating requires an available approved model worker. To set a default, use the provider alias offered to your agent. If the worker declares `modelIds`, include the exact `modelId` as well. If it declares `thinkingLevels`, include `thinkingLevel` (requested) and `runThinkingLevel` (effective). All fields change in one revision. The broker checks grants and the approved product policy again before committing or returning a duplicate receipt.
 
 Use `vroom.read` with `{"id":"a7accbea-b029-4701-a1cb-bb1e335c67b4","providerSetting":true}` to fetch only the room ID, product, revision, archive flag and optional setting. This request cannot be combined with another read mode. An ordinary authorized room read also includes the setting. An explicit choice appears as `defaultProvider` and `defaultModelId`. A legacy provider returns `defaultProvider` alone. If either part of the choice is unavailable to the current generating agent, the response contains `providerUnavailable: true` and omits both. A reader without model access receives none of these fields in an ordinary read.

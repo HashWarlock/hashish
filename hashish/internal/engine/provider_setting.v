@@ -45,7 +45,8 @@ fn (h Harness) room_with_provider(host Host, id string, setting_only bool) !json
 		durable.read_with_provider(h.root, h.broker.product_id, id)!
 	}
 	provider := str_field(room.as_map(), 'defaultProvider')
-	if provider == '' && !setting_only { return room }
+	budget_provider := str_field(room.as_map(), 'compactionProvider')
+	if provider == '' && budget_provider == '' && !setting_only { return room }
 	if host.identify()!.principal()! != host.user { return error('Vroom account changed') }
 	current := host.open(h.root, false)!
 	access := current.grants(host.user, host.actor)!
@@ -59,14 +60,19 @@ fn (h Harness) room_with_provider(host Host, id string, setting_only bool) !json
 		thinking:     str_field(room.as_map(), 'defaultThinkingLevel')
 		run_thinking: str_field(room.as_map(), 'defaultRunThinkingLevel')
 	}
-	if provider == '' || ('vroom.generate' in skills && current.approved_model(host.actor, choice)) {
-		return room
-	}
 	mut result := room.as_map().clone()
-	result.delete('defaultProvider')
-	result.delete('defaultModelId')
-	result.delete('defaultThinkingLevel')
-	result.delete('defaultRunThinkingLevel')
-	if 'vroom.generate' in skills { result['providerUnavailable'] = true }
+	if budget_provider != '' && (!can_draft(skills) || !current.model_allowed(host.actor, budget_provider)
+		|| str_field(result, 'compactionProfile') !in current.broker.skills[budget_provider].worker.budgets) {
+		result.delete('compactionProvider')
+		result.delete('compactionProfile')
+		if can_draft(skills) { result['compactionUnavailable'] = true }
+	}
+	if provider != '' && ('vroom.generate' !in skills || !current.approved_model(host.actor, choice)) {
+		result.delete('defaultProvider')
+		result.delete('defaultModelId')
+		result.delete('defaultThinkingLevel')
+		result.delete('defaultRunThinkingLevel')
+		if 'vroom.generate' in skills { result['providerUnavailable'] = true }
+	}
 	return result
 }

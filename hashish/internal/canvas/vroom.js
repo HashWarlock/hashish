@@ -981,10 +981,23 @@ function pressurePolicy(policy) {
 
 // The host estimates the text and selects a cut. Only display counts for
 // the selected provider, its reviewed limits and this exact transcript.
-function validPressure(value,room,provider,policy) {
+function reviewedBudget(offer,pair,value) {
+  if (!Object.hasOwn(offer,'compactionPolicies')) return Object.hasOwn(value,'profile') ? null : offer.compaction;
+  if (!Array.isArray(offer.compactionPolicies) || typeof value.profile !== 'string') return null;
+  const rows = offer.compactionPolicies.filter(row=>row.profile===value.profile && row.modelId===(pair.modelId || ''));
+  if (rows.length!==1) return null;
+  const {enabled,reserveTokens,backgroundTokens,keepRecentTokens} = rows[0];
+  if (typeof enabled!=='boolean' || (!enabled && value.status!=='ready')) return null;
+  if (Object.hasOwn(value,'status') && (value.enabled!==enabled || value.modelId!==rows[0].modelId)) return null;
+  const policy = {contextWindow:offer.compaction.contextWindow,reserveTokens,backgroundTokens,keepRecentTokens};
+  return pressurePolicy(policy) ? policy : null;
+}
+function validPressure(value,room,pair,offer) {
   const count = n => Number.isSafeInteger(n) && n >= 0;
-  return value && Object.keys(value).length === 15 && value.id === room.id && value.product === room.product &&
-    value.revision === room.revision && value.provider === provider &&
+  const policy = value && reviewedBudget(offer,pair,value);
+  return policy && Object.keys(value).length === (offer.compactionPolicies ? 18 : 15) &&
+    value.id === room.id && value.product === room.product &&
+    value.revision === room.revision && value.provider === pair.provider &&
     Object.keys(policy).every(key=>value[key] === policy[key]) &&
     ['ready','background','blocking'].includes(value.status) &&
     count(value.historyTokens) && count(value.promptTokens) && value.promptTokens > 0 &&
@@ -1077,16 +1090,17 @@ function overflowOffer(owner,room,task) {
       RoomProviderMenu.choices(offers).some(row=>RoomProviderMenu.approved(row,task))) return offers[0];
 }
 
-function validOverflowPlan(plan,room,offer) {
+function validOverflowPlan(plan,room,offer,task) {
+  const policy = plan && reviewedBudget(offer,task,plan);
   // The prompt is already the last ordinal. At least one earlier message
   // must stay with it, outside the text disclosed to the summary worker.
-  if (!plan || Object.keys(plan).length !== 12 || !validSummaryCut(plan) ||
+  if (!policy || Object.keys(plan).length !== (offer.compactionPolicies ? 13 : 12) || !validSummaryCut(plan) ||
       plan.id !== room.id || plan.product !== room.product || plan.revision !== room.revision ||
       plan.total !== room.messageCount || plan.through >= plan.total - 1 ||
       plan.previousThrough !== (room.compactedThrough || 0) ||
       ![plan.estimatedTokens,plan.retainedTokens,plan.keepRecentTokens].every(Number.isSafeInteger) ||
       plan.estimatedTokens <= plan.retainedTokens || plan.retainedTokens < plan.keepRecentTokens ||
-      plan.keepRecentTokens <= offer.compaction.keepRecentTokens || plan.keepRecentTokens > 20000) return false;
+      plan.keepRecentTokens <= policy.keepRecentTokens || plan.keepRecentTokens > 20000) return false;
   const messages = room.entries.filter(turn).slice(-plan.total);
   const prior = room.entries.findLast(e=>e.action === 'compact');
   return messages.length === plan.total && (!plan.previousThrough || prior?.message === plan.previousSummary) &&
@@ -3545,7 +3559,7 @@ class Vrooms {
           !overflowOffer(owner,current,fresh)) throw Error();
       const plan = await request('vroom.context',{id,revision,overflowTaskId},owner.id,op.signal);
       validate();
-      if (!validOverflowPlan(plan,current,offer)) throw Error();
+      if (!validOverflowPlan(plan,current,offer,fresh)) throw Error();
       await verify();
       return plan;
     };
@@ -4247,6 +4261,7 @@ class Vrooms {
           tool_search:'Searched approved tools',clear_tools:'Cleared a personal tool selection',
           compact:entry.automatic === true ? 'Saved a model-written context summary' : 'Saved a context summary',
           set_provider:'Updated the default model provider',
+          set_compaction:'Updated the room context budget',
           archive:'Archived the Vroom',restore:'Restored the Vroom',reset:'Started a new context',
           put_file:'Saved a file',edit_file:'Edited a file',move_file:'Moved a file',remove_file:'Removed a file',
           pin:'Pinned a record',unpin:'Removed a pin',submit:'Queued a check',abort:'Aborted a check',
@@ -4356,10 +4371,51 @@ class Vrooms {
       const requested = previous ? previous.thinkingLevel : row.levels ? level.value : undefined;
       return RoomProviderMenu.resolve(row,requested);
     };
+    const budget = node('div','stack');
+    const showBudget = pair=>{
+      budget.hidden = true;
+      budget.replaceChildren();
+      if (previous || !pair || !canAttachFiles(product) || !allow('vroom.write') || !allow('vroom.run')) return;
+      const owner=product, policy=owner.providers.find(p=>p.name===pair.provider);
+      const options=policy?.compactionPolicies?.filter(r=>r.modelId===(pair.modelId||'')) || [];
+      const active=room.compactionProfile;
+      if (!options.some(r=>r.profile) && !active && !room.compactionUnavailable) return;
+      const menu=node('select');
+      menu.add(new Option('Worker defaults',''));
+      for (const r of options) if (r.profile) menu.add(new Option(r.profile,r.profile));
+      menu.value=room.compactionProvider===pair.provider ? active : '';
+      const status=muted('');
+      const save=button('Save room budget',()=>{
+        if (busy || pressure || room!==this.current || product!==owner ||
+            !RoomProviderMenu.same(pair,target()) || !dialog.open) return;
+        const name=menu.value;
+        if (name && !options.some(r=>r.profile===name)) return;
+        this.write(owner,'set_compaction',name ? {...pair,profile:name} : {provider:'',profile:''});
+      });
+      const explain=()=>{
+        const r=options.find(row=>row.profile===menu.value);
+        const changed=!!room.compactionUnavailable || (menu.value ?
+          room.compactionProvider!==pair.provider || active!==menu.value : !!active);
+        save.disabled=!changed;
+        menu.setCustomValidity(changed && menu.value!==initial ? 'Save the room budget or restore the current selection.' : '');
+        save.textContent=menu.value ? 'Save room budget' : 'Clear room budget';
+        const selected=room.compactionUnavailable ? 'Saved budget unavailable. ' :
+          active && room.compactionProvider!==pair.provider ? 'Current budget uses '+room.compactionProvider+'. ' : '';
+        status.textContent=selected+(r ? (r.enabled ? 'Reserve '+r.reserveTokens+' tokens. Keep the latest '+
+          r.keepRecentTokens+' tokens. ' : 'Manual summaries only. ') : '')+
+          (changed ? 'Saving changes the budget for everyone in this room.' : 'Applies to new prompts in this room.');
+      };
+      const initial=menu.value;
+      menu.onchange=()=>{ pressure?.abort(); explain(); };
+      explain();
+      budget.append(node('label','','Room context budget',menu),status,node('div','row',save));
+      budget.hidden=false;
+    };
     let reviewed;
     const describe = () => {
       const row = selected();
       reviewed = target();
+      showBudget(reviewed);
       description.textContent = row?.description || '';
       description.hidden = !description.textContent;
       levelLabel.hidden = note.hidden = !row?.levels;
@@ -4393,7 +4449,7 @@ class Vrooms {
         product.providers.some(p=>p.name===target()?.provider && p.allowAutoCompact===true));
     const form = node('form','form room-ask',
       muted(product.name + ' · ' + room.title + ' · Revision ' + room.revision),
-      node('label','','Provider',worker),description,levelLabel,note,node('label','','Prompt',prompt),
+      node('label','','Provider',worker),description,levelLabel,note,budget,node('label','','Prompt',prompt),
       ...(files ? [files.view] : []),...(timing ? [timing.view] : []),
       node('p','room-disclosure','The selected worker receives your prompt and a bounded context packet' +
         (timing ? ' from this revision.' : '.') +
@@ -4511,7 +4567,7 @@ class Vrooms {
         // Never consume the one-time tool consent for a text estimate.
         const estimate = () => request('vroom.context',{id,revision,...pair,prompt:text},owner.id,op.signal);
         const report = await estimate();
-        if (!validPressure(report,room,pair.provider,policy)) throw Error();
+        if (!validPressure(report,room,pair,offer[0])) throw Error();
         if (!(await verify())) return;
         validate();
         if (report.status === 'ready') {

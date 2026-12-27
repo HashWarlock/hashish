@@ -160,7 +160,10 @@ fn test_provider_settings_benchmark() ! {
 			lookups << lookup_ns
 		}
 	}
+	profiles := profile_timings(root, actor)!
 	println(json2.encode({
+		'profileWrite': field(profiles, 'profileWrite')
+		'profileHistory': field(profiles, 'profileHistory')
 		'warmup': json2.Any(10)
 		'samples': 100
 		'lastRevision': 111
@@ -168,4 +171,48 @@ fn test_provider_settings_benchmark() ! {
 		'read': provider_timings(reads)
 		'lookup': provider_timings(lookups)
 	}))
+}
+
+// Reopen an immutable revision after replacing or clearing a profile.
+// The write includes the SQLite commit and a no-op authorization guard.
+// No model, network, user login or worker lookup is included.
+fn profile_timings(root string, actor string) !map[string]json2.Any {
+	id := rand.uuid_v4()
+	apply(root, 'shop', actor, {
+		'id': json2.Any(id)
+		'requestId': rand.uuid_v4()
+		'revision': 0
+		'action': 'create'
+		'title': 'Profile measurement'
+	})!
+	mut writes := []i64{cap: 100}
+	mut lookups := []i64{cap: 100}
+	profiles := ['guided', 'quiet', '']
+	for i in 0 .. 110 {
+		profile := profiles[i % 3]
+		request := {
+			'id': json2.Any(id)
+			'requestId': rand.uuid_v4()
+			'revision': i + 1
+			'action': 'set_compaction'
+			'profile': profile
+			'provider': if profile == '' { '' } else { 'worker.operations' }
+		}
+		start := time.new_stopwatch()
+		written := set_compaction(root, 'shop', actor, request, fn () ! {})!
+		elapsed := start.elapsed().nanoseconds()
+		look := time.new_stopwatch()
+		previous := compaction_profile(root, 'shop', id, i + 1)!
+		load := look.elapsed().nanoseconds()
+		assert field(written.as_map(), 'revision').int() == i + 2
+		assert previous.profile == profiles[(i + 2) % 3]
+		if i >= 10 {
+			writes << elapsed
+			lookups << load
+		}
+	}
+	return {
+		'profileWrite': provider_timings(writes)
+		'profileHistory': provider_timings(lookups)
+	}
 }

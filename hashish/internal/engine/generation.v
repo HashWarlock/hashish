@@ -29,6 +29,7 @@ fn (h Harness) model_providers(actor string) []json2.Any {
 		}
 		if skill.worker.allow_auto_compact { item['allowAutoCompact'] = true }
 		if skill.worker.compaction.reserve > 0 { item['compaction'] = pressure_offer(skill.worker) }
+		if skill.worker.budgets.len > 0 { item['compactionPolicies'] = budget_offers(skill.worker) }
 		if skill.worker.allow_tool_search { item['allowToolSearch'] = true }
 		if skill.worker.max_tool_calls > 0 { item['maxToolCalls'] = skill.worker.max_tool_calls }
 		if skill.worker.model_ids.len > 0 { item['modelIds'] = strings_any(skill.worker.model_ids) }
@@ -91,7 +92,7 @@ fn (h Harness) queue_generation(host Host, args map[string]json2.Any) !json2.Any
 	if worker.retry.len > 0 { submission['retryPolicy'] = worker.retry }
 	if worker.max_polls > 0 { submission['maxPolls'] = worker.max_polls }
 	if 'onOverflow' in submission {
-		hooks := h.automatic_hooks(host, turn_choice(submission))!
+		hooks := h.automatic_hooks(host, turn_choice(submission), str_field(args, 'id'), field(args, 'revision').int())!
 		return durable.generate_with_overflow(h.root, h.broker.product_id, host.actor + '@' + host.user,
 			submission, hooks)!
 	}
@@ -202,7 +203,7 @@ fn (h Harness) recover_once(host Host, id string, task_id string, info map[strin
 		return error('Overflow recovery unavailable')
 	}
 	product := h.broker.product_id
-	hooks := h.automatic_hooks(host, turn_choice(info))!
+	hooks := h.automatic_hooks(host, turn_choice(info), id, field(info, 'inputRevision').int())!
 	span := host.trace.start(host.actor, 'vroom.resume_overflow', '')!
 	durable.recover_approved(h.root, product, actor, id, task_id, hooks) or {
 		span.finish('failure')!

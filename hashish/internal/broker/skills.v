@@ -127,13 +127,14 @@ pub fn (s Skill) input_schema() map[string]json2.Any {
 			'type': json2.Any('string')
 			'enum': json2.Any(strings_any(['create', 'message', 'rename', 'pin', 'unpin',
 				'archive', 'restore', 'reset', 'compact', 'draft_summary', 'cancel_summary', 'fork', 'submit', 'release', 'abort', 'put_file', 'move_file', 'remove_file',
-				'edit_file', 'comment_file', 'set_provider', 'tool_search', 'clear_tools']))
+				'edit_file', 'comment_file', 'set_provider', 'set_compaction', 'tool_search', 'clear_tools']))
 		})
 		properties['query'] = json2.Any({'type': json2.Any('string'), 'maxLength': 500})
 		properties['limit'] = integer_schema(1, 32)
 		properties['allowDraftRetry'] = json2.Any({'type': json2.Any('boolean')})
 		properties['focus'] = json2.Any({'type': json2.Any('string'), 'minLength': 1, 'maxLength': 256})
-		// Only set_provider can clear a choice with an explicit empty value.
+		properties['profile'] = json2.Any({'type': json2.Any('string'), 'maxLength': 48})
+		// Both setting actions clear a choice with explicit empty values.
 		properties['provider'] = json2.Any({
 			'type': json2.Any('string')
 			'maxLength': 64

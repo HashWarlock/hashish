@@ -478,6 +478,13 @@ async function openVroom(t, mobile = false, providers = [], worker) {
       return json(room);
     }
     if (args.revision !== room.revision) return deny();
+    if (tool === 'vroom.write' && args.action === 'set_compaction') {
+      const {profile,provider,modelId,thinkingLevel,runThinkingLevel,...entry}=args;
+      if (profile) Object.assign(room,{compactionProfile:profile,compactionProvider:provider});
+      else { delete room.compactionProfile; delete room.compactionProvider; }
+      add(room,entry);
+      return json({product:product.id,id:room.id,revision:room.revision,action:args.action,requestId:args.requestId});
+    }
     if (tool === 'vroom.write' && args.action === 'set_provider') {
       const {provider,modelId,thinkingLevel,runThinkingLevel,...entry}=args;
       const empty = [modelId,thinkingLevel,runThinkingLevel].every(v=>v===undefined);
@@ -1193,10 +1200,13 @@ const modelProviders = [
   {name:'worker.operations',description:'Review operations evidence.'},
 ];
 
-async function openPressure(t,{mobile=false,status='background',thinking=false,busy=false,automatic=false,search=false}={}) {
+async function openPressure(t,{mobile=false,status='background',thinking=false,busy=false,automatic=false,search=false,profiles=false}={}) {
   const compaction = {contextWindow:1200,reserveTokens:200,keepRecentTokens:124,backgroundTokens:200};
   const provider = {...modelProviders[1],compaction,maxToolCalls:1,...(thinking ?
     {modelIds:['review/queue'],thinkingLevels:{'review/queue':['low','high']}} : {})};
+  if (profiles) provider.compactionPolicies=['','brief','manual'].map(profile=>({
+    modelId:'',profile,enabled:profile!=='manual',reserveTokens:profile==='brief'?300:200,
+    keepRecentTokens:124,backgroundTokens:200}));
   if (automatic) provider.allowAutoCompact = true;
   if (search) Object.assign(provider,{maxToolCalls:2,allowToolSearch:true});
   const fixture = await openSummary(t,{mobile,providers:[provider],draftProviders:automatic ? [provider] : []});
@@ -1233,6 +1243,37 @@ async function openPressure(t,{mobile=false,status='background',thinking=false,b
   return {...fixture,prompt,panel,send,reply,checks,generate,compaction,
     review:btn('Review older messages'),anyway:btn('Send anyway')};
 }
+
+test('room budget changes require a separate save and a matching model offer',async t=>{
+  const {page,btn,room,calls,prompt,send,generate,reply}=await openPressure(t,{profiles:true,mobile:true});
+  const menu=page.getByLabel('Room context budget');
+  const revision=room.revision;
+  await menu.selectOption('brief');
+  assert.match(await page.getByRole('dialog').innerText(),/Reserve 300 tokens/);
+  await send.click();
+  assert.equal(generate().length,0);
+  await btn('Save room budget').click();
+  await page.getByRole('dialog').waitFor({state:'hidden'});
+  await btn('Ask model').click();
+  assert.equal(await menu.inputValue(),'brief');
+  const writes=calls.filter(c=>c.args.action==='set_compaction');
+  assert.equal(writes.length,1);
+  assert.deepEqual(writes[0].args,{action:'set_compaction',id:room.id,revision,requestId:writes[0].args.requestId,
+    profile:'brief',provider:'worker.operations'});
+  await prompt.fill('Can we approve this release?');
+  reply.change={profile:'brief',modelId:'other',enabled:true,reserveTokens:300};
+  await send.click();
+  await page.getByText(/Context check unavailable/).waitFor();
+  assert.equal(generate().length,0);
+  reply.change.modelId='';
+  await send.click();
+  await btn('Send anyway').waitFor();
+  await menu.selectOption('');
+  await btn('Clear room budget').click();
+  await page.getByRole('dialog').waitFor({state:'hidden'});
+  assert.equal(room.compactionProfile,undefined);
+  assert.equal(generate().length,0);
+});
 
 test('context pressure sends the exact model pair without tool consent and proceeds when no cut is available',async t=>{
   const {page,room,checks,reply,send,generate} = await openPressure(t,{thinking:true,status:'ready'});

@@ -100,6 +100,9 @@ fn stage_entry(root string, product string, revision int, mut summary map[string
 	if str_field(entry, 'action') == 'set_provider' && default_provider_key !in put {
 		remove << default_provider_key
 	}
+	if str_field(entry, 'action') == 'set_compaction' && profile_key !in put {
+		remove << profile_key
+	}
 	return remove
 }
 
@@ -144,12 +147,16 @@ fn fork(root string, product string, entry map[string]json2.Any, mut summary map
 	source_revision := number(field(entry, 'sourceRevision'))!
 	key := tool_key(str_field(entry, 'actor'))
 	source := chord.select_at(root, product, source_id, source_revision,
-		['summary', 'pins', manifest_key, 'context-summary', default_provider_key, key])!
+		['summary', 'pins', manifest_key, 'context-summary', default_provider_key, profile_key, key])!
 	if key in source.docs {
 		saved_names(field(source.docs, key))!
 		put[key] = field(source.docs, key)
 	}
 	mut parent := checked_summary(source, product)!
+	if profile_key in source.docs {
+		profile_selection(source)!
+		put[profile_key] = field(source.docs, profile_key)
+	}
 	if default_provider_key in source.docs {
 		saved_provider(source)!
 		put[default_provider_key] = field(source.docs, default_provider_key)
@@ -231,7 +238,7 @@ fn write_attempt(root string, product string, actor string, args map[string]json
 		// revision. Chord checks again inside the transaction for races.
 		prior := chord.lookup(root, product, id, request, fingerprint)!
 		if prior.duplicate {
-			if action in ['compact', 'set_provider', 'generate'] { guard()! }
+			if action in ['compact', 'set_provider', 'set_compaction', 'generate'] { guard()! }
 			return receipt(product, args, prior.revision)
 		}
 		if action != 'abort' || !only_previews(root, product, id, str_field(args, 'taskId'), requested, revision)! {
@@ -253,7 +260,7 @@ fn write_attempt(root string, product string, actor string, args map[string]json
 	for key, value in args {
 		// Settings and file bodies belong only to their versioned documents.
 		// The request fingerprint still covers them to reject altered retries.
-		if action == 'set_provider' && key in ['provider', 'modelId', 'thinkingLevel', 'runThinkingLevel'] {
+		if action in ['set_provider', 'set_compaction'] && key in ['provider', 'profile', 'modelId', 'thinkingLevel', 'runThinkingLevel'] {
 			continue
 		}
 		if key !in ['id', 'content', 'edits', 'comments', 'toolNames', 'selectionDigest'] { entry[key] = value }
@@ -279,6 +286,14 @@ fn write_attempt(root string, product string, actor string, args map[string]json
 			// An edit wins over an older prompt, even a clear of an empty selection.
 			put[tool_edit_key(actor)] = revision + 1
 			guard()!
+		}
+		'set_compaction' {
+			if str_field(args, 'profile') != '' {
+				put[profile_key] = {
+					'provider': field(args, 'provider')
+					'profile':  field(args, 'profile')
+				}
+			}
 		}
 		'set_provider' {
 			provider := str_field(args, 'provider')
@@ -325,7 +340,7 @@ fn write_attempt(root string, product string, actor string, args map[string]json
 	}
 	// Check summary publication again under the writer lock. Other operations
 	// may have mutating guards and must keep them outside the transaction.
-	commit_guard := if action == 'compact' { guard } else { fn () ! {} }
+	commit_guard := if action in ['compact', 'set_compaction'] { guard } else { fn () ! {} }
 	intent := hooks.cancel_intent(snapshot, actor, str_field(args, 'taskId'), action, '')!
 	committed := commit_entry_checked(root, product, fingerprint, revision, mut summary, mut entry,
 		mut put, commit_guard, intent) or {
@@ -341,7 +356,7 @@ fn write_attempt(root string, product string, actor string, args map[string]json
 	if !committed.duplicate { hooks.deliver_cancel(root, product, id, intent) }
 	// Another writer can win with this same request during the first
 	// guard. Reauthorize the resulting replay as on the lookup path.
-	if action in ['compact', 'set_provider', 'generate'] && committed.duplicate { guard()! }
+	if action in ['compact', 'set_provider', 'set_compaction', 'generate'] && committed.duplicate { guard()! }
 	return receipt(product, args, committed.revision)
 }
 

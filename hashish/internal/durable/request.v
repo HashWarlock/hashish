@@ -1,7 +1,7 @@
 module durable
 
 import encoding.utf8
-import hashish.internal.model { field, parse_json, str_field, valid_digest, valid_principal, valid_thinking_level }
+import hashish.internal.model { field, parse_json, plan_id, str_field, valid_digest, valid_principal, valid_thinking_level }
 import hashish.internal.roomfs
 import hashish.internal.schema { catalog_blank, schema_integer }
 import hashish.internal.security { outcome_matches }
@@ -90,6 +90,11 @@ fn validate(args map[string]json2.Any, operation string) !int {
 		'message' { ['message'] }
 		'compact' { ['message', 'hash', 'keepRecentTokens'] }
 		'set_provider' { choice_fields(args) }
+		'set_compaction' {
+			mut names := choice_fields(args)
+			names << 'profile'
+			names
+		}
 		'tool_search', 'clear_tools' { ['toolNames', 'selectionDigest'] }
 		'put_file' { ['path', 'content'] }
 		'edit_file' { ['path', 'hash', 'edits'] }
@@ -172,7 +177,7 @@ fn validate(args map[string]json2.Any, operation string) !int {
 		'abort', 'release' { ['taskId'] }
 		else { return error('Unknown Vroom operation') }
 	}
-	expected := if action in ['submit', 'generate', 'abort', 'release', 'compact', 'set_provider', 'tool_search', 'clear_tools'] { action } else { 'apply' }
+	expected := if action in ['submit', 'generate', 'abort', 'release', 'compact', 'set_provider', 'set_compaction', 'tool_search', 'clear_tools'] { action } else { 'apply' }
 	if operation != expected || args.len != 4 + fields.len || fields.any(it !in args) {
 		return error('Unexpected Vroom request fields')
 	}
@@ -184,6 +189,14 @@ fn validate(args map[string]json2.Any, operation string) !int {
 	}
 	if !valid_thinking_choice(args) {
 		return error('Expected requested and effective thinking levels with a model ID')
+	}
+	if action == 'set_compaction' {
+		profile := field(args, 'profile')
+		provider := field(args, 'provider')
+		if provider !is string || profile !is string || ((provider != '' || profile != '')
+			&& (!valid_name(provider) || !plan_id(profile))) {
+			return error('Expected an approved provider and compaction profile or two empty strings')
+		}
 	}
 	if action == 'set_provider' {
 		// Only an explicitly empty string clears the setting. str_field

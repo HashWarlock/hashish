@@ -8,7 +8,7 @@ import json2
 // A provider's ability to draft privately never implies permission to post
 // that draft. The host and the caller must opt in to this specific route.
 fn (h Harness) auto_compact(host Host, args map[string]json2.Any) !json2.Any {
-	hooks := h.automatic_hooks(host, turn_choice(args))!
+	hooks := h.automatic_hooks(host, turn_choice(args), str_field(args, 'id'), field(args, 'revision').int())!
 	return durable.auto_compact(h.root, h.broker.product_id, host.actor + '@' + host.user, args, hooks)!
 }
 
@@ -22,15 +22,25 @@ fn (h Harness) overflow_review(host Host, skills map[string]string, args map[str
 	if str_field(task, 'actor') != actor || !h.approved_model(host.actor, turn_choice(task)) {
 		return error('Overflow review unavailable')
 	}
-	hooks := h.automatic_hooks(host, turn_choice(task))!
-	return durable.overflow_plan(h.root, product, actor, id, field(args, 'revision').int(), task_id, hooks)!
+	choice := turn_choice(task)
+	input := field(task, 'inputRevision').int()
+	hooks := h.automatic_hooks(host, choice, id, input)!
+	plan := durable.overflow_plan(h.root, product, actor, id, field(args, 'revision').int(), task_id, hooks)!
+	worker := h.broker.skills[choice.provider].worker
+	if worker.budgets.len == 0 { return plan }
+	_, profile := h.room_budget(worker, choice, id, input)!
+	mut result := plan.as_map().clone()
+	result['profile'] = profile
+	return result
 }
 
-fn (h Harness) automatic_hooks(host Host, choice TurnChoice) !durable.AutoSummary {
+fn (h Harness) automatic_hooks(host Host, choice TurnChoice, id string, revision int) !durable.AutoSummary {
 	worker := h.broker.skills[choice.provider].worker
 	if !worker.allow_auto_compact || worker.max_polls != 0 {
 		return error('Automatic compaction unavailable')
 	}
+	policy, _ := h.room_budget(worker, choice, id, revision)!
+	if !policy.enabled { return error('Automatic compaction disabled by policy') }
 	guard := fn [h, host, choice] () ! {
 		current := h.summary_authority(host, true)!
 		access := current.grants(host.user, host.actor)!
@@ -53,11 +63,7 @@ fn (h Harness) automatic_hooks(host Host, choice TurnChoice) !durable.AutoSummar
 		allowed:        worker.allow_auto_compact
 		pin:            h.broker.pin
 		context_window: worker.context_window
-		policy:         durable.CompactionPolicy{
-			reserve_tokens:     worker.compaction.reserve
-			keep_recent_tokens: worker.compaction.keep
-			background_tokens:  worker.compaction.background
-		}
+		policy:         policy
 		retry:          worker.retry
 		guard:          guard
 		packet:         packet

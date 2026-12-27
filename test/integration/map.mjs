@@ -1,3 +1,4 @@
+import { exerciseBudgets } from './budget-profiles.mjs';
 import { isolatedKeyring } from './keyring.mjs';
 import { modelFixture, exerciseGeneration, exerciseContextPressure } from './generation.mjs';
 import { startArgumentRecovery } from './argument-recovery.mjs';
@@ -220,6 +221,7 @@ export async function exerciseMap(t, cli, home, session, user, secrets) {
     await measureVroom(mapper, root);
     await exerciseGeneration(cli, root, command, first, peer, mapper, curator, model, file, policy, user);
     await exerciseContextPressure({cli,home,first,peer,policy,user,model,start,secrets});
+    await exerciseBudgets({cli,home,first,policy,model,start,secrets});
     const checkTerminalRevoked = await exerciseTerminal({cli, root, first, mapper, fork, secrets});
 
     const blockWorker = blocked => {

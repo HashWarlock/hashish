@@ -1,7 +1,7 @@
 module extensions
 
 import hashish.internal.contracts
-import hashish.internal.model { field, plan_id, registry_entries, sorted_keys, str_field, strings_any, valid_digest, valid_model_id, valid_thinking_level }
+import hashish.internal.model { ContextBudget, field, plan_id, registry_entries, sorted_keys, str_field, strings_any, valid_digest, valid_model_id, valid_thinking_level }
 import hashish.internal.schema
 import json2
 
@@ -18,6 +18,7 @@ pub:
 	context_window  int
 	max_output_tokens int
 	compaction      CompactionBudget
+	budgets         map[string]map[string]ContextBudget
 	allow_auto_compact bool
 	max_polls       int
 	max_tool_calls  int
@@ -35,20 +36,6 @@ pub:
 	reserve    i64
 	keep       i64
 	background i64
-}
-
-fn approved_compaction(value json2.Any, window int) !CompactionBudget {
-	if value !is map[string]json2.Any || value.as_map().len != 3 {
-		return error('Expected a closed model compaction policy')
-	}
-	raw := value.as_map()
-	reserve, a := schema.schema_integer(field(raw, 'reserveTokens'))
-	keep, b := schema.schema_integer(field(raw, 'keepRecentTokens'))
-	background, c := schema.schema_integer(field(raw, 'backgroundTokens'))
-	if a != 0 || b != 0 || c != 0 || !contracts.summary_budget(window, reserve, keep, background) {
-		return error('Invalid model compaction budget or context window')
-	}
-	return CompactionBudget{reserve, keep, background}
 }
 
 fn approved_model_ids(value json2.Any) ![]string {
@@ -183,6 +170,11 @@ pub fn registry(policy map[string]json2.Any, tools []string, chains []string) !m
 		} else {
 			map[string][]string{}
 		}
+		mut compaction := CompactionBudget{}
+		mut budgets := map[string]map[string]ContextBudget{}
+		if value := data['compaction'] {
+			compaction, budgets = approved_compaction(value, window, ids)!
+		}
 		worker := Manifest{
 			name: name
 			kind: kind
@@ -192,9 +184,8 @@ pub fn registry(policy map[string]json2.Any, tools []string, chains []string) !m
 			retry: retry
 			context_window: window
 			max_output_tokens: max_output
-			compaction: if value := data['compaction'] {
-				approved_compaction(value, window)!
-			} else { CompactionBudget{} }
+			compaction: compaction
+			budgets: budgets
 			max_polls: polls
 			max_tool_calls: calls
 			stream_tool_calls: 'streamToolCalls' in data

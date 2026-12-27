@@ -54,7 +54,7 @@ fn test_reviewed_pressure_policy_is_closed_and_fits_the_model() ! {
 		configured.replace(':4000,', ':24000,'), configured.replace(':4000,', ':0.5,'),
 		configured.replace(':4000,', ':"4000",'), configured.replace('20000,', '0,'),
 		configured.replace('20000,', '20001,'), configured.replace('20000}', '20001}'),
-		configured.replace('20000}', '-1}'), configured.replace('20000}', '1,"enabled":true}'),
+		configured.replace('20000}', '-1}'), configured.replace('20000}', '1,"unreviewed":true}'),
 		configured.replace(',"backgroundTokens":20000', ''), configured.replace(valid, 'null')] {
 		if _ := approved_model(invalid) {
 			assert false, invalid
@@ -393,6 +393,37 @@ fn test_private_job_api_requires_reviewed_polls_and_named_models() ! {
 	for invalid in [base, source.replace('"maxPolls":2,', ''), source.replace('"retry":{"enabled":false,"maxRetries":0,"baseDelayMs":2000,"maxAgentDelayMs":60000},', ''),
 		source.replace('"faux"', '42'), source.replace('"faux"', 'null'), source.replace('faux', ''),
 		source.replace('faux', 'space here'), source.replace('faux', '../other')] {
+		if _ := approved_model(invalid) { assert false, invalid }
+	}
+}
+
+fn test_reviewed_compaction_profiles_are_exhaustively_checked() ! {
+	source := selectable(with_window(model_candidate, '1000'), '["chat","Team/Chat"]')
+	policy := '{"reserveTokens":100,"keepRecentTokens":250,"backgroundTokens":35,
+		"modelOverrides":{"chat":{"reserveTokens":250,"enabled":true}},
+		"profiles":{"small":{"reserveTokens":500,"backgroundTokens":0,
+			"modelOverrides":{"Team/Chat":{"reserveTokens":125}}},
+			"manual":{"enabled":false,"modelOverrides":{"Team/Chat":{"enabled":true}}}}}'
+	configured := source.replace('"protocol":1,', '"protocol":1,"compaction":' + policy + ',')
+	worker := approved_model(configured)!
+	assert worker.budget('', 'chat')!.reserve == 250
+	assert worker.budget('', 'Team/Chat')!.reserve == 100
+	assert worker.budget('small', 'chat')!.reserve == 250
+	assert worker.budget('small', 'chat')!.background == 0
+	assert worker.budget('small', 'Team/Chat')!.reserve == 125
+	assert worker.budget('small', 'Team/Chat')!.keep == 250
+	assert !worker.budget('manual', 'chat')!.enabled
+	assert worker.budget('manual', 'Team/Chat')!.enabled
+	if _ := worker.budget('missing', 'chat') { assert false }
+	if _ := worker.budget('small', 'team/chat') { assert false }
+	for invalid in [configured.replace('125}', '751}'), configured.replace('500,', '1.5,'),
+		configured.replace('125}', '-1}'), configured.replace('500,', '0,'),
+		configured.replace('500,', '"" ,'), configured.replace('125}', 'true}'),
+		configured.replace('"Team/Chat":{', '"other":{'), configured.replace('"small":', '"Small":'),
+		configured.replace('"enabled":false', '"enabled":null'), configured.replace('"enabled":true', '"unknown":true'),
+		configured.replace('"reserveTokens":125', '"profiles":{"x":{"reserveTokens":125}}'),
+		configured.replace('"reserveTokens":125', '"modelOverrides":{}'),
+		configured.replace('500,', '900,').replace('"Team/Chat":{"reserveTokens":125}', '"chat":{"reserveTokens":125}')] {
 		if _ := approved_model(invalid) { assert false, invalid }
 	}
 }

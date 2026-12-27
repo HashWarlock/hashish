@@ -12,9 +12,12 @@ fn (h Harness) generation_hooks(host Host, id string) durable.GenerationHooks {
 		overflow_review: fn [h, id] (task map[string]json2.Any) bool {
 			worker := h.broker.skills[str_field(task, 'provider')].worker
 			if !worker.allow_auto_compact || worker.max_polls != 0 { return false }
-			pressure := h.pressure(worker, id, field(task, 'inputRevision').int(), task) or { return false }
+			revision := field(task, 'inputRevision').int()
+			policy, _ := h.room_budget(worker, turn_choice(task), id, revision) or { return false }
+			if !policy.enabled { return false }
+			pressure := h.pressure(worker, id, revision, task, policy) or { return false }
 			return pressure.through > pressure.previous_through
-				&& worker.compaction.keep + pressure.prompt_tokens <= 20000
+				&& policy.keep_recent_tokens + pressure.prompt_tokens <= 20000
 		}
 		authorize: fn [h, host, id] (task map[string]json2.Any) !bool {
 			provider := str_field(task, 'provider')

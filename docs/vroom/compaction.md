@@ -17,7 +17,7 @@ The [Vroom review](summaries.md) uses the cut selection and estimates below. A r
 
 ## Checking before generation
 
-[Configure a budget](summaries.md#configure-a-context-budget) on a model worker to enable Vroom checks. The policy comes from the approved registry. Without this optional field, the host skips the scan and preserves existing provider behavior. Conversational tokens include the entire active text history at the input revision and the planned prompt. The reserve must account for instructions, evidence, tool definitions, attachments and output. This estimate cannot predict the provider's exact usage.
+[Configure a budget](summaries.md#configure-a-context-budget) on a model worker to enable Vroom checks. The [profile resolver](../../hashish/internal/model/compaction_policy.v) applies reviewed [room and model overrides](summaries.md#choose-a-room-budget) at the requested revision. The policy comes from the approved registry. Without this optional field, the host skips the scan and preserves existing provider behavior. Conversational tokens include the entire active text history at the input revision and the planned prompt. The reserve must account for instructions, evidence, tool definitions, attachments and output. This estimate cannot predict the provider's exact usage.
 
 The [V implementation](../../hashish/internal/durable/pressure.v) shares its cut with the [review planner](../../hashish/internal/durable/summary_plan.v). Both traverse frozen parent revisions and honor resets and previous summaries. The estimate includes Pi's wrapper around the earlier summary. The manual selection digest still covers its original text. Only committed messages may be selected. The prompt can change the warning without changing the cut.
 

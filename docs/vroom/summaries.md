@@ -294,6 +294,65 @@ To offer [Summarize and send](#summarize-and-send), add `"allowAutoCompact": tru
 
 Leave room for system instructions, product evidence, tools, attachments and output. These are outside the estimate. A `ready` result cannot guarantee the provider will accept the request. The warning starts no background job and saves no summary.
 
+## Choose a room budget
+
+A model worker can offer up to 16 named profiles. Each profile supplies only the fields it changes. Add the following fields to an existing model worker in the capability registry, use IDs from that worker’s `modelIds` and approve the registry again.
+
+```json
+{
+  "contextWindow": 8192,
+  "compaction": {
+    "reserveTokens": 2048,
+    "keepRecentTokens": 2048,
+    "backgroundTokens": 1024,
+    "modelOverrides": {
+      "qwen3:0.6b": { "reserveTokens": 3072 }
+    },
+    "profiles": {
+      "release": {
+        "reserveTokens": 2560,
+        "backgroundTokens": 0,
+        "modelOverrides": {
+          "qwen3:1.7b": { "keepRecentTokens": 1024 }
+        }
+      },
+      "manual": { "enabled": false }
+    }
+  }
+}
+```
+
+In **Ask model**, select the provider and model, choose **Room context budget**, then **Save room budget**. Saving is a separate action. It changes the shared room and leaves the prompt unsent. To clear the choice, select **Worker defaults** and **Clear room budget**. A room has one saved provider and profile pair. Other providers continue to use their own policies.
+
+Each field uses the first available value in this order.
+
+1. The room profile’s override for this model
+2. The worker’s override for this model
+3. The room profile’s default
+4. The worker’s default
+
+With `release`, the small model reserves 3,072 tokens and the larger model reserves 2,560. Both inherit a zero warning margin. A room that explicitly disables compaction stays in manual mode unless its own model override enables it. Manual mode allows a user to review a summary. It skips automatic threshold enforcement and automatic overflow recovery. The worker’s context window and the host’s packet and authorization limits still apply. A profile cannot grant access to a model, invoke a worker or supply automatic consent.
+
+The same choice works with `hashish vroom write profile.json`. Supply a new request ID, the room ID and current revision. Include the same approved model and thinking fields as a prompt when the worker requires them.
+
+```json
+{
+  "id": "85b44a6d-bb6d-46ba-9080-63514a48b200",
+  "revision": 5,
+  "requestId": "5dbc4585-4978-463c-9c1e-9ec6e8eeacc7",
+  "action": "set_compaction",
+  "provider": "review_choice",
+  "modelId": "qwen3:0.6b",
+  "thinkingLevel": "off",
+  "runThinkingLevel": "off",
+  "profile": "release"
+}
+```
+
+To clear from the CLI, use empty strings for both `provider` and `profile` and omit the model and thinking fields. Only an actor with the five [summary permissions](#data-and-access) can edit a profile. The server checks the current grants again on commit and replay. An unavailable profile blocks the affected provider until an authorized user replaces or clears it.
+
+Vroom stores the reference in a separate Chord document. Resets preserve it. A fork inherits the reference at its source revision. Saved values never grant continuing permission. A new prompt resolves the reference against the current approved registry. In-flight requests retain their input revision and registry approval checks. Public entries, exports and metrics omit the selection. When a worker offers overrides, authorized pressure previews include the selected model, profile, enabled state and effective token limits.
+
 ## Data and access
 
 - The [V planner](../../hashish/internal/durable/summary_plan.v) reads a fixed revision in pages of 100 messages. It uses [context ranges](context-range.md) and [compaction](compaction.md) to choose a contiguous prefix. The plan covers at most 100 new messages and fits 64 KiB of encoded JSON. The host adds any `draftProviders` after hashing the plan. Those offers are outside the plan size limit and digest. It scans the whole unsummarized suffix to estimate tokens, so time grows with that suffix. The estimate uses UTF-16 units divided by 3.5, rounded up per message. It is independent of provider billing. The target is 1 to 20,000 tokens.

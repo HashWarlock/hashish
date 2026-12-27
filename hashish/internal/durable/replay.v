@@ -149,7 +149,14 @@ fn read_room(root string, product string, id string, with_provider bool) !json2.
 	validate_id(id)!
 	snapshot := chord.read(root, product, id)!
 	mut result := public_summary(snapshot, product)!
-	if with_provider { project_provider(snapshot, mut result)! }
+	if with_provider {
+		project_provider(snapshot, mut result)!
+		selection := profile_selection(snapshot)!
+		if selection.profile != '' {
+			result['compactionProvider'] = selection.provider
+			result['compactionProfile'] = selection.profile
+		}
+	}
 	mut entries := inherited(root, product, result, 0)!
 	mut tasks := []json2.Any{}
 	for offset in 0 .. snapshot.revision {
