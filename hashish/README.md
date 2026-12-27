@@ -22,6 +22,7 @@
 | Worker declarations, request and reply validation, digest checks and execution limits | [extensions](internal/extensions) |
 | GitHub API, CLI credentials and repository seeding | [github](internal/github) |
 | Inbound JSON-RPC, protocol negotiation and stdio framing | [mcp](internal/mcp) |
+| Approved persistent plugin processes, address ownership and call authorization | [pluginworker](internal/pluginworker) and [V worker SDK](../sdk/worker) |
 | Private outbound MCP connections, product grants and session handling | [mcpclient](internal/mcpclient) |
 | Vroom conversation storage, shared memory handles, live JSONL journals, offline recovery and checkpoints | [durable](internal/durable) |
 | Case history, messages, decisions and observations | [memory](internal/memory) |

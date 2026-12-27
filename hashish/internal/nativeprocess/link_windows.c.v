@@ -42,7 +42,7 @@ pub fn link_input() !(string, bool) {
 
 // Only one request at a time on a private 64 KiB input pipe. The next
 // frame follows a matching reply. Never retry a short or failed write.
-pub fn (p &RoomProcess) send_mcp(line string) bool {
+pub fn (p &RoomProcess) send_frame(line string) bool {
 	if isnil(p.input) || line.len < 2 || line.len > 4096 { return false }
 	mut n := u32(0)
 	return C.WriteFile(p.input, line.str, u32(line.len), voidptr(&n), unsafe { nil }) && n == line.len

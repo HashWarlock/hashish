@@ -123,11 +123,61 @@ Input lines are limited to 1,024 bytes before the newline. A partial line has fi
 - Stop is cooperative. A synchronous turn already in progress can finish. The worker checks the pipe before claiming the next turn, including within a batch. To cancel the turn itself use the [durable abort operation](../durable.md). After an abrupt exit, a replacement must respect outstanding task leases and retry limits. Product-wide scans and explicit `run` calls continue to use durable fencing.
 - `hashish vroom stats` reports the signed-in user's terminal `vroom.worker` and `vroom.scan` events and duration percentiles. Worker duration covers the managed process loop. Generation and task results have separate events. A process killed externally can leave a start record without a terminal event. The control stream contains no task text, lease or identity.
 
+## Run an approved V plugin
+
+A trusted native application can keep one compiled plugin open for several calls. The [Notes worker](../../examples/vroom/plugin/notes/main.v) exposes two read methods. Its [host](../../examples/vroom/plugin/main.v) asks why Billing is on hold, tries an unregistered approval and closes the child. The example uses a synthetic account and a temporary product root.
+
+Build the sample in a new private directory. These steps hash the executable you just compiled for this demonstration. In production, pin the hash in reviewed policy before deployment. Never approve an unknown binary by computing its digest at launch.
+
+On Linux or macOS, run from the Hashish checkout. On macOS use `clang` in place of `gcc`.
+
+```sh
+export HASHISH_EXTENSIONS_DIR="$(mktemp -d)"
+.tools/v/v -cc gcc -o "$HASHISH_EXTENSIONS_DIR/ext.notes" examples/vroom/plugin/notes
+pin="$(shasum -a 256 "$HASHISH_EXTENSIONS_DIR/ext.notes" | cut -d' ' -f1)"
+.tools/v/v -cc gcc run examples/vroom/plugin "sha256:$pin"
+```
+
+In Windows PowerShell, use a private directory controlled by the current account.
+
+```powershell
+$env:HASHISH_EXTENSIONS_DIR = New-Item -ItemType Directory -Path (Join-Path $env:TEMP ([guid]::NewGuid().ToString())) | Select-Object -ExpandProperty FullName
+$image = Join-Path $env:HASHISH_EXTENSIONS_DIR "ext.notes.exe"
+.tools/v/v.exe -cc gcc -o $image examples/vroom/plugin/notes
+$pin = (Get-FileHash -Algorithm SHA256 -LiteralPath $image).Hash.ToLowerInvariant()
+.tools/v/v.exe -cc gcc run examples/vroom/plugin "sha256:$pin"
+```
+
+The host prints the following lines.
+
+```text
+Billing  |  Hold
+Waiting for a clean security scan.
+Approval denied
+```
+
+### Integrate a worker
+
+1. Implement a fixed plugin with [sdk.worker](../../sdk/worker/worker.v). Register a name, an ordered list of methods and an invoke handler. A start handler and shutdown callbacks are optional. Keep stdout for protocol frames. The SDK reports a generic failure and runs closers in reverse order on an orderly stop.
+2. Install a single executable as `ext.<id>` or `ext.<id>.exe`. Protect the directory, parent directories and file from replacement. The host checks the [same installation restrictions](../extensions.md) as other V extensions. A child runs with the current OS account's permissions. Deploy only trusted code. The private pipe limits what the host passes to the child. It does not isolate filesystem or network access.
+3. Use `hashish.vroom_plugin_binding` to bind the method list, image digest, timeout, principal digest, product and room UUID. Pass the absolute product root, the same identity and a trusted grant lookup to `hashish.start_vroom_plugin`. The callback receives principal, product, room, plugin name, binding digest and method. Validate the entire tuple against current policy. Return zero for denial or the exclusive expiry in Unix seconds. An empty method checks permission to use the worker. Recheck product and room access as well as the worker and method grants. The example grants are local to the demo.
+4. Call `worker.call(method, value)` and always defer `worker.close()`. A copy shares the same lease. A second host cannot acquire the same plugin address under the same product root until the owner closes. A different room or principal has its own address.
+
+### Transport and failure behavior
+
+- The host uses Chord's worker control envelope and slot transitions over private pipes. It checks `started` and `ready`, then requires a busy event, result and idle event for each call. Each frame must carry the current random request ID. A model cannot provide a path, shell command, script, capability or worker credential.
+- One child handles one approved plugin with up to 32 named methods. Request and result text are limited to 2,048 UTF-8 bytes each. The encoded pipe frame must fit in 4,096 bytes. The exchange deadline defaults to five seconds and accepts 1 through 30,000 milliseconds. Diagnostics are counted separately and capped at 65,536 bytes. Keep host grant lookups bounded because synchronous callbacks cannot be interrupted.
+- Calls are serialized by refusing overlaps. The host checks the grants before sending and before publishing. Expiry of the original grant, clock rollback or closing the handle can suppress a late reply. A close during a call retires the handle immediately and lets the caller release the process. An orderly shutdown allows three seconds for cleanup before forced termination.
+- After lost, invalid or expired replies the host retires the process. It never repeats the request. Reconcile any remote effect before starting another worker. Reopen with fresh authorization. A worker can have performed its action even if the caller received no result.
+- This API is for native hosts. The browser cannot install code or launch arbitrary processes. Loading a set of JavaScript facets, building a worker base on server start and applying live reloads remain separate work.
+
+See [native worker checks](quality.md#native-plugin-workers) for the V tests and pinned Chord replay.
+
 ## Reference coverage
 
 The [pinned inventory](worker-api.json) covers both [Chord worker entry points](https://github.com/earendil-works/pi/tree/24110871cb139a4a4cfb77fcec32cc6ceb147708/packages/chord/src/node/workers). The [V slot](../../hashish/internal/chord/worker_slot.v) takes serialized events for one address. It distinguishes a 60-second connection deadline from readiness, tracks idle time, applies a five-second stop grace, and separates process exit from publication after outstanding commits settle. Stale incarnation numbers are rejected. One running-link loss can recover per minute. A crash or repeated loss leaves the address failed until retry or rollout.
 
-The [held address](../../hashish/internal/chord/worker_route.v) and [foreground supervisor](../../hashish/internal/engine/supervisor.v) use the same state machine. [Native tests](../../hashish/internal/engine/supervisor_host_test.v) exercise process exit and replacement. [Signed-in tests](../../test/integration/vroom-supervisor.mjs) cover two queues, competing supervisors, release, retry and revocation. The [browser workflow](../../test/integration/vroom-views.mjs) covers shared tabs, a single model invocation per prompt, room and user isolation, release and access loss. Build memoization, general host routes, cross-process watches, reading lock state without taking it, executable plugin hosting and hot reload remain open.
+The [held address](../../hashish/internal/chord/worker_route.v) and [foreground supervisor](../../hashish/internal/engine/supervisor.v) use the same state machine. [Native tests](../../hashish/internal/engine/supervisor_host_test.v) exercise process exit and replacement. [Signed-in tests](../../test/integration/vroom-supervisor.mjs) cover two queues, competing supervisors, release, retry and revocation. The [browser workflow](../../test/integration/vroom-views.mjs) covers shared tabs, a single model invocation per prompt, room and user isolation, release and access loss. Build memoization, general host routes, cross-process watches, reading lock state without taking it, shipped script loading and hot reload remain open.
 
 The comparison reads Git objects from the pinned commit. It runs reviewed definitions for build set comparisons, error handling and message conversion. It never imports a plugin or launches a Pi worker.
 

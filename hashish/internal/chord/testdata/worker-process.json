@@ -1,0 +1,493 @@
+{
+  "revision": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "trees": {
+    "chord": "e43602b22e70d243ff5880b5433169ff46f03e60",
+    "schema": "daf6370a4bb37787f67baa57d7d3ff9f0305f4f3",
+    "telemetry": "661f5918799e0fdad7ef34d250b0b50996ec1cf5"
+  },
+  "cases": [
+    {
+      "name": "empty",
+      "requested": [],
+      "events": [
+        {
+          "chord.workers": {
+            "kind": "started"
+          }
+        },
+        {
+          "chord.workers": {
+            "kind": "ready",
+            "idle": true,
+            "report": {
+              "plugins": {
+                "added": [],
+                "changed": [],
+                "removed": []
+              },
+              "failed": [],
+              "objects": []
+            },
+            "runs": []
+          }
+        }
+      ],
+      "outcome": "stopped",
+      "closed": [
+        "store",
+        "host"
+      ],
+      "code": 0
+    },
+    {
+      "name": "invoke",
+      "requested": [
+        {
+          "name": "notes",
+          "digest": "b2def0e82a238a7d479f3a8ff21812004a3fe0d0b4b781224a35da8392501c84",
+          "dir": "plugins/notes"
+        }
+      ],
+      "events": [
+        {
+          "chord.workers": {
+            "kind": "started"
+          }
+        },
+        {
+          "chord.workers": {
+            "kind": "ready",
+            "idle": true,
+            "report": {
+              "plugins": {
+                "added": [
+                  "notes"
+                ],
+                "changed": [],
+                "removed": []
+              },
+              "failed": [],
+              "objects": []
+            },
+            "runs": [
+              {
+                "name": "notes",
+                "digest": "b2def0e82a238a7d479f3a8ff21812004a3fe0d0b4b781224a35da8392501c84",
+                "dir": "plugins/notes"
+              }
+            ]
+          }
+        },
+        {
+          "chord.workers": {
+            "kind": "idle",
+            "idle": false
+          }
+        },
+        {
+          "chord.workers": {
+            "kind": "idle",
+            "idle": true
+          }
+        }
+      ],
+      "outcome": "stopped",
+      "label": "S1 v1",
+      "additionalMessages": 0,
+      "localCalls": 1000,
+      "closed": [
+        "store",
+        "host"
+      ],
+      "code": 0
+    },
+    {
+      "name": "startup",
+      "requested": [
+        {
+          "name": "notes",
+          "digest": "b2def0e82a238a7d479f3a8ff21812004a3fe0d0b4b781224a35da8392501c84",
+          "dir": "plugins/notes"
+        }
+      ],
+      "events": [
+        {
+          "chord.workers": {
+            "kind": "started"
+          }
+        }
+      ],
+      "outcome": "stopped",
+      "closed": [
+        "store",
+        "host"
+      ],
+      "code": 0
+    },
+    {
+      "name": "signal",
+      "requested": [
+        {
+          "name": "notes",
+          "digest": "b2def0e82a238a7d479f3a8ff21812004a3fe0d0b4b781224a35da8392501c84",
+          "dir": "plugins/notes"
+        }
+      ],
+      "events": [
+        {
+          "chord.workers": {
+            "kind": "started"
+          }
+        },
+        {
+          "chord.workers": {
+            "kind": "ready",
+            "idle": true,
+            "report": {
+              "plugins": {
+                "added": [
+                  "notes"
+                ],
+                "changed": [],
+                "removed": []
+              },
+              "failed": [],
+              "objects": []
+            },
+            "runs": [
+              {
+                "name": "notes",
+                "digest": "b2def0e82a238a7d479f3a8ff21812004a3fe0d0b4b781224a35da8392501c84",
+                "dir": "plugins/notes"
+              }
+            ]
+          }
+        }
+      ],
+      "outcome": "recover",
+      "closed": [
+        "store",
+        "host"
+      ],
+      "code": 0
+    },
+    {
+      "name": "disconnect",
+      "requested": [
+        {
+          "name": "notes",
+          "digest": "b2def0e82a238a7d479f3a8ff21812004a3fe0d0b4b781224a35da8392501c84",
+          "dir": "plugins/notes"
+        }
+      ],
+      "events": [
+        {
+          "chord.workers": {
+            "kind": "started"
+          }
+        },
+        {
+          "chord.workers": {
+            "kind": "ready",
+            "idle": true,
+            "report": {
+              "plugins": {
+                "added": [
+                  "notes"
+                ],
+                "changed": [],
+                "removed": []
+              },
+              "failed": [],
+              "objects": []
+            },
+            "runs": [
+              {
+                "name": "notes",
+                "digest": "b2def0e82a238a7d479f3a8ff21812004a3fe0d0b4b781224a35da8392501c84",
+                "dir": "plugins/notes"
+              }
+            ]
+          }
+        }
+      ],
+      "outcome": "recover",
+      "closed": [
+        "store",
+        "host"
+      ],
+      "code": 0
+    },
+    {
+      "name": "reload",
+      "requested": [
+        {
+          "name": "notes",
+          "digest": "b2def0e82a238a7d479f3a8ff21812004a3fe0d0b4b781224a35da8392501c84",
+          "dir": "plugins/notes"
+        }
+      ],
+      "events": [
+        {
+          "chord.workers": {
+            "kind": "started"
+          }
+        },
+        {
+          "chord.workers": {
+            "kind": "ready",
+            "idle": true,
+            "report": {
+              "plugins": {
+                "added": [
+                  "notes"
+                ],
+                "changed": [],
+                "removed": []
+              },
+              "failed": [],
+              "objects": []
+            },
+            "runs": [
+              {
+                "name": "notes",
+                "digest": "b2def0e82a238a7d479f3a8ff21812004a3fe0d0b4b781224a35da8392501c84",
+                "dir": "plugins/notes"
+              }
+            ]
+          }
+        },
+        {
+          "chord.workers": {
+            "kind": "idle",
+            "idle": false
+          }
+        },
+        {
+          "chord.workers": {
+            "kind": "reloaded",
+            "report": {
+              "plugins": {
+                "added": [],
+                "changed": [],
+                "removed": [
+                  "notes"
+                ]
+              },
+              "failed": [],
+              "objects": []
+            },
+            "runs": []
+          }
+        },
+        {
+          "chord.workers": {
+            "kind": "idle",
+            "idle": true
+          }
+        }
+      ],
+      "outcome": "stopped",
+      "closed": [
+        "store",
+        "host"
+      ],
+      "code": 0
+    },
+    {
+      "name": "reject",
+      "requested": [
+        {
+          "name": "notes",
+          "digest": "b2def0e82a238a7d479f3a8ff21812004a3fe0d0b4b781224a35da8392501c84",
+          "dir": "plugins/notes"
+        }
+      ],
+      "events": [
+        {
+          "chord.workers": {
+            "kind": "started"
+          }
+        },
+        {
+          "chord.workers": {
+            "kind": "ready",
+            "idle": true,
+            "report": {
+              "plugins": {
+                "added": [
+                  "notes"
+                ],
+                "changed": [],
+                "removed": []
+              },
+              "failed": [],
+              "objects": []
+            },
+            "runs": [
+              {
+                "name": "notes",
+                "digest": "b2def0e82a238a7d479f3a8ff21812004a3fe0d0b4b781224a35da8392501c84",
+                "dir": "plugins/notes"
+              }
+            ]
+          }
+        },
+        {
+          "chord.workers": {
+            "kind": "idle",
+            "idle": false
+          }
+        },
+        {
+          "chord.workers": {
+            "kind": "reload_failed",
+            "error": {
+              "message": "reload rejected"
+            },
+            "runs": [
+              {
+                "name": "notes",
+                "digest": "b2def0e82a238a7d479f3a8ff21812004a3fe0d0b4b781224a35da8392501c84",
+                "dir": "plugins/notes"
+              }
+            ]
+          }
+        },
+        {
+          "chord.workers": {
+            "kind": "idle",
+            "idle": true
+          }
+        }
+      ],
+      "outcome": "stopped",
+      "closed": [
+        "store",
+        "host"
+      ],
+      "code": 0
+    },
+    {
+      "name": "unloaded",
+      "requested": [
+        {
+          "name": "broken",
+          "digest": "6dde24474cd10d3e684f0a03b31ed43e5d520e3c723010ca0da4708d40eee891",
+          "dir": "plugins/broken"
+        }
+      ],
+      "events": [
+        {
+          "chord.workers": {
+            "kind": "started"
+          }
+        },
+        {
+          "chord.workers": {
+            "kind": "ready",
+            "idle": true,
+            "report": {
+              "plugins": {
+                "added": [],
+                "changed": [],
+                "removed": []
+              },
+              "failed": [],
+              "objects": []
+            },
+            "runs": []
+          }
+        }
+      ],
+      "outcome": "stopped",
+      "closed": [
+        "store",
+        "host"
+      ],
+      "code": 0
+    },
+    {
+      "name": "partial",
+      "requested": [
+        {
+          "name": "notes",
+          "digest": "b2def0e82a238a7d479f3a8ff21812004a3fe0d0b4b781224a35da8392501c84",
+          "dir": "plugins/notes"
+        },
+        {
+          "name": "broken",
+          "digest": "6dde24474cd10d3e684f0a03b31ed43e5d520e3c723010ca0da4708d40eee891",
+          "dir": "plugins/broken"
+        }
+      ],
+      "events": [
+        {
+          "chord.workers": {
+            "kind": "started"
+          }
+        },
+        {
+          "chord.workers": {
+            "kind": "ready",
+            "idle": true,
+            "report": {
+              "plugins": {
+                "added": [
+                  "notes"
+                ],
+                "changed": [],
+                "removed": []
+              },
+              "failed": [
+                {
+                  "plugin": "broken",
+                  "error": {
+                    "message": "evaluation failed"
+                  }
+                }
+              ],
+              "objects": []
+            },
+            "runs": [
+              {
+                "name": "notes",
+                "digest": "b2def0e82a238a7d479f3a8ff21812004a3fe0d0b4b781224a35da8392501c84",
+                "dir": "plugins/notes"
+              }
+            ]
+          }
+        }
+      ],
+      "outcome": "stopped",
+      "closed": [
+        "store",
+        "host"
+      ],
+      "code": 0
+    },
+    {
+      "name": "fatal",
+      "requested": [
+        {
+          "name": "notes",
+          "digest": "b2def0e82a238a7d479f3a8ff21812004a3fe0d0b4b781224a35da8392501c84",
+          "dir": "plugins/notes"
+        }
+      ],
+      "events": [
+        {
+          "chord.workers": {
+            "kind": "fatal",
+            "error": {
+              "message": "no [redacted] here"
+            }
+          }
+        }
+      ],
+      "outcome": "failed",
+      "closed": [],
+      "code": 1
+    }
+  ]
+}

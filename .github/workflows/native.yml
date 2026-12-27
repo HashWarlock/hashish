@@ -144,6 +144,12 @@ jobs:
       - name: Build the native harness
         shell: bash
         run: .tools/v/v -cc ${{ matrix.cc }} -o bin/hashish cmd/hashish
+      - name: Start an approved V plugin, enforce revocation and release the process
+        shell: bash
+        run: |
+          .tools/v/v -cc ${{ matrix.cc }} -o bin/plugin-host test/integration/plugin_host
+          .tools/v/v -cc ${{ matrix.cc }} -o bin/plugin-fixture test/integration/plugin_fixture
+          node test/integration/plugin-worker.mjs
       - name: Refresh external MCP tools across private turns
         shell: bash
         run: |

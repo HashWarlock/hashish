@@ -22,7 +22,7 @@ fn C.hashish_signal_member(&C.hashish_pipe_mask, i32) i32
 fn C.hashish_thread_mask(i32, &C.hashish_pipe_mask, &C.hashish_pipe_mask) i32
 fn C.hashish_signal_wait(&C.hashish_pipe_mask, &i32) i32
 
-pub fn launch_mcp(path string) !&RoomProcess {
+pub fn launch_pinned(path string) !&RoomProcess {
 	return spawn_piped(path, [], {
 		'LC_ALL': 'C'
 	}, true, '', true)!
@@ -31,7 +31,7 @@ pub fn launch_mcp(path string) !&RoomProcess {
 // A disappearing peer must never terminate the embedding host. Block
 // SIGPIPE only on this writer, consuming a newly generated signal on
 // EPIPE and preserving both the original mask and an older pending signal.
-pub fn (p &RoomProcess) send_mcp(line string) bool {
+pub fn (p &RoomProcess) send_frame(line string) bool {
 	if p.input < 0 || line.len < 2 || line.len > 4096 { return false }
 	mut blocked := C.hashish_pipe_mask{}
 	mut previous := C.hashish_pipe_mask{}

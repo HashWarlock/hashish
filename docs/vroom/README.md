@@ -16,6 +16,8 @@ For providers with a reviewed context budget, **Ask model** [checks the room and
 
 If the provider still rejects a prompt for exceeding its context limit, [review a one-time recovery](summaries.md#recover-a-rejected-prompt). An eligible task can resume without posting your question twice. The summary is visible to product readers.
 
+[Run an approved V plugin](workers.md#run-an-approved-v-plugin) in a private child process. The [Notes example](../../examples/vroom/plugin) reads the release status and reason under separate permissions.
+
 [Connect external MCP tools](mcp-catalog.md) in a private V host over approved HTTP or stdio connections. Review each tool's schema, search the current list and withdraw access between turns.
 
 Use [private turn telemetry](durable-telemetry.md#private-turns) to follow a generation through recovery. Use [telemetry links](telemetry-link.md) for private V host integration and [revision traces](telemetry-link.md#trace-a-revision-request) to inspect a call across product processes.

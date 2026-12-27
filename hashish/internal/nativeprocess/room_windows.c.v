@@ -114,7 +114,7 @@ pub fn launch_room(args []string, env map[string]string) !&RoomProcess {
 
 // An already verified image runs in its install directory with the same
 // explicit handle list, private job and no inherited parent environment.
-pub fn launch_mcp(path string) !&RoomProcess {
+pub fn launch_pinned(path string) !&RoomProcess {
 	folder := os.dir(path).to_wide()
 	defer { unsafe { free(folder) } }
 	return launch_windows_room(path, [], {'LC_ALL': 'C', 'SystemRoot': os.getenv('SystemRoot')}, folder)!

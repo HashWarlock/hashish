@@ -915,3 +915,29 @@ bash scripts/verify.sh --sequences
 The [HTTP test](../../test/integration/mcp-catalog.mjs) records which raw tools reach each loopback peer. Two private turns cover cursor paging, overlapping names, reordered listings, a silent withdrawal, a new grant and durable answers. The [example](mcp-catalog.md) runs offline. For the local benchmark, each sample opens one private catalog, initializes a synthetic peer, reads its listing twice, checks and executes one read and closes. CI checks 100 raw durations after 10 warmups. Network latency and real provider costs are excluded.
 
 The [six production decisions](../../hashish/internal/contracts/mcp_catalog.v) and [four sequence models](../../test/verification/mcp_catalog_steps.v) cover the operation lease, handshake, page limits, revision reuse, dispatch, name length and late replies. The proofs assume accurate host grants and transport observations. The compiler, peer behavior, JSON parsing, callback scheduling and network are tested separately.
+
+## Native plugin workers
+
+The [native test](../../test/integration/plugin-worker.mjs) launches a [V host](../../test/integration/plugin_host/main.v) and a [separate plugin](../../test/integration/plugin_fixture/main.v). Run it on Linux, macOS or Windows. Use the matching C compiler and append `.exe` to Windows output filenames.
+
+```sh
+mkdir -p bin
+.tools/v/v -cc gcc -o bin/plugin-host test/integration/plugin_host
+.tools/v/v -cc gcc -o bin/plugin-fixture test/integration/plugin_fixture
+node test/integration/plugin-worker.mjs
+.tools/v/v -cc gcc hashish/internal/pluginworker/worker_test.v
+.tools/v/v -cc gcc hashish/internal/chord/worker_process_test.v
+bash scripts/verify.sh --sequences
+```
+
+The test holds a reply until the host changes a grant, expires it or closes the handle. The host rejects an overlapping request. The fixture logs one dispatch in each trial. Other scenarios cover duplicate ownership, reverse cleanup, an invalid image digest, method drift, startup failure, malformed output, oversized diagnostics, timeouts and process exit. On Linux the test checks that the child has disappeared from `/proc` while its host is still running. Timing includes worker and method permission checks before and after dispatch, request framing, an echo in the same running process and the final idle event. It excludes compilation, startup, hashing and teardown. The fixture uses in-memory grants, runs 10 warmups and reports all 100 samples in nanoseconds with observed p50, p95 and p99.
+
+[Production decisions](../../hashish/internal/contracts/plugin_worker.v) and the [plugin](../../test/verification/plugin_worker_steps.v) and [worker recovery models](../../test/verification/worker_process_steps.v) cover method admission, expiry across dispatch, completion versus close, reply order, idle windows and a lost link after release. The solver assumes correct observations of clocks, process state and authorization. Process isolation and OS cleanup require native tests.
+
+The [reference generator](../../scripts/vroom-worker-process-conformance.mjs) needs Linux, Node 24, local process locks and a trusted Pi checkout. It verifies three pinned package trees, writes regular Git blobs to a temporary directory and starts the published child entry directly. It uses the same `workerMain` export as the server entry. The [test adapter](../../scripts/reference/worker/capture.mjs) wraps the Notes example for the reference runtime without starting the server bundler. Run this only in the isolated reference job or an equivalent test account.
+
+```sh
+node scripts/vroom-worker-process-conformance.mjs ../pi --check
+```
+
+Ten child processes cover normal startup, a live Notes read with 1,000 local echo calls, shutdown during startup, SIGTERM, disconnect, removal, rejected reload, skipped and partial loads and a redacted fatal error. The replay uses observed Chord controls, process status and cleanup order. It normalizes installation paths and converts each reported Map to a list. Expected V recovery actions are assertions from the test harness. These traces exercise the V supervisor's handling of reload reports. The native V SDK currently runs one fixed plugin per child.

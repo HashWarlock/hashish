@@ -1,6 +1,6 @@
 # Vroom acceptance matrix
 
-**84 verified · 87 open · 171 checks**
+**85 verified · 86 open · 171 checks**
 
 Each row tracks one user-visible behavior or integration. Verified applies to the stated test and scope. A check can cover a limited environment or a subset of a larger feature. The counts do not measure the fraction of all Pi functions implemented.
 
@@ -213,7 +213,7 @@ The behavior links open the Hashish guides. The Pi links point to the [pinned re
 | 13.04 | [Enforce remote call windows](remote.md) | [Pi](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/packages/chord/src/remote/calls.ts) | Exceed the advertised call window and verify queued requests start in order as replies free slots. | Verified | [Evidence](../../hashish/internal/chord/remote_calls_test.v) 24 pinned Pi schedules with 2,113 operations. A one-slot upstream window queues eight revision calls in the signed-in test. Cancelling two leaves six ordered replies. |
 | 13.05 | [Revoke active remote bindings](remote.md) | [Pi](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/packages/chord/src/host/revocation.ts) | Revoke access during a live hold and verify the old binding cannot deliver another protected update. | Verified | [Evidence](../../hashish/internal/engine/map_test.v) Access loss during an active hold and an identity change after a page was prepared deny delivery. Another authorized account can still resume. Checks run at exchange boundaries. |
 | 13.06 | [Build worker bases](workers.md) | [Pi](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/packages/chord/src/node/workers/base.ts) | Edit a base input between worker launches and verify the new build takes effect only after restarting the host. | Open | — |
-| 13.07 | [Execute approved plugin workers](workers.md) | [Pi](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/packages/chord/src/node/workers/child.ts) | Start a fixture plugin in a child process, invoke it, stop it and verify worker resources are released. | Open | — |
+| 13.07 | [Execute approved plugin workers](workers.md) | [Pi](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/packages/chord/src/node/workers/child.ts) | Start a fixture plugin in a child process, invoke it, stop it and verify worker resources are released. | Verified | [Evidence](../../test/integration/plugin-worker.mjs) A pinned V Notes plugin serves repeated calls. The host refuses an overlapping owner, rechecks live grants, reaps failed processes and reacquires the same address. One compiled plugin per child. Loading JS plugins, worker base builds and live reload remain open. |
 
 ## 14 Chord application surfaces
 

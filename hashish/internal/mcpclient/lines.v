@@ -36,13 +36,13 @@ fn (mut ch Channel) line(wire string, tool string, first bool, notification bool
 	if wire.len >= 4096 || wire.contains_any('\r\n\x00') { return error(refused) }
 	if first {
 		if ch.child != none { return error(refused) }
-		ch.child = extensions.launch_mcp_worker(ch.peer.worker, ch.peer.worker_digest)!
+		ch.child = extensions.launch_pinned_worker(ch.peer.worker, ch.peer.worker_digest)!
 	}
 	mut child := ch.child or { return error(refused) }
 	if !ch.admitted(tool, true, true, first) { return error(refused) }
 	// An unsolicited or delayed line cannot satisfy the next request.
 	live, pending, diagnostics := child.poll()!
-	if !live || pending != '' || !child.send_mcp(wire + '\n') { return error(refused) }
+	if !live || pending != '' || !child.send_frame(wire + '\n') { return error(refused) }
 	if notification { return '' }
 	timer := time.new_stopwatch()
 	mut output := Line{ diagnostics: diagnostics }

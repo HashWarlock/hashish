@@ -8,6 +8,7 @@ import hashish.internal.github
 import hashish.internal.mcpclient
 import hashish.internal.model
 import hashish.internal.pipelines
+import hashish.internal.pluginworker
 import hashish.internal.roomtelemetry
 import hashish.internal.roomterminal
 import hashish.internal.storage
@@ -22,6 +23,21 @@ pub fn compact(value json2.Any) string {
 
 pub fn pretty(value json2.Any) string {
 	return model.pretty(value)
+}
+
+// Persistent single-plugin processes for trusted native hosts.
+// The access callback receives principal, product, room, installation name,
+// binding digest and member. Return an exclusive Unix expiry or zero.
+pub type VroomPluginSpec = pluginworker.Spec
+pub type VroomPluginWorker = pluginworker.Worker
+
+pub fn vroom_plugin_binding(principal string, product string, room string, spec VroomPluginSpec) !string {
+	return pluginworker.binding(principal, product, room, pluginworker.Spec(spec))!
+}
+
+pub fn start_vroom_plugin(root string, principal string, product string, room string, spec VroomPluginSpec,
+	expiry fn (string, string, string, string, string, string) i64) !VroomPluginWorker {
+	return VroomPluginWorker(pluginworker.start(root, principal, product, room, pluginworker.Spec(spec), expiry)!)
 }
 
 // Dedicated telemetry links. Both ends require a trusted, principal-bound

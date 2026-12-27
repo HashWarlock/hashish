@@ -218,8 +218,8 @@ fn drain_worker[T](mut child T, timer time.StopWatch, inference bool, mut stream
 	return output.str()
 }
 
-// Only registered single-image extensions can back a native MCP session.
+// Only registered single-image extensions can back a persistent private session.
 // Resolve and verify the image immediately before starting its private pipes.
-pub fn launch_mcp_worker(name string, digest string) !&nativeprocess.RoomProcess {
-	return nativeprocess.launch_mcp(worker_path(name, digest)!)!
+pub fn launch_pinned_worker(name string, digest string) !&nativeprocess.RoomProcess {
+	return nativeprocess.launch_pinned(worker_path(name, digest)!)!
 }

@@ -180,7 +180,7 @@
       ],
       "status": "Open",
       "behavior": "Loads the shipped scripts and core facets for a worker kind on a host.",
-      "scope": "The room worker refuses executable plugin payloads. Host plugin loading remains open."
+      "scope": "A separate private child runs one approved compiled V plugin. Shipped script sets and host facet loading remain open."
     },
     {
       "symbol": "WorkerResult",
@@ -202,7 +202,7 @@
       ],
       "status": "Open",
       "behavior": "Passes the address, start data, parent link and plugin loader to an application and registers shutdown handlers.",
-      "scope": "Application bootstrap and reverse-order shutdown callbacks remain open."
+      "scope": "The V SDK supplies a start callback and reverse-order closers. Passing an application link, script loader and arbitrary startup values remains open."
     },
     {
       "symbol": "workerMain",
@@ -217,7 +217,7 @@
       "check": "exerciseRoomWorker",
       "status": "Partial",
       "behavior": "Runs one authorized room queue with exclusive ownership, startup, readiness, idle events, shutdown and redacted failures.",
-      "scope": "The CLI uses local pipes and a fixed room handler. A general application runner and plugin reloads remain open."
+      "scope": "The CLI uses a fixed room handler. The native plugin SDK separately supports one approved V image per child. General application routing and plugin reloads remain open."
     },
     {
       "symbol": "runsAll",
