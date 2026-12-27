@@ -98,13 +98,20 @@ fn test_pinned_worker_export_inventory() ! {
 		for value in [item.implementation, item.source, item.test, item.check] {
 			assert (value == '') == (item.status == 'Open'), item.symbol
 		}
+		if item.symbol == 'WorkersBuilt' {
+			assert item.status == 'Partial'
+			assert item.implementation == 'WorkerBase'
+			assert item.source == '../extensions/base.v'
+			assert item.test == '../extensions/base_test.v'
+		}
 		counts[item.status]++
 	}
+	assert seen['WorkersBuilt']
 	assert counts == {
 		'Matched': 1
 		'Adapted': 11
-		'Partial': 5
-		'Open':    9
+		'Partial': 6
+		'Open':    8
 	}
 }
 
