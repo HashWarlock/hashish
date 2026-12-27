@@ -119,6 +119,7 @@ fn public_task(mut task map[string]json2.Any) ! {
 		if 'memos' in task { task['released'] = true }
 	}
 	task.delete('lease')
+	task.delete('resetRequest')
 	task.delete('providerRequestId')
 	task.delete('providerTicket')
 	task.delete('memos')

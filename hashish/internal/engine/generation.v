@@ -163,6 +163,19 @@ fn includes_answer(packet map[string]json2.Any, revision int) bool {
 		&& 'sourceId' !in last && str_field(last, 'message') != ''
 }
 
+fn includes_boundary(packet map[string]json2.Any, task map[string]json2.Any, ready int) bool {
+	if 'readyReset' !in task { return includes_answer(packet, ready) }
+	if ready < 3 || field(packet, 'entries') !is []json2.Any || 'omittedEntries' !in packet { return false }
+	entries := field(packet, 'entries').as_array()
+	kind := str_field(task, 'readyReset')
+	note := if entries.len == 1 { entries[0].as_map() } else { map[string]json2.Any{} }
+	return contracts.reset_input(kind == 'handoff',
+		kind in ['empty', 'handoff'] && field(packet, 'revision').int() == ready
+		&& field(packet, 'omittedEntries').int() == 0, entries.len,
+		'sourceId' !in note && str_field(note, 'role') == 'user' && str_field(note, 'message') != '',
+		field(note, 'revision').int() == ready)
+}
+
 struct ApprovedRejection {
 	Error
 }
@@ -220,7 +233,7 @@ fn (h Harness) generation_attempt(host Host, id string, task_id string, info map
 			return error('Generation policy changed')
 		}
 		// Check the original packet against the current catalog before
-		// advancing the conversation cut to the predecessor's answer.
+		// advancing the conversation cut to the approved answer or reset.
 		original := h.model_context(host, id, field(info, 'inputRevision').int(), info) or {
 			durable.decline_follow_up(h.root, product, actor, id, info)!
 			return error('Original generation context unavailable')
@@ -230,7 +243,7 @@ fn (h Harness) generation_attempt(host Host, id string, task_id string, info map
 			return error('Generation context changed')
 		}
 		// A follow-up is the only turn whose authorized input revision can
-		// advance. Check the answer before publishing this queued prompt.
+		// advance. Validate the exact boundary before publishing this prompt.
 		h.check_pressure(h.broker.skills[provider].worker, id, ready, info) or {
 			durable.decline_follow_up(h.root, product, actor, id, info)!
 			return err
@@ -239,7 +252,7 @@ fn (h Harness) generation_attempt(host Host, id string, task_id string, info map
 			durable.decline_follow_up(h.root, product, actor, id, info)!
 			return error('Follow-up context unavailable')
 		}
-		if !includes_answer(packet.as_map(), ready) {
+		if !includes_boundary(packet.as_map(), info, ready) {
 			durable.decline_follow_up(h.root, product, actor, id, info)!
 			return error('Preceding answer exceeds the context budget')
 		}
@@ -340,6 +353,11 @@ fn (h Harness) generation_attempt(host Host, id string, task_id string, info map
 		reply := h.generation_reply(worker_host, id, task, input, mut phase) or {
 			// A rejected prefix is terminal, even if a subsequent check
 			// would pass. A transport failure may still be retried.
+			if err is CatalogReset {
+				span.finish('success')!
+				phase.record(durable.task_info(h.root, product, id, task_id)!)!
+				return durable.read(h.root, product, id)!
+			}
 			if err is extensions.PreviewDenied {
 				span.finish('denied')!
 				phase.fail(false)!

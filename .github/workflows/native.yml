@@ -604,7 +604,7 @@ jobs:
           console.log('Vroom carrier signal', JSON.stringify(signal));
           assert.equal(wake.responses,110);
           assert.ok(wake.pair.ns.every((n,i) => n===wake.release.ns[i]+wake.claim.ns[i]));
-          for (const row of [review,context,tails,tasks,reset,wake.release,wake.claim,wake.pair,
+          for (const row of [review,context,tails,tasks,reset,reset.afterAnswer,reset.afterTools,wake.release,wake.claim,wake.pair,
               ...[settings.set,settings.lookup,settings.read].map(series=>({warmup:settings.warmup,samples:settings.samples,...series}))]) {
             assert.deepEqual([row.warmup,row.samples,row.ns.length],[10,100,100]);
             assert.ok(row.ns.every(n => Number.isSafeInteger(n) && n>0));

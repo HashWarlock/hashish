@@ -62,3 +62,37 @@ fn test_broker_checks_the_reviewed_level_against_every_nonempty_offer() {
 		}
 	}
 }
+
+fn test_reset_follow_up_needs_only_the_approved_new_range() {
+	handoff := { 'readyReset': json2.Any('handoff') }
+	empty := { 'readyReset': json2.Any('empty') }
+	mut view := {
+		'revision': json2.Any(11)
+		'omittedEntries': 0
+		'entries': []json2.Any{}
+	}
+	assert includes_boundary(view, empty, 11)
+	assert !includes_boundary(view, empty, 10)
+	assert !includes_boundary(view, handoff, 11)
+	view['omittedEntries'] = 1
+	assert !includes_boundary(view, empty, 11)
+	view['omittedEntries'] = 0
+	user := {
+		'role': json2.Any('user')
+		'message': 'Handoff'
+		'revision': 11
+	}
+	view['entries'] = [json2.Any(user)]
+	assert includes_boundary(view, handoff, 11)
+	assert !includes_boundary(view, empty, 11)
+	view['entries'] = [json2.Any(user), json2.Any(user)]
+	assert !includes_boundary(view, handoff, 11)
+	for key in ['role','message','revision','sourceId'] {
+		mut changed := user.clone()
+		changed[key] = if key == 'role' { 'assistant' } else { '' }
+		view['entries'] = [json2.Any(changed)]
+		assert !includes_boundary(view, handoff, 11)
+	}
+	view.delete('entries')
+	assert !includes_boundary(view, empty, 11)
+}

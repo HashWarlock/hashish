@@ -307,13 +307,20 @@ pub fn commit_checked(root string, scope string, id string, expected int, reques
 // The read-only guard runs under the writer lock for both publication and replay.
 pub fn commit_pair(root string, scope string, id string, expected int, first PairWrite,
 	second PairWrite, guard fn () !) !Receipt {
+	return commit_pair_retiring(root, scope, id, expected, first, second, [], guard)!
+}
+
+// Only the second revision retires documents. A reader at the first
+// revision can still reconstruct the old range and its summary.
+pub fn commit_pair_retiring(root string, scope string, id string, expected int, first PairWrite,
+	second PairWrite, retire []string, guard fn () !) !Receipt {
 	address(scope, id)!
 	request(first.request_id, first.fingerprint)!
 	request(second.request_id, second.fingerprint)!
 	if first.request_id == second.request_id { return error('Request ID already in use') }
 	if expected < 0 || expected > 2147483645 { return error('Invalid expected revision') }
 	first_docs, first_size := batch(first.put, [])!
-	second_docs, second_size := batch(second.put, [])!
+	second_docs, second_size := batch(second.put, retire)!
 	mut db := begin_write(root)!
 	defer { db.close() }
 	a, same_a := prior_write(db, scope, id, first.request_id, first.fingerprint)!

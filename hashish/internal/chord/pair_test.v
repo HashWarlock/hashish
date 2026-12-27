@@ -235,3 +235,28 @@ fn test_pair_concurrent_writers_never_interleave() ! {
 		assert records[1].put == pair_part(winner + '2').put
 	}
 }
+
+fn test_pair_retirement_is_atomic_at_the_second_revision() ! {
+	root := os.join_path(os.temp_dir(), 'pair-retire-' + rand.uuid_v4())
+	defer { os.rmdir_all(root) or {} }
+	first := pair_part('answer')
+	second := pair_part('reset')
+	commit(root, 'p', 'r', 0, 'start', sha('start'), {
+		'context-summary': json2.Any('Old range')
+	}, [])!
+	for remove in [['state'], ['context-summary', 'context-summary']] {
+		if _ := commit_pair_retiring(root, 'p', 'r', 1, first, second, remove, pair_allow) { assert false }
+	}
+	keys := ['context-summary']
+	if _ := commit_pair_retiring(root, 'p', 'r', 1, first, second, keys, pair_deny) { assert false }
+	assert read(root, 'p', 'r')!.revision == 1
+	assert watch(root, 'p', 'r', 1, 2)!.len == 0
+	for item in [first, second] {
+		assert !lookup(root, 'p', 'r', item.request_id, item.fingerprint)!.duplicate
+	}
+	assert commit_pair_retiring(root, 'p', 'r', 1, first, second, keys, pair_allow)! == Receipt{3, false}
+	assert commit_pair_retiring(root, 'p', 'r', 1, first, second, keys, pair_allow)! == Receipt{3, true}
+	assert 'context-summary' in at(root, 'p', 'r', 2)!.docs
+	assert 'context-summary' !in read(root, 'p', 'r')!.docs
+	assert watch(root, 'p', 'r', 1, 2)! == [Change{2, first.put, []string{}}, Change{3, second.put, keys}]
+}

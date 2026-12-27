@@ -98,7 +98,12 @@ fn validate(args map[string]json2.Any, operation string) !int {
 		'remove_file' { ['path'] }
 		'pin' { ['target', 'hash'] }
 		'unpin' { ['target'] }
-		'reset' { if 'message' in args { ['message'] } else { []string{} } }
+		'reset' {
+			mut names := []string{}
+			if 'message' in args { names << 'message' }
+			if 'taskId' in args { names << 'taskId' }
+			names
+		}
 		'archive', 'restore' { []string{} }
 		'submit' { ['skill', 'target', 'hash'] }
 		'generate' {
@@ -226,6 +231,6 @@ fn validate(args map[string]json2.Any, operation string) !int {
 			return error('Expected a nonblank prompt up to 4096 UTF-8 bytes without credentials')
 		}
 	}
-	if action in ['abort', 'release'] { validate_id(str_field(args, 'taskId'))! }
+	if 'taskId' in fields { validate_id(str_field(args, 'taskId'))! }
 	return revision
 }

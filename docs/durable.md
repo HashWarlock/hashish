@@ -35,7 +35,7 @@ For a shared room write, the host uses one SQLite transaction. It checks the exp
 | `compact` | `keepRecentTokens`, `hash`, `message` | Save a reviewed shared note at the proposed boundary. The original messages remain available. |
 | `pin` | `target`, `hash` | Remember a current catalog revision. Pin again to replace a binding. Up to 64 distinct targets. |
 | `unpin` | `target` | Remove the binding even if the record has changed or disappeared. |
-| `reset` | Optional `message` | Clear pins and the saved summary. Start empty or use the note as the first user message. History remains readable. |
+| `reset` | Optional `message` and `taskId` | [Queue a reset](vroom/inbox.md#queue-a-reset-during-generation) for your running generation by supplying its task ID. Omit the ID for an idle room. Clear pins and the saved summary. Start empty or use the note as the first user message. History remains readable. |
 | `archive`, `restore` | None | Freeze or reopen a room. An archived room accepts only restore. |
 | `fork` | `sourceId`, `sourceRevision`, `title` | Branch from an exact committed revision in the same product. Use a new room ID. |
 | `submit` | `target`, `hash` | Admit a read-only context check. The host resolves the authorized skill. The receipt's `taskId` equals the request ID. |

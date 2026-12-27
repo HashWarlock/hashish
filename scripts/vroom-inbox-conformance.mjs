@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { stripTypeScriptTypes } from 'node:module';
+import { queuedResets } from './vroom-queued-reset-reference.mjs';
 import { captureIdleResets } from './vroom-idle-reset-reference.mjs';
 
 const [repo, mode] = process.argv.slice(2);
@@ -219,6 +220,12 @@ for (const status of ['queued','placed','done','unanswered']) {
 await admit({...again,requestId:'other'},[],{prior:{type:'write',status:'done'}});
 await admit({...input,entry:{kind:''},requestId:'used'},[],{prior:{type:'input',status:'done'}});
 const fixture = JSON.stringify({revision,cases,probes,picks,admissions})+'\n';
+const queued = await queuedResets(git,revision,api,appendRecord);
+const queuedUrl = new URL('../hashish/internal/durable/testdata/pi-queued-resets.json',import.meta.url);
+const expectedQueued = JSON.stringify(queued,null,2)+'\n';
+if (mode==='--write') writeFileSync(queuedUrl,expectedQueued);
+else assert.equal(readFileSync(queuedUrl,'utf8'),expectedQueued,'Pi queued reset comparison drift');
+console.log('Queued resets',queued.cases.length,'boundaries',mode);
 const idle = await captureIdleResets(git,revision);
 const resetFixture = JSON.stringify(idle,null,2)+'\n';
 const resetUrl = new URL('../hashish/internal/durable/testdata/pi-idle-reset.json',import.meta.url);

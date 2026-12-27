@@ -178,7 +178,9 @@ pub fn place_follow_up(root string, product string, actor string, id string, exp
 			'task-' + parent_id])!
 		parent := stored_task(answer, parent_id)!
 		event := committed_entry(answer.docs, ready)!
-		if !final_answer(event) || str_field(event, 'taskId') != parent_id
+		if 'readyReset' in task {
+			check_reset_parent(root, product, id, ready, task, event, parent)!
+		} else if !final_answer(event) || str_field(event, 'taskId') != parent_id
 			|| str_field(event, 'actor') != actor || str_field(event, 'provider') != str_field(task, 'provider')
 			|| !same_model(parent, task)
 			|| ('modelId' in task && str_field(event, 'model') != str_field(task, 'modelId'))
@@ -196,6 +198,7 @@ pub fn place_follow_up(root string, product string, actor string, id string, exp
 		message := field(plan.entries[0].as_map(), 'model').as_array()[0].as_map()
 		task.delete('waitingFor')
 		task.delete('readyRevision')
+		task.delete('readyReset')
 		task['inputRevision'] = ready
 		task['contextDigest'] = context_digest
 		task['updatedAt'] = timestamp()

@@ -71,6 +71,10 @@ fn (h Harness) replay_catalog_read(actor string, input map[string]json2.Any,
 	return next
 }
 
+struct CatalogReset {
+	Error
+}
+
 fn (h Harness) generation_reply(host Host, id string, task map[string]json2.Any,
 	input map[string]json2.Any, mut phase RoomPhase) !json2.Any {
 	provider := str_field(task, 'provider')
@@ -114,6 +118,7 @@ fn (h Harness) generation_reply(host Host, id string, task map[string]json2.Any,
 				return error('Model catalog read denied')
 			}
 			span.finish('success')!
+			if phase.lease_until == 0 { return CatalogReset{} }
 			completed++
 			h.check_catalog_turn(host, id, saved)!
 		}
@@ -186,6 +191,9 @@ fn (h Harness) catalog_continuation(host Host, id string, task map[string]json2.
 		phase.lease_until = durable.tool_result(h.root, h.broker.product_id, str_field(task, 'actor'), id,
 			str_field(task, 'id'), str_field(task, 'lease'), hash)!
 	}
+	// A post-tools reset closes the lease in the result transaction.
+	// No new tools or second provider request may escape that boundary.
+	if phase.lease_until == 0 { return next }
 	if 'saveToolMatches' in task && str_field(intent, 'name') == 'tool_search' {
 		// The discovery span covers the attempt. Count a load only if the
 		// branch changed, excluding misses, concurrent edits and replays.

@@ -59,7 +59,9 @@ fn commit_entry_checked(root string, product string, fingerprint string, revisio
 // single append and the two revisions of a compacted turn.
 fn stage_entry(root string, product string, revision int, mut summary map[string]json2.Any,
 	mut entry map[string]json2.Any, mut put map[string]json2.Any) ![]string {
-	if revision >= 2147483647 { return error('Vroom revision exhausted') }
+	if revision >= 2147483647 || ('resetTaskId' in summary && revision >= 2147483645) {
+		return error('Vroom revision exhausted')
+	}
 	next := revision + 1
 	ensure_attention(root, product, mut summary)!
 	update_attention(mut summary, entry, next)
@@ -109,6 +111,7 @@ fn receipt(product string, args map[string]json2.Any, revision int) json2.Any {
 		'action':    field(args, 'action')
 		'revision':  json2.Any(revision)
 	}
+	if str_field(args, 'action') == 'reset' && 'taskId' in args { value['action'] = 'queue_reset' }
 	if str_field(args, 'action') in ['submit', 'generate'] {
 		value['taskId'] = field(args, 'requestId')
 		if 'afterTaskId' in args { value['afterTaskId'] = field(args, 'afterTaskId') }
@@ -239,8 +242,12 @@ fn write_attempt(root string, product string, actor string, args map[string]json
 	at := timestamp()
 	mut summary := if revision == 0 { initial(product, id, actor, at) } else { checked_summary(snapshot, product)! }
 	busy := field(summary, 'activeTasks').int() > 0
-	if !contracts.durable_transition(action, revision, field(summary, 'archived').bool(), busy) {
+	queued_reset := action == 'reset' && 'taskId' in args
+	if !queued_reset && !contracts.durable_transition(action, revision, field(summary, 'archived').bool(), busy) {
 		return error('Invalid Vroom state for operation')
+	}
+	if 'resetTaskId' in summary && (action == 'submit' || (action == 'generate' && 'afterTaskId' !in args)) {
+		return error('A queued reset requires a dependent follow-up')
 	}
 	mut entry := map[string]json2.Any{}
 	for key, value in args {
@@ -300,15 +307,11 @@ fn write_attempt(root string, product string, actor string, args map[string]json
 			put['pins'] = pins
 		}
 		'reset' {
-			summary['resetRevision'] = revision + 1
-			if 'message' in entry {
-				summary['hasResetMessage'] = true
+			if queued_reset {
+				queue_reset(root, product, snapshot, args, mut summary, mut entry, mut put)!
 			} else {
-				summary.delete('hasResetMessage')
+				reset_range(revision + 1, 'message' in entry, mut summary, mut put)
 			}
-			summary['messageCount'] = 0
-			summary['pinCount'] = 0
-			put['pins'] = []json2.Any{}
 		}
 		'archive', 'restore' {
 			summary['archived'] = action == 'archive'

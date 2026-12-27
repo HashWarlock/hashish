@@ -209,6 +209,10 @@ See the [system prompt planner](prompt-sections.md#checks) for section costs and
 
 ## Continuation notes
 
+The [queued reset comparison](../../scripts/vroom-queued-reset-reference.mjs) runs twelve combinations of answer or tool settlement, optional continuation and follow-up ordering. The [signed-in test](../../test/integration/queued-resets.mjs) pauses a stream after its first durable preview and checks the next provider request. Historical text, tool details and later edits must stay out of that request.
+
+The same reset benchmark reports `afterAnswer` and `afterTools` separately. Each starts with a running task, waiting question and queued handoff. Timing includes publishing the answer or tool result with the reset and reconstructing its 32 KiB active context. Setup and successor validation are outside the timer. Each target reports 100 measured samples after ten warmups.
+
 The [reset comparison](../../hashish/internal/durable/idle_reset_test.v) checks 14 live and 14 historical views from Pi. Its separate benchmark times a SQLite reset with a new note and a read of the resulting active context in the same Vroom. Each sample commits one request and reads a 32 KiB context window. It excludes room creation, request preparation, result checks and a retry of the same request. The checks require one visible note at the expected revision and an unchanged receipt on retry. No model runs.
 
 [Native CI](../../.github/workflows/native.yml) includes the raw times under `reset` in the summary measurements. It checks 100 samples after 10 warmups, the final revision of 111 and nearest-rank p50, p95 and p99. Run the benchmark from the repository root.

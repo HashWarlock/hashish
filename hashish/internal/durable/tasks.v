@@ -125,6 +125,7 @@ fn edit_task(root string, product string, snapshot chord.Snapshot, mut summary m
 		|| str_field(task, 'status') !in ['sleeping', 'pending', 'running'] {
 		return error('Cannot abort Vroom task')
 	}
+	if pending_reset(summary, task)! { discard_reset(mut summary, mut task) }
 	archive_prefix(task, snapshot.revision, true, false, mut put)!
 	if 'preview' in task {
 		entry['interrupted'] = field(task, 'preview')
@@ -139,6 +140,7 @@ fn edit_task(root string, product string, snapshot chord.Snapshot, mut summary m
 	clear_sleep(mut task)
 	task.delete('waitingFor')
 	task.delete('readyRevision')
+	task.delete('readyReset')
 	task.delete('resumePending')
 	task['status'] = 'aborted'
 	task['updatedAt'] = field(entry, 'at')
@@ -235,6 +237,7 @@ fn checkpoint_at(root string, product string, actor string, id string, task_id s
 			follow_up_inbox(task)!
 			task.delete('waitingFor')
 			task.delete('readyRevision')
+			task.delete('readyReset')
 			task['status'] = 'failed'
 			task['reason'] = 'declined'
 			action = 'fail'
@@ -352,6 +355,7 @@ fn checkpoint_at(root string, product string, actor string, id string, task_id s
 				task['reason'] = if retryable { 'retry_limit' } else { 'declined' }
 			}
 		}
+		reset := take_reset(operation, mut summary, mut task)!
 		if operation != .tool_partial && 'toolPartial' in task {
 			if operation !in [.claim, .interrupt, .fail, .provider_error] { return error(invalid_partial) }
 			task.delete('toolPartial')
@@ -413,7 +417,9 @@ fn checkpoint_at(root string, product string, actor string, id string, task_id s
 		mut put := {key: json2.Any(task)}
 		archive_prefix(field(snapshot.docs, key).as_map(), snapshot.revision,
 			operation == .claim || action == 'fail', operation == .tool_intent, mut put)!
-		settle_follow_ups(root, product, snapshot, task, mut summary, mut entry, mut put)!
+		if reset !in [1, 2] {
+			settle_follow_ups(root, product, snapshot, task, mut summary, mut entry, mut put)!
+		}
 		update_queue(root, product, mut summary, task)!
 		// Retry a raced meter update against the same snapshot as the task.
 		if meter != '' { put_usage(snapshot, meter, str_field(task, 'provider'), item, mut put)! }
@@ -426,8 +432,8 @@ fn checkpoint_at(root string, product string, actor string, id string, task_id s
 			}
 		}
 		intent := hooks.cancel_intent(snapshot, actor, task_id, action, str_field(task, 'reason'))!
-		committed := commit_entry_checked(root, product, digest(entry), snapshot.revision,
-			mut summary, mut entry, mut put, guard, intent) or {
+		committed := commit_checkpoint(root, product, snapshot, reset, mut summary, mut entry,
+			mut put, guard, intent) or {
 			if err.msg() == 'Revision conflict' { continue }
 			return err
 		}
@@ -441,4 +447,15 @@ fn checkpoint_at(root string, product string, actor string, id string, task_id s
 		return task
 	}
 	return error('Revision conflict')
+}
+
+fn commit_checkpoint(root string, product string, snapshot chord.Snapshot, reset int,
+	mut summary map[string]json2.Any, mut entry map[string]json2.Any, mut put map[string]json2.Any,
+	guard fn () !, intent chord.DeliveryIntent) !chord.Receipt {
+	if reset in [1, 2] {
+		if intent.item != '' { return error(bad_reset) }
+		return commit_reset(root, product, snapshot, reset, mut summary, mut entry, mut put, guard)!
+	}
+	return commit_entry_checked(root, product, digest(entry), snapshot.revision,
+		mut summary, mut entry, mut put, guard, intent)!
 }

@@ -1,3 +1,4 @@
+import {exerciseQueuedResets} from './queued-resets.mjs';
 import assert from 'node:assert/strict';
 import {execFile, spawn} from 'node:child_process';
 import {createHash, randomUUID} from 'node:crypto';
@@ -33,11 +34,13 @@ export async function startArgumentRecovery(t,{cli,home,session,user,secrets}) {
   mkdirSync(directory,{mode:0o700});
   const calls=[];
   const held=Promise.withResolvers();
+  let resetProvider;
   const server=createServer(async(req,res)=>{
     let raw='';
     for await (const part of req) raw+=part;
-    calls.push({key:req.headers['idempotency-key'],body:JSON.parse(raw)});
     res.writeHead(200,{'content-type':'text/event-stream'});
+    if (resetProvider) return resetProvider(JSON.parse(raw),res);
+    calls.push({key:req.headers['idempotency-key'],body:JSON.parse(raw)});
     if (calls.length===1) {
       res.write(fragment(start,0));
       held.resolve(res);
@@ -110,6 +113,8 @@ export async function startArgumentRecovery(t,{cli,home,session,user,secrets}) {
     assert.doesNotMatch(diagnostics,hidden);
     assert.doesNotMatch(diagnostics,secrets);
   }
+  await exerciseQueuedResets({command,file,choice,fragment,pieces,finish,listen:fn=>{resetProvider=fn;}});
+  resetProvider=undefined;
   return async()=>{
     await delay(Math.max(0,live.tasks[0].leaseUntil-Date.now()+20));
     const settled=await command(...args);

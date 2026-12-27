@@ -1,0 +1,125 @@
+{
+  "revision": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "cases": [
+    {
+      "at": "final",
+      "handoff": "",
+      "follow": "none",
+      "outcome": "done",
+      "reason": "answer",
+      "active": []
+    },
+    {
+      "at": "final",
+      "handoff": "",
+      "follow": "before",
+      "outcome": "done",
+      "reason": "answer",
+      "active": [
+        "Fresh question"
+      ]
+    },
+    {
+      "at": "final",
+      "handoff": "",
+      "follow": "after",
+      "outcome": "done",
+      "reason": "answer",
+      "active": [
+        "Fresh question"
+      ]
+    },
+    {
+      "at": "final",
+      "handoff": "Handoff · Δ",
+      "follow": "none",
+      "outcome": "done",
+      "reason": "answer",
+      "active": [
+        "Handoff · Δ"
+      ]
+    },
+    {
+      "at": "final",
+      "handoff": "Handoff · Δ",
+      "follow": "before",
+      "outcome": "done",
+      "reason": "answer",
+      "active": [
+        "Handoff · Δ",
+        "Fresh question"
+      ]
+    },
+    {
+      "at": "final",
+      "handoff": "Handoff · Δ",
+      "follow": "after",
+      "outcome": "done",
+      "reason": "answer",
+      "active": [
+        "Handoff · Δ",
+        "Fresh question"
+      ]
+    },
+    {
+      "at": "postTools",
+      "handoff": "",
+      "follow": "none",
+      "outcome": "unanswered",
+      "reason": "reset",
+      "active": []
+    },
+    {
+      "at": "postTools",
+      "handoff": "",
+      "follow": "before",
+      "outcome": "unanswered",
+      "reason": "reset",
+      "active": [
+        "Fresh question"
+      ]
+    },
+    {
+      "at": "postTools",
+      "handoff": "",
+      "follow": "after",
+      "outcome": "unanswered",
+      "reason": "reset",
+      "active": [
+        "Fresh question"
+      ]
+    },
+    {
+      "at": "postTools",
+      "handoff": "Handoff · Δ",
+      "follow": "none",
+      "outcome": "unanswered",
+      "reason": "reset",
+      "active": [
+        "Handoff · Δ"
+      ]
+    },
+    {
+      "at": "postTools",
+      "handoff": "Handoff · Δ",
+      "follow": "before",
+      "outcome": "unanswered",
+      "reason": "reset",
+      "active": [
+        "Handoff · Δ",
+        "Fresh question"
+      ]
+    },
+    {
+      "at": "postTools",
+      "handoff": "Handoff · Δ",
+      "follow": "after",
+      "outcome": "unanswered",
+      "reason": "reset",
+      "active": [
+        "Handoff · Δ",
+        "Fresh question"
+      ]
+    }
+  ]
+}
