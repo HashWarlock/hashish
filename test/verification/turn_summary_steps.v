@@ -24,6 +24,8 @@ pub fn compact_reset_step(head i64, kept i64, reset i64) i64
 {
 	if turn_summary_place(false, true, false, head, kept, kept) != 2 { return 0 }
 	resolve := turn_summary_place(false, true, true, reset, kept, kept)
+	// A monotone head alone could hide an invalid marker at the old cut.
+	if resolve != 1 { return 0 }
 	return turn_summary_head(reset, kept, resolve == 3)
 }
 
