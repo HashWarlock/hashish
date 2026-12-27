@@ -14,13 +14,15 @@ Billing  |  Release approved
 
 The [two-server example](../../test/integration/mcp_catalog/main.v) also shows how to connect a replay-safe read to [private V turns](turns.md). Its [test host](../../test/integration/mcp-catalog.mjs) opens two temporary loopback listeners. Use the [test commands](quality.md#external-mcp-catalog) to run it.
 
+Use [managed connections](#connect-a-registered-mcp-server) for an approved HTTP endpoint or installed local worker. If your host already owns a transport, supply a callback as described below.
+
 ## Bind the host
 
 1. Authenticate the user. Create one catalog per product, principal and access scope. Pass the principal digest and reviewed `hashish.VroomMcpServer` entries to `hashish.open_vroom_mcp`. Give each connection an immutable ID, a name, an optional alias and an `exchange` callback.
 2. Resolve permissions in the host's `authorize(principal, id, raw)` callback. An empty `raw` asks whether the principal may use this server. Any other value asks about that exact tool on that server. Check the current role or owner grant on each request. Keep the allowlist in trusted host code. The example uses synthetic grants.
 3. Call `refresh()` before preparing an offer. It returns an opaque `revision` and an array of `tools`. Each entry carries a public name, namespace, description, input parameters and structured output schema. Treat peer descriptions and instructions as untrusted data. Review what can be shared with a model.
 4. Call `search(revision, query, limit)` to rank candidates. Select an exact name from the current offer. Call `call(revision, name, arguments)` with a JSON object encoded as a string. The reply carries `output`, `isError` and `structuredOutput`. Inspect `isError` before using the answer.
-5. Route a peer's `notifications/tools/list_changed` message to `notify(id, wire)`. A refresh, search or call holds one exclusive slot. A concurrent request fails immediately. A change notification or `close()` can interrupt that slot. Closing one handle retires every copy. The host closes the connections and creates a new catalog after reconnecting.
+5. Route a peer's `notifications/tools/list_changed` message to `notify(id, wire)`. A refresh, search or call holds one exclusive slot. A concurrent request fails immediately. A change notification or `close()` can interrupt that slot. Closing one handle retires every copy. Use an optional `release` callback to close the connection. It runs once, after any active exchange finishes. Reconnecting requires a new catalog.
 
 A catalog revision is local to an open handle. Reordering an identical list keeps the revision. Changes to public definitions or private routing replace it. Search and execution both relist all eligible servers to catch missed notifications. A failed listing clears the offer, including partially read pages. After a refusal, obtain a new listing and review the new offer before issuing a fresh request. A lost reply can follow an actual effect on the server. Reconcile the outcome before any retry. Only bind replay-safe operations to durable steps.
 
@@ -42,4 +44,32 @@ The last authorized registration with a shared label gets the unsuffixed namespa
 
 The client preserves nested schema references for discovery. Calls require object arguments, supported object schemas, text blocks and optional structured objects. The [schema checks](../../hashish/internal/durable/document_definition.v) support typed object properties, required fields, arrays, string enums and bounded values. Unsupported constraints, including references, stop execution before dispatch. The client strips peer metadata and checks for credential markers. The native host remains responsible for data classification and redaction.
 
-This interface is for trusted native V callers. Automatic server startup, browser configuration, reconnect subscriptions, multimedia blocks and arbitrary code execution remain outside it. The existing inbound Hashish MCP service has its own broker grants.
+This interface is for trusted native V callers. Browser configuration, reconnect subscriptions, multimedia blocks and arbitrary code execution remain outside it. The existing inbound Hashish MCP service has its own broker grants.
+
+## Connect a registered MCP server
+
+Use `hashish.connect_vroom_mcp` to let a trusted V host manage the transport. It returns the same private catalog used by `open_vroom_mcp`. The native host supplies the signed-in principal, product, reviewed peer definitions and a function that looks up current grant expiry times. A catalog holds one product and principal. Do not share a handle across products or users.
+
+| Registration | How Vroom connects |
+| --- | --- |
+| `url: 'https://tools.example.org/mcp'` | POST to that exact URL using the bearer in the operating system's credential store. |
+| `url: 'http://127.0.0.1:PORT/mcp'` and `allow_loopback: true` | Explicit local testing on an IPv4 loopback port with a disposable token. |
+| `worker: 'ext.release'` and `worker_digest: 'sha256:…'` | Verify one installed image in `HASHISH_EXTENSIONS_DIR` and launch it with private standard streams. |
+
+Register one transport per entry. The host assigns a lowercase peer ID and a visible name. Call `hashish.vroom_mcp_binding(principal, product, peer)` **at approval time**. Store that returned digest in the approved registry with the exact server and raw tool names. A changed endpoint or executable digest requires a new binding. Never obtain an approved binding from a proposed tool call. Do not place secrets in paths, arguments, environment variables or product records.
+
+The grant callback receives `(principal, product, peer_id, binding, raw_tool)`. Return the grant's exclusive Unix expiry in seconds or zero for denial. Check the role or owner grant, the stored binding and any revocation on every lookup. An empty raw name asks for server access. Each named tool requires a separate grant. A current server grant alone cannot invoke a tool. A refusal before registration or discovery opens no connection. Access is checked again before releasing the response.
+
+### HTTP
+
+After authenticating the user, pass the bearer directly from a trusted sign-in callback to `hashish.store_vroom_mcp_bearer(principal, product, peer, token)`. The native host calls `hashish.forget_vroom_mcp_bearer(principal, product, peer)` on disconnect or sign-out when the credential should be retired. Close the catalog and remove the old account before changing the registered endpoint. The account name is derived from the reviewed scope. Vroom never exposes a read-back API for the token. Storage uses Secret Service on Linux, Keychain on macOS and Credential Manager on Windows. An unavailable or locked store prevents access.
+
+An HTTP request uses the negotiated protocol version and the peer's session ID only after initialization. Each request checks the credential generation before and after I/O. Replacing even the same token retires the current connection on its next exchange. The adapter accepts one JSON object or one complete server-sent message per request and an empty 202 or 204 acknowledgement for initialization. It rejects replies whose decoded strings or keys contain the bearer or session ID. Use opaque, high-entropy values to avoid matching ordinary response text. It refuses redirects, credential challenges, expired sessions, ambiguous content types and changed session IDs. No request is automatically replayed. Reconcile any pending effect before signing in again and opening a new catalog.
+
+### Standard input and output
+
+Install an approved extension under an operator-controlled directory with stable ancestors. Use the exact extension name, adding `.exe` on Windows. The executable runs without arguments in its install directory with `LC_ALL=C` and, on Windows, `SystemRoot`. The host verifies the SHA-256 digest before launch. The private process group or Windows job is closed when the lease drains. A reviewed native process still has the operating system permissions of its account. Run it with the minimum permissions needed.
+
+Each request is a single UTF-8 JSON-RPC line of up to 4 KiB including the newline. Replies accept LF and CRLF with at most 256 KiB of JSON. The adapter counts and discards diagnostics, stops after 64 KiB per exchange and rejects extra frames. The default exchange timeout is five seconds. HTTP checks the elapsed time on receipt and before accepting a response. The operating system can take longer to return from a blocked lookup or connection attempt. The host can configure 1 to 30,000 milliseconds. A failed write, malformed reply, process exit or timeout requires a fresh connection. A late response cannot complete the next request.
+
+See the [native host fixture](../../test/integration/mcp_catalog/peers.v) and [transport tests](../../test/integration/mcp-peers.mjs). Managed connections cover reviewed native hosts. Browser sign-in for external servers, OAuth challenge negotiation, background subscriptions, automatic reconnection and interactive command entry remain separate work.

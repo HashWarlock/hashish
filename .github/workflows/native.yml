@@ -149,6 +149,12 @@ jobs:
         run: |
           .tools/v/v -cc ${{ matrix.cc }} -o bin/mcp-catalog test/integration/mcp_catalog
           node --test --test-reporter=spec test/integration/mcp-catalog.mjs
+          if [[ "$RUNNER_OS" == macOS ]]; then
+            keychain="$RUNNER_TEMP/hashish-test.keychain-db"
+            security unlock-keychain -p "" "$keychain"
+            trap 'security lock-keychain "$keychain"' EXIT
+          fi
+          HASHISH_TEST_KEYSTORE=1 node --test --test-reporter=spec test/integration/mcp-peers.mjs
       - name: Recover private turns after process loss
         shell: bash
         run: |

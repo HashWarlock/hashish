@@ -42,3 +42,30 @@ fn test_provider_jobs_are_scoped_and_never_address_session_or_integration_accoun
 	erase_job(scope)!
 	if _ := load_job(scope) { assert false }
 }
+
+fn test_mcp_credential_scope_and_header_alphabet() ! {
+	for bad in ['', session_account, 'github-v1', 'a'.repeat(63), 'Z'.repeat(64), '0'.repeat(65)] {
+		if _ := mcp_account(bad) { assert false }
+	}
+	scope := rand.uuid_v4().replace('-', '') + rand.uuid_v4().replace('-', '')
+	assert mcp_account(scope)! == 'mcp-http-v1-' + scope
+	assert mcp_account(scope)! != job_account(scope)!
+	for invalid in ['', '=', 'ab=c', 'a b', 'x\r\nExtra: value', 'a\x00b', 'a'.repeat(2049), '✓'] {
+		assert !bearer_token(invalid)
+	}
+	assert bearer_token('ABcd09-._~+/==')
+	assert bearer_token('a'.repeat(2048))
+	if os.getenv('HASHISH_TEST_KEYSTORE') != '1' { return }
+	name := mcp_account(scope)!
+	defer { erase_mcp(scope) or {} }
+	assert platform_get(name)! == ''
+	store_mcp(scope, 'synthetic')!
+	value, first := load_mcp(scope)!
+	assert value == 'synthetic' && first.len == 32
+	store_mcp(scope, 'synthetic')!
+	again, next := load_mcp(scope)!
+	assert again == value && next != first
+	platform_put(name, 'f'.repeat(64) + '\n' + next + '\nsynthetic')!
+	load_mcp(scope) or { return }
+	assert false
+}

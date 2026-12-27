@@ -217,3 +217,9 @@ fn drain_worker[T](mut child T, timer time.StopWatch, inference bool, mut stream
 	if !contracts.worker_frame_allowed(status, output.len) { return error(worker_error) }
 	return output.str()
 }
+
+// Only registered single-image extensions can back a native MCP session.
+// Resolve and verify the image immediately before starting its private pipes.
+pub fn launch_mcp_worker(name string, digest string) !&nativeprocess.RoomProcess {
+	return nativeprocess.launch_mcp(worker_path(name, digest)!)!
+}

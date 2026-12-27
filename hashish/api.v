@@ -5,6 +5,7 @@ import hashish.internal.chord
 import hashish.internal.durable
 import hashish.internal.engine
 import hashish.internal.github
+import hashish.internal.mcpclient
 import hashish.internal.model
 import hashish.internal.pipelines
 import hashish.internal.roomtelemetry
@@ -118,6 +119,26 @@ pub type VroomMcpServer = durable.McpServer
 
 pub fn open_vroom_mcp(principal string, servers []VroomMcpServer, authorize fn (string, string, string) bool) !VroomMcpCatalog {
 	return VroomMcpCatalog(durable.open_mcp_catalog(principal, servers.map(durable.McpServer(it)), authorize)!)
+}
+
+// Managed native connections. The host supplies the authenticated
+// principal and issues expiry times for reviewed product and peer bindings.
+pub type VroomMcpPeer = mcpclient.Peer
+
+pub fn vroom_mcp_binding(principal string, product string, peer VroomMcpPeer) !string {
+	return mcpclient.binding(principal, product, mcpclient.Peer(peer))!
+}
+
+pub fn store_vroom_mcp_bearer(principal string, product string, peer VroomMcpPeer, token string) ! {
+	mcpclient.store_bearer(principal, product, mcpclient.Peer(peer), token)!
+}
+
+pub fn forget_vroom_mcp_bearer(principal string, product string, peer VroomMcpPeer) ! {
+	mcpclient.forget_bearer(principal, product, mcpclient.Peer(peer))!
+}
+
+pub fn connect_vroom_mcp(principal string, product string, peers []VroomMcpPeer, expiry fn (string, string, string, string, string) i64) !VroomMcpCatalog {
+	return VroomMcpCatalog(mcpclient.open(principal, product, peers.map(mcpclient.Peer(it)), expiry)!)
 }
 
 pub type VroomTasks = durable.TaskSession

@@ -1,0 +1,64 @@
+{
+  "revision": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "first": {
+    "accept": "application/json, text/event-stream",
+    "authorization": "Bearer synthetic",
+    "content-type": "application/json"
+  },
+  "next": {
+    "accept": "application/json, text/event-stream",
+    "authorization": "Bearer new",
+    "content-type": "application/json",
+    "mcp-protocol-version": "2025-06-18",
+    "mcp-session-id": "sample-id"
+  },
+  "media": [
+    {
+      "raw": "application/json",
+      "kind": 1
+    },
+    {
+      "raw": "Application/JSON; charset=utf-8",
+      "kind": 1
+    },
+    {
+      "raw": "text/event-stream",
+      "kind": 2
+    },
+    {
+      "raw": "text/Event-stream; charset=utf-8",
+      "kind": 2
+    },
+    {
+      "raw": "text/html",
+      "kind": 0
+    }
+  ],
+  "lines": [
+    {
+      "wire": "{\"jsonrpc\":\"2.0\",\"id\":\"review\",\"result\":{\"text\":\"Billing ✓\"}}\n",
+      "valid": true,
+      "cuts": 65
+    },
+    {
+      "wire": "{\"jsonrpc\":\"2.0\",\"id\":\"review\",\"result\":{\"text\":\"Billing ✓\"}}\r\n",
+      "valid": true,
+      "cuts": 66
+    },
+    {
+      "wire": "{\"jsonrpc\":\"2.0\",\"id\":\"review\",\"result\":{\"text\":\"Billing ✓\"}}",
+      "valid": false,
+      "cuts": 64
+    },
+    {
+      "wire": "{broken}\n",
+      "valid": false,
+      "cuts": 10
+    },
+    {
+      "wire": "{\"jsonrpc\":\"1.0\",\"id\":\"review\",\"result\":{\"text\":\"Billing ✓\"}}\n",
+      "valid": false,
+      "cuts": 65
+    }
+  ]
+}

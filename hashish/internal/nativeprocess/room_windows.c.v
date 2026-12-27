@@ -109,7 +109,18 @@ pub fn launch_map_room(args []string, env map[string]string) !&RoomProcess {
 // launch_room starts only this executable. No command shell, PATH lookup,
 // process-global environment edits or inheritable parent control handles.
 pub fn launch_room(args []string, env map[string]string) !&RoomProcess {
-	path := os.executable()
+	return launch_windows_room(os.executable(), args, env, unsafe { nil })!
+}
+
+// An already verified image runs in its install directory with the same
+// explicit handle list, private job and no inherited parent environment.
+pub fn launch_mcp(path string) !&RoomProcess {
+	folder := os.dir(path).to_wide()
+	defer { unsafe { free(folder) } }
+	return launch_windows_room(path, [], {'LC_ALL': 'C', 'SystemRoot': os.getenv('SystemRoot')}, folder)!
+}
+
+fn launch_windows_room(path string, args []string, env map[string]string, folder &u16) !&RoomProcess {
 	// A truncated GetModuleFileNameW result can include its terminating
 	// NUL in the reported length. Never execute a prefix of the path.
 	if !os.is_abs_path(path) || path.contains_u8(0) || path.contains('"') { return error(failed) }
@@ -158,7 +169,7 @@ pub fn launch_room(args []string, env map[string]string) !&RoomProcess {
 		sizeof(C.JOBOBJECT_EXTENDED_LIMIT_INFORMATION)) {
 		return error(failed)
 	}
-	p.child.start_in_job(handles, exe, cmd, block, unsafe { nil }, C.CREATE_NO_WINDOW)!
+	p.child.start_in_job(handles, exe, cmd, block, folder, C.CREATE_NO_WINDOW)!
 	ready = true
 	return p
 }

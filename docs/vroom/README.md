@@ -1,5 +1,7 @@
 # Vroom
 
+[Acceptance matrix](acceptance.md) · [Source comparisons](comparisons.md) · [Measurements](quality.md)
+
 Vroom is a shared workspace inside one Hashish product. Start it from My Map, discuss a business outcome, pin specific catalog revisions and build a bounded context packet for the next decision. Everyone with room read access on that product can see the transcript. Treat room content as shared business data.
 
 The V executable owns authorization, persistence, replay, context selection, task execution and metrics. It serves an embedded HTML, CSS and JavaScript interface over loopback. It runs without a Pi checkout, Node server or model key. This is an initial port. [Compare the implemented behavior with Roam, Durable and Chord](parity.md).
@@ -14,7 +16,7 @@ For providers with a reviewed context budget, **Ask model** [checks the room and
 
 If the provider still rejects a prompt for exceeding its context limit, [review a one-time recovery](summaries.md#recover-a-rejected-prompt). An eligible task can resume without posting your question twice. The summary is visible to product readers.
 
-[Connect external MCP tools](mcp-catalog.md) in a private V host. Review each tool's schema, search the current list and withdraw access between turns.
+[Connect external MCP tools](mcp-catalog.md) in a private V host over approved HTTP or stdio connections. Review each tool's schema, search the current list and withdraw access between turns.
 
 Use [private turn telemetry](durable-telemetry.md#private-turns) to follow a generation through recovery. Use [telemetry links](telemetry-link.md) for private V host integration and [revision traces](telemetry-link.md#trace-a-revision-request) to inspect a call across product processes.
 

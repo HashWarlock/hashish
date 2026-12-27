@@ -84,7 +84,7 @@ Trace a revision call between the map and a product process, or [send page and w
 
 ## External tools in Vroom
 
-Run `v -cc gcc run examples/vroom/mcp-catalog` for a private Billing review. The [MCP host guide](docs/vroom/mcp-catalog.md) explains how to bind connections, filter tools and retire an outdated offer.
+Run `v -cc gcc run examples/vroom/mcp-catalog` for a private Billing review. The [MCP host guide](docs/vroom/mcp-catalog.md) covers native HTTP and stdio connections, system credential storage and tool revocation.
 
 ## Test and verify
 

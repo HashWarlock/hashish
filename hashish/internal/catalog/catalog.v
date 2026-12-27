@@ -3,7 +3,7 @@ module catalog
 import hashish.internal.contracts
 import hashish.internal.model { Graph, digest, field, pretty, str_field }
 import hashish.internal.schema { evaluate }
-import hashish.internal.storage { Index, local, read_index, read_object, replace_file, replace_text, write_index, write_new }
+import hashish.internal.storage { Index, local, read_index, read_object, replace_file, replace_text, write_index }
 import json2
 import os
 import rand
@@ -57,7 +57,7 @@ fn (mut c Catalog) save() !map[string]json2.Any {
 	path := local(c.root, database)!
 	os.mkdir_all(os.dir(path), mode: 0o700)!
 	ignore := local(c.root, '.hashstack/.gitignore')!
-	if !os.exists(ignore) { write_new(ignore, '*\n')! }
+	if !os.exists(ignore) { storage.write_new(ignore, '*\n')! }
 	// A failed rebuild leaves the prior snapshot available to existing readers.
 	temp := path + '.' + rand.uuid_v4()
 	defer {

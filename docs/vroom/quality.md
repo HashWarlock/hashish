@@ -880,6 +880,23 @@ HASHISH_MEMORY_BENCH=1 v -cc gcc hashish/internal/durable/provider_stream_test.v
 
 Each timed cycle opens a private stream, consumes 15 events across three interleaved blocks, takes 15 snapshots and closes. On shared Linux x86-64 with V 0.5.3 (396bde5) and GCC 14.2, 100 measured cycles after ten warmups took 0.745 ms at p50, 1.952 ms at p95 and 2.937 ms at p99. This measures local processing. It excludes inference and network time. Each native CI target logs the raw samples under `provider_stream`.
 
+## Native MCP connections
+
+The [comparison](../../scripts/vroom-mcp-peers-conformance.mjs) runs Pi's request header builder, session capture, content type parser and JSON-RPC line reader at the pinned revision. The [V tests](../../hashish/internal/mcpclient/peers_test.v) check both sets of headers, five media types and every byte split of five sample replies. The samples include a split UTF-8 character, LF and CRLF, an unfinished line, malformed JSON and a wrong protocol version.
+
+```sh
+node --disable-warning=ExperimentalWarning scripts/vroom-mcp-peers-conformance.mjs ../pi --check
+v -cc gcc hashish/internal/mcpclient/peers_test.v
+v -cc gcc -o bin/mcp-catalog test/integration/mcp_catalog
+HASHISH_TEST_KEYSTORE=1 node --test --test-reporter=spec test/integration/mcp-peers.mjs
+```
+
+The [native test](../../test/integration/mcp-peers.mjs) starts a temporary installed worker and a loopback server. Both must list only the permitted tool, complete an approved call and refuse the next call after revocation. The tests exercise a changed executable, stalled and broken pipes, oversized replies, redirects, session mismatches, lost responses and credential replacement. The HTTP test uses a fresh synthetic identity and bearer per scenario. Run it on a test account. Linux uses a private Secret Service bus. CI unlocks a disposable macOS Keychain and uses the Windows runner's Credential Manager. Without the environment flag the HTTP test is skipped.
+
+The test also records 100 call durations per transport after ten warmups. Each sample includes a fresh list, grant checks, a single echo call and result validation. HTTP includes four reads from the system credential store. Process startup, first discovery and credential provisioning are excluded. Use the raw nanoseconds to compare equivalent environments. Loopback traffic cannot estimate remote provider latency.
+
+The [seven decisions](../../hashish/internal/contracts/mcp_peers.v) and [four sequence models](../../test/verification/mcp_peer_steps.v) cover transport selection, grant expiry, credential continuity, HTTP response admission, session continuity, line framing and release after close. The proofs assume accurate observations of time, grant state, peer identity and I/O. The host, operating system, TLS stack and peer implementation are outside these proofs. The [guide](mcp-catalog.md#connect-a-registered-mcp-server) covers deployment limits.
+
 ## External MCP catalog
 
 The [comparison](../../scripts/vroom-mcp-catalog-conformance.mjs) runs the pinned Pi worker's grant selection and collision logic with its namespace and schema builders. The [V tests](../../hashish/internal/durable/mcp_catalog_test.v) compare all 24 declarations in five configurations in both tool orders. They exercise stale revisions, grant changes, reentrant calls, malformed envelopes, credential markers, output validation and a concurrent change notification.

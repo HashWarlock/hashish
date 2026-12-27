@@ -9,6 +9,10 @@ import rand
 
 const mcp_versions = ['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05']
 
+pub fn mcp_version_supported(version string) bool {
+	return version in mcp_versions
+}
+
 struct McpPeer {
 	stage        int
 	instructions string
@@ -64,12 +68,19 @@ fn (mut c McpClient) exchange(index int, action int, params map[string]json2.Any
 		if wire != '' { return error(mcp_unavailable) }
 		return map[string]json2.Any{}, 0
 	}
+	return mcp_response(wire, id)!, wire.len
+}
+
+// Managed transports also need this check before accepting negotiation
+// fields. Reuse the catalog's strict parser and duplicate member check.
+pub fn mcp_response(wire string, id string) !map[string]json2.Any {
+	if id == '' { return error(mcp_unavailable) }
 	response := mcp_object(wire)!
 	if str_field(response, 'jsonrpc') != '2.0' || str_field(response, 'id') != id
 		|| 'error' in response || 'method' in response || 'params' in response {
 		return error(mcp_unavailable)
 	}
-	return query_object(response, 'result')!, wire.len
+	return query_object(response, 'result')!
 }
 
 fn (mut c McpClient) connect(index int) ! {
@@ -85,7 +96,7 @@ fn (mut c McpClient) connect(index int) ! {
 	info := query_object(result, 'serverInfo')!
 	caps := query_object(result, 'capabilities')!
 	instructions := str_field(result, 'instructions')
-	if str_field(result, 'protocolVersion') !in mcp_versions || str_field(info, 'name') == ''
+	if !mcp_version_supported(str_field(result, 'protocolVersion')) || str_field(info, 'name') == ''
 		|| str_field(info, 'version') == '' || field(caps, 'tools') !is map[string]json2.Any
 		|| ('instructions' in result && field(result, 'instructions') !is string)
 		|| instructions.len > 8192 || !outcome_matches('noCredentials', json2.null, instructions) {

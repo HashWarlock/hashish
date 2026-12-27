@@ -1,7 +1,7 @@
 # Each row names the internal modules a domain may depend on. Cross-domain
 # coordination belongs in engine. Tests may compose modules for integration.
 BEGIN {
-    imports["api"]        = "catalog chord durable engine github model pipelines roomtelemetry roomterminal storage telemetry"
+    imports["api"]        = "catalog chord durable engine github mcpclient model pipelines roomtelemetry roomterminal storage telemetry"
     imports["auth"]       = "contracts dpapi keystore model schema"
     imports["broker"]     = "catalog connectors contracts extensions guidance memory model references schema security"
     imports["canvas"]     = "contracts model"
@@ -36,6 +36,7 @@ BEGIN {
     imports["extensions"] = "contracts model nativefs nativeprocess schema"
     imports["github"]     = "contracts keystore model"
     imports["mcp"]        = "contracts model schema"
+    imports["mcpclient"]  = "contracts durable extensions keystore model nativeprocess roomfs"
     imports["memory"]     = "catalog contracts knowledge model schema storage"
     imports["messaging"]  = "contracts model schema"
     imports["model"]      = "contracts"

@@ -18,6 +18,7 @@ pub:
 	name     string
 	alias    string
 	exchange fn (string) !string @[required]
+	release  fn () = fn () {}
 }
 
 @[noinit]
@@ -88,19 +89,33 @@ fn (mut c McpClient) current() bool {
 	return c.busy && !c.closed && !c.invalidated
 }
 
+// Checked by a managed peer after host callbacks, just before I/O.
+// A callback may have closed the catalog or invalidated the operation.
+pub fn (catalog McpCatalog) operation_active() bool {
+	mut c := catalog.owner
+	return c.current()
+}
+
 fn (mut c McpClient) finish(success bool) {
+	c.settle(false, success)
+}
+
+// A callback may close this catalog. In that case release the transports
+// from the operation's deferred finish, after the last read has returned.
+fn (mut c McpClient) settle(closing bool, success bool) {
 	c.gate.lock()
-	defer { c.gate.unlock() }
-	if !success { c.index = McpIndex{} }
-	c.busy = false
+	release := contracts.mcp_release_peer(c.closed, c.busy, closing)
+	if closing { c.closed = true } else { c.busy = false }
+	if closing || !success { c.index = McpIndex{} }
+	c.gate.unlock()
+	if release {
+		for server in c.servers { server.release() }
+	}
 }
 
 pub fn (catalog McpCatalog) close() {
 	mut c := catalog.owner
-	c.gate.lock()
-	defer { c.gate.unlock() }
-	c.closed = true
-	c.index = McpIndex{}
+	c.settle(true, false)
 }
 
 // The host identifies the sender, never a field in the notification.

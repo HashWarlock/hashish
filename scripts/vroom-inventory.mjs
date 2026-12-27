@@ -33,6 +33,7 @@ if (process.argv[3] === '--write') writeFileSync(file, output);
 else {
   assert.equal(output, readFileSync(file, 'utf8'), 'Reference inventory differs');
   checkComparisons();
+  checkAcceptance();
 }
 
 // Make a missing comparison, test or stale source location fail the same
@@ -72,4 +73,62 @@ function checkComparisons() {
   }
   assert.deepEqual(definitions.sort(),[...used].sort(),'Source references and definitions differ');
   console.log('Vroom inventory',linked.length,'comparisons,',used.size,'pinned source references');
+}
+
+// Acceptance tracks workflows independently from the symbol comparisons.
+// Validate the ledger locally, including source files outside the three main
+// trees. No link in Markdown is used as a network destination.
+function checkAcceptance() {
+  const doc = new URL('acceptance.md', file);
+  const root = new URL('../../', doc);
+  const text = readFileSync(doc, 'utf8');
+  const sources = new Set(git('ls-tree','-rz','--name-only',revision).split('\0').filter(Boolean));
+  const prefix = inventory.repository + '/blob/' + revision + '/';
+  function checkLocal(path) {
+    const dest = new URL(path, doc);
+    assert.ok(dest.href.startsWith(root.href) && !dest.search && statSync(dest).isFile(), path);
+    if (dest.hash) {
+      const headings = [...readFileSync(dest, 'utf8').matchAll(/^## (.+)$/gm)];
+      assert.ok(headings.some(m => '#' + m[1].toLowerCase() === dest.hash), path);
+    }
+  }
+  let area = 0, row = 0, open = 0, verified = 0;
+  for (const line of text.split(/\r?\n/)) {
+    if (line.startsWith('## ')) {
+      assert.ok(!area || row > 0, 'Empty acceptance section');
+      area++;
+      row = 0;
+      assert.ok(line.startsWith('## ' + String(area).padStart(2, '0') + ' '), line);
+      continue;
+    }
+    if (!line.startsWith('|') || line.startsWith('| ID |') || line.startsWith('|---')) continue;
+    const parts = line.split('|').map(s => s.trim());
+    assert.equal(parts.length, 8, line);
+    const [,id,behavior,source,criteria,status,result] = parts;
+    assert.equal(id, [area,++row].map(k => String(k).padStart(2, '0')).join('.'));
+    assert.ok(criteria.length > 0, id);
+    const link = behavior.match(/^\[[^\]]+\]\(([^)]+)\)$/);
+    assert.ok(link, 'Missing guide for ' + id);
+    checkLocal(link[1]);
+    if (source === 'Hashish') {
+      assert.ok(area >= 16, 'Missing Pi reference for ' + id);
+    } else {
+      const target = source.match(/^\[Pi\]\(([^)]+)\)$/)?.[1];
+      assert.ok(target?.startsWith(prefix) && sources.has(target.slice(prefix.length)), id);
+    }
+    if (status === 'Verified') {
+      const evidence = result.match(/^\[Evidence\]\(([^)]+)\) \S/);
+      assert.ok(evidence, 'Missing evidence or scope for ' + id);
+      checkLocal(evidence[1]);
+      verified++;
+    } else {
+      assert.equal(status, 'Open', id);
+      assert.equal(result, '—', id);
+      open++;
+    }
+  }
+  assert.ok(row > 0 && verified > 0);
+  const summary = verified + ' verified · ' + open + ' open · ' + (verified + open) + ' checks';
+  assert.ok(text.includes('**' + summary + '**'), 'Update acceptance totals to ' + summary);
+  console.log('Vroom acceptance', summary);
 }

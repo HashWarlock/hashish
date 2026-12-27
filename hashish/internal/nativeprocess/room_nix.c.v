@@ -158,7 +158,7 @@ pub fn launch_room(args []string, env map[string]string) !&RoomProcess {
 
 // Only re-execute this binary. No shell, PATH search or implicit environment.
 fn spawn_room(args []string, env map[string]string, embedded bool) !&RoomProcess {
-	return spawn_piped(os.executable(), args, env, embedded, '')!
+	return spawn_piped(os.executable(), args, env, embedded, '', false)!
 }
 
 type SpawnChdir = fn (&C.posix_spawn_file_actions_t, &char) i32
@@ -168,11 +168,11 @@ type SpawnChdir = fn (&C.posix_spawn_file_actions_t, &char) i32
 // There is never a temporary file, inherited secret or command argument.
 pub fn launch_private(path string, frame string) !&RoomProcess {
 	if frame.len < 1 || frame.len > 4096 { return error(room_launch_failed) }
-	return spawn_piped(path, [], {'LC_ALL': 'C'}, true, frame)!
+	return spawn_piped(path, [], {'LC_ALL': 'C'}, true, frame, true)!
 }
 
 fn spawn_piped(exe string, args []string, env map[string]string, embedded bool,
-	frame string) !&RoomProcess {
+	frame string, local_dir bool) !&RoomProcess {
 	if !os.is_abs_path(exe) { return error(room_launch_failed) }
 	mut argv := []&char{cap: args.len + 2}
 	argv << &char(exe.str)
@@ -210,13 +210,15 @@ fn spawn_piped(exe string, args []string, env map[string]string, embedded bool,
 	}
 	owner := room_owner.get() or { 0 }
 	in_room := frame != '' && owner == os.getpid() && room_group_leader()
-	if frame != '' {
+	if local_dir {
 		symbol := C.dlsym(voidptr(C.RTLD_DEFAULT), c'posix_spawn_file_actions_addchdir_np')
 		if isnil(symbol) { return error(room_launch_failed) }
 		chdir := SpawnChdir(symbol)
 		dir := os.dir(exe)
-		if chdir(&actions, &char(dir.str)) != 0
-			|| C.write(i32(input.write_fd), frame.str, uint(frame.len)) != frame.len {
+		if chdir(&actions, &char(dir.str)) != 0 { return error(room_launch_failed) }
+	}
+	if frame != '' {
+		if C.write(i32(input.write_fd), frame.str, uint(frame.len)) != frame.len {
 			return error(room_launch_failed)
 		}
 		os.fd_close(input.write_fd)
