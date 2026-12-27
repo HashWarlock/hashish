@@ -192,3 +192,35 @@ fn call_frame(name string, input map[string]json2.Any, call ToolCall) !string {
 	if reply.len > max_bytes { return error('Extension reply too large') }
 	return reply
 }
+
+// Tool argument progress never authorizes a read. The final response must
+// still be model_tool_call with the same identity and combined raw text.
+pub struct ToolDelta {
+pub:
+	id        string
+	name      string
+	sequence  int
+	arguments string
+}
+
+struct ToolProgress {
+	protocol int = 1
+	name     string
+	model    string
+	part     ToolDelta @[json: 'toolDelta']
+}
+
+fn argument_frame(worker string, model string, delta ToolDelta) !string {
+	if !model_name(worker) || !model_label(model) || !read_name(delta.name)
+		|| delta.id.len !in 1 .. 129 || delta.id.bytes().any(!it.is_alnum() && it !in [`_`, `-`])
+		|| delta.sequence !in 0 .. 300 || delta.arguments.len !in 1 .. 4097
+		|| !utf8.validate_str(delta.arguments) {
+		return error('Invalid tool progress')
+	}
+	frame := ToolProgress{name: worker, model: model, part: delta}
+	return '\x1e' + json2.encode(frame) + '\n'
+}
+
+pub fn preview_tool(worker string, model string, delta ToolDelta) ! {
+	write_preview(argument_frame(worker, model, delta)!)!
+}

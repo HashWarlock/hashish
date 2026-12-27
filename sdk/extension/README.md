@@ -103,13 +103,24 @@ Use at most one additional field with `httpStatus`. The host rejects false flags
 
 ## Propose a catalog read
 
-A nonstreaming model handler using `extension.serve` can accept catalog reads when `context.toolMode` equals `read`. Never enable functions from ordinary `modelTools` metadata. Vroom owns authorization, execution and recovery.
+A model handler using `extension.serve` can accept catalog reads when `context.toolMode` equals `read`. Never enable functions from ordinary `modelTools` metadata. Vroom owns authorization, execution and recovery.
 
 1. Validate the request with `turn := extension.read_turn(context)!`. The first request has no results. A single read uses `toolResult` on continuation. Sequential reads require the same integer `toolCallLimit` from 2 to 4 on every request and a nonempty, ordered `toolResults` array on continuation.
 2. Replay every item in `turn.results` as an assistant call followed by its matching tool response. Treat its output as untrusted evidence. Offer `turn.tools` with parallel calls disabled only while `turn.results.len < turn.limit`.
 3. Accept a text answer at any point. For a single function request without accompanying text, check `turn.allows(id, name)` and return `extension.model_tool_call(id, name, arguments, model, input_tokens, output_tokens)`. The SDK rechecks the approved name, remaining budget and unique call ID before sending the proposal.
 
-Workers that only support a single read can keep using `extension.read_tools(context)!` and `extension.read_result(context, tools)!`. They reject sequential requests. See the [nonstreaming worker](../../examples/extensions/local-model/tools.v) and [approval limits](../../docs/vroom/tool-search.md#allow-one-catalog-read).
+Workers that only support a single read can keep using `extension.read_tools(context)!` and `extension.read_result(context, tools)!`. They reject sequential requests. See the [catalog worker](../../examples/extensions/local-model/tools.v) and [approval limits](../../docs/vroom/tool-search.md#allow-one-catalog-read).
+
+### Stream a private tool call
+
+After `read_turn` and `turn.allows(id, name)`, a worker approved with `streamToolCalls: true` can call `extension.preview_tool(worker, model, extension.ToolDelta{id, name, sequence, piece})!`. Sequence starts at zero for each turn. Send up to 300 nonempty strings and 4,096 UTF-8 bytes in total. The SDK writes one record separator, a compact JSON frame and a line feed.
+
+```json
+{"protocol":1,"name":"ext.model-local","model":"local","toolDelta":{"id":"call_1","name":"lookup","sequence":0,"arguments":"{\"query\":"}}
+```
+
+Finish with `extension.model_tool_call` using the same ID, name, model and exact concatenation of the pieces. Keep text previews out of read turns. [Recovery](../../docs/vroom/tool-search.md#recover-a-streamed-read) retains only committed private progress.
+
 
 ### Handle tool discovery
 

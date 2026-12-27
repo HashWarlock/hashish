@@ -202,6 +202,9 @@ jobs:
       - name: Test opt-in catalog reads on the local model worker
         run: .tools/v/v -cc ${{ matrix.cc }} -d local_model_tools test examples/extensions/local-model
 
+      - name: Test streaming catalog reads on the local model worker
+        run: .tools/v/v -cc ${{ matrix.cc }} -d local_model_tools -d local_model_stream test examples/extensions/local-model
+
       - name: Check the offline plugin inventory and dependency proposal
         shell: bash
         run: |
@@ -370,9 +373,10 @@ jobs:
           .tools/v/v -cc ${{ matrix.cc }} hashish/internal/durable/tool_round_test.v > "$RUNNER_TEMP/tool-round.json"
           node - "$RUNNER_TEMP/tool-round.json" <<'NODE'
           const assert = require('node:assert/strict');
-          const {loop, ...single} = require(process.argv[2]);
-          for (const [batch, commits] of [[single, 2], [loop, 8]]) {
-            assert.deepEqual([batch.commits, batch.warmup, batch.samples], [commits, 10, 100]);
+          const {loop, arguments: stream, ...single} = require(process.argv[2]);
+          assert.deepEqual([single.commits, loop.commits, stream.frames, stream.snapshots], [2, 8, 278, 18]);
+          for (const batch of [single, loop, stream]) {
+            assert.deepEqual([batch.warmup, batch.samples], [10, 100]);
             assert.equal(batch.ns.length, batch.samples);
             assert.ok(batch.ns.every(n => Number.isSafeInteger(n) && n > 0));
             const sorted = [...batch.ns].sort((a, b) => a - b);
@@ -380,6 +384,7 @@ jobs:
           }
           console.log('Vroom tool round batch', JSON.stringify(single));
           console.log('Vroom tool loop batch', JSON.stringify(loop));
+          console.log('Vroom argument stream batch', JSON.stringify(stream));
           NODE
       - name: Measure fresh owner grant reads at maximum capacity
         shell: bash

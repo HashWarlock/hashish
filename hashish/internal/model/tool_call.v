@@ -20,13 +20,17 @@ pub fn read_alias(name string) bool {
 		&& name.bytes().all((it >= `a` && it <= `z`) || it.is_digit() || it in [`_`, `-`])
 }
 
+fn read_call_id(id string) bool {
+	return id.len in 1 .. 129 && id.bytes().all(it.is_alnum() || it in [`-`, `_`])
+}
+
 // All supported catalog arguments are flat strings or integers. Count
 // separators before accepting the map so escape-equivalent duplicate keys
 // and rounded fractions cannot change the meaning of an approved call.
 pub fn read_arguments(call map[string]json2.Any) !map[string]json2.Any {
 	id := str_field(call, 'id')
 	raw := str_field(call, 'arguments')
-	if id.len !in 1 .. 129 || id.bytes().any(!it.is_alnum() && it !in [`-`, `_`])
+	if !read_call_id(id)
 		|| !read_alias(str_field(call, 'name')) || raw.len !in 1 .. 4097 || !utf8.validate_str(raw) {
 		return error('Invalid catalog call')
 	}

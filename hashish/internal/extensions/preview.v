@@ -3,7 +3,7 @@ module extensions
 import encoding.utf8
 import hashish.internal.contracts
 import hashish.internal.schema { schema_integer }
-import hashish.internal.model { encode, field, json_member_count, parse_json, str_field }
+import hashish.internal.model { ToolPrefix, encode, field, json_member_count, parse_json, str_field }
 import json2
 import time
 
@@ -24,9 +24,14 @@ pub fn ignore_preview(_ string, _ string) ! {}
 pub struct StreamObserver {
 pub:
 	finish fn (int, i64) = ignore_stream
+	arguments fn (string, ToolPrefix) ! = reject_arguments
 }
 
 fn ignore_stream(_ int, _ i64) {}
+
+fn reject_arguments(_ string, _ ToolPrefix) ! {
+	return error('No private tool checkpoint handler')
+}
 
 struct ModelStream {
 	name string
@@ -34,6 +39,12 @@ struct ModelStream {
 	publish PublishPreview = ignore_preview
 	first_delta ObserveDelta = ignore_delta
 mut:
+	read_turn bool
+	request string
+	allowed []string
+	used []string
+	prefix ToolPrefix
+	arguments fn (string, ToolPrefix) ! = reject_arguments
 	started bool
 	provider_ms i64 = -1
 	fragment string
@@ -54,6 +65,23 @@ fn (mut s ModelStream) append(raw string, now time.Duration) ! {
 	if value !is map[string]json2.Any { return error(invalid_response) }
 	item := value.as_map()
 	model_name := str_field(item, 'model')
+	if 'toolDelta' in item {
+		part := field(item, 'toolDelta').as_map()
+		sequence, outside := schema_integer(field(part, 'sequence'))
+		if !s.read_turn || s.count != 0 || s.request == '' || item.len != 4 || part.len != 4
+			|| json_member_count(raw, true) != 8 || encode(field(item, 'protocol')) != '1'
+			|| str_field(item, 'name') != s.name || outside != 0 || sequence < 0 || sequence >= 300
+			|| (s.expected_model != '' && s.expected_model != model_name) {
+			return error(invalid_response)
+		}
+		id := str_field(part, 'id')
+		name := str_field(part, 'name')
+		s.prefix = s.prefix.extend(id, name, model_name, int(sequence), str_field(part, 'arguments'),
+			name in s.allowed && id !in s.used) or { return error(invalid_response) }
+		if s.due == 0 { s.due = now + 100 * time.millisecond }
+		return
+	}
+	if s.read_turn || s.prefix.frames > 0 { return error(invalid_response) }
 	delta := str_field(item, 'delta')
 	timed := 'firstTextMs' in item
 	ms, outside := schema_integer(field(item, 'firstTextMs'))
@@ -99,7 +127,11 @@ fn (mut s ModelStream) consume(block string, now time.Duration) !string {
 	}
 	if s.due > 0 && now >= s.due {
 		s.due = 0
-		if s.text.trim_space() != '' { s.publish(s.model, s.text)! }
+		if s.prefix.frames > 0 {
+			s.arguments(s.request, s.prefix)!
+		} else if s.text.trim_space() != '' {
+			s.publish(s.model, s.text)!
+		}
 	}
 	return ''
 }

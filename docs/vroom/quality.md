@@ -44,6 +44,10 @@ The [pinned loop comparison](../../scripts/vroom-tool-loop-conformance.mjs) exer
 
 Run `HASHISH_TOOL_ROUND_BENCH=1 .tools/v/v -cc gcc hashish/internal/durable/tool_round_test.v` to time two sequences in fresh rooms. The first measures a single intent and result. The second measures four consecutive reads with eight commits, including metering and validation of earlier requests. Each sequence has ten warmups and 100 measured samples. CI recomputes the median, p95 and p99 from the recorded nanoseconds on each native target. Model latency, catalog execution, room creation, claiming and final response settlement are outside the timer.
 
+The same command measures 278 one-byte argument frames from the [pinned fixture](../../hashish/internal/durable/testdata/pi-partial-tools.json). Each sample builds 18 snapshots, one every 16 frames and one at the end. The timer covers assembly and parsing in memory. It excludes provider and database latency. CI checks all 100 samples after ten warmups and verifies the median, p95 and p99 against the sorted nanoseconds.
+
+The [argument tests](../../hashish/internal/durable/tool_round_test.v) compare 361 prefixes across three inputs, 54 chunk schedules and six interruption points against the [pinned parser](../../scripts/vroom-partial-conformance.mjs). Each interruption is exercised on abort, lease expiry and failure. The [signed-in test](../../test/integration/argument-recovery.mjs) kills a worker after a save and checks recovery under a new lease, one read, one answer and no public argument disclosure.
+
 ## Deferred tool search
 
 The [Pi comparison](../../scripts/vroom-tool-search-conformance.mjs) executes tool discovery on 14 synthetic catalogs. V replays 137 calls, including 14 misses and five invalid requests. Another 48 loads and 72 visibility snapshots cover ordering, explicit lists, removals, duplicate names and tools that disappear and return. The [scope and limits](tool-search.md#comparison-with-pi) explain where tokenization can differ.

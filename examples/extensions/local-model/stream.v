@@ -12,6 +12,8 @@ type FirstText = fn (string, string, string, i64) !
 
 struct CompletionStream {
 	forward Preview @[required]
+	turn extension.ReadTurn
+	forward_tool fn (string, string, extension.ToolDelta) ! = extension.preview_tool
 	first_text ?FirstText
 	selected string = model
 	separate_reasoning bool
@@ -24,6 +26,9 @@ mut:
 	error_event bool
 	failure   ?IError
 	assistant bool
+	call_id string
+	call_name string
+	arguments string
 	content   string
 	deltas    int
 	reason    string
@@ -104,7 +109,7 @@ fn member_count(raw string) !int {
 				if depth == 1 {
 					root = key
 				} else if (root == 'usage' && depth == 2 && key in ['prompt_tokens', 'completion_tokens', 'total_tokens'])
-					|| (root == 'choices' && depth == 3 && key == 'index') {
+					|| (root == 'choices' && depth in [3, 6] && key == 'index') {
 					number := scanner.next()!
 					if number.kind != .int || !number.lit.all(it.is_digit()) {
 						return error('Expected unsigned integer')
@@ -164,7 +169,9 @@ fn (mut s CompletionStream) event(raw string) ! {
 			return error('Expected choice zero delta')
 		}
 		if choice['finish_reason']! !is json2.Null {
-			s.reason = finish_reason(choice['finish_reason']!)!
+			s.reason = if s.turn.limit > 0 && choice['finish_reason']! == json2.Any('tool_calls') {
+				'tool_calls'
+			} else { finish_reason(choice['finish_reason']!)! }
 		}
 		delta := choice['delta']!.as_map()
 		if 'role' in delta {
@@ -172,6 +179,7 @@ fn (mut s CompletionStream) event(raw string) ! {
 			s.assistant = true
 		}
 		if !s.assistant { return error('Missing assistant role') }
+		mut calls := []json2.Any{}
 		for field, value in delta {
 			if field == 'content' && value is string {
 				fragment = value
@@ -180,12 +188,18 @@ fn (mut s CompletionStream) event(raw string) ! {
 				// Keep only a presence bit for rejecting ambiguous empty replies.
 				if value.len > 0 { s.private_delta = true }
 				continue
-			} else if field == 'tool_calls' && value is []json2.Any && value.len == 0 {
-				continue
+			} else if field == 'tool_calls' && value is []json2.Any {
+				calls = value.clone()
 			} else if field != 'role' && value !is json2.Null {
 				return error('Unsupported stream delta')
 			}
 		}
+		tool := s.call_id != '' || calls.len > 0
+		if (tool && (fragment.len > 0 || s.private_delta))
+			|| (s.reason != '' && (s.reason == 'tool_calls') != tool) {
+			return error('Mixed model stream')
+		}
+		if calls.len > 0 { s.tool_delta(calls)! }
 		if fragment.len > 0 {
 			s.deltas++
 			if s.deltas > 300 || s.content.len + fragment.len > 4096 || !utf8.validate_str(fragment)
@@ -203,10 +217,20 @@ fn (mut s CompletionStream) event(raw string) ! {
 			return error('Invalid stream usage')
 		}
 		if s.private_delta && s.content == '' { return error('Missing public assistant text') }
-		s.result = measured_answer(s.selected, s.content, s.reason, data['usage']!.as_map())!
+		usage := data['usage']!.as_map()
+		if s.call_id != '' {
+			s.result = Answer{
+				model: s.selected
+				input_tokens: count(usage['prompt_tokens']!)!
+				output_tokens: count(usage['completion_tokens']!)!
+			}
+		} else {
+			s.result = measured_answer(s.selected, s.content, s.reason, usage)!
+		}
 		s.metered = true
 	}
-	if fragment == '' { return }
+	// Read turns expose only a fully authorized final answer.
+	if fragment == '' || s.turn.limit > 0 { return }
 	if s.deltas == 1 {
 		if first := s.first_text {
 			first(provider, s.selected, fragment, s.clock.elapsed().milliseconds())!
@@ -261,7 +285,13 @@ fn (s CompletionStream) finish() !Answer {
 			}
 			return extension.model_interrupted()
 		}
-		3 { return s.result }
+		3 {
+			if s.call_id != '' {
+				return extension.model_tool_call(s.call_id, s.call_name, s.arguments,
+					s.selected, s.result.input_tokens, s.result.output_tokens)
+			}
+			return s.result
+		}
 		else { return error('Invalid model stream') }
 	}
 }
@@ -271,6 +301,7 @@ fn stream_chat(input Prompt, selected string, forward Preview, options RequestOp
 	mut stream := &CompletionStream{
 		response: ProviderHead{selected: selected}
 		forward: forward
+		turn: read_mode(input.context, true)!
 		first_text: extension.timed_preview
 		selected: selected
 		separate_reasoning: options.thinking_level != none

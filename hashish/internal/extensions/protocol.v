@@ -272,6 +272,9 @@ fn (worker Manifest) execute(input map[string]json2.Any, mode WorkerMode, model_
 		publish: publish
 		first_delta: first_delta
 	}
+	if mode == .generate && str_field(field(input, 'context').as_map(), 'toolMode') == 'read' {
+		worker.configure_stream(mut stream, input, observer)!
+	}
 	defer {
 		if stream.started && mode != .direct { observer.finish(stream.count, stream.provider_ms) }
 	}
@@ -327,6 +330,23 @@ fn (worker Manifest) read_state(packet map[string]json2.Any) !(int, []string) {
 	return limit, ids
 }
 
+// Per invocation, rebuild the closed offer and the prior ids. A private
+// stream is possible only on an approved round with a remaining slot.
+fn (worker Manifest) configure_stream(mut stream ModelStream, input map[string]json2.Any,
+	observer StreamObserver) ! {
+	stream.read_turn = true
+	if !worker.stream_tool_calls { return }
+	packet := field(input, 'context').as_map()
+	limit, used := worker.read_state(packet)!
+	if 'toolResult' in packet || !contracts.read_slot(limit, used.len, false) { return }
+	request := str_field(input, 'requestId')
+	if !valid_uuid(request) { return error(invalid_response) }
+	stream.request = request
+	stream.arguments = observer.arguments
+	stream.allowed = field(packet, 'modelTools').as_array().map(str_field(it.as_map(), 'name'))
+	stream.used = used
+}
+
 // A read is an alternative to a final answer while the prompt has budget.
 // Do not relax the direct, streaming or ordinary completion protocol.
 fn (worker Manifest) read_response(raw string, stream ModelStream, packet map[string]json2.Any) !json2.Any {
@@ -338,7 +358,10 @@ fn (worker Manifest) read_response(raw string, stream ModelStream, packet map[st
 	value := parse_json(raw) or { return error(invalid_response) }
 	if value !is map[string]json2.Any { return error(invalid_response) }
 	reply := value.as_map()
-	if 'toolCall' !in reply { return worker.finish_response(raw, stream)! }
+	if 'toolCall' !in reply {
+		if stream.prefix.frames > 0 { return error(invalid_response) }
+		return worker.finish_response(raw, stream)!
+	}
 	call := field(reply, 'toolCall')
 	if 'toolResult' in packet || !contracts.read_slot(limit, ids.len, false)
 		|| !contracts.extension_reply(reply.len, encode(field(reply, 'protocol')) == '1',
@@ -350,7 +373,8 @@ fn (worker Manifest) read_response(raw string, stream ModelStream, packet map[st
 	input, bad_input := schema.schema_integer(field(detail, 'inputTokens'))
 	output, bad_output := schema.schema_integer(field(detail, 'outputTokens'))
 	name := str_field(detail, 'model')
-	if detail.len != 6 || str_field(detail, 'id') in ids || !model.valid_model_id(name)
+	if (stream.prefix.frames > 0 && (!worker.stream_tool_calls || !stream.prefix.accepts(detail)))
+		|| detail.len != 6 || str_field(detail, 'id') in ids || !model.valid_model_id(name)
 		|| (stream.expected_model != '' && name != stream.expected_model)
 		|| bad_input != 0 || bad_output != 0 || input < 0 || input > 10000000
 		|| output < 0 || output > 10000000 {

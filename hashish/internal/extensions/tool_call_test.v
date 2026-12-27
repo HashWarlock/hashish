@@ -3,6 +3,7 @@ module extensions
 import hashish.internal.model { ModelToolCall, field, parse_json, sha }
 import hashish.internal.schema
 import json2
+import time
 
 const one_read_policy = '{
 	"productId":"dispatch","master":"master","agents":{"master":[]},
@@ -289,4 +290,59 @@ fn test_catalog_discovery_requires_separate_registry_approval_and_only_search_fi
 	reject_read_frame(ordinary, one_read_frame, stream, packet)
 	packet.delete('toolSearchDigest')
 	reject_read_frame(approved, one_read_frame, stream, packet)
+}
+
+fn test_tool_streams_require_manifest_consent_and_one_matching_final_call() ! {
+	legacy := review_read_worker(one_read_policy)!
+	source := one_read_policy.replace('"maxToolCalls":1,', '"maxToolCalls":1,"streamToolCalls":true,')
+	worker := review_read_worker(source)!
+	assert worker.stream_tool_calls && !legacy.stream_tool_calls
+	for bad in [source.replace('"maxToolCalls":1,', ''), source.replace('true,', 'false,'),
+		source.replace('true,', '1,'), source.replace('true,', 'null,')] {
+		if _ := review_read_worker(bad) { assert false }
+	}
+	request := 'c8820af4-5693-4bef-bbe0-4ac60ab963c6'
+	packet := parse_json(one_read_offer)!.as_map()
+	input := {
+		'requestId': json2.Any(request)
+		'context':   packet
+	}
+	raw := r'{"protocol":1,"name":"ext.model-read","model":"local","toolDelta":{"id":"call_1","name":"lookup","sequence":0,"arguments":"{\"query\":\"rev"}}'
+	last := r'{"protocol":1,"name":"ext.model-read","model":"local","toolDelta":{"id":"call_1","name":"lookup","sequence":1,"arguments":"iew\",\"limit\":2}"}}'
+	mut a := ModelStream{name: worker.name, expected_model: 'local'}
+	legacy.configure_stream(mut a, input, StreamObserver{})!
+	if _ := a.consume('\x1e' + raw + '\n', 0) { assert false }
+	worker.configure_stream(mut a, input, StreamObserver{})!
+	for bad in [raw.replace('"lookup"', '"other"'), raw.replace(':0,', ':0.0,'),
+		raw.replace('"sequence":0', '"sequence":0,"sequence":0'), raw.replace('local', 'other'),
+		raw.replace('call_1', 'bad id'), last, raw.replace('"model":', '"delta":"x","model":'),
+		'{"protocol":1,"name":"ext.model-read","model":"local","delta":"unsafe"}'] {
+		mut stream := a
+		if _ := stream.consume('\x1e' + bad + '\n', 0) { assert false, bad }
+	}
+	updates := chan string{cap: 3}
+	mut live := ModelStream{name: worker.name}
+	worker.configure_stream(mut live, input, arguments: fn [updates] (key string, p model.ToolPrefix) ! {
+		updates <- key + ':' + p.arguments
+	})!
+	for b in ('\x1e' + raw + '\n').bytes() {
+		assert live.consume([b].bytestr(), 0)! == ''
+	}
+	assert live.consume('', 99 * time.millisecond)! == '' && updates.len == 0
+	assert live.consume('', 100 * time.millisecond)! == '' && updates.len == 1
+	first := <-updates
+	assert first == request + ':{"query":"rev'
+	reject_read_frame(worker, one_read_frame, live, packet)
+	reject_read_frame(worker, one_read_answer, live, packet)
+	for wrong in [raw, last.replace('call_1', 'call_2'), last.replace('local', 'other')] {
+		mut branch := live
+		if _ := branch.consume('\x1e' + wrong + '\n', 0) { assert false }
+	}
+	assert live.consume('\x1e' + last + '\n' + one_read_frame, 110 * time.millisecond)! == one_read_frame
+	assert updates.len == 0 && live.count == 0
+	reject_read_frame(worker, one_read_frame.replace('review', 'changed'), live, packet)
+	reject_read_frame(worker, one_read_frame.replace('call_1', 'call_2'), live, packet)
+	reject_read_frame(legacy, one_read_frame, live, packet)
+	if _ := worker.read_response(one_read_frame, live, packet) { assert false }
+	else { assert err is ModelToolCall }
 }

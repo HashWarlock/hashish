@@ -44,9 +44,7 @@ fn test_plain_model_tools_remain_untrusted() ! {
 	if _ := provider_turn(passive, tool_reply) {
 		assert false
 	}
-	if _ := request_for(read_prompt(first_context)!, model, true) {
-		assert false
-	}
+	check_read_stream_mode(first_context)!
 	$if !local_model_tools ? {
 		if _ := provider_turn(first_context, text_reply) {
 			assert false
@@ -219,9 +217,7 @@ fn test_sequential_reads_reject_invalid_controls_before_dispatch() ! {
 	first := sequence_context(2, 0)
 	next := sequence_context(2, 1)
 	for raw in [first, next] {
-		if _ := request_for(read_prompt(raw)!, model, true) {
-			assert false
-		}
+		check_read_stream_mode(raw)!
 		$if !local_model_tools ? {
 			if _ := request_for(read_prompt(raw)!, model, false) {
 				assert false
@@ -268,9 +264,7 @@ fn test_prompt_discovery_hides_review_and_only_exposes_loaded_declarations() ! {
 	marker := 'sha256:' + 'a'.repeat(64)
 	initial := '{"toolSearchDigest":"' + marker + '","toolCallLimit":2,' +
 		first_context.replace(lookup, search_declaration)[1..]
-	if _ := request_for(read_prompt(initial)!, model, true) {
-		assert false
-	}
+	check_read_stream_mode(initial)!
 	$if !local_model_tools ? {
 		if _ := provider_turn(initial, text_reply) {
 			assert false
@@ -334,7 +328,7 @@ fn test_saved_catalog_tools_work_before_search_and_keep_controls_private() ! {
 	marker := 'sha256:' + 'b'.repeat(64)
 	initial := '{"initialToolCount":1,"toolSearchDigest":"' + marker + '","toolCallLimit":3,' +
 		first_context.replace(lookup, search_declaration + ',' + lookup)[1..]
-	if _ := request_for(read_prompt(initial)!, model, true) { assert false }
+	check_read_stream_mode(initial)!
 	for bad in [
 		'{"includeSavedTools":false}',
 		'{"initialToolCount":1}',
@@ -382,5 +376,71 @@ fn test_saved_catalog_tools_work_before_search_and_keep_controls_private() ! {
 			}
 			assert provider_turn(packet, text_reply)!.contains('"text":"Answer"')
 		}
+	}
+}
+
+fn check_read_stream_mode(raw string) ! {
+	$if local_model_tools ? && local_model_stream ? {
+		req := request_for(read_prompt(raw)!, model, true)!
+		assert req.data.contains('"parallel_tool_calls":false')
+	} $else {
+		if _ := request_for(read_prompt(raw)!, model, true) { assert false }
+	}
+}
+
+fn tool_event(delta string) string {
+	return '{"model":"' + model + '","choices":[{"index":0,"delta":' + delta + ',"finish_reason":null}]}'
+}
+
+fn stream_for_read(raw string, capture chan extension.ToolDelta) !CompletionStream {
+	turn := extension.read_turn(read_prompt(raw)!.context)!
+	return CompletionStream{
+		turn: turn
+		forward: fn (_ string, _ string, _ string) ! { assert false }
+		forward_tool: fn [capture] (worker string, selected string, part extension.ToolDelta) ! {
+			assert worker == provider && selected == model
+			capture <- part
+		}
+	}
+}
+
+fn test_stream_read_uses_only_the_offered_identity_and_private_deltas() ! {
+	first := r'{"role":"assistant","tool_calls":[{"index":0,"id":"call_1","type":"function","function":{"name":"lookup","arguments":"{\"query\":"}}]}'
+	next := r'{"tool_calls":[{"index":0,"function":{"arguments":"\"test\"}"}}]}'
+	saved := chan extension.ToolDelta{cap: 15}
+	mut stream := stream_for_read(first_context, saved)!
+	stream.event(tool_event(first))!
+	stream.event(tool_event(next))!
+	stream.event(tool_event('{}').replace('null', '"tool_calls"'))!
+	stream.event('{"model":"' + model + '","choices":[],"usage":{"prompt_tokens":41,"completion_tokens":12}}')!
+	stream.event('[DONE]')!
+	assert stream.done && stream.metered && stream.content == ''
+	assert stream.arguments == '{"query":"test"}'
+	assert saved.len == 2
+	received := [<-saved, <-saved]
+	assert received == [
+		extension.ToolDelta{'call_1', 'lookup', 0, '{"query":'},
+		extension.ToolDelta{'call_1', 'lookup', 1, '"test"}'},
+	]
+	for bad in [first.replace('lookup', 'hidden'), first.replace('"index":0','"index":0.0'),
+		first.replace('"index":0','"index":0,"index":0'), first.replace('"index":0','"index":1'),
+		first.replace('"role":', '"content":"mixed","role":'),
+		first.replace('"id":','"id":"other","id":'), first.replace('"type":"function"', '"type":"other"')] {
+		mut rejected := stream_for_read(first_context, saved)!
+		if _ := rejected.event(tool_event(bad)) { assert false, bad }
+	}
+	mut exhausted := stream_for_read(next_context, saved)!
+	if _ := exhausted.event(tool_event(first)) { assert false }
+	exhausted.event(tool_event('{"role":"assistant","content":"private"}'))!
+	assert exhausted.content == 'private'
+	assert saved.len == 0
+	for bad in [next.replace('"index":','"id":"changed","index":'),
+		next.replace('"arguments":','"name":"hidden","arguments":'),
+		next.replace('"index":0', '"index":-1'), '{"content":"mixed"}'] {
+		mut rejected := stream_for_read(first_context, saved)!
+		rejected.event(tool_event(first))!
+		before := saved.len
+		if _ := rejected.event(tool_event(bad)) { assert false, bad }
+		assert saved.len == before && rejected.arguments == '{"query":'
 	}
 }

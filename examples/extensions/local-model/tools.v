@@ -12,6 +12,7 @@ fn read_mode(context map[string]json2.Any, streaming bool) !extension.ReadTurn {
 	}
 	$if local_model_tools ? {
 		if !streaming { return extension.read_turn(context)! }
+		$if local_model_stream ? { return extension.read_turn(context)! }
 	}
 	return error('Unsupported tool mode')
 }

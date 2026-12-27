@@ -35,7 +35,7 @@ These commands stage a temporary build. Install production workers in a persiste
 
 ### Allow bounded catalog reads
 
-Build the nonstreaming worker with `-d local_model_tools` and register its new digest. Set `maxToolCalls` to 1 for a single read or 2 through 4 for sequential reads. Use a local model that understands OpenAI function calls. Omit the `retry`, `maxPolls` and `cancelDeferred` fields entirely, including a disabled retry policy. This flag works with the model selection and thinking flags. It cannot be combined with `local_model_stream`.
+Build the nonstreaming worker with `-d local_model_tools` and register its new digest. Set `maxToolCalls` to 1 for a single read or 2 through 4 for sequential reads. Use a local model that understands OpenAI function calls. Omit the `retry`, `maxPolls` and `cancelDeferred` fields entirely, including a disabled retry policy. This flag works with the model selection and thinking flags. For private argument checkpoints, also enable [streaming](#enable-streaming).
 
 ```sh
 .tools/v/v -cc gcc -d local_model_tools test examples/extensions/local-model sdk/extension
@@ -59,7 +59,7 @@ The entire encoded read context must fit in 32,768 bytes, including all results.
 
 ### Discover tools for one prompt
 
-To let the model search for tools, approve `allowToolSearch: true` in the worker manifest with `maxToolCalls` from 2 to 4. Use the same nonstreaming build. Review the eligible names in `hashish vroom tools <id>` before authorizing discovery. The review covers up to 31 catalog skills and is independent of the branch’s saved tools.
+To let the model search for tools, approve `allowToolSearch: true` in the worker manifest with `maxToolCalls` from 2 to 4. Use the same catalog worker. Review the eligible names in `hashish vroom tools <id>` before authorizing discovery. The review covers up to 31 catalog skills and is independent of the branch’s saved tools.
 
 For a generation request, set `includeTools`, `allowToolCalls` and `allowToolSearch` to `true`. Copy the current `toolSearch.digest` into `toolSearchDigest` and set `toolCallLimit` from 2 through the approved maximum. A two-call budget allows one search and one read. The model can also answer early.
 
@@ -105,7 +105,9 @@ For a provider with Chat Completions streaming and usage reporting, add `-d loca
 .tools/v/v -cc gcc -d local_model_stream -o "$HASHISH_EXTENSIONS_DIR/ext.model-local" examples/extensions/local-model
 ```
 
-This build requests `stream: true` and `stream_options.include_usage: true`. The server must return HTTP 200 with uncompressed UTF-8 `text/event-stream`. Each event uses one `data:` line followed by a blank line. Use LF or CRLF. The first delta must identify the assistant. Each choice must use index zero and set `finish_reason` to null until `stop`. Supply usage with the stop event or in a subsequent event with empty `choices`, then send `[DONE]`. Every JSON event must identify the configured model.
+For [catalog reads](../../../docs/vroom/tool-search.md#recover-a-streamed-read), compile with both `-d local_model_tools -d local_model_stream`. Register the new digest and set `streamToolCalls: true` alongside `maxToolCalls`. Require one function at index zero. The first tool fragment must include its ID, function type, offered name and argument string. Further fragments may omit the identity. End that call with `finish_reason` set to `tool_calls`, usage and `[DONE]`. A read turn buffers answer text until the host accepts it. Mixing text and a function fails the turn.
+
+This build requests `stream: true` and `stream_options.include_usage: true`. The server must return HTTP 200 with uncompressed UTF-8 `text/event-stream`. Each event uses one `data:` line followed by a blank line. Use LF or CRLF. The first delta must identify the assistant. Each choice must use index zero and set `finish_reason` to null until `stop` for a text answer. Supply usage with the stop event or in a subsequent event with empty `choices`, then send `[DONE]`. Every JSON event must identify the configured model.
 
 The worker forwards up to 300 nonempty text fragments to the host for provisional display. A later failure can interrupt a preview. A validated usage event followed by clean HTTP completion without `[DONE]` reports an interrupted attempt with counts. Earlier interruptions have no counts. The same text and wire limits apply across the entire stream. Missing usage, missing completion markers, duplicate JSON fields or unsupported deltas fail the request. There is no automatic fallback to a second inference.
 

@@ -404,11 +404,6 @@ fn generate_thinking(input ThinkingPrompt) !Answer {
 }
 
 fn main() {
-	$if local_model_tools ? {
-		$if local_model_stream ? {
-			$compile_error('local_model_tools requires a nonstreaming worker')
-		}
-	}
 	$if local_model_thinking ? {
 		$if !local_model_choices ? {
 			$compile_error('local_model_thinking requires local_model_choices')

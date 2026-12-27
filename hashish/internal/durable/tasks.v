@@ -22,6 +22,7 @@ fn stored_task(snapshot chord.Snapshot, id string) !map[string]json2.Any {
 	task := record.as_map()
 	if str_field(task, 'id') != id { return error('Inconsistent Vroom task') }
 	check_tool_state(task)!
+	if 'toolPartial' in task { checked_prefix(task, field(task, 'toolPartial').as_map())! }
 	if !valid_thinking_choice(task) { return error('Invalid stored Vroom thinking levels') }
 	if 'attachments' in task || 'includeTools' in task {
 		// A placed follow-up advances its input to the answer boundary.
@@ -124,6 +125,7 @@ fn edit_task(root string, product string, snapshot chord.Snapshot, mut summary m
 		|| str_field(task, 'status') !in ['sleeping', 'pending', 'running'] {
 		return error('Cannot abort Vroom task')
 	}
+	archive_prefix(task, snapshot.revision, true, false, mut put)!
 	if 'preview' in task {
 		entry['interrupted'] = field(task, 'preview')
 		task.delete('preview')
@@ -173,6 +175,7 @@ enum Operation {
 	claim
 	complete
 	preview
+	tool_partial
 	tool_intent
 	tool_result
 	respond
@@ -298,7 +301,11 @@ fn checkpoint_at(root string, product string, actor string, id string, task_id s
 			if operation in [.preview, .respond] && !progress_matches(task, result, operation == .respond) {
 				return error('Invalid Vroom generation progress')
 			}
-			if operation in [.tool_intent, .tool_result] {
+			if operation == .tool_partial {
+				save_prefix(mut task, result)!
+				action = 'preview'
+			} else if operation in [.tool_intent, .tool_result] {
+				if operation == .tool_intent { finish_prefix(mut task, result)! }
 				save_tool_progress(mut task, operation, result, now)!
 			} else if operation == .deferred {
 				if !contracts.handle_transition('deferred' in task, 'providerTicket' in task,
@@ -344,6 +351,10 @@ fn checkpoint_at(root string, product string, actor string, id string, task_id s
 				task['status'] = 'failed'
 				task['reason'] = if retryable { 'retry_limit' } else { 'declined' }
 			}
+		}
+		if operation != .tool_partial && 'toolPartial' in task {
+			if operation !in [.claim, .interrupt, .fail, .provider_error] { return error(invalid_partial) }
+			task.delete('toolPartial')
 		}
 		if str_field(task, 'status') != 'running' {
 			task.delete('lease')
@@ -400,6 +411,8 @@ fn checkpoint_at(root string, product string, actor string, id string, task_id s
 		if 'reason' in task { entry['reason'] = field(task, 'reason') }
 		if 'retry' in task { entry['retry'] = field(task, 'retry') }
 		mut put := {key: json2.Any(task)}
+		archive_prefix(field(snapshot.docs, key).as_map(), snapshot.revision,
+			operation == .claim || action == 'fail', operation == .tool_intent, mut put)!
 		settle_follow_ups(root, product, snapshot, task, mut summary, mut entry, mut put)!
 		update_queue(root, product, mut summary, task)!
 		// Retry a raced meter update against the same snapshot as the task.

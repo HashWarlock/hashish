@@ -1,5 +1,6 @@
 import { isolatedKeyring } from './keyring.mjs';
 import { modelFixture, exerciseGeneration, exerciseContextPressure } from './generation.mjs';
+import { startArgumentRecovery } from './argument-recovery.mjs';
 import { startPendingRecovery } from './deferred-recovery.mjs';
 import { exerciseModelTools } from './model-tools.mjs';
 import { exerciseRoleAccess } from './role-access.mjs';
@@ -38,6 +39,7 @@ export async function exerciseMap(t, cli, home, session, user, secrets) {
   }
   const { user: reviewer } = await command(peer, 'login');
   assert.notEqual(reviewer, user);
+  const finishArguments = await startArgumentRecovery(t, { cli, home, session, user, secrets });
   const finishPendingRecovery = await startPendingRecovery(t, { cli, home, session, user, peer, reviewer, secrets });
   const policy = JSON.parse(readFileSync('examples/harness/dispatch.json', 'utf8'));
   const file = join(root, 'harness.json');
@@ -90,6 +92,7 @@ export async function exerciseMap(t, cli, home, session, user, secrets) {
   try {
     await exerciseModelTools({ cli, home, session, user, peer, reviewer, secrets, start });
     await finishPendingRecovery();
+    await finishArguments();
     await exerciseRoleAccess({ cli, home, first, peer, user, reviewer, secrets, start });
     const mapper = await start(first);
     const curator = await start(peer);

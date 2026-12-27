@@ -271,3 +271,18 @@ fn test_saved_catalog_declarations_are_an_explicit_ordered_prefix() ! {
 		assert active.allows('q1', 'lookup_' + n.str())
 	}
 }
+
+fn test_private_tool_frame_encodes_the_original_piece_only() ! {
+	part := ToolDelta{'id_1', 'lookup', 1, 'split"\\\n東京'}
+	frame := argument_frame(read_worker, 'local', part)!
+	assert frame[0] == 0x1e && frame.count('\n') == 1 && frame.ends_with('\n')
+	packet := json2.decode[map[string]json2.Any](frame[1..], strict: true)!
+	assert packet.len == 4 && packet['model']! == json2.Any('local')
+	obj := packet['toolDelta']!.as_map()
+	assert obj['arguments']!.str() == part.arguments && obj['sequence']!.int() == 1
+	for invalid in [ToolDelta{...part, id: ''}, ToolDelta{...part, name: 'not offered'},
+		ToolDelta{...part, arguments: ''}, ToolDelta{...part, sequence: -1},
+		ToolDelta{...part, sequence: 300}, ToolDelta{...part, arguments: 'x'.repeat(4097)}] {
+		if _ := argument_frame(read_worker, 'local', invalid) { assert false }
+	}
+}

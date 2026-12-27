@@ -21,6 +21,7 @@ pub:
 	allow_auto_compact bool
 	max_polls       int
 	max_tool_calls  int
+	stream_tool_calls bool
 	allow_tool_search bool
 	cancel_deferred bool
 	deferred_api string
@@ -155,6 +156,11 @@ pub fn registry(policy map[string]json2.Any, tools []string, chains []string) !m
 				return error('Automatic summaries require a synchronous worker with a reviewed budget')
 			}
 		}
+		if value := data['streamToolCalls'] {
+			if value != json2.Any(true) || calls == 0 {
+				return error('Tool argument streaming requires a reviewed read budget')
+			}
+		}
 		if value := data['allowToolSearch'] {
 			if value != json2.Any(true) || calls < 2 {
 				return error('Tool discovery requires an approved multi-read model')
@@ -191,6 +197,7 @@ pub fn registry(policy map[string]json2.Any, tools []string, chains []string) !m
 			} else { CompactionBudget{} }
 			max_polls: polls
 			max_tool_calls: calls
+			stream_tool_calls: 'streamToolCalls' in data
 			allow_tool_search: 'allowToolSearch' in data
 			allow_auto_compact: 'allowAutoCompact' in data
 			cancel_deferred: cancel_deferred

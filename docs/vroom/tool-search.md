@@ -64,6 +64,14 @@ For the CLI, check `catalogReads` in `hashish vroom tools <id>`. Use a provider 
 
 Only selected aliases of native, single-step `context.query`, `context.get` and `context.build` qualify. The model can choose a query or record anywhere in the current product catalog, including records outside the room's pins. The read excludes private memory, cases and discussion. The ordinary prompt still contains authorized room context. The signed-in user and agent need the corresponding grants. A request with no eligible alias fails before queueing.
 
+## Recover a streamed read
+
+Enable this only for a [streaming worker](../../examples/extensions/local-model/README.md#enable-streaming) approved with `streamToolCalls: true` and `maxToolCalls` from 1 to 4. The prompt still requires `includeTools: true` and `allowToolCalls: true`. Leave the streaming option out for a worker that sends only complete proposals. Retry and polling policies cannot accompany catalog reads.
+
+Each turn can propose one offered function. The host checks the model, alias, unused call ID, zero-based sequence and remaining budget. It accepts up to 300 nonempty fragments totaling 4,096 UTF-8 bytes. The final proposal must match the combined bytes exactly and pass the normal schema, permission and credential checks. An argument fragment never runs a tool.
+
+Vroom coalesces saves over 100 ms. An abort, failure or replacement lease preserves the last committed block and its parsed arguments once in private history. Bytes received since the last save may be lost. An unfinished number waits for its delimiter. A partial string includes complete escapes only. Neither the prefix nor the private block enters public messages, exports or the next model prompt. A replacement starts the unfinished request again. Previously completed reads follow the normal recovery rules.
+
 ## Allow sequential catalog reads
 
 To let a model look up a record and then inspect a related record, set **Maximum catalog reads** to **2 reads**. The choice applies to one prompt. A new prompt starts with no permission to run tools. For the CLI or MCP, use both consent fields from the example above and add `"toolCallLimit": 2` to the generation request. Keep the limit out of context previews. Use a fresh request ID if you change it.
@@ -75,7 +83,7 @@ To let a model look up a record and then inspect a related record, set **Maximum
 
 ## Let the model find a tool
 
-Use this option when you know the business question but need help choosing a catalog tool. The operator must approve a [nonstreaming worker](../../examples/extensions/local-model/README.md#allow-bounded-catalog-reads) with `allowToolSearch` set to `true` and `maxToolCalls` from 2 through 4. Changing either requires fresh policy approval.
+Use this option when you know the business question but need help choosing a catalog tool. The operator must approve a [catalog worker](../../examples/extensions/local-model/README.md#allow-bounded-catalog-reads) with `allowToolSearch` set to `true` and `maxToolCalls` from 2 through 4. Changing either requires fresh policy approval.
 
 1. Open **Ask model** in a Vroom. On the phone dashboard, type `open` to enter the room.
 2. Choose a provider, enter the question and leave **Include selected tools for this prompt** unchecked. Select **Review available tools**. The list can include eligible catalog tools outside your saved selection.

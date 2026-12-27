@@ -1,4 +1,4 @@
-// Node 24. Replay text-only streams through pinned Durable and Chord sources.
+// Node 24. Replay text and tool argument streams through pinned Durable and Chord sources.
 // The provider, timer and transactions run in memory. No npm dependencies.
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
@@ -24,7 +24,13 @@ function excerpt(source, marker, end='\n}') {
 const harness = name => blob('durable/src/harness/'+name+'.ts');
 const generation=harness('generation'), context=harness('context'), agent=harness('agent');
 const usage=harness('usage'), live=harness('live'), json=harness('json');
-// Keep the text path intact. Only tool calls require Pi's separate JSON parser.
+// Run the actual argument parser and the pinned stream driver. The driver
+// only uses append(), so the optional third-party repair parser is unused.
+const parser=blob('ai/src/utils/streaming-json.ts').replace(/^import .*;$/gm,'');
+const driver=blob('durable/test/harness-partial-changes.test.ts');
+const setup=driver.slice(driver.indexOf('function setup()'),driver.indexOf('describe("PartialChanges"'));
+assert.ok(setup.includes('const ARGUMENTS ='));
+const changes=harness('partial-changes');
 const oracle = [
   'import { appendText, track } from "./chord/src/delta/index.ts";',
   'import { copyJson } from "./chord/src/json.ts";',
@@ -36,7 +42,11 @@ const oracle = [
   excerpt(live,'export async function endRun('),
   excerpt(json,'export function assignJson<'),
   excerpt(json,'function isRecord('),
-  excerpt(harness('partial-changes'),'export class PartialChanges {'),
+  parser,setup,
+  excerpt(changes,'export class PartialChanges {'),
+  excerpt(changes,'function applyChange('),
+  excerpt(changes,'function value('),
+  'export { setup, ARGUMENTS };',
   excerpt(generation,'async function streamResponse('),
   excerpt(generation,'async function interrupted('),
   excerpt(generation,'export async function convertPartial('),
@@ -64,6 +74,59 @@ const hooks = registerHooks({
   },
 });
 const pi = await import('pin:/oracle.ts').finally(()=>hooks.deregister());
+
+// Chord applies changes only on a successful commit. Compare the arguments
+// visible in the persisted message, including incomplete strings and scalars.
+const argumentCases=[];
+for (const input of [pi.ARGUMENTS,{n:12,s:'abé"qA',t:true,u:'😀'},{query:'depot',limit:12}]) {
+  // Use the same UTF-8-safe wire spelling at each split, including splits
+  // between the two surrogate escapes. Endpoints receive whole JSON strings.
+  const raw=JSON.stringify(input).replace(/[^\x00-\x7f]/g,ch=>'\\u'+ch.charCodeAt(0).toString(16).padStart(4,'0'));
+  const checkpoints=new Map();
+  const schedules=[];
+  for (const width of [1,2,3,5,7,16]) for (const every of [1,3,10]) {
+    const stream=pi.setup();
+    const cuts=[];
+    for (let i=0,step=1;i<raw.length;i+=width,step++) {
+      stream.argument(raw.slice(i,i+width));
+      if (i+width<raw.length && step%every) continue;
+      stream.commit();
+      const end=Math.min(raw.length,i+width);
+      const snapshot=JSON.stringify(stream.committed().arguments);
+      if (checkpoints.has(end)) assert.equal(checkpoints.get(end),snapshot);
+      checkpoints.set(end,snapshot);
+      cuts.push(end);
+    }
+    assert.deepEqual(stream.committed().arguments,input);
+    schedules.push({width,every,cuts});
+  }
+  argumentCases.push({raw,schedules,snapshots:Array.from({length:raw.length},(_,i)=>checkpoints.get(i+1))});
+}
+const recoveryCases=[];
+for (const cut of [1,10,15,21,24,26]) {
+  const raw=argumentCases[2].raw;
+  const stream=pi.setup();
+  stream.argument(raw.slice(0,cut));
+  stream.commit();
+  stream.argument(raw.slice(cut));
+  stream.commit(true);
+  const entries=[];
+  const change=stream.tracker.beginChange();
+  await pi.convertPartial({doc:()=>({models:{}}),appendEntry:(kind,id,entry)=>entries.push(entry)},change.state,1);
+  assert.equal(entries.length,1);
+  const block=entries[0].model[0].content[1];
+  assert.equal(entries[0].model[0].stopReason,'aborted');
+  assert.equal(JSON.stringify(block.arguments),argumentCases[2].snapshots[cut-1]);
+  recoveryCases.push({prefix:raw.slice(0,cut),id:block.id,name:block.name,arguments:JSON.stringify(block.arguments)});
+  stream.commit();
+  assert.deepEqual(stream.committed().arguments,JSON.parse(raw));
+}
+const argPath=new URL('../hashish/internal/durable/testdata/pi-partial-tools.json',import.meta.url);
+const argContent=JSON.stringify({revision,argumentCases,recoveryCases},null,2)+'\n';
+if (mode==='--write') writeFileSync(argPath,argContent);
+else assert.equal(readFileSync(argPath,'utf8'),argContent,'Durable tool partials changed');
+console.log('Tool arguments',argumentCases.flatMap(c=>c.schedules).length,'schedules',
+  argumentCases.flatMap(c=>c.snapshots).length,'prefixes',recoveryCases.length,'interruptions',mode);
 
 const prompt='Summarize the rollout.';
 const textOf=message=>message.content[0].text;

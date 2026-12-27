@@ -315,9 +315,14 @@ fn (h Harness) generation_attempt(host Host, id string, task_id string, info map
 		}
 		if model_id != '' { input['modelId'] = model_id }
 		if choice.run_thinking != '' { input['thinkingLevel'] = choice.run_thinking }
-		// Catalog turns can run several nonstreaming calls on one lease.
+		// Argument checkpoints stay separate from public preview timing.
 		observer := if 'allowToolCalls' in task {
-			extensions.StreamObserver{}
+			extensions.StreamObserver{
+				arguments: fn [h, host, id, task, product, actor, task_id, lease] (request string, p model.ToolPrefix) ! {
+					h.check_catalog_turn(host, id, task)!
+					durable.preview_tool(h.root, product, actor, id, task_id, lease, request, p)!
+				}
+			}
 		} else {
 			extensions.StreamObserver{
 				finish: fn [mut timings] (count int, ms i64) { timings.observe(count, ms) }
