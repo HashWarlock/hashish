@@ -4,6 +4,7 @@ module durable
 // For one serial session that owns its writes. Publish all committed batches in
 // order before the next read. A reader sharing storage with other writers must
 // bypass the cache.
+import hashish.internal.contracts
 import json2
 
 const latest_tail_capacity = 4096
@@ -72,7 +73,8 @@ pub fn (mut tails ConversationTails) marker(conversation_id i64, at_or_before ?i
 	read fn () !TailEntry) !TailEntry {
 	if conversation_id <= 0 { return error('Invalid conversation ID') }
 	if known := tails.heads.use(conversation_id) {
-		if known.id == 0 || at_or_before == none || known.id <= at_or_before {
+		if known.id == 0 || ((at_or_before == none || at_or_before >= 0)
+			&& contracts.tail_marker_hit(known.id, at_or_before or { -1 })) {
 			return known.snapshot()
 		}
 	}
@@ -86,7 +88,8 @@ pub fn (mut tails ConversationTails) marker(conversation_id i64, at_or_before ?i
 	} else if found != TailEntry{} {
 		return error('Invalid empty head marker')
 	}
-	if at_or_before == none || (latest != none && latest <= at_or_before) {
+	if (at_or_before == none || at_or_before >= 0)
+		&& contracts.tail_marker_keep(latest or { -1 }, at_or_before or { -1 }) {
 		tails.heads.put(conversation_id, found.snapshot(), marker_tail_capacity)
 	}
 	return found

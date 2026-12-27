@@ -2,9 +2,51 @@
 
 [ConversationTails](../../hashish/internal/durable/conversation_tails.v) ports Pi's [session cache](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/packages/durable/src/session/conversation-tails.ts) to V. It tracks the newest visible entry and the newest entry carrying a context head. A marker's own ID determines whether it can answer a historical query. Its head identifies the start of the selected context.
 
-This is an in-memory component for one serialized session with exclusive ownership of its writes. It has no live Vroom storage integration. The caller must publish every durable commit in order, wait for any pending appends before reads, and supply authorized storage callbacks. Do not reuse a cache across sessions or products. A read-only session observing external writers must bypass it.
+## Read committed conversation context
 
-## Behavior
+Use `contextBounds` to find the latest visible entry and the summary or reset that controls the active range. Use `readContext` to reconstruct that range. Both operations run in the selected [memory](memory.md), [live JSONL](live-store.md), [SQLite](sqlite.md) or [Chord](chord-store.md) session. Native callers can also use `SharedMemory.query`.
+
+The following example creates a temporary conversation, appends two messages and resets it. The last request reads the original messages at entry 4.
+
+```sh
+bin/hashish vroom memory-store <<'EOF'
+{"op":"commit","batches":[[{"type":"conversation","value":{"id":2}},{"type":"entry","value":{"id":3,"conversationId":2,"kind":"pi.user","model":[{"role":"user","content":"Review Billing"}]}},{"type":"entry","value":{"id":4,"conversationId":2,"kind":"pi.user","model":[{"role":"user","content":"Confirm release"}]}}]]}
+{"op":"contextBounds","conversationId":2}
+{"op":"commit","batches":[[{"type":"entry","value":{"id":5,"conversationId":2,"kind":"pi.reset","head":5}}]]}
+{"op":"readContext","conversationId":2}
+{"op":"readContext","conversationId":2,"at":4}
+EOF
+```
+
+The first bounds result has `tail: 4` and `head: null`. The current range after the reset has no messages. A historical read uses the newest marker at or before the requested entry. A fork sees its parent's entries only through the fork point. Supply a positive integer conversation ID and omit `at` for the current view. An explicit `at` must identify a visible entry. The session refuses a gap, future ID, unrelated entry or invalid lineage. An empty conversation has null bounds and an empty view.
+
+The [range reducer](context-range.md) returns the head record, active entries, their contributions and ordered messages. These are **private storage reads**. Records and markers can contain original content and edit history. Limit access to the selected store, then apply the product's reference permissions before sharing context. The commands do not run a model, read another product or grant a role.
+
+### Cache lifetime and recovery
+
+The [session](../../hashish/internal/durable/session_tails.v) holds the owner lock during a read. The first lookup resolves the lineage. For a known conversation, a committed entry above every prior ID and inherited cutoff can advance the latest entry and marker in memory. An older lookup cannot displace a newer marker. Uncommitted drafts never change the cached result. Replaying an accepted batch has no additional effect.
+
+Sparse imports can place an entry inside an existing fork's inherited history. Such a write invalidates both indexes. The next read checks storage again. A new projection starts cold, including after a journal or SQLite reload. Read-only handles and Chord replicas bypass the tail cache. A reader keeps a stable snapshot until an explicit `refresh`. Reopening a store starts with its committed data.
+
+`readContext` still scans the selected range. The cache accelerates bounds lookup. A range has the existing 65,536-record limit and [compaction](compaction.md) value and size checks.
+
+### Verify session behavior
+
+The [source comparison](../../scripts/vroom-conversation-tails-conformance.mjs) captures ten actual Pi session commits, 29 pairs of cached and read-only responses, and one refused cutoff. [V tests](../../hashish/internal/durable/session_tails_test.v) replay them through all five handles and cover publication errors, a rolled-back SQLite transaction, a stale Chord writer, discarded drafts, partial acceptance and sparse imports. [CLI tests](../../test/integration/session-tails.mjs) reopen historical views on the three disk stores.
+
+```sh
+.tools/v/v -cc gcc hashish/internal/durable/session_tails_test.v
+node --test --test-isolation=none test/integration/session-tails.mjs
+bash scripts/verify.sh --sequences
+```
+
+The [contracts](../../hashish/internal/contracts/session_tails.v) cover the append decision, marker reuse, retention and refusal of invisible cutoffs. [Sequence checks](../../test/verification/tail_steps.v) cover discarded drafts and historical lookups. Tests exercise the underlying locks, storage and publication order.
+
+The optional timing command below also measures warm and uncached bounds reads against the same in-memory snapshot. For each of 10 warmups and 100 measured rounds, it appends one entry, times the next bounds lookup and then times a full range read including the index rebuild. The writer starts with 128 entries. The active range grows from 33 to 142 records. These measurements exclude CLI parsing and disk publication.
+
+## Cache API
+
+The standalone component requires one serialized session that owns its writes. Publish every durable commit in order, wait for pending appends before reading, and supply authorized storage callbacks. Never share a cache across products or sessions.
 
 | Method | Contract |
 | --- | --- |

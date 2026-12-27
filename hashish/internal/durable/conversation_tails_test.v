@@ -1,6 +1,6 @@
 module durable
 
-import hashish.internal.model { encode }
+import hashish.internal.model { encode, field }
 import json2
 import os
 import time
@@ -216,6 +216,7 @@ fn test_conversation_tails_benchmark() ! {
 	mut sorted := ns.clone()
 	sorted.sort()
 	println(encode(json2.Any({
+		'session':    session_times_by_path()!
 		'latestHits': json2.Any(256)
 		'markerHits': 256
 		'warmup':     10
@@ -265,5 +266,74 @@ fn test_tail_links_under_repeated_eviction() {
 				assert slot.newer == if n + 1 == order.len { i64(0) } else { order[n + 1] }
 			}
 		}
+	}
+}
+
+fn session_times(values []i64) json2.Any {
+	mut sorted := values.clone()
+	sorted.sort()
+	return {
+		'warmup': json2.Any(10)
+		'samples': values.len
+		'ns': json2.Any(values.map(json2.Any(it)))
+		'p50Ns': sorted[49]
+		'p95Ns': sorted[94]
+		'p99Ns': sorted[98]
+	}
+}
+
+// Read the same session through the writer and uncached reader paths.
+// A second pair isolates the first bounds read after each append from
+// the cost of creating the projection and deriving the range.
+fn session_times_by_path() !json2.Any {
+	mut memory := new_memory_store()
+	defer { memory.close() }
+	mut writes := [json2.Any({'type': json2.Any('conversation'), 'value': {'id': json2.Any(2)}})]
+	for i in 3 .. 131 {
+		mut row := {'id': json2.Any(i), 'conversationId': json2.Any(2), 'kind': json2.Any('note')}
+		if i == 130 { row['head'] = 99 }
+		writes << json2.Any({'type': json2.Any('entry'), 'value': row})
+	}
+	assert memory.commit([writes], ignore_memory_receipt)!.receipts == [i64(1)]
+	lookup := {'op': json2.Any('contextBounds'), 'conversationId': json2.Any(2)}
+	view := {'op': json2.Any('readContext'), 'conversationId': json2.Any(2)}
+	mut cached := []i64{cap: 100}
+	mut uncached := []i64{cap: 100}
+	mut after := []i64{cap: 100}
+	mut ranges := []i64{cap: 100}
+	for i in 0 .. 110 {
+		expected := memory.query(lookup)!
+		timer := time.new_stopwatch()
+		a := memory.query(lookup)!
+		hit := timer.elapsed().nanoseconds()
+		read := time.new_stopwatch()
+		b := memory.session_query(lookup, false)!
+		miss := read.elapsed().nanoseconds()
+		assert a == expected && b == expected
+		batch := [json2.Any({'type': json2.Any('entry'), 'value': {
+			'id': json2.Any(131 + i), 'conversationId': 2, 'kind': 'note'
+		}})]
+		assert memory.commit([batch], ignore_memory_receipt)!.receipts == [i64(i + 2)]
+		changed := time.new_stopwatch()
+		result := memory.query(lookup)!
+		refresh := changed.elapsed().nanoseconds()
+		assert memory.view == none
+		assert field(result.as_map(), 'tail').int() == 131 + i
+		derive := time.new_stopwatch()
+		context := memory.query(view)!
+		complete := derive.elapsed().nanoseconds()
+		assert field(context.as_map(), 'entries').as_array().len == 33 + i
+		if i >= 10 {
+			cached << hit
+			uncached << miss
+			after << refresh
+			ranges << complete
+		}
+	}
+	return {
+		'cachedBounds': session_times(cached)
+		'uncachedBounds': session_times(uncached)
+		'afterAppend': session_times(after)
+		'readContext': session_times(ranges)
 	}
 }

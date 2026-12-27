@@ -157,7 +157,7 @@ pub fn (s ChordStore) query(request map[string]json2.Any) !json2.Any {
 	o.gate.lock()
 	defer { o.gate.unlock() }
 	if o.closed { return error(store_invalid) }
-	value := o.projection.memory.query(request)!
+	value := o.projection.memory.session_query(request, o.writable && !o.replica)!
 	if value is json2.Null && str_field(request, 'op') == 'findDocument' {
 		mut address := query_object(request, 'address')!.clone()
 		if str_field(address, 'key') != '' { return value }

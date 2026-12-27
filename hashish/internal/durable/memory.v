@@ -17,6 +17,7 @@ mut:
 	pending   ?MemoryDraft
 	applied   i64
 	view      ?JsonlReader
+	index     SessionIndex
 	remaining int = recovery_max_records
 	closed    bool
 	journal   ?&MemoryJournal
@@ -53,6 +54,7 @@ pub fn (mut s MemoryStorage) close() {
 	s.sealed = false
 	s.pending = none
 	s.view = none
+	s.index.clear()
 	s.state = JsonlState{}
 	s.applied = 0
 }
@@ -65,12 +67,7 @@ pub fn (mut s MemoryStorage) mint_id() !i64 {
 }
 
 pub fn (mut s MemoryStorage) query(request map[string]json2.Any) !json2.Any {
-	if s.closed { return error(memory_closed) }
-	if s.view == none {
-		s.view = JsonlRecovery{ state: s.state }.reader()
-	}
-	view := s.view or { return error(memory_refusal) }
-	return view.query(request)!
+	return s.session_query(request, true)!
 }
 
 pub struct MemoryPreview {
@@ -124,6 +121,7 @@ fn (mut s MemoryStorage) install(d &MemoryDraft) ! {
 	if mut journal := s.journal { journal.append(d)! }
 	s.view = none
 	s.state.install(d)
+	s.index.published(&d.part)
 	s.remaining -= d.writes.len
 	for id, _ in d.part.claimed {
 		s.next_id = contracts.memory_next_id(s.next_id, id)

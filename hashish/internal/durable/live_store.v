@@ -116,7 +116,7 @@ pub fn (s LiveStore) query(request map[string]json2.Any) !json2.Any {
 	o.gate.lock()
 	defer { o.gate.unlock() }
 	if !o.allowed(false) { return error(journal_refusal) }
-	return o.memory.query(request)!
+	return o.memory.session_query(request, o.writer)!
 }
 
 pub fn (s LiveStore) mint_id() !i64 {

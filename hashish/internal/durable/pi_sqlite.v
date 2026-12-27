@@ -95,7 +95,7 @@ pub fn (s SqliteStore) query(request map[string]json2.Any) !json2.Any {
 	o.gate.lock()
 	defer { o.gate.unlock() }
 	if o.closed { return error(pi_invalid) }
-	return o.memory.query(request)!
+	return o.memory.session_query(request, o.writer)!
 }
 
 pub fn (s SqliteStore) mint_id() !i64 {

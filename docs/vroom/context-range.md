@@ -2,6 +2,8 @@
 
 The [range reducer](../../hashish/internal/durable/context_range.v) works on a single, already authorized sequence of records. Supply all entries visible in a conversation in ascending ID order, including inherited entries up to the authorized fork boundary. The caller must establish snapshot isolation and access before calling the reducer. This module has no identity check, storage reader, task launcher or model client.
 
+For a committed view from an open store, use [readContext](conversation-tails.md#read-committed-conversation-context). The session captures the head and tail under the same lock used by its writer.
+
 ## Select the history
 
 1. Use `context_range(records, current)!` with the latest authorized snapshot, or pass `false` to pin a historical view. Empty history is valid.

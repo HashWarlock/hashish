@@ -1,10 +1,11 @@
 // Node 24. Run Pi's agent document and conversation forks over its real
 // in-memory session. No package installation or model access is required.
 import assert from 'node:assert/strict';
+import {sessionReference} from './vroom-session-reference.mjs';
 import {profileCases} from './vroom-profile-reference.mjs';
 import {execFileSync} from 'node:child_process';
 import {readFileSync, writeFileSync} from 'node:fs';
-import {registerHooks, stripTypeScriptTypes} from 'node:module';
+import {stripTypeScriptTypes} from 'node:module';
 
 const [repo,mode]=process.argv.slice(2);
 if(!repo || !['--check','--write'].includes(mode) || process.argv.length!==4)
@@ -55,40 +56,7 @@ for(let mask=1;mask<(1<<THINKING_LEVELS.length);mask++) {
 }
 assert.equal(comparisons,889);
 
-// Resolve only pinned TypeScript modules, as in the idle reset comparison.
-const aliases=new Map([
-  ['@earendil-works/chord/context','chord/src/context/index.ts'],
-  ['@earendil-works/chord/delta','chord/src/delta/index.ts'],
-  ['@earendil-works/chord/json','chord/src/json.ts'],
-  ['@earendil-works/chord/watch','chord/src/watch.ts'],
-  ['@earendil-works/pi-schema','schema/src/index.ts'],
-  ['@earendil-works/pi-telemetry','telemetry/src/index.ts'],
-]);
-async function runtime() {
-  const hooks=registerHooks({
-    resolve(specifier,{parentURL}) {
-      const url=aliases.has(specifier) ? 'settings:/'+aliases.get(specifier) : new URL(specifier,parentURL).href;
-      assert.match(url,/^settings:\/(?:durable|chord|telemetry|schema)\/src\/[\w/-]+\.ts$/);
-      return {url,shortCircuit:true};
-    },
-    load(url) {
-      const source=git('cat-file','blob',revision+':packages/'+url.slice('settings:/'.length));
-      return {format:'module',source:stripTypeScriptTypes(source),shortCircuit:true};
-    },
-  });
-  try {
-    const {SessionImpl}=await import('settings:/durable/src/session/session.ts');
-    const {MemoryStorage}=await import('settings:/durable/src/storage/memory.ts');
-    const agent=await import('settings:/durable/src/harness/agent.ts');
-    const {UserEntry,ResetEntry}=await import('settings:/durable/src/entries.ts');
-    const {BACKGROUND_CONTEXT}=await import('settings:/chord/src/context/index.ts');
-    return {SessionImpl,MemoryStorage,agent,UserEntry,ResetEntry,context:BACKGROUND_CONTEXT};
-  } finally {
-    hooks.deregister();
-  }
-}
-
-const {SessionImpl,MemoryStorage,agent,UserEntry,ResetEntry,context}=await runtime();
+const {SessionImpl,MemoryStorage,agent,UserEntry,ResetEntry,context}=await sessionReference(git,revision);
 // Install only the harness's agent document hook. No tasks, tools or
 // extensions run. Pi requires a model ID. Only legacy provider-only
 // examples use this reserved fixture ID, omitted on projection to Vroom.

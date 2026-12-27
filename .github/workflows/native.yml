@@ -145,7 +145,7 @@ jobs:
         shell: bash
         run: .tools/v/v -cc ${{ matrix.cc }} -o bin/hashish cmd/hashish
       - name: Verify Durable recovery, live journals, SQLite, Chord and private publication
-        run: node --test --test-isolation=none --test-reporter=spec test/integration/jsonl-store.mjs test/integration/jsonl-query.mjs test/integration/jsonl-commit.mjs test/integration/memory-store.mjs test/integration/stage-store.mjs test/integration/live-store.mjs test/integration/sqlite-store.mjs test/integration/chord-store.mjs
+        run: node --test --test-isolation=none --test-reporter=spec test/integration/jsonl-store.mjs test/integration/jsonl-query.mjs test/integration/jsonl-commit.mjs test/integration/memory-store.mjs test/integration/stage-store.mjs test/integration/live-store.mjs test/integration/sqlite-store.mjs test/integration/chord-store.mjs test/integration/session-tails.mjs
       - name: Verify recovery folder and file permissions on Windows
         if: runner.os == 'Windows'
         shell: pwsh
@@ -604,7 +604,8 @@ jobs:
           console.log('Vroom carrier signal', JSON.stringify(signal));
           assert.equal(wake.responses,110);
           assert.ok(wake.pair.ns.every((n,i) => n===wake.release.ns[i]+wake.claim.ns[i]));
-          for (const row of [review,context,tails,tasks,reset,reset.afterAnswer,reset.afterTools,wake.release,wake.claim,wake.pair,
+          for (const row of [review,context,tails,tails.session.cachedBounds,tails.session.uncachedBounds,
+              tails.session.afterAppend,tails.session.readContext,tasks,reset,reset.afterAnswer,reset.afterTools,wake.release,wake.claim,wake.pair,
               ...[settings.set,settings.lookup,settings.read,settings.profileWrite,settings.profileHistory].map(series=>({warmup:settings.warmup,samples:settings.samples,...series}))]) {
             assert.deepEqual([row.warmup,row.samples,row.ns.length],[10,100,100]);
             assert.ok(row.ns.every(n => Number.isSafeInteger(n) && n>0));

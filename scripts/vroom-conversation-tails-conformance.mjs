@@ -1,5 +1,6 @@
 // Node 24. Run the pinned Session cache directly. The callbacks below stand
 // in for serial storage reads, including errors and historical fork results.
+import {sessionReference} from './vroom-session-reference.mjs';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -143,3 +144,86 @@ const steps = series.flatMap(item=>item.steps);
 console.log('Durable conversation tails:',series.length,'traces,',steps.length,'steps,',
   steps.reduce((n,s)=>n+s.reads,0),'storage reads,',
   steps.reduce((n,s)=>n+(s.count??0)+(s.action==='apply'),0),'commit batches',mode);
+
+// Run a real writable session and a fresh read-only Session over the same
+// storage. Admit the actual committed writes into each V backend in order.
+const {SessionImpl,MemoryStorage,range,context}=await sessionReference(git,revision);
+const live=[];
+class RecordingStore extends MemoryStorage {
+  async commit(batches,receive,ctx) {
+    return super.commit(batches,(index,sequence)=>{
+      live.push({sequence,writes:batches[index]});
+      receive(index,sequence);
+    },ctx);
+  }
+}
+const db=new RecordingStore(), now=()=>live.length+1;
+const session=new SessionImpl(db,now);
+const reader=new SessionImpl(db,now,undefined,undefined,true);
+const ownerless={ownership:{kind:'ownerless'}};
+const commit=fn=>session.commit(fn,context);
+const user=(text)=>({kind:'pi.user',model:[{role:'user',content:text,timestamp:now()}]});
+const append=(id,record)=>commit(tx=>tx.appendEntry(id,record));
+const branch=(id,at)=>commit(tx=>tx.forkConversation(id,at,ownerless));
+const capture=(s,id,at)=>s.readOnLine(storage=>range.captureContextBounds(s,storage,id,context,at));
+async function inspect(conversationId,at){
+  const bounds=await capture(session,conversationId,at);
+  assert.deepEqual(bounds,await capture(reader,conversationId,at));
+  const view=await range.readContext(session,db,conversationId,context,at);
+  assert.deepEqual(view,await range.readContext(reader,db,conversationId,context,at));
+  assert.equal(reader.knownLatestEntryId(conversationId),undefined);
+  if(at===undefined)assert.equal(session.knownLatestEntryId(conversationId),bounds?.tail??null);
+  live.push({conversationId,at,bounds:bounds?{...bounds,head:bounds.head??null}:null,view:{...view,head:view.head??null}});
+}
+try{
+  const {id}=await commit(tx=>tx.createConversation(ownerless));
+  await inspect(id);
+  const first=await append(id,user('Review Billing'));
+  await inspect(id);
+  const recent=await append(id,user('Confirm the release window'));
+  await inspect(id);
+  const marker=await append(id,{kind:'pi.summary',head:recent.id,model:[{role:'user',content:'Approved for review'}],
+    data:{source:[first.id]}});
+  await inspect(id);
+  await inspect(id,first.id);
+  await inspect(id,marker.id);
+  await inspect(id);
+  const {id:child}=await branch(id,marker.id);
+  await inspect(child);
+  const {id:early}=await branch(id,recent.id);
+  await inspect(early);
+  const reset=await append(id,{kind:'pi.reset',head:'self'});
+  await inspect(id);
+  await inspect(id,marker.id);
+  await inspect(child);
+  await inspect(early);
+  const last=await append(child,user('Separate review'));
+  await inspect(child);
+  await inspect(child,recent.id);
+  await inspect(id);
+  await inspect(early);
+  await assert.rejects(capture(session,child,reset.id),/not visible/);
+  await assert.rejects(capture(reader,child,reset.id),/not visible/);
+  live.push({conversationId:child,at:reset.id,invalid:true});
+  await commit(async tx=>{
+    await tx.appendEntry(child,{kind:'pi.summary',head:last.id});
+    await tx.appendEntry(early,user('Earlier fork'));
+    await tx.appendEntry(id,user('After reset'));
+    await tx.appendEntry(child,user('Follow up'));
+  });
+  const {id:grandchild}=await branch(child,last.id);
+  for(const target of [id,child,early,grandchild]){
+    await inspect(target);
+    await inspect(target,first.id);
+    await inspect(target);
+  }
+}finally{
+  await reader.close(context);
+  await session.close(context);
+}
+const output=new URL('../hashish/internal/durable/testdata/pi-session-tails.json',import.meta.url);
+const raw='{"revision":"'+revision+'","steps":[\n  '+live.map(x=>JSON.stringify(x)).join(',\n  ')+'\n]}\n';
+if(mode==='--write')writeFileSync(output,raw);
+else assert.equal(readFileSync(output,'utf8'),raw,'Live tail reads differ from pinned Pi');
+console.log('Live conversation tails',live.filter(x=>x.writes).length,'commits,',
+  live.filter(x=>x.view).length,'pairs of cached and uncached reads, one denied cutoff',mode);
