@@ -30,6 +30,13 @@ pub fn pretty(value json2.Any) string {
 // binding digest and member. Return an exclusive Unix expiry or zero.
 pub type VroomPluginSpec = pluginworker.Spec
 pub type VroomPluginWorker = pluginworker.Worker
+pub type VroomPluginBase = pluginworker.Base
+
+// Snapshot a reviewed installation once at native host startup. Each
+// base.start checks fresh address and method grants as for a direct worker.
+pub fn build_vroom_plugin_base(scratch string, spec VroomPluginSpec) !VroomPluginBase {
+	return VroomPluginBase(pluginworker.build(scratch, pluginworker.Spec(spec))!)
+}
 
 pub fn vroom_plugin_binding(principal string, product string, room string, spec VroomPluginSpec) !string {
 	return pluginworker.binding(principal, product, room, pluginworker.Spec(spec))!

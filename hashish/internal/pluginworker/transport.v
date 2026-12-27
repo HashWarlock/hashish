@@ -166,6 +166,7 @@ fn (mut s Session) release(graceful bool) {
 		}
 	}
 	s.child.close()
+	if base := s.base { base.reaped() }
 	s.slot.advance(chord.WorkerEvent{
 		kind:        .exited
 		incarnation: 1

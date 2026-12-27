@@ -29,17 +29,10 @@ pub:
 
 // The order of the declared members is part of the protocol and grant.
 pub fn binding(principal string, product string, room string, plugin Spec) !string {
-	if !valid_principal(principal) || !roomfs.valid_product(product) || !roomfs.valid_room(room)
-		|| !plugin.name.starts_with('ext.') || !plan_id(plugin.name[4..])
-		|| !valid_digest(plugin.digest) || plugin.timeout_ms !in 1 .. 30001
-		|| plugin.members.len !in 1 .. 33 {
+	if !valid_principal(principal) || !roomfs.valid_product(product) || !roomfs.valid_room(room) {
 		return error(unavailable)
 	}
-	mut seen := map[string]bool{}
-	for member in plugin.members {
-		if !plan_id(member) || member in seen { return error(unavailable) }
-		seen[member] = true
-	}
+	validate_spec(plugin)!
 	return digest(json2.Any({
 		'protocol':  json2.Any('hashish.vroom.worker.1')
 		'principal': principal
@@ -50,6 +43,19 @@ pub fn binding(principal string, product string, room string, plugin Spec) !stri
 		'members':   strings_any(plugin.members)
 		'timeout':   plugin.timeout_ms
 	}))
+}
+
+fn validate_spec(plugin Spec) ! {
+	if !plugin.name.starts_with('ext.') || !plan_id(plugin.name[4..])
+		|| !valid_digest(plugin.digest) || plugin.timeout_ms !in 1 .. 30001
+		|| plugin.members.len !in 1 .. 33 {
+		return error(unavailable)
+	}
+	mut seen := map[string]bool{}
+	for member in plugin.members {
+		if !plan_id(member) || member in seen { return error(unavailable) }
+		seen[member] = true
+	}
 }
 
 struct Grant {
@@ -79,6 +85,7 @@ pub struct Worker {
 // A concurrent or reentrant close marks the lease closed immediately.
 struct Session {
 	grant Grant
+	base  ?extensions.WorkerBase
 	clock time.StopWatch
 mut:
 	gate    &sync.Mutex = sync.new_mutex()
@@ -93,6 +100,11 @@ mut:
 // for the registered plugin (empty member) or one of its named actions.
 pub fn start(root string, principal string, product string, room string, spec Spec,
 	expiry fn (string, string, string, string, string, string) i64) !Worker {
+	return open_worker(root, principal, product, room, spec, expiry, none)!
+}
+
+fn open_worker(root string, principal string, product string, room string, spec Spec,
+	expiry fn (string, string, string, string, string, string) i64, base ?extensions.WorkerBase) !Worker {
 	if !os.is_abs_path(root) { return error(unavailable) }
 	plugin := Spec{ ...spec, members: spec.members.clone() }
 	key := binding(principal, product, room, plugin)!
@@ -105,13 +117,14 @@ pub fn start(root string, principal string, product string, room string, spec Sp
 	mut owner := chord.lock_worker(root, product, room, 'plugin:' + plugin.name, principal) or {
 		return error(unavailable)
 	}
-	// The installed image is verified immediately before opening the pipes.
-	child := extensions.launch_pinned_worker(plugin.name, plugin.digest) or {
+	// Both launch modes verify the image immediately before opening the pipes.
+	child := launch(spec, base) or {
 		owner.release()
 		return error(unavailable)
 	}
 	mut s := &Session{
 		grant:   grant
+		base:    base
 		child:   child
 		address: owner
 		clock:   time.new_stopwatch()

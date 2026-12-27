@@ -73,8 +73,13 @@ for (const row of ledger.api) {
     assert.match(local(source),new RegExp('^fn ' + implementation + '\\(','m'));
     assert.match(local(test),new RegExp('^export async function ' + check + '\\(','m'));
   } else {
-    assert.match(source,/^worker_(?:control|runs|lock|slot|route)\.v$/);
-    assert.match(test,/^worker_\w+_test\.v$/);
+    if (row.symbol === 'WorkersBuilt') {
+      assert.equal(source,'../extensions/base.v');
+      assert.equal(test,'../extensions/base_test.v');
+    } else {
+      assert.match(source,/^worker_(?:control|runs|lock|slot|route)\.v$/);
+      assert.match(test,/^worker_\w+_test\.v$/);
+    }
     assert.match(check,/^test_\w+$/);
     assert.match(local(source),new RegExp('^pub (?:fn|struct|enum) ' + implementation + '\\b','m'));
     assert.match(local(test),new RegExp('^fn ' + check + '\\(','m'));

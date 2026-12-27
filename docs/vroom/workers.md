@@ -169,9 +169,31 @@ Approval denied
 - One child handles one approved plugin with up to 32 named methods. Request and result text are limited to 2,048 UTF-8 bytes each. The encoded pipe frame must fit in 4,096 bytes. The exchange deadline defaults to five seconds and accepts 1 through 30,000 milliseconds. Diagnostics are counted separately and capped at 65,536 bytes. Keep host grant lookups bounded because synchronous callbacks cannot be interrupted.
 - Calls are serialized by refusing overlaps. The host checks the grants before sending and before publishing. Expiry of the original grant, clock rollback or closing the handle can suppress a late reply. A close during a call retires the handle immediately and lets the caller release the process. An orderly shutdown allows three seconds for cleanup before forced termination.
 - After lost, invalid or expired replies the host retires the process. It never repeats the request. Reconcile any remote effect before starting another worker. Reopen with fresh authorization. A worker can have performed its action even if the caller received no result.
-- This API is for native hosts. The browser cannot install code or launch arbitrary processes. Loading a set of JavaScript facets, building a worker base on server start and applying live reloads remain separate work.
+- This API is for native hosts. The browser cannot install code or launch arbitrary processes. Loading a set of JavaScript facets and applying live reloads remain separate work.
 
 See [native worker checks](quality.md#native-plugin-workers) for the V tests and pinned Chord replay.
+
+## Keep one build until restart
+
+For a long-running native host, take one snapshot of an approved V executable when the host starts. Reuse the handle across Vrooms. Each launch still checks the user, product, room, approved digest and permissions. An installation update cannot change an existing snapshot. Revoke the old permission and close existing workers if the old version must stop.
+
+```v
+base := hashish.build_vroom_plugin_base(scratch, spec)!
+defer { base.close() or { eprintln('Worker cleanup needs review') } }
+inputs := base.inputs()
+worker := base.start(root, principal, product, room, grant)!
+defer { worker.close() }
+status := worker.call('version', 'billing')!
+```
+
+Use an existing private, absolute scratch directory outside the product tree. On Unix it must belong to the current account and be inaccessible to other accounts. On Windows restrict its ACL to the running account. Keep the installation, scratch directory and ancestors under operator control. The filesystem must allow execution. Use a standalone, trusted program that works in its own empty directory. It still has the permissions of the account running the host.
+
+- The host checks the same executable it reads, up to 64 MiB, and retains its bytes and method list in memory. `inputs()` returns a copy of the build manifest with one filename and its SHA-256 digest. It never contains a private path or executable data. A bad digest fails the build.
+- The first authorized start writes the captured bytes to a new private directory. Later starts recheck the file and its digest before launch. If a cleaner removes the image, the next launch with no active children restores the original bytes in a fresh directory. A changed file, link or unexpected directory identity blocks launch. No case falls back to a newly installed binary.
+- Keep one base for the life of the host. Closing it blocks new starts through every copy. Close all workers to retire their permissions and release the staged file. If a worker is still running when its base closes, cleanup waits for the final child to exit. Call `base.close()!` again after the last worker to check for cleanup errors. Investigate unexpected files. Cleanup never recursively removes a directory.
+- To deploy a new version, install its reviewed executable, approve the new digest and restart the host with the new configuration. Restarting with an outdated digest fails. The host chooses when to construct a new base. The direct `start_vroom_plugin` API continues to check the current installation on each launch.
+
+The [executable test host](../../test/integration/base_host/main.v) shows the grant lookup and the [version test](../../test/integration/plugin-base.mjs) compares the two host processes with the [recorded Chord results](../../hashish/internal/chord/testdata/worker-base.json). This V implementation starts from a precompiled native program. Source bundling, lazy JavaScript imports and source maps remain outside this check.
 
 ## Reference coverage
 

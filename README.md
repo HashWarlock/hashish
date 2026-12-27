@@ -84,7 +84,7 @@ Trace a revision call between the map and a product process, or [send page and w
 
 ## External tools in Vroom
 
-[Run a persistent V plugin](docs/vroom/workers.md#run-an-approved-v-plugin) with separate grants for its approved methods. The [Notes example](examples/vroom/plugin) checks the Billing release and rejects an unapproved action.
+[Run a persistent V plugin](docs/vroom/workers.md#run-an-approved-v-plugin) with separate grants for its approved methods. A native host can [keep the same build across launches](docs/vroom/workers.md#keep-one-build-until-restart). The [Notes example](examples/vroom/plugin) checks the Billing release and rejects an unapproved action.
 
 Run `v -cc gcc run examples/vroom/mcp-catalog` for a private Billing review. The [MCP host guide](docs/vroom/mcp-catalog.md) covers native HTTP and stdio connections, system credential storage and tool revocation.
 

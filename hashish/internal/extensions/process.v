@@ -28,6 +28,13 @@ fn worker_stat(path string) !os.Stat {
 // Only the operator controls this directory and all its ancestors. They must
 // remain stable from the digest check through the OS opening the executable.
 fn worker_path(name string, digest string) !string {
+	mut unused := []u8{}
+	return installed_worker(name, digest, false, mut unused)!
+}
+
+// Capture the same bytes that pass the installed image checks. Ordinary
+// short-lived workers still use a streaming hash with no retained image.
+fn installed_worker(name string, digest string, retain bool, mut image []u8) !string {
 	dir := os.norm_path(os.getenv('HASHISH_EXTENSIONS_DIR'))
 	if !name.starts_with('ext.') || !plan_id(name[4..]) || !valid_digest(digest)
 		|| !os.is_absolute(dir) || worker_stat(dir)!.get_filetype() != .directory {
@@ -35,11 +42,17 @@ fn worker_path(name string, digest string) !string {
 	}
 	file := $if windows { name + '.exe' } $else { name }
 	path := os.join_path(dir, file)
+	check_image(path, digest, retain, mut image)!
+	return path
+}
+
+fn check_image(path string, digest string, retain bool, mut image []u8) !os.Stat {
 	before := worker_stat(path)!
 	if !contracts.worker_image_allowed(before.size, before.get_filetype() == .regular, before.nlink,
 		before.mode) || !os.is_executable(path) {
 		return error(install_error)
 	}
+	if retain { image = []u8{cap: int(before.size)} }
 	mut stream := os.open(path) or { return error(install_error) }
 	defer { stream.close() }
 	mut hash := sha256.new()
@@ -53,6 +66,7 @@ fn worker_path(name string, digest string) !string {
 		total += u64(n)
 		if n <= 0 || total > before.size { return error(install_error) }
 		hash.write(block[..n]) or { return error(install_error) }
+		if retain { image << block[..n] }
 	}
 	after := worker_stat(path)!
 	if total != before.size || before.size != after.size || before.dev != after.dev
@@ -60,7 +74,7 @@ fn worker_path(name string, digest string) !string {
 		|| after.nlink != 1 || before.mode != after.mode || 'sha256:' + hash.sum([]).hex() != digest {
 		return error(install_error)
 	}
-	return path
+	return after
 }
 
 // Each supervised process runs one exchange at a time. Give its parent

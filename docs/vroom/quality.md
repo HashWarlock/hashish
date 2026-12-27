@@ -941,3 +941,21 @@ node scripts/vroom-worker-process-conformance.mjs ../pi --check
 ```
 
 Ten child processes cover normal startup, a live Notes read with 1,000 local echo calls, shutdown during startup, SIGTERM, disconnect, removal, rejected reload, skipped and partial loads and a redacted fatal error. The replay uses observed Chord controls, process status and cleanup order. It normalizes installation paths and converts each reported Map to a list. Expected V recovery actions are assertions from the test harness. These traces exercise the V supervisor's handling of reload reports. The native V SDK currently runs one fixed plugin per child.
+
+## Worker base snapshots
+
+Build the same fixture twice with different version constants. The two real host processes use separate approved image digests. The test changes the installation both before the first launch and between launches. It verifies recovery after cache loss, a substituted executable, a second Vroom remaining active through shutdown, rejection of the old approval after restart and a successful launch of the new version.
+
+```sh
+mkdir -p bin
+.tools/v/v -cc gcc -o bin/base-host test/integration/base_host
+.tools/v/v -cc gcc -o bin/base-v1 test/integration/base_fixture
+.tools/v/v -cc gcc -d next_plugin -o bin/base-v2 test/integration/base_fixture
+node test/integration/plugin-base.mjs
+.tools/v/v -cc gcc hashish/internal/extensions/base_test.v
+bash scripts/verify.sh --sequences
+```
+
+Use clang on macOS and add `.exe` to Windows output names. The [test](../../test/integration/plugin-base.mjs) reports executable size, time to verify and capture the build, time to start the first child, and ten later launches with their median and maximum. Times are in nanoseconds. Each launch includes fresh authorization, the address lock, image verification and the readiness exchange. The first also writes the private image. Timing stops before the version check and teardown. These are observations from a synthetic local installation.
+
+On Linux, run `node --disable-warning=ExperimentalWarning scripts/vroom-worker-base-conformance.mjs ../pi --check` with a trusted Pi checkout and Node 24. The reference uses the pinned `readRecorded` and `workerBaseOf` on a prebuilt module. It starts five child processes. The reference peer uses its own directory for the same build. In V two rooms can use one private directory. The [contract checks](../../hashish/internal/contracts/worker_base.v) and [sequence models](../../test/verification/worker_base_steps.v) cover the 256-child limit, refusal after close, cleanup after the last release and restoration only when idle. The [private filesystem tests](../../hashish/internal/extensions/base_test.v) check the actual OS behavior.

@@ -150,6 +150,13 @@ jobs:
           .tools/v/v -cc ${{ matrix.cc }} -o bin/plugin-host test/integration/plugin_host
           .tools/v/v -cc ${{ matrix.cc }} -o bin/plugin-fixture test/integration/plugin_fixture
           node test/integration/plugin-worker.mjs
+      - name: Verify pinned V worker versions across installation changes and restarts
+        shell: bash
+        run: |
+          .tools/v/v -cc ${{ matrix.cc }} -o bin/base-host test/integration/base_host
+          .tools/v/v -cc ${{ matrix.cc }} -o bin/base-v1 test/integration/base_fixture
+          .tools/v/v -cc ${{ matrix.cc }} -d next_plugin -o bin/base-v2 test/integration/base_fixture
+          node test/integration/plugin-base.mjs
       - name: Refresh external MCP tools across private turns
         shell: bash
         run: |
