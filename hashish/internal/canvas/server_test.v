@@ -1,5 +1,6 @@
 module canvas
 
+import hashish.internal.model { parse_json, str_field }
 import io
 import json2
 import net.http
@@ -18,7 +19,7 @@ fn (_ Echo) handle(request map[string]json2.Any) !json2.Any {
 }
 
 fn send(raw string) http.Response {
-	server := LocalCanvas{ address: test_address, secret: test_key, handler: Echo{} }
+	server := LocalCanvas{ address: test_address, secret: test_key, handler: Echo{}, assets: embedded_facets() or { panic(err) } }
 	mut reader := io.new_buffered_reader(reader: io.new_string_reader(raw))
 	defer {
 		reader.free()
@@ -250,4 +251,31 @@ fn test_personal_preference_tokens_are_unambiguous_before_dispatch() {
 		assert send_body(post_headers, start + tail + '}}').status_code == 403
 	}
 	assert send_body(post_headers, start + '"revision":0,"value":4}}').status_code == 200
+}
+
+fn test_facet_path_exactly_matches_the_pinned_browser_manifest() ! {
+	assets := embedded_facets()!
+	book := parse_json(assets.manifest())!.as_array()
+	assert book.len == 1
+	entry := book[0].as_map()
+	url := str_field(entry, 'url')
+	digest := str_field(entry, 'digest')
+	assert str_field(entry, 'name') == component_plugin
+	assert str_field(entry, 'integrity').starts_with('sha256-')
+	assert url == '/facets/' + component_plugin + '/' + digest[7..] + '.js'
+	app := send('GET /app.js HTTP/1.1\r\nHost: ' + test_address + '\r\n\r\n')
+	assert app.body.contains(assets.manifest())
+	assert !app.body.contains('/*@approved*/')
+	reply := send('GET ' + url + ' HTTP/1.1\r\nHost: ' + test_address + '\r\n\r\n')
+	assert reply.status_code == 200
+	assert reply.body.starts_with('chordFacet("vroom.components","' + digest + '",')
+	assert reply.header.values(.content_type) == ['text/javascript; charset=utf-8']
+	assert !reply.body.contains(test_key)
+	for path in ['/facets/', '/components.js', '/facets.js', url + '/', url + '?revision=1',
+		url.replace(component_plugin, 'other.web'), url.replace(digest[7..], 'a'.repeat(64)),
+		url.replace('vroom.', 'vroom%2E'), url.replace(component_plugin, '..')] {
+		assert send('GET ' + path + ' HTTP/1.1\r\nHost: ' + test_address + '\r\n\r\n').status_code == 404
+	}
+	assert send('GET ' + url + ' HTTP/1.1\r\nHost: example.org\r\n\r\n').status_code == 404
+	assert send('POST ' + url + ' HTTP/1.1\r\nHost: ' + test_address + '\r\nContent-Length: 0\r\n\r\n').status_code == 404
 }

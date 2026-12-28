@@ -625,6 +625,35 @@ A fork starts a fresh meter. Reset preserves the room's prior charges. Replaying
 
 The native jobs also record two independent in-memory benchmarks with ten warmups and 100 samples per system. They time [512 accounting records](usage-state.md) and [one catalog review over 3,420 keys](catalog-freshness.md), excluding network and storage.
 
+## Registered browser scripts
+
+The [source comparison](../../scripts/vroom-registered-conformance.mjs) executes Chord's registered script wrapper, browser loader, module wrapper and evaluator at the [pinned revision](upstream.json). The reference uses an in-memory script element and a single host package. The [V replay](../../hashish/internal/chord/registered_test.v) checks every wrapper, URL and integrity value. The [Chromium suite](../../test/integration/registered-facets.mjs) matches all 16 outcomes, including four successful mounts and 12 refusals. The refused cases cover wrong names and digests, absent registration, transport failure, unsupported imports, invalid exports and exceptions.
+
+Nine more browser cases check duplicate or invalid callbacks, multiple or unknown actions, integrity failure before execution, product scope, a late response after withdrawal, retry and ignored product URLs. The [compiled host scenario](../../test/integration/application-translations.mjs) checks the exact bytes received at phone and desktop sizes, one script request per browser across language changes, and absence of the private map header on those requests.
+
+The [server decisions](../../hashish/internal/contracts/facet.v) have 12 proof obligations, the [browser decisions](../../cmd/vroom_facets/choices.v) have nine, and [five models](../../test/verification/facet_steps.v) cover changed bytes, foreign hosts, reused approvals, publication and access loss. They assume the supplied comparison and authorization facts. Hash calculation, browser integrity enforcement, script evaluation, DOM behavior and transport are exercised separately. The [WebAssembly test](../../test/integration/pane-facets.test.mjs) checks all 72 Boolean input combinations and a 2,560-byte budget. The generated module measured 2,485 bytes and had no imports.
+
+The V test measured 100 samples after ten warmups on Linux x64 with V 0.5.3 at `396bde5` and GCC. Publication checks one pin, constructs the registered script and serializes its manifest. Lookup reads an already published in-memory path. The timings exclude network, browser and setup code. Other checks shared the host.
+
+| Operation | Median µs | p95 µs | p99 µs |
+| --- | ---: | ---: | ---: |
+| Publish one script | 27.949 | 99.596 | 190.532 |
+| Fetch one path 1,000 times | 59.028 | 232.108 | 514.378 |
+
+Use Node 24 and the pinned Pi checkout. The signed-in test uses the Linux integration environment and a current CLI.
+
+```sh
+node --disable-warning=ExperimentalWarning scripts/vroom-registered-conformance.mjs ../pi --check
+.tools/v/v -cc gcc run scripts/build-vroom-canvas.v --check
+.tools/v/v -cc gcc hashish/internal/chord/registered_test.v
+.tools/v/v -cc gcc hashish/internal/canvas/server_test.v
+.tools/v/v -cc gcc hashish/internal/engine/map_test.v
+node --test test/integration/pane-facets.test.mjs
+node --test --test-name-pattern='registered facet' test/integration/canvas-ui.mjs
+HASHISH_VROOM_BROWSER=1 node --test test/integration/oauth.test.mjs
+bash scripts/verify.sh
+```
+
 ## Browser language and appearance
 
 The [pinned comparison](../../scripts/vroom-application-translations-conformance.mjs) reads Roam's language list, runs its language option formatter and evaluates selected catalog strings and message calls. It uses a stub for the choice validator after checking the eight fixed tags. The [V replay](../../hashish/internal/roomlocale/page_test.v) checks 21 language selections and 584 labels across eight namespaces. Of these, 320 come from Pi and 264 are Vroom terms. For each non-English language the test removes each namespace in turn. All 56 cases check English fallback and continued translation of the other namespaces.

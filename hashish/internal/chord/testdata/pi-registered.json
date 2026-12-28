@@ -1,0 +1,229 @@
+{
+  "revision": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "cases": [
+    {
+      "label": "embedded",
+      "source": "(function (require, module, exports) {\n  'use strict';\n  const {defineFacet} = require('@hashish/vroom/map');\n  exports.default = defineFacet(slot => slot.action('components'));\n})\n",
+      "wrapper": "chordFacet(\"vroom.components\",\"sha256:61840359986e7621296436088d8abd24bf2bfbd940e2391f47e51d158213ec2a\",(function (require, module, exports) {\n  'use strict';\n  const {defineFacet} = require('@hashish/vroom/map');\n  exports.default = defineFacet(slot => slot.action('components'));\n})\n\n);\n",
+      "actual": "chordFacet(\"vroom.components\",\"sha256:61840359986e7621296436088d8abd24bf2bfbd940e2391f47e51d158213ec2a\",(function (require, module, exports) {\n  'use strict';\n  const {defineFacet} = require('@hashish/vroom/map');\n  exports.default = defineFacet(slot => slot.action('components'));\n})\n\n);\n",
+      "entry": {
+        "name": "vroom.components",
+        "digest": "sha256:61840359986e7621296436088d8abd24bf2bfbd940e2391f47e51d158213ec2a",
+        "url": "/facets/vroom.components/61840359986e7621296436088d8abd24bf2bfbd940e2391f47e51d158213ec2a.js",
+        "integrity": "sha256-FhcO1OQBpmoF7jW7B0+eEM4146UOxz+R+lf2O5BuMc4="
+      },
+      "phase": "mounted",
+      "accepted": true
+    },
+    {
+      "label": "sourcemap",
+      "source": "(function (require, module, exports) {\n  'use strict';\n  const {defineFacet} = require('@hashish/vroom/map');\n  exports.default = defineFacet(slot => slot.action('components'));\n})\n//# sourceMappingURL=components.js.map",
+      "wrapper": "chordFacet(\"vroom.components\",\"sha256:4d097bd244e491bec89c796ce17711712be0a31d44119d252a1e85b38e88d568\",(function (require, module, exports) {\n  'use strict';\n  const {defineFacet} = require('@hashish/vroom/map');\n  exports.default = defineFacet(slot => slot.action('components'));\n})\n//# sourceMappingURL=components.js.map\n);\n",
+      "actual": "chordFacet(\"vroom.components\",\"sha256:4d097bd244e491bec89c796ce17711712be0a31d44119d252a1e85b38e88d568\",(function (require, module, exports) {\n  'use strict';\n  const {defineFacet} = require('@hashish/vroom/map');\n  exports.default = defineFacet(slot => slot.action('components'));\n})\n//# sourceMappingURL=components.js.map\n);\n",
+      "entry": {
+        "name": "vroom.components",
+        "digest": "sha256:4d097bd244e491bec89c796ce17711712be0a31d44119d252a1e85b38e88d568",
+        "url": "/facets/vroom.components/4d097bd244e491bec89c796ce17711712be0a31d44119d252a1e85b38e88d568.js",
+        "integrity": "sha256-GRrSPceNxAGCsy/oLxUAh7Pbw/Y1DPjhTzNF+8XTmJg="
+      },
+      "phase": "mounted",
+      "accepted": true
+    },
+    {
+      "label": "module",
+      "source": "(function(require,module) {module.exports={default:{setup(slot){slot.action(\"components\")}}}})",
+      "wrapper": "chordFacet(\"vroom.components\",\"sha256:661baa3e3d4a9b4042766b2459588f187b1e287e58551b90273ffda4be652dde\",(function(require,module) {module.exports={default:{setup(slot){slot.action(\"components\")}}}})\n);\n",
+      "actual": "chordFacet(\"vroom.components\",\"sha256:661baa3e3d4a9b4042766b2459588f187b1e287e58551b90273ffda4be652dde\",(function(require,module) {module.exports={default:{setup(slot){slot.action(\"components\")}}}})\n);\n",
+      "entry": {
+        "name": "vroom.components",
+        "digest": "sha256:661baa3e3d4a9b4042766b2459588f187b1e287e58551b90273ffda4be652dde",
+        "url": "/facets/vroom.components/661baa3e3d4a9b4042766b2459588f187b1e287e58551b90273ffda4be652dde.js",
+        "integrity": "sha256-Msxft1QqEKXWTXPFQpJcieS9mguUlADTMqLHJMTq7mQ="
+      },
+      "phase": "mounted",
+      "accepted": true
+    },
+    {
+      "label": "interop",
+      "source": "(function(require,module,exports){const a=require(\"@hashish/vroom/map\");const b=require(\"@hashish/vroom/map\");if(a!==b||!b.__esModule)throw Error();exports.default=b.defineFacet(slot=>slot.action(\"components\"))})",
+      "wrapper": "chordFacet(\"vroom.components\",\"sha256:5a6cbd221f00dbb250fd8ee35e3106deb5a6c37f20e7cc51d99ddf3e0d69d3fd\",(function(require,module,exports){const a=require(\"@hashish/vroom/map\");const b=require(\"@hashish/vroom/map\");if(a!==b||!b.__esModule)throw Error();exports.default=b.defineFacet(slot=>slot.action(\"components\"))})\n);\n",
+      "actual": "chordFacet(\"vroom.components\",\"sha256:5a6cbd221f00dbb250fd8ee35e3106deb5a6c37f20e7cc51d99ddf3e0d69d3fd\",(function(require,module,exports){const a=require(\"@hashish/vroom/map\");const b=require(\"@hashish/vroom/map\");if(a!==b||!b.__esModule)throw Error();exports.default=b.defineFacet(slot=>slot.action(\"components\"))})\n);\n",
+      "entry": {
+        "name": "vroom.components",
+        "digest": "sha256:5a6cbd221f00dbb250fd8ee35e3106deb5a6c37f20e7cc51d99ddf3e0d69d3fd",
+        "url": "/facets/vroom.components/5a6cbd221f00dbb250fd8ee35e3106deb5a6c37f20e7cc51d99ddf3e0d69d3fd.js",
+        "integrity": "sha256-K5JDHPn+nmL1dXRKdVUofq0TkDngyFwijYP+FaB5ub8="
+      },
+      "phase": "mounted",
+      "accepted": true
+    },
+    {
+      "label": "unknown",
+      "source": "(function(require){require(\"fs\")})",
+      "wrapper": "chordFacet(\"vroom.components\",\"sha256:fc53edc0d0d4aa67cedcca7c31d86bdd7c4ad19839e1d66d50056ee30d4e7eca\",(function(require){require(\"fs\")})\n);\n",
+      "actual": "chordFacet(\"vroom.components\",\"sha256:fc53edc0d0d4aa67cedcca7c31d86bdd7c4ad19839e1d66d50056ee30d4e7eca\",(function(require){require(\"fs\")})\n);\n",
+      "entry": {
+        "name": "vroom.components",
+        "digest": "sha256:fc53edc0d0d4aa67cedcca7c31d86bdd7c4ad19839e1d66d50056ee30d4e7eca",
+        "url": "/facets/vroom.components/fc53edc0d0d4aa67cedcca7c31d86bdd7c4ad19839e1d66d50056ee30d4e7eca.js",
+        "integrity": "sha256-udwdRm6xAELTbtQ3aCWpZ1X5D47rpTg6KuXhmjcLzj4="
+      },
+      "phase": "evaluate",
+      "accepted": false
+    },
+    {
+      "label": "inherited",
+      "source": "(function(require){require(\"constructor\")})",
+      "wrapper": "chordFacet(\"vroom.components\",\"sha256:934f68da82c51df6cba484311bc57283898e7adb84648ec11ba5fe511187133f\",(function(require){require(\"constructor\")})\n);\n",
+      "actual": "chordFacet(\"vroom.components\",\"sha256:934f68da82c51df6cba484311bc57283898e7adb84648ec11ba5fe511187133f\",(function(require){require(\"constructor\")})\n);\n",
+      "entry": {
+        "name": "vroom.components",
+        "digest": "sha256:934f68da82c51df6cba484311bc57283898e7adb84648ec11ba5fe511187133f",
+        "url": "/facets/vroom.components/934f68da82c51df6cba484311bc57283898e7adb84648ec11ba5fe511187133f.js",
+        "integrity": "sha256-WxDk0cZmfECc+AccJ6HpM4Yqd2tZ93aYJIIe7CH6A3g="
+      },
+      "phase": "evaluate",
+      "accepted": false
+    },
+    {
+      "label": "prototype",
+      "source": "(function(require){require(\"__proto__\")})",
+      "wrapper": "chordFacet(\"vroom.components\",\"sha256:1499cb17a7c8185d4c2001e59a441d223f1436ea390d5777764c9ed96cddc6cb\",(function(require){require(\"__proto__\")})\n);\n",
+      "actual": "chordFacet(\"vroom.components\",\"sha256:1499cb17a7c8185d4c2001e59a441d223f1436ea390d5777764c9ed96cddc6cb\",(function(require){require(\"__proto__\")})\n);\n",
+      "entry": {
+        "name": "vroom.components",
+        "digest": "sha256:1499cb17a7c8185d4c2001e59a441d223f1436ea390d5777764c9ed96cddc6cb",
+        "url": "/facets/vroom.components/1499cb17a7c8185d4c2001e59a441d223f1436ea390d5777764c9ed96cddc6cb.js",
+        "integrity": "sha256-EWEXiSi288jQ2KHFQ9m/FtAoL1lJX8TK9879B+/PwCc="
+      },
+      "phase": "evaluate",
+      "accepted": false
+    },
+    {
+      "label": "throw",
+      "source": "(function(){throw Error(\"facet\")})",
+      "wrapper": "chordFacet(\"vroom.components\",\"sha256:d17b5a6250229d44ba2e02ed55e25c9287427ad3eef729b4a7ac5a3bd4fc1ce1\",(function(){throw Error(\"facet\")})\n);\n",
+      "actual": "chordFacet(\"vroom.components\",\"sha256:d17b5a6250229d44ba2e02ed55e25c9287427ad3eef729b4a7ac5a3bd4fc1ce1\",(function(){throw Error(\"facet\")})\n);\n",
+      "entry": {
+        "name": "vroom.components",
+        "digest": "sha256:d17b5a6250229d44ba2e02ed55e25c9287427ad3eef729b4a7ac5a3bd4fc1ce1",
+        "url": "/facets/vroom.components/d17b5a6250229d44ba2e02ed55e25c9287427ad3eef729b4a7ac5a3bd4fc1ce1.js",
+        "integrity": "sha256-SEDtYVQc27A7g5zMJRPm4zmGjkHSl2f4So2rD73vgiQ="
+      },
+      "phase": "evaluate",
+      "accepted": false
+    },
+    {
+      "label": "missing_export",
+      "source": "(function(){})",
+      "wrapper": "chordFacet(\"vroom.components\",\"sha256:fa9eaf58f51d69265cfcd1bd370c564345e8763d1aaba1472f7f7a078a9ad43e\",(function(){})\n);\n",
+      "actual": "chordFacet(\"vroom.components\",\"sha256:fa9eaf58f51d69265cfcd1bd370c564345e8763d1aaba1472f7f7a078a9ad43e\",(function(){})\n);\n",
+      "entry": {
+        "name": "vroom.components",
+        "digest": "sha256:fa9eaf58f51d69265cfcd1bd370c564345e8763d1aaba1472f7f7a078a9ad43e",
+        "url": "/facets/vroom.components/fa9eaf58f51d69265cfcd1bd370c564345e8763d1aaba1472f7f7a078a9ad43e.js",
+        "integrity": "sha256-S3QYcUIsvulKp29b6zZXXuxquoXYja4fIbPChoeP0n8="
+      },
+      "phase": "evaluate",
+      "accepted": false
+    },
+    {
+      "label": "null_export",
+      "source": "(function(require,module){module.exports=null})",
+      "wrapper": "chordFacet(\"vroom.components\",\"sha256:4ecf53ab57e094a2e59faa521e0410fd79f0c7cdc7581a50bf363f76fbfdaeed\",(function(require,module){module.exports=null})\n);\n",
+      "actual": "chordFacet(\"vroom.components\",\"sha256:4ecf53ab57e094a2e59faa521e0410fd79f0c7cdc7581a50bf363f76fbfdaeed\",(function(require,module){module.exports=null})\n);\n",
+      "entry": {
+        "name": "vroom.components",
+        "digest": "sha256:4ecf53ab57e094a2e59faa521e0410fd79f0c7cdc7581a50bf363f76fbfdaeed",
+        "url": "/facets/vroom.components/4ecf53ab57e094a2e59faa521e0410fd79f0c7cdc7581a50bf363f76fbfdaeed.js",
+        "integrity": "sha256-iCTd7sJvx+e82YrI1BOPtt1zyvLNm/FShy54+BgWbXk="
+      },
+      "phase": "evaluate",
+      "accepted": false
+    },
+    {
+      "label": "invalid_setup",
+      "source": "(function(require,module,exports){exports.default={setup:1}})",
+      "wrapper": "chordFacet(\"vroom.components\",\"sha256:13341ebbfd8510f480be28b3180a78b1499becad56ca8f5bf47b511d01c0057c\",(function(require,module,exports){exports.default={setup:1}})\n);\n",
+      "actual": "chordFacet(\"vroom.components\",\"sha256:13341ebbfd8510f480be28b3180a78b1499becad56ca8f5bf47b511d01c0057c\",(function(require,module,exports){exports.default={setup:1}})\n);\n",
+      "entry": {
+        "name": "vroom.components",
+        "digest": "sha256:13341ebbfd8510f480be28b3180a78b1499becad56ca8f5bf47b511d01c0057c",
+        "url": "/facets/vroom.components/13341ebbfd8510f480be28b3180a78b1499becad56ca8f5bf47b511d01c0057c.js",
+        "integrity": "sha256-mDyV6qMOVEfCnv5aicWmryLBi/nFB8XY6e2pLkvwMmA="
+      },
+      "phase": "evaluate",
+      "accepted": false
+    },
+    {
+      "label": "throw_setup",
+      "source": "(function(require,module,exports){exports.default={setup(){throw Error(\"setup\")}}})",
+      "wrapper": "chordFacet(\"vroom.components\",\"sha256:42119be1f2885548337b66dcf33b75f5680ec6ee9a77ffaa0b29d9d337df5451\",(function(require,module,exports){exports.default={setup(){throw Error(\"setup\")}}})\n);\n",
+      "actual": "chordFacet(\"vroom.components\",\"sha256:42119be1f2885548337b66dcf33b75f5680ec6ee9a77ffaa0b29d9d337df5451\",(function(require,module,exports){exports.default={setup(){throw Error(\"setup\")}}})\n);\n",
+      "entry": {
+        "name": "vroom.components",
+        "digest": "sha256:42119be1f2885548337b66dcf33b75f5680ec6ee9a77ffaa0b29d9d337df5451",
+        "url": "/facets/vroom.components/42119be1f2885548337b66dcf33b75f5680ec6ee9a77ffaa0b29d9d337df5451.js",
+        "integrity": "sha256-ict0oDhnxaaQAHtPBQU9pcCC/Ph4WcCTrVxfsWPgXFY="
+      },
+      "phase": "setup",
+      "accepted": false
+    },
+    {
+      "label": "name",
+      "source": "(function (require, module, exports) {\n  'use strict';\n  const {defineFacet} = require('@hashish/vroom/map');\n  exports.default = defineFacet(slot => slot.action('components'));\n})\n",
+      "wrapper": "chordFacet(\"vroom.components\",\"sha256:61840359986e7621296436088d8abd24bf2bfbd940e2391f47e51d158213ec2a\",(function (require, module, exports) {\n  'use strict';\n  const {defineFacet} = require('@hashish/vroom/map');\n  exports.default = defineFacet(slot => slot.action('components'));\n})\n\n);\n",
+      "actual": "chordFacet(\"other.map\",\"sha256:61840359986e7621296436088d8abd24bf2bfbd940e2391f47e51d158213ec2a\",(function (require, module, exports) {\n  'use strict';\n  const {defineFacet} = require('@hashish/vroom/map');\n  exports.default = defineFacet(slot => slot.action('components'));\n})\n\n);\n",
+      "entry": {
+        "name": "vroom.components",
+        "digest": "sha256:61840359986e7621296436088d8abd24bf2bfbd940e2391f47e51d158213ec2a",
+        "url": "/facets/vroom.components/61840359986e7621296436088d8abd24bf2bfbd940e2391f47e51d158213ec2a.js",
+        "integrity": "sha256-XznRPFhX+o7g1UaX+v8ZQUw1WySJBpW0DFm9oXknFJU="
+      },
+      "phase": "registration",
+      "accepted": false
+    },
+    {
+      "label": "digest",
+      "source": "(function (require, module, exports) {\n  'use strict';\n  const {defineFacet} = require('@hashish/vroom/map');\n  exports.default = defineFacet(slot => slot.action('components'));\n})\n",
+      "wrapper": "chordFacet(\"vroom.components\",\"sha256:61840359986e7621296436088d8abd24bf2bfbd940e2391f47e51d158213ec2a\",(function (require, module, exports) {\n  'use strict';\n  const {defineFacet} = require('@hashish/vroom/map');\n  exports.default = defineFacet(slot => slot.action('components'));\n})\n\n);\n",
+      "actual": "chordFacet(\"vroom.components\",\"sha256:0000000000000000000000000000000000000000000000000000000000000000\",(function (require, module, exports) {\n  'use strict';\n  const {defineFacet} = require('@hashish/vroom/map');\n  exports.default = defineFacet(slot => slot.action('components'));\n})\n\n);\n",
+      "entry": {
+        "name": "vroom.components",
+        "digest": "sha256:61840359986e7621296436088d8abd24bf2bfbd940e2391f47e51d158213ec2a",
+        "url": "/facets/vroom.components/61840359986e7621296436088d8abd24bf2bfbd940e2391f47e51d158213ec2a.js",
+        "integrity": "sha256-bRCIieSufd/1WQCDT1/0gO3z2VaMMievxEzfoa1E5QY="
+      },
+      "phase": "registration",
+      "accepted": false
+    },
+    {
+      "label": "missing",
+      "source": "(function (require, module, exports) {\n  'use strict';\n  const {defineFacet} = require('@hashish/vroom/map');\n  exports.default = defineFacet(slot => slot.action('components'));\n})\n",
+      "wrapper": "chordFacet(\"vroom.components\",\"sha256:61840359986e7621296436088d8abd24bf2bfbd940e2391f47e51d158213ec2a\",(function (require, module, exports) {\n  'use strict';\n  const {defineFacet} = require('@hashish/vroom/map');\n  exports.default = defineFacet(slot => slot.action('components'));\n})\n\n);\n",
+      "actual": "void 0;\n",
+      "entry": {
+        "name": "vroom.components",
+        "digest": "sha256:61840359986e7621296436088d8abd24bf2bfbd940e2391f47e51d158213ec2a",
+        "url": "/facets/vroom.components/61840359986e7621296436088d8abd24bf2bfbd940e2391f47e51d158213ec2a.js",
+        "integrity": "sha256-kD3gc3/10DXo3izfRwDlKm92sK2bP+vsWq8JJyWmZPc="
+      },
+      "phase": "registration",
+      "accepted": false
+    },
+    {
+      "label": "error",
+      "source": "(function (require, module, exports) {\n  'use strict';\n  const {defineFacet} = require('@hashish/vroom/map');\n  exports.default = defineFacet(slot => slot.action('components'));\n})\n",
+      "wrapper": "chordFacet(\"vroom.components\",\"sha256:61840359986e7621296436088d8abd24bf2bfbd940e2391f47e51d158213ec2a\",(function (require, module, exports) {\n  'use strict';\n  const {defineFacet} = require('@hashish/vroom/map');\n  exports.default = defineFacet(slot => slot.action('components'));\n})\n\n);\n",
+      "actual": "chordFacet(\"vroom.components\",\"sha256:61840359986e7621296436088d8abd24bf2bfbd940e2391f47e51d158213ec2a\",(function (require, module, exports) {\n  'use strict';\n  const {defineFacet} = require('@hashish/vroom/map');\n  exports.default = defineFacet(slot => slot.action('components'));\n})\n\n);\n",
+      "entry": {
+        "name": "vroom.components",
+        "digest": "sha256:61840359986e7621296436088d8abd24bf2bfbd940e2391f47e51d158213ec2a",
+        "url": "/facets/vroom.components/61840359986e7621296436088d8abd24bf2bfbd940e2391f47e51d158213ec2a.js",
+        "integrity": "sha256-FhcO1OQBpmoF7jW7B0+eEM4146UOxz+R+lf2O5BuMc4="
+      },
+      "phase": "registration",
+      "accepted": false
+    }
+  ]
+}

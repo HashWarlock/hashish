@@ -188,12 +188,15 @@ class Freeform {
       cases.append(count + (count === 1 ? ' case' : ' cases'));
       bar.append(cases);
     }
-    if (data?.presentation && p.nodes.some(n => ['component','api'].includes(n.kind))) {
-      const coding = button(webText('pi.home.coding','Coding'),() => this.activate(p.id,'coding'),'node-coding');
+    globalThis.VroomFacets?.components(p,active => {
+      if (!bar.isConnected) return;
+      const coding = button(webText('pi.home.coding','Coding'),() => {
+        if (coding.isConnected && active()) this.activate(p.id,'coding');
+      },'node-coding');
       coding.dataset.appTile = 'coding';
       coding.title = p.name + ' · ' + roomText('components','Components');
-      bar.append(coding);
-    }
+      bar.insertBefore(coding,comments);
+    });
     const total = p.comments.filter(c => c.target === 'product:' + p.id).length;
     const comments = button(icon(paths.comment),() => this.activate(p.id,'thread'),'node-comments');
     comments.setAttribute('aria-label',p.name + ' comments · ' + total);

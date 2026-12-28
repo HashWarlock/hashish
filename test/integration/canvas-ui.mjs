@@ -6,6 +6,7 @@ import { createRequire } from 'node:module';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import test from 'node:test';
+import {registerFacetTests} from './registered-facets.mjs';
 
 const { chromium } = createRequire(import.meta.url)('playwright');
 const assets = new URL('../../hashish/internal/canvas/', import.meta.url);
@@ -20,7 +21,7 @@ test.after(() => browser?.close());
 
 // Intercept all requests. Exercise the actual embedded UI, with no listener,
 // credential cache or writes to the operator's local product directories.
-async function openMap(t, { editable = true, mobile = false, prepare, roomWorkers, personalDetail, presentation } = {}) {
+async function openMap(t, { editable = true, mobile = false, prepare, roomWorkers, personalDetail, presentation, facet } = {}) {
   const page = await browser.newPage(mobile ?
     { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true } :
     { viewport: { width: 1360, height: 880 } });
@@ -51,15 +52,26 @@ async function openMap(t, { editable = true, mobile = false, prepare, roomWorker
   await page.route('**/*', async route => {
     const req = route.request(), url = new URL(req.url());
     if (url.origin !== origin) return route.abort();
+    if (url.pathname.startsWith('/facets/') && facet) {
+      assert.equal(url.pathname,facet.entry.url);
+      assert.equal(url.search,'');
+      assert.equal(req.headers()['x-hashish-map'],undefined);
+      facet.count++;
+      if (facet.wait) await facet.wait;
+      if (facet.fail) return route.abort();
+      return route.fulfill({body:facet.script,contentType:'text/javascript'});
+    }
     if (['/', '/app.js', '/freeform.js', '/vroom.js', '/app.css',
       '/dashboard.js', '/dashboard-native.js', '/dashboard.css'].includes(url.pathname)) {
       const bundle = {
+        '/app.js':['facets.js','app.js'],
         '/dashboard.js':['tiling.js','dashboard.js'],
         '/vroom.js':['session.js','mentions.js','prompt.js','composer.js','reviews.js','vroom.js'],
       }[url.pathname];
       return route.fulfill({
         ...(bundle
-          ? {body:bundle.map(name=>readFileSync(new URL(name,assets),'utf8')).join(''),contentType:'text/javascript'}
+          ? {body:bundle.map(name=>readFileSync(new URL(name,assets),'utf8')
+              .replace('/*@approved*/[]',JSON.stringify(facet ? [facet.entry] : []))).join('\n'),contentType:'text/javascript'}
           : {path:fileURLToPath(new URL(url.pathname.slice(1) || 'index.html', assets))}),
         headers: { 'Content-Security-Policy': "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; connect-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'" },
       });
@@ -91,7 +103,7 @@ async function openMap(t, { editable = true, mobile = false, prepare, roomWorker
     // A fresh navigation needs the original secret, removed by the app on load.
     await page.goto('about:blank');
     sessionKey = key;
-    await page.goto(origin + '/#' + key);
+    await page.goto(origin + '/#' + key,facet?.wait ? {waitUntil:'domcontentloaded'} : {});
     await page.locator(card(products[0].id)).waitFor();
     assert.equal(page.url(), origin + '/');
   }
@@ -9283,3 +9295,5 @@ for (const mobile of [false,true]) test('account language keeps drafts and recon
   assert.equal(writes.length,2);
   assert.equal(calls.filter(r=>r.tool==='vroom.write' && r.args.action!=='create').length,0);
 });
+
+registerFacetTests({openMap,dispatch,returns,origin});

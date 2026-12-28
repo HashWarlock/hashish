@@ -11,12 +11,29 @@ export async function exerciseLanguages(mapper,second,curator) {
   const {words}=JSON.parse(readFileSync(new URL('catalogs.json',directory)));
   const own=JSON.parse(readFileSync(new URL('vroom.json',directory)));
   const failures=[];
+  const loads=new Map();
+  const pinned=JSON.parse(readFileSync(new URL('../chord/testdata/pi-registered.json',directory))).cases[0];
+  async function approvedShortcut(page) {
+    await page.locator('[data-app-tile="coding"]').first().waitFor();
+    const responses=loads.get(page);
+    assert.equal(responses.length,1);
+    const [response]=responses;
+    assert.equal(new URL(response.url()).pathname,pinned.entry.url);
+    assert.equal(response.status(),200);
+    assert.equal(response.request().headers()['x-hashish-map'],undefined);
+    assert.equal(response.headers()['cross-origin-resource-policy'],'same-origin');
+    assert.equal(await response.text(),pinned.wrapper);
+  }
   const option=name=>'[data-pick-option="'+name+'"]';
   const control=name=>'[data-preference-choice="pi.chrome.'+name+'"]';
   async function open(app,locale,phone) {
     const page=await browser.newPage({locale,serviceWorkers:'block',isMobile:phone,hasTouch:phone,
       viewport:phone?{width:390,height:844}:{width:1360,height:880}});
     page.setDefaultTimeout(10000);
+    loads.set(page,[]);
+    page.on('response',response=>{
+      if (new URL(response.url()).pathname.startsWith('/facets/')) loads.get(page).push(response);
+    });
     const origin=new URL(app.href).origin;
     page.on('pageerror',e=>failures.push(e.name));
     await page.route('**/*',route=>{
@@ -86,12 +103,14 @@ export async function exerciseLanguages(mapper,second,curator) {
     await prefs(phone);
     assert.equal(await phone.locator(control('language')+' strong').textContent(),'Browsersprache');
     await phone.locator('#dismiss').click();
+    await approvedShortcut(phone);
+    await approvedShortcut(desktop);
     const coding=phone.locator('[data-app-tile="coding"]').first();
     assert.equal(await coding.textContent(),'Programmieren');
     await coding.click();
     await phone.locator('[data-section="components"][open]').waitFor();
     assert.equal((await mapper.post('map.view')).index.root,before.index.root);
     assert.deepEqual(failures,[]);
-    console.log('Verified eight interface languages, themes, reset, isolated sign-ins and the Coding shortcut');
+    console.log('Verified eight interface languages, themes, reset, isolated sign-ins and one pinned Coding script per browser');
   } finally { await browser.close(); }
 }

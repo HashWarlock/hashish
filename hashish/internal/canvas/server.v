@@ -3,6 +3,7 @@ module canvas
 import crypto.rand
 import crypto.subtle
 import encoding.utf8
+import hashish.internal.chord
 import hashish.internal.contracts
 import hashish.internal.model
 import io
@@ -31,6 +32,7 @@ struct LocalCanvas {
 	secret  string
 	handler Handler
 	links   ?LinkHandler
+	assets  chord.RegisteredScripts
 	gate    &sync.Mutex = sync.new_mutex()
 }
 
@@ -63,7 +65,13 @@ pub fn serve_managed(handler Handler, links ?LinkHandler, control ?Lifecycle) ! 
 	if !address.starts_with('127.0.0.1:') {
 		return error('Could not bind the product map to loopback')
 	}
-	server := LocalCanvas{ address: address, secret: secret, handler: handler, links: links }
+	server := LocalCanvas{
+		address: address
+		secret:  secret
+		handler: handler
+		links:   links
+		assets:  embedded_facets()!
+	}
 	// Browsers open speculative connections. Bound concurrency so idle
 	// preconnections cannot consume an unlimited number of threads.
 	connections := chan &net.TcpConn{cap: 8}
@@ -151,7 +159,10 @@ fn (s LocalCanvas) dispatch(request http.Request) http.Response {
 			return response(.ok, 'text/html; charset=utf-8', $embed_file('@VMODROOT/hashish/internal/canvas/index.html').to_string())
 		}
 		2 {
-			return response(.ok, 'text/javascript; charset=utf-8', $embed_file('@VMODROOT/hashish/internal/canvas/app.js').to_string())
+			loader := $embed_file('@VMODROOT/hashish/internal/canvas/facets.js').to_string()
+			app := $embed_file('@VMODROOT/hashish/internal/canvas/app.js').to_string()
+			return response(.ok, 'text/javascript; charset=utf-8',
+				loader.replace('/*@approved*/[]', s.assets.manifest()) + '\n' + app)
 		}
 		3 {
 			return response(.ok, 'text/css; charset=utf-8', $embed_file('@VMODROOT/hashish/internal/canvas/app.css').to_string())
@@ -183,6 +194,9 @@ fn (s LocalCanvas) dispatch(request http.Request) http.Response {
 			return response(.ok, 'text/javascript; charset=utf-8', $embed_file('@VMODROOT/hashish/internal/canvas/dashboard-native.js').to_string())
 		}
 		else {
+			if asset := s.assets.fetch(host_ok, request.method.str(), request.url) {
+				return response(.ok, 'text/javascript; charset=utf-8', asset)
+			}
 			return rejected(.not_found, 'Unknown map endpoint')
 		}
 	}

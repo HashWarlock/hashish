@@ -105,6 +105,7 @@ function roomText(id,english) {
   return webText('vroom.' + id,english);
 }
 function applyPresentation() {
+  globalThis.VroomFacets?.update(data);
   const ui = data?.presentation;
   const root = document.documentElement;
   root.lang = ui?.locale || 'en';

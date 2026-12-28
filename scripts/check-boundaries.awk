@@ -4,7 +4,7 @@ BEGIN {
     imports["api"]        = "catalog chord durable engine github mcpclient model pipelines pluginworker roombridge roomfiles roomfs roomrelay roomreviews roomsearch roomtelemetry roomterminal storage telemetry"
     imports["auth"]       = "contracts dpapi keystore model schema"
     imports["broker"]     = "catalog connectors contracts extensions guidance memory model references schema security"
-    imports["canvas"]     = "contracts model"
+    imports["canvas"]     = "chord contracts model"
     imports["discussion"] = "catalog contracts model schema security sqlite storage"
     imports["keystore"]   = "contracts"
     imports["knowledge"]  = "contracts model"

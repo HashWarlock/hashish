@@ -1208,3 +1208,27 @@ fn test_browser_languages_are_private_presentation_not_case_filters() ! {
 	assert 'settings' !in fallback
 	assert str_field(fallback, 'locale') == 'en' && str_field(fallback, 'scheme') == 'system'
 }
+
+fn test_map_facets_only_list_authorized_visible_product_components() {
+	user := 'sha256:' + '1'.repeat(64)
+	other := 'sha256:' + '2'.repeat(64)
+	mut cards := []json2.Any{}
+	for item in [
+		['dispatch', user, 'map.view', 'api'],
+		['inventory', user, 'map.view', 'component'],
+		['guest', other, 'map.view', 'api'],
+		['no-view', user, 'vroom.read', 'api'],
+		['empty', user, 'map.view', 'product'],
+	] {
+		cards << json2.Any({
+			'id':          json2.Any(item[0])
+			'user':        json2.Any(item[1])
+			'permissions': json2.Any([json2.Any(item[2])])
+			'nodes':       json2.Any([json2.Any({ 'kind': json2.Any(item[3]) })])
+		})
+	}
+	assert encode(map_facets(user, cards)) == '{"vroom.components":["dispatch","inventory"]}'
+	assert encode(map_facets(other, cards)) == '{"vroom.components":["guest"]}'
+	assert encode(map_facets('', cards)) == '{}'
+	assert encode(map_facets(user, [])) == '{}'
+}

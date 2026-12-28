@@ -193,6 +193,8 @@ The [reading module](../../cmd/vroom_canvas/reading.v) selects completion notice
 
 The [file mention module](../../cmd/vroom_mentions) runs when composing a model prompt in a room. V recognizes the text after `@`, ranks saved paths and moves the selection. The browser passes at most 66 UTF-16 units around the trigger and up to 64 paths through a numeric interface. The module receives no file bodies.
 
+The [facet module](../../cmd/vroom_facets) checks registration, imports, export shape and product access for the [Coding shortcut](themes.md#approved-browser-scripts). The V server pins the script and serves its integrity metadata with the app. The shortcut can open Components on a visible product. It adds no tool permissions.
+
 The JavaScript adapter still renders HTML and SVG, handles focus and speech APIs, measures the viewport, normalizes text, resolves tile names against the visible catalog, and coordinates requests and UI state. The transcript, file editor and several other views still use handwritten JavaScript. The private two-product demo also has a separate worker. The WebAssembly module exchanges numeric fields through two scratch-buffer functions. It has no network, credential or filesystem imports.
 
 The signed-in host serves the module with the dashboard script. Its content security policy permits WebAssembly compilation with `'wasm-unsafe-eval'`. It disallows JavaScript string evaluation, inline scripts and external scripts. Use a browser that supports WebAssembly. The offline dashboard uses the same engine without a server or sign-in.
