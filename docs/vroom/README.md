@@ -95,6 +95,8 @@ Automatic draft retries require your consent for each request. Keep the panel op
 
 A native application can mount [live views](surfaces.md) for an authorized room. Run `.tools/v/v run examples/vroom/surfaces` to try a language change and a temporary product theme.
 
+Try the [native terminal example](terminal.md#native-terminal-attachments) to query a sample Billing pipeline through a scoped Vroom attachment.
+
 Run `hashish vroom tui` to [browse rooms with the keyboard](terminal.md#browse-interactively). Press **Enter** to open a message, **←** or **→** for earlier or later pages, and **R** to return to the latest messages. The reader follows new messages while you are at the end.
 
 Run `hashish vroom terminal` to list recent rooms or `hashish vroom terminal <id>` to show the latest 20 messages as plain text. This [read-only view](terminal.md) works without a browser and leaves personal reading positions unchanged.

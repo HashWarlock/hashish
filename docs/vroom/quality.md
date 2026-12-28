@@ -1126,3 +1126,24 @@ The initial implementation at [ba25026](https://github.com/HashWarlock/hashish/c
 The formatter recognizes supported canonical tags directly and validates other input through the existing locale parser. Only nonintegral values need decimal text conversion. An extended comparison against the pinned formatters matched 51,181 outputs across 13 profiles, using 2,689 numbers and 624 timestamps for both dates and times. The smaller fixture above runs in CI.
 
 The [eleven production decisions](../../hashish/internal/contracts/surfaces.v) and [five sequence models](../../test/verification/surface_steps.v) produced 111 uncached obligations. They cover revision reservation and retirement, access, message admission, fallback, clock boundaries, decimal digit accumulation, rounding carry and delivery after a second grant check. Decimal proofs start from validated decimal digits. The pinned comparison tests the float conversion. Injecting 23 individual defects into temporary copies of the models produced 31 disproved checks. The fault-injection run used a 20 million unit solver limit to resolve a query on an intentionally incorrect carry. The unchanged code passes with the default budget. The proofs assume accurate grant inputs. The trusted callbacks, event loop, internationalization data and terminal display are tested separately.
+
+## Native terminal streams
+
+Use Node 24 and a trusted Pi checkout at the [pinned revision](upstream.json). Use Clang on macOS.
+
+```sh
+node --disable-warning=ExperimentalWarning scripts/vroom-terminal-stream-conformance.mjs "$PI_REPO" --check
+.tools/v/v -cc gcc hashish/internal/roomterminal/attachment_test.v
+.tools/v/v -cc gcc run examples/vroom/terminal-stream
+bash scripts/verify.sh --recovery
+bash scripts/verify.sh --sequences
+HASHISH_TERMINAL_STREAM_BENCH=1 .tools/v/v -cc gcc hashish/internal/roomterminal/attachment_test.v
+```
+
+The [generator](../../scripts/vroom-terminal-stream-conformance.mjs) loads the pinned Roam keyboard, vendored Ghostty VT WebAssembly, output pump and viewer directly from Git objects. The browser field, socket and clock are test adapters. Viewer acknowledgements enter after schema validation. The [V replay](../../hashish/internal/roomterminal/attachment_test.v) compares 1,368 key combinations and 63 edit events, including text composition, mobile correction, sticky modifiers and paste. The default cursor and application cursor cases cover function keys through F24. Chord's in-memory link carries the encoded bytes. No upstream executable is shipped with the client.
+
+The flood includes a partial snapshot, live packets, an empty packet and two resizes. Seven virtual frames preserve all 458,796 bytes and the ordered parse operations. The test checks the byte digest and balances acknowledgements after each frame. Separate checks exercise a replaced snapshot, two independent windows, delayed acknowledgements, closed connections, role changes, rollback, oversized work, reentrant close and failing callbacks.
+
+The [14 production decisions](../../hashish/internal/contracts/terminal_stream.v) have 171 proved checks. [Five transition models](../../test/verification/terminal_stream_steps.v) add 20 checks for snapshot replacement, delayed credit, old debt, resynchronization and keyboard admission. These cover the specified decisions. The parser implementation, transport, real clocks, authorization provider and UI still need runtime testing.
+
+On Linux x64 with V 0.5.3 at `396bde5` and GCC, the opt-in benchmark timed enqueue and drain of a 256 KiB snapshot, twelve 64 KiB writes and three resizes. All 100 measured runs credited 1 MiB each after ten warmups. Median time was 121.231 µs, p95 was 680.910 µs and p99 was 2,178.787 µs. The timer includes packet copies, real clock checks and local callbacks. The parser only counts work. Attachment setup, rendering, network time, persistence and a remote grant lookup are excluded. Trials 1 through 100 are measured. The median averages the middle pair and percentiles use nearest rank. Results describe this host and workload.

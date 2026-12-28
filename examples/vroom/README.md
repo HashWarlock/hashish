@@ -85,3 +85,16 @@ Use Clang on macOS. Expected output follows.
 ```
 
 The first task receives its confirmation before sleeping. Reading the value after wake returns `true`. Sending it again leaves the original value intact. The second task receives its first confirmation exactly at the deadline, so its key expires. See [Schedule or hold a prompt](../../docs/vroom/signals.md) for signed-in room behavior.
+
+## Check a pipeline through the native terminal
+
+Run `.tools/v/v -cc gcc run examples/vroom/terminal-stream` from the repository root. The [V example](terminal-stream/main.v) uses a temporary pipeline store, a synthetic identity and a text-only renderer. It corrects a typed command, reads the saved result, acknowledges the display bytes and revokes access.
+
+```text
+billing > status
+Billing  |  0 critical findings
+Pipeline  |  10 of 10 services ready
+Billing  |  Access revoked and screen cleared
+```
+
+For a signed-in client, follow the [host integration guide](../../docs/vroom/terminal.md#native-terminal-attachments).

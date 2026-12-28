@@ -508,6 +508,44 @@ pub fn new_vroom_actions(host VroomActionHost) !VroomActions {
 	return VroomActions(roomterminal.new_actions(roomterminal.ActionHost(host))!)
 }
 
+// Native terminal clients bind a single authorized session to a trusted
+// parser and one owner loop. Output is binary and must never be passed
+// to the operating system terminal as control sequences.
+pub type VroomTerminalTarget = roomterminal.TerminalTarget
+pub type VroomTerminalGrant = roomterminal.TerminalGrant
+pub type VroomTerminalStep = roomterminal.TerminalStep
+pub type VroomTerminalEvent = roomterminal.TerminalEvent
+pub type VroomTerminalAttachment = roomterminal.TerminalAttachment
+pub type VroomTerminalWindow = roomterminal.TerminalWindow
+
+pub struct VroomTerminalHost {
+pub:
+	target      VroomTerminalTarget
+	authorize   fn (VroomTerminalTarget) VroomTerminalGrant @[required]
+	apply       fn (VroomTerminalStep) !                    @[required]
+	draw        fn () !                                     @[required]
+	acknowledge fn (int) !                                  @[required]
+	send        fn ([]u8) !                                 @[required]
+	clear       fn ()                                       @[required]
+}
+
+pub fn attach_vroom_terminal(host VroomTerminalHost) !VroomTerminalAttachment {
+	authorize, apply := host.authorize, host.apply
+	return VroomTerminalAttachment(roomterminal.attach_terminal(
+		target: roomterminal.TerminalTarget(host.target)
+		authorize: fn [authorize] (target roomterminal.TerminalTarget) roomterminal.TerminalGrant {
+			return roomterminal.TerminalGrant(authorize(VroomTerminalTarget(target)))
+		}
+		apply: fn [apply] (step roomterminal.TerminalStep) ! {
+			apply(VroomTerminalStep(step))!
+		}
+		draw: host.draw
+		acknowledge: host.acknowledge
+		send: host.send
+		clear: host.clear
+	)!)
+}
+
 // Open a read-only terminal browser with a fresh grant check per data request.
 pub fn open_terminal(root string, policy string, room string) !roomterminal.Browser {
 	source := engine.terminal_source(root, policy)!

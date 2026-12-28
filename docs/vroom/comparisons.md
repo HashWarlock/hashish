@@ -1,6 +1,6 @@
 # Vroom source comparisons
 
-These 95 comparisons use Pi [`24110871cb139a4a4cfb77fcec32cc6ceb147708`](https://github.com/earendil-works/pi/tree/24110871cb139a4a4cfb77fcec32cc6ceb147708). The [source manifest](upstream.json) records the project trees. See [parity](parity.md) for outstanding work and [quality](quality.md) for measurements.
+These 96 comparisons use Pi [`24110871cb139a4a4cfb77fcec32cc6ceb147708`](https://github.com/earendil-works/pi/tree/24110871cb139a4a4cfb77fcec32cc6ceb147708). The [source manifest](upstream.json) records the project trees. See [parity](parity.md) for outstanding work and [quality](quality.md) for measurements.
 
 Each row links a generator to the relevant Pi declarations, V implementation and tests. The [inventory check](../../scripts/vroom-inventory.mjs) requires a row for each generator and checks local implementation and test paths, the Pi revision and source line locations. The last column describes the behavior covered by that comparison. Passing a row establishes agreement on its examples. Live authorization, persistence, recovery and operating system behavior need separate evidence.
 
@@ -220,6 +220,7 @@ The scroll and file mention tests load the V WebAssembly modules for [the canvas
 
 | Generator | Pinned Pi source | V implementation | Tests | Coverage and limits |
 |---|---|---|---|---|
+| [terminal stream](../../scripts/vroom-terminal-stream-conformance.mjs) | [KeyboardInput][pi-tty-KeyboardInput], [changed][pi-tty-changed], [keydown][pi-tty-keydown], [beforeInput][pi-tty-beforeInput], [typedChange][pi-tty-typedChange], [stickyKey][pi-tty-stickyKey], [encodeKey][pi-tty-encodeKey], [encodePaste][pi-tty-encodePaste], [OutputPump][pi-tty-OutputPump], [drop][pi-tty-drop], [parse][pi-tty-parse], [message][pi-tty-message], [acknowledge][pi-tty-acknowledge], [Viewer][pi-tty-Viewer], [output][pi-tty-output], [resync][pi-tty-resync] | [attachment](../../hashish/internal/roomterminal/attachment.v), [field](../../hashish/internal/roomterminal/terminal_input.v), [keys](../../hashish/internal/roomterminal/terminal_keys.v), [pump](../../hashish/internal/roomterminal/output_pump.v), [window](../../hashish/internal/roomterminal/terminal_window.v), [contracts](../../hashish/internal/contracts/terminal_stream.v) | [stream](../../hashish/internal/roomterminal/attachment_test.v), [sequences](../../test/verification/terminal_stream_steps.v) | Pinned VT bytes for default and application cursor modes, sticky keys, composition, paste, output order, frame budgets and slow viewers. The test replaces the DOM, clock, socket and schema for valid events. V checks access on each effect and bounds memory. Native host supplies the emulator and schedules frames. |
 | [navigation](../../scripts/vroom-navigation-conformance.mjs) | [tmuxKey][pi-tmuxKey], [pressedOf][pi-pressedOf], [SelectList][pi-SelectList] | [navigation](../../hashish/internal/roomterminal/navigation.v) | [navigation](../../hashish/internal/roomterminal/navigation_test.v) | Browser key aliases, terminal escape sequences, list selection and viewport changes. Keyboard events are synthetic. Rendering and terminal drivers are excluded. |
 | [tui-filter](../../scripts/vroom-tui-filter-conformance.mjs) | [filterOutput][pi-filterOutput] | [tui filter](../../hashish/internal/chord/tui_filter.v) | [tui filter](../../hashish/internal/chord/tui_filter_test.v) | Allowed drawing sequences, dropped controls, incomplete escapes and frame size limits. The script filters in memory and never displays received controls. |
 | [frames](../../scripts/vroom-frames-conformance.mjs) | [splitFrames][pi-splitFrames], [filterOutput][pi-filterOutput] | [tui frames](../../hashish/internal/chord/tui_frames.v), [tui filter](../../hashish/internal/chord/tui_filter.v) | [tui frames](../../hashish/internal/chord/tui_frames_test.v) | Frame boundaries, escape sequences and filtered output. Comparisons distinguish direct matches from UTF-8 adaptations to Pi’s UTF-16 splitting. |
@@ -506,6 +507,22 @@ The scroll and file mention tests load the V WebAssembly modules for [the canvas
 [pi-followActiveTheme]: https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/packages/chord/src/surfaces/active-theme.ts#L24
 [pi-themeChoiceFacet]: https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/packages/chord/src/surfaces/theme-choice.ts#L24
 [pi-MAXPICKS]: https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/packages/chord/src/surfaces/preference.ts#L30
+[pi-tty-KeyboardInput]: https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/plugins/terminals/keyboard-input.ts#L35
+[pi-tty-changed]: https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/plugins/terminals/keyboard-input.ts#L118
+[pi-tty-keydown]: https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/plugins/terminals/keyboard-input.ts#L136
+[pi-tty-beforeInput]: https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/plugins/terminals/keyboard-input.ts#L172
+[pi-tty-typedChange]: https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/plugins/terminals/typed-change.ts#L14
+[pi-tty-stickyKey]: https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/plugins/terminals/typed-change.ts#L29
+[pi-tty-encodeKey]: https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/plugins/terminals/ghostty.ts#L896
+[pi-tty-encodePaste]: https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/plugins/terminals/ghostty.ts#L946
+[pi-tty-OutputPump]: https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/plugins/terminals/output-pump.ts#L44
+[pi-tty-drop]: https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/plugins/terminals/output-pump.ts#L63
+[pi-tty-parse]: https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/plugins/terminals/output-pump.ts#L87
+[pi-tty-message]: https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/plugins/terminals/terminal-session.ts#L284
+[pi-tty-acknowledge]: https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/plugins/terminals/attach-socket.ts#L118
+[pi-tty-Viewer]: https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/plugins/terminals/viewer.ts#L33
+[pi-tty-output]: https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/plugins/terminals/viewer.ts#L77
+[pi-tty-resync]: https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/plugins/terminals/viewer.ts#L84
 [pi-tmuxKey]: https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/plugins/terminals/keys.ts#L52
 [pi-pressedOf]: https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/src/api/v1/web/key-events.ts#L61
 [pi-SelectList]: https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/packages/tui/src/components/select-list.ts#L40

@@ -105,3 +105,31 @@ The `pages` run starts with 2,220 synthetic messages and presses Page Up 110 tim
 ```
 
 </details>
+
+## Native terminal attachments
+
+A trusted native host can bind a signed-in user to one existing terminal. Try the [Billing example](../../examples/vroom/terminal-stream/main.v) from the repository root.
+
+```sh
+.tools/v/v -cc gcc run examples/vroom/terminal-stream
+```
+
+The example runs the sample pipeline, reads the persisted report on `status`, checks the reply at a new width and then revokes access. Its local endpoint recognizes only that query. It cannot execute a shell command. The CLI room browser above remains read-only.
+
+### Connect a host
+
+Use [`hashish.attach_vroom_terminal`](../../hashish/api.v) on a single owner loop. The caller supplies a `VroomTerminalHost` with a fixed principal digest, product ID, room UUID and terminal UUID. Derive these from the authenticated session and authorized product. Resolve the target's current entitlement in `authorize`. A peer must never set its own target, clock, grant or input mode.
+
+- Return `read`, `use` and an exclusive Unix millisecond deadline. Viewing requires `read`. Only a restored screen with both permissions accepts input. Repeat authorization before every parse step, acknowledgement, draw and send. A role change in either direction, lost access, expired grant, backward clock or callback failure closes the attachment and clears the screen once. A fresh grant can shorten the deadline. Extending the session requires a new attachment.
+- Supply the initial `snapshot(columns, rows, bytes)`, then use `output(bytes)` and `resize(columns, rows)` **in delivery order**. The stream copies packets. A resize reports a size change made by the session. Each dimension must be between 1 and 4,096.
+- Call `frame(ready)` on display ticks, including when credit is due. `ready` means the parser can accept work. A tick can apply up to 1,024 operations, stopping between operations after 8 ms. A slow callback can exceed that budget. Keep ticking while `queued` is true or `due` is positive. Check idle connections on grant changes and at their deadline. The library starts no background timer.
+- Feed `reset`, `bytes`, `restored` and `size` to a trusted incremental emulator in `apply`. Preserve split Unicode and control sequences across calls. Limit display memory independently of the stream. Never print arbitrary peer bytes to an OS terminal. Keep the screen private until `draw`. In `clear` discard the screen, parser state and pending UI input. Queue further work for a later tick instead of calling back into the attachment.
+- Only local UI events may enter `input`. Pass field values for `input` and `compositionend`, UTF-16 selection offsets for `caret` and `beforeinput`, and actual modifiers for `keydown`. Also supported are `focus`, `modifiers`, `key`, `compositionstart` and `paste`. Supply application cursor and bracketed paste modes from the trusted emulator. Honor `handled` to suppress the default action and `clear` to empty the edit field. Route only the resulting `send` callback to the authorized session.
+
+### Recover a slow viewer
+
+Keep one `VroomTerminalWindow` per viewer and connection. Call `snapshot(size)` for each delivered snapshot. Reserve each live packet with `output(size)` before sending. A false result skips that delivery. Continue updating the authoritative screen. Live output pauses above 256 KiB of unacknowledged post-snapshot bytes. When `acknowledge(bytes)` first returns true at or below 64 KiB, send a fresh screen and record its size. A paused viewer also needs the final screen before an end event.
+
+The viewer limits pending data to 8 MiB and 65,536 operations. A successful parse earns byte credit in up to 64 KiB slices. The next tick flushes a delta once it reaches 64 KiB or ages 50 ms. A newer snapshot on the same connection credits the discarded suffix once. A reconnect always gets a new attachment and window. Close the old pair first. Never retry an ambiguous delta. On a transport failure, start from a new snapshot.
+
+The [comparison and benchmarks](quality.md#native-terminal-streams) cover a local link and trusted callbacks. Network authentication, PTY creation, a complete screen emulator and browser event binding remain host responsibilities.
