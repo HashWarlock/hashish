@@ -10,7 +10,7 @@ fn C.fstat(fd i32, buf &C.stat) i32
 // The caller validates the path components first. Hold the current
 // directory descriptor until the next open so a rename cannot redirect
 // the walk through a symlink. Never block on a FIFO in a plugin folder.
-pub fn read_under(root string, parts []string, capacity int) !string {
+fn local_read(root string, parts []string, maximum int, exact bool, expected ?LocalIdentity) !LocalSnapshot {
 	flags := C.O_RDONLY | C.O_CLOEXEC | C.O_NOFOLLOW | C.O_NONBLOCK
 	mut fd := C.open(&char(root.str), flags | C.O_DIRECTORY)
 	if fd < 0 { return error('Cannot open local directory') }
@@ -27,6 +27,8 @@ pub fn read_under(root string, parts []string, capacity int) !string {
 		|| st.st_nlink != 1 || st.st_size < 0 {
 		return error('Expected a regular local file')
 	}
+	id := LocalIdentity{ device: u64(st.st_dev), inode: u64(st.st_ino), size: i64(st.st_size) }
+	capacity := if exact { id.checked_size(maximum, expected)! } else { maximum }
 	mut bytes := []u8{len: capacity}
 	mut total := 0
 	for total < capacity {
@@ -44,5 +46,7 @@ pub fn read_under(root string, parts []string, capacity int) !string {
 		|| (total < capacity && total != st.st_size) {
 		return error('Local file changed while reading')
 	}
-	return bytes[..total].bytestr()
+	if exact && total != capacity { return error('Local file changed while reading') }
+	bytes.trim(total)
+	return LocalSnapshot{ file: id, data: bytes }
 }

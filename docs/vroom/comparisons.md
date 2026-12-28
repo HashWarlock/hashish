@@ -1,6 +1,6 @@
 # Vroom source comparisons
 
-These 89 comparisons use Pi [`24110871cb139a4a4cfb77fcec32cc6ceb147708`](https://github.com/earendil-works/pi/tree/24110871cb139a4a4cfb77fcec32cc6ceb147708). The [source manifest](upstream.json) records the project trees. See [parity](parity.md) for outstanding work and [quality](quality.md) for measurements.
+These 90 comparisons use Pi [`24110871cb139a4a4cfb77fcec32cc6ceb147708`](https://github.com/earendil-works/pi/tree/24110871cb139a4a4cfb77fcec32cc6ceb147708). The [source manifest](upstream.json) records the project trees. See [parity](parity.md) for outstanding work and [quality](quality.md) for measurements.
 
 Each row links a generator to the relevant Pi declarations, V implementation and tests. The [inventory check](../../scripts/vroom-inventory.mjs) requires a row for each generator and checks local implementation and test paths, the Pi revision and source line locations. The last column describes the behavior covered by that comparison. Passing a row establishes agreement on its examples. Live authorization, persistence, recovery and operating system behavior need separate evidence.
 
@@ -221,6 +221,7 @@ The scroll and file mention tests load the V WebAssembly modules for [the canvas
 | [pipe](../../scripts/vroom-pipe-conformance.mjs) | [launcherFrame][pi-launcherFrame], [startFrame][pi-startFrame], [FrameReader][pi-FrameReader] | [tui pipe](../../hashish/internal/chord/tui_pipe.v), [tui pipe reader](../../hashish/internal/chord/tui_pipe_reader.v) | [tui pipe](../../hashish/internal/chord/tui_pipe_test.v) | Outgoing wire bytes, fragmented input, invalid headers and frame limits. The codec runs without a launcher process, transport or action handler. |
 | [tui-channel](../../scripts/vroom-tui-channel-conformance.mjs) | [SandboxChannel][pi-SandboxChannel], [BridgeTerminal][pi-BridgeTerminal], [FrameReader][pi-FrameReader] | [tui channel](../../hashish/internal/chord/tui_channel.v), [tui channel frame](../../hashish/internal/chord/tui_channel_frame.v), [tui bridge terminal](../../hashish/internal/chord/tui_bridge_terminal.v) | [tui channel](../../hashish/internal/chord/tui_channel_test.v) | Channel requests, terminal input, resizing, writes and packet bytes. A simulated launcher handles the wire frames without opening sockets or running scripts. |
 | [tui-prompt](../../scripts/vroom-tui-prompt-conformance.mjs) | [promptLines][pi-promptLines], [Launcher][pi-Launcher] | [tui prompt](../../hashish/internal/chord/tui_prompt.v), [tui prompt text](../../hashish/internal/chord/tui_prompt_text.v) | [tui prompt](../../hashish/internal/chord/tui_prompt_test.v) | Confirmation text, wrapping, path checks, held output and interrupt timing. Clipboard, file access and operating system openers remain inactive. |
+| [tui-action](../../scripts/vroom-tui-action-conformance.mjs) | [act][pi-consent-act], [openable][pi-consent-open], [attach][pi-consent-attach], [attachable][pi-consent-path], [answer][pi-consent-reply], [confirm][pi-consent-ask], [answered][pi-consent-input], [launcherFrame][pi-launcherFrame] | [action host](../../hashish/internal/roomterminal/action_host.v), [dispatch](../../hashish/internal/roomterminal/action_dispatch.v), [targets](../../hashish/internal/chord/tui_consent.v), [bounded reads](../../hashish/internal/nativefs/bounded.v) | [native launcher tests](../../hashish/internal/roomterminal/action_host_test.v) | Run the original launcher with an in-memory terminal, opener and files. Compare effects and 19 exact replies. Compare eight refusals by category. The V host uses real local files and recording clipboard and URL adapters. |
 
 [pi-replacementsAsMutations]: https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/src/things/thing-text.ts#L754
 [pi-span-placeOf]: https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/src/things/text-anchor.ts#L47
@@ -637,3 +638,11 @@ The scroll and file mention tests load the V WebAssembly modules for [the canvas
 [pi-code-denied]: https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/packages/durable/test/codemode.test.ts#L1392
 [pi-code-script]: https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/packages/durable/test/codemode-park-restart.test.ts#L87
 [pi-code-cut]: https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/packages/durable/test/codemode-park-restart.test.ts#L260
+
+[pi-consent-act]: https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/packages/chord/src/node/tui/actions.ts#L70
+[pi-consent-open]: https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/packages/chord/src/node/tui/actions.ts#L185
+[pi-consent-attach]: https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/packages/chord/src/node/tui/actions.ts#L115
+[pi-consent-path]: https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/packages/chord/src/node/tui/actions.ts#L161
+[pi-consent-reply]: https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/packages/chord/src/node/tui/launcher.ts#L338
+[pi-consent-ask]: https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/packages/chord/src/node/tui/launcher.ts#L371
+[pi-consent-input]: https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/packages/chord/src/node/tui/launcher.ts#L417

@@ -1006,3 +1006,35 @@ The [17 process tests](../../test/integration/code-restart.mjs) kill the V host 
 One Linux x64 run with V 0.5.3 and GCC measured 100 opens of the completed 13-commit store after 10 warmups. The median was 6.31 ms, p95 was 8.13 ms and p99 was 9.22 ms. Each sample includes opening, validating the history, reading the terminal result with `run()` and closing. It excludes process startup, compilation and external work. The test prints raw nanoseconds and nearest-rank percentiles. Timing depends on load and hardware.
 
 The [six V contracts](../../hashish/internal/contracts/codemode.v) cover caller permission, elapsed time, the next action, approval, cursor advancement and permission to publish. The [five sequence models](../../test/verification/codemode_steps.v) distinguish retry, interruption and expiration after a lost intent. A focused solver run discharged 74 production checks and 20 sequence checks. These proofs assume accurate facts from the host and storage. Parser behavior, OS leases and callback effects are tested separately.
+
+## Terminal action consent
+
+Use Node 24, the pinned V compiler and a trusted Pi checkout at `$PI_REPO`. Substitute Clang for GCC on macOS.
+
+```sh
+node --disable-warning=ExperimentalWarning scripts/vroom-tui-action-conformance.mjs "$PI_REPO" --check
+node --disable-warning=ExperimentalWarning scripts/vroom-tui-prompt-conformance.mjs "$PI_REPO" --check
+node scripts/vroom-inventory.mjs "$PI_REPO" --check
+.tools/v/v -cc gcc hashish/internal/chord/tui_prompt_test.v
+.tools/v/v -cc gcc hashish/internal/storage/bounded_test.v
+.tools/v/v -cc gcc hashish/internal/storage/jsonl_store_test.v
+.tools/v/v -cc gcc hashish/internal/nativefs/recovery_test.v
+HASHISH_TUI_ACTION_BENCH=1 .tools/v/v -cc gcc hashish/internal/roomterminal/action_host_test.v
+.tools/v/v -cc gcc run examples/vroom/terminal-actions
+bash scripts/verify.sh --recovery
+bash scripts/verify.sh --sequences
+```
+
+The [comparison](../../scripts/vroom-tui-action-conformance.mjs) exercises Pi's original launcher, confirmation and action handlers with an in-memory terminal, mock file handles and a recording opener. It extracts the clipboard payload from Pi's terminal control sequence. The [native tests](../../hashish/internal/roomterminal/action_host_test.v) compare the V callbacks and 19 byte-identical reply frames across 27 cases. For eight invalid requests, the host matches the refusal and ID while using one generic message. The tests do not read or write a desktop clipboard, open a browser or start a plugin.
+
+The native host reads real temporary files. Tests cover missing entries, hard links, replacement with identical bytes, in-place edits of the same length, growth, removal, directories, a file exactly 16 MiB long and another one byte over. Unix tests check linked files and directories. Other cases cover revoked permission before and after dispatch, a shorter grant, an expired original grant, time reversal, failed display and reply writes, cancellation, a stale client and a callback that closes its own session.
+
+Each measurement covers decoding one Chord request, authorization, prompt generation, confirmation, dispatch and encoded reply delivery to a recording adapter. The clock advances by 300 ms in the fixture without a human wait. Attachment measurements include two opens, reads and digests of a 4,096-byte local file. One Linux x64 run with V 0.5.3 and GCC produced the following timings in microseconds. Each row includes 100 samples after 10 warmups. CI recomputes the percentiles from each runner's raw observations.
+
+| Operation | Median µs | p95 µs | p99 µs |
+|---|---:|---:|---:|
+| Copy | 45.97 | 121.09 | 140.48 |
+| Open URL | 40.49 | 137.70 | 271.62 |
+| Attach | 196.22 | 381.69 | 530.92 |
+
+The [six decision functions](../../hashish/internal/contracts/terminal_consent.v) and [five sequences](../../test/verification/terminal_consent_steps.v) produced 55 production checks and 10 sequence checks. Their premises include accurate clocks, identity and size facts, live grants and a trusted display. The [host guide](terminal-prompts.md#authorize-an-action) describes the narrower target rules and the limits of revocation.

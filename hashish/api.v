@@ -390,6 +390,16 @@ pub fn vroom(root string, policy string, args []string) !json2.Any {
 	return engine.vroom_command(root, policy, args)!
 }
 
+// Opt-in action host for one signed-in client. Only receive accepts
+// sandbox frames. Input, approval tickets and dispatch stay with the host.
+pub type VroomActionHost = roomterminal.ActionHost
+pub type VroomActions = roomterminal.Actions
+pub type VroomActionView = roomterminal.ActionView
+
+pub fn new_vroom_actions(host VroomActionHost) !VroomActions {
+	return VroomActions(roomterminal.new_actions(roomterminal.ActionHost(host))!)
+}
+
 // Open a read-only terminal browser with a fresh grant check per data request.
 pub fn open_terminal(root string, policy string, room string) !roomterminal.Browser {
 	source := engine.terminal_source(root, policy)!

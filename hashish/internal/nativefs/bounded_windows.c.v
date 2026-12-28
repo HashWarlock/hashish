@@ -48,7 +48,7 @@ fn checked_handle(path string, directory bool, sharing u32) !voidptr {
 	return handle
 }
 
-pub fn read_under(root string, parts []string, capacity int) !string {
+fn local_read(root string, parts []string, maximum int, exact bool, expected ?LocalIdentity) !LocalSnapshot {
 	mut path := os.abs_path(root)
 	mut handles := []voidptr{cap: parts.len + 1}
 	defer {
@@ -59,6 +59,20 @@ pub fn read_under(root string, parts []string, capacity int) !string {
 		path = os.join_path(path, part)
 		handles << local_handle(path, i + 1 < parts.len)!
 	}
+	mut id := LocalIdentity{}
+	if exact {
+		mut data := [13]u32{}
+		if C.GetFileInformationByHandle(handles.last(), voidptr(&data[0])) == 0 {
+			return error('Cannot inspect local file')
+		}
+		// Volume serial, 64-bit file index and 64-bit length, in DWORDs.
+		id = LocalIdentity{
+			device: data[7]
+			inode:  (u64(data[11]) << 32) | data[12]
+			size:   i64((u64(data[8]) << 32) | data[9])
+		}
+	}
+	capacity := if exact { id.checked_size(maximum, expected)! } else { maximum }
 	mut bytes := []u8{len: capacity}
 	mut total := 0
 	for total < capacity {
@@ -69,5 +83,7 @@ pub fn read_under(root string, parts []string, capacity int) !string {
 		if got == 0 { break }
 		total += int(got)
 	}
-	return bytes[..total].bytestr()
+	if exact && total != capacity { return error('Local file changed while reading') }
+	bytes.trim(total)
+	return LocalSnapshot{ file: id, data: bytes }
 }

@@ -1,0 +1,291 @@
+{
+  "revision": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "cases": [
+    {
+      "id": 1,
+      "kind": "copy",
+      "input": "Billing ready",
+      "answer": "y",
+      "asked": true,
+      "changed": false,
+      "effects": [
+        "Billing ready"
+      ],
+      "wire": "00000028000000247b226b696e64223a227265706c79222c226964223a312c2276616c7565223a747275657d"
+    },
+    {
+      "id": 2,
+      "kind": "open",
+      "input": "https://billing.example",
+      "answer": "y",
+      "asked": true,
+      "changed": false,
+      "effects": [
+        "https://billing.example/"
+      ],
+      "wire": "00000028000000247b226b696e64223a227265706c79222c226964223a322c2276616c7565223a747275657d"
+    },
+    {
+      "id": 3,
+      "kind": "copy",
+      "input": "Billing ready",
+      "answer": "Y",
+      "asked": true,
+      "changed": false,
+      "effects": [
+        "Billing ready"
+      ],
+      "wire": "00000028000000247b226b696e64223a227265706c79222c226964223a332c2276616c7565223a747275657d"
+    },
+    {
+      "id": 4,
+      "kind": "open",
+      "input": "https://billing.example",
+      "answer": "Y",
+      "asked": true,
+      "changed": false,
+      "effects": [
+        "https://billing.example/"
+      ],
+      "wire": "00000028000000247b226b696e64223a227265706c79222c226964223a342c2276616c7565223a747275657d"
+    },
+    {
+      "id": 5,
+      "kind": "copy",
+      "input": "Billing ready",
+      "answer": "n",
+      "asked": true,
+      "changed": false,
+      "effects": [],
+      "wire": "00000029000000257b226b696e64223a227265706c79222c226964223a352c2276616c7565223a66616c73657d"
+    },
+    {
+      "id": 6,
+      "kind": "open",
+      "input": "https://billing.example",
+      "answer": "n",
+      "asked": true,
+      "changed": false,
+      "effects": [],
+      "wire": "00000029000000257b226b696e64223a227265706c79222c226964223a362c2276616c7565223a66616c73657d"
+    },
+    {
+      "id": 7,
+      "kind": "copy",
+      "input": "Billing ready",
+      "answer": "yes",
+      "asked": true,
+      "changed": false,
+      "effects": [],
+      "wire": "00000029000000257b226b696e64223a227265706c79222c226964223a372c2276616c7565223a66616c73657d"
+    },
+    {
+      "id": 8,
+      "kind": "open",
+      "input": "https://billing.example",
+      "answer": "yes",
+      "asked": true,
+      "changed": false,
+      "effects": [],
+      "wire": "00000029000000257b226b696e64223a227265706c79222c226964223a382c2276616c7565223a66616c73657d"
+    },
+    {
+      "id": 9,
+      "kind": "copy",
+      "input": "Billing ready",
+      "answer": "y\n",
+      "asked": true,
+      "changed": false,
+      "effects": [],
+      "wire": "00000029000000257b226b696e64223a227265706c79222c226964223a392c2276616c7565223a66616c73657d"
+    },
+    {
+      "id": 10,
+      "kind": "open",
+      "input": "https://billing.example",
+      "answer": "y\n",
+      "asked": true,
+      "changed": false,
+      "effects": [],
+      "wire": "0000002a000000267b226b696e64223a227265706c79222c226964223a31302c2276616c7565223a66616c73657d"
+    },
+    {
+      "id": 11,
+      "kind": "copy",
+      "input": "Billing ready",
+      "answer": " ",
+      "asked": true,
+      "changed": false,
+      "effects": [],
+      "wire": "0000002a000000267b226b696e64223a227265706c79222c226964223a31312c2276616c7565223a66616c73657d"
+    },
+    {
+      "id": 12,
+      "kind": "open",
+      "input": "https://billing.example",
+      "answer": " ",
+      "asked": true,
+      "changed": false,
+      "effects": [],
+      "wire": "0000002a000000267b226b696e64223a227265706c79222c226964223a31322c2276616c7565223a66616c73657d"
+    },
+    {
+      "id": 13,
+      "kind": "copy",
+      "input": "one\ntwo",
+      "answer": "y",
+      "asked": true,
+      "changed": false,
+      "effects": [
+        "one\ntwo"
+      ],
+      "wire": "00000029000000257b226b696e64223a227265706c79222c226964223a31332c2276616c7565223a747275657d"
+    },
+    {
+      "id": 14,
+      "kind": "copy",
+      "input": "東京 😀",
+      "answer": "y",
+      "asked": true,
+      "changed": false,
+      "effects": [
+        "東京 😀"
+      ],
+      "wire": "00000029000000257b226b696e64223a227265706c79222c226964223a31342c2276616c7565223a747275657d"
+    },
+    {
+      "id": 15,
+      "kind": "copy",
+      "input": "status\u001b[0m",
+      "answer": "y",
+      "asked": false,
+      "changed": false,
+      "effects": [],
+      "wire": ""
+    },
+    {
+      "id": 16,
+      "kind": "copy",
+      "input": "not‮trusted",
+      "answer": "y",
+      "asked": false,
+      "changed": false,
+      "effects": [],
+      "wire": ""
+    },
+    {
+      "id": 17,
+      "kind": "copy",
+      "input": "hidden\u0000text",
+      "answer": "y",
+      "asked": false,
+      "changed": false,
+      "effects": [],
+      "wire": ""
+    },
+    {
+      "id": 18,
+      "kind": "open",
+      "input": "https://example.test/path?a=1&b=2",
+      "answer": "y",
+      "asked": true,
+      "changed": false,
+      "effects": [
+        "https://example.test/path?a=1&b=2"
+      ],
+      "wire": "00000029000000257b226b696e64223a227265706c79222c226964223a31382c2276616c7565223a747275657d"
+    },
+    {
+      "id": 19,
+      "kind": "open",
+      "input": "http://localhost:8080/report#review",
+      "answer": "y",
+      "asked": true,
+      "changed": false,
+      "effects": [
+        "http://localhost:8080/report#review"
+      ],
+      "wire": "00000029000000257b226b696e64223a227265706c79222c226964223a31392c2276616c7565223a747275657d"
+    },
+    {
+      "id": 20,
+      "kind": "open",
+      "input": "https://user@example.test/",
+      "answer": "y",
+      "asked": false,
+      "changed": false,
+      "effects": [],
+      "wire": ""
+    },
+    {
+      "id": 21,
+      "kind": "open",
+      "input": "javascript:void(0)",
+      "answer": "y",
+      "asked": false,
+      "changed": false,
+      "effects": [],
+      "wire": ""
+    },
+    {
+      "id": 22,
+      "kind": "open",
+      "input": "file:///notes",
+      "answer": "y",
+      "asked": false,
+      "changed": false,
+      "effects": [],
+      "wire": ""
+    },
+    {
+      "id": 23,
+      "kind": "open",
+      "input": "https://bad.test:99999/",
+      "answer": "y",
+      "asked": false,
+      "changed": false,
+      "effects": [],
+      "wire": ""
+    },
+    {
+      "id": 24,
+      "kind": "attach",
+      "input": "notes.bin",
+      "answer": "n",
+      "asked": true,
+      "changed": false,
+      "effects": [],
+      "wire": "00000029000000257b226b696e64223a227265706c79222c226964223a32342c2276616c7565223a6e756c6c7d"
+    },
+    {
+      "id": 25,
+      "kind": "attach",
+      "input": "notes.bin",
+      "answer": "y",
+      "asked": true,
+      "changed": false,
+      "effects": [],
+      "wire": "000000370000002e7b226b696e64223a226174746163686564222c226964223a32352c226e616d65223a226e6f7465732e62696e227d0001ff6100"
+    },
+    {
+      "id": 26,
+      "kind": "attach",
+      "input": "empty.bin",
+      "answer": "y",
+      "asked": true,
+      "changed": false,
+      "effects": [],
+      "wire": "000000320000002e7b226b696e64223a226174746163686564222c226964223a32362c226e616d65223a22656d7074792e62696e227d"
+    },
+    {
+      "id": 27,
+      "kind": "attach",
+      "input": "notes.bin",
+      "answer": "y",
+      "asked": true,
+      "changed": true,
+      "effects": [],
+      "wire": ""
+    }
+  ]
+}

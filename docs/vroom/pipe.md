@@ -1,5 +1,7 @@
 # Terminal launcher pipe
 
+The [private terminal action host](terminal-prompts.md#authorize-an-action) accepts a complete request or write frame. Keep its keyboard and dispatch methods out of the client protocol.
+
 The [V encoder](../../hashish/internal/chord/tui_pipe.v) and [reader](../../hashish/internal/chord/tui_pipe_reader.v) implement the launcher's side of [Chord's pipe codec](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/packages/chord/src/node/tui/pipe.ts) at the [pinned Pi revision](upstream.json). The [bridge types](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/packages/chord/src/tui/bridge.ts) define the messages. See the [Pi license](PI-LICENSE).
 
 **All decoded data remains untrusted.** The codec performs no I/O, launches no processes and executes no payloads. A consumer must independently check access, confirm actions where required and filter terminal output before display. Keep body text, paths, attachment bytes and failure messages out of logs.

@@ -496,23 +496,27 @@ jobs:
         env:
           HASHISH_TERMINAL_BENCH: '1'
           HASHISH_TUI_FILTER_BENCH: '1'
+          HASHISH_TUI_ACTION_BENCH: '1'
         run: |
           .tools/v/v -cc ${{ matrix.cc }} hashish/internal/roomterminal/browser_test.v > "$RUNNER_TEMP/terminal.json"
           .tools/v/v -cc ${{ matrix.cc }} hashish/internal/chord/tui_filter_test.v > "$RUNNER_TEMP/filter.json"
-          node - "$RUNNER_TEMP/terminal.json" "$RUNNER_TEMP/filter.json" <<'NODE'
+          .tools/v/v -cc ${{ matrix.cc }} hashish/internal/roomterminal/action_host_test.v > "$RUNNER_TEMP/consent.json"
+          node - "$RUNNER_TEMP/terminal.json" "$RUNNER_TEMP/filter.json" "$RUNNER_TEMP/consent.json" <<'NODE'
           const assert = require('node:assert/strict');
           const view = require(process.argv[2]);
           const filter = require(process.argv[3]);
           assert.deepEqual([view.columns,view.rows,view.messages],[100,24,20]);
           assert.equal(filter.bytes,65536);
           assert.equal(filter.keptBytes + filter.droppedBytes,filter.bytes);
-          for (const row of [view,filter]) {
+          const actions = require(process.argv[4]);
+          for (const row of [view,filter,actions.copy,actions.open,actions.attach]) {
             assert.deepEqual([row.warmup,row.samples,row.ns.length],[10,100,100]);
             assert.ok(row.ns.every(n => Number.isSafeInteger(n) && n>0));
             const sorted = row.ns.toSorted((a,b) => a-b);
             for (const p of [50,95,99]) assert.equal(row['p'+p+'Ns'],sorted[p-1]);
           }
           console.log('Vroom terminal batch', JSON.stringify({view,filter}));
+          console.log('Vroom consent batch', JSON.stringify(actions));
           NODE
       - name: Build and check public Vroom examples
         run: node scripts/check-vroom-examples.mjs ${{ matrix.cc }}

@@ -4,9 +4,50 @@ The [controller](../../hashish/internal/chord/tui_prompt.v) and [question builde
 
 `TerminalPrompt.advance` takes one event and returns ordered effects. It has no OS handles. A choice in this model cannot modify the clipboard, open a browser or read a file. Vroom’s built-in viewer does not forward requests to the OS.
 
-## Event ownership
+## Authorize an action
 
-Only the trusted host should feed the controller. A sandbox can supply the `BridgeRequest` for a `request` and the untrusted text for a `frame`. All other inputs, including the clock, platform, keys, window dimensions, link resolution and action completion, belong to the host. A future launcher must bind each ticket to the original immutable request, its authorized owner and the current client instance. A `yes` is one answer to the question on screen. It provides no permission to perform an operation or to bypass the capability broker.
+The [native V host](../../hashish/internal/roomterminal/action_host.v) handles clipboard, browser and attachment requests from one authenticated client. It owns the [prompt](../../hashish/internal/chord/tui_prompt.v), checks current permissions and passes approved work to the installed adapters. The built-in transcript reader stays read-only.
+
+Run the [Billing example](../../examples/vroom/terminal-actions/main.v) with `.tools/v/v -cc gcc run examples/vroom/terminal-actions`. It uses recording adapters and simulated keys, replaces an approved file with another of the same length, and checks every reply.
+
+```text
+Billing  |  Review text copied
+Billing  |  Link declined
+Billing  |  Changed attachment blocked
+```
+
+### Connect one signed-in client
+
+Create a fresh `hashish.new_vroom_actions(host)` for each connection. Bind the `VroomActionHost` to the signed-in principal digest, product and room UUID. Install the following callbacks in trusted V code. Keep credentials in the system keystore.
+
+| Callback | Responsibility |
+|---|---|
+| `authorize(principal, product, room, kind, target)` | Consult current broker policy for this client and exact target. Return the exclusive Unix millisecond expiry or zero to deny. The target is the full clipboard text, normalized URL or absolute path. Keep it out of logs. This check must make no file lookup. |
+| `display(text)` | Synchronously paint trusted prompt sequences and filtered client output on the same private terminal. Report failure if the question cannot be shown. |
+| `post(frame)` | Send one [launcher frame](pipe.md) to this connection. A replacement connection needs a new callback and session. |
+| `clipboard(text)` | Send exactly the approved plain text to your clipboard API. |
+| `opener(url)` | Hand the approved URL to your platform API as one argument. Never interpolate it into a shell command. |
+
+1. Call `resize(columns, rows)` with the real terminal size and on each change. Pass one complete `request` or `write` frame to `receive(bytes)`. For a local request use `request(id, kind, value)`. Request IDs increase from one on each connection. Repeated IDs are ignored. A second request during a question receives a refusal.
+2. Keep the returned `ActionView.ticket` private. In `asking`, route only real terminal keystrokes to `key(ticket, input)`. An exact `y` or `Y` becomes valid 300 ms after the display callback finishes. A redraw restarts that interval. A decline returns false for copy and open, or null for attachment. Ctrl+C closes a question and reports exit code 130.
+3. In `ready`, call `dispatch(ticket)` once. The host consumes the ticket before invoking any adapter. It checks the grant again before work and after the callback, before releasing a successful reply. A shorter grant takes effect immediately. A longer one cannot extend a pending action. A refusal after a callback cannot undo an external effect. Never automatically repeat a failed action.
+4. Serialize these operations and call `close()` on disconnect, restart or error. Copied handles share the same session. The host rejects reentry, suppresses late responses and resets the terminal. The action API accepts no key, ticket, completion, clock or OS selection from the client pipe.
+
+### Protect the target
+
+Clipboard requests must fit a complete preview of at most five rows and 4,096 UTF-8 bytes. The host rejects empty text, tabs, formatting controls and hidden content. The browser adapter receives the displayed address, including a trailing slash for a bare hostname. The host accepts a restricted ASCII HTTP or HTTPS subset. User info, dot segments, malformed percent escapes and unsupported schemes fail before prompting.
+
+For attachments, set `root` to an existing private directory with trusted ancestors and no trailing separator. Leave it empty to disable attachments. Only normalized absolute paths below that directory with up to 64 components are eligible. Validate the proposed spelling and check permission before showing it. Neither step reads the file.
+
+After confirmation the [file adapter](../../hashish/internal/nativefs/bounded.v) opens each component without following links, checks for a regular single-link file of at most 16 MiB and reads its exact length. The session saves its device, file ID, length and SHA-256 digest. Dispatch reopens the file, checks identity and length on the handle before reading, compares the bytes by digest, then rechecks the grant before delivery. An accepted attachment returns only a basename and binary body. Missing files, links, changes and denied grants use one generic refusal. A path approval covers the file found immediately after the first yes. The host cannot detect an earlier replacement without a trusted prior selection.
+
+The pinned Pi launcher can ask a second question about a resolved link. The native host refuses links, home expansion, relative paths and network shares. Clipboard and browser adapters are supplied by the embedding application. Starting a remote plugin sandbox and selecting default OS adapters remain open.
+
+See [the native tests, comparison and timings](quality.md#terminal-action-consent).
+
+## Event ownership in the prompt controller
+
+Only the trusted host should feed the controller. A sandbox can supply the `BridgeRequest` for a `request` and the untrusted text for a `frame`. All other inputs, including the clock, platform, keys, window dimensions, link resolution and action completion, belong to the host. The action host binds each ticket to the original request, its authorized owner and the current client instance. A `yes` is one answer to the question on screen. It provides no permission to perform an operation or to bypass the capability broker.
 
 | Event | Behavior |
 | --- | --- |
@@ -20,10 +61,10 @@ Only the trusted host should feed the controller. A sandbox can supply the `Brid
 
 One Ctrl+C while a question is visible, or three within a rolling second, requests exit with code 130. The owner must serialize input and apply effects synchronously in order. Treat an invalid time, size or input error as a reason to stop. No untrusted source may emit `draw`, `clear` or `exit` effects.
 
-## Bounds and differences
+## Bounds of the prompt controller
 
-- Copy questions count UTF-16 units. They show at most five wrapped rows, then the remaining visible character count. Tabs and Unicode format characters can be invisible in the preview. The comparison checks Pi’s prompt semantics only. Clipboard integration needs a separate trust policy.
-- URL questions accept a restricted ASCII subset of HTTP and HTTPS with lowercase DNS labels and optional explicit non-default ports. User info is refused. General WHATWG normalization, IP literals, IDNs and opening URLs are outside this implementation.
+- Copy questions count UTF-16 units. They show at most five wrapped rows, then the remaining visible character count. Tabs and Unicode format characters can be invisible in the preview. The comparison checks Pi’s prompt semantics only. The action host enforces the stricter preview policy above.
+- URL questions accept a restricted ASCII subset of HTTP and HTTPS with lowercase DNS labels and optional explicit non-default ports. User info is refused. General WHATWG normalization, IP literals and IDNs are outside this parser.
 - Attachment questions require normalized absolute paths of at most 4,096 UTF-8 bytes. The path check rejects unusual whitespace, control and format characters. Windows also rejects device names and network paths. `prompt_file_matches` compares device, inode, regular-file status and the inclusive 16 MiB size limit on supplied metadata. Home expansion, trusted link resolution, safe opening, file identity retrieval and reading are outside the model.
 - The pinned launcher can release a buffered frame after terminal reset on shutdown. V discards the queue before returning control to the shell.
 - A resize that leaves too little room cancels the question. Widths below 12 cannot contain the minimum padded line. Dimensions above 9,999 are invalid. Held output also has a 4,096 nonempty-frame ceiling. Empty writes are omitted. Copy and keyboard input are each limited to 1 MiB in UTF-8 bytes.
