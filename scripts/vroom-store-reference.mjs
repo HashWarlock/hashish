@@ -5,7 +5,7 @@ import {execFileSync} from 'node:child_process';
 import {readFileSync} from 'node:fs';
 import {registerHooks,stripTypeScriptTypes} from 'node:module';
 
-export async function storeReference(repo,{documents=false,registries=false,jobs=false,persistence=false,entries=false,telemetry=false}={}) {
+export async function storeReference(repo,{migration=false,documents=false,registries=false,jobs=false,persistence=false,entries=false,telemetry=false}={}) {
   const {revision}=JSON.parse(readFileSync(new URL('../docs/vroom/upstream.json',import.meta.url)));
   assert.equal(revision,'24110871cb139a4a4cfb77fcec32cc6ceb147708');
   const native=new Set(['node:sqlite','node:path','node:fs/promises']);
@@ -61,6 +61,7 @@ export async function storeReference(repo,{documents=false,registries=false,jobs
     const {openNodeSqliteDatabase}=await import('pin:/chord/src/sqlite/node.ts');
     const {BACKGROUND_CONTEXT:context}=await import('pin:/chord/src/context/index.ts');
     const base={revision,StoreStorage,openStore,sqliteBackend,applyBatch,importStore,openNodeSqliteDatabase,context};
+    if(migration)return {...base,apply:(await import('pin:/chord/src/delta/index.ts')).apply};
     if(entries)return {...base,entries:await import('pin:/durable/src/entries.ts')};
     if(!documents&&!jobs&&!persistence)return base;
     const {Batch}=await import('pin:/chord/src/state/batch.ts');

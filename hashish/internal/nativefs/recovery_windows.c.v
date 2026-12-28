@@ -150,3 +150,16 @@ fn publish_private_directory(root string, staging string, destination string, na
 		return publication_error('MoveFileEx', C.GetLastError())
 	}
 }
+
+fn move_directory_exclusive(root string, from string, to string) ! {
+	path := os.abs_path(root).replace('/', '\\')
+	parent := publication_directory(path)!
+	defer { C.CloseHandle(parent) }
+	src := os.join_path(path, from)
+	dst := os.join_path(path, to)
+	dir := publication_directory(src)!
+	C.CloseHandle(dir)
+	if C.MoveFileExW(src.to_wide(), dst.to_wide(), C.MOVEFILE_WRITE_THROUGH) == 0 {
+		return error(recovery_failed)
+	}
+}

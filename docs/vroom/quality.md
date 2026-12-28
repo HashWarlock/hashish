@@ -2,6 +2,18 @@
 
 For transcript search, see the [pinned comparisons and benchmark](search.md#reference-checks-and-timings) and [raw samples](search-measurements.json).
 
+## Installation migration
+
+The [pinned migration comparison](../../scripts/vroom-migration-conformance.mjs) runs Pi's three migration suites against synthetic data. V checks 25 generated values and compares 13 successful store conversions and five refusals. Both implementations run eight directory cases. Additional comparisons exercise a catalog with all 80 pre-reset tables, a Chord delta and a rewindable Durable document. The [native tests](../../hashish/internal/roommigration/directory_test.v) cover an incompatible worker, a committed write in a WAL, an existing backup, unsafe inputs, tampering and both interrupted directory renames.
+
+Run the following from the repository root with Node 24, the pinned Pi checkout and a current CLI. Omit the benchmark variable to run only the comparisons.
+
+```sh
+HASHISH_STORE_CLI=bin/hashish HASHISH_MIGRATION_BENCH=1 node --disable-warning=ExperimentalWarning scripts/vroom-migration-conformance.mjs ../pi --check
+```
+
+Each timed sample starts a new CLI process on a fresh stopped installation with one server, two workers and 48 older documents. Three warmups precede 30 preview and 30 apply timings in milliseconds. Timing includes process startup and parsing the report. It excludes building the fixture.
+
 ## Inline prompts and uploads
 
 The [Pi fixture](../../scripts/vroom-prompt-conformance.mjs) runs six named mention replacements, the transcript key handler with 18 input combinations and a pending upload through mention replacement. The comparison uses the pinned transcript declarations, default Send and Queue bindings and adapters for file handles and editor chip identity. The [V editor](../../cmd/vroom_prompt/parts.v) makes each reference one UTF-16 position. The browser supplies text units, selection, composition and clipboard events. An edit can retain the original reference object or remove it. Ordinary text cannot become a reference by imitating a label.

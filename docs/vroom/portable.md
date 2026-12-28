@@ -69,3 +69,36 @@ HASHISH_PORTABLE_BENCH=1 .tools/v/v -cc gcc hashish/internal/durable/portable_te
 ```
 
 After 10 warmups, [100 timed samples](portable-ns.json) of writing and inspecting 100 messages (18,777 bytes) on shared Linux x64 with GCC 14.2 and V 0.5.3 at `396bde5` measured 5.263 ms p50, 10.036 ms p95 and 16.943 ms p99. The measurement includes message validation, framing, serialization, parsing and integrity checks. It excludes SQLite, sign-in, disk writes, network and browser work. These figures describe this workload and host.
+
+## Migrate a stopped Pi Roam installation
+
+Use this once for the **last build before Pi Roam 1.0**, which recorded Chord schema 3. It converts the server and every worker store to the pinned reset schema 4. It does not import a Pi user into a product, grant access, or register an installation as a running Vroom.
+
+1. Stop the server and supervisor. Keep every writer stopped until the command finishes. Take an independent backup.
+2. Choose a private, operator-controlled parent directory. On Linux and macOS only the owner may have access. In the example below the installation is its direct child `data`, containing `server/store.sqlite` and optionally `workers/<session>/store.sqlite`.
+3. Check for the old catalog, then preview. The inspection command exits with an upgrade message for a populated schema 3 catalog. A successful inspection alone does not establish that an installation can migrate.
+
+```sh
+hashish vroom inspect-install data --root /private/pi
+hashish vroom migrate data --root /private/pi
+```
+
+The preview performs the conversions on a temporary sibling, reopens all converted databases for validation and removes the copy. It leaves the source database, write-ahead log and cache in place. If every store passes, review the reported stores and run the command with `apply`.
+
+```sh
+hashish vroom migrate data apply --root /private/pi
+```
+
+Apply repeats validation and checks for changes to the source. The report includes the backup path, such as `/private/pi/data.pre-reset-20261221-153012` in UTC. Retain this private backup until the new installation has been checked. The cache moves to the converted installation. Backup pause controls stay in the new copy and stale upload heads stay in the backup.
+
+### Recover after interruption
+
+With all writers still stopped, repeat the **apply** command if the original has moved to its backup and the converted directory still has `.migrated`. Vroom checks the server and worker stores again. Its marker records the backup name and checksums of both trees, excluding cache contents and discarded upload heads. It also recognizes Pi's empty marker with one matching backup. The marker detects accidental changes. The directory and marker must be controlled by a trusted operator.
+
+If `data` and `data.migrating` both exist, the backup is ambiguous, or a check fails, preserve all copies. Determine which copy is authoritative before moving any directory. A leftover server endpoint, staged restore, unknown schema, incompatible active task, or a conversion that would discard rewindable Durable history also stops the upgrade.
+
+### Operating limits
+
+Use local storage with room for a full copy and temporary SQLite snapshots. The migration accepts up to 1,024 stores, 100,000 entries, 64 nested directories, 256 MiB per file and 1 GiB of checked file contents. The SQLite reader limits a result to 100,000 rows and 64 MiB. It refuses views, triggers, unsafe paths and hard-linked input files. Only direct links inside `plugin-sources` on Linux and macOS can be copied as links. Windows installations must use ordinary directories. This command never runs plugin code.
+
+[Source comparison](../../scripts/vroom-migration-conformance.mjs) · [Recovery tests](../../hashish/internal/roommigration/directory_test.v) · [Decision contracts](../../hashish/internal/contracts/migration.v)

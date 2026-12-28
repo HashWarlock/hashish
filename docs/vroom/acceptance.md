@@ -1,6 +1,6 @@
 # Vroom acceptance matrix
 
-**136 verified · 35 open · 171 checks**
+**137 verified · 34 open · 171 checks**
 
 Each row tracks one user-visible behavior or integration. Verified applies to the stated test and scope. A check can cover a limited environment or a subset of a larger feature. The counts do not measure the fraction of all Pi functions implemented.
 
@@ -15,7 +15,7 @@ The behavior links open the Hashish guides. The Pi links point to the [pinned re
 | 01.03 | [Restart a service](workers.md) | [Pi](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/src/bin.ts) | Restart a running server and confirm a fresh process serves the same saved state. | Verified | [Evidence](../../test/integration/vroom-service.mjs) A fresh Linux process reopens the saved room. The previous link fails and a retried write returns the same acknowledgement exactly once. A separate forced crash verifies explicit relaunch. |
 | 01.04 | [Apply server changes](workers.md) | [Pi](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/test/apply.test.ts) | Apply a plugin edit without replacing the server. A changed base file must report that restart is required. | Verified | [Evidence](../../test/integration/vroom-apply.mjs) Reloaded switch edits without changing the listener, detected replaced and restored executable bytes, then restarted explicitly. The native rollout test replaced approved V plugin code in two rooms in one host. |
 | 01.05 | [Resolve layered configuration](plugins.md) | [Pi](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/test/config/config-reader.test.ts) | Load competing values across supported layers and compare effective settings, origins and rejected entries with Pi. | Verified | [Evidence](../../hashish/internal/roomplugins/layers_test.v) 49 configurations. Compared 1,848 selections, sources, pending names and rejected entries against Pi for the supported switch layers. |
-| 01.06 | [Migrate previous installations](portable.md) | [Pi](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/test/migrate/migrate.test.ts) | Run each pinned migration fixture and compare converted records and refusal results for incompatible stores. | Open | — |
+| 01.06 | [Migrate previous installations](portable.md) | [Pi](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/test/migrate/migrate.test.ts) | Run each pinned migration fixture and compare converted records and refusal results for incompatible stores. | Verified | [Evidence](../../scripts/vroom-migration-conformance.mjs) All 36 pinned cases, including 25 legacy values, 18 conversion attempts and both server and worker installation checks. Compared an additional 80-table catalog, delta replay and protected history. |
 
 ## 02 Roam sign-in and access
 

@@ -5,6 +5,7 @@ import hashish.internal.contracts
 import hashish.internal.telemetry
 import hashish.internal.durable
 import hashish.internal.model { Graph, digest, encode, field, str_field }
+import hashish.internal.roommigration
 import hashish.internal.roomplugins
 import hashish.internal.roomsearch
 import hashish.internal.storage
@@ -26,6 +27,12 @@ pub fn vroom_command(root string, policy string, args []string) !json2.Any {
 	match args[0] {
 		'start', 'status', 'stop', 'restart', 'server', 'apply', 'config' {
 			return service_command(root, policy, args[0])!
+		}
+		'migrate', 'inspect-install' {
+			if policy != '' || (args.len == 3 && args[2] != 'apply') {
+				return error('Use a local installation name and an optional apply argument. Omit --policy.')
+			}
+			return roommigration.command(root, args[1], args[0] == 'inspect-install', args.len == 3)!
 		}
 		'follow' {
 			follow_room(root, policy, args) or {

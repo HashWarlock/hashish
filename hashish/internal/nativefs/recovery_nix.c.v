@@ -78,3 +78,15 @@ fn publish_private_directory(root string, staging string, destination string, na
 	}
 	if !sync_recovery(parent) { return error('Published directory sync failed') }
 }
+
+fn move_directory_exclusive(root string, from string, to string) ! {
+	parent := C.open(&char(root.str), C.O_DIRECTORY | C.O_RDONLY | C.O_CLOEXEC | C.O_NOFOLLOW)
+	if parent < 0 { return error(recovery_failed) }
+	defer { C.close(parent) }
+	mut entry := C.stat{}
+	if C.fstatat(parent, &char(from.str), &entry, C.AT_SYMLINK_NOFOLLOW) != 0
+		|| u32(entry.st_mode) & u32(C.S_IFMT) != u32(C.S_IFDIR)
+		|| !rename_recovery(parent, from, to) || !sync_recovery(parent) {
+		return error(recovery_failed)
+	}
+}

@@ -25,3 +25,18 @@ pub fn publish_recovery(root string, staging string, destination string, names [
 		return error(recovery_failed)
 	}
 }
+
+// Both operands are single children of a private parent. Only an
+// exclusive rename is safe for either half of an installation swap.
+pub fn move_recovery_directory(root string, from string, to string) ! {
+	if root == '' || root.contains('\x00') || !recovery_child(from) || !recovery_child(to)
+		|| from.to_lower() == to.to_lower() {
+		return error(recovery_failed)
+	}
+	$if linux || macos || windows {
+		check_service_dir(root)!
+		move_directory_exclusive(root, from, to)!
+	} $else {
+		return error(recovery_failed)
+	}
+}

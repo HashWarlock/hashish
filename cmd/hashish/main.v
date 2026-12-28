@@ -35,6 +35,8 @@ User commands
   hashish vroom telemetry [before-ms]
   hashish vroom export <id> <revision>                Write Pi JSONL to stdout
   hashish vroom inspect-export <relative.jsonl>       Verify a Vroom export offline
+  hashish vroom inspect-install <name>                Check a stopped Pi Roam installation
+  hashish vroom migrate <name> [apply]                Preview or apply a Pi Roam reset migration
   hashish vroom inspect-store <directory>             Check a stopped Pi Durable JSONL store
   hashish vroom recover-store <directory> <new-name>  Recover a separate copy under --root
   hashish vroom task-store <create|read|write> <name> <owner>  Run private keyed tasks
