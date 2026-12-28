@@ -97,3 +97,25 @@ for(const point of creation.filter(name=>name!=='revision-2')) {
     }
   });
 }
+
+const childSteps=['registered','model','applied','tool','answer','report','ack'];
+for (const [point,remaining] of [
+  ['registered',['model','applied','tool','answer','report','ack']],
+  ['model',['model','applied','tool','answer','report','ack']],
+  ['tool',['tool','answer','report','ack']],
+  ['answer',['answer','report','ack']],
+  ['report',['report','ack']],
+  ['ack',[]],
+]) {
+  test('Recover a delegated task after process loss at '+point,async()=>{
+    const root=realpathSync(mkdtempSync(join(tmpdir(),'vroom-child-')));
+    try {
+      const kind=['subagents'];
+      await stop(root,point,childSteps.slice(0,childSteps.indexOf(point)+1),kind);
+      assert.deepEqual(resume(root,kind),['registered',...remaining,'complete']);
+      assert.deepEqual(resume(root,kind),['registered','complete']);
+    } finally {
+      rmSync(root,{force:true,recursive:true,maxRetries:3});
+    }
+  });
+}

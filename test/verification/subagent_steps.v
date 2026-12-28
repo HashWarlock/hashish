@@ -1,0 +1,79 @@
+module contracts
+
+fn sub_revoked_step(use bool, enabled bool, generation i64, now i64) bool
+	ensures
+		result == (use && enabled && generation == 3 && now >= 10 && now < 50)
+{
+	live := sub_access(true, true, true, true, true, use, enabled, generation, now, 100)
+	return sub_current(live, 3, generation, 10, now, 50)
+}
+
+fn sub_parent_only_step(inherit bool, named bool, namespace bool, nested bool) bool
+	ensures
+		!result
+{
+	given := sub_selected(true, inherit, false, !nested, named, namespace)
+	return sub_call(given, true, nested, !nested, false)
+}
+
+fn sub_member_step(by_name bool, namespace bool, approved bool) bool
+	ensures
+		result == (namespace && approved)
+{
+	given := sub_selected(false, false, false, false, by_name, namespace)
+	return sub_call(given, approved, true, false, false)
+}
+
+fn sub_restore_step(parent bool, approve bool, wait bool) int
+	ensures
+		(result == 3) == (parent && approve)
+		result == 0 || result == 3
+{
+	archived := sub_archive(false, false, true, true)
+	return sub_route(parent, false, false, wait, archived, approve)
+}
+
+fn sub_stop_step(current bool, next i64, fresh int) bool
+	ensures
+		!result
+{
+	archived := sub_archive(false, true, false, false)
+	return sub_publish(current, archived, 21, next, 1, fresh, true)
+}
+
+fn sub_retry_step(same bool, approved bool) int
+	ensures
+		(result == 1) == (same && approved)
+		result != 2
+{
+	first := sub_admit(false, false, true, true)
+	return sub_admit(first == 2, same, true, approved)
+}
+
+fn sub_once_step(wait bool, quiet bool, delivered bool, approved bool) int
+	ensures
+		(result == 2) == (!wait && !quiet && !delivered && approved)
+		!wait || result == 0
+{
+	report := sub_report(true, wait, quiet, false, false)
+	return sub_ack(report, true, approved, delivered)
+}
+
+fn sub_receipt_step(permitted bool, recipient bool) int
+	ensures
+		(result == 1) == (permitted && recipient)
+		result != 2
+{
+	first := sub_ack(true, true, true, false)
+	return sub_ack(true, recipient, permitted, first == 2)
+}
+
+fn sub_gap_step(revision int, receipt bool) bool
+	requires
+		revision >= 0
+		revision < 4096
+	ensures
+		!result
+{
+	return sub_replay(revision, revision + 2, receipt, false, true)
+}

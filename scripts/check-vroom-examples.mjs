@@ -12,6 +12,8 @@ const compiler=resolve('.tools/v',process.platform==='win32'?'v.exe':'v');
 const cc=process.argv[2]??(process.platform==='darwin'?'clang':'gcc');
 assert.ok(['gcc','clang'].includes(cc) && process.argv.length<=3);
 const checks=[
+  ['subagents',['Billing  |  Reviewer can inspect. Release stays with the owner.',
+    'Review   |  No critical findings. Ready for owner review.','Billing  |  One report received after restart.']],
   ['environment',['Tools run on this-device in inventory.','Inventory is ready for release.',
     'No machine is available.','Work permission withdrawn. Launch refused.']],
   ['image-inputs',['Billing  |  Resized from 400x100 to 200x50. Multiply coordinates by 2.00 to map them to the original.',

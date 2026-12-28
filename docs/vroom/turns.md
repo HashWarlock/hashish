@@ -12,6 +12,8 @@ Billing passed review. Start a staged rollout.
 
 The model requests a Billing review. The example queues a rollout instruction and closes the session. After reopening, the tool hands off the result. The next model request contains the handoff followed by the rollout instruction. The example uses synthetic data, a temporary private directory and local functions.
 
+A trusted host can [delegate part of a turn to a subagent](subagents.md). Each child has its own model context, tools and delivery receipts.
+
 ## Bind a product
 
 Call `hashish.open_vroom_turns(root, name, mode, owner, host, tools)` from trusted V code. Supply a private product directory, a dedicated store name, `create` for a new session or `write` to resume, and a stable owner. Bind one authenticated principal to the host. Verify product and store access before opening. The owner identifies the Chord namespace. It does not authenticate anyone.

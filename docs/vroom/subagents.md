@@ -1,0 +1,74 @@
+# Delegate work in a Vroom
+
+A trusted native V application can ask a child conversation to inspect a product, collect its answer and pass that answer back to a specific parent turn. The child sees its own task, model and selected tools. The parent keeps control of spawning, changing and stopping children.
+
+## Try a release review
+
+Run the [offline example](../../examples/vroom/subagents/main.v) from the repository root.
+
+```sh
+.tools/v/v -cc gcc run examples/vroom/subagents
+```
+
+```text
+Billing  |  Reviewer can inspect. Release stays with the owner.
+Review   |  No critical findings. Ready for owner review.
+Billing  |  One report received after restart.
+```
+
+The parent registers inspection and release tools. The release tool is restricted to the parent. The example restarts the session after the model requests an inspection. It uses synthetic data and makes no external calls.
+
+## Set the permissions
+
+Use `hashish.open_vroom_subagents(root, name, mode, owner, host, tools)`. Supply a private product root, dedicated store name, `create` or `write`, a stable store owner, a `VroomSubagentHost` and reviewed V tool definitions. Protect the Chord database and its backups. They contain plaintext requests and results. Keep credentials in the system keystore.
+
+- Bind a verified principal, product and room to the host. The first model is the default. The host routes each request to the exact model in the child address. Increment the host version when its behavior changes. Changed identity, owner, model list, tool declarations, ordering or versions prevent reopening.
+- Resolve `authorize` from current trusted policy. Check the caller, child, action and target. Only approve a child tool the parent also holds. The host checks membership, a live effective reference, explicit approval, generation and both original and current expiry on each use. Generation is common to this session. Increment it to invalidate the open handle. Use Unix milliseconds for expiry.
+- Authorize `session` for the store. Check `spawn`, `send`, `answer`, `list`, `update` and `stop` against the current Use grant and switch. Switching off the controls prevents new calls. Previously admitted work can still run under fresh `step`, `model` and `tool` grants. Revoke those grants or membership to prevent further dispatch. Optional `wait_change` blocks outside the session lock when a child control is reloading. Return false to cancel the wait.
+- Check `archive` and `person` separately for archival changes and user stops. Grant only the required result and delivery operations. These include `result`, `reports`, `report`, `receive`, `relay` and `ack`. A child that consumed a sibling's data continues to require access to the source. Changing a child's tools does not remove the checks on prior context.
+- Authorization must be fast, thread safe and free of session calls. Tool callbacks must tolerate replay. The operation key incorporates the store binding, child, assistant entry and tool call. Persist that key with any external effect. A process can exit after performing an operation and before saving the tool response.
+
+## Choose a child
+
+Use `spawn_child(request, options)` with a unique request ID, name and task. This commits the child and its first input together. Choose a model from the host's list. An unknown model fails. `main` is reserved. An archived name can be reused. The numeric conversation ID continues to identify the original child.
+
+Omitting `tools` inherits eligible registered tools. An explicit empty list keeps code mode with `send`, `answer` and `list`, subject to the live grant. Direct tools are selected by exact name. Select script tools by whole namespace. Unknown selectors and parent-only tools give no access. Each model request lists direct `tools` and permitted script members under `callable`. One child code mode call accepts a single return expression such as the following.
+
+```js
+return await tools.pi__subagents__tools__send({to:"main", message:"Ready for review"});
+```
+
+For shared context, `spawn_fork(request, options, parent)` takes visible messages before the active parent turn. The parent must grant `fork` for `subagent`. The child needs a fresh `fork` grant for the snapshot digest on every use. A missing active boundary gives an empty history. Notes, queued input and the active request stay out. A prior tool result requires the corresponding direct tool. The parent must use the same product root with the room UUID as its turn store name and product ID as its owner.
+
+## Run and recover
+
+| Operation | Behavior |
+| --- | --- |
+| `step(id)` | Advance one model or tool round. Independent children can run concurrently. |
+| `run(request, steps)` | Drive up to the step budget. A working result remains resumable. |
+| `send(request, id, text, wait)` | Queue input at the next turn boundary. A parent may restore an archived child when its name is available. |
+| `answer(id)` and `result(request)` | Read the latest run state or the specific input's result. |
+| `update` | Replace the model and tool selection of an idle child. |
+| `stop` and `user_stop` | Withdraw the run and queued inputs. A parent stop is quiet. A user stop reports once per sender. |
+| `pending()` | List authorized reports awaiting delivery. Use `deliver(key, parent)` for the main conversation or `relay(key)` for a sibling. |
+| `acknowledge(key)` | Confirm that a custom receiver has durably accepted a main report. Deduplicate by store and report key. |
+
+With `wait` the caller collects the result directly through `run` or `result`. With `once` the child also archives when settled. Other successful runs send one report per sender. Multiple messages answered by the same turn share its outcome. A failed run reports each failed input with a bounded reason. Provider exception text stays out of the saved report. A sibling cannot restore another child.
+
+Call `close()` to drain callbacks and release the worker lock. Use `request_close()` inside callbacks. Reopen the same store in `write` mode with identical bindings. Recovery validates the sequence and receipts and rebuilds child turns without executing callbacks. A retry with changed input under the original request ID fails. After a crash between parent admission and acknowledgment, redelivery reuses the same receiver key.
+
+## Scope and verification
+
+The host drives steps and delivery. It supports 64 child records including archives, 4,096 total revisions per store, 31 registered tools, 32 models and 32 configuration changes per child. A fork accepts at most 64 visible messages and 24 KiB of encoded history. [Turn limits](turns.md) apply. Delivery to another turn requires the encoded input to fit its 1,024-byte prompt budget. Use an authorized custom receiver for larger main reports.
+
+The signed-in child tabs, settings editor, per-child machine picker, automatic scheduling, multi-call child scripts and structured reply schemas remain open. This host supplies no remote shell or network endpoint.
+
+Run the [fixture generator](../../scripts/vroom-subagents-conformance.mjs) with Node 24 and the [pinned checkout](upstream.json). The comparison evaluates the original selection, reference, ordering and outcome functions. The V tests exercise the local host separately. See [measurements](quality.md#delegated-conversations) and [recovery models](../../test/verification/subagent_steps.v).
+
+```sh
+node --disable-warning=ExperimentalWarning scripts/vroom-subagents-conformance.mjs ../pi --check
+.tools/v/v -cc gcc hashish/internal/durable/subagent_session_test.v
+.tools/v/v -cc gcc -o bin/turn-restart test/integration/turn_restart
+node --test test/integration/turn-restart.mjs
+bash scripts/verify.sh --recovery
+```

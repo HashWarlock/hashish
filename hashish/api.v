@@ -262,6 +262,24 @@ pub fn open_vroom_turns(root string, name string, mode string, owner string, hos
 		tools.map(durable.TurnTool(it)), engine.turn_summary_driver())!)
 }
 
+// Private delegated conversations. A child has no handle to its parent.
+pub type VroomSubagents = durable.Subagents
+pub type VroomSubagentHost = durable.SubagentHost
+pub type VroomSubagentTool = durable.SubagentTool
+pub type VroomSubagentOptions = durable.SubagentOptions
+pub type VroomSubagentCheck = durable.SubagentCheck
+pub type VroomSubagentGrant = durable.SubagentGrant
+pub type VroomSubagentAddress = durable.SubagentAddress
+pub type VroomSubagentResult = durable.SubagentResult
+pub type VroomSubagentView = durable.SubagentView
+pub type VroomSubagentReport = durable.SubagentReport
+
+pub fn open_vroom_subagents(root string, name string, mode string, owner string, host VroomSubagentHost,
+	tools []VroomSubagentTool) !VroomSubagents {
+	return VroomSubagents(durable.open_subagents(root, name, mode, owner, durable.SubagentHost(host),
+		tools.map(durable.SubagentTool(it)))!)
+}
+
 // Caller-owned MCP connections. Only trusted native code supplies the
 // transport and checks current server and tool grants for this principal.
 pub type VroomMcpCatalog = durable.McpCatalog

@@ -2,6 +2,23 @@
 
 For transcript search, see the [pinned comparisons and benchmark](search.md#reference-checks-and-timings) and [raw samples](search-measurements.json).
 
+## Delegated conversations
+
+The [Pi comparison](../../scripts/vroom-subagents-conformance.mjs) produces 65 tool selections, 24 call-time permission cases, eight name lookups with archived children, three outcomes and a five-row activity ordering. The [V tests](../../hashish/internal/durable/subagent_session_test.v) compare those fixtures and exercise denied tools, lease expiry, mid-call revocation, stale responses, sibling reports, context isolation, changed registrations and interrupted delivery.
+
+The [process-loss test](../../test/integration/turn-restart.mjs) stops the V executable after registration, during the first model call, during the tool call, during answer generation, before acknowledgment and immediately after acknowledgment. Each case starts two new processes to check recovery and replay. The tool records its operation key before interruption and checks that a retry reuses it.
+
+On shared Linux x86-64, the [30 rounds](subagent-measurements.json) used V 0.5.3 at 396bde5 and GCC after three warmups. Each round used a fresh local Chord store and in-memory policy, model and inspection callbacks. Timings include the associated storage commits. They exclude initial store creation, setup and network calls. Percentiles use nearest rank.
+
+| Operation | p50 ms | p95 ms |
+| --- | ---: | ---: |
+| Register a child and its first request | 3.883 | 6.443 |
+| Run two model calls and one tool | 12.239 | 20.921 |
+| Reopen and replay the session | 1.643 | 3.118 |
+| Read and acknowledge the report | 3.840 | 14.943 |
+
+Twelve [V decision functions](../../hashish/internal/contracts/subagents.v) have 117 obligations. Nine [sequence models](../../test/verification/subagent_steps.v) add 15. The proofs cover authorization and state decisions. Recovery, registered callback behavior and Chord persistence also need runtime checks. See [host responsibilities and limits](subagents.md).
+
 ## Local execution environments
 
 The [local V host](environments.md) passed 24 pinned Linux environment cases and five optional listing cases. Pi's Node adapter passed the same 24 standard cases. The [machine tests](../../hashish/internal/roomenv/machine_test.v) exercise the working directory, reload, revoked access and cancellation. Additional checks cover a 2.5 MiB range read, external directory changes, watch limits and symlinks outside the selected tree.

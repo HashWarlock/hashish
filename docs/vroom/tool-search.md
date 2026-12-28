@@ -1,6 +1,6 @@
 # Find approved tools in a Vroom
 
-A private V host can reserve a tool for [calls inside a script](codemode.md). Discovery alone grants no call rights.
+A private V host can reserve a tool for [calls inside a script](codemode.md). Discovery alone grants no call rights. For a child conversation, [delegate specific tools and code mode namespaces](subagents.md).
 
 Use this feature to ask which approved read skill fits a task, what it accepts or how to prepare a request. Finding a tool does not run it. Select **Include selected tools for this prompt** to share your existing selection. To find tools on demand, use [prompt tool search](#let-the-model-find-a-tool). You can also [offer saved catalog tools alongside search](#use-saved-tools-with-search).
 
