@@ -70,6 +70,38 @@ HASHISH_PORTABLE_BENCH=1 .tools/v/v -cc gcc hashish/internal/durable/portable_te
 
 After 10 warmups, [100 timed samples](portable-ns.json) of writing and inspecting 100 messages (18,777 bytes) on shared Linux x64 with GCC 14.2 and V 0.5.3 at `396bde5` measured 5.263 ms p50, 10.036 ms p95 and 16.943 ms p99. The measurement includes message validation, framing, serialization, parsing and integrity checks. It excludes SQLite, sign-in, disk writes, network and browser work. These figures describe this workload and host.
 
+## Back up and restore a workspace
+
+Use these signed-in CLI commands to move a product's shared Vrooms to a new store. They include messages, revisions, upload contents, removals, fork history and retry receipts. Resolve active tasks and pending resets before taking a backup. Keep separate backups of the product directory, its approval configuration, the catalog, grants, audit records and external systems. Private drafts, account settings, running workers, login sessions and operating system credentials stay on the original machine.
+
+1. Sign in as an owner of the approved product with direct map and Vroom read access. The new destination also requires Vroom write access. Use the same product ID, approval digest and owner identity on both computers. A backup grants no access.
+2. Generate a random 32-byte key with a trusted secret manager. Retain an independent protected recovery copy. Supply its 64 lowercase hexadecimal digits as `HASHISH_VROOM_BACKUP_KEY` to `hashish credential store vroom-backup` at import time only. Provision the same key on the destination. No command can recover a lost key. See [credential storage](../authentication.md).
+3. Select an existing absolute private directory outside the product. On Linux and macOS it must be owned by your user and inaccessible to group and other users. Use a new name of 1 to 64 lowercase letters, digits or hyphens for each snapshot.
+
+Run the first command at the source and the second at a separately approved destination with an uninitialized Vroom store. Adjust the absolute paths on each machine.
+
+```sh
+hashish vroom backup /private/archives release-1 --root /products/dispatch
+hashish vroom restore /private/archives release-1 --root /recovered/dispatch
+```
+
+Transfer the entire `vroom-release-1` directory with its encrypted `workspace.vrb`. Keep the name unchanged. Compare the reported room, revision and current file counts and open a recovered room before retiring the original. If a restore stops, retry the command. SQLite rolls back an incomplete transaction. A committed restore blocks another attempt, including a simultaneous restore. Restoring never merges stores.
+
+### Radius target
+
+Import a dedicated server credential with `hashish credential store vroom-radius` on both machines. Supply `HASHISH_RADIUS_GATEWAY` (HTTPS origin without a trailing slash), `HASHISH_RADIUS_SERVER_ID` and `HASHISH_RADIUS_TOKEN` only for that import. Both targets require the backup key. Use a trusted endpoint implementing the pinned Radius session sync protocol and system curl with TLS validation. Windows needs curl 8.3 or later for header expansion.
+
+```sh
+hashish vroom backup radius release-1 --root /products/dispatch
+hashish vroom restore radius release-1 --root /recovered/dispatch
+```
+
+One gzip Chord batch contains an encrypted Vroom snapshot. A successful upload requires HTTP 201. After a lost response or conflict, try recovery to a fresh destination to verify the stored data before choosing a new name. The server can observe size, timing, server ID and a stable slot identifier. A changed product, policy, owner, name, gateway or server selects a different scope. The [integration test](../../test/integration/workspace-backup.mjs) uses a local TLS server. Live Radius, incremental synchronization and native Pi account recovery remain unverified. For stopped Pi installations use [migration](#migrate-a-stopped-pi-roam-installation).
+
+### Workspace limits
+
+Each archive supports at most 256 shared rooms, 4,096 total revisions and 16 MiB of serialized history. Both the compressed and expanded transport bodies are limited to 24 MiB. Each snapshot uses AES-256-GCM with a fresh nonce. Keep product content free of credentials. The backup faithfully retains data users have typed, including historical edits. Protect the restored database like the source. A forced stop during export or transfer can leave encrypted staging files in the selected folder or system temporary directory.
+
 ## Migrate a stopped Pi Roam installation
 
 Use this once for the **last build before Pi Roam 1.0**, which recorded Chord schema 3. It converts the server and every worker store to the pinned reset schema 4. It does not import a Pi user into a product, grant access, or register an installation as a running Vroom.

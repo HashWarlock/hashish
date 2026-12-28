@@ -86,6 +86,10 @@ As the local OS user, import each integration once from a trusted launcher with 
 | `hashish credential store mongodb` | `HASHSTACK_MONGODB_URI` | `HASHISH_MONGODB_CREDENTIAL=system` |
 | `hashish credential store neo4j` | `HASHSTACK_NEO4J_URI`, `HASHSTACK_NEO4J_USER`, `HASHSTACK_NEO4J_PASSWORD` | `HASHISH_NEO4J_CREDENTIAL=system` |
 | `hashish credential store github` | `GITHUB_TOKEN` or `GH_TOKEN`, in that order | `HASHISH_GITHUB_CREDENTIAL=system` |
+| `hashish credential store vroom-backup` | `HASHISH_VROOM_BACKUP_KEY` | Always uses the OS credential store |
+| `hashish credential store vroom-radius` | `HASHISH_RADIUS_GATEWAY`, `HASHISH_RADIUS_SERVER_ID`, `HASHISH_RADIUS_TOKEN` | Always uses the OS credential store |
+
+For [workspace recovery](vroom/portable.md#back-up-and-restore-a-workspace), keep a protected copy of each backup key before replacing or erasing it. The Radius server credential is independent of OAuth. The two Vroom integrations have no runtime environment fallback.
 
 Remove the import values from the launch environment after provisioning. With `system` selected, missing, inaccessible or malformed entries fail the request, even if other credentials are available. Neo4j always loads the endpoint and identity together with its password. [Database drivers](connectors.md) receive the selected configuration in their process environment. The GitHub setting applies to the V library's GitHub API. Without a selector, existing launchers can supply runtime-only values and GitHub may also use an authenticated `gh` process. External tools manage their own storage.
 

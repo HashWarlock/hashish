@@ -12,6 +12,7 @@ import { exerciseRoomViews } from './vroom-views.mjs';
 import { measureVroom } from './vroom-quality.mjs';
 import { exerciseVroom } from './vroom.mjs';
 import { exerciseTerminal, exerciseTerminalBrowser } from './terminal.mjs';
+import { exerciseWorkspaceBackup } from './workspace-backup.mjs';
 import { exerciseBrowserPairing } from './browser-pairing.mjs';
 import { exerciseVroomLink } from './vroom-link.mjs';
 import assert from 'node:assert/strict';
@@ -27,7 +28,7 @@ const run = promisify(execFile);
 
 // The two CLI processes have distinct OAuth sessions, agents, ports and map
 // secrets. Only their reviewed product directory is shared.
-export async function exerciseMap(t, cli, home, session, user, secrets) {
+export async function exerciseMap(t, cli, home, session, user, secrets, watchIdentity) {
   const root = join(home, 'shared-map');
   cpSync('examples/dispatch', root, { recursive: true, filter: p => basename(p) !== '.hashstack' });
   const first = { ...session, HASHSTACK_AGENT: 'mapper' };
@@ -97,6 +98,7 @@ export async function exerciseMap(t, cli, home, session, user, secrets) {
     await finishPendingRecovery();
     await finishArguments();
     await exerciseRoleAccess({ cli, home, first, peer, user, reviewer, secrets, start });
+    await exerciseWorkspaceBackup({cli,home,first,peer,user,reviewer,secrets,watchIdentity});
     const mapper = await start(first);
     if (process.env.HASHISH_VROOM_BROWSER === '1') await exerciseBrowserPairing(mapper,user,root,
       async ()=>(await command(first,'activity','--limit','500')).events);

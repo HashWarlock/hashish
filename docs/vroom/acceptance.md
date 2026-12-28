@@ -1,6 +1,6 @@
 # Vroom acceptance matrix
 
-**151 verified · 20 open · 171 checks**
+**152 verified · 19 open · 171 checks**
 
 Each row tracks one user-visible behavior or integration. Verified applies to the stated test and scope. A check can cover a limited environment or a subset of a larger feature. The counts do not measure the fraction of all Pi functions implemented.
 
@@ -101,7 +101,7 @@ The behavior links open the Hashish guides. The Pi links point to the [pinned re
 | 07.08 | [Run in selected environments](workers.md) | [Pi](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/plugins/environments/test/e2e.test.ts) | Select an approved machine and working folder. Verify the process runs there and reports environment loss. | Open | — |
 | 07.09 | [Connect MCP servers](mcp-catalog.md) | [Pi](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/plugins/mcp/test/worker.test.ts) | For each supported transport authenticate, list permitted tools, invoke one and verify revoked access blocks later calls. | Verified | [Evidence](../../test/integration/mcp-peers.mjs) A private native host authenticated HTTP requests with a system bearer and verified a local worker by digest. Both transports listed one approved tool, completed one call and blocked the next call after revocation. Coverage includes finite HTTP replies and a single stdio exchange at a time. Browser OAuth and background subscriptions remain open. |
 | 07.10 | [Delegate to subagents](tool-search.md) | [Pi](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/plugins/subagents/test/agent-tools.test.ts) | Start a child conversation with permitted tools. Verify task results and refusal of operations outside the child’s grants. | Open | — |
-| 07.11 | [Back up and restore workspaces](portable.md) | [Pi](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/plugins/backup/test/e2e.test.ts) | Create a backup per supported target, restore into a fresh store and compare recovered records and uploads. | Open | — |
+| 07.11 | [Back up and restore workspaces](portable.md#back-up-and-restore-a-workspace) | [Pi](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/plugins/backup/test/e2e.test.ts) | Create a backup per supported target, restore into a fresh store and compare recovered records and uploads. | Verified | [Evidence](../../test/integration/workspace-backup.mjs) Signed-in Vroom backups to a private folder and synthetic HTTPS Radius target. Compared fresh restores, recovered uploads, history and retry receipts. Native Pi account sync and live Radius remain outside this check. |
 
 ## 08 Durable sessions
 

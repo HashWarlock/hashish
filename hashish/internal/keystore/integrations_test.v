@@ -226,3 +226,48 @@ fn test_integration_limit_counts_the_encoded_record_in_bytes() ! {
 		}
 	}
 }
+
+fn test_workspace_backup_key_is_dedicated_and_loaded_only_from_the_vault() ! {
+	mut vault := CredentialFixture{}
+	key := 'ca'.repeat(32)
+	lookup := fn [key] (name string) string {
+		assert name == 'HASHISH_VROOM_BACKUP_KEY'
+		return key
+	}
+	manage_with('vroom-backup', 'store', lookup, mut vault)!
+	assert vault.items.keys() == ['vroom-backup-v1']
+	assert integration_with('vroom-backup', vault)!['HASHISH_VROOM_BACKUP_KEY']! == key
+	for bad in ['', 'a'.repeat(63), 'A'.repeat(64), 'g'.repeat(64), '0'.repeat(65)] {
+		if _ := credential_spec('vroom-backup')!.encode({'HASHISH_VROOM_BACKUP_KEY': bad}) {
+			assert false
+		}
+	}
+	manage_with('vroom-backup', 'erase', lookup, mut vault)!
+	if _ := integration_with('vroom-backup', vault) { assert false }
+}
+
+fn test_radius_import_is_separate_and_rejects_unsafe_fields() ! {
+	mut vault := CredentialFixture{}
+	values := {
+		'HASHISH_RADIUS_GATEWAY':   'https://backup.invalid:8443'
+		'HASHISH_RADIUS_SERVER_ID': 'test-server_2'
+		'HASHISH_RADIUS_TOKEN':     'fixture.token'
+	}
+	lookup := fn [values] (name string) string { return values[name] }
+	manage_with('vroom-radius', 'store', lookup, mut vault)!
+	assert vault.items.keys() == ['vroom-radius-v1']
+	assert integration_with('vroom-radius', vault)! == values
+	for field, bad in {
+		'HASHISH_RADIUS_GATEWAY':   ['http://backup.invalid','https://backup.invalid/','https://a@b']
+		'HASHISH_RADIUS_SERVER_ID': ['../other', 'a?b', '']
+		'HASHISH_RADIUS_TOKEN':     ['x\r\ny', 'token extra', 'a'.repeat(4097)]
+	} {
+		for value in bad {
+			mut invalid := values.clone()
+			invalid[field] = value
+			if _ := credential_spec('vroom-radius')!.encode(invalid) { assert false }
+		}
+	}
+	manage_with('vroom-radius', 'erase', lookup, mut vault)!
+	if _ := integration_with('vroom-radius', vault) { assert false }
+}

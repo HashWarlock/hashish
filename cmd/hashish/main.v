@@ -9,7 +9,7 @@ import strconv
 const usage = 'Hashish · governed workflows and security rules
 
 Operator commands
-  hashish credential <store|erase> <github|mongodb|neo4j>
+  hashish credential <store|erase> <github|mongodb|neo4j|vroom-backup|vroom-radius>
   hashish check
   hashish sync
   hashish pin
@@ -35,6 +35,8 @@ User commands
   hashish vroom plugin-scan <folder> [plan.json] [shared-folder]
   hashish vroom plugin-watch <folder> [plan.json] [shared-folder]
   hashish vroom telemetry [before-ms]
+  hashish vroom backup <folder|radius> <name>     Encrypt all product Vrooms
+  hashish vroom restore <folder|radius> <name>    Restore into a fresh Vroom store
   hashish vroom export <id> <revision>                Write Pi JSONL to stdout
   hashish vroom inspect-export <relative.jsonl>       Verify a Vroom export offline
   hashish vroom inspect-install <name>                Check a stopped Pi Roam installation

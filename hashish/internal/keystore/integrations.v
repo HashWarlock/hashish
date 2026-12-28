@@ -42,6 +42,8 @@ fn credential_spec(service string) !CredentialSpec {
 	if !contracts.credential_account(service, account) { return error(invalid_service) }
 	keys := match service {
 		'github' { ['GH_TOKEN'] }
+		'vroom-backup' { ['HASHISH_VROOM_BACKUP_KEY'] }
+		'vroom-radius' { ['HASHISH_RADIUS_GATEWAY', 'HASHISH_RADIUS_SERVER_ID', 'HASHISH_RADIUS_TOKEN'] }
 		'mongodb' { ['HASHSTACK_MONGODB_URI'] }
 		'neo4j' { ['HASHSTACK_NEO4J_URI', 'HASHSTACK_NEO4J_USER', 'HASHSTACK_NEO4J_PASSWORD'] }
 		else { return error(invalid_service) }
@@ -53,6 +55,19 @@ fn credential_spec(service string) !CredentialSpec {
 // control characters and line separators before crossing an OS boundary.
 fn credential_value(key string, value string) bool {
 	if value.len == 0 || value.len > 65536 || !utf8.validate_str(value) { return false }
+	if key == 'HASHISH_RADIUS_TOKEN' {
+		return value.len <= 4096 && value.bytes().all(it > 32 && it < 127)
+	}
+	if key == 'HASHISH_RADIUS_SERVER_ID' {
+		return value.len <= 128 && value.bytes().all(it.is_alnum() || it in [`-`, `_`])
+	}
+	if key == 'HASHISH_RADIUS_GATEWAY' {
+		return value.len <= 512 && value.starts_with('https://') && value.len > 8
+			&& value[8..].bytes().all(it.is_alnum() || it in [`-`, `.`, `:`])
+	}
+	if key == 'HASHISH_VROOM_BACKUP_KEY' {
+		return contracts.backup_key(value.len, value.bytes().all(it.is_digit() || (it >= `a` && it <= `f`)))
+	}
 	if key == 'GH_TOKEN' {
 		return value.len <= 4000 && value.bytes().all(it > 32 && it < 127)
 	}

@@ -168,6 +168,7 @@ fn (h Harness) dispatch(host Host, op Operation, access UserAccess) !json2.Any {
 fn (h Harness) dispatch_scoped(host Host, op Operation, access UserAccess) !json2.Any {
 	trace := host.trace
 	match op.action {
+		'vroom.backup', 'vroom.restore' { return h.workspace_copy(host, op, access)! }
 		'map.pair.issue', 'map.pair.redeem', 'map.pair.check', 'map.pair.revoke',
 		'map.connect', 'map.read', 'map.write', 'map.context', 'map.layout.check', 'map.vroom.seen', 'map.vroom.upload',
 		'map.dashboard.card', 'map.dashboard.read', 'map.dashboard.save',

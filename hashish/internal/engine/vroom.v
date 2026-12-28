@@ -28,6 +28,12 @@ pub fn vroom_command(root string, policy string, args []string) !json2.Any {
 		'start', 'status', 'stop', 'restart', 'server', 'apply', 'config' {
 			return service_command(root, policy, args[0])!
 		}
+		'backup', 'restore' {
+			return harness_host(policy).call(root, Operation{
+				action: 'vroom.' + args[0]
+				request: { 'folder': json2.Any(args[1]), 'name': args[2] }
+			})!
+		}
 		'migrate', 'inspect-install' {
 			if policy != '' || (args.len == 3 && args[2] != 'apply') {
 				return error('Use a local installation name and an optional apply argument. Omit --policy.')

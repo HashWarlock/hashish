@@ -35,7 +35,7 @@ test('signed-in workflow, scoped MCP access, telemetry, revocation and logout', 
   const cert = join(home, 'cert.pem');
   const key = join(home, 'key.pem');
   let issuer;
-  let revoked = false, pauseUserInfo;
+  let revoked = false, pauseUserInfo, onIdentity;
   execFileSync('openssl', ['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-days', '1',
     '-subj', '/CN=127.0.0.1', '-addext', 'subjectAltName=IP:127.0.0.1',
     '-out', cert, '-keyout', key], { stdio: 'ignore' });
@@ -51,6 +51,7 @@ test('signed-in workflow, scoped MCP access, telemetry, revocation and logout', 
           return reply({ error: 'fixture-token' }, 401);
         }
         const send = () => reply({ sub: peer ? 'fixture-subject-peer' : 'fixture-subject', iss: issuer });
+        onIdentity?.();
         if (pauseUserInfo) {
           const suspend = pauseUserInfo;
           pauseUserInfo = undefined;
@@ -137,7 +138,7 @@ test('signed-in workflow, scoped MCP access, telemetry, revocation and logout', 
     { env: localEnv, timeout: 15000 });
   assert.equal(JSON.parse(inspected.stdout).output.id, 'product:hashish');
 
-  await exerciseMap(t, cli, home, env, user, secrets);
+  await exerciseMap(t, cli, home, env, user, secrets, fn => { onIdentity = fn; });
   await exerciseExtensions(cli, home, env, user);
 
   const child = spawn(cli, ['harness-mcp', '--root', root], { env, timeout: 30000 });

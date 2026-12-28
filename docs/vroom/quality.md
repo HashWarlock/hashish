@@ -35,6 +35,16 @@ HASHISH_MODEL_POLICY_BENCH=1 node --test test/integration/oauth.test.mjs
 
 Each timed `vroom show` starts a new process and reads one room with two available models. The interval includes sign-in checks, storage, policy resolution and JSON output. Three warmups precede 30 recorded reads. On Linux x64 with V 0.5.3 and GCC, one run during other verification measured 502.2 ms median and 934.4 ms p95. A second run after verification measured 385.9 ms median and 573.9 ms p95. Both used the model case in isolation on a shared machine. Neither measured provider response time, cache hits or cost savings.
 
+## Encrypted workspace recovery
+
+On Linux x86-64 with V 0.5.3 (396bde5) and GCC, 30 measured local folder runs followed three warmups. The sample contained two rooms, five revisions, one upload, a fork and a removal. Each encrypted archive was 5,978 bytes. Nearest-rank p50 and p95 were 206.21 ms and 304.84 ms for backup, 117.10 ms and 166.18 ms for restore. Both operations ran on a shared development machine during other checks. These timings include storage, validation and encryption. They exclude OAuth, keystore and network time.
+
+```sh
+VROOM_BACKUP_BENCH=1 v -nocache -cc gcc -cflags '-pipe' hashish/internal/roombackup/archive_test.v
+```
+
+The [Linux integration test](../../test/integration/workspace-backup.mjs) uses disposable OS keyrings and a local HTTPS endpoint. It kills a restore while its rollback journal exists, races two retries and checks recovery of the original records and uploads. It also checks a duplicate upload, redirects, damaged batches, missing slots and audit redaction. The [formal decisions](../../hashish/internal/contracts/backup.v) and [sequence models](../../test/verification/backup_steps.v) cover authorization, history completeness, size limits and transport results. SQLite, TLS, cryptographic libraries and OS calls are outside these proofs.
+
 ## Installation migration
 
 The [pinned migration comparison](../../scripts/vroom-migration-conformance.mjs) runs Pi's three migration suites against synthetic data. V checks 25 generated values and compares 13 successful store conversions and five refusals. Both implementations run eight directory cases. Additional comparisons exercise a catalog with all 80 pre-reset tables, a Chord delta and a rewindable Durable document. The [native tests](../../hashish/internal/roommigration/directory_test.v) cover an incompatible worker, a committed write in a WAL, an existing backup, unsafe inputs, tampering and both interrupted directory renames.

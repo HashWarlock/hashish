@@ -1,0 +1,674 @@
+{
+  "revision": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "folders": [
+    {
+      "full": false,
+      "reachable": false,
+      "present": false,
+      "directory": false,
+      "outside": false,
+      "safe": false,
+      "result": -1
+    },
+    {
+      "full": true,
+      "reachable": false,
+      "present": false,
+      "directory": false,
+      "outside": false,
+      "safe": false,
+      "result": 0
+    },
+    {
+      "full": false,
+      "reachable": true,
+      "present": false,
+      "directory": false,
+      "outside": false,
+      "safe": false,
+      "result": -1
+    },
+    {
+      "full": true,
+      "reachable": true,
+      "present": false,
+      "directory": false,
+      "outside": false,
+      "safe": false,
+      "result": 0
+    },
+    {
+      "full": false,
+      "reachable": false,
+      "present": true,
+      "directory": false,
+      "outside": false,
+      "safe": false,
+      "result": -1
+    },
+    {
+      "full": true,
+      "reachable": false,
+      "present": true,
+      "directory": false,
+      "outside": false,
+      "safe": false,
+      "result": 0
+    },
+    {
+      "full": false,
+      "reachable": true,
+      "present": true,
+      "directory": false,
+      "outside": false,
+      "safe": false,
+      "result": -1
+    },
+    {
+      "full": true,
+      "reachable": true,
+      "present": true,
+      "directory": false,
+      "outside": false,
+      "safe": false,
+      "result": -1
+    },
+    {
+      "full": false,
+      "reachable": false,
+      "present": false,
+      "directory": true,
+      "outside": false,
+      "safe": false,
+      "result": -1
+    },
+    {
+      "full": true,
+      "reachable": false,
+      "present": false,
+      "directory": true,
+      "outside": false,
+      "safe": false,
+      "result": 0
+    },
+    {
+      "full": false,
+      "reachable": true,
+      "present": false,
+      "directory": true,
+      "outside": false,
+      "safe": false,
+      "result": -1
+    },
+    {
+      "full": true,
+      "reachable": true,
+      "present": false,
+      "directory": true,
+      "outside": false,
+      "safe": false,
+      "result": 0
+    },
+    {
+      "full": false,
+      "reachable": false,
+      "present": true,
+      "directory": true,
+      "outside": false,
+      "safe": false,
+      "result": -1
+    },
+    {
+      "full": true,
+      "reachable": false,
+      "present": true,
+      "directory": true,
+      "outside": false,
+      "safe": false,
+      "result": 0
+    },
+    {
+      "full": false,
+      "reachable": true,
+      "present": true,
+      "directory": true,
+      "outside": false,
+      "safe": false,
+      "result": -1
+    },
+    {
+      "full": true,
+      "reachable": true,
+      "present": true,
+      "directory": true,
+      "outside": false,
+      "safe": false,
+      "result": -1
+    },
+    {
+      "full": false,
+      "reachable": false,
+      "present": false,
+      "directory": false,
+      "outside": true,
+      "safe": false,
+      "result": -1
+    },
+    {
+      "full": true,
+      "reachable": false,
+      "present": false,
+      "directory": false,
+      "outside": true,
+      "safe": false,
+      "result": 0
+    },
+    {
+      "full": false,
+      "reachable": true,
+      "present": false,
+      "directory": false,
+      "outside": true,
+      "safe": false,
+      "result": -1
+    },
+    {
+      "full": true,
+      "reachable": true,
+      "present": false,
+      "directory": false,
+      "outside": true,
+      "safe": false,
+      "result": 0
+    },
+    {
+      "full": false,
+      "reachable": false,
+      "present": true,
+      "directory": false,
+      "outside": true,
+      "safe": false,
+      "result": -1
+    },
+    {
+      "full": true,
+      "reachable": false,
+      "present": true,
+      "directory": false,
+      "outside": true,
+      "safe": false,
+      "result": 0
+    },
+    {
+      "full": false,
+      "reachable": true,
+      "present": true,
+      "directory": false,
+      "outside": true,
+      "safe": false,
+      "result": -1
+    },
+    {
+      "full": true,
+      "reachable": true,
+      "present": true,
+      "directory": false,
+      "outside": true,
+      "safe": false,
+      "result": -1
+    },
+    {
+      "full": false,
+      "reachable": false,
+      "present": false,
+      "directory": true,
+      "outside": true,
+      "safe": false,
+      "result": -1
+    },
+    {
+      "full": true,
+      "reachable": false,
+      "present": false,
+      "directory": true,
+      "outside": true,
+      "safe": false,
+      "result": 0
+    },
+    {
+      "full": false,
+      "reachable": true,
+      "present": false,
+      "directory": true,
+      "outside": true,
+      "safe": false,
+      "result": -1
+    },
+    {
+      "full": true,
+      "reachable": true,
+      "present": false,
+      "directory": true,
+      "outside": true,
+      "safe": false,
+      "result": 0
+    },
+    {
+      "full": false,
+      "reachable": false,
+      "present": true,
+      "directory": true,
+      "outside": true,
+      "safe": false,
+      "result": -1
+    },
+    {
+      "full": true,
+      "reachable": false,
+      "present": true,
+      "directory": true,
+      "outside": true,
+      "safe": false,
+      "result": 0
+    },
+    {
+      "full": false,
+      "reachable": true,
+      "present": true,
+      "directory": true,
+      "outside": true,
+      "safe": false,
+      "result": -1
+    },
+    {
+      "full": true,
+      "reachable": true,
+      "present": true,
+      "directory": true,
+      "outside": true,
+      "safe": false,
+      "result": -1
+    },
+    {
+      "full": false,
+      "reachable": false,
+      "present": false,
+      "directory": false,
+      "outside": false,
+      "safe": true,
+      "result": -1
+    },
+    {
+      "full": true,
+      "reachable": false,
+      "present": false,
+      "directory": false,
+      "outside": false,
+      "safe": true,
+      "result": 0
+    },
+    {
+      "full": false,
+      "reachable": true,
+      "present": false,
+      "directory": false,
+      "outside": false,
+      "safe": true,
+      "result": -1
+    },
+    {
+      "full": true,
+      "reachable": true,
+      "present": false,
+      "directory": false,
+      "outside": false,
+      "safe": true,
+      "result": 0
+    },
+    {
+      "full": false,
+      "reachable": false,
+      "present": true,
+      "directory": false,
+      "outside": false,
+      "safe": true,
+      "result": -1
+    },
+    {
+      "full": true,
+      "reachable": false,
+      "present": true,
+      "directory": false,
+      "outside": false,
+      "safe": true,
+      "result": 0
+    },
+    {
+      "full": false,
+      "reachable": true,
+      "present": true,
+      "directory": false,
+      "outside": false,
+      "safe": true,
+      "result": -1
+    },
+    {
+      "full": true,
+      "reachable": true,
+      "present": true,
+      "directory": false,
+      "outside": false,
+      "safe": true,
+      "result": -1
+    },
+    {
+      "full": false,
+      "reachable": false,
+      "present": false,
+      "directory": true,
+      "outside": false,
+      "safe": true,
+      "result": -1
+    },
+    {
+      "full": true,
+      "reachable": false,
+      "present": false,
+      "directory": true,
+      "outside": false,
+      "safe": true,
+      "result": 0
+    },
+    {
+      "full": false,
+      "reachable": true,
+      "present": false,
+      "directory": true,
+      "outside": false,
+      "safe": true,
+      "result": -1
+    },
+    {
+      "full": true,
+      "reachable": true,
+      "present": false,
+      "directory": true,
+      "outside": false,
+      "safe": true,
+      "result": 0
+    },
+    {
+      "full": false,
+      "reachable": false,
+      "present": true,
+      "directory": true,
+      "outside": false,
+      "safe": true,
+      "result": -1
+    },
+    {
+      "full": true,
+      "reachable": false,
+      "present": true,
+      "directory": true,
+      "outside": false,
+      "safe": true,
+      "result": 0
+    },
+    {
+      "full": false,
+      "reachable": true,
+      "present": true,
+      "directory": true,
+      "outside": false,
+      "safe": true,
+      "result": -1
+    },
+    {
+      "full": true,
+      "reachable": true,
+      "present": true,
+      "directory": true,
+      "outside": false,
+      "safe": true,
+      "result": -1
+    },
+    {
+      "full": false,
+      "reachable": false,
+      "present": false,
+      "directory": false,
+      "outside": true,
+      "safe": true,
+      "result": -1
+    },
+    {
+      "full": true,
+      "reachable": false,
+      "present": false,
+      "directory": false,
+      "outside": true,
+      "safe": true,
+      "result": 0
+    },
+    {
+      "full": false,
+      "reachable": true,
+      "present": false,
+      "directory": false,
+      "outside": true,
+      "safe": true,
+      "result": -1
+    },
+    {
+      "full": true,
+      "reachable": true,
+      "present": false,
+      "directory": false,
+      "outside": true,
+      "safe": true,
+      "result": 0
+    },
+    {
+      "full": false,
+      "reachable": false,
+      "present": true,
+      "directory": false,
+      "outside": true,
+      "safe": true,
+      "result": -1
+    },
+    {
+      "full": true,
+      "reachable": false,
+      "present": true,
+      "directory": false,
+      "outside": true,
+      "safe": true,
+      "result": 0
+    },
+    {
+      "full": false,
+      "reachable": true,
+      "present": true,
+      "directory": false,
+      "outside": true,
+      "safe": true,
+      "result": -1
+    },
+    {
+      "full": true,
+      "reachable": true,
+      "present": true,
+      "directory": false,
+      "outside": true,
+      "safe": true,
+      "result": -1
+    },
+    {
+      "full": false,
+      "reachable": false,
+      "present": false,
+      "directory": true,
+      "outside": true,
+      "safe": true,
+      "result": -1
+    },
+    {
+      "full": true,
+      "reachable": false,
+      "present": false,
+      "directory": true,
+      "outside": true,
+      "safe": true,
+      "result": 0
+    },
+    {
+      "full": false,
+      "reachable": true,
+      "present": false,
+      "directory": true,
+      "outside": true,
+      "safe": true,
+      "result": -1
+    },
+    {
+      "full": true,
+      "reachable": true,
+      "present": false,
+      "directory": true,
+      "outside": true,
+      "safe": true,
+      "result": 0
+    },
+    {
+      "full": false,
+      "reachable": false,
+      "present": true,
+      "directory": true,
+      "outside": true,
+      "safe": true,
+      "result": -1
+    },
+    {
+      "full": true,
+      "reachable": false,
+      "present": true,
+      "directory": true,
+      "outside": true,
+      "safe": true,
+      "result": 0
+    },
+    {
+      "full": false,
+      "reachable": true,
+      "present": true,
+      "directory": true,
+      "outside": true,
+      "safe": true,
+      "result": -1
+    },
+    {
+      "full": true,
+      "reachable": true,
+      "present": true,
+      "directory": true,
+      "outside": true,
+      "safe": true,
+      "result": 1
+    }
+  ],
+  "restores": [
+    {
+      "scenario": "missing",
+      "complete": false,
+      "occupied": false,
+      "accepted": false
+    },
+    {
+      "scenario": "empty",
+      "complete": false,
+      "occupied": false,
+      "accepted": false
+    },
+    {
+      "scenario": "interrupted",
+      "complete": false,
+      "occupied": false,
+      "accepted": false
+    },
+    {
+      "scenario": "ready",
+      "complete": true,
+      "occupied": false,
+      "accepted": true
+    },
+    {
+      "scenario": "missing",
+      "complete": false,
+      "occupied": true,
+      "accepted": false
+    },
+    {
+      "scenario": "empty",
+      "complete": false,
+      "occupied": true,
+      "accepted": false
+    },
+    {
+      "scenario": "interrupted",
+      "complete": false,
+      "occupied": true,
+      "accepted": false
+    },
+    {
+      "scenario": "ready",
+      "complete": true,
+      "occupied": true,
+      "accepted": false
+    }
+  ],
+  "transport": [
+    {
+      "upload": true,
+      "code": 201,
+      "result": 1
+    },
+    {
+      "upload": true,
+      "code": 401,
+      "result": 0
+    },
+    {
+      "upload": true,
+      "code": 409,
+      "result": -1
+    },
+    {
+      "upload": true,
+      "code": 500,
+      "result": 0
+    },
+    {
+      "upload": false,
+      "code": 200,
+      "result": 1
+    },
+    {
+      "upload": false,
+      "code": 401,
+      "result": 0
+    },
+    {
+      "upload": false,
+      "code": 404,
+      "result": 0
+    },
+    {
+      "upload": false,
+      "code": 500,
+      "result": 0
+    }
+  ],
+  "line": "{\"v\":2,\"seq\":1,\"nextId\":2,\"writes\":[{\"kind\":\"document.create\",\"record\":{\"id\":1,\"owner\":\"hashish\",\"namespace\":\"session\",\"kind\":\"vroom.backup\",\"history\":\"rewindable\",\"createdAt\":1,\"revision\":1,\"version\":1,\"fingerprint\":\"\"},\"base\":{\"version\":1,\"fingerprint\":\"\",\"value\":\"AQID\"}}]}\n"
+}

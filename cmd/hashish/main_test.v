@@ -7,7 +7,7 @@ fn test_help_and_version() ! {
 }
 
 fn test_credential_commands_never_accept_a_secret_or_custom_account() ! {
-	for service in ['github', 'mongodb', 'neo4j'] {
+	for service in ['github', 'mongodb', 'neo4j', 'vroom-backup', 'vroom-radius'] {
 		for action in ['store', 'erase'] {
 			assert parse(['credential', action, service])!.args == [action, service]
 		}
@@ -118,7 +118,8 @@ fn test_telemetry_scopes_and_formats() ! {
 }
 
 fn test_vroom_subcommands_reject_ambiguous_arguments() ! {
-	for args in [['vroom'], ['vroom','export','id','4'], ['vroom','inspect-store','a'], ['vroom','recover-store','a','b'], ['vroom','query-store','a','request.json'],
+	for args in [['vroom'], ['vroom','backup','/private','first'], ['vroom','restore','/private','first'],
+		['vroom','export','id','4'], ['vroom','inspect-store','a'], ['vroom','recover-store','a','b'], ['vroom','query-store','a','request.json'],
 		['vroom','commit-store','a','request.json','out'], ['vroom','memory-store'], ['vroom','memory-store','a'],
 		['vroom','chord-store','replica','example','harness'],
 		['vroom','chord-store','import','example','harness'],
@@ -149,6 +150,8 @@ fn test_vroom_subcommands_reject_ambiguous_arguments() ! {
 		['vroom','inspect-store'], ['vroom','inspect-store','a','b'],
 		['vroom','commit-store','a','request.json'], ['vroom','commit-store','a','r','b','extra'],
 		['vroom','query-store'], ['vroom','query-store','a'], ['vroom','query-store','a','b','c'],
+		['vroom','backup'], ['vroom','restore','/private'], ['vroom','backup','/private','one','secret'],
+		['vroom','restore','/private','one','replace'],
 		['vroom','recover-store'], ['vroom','recover-store','a'], ['vroom','recover-store','a','b','c'],
 		['vroom','inspect-export'], ['vroom','inspect-export','x','y'], ['vroom','telemetry','10000','other'], ['vroom', 'plugin-plan', 'plan.json', 'other'],
 		['vroom','tasks'], ['vroom','tasks','id','1'], ['vroom','plan-summary','id','5'], ['vroom','plan-summary','id','5','128','extra'],
