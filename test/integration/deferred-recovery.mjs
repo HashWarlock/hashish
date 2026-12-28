@@ -236,7 +236,13 @@ export async function startPendingRecovery(t, {cli, home, session, user, peer, r
       assert.equal(task.provider,job.provider);
       assert.equal(room.entries.filter(e=>e.role==='assistant').length,1);
       assert.deepEqual(calls.filter(x=>x.key===job.key).map(x=>x.action),['start','poll','poll']);
-      assert.deepEqual(await run('run',job.id,job.taskId),room);
+      // Show decorates the durable snapshot for the current reader. Replay
+      // must retain the original provider, even if a different one is suggested.
+      const {suggestedModel,suggestionSource,...committed} = room;
+      assert.equal(suggestionSource,'catalog');
+      assert.deepEqual(suggestedModel,{provider:'lake',modelId});
+      assert.deepEqual(await run('run',job.id,job.taskId),committed);
+      assert.deepEqual(await show(job.id),room);
     }
     const stats = await run('stats');
     assert.deepEqual(stats.usage,{responses:2,inputTokens:20,outputTokens:6});
