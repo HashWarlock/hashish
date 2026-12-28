@@ -51,25 +51,25 @@
     {
       "path": "/review/frame.png",
       "machine": "build",
-      "base64": "/9j/4AAD/9k=",
+      "base64": "/9j/4AAQSkZJRgABAgAAAQABAAD/wAARCAAeACgDAREAAhEBAxEB/9sAQwACAQEBAQECAQEBAgICAgIEAwICAgIFBAQDBAYFBgYGBQYGBgcJCAYHCQcGBggLCAkKCgoKCgYICwwLCgwJCgoK/9sAQwECAgICAgIFAwMFCgcGBwoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoK/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwD40vLy71G8l1DULqWe4nlaSeeaQs8jscszMeSSSSSeSa/kynThSgoQSSSsktEktkl2P97cryvLMjyyhluW0IUMPQhGnSpU4xhTp04RUYQhCKUYQhFKMYxSjGKSSSRFVneFABQAUAFABQAUAFABQAUAFABQAUAFABQAUAFABQAUAf/Z",
       "repeat": 1
     },
     {
       "path": "/review/diagram.jpg",
       "machine": "build",
-      "base64": "R0lGODlhAHNhbXBsZQ==",
+      "base64": "R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7",
       "repeat": 1
     },
     {
       "path": "/review/old.txt",
       "machine": "build",
-      "base64": "R0lGODdhAHNhbXBsZQ==",
+      "base64": "R0lGODdhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7",
       "repeat": 1
     },
     {
       "path": "/review/banner.gif",
       "machine": "build",
-      "base64": "UklGRgAAAABXRUJQc2FtcGxl",
+      "base64": "UklGRhwAAABXRUJQVlA4TA8AAAAvA0AAAAcQ9Y/+ByKi/wEA",
       "repeat": 1
     },
     {
@@ -1669,7 +1669,7 @@
       "allowed": true,
       "expected": {
         "kind": "download",
-        "size": 8
+        "size": 753
       }
     },
     {
@@ -1678,7 +1678,7 @@
       "allowed": true,
       "expected": {
         "kind": "download",
-        "size": 13
+        "size": 42
       }
     },
     {
@@ -1687,7 +1687,7 @@
       "allowed": true,
       "expected": {
         "kind": "download",
-        "size": 13
+        "size": 42
       }
     },
     {
@@ -1696,7 +1696,7 @@
       "allowed": true,
       "expected": {
         "kind": "download",
-        "size": 18
+        "size": 36
       }
     },
     {
@@ -1823,7 +1823,7 @@
       "allowed": true,
       "expected": {
         "kind": "download",
-        "size": 8
+        "size": 753
       }
     },
     {
@@ -1832,7 +1832,7 @@
       "allowed": true,
       "expected": {
         "kind": "download",
-        "size": 13
+        "size": 42
       }
     },
     {
@@ -1841,7 +1841,7 @@
       "allowed": true,
       "expected": {
         "kind": "download",
-        "size": 13
+        "size": 42
       }
     },
     {
@@ -1850,7 +1850,7 @@
       "allowed": true,
       "expected": {
         "kind": "download",
-        "size": 18
+        "size": 36
       }
     },
     {
@@ -2054,7 +2054,7 @@
         },
         {
           "type": "image",
-          "data": "/9j/4AAD/9k=",
+          "data": "/9j/4AAQSkZJRgABAgAAAQABAAD/wAARCAAeACgDAREAAhEBAxEB/9sAQwACAQEBAQECAQEBAgICAgIEAwICAgIFBAQDBAYFBgYGBQYGBgcJCAYHCQcGBggLCAkKCgoKCgYICwwLCgwJCgoK/9sAQwECAgICAgIFAwMFCgcGBwoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoK/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwD40vLy71G8l1DULqWe4nlaSeeaQs8jscszMeSSSSSeSa/kynThSgoQSSSsktEktkl2P97cryvLMjyyhluW0IUMPQhGnSpU4xhTp04RUYQhCKUYQhFKMYxSjGKSSSRFVneFABQAUAFABQAUAFABQAUAFABQAUAFABQAUAFABQAUAf/Z",
           "mimeType": "image/jpeg"
         },
         {
@@ -2080,7 +2080,7 @@
         },
         {
           "type": "image",
-          "data": "R0lGODlhAHNhbXBsZQ==",
+          "data": "R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7",
           "mimeType": "image/gif"
         },
         {
@@ -2106,7 +2106,7 @@
         },
         {
           "type": "image",
-          "data": "R0lGODdhAHNhbXBsZQ==",
+          "data": "R0lGODdhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7",
           "mimeType": "image/gif"
         },
         {
@@ -2132,7 +2132,7 @@
         },
         {
           "type": "image",
-          "data": "UklGRgAAAABXRUJQc2FtcGxl",
+          "data": "UklGRhwAAABXRUJQVlA4TA8AAAAvA0AAAAcQ9Y/+ByKi/wEA",
           "mimeType": "image/webp"
         },
         {
@@ -2349,7 +2349,7 @@
         },
         {
           "type": "image",
-          "data": "/9j/4AAD/9k=",
+          "data": "/9j/4AAQSkZJRgABAgAAAQABAAD/wAARCAAeACgDAREAAhEBAxEB/9sAQwACAQEBAQECAQEBAgICAgIEAwICAgIFBAQDBAYFBgYGBQYGBgcJCAYHCQcGBggLCAkKCgoKCgYICwwLCgwJCgoK/9sAQwECAgICAgIFAwMFCgcGBwoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoK/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwD40vLy71G8l1DULqWe4nlaSeeaQs8jscszMeSSSSSeSa/kynThSgoQSSSsktEktkl2P97cryvLMjyyhluW0IUMPQhGnSpU4xhTp04RUYQhCKUYQhFKMYxSjGKSSSRFVneFABQAUAFABQAUAFABQAUAFABQAUAFABQAUAFABQAUAf/Z",
           "mimeType": "image/jpeg"
         },
         {
@@ -2362,7 +2362,7 @@
         },
         {
           "type": "image",
-          "data": "R0lGODlhAHNhbXBsZQ==",
+          "data": "R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7",
           "mimeType": "image/gif"
         },
         {
@@ -2375,7 +2375,7 @@
         },
         {
           "type": "image",
-          "data": "R0lGODdhAHNhbXBsZQ==",
+          "data": "R0lGODdhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7",
           "mimeType": "image/gif"
         },
         {

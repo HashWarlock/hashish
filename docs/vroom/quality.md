@@ -92,6 +92,37 @@ One local Linux x64 run used a short release note and one anchored comment. Each
 
 The [V contracts](../../hashish/internal/contracts/review_host.v) and [transition checks](../../test/verification/review_steps.v) cover authorization, epoch changes, input limits, edit coordinates, permanent deletion, revision floors and delivery choices. Authentication, SQLite, DOM ranges, text conversion and external callbacks remain runtime boundaries.
 
+## Image preparation
+
+The [image comparison](../../scripts/vroom-images-conformance.mjs) runs Pi's pinned Durable image code and Photon 0.3.3 on 28 inputs. The script checks the package against Pi's lockfile and verifies the JavaScript and WebAssembly digests before loading them. Photon is a test dependency only. The native Vroom path uses V's standard library decoders, a separable Lanczos3 resize in V and the standard library's in-memory PNG and JPEG writers.
+
+The [V tests](../../hashish/internal/roomimages/fit_test.v) match 38 mixed-content cases and 76 outer and nested tool calls. They compare media types, unchanged payloads, dimensions, mapped colors after all eight EXIF orientations, output budgets, omission and coordinate notes, diagnostics and text order. Re-encoded images are decoded and checked by outcome because the encoders produce different byte streams. Vroom accepts canonical standard base64 and replaces unsafe media labels and decoder errors with fixed messages. See [resource and privacy limits](files.md#resource-and-privacy-limits).
+
+The [workspace tests](../../hashish/internal/roomfiles/workspace_test.v) also exercise the actual preview and send path. They withdraw nine kinds of access at three points during one image request. All 27 cases withhold the model call. A separate suite checks malformed containers, truncated files, missing pixels, base64 boundaries, retry order and termination. The [decision contracts](../../hashish/internal/contracts/image_fit.v) and [combined checks](../../test/verification/image_steps.v) cover pixel and wire budgets, index bounds, reflection, resize bounds, format choice and nested tool isolation. These proofs assume accurate decoder observations. They exclude the codecs, floating-point sampling and provider acceptance.
+
+Reproduce from the repository root with V, GCC, Z3, Node 24 and a trusted Pi checkout. Install the test dependencies in a clean checkout when using `npm ci`. The V tests also work offline against the saved comparison results.
+
+```sh
+npm ci --prefix test/integration --ignore-scripts --no-audit --no-fund
+node --disable-warning=ExperimentalWarning scripts/vroom-images-conformance.mjs ../pi --check
+node --disable-warning=ExperimentalWarning scripts/vroom-workspace-files-conformance.mjs ../pi --check
+v -cc gcc hashish/internal/roomfiles/workspace_test.v
+VROOM_IMAGE_BENCH=1 VROOM_IMAGE_LARGE=1 v -prod -cc gcc hashish/internal/roomimages/fit_test.v
+v -cc gcc run examples/vroom/image-inputs
+bash scripts/verify.sh
+```
+
+[Raw measurements](image-measurements.json) cover Linux x86-64 with V 0.5.3 `396bde5` and GCC. These are in-memory timings in an optimized build, with ten warmups and 100 samples per operation. Percentiles use the nearest rank. Other compiler and verification jobs were active, so these figures include contention.
+
+| Operation | Median | p95 | p99 |
+|---|---:|---:|---:|
+| Resize 400×100 PNG to 200×50 | 9.506 ms | 58.778 ms | 106.699 ms |
+| Rotate 40×30 JPEG | 0.124 ms | 0.626 ms | 0.927 ms |
+| Fit a noisy 64×64 PNG to 8,000 bytes | 1.338 ms | 2.550 ms | 5.039 ms |
+| Reject a truncated PNG | 101 ns | 149 ns | 758 ns |
+
+In one additional trial, the optimized build prepared a 1920×1080 BMP chart at 960×540 in 353 ms. It produced 83,448 base64 bytes. A 25,165,878-byte source was omitted before decoding. The sample size for the large chart is one per build.
+
 ## Git review
 
 The [native review host](files.md#git-review) matched the [pinned Pi backend](../../scripts/vroom-git-conformance.mjs) on 13 revision stacks, 13 change lists and 10 complete patches. Both runners build the same disposable repositories with fixed author and commit dates. The comparison substitutes a logical root and a fixed time for the working row. Vroom's extra selection digest is tested separately.

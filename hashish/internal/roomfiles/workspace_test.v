@@ -2,6 +2,7 @@ module roomfiles
 
 import encoding.base64
 import hashish.internal.durable
+import hashish.internal.roomimages
 import hashish.internal.model { encode, field, parse_json, sha, str_field }
 import json2
 import os
@@ -318,6 +319,72 @@ fn test_workspace_skips_reserved_names_links_and_untrusted_text() ! {
 	listed := w.list('build', '/review', false, true)!.map(it.name)
 	assert listed == ['credentials.txt', 'escaped.json']
 	assert p.sends == 0
+}
+
+fn test_model_bounds_and_image_authorization() ! {
+	root := new_root()!
+	defer { os.rmdir_all(root) or {} }
+	base := scope(root)
+	s := Scope{
+		...base
+		image_limits: roomimages.Limits{max_width: 200, max_height: 200, max_bytes: 8000}
+	}
+	mut p := &Probe{use_machine: true}
+	w := host(s, mut p)!
+	f := parse_json(os.read_file(os.join_path(os.dir(@FILE), '..', 'roomimages', 'testdata',
+		'pi-images.json'))!)!.as_map()['inputs']!.as_map()
+	dir := os.join_path(s.mounts['build']!, 'review')
+	os.mkdir(dir)!
+	file := os.join_path(dir, 'snapshot')
+	os.write_file(os.join_path(dir, 'before.txt'), 'Before the chart')!
+	os.write_file(os.join_path(dir, 'after.txt'), 'After the chart')!
+	refs := [reference('build', '/review/before.txt'), reference('build', '/review/snapshot'),
+		reference('build', '/review/after.txt')]
+	for key in ['wide', 'damaged', 'bitmap', 'wrong-type', 'turned'] {
+		data := str_field(f[key]!.as_map(), 'data')
+		os.write_file_array(file, base64.decode_strict(data)!)!
+		preview := encode(w.preview(refs)!)
+		w.send('Review', refs)!
+		for output in [preview, p.packet] {
+			assert output.contains('Before the chart') && output.contains('After the chart')
+			assert output.all_before('After the chart').contains('Before the chart')
+			match key {
+				'wide' {
+					assert !output.contains(data) && output.contains('image/png')
+					assert output.contains('Multiply coordinates by 2.00') && output.contains('200x50')
+				}
+				'damaged' {
+					assert !output.contains('mimeType') && !output.contains(data)
+					assert output.contains('cannot be prepared')
+				}
+				'bitmap' {
+					assert output.contains('Converted from image/bmp to image/png.')
+					assert !output.contains(data)
+				}
+				'wrong-type' { assert output.contains('image/jpeg') && output.contains(data) }
+				'turned' { assert output.contains('image/jpeg') && !output.contains(data) }
+				else { assert false }
+			}
+		}
+	}
+	one := [reference('build', '/review/snapshot')]
+	for why in ['expired', 'member', 'read', 'model', 'work', 'context', 'tools', 'rotate', 'moved'] {
+		// Immediately before the full read, after that read, then at final release.
+		for at in [2, 3, 4] {
+			mut revoked := &Probe{ deny: why, at: at }
+			blocked(host(s, mut revoked)!, one)
+			assert revoked.sends == 0 && revoked.packet == ''
+		}
+	}
+	mut bad := &Probe{}
+	if _ := host(Scope{...s, image_limits: roomimages.Limits{max_bytes:0}}, mut bad) {
+		assert false
+	}
+	mut changed := &Probe{ use_machine: true }
+	next := host(Scope{...s, image_limits: roomimages.Limits{max_bytes:4}}, mut changed)!
+	next.send('Review', one)!
+	assert changed.packet.contains('left out') && !changed.packet.contains('mimeType')
+	assert p.sends == 5
 }
 
 fn test_workspace_budgets_and_signature_bounds() ! {

@@ -78,10 +78,11 @@ add('/review/empty.txt','');
 add('/review/blob.bin',[1,2,0,3]);
 add('/review/invalid.txt',[0xed,0xa0,0x80]);
 add('/review/picture.txt',Buffer.from(pixel,'base64'));
-add('/review/frame.png',[255,216,255,224,0,3,255,217]);
-add('/review/diagram.jpg','GIF89a\u0000sample');
-add('/review/old.txt','GIF87a\u0000sample');
-add('/review/banner.gif','RIFF\u0000\u0000\u0000\u0000WEBPsample');
+// Keep the misleading file extensions and use complete files. Workspace
+// sends now decode these bytes before the receiver can see an image.
+const {inputs}=JSON.parse(readFileSync(new URL('../hashish/internal/roomimages/testdata/pi-images.json',import.meta.url)));
+for(const [path,key] of [['frame.png','jpeg'],['diagram.jpg','gif'],['old.txt','gif87'],['banner.gif','webp']])
+  add('/review/'+path,Buffer.from(inputs[key].data,'base64'));
 add('/review/short.txt','GIF89');
 add('/review/.cache','skip');
 add('/review/.gitignore','build/');

@@ -31,6 +31,10 @@ With the updated [local worker](../extensions/local-model/README.md#provider-err
 
 Submission records the prompt and a task. Its ID is the request UUID. To run just that task, use `hashish vroom run <id> <task-id>`. A retry of the same submission must use the same request and unchanged evidence and policy. Do not include credentials in requests. Treat replies as untrusted suggestions and record approved decisions through cases.
 
+## Fit a chart to the model
+
+Run `v run examples/vroom/image-inputs` from the project root. This [offline example](image-inputs/main.v) prepares a Billing chart at half width, then shows what reaches the model when a chart is damaged. The [host guide](../../docs/vroom/files.md#prepare-images-for-a-model) covers model limits and coordinate mapping.
+
 ## Review a release branch
 
 Run `v run examples/vroom/git-review` from the project root with Git on your path. The [example](git-review/main.v) builds a disposable Billing repository, compares one commit and a working edit with the main branch, and prints the two added lines. See [Git review](../../docs/vroom/files.md#git-review) for the host permissions and limits.

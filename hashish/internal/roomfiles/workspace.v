@@ -6,6 +6,7 @@ import encoding.utf8
 import hashish.internal.contracts
 import hashish.internal.model
 import hashish.internal.roomfs
+import hashish.internal.roomimages
 import hashish.internal.security
 import json2
 import os
@@ -23,6 +24,7 @@ pub:
 	provider  string
 	model_id  string
 	vision    bool
+	image_limits roomimages.Limits
 	git       string
 }
 
@@ -70,7 +72,7 @@ pub fn open(scope Scope, authorize fn (Request) Grant,
 	if !model.valid_digest(scope.principal) || !roomfs.valid_product(scope.product)
 		|| !roomfs.valid_room(scope.room) || !directory(scope.root)
 		|| !model.valid_model_id(scope.provider) || !model.valid_model_id(scope.model_id)
-		|| scope.mounts.len > 128 {
+		|| !scope.image_limits.valid() || scope.mounts.len > 128 {
 		return error(unavailable)
 	}
 	mut mounts := map[string]string{}

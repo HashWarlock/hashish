@@ -58,6 +58,7 @@ fn place(n int, lease Lease, label string, value Expanded, bytes int, lines int,
 		if req.machine != lease.grant.tools { tag += attr('note', elsewhere) }
 	}
 	tag += attr('label', words(label))
+	if value.image_note != '' { tag += attr('imageNote', value.image_note) }
 	end := '</mention>'
 	mut extra := cut_attr(value.cut)
 	more := cut_attr(text_cut)
@@ -87,7 +88,7 @@ fn place(n int, lease Lease, label string, value Expanded, bytes int, lines int,
 	if shown == '' && value.mime == '' {
 		tag += '/>'
 		if tag.len > remaining { return error(unavailable) }
-		return Placed{[text_block(tag)], tag.len, 0}
+		return Placed{[text_block(tag)], tag.len, if value.omitted { 1 } else { 0 }}
 	}
 	tag += '>'
 	total := tag.len + shown.len + end.len

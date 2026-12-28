@@ -24,6 +24,7 @@
 | Inbound JSON-RPC, protocol negotiation and stdio framing | [mcp](internal/mcp) |
 | Approved persistent plugin processes, address ownership and call authorization | [pluginworker](internal/pluginworker) and [V worker SDK](../sdk/worker) |
 | Private outbound MCP connections, product grants and session handling | [mcpclient](internal/mcpclient) |
+| Model image preparation, orientation, sizing, conversion and tool output | [roomimages](internal/roomimages) |
 | Authorized workspace files and read-only Git reviews | [roomfiles](internal/roomfiles), [roomgit](internal/roomgit) |
 | Vroom conversation storage, shared memory handles, live JSONL journals, offline recovery and checkpoints | [durable](internal/durable) |
 | Case history, messages, decisions and observations | [memory](internal/memory) |

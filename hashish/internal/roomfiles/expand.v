@@ -1,11 +1,11 @@
 module roomfiles
 
-import encoding.base64
 import hashish.internal.contracts
 import hashish.internal.durable
 import hashish.internal.model
 import hashish.internal.nativefs
 import hashish.internal.roomfs
+import hashish.internal.roomimages
 
 const elsewhere = "it lives on another machine than where this conversation's tools run; to use your tools on it, move your location there with pi__sessions__session__configure"
 const image_cut = "images past this message's limit were left out"
@@ -13,6 +13,8 @@ const image_cut = "images past this message's limit were left out"
 struct Expanded {
 	text  string
 	image string
+	image_note string
+	omitted bool
 	mime  string
 	cut   string
 }
@@ -23,6 +25,11 @@ fn image_type(data []u8) string {
 	if head.starts_with('\xff\xd8\xff') { return 'image/jpeg' }
 	if head.starts_with('GIF87a') || head.starts_with('GIF89a') { return 'image/gif' }
 	if head.len == 12 && head.starts_with('RIFF') && head[8..] == 'WEBP' { return 'image/webp' }
+	// BMP needs a plausible DIB signature. Text starting with BM stays text.
+	if head.starts_with('BM') && data.len >= 18 && data[15] == 0 && data[16] == 0
+		&& data[17] == 0 && (data[14] == 12 || (data[14] >= 40 && data[14] <= 124)) {
+		return 'image/bmp'
+	}
 	return ''
 }
 
@@ -61,7 +68,7 @@ fn (w Workspace) expand(lease Lease, bytes int, lines int, images int) !Expanded
 		body := durable.file(w.scope.root, req.product, req.room, req.path, 0) or { return error(unavailable) }
 		return document(model.str_field(body.as_map(), 'content'), bytes, lines)
 	}
-	snap := w.prefix(req, int_max(12, bytes)) or {
+	snap := w.prefix(req, int_max(18, bytes)) or {
 		return folder(w.entries(req, false, true)!, req.path)
 	}
 	size := snap.file.size
@@ -82,7 +89,10 @@ fn (w Workspace) expand(lease Lease, bytes int, lines int, images int) !Expanded
 		if full.data.len != size || full.data[..snap.data.len] != snap.data {
 			return error(unavailable)
 		}
-		return Expanded{ image: base64.encode(full.data), mime: mime }
+		w.recheck(lease)!
+		result := roomimages.prepare(full.data, mime, w.scope.image_limits)
+		if result.data == '' { return Expanded{ cut: result.notes.join(' '), omitted: true } }
+		return Expanded{ image: result.data, mime: result.mime, image_note: result.notes.join(' ') }
 	}
 	data := snap.data[..int_min(bytes, snap.data.len)].bytestr()
 	text := roomfs.attachment_prefix(data, data.len < size, lines) or {

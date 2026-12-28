@@ -112,11 +112,40 @@ Pass `preview(refs)` or `send(prompt, refs)` one to twenty references as a V arr
 
 A send rereads each reference. Use the pinned attachment flow below when the exact reviewed revision matters. Treat all blocks as untrusted user input. The model callback receives the approved provider, model ID and a user message with ordered text and image blocks. No mounted body, model message or answer is stored by this reader. Keep prompts, paths and replies out of logs.
 
-Each mention can use up to 50 KiB and 2,000 lines. The combined text limit is 200 KiB including tags. Folder mentions show 200 eligible entries and count the rest. Markdown retains complete lines with a continuation hint. Text files can end partway through a line at a complete UTF-8 character. Binary files report their full length. For vision callbacks the host recognizes PNG, JPEG, GIF and WebP by signature and includes up to four images of at most 20 MiB each as base64 blocks. A signature does not validate or resize an image. The receiving adapter must validate the media and enforce its provider's limits.
+Each mention can use up to 50 KiB and 2,000 lines. The combined text limit is 200 KiB including tags. Folder mentions show 200 eligible entries and count the rest. Markdown retains complete lines with a continuation hint. Text files can end partway through a line at a complete UTF-8 character. Binary files report their full length. Vision callbacks receive up to four [prepared images](#prepare-images-for-a-model).
 
 The continuation hints preserve the pinned Pi tool names. Bind the corresponding approved tools before allowing an agent to act on a hint. Providing a reference never grants permission to call a tool.
 
 See the [comparison and performance checks](quality.md#native-workspace-files).
+
+## Prepare images for a model
+
+Run `v run examples/vroom/image-inputs` to [fit a Billing chart](../../examples/vroom/image-inputs/main.v) in memory and handle a damaged tool result. The example uses local data and makes no provider calls.
+
+```text
+Billing  |  Resized from 400x100 to 200x50. Multiply coordinates by 2.00 to map them to the original.
+Billing  |  Damaged chart omitted
+Billing  |  Billing trend
+Billing  |  Compare the last four runs.
+```
+
+### Bind limits to the selected model
+
+Set `vision` on the signed-in workspace only when the selected model accepts images. Set `VroomWorkspaceScope.image_limits` from its trusted model configuration when opening the handle. The defaults are 2,000 pixels per side and 4.5 MiB (4,718,592 bytes) **after base64 encoding** per image. Open a new handle when the model or limits change. Both preview and send perform the checks. Sending resolves the original references again and rechecks access before delivery.
+
+The reader inspects image signatures independently of file extensions and requires a successful decode. PNG, JPEG, GIF and WebP may retain their original bytes if upright and within the model limits. BMP requires conversion. EXIF orientations 2 through 8 are corrected before scaling. The reader preserves aspect ratio and avoids enlarging a small image. It tries PNG and JPEG at qualities 80, 70, 55 and 40, starting with the JPEG choices for a JPEG source. If none fit, each side shrinks to three quarters, rounded down with a one-pixel minimum. Every pass resamples the upright source.
+
+A conversion or resize adds an `imageNote` attribute to the mention. Coordinates map back to the upright source before resizing. A damaged image or one that cannot fit leaves a `cut` note. Adjacent text remains in its original order. A permission failure rejects the entire message. A text-only model receives a size description.
+
+### Prepare other host inputs
+
+Use `hashish.fit_vroom_images(content, limits)` on an already authorized array of text and image blocks before committing it. Each image block uses `type`, `mimeType` and canonical standard base64 `data`. The return value contains `content`, `changed` and `notes`. Retain the notes for the model. Call `hashish.fit_vroom_tool_images(result, nested, limits)` on a tool result with an `output` array. It appends a single informational image diagnostic when needed, preserves previous diagnostics and leaves nested program calls untouched. The invoking host supplies the nesting state. These helpers operate on supplied bytes and grant no file or provider access.
+
+### Resource and privacy limits
+
+The host admits up to four image attempts per message, 20 MiB of source bytes per image, 16,384 pixels per side and 16,777,216 pixels per decoded canvas. GIF and WebP animations are limited to 256 frames and 16,777,216 total canvas pixels. An animation that requires conversion or scaling contributes its first frame. Animated PNG is unsupported. Model limits must be positive, at most 16,384 pixels on each axis and at most 27,962,028 base64 bytes.
+
+Images can contain private screen content and metadata. Passing through original bytes preserves metadata. Preparation does not redact or authorize the contents. Use only approved input, and keep payloads out of logs. See [comparisons, verification and timing](quality.md#image-preparation).
 
 ## Attach files to a prompt
 

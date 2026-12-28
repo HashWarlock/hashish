@@ -12,6 +12,8 @@ const compiler=resolve('.tools/v',process.platform==='win32'?'v.exe':'v');
 const cc=process.argv[2]??(process.platform==='darwin'?'clang':'gcc');
 assert.ok(['gcc','clang'].includes(cc) && process.argv.length<=3);
 const checks=[
+  ['image-inputs',['Billing  |  Resized from 400x100 to 200x50. Multiply coordinates by 2.00 to map them to the original.',
+    'Billing  |  Damaged chart omitted','Billing  |  Billing trend','Billing  |  Compare the last four runs.']],
   ['git-review',['Billing  |  billing compared with main','Billing  |  Clear the billing check',
     'Billing  |  release.md  +2  -1','Billing  |  +Ready for review','Billing  |  +Ship on Friday']],
   ['reviews',['Billing  |  Two edits merged','Billing  |  Review restored','Billing  |  One agent reply']],

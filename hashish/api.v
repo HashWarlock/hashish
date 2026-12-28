@@ -11,8 +11,9 @@ import hashish.internal.pipelines
 import hashish.internal.pluginworker
 import hashish.internal.roombridge
 import hashish.internal.roomfiles
-import hashish.internal.roomgit
 import hashish.internal.roomfs
+import hashish.internal.roomgit
+import hashish.internal.roomimages
 import hashish.internal.roomrelay
 import hashish.internal.roomreviews
 import hashish.internal.roomsearch
@@ -179,6 +180,18 @@ pub fn open_vroom_editor(scope VroomEditorScope,
 		fn [access] (check roomreviews.Check) roomreviews.Grant {
 			return roomreviews.Grant(access(VroomReviewCheck(check)))
 		})!)
+}
+
+pub type VroomImageLimits = roomimages.Limits
+pub type VroomFittedImages = roomimages.Fitted
+
+// Hosts call these before saving model-visible inputs or tool results.
+pub fn fit_vroom_images(content []json2.Any, limits VroomImageLimits) !VroomFittedImages {
+	return roomimages.blocks(content, limits)!
+}
+
+pub fn fit_vroom_tool_images(result json2.Any, nested bool, limits VroomImageLimits) !json2.Any {
+	return roomimages.after_tool(result, nested, limits)!
 }
 
 // Signed-in host with fixed product, room, machine roots and model.

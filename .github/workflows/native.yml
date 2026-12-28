@@ -553,6 +553,12 @@ jobs:
           console.log('Vroom workspace files batch', JSON.stringify(files));
           console.log('Vroom live reviews batch', JSON.stringify(reviews));
           NODE
+      - name: Check Vroom image limits, large charts and model preparation timings
+        shell: bash
+        env:
+          VROOM_IMAGE_BENCH: '1'
+          VROOM_IMAGE_LARGE: '1'
+        run: .tools/v/v -cc ${{ matrix.cc }} hashish/internal/roomimages/fit_test.v
       - name: Compare Vroom Git history, working changes and patches with Pi
         shell: bash
         run: |
