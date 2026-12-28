@@ -1,0 +1,192 @@
+// Each browser has a separate, fixed synthetic principal and V process.
+// No HTTP service, credentials, public access or shared browser storage.
+import assert from 'node:assert/strict';
+import {spawn} from 'node:child_process';
+import {once} from 'node:events';
+import {mkdtemp, readFile, rm} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import {join, resolve} from 'node:path';
+import {createInterface} from 'node:readline';
+import test from 'node:test';
+import {chromium} from 'playwright';
+
+const pageHTML = await readFile('examples/vroom/reviews/editor.html','utf8');
+const fixture = JSON.parse(await readFile('hashish/internal/roomreviews/pi-review.json','utf8'));
+const executable = resolve(process.env.REVIEW_LISTENER ?? 'bin/review-listener');
+
+function listener(dir,actor) {
+  const proc = spawn(executable,['--listen',dir,actor],{stdio:['pipe','pipe','inherit']});
+  const replies = createInterface({input:proc.stdout})[Symbol.asyncIterator]();
+  const closed = once(proc,'exit');
+  proc.stdin.on('error',()=>{});
+  return {
+    async call(cmd) {
+      if (!proc.stdin.writable) throw Error('Listener offline');
+      proc.stdin.write(JSON.stringify(cmd)+'\n');
+      const {value,done} = await replies.next();
+      if (done) throw Error('Stopped before reply');
+      return JSON.parse(value);
+    },
+    async stop() {
+      if (!proc.killed) proc.kill('SIGKILL');
+      await closed;
+    },
+  };
+}
+
+async function select(page,word) {
+  await page.evaluate(word=>{
+    const preview = document.querySelector('#preview');
+    const first = preview.textContent.indexOf(word);
+    if (first < 0) throw Error('Missing passage');
+    const nodes = document.createTreeWalker(preview,NodeFilter.SHOW_TEXT);
+    let offset = 0;
+    const range = document.createRange();
+    for (let node = nodes.nextNode(); node; node = nodes.nextNode()) {
+      const end = offset+node.length;
+      if (first >= offset && first < end) range.setStart(node,first-offset);
+      if (first+word.length <= end) {
+        range.setEnd(node,first+word.length-offset);
+        break;
+      }
+      offset = end;
+    }
+    getSelection().removeAllRanges();
+    getSelection().addRange(range);
+  },word);
+  await page.waitForFunction(text=>document.querySelector('#picked').textContent===text,word);
+  return page.evaluate(()=>{
+    const editor = document.querySelector('#source');
+    return [editor.selectionStart,editor.selectionEnd,editor.value.slice(editor.selectionStart,editor.selectionEnd),
+      CSS.highlights.get('passage').values().next().value.toString()];
+  });
+}
+
+async function replace(page,start,end,text) {
+  await page.locator('#source').evaluate((e,[a,b])=>{e.focus(); e.setSelectionRange(a,b)},[start,end]);
+  if (text) await page.keyboard.insertText(text);
+  else await page.keyboard.press('Backspace');
+}
+
+async function expectSource(page,rev,markdown) {
+  await page.waitForFunction(([r,m])=>document.querySelector('#version').textContent==='Revision '+r &&
+    document.querySelector('#source').value===m,[rev,markdown]);
+}
+
+async function expectCaret(page,at) {
+  await page.waitForFunction(at=>{
+    const marker = document.querySelector('#location b');
+    return marker?.dataset.position===String(at) && marker.getClientRects().length>0 &&
+      marker.nextSibling?.textContent.startsWith('first');
+  },at);
+}
+
+test('Live review in two browsers survives an interrupted listener and a repeated send', {timeout:60000},async t=>{
+  const root = await mkdtemp(join(tmpdir(),'vroom-review-'));
+  const active = new Set(), browsers = [];
+  const launch = actor => {
+    const proc = listener(root,actor);
+    active.add(proc);
+    return proc;
+  };
+  t.after(async()=>{
+    await Promise.all(browsers.map(b=>b.close()));
+    await Promise.all([...active].map(l=>l.stop()));
+    await rm(root,{recursive:true,force:true});
+  });
+  let anna = launch('anna');
+  const ben = launch('ben'), agent = launch('agent');
+  const seed = await anna.call({op:'create'});
+  assert.equal(seed.revision,1);
+  const sent = [], inputs = [];
+  const barrier = Promise.withResolvers();
+  const errors = [];
+  async function open(who,mobile) {
+    const browser = await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
+    browsers.push(browser);
+    const page = await browser.newPage({viewport:mobile?{width:390,height:844}:{width:1280,height:820},
+      isMobile:mobile,hasTouch:mobile});
+    page.setDefaultTimeout(8000);
+    page.on('pageerror',e=>errors.push(e.message));
+    await page.exposeFunction('reviewCall',async cmd=>{
+      // Hold both writes until they refer to the same observed head.
+      if (cmd.op==='type' && inputs.length<2) {
+        inputs.push(cmd.rev);
+        if (inputs.length===2) barrier.resolve();
+        await barrier.promise;
+      }
+      const reply = await who().call(cmd);
+      if (cmd.op==='send') sent.push(reply);
+      return reply;
+    });
+    await page.setContent(pageHTML);
+    await expectSource(page,1,seed.markdown);
+    return page;
+  }
+  const desktop = await open(()=>anna,false);
+  const phone = await open(()=>ben,true);
+  const pages = [desktop,phone];
+  const item = fixture.selections[0];
+  for (const p of pages) {
+    assert.deepEqual(await select(p,item.selected),
+      [item.start,item.end,item.source.slice(item.start,item.end),item.selected]);
+    assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+  }
+  t.diagnostic('The rendered selection maps to the pinned source and visible highlights at 1280 and 390 px.');
+  const note = 'Confirm <scope> & timing';
+  const at = seed.markdown.indexOf('first');
+  await select(desktop,'first');
+  await desktop.locator('#comment').fill(note);
+  await desktop.locator('#add').click();
+  await desktop.getByText('Saved privately').waitFor();
+  const draft = await anna.call({op:'view'});
+  assert.ok(draft.request);
+  assert.equal(draft.notes[0].quote,'first');
+  assert.equal((await ben.call({op:'view'})).request,'');
+  assert.equal((await agent.call({op:'view'})).notes.length,0);
+  assert.ok((await ben.call({op:'send',request:draft.request})).error);
+  await agent.call({op:'caret',rev:1,start:at});
+  await Promise.all(pages.map(p=>expectCaret(p,at)));
+  const head = 'Ready. ', tail = ' Monday.', full = head+seed.markdown+tail;
+  await Promise.all([replace(desktop,0,0,head),replace(phone,seed.markdown.length,seed.markdown.length,tail)]);
+  await Promise.all(pages.map(p=>expectSource(p,3,full)));
+  assert.deepEqual(inputs,[1,1]);
+  const shifted = at+head.length;
+  await Promise.all(pages.map(p=>expectCaret(p,shifted)));
+  assert.equal(await desktop.locator('#notes blockquote').textContent(),'first');
+  assert.equal(await phone.locator('#notes li').count(),0);
+  t.diagnostic('Both clients merged edits from revision 1 and the visible agent caret followed the original text.');
+  assert.equal((await anna.call({op:'fold'})).floor,3);
+  await desktop.close();
+  await anna.stop();
+  anna = launch('anna');
+  const reopened = await anna.call({op:'view'});
+  assert.equal(reopened.request,draft.request);
+  assert.deepEqual([reopened.notes[0].start,reopened.notes[0].end,reopened.notes[0].text],[shifted,shifted+5,note]);
+  const restored = await browsers[0].newPage();
+  restored.setDefaultTimeout(8000);
+  restored.on('pageerror',e=>errors.push(e.message));
+  await restored.exposeFunction('reviewCall',async cmd=>{
+    const reply = await anna.call(cmd);
+    if (cmd.op==='send') sent.push(reply);
+    return reply;
+  });
+  await restored.setContent(pageHTML);
+  await expectSource(restored,3,full);
+  assert.equal(await restored.locator('#notes blockquote').textContent(),'first');
+  assert.ok((await restored.locator('#notes li').textContent()).includes(note));
+  await replace(phone,shifted,shifted+5,'');
+  await expectSource(restored,4,full.replace('first',''));
+  await replace(phone,shifted,shifted,'first');
+  await expectSource(restored,5,full);
+  assert.equal(await restored.locator('#notes blockquote').textContent(),'Passage removed');
+  assert.equal((await anna.call({op:'fold'})).notes[0].deleted,true);
+  t.diagnostic('The private note and request ID survived a fold and process restart. Reinserted text stayed detached.');
+  await restored.locator('#send').click();
+  await restored.getByText('Review received',{exact:true}).waitFor();
+  assert.deepEqual(sent,[1]);
+  assert.equal(await anna.call({op:'send',request:draft.request}),1);
+  assert.equal((await anna.call({op:'view'})).request,'');
+  assert.deepEqual(errors,[]);
+  t.diagnostic('Another person was denied. Repeating delivery produced one durable agent submission.');
+});

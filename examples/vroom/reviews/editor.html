@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Billing · Vroom review</title>
+<style>
+*{box-sizing:border-box}
+:root{font:16px/1.55 system-ui,sans-serif;color:#1f211e;background:#f6f5f0;--gold:#eeb932;--line:#e2e1da}
+body{margin:0}
+nav{background:#181918;color:#d9d8d2;padding:16px 6vw;display:flex;align-items:center;gap:18px;font-size:.9rem}
+nav b{font-size:1.55rem;font-weight:900;letter-spacing:-.07em;font-style:italic;color:var(--gold)}
+nav output{margin-left:auto;color:#faf9f4}
+main{width:min(88%,1080px);margin:5vh auto}
+h1{font-size:clamp(2rem,4vw,3rem);letter-spacing:-.055em;line-height:1.13;margin:0 0 .75em}
+.wrapper{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(18rem,1fr);gap:18px}
+article,aside{background:white;border:1px solid var(--line);padding:clamp(18px,2.5vw,34px);border-radius:16px;min-width:0}
+h2,label{display:block;font-size:.78rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#5e615a;margin:0 0 10px}
+#preview{font:1.4rem/1.6 Georgia,serif;white-space:pre-wrap;min-height:7rem;overflow-wrap:anywhere}
+#preview ::selection,#preview::selection,::highlight(passage){background:#ffe49a;color:black}
+hr{border:0;border-top:1px solid var(--line);margin:1.5rem 0}
+textarea{width:100%;resize:vertical;display:block;padding:12px 14px;border:1px solid #d2d2ca;border-radius:9px;
+font:inherit;background:#fbfbf8;color:inherit}
+textarea:focus,button:focus-visible{outline:2px solid #926700;outline-offset:2px}
+#source{font:1rem/1.65 ui-monospace,monospace}
+#location{font:1rem/1.5 ui-monospace,monospace;margin:18px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
+#location b{background:#ffdf8b;padding:3px 8px;border-left:3px solid #ab7500;font:600 .85rem system-ui;margin-right:3px}
+button{padding:10px 16px;font:600 .95rem system-ui;border:none;border-radius:8px;cursor:pointer;background:#eeefe9;color:inherit;margin:12px 4px 0 0}
+button:disabled{cursor:default;opacity:.5}
+#send{background:var(--gold)}
+#picked,blockquote{display:block;margin:0 0 12px;font-size:.94rem;border-left:3px solid var(--gold);padding:6px 12px;background:#fff8e6}
+aside{overflow-wrap:anywhere}
+ol{list-style:none;margin:0;padding:0}
+li{margin-bottom:1em;white-space:pre-wrap}
+#status{font-size:.9rem;color:#595c55;min-height:1.55rem}
+@media(max-width:730px){.wrapper{grid-template-columns:1fr}nav{gap:12px;padding:10px 5vw}main{margin:22px auto;width:90%}#preview{min-height:0;font-size:1.16rem}hr{margin:16px 0}}
+</style>
+<nav><b>vroom</b> Billing <output id="version"></output></nav>
+<main>
+<h1 id="name">Review</h1>
+<div class="wrapper">
+<article>
+<h2>Preview</h2>
+<div id="preview" tabindex="0"></div>
+<hr>
+<label for="source">Markdown</label>
+<textarea id="source" rows="4" spellcheck="false" disabled></textarea>
+<p id="location" hidden></p>
+</article>
+<aside>
+<h2>Private notes</h2>
+<ol id="notes"></ol>
+<div id="picked">Select text in the preview.</div>
+<label for="comment">Comment</label>
+<textarea id="comment" rows="3" placeholder="Add a review note"></textarea>
+<button id="add" disabled>Add note</button>
+<button id="send" disabled>Send to agent</button>
+<button id="discard" hidden>Discard notes</button>
+<p id="status" role="status"></p>
+<button id="reload" hidden>Load saved text</button>
+</aside>
+</div>
+</main>
+<script>
+// The trusted embedder supplies a single, actor-bound stdio bridge.
+// Only DOM rendering, range capture and input events happen here.
+const el = id => document.getElementById(id)
+const source = el('source'), preview = el('preview'), comment = el('comment')
+const statusLine = el('status'), locationLine = el('location')
+const call = async cmd => {
+  const reply = await window.reviewCall(cmd)
+  if (reply.error) throw Error('Refused')
+  return reply
+}
+let saved, picked, busy = false, dirty = false, paused = false
+function buttons() {
+  el('add').disabled = busy || !picked || saved?.pending || !comment.value.trim()
+  el('send').disabled = busy || !saved?.request
+  el('discard').hidden = !saved?.request || saved.pending
+  el('discard').disabled = busy
+}
+function resetRange() {
+  picked = undefined
+  CSS.highlights?.delete('passage')
+  el('picked').textContent = 'Select text in the preview.'
+}
+function render(view) {
+  if (view.revision !== saved?.revision) {
+    resetRange()
+    el('name').textContent = view.name
+    el('version').textContent = 'Revision ' + view.revision
+    preview.replaceChildren()
+    // The sample displays inline strong text and code. Never insert HTML.
+    for (const part of view.markdown.split(/(\*\*[^*\n]+\*\*|`[^`\n]+`)/)) {
+      const width = part.startsWith('**') && part.endsWith('**') && part.length > 4 ? 2 :
+        part.startsWith('`') && part.endsWith('`') && part.length > 2 ? 1 : 0
+      if (!width) preview.append(part)
+      else {
+        const tag = document.createElement(width === 2 ? 'strong' : 'code')
+        tag.textContent = part.slice(width,-width)
+        preview.append(tag)
+      }
+    }
+  }
+  if (!dirty && source.value !== view.markdown) source.value = view.markdown
+  source.disabled = false
+  const at = view.agent_caret
+  locationLine.hidden = at < 0
+  if (at < 0) {
+    if (locationLine.firstChild) locationLine.replaceChildren()
+  } else if (saved?.agent_caret !== at || view.revision !== saved?.revision) {
+    const cursor = document.createElement('b')
+    cursor.textContent = 'Agent'
+    cursor.dataset.position = at
+    locationLine.replaceChildren(view.markdown.slice(Math.max(0,at-20),at),cursor,view.markdown.slice(at,at+20))
+  }
+  if (saved?.request !== view.request || saved?.revision !== view.revision) {
+    el('notes').replaceChildren(...view.notes.map(note => {
+      const item = document.createElement('li'), quote = document.createElement('blockquote')
+      quote.textContent = note.deleted ? 'Passage removed' : note.quote
+      item.append(quote,note.text)
+      return item
+    }))
+  }
+  saved = view
+  buttons()
+}
+async function interact(fn) {
+  if (busy || paused) return
+  busy = true
+  buttons()
+  try { await fn() }
+  catch {
+    paused = true
+    el('reload').hidden = false
+    statusLine.textContent = 'Could not sync. Copy any local edits before reloading.'
+  } finally {
+    busy = false
+    buttons()
+    if (dirty && !paused) void flush()
+  }
+}
+function refresh() {
+  return interact(async () => {
+    const view = await call({op:'view'})
+    if (!dirty) render(view)
+  })
+}
+el('reload').onclick = () => {
+  paused = dirty = false
+  saved = undefined
+  source.disabled = true
+  statusLine.textContent = ''
+  el('reload').hidden = true
+  refresh()
+}
+function flush() {
+  return interact(async () => {
+    const old = saved.markdown, next = source.value
+    if (next === old) {dirty = false; return}
+    let start = 0, tail = 0
+    const n = Math.min(old.length,next.length)
+    while (start < n && old[start] === next[start]) start++
+    while (tail < n-start && old.at(-1-tail) === next.at(-1-tail)) tail++
+    if (/[\uDC00-\uDFFF]/.test(old[start])) start--
+    if (/[\uDC00-\uDFFF]/.test(old[old.length-tail])) tail--
+    const view = await call({op:'type',rev:saved.revision,start,end:old.length-tail,text:next.slice(start,next.length-tail)})
+    dirty = source.value !== next
+    if (dirty && view.markdown !== next) throw Error('Simultaneous changes')
+    render(view)
+    statusLine.textContent = 'Saved'
+  })
+}
+source.oninput = () => {dirty = true; flush()}
+document.onselectionchange = async event => {
+  // Setting the source highlight also emits a bubbling textarea event.
+  if (event.target !== document) return
+  const selection = window.getSelection()
+  if (!saved || !selection.rangeCount || selection.isCollapsed || dirty || paused) return
+  const range = selection.getRangeAt(0).cloneRange()
+  if (!preview.contains(range.commonAncestorContainer)) return
+  const prefix = document.createRange()
+  prefix.selectNodeContents(preview)
+  prefix.setEnd(range.startContainer,range.startOffset)
+  const before = prefix.toString(), text = range.toString(), rev = saved.revision
+  resetRange()
+  buttons()
+  if (!text.trim()) return
+  const result = await call({op:'selection',rev,start:0,end:saved.markdown.length,text,before,through:before+text}).catch(()=>null)
+  if (!result || rev !== saved?.revision || dirty || selection.toString() !== text ||
+      !selection.rangeCount || selection.getRangeAt(0).compareBoundaryPoints(Range.START_TO_START,range)) return
+  picked = {...result,rev}
+  el('picked').textContent = result.exact ? result.selected : 'Entire passage'
+  if (source.selectionStart !== result.start || source.selectionEnd !== result.end)
+    source.setSelectionRange(result.start,result.end)
+  if (CSS.highlights) CSS.highlights.set('passage',new Highlight(range))
+  buttons()
+}
+comment.oninput = buttons
+el('add').onclick = () => interact(async () => {
+  const {rev,start,end} = picked
+  if (!picked.exact && !window.confirm('Attach this note to the entire passage?')) return
+  const text = comment.value
+  const updated = await call({op:'note',request:saved.request,rev,start,end,text})
+  if (comment.value === text) comment.value = ''
+  resetRange()
+  render(updated)
+  statusLine.textContent = 'Saved privately'
+})
+el('discard').onclick = () => interact(async () => {
+  render(await call({op:'discard',request:saved.request}))
+  statusLine.textContent = 'Notes discarded'
+})
+el('send').onclick = () => interact(async () => {
+  await call({op:'send',request:saved.request})
+  render(await call({op:'view'}))
+  statusLine.textContent = 'Review received'
+})
+if (window.reviewCall) {refresh(); setInterval(refresh,350)}
+else statusLine.textContent = 'Open this example through the local review listener.'
+</script>
+</html>

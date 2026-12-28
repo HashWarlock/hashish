@@ -2,6 +2,30 @@
 
 For transcript search, see the [pinned comparisons and benchmark](search.md#reference-checks-and-timings) and [raw samples](search-measurements.json).
 
+## Live Markdown reviews
+
+The [source comparison](../../scripts/vroom-review-host-conformance.mjs) runs the pinned selection, document limits, anchor and session send functions. The [V tests](../../hashish/internal/roomreviews/review_test.v) replay 20 ranges, 15 input sizes under both limit rules, six anchor movements and an escaped comment. They cover draft isolation, grant changes, queue recovery, retry after document changes and atomic rejection. The [browser test](../../test/integration/review-host.mjs) runs the [sample editor](files.md#live-markdown-reviews) in two Chromium processes on Linux. It synchronizes edits from the same revision, checks a visible caret and private quote, kills the listener, restores the draft in a new browser context and tests repeated delivery. The phone check uses a 390 px emulated viewport.
+
+```sh
+node --disable-warning=ExperimentalWarning scripts/vroom-review-host-conformance.mjs ../pi --check
+HASHISH_REVIEW_HOST_BENCH=1 v -cc gcc hashish/internal/roomreviews/review_test.v
+bash scripts/verify.sh --recovery
+npm ci --prefix test/integration --ignore-scripts --no-audit --no-fund
+mkdir -p bin
+v -cc gcc -o bin/review-listener examples/vroom/reviews
+CHROMIUM_PATH="$(command -v chromium)" node --test test/integration/review-host.mjs
+```
+
+One local Linux x64 run used a short release note and one anchored comment. Each iteration committed a prefix and a concurrent suffix from that same revision, then read the updated view. The test crossed one history fold. Timings include SQLite and permission checks. The benchmark excludes browser rendering, network time and model work. Native CI checks all 100 raw samples after ten warmups and recomputes the nearest-rank percentiles.
+
+| Operation | p50 | p95 | p99 |
+| --- | ---: | ---: | ---: |
+| Commit a prefix | 3.434 ms | 10.604 ms | 19.381 ms |
+| Merge a concurrent suffix | 3.872 ms | 11.671 ms | 15.563 ms |
+| Read the updated review | 0.441 ms | 0.899 ms | 2.084 ms |
+
+The [V contracts](../../hashish/internal/contracts/review_host.v) and [transition checks](../../test/verification/review_steps.v) cover authorization, epoch changes, input limits, edit coordinates, permanent deletion, revision floors and delivery choices. Authentication, SQLite, DOM ranges, text conversion and external callbacks remain runtime boundaries.
+
 ## Native workspace files
 
 The [source comparison](../../scripts/vroom-workspace-files-conformance.mjs) runs pinned Roam file expansion, folder reads, path checks, Markdown and message placement with synthetic machine and document adapters. The [V replay](../../hashish/internal/roomfiles/workspace_test.v) uses two directory roots and a saved Vroom. It compares 24 listings, 34 reads and 40 complete messages, including two different model IDs at the native callback. Separate tests cover the text-only receiver, links, credential markers, expiry, changed grants, revocation while waiting for a reply and failure without partial delivery. External provider processing, resizing and remote machine login remain separate checks.

@@ -491,7 +491,7 @@ jobs:
           assert.deepEqual([ns[49],ns[94],ns[98]],[batch.p50Ns,batch.p95Ns,batch.p99Ns]);
           console.log('Vroom frame batch', JSON.stringify(batch));
           NODE
-      - name: Measure Vroom terminal navigation, Chord output filtering, session search and workspace files
+      - name: Measure Vroom terminal navigation, Chord output filtering, session search, workspace files and live reviews
         shell: bash
         env:
           HASHISH_TERMINAL_BENCH: '1'
@@ -500,6 +500,7 @@ jobs:
           HASHISH_SURFACE_BENCH: '1'
           HASHISH_SESSION_SEARCH_BENCH: '1'
           HASHISH_WORKSPACE_FILES_BENCH: '1'
+          HASHISH_REVIEW_HOST_BENCH: '1'
         run: |
           .tools/v/v -cc ${{ matrix.cc }} hashish/internal/roomterminal/browser_test.v > "$RUNNER_TEMP/terminal.json"
           .tools/v/v -cc ${{ matrix.cc }} hashish/internal/chord/tui_filter_test.v > "$RUNNER_TEMP/filter.json"
@@ -507,7 +508,8 @@ jobs:
           .tools/v/v -cc ${{ matrix.cc }} hashish/internal/roomterminal/surfaces_test.v > "$RUNNER_TEMP/surfaces.json"
           .tools/v/v -cc ${{ matrix.cc }} hashish/internal/roomsearch/session_host_test.v > "$RUNNER_TEMP/history.json"
           .tools/v/v -cc ${{ matrix.cc }} hashish/internal/roomfiles/workspace_test.v > "$RUNNER_TEMP/workspace.json"
-          node - "$RUNNER_TEMP/terminal.json" "$RUNNER_TEMP/filter.json" "$RUNNER_TEMP/consent.json" "$RUNNER_TEMP/surfaces.json" "$RUNNER_TEMP/history.json" "$RUNNER_TEMP/workspace.json" <<'NODE'
+          .tools/v/v -cc ${{ matrix.cc }} hashish/internal/roomreviews/review_test.v > "$RUNNER_TEMP/reviews.json"
+          node - "$RUNNER_TEMP/terminal.json" "$RUNNER_TEMP/filter.json" "$RUNNER_TEMP/consent.json" "$RUNNER_TEMP/surfaces.json" "$RUNNER_TEMP/history.json" "$RUNNER_TEMP/workspace.json" "$RUNNER_TEMP/reviews.json" <<'NODE'
           const assert = require('node:assert/strict');
           const view = require(process.argv[2]);
           const filter = require(process.argv[3]);
@@ -518,10 +520,12 @@ jobs:
           const surfaces = require(process.argv[5]);
           const history = require(process.argv[6]);
           const files = require(process.argv[7]);
+          const reviews = require(process.argv[8]);
+          assert.deepEqual([reviews.writes,reviews.revision],[220,221]);
           assert.deepEqual([files.entries,files.mentions],[205,3]);
           assert.deepEqual([history.entries,history.limit],[110,5]);
           assert.deepEqual([surfaces.reloads,surfaces.views,surfaces.draws],[3,2,7]);
-          for (const row of [view,filter,actions.copy,actions.open,actions.attach,surfaces,history.append,history.history,history.command,files.list,files.read,files.send]) {
+          for (const row of [view,filter,actions.copy,actions.open,actions.attach,surfaces,history.append,history.history,history.command,files.list,files.read,files.send,reviews.write,reviews.rebase,reviews.read]) {
             assert.deepEqual([row.warmup,row.samples,row.ns.length],[10,100,100]);
             assert.ok(row.ns.every(n => Number.isSafeInteger(n) && n>0));
             const sorted = row.ns.toSorted((a,b) => a-b);
@@ -532,6 +536,7 @@ jobs:
           console.log('Vroom surfaces batch', JSON.stringify(surfaces));
           console.log('Vroom session search batch', JSON.stringify(history));
           console.log('Vroom workspace files batch', JSON.stringify(files));
+          console.log('Vroom live reviews batch', JSON.stringify(reviews));
           NODE
       - name: Build and check public Vroom examples
         run: node scripts/check-vroom-examples.mjs ${{ matrix.cc }}
@@ -854,6 +859,13 @@ jobs:
           CHROMIUM_PATH="$chrome" npm test --prefix test/integration
           echo "CHROMIUM_PATH=$chrome" >> "$GITHUB_ENV"
           echo "HASHISH_VROOM_BROWSER=1" >> "$GITHUB_ENV"
+      - name: Test concurrent edits and restart recovery in two Chromium browsers
+        if: matrix.os == 'ubuntu-24.04'
+        env:
+          REVIEW_LISTENER: bin/review-listener
+        run: |
+          .tools/v/v -cc gcc -o bin/review-listener examples/vroom/reviews
+          node --test test/integration/review-host.mjs
       - name: Test sign-in, workflow traces and live MCP revocation over HTTPS
         if: runner.os == 'Linux'
         env:

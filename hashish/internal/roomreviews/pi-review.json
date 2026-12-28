@@ -1,0 +1,355 @@
+{
+  "revision": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "selections": [
+    {
+      "source": "Ship the **first** step.",
+      "repeat": 1,
+      "tail": "",
+      "selected": "the first step",
+      "before": "",
+      "start": 5,
+      "end": 23,
+      "exact": true
+    },
+    {
+      "source": "a `code` b",
+      "repeat": 1,
+      "tail": "",
+      "selected": "a code b",
+      "before": "",
+      "start": 0,
+      "end": 10,
+      "exact": true
+    },
+    {
+      "source": "- one\n- two\n",
+      "repeat": 1,
+      "tail": "",
+      "selected": "one two",
+      "before": "",
+      "start": 2,
+      "end": 11,
+      "exact": true
+    },
+    {
+      "source": "1. one\n2. two",
+      "repeat": 1,
+      "tail": "",
+      "selected": "one two",
+      "before": "",
+      "start": 3,
+      "end": 13,
+      "exact": true
+    },
+    {
+      "source": "# Title\n\nPara",
+      "repeat": 1,
+      "tail": "",
+      "selected": "Title\n\nPara",
+      "before": "",
+      "start": 2,
+      "end": 13,
+      "exact": true
+    },
+    {
+      "source": "version 2. foo",
+      "repeat": 1,
+      "tail": "",
+      "selected": "version 2. foo",
+      "before": "",
+      "start": 0,
+      "end": 14,
+      "exact": true
+    },
+    {
+      "source": "version 2. foo",
+      "repeat": 1,
+      "tail": "",
+      "selected": "version foo",
+      "before": "",
+      "start": 0,
+      "end": 14,
+      "exact": false
+    },
+    {
+      "source": "see [docs](https://example.com) now",
+      "repeat": 1,
+      "tail": "",
+      "selected": "see docs now",
+      "before": "",
+      "start": 0,
+      "end": 35,
+      "exact": false
+    },
+    {
+      "source": "take a step, then a step",
+      "repeat": 1,
+      "tail": "",
+      "selected": "step",
+      "before": "take a step, then a ",
+      "start": 20,
+      "end": 24,
+      "exact": true
+    },
+    {
+      "source": "banana",
+      "repeat": 1,
+      "tail": "",
+      "selected": "ana",
+      "before": "ban",
+      "start": 3,
+      "end": 6,
+      "exact": true
+    },
+    {
+      "source": "[go](https://site/a(b)/draft) draft",
+      "repeat": 1,
+      "tail": "",
+      "selected": "draft",
+      "before": "",
+      "start": 30,
+      "end": 35,
+      "exact": true
+    },
+    {
+      "source": "![draft](x.png) draft",
+      "repeat": 1,
+      "tail": "",
+      "selected": "draft",
+      "before": "",
+      "start": 16,
+      "end": 21,
+      "exact": true
+    },
+    {
+      "source": "1. item 1",
+      "repeat": 1,
+      "tail": "",
+      "selected": "1",
+      "before": "",
+      "start": 8,
+      "end": 9,
+      "exact": true
+    },
+    {
+      "source": "```ts\nts here\n```",
+      "repeat": 1,
+      "tail": "",
+      "selected": "ts",
+      "before": "",
+      "start": 6,
+      "end": 8,
+      "exact": true
+    },
+    {
+      "source": "   ~~~lang\nlang\n~~~",
+      "repeat": 1,
+      "tail": "",
+      "selected": "lang",
+      "before": "",
+      "start": 11,
+      "end": 15,
+      "exact": true
+    },
+    {
+      "source": "Compare 🌍 **one** and two",
+      "repeat": 1,
+      "tail": "",
+      "selected": "🌍 one",
+      "before": "",
+      "start": 8,
+      "end": 16,
+      "exact": true
+    },
+    {
+      "source": "A\t\tB **bold** C",
+      "repeat": 1,
+      "tail": "",
+      "selected": "A B bold",
+      "before": "",
+      "start": 0,
+      "end": 11,
+      "exact": true
+    },
+    {
+      "source": "one  **two**\n\nthree",
+      "repeat": 1,
+      "tail": "",
+      "selected": "one two three",
+      "before": "",
+      "start": 0,
+      "end": 19,
+      "exact": true
+    },
+    {
+      "source": "[draft]: https://x\nreal draft",
+      "repeat": 1,
+      "tail": "",
+      "selected": "draft",
+      "before": "",
+      "start": 24,
+      "end": 29,
+      "exact": true
+    },
+    {
+      "source": "*",
+      "repeat": 18000,
+      "tail": "x *z",
+      "selected": "*z",
+      "before": "",
+      "start": 0,
+      "end": 18004,
+      "exact": false
+    }
+  ],
+  "boundaries": [
+    {
+      "unit": "x",
+      "count": 2097151,
+      "write": true,
+      "typing": true
+    },
+    {
+      "unit": "x",
+      "count": 2097152,
+      "write": true,
+      "typing": true
+    },
+    {
+      "unit": "x",
+      "count": 2097153,
+      "write": false,
+      "typing": false
+    },
+    {
+      "unit": "x",
+      "count": 2097152,
+      "write": true,
+      "typing": true
+    },
+    {
+      "unit": "x",
+      "count": 2097153,
+      "write": false,
+      "typing": false
+    },
+    {
+      "unit": "€",
+      "count": 699049,
+      "write": true,
+      "typing": true
+    },
+    {
+      "unit": "€",
+      "count": 699050,
+      "write": true,
+      "typing": true
+    },
+    {
+      "unit": "€",
+      "count": 699051,
+      "write": false,
+      "typing": true
+    },
+    {
+      "unit": "€",
+      "count": 2097152,
+      "write": false,
+      "typing": true
+    },
+    {
+      "unit": "€",
+      "count": 2097153,
+      "write": false,
+      "typing": false
+    },
+    {
+      "unit": "🌍",
+      "count": 524287,
+      "write": true,
+      "typing": true
+    },
+    {
+      "unit": "🌍",
+      "count": 524288,
+      "write": true,
+      "typing": true
+    },
+    {
+      "unit": "🌍",
+      "count": 524289,
+      "write": false,
+      "typing": true
+    },
+    {
+      "unit": "🌍",
+      "count": 1048576,
+      "write": false,
+      "typing": true
+    },
+    {
+      "unit": "🌍",
+      "count": 1048577,
+      "write": false,
+      "typing": false
+    }
+  ],
+  "moves": [
+    {
+      "start": 0,
+      "end": 0,
+      "inserted": 3,
+      "fold": false,
+      "units": 12,
+      "lo": 7,
+      "hi": 12
+    },
+    {
+      "start": 9,
+      "end": 9,
+      "inserted": 1,
+      "fold": false,
+      "units": 15,
+      "lo": 7,
+      "hi": 13
+    },
+    {
+      "start": 0,
+      "end": 2,
+      "inserted": 0,
+      "fold": true,
+      "units": 16,
+      "lo": 5,
+      "hi": 11
+    },
+    {
+      "start": 5,
+      "end": 6,
+      "inserted": 0,
+      "fold": false,
+      "units": 14,
+      "lo": 5,
+      "hi": 10
+    },
+    {
+      "start": 5,
+      "end": 10,
+      "inserted": 0,
+      "fold": true,
+      "units": 13,
+      "lo": 0,
+      "hi": 0
+    },
+    {
+      "start": 5,
+      "end": 5,
+      "inserted": 5,
+      "fold": false,
+      "units": 8,
+      "lo": 0,
+      "hi": 0
+    }
+  ],
+  "document": "018f1234-1234-7000-8000-111111111111",
+  "xml": "<document-comments document=\"018f1234-1234-7000-8000-111111111111\" name=\"Plan &amp; &quot;go&quot;\">\n<comment>\n<quote>A &amp; B</quote>\n<text>&lt;approved&gt; &amp; &quot;why&quot;</text>\n</comment>\n</document-comments>"
+}

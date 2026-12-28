@@ -7,6 +7,7 @@ import hashish.internal.contracts
 import hashish.internal.model { encode, field, str_field }
 import hashish.internal.telemetry
 import json2
+import os
 import sync
 
 @[noinit]
@@ -189,12 +190,31 @@ pub fn (s TurnSession) note(request_id string) !string {
 	return error(turn_invalid)
 }
 
+// A private review is bound to the session in the same product store.
+// Check scope before freezing the message and recheck the sender after
+// waiting for the turn lock. No model callback runs under this lock.
+pub fn (s TurnSession) review_target(root string, product string, session string) bool {
+	store := s.owner.store.owner
+	return store.root == os.abs_path(root) && store.name == session && store.label == product
+}
+
+pub fn (s TurnSession) submit_review(root string, product string, session string, request string,
+	content string, guard fn () bool) ! {
+	if !s.review_target(root,product,session) { return error(turn_invalid) }
+	s.admit_checked('input',request,content,'followUp','',guard)!
+}
+
 fn (s TurnSession) admit(kind string, request_id string, content string, mode string, caller string) !json2.Any {
+	return s.admit_checked(kind,request_id,content,mode,caller,fn () bool { return true })!
+}
+
+fn (s TurnSession) admit_checked(kind string, request_id string, content string, mode string,
+	caller string, guard fn () bool) !json2.Any {
 	if caller != '' && !turn_trace_id(caller) { return error(turn_invalid) }
 	mut r := s.owner
 	r.gate.lock()
 	defer { r.gate.unlock() }
-	allowed := !r.closing && r.bindings.allowed() && (kind != 'write' || r.bindings.host.authorize('note','write'))
+	allowed := !r.closing && r.bindings.allowed() && (kind != 'write' || r.bindings.host.authorize('note','write')) && guard()
 	index := r.state.admission(allowed,kind,request_id,content,mode)!
 	if index >= 0 { return r.state.requests[index].view() }
 	parent := if caller == '' { telemetry.IngestContext{} } else {

@@ -149,7 +149,7 @@ Register the dotted tool names in `tools` and both `vroom.write` and `vroom.run`
 
 ## Model replies
 
-A native V host can [browse approved folders and send current file, image and Markdown references](files.md#native-workspace-files) through a scoped model callback. The browser continues to use reviewed lifecycle attachments.
+A native V host can [browse approved folders and send current file, image and Markdown references](files.md#native-workspace-files) through a scoped model callback. It can also [edit Markdown collaboratively and send private reviews to a session agent](files.md#live-markdown-reviews). The signed-in canvas continues to use reviewed lifecycle attachments.
 
 Type `@` in **Ask model** or **Queue follow-up** to [find and attach up to four saved files](files.md#attach-files-to-a-prompt). Try `@plan/out`, select a result and choose **Preview files**. Vroom checks the selected revision and digest, then shows the untrusted text each file contributes. To inspect a saved version later, choose its path in **Vroom tasks**. Searches stay within the selected room.
 

@@ -212,3 +212,26 @@ Copy a saved file reference into [Build handoff](handoffs.md). For example, `vro
 * The local CLI can export a verified snapshot into `.hashstack/vrooms/<product>/<room>/r<revision>/` with all eight directories and `vroom.json`. A reserved product directory name receives an underscore prefix. No browser or remote tool chooses a host path.
 * Use a trusted product directory. On POSIX use an owner-controlled directory without group or other write permissions. On Windows restrict the parent directory's inherited ACL. Exported files are plaintext and remain after sign-out or revocation. Protect and remove local copies according to your retention policy.
 * Repeating checkout validates an existing snapshot and refuses conflicting files. Local edits do not sync back. Save changes through the room editor or `vroom.write`.
+
+## Live Markdown reviews
+
+The [V example](../../examples/vroom/reviews/main.v) lets two people edit a release note, restore a private comment and send it to a session agent. Run `v -cc gcc run examples/vroom/reviews` from the repository root. The example uses a disposable directory and a local response. The [browser test](../../test/integration/review-host.mjs) supplies the [sample editor](../../examples/vroom/reviews/editor.html) with separate private listeners. The signed-in **Lifecycle files** panel above retains its own versioned files, recovery and transcript review flow.
+
+### Bind an editor
+
+Call `hashish.open_vroom_editor(scope, access)` in a trusted V process. Bind the product ID, home session and document UUIDs, principal digest and kind (`person` or `agent`) from the authenticated session. Use a private, trusted directory with owner-only permissions on POSIX or a restricted ACL on Windows. Never take the directory, caller or grants from the editor.
+
+* Return a fresh `VroomReviewGrant` for each check. Require membership, document read rights, permission for the named action, a positive epoch and a future expiry in Unix milliseconds. Increment the epoch on grant changes. Check the named actor even when reading another actor’s caret. Only people may save or discard comments. Sending also requires the home session.
+* Each document has a separate SQLite database under `.hashstack`. Drafts are private by principal in this store. The host can read the plaintext. Protect backups and use encrypted storage where required. A returning listener needs the same root, product, session, document and principal plus current permission. Keep secrets in the OS keystore.
+* The example’s `--listen` mode is a test fixture for a trusted launcher. It uses a fixed sample product, three synthetic identities and a private pipe. It has no public login or network listener.
+
+### Edit and review
+
+1. Use `create(name, markdown)` once. Read `view()` for the current revision, oldest retained revision, Markdown, agent caret and personal draft. Server writes allow 2,097,152 UTF-8 bytes. Interactive typing allows 2,097,152 UTF-16 units. Positions are zero-based with an exclusive end. Split surrogate pairs are invalid.
+2. Send a single change with `type_at(revision, start, end, text)`. Concurrent edits in separate passages merge. Refresh before retrying an overlapping change. A full `write` requires the current revision. `replace_passages` applies unique exact replacements in order as one transaction. An agent can publish `move_caret(revision, position)` for up to 30 seconds.
+3. Use `selection` with the current revision, source block bounds, visible selection and rendered prefixes before and through the selection. A failed exact match, including blocks over 20,000 units, returns the block with `exact=false`. Confirm that broader scope before saving. The sample renders inline bold and code. Treat document content as untrusted text.
+4. Call `note(request, revision, start, end, text)` with the previous draft ID or an empty string. Keep the returned ID. Only added notes persist. Changes move the quote with the surviving text. A fully deleted passage loses its quote permanently. `fold()` drops past movements and retains current anchors. The store also folds every 128 revisions. Refresh clients older than the fold.
+5. Use `send(request, turns)` with a turn queue in the same root, product and session. The host freezes escaped comments and a document-specific sender alias, then queues a follow-up keyed by the document and request. The existing turn limit is 1,024 encoded bytes including markup. Shorten oversized reviews before sending. A changed draft gets a new request ID. To start over before delivery, use `discard(request)`.
+6. After an interruption retry a pending send with its original ID. A committed receipt prevents another submission. A frozen draft cannot be edited or discarded until acknowledged. The worker must still advance the queue, recheck model access and handle external side effects safely. Queue deduplication does not guarantee exactly one remote model invocation.
+
+See [measured behavior](quality.md#live-markdown-reviews) for the source comparison, browser checks and timing commands.

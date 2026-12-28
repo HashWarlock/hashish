@@ -10,6 +10,8 @@ import hashish.internal.model
 import hashish.internal.pipelines
 import hashish.internal.pluginworker
 import hashish.internal.roomfiles
+import hashish.internal.roomfs
+import hashish.internal.roomreviews
 import hashish.internal.roomsearch
 import hashish.internal.roomtelemetry
 import hashish.internal.roomterminal
@@ -129,6 +131,28 @@ pub type VroomProviderStream = durable.ProviderStream
 
 pub fn open_vroom_provider_stream(provider string, model_id string, authorize fn (string,string) bool) !VroomProviderStream {
 	return VroomProviderStream(durable.open_provider_stream(provider,model_id,authorize)!)
+}
+
+// Live Markdown documents. The trusted listener supplies the identity,
+// scope and grants separately from commands from a document viewer.
+pub type VroomEditor = roomreviews.Editor
+pub type VroomEditorScope = roomreviews.Scope
+pub type VroomReviewCheck = roomreviews.Check
+pub type VroomReviewGrant = roomreviews.Grant
+pub type VroomReviewView = roomreviews.View
+pub type VroomSelection = roomreviews.Selection
+pub type VroomReviewEdit = roomfs.Edit
+
+pub fn (editor VroomEditor) replace_passages(edits []VroomReviewEdit) !int {
+	return roomreviews.Editor(editor).edit(edits.map(roomfs.Edit(it)))!
+}
+
+pub fn open_vroom_editor(scope VroomEditorScope,
+	access fn (VroomReviewCheck) VroomReviewGrant) !VroomEditor {
+	return VroomEditor(roomreviews.open(roomreviews.Scope(scope),
+		fn [access] (check roomreviews.Check) roomreviews.Grant {
+			return roomreviews.Grant(access(VroomReviewCheck(check)))
+		})!)
 }
 
 // Signed-in host with fixed product, room, machine roots and model.
