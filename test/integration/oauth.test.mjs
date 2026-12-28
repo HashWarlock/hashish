@@ -13,6 +13,7 @@ import { exerciseExtensions } from './extensions.mjs';
 import { exerciseCredentials } from './credentials.mjs';
 import { isolatedKeyring } from './keyring.mjs';
 import { exerciseMap } from './map.mjs';
+import { exerciseModelPolicy } from './model-policy.mjs';
 import { exerciseService } from './vroom-service.mjs';
 
 const run = promisify(execFile);
@@ -110,6 +111,7 @@ test('signed-in workflow, scoped MCP access, telemetry, revocation and logout', 
   assert.equal(existsSync(cache), false);
   assert.match(user, /^sha256:[0-9a-f]{64}$/);
   assert.deepEqual(await command('whoami'), { user });
+  await exerciseModelPolicy({cli,home,session:env,user,secrets});
   await exerciseService({cli,home,session:env,user,secrets,setRevoked(value){revoked=value;}});
   await exerciseCredentials(cli, home, env, user);
   const policy = read('examples/harness/dispatch.json');

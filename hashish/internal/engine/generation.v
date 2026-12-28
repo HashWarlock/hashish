@@ -40,6 +40,7 @@ fn (h Harness) model_providers(actor string) []json2.Any {
 			}
 			item['thinkingLevels'] = levels
 		}
+		if skill.worker.prompt_cache.enabled { item['promptCache'] = skill.worker.cache_offer() }
 		providers << json2.Any(item)
 	}
 	return providers

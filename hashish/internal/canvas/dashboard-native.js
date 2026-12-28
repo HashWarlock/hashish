@@ -226,6 +226,15 @@ class RoomProviderMenu {
     const current=this.resolve(row,target.thinkingLevel);
     return !!current && this.same(current,target);
   }
+  // Per-room reads carry the current actor's reviewed cache settings.
+  // Do not reuse a previous catalog or put these fields into a prompt.
+  static cache(room,{provider,modelId}) {
+    const policy=room.promptCaches?.[provider], value=policy?.models?.[modelId];
+    if (!Number.isSafeInteger(value?.ttlMs) || value.ttlMs<=0 ||
+        !['short','long'].includes(policy.retention)) return '';
+    return 'Prompt cache · '+policy.retention+' · '+value.ttlMs/1000+' s'+
+      (value.refreshAfterMs ? ' · Warming allowed' : '');
+  }
   static saved({defaultProvider,defaultModelId,defaultThinkingLevel,defaultRunThinkingLevel}) {
     const setting={provider:defaultProvider,modelId:defaultModelId,
       thinkingLevel:defaultThinkingLevel,runThinkingLevel:defaultRunThinkingLevel};
@@ -362,15 +371,18 @@ class RoomProviderMenu {
     try {
       const result=await request('vroom.read',{id:scope.id,providerSetting:true},scope.product,reading.signal);
       if (!current()) return;
-      const setting=RoomProviderMenu.saved(result);
+      const stored=RoomProviderMenu.saved(result);
+      const setting=stored ?? result.suggestedModel;
       if (result.id!==scope.id || result.product!==scope.product || result.archived!==false ||
           result.revision!==scope.revision || !Number.isSafeInteger(result.revision) || result.revision<1 ||
           (setting && (result.providerUnavailable || !scope.choices.some(p=>RoomProviderMenu.approved(p,setting))))) throw Error();
       const title=view.tile.subtitle+' · '+view.tile.title+' · Revision '+result.revision;
       this.menu={scope,title,pending:-1,requested:setting?.thinkingLevel ?? 'medium'};
-      const saved=result.providerUnavailable ? 'Unavailable' : setting ? RoomProviderMenu.detail(setting) : 'None';
-      const rows=scope.choices.map((p,i)=>(i+1)+'. '+RoomProviderMenu.label(p)+
-        (p.levels ? ' · Supports '+p.levels.join(', ') : ''));
+      const saved=result.providerUnavailable ? 'Unavailable' : stored ? RoomProviderMenu.detail(stored) :
+        setting ? 'None · '+(result.suggestionSource==='policy' ? 'Product default' : 'Suggested')+
+          ' · '+RoomProviderMenu.detail(setting) : 'None';
+      const rows=scope.choices.map((p,i)=>[(i+1)+'. '+RoomProviderMenu.label(p),
+        p.levels ? 'Supports '+p.levels.join(', ') : '',RoomProviderMenu.cache(result,p)].filter(Boolean).join(' · '));
       const example=scope.choices.findIndex(p=>p.levels)+1;
       const hint=example ? ' Append a thinking level, e.g. model '+example+' medium.' : '';
       view.say(title+'\nDefault provider · '+saved+'\n'+rows.join('\n')+

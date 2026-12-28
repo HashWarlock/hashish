@@ -410,7 +410,7 @@ async function openVroom(t, mobile = false, providers = [], worker) {
     room.pinCount = room.pins.length;
     room.entries.push({ ...args, actor, at, revision: room.revision });
     product.vrooms = [...rooms.values()].map(({entries, pins, tasks, defaultProvider, defaultModelId,
-      defaultThinkingLevel, defaultRunThinkingLevel, providerUnavailable, ...summary}) => summary);
+      defaultThinkingLevel, defaultRunThinkingLevel, providerUnavailable, suggestedModel, suggestionSource, promptCaches, ...summary}) => summary);
   };
   await page.route(origin + '/api', async route => {
     const request = route.request().postDataJSON();
@@ -435,8 +435,8 @@ async function openVroom(t, mobile = false, providers = [], worker) {
     const room = rooms.get(args.id);
     if (!room) return deny();
     if (tool === 'vroom.read' && args.providerSetting) {
-      const {id,product,revision,archived,defaultProvider,defaultModelId,defaultThinkingLevel,defaultRunThinkingLevel,providerUnavailable} = room;
-      return json({id,product,revision,archived,defaultProvider,defaultModelId,defaultThinkingLevel,defaultRunThinkingLevel,providerUnavailable});
+      const {id,product,revision,archived,defaultProvider,defaultModelId,defaultThinkingLevel,defaultRunThinkingLevel,providerUnavailable,suggestedModel,suggestionSource,promptCaches} = room;
+      return json({id,product,revision,archived,defaultProvider,defaultModelId,defaultThinkingLevel,defaultRunThinkingLevel,providerUnavailable,suggestedModel,suggestionSource,promptCaches});
     }
     if (tool === 'vroom.read') return json(room);
     if (tool === 'vroom.run') {
@@ -7985,6 +7985,35 @@ test('Vroom model IDs recheck a redacted default when its approval returns at th
 });
 
 const thinkingProvider=()=>({...multiProvider(),thinkingLevels:{[modelA]:['off'],[modelB]:['off','high']}});
+
+for (const mobile of [true,false]) test('automatic model suggestion and cache review on '+(mobile?'mobile':'desktop'),async t=>{
+  const {page,room,calls,command,list,btn,writes}=await modelPanel(t,mobile,[thinkingProvider(),modelProviders[1]]);
+  room.suggestedModel={provider:'worker.summary',modelId:modelB,thinkingLevel:'medium',runThinkingLevel:'high'};
+  room.suggestionSource=mobile?'catalog':'policy';
+  room.promptCaches={'worker.summary':{retention:'long',warm:true,models:{[modelB]:{ttlMs:3600000,refreshAfterMs:3240000}}}};
+  const menu=await list();
+  assert.ok(menu.includes(mobile?'None · Suggested · '+optionB:'None · Product default · '+optionB));
+  assert.ok(menu.includes('Prompt cache · long · 3600 s · Warming allowed'));
+  await command('open');
+  if (!mobile)await btn('Open Vroom').click();
+  await btn('Ask model').click();
+  const provider=page.locator('#vroom-provider');
+  assert.equal(await provider.inputValue(),optionB);
+  assert.equal(await page.locator('#vroom-thinking-level').inputValue(),'medium');
+  assert.match(await page.locator('.room-ask').innerText(),/Prompt cache · long · 3600 s/);
+  assert.deepEqual(writes(),[]);
+  assert.equal(calls.filter(c=>c.tool==='vroom.generate').length,0);
+  await provider.selectOption(optionA);
+  assert.doesNotMatch(await page.locator('.room-ask').innerText(),/Prompt cache/);
+  await page.locator('#vroom-prompt').fill('Review the launch.');
+  await btn('Generate response').click();
+  await page.locator('.room-response').waitFor();
+  const sent=calls.find(c=>c.tool==='vroom.generate').args;
+  assert.equal(sent.modelId,modelA);
+  assert.equal(sent.runThinkingLevel,'off');
+  assert.equal('promptCache' in sent,false);
+  assert.equal(room.defaultProvider,undefined);
+});
 
 test('mobile thinking menu reviews requested and effective levels, remembers the request and clears both',async t=>{
   const {room,product,host,writes,command,list}=await modelPanel(t,true,[thinkingProvider(),modelProviders[1]]);

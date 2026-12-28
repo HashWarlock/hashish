@@ -53,9 +53,52 @@ Supported requests are `off`, `minimal`, `low`, `medium`, `high`, `xhigh` and `m
 
 Numbers refer to the displayed list. Switching panels, sending an unrelated command, closing chat or refreshing the list cancels a proposal. After a conflict or missing reply, type `model` again to check what was saved. Each voice command still requires you to review the text and submit it.
 
-New prompts use the selected default if it is available to you. A withdrawn choice requires a manual selection. Existing drafts keep their own choice and follow-ups keep the parent task’s provider, model ID and both thinking levels. A room without a preference preselects a model when exactly one choice is available. If there are several, choose one in **Ask model**.
+New prompts use the selected default if it is available to you. A withdrawn choice requires a manual selection. Existing drafts keep their own choice and follow-ups keep the parent task’s provider, model ID and both thinking levels. Without a saved choice, **Ask model** can suggest an approved model. Review the selection before sending a prompt.
 
 The [session module](../../cmd/vroom_session/choices.v) resolves the prompt selection and confirmation in V. The dashboard stores only personal layout data. Shared settings follow the [Vroom’s revision and product permissions](../durable.md#shared-model-provider).
+
+## Model defaults and prompt cache
+
+Vroom uses your shared room preference first, then the product default. If neither is set, it suggests the first named model of the last eligible provider in the alphabetically sorted skill list. This gives Pi’s nearest-provider rule a stable order. Workers without model IDs keep the existing single-choice behavior. A missing or withdrawn preference appears as **Unavailable**. Choose a replacement explicitly.
+
+Opening the picker leaves the room revision unchanged and sends no prompt. The CLI returns the suggestion separately in `suggestedModel`, with `suggestionSource` set to `policy` or `catalog`. Each read checks the signed-in actor’s access. Existing drafts and follow-ups retain their own settings.
+
+To set a product default, add this fragment to the top level of `harness.json`, then review and approve the policy change.
+
+```json
+{
+  "sessionDefaults": {
+    "model": {
+      "provider": "review_choice",
+      "model": "qwen3:1.7b",
+      "thinking": "medium"
+    }
+  }
+}
+```
+
+Use `"model": null` to return to automatic selection. A product can also resolve a Pi provider reference by setting `"provider": {"thing": "pi.providers.local:dispatch"}` inside the model and `"providerKeys": {"pi.providers.local:dispatch": "review_choice"}` alongside `model`. A key can only select an approved skill. Store credentials in the system keystore.
+
+### Set the cache lifetime
+
+Opt in only after building a worker that accepts the [typed cache field](../../test/integration/model_policy_worker/main.v). Add this fragment to that worker’s extension declaration. Both IDs must be in its `modelIds` list.
+
+```json
+{
+  "promptCache": {
+    "retention": "long",
+    "warm": false,
+    "definitions": {
+      "qwen3:0.6b": {"short": 300},
+      "qwen3:1.7b": {"short": 300, "long": 3600}
+    }
+  }
+}
+```
+
+Durations are integer seconds from 1 to 2,147,483,647. Here only the second model advertises a long lifetime. An unknown definition leaves the model selectable without a lifetime. A new approved snapshot replaces the old definitions. `promptCaches` lists distinct tiers per authorized provider and gives effective times in milliseconds. The picker shows seconds. A declared lifetime does not guarantee a cache hit.
+
+An empty `promptCache` opts into short retention and permits warming. The refresh hint uses 90% of the lifetime with at least ten seconds left. Vroom makes no background requests. Omit `promptCache` entirely for existing workers. The host validates the caller’s original input, then supplies `input.promptCache` with `retention` and `warm` to the opted-in worker. Keep those fields out of the caller’s input schema. Direct calls and summaries use `none` and `false`. Polls receive no cache options.
 
 ## Find tools in chat
 

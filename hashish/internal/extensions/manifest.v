@@ -28,6 +28,7 @@ pub:
 	deferred_api string
 	model_ids       []string
 	thinking_levels map[string][]string
+	prompt_cache    PromptCache
 }
 
 // A zero reserve means the reviewed worker did not opt into checks.
@@ -195,6 +196,7 @@ pub fn registry(policy map[string]json2.Any, tools []string, chains []string) !m
 			deferred_api: api
 			model_ids: ids
 			thinking_levels: levels
+			prompt_cache: approved_cache(data, ids)!
 		}
 		// A malformed model declaration must not fall back to ordinary tool
 		// execution, which would skip model-specific credential checks.

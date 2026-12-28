@@ -265,7 +265,7 @@ fn (worker Manifest) execute(input map[string]json2.Any, mode WorkerMode, model_
 		'kind':     worker.kind
 		'name':     worker.name
 	}
-	envelope[if mode == .poll { 'poll' } else { 'input' }] = input
+	envelope[if mode == .poll { 'poll' } else { 'input' }] = worker.model_input(input, mode)
 	mut stream := ModelStream{
 		name: if worker.model_interface() { worker.name } else { '' }
 		expected_model: model_id

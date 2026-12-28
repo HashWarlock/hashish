@@ -2,6 +2,25 @@
 
 For transcript search, see the [pinned comparisons and benchmark](search.md#reference-checks-and-timings) and [raw samples](search-measurements.json).
 
+## Model selection and prompt cache
+
+The [Pi comparison](../../scripts/vroom-model-policy-conformance.mjs) produces 135 model choices from five catalogs and 27 default settings, plus 24 prompt-cache snapshots. The snapshots cover unknown definitions, read failures, changed lifetimes and an older lookup completing after its replacement. The generator supplies fixture provider keys, model definitions and callbacks. Vroom reads the latest approved snapshot on each review. See [model defaults](dashboard.md#model-defaults-and-prompt-cache) for the worker contract.
+
+The [decision functions](../../hashish/internal/contracts/model_policy.v) and [six sequence models](../../test/verification/model_policy_steps.v) cover access changes, unavailable providers, exact selection, lifetime bounds, summary requests and polling. The [signed-in test](../../test/integration/model-policy.mjs) uses a disposable Linux keyring, test issuer and a compiled V worker. It checks for stale grants and policy digests, invalid defaults, cache overrides, worker output and redaction. The [browser cases](../../test/integration/canvas-ui.mjs) check both desktop and mobile with synthetic responses.
+
+Run these checks with Node 24, the pinned Pi checkout, the Linux test prerequisites and a current `bin/hashish`.
+
+```sh
+node --disable-warning=ExperimentalWarning scripts/vroom-model-policy-conformance.mjs ../pi --check
+.tools/v/v -cc gcc hashish/internal/engine/model_defaults_test.v
+.tools/v/v -cc gcc hashish/internal/extensions/model_cache_test.v
+.tools/v/v -cc gcc sdk/extension/deferred_test.v
+bash scripts/verify.sh --recovery
+HASHISH_MODEL_POLICY_BENCH=1 node --test test/integration/oauth.test.mjs
+```
+
+Each timed `vroom show` starts a new process and reads one room with two available models. The interval includes sign-in checks, storage, policy resolution and JSON output. Three warmups precede 30 recorded reads. On Linux x64 with V 0.5.3 and GCC, one run during other verification measured 502.2 ms median and 934.4 ms p95. A second run after verification measured 385.9 ms median and 573.9 ms p95. Both used the model case in isolation on a shared machine. Neither measured provider response time, cache hits or cost savings.
+
 ## Installation migration
 
 The [pinned migration comparison](../../scripts/vroom-migration-conformance.mjs) runs Pi's three migration suites against synthetic data. V checks 25 generated values and compares 13 successful store conversions and five refusals. Both implementations run eight directory cases. Additional comparisons exercise a catalog with all 80 pre-reset tables, a Chord delta and a rewindable Durable document. The [native tests](../../hashish/internal/roommigration/directory_test.v) cover an incompatible worker, a committed write in a WAL, an existing backup, unsafe inputs, tampering and both interrupted directory renames.

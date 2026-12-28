@@ -49,6 +49,7 @@ pub fn respond[I, O](body string, kind Kind, name string, handle fn (I) !O) !str
 	model := kind == .tool && model_name(name)
 	if model {
 		check_model_members(body, true)!
+		check_prompt_cache(frame['input']!.as_map())!
 		// Check preloaded declarations before handing them to a worker,
 		// even if its handler answers without making a tool call.
 		if context := frame['input']!.as_map()['context'] {

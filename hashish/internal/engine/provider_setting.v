@@ -46,7 +46,6 @@ fn (h Harness) room_with_provider(host Host, id string, setting_only bool) !json
 	}
 	provider := str_field(room.as_map(), 'defaultProvider')
 	budget_provider := str_field(room.as_map(), 'compactionProvider')
-	if provider == '' && budget_provider == '' && !setting_only { return room }
 	if host.identify()!.principal()! != host.user { return error('Vroom account changed') }
 	current := host.open(h.root, false)!
 	access := current.grants(host.user, host.actor)!
@@ -67,12 +66,6 @@ fn (h Harness) room_with_provider(host Host, id string, setting_only bool) !json
 		result.delete('compactionProfile')
 		if can_draft(skills) { result['compactionUnavailable'] = true }
 	}
-	if provider != '' && ('vroom.generate' !in skills || !current.approved_model(host.actor, choice)) {
-		result.delete('defaultProvider')
-		result.delete('defaultModelId')
-		result.delete('defaultThinkingLevel')
-		result.delete('defaultRunThinkingLevel')
-		if 'vroom.generate' in skills { result['providerUnavailable'] = true }
-	}
-	return result
+	current.review_models(host.actor, 'vroom.generate' in skills, current.broker.pin == h.broker.pin, choice, mut result)
+	return json2.Any(result)
 }

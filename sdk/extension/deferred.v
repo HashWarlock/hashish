@@ -96,7 +96,9 @@ fn deferred_start[I, O](frame map[string]json2.Any, start fn (I) !O) !O {
 			return error('Invalid model thinking level')
 		}
 	}
-	if declared != 3 + int('modelId' in args) + int('thinkingLevel' in args) || args.len != declared
+	check_prompt_cache(args)!
+	if declared != 3 + int('modelId' in args) + int('thinkingLevel' in args) + int('promptCache' in args)
+		|| args.len != declared
 		|| args['context']! !is map[string]json2.Any || 'initialToolCount' in args['context']!.as_map()
 		|| args['prompt']! !is string || !valid_model_text(args['prompt']!.str()) {
 		return error('Invalid model input')

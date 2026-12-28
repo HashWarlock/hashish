@@ -4443,7 +4443,8 @@ class Vrooms {
     // Resolve exact pairs from this snapshot. Only indices cross the V
     // boundary. A revoked ID stays unavailable even on a known provider.
     const position = pair => providers.findIndex(p => RoomProviderMenu.approved(p,pair)) + 1 || -1;
-    const setting = RoomProviderMenu.saved(room);
+    const stored = RoomProviderMenu.saved(room);
+    const setting = stored ?? room.suggestedModel;
     const saved = room.providerUnavailable ? -1 : setting ? position(setting) : 0;
     const choice = globalThis.VroomSession.choice(providers.length,saved,
       draft ? position(draft) : 0,previous ? position(previous) : 0);
@@ -4528,7 +4529,8 @@ class Vrooms {
       const row = selected();
       reviewed = target();
       showBudget(reviewed);
-      description.textContent = row?.description || '';
+      const cache = row && RoomProviderMenu.cache(room,row);
+      description.textContent = [row?.description,cache].filter(Boolean).join(' · ');
       description.hidden = !description.textContent;
       levelLabel.hidden = note.hidden = !row?.levels;
       level.disabled = !!previous || levelLabel.hidden;
@@ -4569,7 +4571,8 @@ class Vrooms {
       node('div','row',muted('4,096 bytes max'),submit));
     if (!previous && saved) {
       form.firstChild.after(muted(saved < 0 ? 'The saved provider is unavailable. Choose a provider for this prompt.' :
-        'Vroom default · ' + RoomProviderMenu.detail(setting) + '. Change it with /model on this Vroom’s dashboard panel.'));
+        stored ? 'Vroom default · ' + RoomProviderMenu.detail(stored) + '. Change it with /model on this Vroom’s dashboard panel.' :
+        (room.suggestionSource==='policy' ? 'Product default · ' : 'Suggested model · ') + RoomProviderMenu.detail(setting)));
     }
     if (previous) {
       form.firstChild.after(muted('This follow-up waits for the previous answer and uses context through that answer.'),

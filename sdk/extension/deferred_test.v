@@ -349,3 +349,30 @@ fn test_private_job_controls_preserve_raw_conversion_data_and_do_not_mix_modes()
 	if _ := respond_deferred[WaitInput, WaitOutput](wait_start, wait_name, launch, wait_resume) { assert false }
 	if _ := respond_deferred[WaitInput, WaitOutput](poll, wait_name, wait_begin, wait_resume) { assert false }
 }
+
+struct CachedWaitInput {
+	request_id string @[json: 'requestId'; required]
+	prompt string @[required]
+	context map[string]json2.Any @[required]
+	model_id string @[json: 'modelId'; required]
+	options PromptCache @[json: 'promptCache'; required]
+}
+
+fn cache_begin(input CachedWaitInput) !WaitOutput {
+	assert input.model_id == 'demo.wait'
+	assert input.options.retention == 'long' && input.options.warm
+	return model_deferred(none)
+}
+
+fn test_deferred_cache_options_only_on_typed_start() ! {
+	fixed := wait_start.replace('"prompt":', '"modelId":"demo.wait","promptCache":{"retention":"long","warm":true},"prompt":')
+	assert respond_deferred[CachedWaitInput,WaitOutput](fixed,wait_name,cache_begin,wait_resume)! == wait_prefix + '"deferred":{}}'
+	for bad in [fixed.replace('"long"','"none"'),fixed.replace('"long"','"permanent"'),
+		fixed.replace('true','"true"'),fixed.replace('true','true,"seconds":1'),
+		fixed.replace('"modelId":"demo.wait",',''), fixed.replace(',"warm":true','')] {
+		if _ := respond_deferred[CachedWaitInput,WaitOutput](bad,wait_name,cache_begin,wait_resume) { assert false }
+	}
+	if _ := respond_deferred[WaitInput,WaitOutput](fixed,wait_name,wait_begin,wait_resume) { assert false }
+	assert respond_deferred[CachedWaitInput,WaitOutput](wait_poll,wait_name,cache_begin,wait_resume)! ==
+		wait_prefix + '"output":{"text":"Done.","model":"demo.wait","inputTokens":3,"outputTokens":1}}'
+}
