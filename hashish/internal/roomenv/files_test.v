@@ -76,12 +76,28 @@ fn test_binary_round_trip_text_lines_and_durability_calls() ! {
 	assert !env.exists(temp)!
 }
 
+fn test_relative_requests_have_one_separator_and_native_paths_round_trip() ! {
+	env := temporary_workspace()!
+	defer { os.rmdir_all(env.directory) or {} }
+	native := os.join_path(env.directory, 'one', 'two', 'report')
+	assert env.absolute('one/two/report')! == native
+	env.write_file('one/two/report', 'saved'.bytes())!
+	assert env.read_text(native)! == 'saved'
+	for alias in ['one\\two/report', 'one/two\\report', 'one\\two\\report'] {
+		if _ := env.read_text(alias) {
+			assert false, alias
+		} else {
+			assert err.msg() == invalid
+		}
+	}
+}
+
 fn test_reject_paths_before_open_and_record_use_after_close() ! {
 	env := temporary_workspace()!
 	defer { os.rmdir_all(env.directory) or {} }
 	for name in ['../outside', 'dir/../file', 'a\\b', 'a:b', 'x//y', 'x.', 'x ', 'x\x00y'] {
 		if _ := env.absolute(name) {
-			assert false
+			assert false, name
 		} else {
 			assert err.msg() == invalid
 		}

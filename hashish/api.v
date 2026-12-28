@@ -10,6 +10,7 @@ import hashish.internal.model
 import hashish.internal.pipelines
 import hashish.internal.pluginworker
 import hashish.internal.roombridge
+import hashish.internal.roomcoding
 import hashish.internal.roomenv
 import hashish.internal.roomfiles
 import hashish.internal.roomfs
@@ -794,6 +795,33 @@ pub fn review_stage(root string, path string, workflow string, node string, stag
 // Offline operator pipeline. No remote records, policy changes or deployments.
 pub fn pipeline(root string, args []string) !json2.Any {
 	return pipelines.execute(root, args)
+}
+
+// Private coding projects use a trusted host and a dedicated Chord journal.
+pub type VroomCodingWorkspace = roomcoding.Workspace
+pub type VroomCodingHost = roomcoding.Host
+pub type VroomCodingGrant = roomcoding.Grant
+pub type VroomCodingCheck = roomcoding.Check
+pub type VroomCodingAddress = roomcoding.Address
+pub type VroomCodingDefaults = roomcoding.Defaults
+pub type VroomCodingProject = roomcoding.Project
+pub type VroomCodingCreate = roomcoding.Create
+pub type VroomCodingStart = roomcoding.Start
+pub type VroomCodingReadiness = roomcoding.Readiness
+pub type VroomCodingAttachment = roomcoding.Attachment
+pub type VroomCodingView = roomcoding.View
+pub type VroomCodingUpload = roomcoding.Upload
+
+pub fn vroom_coding_attachment(name string, data []u8) VroomCodingAttachment {
+	return roomcoding.attachment(name, data)
+}
+
+pub fn create_vroom_project(root string, id string, host VroomCodingHost, create VroomCodingCreate) !VroomCodingWorkspace {
+	return roomcoding.open(root, id, host, create)!
+}
+
+pub fn open_vroom_project(root string, id string, host VroomCodingHost) !VroomCodingWorkspace {
+	return roomcoding.open(root, id, host, none)!
 }
 
 // Native hosts supply a trusted machine selection and recheck the exact

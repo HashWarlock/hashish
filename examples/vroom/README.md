@@ -139,3 +139,7 @@ Run `.tools/v/v -cc gcc run examples/vroom/environment` from the repository root
 ## Delegate a release review
 
 Run `.tools/v/v -cc gcc run examples/vroom/subagents` from the repository root. The [parent and reviewer](subagents/main.v) use a local model callback, an inspection tool and a private temporary store. A restart separates the request from the inspection. The parent receives a single report and retains release approval. See [subagent permissions](../../docs/vroom/subagents.md).
+
+## Start a coding project
+
+Run `.tools/v/v -cc gcc run examples/vroom/coding` from the repository root. The [release review](coding/main.v) opens an inventory folder, resumes a pending attachment after restart and checks one approved version file. It uses a synthetic model callback and a private temporary project. See the [host guide](../../docs/vroom/coding.md).

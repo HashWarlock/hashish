@@ -2,6 +2,21 @@
 
 For transcript search, see the [pinned comparisons and benchmark](search.md#reference-checks-and-timings) and [raw samples](search-measurements.json).
 
+## Coding projects
+
+The [source comparison](../../scripts/vroom-coding-conformance.mjs) evaluates 576 combinations of workspace access, defaults and model availability, 16 project configurations and 16 first sends. The [V tests](../../hashish/internal/roomcoding/workspace_test.v) check the same decisions and exercise file reads, expired grants, wrong folders, failed uploads and concurrent shutdown. The [restart suite](../../test/integration/turn-restart.mjs) kills the native process at 11 stages of project creation, handoff, retry, generation and delivery. It reopens the store twice after each interruption.
+
+The [raw timings](coding-measurements.json) cover two Linux x86-64 runs of 30 rounds after three warmups per run, with V 0.5.3 at 396bde5 and GCC. Each round creates a private Chord store, sends a first prompt with a ten-byte attachment, checks one local file and reads the answer after restart. The local callbacks use no network. The concurrent run shared the machine with compiler and solver jobs. The second run started after those jobs finished. Percentiles use nearest rank.
+
+| Operation | After builds p50 ms | After builds p95 ms | Concurrent p50 ms | Concurrent p95 ms |
+| --- | ---: | ---: | ---: | ---: |
+| Create the project and defaults | 6.048 | 16.850 | 15.017 | 59.394 |
+| Start the session and upload the file | 10.237 | 26.146 | 21.384 | 54.866 |
+| Run two model callbacks and one local read | 15.510 | 35.986 | 51.098 | 70.721 |
+| Reopen, replay and read the answer | 2.053 | 6.216 | 2.914 | 19.276 |
+
+The 12 [coding decisions](../../hashish/internal/contracts/coding.v) have 126 production obligations. Nine [sequence models](../../test/verification/coding_steps.v) add 12. V and Z3 proved all 138. The proofs cover the decision rules. Filesystem operations, SQLite, permission callbacks and model execution are tested separately. See the [host guide](coding.md) for API limits.
+
 ## Delegated conversations
 
 The [Pi comparison](../../scripts/vroom-subagents-conformance.mjs) produces 65 tool selections, 24 call-time permission cases, eight name lookups with archived children, three outcomes and a five-row activity ordering. The [V tests](../../hashish/internal/durable/subagent_session_test.v) compare those fixtures and exercise denied tools, lease expiry, mid-call revocation, stale responses, sibling reports, context isolation, changed registrations and interrupted delivery.

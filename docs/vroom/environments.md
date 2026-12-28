@@ -17,6 +17,8 @@ Work permission withdrawn. Launch refused.
 
 Call `hashish.select_vroom_machine(selection, authorize)` with a `VroomMachineSelection` and a callback returning `VroomMachineGrant`. The caller owns the trusted absolute root, working folder, installed executables, variables and cancellation signal. Keep credentials in the system keystore. The host must supply the current signed-in principal and resolve memberships, held machine references, Work permission and operation approval from trusted state. The example uses temporary in-memory grants.
 
+Use `/` between components in relative requests on every OS, including Windows. A native absolute path returned by a directory handle can be reused within the selected folder. Relative backslashes are rejected so a second spelling cannot change how the host interprets a permission check.
+
 Each request names the actor, product, room, machine, folder, action and path. Rename includes the destination. Execution includes the registered name, exact arguments, working directory and whether a shell is involved. Check all fields and deny unknown actions. Approvals cover the selected tree, including resolved in-tree links on reads and descendants of a listed or watched directory. Use separate roots for data with different access levels.
 
 A grant needs a positive generation and an expiry in Unix milliseconds. Advance the generation on replacement or reload. Old handles check the original expiry, fresh grant, generation and directory identity. `await_vroom_machine` can wait for a reloading `this-device` entry. Its callback should block until state changes or return false on cancellation. Other missing machines fail immediately. The prompt hides the absolute mount and reports no machine when access is lost.

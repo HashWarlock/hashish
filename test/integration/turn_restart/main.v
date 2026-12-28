@@ -18,6 +18,10 @@ fn mark(name string) {
 }
 
 fn main() {
+	if os.args.len == 5 && os.args[4] == 'coding' {
+		recover_coding() or { exit(1) }
+		return
+	}
 	if os.args.len == 5 && os.args[4] == 'subagents' {
 		recover_subagents() or { exit(1) }
 		return

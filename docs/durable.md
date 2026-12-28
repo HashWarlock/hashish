@@ -2,6 +2,8 @@
 
 A Vroom is a conversation shared by authorized readers of one catalog product. The V implementation in [internal/durable](../hashish/internal/durable) stores a revisioned transcript, pinned catalog records and resumable context checks and model turns in [Chord](chord.md). The store lives in `.hashstack/vroom.sqlite` beside the product. Keep this file in private storage and include it in SQLite backups. Rebuilding the catalog leaves conversations intact.
 
+A native host can [start a coding session](vroom/coding.md) with an approved folder, a selected model and file uploads that survive a restart.
+
 A parent turn can [delegate work to a private child conversation](vroom/subagents.md) with an explicit tool allowlist and durable result delivery.
 
 A native V host can [select a machine, run an approved command and watch files](vroom/environments.md) under the current room and product grants.

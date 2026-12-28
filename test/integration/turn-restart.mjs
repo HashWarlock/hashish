@@ -119,3 +119,20 @@ for (const [point,remaining] of [
     }
   });
 }
+
+const coding=['created','handed','queued','failed','landed','admitted','generate','tools','answer','follow','idle'];
+for (const [index,point] of coding.entries()) {
+  test('Recover a coding session after process loss at '+point,async()=>{
+    const root=realpathSync(mkdtempSync(join(tmpdir(),'vroom-coding-')));
+    try {
+      const kind=['coding'];
+      await stop(root,point,coding.slice(0,index+1),kind);
+      const callback=['generate','answer','follow'].includes(point);
+      const remaining=coding.slice(callback?index:index+1).filter(name=>name!=='idle');
+      assert.deepEqual(resume(root,kind),[...remaining,'complete']);
+      assert.deepEqual(resume(root,kind),['complete']);
+    } finally {
+      rmSync(root,{force:true,recursive:true,maxRetries:3});
+    }
+  });
+}

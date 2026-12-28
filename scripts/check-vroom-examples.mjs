@@ -12,6 +12,8 @@ const compiler=resolve('.tools/v',process.platform==='win32'?'v.exe':'v');
 const cc=process.argv[2]??(process.platform==='darwin'?'clang':'gcc');
 assert.ok(['gcc','clang'].includes(cc) && process.argv.length<=3);
 const checks=[
+  ['coding',['Billing  |  Review opened in inventory.','Review   |  Plan attached after restart.',
+    'Review   |  Inventory is ready for version 2.4.0.']],
   ['subagents',['Billing  |  Reviewer can inspect. Release stays with the owner.',
     'Review   |  No critical findings. Ready for owner review.','Billing  |  One report received after restart.']],
   ['environment',['Tools run on this-device in inventory.','Inventory is ready for release.',

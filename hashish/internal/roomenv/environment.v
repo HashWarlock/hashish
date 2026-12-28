@@ -178,9 +178,12 @@ fn path_parts(root string, path string) ![]string {
 	if os.is_abs_path(path) {
 		if !inside(root, path) { return error(invalid) }
 		relative = path[root.len..].trim_left('/\\')
-	}
-	$if windows {
-		relative = relative.replace('\\', '/')
+		// Native absolute paths come back from directory handles. Relative
+		// requests use one spelling on every OS so a backslash cannot
+		// introduce a path component after the host approved the request.
+		$if windows {
+			relative = relative.replace('\\', '/')
+		}
 	}
 	if relative in ['.', ''] { return []string{} }
 	parts := relative.split('/')
