@@ -58,6 +58,10 @@ For the CLI, use the current room revision and a new request ID in a file for `h
 
 Omit both thinking fields for workers without `thinkingLevels`. A worker with no `modelIds` declaration still accepts the original request shape. Omit `modelId` in that case.
 
+## Test browser recovery
+
+Run `.tools/v/v -cc gcc run examples/vroom/indexeddb` and open [the release journal](http://127.0.0.1:7826/). Save a sample decision and reload. Use **Clear demo data** to remove entries from this example. The [storage guide](../../docs/vroom/indexeddb.md) explains origin isolation, recovery and the Pi comparison.
+
 ## Related examples
 
 Run `.tools/v/v -cc gcc run examples/vroom/chord` to [replay a release decision](chord/main.v) into an empty Chord store and verify its history after retirement. See [the storage guide](../../docs/vroom/chord-store.md).

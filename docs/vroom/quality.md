@@ -2,6 +2,20 @@
 
 For transcript search, see the [pinned comparisons and benchmark](search.md#reference-checks-and-timings) and [raw samples](search-measurements.json).
 
+## Browser storage
+
+The [IndexedDB comparison](../../scripts/vroom-indexeddb-conformance.mjs) checks eight stores and 16 indexes. On both Pi and Vroom the [browser runner](../../test/integration/indexeddb-reference.mjs) runs 32 storage cases live, 32 with reopening and nine IndexedDB cases. It repeats the 32 cases with each engine opening the other’s database after every commit attempt. The two starting orders produced 324 engine switches. Two further exchanges verify mixed records, submissions, document edits, copies and receipts. The [browser tests](../../test/integration/indexeddb.mjs) cover tab races, reload, a clean restart in a new Chromium process with the same disposable profile, abort after an actual write, malformed paths, cycles, invalid counters and clearing only the example database.
+
+The [100 measured iterations](indexeddb-measurements.json) ran in an isolated Linux x86-64 Chromium 156.0.8078.79 context after ten warmups. Each iteration adds one entry containing 256 ASCII characters, scans the latest ten, closes the connection, reopens and reads the new entry. The database grows from 10 to 110 entries. Times use the browser clock and nearest-rank percentiles.
+
+| Operation | Median | p95 | Maximum |
+|---|---:|---:|---:|
+| Commit one entry | 2.2 ms | 5.4 ms | 74.2 ms |
+| Read the latest ten | 2.8 ms | 7.4 ms | 31.3 ms |
+| Reopen and read | 2.4 ms | 6.7 ms | 17.9 ms |
+
+These figures describe one local run. Browser transaction completion and reopening are distinct from surviving power loss, quota eviction or a device restart. Firefox, WebKit and mobile runtimes remain unmeasured. See [the storage guide](indexeddb.md) to repeat the run.
+
 ## Model selection and prompt cache
 
 The [Pi comparison](../../scripts/vroom-model-policy-conformance.mjs) produces 135 model choices from five catalogs and 27 default settings, plus 24 prompt-cache snapshots. The snapshots cover unknown definitions, read failures, changed lifetimes and an older lookup completing after its replacement. The generator supplies fixture provider keys, model definitions and callbacks. Vroom reads the latest approved snapshot on each review. See [model defaults](dashboard.md#model-defaults-and-prompt-cache) for the worker contract.

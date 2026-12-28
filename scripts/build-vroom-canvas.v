@@ -53,24 +53,40 @@ fn main() {
 	emit('prompt.js', browser_module('cmd/vroom_prompt', 8192, false))
 	emit('facets.js', browser_module('cmd/vroom_facets', 2560, false))
 	emit('slots.js', browser_module('cmd/vroom_slots', 4608, false))
+	schema := os.read_file('cmd/vroom_indexeddb/schema.json') or { panic(err) }
+	mut database := browser_module('cmd/vroom_indexeddb', 10240, false)
+		.replace("'@SCHEMA@'", schema.replace('\r\n', '\n').trim_space())
+	for part in ['documents', 'writes', 'scans'] {
+		code := os.read_file('cmd/vroom_indexeddb/' + part + '.js') or { panic(err) }
+		database = database.replace('  // @' + part + '@', code.replace('\r\n', '\n').trim_space()
+			.split('\n').map(if it == '' { '' } else { '  ' + it }).join('\n'))
+	}
+	emit('indexeddb.js', database)
 }
 
 fn browser_module(dir string, limit int, with_retry bool) string {
 	tmp := os.join_path(os.temp_dir(), 'hashish-canvas-' + rand.uuid_v4() + '.wasm')
 	defer { os.rm(tmp) or {} }
-	// Share the native rank and retry decisions with the browser. V's Wasm backend
-	// cannot parse ensures yet, so remove only the verified postconditions.
-	source := if dir == 'cmd/vroom_session' { tmp + '.v' } else { dir }
+	// Share the native contract bodies with the browser. The Wasm backend
+	// cannot parse requires or ensures. Erase just the specifications.
+	indexed := dir == 'cmd/vroom_indexeddb'
+	source := if indexed || dir == 'cmd/vroom_session' { tmp + '.v' } else { dir }
 	if source != dir {
-		choices := os.read_file(dir + '/choices.v') or { panic(err) }
-		mut source_code := choices
-		mut contracts := ['thinking']
+		mut source_code := if indexed { 'module main\n' } else {
+			os.read_file(dir + '/choices.v') or { panic(err) }
+		}
+		mut contracts := if indexed {
+			['indexeddb', 'memory', 'jsonl_history', 'jsonl_scan']
+		} else { ['thinking'] }
 		if with_retry { contracts << 'retry_checkpoint' }
 		for file in contracts {
-			contract := os.read_file('hashish/internal/contracts/' + file + '.v') or { panic(err) }
+			path := if indexed && file == 'indexeddb' {
+				dir + '/indexeddb.v'
+			} else { 'hashish/internal/contracts/' + file + '.v' }
+			contract := os.read_file(path) or { panic(err) }
 			mut skipping := false
-			for line in contract.replace('\r\n', '\n').all_after('module contracts\n').split('\n') {
-				if line == '\tensures' { skipping = true }
+			for line in contract.replace('\r\n', '\n').all_after('\n').split('\n') {
+				if line in ['\trequires', '\tensures'] { skipping = true }
 				if line == '{' { skipping = false }
 				if !skipping { source_code += '\n' + line }
 			}

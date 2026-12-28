@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Release journal · Vroom</title>
+  <link rel="stylesheet" href="/demo.css">
+  <script defer src="/indexeddb.js"></script>
+  <script defer src="/demo.js"></script>
+</head>
+<body>
+<main>
+  <header><strong>vroom</strong><span>Local demo</span></header>
+  <h1>Release journal</h1>
+  <p>Save a test decision, then reload to check recovery. Use sample data only. Notes stay in this browser profile.</p>
+  <form>
+    <label for="note">Release decision</label>
+    <input id="note" required maxlength="240" placeholder="Approve the staged rollout" autocomplete="off">
+    <button id="save" disabled>Save decision</button>
+  </form>
+  <p role="status">Opening the journal…</p>
+  <ol aria-label="Recent decisions"></ol>
+  <footer>
+    <button id="reload">Reload</button>
+    <button id="clear" disabled>Clear demo data</button>
+  </footer>
+</main>
+</body>
+</html>

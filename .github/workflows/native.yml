@@ -226,7 +226,7 @@ jobs:
           HASHISH_LINK_IPC_TEST: '1'
           HASHISH_LINK_SOCKET_TEST: ${{ runner.os == 'Linux' && '1' || '0' }}
         run: |
-          .tools/v/v -cc ${{ matrix.cc }} test hashish cmd/hashish sdk/extension examples/extensions
+          .tools/v/v -cc ${{ matrix.cc }} test hashish cmd/hashish sdk/extension examples/extensions examples/vroom/indexeddb
       - name: Verify a fresh index
         shell: bash
         run: |
@@ -945,6 +945,10 @@ jobs:
         shell: bash
         run: |
           node scripts/vroom-inventory.mjs .reference/pi --check
+          npm ci --prefix test/integration --ignore-scripts --no-audit --no-fund
+          chrome="$(command -v google-chrome)"
+          export CHROMIUM_PATH="$chrome"
+          export HASHISH_INDEXEDDB_BROWSER=1
           export HASHISH_STORE_CLI="$RUNNER_TEMP/hashish"
           for comparison in scripts/vroom-*-conformance.mjs; do
             echo "Checking $comparison"

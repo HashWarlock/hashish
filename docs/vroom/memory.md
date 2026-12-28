@@ -4,6 +4,8 @@ Use [a local journal](live-store.md) for ongoing writes to a private directory. 
 
 **Use trusted input and a private terminal.** Reading or copying a log can expose private records, credentials, tool arguments and prompts. Only open files you have permission to read. Back up the source and keep writers stopped. The commands use local file permissions, never contact providers and never execute stored tasks.
 
+For opt-in browser storage, see [the IndexedDB adapter and local journal](indexeddb.md).
+
 ## Try it
 
 [Build the CLI](../../README.md#inspect-a-workflow-offline) and run from the Hashish directory. Choose a fresh name for `reviewed`. See the [example inputs and Windows instructions](../../examples/vroom/memory).

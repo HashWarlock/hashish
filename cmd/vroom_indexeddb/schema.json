@@ -1,0 +1,124 @@
+{
+  "version": 1,
+  "stores": {
+    "meta": {
+      "keyPath": "key",
+      "indexes": {}
+    },
+    "record_ids": {
+      "keyPath": "id",
+      "indexes": {}
+    },
+    "conversations": {
+      "keyPath": "id",
+      "indexes": {
+        "conversations_by_owner_conversation": [
+          "ownerConversationId",
+          "id"
+        ],
+        "conversations_by_owner_task": [
+          "ownerTaskId",
+          "id"
+        ]
+      }
+    },
+    "entries": {
+      "keyPath": "id",
+      "indexes": {
+        "entries_by_conversation": [
+          "conversationId",
+          "id"
+        ],
+        "entry_heads_by_conversation": [
+          "headConversationId",
+          "id"
+        ]
+      }
+    },
+    "tasks": {
+      "keyPath": "id",
+      "indexes": {
+        "tasks_by_status": [
+          "status",
+          "id"
+        ],
+        "tasks_by_conversation": [
+          "conversationId",
+          "id"
+        ],
+        "tasks_by_kind": [
+          "kind",
+          "id"
+        ],
+        "tasks_by_abort_requested": [
+          "abortRequested",
+          "id"
+        ],
+        "tasks_by_background": [
+          "background",
+          "id"
+        ]
+      }
+    },
+    "submissions": {
+      "keyPath": "id",
+      "indexes": {
+        "submissions_by_request": [
+          "conversationId",
+          "requestId"
+        ],
+        "submissions_by_conversation": [
+          "conversationId",
+          "id"
+        ],
+        "submissions_by_status": [
+          "status",
+          "id"
+        ]
+      }
+    },
+    "documents": {
+      "keyPath": "id",
+      "indexes": {
+        "documents_by_address": [
+          "kind",
+          "scopeKind",
+          "ownerId",
+          "family",
+          "keyValue",
+          "createdAt",
+          "id"
+        ],
+        "documents_by_scope": [
+          "scopeKind",
+          "ownerId",
+          "id"
+        ],
+        "documents_by_scope_kind": [
+          "scopeKind",
+          "ownerId",
+          "kind",
+          "id"
+        ]
+      }
+    },
+    "document_revisions": {
+      "keyPath": [
+        "documentId",
+        "seq"
+      ],
+      "indexes": {
+        "document_revisions_by_kind": [
+          "documentId",
+          "kind",
+          "seq"
+        ]
+      }
+    }
+  },
+  "initial": {
+    "key": "state",
+    "nextId": 2,
+    "nextSeq": 1
+  }
+}
