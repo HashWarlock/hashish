@@ -625,6 +625,28 @@ A fork starts a fresh meter. Reset preserves the room's prior charges. Replaying
 
 The native jobs also record two independent in-memory benchmarks with ten warmups and 100 samples per system. They time [512 accounting records](usage-state.md) and [one catalog review over 3,420 keys](catalog-freshness.md), excluding network and storage.
 
+## Live transcript steps
+
+The [comparison](../../scripts/vroom-live-steps-conformance.mjs) runs the pinned Pi transcript functions against the [provider block fixtures](../../hashish/internal/durable/testdata/pi-provider-blocks.json). The [V tests](../../hashish/internal/durable/live_steps_test.v) compare 165 frames across 18 traces, 19 selected tool parts and 126 unchanged step lists. Each trace checks an empty read before start and a stale read after commitment. Extra tests cover blank text, two calls, repeated summaries, lost permissions and the timestamp boundary.
+
+The [lease tests](../../hashish/internal/durable/live_room_test.v) cover late writers, retry, cancellation and private argument isolation. The [signed-in test](../../test/integration/model-policy.mjs) pauses a V worker until independent readers have checked the status and text. Enable `HASHISH_LIVE_PROVIDER_TEST` to repeat that exchange with the [bundled streaming adapter](../../examples/extensions/local-model/stream.v) and a [loopback server](../../test/integration/model-live-local.mjs). The [desktop and mobile tests](../../test/integration/canvas-ui.mjs) use synthetic snapshots including a matching inherited task ID. See [live response steps](README.md#live-response-steps) for what each reader sees.
+
+Run the checks from the repository root with a current CLI and the Linux OAuth test prerequisites.
+
+```sh
+node --disable-warning=ExperimentalWarning scripts/vroom-live-steps-conformance.mjs ../pi --check
+HASHISH_LIVE_BENCH=1 .tools/v/v -cc gcc hashish/internal/durable/live_steps_test.v
+.tools/v/v -cc gcc hashish/internal/durable/live_room_test.v
+.tools/v/v -cc gcc hashish/internal/extensions/live_steps_test.v
+.tools/v/v -cc gcc sdk/extension/preview_status_test.v
+.tools/v/v -cc gcc -d local_model_choices -d local_model_thinking -d local_model_finish -d local_model_stream examples/extensions/local-model/stream_test.v
+HASHISH_LIVE_PROVIDER_TEST=1 node --test test/integration/oauth.test.mjs
+node --test --test-name-pattern='live response steps|live generation checkpoints|mobile interrupted generation' test/integration/canvas-ui.mjs
+bash scripts/verify.sh --recovery
+```
+
+A timed cycle opens one private stream, accepts 15 events, builds a view after every event, suppresses the committed answer and closes the handle. The trace includes a summary, ordinary text and one tool proposal. In one shared Linux x64 run with V 0.5.3 and GCC, 100 samples after ten warmups took 1.184 ms median, 4.949 ms p95 and 7.226 ms p99 per cycle. Other verification ran concurrently. The measurement excludes provider latency, storage and browser rendering.
+
 ## Streaming checkpoints
 
 The [source comparison](../../scripts/vroom-partial-conformance.mjs) runs the pinned Durable progress, interruption, retry and context logic against Chord's change tracker. Provider events, the timer and storage are simulated. [Seven traces](../../hashish/internal/durable/testdata/pi-partial.json) cover 13 intermediate text states, completion with and without an unsaved suffix, abort and lease recovery. The [V tests](../../hashish/internal/durable/durable_test.v) check the same saved text, final context and absence of duplicate usage against SQLite. Pi's deferred flush policy, exact retry timing, thinking blocks, tools and provider billing remain outside this comparison.

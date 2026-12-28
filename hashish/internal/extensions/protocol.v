@@ -266,7 +266,13 @@ fn (worker Manifest) execute(input map[string]json2.Any, mode WorkerMode, model_
 		'name':     worker.name
 	}
 	envelope[if mode == .poll { 'poll' } else { 'input' }] = worker.model_input(input, mode)
+	context := field(input, 'context').as_map()
+	enabled := str_field(input, 'thinkingLevel') !in ['', 'off']
+	summary := str_field(context, 'purpose') == 'summary'
 	mut stream := ModelStream{
+		offer_thinking: contracts.live_offer(mode == .generate, summary, model_id != '', enabled)
+		discard_thinking: mode == .direct && !summary && model_id != '' && enabled
+		thinking: observer.thinking
 		name: if worker.model_interface() { worker.name } else { '' }
 		expected_model: model_id
 		publish: publish

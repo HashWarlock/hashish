@@ -45,6 +45,16 @@ Blocks can overlap and close in any order. `snapshot()` returns a detached copy 
 
 A successful `stop` with ordinary text can return an answer for [a private turn](turns.md). The reader excludes summary blocks and applies the turn's text limits. Empty, truncated, deferred, aborted, failed and tool responses cannot supply an answer. A separate provider adapter handles accounting, error classification and recovery.
 
+## Present the live answer
+
+Call `stream.transcript(at, committed_at)!` on the private stream handle. Supply the response’s timestamp as a nonnegative, JavaScript-safe `i64` and the committed timestamps as `[]i64`. The first read binds the handle to `at`. Use one handle per response and a fresh timestamp for a retry. Reading before the first event returns an empty display.
+
+Render `before`, `text` and `after` in that order. A summary becomes one `thought` indicator with ID `t:<timestamp>`. It stays active while the last part is thinking. Tool steps keep their IDs and source order. They start before the answer and move after it once a nonblank text part arrives. The projection contains no summary text or tool arguments. A provider error clears the display. Once `committed_at` includes `at`, even an older set of timestamps cannot show this preview again.
+
+An authorized private host can use `stream.live_tool(at, id)!` to inspect a detached copy of an individual partial call after binding the view. This checks current permissions, the original timestamp and call ID. Do not send the result to the room, pass it to a tool or treat it as final input. A closed or revoked handle cannot return a selection.
+
+The signed-in room path uses the same V ordering decisions on lease-bound checkpoints. Within a task, `streamSteps` uses the attempt number and a local catalog round identifier. It omits provider call IDs and raw arguments. Ordinary room text remains in `preview.text`. The catalog worker sends one approved read at a time, then the final answer. A private provider stream can interleave multiple blocks.
+
 ## Limits and evidence
 
 One response allows up to 4,096 frames, 32 blocks, eight tool proposals, 16 KiB per text or summary block, 4 KiB per tool argument object and 32 KiB across block payloads. A frame is limited to 64 KiB and 4,096 decoded values. The host must bound the input before JSON decoding.

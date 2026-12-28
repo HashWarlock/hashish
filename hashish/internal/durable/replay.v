@@ -133,18 +133,18 @@ fn inherited(root string, product string, summary map[string]json2.Any, depth in
 }
 
 pub fn read(root string, product string, id string) !json2.Any {
-	return read_room(root, product, id, false)!
+	return read_room(root, product, id, false, StepReader{})!
 }
 
 // For the authorized engine only. A stored alias never grants access to a
 // provider. Resolve it against current approvals before presenting it.
 pub fn read_with_provider(root string, product string, id string) !json2.Any {
-	return read_room(root, product, id, true)!
+	return read_room(root, product, id, true, StepReader{})!
 }
 
 // One consistent snapshot for the local transcript, optional preference,
 // live state and checkpoints. Worker fencing tokens stay private.
-fn read_room(root string, product string, id string, with_provider bool) !json2.Any {
+fn read_room(root string, product string, id string, with_provider bool, reader StepReader) !json2.Any {
 	validate_scope(product)!
 	validate_id(id)!
 	snapshot := chord.read(root, product, id)!
@@ -166,7 +166,10 @@ fn read_room(root string, product string, id string, with_provider bool) !json2.
 		if action in ['submit', 'queue', 'hold'] || (action == 'generate' && 'afterTaskId' !in entry && 'wake' !in entry) {
 			task_id := str_field(entry, 'taskId')
 			mut task := stored_task(snapshot, task_id)!
+			view := reader.rows(task, field(result, 'archived').bool())
 			public_task(mut task)!
+			task.delete('streamSteps')
+			if rows := view { task['streamSteps'] = rows }
 			// Only the worker lookup needs the original prompt budget for placement.
 			task.delete('onOverflow')
 			task.delete('resumeRequestId')

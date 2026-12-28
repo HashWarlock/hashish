@@ -883,6 +883,7 @@ jobs:
         if: runner.os == 'Linux'
         env:
           HASHISH_VROOM_READER: 'bin/vroom-reader'
+          HASHISH_LIVE_PROVIDER_TEST: '1'
         run: node --test test/integration/oauth.test.mjs
       - name: Test the two-product Vroom map and cross-product denials in Chromium
         if: matrix.os == 'ubuntu-24.04'

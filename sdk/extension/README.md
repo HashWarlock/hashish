@@ -21,6 +21,12 @@ Use `extension.preview(name, model, delta)!` for each nonempty public text incre
 
 The optional first-frame member `firstTextMs` accepts an integer from 0 through 55,000 within the host’s measured elapsed time. A repeated member, a later timestamp or an invalid duration rejects the stream. Legacy four-field frames remain valid. Upgrade the host before deploying a timed worker and review its new digest.
 
+## Signal thinking activity
+
+On a named Vroom generation with an enabled thinking level, a worker can call `extension.preview_thinking(name, model)!` once before any text or tool fragments. Send this only when a separate provider status warrants it. The frame contains the usual protocol, worker name, model and the single flag `"thinking": true`. It carries no text. Omit the signal for summaries, polls and disabled thinking. A direct invocation validates and discards the signal.
+
+The host coalesces activity on the preview timer. The first accepted text or tool checkpoint ends the active indicator. Completion can overtake the timer. A repeated, late, unbound or extended frame fails the response. This signal never counts as a text delta or a first-text measurement. Upgrade the host before approving a new worker digest. See [room visibility](../../docs/vroom/README.md#live-response-steps).
+
 ## Deferring a model answer
 
 An approved `ext.model-*` tool can use `extension.serve_deferred[Prompt, Answer](name, start, poll)`. The [deferred example](../../examples/extensions/deferred-model/README.md) runs without a provider. Use `extension.respond_deferred[Prompt, Answer](body, name, start, poll)` to test one frame in memory.

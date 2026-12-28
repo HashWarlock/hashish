@@ -17,6 +17,8 @@ struct CompletionStream {
 	first_text ?FirstText
 	selected string = model
 	separate_reasoning bool
+	show_thinking bool
+	status fn (string, string) ! = extension.preview_thinking
 	clock   time.StopWatch = time.new_stopwatch()
 mut:
 	response  ProviderHead
@@ -158,6 +160,9 @@ fn (mut s CompletionStream) event(raw string) ! {
 		return error('Invalid stream event')
 	}
 	choices := data['choices']!.as_array()
+	// Capture only the transition before any ordinary output. The
+	// status callback has no argument for reasoning text.
+	waiting := s.show_thinking && !s.private_delta && s.deltas == 0
 	mut fragment := ''
 	if s.reason == '' {
 		if choices.len != 1 || choices[0] !is map[string]json2.Any {
@@ -185,7 +190,7 @@ fn (mut s CompletionStream) event(raw string) ! {
 				fragment = value
 			} else if s.separate_reasoning && field in ['reasoning', 'reasoning_content', 'thinking']
 				&& value is string {
-				// Keep only a presence bit for rejecting ambiguous empty replies.
+				// Only the presence bit survives this event.
 				if value.len > 0 { s.private_delta = true }
 				continue
 			} else if field == 'tool_calls' && value is []json2.Any {
@@ -229,6 +234,7 @@ fn (mut s CompletionStream) event(raw string) ! {
 		}
 		s.metered = true
 	}
+	if waiting && s.private_delta { s.status(provider, s.selected)! }
 	// Read turns expose only a fully authorized final answer.
 	if fragment == '' || s.turn.limit > 0 { return }
 	if s.deltas == 1 {
@@ -305,6 +311,7 @@ fn stream_chat(input Prompt, selected string, forward Preview, options RequestOp
 		first_text: extension.timed_preview
 		selected: selected
 		separate_reasoning: options.thinking_level != none
+		show_thinking: (options.thinking_level or { '' }) == 'high' && 'purpose' !in input.context
 	}
 	request.on_progress = fn [mut stream] (_ &http.Request, raw []u8, received u64) ! {
 		stream.wire(raw, received)!

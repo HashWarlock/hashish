@@ -24,10 +24,15 @@ pub fn ignore_preview(_ string, _ string) ! {}
 pub struct StreamObserver {
 pub:
 	finish fn (int, i64) = ignore_stream
+	thinking fn () ! = reject_thinking
 	arguments fn (string, ToolPrefix) ! = reject_arguments
 }
 
 fn ignore_stream(_ int, _ i64) {}
+
+fn reject_thinking() ! {
+	return error('No thinking status handler')
+}
 
 fn reject_arguments(_ string, _ ToolPrefix) ! {
 	return error('No private tool checkpoint handler')
@@ -38,7 +43,12 @@ struct ModelStream {
 	expected_model string
 	publish PublishPreview = ignore_preview
 	first_delta ObserveDelta = ignore_delta
+	offer_thinking bool
+	discard_thinking bool
+	thinking fn () ! = reject_thinking
 mut:
+	saw_thinking bool
+	thinking_due time.Duration
 	read_turn bool
 	request string
 	allowed []string
@@ -65,6 +75,21 @@ fn (mut s ModelStream) append(raw string, now time.Duration) ! {
 	if value !is map[string]json2.Any { return error(invalid_response) }
 	item := value.as_map()
 	model_name := str_field(item, 'model')
+	if 'thinking' in item {
+		exact := item.len == 4 && json_member_count(raw, true) == 4
+			&& encode(field(item, 'protocol')) == '1' && field(item, 'thinking') == json2.Any(true)
+		bound := str_field(item, 'name') == s.name && model_name == s.expected_model
+		if !contracts.live_signal(s.offer_thinking || s.discard_thinking, exact, bound, s.saw_thinking, s.count, s.prefix.frames) {
+			return error(invalid_response)
+		}
+		s.saw_thinking = true
+		// An ordinary direct invocation validates the same stream but
+		// never schedules a checkpoint or calls an observer.
+		if s.offer_thinking {
+			s.thinking_due = now + 100 * time.millisecond
+		}
+		return
+	}
 	if 'toolDelta' in item {
 		part := field(item, 'toolDelta').as_map()
 		sequence, outside := schema_integer(field(part, 'sequence'))
@@ -124,6 +149,12 @@ fn (mut s ModelStream) consume(block string, now time.Duration) !string {
 		}
 		s.append(rest[1..end], now)!
 		rest = rest[end + 1..]
+	}
+	// A status arriving first must not shorten the coalescing window
+	// of the first public text or private argument checkpoint.
+	if s.thinking_due > 0 && now >= s.thinking_due {
+		s.thinking_due = 0
+		s.thinking()!
 	}
 	if s.due > 0 && now >= s.due {
 		s.due = 0

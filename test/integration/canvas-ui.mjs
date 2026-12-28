@@ -3108,6 +3108,51 @@ test('supervised room queues prompts and checks once, then refreshes results wit
   assert.equal(requests().filter(r => r.args.action === 'attach').length,1);
 });
 
+for (const mobile of [false,true]) test('live response steps yield to a committed answer on '+(mobile?'mobile':'desktop'),async t=>{
+  const {page,room,product,btn,add,calls}=await openVroom(t,mobile,[modelProviders[0]]);
+  const provider=modelProviders[0].name, model='fixture-model', taskId=randomUUID();
+  const thought={kind:'thought',at:1,id:'t:1',streaming:true};
+  const tool={kind:'call',at:1,id:'call:0',toolCall:'call:0',name:'lookup'};
+  const task={id:taskId,kind:'generation',actor:'mapper@'+product.user,provider,
+    status:'running',attempt:1,streamSteps:{before:[thought],after:[]}};
+  room.tasks.push(task);
+  add(room,{action:'generate',taskId,provider,message:'Review the release.'});
+  add(room,{action:'claim',taskId,attempt:1});
+  room.entries.unshift({inherited:true,sourceId:randomUUID(),revision:2,action:'respond',
+    actor:task.actor,at:room.entries[0].at,taskId,provider,model,
+    result:{model,stopReason:'length',inputTokens:30,outputTokens:0}});
+  const card=page.locator('.room-live-preview');
+  const refresh=async()=>{
+    add(room,{action:'preview',taskId,attempt:1});
+    await btn('Refresh').click();
+  };
+  await refresh();
+  await card.getByText('Thinking…',{exact:true}).waitFor();
+  assert.equal(await card.locator('.body').count(),0);
+  thought.streaming=false;
+  task.streamSteps.before.push(tool);
+  await refresh();
+  await card.getByText('Preparing tool · lookup',{exact:true}).waitFor();
+  assert.deepEqual(await card.locator('.room-live-step').allTextContents(),['Thinking complete','Preparing tool · lookup']);
+  task.streamSteps.before.pop();
+  task.streamSteps.after.push(tool);
+  task.preview={model,text:'Review <strong>Billing</strong>'};
+  await refresh();
+  await card.locator('.body').waitFor();
+  assert.deepEqual(await card.locator('.room-live-step,.body').allTextContents(),
+    ['Thinking complete',task.preview.text,'Preparing tool · lookup']);
+  assert.equal(await card.locator('button,a,.body strong,[data-entry-revision]').count(),0);
+  // Entries have caught up while the previous task snapshot is still live.
+  add(room,{action:'respond',taskId,provider,model,role:'assistant',message:'Ready after review.',
+    result:{model,inputTokens:20,outputTokens:3,stopReason:'stop'}});
+  await btn('Refresh').click();
+  const answer=page.locator('.room-response .body');
+  await answer.waitFor();
+  assert.deepEqual(await answer.allTextContents(),['Ready after review.']);
+  assert.equal(await card.count(),0);
+  assert.equal(calls.filter(call=>['vroom.run','vroom.generate'].includes(call.tool)).length,0);
+});
+
 test('live generation checkpoints show one plain-text preview and preserve the focused draft', async t => {
   const {page,product,room,btn,status,requests,calls,add} = await openWorkerRoom(t);
   await status('running');

@@ -454,3 +454,37 @@ fn test_every_event_is_bound_to_the_requested_model_before_forwarding() ! {
 		assert false, 'Mismatched model in stream'
 	}
 }
+
+fn test_status_reports_a_leading_private_channel_once_and_keeps_text_timing_separate() ! {
+	for field in ['reasoning', 'reasoning_content', 'thinking'] {
+		for leading in [true,false] {
+			mut updates := &Updates{}
+			mut stream := CompletionStream{
+				separate_reasoning: true
+				show_thinking: true
+				status: fn [mut updates] (name string, selected string) ! {
+					assert name == provider && selected == model
+					updates.items << 'status'
+				}
+				first_text: fn [mut updates] (_ string,_ string, fragment string, _ i64) ! {
+					updates.items << 'first:' + fragment
+				}
+				forward: fn [mut updates] (_ string,_ string, fragment string) ! {
+					updates.items << fragment
+				}
+			}
+			hidden := '"' + field + '":"never-shared"'
+			with_status := first_event.replace('"content":"First 🌅"',hidden)
+			repeat := next_event.replace('"content":" second."',hidden)
+			start := if leading { with_status } else { first_event }
+			stream.wire(stream_head.bytes(),u64(stream_head.len))!
+			stream.body((start + repeat + repeat + next_event + stop_event + usage_event + end_event).bytes(),200)!
+			assert !json2.encode(stream.finish()!).contains('never-shared')
+			if leading {
+				assert updates.items == ['status','first: second.']
+			} else {
+				assert updates.items == ['first:First 🌅',' second.']
+			}
+		}
+	}
+}

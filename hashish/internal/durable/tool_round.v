@@ -180,6 +180,7 @@ fn save_tool_progress(mut task map[string]json2.Any, operation Operation, result
 }
 
 fn clear_tool_progress(mut task map[string]json2.Any) {
+	task.delete('streamThinking')
 	task.delete('toolPartial')
 	task.delete('toolOutputs')
 	task.delete('toolRequestId')

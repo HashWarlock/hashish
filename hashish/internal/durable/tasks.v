@@ -177,6 +177,7 @@ enum Operation {
 	claim
 	complete
 	preview
+	thinking
 	tool_partial
 	tool_intent
 	tool_result
@@ -304,7 +305,14 @@ fn checkpoint_at(root string, product string, actor string, id string, task_id s
 			if operation in [.preview, .respond] && !progress_matches(task, result, operation == .respond) {
 				return error('Invalid Vroom generation progress')
 			}
-			if operation == .tool_partial {
+			if operation == .thinking {
+				if str_field(task, 'kind') != 'generation' || 'streamThinking' in task
+					|| 'preview' in task || 'toolPartial' in task || 'deferred' in task
+					|| str_field(task, 'runThinkingLevel') in ['', 'off'] {
+					return error('Unexpected thinking status')
+				}
+				action = 'preview'
+			} else if operation == .tool_partial {
 				save_prefix(mut task, result)!
 				action = 'preview'
 			} else if operation in [.tool_intent, .tool_result] {
@@ -354,6 +362,12 @@ fn checkpoint_at(root string, product string, actor string, id string, task_id s
 				task['status'] = 'failed'
 				task['reason'] = if retryable { 'retry_limit' } else { 'declined' }
 			}
+		}
+		if contracts.live_keep(operation == .thinking, 'streamThinking' in task,
+			operation == .preview, operation == .tool_partial) {
+			task['streamThinking'] = true
+		} else {
+			task.delete('streamThinking')
 		}
 		reset := take_reset(operation, mut summary, mut task)!
 		if operation != .tool_partial && 'toolPartial' in task {

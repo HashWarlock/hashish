@@ -42,7 +42,11 @@ fn (h Harness) room_with_provider(host Host, id string, setting_only bool) !json
 	room := if setting_only {
 		durable.provider_setting(h.root, h.broker.product_id, id)!
 	} else {
-		durable.read_with_provider(h.root, h.broker.product_id, id)!
+		durable.read_with_steps(h.root, h.broker.product_id, id, host.actor + '@' + host.user,
+			fn [h, host, id] (task map[string]json2.Any) bool {
+				h.verify_release(host, id, task) or { return false }
+				return true
+			})!
 	}
 	provider := str_field(room.as_map(), 'defaultProvider')
 	budget_provider := str_field(room.as_map(), 'compactionProvider')

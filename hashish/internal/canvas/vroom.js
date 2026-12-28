@@ -4284,11 +4284,22 @@ class Vrooms {
 
   // Partial output is never a message, reference or document. Render it as
   // literal text, with no actions, even when the model returns markup.
-  partial(preview,live) {
+  partial(preview,live,steps) {
     const label = live ? 'Generating' : 'Interrupted';
     const card = node('article','room-partial ' + (live ? 'room-live-preview' : 'room-interrupted'),
-      node('div','byline',node('strong','',label + ' · ' + preview.model)),
-      muted('Partial response · Untrusted model output'),node('p','body',preview.text));
+      node('div','byline',node('strong','',preview?.model ? label + ' · ' + preview.model : label)));
+    // V has already ordered and filtered these rows. They are read-only
+    // indicators, never tool commands, actions or formatted model output.
+    const show = rows => {
+      for (const step of rows || []) {
+        const message = step.kind === 'thought' ? (step.streaming ? 'Thinking…' : 'Thinking complete') :
+          step.kind === 'call' ? 'Preparing tool · ' + step.name : '';
+        if (message) card.append(node('div','room-live-step muted',message));
+      }
+    };
+    show(steps?.before);
+    if (preview) card.append(muted('Partial response · Untrusted model output'),node('p','body',preview.text));
+    show(steps?.after);
     card.setAttribute('aria-label',label + ' response');
     if (live) card.setAttribute('aria-live','off');
     return card;
@@ -4395,9 +4406,11 @@ class Vrooms {
         this.replacePage(room,entries,next,this.scroll.capture());
       },'link'));
     } else if (!room.archived) {
+      const committed = new Set(entries.filter(e => !e.inherited && e.action === 'respond').map(e => e.taskId));
       for (const task of room.tasks || []) {
-        if (task.kind === 'generation' && task.status === 'running' && task.preview) {
-          content.append(this.partial(task.preview,true));
+        if (task.kind === 'generation' && task.status === 'running' && !committed.has(task.id) &&
+            (task.preview || task.streamSteps?.before?.length || task.streamSteps?.after?.length)) {
+          content.append(this.partial(task.preview,true,task.streamSteps));
         }
       }
       if (!room.messageCount && allow('vroom.write')) {

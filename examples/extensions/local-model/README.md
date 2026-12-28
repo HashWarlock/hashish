@@ -94,6 +94,8 @@ Vroom checks the requested `thinkingLevel` and effective `runThinkingLevel` toge
 
 Use a server that separates private reasoning from public answer text. The worker discards `reasoning`, `reasoning_content` and `thinking` fields. It rejects inline thinking tags in assistant text and mismatched model names. Only public answer text can enter previews and conversation history. Verify the server’s own logging policy before handling private data.
 
+With `local_model_stream`, `local_model_choices` and `local_model_thinking` enabled together, the worker can send a [thinking status](../../../sdk/extension/README.md#signal-thinking-activity) for the high setting. Only the first separate reasoning event before public text can trigger it. Streaming summaries and disabled thinking do not send the signal. Rebuild and approve the worker digest after upgrading the host.
+
 An existing four-field worker can continue using `local_model_choices` without `local_model_thinking`. Its policy must omit `thinkingLevels` and `input.thinkingLevel`. That build leaves `reasoning_effort` out of the HTTP request.
 
 ### Enable streaming

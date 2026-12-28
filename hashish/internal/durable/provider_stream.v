@@ -24,6 +24,8 @@ mut:
 	bytes  int
 	reason string = 'pending'
 	blocks []ProviderBlock
+	display_at i64 = -1
+	committed bool
 }
 
 // The host supplies a short, non-reentrant grant check. Only provider

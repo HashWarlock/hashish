@@ -153,6 +153,16 @@ See [request examples, retry semantics and task recovery](../durable.md). For li
 
 Register the dotted tool names in `tools` and both `vroom.write` and `vroom.run` in `productManagement` when enabling writes and execution. Workflow-only principals cannot open the app. The broker disallows Vroom operations as workflow steps. A map-only reader receives no room summaries.
 
+## Live response steps
+
+Open a running generation on desktop or mobile. With a compatible worker, the person who submitted it can see **Thinking…** before the first public fragment. This indicator contains no reasoning text. A catalog request can show **Preparing tool** and the approved tool name while the worker supplies arguments. It has no controls and grants no permission to execute the tool.
+
+The room shows ordinary preview text as untrusted output. The indicator and pending tool details remain private to the signed-in submitter and the active attempt. Each read rechecks the model, product policy, context and lease. Refresh the Vroom or [follow the conversation](#follow-a-conversation) to see new checkpoints. A fast response can arrive before the first preview.
+
+A committed response replaces the preview once, even when a late task update still says it is running. A fork’s inherited response cannot hide a new task with the same ID. Cancellation and retry clear private activity. Previously released text can remain as an interrupted response.
+
+For private integrations, see [provider transcript steps](provider-stream.md#present-the-live-answer). The [comparison and test instructions](quality.md#live-transcript-steps) cover both paths.
+
 ## Model replies
 
 A native V host can [browse approved folders and send current file, image and Markdown references](files.md#native-workspace-files) through a scoped model callback. It can also [edit Markdown collaboratively and send private reviews to a session agent](files.md#live-markdown-reviews). The signed-in canvas continues to use reviewed lifecycle attachments.

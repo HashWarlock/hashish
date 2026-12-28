@@ -12,6 +12,25 @@ struct ModelDelta {
 	first_text_ms ?i64 @[json: 'firstTextMs']
 }
 
+// Emit at most once, before the first public text or catalog fragment.
+// This is a status signal for a named model running with thinking enabled.
+// Never send summary bytes, provider internals or an opaque signature.
+pub fn preview_thinking(name string, model string) ! {
+	write_preview(thinking_frame(name, model)!)!
+}
+
+fn thinking_frame(name string, model string) !string {
+	if !model_name(name) || !model_label(model) {
+		return error('Invalid model thinking status')
+	}
+	return '\x1e' + json2.encode({
+		'protocol': json2.Any(1)
+		'name': name
+		'model': model
+		'thinking': true
+	}) + '\n'
+}
+
 // Send one UTF-8 text increment before the normal final response. The host
 // joins deltas independently and decides when a prefix can be published.
 pub fn preview(name string, model string, delta string) ! {
