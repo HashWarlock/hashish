@@ -10,7 +10,13 @@ import strings
 import time
 
 fn format_region(locale string) !string {
+	// Language.formats is usually already canonical. Avoid parsing it twice.
+	if region := known_region(locale) { return region }
 	tag := canonical_locale(locale) or { return error('Invalid format locale') }
+	return known_region(tag) or { return error('Unsupported format locale') }
+}
+
+fn known_region(tag string) ?string {
 	return match tag {
 		'en', 'en-US' { 'en-US' }
 		'en-IN', 'en-GB', 'de-AT', 'de-CH' { tag }
@@ -22,7 +28,7 @@ fn format_region(locale string) !string {
 		'ko', 'ko-KR' { 'ko' }
 		'zh', 'zh-Hans', 'zh-Hans-CN', 'zh-CN' { 'zh' }
 		'zh-TW', 'zh-Hant', 'zh-Hant-TW' { 'zh-TW' }
-		else { return error('Unsupported format locale') }
+		else { return none }
 	}
 }
 
@@ -41,17 +47,31 @@ pub fn format_number(locale string, value f64) !string {
 		else { ',' }
 	}
 	decimal := if region in ['de', 'de-AT', 'fr', 'es', 'pt'] { ',' } else { '.' }
-	spelling := strconv.f64_to_str_l(math.abs(value))
-	mut whole := spelling.all_before('.')
-	part := if spelling.contains('.') { spelling.all_after('.') + '0000' } else { '0000' }
-	mut fraction := part[..3].int()
-	if part[3] >= `5` {
-		fraction++
-		if fraction == 1000 {
-			whole = (whole.i64() + 1).str()
-			fraction = 0
-		}
+	// Whole numbers need no fractional conversion.
+	// Values smaller than half the last displayed digit round to signed zero.
+	magnitude := math.abs(value)
+	if magnitude < 0.0005 {
+		return if math.signbit(value) { '-0' } else { '0' }
 	}
+	mut integral := i64(magnitude)
+	mut fraction := 0
+	if magnitude > f64(integral) {
+		// Inspect only the first four decimal digits. In particular do not
+		// multiply by 1000 in binary before deciding a half increment.
+		spelling := strconv.f64_to_str_l(magnitude)
+		point := spelling.index_u8(`.`)
+		if point < 0 { return error('Invalid decimal representation') }
+		for i in 1 .. 5 {
+			digit := if point + i < spelling.len { int(spelling[point + i]) - int(`0`) } else { 0 }
+			fraction = contracts.surface_digit(fraction, digit)
+			if fraction < 0 { return error('Invalid decimal digit') }
+		}
+		fraction = contracts.surface_thousandths(fraction)
+		integral = contracts.surface_carry(integral, fraction)
+		if integral < 0 { return error('Invalid rounded number') }
+		if fraction == 1000 { fraction = 0 }
+	}
+	whole := integral.str()
 	mut buf := strings.new_builder(40)
 	if math.signbit(value) { buf.write_u8(`-`) }
 	for i, digit in whole {

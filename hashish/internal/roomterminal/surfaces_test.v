@@ -82,6 +82,20 @@ fn test_native_surface_formatters_match_chord() ! {
 	}
 }
 
+fn test_surface_decimal_boundaries_and_tag_validation() ! {
+	assert chord.format_number('EN-us', -0.0004999999999999999)! == '-0'
+	assert chord.format_number('en-US', -0.0005)! == '-0.001'
+	assert chord.format_number('de-de', 1234.9995)! == '1.235'
+	assert chord.format_number('en-IN', 1234567.5)! == '12,34,567.5'
+	assert chord.format_number('en', 9007199254740991.0)! == '9,007,199,254,740,991'
+	assert chord.format_number('es', 9999.9995)! == '10.000'
+	for tag in ['en US', 'de-DE-', 'en-GB-x', 'fr-CA', 'en-US'.repeat(64)] {
+		if _ := chord.format_number(tag, 7) {
+			assert false
+		}
+	}
+}
+
 fn us_checks(lang string, params []json2.Any) !string {
 	return chord.format_number(lang, params[0].f64())! + ' checks'
 }

@@ -35,3 +35,17 @@ pub fn surface_message_step(known bool, same bool, plain bool, count int, origin
 	if !surface_message(known,same,plain,count) { return false }
 	return surface_original(original,duplicate,true,false)
 }
+
+pub fn surface_round_step(prefix int, last int, integral i64) bool
+	ensures
+		result == (prefix >= 0 && prefix <= 999 && last >= 0 && last <= 9 && integral >= 0 && integral <= 9007199254740991 && !(prefix == 999 && last >= 5 && integral == 9007199254740991))
+{
+	digits := surface_digit(prefix,last)
+	rounded := surface_thousandths(digits)
+	whole := surface_carry(integral,rounded)
+	if whole < 0 { return false }
+	if last >= 5 && rounded != prefix + 1 { return false }
+	if last < 5 && rounded != prefix { return false }
+	if rounded == 1000 { return whole == integral + 1 }
+	return whole == integral
+}

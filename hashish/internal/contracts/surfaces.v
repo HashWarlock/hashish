@@ -77,3 +77,39 @@ pub fn surface_timestamp(millis i64) bool
 {
 	return millis >= -30610224000000 && millis < 253402300800000
 }
+
+// Append one digit while constructing a four-place decimal fraction.
+pub fn surface_digit(prefix int, digit int) int
+	ensures
+		(result == -1) == (prefix < 0 || prefix > 999 || digit < 0 || digit > 9)
+		result == -1 || (result >= 0 && result <= 9999 && result == prefix * 10 + digit)
+{
+	if prefix < 0 || prefix > 999 || digit < 0 || digit > 9 { return -1 }
+	return prefix * 10 + digit
+}
+
+// The magnitude rounds half up. Exactly 1000 passes one unit to the
+// integral part. Keeping sign handling separate also preserves minus zero.
+pub fn surface_thousandths(digits int) int
+	ensures
+		(result == -1) == (digits < 0 || digits > 9999)
+		result == -1 || (result >= 0 && result <= 1000)
+		result == -1 || (result * 10 - 5 <= digits && digits < result * 10 + 5)
+		(result == 1000) == (digits >= 9995 && digits <= 9999)
+{
+	if digits < 0 || digits > 9999 { return -1 }
+	return (digits + 5) / 10
+}
+
+pub fn surface_carry(integral i64, rounded int) i64
+	ensures
+		(result == -1) == (integral < 0 || integral > 9007199254740991 || rounded < 0 || rounded > 1000 || (integral == 9007199254740991 && rounded == 1000))
+		result == -1 || (result >= 0 && result <= 9007199254740991)
+		result == -1 || rounded != 1000 || result == integral + 1
+		result == -1 || rounded == 1000 || result == integral
+{
+	if integral < 0 || integral > 9007199254740991 || rounded < 0 || rounded > 1000 { return -1 }
+	if rounded != 1000 { return integral }
+	if integral == 9007199254740991 { return -1 }
+	return integral + 1
+}
