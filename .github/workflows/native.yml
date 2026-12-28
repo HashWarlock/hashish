@@ -954,6 +954,16 @@ jobs:
           ref: 24110871cb139a4a4cfb77fcec32cc6ceb147708
           path: .reference/pi
           persist-credentials: false
+      - name: Build the Durable Object adapter and check the pinned Workers runtime
+        shell: bash
+        run: |
+          .tools/v/v -cc gcc run scripts/build-vroom-canvas.v --cloudflare "$RUNNER_TEMP/worker"
+          runtime="$RUNNER_TEMP/workerd.tgz"
+          curl --fail --silent --show-error --retry 3 --output "$runtime" \
+            https://registry.npmjs.org/@cloudflare/workerd-linux-64/-/workerd-linux-64-1.20261208.1.tgz
+          expected=$(node -p 'require("./cmd/vroom_cloudflare/pi.json").linuxX64.integrity')
+          test "sha512-$(openssl dgst -sha512 -binary "$runtime" | openssl base64 -A)" = "$expected"
+          tar -xzf "$runtime" -C "$RUNNER_TEMP/worker" --strip-components=2 package/bin/workerd
       - name: Reproduce the inventory and comparison fixtures
         shell: bash
         run: |
@@ -962,6 +972,8 @@ jobs:
           chrome="$(command -v google-chrome)"
           export CHROMIUM_PATH="$chrome"
           export HASHISH_INDEXEDDB_BROWSER=1
+          export HASHISH_WORKER_DIR="$RUNNER_TEMP/worker"
+          export HASHISH_WORKERD="$HASHISH_WORKER_DIR/workerd"
           export HASHISH_STORE_CLI="$RUNNER_TEMP/hashish"
           for comparison in scripts/vroom-*-conformance.mjs; do
             echo "Checking $comparison"

@@ -2,6 +2,19 @@
 
 For transcript search, see the [pinned comparisons and benchmark](search.md#reference-checks-and-timings) and [raw samples](search-measurements.json).
 
+## Durable Object storage
+
+The [local Worker suite](cloudflare.md#verification) ran on Linux x86-64 with workerd 2026-12-08 and a 15,543-byte V WebAssembly module. Pi and Vroom each passed 32 live cases, 32 reopen cases, 32 alternating cases, two Worker-specific cases and nine Chord driver cases. The alternating runs switched engines 324 times in total. A second process reopened the accepted prefix from each engine, checked that the refused suffix was absent and appended sequence 3.
+
+Each timed object call opened a database, ran five cycles and finished with a storage sync. Each cycle committed a 256-character entry, checked the latest ten entries, closed the store, reopened it and read the new record. After two warmup calls per engine, 30 calls per engine alternated starting order. Each store grew from 10 to 160 entries. The [raw samples](cloudflare-measurements.json) include RPC overhead and use the local millisecond clock. Percentiles use nearest rank.
+
+| Engine | Median per call | p95 | Maximum | SQL statements per call |
+|---|---:|---:|---:|---:|
+| Pi | 3 ms | 6 ms | 6 ms | 64 |
+| Vroom | 4 ms | 6 ms | 7 ms | 64 |
+
+The measurements reflect this local workload. They exclude network latency and production replication. The storage tests do not simulate hardware loss.
+
 ## Browser storage
 
 The [IndexedDB comparison](../../scripts/vroom-indexeddb-conformance.mjs) checks eight stores and 16 indexes. On both Pi and Vroom the [browser runner](../../test/integration/indexeddb-reference.mjs) runs 32 storage cases live, 32 with reopening and nine IndexedDB cases. It repeats the 32 cases with each engine opening the other’s database after every commit attempt. The two starting orders produced 324 engine switches. Two further exchanges verify mixed records, submissions, document edits, copies and receipts. The [browser tests](../../test/integration/indexeddb.mjs) cover tab races, reload, a clean restart in a new Chromium process with the same disposable profile, abort after an actual write, malformed paths, cycles, invalid counters and clearing only the example database.

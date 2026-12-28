@@ -69,7 +69,8 @@ verify_sequences() (
     sed '1s/^module main$/module contracts/' examples/extensions/local-model/stream_decisions.v > "$dir/stream_decisions.v"
     sed -e '1s/^module main$/module contracts/' -e 's|^// verify ||' cmd/vroom_slots/page_slots.v > "$dir/page_slots.v"
     sed '1s/^module main$/module contracts/' cmd/vroom_indexeddb/indexeddb.v > "$dir/indexeddb.v"
-    cp test/verification/{transport,policy,delay,completions,retained,memory_race,journal_steps,sqlite_steps,store_steps,document_steps,registry_steps,job_steps,persistence_steps,output_steps,remote_steps,layout_steps,attempt_steps,stream_steps,cancel_steps,handle_steps,partial_steps,reset_steps,budget_steps,tail_steps,archive_steps,backup_steps,roster_steps,task_session_steps,turn_steps,turn_summary_steps,conversation_steps,provider_steps,telemetry_steps,signal_steps,mcp_catalog_steps,mcp_peer_steps,worker_process_steps,plugin_worker_steps,worker_base_steps,rollout_steps,source_steps,segment_steps,git_steps,image_steps,invitation_steps,device_pair_steps,codemode_steps,terminal_consent_steps,terminal_stream_steps,terminal_recovery_steps,bridge_steps,service_steps,migration_steps,model_policy_steps,live_step_sequences,personal_steps,web_language_steps,facet_steps,page_slot_steps,indexeddb_steps,policy_apply_steps,surface_steps,search_steps,workspace_steps,review_steps,prompt_steps}.v "$dir/"
+    sed '1s/^module main$/module contracts/' cmd/vroom_cloudflare/worker_storage.v > "$dir/worker_storage.v"
+    cp test/verification/{transport,policy,delay,completions,retained,memory_race,journal_steps,sqlite_steps,store_steps,document_steps,registry_steps,job_steps,persistence_steps,output_steps,remote_steps,layout_steps,attempt_steps,stream_steps,cancel_steps,handle_steps,partial_steps,reset_steps,budget_steps,tail_steps,archive_steps,backup_steps,roster_steps,task_session_steps,turn_steps,turn_summary_steps,conversation_steps,provider_steps,telemetry_steps,signal_steps,mcp_catalog_steps,mcp_peer_steps,worker_process_steps,plugin_worker_steps,worker_base_steps,rollout_steps,source_steps,segment_steps,git_steps,image_steps,invitation_steps,device_pair_steps,codemode_steps,terminal_consent_steps,terminal_stream_steps,terminal_recovery_steps,bridge_steps,service_steps,migration_steps,model_policy_steps,live_step_sequences,personal_steps,web_language_steps,facet_steps,page_slot_steps,indexeddb_steps,cloudflare_steps,policy_apply_steps,surface_steps,search_steps,workspace_steps,review_steps,prompt_steps}.v "$dir/"
     # On Linux ARM64, Z3 4.8.12 can exhaust V's default budget on the
     # image_wire_step bound across padding and model limits. Keep every
     # obligation and fail on unknown, with more work per composed query.
@@ -93,6 +94,7 @@ if [[ $scope == recovery ]]; then
     verify_module sdk/extension/retry_decisions.v
     verify_module examples/extensions/local-model/stream_decisions.v
     verify_module cmd/vroom_indexeddb/indexeddb.v
+    verify_module cmd/vroom_cloudflare/worker_storage.v
     exit 0
 fi
 
@@ -119,4 +121,5 @@ verify_module "$review_dir/choices.v"
 sed 's|^// verify ||' cmd/vroom_slots/page_slots.v > "$review_dir/page_slots.v"
 verify_module "$review_dir/page_slots.v"
 verify_module cmd/vroom_indexeddb/indexeddb.v
+verify_module cmd/vroom_cloudflare/worker_storage.v
 verify_sequences

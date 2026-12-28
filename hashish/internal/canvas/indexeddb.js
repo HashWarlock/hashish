@@ -140,10 +140,6 @@ globalThis.VroomIndexedDb = (() => {
   const validPoint=n=>n==='current'||natural(n);
   const range=(prefix,low=0,high=max,loOpen=false,hiOpen=false)=>
     IDBKeyRange.bound([...prefix,low],[...prefix,high],loOpen,hiOpen);
-  const request=req=>new Promise((resolve,reject)=>{
-    req.onsuccess=()=>resolve(req.result);
-    req.onerror=()=>reject(req.error);
-  });
   const get=(tx,name,key)=>request(tx.objectStore(name).get(key));
   // Only this adapter can signal a pre-write logical refusal. DOM errors,
   // failed reads and unexpected exceptions must always abort the transaction.
@@ -153,21 +149,6 @@ globalThis.VroomIndexedDb = (() => {
     const e=new Error(message);
     e.name='StorageRequestError';
     throw e;
-  }
-
-  // Visit just one record at a time, even when replaying a long tail.
-  function walk(source,keys,descending,visit) {
-    return new Promise((resolve,reject)=>{
-      const req=source.openCursor(keys,descending?'prev':'next');
-      req.onerror=()=>reject(req.error);
-      req.onsuccess=()=>{
-        try {
-          const cursor=req.result;
-          if (!cursor||!visit(cursor.value)) return resolve();
-          cursor.continue();
-        } catch (e) { reject(e); }
-      };
-    });
   }
   async function rows(source,keys,descending,count,accept=()=>true) {
     const found=[];
@@ -182,9 +163,27 @@ globalThis.VroomIndexedDb = (() => {
     const valid=n=>integer(n)||n===max+1;
     if (!state || !valid(state.nextId) || !valid(state.nextSeq) ||
         !v.idb_metadata(BigInt(state.nextId),BigInt(state.nextSeq))) {
-      throw Error('Missing or invalid IndexedDB metadata');
+      throw Error('Missing or invalid Durable metadata');
     }
     return state;
+  }
+  const request=req=>new Promise((resolve,reject)=>{
+    req.onsuccess=()=>resolve(req.result);
+    req.onerror=()=>reject(req.error);
+  });
+  // Visit just one record at a time, even when replaying a long tail.
+  function walk(source,keys,descending,visit) {
+    return new Promise((resolve,reject)=>{
+      const req=source.openCursor(keys,descending?'prev':'next');
+      req.onerror=()=>reject(req.error);
+      req.onsuccess=()=>{
+        try {
+          const cursor=req.result;
+          if (!cursor||!visit(cursor.value)) return resolve();
+          cursor.continue();
+        } catch (e) { reject(e); }
+      };
+    });
   }
   async function transaction(db,stores,mode,body) {
     const tx=db.transaction(stores,mode);
@@ -618,7 +617,7 @@ globalThis.VroomIndexedDb = (() => {
       work.then(release,release);
       return work;
     }
-    const one=(name,id)=>run(name,async tx=>(await get(tx,name,id))?.record);
+  const one=(name,id)=>run(name,async tx=>(await get(tx,name,id))?.record);
     const scan=(name,q,n,c)=>run(name,tx=>scanTable(tx,name,q,n,c));
     const history=['conversations','entries'];
     // Allow storage instrumentation proxies to bind methods as on a class.
@@ -642,7 +641,7 @@ globalThis.VroomIndexedDb = (() => {
         });
         const count=snapshot.length;
         const result=await run(names,tx=>commit(tx,snapshot),true);
-        // Only oncomplete resolves run. Report that durable prefix before
+        // Only a successful transaction resolves run. Report that durable prefix before
         // resolving commit, so a callback may immediately start another read.
         const stored=v.idb_receipts(true,false,result.stored,count);
         for (let i=0;i<stored;i++) receive(i,result.start+i);

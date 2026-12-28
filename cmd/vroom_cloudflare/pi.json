@@ -1,0 +1,57 @@
+{
+  "revision": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "compatibilityDate": "2026-10-01",
+  "linuxX64": {
+    "version": "1.20261208.1",
+    "integrity": "sha512-246CgC7hfymTXA5gOnQoVo0Nxq7SFyDK9qcWdbecCHCdnfmqCcKk5zn/Maj6q6Fjlm8k7UxWkQcCoT7F/FTuuA=="
+  },
+  "durable": [
+    "reserves ID 1 for the immutable root conversation",
+    "receives a durable commit once before resolving, and never a refused one",
+    "commits mixed table writes atomically and rolls all of them back on failure",
+    "detaches retained writes and every returned record",
+    "detaches prototype-like JSON keys without changing object prototypes",
+    "indexes entries committed out of ID order",
+    "continues an entry cursor below its last item after a newer commit",
+    "paginates conversations by opaque cursor in ascending ID order",
+    "filters and pages conversations by durable owner edges",
+    "scans deep fork history newest-first through every ancestor cap",
+    "scans tables in either ID order and continues a cursor in its order",
+    "replaces complete task records and pages filtered task scans",
+    "stores owners and scans waiting and completing tasks by status",
+    "stores and scans sleeping tasks by status",
+    "round-trips sleeps on signals, any waits, and wakes",
+    "indexes request IDs per conversation and replaces complete submission records",
+    "stores passive write submissions without input-only lifecycle states",
+    "stores continue submissions, which have no entry and are never queued",
+    "reconstructs rewindable documents and preserves half-open incarnations",
+    "streams long document tails across root replacement deltas",
+    "copies stored document bases independently and rejects ambiguous sources",
+    "uses bases for version transitions and rejects historical reads of current-only documents",
+    "indexes logical addresses and exact-scope scans independently",
+    "keeps document lifecycle failures atomic and gives create-plus-retire an empty lifetime",
+    "refuses a creation and a change of one document in one commit, in either order",
+    "rolls back record tables and secondary indexes when a document command fails",
+    "keeps one global record ID namespace and rejects exhausted ID minting",
+    "commits batches in order, each with its seq, checked against the earlier ones",
+    "stores the batches before the first one refused, and none after it",
+    "refuses a later batch its own malformed actions fail, keeping the batches before it",
+    "resolves a batched copy against the state the earlier batches left",
+    "rejects every operation after close"
+  ],
+  "workers": [
+    "migrates a version 1 schema to admit sleeping tasks and plain kinds, keeping tasks and indexes",
+    "reports the rows a statement changed, without index writes"
+  ],
+  "chord": [
+    "binds and returns BLOB values as Uint8Array",
+    "reports the rows a statement changed, without index writes",
+    "reads only the cursor's first row for get",
+    "rejects a bigint binding outside the safe integer range",
+    "closes after an active transaction settles",
+    "runs an uncontended statement before returning its promise",
+    "rolls back a rejected transaction and rejects its handle afterwards",
+    "runs operations from another adapter after a transaction, outside its rollback",
+    "includes direct underlying calls in an active transaction"
+  ]
+}

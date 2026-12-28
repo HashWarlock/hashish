@@ -8,6 +8,8 @@ The V executable owns authorization, persistence, replay, context selection, tas
 
 To open the same workspace in another browser on this computer, use [Preferences → Pair browser](../authentication.md#pair-another-browser). Keep the one-time link private.
 
+For a Workers integration, [build and test Durable Object storage locally](cloudflare.md). The adapter runs independently of the local dashboard.
+
 For a custom desktop application, [connect a native host](bridge.md) to restore a product view after a browser crash and relay an authorized session. Remote access starts off.
 
 To keep the local map open after closing your shell, run `hashish vroom start`. See [background service commands](workers.md#background-service) for status, restart and shutdown. Use `hashish vroom config` to inspect [plugin switches](plugins.md#configure-plugin-switches) and `hashish vroom apply` to reload them on the running server.
