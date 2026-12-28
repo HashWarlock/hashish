@@ -15,6 +15,42 @@ A [deferred reply](deferred.md) releases the lease until its deadline. `vroom dr
 
 `<id>` is the lowercase UUID from `hashish vroom list`. The optional idle interval accepts 1 through 86,400 whole seconds. Select the product with `--root` and its reviewed policy with `--policy` as needed. Keep the existing OAuth session in the OS credential store. The caller needs the [grants for Vroom execution](README.md#cli-and-broker). Provider-specific grants also apply to generation.
 
+## Background service
+
+Run these commands in a reviewed product after [sign-in and policy approval](README.md). Use the same `--root` each time. The original `hashish vroom` and `hashish map` commands still run in the foreground.
+
+```sh
+hashish vroom start
+hashish vroom status
+hashish vroom restart
+hashish vroom stop
+```
+
+| Command | Result |
+| --- | --- |
+| `start` | Opens one local map per product root and OS profile. Copy the private `url` from the JSON reply into a browser. You can close the launching shell. A second start under the same approved session returns the existing link. |
+| `status` | Returns the current state. A running listener also reports `host`, `port`, `pid` and `startedAt` in Unix milliseconds. The exit code is 0 for running and 1 otherwise. Status never returns the URL or browser key. |
+| `restart` | Checks the new session before stopping the previous one. Starts a fresh process with a new key and opens the existing product stores. Reopen the new URL in your browser. If stopped, this command starts the service. |
+| `stop` | Withdraws the active launch, waits for requests, the listener and worker owners to finish and returns `stopped`. Repeating this command is safe. |
+
+### Identity and access
+
+Keep the URL private. Its fragment grants browser access under the launching identity. Do not record the output of `start` or `restart` in build logs or shared transcripts. The listener binds only to `127.0.0.1` on a system-assigned port. There is no web endpoint for administration. Remote access remains off.
+
+The launcher and child independently authorize the same product portfolio, actor, identity and policy approvals. A different session or configuration cannot reuse an existing link via `start`. Use `restart` to apply a new approved configuration. The service accepts the same optional `HASHISH_MAP_PORTFOLIO`, `HASHISH_VROOM_WORKERS` and `HASHISH_VROOM_LINKS` settings as the foreground map. It rechecks the signed-in identity and permissions on each map operation.
+
+Only the OS credential store holds the saved browser key. The service attempts to erase its entry on a clean shutdown. A crash or unavailable vault can leave a stale entry. A replacement overwrites that slot and issues a new key. Access to data still requires the product's OAuth session and broker grants. The local OS account may inspect service status and shut it down even when signed out.
+
+### Recovery
+
+Use a trusted local OS profile. Its private `.hashish-vroom-<digest>` directory contains two locks and short control records. Do not copy it with a product. The lifetime lock belongs to the active server. Every status request needs an answer to a fresh challenge from its actual listener. A saved process ID cannot authorize a shutdown or identify a replacement.
+
+- `stopped` means no process holds the lifetime lock. After a crash, run `start` again. Product data remains in its original stores.
+- `notAnswering` means the owner missed the 1.5 second probe deadline. `unproven` means its reply did not establish current ownership. Neither result authorizes a new launch, a key disclosure or a signal. Check the local process and try again once it responds.
+- Startup waits up to 30 seconds for a reply after launch. Shutdown waits up to 10 seconds for release. If shutdown takes longer, check status again before retrying. A timed-out restart cannot launch another listener over the old one.
+
+This is a user-launched process. It has no boot registration, automatic respawn or forced shutdown. OS session managers can end background processes at logout. See [service measurements](quality.md#background-service) and [comparison scope](comparisons.md#background-service).
+
 ## Run work from the browser
 
 To let a visible Vroom process your queued checks and approved model prompts, set `HASHISH_VROOM_WORKERS=1` when starting `hashish vroom` or `hashish map`. The setting is off by default. Use it only if you want opening a room to resume eligible pending work, including tasks submitted earlier. The offline demo has no worker.

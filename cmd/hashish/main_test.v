@@ -193,3 +193,12 @@ fn test_access_operation_is_closed_and_cannot_claim_an_owner() ! {
 		}
 	}
 }
+
+fn test_vroom_service_commands_do_not_take_a_pid_or_address() ! {
+	for action in ['start', 'status', 'stop', 'restart', 'server'] {
+		assert parse(['vroom', action])!.args == [action]
+		for extra in ['1', 'other', '--host=0.0.0.0', '--port=4000'] {
+			if _ := parse(['vroom', action, extra]) { assert false }
+		}
+	}
+}

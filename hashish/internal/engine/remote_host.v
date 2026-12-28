@@ -149,9 +149,9 @@ fn serve_remote_links(session MapSession, inbox chan RemoteRequest) {
 	}
 }
 
-fn serve_map_endpoints(session MapSession, handler canvas.Handler) ! {
+fn serve_map_endpoints(session MapSession, handler canvas.Handler, control ?canvas.Lifecycle) ! {
 	if os.getenv('HASHISH_VROOM_LINKS') != '1' {
-		return canvas.serve(handler)
+		return canvas.serve_managed(handler, none, control)
 	}
 	$if !windows { os.signal_ignore(.pipe) }
 	inbox := chan RemoteRequest{}
@@ -167,5 +167,5 @@ fn serve_map_endpoints(session MapSession, handler canvas.Handler) ! {
 		if result == '' { return error(remote_denied) }
 		return result
 	}
-	canvas.serve_with_links(handler, links)!
+	canvas.serve_managed(handler, links, control)!
 }

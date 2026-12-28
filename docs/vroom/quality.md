@@ -1217,3 +1217,40 @@ Linux x64, V 0.5.3 at `396bde5`, GCC. Ten warmups precede 100 measured trials pe
 | Transfer 1 MiB across both directions | 4.5170 | 22.1704 | 71.2650 |
 
 The channel test uses in-memory adapters and 256 messages of 4 KiB. It includes local authorization checks and write acknowledgements. These samples were taken while the solver was active. They exclude network latency, browser rendering and live gateway authentication.
+
+## Background service
+
+The [pinned generator](../../scripts/vroom-service-conformance.mjs) loads Roam's original command and status functions with test adapters for time, process launch and server replies. The [V replay](../../hashish/internal/roomservice/control_test.v) checks all 16 combinations of four commands and four initial states, including six refusals. It compares status exit codes, PID, port, host, start time and the order of stop, release and launch. V also rejects stale probes, malformed numbers, links and oversized control files. The [source comparison](comparisons.md#background-service) records the limits.
+
+The [Linux sign-in test](../../test/integration/vroom-service.mjs) uses a disposable HTTPS issuer, a private Secret Service and a copy of Dispatch. Concurrent launchers return one listener. Revoking the live identity at the issuer denies map and room reads, link reuse and restart. After restoring the identity, the test suspends the listener and checks refusal, resumes it, restarts it and verifies one copy of the saved message after a repeated write. It then terminates the test process, restores the room through a fresh start with browser workers and Chord links enabled and verifies port release even when the caller cannot reach the keyring. Only the test harness signals processes. It checks the executable and exact argument vector of its own disposable server first.
+
+The [native launcher test](../../test/integration/service-host.test.mjs) exercises the same launch, lock, credential store, browser authorization, shutdown and rebind paths with a fixed response in place of product data. It runs on the native Linux, macOS and Windows CI targets. A separate [engine test](../../hashish/internal/engine/service_test.v) checks the launch environment and the portfolio binding. Local native results below are Linux x64 only. A target type check is independent of a native execution result.
+
+The [ten service decisions](../../hashish/internal/contracts/service.v) add 103 proved obligations. [Six sequence models](../../test/verification/service_steps.v) add seven obligations covering duplicate launches, uncertain ownership, restart, loss of a process, timeout and loss of approval. The proofs assume accurate OS locks, trusted identity checks, fresh random input and monotonic elapsed time. Native calls, file operations, credential store availability and actual scheduling rely on runtime tests.
+
+### Reproduce
+
+Use the [pinned checkout](upstream.json), Node 24 and the project compiler. Run the Linux sign-in suite with its required local worker fixtures, OpenSSL, D-Bus and Secret Service as in [the native workflow](../../.github/workflows/native.yml). It provisions synthetic accounts. The optional timing flag adds two warmups and 12 measured cycles.
+
+```sh
+node scripts/vroom-service-conformance.mjs /path/to/pi --check
+HASHISH_SERVICE_BENCH=1 .tools/v/v -cc gcc hashish/internal/roomservice/control_test.v
+.tools/v/v -cc gcc -o bin/hashish cmd/hashish
+HASHISH_SERVICE_TIMINGS=1 node --test --test-reporter=spec test/integration/oauth.test.mjs
+bash scripts/verify.sh --recovery
+bash scripts/verify.sh --sequences
+```
+
+### Local timings
+
+V 0.5.3 at `396bde5` with GCC on Linux x64. Each command runs in its own process. Timings include process overhead, any local identity and credential checks and waiting for the service. The room read and port rebind used to confirm each cycle happen outside the timers. Compilation and solver activity shared the same host.
+
+| Command | Median ms | Minimum ms | Maximum ms |
+| --- | ---: | ---: | ---: |
+| Start while stopped | 892.745 | 522.756 | 1202.920 |
+| Status | 86.325 | 59.883 | 251.546 |
+| Start while running | 543.029 | 244.567 | 771.114 |
+| Restart | 1109.437 | 778.401 | 1707.200 |
+| Stop | 203.976 | 163.203 | 365.124 |
+
+The isolated V loop decodes 1,000 status responses and evaluates start, restart and stop for each response. Across 100 measured runs after ten warmups, median time was 4.707 ms, p95 was 15.404 ms and p99 was 25.127 ms. This excludes all file, process and network operations. The median averages the middle pair. Percentiles use nearest rank.

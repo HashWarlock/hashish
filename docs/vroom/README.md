@@ -8,6 +8,8 @@ The V executable owns authorization, persistence, replay, context selection, tas
 
 For a custom desktop application, [connect a native host](bridge.md) to restore a product view after a browser crash and relay an authorized session. Remote access starts off.
 
+To keep the local map open after closing your shell, run `hashish vroom start`. See [background service commands](workers.md#background-service) for status, restart and shutdown.
+
 Open [Lifecycle files](files.md) in any Vroom to store product work from planning through retirement. Share individual versions by reference or [review selected Markdown passages](files.md#review-a-markdown-file) in the conversation.
 
 In an idle room or on its dashboard tile, type [`/compact`](summaries.md#review-from-chat) to review older messages. You can add a focus for a private draft. Only an explicit approval sends text to a provider.

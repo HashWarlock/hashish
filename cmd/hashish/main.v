@@ -27,6 +27,7 @@ User commands
   hashish access grant <principal> <skill> | revoke <principal> <skill>
   hashish run <request.json> [--policy harness.json]
   hashish vroom [--policy harness.json]                Launch Vroom and My Map
+  hashish vroom start | status | stop | restart       Manage the local background service
   hashish vroom plugin-plan [plan.json]                Preview pinned plugin dependencies offline
   hashish vroom plugin-scan <folder> [plan.json] [shared-folder]
   hashish vroom plugin-watch <folder> [plan.json] [shared-folder]
@@ -214,7 +215,7 @@ fn run(args []string) !int {
 		}
 		return 0
 	}
-	if cmd.command == 'vroom' && (cmd.args[0] in ['link', 'supervise', 'memory-store', 'stage-store', 'live-store', 'sqlite-store', 'chord-store', 'task-store'] || (cmd.args[0] == 'worker' && cmd.args.len > 1)) { return 0 }
+	if cmd.command == 'vroom' && (cmd.args[0] in ['server', 'link', 'supervise', 'memory-store', 'stage-store', 'live-store', 'sqlite-store', 'chord-store', 'task-store'] || (cmd.args[0] == 'worker' && cmd.args.len > 1)) { return 0 }
 	if cmd.command == 'vroom' && cmd.args[0] == 'query-store' {
 		// Results may include deeply nested records. Avoid indent amplification
 		// and check even a short write to a redirected output device.
@@ -252,6 +253,7 @@ fn run(args []string) !int {
 		&& result.as_map()['needsRecovery']! == json2.Any(true) { return 2 }
 	if cmd.command == 'vroom' && cmd.args[0] == 'inspect-export'
 		&& result.as_map()['complete']! != json2.Any(true) { return 2 }
+	if cmd.command == 'vroom' && cmd.args[0] == 'status' && result.as_map()['state']!.str() != 'running' { return 1 }
 	if cmd.command == 'check' && !result.as_map()['ok']!.bool() { return 1 }
 	return 0
 }

@@ -186,6 +186,16 @@ jobs:
         run: |
           .tools/v/v -cc ${{ matrix.cc }} -o bin/code-restart test/integration/code_restart
           node --test --test-reporter=spec test/integration/code-restart.mjs
+      - name: Verify detached Vroom startup, browser keys and listener shutdown
+        shell: bash
+        run: |
+          .tools/v/v -cc ${{ matrix.cc }} -o bin/service-host test/integration/service_host
+          if [[ "$RUNNER_OS" == macOS ]]; then
+            keychain="$RUNNER_TEMP/hashish-test.keychain-db"
+            security unlock-keychain -p "" "$keychain"
+            trap 'security lock-keychain "$keychain"' EXIT
+          fi
+          HASHISH_TEST_KEYSTORE=1 node --test --test-reporter=spec test/integration/service-host.test.mjs
       - name: Resume deferred summaries in fresh processes
         shell: bash
         run: |

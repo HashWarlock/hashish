@@ -1,5 +1,6 @@
 module engine
 
+import hashish.internal.canvas
 import hashish.internal.contracts
 import hashish.internal.model { field, str_field }
 import hashish.internal.roomfs
@@ -202,12 +203,12 @@ fn (app WorkerMap) handle(request map[string]json2.Any) !json2.Any {
 	return snapshot
 }
 
-fn serve_worker_map(session MapSession) ! {
+fn serve_worker_map(session MapSession, control ?canvas.Lifecycle) ! {
 	inbox := chan ViewMessage{}
 	owner := spawn serve_views(session.sources, inbox)
 	defer {
 		inbox <- ViewMessage{}
 		owner.wait()
 	}
-	serve_map_endpoints(session, WorkerMap{session, inbox})!
+	serve_map_endpoints(session, WorkerMap{session, inbox}, control)!
 }

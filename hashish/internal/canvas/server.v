@@ -42,6 +42,18 @@ pub fn serve(handler Handler) ! {
 }
 
 pub fn serve_with_links(handler Handler, links ?LinkHandler) ! {
+	serve_managed(handler, links, none)!
+}
+
+// Only a local launcher can install these callbacks. They never accept
+// control messages from the browser or add a management HTTP route.
+pub struct Lifecycle {
+pub:
+	ready fn (int, string) ! @[required]
+	poll fn () !bool @[required]
+}
+
+pub fn serve_managed(handler Handler, links ?LinkHandler, control ?Lifecycle) ! {
 	secret := rand.bytes(32)!.hex()
 	mut listener := net.listen_tcp(.ip, '127.0.0.1:0')!
 	defer {
@@ -55,11 +67,29 @@ pub fn serve_with_links(handler Handler, links ?LinkHandler) ! {
 	// Browsers open speculative connections. Bound concurrency so idle
 	// preconnections cannot consume an unlimited number of threads.
 	connections := chan &net.TcpConn{cap: 8}
+	mut workers := []thread{}
 	defer {
 		connections.close()
+		workers.wait()
 	}
 	for _ in 0 .. 4 {
-		spawn server.worker(connections)
+		workers << spawn server.worker(connections)
+	}
+	if lifecycle := control {
+		listener.set_accept_timeout(75 * time.millisecond)
+		lifecycle.ready(address.all_after(':').int(), secret)!
+		for lifecycle.poll()! {
+			mut conn := listener.accept() or {
+				if err.code() == net.err_timed_out.code() { continue }
+				return err
+			}
+			// Keep checking for shutdown even when all workers are busy.
+			select {
+				connections <- conn {}
+				else { conn.close() or {} }
+			}
+		}
+		return
 	}
 	println('http://' + address + '/#' + secret)
 	flush_stdout()

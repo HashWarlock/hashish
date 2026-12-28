@@ -1,0 +1,164 @@
+{
+  "revision": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "cases": [
+    {
+      "initial": "none",
+      "action": "status",
+      "state": "stopped",
+      "refused": false,
+      "events": [],
+      "exit": 1,
+      "after": "none"
+    },
+    {
+      "initial": "none",
+      "action": "start",
+      "state": "stopped",
+      "refused": false,
+      "events": [
+        "spawn"
+      ],
+      "exit": 0,
+      "after": "running"
+    },
+    {
+      "initial": "none",
+      "action": "stop",
+      "state": "stopped",
+      "refused": false,
+      "events": [],
+      "exit": 0,
+      "after": "none"
+    },
+    {
+      "initial": "none",
+      "action": "restart",
+      "state": "stopped",
+      "refused": false,
+      "events": [
+        "spawn"
+      ],
+      "exit": 0,
+      "after": "running"
+    },
+    {
+      "initial": "running",
+      "action": "status",
+      "state": "running",
+      "refused": false,
+      "events": [],
+      "exit": 0,
+      "after": "running",
+      "port": 12120,
+      "pid": 120,
+      "host": "127.0.0.1",
+      "started": 1700000000120
+    },
+    {
+      "initial": "running",
+      "action": "start",
+      "state": "running",
+      "refused": false,
+      "events": [],
+      "exit": 0,
+      "after": "running"
+    },
+    {
+      "initial": "running",
+      "action": "stop",
+      "state": "running",
+      "refused": false,
+      "events": [
+        "stop",
+        "released"
+      ],
+      "exit": 0,
+      "after": "none"
+    },
+    {
+      "initial": "running",
+      "action": "restart",
+      "state": "running",
+      "refused": false,
+      "events": [
+        "stop",
+        "released",
+        "spawn"
+      ],
+      "exit": 0,
+      "after": "running"
+    },
+    {
+      "initial": "silent",
+      "action": "status",
+      "state": "notAnswering",
+      "refused": false,
+      "events": [],
+      "exit": 1,
+      "after": "silent"
+    },
+    {
+      "initial": "silent",
+      "action": "start",
+      "state": "notAnswering",
+      "refused": true,
+      "events": [],
+      "exit": 0,
+      "after": "silent"
+    },
+    {
+      "initial": "silent",
+      "action": "stop",
+      "state": "notAnswering",
+      "refused": true,
+      "events": [],
+      "exit": 0,
+      "after": "silent"
+    },
+    {
+      "initial": "silent",
+      "action": "restart",
+      "state": "notAnswering",
+      "refused": true,
+      "events": [],
+      "exit": 0,
+      "after": "silent"
+    },
+    {
+      "initial": "unproven",
+      "action": "status",
+      "state": "unproven",
+      "refused": false,
+      "events": [],
+      "exit": 1,
+      "after": "unproven"
+    },
+    {
+      "initial": "unproven",
+      "action": "start",
+      "state": "unproven",
+      "refused": true,
+      "events": [],
+      "exit": 0,
+      "after": "unproven"
+    },
+    {
+      "initial": "unproven",
+      "action": "stop",
+      "state": "unproven",
+      "refused": true,
+      "events": [],
+      "exit": 0,
+      "after": "unproven"
+    },
+    {
+      "initial": "unproven",
+      "action": "restart",
+      "state": "unproven",
+      "refused": true,
+      "events": [],
+      "exit": 0,
+      "after": "unproven"
+    }
+  ]
+}

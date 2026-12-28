@@ -1,6 +1,6 @@
 # Vroom acceptance matrix
 
-**129 verified · 42 open · 171 checks**
+**132 verified · 39 open · 171 checks**
 
 Each row tracks one user-visible behavior or integration. Verified applies to the stated test and scope. A check can cover a limited environment or a subset of a larger feature. The counts do not measure the fraction of all Pi functions implemented.
 
@@ -10,9 +10,9 @@ The behavior links open the Hashish guides. The Pi links point to the [pinned re
 
 | ID | Behavior | Source | Acceptance test | Status | Evidence and scope |
 |---|---|---|---|---|---|
-| 01.01 | [Manage the background server](workers.md) | [Pi](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/src/bin.ts) | Start the service and exit the shell. A second start must find the same listener. Stop must wait for socket release. | Open | — |
-| 01.02 | [Report service status](workers.md) | [Pi](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/src/bin.ts) | Query running, stopped and unresponsive fixtures. Compare status, port and process metadata with Pi. | Open | — |
-| 01.03 | [Restart a service](workers.md) | [Pi](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/src/bin.ts) | Restart a running server and confirm a fresh process serves the same saved state. | Open | — |
+| 01.01 | [Manage the background server](workers.md) | [Pi](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/src/bin.ts) | Start the service and exit the shell. A second start must find the same listener. Stop must wait for socket release. | Verified | [Evidence](../../test/integration/vroom-service.mjs) Two signed-in Linux launchers exit with one shared listener and browser link. Stop waits for the service lock and the test immediately rebinds its port. |
+| 01.02 | [Report service status](workers.md) | [Pi](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/src/bin.ts) | Query running, stopped and unresponsive fixtures. Compare status, port and process metadata with Pi. | Verified | [Evidence](../../hashish/internal/roomservice/control_test.v) Sixteen pinned CLI cases compare status, process metadata, refusal and ordering. Linux also suspends a live listener and rejects stale replies. |
+| 01.03 | [Restart a service](workers.md) | [Pi](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/src/bin.ts) | Restart a running server and confirm a fresh process serves the same saved state. | Verified | [Evidence](../../test/integration/vroom-service.mjs) A fresh Linux process reopens the saved room. The previous link fails and a retried write returns the same acknowledgement exactly once. A separate forced crash verifies explicit relaunch. |
 | 01.04 | [Apply server changes](workers.md) | [Pi](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/test/apply.test.ts) | Apply a plugin edit without replacing the server. A changed base file must report that restart is required. | Open | — |
 | 01.05 | [Resolve layered configuration](plugins.md) | [Pi](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/test/config/config-reader.test.ts) | Load competing values across supported layers and compare effective settings, origins and rejected entries with Pi. | Open | — |
 | 01.06 | [Migrate previous installations](portable.md) | [Pi](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/test/migrate/migrate.test.ts) | Run each pinned migration fixture and compare converted records and refusal results for incompatible stores. | Open | — |

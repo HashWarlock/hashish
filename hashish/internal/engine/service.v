@@ -1,0 +1,59 @@
+module engine
+
+import hashish.internal.canvas
+import hashish.internal.model { digest }
+import hashish.internal.roomservice
+import json2
+import os
+
+// Reuse the worker allowlist for the browser service, with the launcher's
+// portfolio and optional browser capabilities. No provider credentials,
+// arbitrary environment variables or publish authority are inherited.
+fn service_plan(session MapSession) roomservice.Plan {
+	first := session.sources[0]
+	mut env := supervisor_env(first, '')
+	env.delete('HASHISH_ROOM_BINDING')
+	for name in ['HASHISH_MAP_PORTFOLIO', 'HASHISH_VROOM_WORKERS', 'HASHISH_VROOM_LINKS', 'HOMEDRIVE',
+		'HOMEPATH'] {
+		value := os.getenv(name)
+		if value != '' { env[name] = value }
+	}
+	mut identity := []json2.Any{}
+	for source in session.sources {
+		identity << json2.Any([json2.Any(os.real_path(source.root)), json2.Any(source.product),
+			json2.Any(source.host.path), json2.Any(source.host.actor), json2.Any(source.host.approval),
+			json2.Any(source.host.user)])
+	}
+	for key in ['HASHSTACK_ISSUER', 'HASHSTACK_CLIENT_ID', 'HASHSTACK_OAUTH_ORIGINS',
+		'HASHISH_VROOM_WORKERS', 'HASHISH_VROOM_LINKS', 'HASHISH_MAP_PORTFOLIO',
+		'HASHISH_EXTENSIONS_DIR'] {
+		identity << json2.Any(env[key] or { '' })
+	}
+	mut args := ['vroom', 'server', '--root=' + first.root]
+	if first.host.path != '' { args << '--policy=' + first.host.path }
+	return roomservice.Plan{ binding: digest(identity)[7..], args: args, env: env }
+}
+
+fn service_command(root string, path string, action string) !json2.Any {
+	if action in ['status', 'stop'] {
+		return roomservice.manage(root, action, roomservice.Plan{})!
+	}
+	if action == 'server' {
+		mut host := roomservice.acquire(root)!
+		defer { host.close() }
+		$if !windows {
+			os.signal_ignore(.pipe)
+		}
+		session := map_session(root, harness_host(path), os.getenv('HASHISH_MAP_PORTFOLIO'))!
+		binding := service_plan(session).binding
+		launch_map(session, canvas.Lifecycle{
+			ready: fn [mut host, binding] (port int, key string) ! {
+				host.ready(binding, port, key)!
+			}
+			poll:  fn [mut host] () !bool { return host.poll()! }
+		})!
+		return json2.Any(json2.null)
+	}
+	session := map_session(root, harness_host(path), os.getenv('HASHISH_MAP_PORTFOLIO'))!
+	return roomservice.manage(root, action, service_plan(session))!
+}

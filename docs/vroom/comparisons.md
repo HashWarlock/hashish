@@ -1,6 +1,6 @@
 # Vroom source comparisons
 
-These 100 comparisons use Pi [`24110871cb139a4a4cfb77fcec32cc6ceb147708`](https://github.com/earendil-works/pi/tree/24110871cb139a4a4cfb77fcec32cc6ceb147708). The [source manifest](upstream.json) records the project trees. See [parity](parity.md) for outstanding work and [quality](quality.md) for measurements.
+These 101 comparisons use Pi [`24110871cb139a4a4cfb77fcec32cc6ceb147708`](https://github.com/earendil-works/pi/tree/24110871cb139a4a4cfb77fcec32cc6ceb147708). The [source manifest](upstream.json) records the project trees. See [parity](parity.md) for outstanding work and [quality](quality.md) for measurements.
 
 Each row links a generator to the relevant Pi declarations, V implementation and tests. The [inventory check](../../scripts/vroom-inventory.mjs) requires a row for each generator and checks local implementation and test paths, the Pi revision and source line locations. The last column describes the behavior covered by that comparison. Passing a row establishes agreement on its examples. Live authorization, persistence, recovery and operating system behavior need separate evidence.
 
@@ -12,6 +12,27 @@ node --disable-warning=ExperimentalWarning scripts/vroom-context-range-conforman
 ```
 
 The scroll and file mention tests load the V WebAssembly modules for [the canvas](../../hashish/internal/canvas/tiling.js) and [file mentions](../../hashish/internal/canvas/mentions.js) in Node. The [search database helper](../../scripts/vroom-search-database.mjs) exercises SQLite. The [link](transport-api.json) and [worker](worker-api.json) inventories also track exported symbols.
+
+## Background service
+
+| Generator | Pinned Pi source | V implementation | Tests | Coverage and limits |
+|---|---|---|---|---|
+| [service commands](../../scripts/vroom-service-conformance.mjs) | [restart][pi-service-restart], [start][pi-service-start], [startedOn][pi-service-startedOn], [listenDiffers][pi-service-listenDiffers], [untilRunning][pi-service-untilRunning], [stop][pi-service-stop], [askStop][pi-service-askStop], [kill][pi-service-kill], [gone][pi-service-gone], [untilDeadline][pi-service-untilDeadline], [status][pi-service-status], [stateOf][pi-service-stateOf], [serverOn][pi-service-serverOn], [supervisorOn][pi-service-supervisorOn] | [controller](../../hashish/internal/roomservice/launch.v), [server](../../hashish/internal/roomservice/host.v), [status](../../hashish/internal/roomservice/control.v), [authorization](../../hashish/internal/engine/service.v), [contracts](../../hashish/internal/contracts/service.v) | [replay](../../hashish/internal/roomservice/control_test.v), [Linux lifecycle](../../test/integration/vroom-service.mjs), [TLS fixture](../../test/integration/oauth.test.mjs) | 16 combinations of status, start, stop and restart against absent, running, silent and unproven endpoints. Checks listener metadata, release order, status exit codes and refusals. Pi runs with an inert process adapter, virtual clock and no supervisor. Hashish uses an OS lock and private status challenge, loopback only, explicit restart, JSON output and no PID signalling. |
+
+[pi-service-restart]: https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/src/bin.ts#L392
+[pi-service-start]: https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/src/bin.ts#L704
+[pi-service-startedOn]: https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/src/bin.ts#L768
+[pi-service-listenDiffers]: https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/src/bin.ts#L806
+[pi-service-untilRunning]: https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/src/bin.ts#L823
+[pi-service-stop]: https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/src/bin.ts#L871
+[pi-service-askStop]: https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/src/bin.ts#L895
+[pi-service-kill]: https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/src/bin.ts#L911
+[pi-service-gone]: https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/src/bin.ts#L933
+[pi-service-untilDeadline]: https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/src/bin.ts#L943
+[pi-service-status]: https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/src/bin.ts#L948
+[pi-service-stateOf]: https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/src/bin.ts#L1622
+[pi-service-serverOn]: https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/src/bin.ts#L1639
+[pi-service-supervisorOn]: https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/src/bin.ts#L1647
 
 ## Rooms, documents and search
 

@@ -45,7 +45,7 @@ fn platform_put(account string, data string) ! {
 		'mongodb-v1' { 'Hashish MongoDB' }
 		'neo4j-v1' { 'Hashish Neo4j' }
 		else {
-			if account.starts_with('deferred-v1-') { 'Hashish private model job' } else { 'Hashish OAuth session' }
+			if account.starts_with('vroom-v1-') { 'Hashish Vroom local session' } else if account.starts_with('deferred-v1-') { 'Hashish private model job' } else { 'Hashish OAuth session' }
 		}
 	}
 	ok := C.secret_service_store_sync(0, schema, attrs, 0, &char(label.str), value, 0, &problem)
