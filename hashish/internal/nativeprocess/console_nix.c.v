@@ -3,6 +3,7 @@ module nativeprocess
 import term.termios
 
 #include <termios.h>
+#include <sys/ioctl.h>
 #include <unistd.h>
 
 // Bind a single foreground stdin. Restore the exact flags, including
@@ -15,8 +16,20 @@ mut:
 
 pub fn (mut c ConsoleMode) raw(enable bool) ! {
 	if !enable {
-		if c.taken && termios.set_state(0, c.saved) != 0 { return error('Console restore failed') }
+		if !c.taken { return }
+		if termios.set_state(0, c.saved) != 0 { return error('Console restore failed') }
 		c.taken = false
+		$if macos {
+			// XNU tty.c sets PENDIN when TIOCSETA restores ICANON.
+			// FIONREAD calls ttnread to process any queued input in the
+			// restored mode without consuming it or flushing typeahead.
+			if c.saved.c_lflag & termios.flag(int(C.ICANON) | int(C.PENDIN)) == termios.flag(int(C.ICANON)) {
+				mut queued := i32(0)
+				if termios.ioctl(0, u64(C.FIONREAD), &queued) != 0 {
+					return error('Console input restore failed')
+				}
+			}
+		}
 		return
 	}
 	if c.taken || termios.tcgetattr(0, mut c.saved) != 0 { return error('Console unavailable') }

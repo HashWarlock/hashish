@@ -36,7 +36,12 @@ def check(keys, expected):
                 os.write(master, keys)
                 output = read_until(master, b"\x1b[?1049l\x1b[0m")
                 assert child.wait(timeout=12) == expected
-                assert termios.tcgetattr(slave) == original
+                restored = termios.tcgetattr(slave)
+                fields = ("iflag", "oflag", "cflag", "lflag", "ispeed", "ospeed", "cc")
+                assert restored == original, {
+                    name: (before, after) for name, before, after in zip(fields, original, restored)
+                    if before != after
+                }
                 if expected == 0:
                     assert output.count(b"Review complete") == 1
                     assert b"Resized to 112 x 34" in output
