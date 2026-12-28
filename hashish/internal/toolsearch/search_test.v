@@ -3,27 +3,20 @@ module toolsearch
 import hashish.internal.model { field, parse_json, string_list }
 import json2
 
-fn test_identifier_boundaries_and_word_forms() {
-	assert tokenize('listIssues for the GitHub_repo') == ['list', 'issue', 'git', 'hub', 'repo']
-	assert tokenize('searches queries HTTPServer') == ['search', 'query', 'http', 'server']
-	assert tokenize('repo.issues/search:queries') == ['repo', 'issue', 'search', 'query']
-	assert tokenize('API2Gateway API2Boxes') == ['api2', 'gateway', 'api2', 'box']
-	assert tokenize('classes wishes boxes prizes glass cafés') == ['class', 'wish', 'box', 'priz',
+fn test_identifier_boundaries_and_word_forms() ! {
+	assert tokenize('listIssues for the GitHub_repo')! == ['list', 'issue', 'git', 'hub', 'repo']
+	assert tokenize('searches queries HTTPServer')! == ['search', 'query', 'http', 'server']
+	assert tokenize('repo.issues/search:queries')! == ['repo', 'issue', 'search', 'query']
+	assert tokenize('API2Gateway API2Boxes')! == ['api2', 'gateway', 'api2', 'box']
+	assert tokenize('classes wishes boxes prizes glass cafés')! == ['class', 'wish', 'box', 'priz',
 		'glass', 'cafés']
-	assert tokenize('搜索GitHub_repoIssues résumé cafés') == ['搜索', 'git', 'hub', 'repo',
+	assert tokenize('搜索GitHub_repoIssues résumé cafés')! == ['搜索', 'git', 'hub', 'repo',
 		'issue', 'résumé', 'cafés']
-	assert tokenize('CAFÉ cafe\u0301') == ['café', 'café']
-	assert tokenize('\t，。!? 😀 ') == []string{}
-	assert tokenize('문서 검색') == ['문서', '검색']
+	assert tokenize('CAFÉ cafe\u0301')! == ['café', 'café']
+	assert tokenize('\t，。!? 😀 ')! == []string{}
+	assert tokenize('문서 검색')! == ['문서', '검색']
 	assert trim_space('\ufeff\u00a0done\u2028') == 'done'
 	assert trim_space('\u0085') == '\u0085'
-	for mark, choices in composition_pairs {
-		pairs := choices.runes()
-		assert pairs.len % 2 == 0
-		for i := 0; i < pairs.len; i += 2 {
-			assert compose(pairs[i], rune(mark)) == pairs[i + 1]
-		}
-	}
 }
 
 fn test_schema_shared_alias_cycle_and_escape() ! {
@@ -91,7 +84,7 @@ fn test_tool_and_query_limits() {
 	expect_refusal([tool], 'x'.repeat(max_query_bytes + 1), 'Invalid tool search query')
 	expect_refusal([tool], [u8(255)].bytestr(), 'Invalid tool search query')
 	mut words := []string{}
-	for i in 0 .. max_query_terms + 1 { words << 'word${i}' }
+	for i in 0 .. 257 { words << 'word${i}' }
 	expect_refusal([tool], words.join(' '), 'Too many tool search terms')
 	expect_refusal([]Tool{len: max_tools + 1, init: tool}, 'read', 'Tool catalog exceeds the search limit')
 	expect_refusal([tool, tool], 'read', 'Invalid or duplicate tool name')

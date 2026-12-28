@@ -1,7 +1,8 @@
 module toolsearch
 
+import encoding.utf16
+import hashish.internal.nativeicu
 import strings
-import unicode
 
 // The reference uses JavaScript trim, which counts the BOM as whitespace.
 fn trim_space(text string) string {
@@ -9,16 +10,22 @@ fn trim_space(text string) string {
 	return text.trim('\t\n\v\f\r \u00a0\u1680\u2000\u2001\u2002\u2003\u2004\u2005\u2006\u2007\u2008\u2009\u200a\u2028\u2029\u202f\u205f\u3000\ufeff')
 }
 
-fn normalize_name(text string) string {
+// Name matching runs on lowercased UTF-16 units without NFC. Each unit
+// outside the identifier alphabet becomes a separate underscore.
+fn normalize_name(text string) !string {
 	name := trim_space(text)
 	mut out := strings.new_builder(name.len)
-	for ch in name.to_lower().runes() {
-		if ch == `$` || ch == `_` || (ch >= `a` && ch <= `z`) || (ch >= `0` && ch <= `9`) {
-			out.write_u8(u8(ch))
-		} else {
-			out.write_u8(`_`)
-			// The name pattern consumes one UTF-16 code unit at a time.
-			if ch > 0xffff { out.write_u8(`_`) }
+	if name.is_pure_ascii() {
+		for ch in name.to_lower() {
+			out.write_u8(if ch == `$` || ch == `_` || ch.is_alnum() { ch } else { `_` })
+		}
+	} else {
+		for ch in nativeicu.lowercase(utf16.encode(name))! {
+			if ch < 128 && (ch == `$` || ch == `_` || u8(ch).is_alnum()) {
+				out.write_u8(u8(ch))
+			} else {
+				out.write_u8(`_`)
+			}
 		}
 	}
 	return out.str()
@@ -38,9 +45,7 @@ fn stem(word string) string {
 	return word
 }
 
-fn push_word(mut words []string, term []rune) {
-	if term.len == 0 { return }
-	word := term.string()
+fn push_word(mut words []string, word string) {
 	if word in ['a', 'an', 'and', 'are', 'as', 'at', 'be', 'by', 'for', 'from', 'in', 'is', 'it',
 		'of', 'on', 'or', 'that', 'the', 'this', 'to', 'with'] {
 		return
@@ -48,23 +53,7 @@ fn push_word(mut words []string, term []rune) {
 	words << if word.is_pure_ascii() { stem(word) } else { word }
 }
 
-// Split on script boundaries for languages commonly written without spaces.
-// Within such a run the ranker also tests for the supplied query terms.
-// This is deterministic across hosts and does not use an ICU dictionary.
-fn script(c rune) int {
-	return match c {
-		0x3400...0x4dbf, 0x4e00...0x9fff, 0xf900...0xfaff, 0x20000...0x3347f { 1 }
-		0x3040...0x309f { 2 }
-		0x30a0...0x30ff, 0x31f0...0x31ff, 0xff66...0xff9f { 3 }
-		0x0e00...0x0e7f { 4 }
-		0x0e80...0x0eff { 5 }
-		0x1780...0x17ff { 6 }
-		0x1000...0x109f { 7 }
-		else { 0 }
-	}
-}
-
-fn identifier_boundary(chars []rune, i int) bool {
+fn identifier_boundary[T](chars T, i int) bool {
 	if i == 0 || chars[i] < `A` || chars[i] > `Z` { return false }
 	prev := chars[i - 1]
 	if (prev >= `a` && prev <= `z`) || (prev >= `0` && prev <= `9`) { return true }
@@ -72,47 +61,35 @@ fn identifier_boundary(chars []rune, i int) bool {
 	return prev >= `A` && prev <= `Z` && i + 1 < chars.len && chars[i + 1] >= `a` && chars[i + 1] <= `z`
 }
 
-fn tokenize(text string) []string {
+fn ascii_words(text string) []string {
 	mut words := []string{}
-	mut term := []rune{cap: 24}
-	mut prev_script := 0
-	chars := text.runes()
-	for i, c in chars {
-		ascii := c < 0x80
-		mark := !ascii && unicode.is_mark(c)
-		valid := if ascii {
-			u8(c).is_alnum()
-		} else {
-			mark || unicode.is_letter(c) || unicode.is_number(c)
+	mut start := 0
+	for i, ch in text {
+		if !ch.is_alnum() {
+			if i > start { push_word(mut words, text[start..i].to_lower()) }
+			start = i + 1
+		} else if identifier_boundary(text, i) {
+			push_word(mut words, text[start..i].to_lower())
+			start = i
 		}
-		next_script := if ascii {
-			0
-		} else if mark {
-			prev_script
-		} else {
-			script(c)
-		}
-		if term.len > 0 && (!valid || next_script != prev_script || identifier_boundary(chars, i)) {
-			push_word(mut words, term)
-			term.clear()
-		}
-		prev_script = next_script
-		if !valid || (mark && term.len == 0) { continue }
-		if ascii {
-			term << if c >= `A` && c <= `Z` { c + 32 } else { c }
-			continue
-		}
-		lower := unicode.to_lower(c)
-		if term.len > 0 {
-			composed := compose(term.last(), lower)
-			if composed != 0 {
-				term[term.len - 1] = composed
-				continue
-			}
-		}
-		term << lower
-		if c == 0x130 { term << rune(0x307) }
 	}
-	push_word(mut words, term)
+	if start < text.len { push_word(mut words, text[start..].to_lower()) }
+	return words
+}
+
+// Pi composes before detecting identifier boundaries and lowercases the
+// whole result before segmenting. The order matters for contextual casing.
+fn tokenize(text string) ![]string {
+	if text.is_pure_ascii() { return ascii_words(text) }
+	chars := nativeicu.nfc(text)!
+	mut separated := []u16{cap: chars.len}
+	for i, ch in chars {
+		if identifier_boundary(chars, i) { separated << 32 }
+		separated << ch
+	}
+	mut words := []string{}
+	for word in nativeicu.words(nativeicu.lowercase(separated)!)! {
+		push_word(mut words, word)
+	}
 	return words
 }

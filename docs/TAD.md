@@ -10,7 +10,7 @@ The CLI in `cmd/hashish` supports offline catalog checks, policy review and rule
 
 The CLI, harness and native adapters call the same [pure V decisions](../hashish/internal/contracts) that run under `v verify`. Each caller extracts facts from its inputs and performs the permitted action. For example, a prepared write supplies the number of bound values and SQLite's transaction state before executing. It then checks the step and reset results, affected rows and commit status before reporting success.
 
-Only [SQLite](../hashish/internal/sqlite), [file operations](../hashish/internal/nativefs), [Windows worker launch](../hashish/internal/nativeprocess), [system credential stores](../hashish/internal/keystore) and [legacy Windows DPAPI](../hashish/internal/dpapi) use direct C bindings. Their handles, buffers and platform calls stay inside those modules. JSON traversal, process management, TLS and driver execution remain integration boundaries. The [coverage table](platforms.md#formal-verification) lists the assumptions for each set of decisions.
+Only [SQLite](../hashish/internal/sqlite), [ICU word segmentation](../hashish/internal/nativeicu), [file operations](../hashish/internal/nativefs), [Windows worker launch](../hashish/internal/nativeprocess), [system credential stores](../hashish/internal/keystore) and [legacy Windows DPAPI](../hashish/internal/dpapi) use direct C bindings. Their handles, buffers and platform calls stay inside those modules. JSON traversal, process management, TLS and driver execution remain integration boundaries. The [coverage table](platforms.md#formal-verification) lists the assumptions for each set of decisions.
 
 ## Policy and execution
 

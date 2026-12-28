@@ -165,7 +165,34 @@ The [Pi comparison](../../scripts/vroom-tool-search-conformance.mjs) executes to
 
 [Broker tests](../../hashish/internal/engine/tool_search_test.v) check grants and exclusions before ranking. [Storage tests](../../hashish/internal/durable/tool_selection_test.v) cover principal separation, exact retries, conflicts, compaction, reset and historical forks. [Signed-in tests](../../test/integration/tool-search.mjs) run the local worker and inspect what a queued follow-up receives after selection changes. [Browser tests](../../test/integration/canvas-ui.mjs) check mobile and desktop confirmations and opt-in. The [signed-in mobile check](../../test/integration/vroom-quality.mjs) takes the same chat commands through the compiled host.
 
-Run `HASHISH_TOOL_SEARCH_BENCH=1 .tools/v/v -cc gcc hashish/internal/toolsearch/bench_test.v` from the repository root. The [benchmark](../../hashish/internal/toolsearch/bench_test.v) measures indexing, ranking and response construction over 256 tools. Each schema has a referenced definition. All candidates match one term, 16 match both, and each iteration must return the same eight names in order. The native workflow checks the 100 samples after 10 warmups, independently recomputes nearest-rank p50, p95 and p99 in nanoseconds, and logs the raw batch for each platform. Timing excludes registry loading, authorization, persistence and rendering.
+Run `HASHISH_TOOL_SEARCH_BENCH=1 .tools/v/v -cc gcc hashish/internal/toolsearch/bench_test.v` from the repository root. The [benchmark](../../hashish/internal/toolsearch/bench_test.v) measures indexing, ranking and response construction over 256 tools. Each schema has a referenced definition. All candidates match one term, 16 match the full query, and each iteration must return the same eight names in order. The native workflow checks the 100 samples after 10 warmups, independently recomputes nearest-rank p50, p95 and p99 in nanoseconds, and logs the raw batch for each platform. Timing excludes registry loading, authorization, persistence and rendering.
+
+## Unicode tool search
+
+The [reference runner](../../scripts/vroom-segmentation-conformance.mjs) loads the pinned ranking module directly from Git. The [V replay](../../hashish/internal/toolsearch/segmentation_test.v) compares all 227 token sequences and normalized names, plus ordered matches for 75 queries across eight catalogs. Ten return no tools. The tests include Chinese, Japanese, Thai, Korean, mixed-case identifiers, supplementary characters, accents in both normalization forms, Turkish dotted I and Greek final sigma.
+
+[Native tests](../../hashish/internal/nativeicu/words_test.v) cover embedded zeroes, non-BMP case conversion, malformed surrogate pairs, size limits and four concurrent iterators. The [engine test](../../hashish/internal/engine/tool_search_test.v) checks that denied descriptions cannot change the selected tool or appear in its result. Revocation removes a previously selected tool from the next offer.
+
+The [five contracts](../../hashish/internal/contracts/segmentation.v) prove 62 obligations on capacity, status codes, output lengths, character categories, word boundaries and distinct query limits. The [five sequence models](../../test/verification/segment_steps.v) prove 18 more on conversion, progress, end-of-input, duplicate terms and overflow. The proofs assume ICU supplies accurate text and boundary observations. They do not verify ICU dictionaries or the floating-point ranking calculation.
+
+Run these commands with Node 24, a trusted checkout of Pi, V, GCC, Z3 and [system ICU](../platforms.md).
+
+```sh
+node --disable-warning=ExperimentalWarning scripts/vroom-segmentation-conformance.mjs "$PI_REPO" --check
+.tools/v/v -cc gcc test hashish/internal/nativeicu hashish/internal/toolsearch
+.tools/v/v -cc gcc hashish/internal/engine/tool_search_test.v
+HASHISH_TOOL_SEARCH_BENCH=1 .tools/v/v -nocache -cc gcc -cflags "-pipe" hashish/internal/toolsearch/bench_test.v
+bash scripts/verify.sh
+```
+
+The [measurements](segmentation-measurements.json) are one Linux x86-64 run with V 0.5.3 at `396bde5`, GCC and ICU 76.1. The reference ran on Node 24.22.3 with ICU 78.3. Both workloads index the same 256 names and schema. The English query has two terms. The mixed query uses English, Chinese, an accented Latin term and Thai. Both validate the first eight names in order on every call. Nearest-rank times below are milliseconds over 100 samples after ten warmups. Verification jobs were running concurrently.
+
+| Query | Median | p95 | p99 | Maximum |
+|---|---:|---:|---:|---:|
+| English | 5.568 | 9.896 | 12.071 | 12.712 |
+| Multilingual | 13.287 | 32.906 | 73.058 | 89.319 |
+
+[Word matching](tool-search.md#unicode-word-matching) describes the ICU dependency and the behavior on a missing or invalid response.
 
 ## Mobile chat and panels
 

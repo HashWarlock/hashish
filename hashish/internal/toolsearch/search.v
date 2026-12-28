@@ -7,7 +7,6 @@ import json2
 pub const default_limit = 8
 pub const max_tools = 4096
 pub const max_query_bytes = 4096
-const max_query_terms = 256
 const max_name_bytes = 512
 const max_text_bytes = 64 * 1024
 const max_catalog_bytes = 8 * 1024 * 1024

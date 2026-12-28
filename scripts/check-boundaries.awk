@@ -30,7 +30,8 @@ BEGIN {
     imports["roomlocale"] = "chord contracts model"
     imports["pluginorigin"] = "contracts"
     imports["roomplugins"] = "contracts model pluginorigin schema storage"
-    imports["toolsearch"] = "model"
+    imports["nativeicu"]  = "contracts"
+    imports["toolsearch"] = "contracts model nativeicu"
     imports["roomsearch"] = "chord contracts durable model roomfs schema sqlite storage"
     imports["vroom"]      = "context contracts guidance model references security"
     imports["guidance"]   = "contracts model"
@@ -96,12 +97,12 @@ function fail(reason) {
 }
 
 FNR == 1 {
-    native = FILENAME ~ /^hashish\/internal\/(sqlite|nativefs|nativeprocess|keystore|dpapi)\/[^/]+\.c\.v$/
+    native = FILENAME ~ /^hashish\/internal\/(sqlite|nativefs|nativeicu|nativeprocess|keystore|dpapi)\/[^/]+\.c\.v$/
     proof = FILENAME ~ /^hashish\/internal\/contracts\//
     if (proof && FILENAME !~ /^hashish\/internal\/contracts\/[^/]+\.v$/)
         fail("Place each contract file directly in hashish/internal/contracts")
     if (!native && FILENAME ~ /\.c\.v$/)
-        fail("Native files belong in internal/sqlite, internal/nativefs, internal/nativeprocess, internal/keystore or internal/dpapi")
+        fail("Native files belong in internal/sqlite, internal/nativefs, internal/nativeicu, internal/nativeprocess, internal/keystore or internal/dpapi")
 }
 
 /^[[:space:]]*\/\// { next }

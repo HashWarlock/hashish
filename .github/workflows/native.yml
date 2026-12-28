@@ -69,7 +69,7 @@ jobs:
       - &linux_tools
         name: Install Linux SQLite, Secret Service and Z3
         if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y libsqlite3-dev libsecret-1-0 libglib2.0-bin gnome-keyring dbus-daemon z3
+        run: sudo apt-get update && sudo apt-get install -y libsqlite3-dev libicu-dev libsecret-1-0 libglib2.0-bin gnome-keyring dbus-daemon z3
       - &windows_tools
         name: Install Windows UCRT compiler and SQLite
         if: runner.os == 'Windows'
@@ -312,13 +312,15 @@ jobs:
           .tools/v/v -cc ${{ matrix.cc }} hashish/internal/toolsearch/bench_test.v > "$RUNNER_TEMP/tool-search.json"
           node - "$RUNNER_TEMP/tool-search.json" <<'NODE'
           const assert = require('node:assert/strict');
-          const batch = require(process.argv[2]);
-          assert.deepEqual([batch.tools, batch.matches, batch.loaded, batch.warmup, batch.samples], [256, 256, 8, 10, 100]);
-          assert.equal(batch.ns.length, batch.samples);
-          assert.ok(batch.ns.every(n => Number.isSafeInteger(n) && n > 0));
-          const sorted = [...batch.ns].sort((a, b) => a - b);
-          assert.deepEqual([batch.p50Ns, batch.p95Ns, batch.p99Ns], [sorted[49], sorted[94], sorted[98]]);
-          console.log('Vroom tool search batch', JSON.stringify(batch));
+          const {unicode, ...ascii} = require(process.argv[2]);
+          for (const [name, batch] of Object.entries({ascii, unicode})) {
+            assert.deepEqual([batch.tools, batch.matches, batch.loaded, batch.warmup, batch.samples], [256, 256, 8, 10, 100]);
+            assert.equal(batch.ns.length, batch.samples);
+            assert.ok(batch.ns.every(n => Number.isSafeInteger(n) && n > 0));
+            const sorted = [...batch.ns].sort((a, b) => a - b);
+            assert.deepEqual([batch.p50Ns, batch.p95Ns, batch.p99Ns], [sorted[49], sorted[94], sorted[98]]);
+            console.log('Vroom tool search', name, JSON.stringify(batch));
+          }
           NODE
       - name: Measure discovery with and without saved catalog tools
         shell: bash

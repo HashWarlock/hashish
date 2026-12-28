@@ -1,0 +1,2448 @@
+{
+  "revision": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "inputs": [
+    {
+      "text": "",
+      "tokens": [],
+      "normalized": ""
+    },
+    {
+      "text": "   ",
+      "tokens": [],
+      "normalized": ""
+    },
+    {
+      "text": "😀🤝",
+      "tokens": [],
+      "normalized": "____"
+    },
+    {
+      "text": "💡idea",
+      "tokens": [
+        "idea"
+      ],
+      "normalized": "__idea"
+    },
+    {
+      "text": "🌐 ΑΘΉΝΑ 🫱🏽‍🫲🏻",
+      "tokens": [
+        "αθήνα"
+      ],
+      "normalized": "__________________"
+    },
+    {
+      "text": "findHTTPServerAPI2Boxes",
+      "tokens": [
+        "find",
+        "http",
+        "server",
+        "api2",
+        "box"
+      ],
+      "normalized": "findhttpserverapi2boxes"
+    },
+    {
+      "text": "ABCdEFg",
+      "tokens": [
+        "ab",
+        "cd",
+        "e",
+        "fg"
+      ],
+      "normalized": "abcdefg"
+    },
+    {
+      "text": "a_A-B 4Buy",
+      "tokens": [
+        "b",
+        "4",
+        "buy"
+      ],
+      "normalized": "a_a_b_4buy"
+    },
+    {
+      "text": "the issues for searches and queries",
+      "tokens": [
+        "issue",
+        "search",
+        "query"
+      ],
+      "normalized": "the_issues_for_searches_and_queries"
+    },
+    {
+      "text": "123٤٥٦Ⅵ",
+      "tokens": [
+        "123٤٥٦ⅵ"
+      ],
+      "normalized": "123____"
+    },
+    {
+      "text": "٨٠٠.٢٥",
+      "tokens": [
+        "٨٠٠",
+        "٢٥"
+      ],
+      "normalized": "______"
+    },
+    {
+      "text": "x\u0000y",
+      "tokens": [
+        "x",
+        "y"
+      ],
+      "normalized": "x_y"
+    },
+    {
+      "text": "  ﻿SSH_ключи ",
+      "tokens": [
+        "ssh",
+        "ключи"
+      ],
+      "normalized": "ssh______"
+    },
+    {
+      "text": "문서 검색",
+      "tokens": [
+        "문서",
+        "검색"
+      ],
+      "normalized": "________"
+    },
+    {
+      "text": "ภาษาไทย",
+      "tokens": [
+        "ภาษา",
+        "ไทย"
+      ],
+      "normalized": "_______"
+    },
+    {
+      "text": "ПРОЕКТЫ НовыйПроект",
+      "tokens": [
+        "проекты",
+        "новыйпроект"
+      ],
+      "normalized": "___________________"
+    },
+    {
+      "text": "İ I ı i",
+      "tokens": [
+        "i̇",
+        "i",
+        "ı",
+        "i"
+      ],
+      "normalized": "i__i___i"
+    },
+    {
+      "text": "KK ẞ ß",
+      "tokens": [
+        "kk",
+        "ß",
+        "ß"
+      ],
+      "normalized": "kk____"
+    },
+    {
+      "text": "नमस्ते दुनिया",
+      "tokens": [
+        "नमस्ते",
+        "दुनिया"
+      ],
+      "normalized": "_____________"
+    },
+    {
+      "text": "caféS",
+      "tokens": [
+        "cafés"
+      ],
+      "normalized": "caf_s"
+    },
+    {
+      "text": "áB",
+      "tokens": [
+        "áb"
+      ],
+      "normalized": "a_b"
+    },
+    {
+      "text": "ÆtherWorks",
+      "tokens": [
+        "æther",
+        "work"
+      ],
+      "normalized": "_therworks"
+    },
+    {
+      "text": "𐐀𐐁 𐐨𐐩",
+      "tokens": [
+        "𐐨𐐩",
+        "𐐨𐐩"
+      ],
+      "normalized": "_________"
+    },
+    {
+      "text": "𐐀_😀_x",
+      "tokens": [
+        "𐐨",
+        "x"
+      ],
+      "normalized": "______x"
+    },
+    {
+      "text": "OSΣΟΣ",
+      "tokens": [
+        "osσος"
+      ],
+      "normalized": "os___"
+    },
+    {
+      "text": "́ ́a x́",
+      "tokens": [
+        "x́"
+      ],
+      "normalized": "___a_x_"
+    },
+    {
+      "text": "เอกสาร",
+      "tokens": [
+        "เอกสาร"
+      ],
+      "normalized": "______"
+    },
+    {
+      "text": "서울특별시",
+      "tokens": [
+        "서울특별시"
+      ],
+      "normalized": "_____"
+    },
+    {
+      "text": "المستندات والمراجعة",
+      "tokens": [
+        "المستندات",
+        "والمراجعة"
+      ],
+      "normalized": "___________________"
+    },
+    {
+      "text": "案件の検索",
+      "tokens": [
+        "案件",
+        "の",
+        "検索"
+      ],
+      "normalized": "_____"
+    },
+    {
+      "text": "变更审核",
+      "tokens": [
+        "变更",
+        "审核"
+      ],
+      "normalized": "____"
+    },
+    {
+      "text": "ሰላም ዓለም",
+      "tokens": [
+        "ሰላም",
+        "ዓለም"
+      ],
+      "normalized": "_______"
+    },
+    {
+      "text": "שלום עולם",
+      "tokens": [
+        "שלום",
+        "עולם"
+      ],
+      "normalized": "_________"
+    },
+    {
+      "text": "ภาษาไทยภาษาไทย",
+      "tokens": [
+        "ภาษา",
+        "ไทย",
+        "ภาษา",
+        "ไทย"
+      ],
+      "normalized": "______________"
+    },
+    {
+      "text": "中文APIClient",
+      "tokens": [
+        "中文",
+        "api",
+        "client"
+      ],
+      "normalized": "__apiclient"
+    },
+    {
+      "text": "Café",
+      "tokens": [
+        "café"
+      ],
+      "normalized": "caf_"
+    },
+    {
+      "text": "café",
+      "tokens": [
+        "café"
+      ],
+      "normalized": "caf_"
+    },
+    {
+      "text": "CAFÉ",
+      "tokens": [
+        "café"
+      ],
+      "normalized": "caf_"
+    },
+    {
+      "text": "Café",
+      "tokens": [
+        "café"
+      ],
+      "normalized": "cafe_"
+    },
+    {
+      "text": "café",
+      "tokens": [
+        "café"
+      ],
+      "normalized": "cafe_"
+    },
+    {
+      "text": "CAFÉ",
+      "tokens": [
+        "café"
+      ],
+      "normalized": "cafe_"
+    },
+    {
+      "text": "Niño",
+      "tokens": [
+        "niño"
+      ],
+      "normalized": "ni_o"
+    },
+    {
+      "text": "niño",
+      "tokens": [
+        "niño"
+      ],
+      "normalized": "ni_o"
+    },
+    {
+      "text": "NIÑO",
+      "tokens": [
+        "niño"
+      ],
+      "normalized": "ni_o"
+    },
+    {
+      "text": "Niño",
+      "tokens": [
+        "niño"
+      ],
+      "normalized": "nin_o"
+    },
+    {
+      "text": "niño",
+      "tokens": [
+        "niño"
+      ],
+      "normalized": "nin_o"
+    },
+    {
+      "text": "NIÑO",
+      "tokens": [
+        "niño"
+      ],
+      "normalized": "nin_o"
+    },
+    {
+      "text": "Ångström",
+      "tokens": [
+        "ångström"
+      ],
+      "normalized": "_ngstr_m"
+    },
+    {
+      "text": "ångström",
+      "tokens": [
+        "ångström"
+      ],
+      "normalized": "_ngstr_m"
+    },
+    {
+      "text": "ÅNGSTRÖM",
+      "tokens": [
+        "ångström"
+      ],
+      "normalized": "_ngstr_m"
+    },
+    {
+      "text": "Ångström",
+      "tokens": [
+        "ångström"
+      ],
+      "normalized": "a_ngstro_m"
+    },
+    {
+      "text": "ångström",
+      "tokens": [
+        "ångström"
+      ],
+      "normalized": "a_ngstro_m"
+    },
+    {
+      "text": "ÅNGSTRÖM",
+      "tokens": [
+        "ångström"
+      ],
+      "normalized": "a_ngstro_m"
+    },
+    {
+      "text": "Ḋộ",
+      "tokens": [
+        "ḋộ"
+      ],
+      "normalized": "__"
+    },
+    {
+      "text": "ḋộ",
+      "tokens": [
+        "ḋộ"
+      ],
+      "normalized": "__"
+    },
+    {
+      "text": "ḊỘ",
+      "tokens": [
+        "ḋộ"
+      ],
+      "normalized": "__"
+    },
+    {
+      "text": "Ḋộ",
+      "tokens": [
+        "ḋộ"
+      ],
+      "normalized": "d_o__"
+    },
+    {
+      "text": "ḋộ",
+      "tokens": [
+        "ḋộ"
+      ],
+      "normalized": "d_o__"
+    },
+    {
+      "text": "ḊỘ",
+      "tokens": [
+        "ḋộ"
+      ],
+      "normalized": "d_o__"
+    },
+    {
+      "text": "ḅ̇",
+      "tokens": [
+        "ḅ̇"
+      ],
+      "normalized": "__"
+    },
+    {
+      "text": "Ḅ̇",
+      "tokens": [
+        "ḅ̇"
+      ],
+      "normalized": "__"
+    },
+    {
+      "text": "ḅ̇",
+      "tokens": [
+        "ḅ̇"
+      ],
+      "normalized": "b__"
+    },
+    {
+      "text": "Ḅ̇",
+      "tokens": [
+        "ḅ̇"
+      ],
+      "normalized": "b__"
+    },
+    {
+      "text": "한글",
+      "tokens": [
+        "한글"
+      ],
+      "normalized": "__"
+    },
+    {
+      "text": "한글",
+      "tokens": [
+        "한글"
+      ],
+      "normalized": "______"
+    },
+    {
+      "text": "Αθήνα",
+      "tokens": [
+        "αθήνα"
+      ],
+      "normalized": "_____"
+    },
+    {
+      "text": "αθήνα",
+      "tokens": [
+        "αθήνα"
+      ],
+      "normalized": "_____"
+    },
+    {
+      "text": "ΑΘΉΝΑ",
+      "tokens": [
+        "αθήνα"
+      ],
+      "normalized": "_____"
+    },
+    {
+      "text": "Αθήνα",
+      "tokens": [
+        "αθήνα"
+      ],
+      "normalized": "______"
+    },
+    {
+      "text": "αθήνα",
+      "tokens": [
+        "αθήνα"
+      ],
+      "normalized": "______"
+    },
+    {
+      "text": "ΑΘΉΝΑ",
+      "tokens": [
+        "αθήνα"
+      ],
+      "normalized": "______"
+    },
+    {
+      "text": "İstanbul",
+      "tokens": [
+        "i̇stanbul"
+      ],
+      "normalized": "i_stanbul"
+    },
+    {
+      "text": "i̇stanbul",
+      "tokens": [
+        "i̇stanbul"
+      ],
+      "normalized": "i_stanbul"
+    },
+    {
+      "text": "İSTANBUL",
+      "tokens": [
+        "i̇stanbul"
+      ],
+      "normalized": "i_stanbul"
+    },
+    {
+      "text": "İstanbul",
+      "tokens": [
+        "i̇stanbul"
+      ],
+      "normalized": "i_stanbul"
+    },
+    {
+      "text": "İSTANBUL",
+      "tokens": [
+        "i̇stanbul"
+      ],
+      "normalized": "i_stanbul"
+    },
+    {
+      "text": "Ứng dụng",
+      "tokens": [
+        "ứng",
+        "dụng"
+      ],
+      "normalized": "_ng_d_ng"
+    },
+    {
+      "text": "ứng dụng",
+      "tokens": [
+        "ứng",
+        "dụng"
+      ],
+      "normalized": "_ng_d_ng"
+    },
+    {
+      "text": "ỨNG DỤNG",
+      "tokens": [
+        "ứng",
+        "dụng"
+      ],
+      "normalized": "_ng_d_ng"
+    },
+    {
+      "text": "Ứng dụng",
+      "tokens": [
+        "ứng",
+        "dụng"
+      ],
+      "normalized": "u__ng_du_ng"
+    },
+    {
+      "text": "ứng dụng",
+      "tokens": [
+        "ứng",
+        "dụng"
+      ],
+      "normalized": "u__ng_du_ng"
+    },
+    {
+      "text": "ỨNG DỤNG",
+      "tokens": [
+        "ứng",
+        "dụng"
+      ],
+      "normalized": "u__ng_du_ng"
+    },
+    {
+      "text": "Țară",
+      "tokens": [
+        "țară"
+      ],
+      "normalized": "_ar_"
+    },
+    {
+      "text": "țară",
+      "tokens": [
+        "țară"
+      ],
+      "normalized": "_ar_"
+    },
+    {
+      "text": "ȚARĂ",
+      "tokens": [
+        "țară"
+      ],
+      "normalized": "_ar_"
+    },
+    {
+      "text": "Țară",
+      "tokens": [
+        "țară"
+      ],
+      "normalized": "t_ara_"
+    },
+    {
+      "text": "țară",
+      "tokens": [
+        "țară"
+      ],
+      "normalized": "t_ara_"
+    },
+    {
+      "text": "ȚARĂ",
+      "tokens": [
+        "țară"
+      ],
+      "normalized": "t_ara_"
+    },
+    {
+      "text": "मेरा शहर",
+      "tokens": [
+        "मेरा",
+        "शहर"
+      ],
+      "normalized": "________"
+    },
+    {
+      "text": "Ǻ",
+      "tokens": [
+        "ǻ"
+      ],
+      "normalized": "_"
+    },
+    {
+      "text": "ǻ",
+      "tokens": [
+        "ǻ"
+      ],
+      "normalized": "_"
+    },
+    {
+      "text": "Ǻ",
+      "tokens": [
+        "ǻ"
+      ],
+      "normalized": "a__"
+    },
+    {
+      "text": "ǻ",
+      "tokens": [
+        "ǻ"
+      ],
+      "normalized": "a__"
+    },
+    {
+      "text": "ŁÓDŹ",
+      "tokens": [
+        "łódź"
+      ],
+      "normalized": "__d_"
+    },
+    {
+      "text": "łódź",
+      "tokens": [
+        "łódź"
+      ],
+      "normalized": "__d_"
+    },
+    {
+      "text": "ŁÓDŹ",
+      "tokens": [
+        "łódź"
+      ],
+      "normalized": "_o_dz_"
+    },
+    {
+      "text": "łódź",
+      "tokens": [
+        "łódź"
+      ],
+      "normalized": "_o_dz_"
+    },
+    {
+      "text": "가각",
+      "tokens": [
+        "가각"
+      ],
+      "normalized": "__"
+    },
+    {
+      "text": "가각",
+      "tokens": [
+        "가각"
+      ],
+      "normalized": "_____"
+    },
+    {
+      "text": "Étiquettes",
+      "tokens": [
+        "étiquettes"
+      ],
+      "normalized": "_tiquettes"
+    },
+    {
+      "text": "étiquettes",
+      "tokens": [
+        "étiquettes"
+      ],
+      "normalized": "_tiquettes"
+    },
+    {
+      "text": "ÉTIQUETTES",
+      "tokens": [
+        "étiquettes"
+      ],
+      "normalized": "_tiquettes"
+    },
+    {
+      "text": "Étiquettes",
+      "tokens": [
+        "étiquettes"
+      ],
+      "normalized": "e_tiquettes"
+    },
+    {
+      "text": "étiquettes",
+      "tokens": [
+        "étiquettes"
+      ],
+      "normalized": "e_tiquettes"
+    },
+    {
+      "text": "ÉTIQUETTES",
+      "tokens": [
+        "étiquettes"
+      ],
+      "normalized": "e_tiquettes"
+    },
+    {
+      "text": "capital",
+      "tokens": [
+        "capital"
+      ],
+      "normalized": "capital"
+    },
+    {
+      "text": "北京",
+      "tokens": [
+        "北京"
+      ],
+      "normalized": "__"
+    },
+    {
+      "text": "rail",
+      "tokens": [
+        "rail"
+      ],
+      "normalized": "rail"
+    },
+    {
+      "text": "北京上海",
+      "tokens": [
+        "北京",
+        "上海"
+      ],
+      "normalized": "____"
+    },
+    {
+      "text": "port",
+      "tokens": [
+        "port"
+      ],
+      "normalized": "port"
+    },
+    {
+      "text": "上海",
+      "tokens": [
+        "上海"
+      ],
+      "normalized": "__"
+    },
+    {
+      "text": "review",
+      "tokens": [
+        "review"
+      ],
+      "normalized": "review"
+    },
+    {
+      "text": "搜索文档",
+      "tokens": [
+        "搜索",
+        "文",
+        "档"
+      ],
+      "normalized": "____"
+    },
+    {
+      "text": "lookup",
+      "tokens": [
+        "lookup"
+      ],
+      "normalized": "lookup"
+    },
+    {
+      "text": "搜索北京",
+      "tokens": [
+        "搜索",
+        "北京"
+      ],
+      "normalized": "____"
+    },
+    {
+      "text": "北",
+      "tokens": [
+        "北"
+      ],
+      "normalized": "_"
+    },
+    {
+      "text": "海",
+      "tokens": [
+        "海"
+      ],
+      "normalized": "_"
+    },
+    {
+      "text": "搜索",
+      "tokens": [
+        "搜索"
+      ],
+      "normalized": "__"
+    },
+    {
+      "text": "北京 搜索",
+      "tokens": [
+        "北京",
+        "搜索"
+      ],
+      "normalized": "_____"
+    },
+    {
+      "text": "北京北京",
+      "tokens": [
+        "北京",
+        "北京"
+      ],
+      "normalized": "____"
+    },
+    {
+      "text": "上",
+      "tokens": [
+        "上"
+      ],
+      "normalized": "_"
+    },
+    {
+      "text": "文档",
+      "tokens": [
+        "文",
+        "档"
+      ],
+      "normalized": "__"
+    },
+    {
+      "text": "city",
+      "tokens": [
+        "city"
+      ],
+      "normalized": "city"
+    },
+    {
+      "text": "東京",
+      "tokens": [
+        "東京"
+      ],
+      "normalized": "__"
+    },
+    {
+      "text": "japan",
+      "tokens": [
+        "japan"
+      ],
+      "normalized": "japan"
+    },
+    {
+      "text": "東京日本",
+      "tokens": [
+        "東京",
+        "日本"
+      ],
+      "normalized": "____"
+    },
+    {
+      "text": "language",
+      "tokens": [
+        "language"
+      ],
+      "normalized": "language"
+    },
+    {
+      "text": "日本語",
+      "tokens": [
+        "日本語"
+      ],
+      "normalized": "___"
+    },
+    {
+      "text": "other",
+      "tokens": [
+        "other"
+      ],
+      "normalized": "other"
+    },
+    {
+      "text": "カタログ",
+      "tokens": [
+        "カタログ"
+      ],
+      "normalized": "____"
+    },
+    {
+      "text": "station",
+      "tokens": [
+        "station"
+      ],
+      "normalized": "station"
+    },
+    {
+      "text": "東京 京都",
+      "tokens": [
+        "東京",
+        "京都"
+      ],
+      "normalized": "_____"
+    },
+    {
+      "text": "東",
+      "tokens": [
+        "東"
+      ],
+      "normalized": "_"
+    },
+    {
+      "text": "カタ",
+      "tokens": [
+        "カタ"
+      ],
+      "normalized": "__"
+    },
+    {
+      "text": "日本",
+      "tokens": [
+        "日本"
+      ],
+      "normalized": "__"
+    },
+    {
+      "text": "京都",
+      "tokens": [
+        "京都"
+      ],
+      "normalized": "__"
+    },
+    {
+      "text": "京都東京",
+      "tokens": [
+        "京都",
+        "東京"
+      ],
+      "normalized": "____"
+    },
+    {
+      "text": "thai",
+      "tokens": [
+        "thai"
+      ],
+      "normalized": "thai"
+    },
+    {
+      "text": "ไทย",
+      "tokens": [
+        "ไทย"
+      ],
+      "normalized": "___"
+    },
+    {
+      "text": "catalog",
+      "tokens": [
+        "catalog"
+      ],
+      "normalized": "catalog"
+    },
+    {
+      "text": "ภาษา",
+      "tokens": [
+        "ภาษา"
+      ],
+      "normalized": "____"
+    },
+    {
+      "text": "read",
+      "tokens": [
+        "read"
+      ],
+      "normalized": "read"
+    },
+    {
+      "text": "ภาษาไทย language",
+      "tokens": [
+        "ภาษา",
+        "ไทย",
+        "language"
+      ],
+      "normalized": "________language"
+    },
+    {
+      "text": "ไท",
+      "tokens": [
+        "ไท"
+      ],
+      "normalized": "__"
+    },
+    {
+      "text": "language ไทย",
+      "tokens": [
+        "language",
+        "ไทย"
+      ],
+      "normalized": "language____"
+    },
+    {
+      "text": "ภาษา language",
+      "tokens": [
+        "ภาษา",
+        "language"
+      ],
+      "normalized": "_____language"
+    },
+    {
+      "text": "ภา",
+      "tokens": [
+        "ภา"
+      ],
+      "normalized": "__"
+    },
+    {
+      "text": "first",
+      "tokens": [
+        "first"
+      ],
+      "normalized": "first"
+    },
+    {
+      "text": "Café reçu",
+      "tokens": [
+        "café",
+        "reçu"
+      ],
+      "normalized": "caf__re_u"
+    },
+    {
+      "text": "second",
+      "tokens": [
+        "second"
+      ],
+      "normalized": "second"
+    },
+    {
+      "text": "Café reçu",
+      "tokens": [
+        "café",
+        "reçu"
+      ],
+      "normalized": "cafe__rec_u"
+    },
+    {
+      "text": "third",
+      "tokens": [
+        "third"
+      ],
+      "normalized": "third"
+    },
+    {
+      "text": "CAFÉ café",
+      "tokens": [
+        "café",
+        "café"
+      ],
+      "normalized": "caf__caf_"
+    },
+    {
+      "text": "fourth",
+      "tokens": [
+        "fourth"
+      ],
+      "normalized": "fourth"
+    },
+    {
+      "text": "fifth",
+      "tokens": [
+        "fifth"
+      ],
+      "normalized": "fifth"
+    },
+    {
+      "text": "ANGSTROM",
+      "tokens": [
+        "angstrom"
+      ],
+      "normalized": "angstrom"
+    },
+    {
+      "text": "Cafe",
+      "tokens": [
+        "cafe"
+      ],
+      "normalized": "cafe"
+    },
+    {
+      "text": "reçu",
+      "tokens": [
+        "reçu"
+      ],
+      "normalized": "re_u"
+    },
+    {
+      "text": "Café reçu",
+      "tokens": [
+        "café",
+        "reçu"
+      ],
+      "normalized": "caf__rec_u"
+    },
+    {
+      "text": "angstrom",
+      "tokens": [
+        "angstrom"
+      ],
+      "normalized": "angstrom"
+    },
+    {
+      "text": "contact",
+      "tokens": [
+        "contact"
+      ],
+      "normalized": "contact"
+    },
+    {
+      "text": "ΟΣ",
+      "tokens": [
+        "ος"
+      ],
+      "normalized": "__"
+    },
+    {
+      "text": "record",
+      "tokens": [
+        "record"
+      ],
+      "normalized": "record"
+    },
+    {
+      "text": "οσ",
+      "tokens": [
+        "οσ"
+      ],
+      "normalized": "__"
+    },
+    {
+      "text": "atlas",
+      "tokens": [
+        "atla"
+      ],
+      "normalized": "atlas"
+    },
+    {
+      "text": "ΟΣΑ",
+      "tokens": [
+        "οσα"
+      ],
+      "normalized": "___"
+    },
+    {
+      "text": "info",
+      "tokens": [
+        "info"
+      ],
+      "normalized": "info"
+    },
+    {
+      "text": "place",
+      "tokens": [
+        "place"
+      ],
+      "normalized": "place"
+    },
+    {
+      "text": "Istanbul",
+      "tokens": [
+        "istanbul"
+      ],
+      "normalized": "istanbul"
+    },
+    {
+      "text": "mark",
+      "tokens": [
+        "mark"
+      ],
+      "normalized": "mark"
+    },
+    {
+      "text": "measure",
+      "tokens": [
+        "measure"
+      ],
+      "normalized": "measure"
+    },
+    {
+      "text": "Kelvin",
+      "tokens": [
+        "kelvin"
+      ],
+      "normalized": "kelvin"
+    },
+    {
+      "text": "ος",
+      "tokens": [
+        "ος"
+      ],
+      "normalized": "__"
+    },
+    {
+      "text": "Οσα",
+      "tokens": [
+        "οσα"
+      ],
+      "normalized": "___"
+    },
+    {
+      "text": "ıstanbul",
+      "tokens": [
+        "ıstanbul"
+      ],
+      "normalized": "_stanbul"
+    },
+    {
+      "text": "Kelvin",
+      "tokens": [
+        "kelvin"
+      ],
+      "normalized": "kelvin"
+    },
+    {
+      "text": "docs",
+      "tokens": [
+        "doc"
+      ],
+      "normalized": "docs"
+    },
+    {
+      "text": "문서 검색",
+      "tokens": [
+        "문서",
+        "검색"
+      ],
+      "normalized": "_____"
+    },
+    {
+      "text": "index",
+      "tokens": [
+        "index"
+      ],
+      "normalized": "index"
+    },
+    {
+      "text": "문서",
+      "tokens": [
+        "문서"
+      ],
+      "normalized": "_____"
+    },
+    {
+      "text": "report",
+      "tokens": [
+        "report"
+      ],
+      "normalized": "report"
+    },
+    {
+      "text": "문서 보고서",
+      "tokens": [
+        "문서",
+        "보고서"
+      ],
+      "normalized": "______"
+    },
+    {
+      "text": "archive",
+      "tokens": [
+        "archive"
+      ],
+      "normalized": "archive"
+    },
+    {
+      "text": "문서검색",
+      "tokens": [
+        "문서검색"
+      ],
+      "normalized": "____"
+    },
+    {
+      "text": "tasks",
+      "tokens": [
+        "task"
+      ],
+      "normalized": "tasks"
+    },
+    {
+      "text": "TASKS 검색",
+      "tokens": [
+        "task",
+        "검색"
+      ],
+      "normalized": "tasks___"
+    },
+    {
+      "text": "검색",
+      "tokens": [
+        "검색"
+      ],
+      "normalized": "__"
+    },
+    {
+      "text": "보고서",
+      "tokens": [
+        "보고서"
+      ],
+      "normalized": "___"
+    },
+    {
+      "text": "문서",
+      "tokens": [
+        "문서"
+      ],
+      "normalized": "__"
+    },
+    {
+      "text": "보고서 검색",
+      "tokens": [
+        "보고서",
+        "검색"
+      ],
+      "normalized": "______"
+    },
+    {
+      "text": "tasks 검색",
+      "tokens": [
+        "task",
+        "검색"
+      ],
+      "normalized": "tasks___"
+    },
+    {
+      "text": "mcp__team__readIssues",
+      "tokens": [
+        "mcp",
+        "team",
+        "read",
+        "issue"
+      ],
+      "normalized": "mcp__team__readissues"
+    },
+    {
+      "text": "Buscar incidencias",
+      "tokens": [
+        "buscar",
+        "incidencia"
+      ],
+      "normalized": "buscar_incidencias"
+    },
+    {
+      "text": "issue",
+      "tokens": [
+        "issue"
+      ],
+      "normalized": "issue"
+    },
+    {
+      "text": "Lire les tickets",
+      "tokens": [
+        "lire",
+        "les",
+        "ticket"
+      ],
+      "normalized": "lire_les_tickets"
+    },
+    {
+      "text": "http_client",
+      "tokens": [
+        "http",
+        "client"
+      ],
+      "normalized": "http_client"
+    },
+    {
+      "text": "Ouverture de tickets",
+      "tokens": [
+        "ouverture",
+        "de",
+        "ticket"
+      ],
+      "normalized": "ouverture_de_tickets"
+    },
+    {
+      "text": "tickets",
+      "tokens": [
+        "ticket"
+      ],
+      "normalized": "tickets"
+    },
+    {
+      "text": "Buscar 𐐀",
+      "tokens": [
+        "buscar",
+        "𐐨"
+      ],
+      "normalized": "buscar___"
+    },
+    {
+      "text": "mcp__team__art",
+      "tokens": [
+        "mcp",
+        "team",
+        "art"
+      ],
+      "normalized": "mcp__team__art"
+    },
+    {
+      "text": "01.2",
+      "tokens": [
+        "01",
+        "2"
+      ],
+      "normalized": "01_2"
+    },
+    {
+      "text": "readIssues",
+      "tokens": [
+        "read",
+        "issue"
+      ],
+      "normalized": "readissues"
+    },
+    {
+      "text": "team__readIssues",
+      "tokens": [
+        "team",
+        "read",
+        "issue"
+      ],
+      "normalized": "team__readissues"
+    },
+    {
+      "text": "HTTPClient",
+      "tokens": [
+        "http",
+        "client"
+      ],
+      "normalized": "httpclient"
+    },
+    {
+      "text": "buscar",
+      "tokens": [
+        "buscar"
+      ],
+      "normalized": "buscar"
+    },
+    {
+      "text": "INCIDENCIAS",
+      "tokens": [
+        "incidencia"
+      ],
+      "normalized": "incidencias"
+    },
+    {
+      "text": "lire tickets",
+      "tokens": [
+        "lire",
+        "ticket"
+      ],
+      "normalized": "lire_tickets"
+    },
+    {
+      "text": "𐐨",
+      "tokens": [
+        "𐐨"
+      ],
+      "normalized": "__"
+    },
+    {
+      "text": "𐐀",
+      "tokens": [
+        "𐐨"
+      ],
+      "normalized": "__"
+    },
+    {
+      "text": "team",
+      "tokens": [
+        "team"
+      ],
+      "normalized": "team"
+    },
+    {
+      "text": "art",
+      "tokens": [
+        "art"
+      ],
+      "normalized": "art"
+    },
+    {
+      "text": "missing",
+      "tokens": [
+        "missing"
+      ],
+      "normalized": "missing"
+    },
+    {
+      "text": "a_view",
+      "tokens": [
+        "view"
+      ],
+      "normalized": "a_view"
+    },
+    {
+      "text": "الملف",
+      "tokens": [
+        "الملف"
+      ],
+      "normalized": "_____"
+    },
+    {
+      "text": "b_view",
+      "tokens": [
+        "b",
+        "view"
+      ],
+      "normalized": "b_view"
+    },
+    {
+      "text": "السَّلَامُ",
+      "tokens": [
+        "السَّلَامُ"
+      ],
+      "normalized": "__________"
+    },
+    {
+      "text": "c_view",
+      "tokens": [
+        "c",
+        "view"
+      ],
+      "normalized": "c_view"
+    },
+    {
+      "text": "ПРИВЕТ МИР",
+      "tokens": [
+        "привет",
+        "мир"
+      ],
+      "normalized": "__________"
+    },
+    {
+      "text": "d_view",
+      "tokens": [
+        "d",
+        "view"
+      ],
+      "normalized": "d_view"
+    },
+    {
+      "text": "e_view",
+      "tokens": [
+        "e",
+        "view"
+      ],
+      "normalized": "e_view"
+    },
+    {
+      "text": "мир",
+      "tokens": [
+        "мир"
+      ],
+      "normalized": "___"
+    },
+    {
+      "text": "Привет",
+      "tokens": [
+        "привет"
+      ],
+      "normalized": "______"
+    },
+    {
+      "text": "привет мир",
+      "tokens": [
+        "привет",
+        "мир"
+      ],
+      "normalized": "__________"
+    },
+    {
+      "text": "नमस्ते",
+      "tokens": [
+        "नमस्ते"
+      ],
+      "normalized": "______"
+    },
+    {
+      "text": "दुनिया",
+      "tokens": [
+        "दुनिया"
+      ],
+      "normalized": "______"
+    },
+    {
+      "text": "שלום",
+      "tokens": [
+        "שלום"
+      ],
+      "normalized": "____"
+    },
+    {
+      "text": "עולם",
+      "tokens": [
+        "עולם"
+      ],
+      "normalized": "____"
+    }
+  ],
+  "catalogs": [
+    {
+      "documents": [
+        {
+          "name": "capital",
+          "text": "北京"
+        },
+        {
+          "name": "rail",
+          "text": "北京上海"
+        },
+        {
+          "name": "port",
+          "text": "上海"
+        },
+        {
+          "name": "review",
+          "text": "搜索文档"
+        },
+        {
+          "name": "lookup",
+          "text": "搜索北京"
+        }
+      ],
+      "cases": [
+        {
+          "query": "北京",
+          "limit": 1,
+          "expected": [
+            "capital"
+          ]
+        },
+        {
+          "query": "北",
+          "limit": 5,
+          "expected": []
+        },
+        {
+          "query": "上海",
+          "limit": 5,
+          "expected": [
+            "port",
+            "rail"
+          ]
+        },
+        {
+          "query": "海",
+          "limit": 5,
+          "expected": []
+        },
+        {
+          "query": "搜索",
+          "limit": 1,
+          "expected": [
+            "lookup"
+          ]
+        },
+        {
+          "query": "北京上海",
+          "limit": 5,
+          "expected": [
+            "rail",
+            "port",
+            "capital",
+            "lookup"
+          ]
+        },
+        {
+          "query": "搜索文档",
+          "limit": 5,
+          "expected": [
+            "review",
+            "lookup"
+          ]
+        },
+        {
+          "query": "北京 搜索",
+          "limit": 5,
+          "expected": [
+            "lookup",
+            "review",
+            "capital",
+            "rail"
+          ]
+        },
+        {
+          "query": "北京北京",
+          "limit": 1,
+          "expected": [
+            "capital"
+          ]
+        },
+        {
+          "query": "上",
+          "limit": 5,
+          "expected": []
+        },
+        {
+          "query": "文档",
+          "limit": 5,
+          "expected": [
+            "review"
+          ]
+        }
+      ]
+    },
+    {
+      "documents": [
+        {
+          "name": "city",
+          "text": "東京"
+        },
+        {
+          "name": "japan",
+          "text": "東京日本"
+        },
+        {
+          "name": "language",
+          "text": "日本語"
+        },
+        {
+          "name": "other",
+          "text": "カタログ"
+        },
+        {
+          "name": "station",
+          "text": "東京 京都"
+        }
+      ],
+      "cases": [
+        {
+          "query": "東京",
+          "limit": 1,
+          "expected": [
+            "city"
+          ]
+        },
+        {
+          "query": "東",
+          "limit": 5,
+          "expected": []
+        },
+        {
+          "query": "カタログ",
+          "limit": 5,
+          "expected": [
+            "other"
+          ]
+        },
+        {
+          "query": "カタ",
+          "limit": 5,
+          "expected": []
+        },
+        {
+          "query": "日本語",
+          "limit": 1,
+          "expected": [
+            "language"
+          ]
+        },
+        {
+          "query": "日本",
+          "limit": 5,
+          "expected": [
+            "japan"
+          ]
+        },
+        {
+          "query": "東京日本",
+          "limit": 5,
+          "expected": [
+            "japan",
+            "city",
+            "station"
+          ]
+        },
+        {
+          "query": "京都",
+          "limit": 5,
+          "expected": [
+            "station"
+          ]
+        },
+        {
+          "query": "京都東京",
+          "limit": 1,
+          "expected": [
+            "station"
+          ]
+        }
+      ]
+    },
+    {
+      "documents": [
+        {
+          "name": "language",
+          "text": "ภาษาไทย"
+        },
+        {
+          "name": "thai",
+          "text": "ไทย"
+        },
+        {
+          "name": "catalog",
+          "text": "ภาษา"
+        },
+        {
+          "name": "read",
+          "text": "ภาษาไทย language"
+        },
+        {
+          "name": "other",
+          "text": "ภาษาไทยภาษาไทย"
+        }
+      ],
+      "cases": [
+        {
+          "query": "ภาษาไทย",
+          "limit": 1,
+          "expected": [
+            "other"
+          ]
+        },
+        {
+          "query": "ภาษา",
+          "limit": 5,
+          "expected": [
+            "catalog",
+            "other",
+            "language",
+            "read"
+          ]
+        },
+        {
+          "query": "ไทย",
+          "limit": 5,
+          "expected": [
+            "thai",
+            "other",
+            "language",
+            "read"
+          ]
+        },
+        {
+          "query": "ไท",
+          "limit": 5,
+          "expected": []
+        },
+        {
+          "query": "language ไทย",
+          "limit": 1,
+          "expected": [
+            "language"
+          ]
+        },
+        {
+          "query": "ภาษาไทยภาษาไทย",
+          "limit": 5,
+          "expected": [
+            "other",
+            "language",
+            "read",
+            "thai",
+            "catalog"
+          ]
+        },
+        {
+          "query": "ภาษา language",
+          "limit": 5,
+          "expected": [
+            "language",
+            "read",
+            "catalog",
+            "other"
+          ]
+        },
+        {
+          "query": "ภา",
+          "limit": 5,
+          "expected": []
+        }
+      ]
+    },
+    {
+      "documents": [
+        {
+          "name": "first",
+          "text": "Café reçu"
+        },
+        {
+          "name": "second",
+          "text": "Café reçu"
+        },
+        {
+          "name": "third",
+          "text": "CAFÉ café"
+        },
+        {
+          "name": "fourth",
+          "text": "Ångström"
+        },
+        {
+          "name": "fifth",
+          "text": "ANGSTROM"
+        }
+      ],
+      "cases": [
+        {
+          "query": "CAFÉ",
+          "limit": 1,
+          "expected": [
+            "third"
+          ]
+        },
+        {
+          "query": "café",
+          "limit": 5,
+          "expected": [
+            "third",
+            "first",
+            "second"
+          ]
+        },
+        {
+          "query": "Café",
+          "limit": 5,
+          "expected": [
+            "third",
+            "first",
+            "second"
+          ]
+        },
+        {
+          "query": "Cafe",
+          "limit": 5,
+          "expected": []
+        },
+        {
+          "query": "reçu",
+          "limit": 1,
+          "expected": [
+            "first"
+          ]
+        },
+        {
+          "query": "Café reçu",
+          "limit": 5,
+          "expected": [
+            "first",
+            "second",
+            "third"
+          ]
+        },
+        {
+          "query": "Ångström",
+          "limit": 5,
+          "expected": [
+            "fourth"
+          ]
+        },
+        {
+          "query": "Ångström",
+          "limit": 5,
+          "expected": [
+            "fourth"
+          ]
+        },
+        {
+          "query": "angstrom",
+          "limit": 1,
+          "expected": [
+            "fifth"
+          ]
+        }
+      ]
+    },
+    {
+      "documents": [
+        {
+          "name": "contact",
+          "text": "ΟΣ"
+        },
+        {
+          "name": "record",
+          "text": "οσ"
+        },
+        {
+          "name": "atlas",
+          "text": "ΟΣΑ"
+        },
+        {
+          "name": "info",
+          "text": "İSTANBUL"
+        },
+        {
+          "name": "place",
+          "text": "Istanbul"
+        },
+        {
+          "name": "mark",
+          "text": "i̇stanbul"
+        },
+        {
+          "name": "measure",
+          "text": "Kelvin"
+        }
+      ],
+      "cases": [
+        {
+          "query": "ΟΣ",
+          "limit": 1,
+          "expected": [
+            "contact"
+          ]
+        },
+        {
+          "query": "ος",
+          "limit": 7,
+          "expected": [
+            "contact"
+          ]
+        },
+        {
+          "query": "οσ",
+          "limit": 7,
+          "expected": [
+            "record"
+          ]
+        },
+        {
+          "query": "Οσα",
+          "limit": 7,
+          "expected": [
+            "atlas"
+          ]
+        },
+        {
+          "query": "Istanbul",
+          "limit": 1,
+          "expected": [
+            "place"
+          ]
+        },
+        {
+          "query": "İSTANBUL",
+          "limit": 7,
+          "expected": [
+            "info",
+            "mark"
+          ]
+        },
+        {
+          "query": "i̇stanbul",
+          "limit": 7,
+          "expected": [
+            "info",
+            "mark"
+          ]
+        },
+        {
+          "query": "ıstanbul",
+          "limit": 7,
+          "expected": []
+        },
+        {
+          "query": "Kelvin",
+          "limit": 1,
+          "expected": [
+            "measure"
+          ]
+        }
+      ]
+    },
+    {
+      "documents": [
+        {
+          "name": "docs",
+          "text": "문서 검색"
+        },
+        {
+          "name": "index",
+          "text": "문서"
+        },
+        {
+          "name": "report",
+          "text": "문서 보고서"
+        },
+        {
+          "name": "archive",
+          "text": "문서검색"
+        },
+        {
+          "name": "tasks",
+          "text": "TASKS 검색"
+        }
+      ],
+      "cases": [
+        {
+          "query": "검색",
+          "limit": 1,
+          "expected": [
+            "docs"
+          ]
+        },
+        {
+          "query": "보고서",
+          "limit": 5,
+          "expected": [
+            "report"
+          ]
+        },
+        {
+          "query": "문서",
+          "limit": 5,
+          "expected": [
+            "index",
+            "docs",
+            "report"
+          ]
+        },
+        {
+          "query": "문서",
+          "limit": 5,
+          "expected": [
+            "index",
+            "docs",
+            "report"
+          ]
+        },
+        {
+          "query": "문서검색",
+          "limit": 1,
+          "expected": [
+            "archive"
+          ]
+        },
+        {
+          "query": "보고서 검색",
+          "limit": 5,
+          "expected": [
+            "report",
+            "docs",
+            "tasks"
+          ]
+        },
+        {
+          "query": "문서 검색",
+          "limit": 5,
+          "expected": [
+            "docs",
+            "tasks",
+            "index",
+            "report"
+          ]
+        },
+        {
+          "query": "tasks 검색",
+          "limit": 5,
+          "expected": [
+            "tasks",
+            "docs"
+          ]
+        }
+      ]
+    },
+    {
+      "documents": [
+        {
+          "name": "mcp__team__readIssues",
+          "text": "Buscar incidencias"
+        },
+        {
+          "name": "issue",
+          "text": "Lire les tickets"
+        },
+        {
+          "name": "http_client",
+          "text": "Ouverture de tickets"
+        },
+        {
+          "name": "tickets",
+          "text": "Buscar 𐐀"
+        },
+        {
+          "name": "mcp__team__art",
+          "text": "01.2"
+        }
+      ],
+      "cases": [
+        {
+          "query": "readIssues",
+          "limit": 1,
+          "expected": [
+            "mcp__team__readIssues"
+          ]
+        },
+        {
+          "query": "team__readIssues",
+          "limit": 5,
+          "expected": [
+            "mcp__team__readIssues",
+            "issue",
+            "mcp__team__art"
+          ]
+        },
+        {
+          "query": "HTTPClient",
+          "limit": 5,
+          "expected": [
+            "http_client"
+          ]
+        },
+        {
+          "query": "buscar",
+          "limit": 5,
+          "expected": [
+            "mcp__team__readIssues",
+            "tickets"
+          ]
+        },
+        {
+          "query": "INCIDENCIAS",
+          "limit": 1,
+          "expected": [
+            "mcp__team__readIssues"
+          ]
+        },
+        {
+          "query": "lire tickets",
+          "limit": 5,
+          "expected": [
+            "issue",
+            "tickets",
+            "http_client"
+          ]
+        },
+        {
+          "query": "𐐨",
+          "limit": 5,
+          "expected": [
+            "tickets"
+          ]
+        },
+        {
+          "query": "𐐀",
+          "limit": 5,
+          "expected": [
+            "tickets"
+          ]
+        },
+        {
+          "query": "team",
+          "limit": 1,
+          "expected": [
+            "mcp__team__readIssues"
+          ]
+        },
+        {
+          "query": "01.2",
+          "limit": 5,
+          "expected": [
+            "mcp__team__art"
+          ]
+        },
+        {
+          "query": "art",
+          "limit": 5,
+          "expected": [
+            "mcp__team__art"
+          ]
+        },
+        {
+          "query": "missing",
+          "limit": 5,
+          "expected": []
+        }
+      ]
+    },
+    {
+      "documents": [
+        {
+          "name": "a_view",
+          "text": "الملف"
+        },
+        {
+          "name": "b_view",
+          "text": "السَّلَامُ"
+        },
+        {
+          "name": "c_view",
+          "text": "ПРИВЕТ МИР"
+        },
+        {
+          "name": "d_view",
+          "text": "नमस्ते दुनिया"
+        },
+        {
+          "name": "e_view",
+          "text": "שלום עולם"
+        }
+      ],
+      "cases": [
+        {
+          "query": "الملف",
+          "limit": 1,
+          "expected": [
+            "a_view"
+          ]
+        },
+        {
+          "query": "السَّلَامُ",
+          "limit": 5,
+          "expected": [
+            "b_view"
+          ]
+        },
+        {
+          "query": "мир",
+          "limit": 5,
+          "expected": [
+            "c_view"
+          ]
+        },
+        {
+          "query": "Привет",
+          "limit": 5,
+          "expected": [
+            "c_view"
+          ]
+        },
+        {
+          "query": "привет мир",
+          "limit": 1,
+          "expected": [
+            "c_view"
+          ]
+        },
+        {
+          "query": "नमस्ते",
+          "limit": 5,
+          "expected": [
+            "d_view"
+          ]
+        },
+        {
+          "query": "दुनिया",
+          "limit": 5,
+          "expected": [
+            "d_view"
+          ]
+        },
+        {
+          "query": "שלום",
+          "limit": 5,
+          "expected": [
+            "e_view"
+          ]
+        },
+        {
+          "query": "עולם",
+          "limit": 1,
+          "expected": [
+            "e_view"
+          ]
+        }
+      ]
+    }
+  ]
+}

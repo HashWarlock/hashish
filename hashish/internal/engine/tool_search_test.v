@@ -75,3 +75,44 @@ fn test_tool_setting_requests_require_closed_types_and_bounded_limits() ! {
 		}
 	}
 }
+
+fn test_multilingual_search_uses_only_authorized_deferred_tools() ! {
+	h := Harness{
+		broker: Broker{
+			master: 'master'
+			agents: {
+				'master': []string{}
+				'member': ['local', 'restricted', 'history']
+			}
+			denied: {
+				'context.get': 'control'
+			}
+			skills: {
+				'local':      Skill{ description: '北京 CAFÉ', steps: ['context.query'] }
+				'restricted': Skill{ description: '北京 北京 上海', steps: ['context.get'] }
+				'history':    Skill{ description: 'ภาษาไทย', steps: ['vroom.stats'] }
+				'private':    Skill{ description: '서울', steps: ['catalog.compare'] }
+			}
+		}
+	}
+	current := h.deferred_catalog('member', { 'vroom.stats': 'history' })
+	assert current.map(it.name) == ['history', 'local']
+	for query in ['北京', 'cafe\u0301', '北京 上海 서울'] {
+		result := toolsearch.search(current, query, 1)!
+		assert string_list(field(result.as_map(), 'details').as_map(), 'loaded') == ['local']
+		for hidden in ['restricted', '上海', '서울', 'private'] {
+			assert !json2.encode(result).contains(hidden)
+		}
+	}
+	for query in ['上海 서울', '北', 'ไท'] {
+		assert 'control' !in toolsearch.search(current, query, 8)!.as_map()
+	}
+	found := toolsearch.search(current, 'ภาษา', 1)!
+	loaded := string_list(field(found.as_map(), 'control').as_map(), 'addTools')
+	assert loaded == ['history']
+	selected := toolsearch.Selection{}.load(loaded)
+	assert selected.offered(current).map(it.name) == loaded
+	revoked := h.deferred_catalog('member', {})
+	assert selected.offered(revoked).len == 0
+	assert 'control' !in toolsearch.search(revoked, 'ไทย', 1)!.as_map()
+}

@@ -181,9 +181,17 @@ When saving matches, Vroom records `tool_result` first. A separate `tool_load` c
 
 Each accepted provider response contributes usage once. Cancellation after a proposal preserves that charge. Only the final reply is a transcript message. Readers see the activity labels, prompt and answer, which may quote the result. The host excludes the private request fields and raw tool result from shared activity, search, export and telemetry. The fixed telemetry names `vroom.tool_discovery` and `vroom.tool_call` measure model searches and catalog reads respectively, including each result checkpoint. `vroom.tool_load` counts successful changes to the selection from model searches.
 
+## Unicode word matching
+
+Tool search uses whole words. A description containing `北京` matches `北京`. Searching for the single character `北` alone does not match that description. A search for `ภาษา` can match `ภาษาไทย` because the dictionary identifies two words. Composed and decomposed forms of `café` match the same term.
+
+Only currently eligible tools enter the ranking. A search cannot add a tool with a revoked grant. The engine normalizes text to NFC, separates identifier parts, lowercases it and replaces punctuation with spaces. The [system ICU adapter](../../hashish/internal/nativeicu) segments non-ASCII text. English stop words and simple plural endings follow the pinned Pi rules. The separate exact-name check compares identifiers in UTF-16 units. The limit of 256 distinct terms applies after segmentation.
+
+The native adapter uses the English US word iterator to match the reference environment and the root locale for lowercase conversion. ICU versions can differ in their dictionaries and Unicode data. See [platform requirements](../platforms.md) and [test cases and timings](quality.md#unicode-tool-search). If the library is missing or returns an invalid boundary, Vroom rejects the search without offering partial results.
+
 ## Comparison with Pi
 
-The [pinned comparison](comparisons.md) covers BM25 ranking over deferred names, descriptions and reachable schema text, local schema references, result shape and ordered tool visibility. The [V implementation](../../hashish/internal/toolsearch) uses bounded traversal and never retrieves a remote schema. Ranking is deterministic on the tested catalogs. Dictionary segmentation for unspaced scripts, locale-specific case folding and complete Unicode normalization can differ from JavaScript's ICU implementation.
+The [pinned comparison](comparisons.md) covers BM25 ranking over deferred names, descriptions and reachable schema text, local schema references, result shape and ordered tool visibility. The [V implementation](../../hashish/internal/toolsearch) uses bounded traversal and never retrieves a remote schema. The [word comparison](../../scripts/vroom-segmentation-conformance.mjs) checks tokens, exact-name normalization and ordered matches against Pi using the same input catalogs.
 
 Pi's model can issue a search and call a discovered tool on a later turn. Vroom supports up to four sequential calls and can offer approved saved catalog aliases alongside search. Its [discovery comparison](../../scripts/vroom-tool-discovery-conformance.mjs) covers offers after a hit, miss, repeated search or explicit invocation. The [branch comparison](../../scripts/vroom-tool-branches-conformance.mjs) checks load order and tool visibility across prompts, forks and resets. Vroom requires explicit approval to save matches and to share them later.
 
