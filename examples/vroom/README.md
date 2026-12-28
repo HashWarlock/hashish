@@ -111,3 +111,7 @@ Billing  |  Terminal restored
 ```
 
 For a foreground terminal, add `--console` after the example path. Type `status` and press Enter. Ctrl-C cancels the local prompt. The program uses a private pipe and synthetic identity. It needs no service, token or shell command. See [the host API](../../docs/vroom/terminal.md#recover-an-interactive-terminal).
+
+## Restore a shared product view
+
+Run `.tools/v/v -cc gcc run examples/vroom/relay` from the repository root. The [Billing example](relay/main.v) connects a reviewer, restores the release view after a browser crash and revokes access. It uses local test identities and in-memory sockets. See [the expected output and host setup](../../docs/vroom/bridge.md).

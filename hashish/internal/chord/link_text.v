@@ -60,6 +60,12 @@ fn link_parse(data []u8) !json2.Any {
 	return value
 }
 
+// Share the exact bounded decoder with the host bridge and relay.
+// These envelopes carry individual messages, without a Chord tuple.
+pub fn read_link_json(data []u8) !json2.Any {
+	return link_parse(data)!
+}
+
 struct LinkSize {
 mut:
 	items int

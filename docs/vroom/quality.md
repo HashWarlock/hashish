@@ -1185,3 +1185,35 @@ Linux x64, V 0.5.3 at `396bde5`, GCC. Each run restores 1 MiB from byte 1,234, a
 | Read retained bytes | 0.188 | 0.874 | 1.223 |
 
 Ten warmups precede 100 measured runs. The median averages the middle two values. Percentiles use nearest rank. Timers include buffer copies, local permission checks and a text-only parser. They exclude program allocation, network time, disk I/O and full terminal emulation. These measurements describe one host.
+
+## Native host bridge and relay
+
+Run from the repository root with Node 24 and the [pinned Pi checkout](upstream.json). Substitute its local directory for `/path/to/pi`. The Linux socket test opens three local WebSockets with synthetic credentials. It runs only on explicit request. Use Clang on macOS.
+
+```sh
+node scripts/vroom-host-bridge-conformance.mjs /path/to/pi --check
+node scripts/vroom-relay-conformance.mjs /path/to/pi --check
+HASHISH_BRIDGE_BENCH=1 .tools/v/v -cc gcc hashish/internal/roombridge/host_test.v
+HASHISH_RELAY_BENCH=1 .tools/v/v -cc gcc hashish/internal/roomrelay/relay_test.v
+HASHISH_LINK_SOCKET_TEST=1 .tools/v/v -cc gcc hashish/internal/roomrelay/socket_test.v
+bash scripts/verify.sh --recovery
+bash scripts/verify.sh --sequences
+```
+
+[Host replay](../../hashish/internal/roombridge/host_test.v) compares 38 host messages, 50 page messages, 19 route keys, 84 steps in 21 handshakes and 522 steps in 47 desktop window traces. The tests compare ordered effects and cover visibility. Additional V cases check the sender, origin, grant, two rendered frames, route restoration, a replaced document and sign-out.
+
+[Relay replay](../../hashish/internal/roomrelay/relay_test.v) checks eight socket sessions, 99 heartbeat decisions, 25 close codes and four access reports. The [Linux loopback test](../../hashish/internal/roomrelay/socket_test.v) registers a host and pairs a local service with a channel. It checks text and binary traffic, close code 1008 on both peers after revocation and 1001 on host sign-out. See [host responsibilities](bridge.md) for the WebView, identity, keystore and authenticated gateway integrations that remain outside these tests.
+
+The [bridge](../../hashish/internal/contracts/host_bridge.v) and [relay](../../hashish/internal/contracts/relay_access.v) add 22 decisions with 225 proved obligations. [Nine sequence models](../../test/verification/bridge_steps.v) add 14 obligations. These proofs cover the V decisions under their stated inputs. The caller supplies trustworthy time, browser events, transport completions and identity data. Runtime tests cover adapter behavior.
+
+### Window and channel timings
+
+Linux x64, V 0.5.3 at `396bde5`, GCC. Ten warmups precede 100 measured trials per operation. The median averages the two middle samples. Percentiles use nearest rank.
+
+| Operation | Median ms | p95 ms | p99 ms |
+| --- | ---: | ---: | ---: |
+| Replay 522 window steps with assertions | 0.1977 | 0.5019 | 1.0369 |
+| Open an authorized channel | 0.0827 | 0.8139 | 2.0544 |
+| Transfer 1 MiB across both directions | 4.5170 | 22.1704 | 71.2650 |
+
+The channel test uses in-memory adapters and 256 messages of 4 KiB. It includes local authorization checks and write acknowledgements. These samples were taken while the solver was active. They exclude network latency, browser rendering and live gateway authentication.

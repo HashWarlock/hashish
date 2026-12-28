@@ -80,3 +80,5 @@ The comparison reads the pinned Git objects with Node 24. The V tests use a [che
 The [Linux integration](../../test/integration/vroom-link.mjs) uses disposable OAuth accounts, the native keystore and a second writer. It checks replay, pressure from unacknowledged pages, compression with an independent inflater, live commits, invalid input, release and permission loss. The native reader and Node example must agree on the first page. The native reader then resumes across a write while offline and must refuse a replacement after revocation.
 
 This subscription is specific to Hashish. The [opt-in portfolio relay](remote.md) adds a version 2 watch and a revision query on a separate product process. Version 1 pipes retain the original read-only protocol. The browser continues using its signed-in loopback API. Off-device sessions, general remote calls and multi-host synchronization remain [open work](parity.md).
+
+For a desktop browser view, see [the native host handshake](bridge.md#restore-a-page). Its document and layout acknowledgements are separate from Chord traffic.

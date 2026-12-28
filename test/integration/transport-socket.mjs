@@ -6,6 +6,11 @@ import { once } from 'node:events';
 import { createServer } from 'node:http';
 import { createInterface } from 'node:readline';
 
+// In relay tests the host, channel and local endpoint each have their
+// own connection. Permit only these fixture subprotocols.
+const protocol=process.env.HASHISH_RELAY_SOCKET_TEST;
+if(protocol)assert.ok(['pi-server.host.v6','pi-server.channel.v1','fixture.local'].includes(protocol));
+
 // Deliberately small RFC 6455 echo peer. The built-in WebSocket client
 // generates masked, unfragmented binary frames for the synthetic messages.
 function echo(socket) {
@@ -15,7 +20,7 @@ function echo(socket) {
     assert.ok(pending.length <= 16384);
     while (pending.length >= 2) {
       const opcode = pending[0];
-      assert.ok(opcode === 0x82 || opcode === 0x88);
+      assert.ok(opcode === 0x82 || opcode === 0x88 || (protocol && opcode === 0x81));
       assert.ok(pending[1] & 128);
       const short = pending[1] & 127;
       assert.ok(short < 127);
@@ -46,30 +51,42 @@ function echo(socket) {
 }
 
 async function loopback() {
+  let peer;
   const route = '/' + randomUUID();
   const server = createServer((_, res) => res.writeHead(404).end());
   server.on('upgrade', (request, socket, head) => {
     if (request.url !== route || socket.remoteAddress !== '127.0.0.1') return socket.destroy();
     server.close();
+    if(protocol)assert.equal(request.headers['sec-websocket-protocol'],protocol);
+    peer=socket;
     assert.equal(head.length, 0);
     const accept = createHash('sha1').update(request.headers['sec-websocket-key'] +
       '258EAFA5-E914-47DA-95CA-C5AB0DC85B11').digest('base64');
     socket.write('HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\n' +
-      'Connection: Upgrade\r\nSec-WebSocket-Accept: ' + accept + '\r\n\r\n');
+      'Connection: Upgrade\r\nSec-WebSocket-Accept: ' + accept + '\r\n' +
+      (protocol?'Sec-WebSocket-Protocol: '+protocol+'\r\n':'')+'\r\n');
     echo(socket);
   });
   server.listen(0, '127.0.0.1');
   await once(server,'listening');
-  const client = new WebSocket('ws://127.0.0.1:' + server.address().port + route);
+  const client = new WebSocket('ws://127.0.0.1:' + server.address().port + route,protocol?[protocol]:[]);
   client.binaryType = 'arraybuffer';
   const lines = createInterface({input:process.stdin});
   lines.on('line', line => {
     if (line === 'close') return client.close(1000);
+    if(protocol && line.startsWith('end ')){
+      const code=Number(line.slice(4));
+      assert.ok([1000,1001,1008,4000].includes(code));
+      peer.write(Buffer.from([0x88,2,code>>8,code&255]));
+      return;
+    }
+    if(protocol && line.startsWith('text '))return client.send(Buffer.from(line.slice(5),'base64').toString());
     assert.ok(line.startsWith('send '));
     client.send(Buffer.from(line.slice(5),'base64'));
   });
   client.onopen = () => console.log('open');
   client.onmessage = event => {
+    if(protocol && typeof event.data==='string')return console.log('text '+Buffer.from(event.data).toString('base64'));
     assert.ok(event.data instanceof ArrayBuffer);
     console.log('message ' + Buffer.from(event.data).toString('base64'));
   };

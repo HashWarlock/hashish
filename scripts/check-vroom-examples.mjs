@@ -16,6 +16,7 @@ const checks=[
   ['workspace',['Billing  |  2 review files','Billing  |  Release approved','Billing  |  Private folder blocked']],
   ['search',['Billing  |  Invoice review approved','Billing  |  Opened the original entry']],
   ['surfaces',['Billing  |  1,234 checks','Billing  |  1.234 Tests','Billing  |  Tests 1.234','Billing  |  1.234 Tests']],
+  ['relay',['Billing  |  Remote access off','Billing  |  Reviewer connected','Billing  |  Release view restored','Billing  |  Reviewer disconnected']],
   ['terminal-recovery',['Billing  |  Terminal connected','Billing  |  Review complete','Billing  |  Resized to 112 x 34','Billing  |  Terminal restored']],
   ['terminal-stream',['billing > status','Billing  |  0 critical findings','Pipeline  |  10 of 10 services ready','Billing  |  Access revoked and screen cleared']],
   ['terminal-actions',['Billing  |  Review text copied','Billing  |  Link declined','Billing  |  Changed attachment blocked']],

@@ -9,8 +9,10 @@ import hashish.internal.mcpclient
 import hashish.internal.model
 import hashish.internal.pipelines
 import hashish.internal.pluginworker
+import hashish.internal.roombridge
 import hashish.internal.roomfiles
 import hashish.internal.roomfs
+import hashish.internal.roomrelay
 import hashish.internal.roomreviews
 import hashish.internal.roomsearch
 import hashish.internal.roomtelemetry
@@ -544,6 +546,79 @@ pub fn attach_vroom_terminal(host VroomTerminalHost) !VroomTerminalAttachment {
 		send: host.send
 		clear: host.clear
 	)!)
+}
+
+// Bind the native host and the page separately. The embedder supplies
+// the exact trusted origin, source identity and product-scoped grant.
+pub type VroomBridgeBinding = roombridge.Binding
+pub type VroomHostBridge = roombridge.Host
+pub type VroomPageBridge = roombridge.Page
+pub type VroomWindowEvent = roombridge.WindowEvent
+pub type VroomHostBatch = roombridge.HostBatch
+pub type VroomPageBatch = roombridge.PageBatch
+
+pub fn new_vroom_host_bridge(binding VroomBridgeBinding, route string) !VroomHostBridge {
+	return VroomHostBridge(roombridge.new_host(roombridge.Binding(binding), route)!)
+}
+
+pub fn new_vroom_page_bridge(binding VroomBridgeBinding) !VroomPageBridge {
+	return VroomPageBridge(roombridge.new_page(roombridge.Binding(binding))!)
+}
+
+// The owner holds the relay. Give the authenticated transport only its
+// current generation's link, and each client only its admitted channel.
+pub type VroomRelayAdapter = roomrelay.Adapter
+pub type VroomRelayIdentity = roomrelay.RelayMember
+pub type VroomRelayChannel = roomrelay.Channel
+
+@[noinit]
+pub struct VroomRelay {
+	owner roomrelay.Relay
+}
+
+@[noinit]
+pub struct VroomRelayLink {
+	link roomrelay.Link
+}
+
+pub fn new_vroom_relay(adapter VroomRelayAdapter) !VroomRelay {
+	return VroomRelay{roomrelay.new_relay(roomrelay.Adapter(adapter))!}
+}
+
+pub fn (r VroomRelay) enable(people []VroomRelayIdentity) !VroomRelayLink {
+	return VroomRelayLink{r.owner.enable(people.map(roomrelay.RelayMember(it)))!}
+}
+
+pub fn (r VroomRelay) disable() ! {
+	r.owner.disable()!
+}
+
+pub fn (r VroomRelay) sign_out() {
+	r.owner.sign_out()
+}
+
+pub fn (r VroomRelay) status() string {
+	return r.owner.status()
+}
+
+pub fn (s VroomRelayLink) refresh(people []VroomRelayIdentity) ! {
+	s.link.refresh(people.map(roomrelay.RelayMember(it)))!
+}
+
+pub fn (s VroomRelayLink) open(frame string) !VroomRelayChannel {
+	return VroomRelayChannel(s.link.open(frame)!)
+}
+
+pub fn (s VroomRelayLink) tick() !string {
+	return s.link.tick()!
+}
+
+pub fn (s VroomRelayLink) control(frame string) !string {
+	return s.link.control(frame)!
+}
+
+pub fn (s VroomRelayLink) close() {
+	s.link.close()
 }
 
 // Bind a trusted emulator and its machine transport to an existing program.
