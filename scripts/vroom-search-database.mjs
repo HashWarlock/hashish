@@ -8,7 +8,7 @@ import {DatabaseSync} from 'node:sqlite';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 
-export async function compareDatabase(source, moduleURL, fixture) {
+export async function pinnedDatabase(source, moduleURL) {
   const base = 'apps/roam/plugins/search/';
   const database = source(base + 'database.ts')
     .replace('"@earendil-works/pi-roam/v1"', JSON.stringify(moduleURL(
@@ -16,6 +16,11 @@ export async function compareDatabase(source, moduleURL, fixture) {
     .replace('"./history-query.ts"', JSON.stringify(moduleURL(source(base + 'history-query.ts'))))
     .replace('"./message-query.ts"', JSON.stringify(moduleURL(source(base + 'message-query.ts'))));
   const {SearchDatabase} = await import(moduleURL(database));
+  return SearchDatabase;
+}
+
+export async function compareDatabase(source, moduleURL, fixture) {
+  const SearchDatabase = await pinnedDatabase(source, moduleURL);
   if (process.env.HASHISH_SEARCH_BENCH === '1') measure(SearchDatabase);
   const root = mkdtempSync(join(tmpdir(), 'hashish-search-pi-'));
   const sessions = ['aa', 'bb'].map(id => id.repeat(4) + '-abcd-4abc-8abc-0123456789ab');

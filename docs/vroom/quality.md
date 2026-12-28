@@ -2,6 +2,12 @@
 
 For transcript search, see the [pinned comparisons and benchmark](search.md#reference-checks-and-timings) and [raw samples](search-measurements.json).
 
+## Private session search
+
+The [session benchmark](../../hashish/internal/roomsearch/session_host_test.v) records 10 warmups and 100 measured iterations for one private Billing conversation. Each iteration appends the same synthetic invoice message, verifies the worker's newest match and opens the reader's exact result. Both queries request five hits. The CI job validates the raw nanosecond samples and recalculates p50, p95 and p99 independently for append including indexing, worker search and person search including provider selection. The corpus grows from one to 110 entries. Timings exclude startup, initial attachment, browser rendering and network transport.
+
+Run the [example and tests](search.md#private-session-search) with a local SQLite build that supports FTS5 and JSON. The [contracts](../../hashish/internal/contracts/session_search.v) and [sequence checks](../../test/verification/search_steps.v) cover admission, cursor progress, replay, trim, revocation, removal and reloading. The proof boundary excludes SQLite, I/O, callbacks, authorization data and the text parser. Those paths are tested separately.
+
 ## Concurrent map edits
 
 The [two-launcher test](../../test/integration/map-conflicts.mjs) saves different cards concurrently and submits five stale edits. The browser checks the warning and explicitly repeats a move, a connection and a removal from refreshed state. Both launchers restart. Each then refuses a stale edit, saves a fresh one and reads the same final map. The test uses a synthetic portfolio on one machine.

@@ -1,6 +1,6 @@
 # Vroom acceptance matrix
 
-**101 verified · 70 open · 171 checks**
+**106 verified · 65 open · 171 checks**
 
 Each row tracks one user-visible behavior or integration. Verified applies to the stated test and scope. A check can cover a limited environment or a subset of a larger feature. The counts do not measure the fraction of all Pi functions implemented.
 
@@ -50,11 +50,11 @@ The behavior links open the Hashish guides. The Pi links point to the [pinned re
 
 | ID | Behavior | Source | Acceptance test | Status | Evidence and scope |
 |---|---|---|---|---|---|
-| 04.01 | [Admit workers to history search](search.md) | [Pi](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/plugins/search/test/worker.test.ts) | Allow the owning worker to search its conversation. Deny unrelated workers and people on the worker interface. | Open | — |
-| 04.02 | [Index committed messages continuously](search.md) | [Pi](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/plugins/search/test/worker.test.ts) | Append text to an open session. Verify committed entries become searchable once and reopening catches up from saved ranges. | Open | — |
-| 04.03 | [Integrate search into host commands](search.md) | [Pi](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/plugins/search/README.md) | Register and remove the transcript entry link provider. Offer search only with a provider and open the exact result. | Open | — |
-| 04.04 | [Handle removed sessions](search.md) | [Pi](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/plugins/search/README.md) | Archive a session and retain search hits. Permanently remove it and verify stale hits cannot open on any client. | Open | — |
-| 04.05 | [Recover from search failures](search.md) | [Pi](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/plugins/search/test/server-reload.test.ts) | Inject an index failure and verify worker shutdown, client errors and recovery after reopening a compatible index per client. | Open | — |
+| 04.01 | [Admit workers to history search](search.md) | [Pi](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/plugins/search/test/worker.test.ts) | Allow the owning worker to search its conversation. Deny unrelated workers and people on the worker interface. | Verified | [Evidence](../../hashish/internal/roomsearch/session_host_test.v) One authenticated worker and one exact Durable conversation. Wrong sources, people and revoked grants fail. |
+| 04.02 | [Index committed messages continuously](search.md) | [Pi](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/plugins/search/test/worker.test.ts) | Append text to an open session. Verify committed entries become searchable once and reopening catches up from saved ranges. | Verified | [Evidence](../../hashish/internal/roomsearch/session_host_test.v) Commit observer, local-only fork history and a two-page catch-up after reopening. |
+| 04.03 | [Integrate search into host commands](search.md) | [Pi](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/plugins/search/README.md) | Register and remove the transcript entry link provider. Offer search only with a provider and open the exact result. | Verified | [Evidence](../../hashish/internal/roomsearch/session_host_test.v) Native V command registry and per-client transcript provider. Old and foreign handles fail. |
+| 04.04 | [Handle removed sessions](search.md) | [Pi](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/plugins/search/README.md) | Archive a session and retain search hits. Permanently remove it and verify stale hits cannot open on any client. | Verified | [Evidence](../../hashish/internal/roomsearch/session_host_test.v) Two independent clients retain archived results and reject a purged session, including late commits and reopen. |
+| 04.05 | [Recover from search failures](search.md) | [Pi](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/plugins/search/test/server-reload.test.ts) | Inject an index failure and verify worker shutdown, client errors and recovery after reopening a compatible index per client. | Verified | [Evidence](../../hashish/internal/roomsearch/session_host_test.v) Injected SQLite abort, intact source commit, retired host, independent reader and compatible reload. |
 
 ## 05 Roam Markdown documents
 

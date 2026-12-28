@@ -25,11 +25,56 @@ SQLite FTS5 applies its Unicode tokenizer. An empty match expression returns no 
 
 ## Scope and recovery
 
-- The V host requires approved `map.view` and `vroom.read` access and rechecks the account, product, policy and grants before releasing results. A history query uses the same product access as a transcript read. Roam's worker-only history RPC and plugin admission lifecycle remain separate work.
+- The V host requires approved `map.view` and `vroom.read` access and rechecks the account, product, policy and grants before releasing results. A history query uses the same product access as a transcript read. The [private session API](#private-session-search) checks worker ownership separately.
 - The search covers committed user messages, model prompts and accepted assistant responses, including archived and pre-reset history. A fork's inherited entries stay under their original room. Titles, task metadata, credentials, pins and the contents of external chats are outside the message index.
 - SQLite must include FTS5. Each product has a local, derived `.hashstack/roomsearch-<product digest>.sqlite` file. It contains message text in plaintext. Protect it and its SQLite sidecars like the transcript. Search terms go to the local host and are excluded from the index and telemetry. The recorded action is `vroom.search` or `vroom.history`. Shell history can retain CLI arguments.
 - The first search synchronizes **all** rooms in the product because FTS5 computes relevance over the whole indexed corpus. Later searches read changed revisions in bounded pages. One [Chord snapshot](../chord.md) spans the room list, cursor validation, replay and hit verification. One index transaction covers text, metadata and cursors. An interrupted transaction rolls back. An older or divergent source invalidates the affected cursor. A mismatched hit fails the request and invalidates its room for the next search.
 - Back up the authoritative `.hashstack/vroom.sqlite` store. Stop all clients before replacing files. To rebuild the derived index, move just its file and any sidecars out of the product directory together while clients are stopped, protect the moved copies and search again. Unsupported schemas fail closed. Search runs in the foreground, so the initial query can take longer on large products.
+
+## Private session search
+
+Run the [Billing example](../../examples/vroom/search/main.v) from the repository root. It creates a disposable private session, indexes an invoice decision, closes the writer and opens the saved result as a reader.
+
+```sh
+.tools/v/v -cc gcc run examples/vroom/search
+```
+
+```text
+Billing  |  Invoice review approved
+Billing  |  Opened the original entry
+```
+
+The public V API serves [Durable conversations](../../hashish/internal/durable/conversation_store.v) on a single trusted host event loop. The map and CLI use their existing product search path. These two paths use separate files and permissions.
+
+1. Open `hashish.open_vroom_search(root, product, 'startup', access)` with a private Durable root. Supply the caller's principal digest, kind and worker session from the authenticated host. Never accept these fields from a query. Give the caller only its own handle.
+2. Use `host.attach(identity, source, conversation)` for each eligible open conversation. The session UUID must match the source under this root. The worker's `search(query, before, limit)` scopes history to that conversation. Zero omits the exclusive entry bound. The response reports `indexed_through` even for an empty page. The host decides which subagents have a name or are archived.
+3. Use `host.person(identity)` for a reader. Register an exact transcript entry provider with `client.register`. Offer `pi.search.messages` only while listed by `client.commands()`. Pass `hit.id` from the most recent `client.search(query, limit)` to `client.open`. The provider receives the exact session, conversation and entry. It must enforce its own transcript read permission. A new search or changing the provider invalidates old result handles. Reading indexed messages never starts a worker.
+4. Forward permanent removal to `host.removed(principal, session)`. This purges the session from search and records a tombstone against late commits. The authoritative lifecycle service owns source deletion. Archiving only updates the live metadata. Call `close()` on retired handles and hosts.
+
+The access callback receives `(principal, product, session, conversation, action)` and returns `VroomSearchAccess`. Return an empty value to deny. Treat access checks as synchronous reads and avoid reentering the host.
+
+| Action | Scope | Decision |
+| --- | --- | --- |
+| `history` | Exact worker, product, session and conversation | Allow indexing and history for this binding. Ownerless conversations qualify. For owned conversations supply `main`, `named` or `conversation_archived`. |
+| `search` | Person and product, empty session and zero conversation | Allow the registered search command. |
+| `read` | Person and session, zero conversation | Allow all indexed conversations in this session. Supply the current title, authorized path and archive flag. |
+| `remove` | Lifecycle principal and session, zero conversation | Authorize an irreversible removal from this product's search index. |
+
+The server checks session access before ranking, refreshes the places selected for display and ranks again when permissions change. Opening a result checks current access and the original indexed entry. A worker cannot redirect a query to a different source. Search failures return a generic error without SQL, terms or message text.
+
+### Writes and recovery
+
+[Local commit notifications](../../hashish/internal/durable/conversation_feed.v) run after a successful Durable receipt and outside the writer mutex. Catch-up starts from the committed cursor, in pages of 32 entries with a 256 KiB text target. One oversized message stays intact. Only local user and assistant speech is indexed. Fork ancestry, images, tool output, injected chat summaries and expanded mentions are excluded. Every scanned entry advances the cursor. The host hashes the source prefix at attachment and extends it at append. A mismatched prefix invalidates the conversation's index and result handles before a rescan.
+
+Protect `.hashstack/history-<product digest>.sqlite` and sidecars as private transcript data. SQLite needs FTS5 and JSON functions. History uses plaintext storage. Only startup can create an empty index. A running reload uses `'running'` and requires a compatible file for the same product. An index failure retires the affected host and detaches its workers. Authoritative writes remain committed. Reopen the host, reauthorize the clients and attach the open sources again. Other hosts keep their own lifetimes. An incompatible file is never silently overwritten. Before rebuilding, stop clients, safeguard the old file and its sidecars and reconcile removals with the authoritative catalog.
+
+The [pinned driver](../../scripts/vroom-search-host-conformance.mjs) runs Pi's worker admission, message selection, range handling, SQLite and person ranking with local adapters for transcripts and permissions. [V replay](../../hashish/internal/roomsearch/session_parity_test.v) checks nine records, six history pages and three authorization traces. [Native integration tests](../../hashish/internal/roomsearch/session_host_test.v) cover two clients, open and closed workers, restored stores, denied access, exact navigation, removal and interrupted writes. Indexing in this adapter is synchronous. Pi's background scheduling, delayed retry and remote plugin transport are outside this comparison.
+
+```sh
+node --disable-warning=ExperimentalWarning scripts/vroom-search-host-conformance.mjs /path/to/pi --check
+.tools/v/v -cc gcc hashish/internal/roomsearch/session_parity_test.v
+HASHISH_SESSION_SEARCH_BENCH=1 .tools/v/v -cc gcc hashish/internal/roomsearch/session_host_test.v
+```
 
 ## Reference checks and timings
 

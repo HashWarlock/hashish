@@ -491,19 +491,21 @@ jobs:
           assert.deepEqual([ns[49],ns[94],ns[98]],[batch.p50Ns,batch.p95Ns,batch.p99Ns]);
           console.log('Vroom frame batch', JSON.stringify(batch));
           NODE
-      - name: Measure Vroom terminal navigation and Chord output filtering
+      - name: Measure Vroom terminal navigation, Chord output filtering and session search
         shell: bash
         env:
           HASHISH_TERMINAL_BENCH: '1'
           HASHISH_TUI_FILTER_BENCH: '1'
           HASHISH_TUI_ACTION_BENCH: '1'
           HASHISH_SURFACE_BENCH: '1'
+          HASHISH_SESSION_SEARCH_BENCH: '1'
         run: |
           .tools/v/v -cc ${{ matrix.cc }} hashish/internal/roomterminal/browser_test.v > "$RUNNER_TEMP/terminal.json"
           .tools/v/v -cc ${{ matrix.cc }} hashish/internal/chord/tui_filter_test.v > "$RUNNER_TEMP/filter.json"
           .tools/v/v -cc ${{ matrix.cc }} hashish/internal/roomterminal/action_host_test.v > "$RUNNER_TEMP/consent.json"
           .tools/v/v -cc ${{ matrix.cc }} hashish/internal/roomterminal/surfaces_test.v > "$RUNNER_TEMP/surfaces.json"
-          node - "$RUNNER_TEMP/terminal.json" "$RUNNER_TEMP/filter.json" "$RUNNER_TEMP/consent.json" "$RUNNER_TEMP/surfaces.json" <<'NODE'
+          .tools/v/v -cc ${{ matrix.cc }} hashish/internal/roomsearch/session_host_test.v > "$RUNNER_TEMP/history.json"
+          node - "$RUNNER_TEMP/terminal.json" "$RUNNER_TEMP/filter.json" "$RUNNER_TEMP/consent.json" "$RUNNER_TEMP/surfaces.json" "$RUNNER_TEMP/history.json" <<'NODE'
           const assert = require('node:assert/strict');
           const view = require(process.argv[2]);
           const filter = require(process.argv[3]);
@@ -512,8 +514,10 @@ jobs:
           assert.equal(filter.keptBytes + filter.droppedBytes,filter.bytes);
           const actions = require(process.argv[4]);
           const surfaces = require(process.argv[5]);
+          const history = require(process.argv[6]);
+          assert.deepEqual([history.entries,history.limit],[110,5]);
           assert.deepEqual([surfaces.reloads,surfaces.views,surfaces.draws],[3,2,7]);
-          for (const row of [view,filter,actions.copy,actions.open,actions.attach,surfaces]) {
+          for (const row of [view,filter,actions.copy,actions.open,actions.attach,surfaces,history.append,history.history,history.command]) {
             assert.deepEqual([row.warmup,row.samples,row.ns.length],[10,100,100]);
             assert.ok(row.ns.every(n => Number.isSafeInteger(n) && n>0));
             const sorted = row.ns.toSorted((a,b) => a-b);
@@ -522,6 +526,7 @@ jobs:
           console.log('Vroom terminal batch', JSON.stringify({view,filter}));
           console.log('Vroom consent batch', JSON.stringify(actions));
           console.log('Vroom surfaces batch', JSON.stringify(surfaces));
+          console.log('Vroom session search batch', JSON.stringify(history));
           NODE
       - name: Build and check public Vroom examples
         run: node scripts/check-vroom-examples.mjs ${{ matrix.cc }}

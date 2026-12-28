@@ -1,0 +1,325 @@
+{
+  "revision": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "session": "aaaaaaaa-abcd-4abc-8abc-0123456789ab",
+  "other": "bbbbbbbb-abcd-4abc-8abc-0123456789ab",
+  "admission": [
+    {
+      "kind": "worker",
+      "allowed": true
+    },
+    {
+      "kind": "person",
+      "allowed": false
+    },
+    {
+      "kind": "guest",
+      "allowed": false
+    }
+  ],
+  "projected": [
+    {
+      "row": {
+        "id": 2,
+        "kind": "pi.user",
+        "model": [
+          {
+            "role": "user",
+            "content": "Invoice review",
+            "timestamp": 102.5
+          }
+        ]
+      },
+      "message": {
+        "entry": 2,
+        "role": "user",
+        "messageAt": 103,
+        "text": "Invoice review"
+      }
+    },
+    {
+      "row": {
+        "id": 4,
+        "kind": "pi.assistant",
+        "model": [
+          {
+            "role": "assistant",
+            "content": [
+              {
+                "type": "text",
+                "text": "Invoice approved"
+              },
+              {
+                "type": "thinking",
+                "thinking": "private"
+              },
+              {
+                "type": "text",
+                "text": "Ship"
+              }
+            ],
+            "timestamp": 104.5
+          }
+        ]
+      },
+      "message": {
+        "entry": 4,
+        "role": "assistant",
+        "messageAt": 105,
+        "text": "Invoice approved\n\nShip"
+      }
+    },
+    {
+      "row": {
+        "id": 5,
+        "kind": "pi.user",
+        "model": [
+          {
+            "role": "assistant",
+            "content": "wrong role",
+            "timestamp": 105.5
+          }
+        ]
+      },
+      "message": null
+    },
+    {
+      "row": {
+        "id": 6,
+        "kind": "pi.tool",
+        "model": [
+          {
+            "role": "toolResult",
+            "content": "secret output",
+            "timestamp": 106.5
+          }
+        ]
+      },
+      "message": null
+    },
+    {
+      "row": {
+        "id": 7,
+        "kind": "pi.harness.input",
+        "data": {
+          "chat": {
+            "messages": 1
+          },
+          "mentions": [
+            {
+              "blocks": 1
+            }
+          ]
+        },
+        "model": [
+          {
+            "role": "user",
+            "content": [
+              {
+                "type": "text",
+                "text": "sender"
+              },
+              {
+                "type": "text",
+                "text": "digest"
+              },
+              {
+                "type": "text",
+                "text": "Invoice paid"
+              },
+              {
+                "type": "text",
+                "text": "expansion"
+              }
+            ],
+            "timestamp": 107.5
+          }
+        ]
+      },
+      "message": {
+        "entry": 7,
+        "role": "user",
+        "messageAt": 108,
+        "text": "Invoice paid"
+      }
+    },
+    {
+      "row": {
+        "id": 8,
+        "kind": "pi.harness.input",
+        "data": {},
+        "model": [
+          {
+            "role": "user",
+            "content": [
+              {
+                "type": "text",
+                "text": "sender"
+              },
+              {
+                "type": "text",
+                "text": "Receipt"
+              }
+            ],
+            "timestamp": 108.5
+          }
+        ]
+      },
+      "message": {
+        "entry": 8,
+        "role": "user",
+        "messageAt": 109,
+        "text": "Receipt"
+      }
+    },
+    {
+      "row": {
+        "id": 10,
+        "kind": "pi.assistant",
+        "model": [
+          {
+            "role": "assistant",
+            "content": " \n﻿",
+            "timestamp": 110.5
+          }
+        ]
+      },
+      "message": null
+    },
+    {
+      "row": {
+        "id": 11,
+        "kind": "pi.user",
+        "model": [
+          {
+            "role": "user",
+            "content": [
+              {
+                "type": "image",
+                "data": "hidden"
+              }
+            ],
+            "timestamp": 111.5
+          }
+        ]
+      },
+      "message": null
+    },
+    {
+      "row": {
+        "id": 13,
+        "kind": "pi.control"
+      },
+      "message": null
+    }
+  ],
+  "ranges": [
+    {
+      "after": 0,
+      "through": 5,
+      "entries": [
+        2,
+        4
+      ]
+    },
+    {
+      "after": 5,
+      "through": 13,
+      "entries": [
+        7,
+        8
+      ]
+    },
+    {
+      "after": 4,
+      "through": 13,
+      "entries": [
+        7,
+        8
+      ]
+    }
+  ],
+  "boundaries": [
+    5,
+    5
+  ],
+  "pages": [
+    {
+      "label": "first",
+      "indexedThrough": 5,
+      "entries": [
+        2,
+        4
+      ],
+      "more": false
+    },
+    {
+      "label": "catch up",
+      "indexedThrough": 13,
+      "entries": [
+        7,
+        2
+      ],
+      "more": true
+    },
+    {
+      "label": "reload",
+      "indexedThrough": 13,
+      "entries": [
+        7,
+        2
+      ],
+      "more": true
+    },
+    {
+      "label": "trim",
+      "indexedThrough": 4,
+      "entries": [
+        2,
+        4
+      ],
+      "more": false
+    },
+    {
+      "label": "regrow",
+      "indexedThrough": 13,
+      "entries": [
+        7,
+        2
+      ],
+      "more": true
+    },
+    {
+      "label": "removed",
+      "indexedThrough": 0,
+      "entries": [],
+      "more": false
+    }
+  ],
+  "traces": [
+    {
+      "rule": "allow",
+      "log": [
+        "aaaaaaaa-abcd-4abc-8abc-0123456789ab"
+      ],
+      "session": "aaaaaaaa-abcd-4abc-8abc-0123456789ab",
+      "entry": 7
+    },
+    {
+      "rule": "deny",
+      "log": [
+        "bbbbbbbb-abcd-4abc-8abc-0123456789ab"
+      ],
+      "session": "bbbbbbbb-abcd-4abc-8abc-0123456789ab",
+      "entry": 2
+    },
+    {
+      "rule": "revoke",
+      "log": [
+        "aaaaaaaa-abcd-4abc-8abc-0123456789ab",
+        "bbbbbbbb-abcd-4abc-8abc-0123456789ab"
+      ],
+      "session": "bbbbbbbb-abcd-4abc-8abc-0123456789ab",
+      "entry": 2
+    }
+  ]
+}

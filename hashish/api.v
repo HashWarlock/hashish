@@ -9,6 +9,7 @@ import hashish.internal.mcpclient
 import hashish.internal.model
 import hashish.internal.pipelines
 import hashish.internal.pluginworker
+import hashish.internal.roomsearch
 import hashish.internal.roomtelemetry
 import hashish.internal.roomterminal
 import hashish.internal.storage
@@ -127,6 +128,24 @@ pub type VroomProviderStream = durable.ProviderStream
 
 pub fn open_vroom_provider_stream(provider string, model_id string, authorize fn (string,string) bool) !VroomProviderStream {
 	return VroomProviderStream(durable.open_provider_stream(provider,model_id,authorize)!)
+}
+
+// Native session search. Only the trusted host creates identities and
+// receives SessionRemoved. Give each caller just its bound client handle.
+pub type VroomSessionSearch = roomsearch.SessionSearch
+pub type VroomSearchIdentity = roomsearch.SearchIdentity
+pub type VroomSearchAccess = roomsearch.SearchAccess
+pub type VroomSearchClient = roomsearch.SearchClient
+pub type VroomHistoryWorker = roomsearch.HistoryWorker
+pub type VroomSearchHit = roomsearch.SearchHit
+pub type VroomHistoryMatches = roomsearch.HistoryMatches
+
+pub fn open_vroom_search(root string, product string, phase string,
+	access fn (string, string, string, i64, string) VroomSearchAccess) !VroomSessionSearch {
+	return VroomSessionSearch(roomsearch.open_sessions(root, product, phase,
+		fn [access] (principal string, scope string, session string, room i64, action string) roomsearch.SearchAccess {
+			return roomsearch.SearchAccess(access(principal, scope, session, room, action))
+		})!)
 }
 
 // A private conversation history with rewindable agent settings. The host

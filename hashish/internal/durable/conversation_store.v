@@ -21,6 +21,8 @@ mut:
 	lease  chord.WorkerLock
 	closed bool
 	busy   bool
+	feeds  map[i64]&LocalIndex
+	wake   i64
 }
 
 pub fn open_conversations(root string, name string, mode string, owner string, host ConversationHost) !ConversationSession {
@@ -49,16 +51,33 @@ fn (mut r ConversationRunner) begin() ! {
 	r.busy = true
 }
 
-fn (mut r ConversationRunner) release() {
+// Retire subscriptions before releasing the writer. Deliver the final
+// notification outside the mutex so a search host can drop the feed.
+fn (mut r ConversationRunner) release_and_unlock() {
+	indexes := r.feeds.values()
+	r.feeds.clear()
 	r.store.close()
 	r.lease.release()
+	r.gate.unlock()
+	for index in indexes { index.changed() }
 }
 
 fn (mut r ConversationRunner) finish() {
 	r.gate.lock()
-	defer { r.gate.unlock() }
 	r.busy = false
-	if r.closed { r.release() }
+	room := r.wake
+	r.wake = 0
+	if r.closed {
+		r.release_and_unlock()
+		return
+	}
+	if index := r.feeds[room] {
+		// A derived reader must never run under the commit gate.
+		r.gate.unlock()
+		index.changed()
+		return
+	}
+	r.gate.unlock()
 }
 
 // A hook may close its own session. The worker holds the lease until
@@ -66,10 +85,14 @@ fn (mut r ConversationRunner) finish() {
 pub fn (s ConversationSession) close() {
 	mut r := s.owner
 	r.gate.lock()
-	defer { r.gate.unlock() }
-	if r.closed { return }
-	r.closed = true
-	if !r.busy { r.release() }
+	if !r.closed {
+		r.closed = true
+		if !r.busy {
+			r.release_and_unlock()
+			return
+		}
+	}
+	r.gate.unlock()
 }
 
 fn (r &ConversationRunner) sequence() i64 {
@@ -95,6 +118,7 @@ fn (mut r ConversationRunner) commit(stage int, start i64, allowed bool, writes 
 		r.closed = true
 		return error(agent_invalid)
 	}
+	r.index_committed(writes)
 }
 
 fn agent_address(id i64, kind string) map[string]json2.Any {
