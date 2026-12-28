@@ -1,0 +1,284 @@
+{
+  "revision": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "scopes": [
+    [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      1,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      1,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      1,
+      1,
+      0,
+      0
+    ],
+    [
+      0,
+      1,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      1,
+      0,
+      1,
+      0,
+      0
+    ],
+    [
+      0,
+      1,
+      1,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      1,
+      1,
+      1,
+      0,
+      1
+    ],
+    [
+      1,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      1,
+      0,
+      0,
+      1,
+      1,
+      0
+    ],
+    [
+      1,
+      0,
+      1,
+      0,
+      0,
+      0
+    ],
+    [
+      1,
+      0,
+      1,
+      1,
+      1,
+      0
+    ],
+    [
+      1,
+      1,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      1,
+      1,
+      0,
+      1,
+      1,
+      0
+    ],
+    [
+      1,
+      1,
+      1,
+      0,
+      0,
+      0
+    ],
+    [
+      1,
+      1,
+      1,
+      1,
+      1,
+      1
+    ]
+  ],
+  "hint": "Tool grep is not available as a direct tool call: call it from a codemode script, as `await tools.grep(args)`",
+  "policies": [
+    [
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      1,
+      0
+    ],
+    [
+      1,
+      0,
+      0
+    ],
+    [
+      1,
+      1,
+      1
+    ]
+  ],
+  "interrupted": "was interrupted and may have partially run",
+  "parked": [
+    "sleeping",
+    "waiting"
+  ],
+  "catalog": [
+    "get-file",
+    "writeFile",
+    "set_limit",
+    "set-limit",
+    "mcp__docs__fetch",
+    "2fa"
+  ],
+  "names": [
+    [
+      "getFile",
+      "get-file"
+    ],
+    [
+      "get_file",
+      "get-file"
+    ],
+    [
+      "WRITE_FILE",
+      "writeFile"
+    ],
+    [
+      "writeFile",
+      "writeFile"
+    ],
+    [
+      "setlimit",
+      ""
+    ],
+    [
+      "set_limit",
+      "set_limit"
+    ],
+    [
+      "set-limit",
+      "set-limit"
+    ],
+    [
+      "mcpDocsFetch",
+      "mcp__docs__fetch"
+    ],
+    [
+      "2fa",
+      "2fa"
+    ],
+    [
+      "_fa",
+      ""
+    ],
+    [
+      "other",
+      ""
+    ]
+  ],
+  "timeouts": [
+    [
+      -1,
+      -1
+    ],
+    [
+      0,
+      -1
+    ],
+    [
+      1,
+      1
+    ],
+    [
+      1000,
+      1000
+    ],
+    [
+      3600000,
+      3600000
+    ],
+    [
+      2147483647,
+      2147483647
+    ],
+    [
+      2147483648,
+      -1
+    ]
+  ],
+  "equalities": [
+    {
+      "left": "{}",
+      "right": "{}",
+      "same": true
+    },
+    {
+      "left": "{\"x\":1,\"y\":2}",
+      "right": "{\"y\":2,\"x\":1}",
+      "same": true
+    },
+    {
+      "left": "{\"x\":1}",
+      "right": "{\"x\":true}",
+      "same": false
+    },
+    {
+      "left": "[1,2]",
+      "right": "[2,1]",
+      "same": false
+    },
+    {
+      "left": "{\"x\":null}",
+      "right": "{}",
+      "same": false
+    },
+    {
+      "left": "{\"id\":\"a\"}",
+      "right": "{\"id\":\"b\"}",
+      "same": false
+    }
+  ],
+  "script": "// @options: {\"timeout_ms\": 3600000}\nconst p = await tools.fast({ label: \"p\" });\nconst a = await tools.gated({ label: \"a\" });\nconst b = await tools.gated({ label: \"b\" });\nreturn [p, a, b];",
+  "unsafe": "try { return await tools.charge({ label: \"c\" }); } catch (error) { return \"rejected: \" + error.message; }",
+  "expected": [
+    "fast p",
+    "gated a",
+    "gated b"
+  ]
+}

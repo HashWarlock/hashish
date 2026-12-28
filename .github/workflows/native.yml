@@ -181,6 +181,11 @@ jobs:
         run: |
           .tools/v/v -cc ${{ matrix.cc }} -o bin/turn-restart test/integration/turn_restart
           node --test --test-reporter=spec test/integration/turn-restart.mjs
+      - name: Check private code mode across repeated process loss
+        shell: bash
+        run: |
+          .tools/v/v -cc ${{ matrix.cc }} -o bin/code-restart test/integration/code_restart
+          node --test --test-reporter=spec test/integration/code-restart.mjs
       - name: Resume deferred summaries in fresh processes
         shell: bash
         run: |

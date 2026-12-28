@@ -184,6 +184,17 @@ pub fn connect_vroom_mcp(principal string, product string, peers []VroomMcpPeer,
 	return VroomMcpCatalog(mcpclient.open(principal, product, peers.map(mcpclient.Peer(it)), expiry)!)
 }
 
+pub type VroomCodeSession = durable.CodeSession
+pub type VroomCodeHost = durable.CodeHost
+pub type VroomCodeTool = durable.CodeTool
+
+// One private script or direct model call per named Chord store.
+pub fn open_vroom_code(root string, name string, mode string, owner string, host VroomCodeHost,
+	tools []VroomCodeTool) !VroomCodeSession {
+	return VroomCodeSession(durable.open_code_session(root, name, mode, owner, durable.CodeHost(host),
+		tools.map(durable.CodeTool(it)))!)
+}
+
 pub type VroomTasks = durable.TaskSession
 pub type VroomTaskTool = durable.TaskTool
 

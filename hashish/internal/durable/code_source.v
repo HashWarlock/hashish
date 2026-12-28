@@ -1,0 +1,257 @@
+module durable
+
+// A bounded V interpreter for the sequential, keyed subset of Pi code
+// mode. Never evaluate source with a shell, compiler or browser. Parse the
+// whole program before recording the first intent. See docs/vroom/PI-LICENSE.
+import encoding.utf8
+import hashish.internal.model { field, parse_json, str_field }
+import json2
+
+const code_invalid = 'Private code operation unavailable'
+
+struct CodeExpr {
+	kind  string
+	value json2.Any = json2.null
+	slot  int
+	keys  []string
+	items []CodeExpr
+}
+
+struct CodeCall {
+	name string
+	args CodeExpr
+}
+
+struct CodePlan {
+	calls   []CodeCall
+	result  CodeExpr
+	timeout i64
+	caught  bool
+	prefix  string
+}
+
+struct CodeParser {
+	text string
+mut:
+	pos    int
+	nodes  int
+	locals map[string]int
+}
+
+fn code_word(b u8) bool {
+	return b.is_alnum() || b in [36, 95]
+}
+
+fn (mut p CodeParser) space() {
+	for p.pos < p.text.len && p.text[p.pos] in [9, 10, 13, 32] { p.pos++ }
+}
+
+fn (mut p CodeParser) take(token string) bool {
+	p.space()
+	if !p.text[p.pos..].starts_with(token) { return false }
+	end := p.pos + token.len
+	if code_word(token[token.len - 1]) && end < p.text.len && code_word(p.text[end]) {
+		return false
+	}
+	p.pos = end
+	return true
+}
+
+fn (mut p CodeParser) need(token string) ! {
+	if !p.take(token) { return error(code_invalid) }
+}
+
+fn (mut p CodeParser) word() !string {
+	p.space()
+	from := p.pos
+	if from == p.text.len || p.text[from].is_digit() { return error(code_invalid) }
+	for p.pos < p.text.len && code_word(p.text[p.pos]) { p.pos++ }
+	if p.pos == from || p.pos - from > 128 { return error(code_invalid) }
+	return p.text[from..p.pos]
+}
+
+fn (mut p CodeParser) quoted() !string {
+	p.space()
+	from := p.pos
+	if from == p.text.len || p.text[from] != 34 { return error(code_invalid) }
+	p.pos++
+	for p.pos < p.text.len {
+		ch := p.text[p.pos]
+		p.pos++
+		if ch == 92 {
+			if p.pos == p.text.len { return error(code_invalid) }
+			p.pos++
+		} else if ch == 34 {
+			v := parse_json(p.text[from..p.pos])!
+			if v !is string { return error(code_invalid) }
+			if !utf8.validate_str(v) { return error(code_invalid) }
+			return v
+		}
+	}
+	return error(code_invalid)
+}
+
+fn (mut p CodeParser) expr(depth int) !CodeExpr {
+	p.nodes++
+	p.space()
+	if p.nodes > 512 || depth > 12 || p.pos == p.text.len { return error(code_invalid) }
+	ch := p.text[p.pos]
+	if ch == 34 { return CodeExpr{ kind: 'literal', value: p.quoted()! } }
+	if p.take('{') {
+		mut keys := []string{}
+		mut members := []CodeExpr{}
+		for !p.take('}') {
+			if p.pos == p.text.len { return error(code_invalid) }
+			k := if p.text[p.pos] == 34 { p.quoted()! } else { p.word()! }
+			if k in keys || k == '__proto__' { return error(code_invalid) }
+			p.need(':')!
+			keys << k
+			members << p.expr(depth + 1)!
+			if !p.take(',') {
+				p.need('}')!
+				break
+			}
+		}
+		return CodeExpr{ kind: 'object', keys: keys, items: members }
+	}
+	if p.take('[') {
+		mut items := []CodeExpr{}
+		for !p.take(']') {
+			items << p.expr(depth + 1)!
+			if !p.take(',') {
+				p.need(']')!
+				break
+			}
+		}
+		return CodeExpr{ kind: 'array', items: items }
+	}
+	if ch == 45 || ch.is_digit() {
+		from := p.pos
+		for p.pos < p.text.len && (p.text[p.pos].is_digit() || p.text[p.pos] in [43, 45, 46, 69,
+			101]) {
+			p.pos++
+		}
+		numeric := parse_json(p.text[from..p.pos])!
+		if !task_value(numeric) || numeric.f64() > 9007199254740991.0 || numeric.f64() < -9007199254740991.0 {
+			return error(code_invalid)
+		}
+		return CodeExpr{ kind: 'literal', value: numeric }
+	}
+	name := p.word()!
+	if name in ['null', 'true', 'false'] {
+		return CodeExpr{ kind: 'literal', value: parse_json(name)! }
+	}
+	slot := p.locals[name] or { return error(code_invalid) }
+	return CodeExpr{ kind: 'slot', slot: slot }
+}
+
+fn (e CodeExpr) evaluate(values []json2.Any) !json2.Any {
+	match e.kind {
+		'literal' { return e.value }
+		'slot' {
+			v := values[e.slot] or { return error(code_invalid) }
+			return v
+		}
+		'array' {
+			mut elements := []json2.Any{}
+			for item in e.items { elements << item.evaluate(values)! }
+			return elements
+		}
+		'object' {
+			mut out := map[string]json2.Any{}
+			for i, item in e.items { out[e.keys[i]] = item.evaluate(values)! }
+			return out
+		}
+		else { return error(code_invalid) }
+	}
+}
+
+fn (mut p CodeParser) call() !CodeCall {
+	p.need('tools')!
+	p.need('.')!
+	name := p.word()!
+	p.need('(')!
+	if p.take(')') { return CodeCall{name, CodeExpr{ kind: 'object' }} }
+	args := p.expr(0)!
+	if args.kind !in ['object', 'slot'] { return error(code_invalid) }
+	p.need(')')!
+	return CodeCall{name, args}
+}
+
+// Only a leading options line can set the timeout. A malformed directive
+// must never silently turn into an unlimited run.
+fn (mut p CodeParser) timeout() !i64 {
+	p.space()
+	if !p.text[p.pos..].starts_with('//') { return 0 }
+	if p.text[..p.pos].contains('\n') || !p.take('// @options:') { return error(code_invalid) }
+	line := p.text[p.pos..].all_before('\n')
+	data := parse_jsonl_request(line)!
+	query_keys(data, ['timeout_ms'])!
+	n := query_id(data, 'timeout_ms')!
+	if n < 1 || n > 2147483647 { return error(code_invalid) }
+	p.pos += line.len
+	return n
+}
+
+fn code_parse(source string) !CodePlan {
+	if source.len !in 1 .. 16385 || !utf8.validate_str(source) || source.contains_u8(0) {
+		return error(code_invalid)
+	}
+	mut p := CodeParser{ text: source }
+	timeout := p.timeout()!
+	caught := p.take('try')
+	if caught { p.need('{')! }
+	mut calls := []CodeCall{}
+	for p.take('const') {
+		key := p.word()!
+		if calls.len >= 16 || key in p.locals || key in ['tools', 'await', 'true', 'false', 'null',
+			'return', 'const'] {
+			return error(code_invalid)
+		}
+		p.need('=')!
+		p.need('await')!
+		call := p.call()!
+		p.need(';')!
+		p.locals[key] = calls.len
+		calls << call
+	}
+	p.need('return')!
+	mut result := CodeExpr{}
+	if p.take('await') {
+		if calls.len >= 16 { return error(code_invalid) }
+		result = CodeExpr{ kind: 'slot', slot: calls.len }
+		calls << p.call()!
+	} else {
+		result = p.expr(0)!
+	}
+	p.take(';')
+	mut prefix := ''
+	if caught {
+		for token in ['}', 'catch', '(', 'error', ')', '{', 'return'] { p.need(token)! }
+		p.space()
+		if p.pos < p.text.len && p.text[p.pos] == 34 {
+			prefix = p.quoted()!
+			if prefix.len > 256 { return error(code_invalid) }
+			p.need('+')!
+		}
+		for token in ['error', '.', 'message'] { p.need(token)! }
+		p.take(';')
+		p.need('}')!
+	}
+	p.space()
+	if calls.len == 0 || p.pos != source.len { return error(code_invalid) }
+	return CodePlan{calls, result, timeout, caught, prefix}
+}
+
+fn code_plan(name string, args json2.Any) !CodePlan {
+	if args !is map[string]json2.Any { return error(code_invalid) }
+	if name == 'codemode' {
+		if args.len != 1 || field(args, 'code') !is string { return error(code_invalid) }
+		return code_parse(str_field(args, 'code'))!
+	}
+	if !task_label(name) || !task_value(args) { return error(code_invalid) }
+	return CodePlan{
+		calls:  [CodeCall{name, CodeExpr{ kind: 'literal', value: args }}]
+		result: CodeExpr{ kind: 'slot', slot: 0 }
+	}
+}

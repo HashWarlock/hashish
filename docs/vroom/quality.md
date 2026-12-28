@@ -982,3 +982,27 @@ The [policy replay](../../hashish/internal/pluginworker/origin_test.v) covers 48
 The native test logs raw nanoseconds around `apply` for a two-room host. In one Linux x64 run with V 0.5.3 and GCC, ten alternating replacements took 80.62 ms at the median and 131.49 ms at most. Reapplying the active version after ten warmups took 0.075 ms at the median, 0.149 ms at p95 and 0.331 ms at p99 over 100 samples. A replacement includes verifying the installed build, starting two workers, checking grants and retiring the previous workers. Timing excludes installing the file and calling methods afterward. These observations depend on the machine and load.
 
 The [source decisions](../../hashish/internal/contracts/plugin_origin.v), [update decisions](../../hashish/internal/contracts/plugin_rollout.v) and [six sequence models](../../test/verification/rollout_steps.v) cover explicit policy, deadlines, writer exclusion, retry, delivery and close. The proofs assume the supplied facts about grants, readiness and clocks. Native tests cover parsing, filesystem operations, process lifetime and selected thread interleavings.
+
+## Code mode recovery
+
+Run from the repository root with Node 24, the pinned V compiler and a trusted Pi checkout at `$PI_REPO`. Use Clang on macOS. Add `.exe` to the Windows output name.
+
+```sh
+node --disable-warning=ExperimentalWarning scripts/vroom-codemode-conformance.mjs "$PI_REPO" --check
+node scripts/vroom-inventory.mjs "$PI_REPO" --check
+.tools/v/v -cc gcc hashish/internal/durable/code_session_test.v
+.tools/v/v -cc gcc run examples/vroom/codemode
+mkdir -p bin
+.tools/v/v -cc gcc -o bin/code-restart test/integration/code_restart
+node --test --test-reporter=spec test/integration/code-restart.mjs
+bash scripts/verify.sh --recovery
+bash scripts/verify.sh --sequences
+```
+
+The [comparison](../../scripts/vroom-codemode-conformance.mjs) reads two literal scripts from pinned Pi tests. It runs reviewed reference functions for permissions, options, matching, JSON equality and the direct-call hint. The replay predicate comes from Pi's tool handler. [Native checks](../../hashish/internal/durable/code_session_test.v) also cover all four combinations of recorded and current replay policy, a mismatched binding in a well-formed store, revoked access, close inside a callback, invalid arguments, duplicate signals, denial and expiry.
+
+The [17 process tests](../../test/integration/code-restart.mjs) kill the V host at each of 11 committed boundaries and inside each of four callbacks. Two more cases kill successive processes using the same store. The tests check the exact reopen sequence, ordered results, stable retry keys and a second terminal read with zero dispatches. An interrupted unsafe tool is never retried. A replayable callback may run more than once before it has a recorded result. See [the host contract](codemode.md).
+
+One Linux x64 run with V 0.5.3 and GCC measured 100 opens of the completed 13-commit store after 10 warmups. The median was 6.31 ms, p95 was 8.13 ms and p99 was 9.22 ms. Each sample includes opening, validating the history, reading the terminal result with `run()` and closing. It excludes process startup, compilation and external work. The test prints raw nanoseconds and nearest-rank percentiles. Timing depends on load and hardware.
+
+The [six V contracts](../../hashish/internal/contracts/codemode.v) cover caller permission, elapsed time, the next action, approval, cursor advancement and permission to publish. The [five sequence models](../../test/verification/codemode_steps.v) distinguish retry, interruption and expiration after a lost intent. A focused solver run discharged 74 production checks and 20 sequence checks. These proofs assume accurate facts from the host and storage. Parser behavior, OS leases and callback effects are tested separately.
