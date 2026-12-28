@@ -183,11 +183,16 @@ fn test_offline_transcript_inspection_and_export_require_exact_arguments() ! {
 fn test_access_operation_is_closed_and_cannot_claim_an_owner() ! {
 	for args in [['access', 'show'], ['access', 'show', 'subject'],
 		['access', 'grant', 'subject', 'find'],
+		['access', 'invite', 'subject', 'viewer'], ['access', 'accept', 'id'],
+		['access', 'withdraw', 'subject', 'id'],
 		['access', 'revoke', 'subject', 'find', '--policy', 'policy.json']] {
 		assert parse(args)!.command == 'access'
 	}
 	for args in [['access'], ['access', 'owner'], ['access', 'show', 'user', 'other'],
 		['access', 'grant', 'user'], ['access', 'show', '--user=user'],
+		['access', 'invite', 'user'], ['access', 'invite', 'user', 'viewer', 'agent'],
+		['access', 'accept', 'user', 'id'], ['access', 'accept', 'id', '--owner=me'],
+		['access', 'withdraw', 'id'],
 		['access', 'grant', 'user', 'skill', '--owner=me'], ['access', 'revoke', 'user', 'find',
 			'extra']] {
 		if _ := parse(args) {

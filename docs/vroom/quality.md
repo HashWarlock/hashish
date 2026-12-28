@@ -183,6 +183,21 @@ Run `HASHISH_GRANT_BENCH=1 .tools/v/v -cc gcc hashish/internal/storage/owner_gra
 
 The [signed-in test](../../test/integration/role-access.mjs) exercises permission changes on an open map. [Native tests](../../hashish/internal/engine/harness_test.v) exercise workflow discovery, delegation and revocation over a live MCP session. [Store tests](../../hashish/internal/storage/owner_grants_test.v) cover concurrency, interrupted writes, restart, unsafe paths and isolation across products and approvals.
 
+### Signed-in invitations
+
+The [Pi comparison](../../scripts/vroom-invitations-conformance.mjs) runs the pinned redemption, role assignment, withdrawal and eligibility code with synthetic people, one workspace and a controlled clock. Its 20 viewer and editor traces cover first use, the last valid millisecond, the deadline, expiry, replay, loss of authority, removal of the recipient and withdrawal before and after acceptance. The V [storage tests](../../hashish/internal/storage/invitations_test.v) compare the decisions, race two writers and check rollback after uncommitted changes. The [live test](../../test/integration/role-access.mjs) uses separate OAuth sessions, isolated system keyrings and an open product map.
+
+The [production contracts](../../hashish/internal/contracts/invitation.v) cover 34 obligations across nine functions. The [seven sequence models](../../test/verification/invitation_steps.v) add 15 checks. The proofs assume truthful identity, clock, policy and transaction inputs. SQLite, OAuth, filesystem permissions and the V runtime are tested separately.
+
+Run `VROOM_INVITE_BENCH=1 .tools/v/v -nocache -cc gcc -cflags '-pipe' hashish/internal/storage/invitations_test.v`. This Linux x86-64 run with V 0.5.3 recorded 100 rounds after ten warmups on a shared runner during verification. Each operation reopens the private store. The timed writes include synchronous commits. Timings exclude sign-in, CLI startup and policy checks. They describe this run only.
+
+| Storage operation | Median | p95 | Maximum |
+|---|---:|---:|---:|
+| Issue | 5.092 ms | 25.663 ms | 114.184 ms |
+| Accept | 5.049 ms | 19.112 ms | 135.445 ms |
+| Read active invitation | 0.479 ms | 1.973 ms | 10.904 ms |
+| Withdraw | 6.441 ms | 22.072 ms | 57.548 ms |
+
 ## Model tool discovery
 
 The [pinned discovery comparison](../../scripts/vroom-tool-discovery-conformance.mjs) exercises five synthetic catalogs over 17 traces. It checks 45 searches, 11 misses, 104 loaded names, 71 model offers and nine explicit follow-up reads. Search alone never runs a matched tool. The [V replay](../../hashish/internal/toolsearch/tool_discovery_conformance_test.v) checks the order of declarations and removal of already loaded candidates.

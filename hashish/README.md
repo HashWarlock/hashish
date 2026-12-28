@@ -18,7 +18,7 @@
 | Product files, graph construction, scaffolding and toolchain pins | [catalog](internal/catalog) |
 | MongoDB and Neo4j driver requests, reconciliation and stakeholder routing | [connectors](internal/connectors) |
 | Context queries, paging, evidence selection and packet budgets | [context](internal/context) |
-| Sign-in and request handling, tool dispatch, workflow execution and approval | [engine](internal/engine) |
+| Sign-in, role invitations, request handling, tool dispatch, workflow execution and approval | [engine](internal/engine) |
 | Worker declarations, request and reply validation, digest checks and execution limits | [extensions](internal/extensions) |
 | GitHub API, CLI credentials and repository seeding | [github](internal/github) |
 | Inbound JSON-RPC, protocol negotiation and stdio framing | [mcp](internal/mcp) |
@@ -33,7 +33,7 @@
 | Graph types, canonical JSON, identifiers and digest helpers | [model](internal/model) |
 | Schema validation and required field evaluation | [schema](internal/schema) |
 | Security packs, outcome checks and node rulesets | [security](internal/security) |
-| Local paths, file publication, index rebuilds and full-text search | [storage](internal/storage) |
+| Local paths, file publication, owner grants and invitations, index rebuilds and full-text search | [storage](internal/storage) |
 | Audit events, request traces, metrics and Prometheus rendering | [telemetry](internal/telemetry) |
 | Workflow planning, value selection and exit criteria | [workflow](internal/workflow) |
 | Pure decisions proved with V and Z3, grouped by domain | [contracts](internal/contracts) |

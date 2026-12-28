@@ -38,7 +38,7 @@ export async function exerciseRoleAccess({ cli, home, first, peer, user, reviewe
   await approve();
   assert.ok((await skills()).includes(write));
   await assert.rejects(access(owner,'show'),denied);
-  policy.roles = {editor:[...view,write,'map_review','brief','find'],reader:view};
+  policy.roles = {editor:[...view,write,'map_review','brief','find'],reader:view,writer:[write],empty:[]};
   policy.owners = [user];
   policy.principals[user].roles = ['editor'];
   policy.agents.curator = policy.agents.curator.filter(name=>name!=='brief');
@@ -95,6 +95,63 @@ export async function exerciseRoleAccess({ cli, home, first, peer, user, reviewe
     await app.post('vroom.write',create,403);
     await app.post('vroom.write',{id,revision:1,action:'message',requestId:randomUUID(),message:'Denied'},403);
     assert.equal((await app.post('vroom.read',{id})).revision,1);
+    // Invite the signed-in peer to a reviewed role. The ID is only a selector.
+    // The recipient and granting owner come from separate OS keyrings.
+    for(const role of ['unknown','reader','editor','empty']) {
+      await assert.rejects(edit('invite',role),denied);
+    }
+    await assert.rejects(access(reader,'invite',user,'writer'),denied);
+    await assert.rejects(access(owner,'invite',user,'writer'),denied);
+    const pending = await edit('invite','writer');
+    assert.match(pending.id,/^[a-f0-9]{32}$/);
+    assert.equal(pending.owner,user);
+    assert.equal(pending.user,reviewer);
+    assert.equal(pending.role,'writer');
+    assert.equal(pending.state,'pending');
+    assert.equal(pending.expiresMs-pending.createdMs,604800000);
+    assert.equal(pending.acceptedMs,0);
+    assert.deepEqual(await access(reader,'show'),{...summary(false),invitedRoles:[],invitations:[pending]});
+    await snapshot(false);
+    await assert.rejects(edit('invite','writer'),denied);
+    await assert.rejects(access(owner,'accept',pending.id),denied);
+    await assert.rejects(access(reader,'accept',pending.id+'0'),denied);
+    await assert.rejects(access(reader,'withdraw',reviewer,pending.id),denied);
+    assert.equal((await edit('withdraw',pending.id)).state,'withdrawn');
+    await assert.rejects(access(reader,'accept',pending.id),denied);
+    assert.deepEqual(await access(reader,'show'),summary(false));
+    const fresh = await edit('invite','writer');
+    assert.notEqual(fresh.id,pending.id);
+    const accepted = await access(reader,'accept',fresh.id);
+    assert.ok(accepted.acceptedMs>=fresh.createdMs && accepted.acceptedMs<fresh.expiresMs);
+    assert.deepEqual(accepted,{...fresh,state:'accepted',acceptedMs:accepted.acceptedMs});
+    await assert.rejects(access(reader,'accept',fresh.id),denied);
+    const active = {...summary(true),grants:[],invitedRoles:['writer'],invitations:[accepted]};
+    assert.deepEqual(await access(owner,'show',reviewer),active);
+    assert.deepEqual(await access(reader,'show'),active);
+    assert.deepEqual(await skills(),active.skills);
+    await snapshot(true);
+    const created = {...create,id:randomUUID(),requestId:randomUUID()};
+    assert.equal((await app.post('vroom.write',created)).revision,1);
+    assert.equal((await edit('withdraw',fresh.id)).state,'withdrawn');
+    await assert.rejects(access(reader,'accept',fresh.id),denied);
+    await snapshot(false);
+    await app.post('vroom.write',{...create,id:randomUUID(),requestId:randomUUID()},403);
+    assert.equal((await app.post('vroom.read',{id:created.id})).revision,1);
+    // Withdrawing one source preserves a separately approved exception.
+    await edit('grant');
+    const extra = await edit('invite','writer');
+    await access(reader,'accept',extra.id);
+    await edit('withdraw',extra.id);
+    await snapshot(true);
+    assert.deepEqual(await access(reader,'show'),summary(true));
+    await edit('revoke');
+    await snapshot(false);
+    const audit = readFileSync(join(root,'.hashstack/audit.sqlite'),'latin1');
+    for(const action of ['access.invite','access.accept','access.withdraw']) assert.ok(audit.includes(action));
+    assert.doesNotMatch(audit,secrets);
+    for(const invitation of [pending,fresh,extra]) assert.ok(!audit.includes(invitation.id));
+    assert.doesNotMatch(readFileSync(join(root,'.hashstack/role-invitations.sqlite'),'latin1'),secrets);
+    console.log('Scoped Vroom invitations, single redemption, live withdrawal and audit isolation passed');
     assert.deepEqual(JSON.parse(readFileSync(file,'utf8')),policy);
     console.log('Signed-in role ceilings, durable owner grants and live map revocation passed');
   } finally {

@@ -158,7 +158,7 @@ fn (host Host) call(root string, op Operation) !json2.Any {
 // Grant management needs the product registry to check both parties. All
 // execution and discovery receive only the signed-in principal's broker.
 fn (h Harness) dispatch(host Host, op Operation, access UserAccess) !json2.Any {
-	if op.action in ['access.show', 'access.grant', 'access.revoke'] {
+	if op.action in ['access.show', 'access.grant', 'access.revoke', 'access.invite', 'access.accept', 'access.withdraw'] {
 		return h.access_request(host, op, access)!
 	}
 	scoped := h.for_principal(host.user)!

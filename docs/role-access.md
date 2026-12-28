@@ -38,6 +38,36 @@ The example teammate keeps the viewer role throughout. During the grant they can
 - Directives, agent assignments, workflow gates, provider approvals, per-prompt consent and reference permissions still apply. The master retains its full registry for planning. Each delegated step requires a skill available to the signed-in principal and the assigned agent. A changed role scope stops a running workflow at the next protected step and fences model release.
 - The CLI alone manages exceptions. MCP discovery and calls, chat tool selection, model offers, workflows and the map use the same restricted broker. The audit permission stays separate. Access operations record the authenticated actor and outcome without using user IDs or tool names as telemetry labels.
 
+## Invite a teammate to a role
+
+Use an invitation when a teammate should review a product role before accepting it. Both people need an approved principal and an assigned agent in the same product. In the [Dispatch example](../examples/access/dispatch.roles.json), the teammate already has `viewer`. The owner can offer `editor` to add room editing and map comments.
+
+1. The owner uses the teammate's verified `whoami` digest. Save the returned `id` for withdrawal.
+
+   ```sh
+   hashish access invite sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb editor
+   ```
+
+2. The teammate signs in, runs `hashish access show` and checks the owner, role and `expiresMs` in `invitations`. Substitute the pending ID in the next command. No email, link or shared credential is needed.
+
+   ```sh
+   hashish access accept <id>
+   hashish access show
+   hashish skills
+   ```
+
+3. The role now appears in `invitedRoles`. The map checks the new permissions on its next request. A product owner can withdraw the offer before acceptance or remove the resulting role afterward. Use the original recipient and ID.
+
+   ```sh
+   hashish access withdraw sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb <id>
+   ```
+
+Each offer is valid once, for seven days. The last valid instant is one millisecond before the deadline. The accepted role remains in effect after that deadline. Withdrawing it preserves the account, static `roles`, separate `grants` and any other role that supplies a permission. Use `access revoke` for a direct skill grant.
+
+Only the signed-in recipient can accept. The ID selects a record within the product and approved policy. It carries no authority. Both issuing and accepting require a listed owner whose static roles and original agent allow every skill, and a direct recipient with an eligible agent for each skill. Empty roles, duplicate offers, self-invitations and workflow-only recipients are refused. Owners cannot pass on invited permissions. Directives and all other broker checks still apply.
+
+This CLI flow covers named accounts and product roles. It does not create guest identities, send email, expose anonymous join links or limit a role to a single room. Review the product scope before issuing an offer.
+
 ## Model access
 
 For [model tool discovery](vroom/tool-search.md), give the user access to the approved model, the room operations and only the catalog aliases they need. The agent and the user must both have access. In **Ask model**, the user reviews the available tools and can permit search for one prompt. Search only returns matching declarations. Reading a catalog record requires a separate call. The worker checks current permissions again before each step.
@@ -53,6 +83,8 @@ Withdrawing an exception removes that skill from the next review if the user has
 Existing registries without `roles` keep their agent-based permissions. Ownership and per-person role lists require a role registry. Upgrade launchers and review all assignments together. To disable delegation, omit `owners`. Role and owner changes alter the policy digest.
 
 The launcher keeps up to 128 active grants per recipient, product and approval digest in `.hashstack/owner-grants.sqlite`. Each change atomically saves a new revision, the acting owner, time, recipient, skill and resulting selection. The shared map and transcript never carry that history. OAuth credentials remain in the system keystore.
+
+The private `.hashstack/role-invitations.sqlite` store keeps up to 128 pending and accepted invitations per recipient, product and policy. Accepting the offer and activating the role use one transaction. Withdrawal records the acting owner. Expired and withdrawn offers disappear from the list. Preserve this database alongside the grant store when migrating the product. A restored database can restore older access decisions.
 
 Use one trusted product service and store for participating sessions. A Git checkout on another machine does not synchronize local grants. Separate approved policies on the same host have separate grants. Restoring an earlier policy and approving its exact digest can restore its unrevoked exceptions. Revoke obsolete grants before rollback. The local OS account, product root, database and backups are trusted. Anyone able to replace those files can change access. On Unix use an owner-controlled product root and private database files.
 

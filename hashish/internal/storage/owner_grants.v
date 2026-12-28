@@ -35,14 +35,14 @@ fn grant_alias(name string) bool {
 		&& name.bytes().all((it >= `a` && it <= `z`) || it.is_digit() || it in [`_`, `.`, `-`])
 }
 
-fn grant_path(root string, product string, pin string, user string) !string {
+fn grant_path(root string, database string, product string, pin string, user string) !string {
 	if root == '' || root.contains('\x00') || !utf8.validate_str(root) || os.is_link(root)
 		|| product.len !in 1 .. 129 || product.starts_with('-') || product.ends_with('-')
 		|| product.contains('--') || !product.bytes().all((it >= `a` && it <= `z`) || it.is_digit() || it == `-`)
 		|| !valid_digest(pin) || !valid_principal(user) {
 		return error('Invalid owner grant scope')
 	}
-	path := private_sqlite_path(root, grant_database)!
+	path := private_sqlite_path(root, database)!
 	// Reject a public or replaceable grant store before a writer can chmod
 	// it. SQLite can also read journal files while recovering a transaction.
 	$if !windows {
@@ -103,7 +103,7 @@ fn grant_snapshot(db &sqlite.Connection, product string, pin string, user string
 // Multiple approved policies can coexist. Reading another policy never
 // migrates or revokes grants, even if it names the same users and skills.
 pub fn owner_grants(root string, product string, pin string, user string) ![]string {
-	path := grant_path(root, product, pin, user)!
+	path := grant_path(root, grant_database, product, pin, user)!
 	if !os.exists(path) { return []string{} }
 	mut db := private_sqlite_reader(root, grant_database)!
 	defer { db.close() }
@@ -117,7 +117,7 @@ pub fn owner_grants(root string, product string, pin string, user string) ![]str
 pub fn set_owner_grant(root string, product string, pin string, user string, skill string,
 	owner string, grant bool) !bool {
 	if !grant_alias(skill) || !valid_principal(owner) { return error('Invalid owner grant') }
-	path := grant_path(root, product, pin, user)!
+	path := grant_path(root, grant_database, product, pin, user)!
 	if !grant && !os.exists(path) { return false }
 	mut db := private_sqlite_writer(root, grant_database)!
 	defer { db.close() }

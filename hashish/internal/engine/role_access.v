@@ -16,6 +16,8 @@ fn (h Harness) for_principal(user string) !Harness {
 	mut names := broker.role_skills(h.registry, user)
 	if string_list(h.registry, 'owners').len > 0 {
 		names << storage.owner_grants(h.root, h.broker.product_id, h.broker.pin, user)!
+		_, invited, _ := h.invitation_scope(user)!
+		names << invited
 	}
 	return Harness{ ...h, broker: h.broker.restrict(names) }
 }
@@ -23,19 +25,29 @@ fn (h Harness) for_principal(user string) !Harness {
 // Owner operations are signed-in CLI commands. No owner identifier, claimed
 // role, policy digest or permission flag can be supplied by a tool call.
 pub fn manage_access(root string, policy string, args []string) !json2.Any {
+	return harness_host(policy).call(root, access_operation(args)!)!
+}
+
+fn access_operation(args []string) !Operation {
 	command := args[0] or { '' }
-	if !contracts.access_command(command, args.len) { return error('Invalid access command') }
-	user := args[1] or { '' }
-	if args.len > 1 && !valid_principal(user) {
+	if !contracts.access_command(command, args.len) && !contracts.invite_command(command, args.len) {
+		return error('Invalid access command')
+	}
+	first := args[1] or { '' }
+	value := args[2] or { '' }
+	user := if command == 'accept' { '' } else { first }
+	if command != 'accept' && args.len > 1 && !valid_principal(user) {
 		return error('Expected a principal digest from whoami')
 	}
-	return harness_host(policy).call(root, Operation{
+	return Operation{
 		action:  'access.' + command
 		request: {
 			'user':  json2.Any(user)
-			'skill': args[2] or { '' }
+			'skill': value
+			'role':  value
+			'id':    if command == 'accept' { first } else { value }
 		}
-	})!
+	}
 }
 
 fn agent_allows(b broker.Broker, agents []string, name string) bool {
@@ -67,6 +79,8 @@ fn (h Harness) access_request(host Host, op Operation, access UserAccess) !json2
 			[]string{}
 		}
 		baseline << grants
+		invited_roles, invited, invitations := h.invitation_scope(user)!
+		baseline << invited
 		scoped := b.restrict(baseline)
 		actors := if user == host.user { [host.actor] } else { agents }
 		mut skills := []string{}
@@ -75,13 +89,21 @@ fn (h Harness) access_request(host Host, op Operation, access UserAccess) !json2
 				if agent_allows(scoped, actors, name) { skills << name }
 			}
 		}
-		return {
+		mut summary := {
 			'user':   json2.Any(user)
 			'owner':  user in owners
 			'roles':  strings_any(sorted_keys(string_list(binding.as_map(), 'roles')))
 			'grants': strings_any(sorted_keys(grants))
 			'skills': strings_any(skills)
 		}
+		if invitations.len > 0 {
+			summary['invitedRoles'] = strings_any(invited_roles)
+			summary['invitations'] = json2.Any(invitations.map(invitation_value(it)))
+		}
+		return summary
+	}
+	if op.action in ['access.invite', 'access.accept', 'access.withdraw'] {
+		return h.invitation_request(host, op, user, owner, !access.workflow_only)!
 	}
 	name := str_field(op.request, 'skill')
 	// Check the owner's static role separately. An exception received
@@ -97,13 +119,7 @@ fn (h Harness) access_request(host Host, op Operation, access UserAccess) !json2
 	if !grant && !revoke {
 		return error('Skill outside the approved owner or recipient scope')
 	}
-	if host.identify()!.principal()! != host.user { return error('Account changed') }
-	current := approved_harness(h.root, host.path, host.actor, host.approval, false)!
-	current.grants(host.user, host.actor)!
-	if !contracts.rbac_recheck(b.pin == current.broker.pin, current.broker.denied == b.denied,
-		current.broker.product_id == b.product_id) {
-		return error('Product approval changed')
-	}
+	h.recheck_access(host)!
 	changed := storage.set_owner_grant(h.root, b.product_id, b.pin, user, name, host.user, grant)!
 	return {
 		'user':    json2.Any(user)
@@ -111,6 +127,18 @@ fn (h Harness) access_request(host Host, op Operation, access UserAccess) !json2
 		'action':  op.action.all_after('.')
 		'changed': changed
 	}
+}
+
+fn (h Harness) recheck_access(host Host) !Harness {
+	b := h.broker
+	if host.identify()!.principal()! != host.user { return error('Account changed') }
+	current := approved_harness(h.root, host.path, host.actor, host.approval, false)!
+	current.grants(host.user, host.actor)!
+	if !contracts.rbac_recheck(b.pin == current.broker.pin, current.broker.denied == b.denied,
+		current.broker.product_id == b.product_id) {
+		return error('Product approval changed')
+	}
+	return current
 }
 
 // A delegated workflow can run across several independent calls. A change to

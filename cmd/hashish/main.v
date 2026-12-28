@@ -25,6 +25,7 @@ User commands
   hashish skills [--policy harness.json]
   hashish access show [principal] [--policy harness.json]
   hashish access grant <principal> <skill> | revoke <principal> <skill>
+  hashish access invite <principal> <role> | accept <id> | withdraw <principal> <id>
   hashish run <request.json> [--policy harness.json]
   hashish vroom [--policy harness.json]                Launch Vroom and My Map
   hashish vroom config | apply                     Review plugin policy or reload switches
@@ -117,7 +118,10 @@ fn parse(args []string) !Arguments {
 		}
 	}
 	if command == 'access' {
-		if !contracts.access_command(positional[0] or { '' }, positional.len) { return error(usage) }
+		action := positional[0] or { '' }
+		if !contracts.access_command(action, positional.len) && !contracts.invite_command(action, positional.len) {
+			return error(usage)
+		}
 	} else if command == 'vroom' {
 		if !contracts.vroom_command(positional[0] or { '' }, positional.len) { return error(usage) }
 		if positional.len == 4 && positional[0] == 'follow' && positional[3] != 'once' { return error(usage) }
