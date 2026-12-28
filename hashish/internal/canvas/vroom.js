@@ -498,7 +498,7 @@ function promptDiscovery(room,provider,live,remember,updateSubmit) {
   return {view,reset,ready,permission};
 }
 
-function promptReferences(room,draft,remember,submit,prompt,selected,canRetain) {
+function promptReferences(room,draft,remember,submit,prompt,selected,canRetain,afterTaskId) {
   const owner = product, revision = room.revision;
   const copy = ({path,digest,revision}) => ({path,digest,revision});
   let refs = (draft?.attachments || []).map(copy);
@@ -516,9 +516,15 @@ function promptReferences(room,draft,remember,submit,prompt,selected,canRetain) 
   previews.id = 'vroom-file-previews';
   status.setAttribute('role','status');
   const engine = canAttachFiles(owner) && globalThis.VroomMentions;
+  const composer = globalThis.VroomPrompt;
+  let inline, transfer;
+  const field = () => inline?.field || prompt;
+  const selection = () => inline ? inline.selection() :
+    {text:prompt.value,start:prompt.selectionStart,end:prompt.selectionEnd};
+  const focus = () => inline ? inline.focus() : prompt.focus();
   const menu = node('div','room-mentions'), suggestions = node('div'), feedback = muted('');
   const hint = muted('Type @ to find a saved file.');
-  const close = button('Close',()=>{ dismiss(); prompt.focus() },'link');
+  const close = button('Close',()=>{ dismiss(); focus() },'link');
   close.setAttribute('aria-label','Close suggestions');
   suggestions.id = 'vroom-file-mentions';
   suggestions.tabIndex = -1;
@@ -625,8 +631,10 @@ function promptReferences(room,draft,remember,submit,prompt,selected,canRetain) 
     return consent ? {allowToolCalls:true,...(n>1 ? {toolCallLimit:n} : {}),
       ...(keep ? {retainToolResults:true} : {})} : {};
   };
-  const ready=()=>!toolRead && discovery.ready() && (!include.checked || (selectedTools && live()));
-  const canSubmit = () => ready() && !pending && (!refs.length || (live() && valid() && reviewed === refs));
+  const ready=()=>!transfer?.active() && !composing && !toolRead && discovery.ready() &&
+    (!include.checked || (selectedTools && live()));
+  const canSubmit = () => ready() && composer.ready(transfer?.active(),composing,pending,
+    refs.length,live() && valid() && reviewed===refs);
   const metadata = () => ({...(refs.length ? {attachments:refs.map(copy)} : {}),
     ...(include.checked && selectedTools ? {includeTools:true} : {})});
   if (permitted(owner)) {
@@ -680,12 +688,15 @@ function promptReferences(room,draft,remember,submit,prompt,selected,canRetain) 
         JSON.stringify(p?.capabilities) === JSON.stringify(owner.capabilities) &&
         JSON.stringify(p?.providers) === JSON.stringify(owner.providers) &&
         p?.vrooms?.some(s=>s.id===room.id && s.revision===revision && !s.archived))) return;
+    transfer?.reset();
     invalidate();
     submit.disabled = true;
     view.replaceChildren();
     dialog.close();
   };
-  dialog.addEventListener('close',()=>{ if (!dialog.open || !view.isConnected) invalidate() },{once:true});
+  dialog.addEventListener('close',()=>{
+    if (!dialog.open || !view.isConnected) { transfer?.reset(); invalidate() }
+  },{once:true});
 
   function render(message='') {
     const canRead = permitted(owner);
@@ -694,6 +705,7 @@ function promptReferences(room,draft,remember,submit,prompt,selected,canRetain) 
     for (const [i,ref] of refs.entries()) {
       const name = canRead ? ref.path : 'file '+(i+1);
       const remove = button('Remove',()=>{
+        if (inline) return inline.remove(ref);
         invalidate();
         refs = refs.filter(r=>r!==ref);
         resetRead();
@@ -759,22 +771,25 @@ function promptReferences(room,draft,remember,submit,prompt,selected,canRetain) 
   function addFile(path,mention=false) {
     const file = index?.get(path);
     if (!live() || !file || refs.length >= 4 || refs.some(r=>r.path===path)) return;
-    if (mention) {
-      if (!currentFragment()) return dismiss();
-      prompt.setRangeText('',fragment.start,fragment.end,'end');
+    if (mention && !currentFragment()) return dismiss();
+    const ref = {path,digest:file.digest,revision:room.revision};
+    if (inline) {
+      const end = selection().text.length;
+      return inline.insert(ref,mention ? fragment : {start:end,end});
     }
+    if (mention) prompt.setRangeText('',fragment.start,fragment.end,'end');
     invalidate();
-    refs = [...refs,{path,digest:file.digest,revision:room.revision}];
+    refs = [...refs,ref];
     resetRead();
     remember();
     render();
     (mention ? prompt : chooser.disabled ? preview : chooser).focus();
   }
-  // The only read is the same room manifest used by Attach files. Match
-  // locally and keep the textarea in control of its selection and IME.
+  // The only suggestion source is the signed-in room manifest.
   function currentFragment() {
-    return fragment && live() && !composing && prompt.value === fragment.text &&
-      prompt.selectionStart === fragment.end && prompt.selectionEnd === fragment.end;
+    if (!fragment || !live() || composing) return false;
+    const {text,start,end} = selection();
+    return text===fragment.text && start===fragment.end && end===fragment.end;
   }
   function dismiss() {
     if (!fragment) return;
@@ -783,7 +798,7 @@ function promptReferences(room,draft,remember,submit,prompt,selected,canRetain) 
     menu.hidden = true;
     hint.hidden = false;
     suggestions.replaceChildren();
-    prompt.removeAttribute('aria-activedescendant');
+    field().removeAttribute('aria-activedescendant');
     if (!index && pending && !browsing) {
       pending.abort();
       pending = null;
@@ -800,7 +815,7 @@ function promptReferences(room,draft,remember,submit,prompt,selected,canRetain) 
     const selected = options[position];
     if (!selected) return;
     for (const item of options) item.setAttribute('aria-selected',String(item === selected));
-    prompt.setAttribute('aria-activedescendant',selected.id);
+    field().setAttribute('aria-activedescendant',selected.id);
     selected.scrollIntoView({block:'nearest'});
   }
   function showSuggestions() {
@@ -808,7 +823,7 @@ function promptReferences(room,draft,remember,submit,prompt,selected,canRetain) 
     suggestions.replaceChildren();
     hint.hidden = true;
     menu.hidden = false;
-    prompt.removeAttribute('aria-activedescendant');
+    field().removeAttribute('aria-activedescendant');
     suggestions.hidden = true;
     if (refs.length >= 4) {
       feedback.textContent = 'Four files selected. Remove one to add another.';
@@ -833,29 +848,44 @@ function promptReferences(room,draft,remember,submit,prompt,selected,canRetain) 
     suggestions.hidden = !matches.length;
     highlight(0);
   }
-  function suggest(e) {
-    if (!live() || composing || e.isComposing || unavailable || document.activeElement !== prompt) return dismiss();
-    const token = engine.token(prompt.value,prompt.selectionStart,prompt.selectionEnd);
+  function suggest(e={}) {
+    if (!live() || composing || e.isComposing || unavailable || document.activeElement !== field()) return dismiss();
+    const {text,start,end} = selection();
+    const token = engine.token(text,start,end);
     if (!token) return dismiss();
-    fragment = {...token,text:prompt.value};
+    fragment = {...token,text};
     dialog.addEventListener('cancel',cancel);
     showSuggestions();
   }
   if (engine) {
+    bindPrompt(prompt);
+  }
+  function bindPrompt(prompt) {
     prompt.setAttribute('aria-autocomplete','list');
     prompt.setAttribute('aria-controls',suggestions.id);
     prompt.setAttribute('aria-describedby',hint.id);
     prompt.setAttribute('aria-haspopup','listbox');
     prompt.addEventListener('input',suggest);
-    prompt.addEventListener('compositionstart',()=>{ composing = true; dismiss() });
-    prompt.addEventListener('compositionend',e=>{ composing = false; suggest(e) });
+    prompt.addEventListener('compositionstart',()=>{ composing = true; dismiss(); submit.disabled = true });
+    prompt.addEventListener('compositionend',e=>{ composing = false; submit.disabled = !canSubmit(); suggest(e) });
     prompt.onselectionchange = () => { if (!currentFragment()) dismiss() };
     prompt.onblur = () => dismiss();
     // Keep focus in the prompt. Canceling pointerdown also suppresses the
     // click synthesized by WebKit for a tap, so only prevent mouse focus.
     menu.onmousedown = e => e.preventDefault();
     prompt.onkeydown = e => {
-      if (!fragment || composing || !acceptsRoomKey(e) || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
+      const blocked = composing || !acceptsRoomKey(e);
+      if (inline && e.key==='Enter' && !blocked) {
+        const action = composer.key(true,!!fragment,e.ctrlKey || e.metaKey,
+          e.shiftKey,e.repeat,matchMedia('(pointer: coarse)').matches,e.altKey,!!afterTaskId);
+        if (action) {
+          e.preventDefault();
+          if (action===2) inline.insert('\n');
+          if (action===3 && live() && canSubmit()) submit.form.requestSubmit(submit);
+          return;
+        }
+      }
+      if (!fragment || blocked || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
       if (e.key === 'Escape') return cancel(e);
       if (!currentFragment()) return dismiss();
       const item = suggestions.querySelector('[aria-selected=true]');
@@ -895,9 +925,86 @@ function promptReferences(room,draft,remember,submit,prompt,selected,canRetain) 
     render('Review what the model will receive. Each file is limited to 4,096 bytes or 120 lines.');
     previews.firstElementChild.scrollIntoView({block:'nearest'});
   }
+function changeParts(parts) {
+    const next = parts.filter(p=>typeof p!=='string');
+    if (refs.length!==next.length || refs.some((ref,i)=>ref!==next[i])) {
+      invalidate();
+      refs = next;
+      render();
+    }
+    // Keep only plain text in the fallback draft. A path becomes model
+    // text only through the reviewed reference, never after revocation.
+    prompt.value = parts.filter(p=>typeof p==='string').join('');
+    resetRead();
+    remember();
+    suggest();
+  }
+  function startInline(button,restore) {
+    if (inline || (!restore && !live())) return;
+    dismiss();
+    const parts = restore ? draft.inline.map(p=>typeof p==='number' ? refs[p] : p) :
+      [prompt.value,...refs.flatMap(ref=>[' ',ref])];
+    const fail = ()=>render('Choose a shorter prompt and keep each file selected only once.');
+    inline = inlinePrompt(parts,changeParts,fail);
+    if (!inline) return fail();
+    button.hidden = true;
+    prompt.hidden = true;
+    prompt.required = false;
+    view.prepend(inline.field);
+    bindPrompt(inline.field);
+    transfer?.bind(inline.field);
+    hint.textContent = 'Type @ to insert a saved file. ' + (matchMedia('(pointer: coarse)').matches ?
+      'Enter adds a line. Use the button to send.' : 'Enter sends. Shift + Enter adds a line.');
+    if (!restore) {
+      focus();
+      changeParts(parts);
+    }
+  }
+  async function savedFile(receipt) {
+    if (!live()) return;
+    const next = receipt.revision;
+    const value = remember();
+    value.attachments = [...refs.map(ref=>({...copy(ref),revision:next})),
+      {path:receipt.path,digest:receipt.digest,revision:next}];
+    if (inline) value.inline.push(' ',refs.length);
+    delete value.includeTools;
+    transfer.reset();
+    invalidate();
+    dialog.close();
+    await vrooms.open(owner,room.id);
+    const current = vrooms.current;
+    if (!current || current.id!==room.id || current.product!==owner.id || !permitted(product) ||
+        current.archived || current.revision!==next || dialog.open) {
+      tell('File saved. Reopen the room and review the current revision.',true);
+      return;
+    }
+    vrooms.ask(current,afterTaskId);
+    if (dialog.open) $('.room-attachments')?.loadSaved?.();
+  }
+  if (engine && composer) {
+    const editInline = button('Edit inline',()=>startInline(editInline,false));
+    const actions = node('div','prompt-actions',load,editInline);
+    controls.before(actions);
+    if (owner.permissions.includes('vroom.write')) {
+      transfer = promptUpload(room,live,()=>{
+        invalidate();
+        resetRead();
+        remember();
+        render();
+      },name=>!pending && refs.length<4 && !index?.has(name) && (!refs.length || valid()),savedFile);
+      actions.append(transfer.upload,transfer.choose);
+      actions.after(transfer.stage);
+      transfer.bind(prompt);
+      view.loadSaved = () => readIndex();
+    }
+    if (draft?.inline) startInline(editInline,true);
+  }
+
   render();
-  const plain = () => !refs.length && !include.checked && !allowRead.checked && !discovery.permission();
-  return {view,metadata,canSubmit,ready,resetRead,takePermission,plain};
+  const plain = () => !transfer?.active() && !refs.length && !include.checked && !allowRead.checked && !discovery.permission();
+  const state = () => inline ? {inline:inline.draft(refs)} : {};
+  const input = () => inline ? {value:inline.value()} : prompt;
+  return {view,metadata,canSubmit,ready,resetRead,takePermission,plain,state,input,focus};
 }
 
 function generationIssue(task) {
@@ -4434,7 +4541,7 @@ class Vrooms {
     const remember = () => {
       pressure?.abort();
       const value = {...(reviewed || {provider:''}),prompt:prompt.value,requestId:crypto.randomUUID()};
-      if (files) Object.assign(value,files.metadata());
+      if (files) Object.assign(value,files.metadata(),files.state());
       if (timing) value.timing = {...timing.state};
       this.drafts.set(key,value);
       return value;
@@ -4446,7 +4553,7 @@ class Vrooms {
     const timing = previous ? null : promptTiming(draft,edit,submit,this.supervised());
     const files = promptReferences(room,draft,remember,submit,prompt,selected,
       () => !previous && timing.state.mode !== 2 &&
-        product.providers.some(p=>p.name===target()?.provider && p.allowAutoCompact===true));
+        product.providers.some(p=>p.name===target()?.provider && p.allowAutoCompact===true),afterTaskId);
     const form = node('form','form room-ask',
       muted(product.name + ' · ' + room.title + ' · Revision ' + room.revision),
       node('label','','Provider',worker),description,levelLabel,note,budget,node('label','','Prompt',prompt),
@@ -4466,7 +4573,7 @@ class Vrooms {
     form.onsubmit = async e => {
       e.preventDefault();
       if (pressure || busy) return;
-      const text = composerText(prompt);
+      const text = composerText(files?.input() || prompt);
       if (!text) {
         $('#problem').textContent = 'Enter a prompt of 1 to 4,096 bytes.';
         return;
@@ -4523,7 +4630,8 @@ class Vrooms {
         if (form.hidden && form.isConnected && dialog.open) {
           form.hidden = false;
           modal('Ask model',form);
-          prompt.focus();
+          if (files) files.focus();
+          else prompt.focus();
         }
       };
       dialog.addEventListener('close',()=>op.abort(),{once:true,signal:op.signal});
@@ -4532,7 +4640,7 @@ class Vrooms {
       const validate = () => {
         const latest = target();
         if (!live() || !latest || !RoomProviderMenu.same(pair,latest) || !this.approved(pair) ||
-            this.drafts.get(key)?.requestId !== requestId || composerText(prompt) !== text ||
+            this.drafts.get(key)?.requestId !== requestId || composerText(files?.input() || prompt) !== text ||
             (files && !files.canSubmit()) || (timing && JSON.stringify(timing.fields()) !== JSON.stringify(fields))) {
           throw Error();
         }
@@ -4650,7 +4758,9 @@ class Vrooms {
       } catch { failed() }
     };
     modal(previous ? 'Queue follow-up' : 'Ask model',form);
-    (worker.value ? prompt : worker).focus();
+    if (!worker.value) worker.focus();
+    else if (files) files.focus();
+    else prompt.focus();
   }
 
   composer(room) {

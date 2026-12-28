@@ -153,6 +153,8 @@ A native V host can [browse approved folders and send current file, image and Ma
 
 Type `@` in **Ask model** or **Queue follow-up** to [find and attach up to four saved files](files.md#attach-files-to-a-prompt). Try `@plan/out`, select a result and choose **Preview files**. Vroom checks the selected revision and digest, then shows the untrusted text each file contributes. To inspect a saved version later, choose its path in **Vroom tasks**. Searches stay within the selected room.
 
+Choose **Edit inline** to put saved file mentions between words. On desktop, **Enter** submits this form and **Shift + Enter** adds a line. On a phone, **Enter** adds a line and the submit button sends. On a selected follow-up, **Alt + Enter** queues it. To share a local text file, [drop it into the prompt](files.md#upload-a-lifecycle-file) and confirm its new lifecycle path. Saving makes it visible to product readers. Sending to the model still requires a preview.
+
 [Create and fork private conversations](conversations.md) with saved agent settings and ordered hooks. [Search committed conversation history](search.md#private-session-search) as its worker or open an exact result as an authorized reader. [Read a private provider stream](provider-stream.md) and pass a completed answer to a turn. [Run a private model turn](turns.md) with parallel tools, handoffs, steering and a recoverable review hook. [Keep a summary](turn-summaries.md) when the conversation grows.
 
 [Run dependent tasks](task-session.md) in a private V application. Park a release review, resume it from an approved event and inspect the result after a restart.

@@ -1,0 +1,419 @@
+{
+  "revision": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "edits": [
+    {
+      "value": [
+        "@flow"
+      ],
+      "at": {
+        "start": 0,
+        "end": 5,
+        "text": "@flow"
+      },
+      "chip": {
+        "kind": "mention",
+        "type": "file",
+        "id": "local-design/flow.txt",
+        "subject": {
+          "path": "design/flow.txt"
+        },
+        "label": "design/flow.txt"
+      },
+      "result": [
+        {
+          "kind": "mention",
+          "type": "file",
+          "id": "local-design/flow.txt",
+          "subject": {
+            "path": "design/flow.txt"
+          },
+          "label": "design/flow.txt"
+        }
+      ],
+      "text": "@design/flow.txt",
+      "deletion": "revert"
+    },
+    {
+      "value": [
+        "🖊 Compare @flow next."
+      ],
+      "at": {
+        "start": 11,
+        "end": 16,
+        "text": "@flow"
+      },
+      "chip": {
+        "kind": "mention",
+        "type": "file",
+        "id": "local-design/flow.txt",
+        "subject": {
+          "path": "design/flow.txt"
+        },
+        "label": "design/flow.txt"
+      },
+      "result": [
+        "🖊 Compare ",
+        {
+          "kind": "mention",
+          "type": "file",
+          "id": "local-design/flow.txt",
+          "subject": {
+            "path": "design/flow.txt"
+          },
+          "label": "design/flow.txt"
+        },
+        " next."
+      ],
+      "text": "🖊 Compare @design/flow.txt next.",
+      "deletion": "revert"
+    },
+    {
+      "value": [
+        {
+          "kind": "mention",
+          "type": "file",
+          "id": "local-plan/goal.md",
+          "subject": {
+            "path": "plan/goal.md"
+          },
+          "label": "plan/goal.md"
+        },
+        "\nRead @design/fl afterwards."
+      ],
+      "at": {
+        "start": 7,
+        "end": 17,
+        "text": "@design/fl"
+      },
+      "chip": {
+        "kind": "mention",
+        "type": "file",
+        "id": "local-design/flow.txt",
+        "subject": {
+          "path": "design/flow.txt"
+        },
+        "label": "design/flow.txt"
+      },
+      "result": [
+        {
+          "kind": "mention",
+          "type": "file",
+          "id": "local-plan/goal.md",
+          "subject": {
+            "path": "plan/goal.md"
+          },
+          "label": "plan/goal.md"
+        },
+        "\nRead ",
+        {
+          "kind": "mention",
+          "type": "file",
+          "id": "local-design/flow.txt",
+          "subject": {
+            "path": "design/flow.txt"
+          },
+          "label": "design/flow.txt"
+        },
+        " afterwards."
+      ],
+      "text": "@plan/goal.md\nRead @design/flow.txt afterwards.",
+      "deletion": "revert"
+    },
+    {
+      "value": [
+        "Compare ",
+        {
+          "kind": "mention",
+          "type": "file",
+          "id": "local-plan/goal.md",
+          "subject": {
+            "path": "plan/goal.md"
+          },
+          "label": "plan/goal.md"
+        },
+        " to @flow"
+      ],
+      "at": {
+        "start": 13,
+        "end": 18,
+        "text": "@flow"
+      },
+      "chip": {
+        "kind": "mention",
+        "type": "file",
+        "id": "local-design/flow.txt",
+        "subject": {
+          "path": "design/flow.txt"
+        },
+        "label": "design/flow.txt"
+      },
+      "result": [
+        "Compare ",
+        {
+          "kind": "mention",
+          "type": "file",
+          "id": "local-plan/goal.md",
+          "subject": {
+            "path": "plan/goal.md"
+          },
+          "label": "plan/goal.md"
+        },
+        " to ",
+        {
+          "kind": "mention",
+          "type": "file",
+          "id": "local-design/flow.txt",
+          "subject": {
+            "path": "design/flow.txt"
+          },
+          "label": "design/flow.txt"
+        }
+      ],
+      "text": "Compare @plan/goal.md to @design/flow.txt",
+      "deletion": "revert"
+    },
+    {
+      "value": [
+        "See @flow plus ",
+        {
+          "kind": "mention",
+          "type": "file",
+          "id": "local-plan/goal.md",
+          "subject": {
+            "path": "plan/goal.md"
+          },
+          "label": "plan/goal.md"
+        }
+      ],
+      "at": {
+        "start": 4,
+        "end": 9,
+        "text": "@flow"
+      },
+      "chip": {
+        "kind": "mention",
+        "type": "file",
+        "id": "local-design/flow.txt",
+        "subject": {
+          "path": "design/flow.txt"
+        },
+        "label": "design/flow.txt"
+      },
+      "result": [
+        "See ",
+        {
+          "kind": "mention",
+          "type": "file",
+          "id": "local-design/flow.txt",
+          "subject": {
+            "path": "design/flow.txt"
+          },
+          "label": "design/flow.txt"
+        },
+        " plus ",
+        {
+          "kind": "mention",
+          "type": "file",
+          "id": "local-plan/goal.md",
+          "subject": {
+            "path": "plan/goal.md"
+          },
+          "label": "plan/goal.md"
+        }
+      ],
+      "text": "See @design/flow.txt plus @plan/goal.md",
+      "deletion": "revert"
+    },
+    {
+      "value": [
+        {
+          "kind": "mention",
+          "type": "file",
+          "id": "local-plan/goal.md",
+          "subject": {
+            "path": "plan/goal.md"
+          },
+          "label": "plan/goal.md"
+        },
+        "@flow\n"
+      ],
+      "at": {
+        "start": 1,
+        "end": 6,
+        "text": "@flow"
+      },
+      "chip": {
+        "kind": "mention",
+        "type": "file",
+        "id": "local-design/flow.txt",
+        "subject": {
+          "path": "design/flow.txt"
+        },
+        "label": "design/flow.txt"
+      },
+      "result": [
+        {
+          "kind": "mention",
+          "type": "file",
+          "id": "local-plan/goal.md",
+          "subject": {
+            "path": "plan/goal.md"
+          },
+          "label": "plan/goal.md"
+        },
+        {
+          "kind": "mention",
+          "type": "file",
+          "id": "local-design/flow.txt",
+          "subject": {
+            "path": "design/flow.txt"
+          },
+          "label": "design/flow.txt"
+        },
+        "\n"
+      ],
+      "text": "@plan/goal.md@design/flow.txt\n",
+      "deletion": "revert"
+    }
+  ],
+  "upload": {
+    "pending": {
+      "kind": "pending",
+      "name": "Flow.txt",
+      "size": 170
+    },
+    "held": [
+      "Review ",
+      {
+        "kind": "mention",
+        "type": "file",
+        "id": "local-plan/goal.md",
+        "subject": {
+          "path": "plan/goal.md"
+        },
+        "label": "plan/goal.md"
+      },
+      " and ",
+      {
+        "kind": "upload",
+        "id": "transient",
+        "label": "Flow.txt"
+      }
+    ],
+    "landed": [
+      "Review ",
+      {
+        "kind": "mention",
+        "type": "file",
+        "id": "local-plan/goal.md",
+        "subject": {
+          "path": "plan/goal.md"
+        },
+        "label": "plan/goal.md"
+      },
+      " and ",
+      {
+        "kind": "mention",
+        "type": "file",
+        "id": "local-design/flow.txt",
+        "subject": {
+          "path": "design/flow.txt"
+        },
+        "label": "design/flow.txt"
+      }
+    ],
+    "text": "Review @plan/goal.md and @design/flow.txt"
+  },
+  "enter": [
+    {
+      "touch": false,
+      "input": "plain",
+      "action": "steer"
+    },
+    {
+      "touch": false,
+      "input": "shift",
+      "action": "editor"
+    },
+    {
+      "touch": false,
+      "input": "ctrl",
+      "action": "held"
+    },
+    {
+      "touch": false,
+      "input": "meta",
+      "action": "held"
+    },
+    {
+      "touch": false,
+      "input": "ime",
+      "action": "editor"
+    },
+    {
+      "touch": false,
+      "input": "229",
+      "action": "editor"
+    },
+    {
+      "touch": false,
+      "input": "handled",
+      "action": "editor"
+    },
+    {
+      "touch": false,
+      "input": "popup",
+      "action": "editor"
+    },
+    {
+      "touch": false,
+      "input": "queue",
+      "action": "followUp"
+    },
+    {
+      "touch": true,
+      "input": "plain",
+      "action": "editor"
+    },
+    {
+      "touch": true,
+      "input": "shift",
+      "action": "editor"
+    },
+    {
+      "touch": true,
+      "input": "ctrl",
+      "action": "held"
+    },
+    {
+      "touch": true,
+      "input": "meta",
+      "action": "held"
+    },
+    {
+      "touch": true,
+      "input": "ime",
+      "action": "editor"
+    },
+    {
+      "touch": true,
+      "input": "229",
+      "action": "editor"
+    },
+    {
+      "touch": true,
+      "input": "handled",
+      "action": "editor"
+    },
+    {
+      "touch": true,
+      "input": "popup",
+      "action": "editor"
+    },
+    {
+      "touch": true,
+      "input": "queue",
+      "action": "followUp"
+    }
+  ]
+}

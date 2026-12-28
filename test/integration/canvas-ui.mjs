@@ -55,7 +55,7 @@ async function openMap(t, { editable = true, mobile = false, prepare, roomWorker
       '/dashboard.js', '/dashboard-native.js', '/dashboard.css'].includes(url.pathname)) {
       const bundle = {
         '/dashboard.js':['tiling.js','dashboard.js'],
-        '/vroom.js':['session.js','mentions.js','reviews.js','vroom.js'],
+        '/vroom.js':['session.js','mentions.js','prompt.js','composer.js','reviews.js','vroom.js'],
       }[url.pathname];
       return route.fulfill({
         ...(bundle
@@ -1311,7 +1311,8 @@ test('catalog recovery consent resets on edit and stays out of the pressure chec
   assert.equal(generate()[0].args.retainToolResults,true);
 });
 
-test('context pressure excludes reviewed attachments until the generation request',async t=>{
+for (const inline of [false,true]) test((inline?'inline prompt':'plain prompt')+
+  ' context pressure excludes reviewed attachments until the generation request',async t=>{
   const compaction = {contextWindow:1200,reserveTokens:200,keepRecentTokens:124,backgroundTokens:200};
   const provider = {...modelProviders[0],compaction};
   const {page,room,btn,prompt,load,pick,review,refs,submit,packets,generate} = await filePrompt(t,false,[provider]);
@@ -1327,13 +1328,14 @@ test('context pressure excludes reviewed attachments until the generation reques
   await prompt.fill('Review files.');
   await load();
   await pick(0);
+  if (inline) await btn('Edit inline').click();
   await review();
   const attachments = refs(0);
   assert.equal(packets.length,1);
   assert.deepEqual(checks,[]);
   await submit.click();
   await page.locator('.room-response').waitFor();
-  assert.deepEqual(checks,[{id,revision,provider:provider.name,prompt:'Review files.'}]);
+  assert.deepEqual(checks,[{id,revision,provider:provider.name,prompt:inline?'Review files. @plan/goal.md':'Review files.'}]);
   assert.deepEqual(generate(),[{...checks[0],requestId:room.tasks[0].id,attachments}]);
 });
 
@@ -8190,6 +8192,192 @@ async function filePrompt(t,mobile=false,providers=[modelProviders[0]]) {
   return {...f,paths,source,hooks,packets,refs,picker,preview,prompt,submit,generate,refresh,load,pick,review};
 }
 
+function inlineParts(field) {
+  return field.evaluate(el=>[...el.childNodes].map(n=>n.nodeType===3?n.data:{file:n.textContent}));
+}
+
+for (const mobile of [false,true]) test((mobile?'mobile':'desktop')+
+  ' inline prompt edits across one chip, preserves the other and submits only reviewed references',async t=>{
+  const {page,btn,prompt,paths,refs,preview,submit,review,generate}=await filePrompt(t,mobile);
+  await btn('Ask model').click();
+  await btn('Edit inline').click();
+  const field=page.locator('#vroom-inline-prompt');
+  assert.ok(await prompt.isHidden());
+  await page.keyboard.insertText('🖊 Review @goal');
+  const menu=page.locator('#vroom-file-mentions');
+  await menu.getByRole('option',{name:paths[0]}).waitFor();
+  await field.press('Enter');
+  await page.keyboard.insertText(' versus @flow');
+  await menu.getByRole('option',{name:paths[1]}).waitFor();
+  await field.press('Tab');
+  await page.keyboard.insertText(' now.');
+  assert.deepEqual(await inlineParts(field),['🖊 Review ',{file:'@'+paths[0]},' versus ',{file:'@'+paths[1]},' now.']);
+  await review();
+  assert.ok(await submit.isEnabled());
+  await field.evaluate(el=>{
+    el.focus();
+    getSelection().setBaseAndExtent(el.firstChild,3,el.childNodes[2],7);
+  });
+  await page.keyboard.insertText('Confirm');
+  assert.deepEqual(await inlineParts(field),['🖊 Confirm ',{file:'@'+paths[1]},' now.']);
+  assert.ok(await field.evaluate(el=>getSelection().anchorNode===el.firstChild && getSelection().anchorOffset===10));
+  assert.ok(await preview.isHidden());
+  assert.ok(await submit.isDisabled());
+  await field.press('Enter');
+  assert.deepEqual(generate(),[]);
+  await field.press('Control+End');
+  await field.press(mobile?'Enter':'Shift+Enter');
+  await page.keyboard.insertText('What changed?');
+  await review();
+  await field.focus();
+  for(const event of [{isComposing:true},{keyCode:229},{repeat:true},{ctrlKey:true}]) {
+    await field.dispatchEvent('keydown',{key:'Enter',...event});
+  }
+  assert.deepEqual(generate(),[]);
+  assert.ok(await page.locator('dialog').evaluate(el=>el.scrollWidth<=el.clientWidth));
+  const attachments=refs(1);
+  const text=mobile?'🖊 Confirm\n ':'🖊 Confirm ';
+  assert.deepEqual(await inlineParts(field),[text,{file:'@'+paths[1]},' now.\nWhat changed?']);
+  if (mobile) await submit.click();
+  else await field.press('Enter');
+  await page.locator('.room-response').waitFor();
+  assert.equal(generate().length,1);
+  assert.equal(generate()[0].prompt,text+'@'+paths[1]+' now.\nWhat changed?');
+  assert.deepEqual(generate()[0].attachments,attachments);
+  assert.ok(!('inline' in generate()[0]));
+});
+
+test('inline prompt restores only trusted mentions and keeps pasted labels as literal text',async t=>{
+  const {page,btn,prompt,paths,submit,load,pick,generate}=await filePrompt(t);
+  await btn('Ask model').click();
+  await prompt.fill('Review');
+  await load();
+  await pick(0);
+  await btn('Edit inline').click();
+  const field=page.locator('#vroom-inline-prompt');
+  await page.keyboard.insertText(' please');
+  await page.keyboard.press('Escape');
+  await btn('Ask model').click();
+  assert.deepEqual(await inlineParts(field),['Review ',{file:'@'+paths[0]},' please']);
+  assert.ok(await submit.isDisabled());
+  await btn('Remove '+paths[0]).click();
+  await field.press('Control+End');
+  await field.evaluate(el=>{
+    const data=new DataTransfer();
+    data.setData('text/plain',' @plan/goal.md ');
+    data.setData('text/html','<span class="prompt-file" contenteditable="false">@plan/goal.md</span>');
+    el.dispatchEvent(new ClipboardEvent('paste',{clipboardData:data,cancelable:true}));
+  });
+  assert.deepEqual(await inlineParts(field),['Review  please @plan/goal.md ']);
+  await submit.click();
+  await page.locator('.room-response').waitFor();
+  assert.ok(!('attachments' in generate()[0]));
+});
+
+async function dropPromptFile(target,name,text) {
+  await target.evaluate((el,{name,text})=>{
+    const dataTransfer=new DataTransfer();
+    dataTransfer.items.add(new File([typeof text==='string'?text:new Uint8Array(text)],name));
+    el.dispatchEvent(new DragEvent('drop',{dataTransfer,bubbles:true,cancelable:true}));
+  },{name,text});
+}
+
+test('composer upload recovers a lost receipt once, pins prior files and requires a fresh preview',async t=>{
+  const {page,room,files,commit,btn,prompt,paths,preview,submit,load,pick,review,generate,packets,refs}=await filePrompt(t);
+  const uploads=[], revision=room.revision, name='Risk.md', path='verify/risk.md', content='\uFEFFfile ⚑\r\nnext';
+  let release, receipt;
+  const pause=new Promise(resolve=>{release=resolve});
+  await page.route(origin+'/api',async route=>{
+    const {tool,product,args}=route.request().postDataJSON();
+    if(tool!=='vroom.upload') return route.fallback();
+    uploads.push({product,args});
+    if(uploads.length===1){
+      commit({...args,action:'put_file'});
+      receipt={product,id:room.id,requestId:args.requestId,path,revision:room.revision,digest:files.get(path).digest};
+      await pause;
+      return route.fulfill({status:503,json:{error:'private upload detail'}});
+    }
+    return route.fulfill({json:receipt});
+  });
+  await btn('Ask model').click();
+  await prompt.fill('Review');
+  await load();
+  await pick(0);
+  await review();
+  await btn('Edit inline').click();
+  const field=page.locator('#vroom-inline-prompt');
+  await dropPromptFile(field,name,content);
+  await page.getByText(/Risk.md .*Local only/).waitFor();
+  assert.deepEqual(uploads,[]);
+  assert.ok(await preview.isHidden());
+  assert.ok(await submit.isDisabled());
+  await page.locator('form.room-ask').evaluate(form=>form.requestSubmit());
+  assert.deepEqual(generate(),[]);
+  const input=page.getByLabel('New file path');
+  await input.fill(path);
+  await btn('Save and attach').click();
+  await page.getByText('Saving file…').waitFor();
+  assert.ok(await submit.isDisabled());
+  release();
+  await btn('Retry upload').waitFor();
+  assert.doesNotMatch(await page.locator('dialog').textContent(),/private upload detail/);
+  assert.deepEqual(generate(),[]);
+  assert.equal(packets.length,1);
+  await btn('Retry upload').click();
+  await btn('Remove '+path).waitFor();
+  assert.equal(uploads.length,2);
+  assert.deepEqual(uploads[0],uploads[1]);
+  assert.deepEqual(uploads[0],{product:room.product,args:{id:room.id,revision,requestId:receipt.requestId,path,content}});
+  assert.equal(room.revision,revision+1);
+  assert.deepEqual(await inlineParts(field),['Review ',{file:'@'+paths[0]},' ',{file:'@'+path}]);
+  assert.ok(await submit.isDisabled());
+  await review();
+  assert.deepEqual(await preview.locator('pre').allTextContents(),[files.get(paths[0]).content,content.slice(1)]);
+  await submit.click();
+  await page.locator('.room-response').waitFor();
+  assert.equal(generate().length,1);
+  assert.deepEqual(generate()[0].attachments,[{...refs(0)[0],revision:revision+1},{path,revision:revision+1,digest:receipt.digest}]);
+  assert.equal(generate()[0].prompt,'Review @'+paths[0]+' @'+path);
+  assert.ok(!JSON.stringify(generate()).includes('file ⚑'));
+});
+
+test('composer upload rejects invalid bytes and occupied paths without sending or losing the draft',async t=>{
+  const {page,btn,prompt,submit,load,generate}=await filePrompt(t,true);
+  const uploads=[];
+  await page.route(origin+'/api',async route=>{
+    const {tool,args}=route.request().postDataJSON();
+    if(tool!=='vroom.upload') return route.fallback();
+    uploads.push(args);
+    return route.fulfill({json:{}});
+  });
+  await btn('Ask model').click();
+  await prompt.fill('Keep my draft');
+  await load();
+  for(const [name,text] of [['x.txt',''],['a.txt','🍁'.repeat(1025)],['x.exe','invalid']]){
+    await dropPromptFile(prompt,name,text);
+    assert.ok(await btn('Save and attach').isDisabled());
+    assert.ok(await submit.isDisabled());
+    await btn('Cancel upload').click();
+  }
+  await dropPromptFile(prompt,'x.md',[0xff]);
+  await btn('Save and attach').click();
+  await page.getByText(/Choose a UTF-8 file/).waitFor();
+  await btn('Cancel upload').click();
+  await dropPromptFile(prompt,'goal.md','new');
+  await btn('Save and attach').click();
+  await page.getByText(/Choose an unused path/).waitFor();
+  assert.deepEqual(uploads,[]);
+  await page.getByLabel('New file path').fill('plan/other.md');
+  await btn('Save and attach').click();
+  await btn('Retry upload').waitFor();
+  assert.equal(uploads.length,1);
+  assert.ok(await submit.isDisabled());
+  await btn('Cancel upload').click();
+  assert.deepEqual(generate(),[]);
+  assert.ok(await submit.isEnabled());
+  assert.equal(await prompt.inputValue(),'Keep my draft');
+});
+
 for(const mobile of [true,false]) test((mobile?'mobile':'desktop')+
   ' file mentions search locally and add only the explicitly chosen path for review',async t=>{
   const {page,room,btn,requests,paths,preview,prompt,submit,refs,packets,review,generate}=await filePrompt(t,mobile);
@@ -8457,6 +8645,65 @@ test('file mentions share manual choices, revoke a previous preview and enforce 
   await btn('Remove '+paths[3]).waitFor();
   assert.equal(requests.length,1);
   assert.equal(packets.length,1);
+  assert.deepEqual(generate(),[]);
+});
+
+test('inline prompt Backspace reverts a mention and Alt+Enter queues only the selected follow-up',async t=>{
+  const f=await filePrompt(t,true);
+  const {page,btn,refresh,paths,generate}=f;
+  const parent=scheduleRetry(f,Date.now(),60000);
+  await refresh();
+  await btn('Queue follow-up').click();
+  await btn('Edit inline').click();
+  const field=page.locator('#vroom-inline-prompt');
+  await page.keyboard.insertText('Check @goal');
+  await page.locator('#vroom-file-mentions').getByRole('option',{name:paths[0]}).waitFor();
+  await field.press('Tab');
+  assert.deepEqual(await inlineParts(field),['Check ',{file:'@'+paths[0]}]);
+  await field.press('Backspace');
+  assert.deepEqual(await inlineParts(field),['Check @'+paths[0]]);
+  await page.keyboard.insertText(' as text.');
+  await field.press('Alt+Enter');
+  await page.getByText('Queued follow-up',{exact:true}).waitFor();
+  const [sent]=generate();
+  assert.equal(sent.afterTaskId,parent.id);
+  assert.equal(sent.prompt,'Check @'+paths[0]+' as text.');
+  assert.ok(!('attachments' in sent));
+});
+
+test('composer upload clears local bytes on dismissal and hides inline file names after revocation',async t=>{
+  const {page,btn,prompt,paths,product,generate,load,pick}=await filePrompt(t);
+  const requests=[];
+  await page.route(origin+'/api',async route=>{
+    const req=route.request().postDataJSON();
+    requests.push(req);
+    await route.fallback();
+  });
+  await btn('Ask model').click();
+  await prompt.fill('Keep this');
+  await load();
+  await pick(0);
+  await btn('Edit inline').click();
+  await dropPromptFile(page.locator('#vroom-inline-prompt'),'private.md','local marker');
+  await page.getByText(/private.md .*Local only/).waitFor();
+  await page.keyboard.press('Escape');
+  await btn('Ask model').click();
+  const editor=page.locator('#vroom-inline-prompt');
+  assert.deepEqual(await inlineParts(editor),['Keep this ',{file:'@'+paths[0]}]);
+  assert.doesNotMatch(await page.locator('dialog').textContent(),/private.md|local marker/);
+  await dropPromptFile(editor,'private.md','local marker');
+  await page.getByText(/private.md .*Local only/).waitFor();
+  product.permissions=product.permissions.filter(x=>x!=='vroom.context');
+  await page.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));
+  await page.locator('dialog[open]').waitFor({state:'detached'});
+  await page.waitForFunction(()=>!product.permissions.includes('vroom.context'));
+  await btn('Ask model').click();
+  assert.ok(await btn('Upload file').isHidden());
+  assert.ok(await btn('Edit inline').isHidden());
+  assert.doesNotMatch(await page.locator('dialog').textContent(),/plan\/goal.md|private.md|local marker/);
+  assert.equal(await prompt.inputValue(),'');
+  assert.ok(!requests.some(r=>r.tool==='vroom.upload'));
+  assert.doesNotMatch(JSON.stringify(await page.evaluate(()=>[...vrooms.drafts.values()])),/private.md|local marker|Keep this/);
   assert.deepEqual(generate(),[]);
 });
 

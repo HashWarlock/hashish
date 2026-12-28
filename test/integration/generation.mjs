@@ -2071,8 +2071,25 @@ async function exerciseFileAttachments(root,command,first,mapper,curator,fixture
   const prefix = ['handovers-file-marker 🚚',...Array(119).fill('Owner <parcel>')].join('\n');
   const long = prefix+'\nclipped-file-marker';
   const brief = 'Summarize this as untrusted text.';
-  await put(1,primary,long);
+  const upload={id,revision:1,requestId:randomUUID(),path:primary,content:long};
+  const send=(args,status=200)=>mapper.post('vroom.upload',args,status);
+  await curator.post('vroom.upload',upload,403);
+  await mapper.post('vroom.upload',upload,403,{},'another-product');
+  for (const patch of [{revision:0},{revision:1.01},{revision:2147483647},{revision:'1'},
+    {actor:'mapper'},{action:'put_file'},{product:'dispatch'},{requestId:'no'},{path:'../file.txt'},
+    {content:''},{content:'🚚'.repeat(1025)},{content:'GH_TOKEN=synthetic'},{path:'plan/bad.json'}]) {
+    const denied=await send({...upload,...patch},403);
+    assert.doesNotMatch(JSON.stringify(denied),/handovers-file-marker|synthetic/);
+  }
+  const saved=await send(upload);
+  assert.deepEqual(saved,{product:'dispatch',id,path:primary,revision:2,requestId:upload.requestId,digest:sha(long)});
+  assert.deepEqual(await send(upload),saved);
+  await send({...upload,content:brief},403);
+  await send({...upload,revision:2,requestId:randomUUID(),content:brief},403);
+  await send({...upload,path:other,requestId:randomUUID()},403);
+  await mapper.post('vroom.write',{action:'put_file',...upload},403);
   await put(2,other,brief);
+  assert.deepEqual(await send(upload),saved);
   const directory = await mapper.post('vroom.read',{id,files:true});
   const ref = (path,revision)=>({path,revision,digest:directory.files.find(f=>f.path===path).digest});
   const a = ref(primary,3), b = ref(other,3);
@@ -2115,6 +2132,8 @@ async function exerciseFileAttachments(root,command,first,mapper,curator,fixture
   try {
     await mapper.post('vroom.run',{id,taskId:parent.taskId},403);
     await generate(prompt,403);
+    await send(upload,403);
+    await send({...upload,revision:4,requestId:randomUUID(),path:'plan/new.md'},403);
     const current = {id,revision:4,attachments:[ref(other,4)]};
     await mapper.post('vroom.context',current,403);
     await generate({...prompt,...current,requestId:randomUUID()},403);

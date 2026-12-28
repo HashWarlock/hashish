@@ -19,14 +19,19 @@ fn (h Harness) require_attachment_access(host Host, skills map[string]string, se
 // Check again after expansion and immediately before a durable receipt.
 // A different approval must not authorize a packet from the old policy.
 fn (h Harness) recheck_attachment_access(host Host, sending bool) ! {
+	h.check_attachment_scope(host, sending, false)!
+}
+
+fn (h Harness) check_attachment_scope(host Host, sending bool, writing bool) ! {
 	if host.identify()!.principal()! != host.user { return error('Vroom account changed') }
 	current := host.open(h.root, false)!
 	access := current.grants(host.user, host.actor)!
 	if current.broker.product_id != h.broker.product_id || current.broker.pin != h.broker.pin {
 		return error('Vroom file policy changed')
 	}
-	current.require_attachment_access(host, current.map_skills(host.actor, access.workflow_only),
-		sending)!
+	skills := current.map_skills(host.actor, access.workflow_only)
+	current.require_attachment_access(host, skills, sending)!
+	if writing && 'vroom.write' !in skills { return error('Vroom upload access changed') }
 }
 
 fn (h Harness) context_with_sources(host Host, room map[string]json2.Any, revision int,

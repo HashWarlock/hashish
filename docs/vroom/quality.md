@@ -2,6 +2,27 @@
 
 For transcript search, see the [pinned comparisons and benchmark](search.md#reference-checks-and-timings) and [raw samples](search-measurements.json).
 
+## Inline prompts and uploads
+
+The [Pi fixture](../../scripts/vroom-prompt-conformance.mjs) runs six named mention replacements, the transcript key handler with 18 input combinations and a pending upload through mention replacement. The comparison uses the pinned transcript declarations, default Send and Queue bindings and adapters for file handles and editor chip identity. The [V editor](../../cmd/vroom_prompt/parts.v) makes each reference one UTF-16 position. The browser supplies text units, selection, composition and clipboard events. An edit can retain the original reference object or remove it. Ordinary text cannot become a reference by imitating a label.
+
+[Node checks](../../test/integration/pane-prompt.test.mjs) cover 264 replacements across all scalar boundaries of a two-mention example. They reject a cut through a surrogate pair, invalid offsets, duplicate references and more than four chips. A local Linux x64 run with Node 24.22.3 and V 0.5.3 at `396bde5` measured a 4,096-unit edit replacing two of four mentions with one supplementary character. The 6,629-byte WebAssembly module plus its numeric bridge took 0.839 ms median, 1.502 ms p95 and 3.977 ms p99 over 200 samples after 20 warmups. This times conversion and editing in Node. It excludes rendering, storage and network time.
+
+[Chromium](../../test/integration/canvas-ui.mjs) checks desktop and touch layouts, editing across a chip, caret placement, Backspace, paste, restored drafts, keyboard submission, model budget checks, local file staging, a lost response and grant revocation. [The signed-in integration](../../test/integration/generation.mjs) runs the V map host and model worker with two isolated identities. It checks altered retries, access denial, stale revisions, filename collisions, validation and the exact attachment text delivered to a queued task after the files have changed.
+
+The verification script proves postconditions for [numeric editor decisions](../../cmd/vroom_prompt/choices.v), [request and receipt decisions](../../hashish/internal/contracts/prompt_upload.v) and [replay and preview conditions](../../test/verification/prompt_steps.v). The browser, byte decoding, WebAssembly bridge, V iteration, authorization providers and database transactions still depend on runtime checks. For scope and file limits see [upload a lifecycle file](files.md#upload-a-lifecycle-file).
+
+```sh
+node --disable-warning=ExperimentalWarning scripts/vroom-prompt-conformance.mjs ../pi --check
+v run scripts/build-vroom-canvas.v --check
+node test/integration/pane-prompt.test.mjs
+v -cc gcc hashish/internal/durable/files_test.v
+v -cc gcc hashish/internal/canvas/server_test.v
+bash scripts/verify.sh
+npm ci --prefix test/integration --ignore-scripts --no-audit --no-fund
+CHROMIUM_PATH="$(command -v chromium)" node --test --test-name-pattern='inline prompt|composer upload' test/integration/canvas-ui.mjs
+```
+
 ## Live Markdown reviews
 
 The [source comparison](../../scripts/vroom-review-host-conformance.mjs) runs the pinned selection, document limits, anchor and session send functions. The [V tests](../../hashish/internal/roomreviews/review_test.v) replay 20 ranges, 15 input sizes under both limit rules, six anchor movements and an escaped comment. They cover draft isolation, grant changes, queue recovery, retry after document changes and atomic rejection. The [browser test](../../test/integration/review-host.mjs) runs the [sample editor](files.md#live-markdown-reviews) in two Chromium processes on Linux. It synchronizes edits from the same revision, checks a visible caret and private quote, kills the listener, restores the draft in a new browser context and tests repeated delivery. The phone check uses a 390 px emulated viewport.

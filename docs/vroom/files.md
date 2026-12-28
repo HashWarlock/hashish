@@ -87,13 +87,28 @@ See the [comparison and performance checks](quality.md#native-workspace-files).
 
 ## Attach files to a prompt
 
-1. Save the files in the Vroom. If you are on the phone dashboard, type `panels`, switch to the room with its number and type `open`.
+1. Use a saved file or [upload a new one](#upload-a-lifecycle-file). If you are on the phone dashboard, type `panels`, switch to the room with its number and type `open`.
 2. In **Ask model** or **Queue follow-up**, type `@` at the start of the prompt or after a space. Try `@out` across the Vroom or `@plan/out` within the planning stage.
-3. Tap a result or use ↑ and ↓ then Enter or Tab. The selected path moves out of the prompt and into the attachment list. Escape dismisses the suggestions and keeps the typed text. You can also choose **Attach files**, a path and **Add file**.
+3. Tap a result or use ↑ and ↓ then Enter or Tab. By default the selected path moves out of the prompt and into the attachment list. Escape dismisses the suggestions and keeps the typed text. You can also choose **Attach files**, a path and **Add file**.
 4. Add up to four distinct paths in the order the model should receive them. Choose **Preview files**. Check the excerpts, the provider and any **Clipped** labels. Changing the selection clears the preview. After a room change, select the files again at the new revision.
 5. Submit the prompt after reviewing it. Previewing a file does not queue a task or call a model. Later turns need their own selections. A model can quote the evidence in its answer, which other room readers can see.
 
 The first search loads the saved file list for this room. Vroom ranks names locally and shows up to 20 matches. No search text leaves the browser during completion. Typed text such as `@plan/outcome.md` stays ordinary prompt text unless you choose a suggestion. File contents are read for the preview only after you ask.
+
+### Edit inline mentions
+
+Choose **Edit inline** in **Ask model** or **Queue follow-up**. Existing selections appear after your text. Type `@` and select a suggestion to place a file at the cursor. Each mention counts as one position when editing. Selecting across a mention and typing removes that reference. Backspace immediately after a mention turns it into ordinary text. Pasting a path never grants access to a file.
+
+**Enter** selects an active suggestion first. On desktop it otherwise sends a reviewed prompt. Use **Shift + Enter** for a new line. On a phone, **Enter** inserts a line. Use the submit button to send. **Alt + Enter** queues a follow-up only when the form already targets a task. Send text includes each `@path` in place, and the separate file references stay in the same order. The 4,096-byte prompt limit includes these labels.
+
+### Upload a lifecycle file
+
+1. Drop one UTF-8 Markdown, text or JSON file onto either prompt editor or select **Upload file**. The file must be between 1 and 4,096 bytes. While the file is local you can cancel or close the dialog to discard it.
+2. Choose a new path such as `verify/release.md`. Select **Save and attach** to share the file with product readers. Vroom checks the current grants, the approved write skill and the room revision. It rejects an occupied destination, invalid content or a file containing detected credentials.
+3. If confirmation fails, **Retry upload** with the same path and bytes. The same request can retrieve a committed receipt without another write. Changing the path starts a separate request. After a lost connection, refresh the room to check whether the original file was saved. Canceling a pending attachment cannot undo a saved file.
+4. After the save, check the new revision and choose **Preview files** again. A pending or failed upload prevents submission. If another writer advanced the room, select the current files again. The model receives reviewed references resolved by the host. The local file handle and upload request stay out of generation.
+
+The browser supports up to four saved references per prompt. For binary and image inputs, see [native workspace files](#native-workspace-files).
 
 ### Reopen a task attachment
 
@@ -101,7 +116,7 @@ Under **Vroom tasks**, choose the file path to open the full, read-only version 
 
 If the provider rejects a prompt for length, [overflow recovery](summaries.md#recover-a-rejected-prompt) can keep the selected versions. The summary request excludes the attachment list and contents. The worker checks your access again before sending the resumed prompt. To use an edited file, submit a new prompt and review that version.
 
-The host checks read and context access. Sending also requires generation access and an approved provider. Interactive requests require the context plugin. The browser sends a list of references. The V host reads saved text within the authorized product and room. Local paths, arbitrary uploads, binary files, links to other rooms and unsaved changes are excluded. Use [handoffs](handoffs.md) for scoped cross-room references.
+The host checks read and context access. Sending also requires generation access and an approved provider. Interactive requests require the context plugin. The browser sends a list of references. The V host reads saved text within the authorized product and room. Local paths, binary files, links to other rooms and unsaved changes are excluded from lifecycle references. Use [handoffs](handoffs.md) for scoped cross-room references.
 
 ### Preview from the CLI
 

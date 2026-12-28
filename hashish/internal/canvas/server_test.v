@@ -60,6 +60,8 @@ fn test_only_embedded_assets_are_served() {
 		assert !policy.replace("'wasm-unsafe-eval'", '').contains('unsafe-')
 		if path == '/vroom.js' {
 			assert reply.body.contains($embed_file('@VMODROOT/hashish/internal/canvas/mentions.js').to_string())
+			assert reply.body.contains($embed_file('@VMODROOT/hashish/internal/canvas/prompt.js').to_string())
+			assert reply.body.contains($embed_file('@VMODROOT/hashish/internal/canvas/composer.js').to_string())
 			assert reply.body.contains('class ReviewDrafts extends Map')
 			assert reply.body.contains('class LifecycleFiles')
 		}
@@ -134,6 +136,15 @@ fn test_layout_rejects_ambiguous_revision_and_coordinate_before_dispatch() {
 	}
 	assert send_body(post_headers, start + '"revision":0}}').status_code == 200
 	assert send_body(post_headers, start.replace('"y":1','"y":1.0') + '"revision":2}}').status_code == 403
+}
+
+fn test_upload_rejects_duplicate_keys_and_ambiguous_revisions_before_dispatch() {
+	start := '{"tool":"vroom.upload","product":"dispatch","args":{"path":"plan/a.md",'
+	for tail in ['"revision":1,"revision":2', '"revision":1.00000000000001', '"revision":1e0',
+		'"revision":1,"pa\\u0074h":"plan/b.md"', '"revision":1,"content":"a","content":"b"'] {
+		assert send_body(post_headers, start + tail + '}}').status_code == 403
+	}
+	assert send_body(post_headers, start + '"revision":1,"content":"1.5e3: items"}}').status_code == 200
 }
 
 fn test_generation_consent_rejects_ambiguous_json_only_for_read_requests() {

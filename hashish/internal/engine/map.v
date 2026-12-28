@@ -148,6 +148,9 @@ fn (h Harness) map_request(host Host, op Operation, access UserAccess) !json2.An
 	if str_field(op.request, 'product') != h.broker.product_id {
 		return error('Product changed')
 	}
+	if op.action == 'map.vroom.upload' {
+		return h.upload_file(Host{...host, interactive_map: true}, op, skills)!
+	}
 	if op.action == 'map.vroom.seen' {
 		return h.mark_seen(host, op, skills)!
 	}
@@ -266,6 +269,17 @@ fn (session MapSession) handle(request map[string]json2.Any) !json2.Any {
 	tool := str_field(request, 'tool')
 	product := str_field(request, 'product')
 	args := field(request, 'args')
+	if contracts.prompt_upload_route(tool, request.len, args is map[string]json2.Any, product != '') {
+		for source in session.sources {
+			if product != source.product { continue }
+			if source.host.user != session.sources[0].host.user { return error('Map user changed') }
+			return source.host.call(source.root, Operation{
+				action:  'map.vroom.upload'
+				request: request
+			}) or { return error('Cannot save this file. Check access, room revision and file name.') }
+		}
+		return error('Unknown map request')
+	}
 	if contracts.read_mark_route(tool, request.len, args is map[string]json2.Any, product != '') {
 		for source in session.sources {
 			if product != source.product { continue }

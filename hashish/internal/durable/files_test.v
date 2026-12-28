@@ -734,3 +734,35 @@ fn test_corrupt_attachment_envelopes_block_reopen_discovery_and_claim() ! {
 		assert current_revision(root, 'shop', id)! == 4
 	}
 }
+
+fn test_prompt_upload_is_create_only_and_reauthorizes_lost_receipts() ! {
+	root := os.join_path(os.temp_dir(), 'hs-upload-' + rand.uuid_v4())
+	defer { os.rmdir_all(root) or {} }
+	id := fs_create(root)!
+	user := 'mapper@' + sha('author')
+	deny := fn () ! { return error('Revoked before commit') }
+	allow := fn () ! {}
+	path := 'design/notes.md'
+	create := fs_action(id, 1, 'put_file', path, 'Design 🎨')
+	if _ := upload(root, 'shop', user, create, deny) { assert false }
+	assert field(files(root, 'shop', id, 0)!.as_map(), 'revision').int() == 1
+	saved := upload(root, 'shop', user, create, allow)!
+	assert field(saved.as_map(), 'revision').int() == 2
+	if _ := fs_apply(root, create) { assert false, 'Replayed across write intents' }
+	if _ := upload(root, 'shop', user, create, deny) { assert false, 'Replayed after revocation' }
+	if _ := upload(root, 'shop', 'mapper@' + sha('other'), create, allow) { assert false }
+	mut altered := create.clone()
+	altered['content'] = 'Changed'
+	if _ := upload(root, 'shop', user, altered, allow) { assert false }
+	overwrite := fs_action(id, 2, 'put_file', path, 'Edit by the author')
+	if _ := upload(root, 'shop', user, overwrite, allow) { assert false }
+	if _ := upload(root, 'shop', user, fs_action(id, 1, 'put_file', 'plan/next.txt', 'Stale'), allow) {
+		assert false
+	}
+	assert field(file(root, 'shop', id, path, 0)!.as_map(), 'content').str() == 'Design 🎨'
+	fs_apply(root, overwrite)!
+	if _ := upload(root, 'shop', user, overwrite, allow) { assert false }
+	assert encode(upload(root, 'shop', user, create, allow)!) == encode(saved)
+	assert field(files(root, 'shop', id, 0)!.as_map(), 'revision').int() == 3
+	assert field(file(root, 'shop', id, path, 0)!.as_map(), 'content').str() == 'Edit by the author'
+}

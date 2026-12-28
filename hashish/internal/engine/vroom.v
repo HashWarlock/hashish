@@ -489,6 +489,11 @@ fn (h Harness) vroom_request(host Host, tool string, args map[string]json2.Any, 
 				return durable.release_generation(h.root, product, actor, args, h.generation_hooks(host, id))!
 			}
 			if action == 'abort' { return durable.abort(h.root, product, actor, args, h.generation_hooks(host, id))! }
+			if host.prompt_upload {
+				return durable.upload(h.root, product, actor, args, fn [h, host] () ! {
+					h.check_attachment_scope(host, true, true)!
+				})!
+			}
 			return durable.apply(h.root, product, actor, args)!
 		}
 		'vroom.run' {

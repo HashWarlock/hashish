@@ -135,9 +135,11 @@ fn (s LocalCanvas) dispatch(request http.Request) http.Response {
 		6 {
 			session := $embed_file('@VMODROOT/hashish/internal/canvas/session.js').to_string()
 			mentions := $embed_file('@VMODROOT/hashish/internal/canvas/mentions.js').to_string()
+			prompt := $embed_file('@VMODROOT/hashish/internal/canvas/prompt.js').to_string()
+			composer := $embed_file('@VMODROOT/hashish/internal/canvas/composer.js').to_string()
 			reviews := $embed_file('@VMODROOT/hashish/internal/canvas/reviews.js').to_string()
 			rooms := $embed_file('@VMODROOT/hashish/internal/canvas/vroom.js').to_string()
-			return response(.ok, 'text/javascript; charset=utf-8', session + mentions + reviews + rooms)
+			return response(.ok, 'text/javascript; charset=utf-8', session + mentions + prompt + composer + reviews + rooms)
 		}
 		7 {
 			engine := $embed_file('@VMODROOT/hashish/internal/canvas/tiling.js').to_string()
@@ -187,6 +189,10 @@ fn (s LocalCanvas) api(request http.Request) http.Response {
 	value := model.parse_json(request.data) or { return rejected(.bad_request, 'Invalid JSON') }
 	if value !is map[string]json2.Any {
 		return rejected(.bad_request, 'Expected a JSON object')
+	}
+	if model.str_field(value, 'tool') == 'vroom.upload'
+		&& (model.json_member_count(request.data, true) < 0 || !model.unique_json_keys(request.data, value)) {
+		return rejected(.forbidden, 'Invalid upload fields')
 	}
 	if model.str_field(value, 'tool') == 'map.layout'
 		&& (model.json_member_count(request.data, true) < 0 || !model.unique_json_keys(request.data, value)) {

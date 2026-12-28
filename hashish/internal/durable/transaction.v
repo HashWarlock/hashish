@@ -209,15 +209,20 @@ fn write_attempt(root string, product string, actor string, args map[string]json
 	retries int, guard fn () !, hooks GenerationHooks) !json2.Any {
 	validate_scope(product)!
 	validate_actor(actor)!
-	requested := validate(args, operation)!
+	uploading := operation == 'upload'
+	if uploading && str_field(args, 'action') != 'put_file' { return error('Expected a file upload') }
+	requested := validate(args, if uploading { 'apply' } else { operation })!
 	id := str_field(args, 'id')
 	request := str_field(args, 'requestId')
 	action := str_field(args, 'action')
-	fingerprint := digest(json2.Any({
+	mut intent_fields := {
 		'actor':   json2.Any(actor)
 		'product': json2.Any(product)
 		'args':    json2.Any(args)
-	}))
+	}
+	// Preserve ordinary write receipts and separate create-only intent.
+	if uploading { intent_fields['upload'] = true }
+	fingerprint := digest(json2.Any(intent_fields))
 	// Read only the working set. A long transcript does not increase the
 	// amount of history read to append a message.
 	mut names := ['summary']
@@ -238,7 +243,7 @@ fn write_attempt(root string, product string, actor string, args map[string]json
 		// revision. Chord checks again inside the transaction for races.
 		prior := chord.lookup(root, product, id, request, fingerprint)!
 		if prior.duplicate {
-			if action in ['compact', 'set_provider', 'set_compaction', 'generate'] { guard()! }
+			if uploading || action in ['compact', 'set_provider', 'set_compaction', 'generate'] { guard()! }
 			return receipt(product, args, prior.revision)
 		}
 		if action != 'abort' || !only_previews(root, product, id, str_field(args, 'taskId'), requested, revision)! {
@@ -311,6 +316,13 @@ fn write_attempt(root string, product string, actor string, args map[string]json
 			guard()!
 		}
 		'put_file', 'move_file', 'remove_file' {
+			if uploading {
+				manifest := file_manifest(snapshot)!
+				if !contracts.prompt_upload_base(requested, revision, !field(summary, 'archived').bool(),
+					manifest.len, str_field(args, 'path') in manifest) {
+					return error('Expected an unused Vroom file path')
+				}
+			}
 			edit_files(snapshot, args, mut entry, mut put)!
 		}
 		'edit_file', 'comment_file' {
@@ -338,9 +350,9 @@ fn write_attempt(root string, product string, actor string, args map[string]json
 		}
 		else { return error('Unsupported Vroom operation') }
 	}
-	// Check summary publication again under the writer lock. Other operations
+	// Check summary and upload publication again under the writer lock. Other operations
 	// may have mutating guards and must keep them outside the transaction.
-	commit_guard := if action in ['compact', 'set_compaction'] { guard } else { fn () ! {} }
+	commit_guard := if uploading || action in ['compact', 'set_compaction'] { guard } else { fn () ! {} }
 	intent := hooks.cancel_intent(snapshot, actor, str_field(args, 'taskId'), action, '')!
 	committed := commit_entry_checked(root, product, fingerprint, revision, mut summary, mut entry,
 		mut put, commit_guard, intent) or {
@@ -356,8 +368,12 @@ fn write_attempt(root string, product string, actor string, args map[string]json
 	if !committed.duplicate { hooks.deliver_cancel(root, product, id, intent) }
 	// Another writer can win with this same request during the first
 	// guard. Reauthorize the resulting replay as on the lookup path.
-	if action in ['compact', 'set_provider', 'set_compaction', 'generate'] && committed.duplicate { guard()! }
+	if committed.duplicate && (uploading || action in ['compact', 'set_provider', 'set_compaction', 'generate']) { guard()! }
 	return receipt(product, args, committed.revision)
+}
+
+pub fn upload(root string, product string, actor string, args map[string]json2.Any, guard fn () !) !json2.Any {
+	return write_attempt(root, product, actor, args, 'upload', 0, guard)!
 }
 
 pub fn apply(root string, product string, actor string, args map[string]json2.Any) !json2.Any {

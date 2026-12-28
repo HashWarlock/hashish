@@ -168,7 +168,7 @@ fn (h Harness) dispatch(host Host, op Operation, access UserAccess) !json2.Any {
 fn (h Harness) dispatch_scoped(host Host, op Operation, access UserAccess) !json2.Any {
 	trace := host.trace
 	match op.action {
-		'map.connect', 'map.read', 'map.write', 'map.context', 'map.layout.check', 'map.vroom.seen',
+		'map.connect', 'map.read', 'map.write', 'map.context', 'map.layout.check', 'map.vroom.seen', 'map.vroom.upload',
 		'map.dashboard.card', 'map.dashboard.read', 'map.dashboard.save',
 		'map.plugins.read', 'map.plugins.preview', 'map.plugins.save' {
 			return h.map_request(host, op, access)!
