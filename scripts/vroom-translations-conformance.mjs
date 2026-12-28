@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
-import { stripTypeScriptTypes } from 'node:module';
+import {translationReference} from './vroom-translations-reference.mjs';
 
 const [repo,mode] = process.argv.slice(2);
 if (!repo || !['--check','--write'].includes(mode) || process.argv.length !== 4)
@@ -13,23 +13,7 @@ assert.match(revision,/^[0-9a-f]{40}$/);
 const git = (...args) => execFileSync('git',['--no-replace-objects','-C',repo,...args],{
   encoding:'utf8',env:{...process.env,GIT_NO_LAZY_FETCH:'1'},
 });
-const root=revision+':packages/chord';
-assert.equal(git('cat-file','-t',revision).trim(),'commit');
-assert.equal(git('rev-parse','--verify',root).trim(),projects['packages/chord'].tree);
-const excerpt=(path,prefix)=>{
-  const text=git('cat-file','blob',root+'/src/'+path+'.ts');
-  const at=text.indexOf(prefix);
-  assert.ok(at>=0,'Missing '+prefix);
-  return text.slice(at);
-};
-const js=stripTypeScriptTypes([
-  excerpt('contracts/names','const NAME ='),
-  excerpt('surfaces/translations','export function composeTranslations('),
-  excerpt('surfaces/language','export function createLanguage('),
-  excerpt('surfaces/messages','export function defineMessages<'),
-].join('\n'),{mode:'strip'});
-assert.doesNotMatch(js,/\bimport\s*[(.'"]|^\s*import\s/m);
-const pi=await import('data:text/javascript;base64,'+Buffer.from(js).toString('base64'));
+const pi=await translationReference(git,revision,projects);
 
 const source=(plugin,namespace,own)=>({
   plugin,namespace,catalogs:Object.entries(own).map(([locale,messages])=>({locale,messages})),

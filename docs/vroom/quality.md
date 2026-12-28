@@ -625,6 +625,27 @@ A fork starts a fresh meter. Reset preserves the room's prior charges. Replaying
 
 The native jobs also record two independent in-memory benchmarks with ten warmups and 100 samples per system. They time [512 accounting records](usage-state.md) and [one catalog review over 3,420 keys](catalog-freshness.md), excluding network and storage.
 
+## Browser language and appearance
+
+The [pinned comparison](../../scripts/vroom-application-translations-conformance.mjs) reads Roam's language list, runs its language option formatter and evaluates selected catalog strings and message calls. It uses a stub for the choice validator after checking the eight fixed tags. The [V replay](../../hashish/internal/roomlocale/page_test.v) checks 21 language selections and 584 labels across eight namespaces. Of these, 320 come from Pi and 264 are Vroom terms. For each non-English language the test removes each namespace in turn. All 56 cases check English fallback and continued translation of the other namespaces.
+
+The [signed-in browser test](../../test/integration/application-translations.mjs) uses a phone viewport and a desktop on an English device to check the same person's choices, all eight languages, theme changes, reset, an independent reader and unchanged product data. [Browser fixtures](../../test/integration/canvas-ui.mjs) also simulate conflicting writes, missing responses and unavailable choices. [Six V decisions](../../hashish/internal/contracts/web_language.v) add 55 proof obligations for device input bounds, language priority, saved selection state, theme and access. [Six sequence checks](../../test/verification/web_language_steps.v) use the same decisions. The proofs assume parsed inputs. Catalog text, SQLite, browser rendering and sign-in are tested separately.
+
+One Linux x64 run with V 0.5.3 at `396bde5` and GCC measured 100 localized response objects after ten warmups. The median was 1.557 ms, p95 was 3.599 ms and p99 was 8.333 ms. Encoded sizes ranged from 3,088 to 3,509 bytes. The timer includes the embedded catalog reads, composition, rendering and JSON encoding. It excludes storage, network and browser work.
+
+Use Node 24, the pinned Pi checkout and the Linux integration environment for the signed-in test.
+
+```sh
+node --disable-warning=ExperimentalWarning scripts/vroom-application-translations-conformance.mjs ../pi --check
+node --disable-warning=ExperimentalWarning scripts/vroom-translations-conformance.mjs ../pi --check
+.tools/v/v -cc gcc hashish/internal/roomlocale/page_test.v
+.tools/v/v -cc gcc hashish/internal/engine/map_test.v
+node --test --test-name-pattern='account language keeps drafts' test/integration/canvas-ui.mjs
+HASHISH_VROOM_BROWSER=1 node --test test/integration/oauth.test.mjs
+bash scripts/verify.sh --recovery
+bash scripts/verify.sh --sequences
+```
+
 ## Personal preference synchronization
 
 The [source comparison](../../scripts/vroom-personal-preferences-conformance.mjs) runs Pi's validators and preference callbacks from pinned Git blobs. The reference uses an in-memory table and test host. V replays all 93 cases with its own declarations and SQLite store, including 28 rejected writes. A version-two reader migrates a version-one value for display. Reading again with version one recovers the original. A committed version-two write blocks older writers.

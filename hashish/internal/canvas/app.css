@@ -7,12 +7,30 @@
   --mint: #fff2c7; --blue: #674210; --ice: #f6efe1;
   --amber: #92500a; --cream: #fff3df; --red: #a93935; --rose: #ffefec;
 }
-@media (prefers-color-scheme: dark) {
+:root[data-scheme="light"] { color-scheme: light }
+:root[data-scheme="dark"] { color-scheme: dark }
+@supports (color: light-dark(white,black)) {
   :root {
+    --ink: light-dark(#14130f,#f8f6ed); --soft: light-dark(#605b51,#c4bfb3); --line: light-dark(#dfdbd2,#454239); --paper: light-dark(#fff,#201f1b);
+    --wash: light-dark(#f8f7f3,#151410); --dot: light-dark(#dedbd1,#38352c); --path: light-dark(#beb5a2,#76694a); --accent: light-dark(#795000,#f6d551);
+    --mint: light-dark(#fff2c7,#423610); --blue: light-dark(#674210,#ffd993); --ice: light-dark(#f6efe1,#43331b);
+    --amber: light-dark(#92500a,#ffc579); --cream: light-dark(#fff3df,#432a13); --red: light-dark(#a93935,#ffafa7); --rose: light-dark(#ffefec,#442529);
+  }
+}
+@supports not (color: light-dark(white,black)) {
+  :root[data-scheme="dark"] {
     --ink: #f8f6ed; --soft: #c4bfb3; --line: #454239; --paper: #201f1b;
     --wash: #151410; --dot: #38352c; --path: #76694a; --accent: #f6d551;
     --mint: #423610; --blue: #ffd993; --ice: #43331b;
     --amber: #ffc579; --cream: #432a13; --red: #ffafa7; --rose: #442529;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-scheme="light"]) {
+      --ink: #f8f6ed; --soft: #c4bfb3; --line: #454239; --paper: #201f1b;
+      --wash: #151410; --dot: #38352c; --path: #76694a; --accent: #f6d551;
+      --mint: #423610; --blue: #ffd993; --ice: #43331b;
+      --amber: #ffc579; --cream: #432a13; --red: #ffafa7; --rose: #442529;
+    }
   }
 }
 body {
@@ -38,6 +56,23 @@ svg { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width:
 #scope, #count, .muted, .byline, footer, small, .session { color: var(--soft); font-size: 12px }
 #identity::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); margin-right: 6px }
 #identity:empty { display: none }
+.personal-settings h3 { margin: 4px 0 6px; font-size: 13px; color: var(--soft) }
+.personal-session { display: flex; align-items: baseline; gap: 8px; padding-bottom: 10px; border-bottom: 1px solid var(--line) }
+.personal-session h3 { color: var(--ink); margin: 0 }
+.personal-settings .personal-choice {
+  width: 100%; min-height: 44px; text-align: left; justify-content: space-between;
+  border: 1px solid var(--line); gap: 12px; padding: 10px 14px; overflow-wrap: anywhere
+}
+.personal-choice span:last-child { display: flex; align-items: center; gap: 6px; color: var(--accent) }
+.personal-choice[aria-pressed=true] { background: var(--mint); color: var(--accent); border-color: var(--accent) }
+.personal-settings .link { justify-self: start }
+.node-bar .node-coding { min-width: 0; display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis }
+.node-bar:has(.node-coding) .node-comments span { display: none }
+.node-bar:has(.node-coding) .node-comments, .node-bar:has(.node-coding) .node-cases { flex-shrink: 0 }
+@media (max-width: 640px) {
+  header:has(#preferences:not([hidden])) nav { overflow-x: auto; min-width: 0 }
+  header:has(#preferences:not([hidden])) nav button { white-space: nowrap }
+}
 button, select, input, textarea {
   font: inherit; color: inherit; background: var(--paper); padding: 8px 11px;
   border-radius: 8px; border: 1px solid var(--line); min-width: 0; max-width: 100%

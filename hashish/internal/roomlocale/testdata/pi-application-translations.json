@@ -1,0 +1,552 @@
+{
+  "cases": [
+    {
+      "pick": null,
+      "preferred": [],
+      "locale": "en",
+      "formats": "en",
+      "selected": "",
+      "unavailable": false
+    },
+    {
+      "pick": null,
+      "preferred": [
+        "de-DE"
+      ],
+      "locale": "de",
+      "formats": "de-DE",
+      "selected": "",
+      "unavailable": false
+    },
+    {
+      "pick": null,
+      "preferred": [
+        "it-IT",
+        "fr-CA"
+      ],
+      "locale": "fr",
+      "formats": "fr-CA",
+      "selected": "",
+      "unavailable": false
+    },
+    {
+      "pick": "de",
+      "preferred": [
+        "en-US"
+      ],
+      "locale": "de",
+      "formats": "de",
+      "selected": "de",
+      "unavailable": false
+    },
+    {
+      "pick": "EN",
+      "preferred": [
+        "de-DE"
+      ],
+      "locale": "en",
+      "formats": "en",
+      "selected": "en",
+      "unavailable": false
+    },
+    {
+      "pick": "es-MX",
+      "preferred": [
+        "ja-JP"
+      ],
+      "locale": "es",
+      "formats": "es",
+      "selected": "es-MX",
+      "unavailable": true
+    },
+    {
+      "pick": "pt",
+      "preferred": [
+        "de-AT"
+      ],
+      "locale": "de",
+      "formats": "de-AT",
+      "selected": "pt",
+      "unavailable": true
+    },
+    {
+      "pick": "nl",
+      "preferred": [
+        "nb-NO"
+      ],
+      "locale": "en",
+      "formats": "en",
+      "selected": "nl",
+      "unavailable": true
+    },
+    {
+      "pick": "zh-Hant",
+      "preferred": [
+        "zh-CN"
+      ],
+      "locale": "zh-Hant",
+      "formats": "zh-Hant",
+      "selected": "zh-Hant",
+      "unavailable": false
+    },
+    {
+      "pick": "zh-Hans",
+      "preferred": [
+        "zh-TW"
+      ],
+      "locale": "zh-Hans",
+      "formats": "zh-Hans",
+      "selected": "zh-Hans",
+      "unavailable": false
+    },
+    {
+      "pick": null,
+      "preferred": [
+        "zh-TW"
+      ],
+      "locale": "zh-Hant",
+      "formats": "zh-TW",
+      "selected": "",
+      "unavailable": false
+    },
+    {
+      "pick": null,
+      "preferred": [
+        "zh-HK"
+      ],
+      "locale": "zh-Hant",
+      "formats": "zh-HK",
+      "selected": "",
+      "unavailable": false
+    },
+    {
+      "pick": null,
+      "preferred": [
+        "zh-CN"
+      ],
+      "locale": "zh-Hans",
+      "formats": "zh-CN",
+      "selected": "",
+      "unavailable": false
+    },
+    {
+      "pick": null,
+      "preferred": [
+        "ja-JP"
+      ],
+      "locale": "ja",
+      "formats": "ja-JP",
+      "selected": "",
+      "unavailable": false
+    },
+    {
+      "pick": "ko",
+      "preferred": [
+        "ko-KR"
+      ],
+      "locale": "ko",
+      "formats": "ko-KR",
+      "selected": "ko",
+      "unavailable": false
+    },
+    {
+      "pick": "en",
+      "preferred": [
+        "it",
+        "en-CA"
+      ],
+      "locale": "en",
+      "formats": "en-CA",
+      "selected": "en",
+      "unavailable": false
+    },
+    {
+      "pick": "en-GB",
+      "preferred": [
+        "en-US"
+      ],
+      "locale": "en",
+      "formats": "en-US",
+      "selected": "en-GB",
+      "unavailable": true
+    },
+    {
+      "pick": "xx-aa",
+      "preferred": [
+        "es"
+      ],
+      "locale": "es",
+      "formats": "es",
+      "selected": "xx-AA",
+      "unavailable": true
+    },
+    {
+      "pick": "not-a-1",
+      "preferred": [
+        "fr-FR"
+      ],
+      "locale": "fr",
+      "formats": "fr-FR",
+      "selected": "not-a-1",
+      "unavailable": true
+    },
+    {
+      "pick": "ja",
+      "preferred": [
+        "de-DE"
+      ],
+      "locale": "ja",
+      "formats": "ja",
+      "selected": "ja",
+      "unavailable": false
+    },
+    {
+      "pick": "fr",
+      "preferred": [
+        "fr-CH"
+      ],
+      "locale": "fr",
+      "formats": "fr-CH",
+      "selected": "fr",
+      "unavailable": false
+    }
+  ],
+  "labels": [
+    {
+      "locale": "de",
+      "namespace": "vroom",
+      "key": "map",
+      "text": "My Map"
+    },
+    {
+      "locale": "de",
+      "namespace": "pi.plugin-texts",
+      "key": "search",
+      "text": "Session search"
+    },
+    {
+      "locale": "de",
+      "namespace": "pi.chrome",
+      "key": "preferences",
+      "text": "Preferences"
+    },
+    {
+      "locale": "de",
+      "namespace": "pi.home",
+      "key": "coding",
+      "text": "Coding"
+    },
+    {
+      "locale": "de",
+      "namespace": "pi.transcript",
+      "key": "detail",
+      "text": "Detail level"
+    },
+    {
+      "locale": "de",
+      "namespace": "pi.search",
+      "key": "searchMessages",
+      "text": "Search messages…"
+    },
+    {
+      "locale": "de",
+      "namespace": "pi.sessions",
+      "key": "archiveHeading",
+      "text": "Archive"
+    },
+    {
+      "locale": "de",
+      "namespace": "pi.files",
+      "key": "title",
+      "text": "Files"
+    },
+    {
+      "locale": "es",
+      "namespace": "vroom",
+      "key": "map",
+      "text": "My Map"
+    },
+    {
+      "locale": "es",
+      "namespace": "pi.plugin-texts",
+      "key": "search",
+      "text": "Session search"
+    },
+    {
+      "locale": "es",
+      "namespace": "pi.chrome",
+      "key": "preferences",
+      "text": "Preferences"
+    },
+    {
+      "locale": "es",
+      "namespace": "pi.home",
+      "key": "coding",
+      "text": "Coding"
+    },
+    {
+      "locale": "es",
+      "namespace": "pi.transcript",
+      "key": "detail",
+      "text": "Detail level"
+    },
+    {
+      "locale": "es",
+      "namespace": "pi.search",
+      "key": "searchMessages",
+      "text": "Search messages…"
+    },
+    {
+      "locale": "es",
+      "namespace": "pi.sessions",
+      "key": "archiveHeading",
+      "text": "Archive"
+    },
+    {
+      "locale": "es",
+      "namespace": "pi.files",
+      "key": "title",
+      "text": "Files"
+    },
+    {
+      "locale": "fr",
+      "namespace": "vroom",
+      "key": "map",
+      "text": "My Map"
+    },
+    {
+      "locale": "fr",
+      "namespace": "pi.plugin-texts",
+      "key": "search",
+      "text": "Session search"
+    },
+    {
+      "locale": "fr",
+      "namespace": "pi.chrome",
+      "key": "preferences",
+      "text": "Preferences"
+    },
+    {
+      "locale": "fr",
+      "namespace": "pi.home",
+      "key": "coding",
+      "text": "Coding"
+    },
+    {
+      "locale": "fr",
+      "namespace": "pi.transcript",
+      "key": "detail",
+      "text": "Detail level"
+    },
+    {
+      "locale": "fr",
+      "namespace": "pi.search",
+      "key": "searchMessages",
+      "text": "Search messages…"
+    },
+    {
+      "locale": "fr",
+      "namespace": "pi.sessions",
+      "key": "archiveHeading",
+      "text": "Archive"
+    },
+    {
+      "locale": "fr",
+      "namespace": "pi.files",
+      "key": "title",
+      "text": "Files"
+    },
+    {
+      "locale": "ja",
+      "namespace": "vroom",
+      "key": "map",
+      "text": "My Map"
+    },
+    {
+      "locale": "ja",
+      "namespace": "pi.plugin-texts",
+      "key": "search",
+      "text": "Session search"
+    },
+    {
+      "locale": "ja",
+      "namespace": "pi.chrome",
+      "key": "preferences",
+      "text": "Preferences"
+    },
+    {
+      "locale": "ja",
+      "namespace": "pi.home",
+      "key": "coding",
+      "text": "Coding"
+    },
+    {
+      "locale": "ja",
+      "namespace": "pi.transcript",
+      "key": "detail",
+      "text": "Detail level"
+    },
+    {
+      "locale": "ja",
+      "namespace": "pi.search",
+      "key": "searchMessages",
+      "text": "Search messages…"
+    },
+    {
+      "locale": "ja",
+      "namespace": "pi.sessions",
+      "key": "archiveHeading",
+      "text": "Archive"
+    },
+    {
+      "locale": "ja",
+      "namespace": "pi.files",
+      "key": "title",
+      "text": "Files"
+    },
+    {
+      "locale": "ko",
+      "namespace": "vroom",
+      "key": "map",
+      "text": "My Map"
+    },
+    {
+      "locale": "ko",
+      "namespace": "pi.plugin-texts",
+      "key": "search",
+      "text": "Session search"
+    },
+    {
+      "locale": "ko",
+      "namespace": "pi.chrome",
+      "key": "preferences",
+      "text": "Preferences"
+    },
+    {
+      "locale": "ko",
+      "namespace": "pi.home",
+      "key": "coding",
+      "text": "Coding"
+    },
+    {
+      "locale": "ko",
+      "namespace": "pi.transcript",
+      "key": "detail",
+      "text": "Detail level"
+    },
+    {
+      "locale": "ko",
+      "namespace": "pi.search",
+      "key": "searchMessages",
+      "text": "Search messages…"
+    },
+    {
+      "locale": "ko",
+      "namespace": "pi.sessions",
+      "key": "archiveHeading",
+      "text": "Archive"
+    },
+    {
+      "locale": "ko",
+      "namespace": "pi.files",
+      "key": "title",
+      "text": "Files"
+    },
+    {
+      "locale": "zh-Hans",
+      "namespace": "vroom",
+      "key": "map",
+      "text": "My Map"
+    },
+    {
+      "locale": "zh-Hans",
+      "namespace": "pi.plugin-texts",
+      "key": "search",
+      "text": "Session search"
+    },
+    {
+      "locale": "zh-Hans",
+      "namespace": "pi.chrome",
+      "key": "preferences",
+      "text": "Preferences"
+    },
+    {
+      "locale": "zh-Hans",
+      "namespace": "pi.home",
+      "key": "coding",
+      "text": "Coding"
+    },
+    {
+      "locale": "zh-Hans",
+      "namespace": "pi.transcript",
+      "key": "detail",
+      "text": "Detail level"
+    },
+    {
+      "locale": "zh-Hans",
+      "namespace": "pi.search",
+      "key": "searchMessages",
+      "text": "Search messages…"
+    },
+    {
+      "locale": "zh-Hans",
+      "namespace": "pi.sessions",
+      "key": "archiveHeading",
+      "text": "Archive"
+    },
+    {
+      "locale": "zh-Hans",
+      "namespace": "pi.files",
+      "key": "title",
+      "text": "Files"
+    },
+    {
+      "locale": "zh-Hant",
+      "namespace": "vroom",
+      "key": "map",
+      "text": "My Map"
+    },
+    {
+      "locale": "zh-Hant",
+      "namespace": "pi.plugin-texts",
+      "key": "search",
+      "text": "Session search"
+    },
+    {
+      "locale": "zh-Hant",
+      "namespace": "pi.chrome",
+      "key": "preferences",
+      "text": "Preferences"
+    },
+    {
+      "locale": "zh-Hant",
+      "namespace": "pi.home",
+      "key": "coding",
+      "text": "Coding"
+    },
+    {
+      "locale": "zh-Hant",
+      "namespace": "pi.transcript",
+      "key": "detail",
+      "text": "Detail level"
+    },
+    {
+      "locale": "zh-Hant",
+      "namespace": "pi.search",
+      "key": "searchMessages",
+      "text": "Search messages…"
+    },
+    {
+      "locale": "zh-Hant",
+      "namespace": "pi.sessions",
+      "key": "archiveHeading",
+      "text": "Archive"
+    },
+    {
+      "locale": "zh-Hant",
+      "namespace": "pi.files",
+      "key": "title",
+      "text": "Files"
+    }
+  ]
+}

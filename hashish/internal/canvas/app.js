@@ -21,7 +21,7 @@ const productFor = id => data.products.find(p => p.id === id);
 const label = value => value.replaceAll('-', ' ');
 const short = digest => digest.replace(/^sha256:/, '').slice(0, 9);
 const sameIntent = row => selected && row.topic !== 'unclassified' && row.fingerprint === selected.fingerprint;
-const stamp = date => new Date(date).toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
+const stamp = date => new Date(date).toLocaleString(data?.presentation?.formats || [], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
 
 function node(tag, cls, ...children) {
   const el = document.createElement(tag);
@@ -55,6 +55,11 @@ function tell(message = '', error = false) {
 }
 async function request(tool, args, productId = product?.id, signal) {
   const portfolio = ['map.view','map.layout','dashboard.read','dashboard.save','preferences.read','preferences.save'].includes(tool);
+  if (tool === 'map.view') {
+    const uiLanguages = Array.from(navigator.languages || []).slice(0,16)
+      .filter(tag => typeof tag === 'string' && /^[a-zA-Z0-9-]{1,255}$/.test(tag));
+    args = {...args,uiLanguages};
+  }
   const payload = portfolio ? {tool,args} : {tool,args,product:productId};
   const res = await fetch('/api', {method:'POST', credentials:'omit', cache:'no-store',signal,
     keepalive:tool === 'vroom.worker' && args.action === 'release',
@@ -86,10 +91,127 @@ function clearData() {
   draft.clear();
   expanded = '';
   data = product = selected = target = null;
+  applyPresentation();
   signature = '';
   facets = {};
   active = {};
 }
+// V resolves device languages, fallbacks and personal scope. The browser
+// only assigns literal strings to known controls. Product content stays intact.
+function webText(id,english) {
+  return data?.presentation?.labels?.[id] ?? english;
+}
+function roomText(id,english) {
+  return webText('vroom.' + id,english);
+}
+function applyPresentation() {
+  const ui = data?.presentation;
+  const root = document.documentElement;
+  root.lang = ui?.locale || 'en';
+  root.dir = ui?.dir === 'rtl' ? 'rtl' : 'ltr';
+  root.dataset.scheme = ui?.scheme || 'system';
+  const captions = {
+    canvas:roomText('map','My Map'),dashboard:roomText('dashboard','Dashboard'),
+    decisions:roomText('decisions','Decisions'),index:roomText('index','Knowledge index'),
+    overview:roomText('overview','Overview'),discussion:roomText('discussion','Discussion'),
+    decision:roomText('decision','Decision'),clear:roomText('clear','Clear'),
+    dismiss:webText('pi.chrome.close','Close'),
+  };
+  for (const [id,text] of Object.entries(captions)) {
+    const button = $('#' + id);
+    if (button.lastChild?.nodeType === Node.TEXT_NODE) button.lastChild.textContent = text;
+  }
+  document.title = 'Vroom · ' + captions.canvas + ' · Hashish';
+  for (const [id,text] of Object.entries({
+    refresh:roomText('refresh','Refresh'),'close-panel':roomText('closePanel','Close panel'),
+    preferences:webText('pi.chrome.preferences','Preferences'),
+  })) {
+    const button = $('#' + id);
+    button.setAttribute('aria-label',text);
+    button.title = text;
+  }
+  $('#preferences').hidden = !ui?.settings;
+  const search = $('#search-messages');
+  const name = webText('pi.search.searchMessages','Search messages').replace(/…$/,'');
+  search.querySelector('span').textContent = name;
+  search.setAttribute('aria-label',name);
+  search.title = name + ' (Ctrl / ⌘ K)';
+  $('#dismiss').setAttribute('aria-label',ui && ui.locale !== 'en' ? captions.dismiss : 'Close dialog');
+  filters.querySelector('button[type=submit]').textContent = roomText('search','Search');
+}
+
+function personalSettings(focus,problem='') {
+  const settings = data?.presentation?.settings;
+  if (!settings || busy) return;
+  dashboardView.view?.stopVoice();
+  const chrome = key => webText('pi.chrome.' + key,key);
+  const user = product.user;
+  const view = node('div','stack personal-settings');
+  view.id = 'personal-settings';
+  const live = () => dialog.open && view.isConnected && settings === data?.presentation?.settings;
+  function row(name,heading,current,options) {
+    const source = settings[name];
+    const key = 'pi.chrome.' + name;
+    const option = button(node('span','',chrome(name)),() => chooseValue(name,key,source,options),'personal-choice');
+    option.dataset.preferenceChoice = key;
+    option.append(node('span','',node('strong','',current),icon('m9 5 7 7-7 7')));
+    view.append(node('section','',node('h3','',chrome(heading)),option));
+    return option;
+  }
+  function chooseValue(name,key,source,options) {
+    if (!live()) return;
+    const back = button(chrome('back'),() => personalSettings(name),'link');
+    const list = node('div','stack personal-settings',back);
+    list.id = 'personal-settings';
+    for (const {value,label} of options) {
+      const item = button(label,async () => {
+        if (busy || !list.isConnected || !dialog.open || data?.presentation?.settings !== settings) return;
+        const next = value === '' ? null : value;
+        if (next === source.value) return personalSettings(name);
+        let issue = '';
+        lock(true);
+        $('#problem').textContent = roomText('saving','Saving…');
+        try {
+          await request('preferences.save',{key,value:next,version:source.version,revision:source.revision});
+        } catch (error) {
+          issue = error.message === 'Personal preference changed' ? 'changed' : 'failed';
+        } finally { lock(false); }
+        const reopen = dialog.open && list.isConnected;
+        if (reopen) dialog.close();
+        // A lost response can hide a successful commit. Re-read before
+        // showing any value and never automatically retry a stale write.
+        await refresh();
+        if (!reopen || product?.user !== user || !data?.presentation?.settings || dialog.open) return;
+        const latest = data.presentation.settings[name];
+        if (!issue && latest.value !== next) issue = 'changed';
+        personalSettings(name,issue ? roomText(issue,'Check the current settings.') : '');
+      },'personal-choice');
+      item.dataset.pickOption = value;
+      const selected = name === 'language' ? settings.selected : source.value;
+      item.setAttribute('aria-pressed',String(value === selected));
+      if (value === selected) item.append(icon(paths.check));
+      list.append(item);
+    }
+    modal(chrome(name),list);
+    (list.querySelector('[aria-pressed=true]') || back).focus();
+  }
+  const identity = node('section','personal-session',node('h3','',chrome('thisBrowser')),muted(short(user)));
+  identity.dataset.signInGroup = 'here';
+  view.append(node('h3','',chrome('signIns')),identity);
+  const unavailable = chrome('unavailable').replace('{tag}',settings.language.value || '');
+  const languages = [{value:'',label:chrome('browserLanguage')},...settings.options];
+  const current = settings.unavailable ? unavailable :
+    languages.find(o=>o.value === settings.selected)?.label || chrome('browserLanguage');
+  const language = row('language','languageAndRegion',current,languages);
+  const theme = row('theme','appearance',chrome(settings.theme.value),
+    ['system','light','dark'].map(value=>({value,label:chrome(value)})));
+  modal(chrome('preferences'),view);
+  $('#problem').textContent = problem;
+  (focus === 'theme' ? theme : language).focus();
+}
+$('#preferences').onclick = () => personalSettings();
+window.addEventListener('languagechange',() => { if (data) refresh(active,true); });
+
 function updateFilters() {
   const lists = {product:'All products',topic:'All topics',status:'Any status',stage:'All stages',
     intent:'All intents',owner:'All owners',outcome:'All outcomes'};
@@ -110,7 +232,7 @@ function updateFilters() {
   $('#count').textContent = (truncated ? 'First 500 · ' : '') + matched + ' of ' + total + (total === 1 ? ' case' : ' cases');
 }
 function snapshotToken(result,next) {
-  return JSON.stringify([next,result.index.root,result.layout,result.roomWorkers,result.personalDetail,...result.products.map(p =>
+  return JSON.stringify([next,result.index.root,result.layout,result.roomWorkers,result.personalDetail,result.presentation,...result.products.map(p =>
     [p.id,p.catalogDigest,p.discussionDigest,p.permissions,p.capabilities,p.user,p.vrooms,p.providers,p.plugins])]);
 }
 async function refresh(next = active, quiet = false, pick = null, openRoom = null) {
@@ -142,6 +264,9 @@ async function refresh(next = active, quiet = false, pick = null, openRoom = nul
       const update = result.products.find(q => p.id === q.id);
       return !update || p.user !== update.user || p.permissions.some(t => !update.permissions.includes(t));
     });
+    const changingLanguage = quiet && !revoked && dialog.open && $('#personal-settings') &&
+      JSON.stringify(data?.presentation) !== JSON.stringify(result.presentation);
+    if (changingLanguage) dialog.close();
     let settingsChanged = false;
     if (quiet && !revoked && dialog.open) {
       // Invalidate stale proposals before a user can confirm them. A search
@@ -202,6 +327,7 @@ async function refresh(next = active, quiet = false, pick = null, openRoom = nul
       token = snapshotToken(result,next);
     }
     data = result;
+    applyPresentation();
     active = next;
     signature = token;
     const id = destination?.product || next.product || previous;
@@ -215,11 +341,13 @@ async function refresh(next = active, quiet = false, pick = null, openRoom = nul
     if (!selected && pane === 'decision' && !allow('case.get')) pane = 'discussion';
     target = product.nodes.find(n => previous === product.id && n.id === target?.id) || defaultTarget();
     $('main').hidden = filters.hidden = false;
-    $('#scope').textContent = data.products.length === 1 ? 'Product catalog · ' + product.name : 'Organization map · ' + data.products.length + ' products';
-    $('#identity').textContent = 'Signed in · ' + short(product.user);
+    $('#scope').textContent = data.products.length === 1 ? roomText('catalog','Product catalog') + ' · ' + product.name :
+      roomText('organization','Organization map') + ' · ' + data.products.length + ' ' + roomText('products','products');
+    $('#identity').textContent = roomText('signedIn','Signed in') + ' · ' + short(product.user);
     updateFilters();
     paint();
     vrooms.reader.resume();
+    if (changingLanguage && result.presentation?.settings) personalSettings('language',roomText('changed','Settings changed.'));
     tell(settingsChanged ? 'Plugin settings changed. Reopen settings to review them.' : '');
     return result.products;
   } catch (err) {
@@ -244,9 +372,11 @@ function choose(p, row, tab, section = p.id === product.id ? expanded : '') {
 }
 function openProduct(id, kind, keyboard=false) {
   const p = productFor(id);
-  panel = kind;
+  panel = kind === 'coding' ? 'details' : kind;
   const tab = kind === 'cases' && p.permissions.includes('case.get') ? 'decision' : 'overview';
-  choose(p, null, kind === 'thread' ? 'discussion' : tab);
+  choose(p, null, kind === 'thread' ? 'discussion' : tab,
+    kind === 'coding' ? 'components' : p.id === product.id ? expanded : '');
+  if (kind === 'coding') $('[data-section="components"] summary')?.focus();
   if (kind === 'thread') $('#message')?.focus({preventScroll:true});
   if (keyboard && kind === 'details') {
     ($('#inspector .new-vroom') || $('#overview')).focus();
@@ -339,7 +469,7 @@ function paint() {
     $('#inspector').replaceChildren();
     return;
   }
-  $('#summary').replaceChildren(node('div','eyebrow','Product catalog'),node('h2','',product.name),
+  $('#summary').replaceChildren(node('div','eyebrow',roomText('catalog','Product catalog')),node('h2','',product.name),
     muted('Owner · ' + (product.owner || 'Unassigned')),node('p','body',product.description));
   $('#decision').hidden = !allow('case.get');
   $('#discussion').textContent = 'Discussion · ' + product.comments.length;
@@ -422,7 +552,7 @@ function productOverview(p, rows, {discuss, chooseCase, expanded, onExpand, trun
     view.append(group);
   }
   function record(n) {
-    const meta = join([n.provider, n.componentKind, n.language, n.archived && 'Archived',
+    const meta = join([n.kind === 'api' && 'API', n.provider, n.componentKind, n.language, n.archived && 'Archived',
       {sad:'Solution architecture',tad:'Technical architecture',networkDiagram:'Network diagram'}[n.designRole]]);
     const standard = n.kind === 'trait' || n.kind === 'rule';
     const label = standard ? n.id.slice(n.kind.length + 1) : n.title;
@@ -464,7 +594,8 @@ function productOverview(p, rows, {discuss, chooseCase, expanded, onExpand, trun
   const spaces = [...kinds('designSpace'),...kinds('document').filter(n => n.designRole)];
   const integrations = kinds('integration');
   for (const [key,title,items,empty] of [
-    ['components','Components',kinds('component'),'No components listed'],
+    ['components',roomText('components','Components') + (kinds('api').length ? ' · APIs' : ''),
+      [...kinds('component'),...kinds('api')],'No components listed'],
     ['chats',integrations.length ? 'Chat connectors & integrations' : 'Chat connectors',
       [...kinds('chat'),...integrations],'No chats linked'],
     ['design','Design spaces',spaces,'No spaces or design documents linked'],

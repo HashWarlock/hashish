@@ -1441,7 +1441,7 @@ function addPluginSettings(parent,p) {
   open.append('Plugins');
   open.dataset.product = p.id;
   open.title = 'Plugin settings for ' + p.name;
-  open.setAttribute('aria-label','Plugin settings');
+  open.setAttribute('aria-label',roomText('pluginSettings','Plugin settings'));
   open.setAttribute('aria-haspopup','dialog');
   parent.append(open);
 }
@@ -1463,13 +1463,17 @@ function pluginSettings(p) {
     mode === startMode && data && productFor(id) === p && p.user === user && canReadRooms(p) &&
     p.plugins === snapshot;
   const state = name => snapshot.states.find(s => s.name === name);
-  const title = name => roomPlugins.find(([key]) => key === name)?.[1];
+  const title = name => {
+    const original = roomPlugins.find(([key]) => key === name)?.[1];
+    return data?.presentation?.locale === 'en' ? original : webText('pi.plugin-texts.' + name.slice(3),original);
+  };
   function reset(message = '',focus) {
     status.textContent = message;
     status.classList.remove('file-error');
     options.replaceChildren();
     review.replaceChildren();
-    for (const [name,label,detail] of roomPlugins) {
+    for (const [name,,detail] of roomPlugins) {
+      const label = title(name);
       const {on,available,source} = state(name);
       const hint = muted(detail);
       hint.id = 'plugin-note-' + name.slice(3);
@@ -1574,7 +1578,7 @@ function pluginSettings(p) {
     }
   }
   dialog.addEventListener('close',closed);
-  modal('Plugin settings',view);
+  modal(roomText('pluginSettings','Plugin settings'),view);
   if (!validPluginSettings(p,snapshot) || snapshot.status !== 'inventory') {
     unavailable('Plugin settings are unavailable.');
   } else reset('','pi.search');
@@ -1637,7 +1641,7 @@ function searchMessages() {
   const input = node('input'), scope = node('select'), results = node('ul','message-results');
   input.id = 'message-search';
   input.type = 'search';
-  input.placeholder = 'Find text in Vroom messages';
+  input.placeholder = webText('pi.search.messagePlaceholder','Find text in Vroom messages');
   input.autocomplete = 'off';
   input.spellcheck = false;
   input.setAttribute('aria-label','Search message text');
@@ -1686,9 +1690,9 @@ function searchMessages() {
     const count = Math.min(limit,hits.length);
     const more = hits.length > limit || found.some(r => r.more);
     status.textContent = count ? count + (count === 1 ? ' message' : ' messages') +
-      (more ? ' shown. Narrow your search for more precise results.' : '') : failed ? '' : 'No messages found.';
-    if (failed) status.append(node('span','',found.length ? 'Some products are unavailable.' : 'Search unavailable.'),
-      button('Retry',schedule,'link'));
+      (more ? ' shown. Narrow your search for more precise results.' : '') : failed ? '' : webText('pi.search.messageSearchEmpty','No messages found.');
+    if (failed) status.append(node('span','',found.length ? 'Some products are unavailable.' : webText('pi.search.searchUnavailable','Search unavailable.')),
+      button(webText('pi.search.searchRetry','Retry'),schedule,'link'));
     const words = new Set(query.normalize('NFKC').toLowerCase().match(/[\p{L}\p{N}][\p{L}\p{N}\p{M}]*/gu));
     for (const {p,hit} of hits.slice(0,limit)) {
       const open = button(node('strong','',hit.title),() => {
@@ -1723,7 +1727,7 @@ function searchMessages() {
     } else if (query.includes(key) || /https?:\/\/(?:127\.0\.0\.1|localhost):\d+\/#/i.test(query)) {
       status.textContent = 'Keep private session links out of searches.';
     } else {
-      status.textContent = 'Searching…';
+      status.textContent = webText('pi.search.searching','Searching…');
       controller = new AbortController();
       timer = setTimeout(search,200,query,controller.signal);
     }
@@ -1753,7 +1757,7 @@ function searchMessages() {
   }
   dialog.addEventListener('close',closed);
   schedule();
-  modal('Search messages',view);
+  modal(webText('pi.search.searchMessages','Search messages').replace(/…$/,''),view);
   input.focus();
 }
 
@@ -2407,7 +2411,7 @@ class LifecycleFiles {
       $('#lifecycle-files').focus();
     },'link');
     back.prepend(icon('M19 12H5m6-6-6 6 6 6'));
-    const heading = node('h2','','Lifecycle files');
+    const heading = node('h2','',roomText('lifecycle','Lifecycle files'));
     heading.tabIndex = -1;
     this.notice = node('div','file-notice','Loading files…');
     this.notice.setAttribute('role','status');
@@ -2415,7 +2419,7 @@ class LifecycleFiles {
     const state = node('span','muted','Revision ' + room.revision +
       (room.archived ? ' · Archived' : this.editable ? '' : ' · Read only'));
     this.root = node('section','lifecycle',trail,node('div','row',heading,state),this.notice);
-    board.setAttribute('aria-label','Lifecycle files');
+    board.setAttribute('aria-label',roomText('lifecycle','Lifecycle files'));
     board.replaceChildren(this.root);
     board.scrollTop = 0;
     if (!cursor) heading.focus({preventScroll:true});
@@ -4072,7 +4076,7 @@ class Vrooms {
   newButton(p) {
     const add = button(icon('M12 5v14M5 12h14'),() => this.titleForm(p),'primary new-vroom');
     add.dataset.product = p.id;
-    add.append('New Vroom');
+    add.append(roomText('newRoom','New Vroom'));
     return add;
   }
 
@@ -4142,7 +4146,7 @@ class Vrooms {
       const parent = nodes.get(s.sourceId);
       const link = this.roomLink(p,s,true);
       const label = link.lastChild;
-      if (s.archived) label.prepend(node('small','room-archived','Archived'));
+      if (s.archived) label.prepend(node('small','room-archived',roomText('archived','Archived')));
       let group = roots;
       if (parent) {
         const source = byId.get(s.sourceId);
@@ -4182,7 +4186,7 @@ class Vrooms {
     status.setAttribute('aria-label','Vroom status');
     status.add(new Option('All statuses',''));
     status.add(new Option('Active','active'));
-    status.add(new Option('Archived','archived'));
+    status.add(new Option(roomText('archived','Archived'),'archived'));
     status.value = this.search.status || '';
     const count = muted(''), list = node('div','stack');
     count.setAttribute('role','status');
@@ -4284,9 +4288,9 @@ class Vrooms {
     if (!source) return;
     const levels = ['Compact','Standard','Grouped','Expanded'];
     const select = node('select','room-detail');
-    select.setAttribute('aria-label','Transcript detail');
-    select.title = 'Transcript detail for all your Vrooms on this map';
-    for (const [index,label] of levels.entries()) select.add(new Option(label,String(index + 1)));
+    select.setAttribute('aria-label',webText('pi.transcript.detail','Transcript detail'));
+    select.title = webText('pi.transcript.detailHint','Transcript detail for all your Vrooms on this map');
+    for (const [index,label] of levels.entries()) select.add(new Option(data?.presentation?.locale === 'en' ? label : webText('pi.transcript.level' + (index + 1),label),String(index + 1)));
     select.value = String(source.value);
     select.onchange = async () => {
       if (busy || this.detail() !== source || !select.isConnected) return;
@@ -4310,7 +4314,7 @@ class Vrooms {
       else tell('Transcript detail changed. Check the latest setting.',true);
       $('.room-detail')?.focus({preventScroll:true});
     };
-    heading.append(node('label','room-detail-label','Detail',select));
+    heading.append(node('label','room-detail-label',roomText('detail','Detail'),select));
   }
 
   settings(room) {
@@ -4320,9 +4324,9 @@ class Vrooms {
       actions.append(button('Rename',() => this.titleForm(product,'rename')),
         button('Fork',() => this.titleForm(product,'fork')));
       if (room.activeTasks) actions.append(muted('Finish or abort active tasks before resetting or archiving.'));
-      else actions.append(button('Reset context',() => this.confirm('reset')),button('Archive',() => this.confirm('archive')));
+      else actions.append(button('Reset context',() => this.confirm('reset')),button(webText('pi.sessions.archiveHeading','Archive'),() => this.confirm('archive')));
     }
-    return node('details','vroom-settings',node('summary','','Manage'),actions);
+    return node('details','vroom-settings',node('summary','',roomText('manage','Manage')),actions);
   }
 
   // Partial output is never a message, reference or document. Render it as
@@ -4334,7 +4338,7 @@ class Vrooms {
     // V has already ordered and filtered these rows. They are read-only
     // indicators, never tool commands, actions or formatted model output.
     const detail = this.detail()?.value ?? 2;
-    const compact = node('details','room-activity',node('summary','','Activity'));
+    const compact = node('details','room-activity',node('summary','',roomText('activity','Activity')));
     const show = rows => {
       for (const step of rows || []) {
         const message = step.kind === 'thought' ? (step.streaming ? 'Thinking…' : 'Thinking complete') :
@@ -4864,11 +4868,13 @@ class Vrooms {
     input.spellcheck = false;
     input.value = this.drafts.get(key)?.message || '';
     input.setAttribute('aria-label','Vroom message');
-    input.placeholder = 'Add a message to ' + room.title + '…';
+    input.placeholder = data?.presentation && data.presentation.locale !== 'en' ?
+      webText('pi.transcript.message','Message') + ' · ' + room.title : 'Add a message to ' + room.title + '…';
     input.maxLength = 4096;
     input.required = true;
     input.oninput = () => this.drafts.set(key,{message:input.value,requestId:crypto.randomUUID()});
-    const submit = node('button','primary','Post message',icon('M12 19V5m-6 6 6-6 6 6'));
+    const post = data?.presentation?.locale === 'en' ? 'Post message' : webText('pi.transcript.send','Post message');
+    const submit = node('button','primary',post,icon('M12 19V5m-6 6 6-6 6 6'));
     const hint = muted('');
     const form = node('form','room-composer',input,node('div','row',hint,submit));
     const suggest = () => canSummarize(product,room) && /^\/\S*$/.test(input.value) &&
@@ -4885,7 +4891,7 @@ class Vrooms {
       const command = compactRequest(input.value);
       hint.textContent = command ? command.error || 'Private review · No message will be posted' :
         'Shared with product readers · 4,096 bytes max';
-      submit.firstChild.textContent = command ? 'Review context' : 'Post message';
+      submit.firstChild.textContent = command ? 'Review context' : post;
     };
     input.addEventListener('input',describe);
     describe();
@@ -5026,7 +5032,7 @@ class Vrooms {
     for (const task of [...room.tasks].reverse()) {
       const generation = task.kind === 'generation';
       if (generation && task.status === 'sleeping') {
-        const item = node('div','room-task',node('strong','','Model · ' + RoomProviderMenu.detail(task)));
+        const item = node('div','room-task',node('strong','',webText('pi.sessions.choiceModel','Model') + ' · ' + RoomProviderMenu.detail(task)));
         this.sleepingTask(item,task,editable && task.actor === actor);
         tasks.append(item);
         continue;
@@ -5041,7 +5047,7 @@ class Vrooms {
         generation && task.status === 'failed' ? generationIssue(task) : task.status;
       const label = waiting ? 'Waiting for previous answer' : task.readyRevision ? 'Follow-up ready' :
         ['predecessor_withdrawn','release_expired'].includes(task.reason) ? generationIssue(task) : state + ' · Attempt ' + task.attempt;
-      const item = node('div','room-task',node('strong','',generation ? 'Model · ' + RoomProviderMenu.detail(task) : task.target),muted(label));
+      const item = node('div','room-task',node('strong','',generation ? webText('pi.sessions.choiceModel','Model') + ' · ' + RoomProviderMenu.detail(task) : task.target),muted(label));
       if (scheduled) {
         const status = node('p',poll ? 'room-poll' : 'room-retry');
         status.dataset.at = generationDeadline(task);
@@ -5152,12 +5158,12 @@ class Vrooms {
     const workspace = node('div','vroom-workspace');
     workspace.dataset.room = room.id;
     workspace.dataset.product = room.product;
-    const copy = copyButton('Copy Vroom link',roomAddress(room));
+    const copy = copyButton(roomText('copyRoom','Copy Vroom link'),roomAddress(room));
     copy.className = 'link';
-    const heading = node('div','room-heading',button('Back to map',() => this.back(product),'link'),
-      node('span','',product.name),copy,node('span','',room.archived ? 'Archived' : 'Revision ' + room.revision));
+    const heading = node('div','room-heading',button(roomText('backMap','Back to map'),() => this.back(product),'link'),
+      node('span','',product.name),copy,node('span','',room.archived ? roomText('archived','Archived') : roomText('revision','Revision') + ' ' + room.revision));
     if (!room.archived && product.user && canReadRooms(product)) {
-      const live = button('Follow room',() => {
+      const live = button(roomText('follow','Follow room'),() => {
         if (busy || !live.isConnected || room !== this.current) return;
         if (this.follow) return this.follow.stop();
         this.follow = new RoomFollow(room,product.user);
@@ -5165,7 +5171,7 @@ class Vrooms {
         this.follow.check();
       },'link room-follow');
       live.title = 'Check for new activity every two seconds while this room is visible';
-      live.setAttribute('aria-label','Follow room');
+      live.setAttribute('aria-label',roomText('follow','Follow room'));
       live.setAttribute('aria-pressed',String(!!this.follow));
       heading.append(live);
     }
@@ -5194,7 +5200,8 @@ class Vrooms {
       this.render();
     },'open-lifecycle');
     files.id = 'lifecycle-files';
-    files.append('Lifecycle files',icon('m9 5 7 7-7 7'));
+    files.title = webText('pi.files.title','Files');
+    files.append(roomText('lifecycle','Lifecycle files'),icon('m9 5 7 7-7 7'));
     const browse = button(icon(paths.comment),() => browseMessages(room),'browse-messages');
     browse.append('Browse messages');
     browse.setAttribute('aria-haspopup','dialog');

@@ -1,5 +1,7 @@
 module chord
 
+import hashish.internal.contracts
+
 // Chord surfaces/language.ts and surfaces/translations.ts, MIT (docs/vroom/PI-LICENSE).
 // This parser covers the catalog profile in docs/vroom/locale.md. It works
 // independently of the process locale. Invalid and unsupported inputs are skipped.
@@ -108,12 +110,14 @@ pub fn match_locale(preferred []string, offered []string) ?string {
 
 // resolve_locale interprets the empty pick as an unset user preference.
 pub fn resolve_locale(pick string, preferred []string, offered []string) string {
-	if pick != '' {
-		if selected := match_locale([pick], offered) { return selected }
+	selected := if pick == '' { '' } else { match_locale([pick], offered) or { '' } }
+	device := if selected != '' { '' } else { match_locale(preferred, offered) or { '' } }
+	return match contracts.language_source(selected != '', device != '', 'en' in offered, offered.len == 0) {
+		1 { selected }
+		2 { device }
+		3 { 'en' }
+		else { offered[0] }
 	}
-	if device := match_locale(preferred, offered) { return device }
-	if 'en' in offered || offered.len == 0 { return 'en' }
-	return offered[0]
 }
 
 // format_locale selects a format tag. Formatting dates or numbers is the host's job.

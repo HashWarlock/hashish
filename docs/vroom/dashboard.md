@@ -133,7 +133,7 @@ Messages and answers stay visible at every level. Thinking status reports progre
 
 The host checks direct map and Vroom read access on the primary product. Each authorized account has a separate revision per key in `.hashstack/personal-preferences.sqlite`. Two independent primary directories have separate stores. A missing or unreadable setting leaves the transcript at Standard. A newer schema prevents an older writer from replacing the saved value.
 
-The interactive host also accepts Pi's version-one theme and language values. Only transcript detail has a control here. [Dashboard themes](#choose-a-theme) and the [terminal language](terminal.md#pick-a-language) retain their own settings.
+Use the globe in the map header to change [browser language and appearance](translations.md#browser-language-and-appearance). [Dashboard themes](#choose-a-theme) and the [terminal language](terminal.md#pick-a-language) retain their own settings.
 
 ## Shortcuts
 

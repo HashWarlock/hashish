@@ -1162,3 +1162,49 @@ fn test_personal_preferences_follow_primary_person_across_product_pages_only() !
 	map_denied(session, read)!
 	map_denied(session, save.replace(':0}', ':1}'))!
 }
+
+fn test_browser_languages_are_private_presentation_not_case_filters() ! {
+	root := os.join_path(os.temp_dir(), 'hs-ui-language-' + rand.uuid_v4())
+	defer { os.rmdir_all(root) or {} }
+	host := map_fixture(root, 'dispatch')!
+	session := MapSession{[map_source(root, host)!]}
+	peer := MapSession{[map_source(root, Host{ ...host, identify: teammate_identity })!]}
+	guest := MapSession{[map_source(root, Host{ ...host, actor: 'viewer' })!]}
+	open_map_case(session, 'dispatch')!
+	plain := map_read(session, '{"status":"open"}')!
+	assert 'presentation' !in plain
+	german := map_read(session, '{"status":"open","uiLanguages":["de-DE"]}')!
+	assert encode(field(german, 'index')) == encode(field(plain, 'index'))
+	assert encode(field(german, 'products')) == encode(field(plain, 'products'))
+	ui := field(german, 'presentation').as_map()
+	assert str_field(ui, 'locale') == 'de'
+	assert str_field(field(ui, 'labels').as_map(), 'pi.chrome.thisBrowser') == 'Dieser Browser'
+	assert 'settings' in ui
+	for request in [
+		'{"key":"pi.chrome.language","value":"de","version":1,"revision":0}',
+		'{"key":"pi.chrome.theme","value":"dark","version":1,"revision":0}',
+	] {
+		save := '{"tool":"preferences.save","args":' + request + '}'
+		session.handle(parse_json(save)!.as_map())!
+		map_denied(guest, save)!
+	}
+	hints := '{"uiLanguages":["en-US"]}'
+	reopened := MapSession{[map_source(root, host)!]}
+	saved := field(map_read(reopened, hints)!, 'presentation').as_map()
+	assert str_field(saved, 'locale') == 'de'
+	assert str_field(saved, 'scheme') == 'dark'
+	other := field(map_read(peer, hints)!, 'presentation').as_map()
+	assert str_field(other, 'locale') == 'en'
+	assert str_field(other, 'scheme') == 'system'
+	limited := field(map_read(guest, hints)!, 'presentation').as_map()
+	assert 'settings' !in limited
+	assert str_field(limited, 'locale') == 'en'
+	for bad in ['"de"', '["<script>"]','["../de"]','[{"user":"someone"}]'] {
+		map_denied(session, '{"tool":"map.view","args":{"uiLanguages":' + bad + '}}')!
+	}
+	map_denied(session, '{"tool":"map.view","args":{"uiLanguages":[],"user":"other"}}')!
+	os.write_file(os.join_path(root, '.hashstack', 'personal-preferences.sqlite'), 'broken')!
+	fallback := field(map_read(session, hints)!, 'presentation').as_map()
+	assert 'settings' !in fallback
+	assert str_field(fallback, 'locale') == 'en' && str_field(fallback, 'scheme') == 'system'
+}

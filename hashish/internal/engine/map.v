@@ -9,6 +9,7 @@ import hashish.internal.layout
 import hashish.internal.memory { memory_graph }
 import hashish.internal.model { Graph, LayoutConflict, field, sorted_keys, str_field, string_list, strings_any, valid_digest }
 import hashish.internal.productmap
+import hashish.internal.roomlocale
 import hashish.internal.storage { read_object }
 import json2
 import os
@@ -306,6 +307,9 @@ fn (session MapSession) handle(request map[string]json2.Any) !json2.Any {
 	}
 	route := contracts.map_operation(tool, request.len, args is map[string]json2.Any, product != '')
 	if route == 1 {
+		mut filters := args.as_map().clone()
+		device := roomlocale.device(filters)!
+		filters.delete('uiLanguages')
 		first := session.sources[0].host
 		if first.user == '' || session.sources.any(it.host.user != first.user) {
 			return error('Map user changed')
@@ -327,10 +331,10 @@ fn (session MapSession) handle(request map[string]json2.Any) !json2.Any {
 			}
 			snapshots << part
 		}
-		view := map_portfolio(session.sources[0].root, snapshots, args.as_map()) or {
+		view := map_portfolio(session.sources[0].root, snapshots, filters) or {
 			return error('Cannot load map filters, decisions or layout')
 		}
-		return session.personal_view(view, snapshots[0])
+		return session.personal_view(view, snapshots[0], device)
 	}
 	if route == 4 {
 		return session.edit_layout(args) or {

@@ -145,7 +145,8 @@ class Freeform {
     const focus = document.activeElement.closest('.product-node')?.dataset.product;
     for (const card of this.cards.values()) card.remove();
     this.cards.clear();
-    this.tray.replaceChildren(node('div','eyebrow','Product catalog'));
+    this.trayButton.childNodes[1].textContent = roomText('products','Products');
+    this.tray.replaceChildren(node('div','eyebrow',roomText('catalog','Product catalog')));
     // Match the server's order-independent board scope for still-unplaced products.
     const ids = this.products.map(p => p.id).sort();
     for (const p of this.products) {
@@ -177,7 +178,7 @@ class Freeform {
     const body = button(node('span','node-title',productIcon(p),
       node('span','',node('strong','',p.name),node('small','',p.owner || 'Unassigned'))),
       event => this.activate(p.id,'details',event.detail === 0),'node-main');
-    const details = node('span','node-details','Details',icon('m9 5 7 7-7 7'));
+    const details = node('span','node-details',webText('pi.chrome.details','Details'),icon('m9 5 7 7-7 7'));
     body.firstChild.append(details);
     body.setAttribute('aria-label',p.name + ' · View product');
     body.append(node('span','description',p.description));
@@ -186,6 +187,12 @@ class Freeform {
       const cases = button(icon(paths.cases),() => this.activate(p.id,'cases'),'node-cases');
       cases.append(count + (count === 1 ? ' case' : ' cases'));
       bar.append(cases);
+    }
+    if (data?.presentation && p.nodes.some(n => ['component','api'].includes(n.kind))) {
+      const coding = button(webText('pi.home.coding','Coding'),() => this.activate(p.id,'coding'),'node-coding');
+      coding.dataset.appTile = 'coding';
+      coding.title = p.name + ' · ' + roomText('components','Components');
+      bar.append(coding);
     }
     const total = p.comments.filter(c => c.target === 'product:' + p.id).length;
     const comments = button(icon(paths.comment),() => this.activate(p.id,'thread'),'node-comments');

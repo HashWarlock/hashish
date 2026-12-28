@@ -2,6 +2,16 @@
 
 The [V registry](../../hashish/internal/chord/translations.v) and [language renderer](../../hashish/internal/chord/translation_language.v) port the string catalog behavior of Chord’s [translations](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/packages/chord/src/surfaces/translations.ts), [language](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/packages/chord/src/surfaces/language.ts) and [messages](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/packages/chord/src/surfaces/messages.ts). See the [pinned inventory](upstream.json) and [license](PI-LICENSE).
 
+## Browser language and appearance
+
+On a signed-in map, select the **globe** in the header to open **Preferences**. Choose **Language** to switch between English, German, Spanish, French, Japanese, Korean, Simplified Chinese and Traditional Chinese. Choose **Browser language** to follow the device again. Under **Theme**, select **System**, **Light** or **Dark**. The [dashboard tile theme](dashboard.md#choose-a-theme) and [terminal language](terminal.md#pick-a-language) are independent.
+
+An explicit language follows your sign-ins on the same primary data directory. Without a match, V checks your browser languages in order and falls back to English. An unavailable saved language stays visible until you replace or reset it. On a conflicting save or lost reply, check the reloaded setting before trying again. The client keeps the current draft. Separate directories do not synchronize.
+
+The [V page builder](../../hashish/internal/roomlocale/page.v) receives up to 16 browser language tags. The host removes these hints before applying shared map filters. Only a permitted reader with a compatible private store can see and change the saved choices. Other views use device defaults. Language changes leave product records, conversation text and the shared index unchanged.
+
+The [catalogs](../../hashish/internal/roomlocale/catalogs.v) cover map navigation, selected product and room actions, preferences, transcript detail, search, file headings and three plugin titles. For products with code components or APIs, **Coding** opens the component list. Some workspace screens, prompts and errors still use English. The [comparison and timings](quality.md#browser-language-and-appearance) cover the registered labels.
+
 ## Build a catalog
 
 Pass local, approved catalogs to `chord.compose_translations(sources, patches)!`. The index belongs to the calling host. It copies message maps and keeps language selection local to each render.

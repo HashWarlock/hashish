@@ -2,7 +2,7 @@ module roomplugins
 
 import encoding.utf8
 import hashish.internal.contracts
-import hashish.internal.model { digest, parse_json }
+import hashish.internal.model { digest, parse_json, valid_principal }
 import hashish.internal.storage { private_sqlite_path, private_sqlite_reader, private_sqlite_writer }
 import json2
 import os
@@ -98,4 +98,29 @@ fn (d PersonalDefinition) save(root string, scope string, version i64, value jso
 		|| !d.accepts(row.value) { return error(personal_invalid) }
 	db.commit()!
 	return row
+}
+
+// Read the whole signed-in page from one SQLite snapshot. Language,
+// theme and transcript detail cannot straddle two independent commits.
+pub fn page_preferences(root string, user string) !map[string]json2.Any {
+	if !valid_principal(user) { return error(personal_invalid) }
+	definitions := personal_definitions()
+	mut out := map[string]json2.Any{}
+	mut scopes := map[string]string{}
+	for d in definitions {
+		if !d.registered() { continue }
+		scopes[d.key] = personal_scope(root, user, d.key)!
+		out[d.key] = d.response(PersonalRow{})
+	}
+	path := private_sqlite_path(root, personal_database)!
+	if !os.exists(path) { return out }
+	mut db := private_sqlite_reader(root, personal_database)!
+	defer { db.close() }
+	db.exec('BEGIN')!
+	if !personal_initialized(db)! { return out }
+	for d in definitions {
+		scope := scopes[d.key] or { continue }
+		out[d.key] = d.response(personal_row(db, scope)!)
+	}
+	return out
 }

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {mkdirSync,readFileSync} from 'node:fs';
 import {join} from 'node:path';
+import {exerciseLanguages} from './application-translations.mjs';
 import {isolatedKeyring} from './keyring.mjs';
 
 // Sign in separately through the issuer, using a new home, credential
@@ -41,6 +42,7 @@ export async function exercisePersonalPreferences(t,{root,home,first,user,mapper
     assert.deepEqual(await read(restarted),choice(4,1));
     assert.deepEqual(await mapper.post('preferences.save',choice(2,1)),choice(2,2));
     assert.deepEqual(await read(restarted),choice(2,2));
+    if (process.env.HASHISH_VROOM_BROWSER==='1') await exerciseLanguages(mapper,restarted,curator);
     assert.deepEqual(await read(curator),defaults);
   } finally { await restarted.close(); }
   const file=readFileSync(join(root,'.hashstack','personal-preferences.sqlite'),'latin1');

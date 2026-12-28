@@ -2,6 +2,7 @@ module engine
 
 import hashish.internal.contracts
 import hashish.internal.model { field, str_field, string_list, valid_principal }
+import hashish.internal.roomlocale
 import hashish.internal.roomplugins
 import json2
 
@@ -37,15 +38,19 @@ fn (h Harness) personal_action(host Host, op Operation, skills map[string]string
 
 // Called only after every map source has revalidated the signed-in user.
 // A broken personal store must not prevent opening a Vroom.
-fn (session MapSession) personal_view(view json2.Any, primary json2.Any) json2.Any {
+fn (session MapSession) personal_view(view json2.Any, primary json2.Any, device roomlocale.Device) json2.Any {
 	card := field(primary.as_map(), 'product').as_map()
 	first := session.sources[0]
-	if !contracts.personal_access(valid_principal(first.host.user), 'vroom.read' in string_list(card, 'permissions'),
-		first.host.user == str_field(card, 'user')) { return view }
-	detail := roomplugins.personal_preference(first.root, first.host.user, false, {
-		'key': json2.Any(roomplugins.detail_key)
-	}) or { return view }
+	authorized := contracts.personal_access(valid_principal(first.host.user),
+		'vroom.read' in string_list(card, 'permissions'), first.host.user == str_field(card, 'user'))
 	mut result := view.as_map().clone()
-	result['personalDetail'] = detail
+	mut settings := map[string]json2.Any{}
+	if authorized {
+		settings = roomplugins.page_preferences(first.root, first.host.user) or { map[string]json2.Any{} }
+		if detail := settings[roomplugins.detail_key] { result['personalDetail'] = detail }
+	}
+	if device.requested {
+		if page := roomlocale.page(device, authorized, settings) { result['presentation'] = page }
+	}
 	return result
 }

@@ -20,7 +20,7 @@ test.after(() => browser?.close());
 
 // Intercept all requests. Exercise the actual embedded UI, with no listener,
 // credential cache or writes to the operator's local product directories.
-async function openMap(t, { editable = true, mobile = false, prepare, roomWorkers, personalDetail } = {}) {
+async function openMap(t, { editable = true, mobile = false, prepare, roomWorkers, personalDetail, presentation } = {}) {
   const page = await browser.newPage(mobile ?
     { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true } :
     { viewport: { width: 1360, height: 880 } });
@@ -66,7 +66,7 @@ async function openMap(t, { editable = true, mobile = false, prepare, roomWorker
     }
     if (url.pathname !== '/api' || req.headers()['x-hashish-map'] !== sessionKey) return route.abort();
     const request = req.postDataJSON(), { tool, args, product } = request;
-    if (tool === 'map.view') return route.fulfill({ json: { products, index, layout, roomWorkers, personalDetail } });
+    if (tool === 'map.view') return route.fulfill({ json: { products, index, layout, roomWorkers, personalDetail, presentation } });
     writes.push(request);
     if (editable && tool === 'map.layout' && Object.keys(request).length === 2) {
       const { action, id, x, y, from, to } = args;
@@ -359,9 +359,9 @@ test('touch users can inspect a component, discuss it and return to the overview
 
 // Keep room transcripts out of map.view. The mock intentionally uses the
 // same stale-write and lost-response paths as a second signed-in product user.
-async function openVroom(t, mobile = false, providers = [], worker, personalDetail) {
+async function openVroom(t, mobile = false, providers = [], worker, personalDetail, presentation) {
   let product;
-  const { page, open } = await openMap(t, { mobile, personalDetail, roomWorkers: worker ? true : undefined, prepare: products => {
+  const { page, open } = await openMap(t, { mobile, personalDetail, presentation, roomWorkers: worker ? true : undefined, prepare: products => {
     product = products[0];
     product.permissions.push('case.get','vroom.read','vroom.write','vroom.context','vroom.run','vroom.stats');
     if (providers.length) product.permissions.push('vroom.generate');
@@ -2794,7 +2794,7 @@ test('Follow room probes only on opt-in and catches up from the authorized trans
   const rows=page.locator('.room-post .body');
   await rows.nth(1).waitFor();
   assert.deepEqual(await rows.allTextContents(),['Update one','Update two']);
-  assert.deepEqual(reads,[{tool:'map.view',args:{}},{tool:'vroom.read',product:room.product,args:{id:room.id}}]);
+  assert.deepEqual(reads,[{tool:'map.view',args:{uiLanguages:await page.evaluate(()=>[...navigator.languages])}},{tool:'vroom.read',product:room.product,args:{id:room.id}}]);
   assert.deepEqual(await input.evaluate(el=>[el.value,el===document.activeElement,
     el.selectionStart,el.selectionEnd,el.selectionDirection]),['Private draft',true,2,7,'backward']);
   await pressed(true);
@@ -2920,7 +2920,7 @@ test('Follow room discards revoked room access after a denied probe',async t=>{
   assert.equal(await page.locator('.vroom-workspace, #vroom-message, .room-preview').count(),0);
   await page.clock.runFor(4500);
   assert.equal(probes.length,2);
-  assert.deepEqual(reads,[{tool:'map.view',args:{}}]);
+  assert.deepEqual(reads,[{tool:'map.view',args:{uiLanguages:await page.evaluate(()=>[...navigator.languages])}}]);
   await untouched();
 });
 
@@ -9228,4 +9228,58 @@ for (const mobile of [false,true]) test('personal transcript detail syncs privat
   assert.ok(await preview.getByText('Review in progress').isVisible());
   assert.equal(calls.filter(r=>r.tool==='vroom.write' && r.args.action!=='create').length,0);
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+});
+
+for (const mobile of [false,true]) test('account language keeps drafts and reconciles without replay on '+(mobile?'mobile':'desktop'),async t=>{
+  const profile={key:'pi.chrome.language',version:1,value:'nl-NL',revision:3};
+  const detail={key:'pi.transcript.detail',version:1,value:2,revision:0};
+  const presentation={locale:'en',dir:'ltr',formats:'en-US',scheme:'system',labels:{
+    'pi.chrome.unavailable':'{tag} (unavailable)','pi.chrome.browserLanguage':'Browser language',
+    'vroom.changed':'Settings changed elsewhere.','vroom.failed':'Could not confirm the change.',
+  },settings:{selected:'nl-NL',language:profile,theme:{key:'pi.chrome.theme',version:1,value:'system',revision:0},
+    unavailable:true,options:[{value:'de',label:'Deutsch'},{value:'ja',label:'日本語'}]}};
+  const {page,calls}=await openVroom(t,mobile,[],undefined,detail,presentation);
+  const box=page.locator('#vroom-message'), sheet=page.locator('#personal-settings');
+  const choice=page.locator('[data-preference-choice="pi.chrome.language"]');
+  const writes=[];
+  await page.route(origin+'/api',async route=>{
+    const request=route.request().postDataJSON();
+    if (request.tool!=='preferences.save') return route.fallback();
+    writes.push(request);
+    if (writes.length===1) {
+      Object.assign(profile,{revision:4,value:'de'});
+      Object.assign(presentation.settings,{selected:'de',unavailable:false});
+      presentation.locale='de';
+      return route.fulfill({status:403,json:{error:'Personal preference changed'}});
+    }
+    Object.assign(profile,{revision:5,value:null});
+    Object.assign(presentation.settings,{selected:'',unavailable:false});
+    presentation.locale='en';
+    return route.abort();
+  });
+  await box.fill('Private draft · <strong>not markup</strong>');
+  await page.locator('#preferences').click();
+  assert.equal(await choice.locator('strong').textContent(),'nl-NL (unavailable)');
+  await choice.click();
+  await page.locator('[data-pick-option="ja"]').click();
+  await page.locator('#problem').filter({hasText:'changed elsewhere'}).waitFor();
+  assert.equal(await choice.locator('strong').textContent(),'Deutsch');
+  assert.equal(await page.locator('html').getAttribute('lang'),'de');
+  await choice.click();
+  await page.locator('[data-pick-option=""]').click();
+  await page.locator('#problem').filter({hasText:'Could not confirm'}).waitFor();
+  assert.equal(await choice.locator('strong').textContent(),'Browser language');
+  assert.equal(await page.locator('html').getAttribute('lang'),'en');
+  assert.deepEqual(writes,[
+    {tool:'preferences.save',args:{key:profile.key,version:1,value:'ja',revision:3}},
+    {tool:'preferences.save',args:{key:profile.key,version:1,value:null,revision:4}},
+  ]);
+  await choice.click();
+  delete presentation.settings;
+  await page.clock.fastForward(21000);
+  await sheet.waitFor({state:'detached'});
+  assert.ok(await page.locator('#preferences').isHidden());
+  assert.equal(await box.inputValue(),'Private draft · <strong>not markup</strong>');
+  assert.equal(writes.length,2);
+  assert.equal(calls.filter(r=>r.tool==='vroom.write' && r.args.action!=='create').length,0);
 });

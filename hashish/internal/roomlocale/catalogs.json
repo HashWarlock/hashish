@@ -1,0 +1,477 @@
+{
+  "revision": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "words": {
+    "de": {
+      "name": "Deutsch",
+      "catalogs": {
+        "pi.plugin-texts": {
+          "search": "Sitzungssuche",
+          "context": "Kontextwerkzeuge",
+          "markdown-documents": "Markdown-Dokumente"
+        },
+        "pi.chrome": {
+          "preferences": "Präferenzen",
+          "theme": "Farbschema",
+          "system": "System",
+          "light": "Hell",
+          "dark": "Dunkel",
+          "language": "Sprache",
+          "browserLanguage": "Browsersprache",
+          "signIns": "Anmeldungen",
+          "thisBrowser": "Dieser Browser",
+          "close": "Schließen",
+          "back": "Zurück",
+          "plugins": "Plugins",
+          "details": "Details",
+          "profile": "Profil",
+          "appearance": "Darstellung",
+          "languageAndRegion": "Sprache und Region",
+          "unavailable": "{tag} (nicht verfügbar)"
+        },
+        "pi.home": {
+          "coding": "Programmieren",
+          "cancel": "Abbrechen"
+        },
+        "pi.transcript": {
+          "detail": "Detailgrad",
+          "detailHint": "Wie viel die Unterhaltung von jeder Antwort zeigt",
+          "message": "Nachricht",
+          "send": "Senden",
+          "stepsTitle": "Schritte",
+          "level1": "Nur Antworten",
+          "level2": "Standard",
+          "level3": "Mit Gedanken",
+          "level4": "Jeder Schritt"
+        },
+        "pi.search": {
+          "searchMessages": "Nachrichten suchen…",
+          "messagePlaceholder": "Wort oder Wortgruppe eingeben…",
+          "searching": "Wird gesucht…",
+          "messageSearchEmpty": "Keine passenden Nachrichten.",
+          "searchUnavailable": "Die Nachrichtensuche ist nicht verfügbar.",
+          "searchRetry": "Erneut versuchen"
+        },
+        "pi.sessions": {
+          "archiveHeading": "Archivieren",
+          "choiceModel": "Modell"
+        },
+        "pi.files": {
+          "title": "Dateien"
+        }
+      }
+    },
+    "en": {
+      "name": "English",
+      "catalogs": {
+        "pi.plugin-texts": {
+          "search": "Session search",
+          "context": "Context tools",
+          "markdown-documents": "Markdown documents"
+        },
+        "pi.chrome": {
+          "preferences": "Preferences",
+          "theme": "Theme",
+          "system": "System",
+          "light": "Light",
+          "dark": "Dark",
+          "language": "Language",
+          "browserLanguage": "Browser language",
+          "signIns": "Sign-ins",
+          "thisBrowser": "This browser",
+          "close": "Close",
+          "back": "Back",
+          "plugins": "Plugins",
+          "details": "Details",
+          "profile": "Profile",
+          "appearance": "Appearance",
+          "languageAndRegion": "Language and region",
+          "unavailable": "{tag} (not available)"
+        },
+        "pi.home": {
+          "coding": "Coding",
+          "cancel": "Cancel"
+        },
+        "pi.transcript": {
+          "detail": "Detail level",
+          "detailHint": "How much of each turn the transcript shows",
+          "message": "Message",
+          "send": "Send",
+          "stepsTitle": "Steps",
+          "level1": "Answers only",
+          "level2": "Standard",
+          "level3": "With thinking",
+          "level4": "Every step"
+        },
+        "pi.search": {
+          "searchMessages": "Search messages…",
+          "messagePlaceholder": "Enter a word or phrase…",
+          "searching": "Searching…",
+          "messageSearchEmpty": "No matching messages.",
+          "searchUnavailable": "Message search is unavailable.",
+          "searchRetry": "Retry"
+        },
+        "pi.sessions": {
+          "archiveHeading": "Archive",
+          "choiceModel": "Model"
+        },
+        "pi.files": {
+          "title": "Files"
+        }
+      }
+    },
+    "es": {
+      "name": "español",
+      "catalogs": {
+        "pi.plugin-texts": {
+          "search": "Búsqueda de sesiones",
+          "context": "Herramientas de contexto",
+          "markdown-documents": "Documentos Markdown"
+        },
+        "pi.chrome": {
+          "preferences": "Preferencias",
+          "theme": "Tema",
+          "system": "Sistema",
+          "light": "Claro",
+          "dark": "Oscuro",
+          "language": "Idioma",
+          "browserLanguage": "Idioma del navegador",
+          "signIns": "Inicios de sesión",
+          "thisBrowser": "Este navegador",
+          "close": "Cerrar",
+          "back": "Atrás",
+          "plugins": "Complementos",
+          "details": "Detalles",
+          "profile": "Perfil",
+          "appearance": "Apariencia",
+          "languageAndRegion": "Idioma y región",
+          "unavailable": "{tag} (no disponible)"
+        },
+        "pi.home": {
+          "coding": "Programación",
+          "cancel": "Cancelar"
+        },
+        "pi.transcript": {
+          "detail": "Nivel de detalle",
+          "detailHint": "Cuánto de cada turno muestra la transcripción",
+          "message": "Mensaje",
+          "send": "Enviar",
+          "stepsTitle": "Pasos",
+          "level1": "Solo respuestas",
+          "level2": "Estándar",
+          "level3": "Con razonamiento",
+          "level4": "Todos los pasos"
+        },
+        "pi.search": {
+          "searchMessages": "Buscar mensajes…",
+          "messagePlaceholder": "Escribe una palabra o una frase…",
+          "searching": "Buscando…",
+          "messageSearchEmpty": "No hay mensajes que coincidan.",
+          "searchUnavailable": "La búsqueda de mensajes no está disponible.",
+          "searchRetry": "Reintentar"
+        },
+        "pi.sessions": {
+          "archiveHeading": "Archivar",
+          "choiceModel": "Modelo"
+        },
+        "pi.files": {
+          "title": "Archivos"
+        }
+      }
+    },
+    "fr": {
+      "name": "français",
+      "catalogs": {
+        "pi.plugin-texts": {
+          "search": "Recherche de sessions",
+          "context": "Outils de contexte",
+          "markdown-documents": "Documents Markdown"
+        },
+        "pi.chrome": {
+          "preferences": "Préférences",
+          "theme": "Thème",
+          "system": "Système",
+          "light": "Clair",
+          "dark": "Sombre",
+          "language": "Langue",
+          "browserLanguage": "Langue du navigateur",
+          "signIns": "Connexions",
+          "thisBrowser": "Ce navigateur",
+          "close": "Fermer",
+          "back": "Retour",
+          "plugins": "Plugins",
+          "details": "Détails",
+          "profile": "Profil",
+          "appearance": "Apparence",
+          "languageAndRegion": "Langue et région",
+          "unavailable": "{tag} (non disponible)"
+        },
+        "pi.home": {
+          "coding": "Programmation",
+          "cancel": "Annuler"
+        },
+        "pi.transcript": {
+          "detail": "Niveau de détail",
+          "detailHint": "Ce que la transcription affiche de chaque tour",
+          "message": "Message",
+          "send": "Envoyer",
+          "stepsTitle": "Étapes",
+          "level1": "Réponses seulement",
+          "level2": "Standard",
+          "level3": "Avec la réflexion",
+          "level4": "Toutes les étapes"
+        },
+        "pi.search": {
+          "searchMessages": "Rechercher dans les messages…",
+          "messagePlaceholder": "Saisissez un mot ou une expression…",
+          "searching": "Recherche…",
+          "messageSearchEmpty": "Aucun message correspondant.",
+          "searchUnavailable": "La recherche dans les messages n’est pas disponible.",
+          "searchRetry": "Réessayer"
+        },
+        "pi.sessions": {
+          "archiveHeading": "Archiver",
+          "choiceModel": "Modèle"
+        },
+        "pi.files": {
+          "title": "Fichiers"
+        }
+      }
+    },
+    "ja": {
+      "name": "日本語",
+      "catalogs": {
+        "pi.plugin-texts": {
+          "search": "セッション検索",
+          "context": "コンテキストツール",
+          "markdown-documents": "Markdownドキュメント"
+        },
+        "pi.chrome": {
+          "preferences": "環境設定",
+          "theme": "テーマ",
+          "system": "システム",
+          "light": "ライト",
+          "dark": "ダーク",
+          "language": "言語",
+          "browserLanguage": "ブラウザーの言語",
+          "signIns": "サインイン",
+          "thisBrowser": "このブラウザー",
+          "close": "閉じる",
+          "back": "戻る",
+          "plugins": "プラグイン",
+          "details": "詳細",
+          "profile": "プロフィール",
+          "appearance": "外観",
+          "languageAndRegion": "言語と地域",
+          "unavailable": "{tag}（利用不可）"
+        },
+        "pi.home": {
+          "coding": "コーディング",
+          "cancel": "キャンセル"
+        },
+        "pi.transcript": {
+          "detail": "詳細レベル",
+          "detailHint": "各ターンをトランスクリプトにどこまで表示するか",
+          "message": "メッセージ",
+          "send": "送信",
+          "stepsTitle": "ステップ",
+          "level1": "回答のみ",
+          "level2": "標準",
+          "level3": "思考を含む",
+          "level4": "すべてのステップ"
+        },
+        "pi.search": {
+          "searchMessages": "メッセージを検索…",
+          "messagePlaceholder": "語句を入力…",
+          "searching": "検索中…",
+          "messageSearchEmpty": "一致するメッセージはありません。",
+          "searchUnavailable": "メッセージ検索は利用できません。",
+          "searchRetry": "再試行"
+        },
+        "pi.sessions": {
+          "archiveHeading": "アーカイブ",
+          "choiceModel": "モデル"
+        },
+        "pi.files": {
+          "title": "ファイル"
+        }
+      }
+    },
+    "ko": {
+      "name": "한국어",
+      "catalogs": {
+        "pi.plugin-texts": {
+          "search": "세션 검색",
+          "context": "컨텍스트 도구",
+          "markdown-documents": "Markdown 문서"
+        },
+        "pi.chrome": {
+          "preferences": "환경설정",
+          "theme": "테마",
+          "system": "시스템",
+          "light": "라이트",
+          "dark": "다크",
+          "language": "언어",
+          "browserLanguage": "브라우저 언어",
+          "signIns": "로그인",
+          "thisBrowser": "이 브라우저",
+          "close": "닫기",
+          "back": "뒤로",
+          "plugins": "플러그인",
+          "details": "세부 정보",
+          "profile": "프로필",
+          "appearance": "모양",
+          "languageAndRegion": "언어 및 지역",
+          "unavailable": "{tag} (사용할 수 없음)"
+        },
+        "pi.home": {
+          "coding": "코딩",
+          "cancel": "취소"
+        },
+        "pi.transcript": {
+          "detail": "세부 수준",
+          "detailHint": "대화 기록에 각 턴을 얼마나 자세히 표시할지",
+          "message": "메시지",
+          "send": "보내기",
+          "stepsTitle": "단계",
+          "level1": "답변만",
+          "level2": "표준",
+          "level3": "생각 포함",
+          "level4": "모든 단계"
+        },
+        "pi.search": {
+          "searchMessages": "메시지 검색…",
+          "messagePlaceholder": "단어나 문구를 입력하세요…",
+          "searching": "검색 중…",
+          "messageSearchEmpty": "일치하는 메시지가 없습니다.",
+          "searchUnavailable": "메시지 검색을 사용할 수 없습니다.",
+          "searchRetry": "다시 시도"
+        },
+        "pi.sessions": {
+          "archiveHeading": "보관",
+          "choiceModel": "모델"
+        },
+        "pi.files": {
+          "title": "파일"
+        }
+      }
+    },
+    "zh-Hans": {
+      "name": "简体中文",
+      "catalogs": {
+        "pi.plugin-texts": {
+          "search": "会话搜索",
+          "context": "上下文工具",
+          "markdown-documents": "Markdown 文档"
+        },
+        "pi.chrome": {
+          "preferences": "偏好设置",
+          "theme": "主题",
+          "system": "跟随系统",
+          "light": "浅色",
+          "dark": "深色",
+          "language": "语言",
+          "browserLanguage": "浏览器语言",
+          "signIns": "登录",
+          "thisBrowser": "此浏览器",
+          "close": "关闭",
+          "back": "返回",
+          "plugins": "插件",
+          "details": "详细信息",
+          "profile": "个人资料",
+          "appearance": "外观",
+          "languageAndRegion": "语言和地区",
+          "unavailable": "{tag}（不可用）"
+        },
+        "pi.home": {
+          "coding": "编程",
+          "cancel": "取消"
+        },
+        "pi.transcript": {
+          "detail": "详细程度",
+          "detailHint": "对话记录中每个轮次显示多少内容",
+          "message": "消息",
+          "send": "发送",
+          "stepsTitle": "步骤",
+          "level1": "仅回答",
+          "level2": "标准",
+          "level3": "含思考过程",
+          "level4": "全部步骤"
+        },
+        "pi.search": {
+          "searchMessages": "搜索消息…",
+          "messagePlaceholder": "输入词语或短语…",
+          "searching": "正在搜索…",
+          "messageSearchEmpty": "没有匹配的消息。",
+          "searchUnavailable": "消息搜索不可用。",
+          "searchRetry": "重试"
+        },
+        "pi.sessions": {
+          "archiveHeading": "归档",
+          "choiceModel": "模型"
+        },
+        "pi.files": {
+          "title": "文件"
+        }
+      }
+    },
+    "zh-Hant": {
+      "name": "繁體中文",
+      "catalogs": {
+        "pi.plugin-texts": {
+          "search": "工作階段搜尋",
+          "context": "Context 工具",
+          "markdown-documents": "Markdown 文件"
+        },
+        "pi.chrome": {
+          "preferences": "偏好設定",
+          "theme": "佈景主題",
+          "system": "系統",
+          "light": "淺色",
+          "dark": "深色",
+          "language": "語言",
+          "browserLanguage": "瀏覽器語言",
+          "signIns": "登入",
+          "thisBrowser": "這個瀏覽器",
+          "close": "關閉",
+          "back": "返回",
+          "plugins": "外掛程式",
+          "details": "詳細資料",
+          "profile": "個人資料",
+          "appearance": "外觀",
+          "languageAndRegion": "語言與地區",
+          "unavailable": "{tag}（無法使用）"
+        },
+        "pi.home": {
+          "coding": "程式設計",
+          "cancel": "取消"
+        },
+        "pi.transcript": {
+          "detail": "詳細程度",
+          "detailHint": "對話紀錄顯示每個回合的詳細程度",
+          "message": "訊息",
+          "send": "傳送",
+          "stepsTitle": "步驟",
+          "level1": "僅顯示回覆",
+          "level2": "標準",
+          "level3": "包含思考過程",
+          "level4": "顯示所有步驟"
+        },
+        "pi.search": {
+          "searchMessages": "搜尋訊息…",
+          "messagePlaceholder": "輸入字詞或片語…",
+          "searching": "搜尋中…",
+          "messageSearchEmpty": "沒有符合的訊息。",
+          "searchUnavailable": "目前無法使用訊息搜尋。",
+          "searchRetry": "重試"
+        },
+        "pi.sessions": {
+          "archiveHeading": "封存",
+          "choiceModel": "模型"
+        },
+        "pi.files": {
+          "title": "檔案"
+        }
+      }
+    }
+  }
+}
