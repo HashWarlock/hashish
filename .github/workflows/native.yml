@@ -191,7 +191,10 @@ jobs:
         run: |
           .tools/v/v -cc ${{ matrix.cc }} -o bin/service-host test/integration/service_host
           if [[ "$RUNNER_OS" == macOS ]]; then
+            # Keep the same native identity for the writer and reader processes.
+            codesign --force --sign - bin/service-host
             keychain="$RUNNER_TEMP/hashish-test.keychain-db"
+            export HASHISH_TEST_KEYCHAIN="$keychain"
             security unlock-keychain -p "" "$keychain"
             trap 'security lock-keychain "$keychain"' EXIT
           fi

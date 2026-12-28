@@ -49,7 +49,7 @@ fn preference_transition(stored map[string]bool, names []string, on bool) !Prefe
 	return PreferenceChange{proposed.also, switches}
 }
 
-fn preference_report(product string, record PreferenceRecord, skills map[string]string, status string,
+fn (p Policy) preference_report(product string, record PreferenceRecord, skills map[string]string, status string,
 	also []string) json2.Any {
 	mut states := []json2.Any{}
 	for name in preference_names {
@@ -58,15 +58,10 @@ fn preference_report(product string, record PreferenceRecord, skills map[string]
 			'pi.context' { 'vroom.context' }
 			else { 'vroom.write' }
 		}
+		state := p.selected(name, record.switches)
 		available := status != 'unavailable' && grant in skills
-		source := if status == 'unavailable' {
-			'unavailable'
-		} else if name in record.switches {
-			'app'
-		} else {
-			'default'
-		}
-		on := if status == 'unavailable' { false } else { record.switches[name] or { true } }
+		source := if status == 'unavailable' { 'unavailable' } else { state.source }
+		on := status != 'unavailable' && p.accessible(name, record.switches, true)
 		states << json2.Any({
 			'name':      json2.Any(name)
 			'on':        on
@@ -84,35 +79,39 @@ fn preference_report(product string, record PreferenceRecord, skills map[string]
 	})
 }
 
-pub fn preference_inventory(root string, product string, user string, skills map[string]string) !json2.Any {
+pub fn (p Policy) preference_inventory(root string, product string, user string, skills map[string]string) !json2.Any {
 	record := read_preferences(root, product, user)!
-	return preference_report(product, record, skills, 'inventory', [])
+	return p.preference_report(product, record, skills, 'inventory', [])
 }
 
 // Never make the entire map unavailable due to a private preference error.
 // The affected controls stay off until a fresh read succeeds.
 pub fn unavailable_preferences(product string) json2.Any {
-	return preference_report(product, PreferenceRecord{}, map[string]string{}, 'unavailable', [])
+	return Policy{}.preference_report(product, PreferenceRecord{}, map[string]string{}, 'unavailable', [])
 }
 
-pub fn change_preferences(root string, product string, user string, skills map[string]string, expected int,
+pub fn (s Settings) change_preferences(root string, product string, user string, skills map[string]string, expected int,
 	names []string, on bool, save bool) !json2.Any {
+	s.cell.gate.lock()
+	defer { s.cell.gate.unlock() }
+	p := s.cell.active
 	record := read_preferences(root, product, user)!
 	if record.revision != expected { return error(preference_conflict) }
 	change := preference_transition(record.switches, names, on)!
+	if !p.writable(names, change) { return error('Plugin selection is locked') }
 	if contracts.plugin_commit(save, contracts.plugin_revision(record.revision, expected),
 		preference_consistent(change.switches), change.also.len) {
 		// The store checks the revision again within its write transaction.
 		saved := write_preferences(root, product, user, expected, change.switches)!
-		return preference_report(product, saved, skills, 'saved', [])
+		return p.preference_report(product, saved, skills, 'saved', [])
 	}
 	if save && change.also.len == 0 { return error(preference_conflict) }
 	status := if change.also.len == 0 { 'consistent' } else { 'needsCompanions' }
-	return preference_report(product, record, skills, status, change.also)
+	return p.preference_report(product, record, skills, status, change.also)
 }
 
-pub fn feature_enabled(root string, product string, user string, name string, granted bool) !bool {
+pub fn (p Policy) feature_enabled(root string, product string, user string, name string, granted bool) !bool {
 	if !granted || !preference_name(name) { return false }
 	state := read_preferences(root, product, user)!
-	return contracts.plugin_feature(granted, state.switches[name] or { true })
+	return contracts.plugin_feature(granted, p.accessible(name, state.switches, granted))
 }

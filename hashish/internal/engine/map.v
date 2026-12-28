@@ -354,7 +354,8 @@ fn (session MapSession) handle(request map[string]json2.Any) !json2.Any {
 
 pub fn serve_map(root string, path string) ! {
 	session := map_session(root, harness_host(path), os.getenv('HASHISH_MAP_PORTFOLIO'))!
-	launch_map(session, none)!
+	plugins := configured_plugins()!
+	launch_map(session.configured(plugins.settings), none)!
 }
 
 fn launch_map(session MapSession, control ?canvas.Lifecycle) ! {

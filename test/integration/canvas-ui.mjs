@@ -4717,6 +4717,29 @@ async function pluginFixture(page,product) {
   return requests;
 }
 
+test('plugin settings identify locked switches without sending a write',async t => {
+  const {page,product,btn} = await openVroom(t);
+  product.plugins = pluginInventory(product,0,['pi.context']);
+  product.plugins.states[0].source = 'admin';
+  product.plugins.states[1].source = 'file';
+  const requests = await pluginFixture(page,product);
+  await btn('Refresh').click();
+  await btn('Plugin settings').click();
+  const toggle = name => page.getByRole('switch',{name,exact:true});
+  assert.ok(await toggle('Search messages').isDisabled());
+  assert.ok(await toggle('Context preview').isDisabled());
+  assert.equal(await toggle('Context preview').getAttribute('aria-checked'),'false');
+  assert.ok(await toggle('Markdown reviews').isEnabled());
+  assert.equal(await page.getByText('Set by device policy.').count(),1);
+  assert.equal(await page.getByText('Set in the switch file.').count(),1);
+  assert.deepEqual(requests,[]);
+  await toggle('Markdown reviews').click();
+  await btn('Cancel').click();
+  assert.ok(await toggle('Search messages').isDisabled());
+  assert.ok(await toggle('Context preview').isDisabled());
+  assert.deepEqual(requests.map(r=>r.tool),['plugins.preview']);
+});
+
 test('plugin settings preview related changes, cancel and apply only the confirmed product selection',async t => {
   const {page,product,btn} = await openVroom(t);
   assert.equal(await btn('Plugin settings').count(),0);

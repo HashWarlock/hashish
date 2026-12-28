@@ -53,6 +53,7 @@ pub fn manage(root string, action string, plan Plan) !json2.Any {
 	defer { guard.release() }
 	report := d.probe('')!
 	if action == 'status' { return report.result() }
+	if action == 'apply' { return d.apply(report, plan, guard.held)! }
 	step := contracts.service_plan(action, report.state, valid_id(plan.binding), report.binding == plan.binding)
 	if step == 0 {
 		if report.state == 2 { return error(unresponsive) }

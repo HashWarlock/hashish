@@ -27,12 +27,21 @@ fn run() ! {
 	}
 	binding := model.sha('fixture:' + root)[7..]
 	if action == 'listen' {
+		// Report only fixed phases. Never log the private browser URL.
+		marker := os.join_path(root, 'last-stage')
+		os.write_file(marker, 'acquiring')!
 		mut host := roomservice.acquire(root)!
-		defer { host.close() }
+		defer {
+			os.write_file(marker, 'closing') or {}
+			host.close()
+		}
+		os.write_file(marker, 'binding')!
 		start := time.new_stopwatch()
 		canvas.serve_managed(Fixture{}, none, canvas.Lifecycle{
-			ready: fn [mut host, binding] (port int, key string) ! {
+			ready: fn [mut host, binding, marker] (port int, key string) ! {
+				os.write_file(marker, 'saving-key')!
 				host.ready(binding, port, key)!
+				os.write_file(marker, 'serving')!
 			}
 			poll:  fn [mut host, start] () !bool {
 				if start.elapsed() > 90 * time.second { return false }

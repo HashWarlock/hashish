@@ -51,7 +51,8 @@ fn test_private_preference_benchmark() ! {
 		'vroom.write':   'write'
 	}
 	group := ['pi.search', 'pi.context']
-	initial := change_preferences(root, product, user, skills, 0, preference_names, true, true)!
+	store := Settings{}
+	initial := store.change_preferences(root, product, user, skills, 0, preference_names, true, true)!
 	check_preference_sample(initial, 'saved', 1, true, [])
 	samples, warmup := 100, 10
 	mut inventory := []i64{cap: samples}
@@ -65,19 +66,19 @@ fn test_private_preference_benchmark() ! {
 		companion := if on { ['pi.search'] } else { ['pi.context'] }
 
 		mut timer := time.new_stopwatch()
-		current := preference_inventory(root, product, user, skills)!
+		current := store.snapshot().preference_inventory(root, product, user, skills)!
 		inventory_ns := timer.elapsed().nanoseconds()
 
 		timer.restart()
-		proposed := change_preferences(root, product, user, skills, revision, request, on, false)!
+		proposed := store.change_preferences(root, product, user, skills, revision, request, on, false)!
 		proposal_ns := timer.elapsed().nanoseconds()
 
 		timer.restart()
-		saved := change_preferences(root, product, user, skills, revision, group, on, true)!
+		saved := store.change_preferences(root, product, user, skills, revision, group, on, true)!
 		save_ns := timer.elapsed().nanoseconds()
 
 		timer.restart()
-		enabled := feature_enabled(root, product, user, 'pi.context', true)!
+		enabled := store.snapshot().feature_enabled(root, product, user, 'pi.context', true)!
 		feature_ns := timer.elapsed().nanoseconds()
 
 		check_preference_sample(current, 'inventory', revision, !on, [])

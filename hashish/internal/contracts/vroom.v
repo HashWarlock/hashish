@@ -4,7 +4,7 @@ pub fn vroom_command(action string, argc int) bool
 	ensures
 		result == ((action == '' && argc == 0) || ((action == 'plugin-plan' || action == 'memory-store' || action == 'terminal' || action == 'tui') && (argc == 1 || argc == 2))
 			|| ((action == 'plugin-scan' || action == 'plugin-watch') && argc >= 2 && argc <= 4)
-			|| ((action == 'list' || action == 'stats' || action == 'drain' || action == 'start' || action == 'restart' || action == 'status' || action == 'stop' || action == 'server') && argc == 1)
+			|| ((action == 'list' || action == 'stats' || action == 'drain' || action == 'start' || action == 'restart' || action == 'status' || action == 'stop' || action == 'server' || action == 'apply' || action == 'config') && argc == 1)
 			|| (action == 'worker' && argc >= 1 && argc <= 3)
 			|| ((action == 'supervise' || action == 'telemetry') && (argc == 1 || argc == 2))
 			|| ((action == 'show' || action == 'tools' || action == 'inspect-export' || action == 'inspect-store' || action == 'tasks' || action == 'entries' || action == 'search' || action == 'handoff' || action == 'generate' || action == 'write' || action == 'create') && argc == 2)
@@ -18,7 +18,7 @@ pub fn vroom_command(action string, argc int) bool
 	if action == 'plugin-scan' || action == 'plugin-watch' { return argc >= 2 && argc <= 4 }
 	if action == 'worker' { return argc >= 1 && argc <= 3 }
 	if action == 'supervise' || action == 'telemetry' { return argc == 1 || argc == 2 }
-	if action == 'list' || action == 'stats' || action == 'drain' || action == 'start' || action == 'restart' || action == 'status' || action == 'stop' || action == 'server' { return argc == 1 }
+	if action == 'list' || action == 'stats' || action == 'drain' || action == 'start' || action == 'restart' || action == 'status' || action == 'stop' || action == 'server' || action == 'apply' || action == 'config' { return argc == 1 }
 	if action == 'show' || action == 'tools' || action == 'inspect-export' || action == 'inspect-store' || action == 'tasks' || action == 'entries' || action == 'search' || action == 'handoff' || action == 'generate' || action == 'write' || action == 'create' { return argc == 2 }
 	if action == 'context' || action == 'files' || action == 'checkout' || action == 'stage-store' { return argc == 2 || argc == 3 }
 	if action == 'plan-summary' || action == 'commit-store' || action == 'chord-store' || action == 'task-store' { return argc == 4 }

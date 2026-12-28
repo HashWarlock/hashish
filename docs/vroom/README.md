@@ -8,7 +8,7 @@ The V executable owns authorization, persistence, replay, context selection, tas
 
 For a custom desktop application, [connect a native host](bridge.md) to restore a product view after a browser crash and relay an authorized session. Remote access starts off.
 
-To keep the local map open after closing your shell, run `hashish vroom start`. See [background service commands](workers.md#background-service) for status, restart and shutdown.
+To keep the local map open after closing your shell, run `hashish vroom start`. See [background service commands](workers.md#background-service) for status, restart and shutdown. Use `hashish vroom config` to inspect [plugin switches](plugins.md#configure-plugin-switches) and `hashish vroom apply` to reload them on the running server.
 
 Open [Lifecycle files](files.md) in any Vroom to store product work from planning through retirement. Share individual versions by reference or [review selected Markdown passages](files.md#review-a-markdown-file) in the conversation.
 

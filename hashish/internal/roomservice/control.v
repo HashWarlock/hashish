@@ -90,6 +90,7 @@ fn valid_id(value string) bool {
 }
 
 struct Report {
+	challenge string
 	state    int
 	instance string
 	binding  string
@@ -130,7 +131,7 @@ fn decode(raw string, challenge string, intent string, held bool) Report {
 		&& parts[4] == port.str() && parts[5] == started.str() && contracts.service_metadata(pid, port, started)
 	state := contracts.service_state(held, true, parts[1] == intent, valid)
 	if state != 1 { return Report{ state: state } }
-	return Report{state, parts[1], parts[2], pid, port, started}
+	return Report{challenge, state, parts[1], parts[2], pid, port, started}
 }
 
 fn (d Directory) probe(launch string) !Report {

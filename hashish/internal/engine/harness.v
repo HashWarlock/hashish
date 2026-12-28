@@ -5,6 +5,7 @@ import hashish.internal.discussion
 import hashish.internal.extensions
 import hashish.internal.memory { memory_graph }
 import hashish.internal.model { Graph }
+import hashish.internal.roomplugins
 import hashish.internal.telemetry { RunTrace }
 import json2
 import os
@@ -12,6 +13,7 @@ import os
 // A host supplies identity and approval independently of the untrusted request.
 // Re-read the policy on every call, including long-lived MCP sessions.
 struct Host {
+	settings roomplugins.Settings
 	path     string
 	actor    string
 	approval string

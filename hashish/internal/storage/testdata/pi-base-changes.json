@@ -1,0 +1,13 @@
+{
+  "revision": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "images": [
+    {"record":"first image","value":"first image","changed":false},
+    {"record":"first image","value":"other image","changed":true},
+    {"record":"first image","value":"","changed":true},
+    {"record":"first image","value":"first image","changed":false},
+    {"record":"second image","value":"second image","changed":false},
+    {"record":"second image","value":"other image","changed":true},
+    {"record":"second image","value":"","changed":true},
+    {"record":"second image","value":"second image","changed":false}
+  ]
+}

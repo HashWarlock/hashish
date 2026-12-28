@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { cpSync, readFileSync, readdirSync, realpathSync, statSync, writeFileSync } from 'node:fs';
+import { exerciseApply } from './vroom-apply.mjs';
 import { createServer } from 'node:net';
 import { basename, join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
@@ -37,7 +38,8 @@ export async function exerciseService({cli,home,session,user,secrets,setRevoked}
   policy.principals[user] = {agents:['mapper'],workflowOnly:false,audit:false};
   const file = join(root,'harness.json');
   writeFileSync(file,JSON.stringify(policy));
-  const invoke = (args,e=env)=>run(cli,[...args,'--root',root],{env:e,timeout:40000});
+  let executable = cli;
+  const invoke = (args,e=env)=>run(executable,[...args,'--root',root],{env:e,timeout:40000});
   env.HASHSTACK_POLICY_SHA256 = JSON.parse((await invoke(['review'])).stdout).approvalDigest;
   const service = async (action,code=0,e=env)=>{
     const result = await invoke(['vroom',action],e).catch(error=>error);
@@ -156,6 +158,11 @@ export async function exerciseService({cli,home,session,user,secrets,setRevoked}
     await released(third.port);
     await stopped();
     console.log('Crash recovery ignored stale metadata. Stop released the port before returning.');
+    // Replace only a disposable copy of the native image during apply.
+    executable = join(home,'local hashish');
+    cpSync(cli,executable);
+    await exerciseApply({cli,executable,home,env,service,post,endpoint,denied,id,setRevoked});
+    executable = cli;
     if (process.env.HASHISH_SERVICE_TIMINGS==='1') {
       console.log('trial,start_ms,status_ms,reuse_ms,restart_ms,stop_ms');
       for(let trial=-1;trial<=12;trial++) {

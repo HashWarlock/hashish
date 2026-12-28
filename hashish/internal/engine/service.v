@@ -3,6 +3,7 @@ module engine
 import hashish.internal.canvas
 import hashish.internal.model { digest }
 import hashish.internal.roomservice
+import hashish.internal.storage
 import json2
 import os
 
@@ -14,7 +15,7 @@ fn service_plan(session MapSession) roomservice.Plan {
 	mut env := supervisor_env(first, '')
 	env.delete('HASHISH_ROOM_BINDING')
 	for name in ['HASHISH_MAP_PORTFOLIO', 'HASHISH_VROOM_WORKERS', 'HASHISH_VROOM_LINKS', 'HOMEDRIVE',
-		'HOMEPATH'] {
+		'HOMEPATH', device_policy_env, switch_file_env] {
 		value := os.getenv(name)
 		if value != '' { env[name] = value }
 	}
@@ -26,7 +27,7 @@ fn service_plan(session MapSession) roomservice.Plan {
 	}
 	for key in ['HASHSTACK_ISSUER', 'HASHSTACK_CLIENT_ID', 'HASHSTACK_OAUTH_ORIGINS',
 		'HASHISH_VROOM_WORKERS', 'HASHISH_VROOM_LINKS', 'HASHISH_MAP_PORTFOLIO',
-		'HASHISH_EXTENSIONS_DIR'] {
+		'HASHISH_EXTENSIONS_DIR', device_policy_env, switch_file_env] {
 		identity << json2.Any(env[key] or { '' })
 	}
 	mut args := ['vroom', 'server', '--root=' + first.root]
@@ -46,14 +47,23 @@ fn service_command(root string, path string, action string) !json2.Any {
 		}
 		session := map_session(root, harness_host(path), os.getenv('HASHISH_MAP_PORTFOLIO'))!
 		binding := service_plan(session).binding
-		launch_map(session, canvas.Lifecycle{
+		plugins := configured_plugins()!
+		base := storage.startup_image()
+		reload := fn [plugins, root, path, binding, base] (ticket roomservice.Ticket) !roomservice.Applied {
+			return plugins.reload(root, path, binding, base, ticket)!
+		}
+		launch_map(session.configured(plugins.settings), canvas.Lifecycle{
 			ready: fn [mut host, binding] (port int, key string) ! {
 				host.ready(binding, port, key)!
 			}
-			poll:  fn [mut host] () !bool { return host.poll()! }
+			poll:  fn [mut host, reload] () !bool { return host.poll_changes(reload)! }
 		})!
 		return json2.Any(json2.null)
 	}
 	session := map_session(root, harness_host(path), os.getenv('HASHISH_MAP_PORTFOLIO'))!
+	if action != 'apply' {
+		plugins := configured_plugins()!
+		if action == 'config' { return session.configuration(plugins.settings)! }
+	}
 	return roomservice.manage(root, action, service_plan(session))!
 }

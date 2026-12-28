@@ -58,6 +58,29 @@ pub fn open_vroom_plugin_host(root string, scratch string, principal string, pro
 		pluginworker.OriginPolicy(origin), pluginworker.Spec(spec), expiry)!)
 }
 
+// Capture once when a native server starts, before accepting requests.
+// A single base can host several independently approved plugin groups.
+pub type VroomServerBase = storage.StartupImage
+
+pub fn vroom_server_base() VroomServerBase {
+	return VroomServerBase(storage.startup_image())
+}
+
+pub struct VroomApplyResult {
+pub:
+	revision       int
+	reloaded       bool
+	restart_needed bool
+}
+
+// Apply an approved native edit in place. Failed builds and stale grants
+// retain the old workers. A changed base never initiates a restart.
+pub fn (base VroomServerBase) apply(host VroomPluginHost, expected int,
+	spec VroomPluginSpec) !VroomApplyResult {
+	revision := host.apply(expected, spec)!
+	return VroomApplyResult{revision, revision != expected, base.changed()}
+}
+
 // Snapshot a reviewed installation once at native host startup. Each
 // base.start checks fresh address and method grants as for a direct worker.
 pub fn build_vroom_plugin_base(scratch string, spec VroomPluginSpec) !VroomPluginBase {

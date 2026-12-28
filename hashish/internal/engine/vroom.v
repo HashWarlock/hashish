@@ -24,7 +24,7 @@ pub fn vroom_command(root string, policy string, args []string) !json2.Any {
 	mut tool := 'vroom.read'
 	mut path := ''
 	match args[0] {
-		'start', 'status', 'stop', 'restart', 'server' {
+		'start', 'status', 'stop', 'restart', 'server', 'apply', 'config' {
 			return service_command(root, policy, args[0])!
 		}
 		'follow' {

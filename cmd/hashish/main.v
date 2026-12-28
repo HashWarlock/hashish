@@ -27,6 +27,7 @@ User commands
   hashish access grant <principal> <skill> | revoke <principal> <skill>
   hashish run <request.json> [--policy harness.json]
   hashish vroom [--policy harness.json]                Launch Vroom and My Map
+  hashish vroom config | apply                     Review plugin policy or reload switches
   hashish vroom start | status | stop | restart       Manage the local background service
   hashish vroom plugin-plan [plan.json]                Preview pinned plugin dependencies offline
   hashish vroom plugin-scan <folder> [plan.json] [shared-folder]
@@ -253,6 +254,7 @@ fn run(args []string) !int {
 		&& result.as_map()['needsRecovery']! == json2.Any(true) { return 2 }
 	if cmd.command == 'vroom' && cmd.args[0] == 'inspect-export'
 		&& result.as_map()['complete']! != json2.Any(true) { return 2 }
+	if cmd.command == 'vroom' && cmd.args[0] == 'apply' && result.as_map()['stopped']! is string { return 1 }
 	if cmd.command == 'vroom' && cmd.args[0] == 'status' && result.as_map()['state']!.str() != 'running' { return 1 }
 	if cmd.command == 'check' && !result.as_map()['ok']!.bool() { return 1 }
 	return 0

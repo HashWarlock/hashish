@@ -217,6 +217,7 @@ fn run() ! {
 	}
 	match mode {
 		'apply' {
+			base := hashish.vroom_server_base()
 			snapshot(host, 1, 'v1', 1)!
 			reject_update(host, 1, two)! // no matching installation
 			snapshot(host, 1, 'v1', 2)!
@@ -226,10 +227,12 @@ fn run() ! {
 			reject_update(host, 1, two)!
 			require(counters.len == 0, 'missing late check')!
 			snapshot(host, 1, 'v1', 4)!
-			require(host.apply(1, two)! == 2, 'retry')!
+			updated := base.apply(host, 1, two)!
+			require(updated.revision == 2 && updated.reloaded && !updated.restart_needed, 'live edit')!
 			snapshot(alias_host, 2, 'v2', 1)!
 			reject_update(host, 1, one)!
-			require(host.apply(2, two)! == 2, 'idempotent change')!
+			same := base.apply(host, 2, two)!
+			require(same.revision == 2 && !same.reloaded && !same.restart_needed, 'idempotent change')!
 			snapshot(host, 2, 'v2', 2)!
 			require(host.apply(2, one)! == 3, 'switch back')!
 			snapshot(host, 3, 'v1', 1)!

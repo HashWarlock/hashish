@@ -1470,12 +1470,17 @@ function pluginSettings(p) {
     options.replaceChildren();
     review.replaceChildren();
     for (const [name,label,detail] of roomPlugins) {
-      const {on,available} = state(name);
+      const {on,available,source} = state(name);
       const hint = muted(detail);
       hint.id = 'plugin-note-' + name.slice(3);
       if (!available) hint.append(node('span','plugin-access','Access required.'));
       const toggle = button(node('span','',on ? 'On' : 'Off'),() =>
         change('preview',{revision:snapshot.revision,plugins:[name],on:!on}),'plugin-toggle');
+      if (!['default','app',undefined].includes(source)) {
+        toggle.disabled = true;
+        hint.append(node('span','plugin-access',source === 'file' ?
+          'Set in the switch file.' : 'Set by device policy.'));
+      }
       toggle.dataset.plugin = name;
       toggle.setAttribute('role','switch');
       toggle.setAttribute('aria-label',label);

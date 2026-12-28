@@ -22,6 +22,8 @@ Run these commands in a reviewed product after [sign-in and policy approval](REA
 ```sh
 hashish vroom start
 hashish vroom status
+hashish vroom config
+hashish vroom apply
 hashish vroom restart
 hashish vroom stop
 ```
@@ -30,8 +32,14 @@ hashish vroom stop
 | --- | --- |
 | `start` | Opens one local map per product root and OS profile. Copy the private `url` from the JSON reply into a browser. You can close the launching shell. A second start under the same approved session returns the existing link. |
 | `status` | Returns the current state. A running listener also reports `host`, `port`, `pid` and `startedAt` in Unix milliseconds. The exit code is 0 for running and 1 otherwise. Status never returns the URL or browser key. |
+| `config` | Previews the [switch files](plugins.md#configure-plugin-switches) and saved preferences for the signed-in product. It shows what the next start would select. |
+| `apply` | Reloads plugin switches on the matching listener. Check `policy`, `reloaded`, `rejected` and `restartNeeded` in the receipt. The command never restarts the service. |
 | `restart` | Checks the new session before stopping the previous one. Starts a fresh process with a new key and opens the existing product stores. Reopen the new URL in your browser. If stopped, this command starts the service. |
 | `stop` | Withdraws the active launch, waits for requests, the listener and worker owners to finish and returns `stopped`. Repeating this command is safe. |
+
+Run `apply` with the same profile, approved portfolio and settings paths used at launch. Each request uses a fresh probe bound to that instance. The server checks the signed-in portfolio again before loading the files. The browser has no apply endpoint. Refresh an existing tab to see updated switches. The server enforces the change on subsequent requests even from an older tab.
+
+A changed executable, including a missing or unreadable image, adds `hashish` to `restartNeeded`. The comparison uses the bytes of the native image at the launch path, including the embedded app, up to 64 MiB. Restoring those bytes clears the warning. A changed device policy adds `devicePolicy`. An invalid device policy reports `policy.kind` as `invalid` and blocks restart. A bad switch file returns exit 1 with `stopped` set to `settings` and keeps the previous selection. Repair the file and repeat `apply`.
 
 ### Identity and access
 

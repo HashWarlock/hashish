@@ -9,7 +9,7 @@ import json2
 // shared context, or a model's CLI or MCP view.
 fn (h Harness) plugin_settings(host Host, skills map[string]string) json2.Any {
 	product := h.broker.product_id
-	return roomplugins.preference_inventory(h.root, product, host.user, skills) or {
+	return host.settings.snapshot().preference_inventory(h.root, product, host.user, skills) or {
 		roomplugins.unavailable_preferences(product)
 	}
 }
@@ -39,7 +39,7 @@ fn (h Harness) plugin_preferences(host Host, op Operation, skills map[string]str
 	product := h.broker.product_id
 	args := field(op.request, 'args').as_map()
 	if op.action == 'map.plugins.read' && args.len == 0 {
-		return roomplugins.preference_inventory(h.root, product, host.user, skills)!
+		return host.settings.snapshot().preference_inventory(h.root, product, host.user, skills)!
 	}
 	revision, outside := schema_integer(field(args, 'revision'))
 	names := field(args, 'plugins')
@@ -54,7 +54,7 @@ fn (h Harness) plugin_preferences(host Host, op Operation, skills map[string]str
 		if item !is string { return error('Invalid plugin name') }
 		targets << item.str()
 	}
-	return roomplugins.change_preferences(h.root, product, host.user, skills, int(revision),
+	return host.settings.change_preferences(h.root, product, host.user, skills, int(revision),
 		targets, on.bool(), op.action == 'map.plugins.save')!
 }
 
@@ -72,7 +72,7 @@ fn (h Harness) check_interactive_feature(host Host, tool string, args map[string
 	} else {
 		return
 	}
-	if !roomplugins.feature_enabled(h.root, h.broker.product_id, host.user, name, tool in skills)! {
+	if !host.settings.snapshot().feature_enabled(h.root, h.broker.product_id, host.user, name, tool in skills)! {
 		return error('Vroom feature disabled')
 	}
 }

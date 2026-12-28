@@ -1254,3 +1254,31 @@ V 0.5.3 at `396bde5` with GCC on Linux x64. Each command runs in its own process
 | Stop | 203.976 | 163.203 | 365.124 |
 
 The isolated V loop decodes 1,000 status responses and evaluates start, restart and stop for each response. Across 100 measured runs after ten warmups, median time was 4.707 ms, p95 was 15.404 ms and p99 was 25.127 ms. This excludes all file, process and network operations. The median averages the middle pair. Percentiles use nearest rank.
+
+## Plugin switches and live changes
+
+The [pinned comparison](../../scripts/vroom-settings-conformance.mjs) exercises 49 device, file and application combinations. Seven refuse startup. The [V reader](../../hashish/internal/roomplugins/layers_test.v) checks all 44 selections and sources for each remaining configuration, plus the rejected and pending pointers. [Eight image comparisons](../../hashish/internal/storage/startup_image_test.v) cover equality, replacement, deletion and restoration with two different baselines.
+
+The [signed-in test](../../test/integration/vroom-apply.mjs) changes a private switch file under an active listener, attempts a stale save, revokes access and checks recovery after an invalid edit. It replaces a disposable copy of the executable and checks that the warning clears after restoration or restart. A separate [native host](../../test/integration/rollout_host/main.v) switches approved V worker code in two rooms and retains the server process. [Browser tests](../../test/integration/canvas-ui.mjs) verify that locked controls show their owner and cannot submit edits.
+
+The [nine decisions](../../hashish/internal/contracts/plugin_policy.v) add 54 proved obligations. [Six sequence models](../../test/verification/policy_apply_steps.v) check replacement, replay, repair, a conflicting file, a denial and a missing grant. The proofs assume correct application inputs. The [service tests](../../hashish/internal/roomservice/apply_test.v) check the control records, challenge and OS locks independently.
+
+### Signed-in apply time
+
+V 0.5.3 at `396bde5`, GCC and Linux x64. The test used one synthetic product, a private HTTPS identity provider, an isolated system keyring and a 12 MB test executable. Process launch, authentication, listener polling, image comparison and switch loading are included. Each pair changes a switch and then immediately reapplies the same file. The first two pairs warm up the service. Other builds and checks ran concurrently. These samples describe that host and load.
+
+| Command | Measured samples | Median ms | Minimum ms | Maximum ms |
+| --- | ---: | ---: | ---: | ---: |
+| Apply a changed switch file | 12 | 551.391 | 444.925 | 817.283 |
+| Reapply the same file | 12 | 576.205 | 446.563 | 1002.998 |
+
+To repeat, use the background service prerequisites above. The standalone macOS fixture requires `HASHISH_TEST_KEYCHAIN` to point to the disposable `hashish-test.keychain-db` configured as the default and sole user Keychain by CI. The signed-in test runs on Linux.
+
+```sh
+node scripts/vroom-settings-conformance.mjs /path/to/pi --check
+.tools/v/v -cc gcc hashish/internal/roomplugins/layers_test.v
+.tools/v/v -cc gcc hashish/internal/storage/startup_image_test.v
+.tools/v/v -cc gcc hashish/internal/roomservice/apply_test.v
+bash scripts/verify.sh --sequences
+HASHISH_APPLY_TIMINGS=1 node --test --test-reporter=spec test/integration/oauth.test.mjs
+```

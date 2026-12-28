@@ -38,6 +38,32 @@ The response has `status` set to `needsCompanions`, `also` containing `pi.contex
 
 The [pinned decision tests](../../hashish/internal/roomplugins/preference_conformance_test.v) check 336 requests across the 21 consistent starting states, including repeated names and 45 requests needing confirmation. The reference comparison uses in-memory storage and ends before host rollout. Separate [persistence tests](../../hashish/internal/roomplugins/preferences_store_test.v) and [signed-in checks](../../test/integration/plugin-preferences.mjs) exercise the V app. See [preference timings](quality.md#private-plugin-preferences).
 
+## Configure plugin switches
+
+Use two optional, absolute paths selected by the trusted launcher. Keep both files in directories controlled by their owners, outside product workspaces. Use the same environment for `config`, `start`, `apply` and `restart`. Omit a variable to omit that layer. To clear an existing layer, write `{}` to its file. Explicitly named files must remain readable and unlinked. Each accepts up to 64 KiB of UTF-8 JSON with comments and trailing commas. Use at most 128 names per list.
+
+**Device policy** uses `HASHISH_VROOM_DEVICE_POLICY`. The example requires Search messages and disables Markdown reviews across the launcher's portfolio.
+
+```json
+{"plugins":{"required":["pi.search"],"deny":["pi.markdown-documents"]}}
+```
+
+The server fixes these values at startup. A missing requirement, a conflict with a required dependency, a denial of a base or backup plugin or an unsupported key blocks startup. Changes are compared with the active policy on [apply](workers.md#background-service). Review `policy.fields` and restart explicitly to adopt a valid change.
+
+**User switches** use `HASHISH_VROOM_CONFIG`. This example disables Context preview while leaving Search messages available.
+
+```json
+{"plugins":{"off":["pi.context"],"on":["pi.search"]}}
+```
+
+Run `hashish vroom config` to inspect the proposed selection and source for all 44 pinned manifests. The `interactive` field marks the three switches implemented in the signed-in dashboard. The rest describe selection only. The file cannot install code, grant access, configure network listeners or enforce policy on independent CLI tools and background workers. Manage tool access through broker grants.
+
+1. Required plugins and their dependencies take precedence, followed by device denials and the backup lock.
+2. An entry in just one user list locks a switch. A name in both lists has no effect. The report lists rejected pointers and keeps unknown valid plugin names under `waiting`. Only the device layer can set restrictions.
+3. Remaining switches use the signed-in user's saved product preferences, then manifest defaults. A context preview still requires search and the applicable grant.
+
+Use `hashish vroom apply` to refresh the switch file on a running background service. Refresh the tab to see the controls. The foreground map reads the same files at launch. Neither mode watches files automatically. Policy changes leave private preferences intact. Removing a lock reveals the saved preference again.
+
 ## Discover plugins and preview dependencies
 
 Use `hashish vroom plugin-plan` to inspect the 44 bundled Roam manifests at [the reference revision](https://github.com/earendil-works/pi/tree/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/plugins). This offline V command reports the effect of a proposed switch before anyone installs or approves code. It reads only the embedded inventory and an optional local plan. It cannot install plugins, change any setting, read a Vroom, run a worker or grant a capability.
@@ -165,6 +191,7 @@ Use this option when several Vrooms need the same version of one approved plugin
 For example, the release and security review rooms can share a Billing plugin. The host supplies the signed-in principal, product root, room UUIDs, two reviewed [worker specifications](workers.md#run-an-approved-v-plugin) and a permission lookup. The [executable example](../../test/integration/rollout_host/main.v) uses synthetic grants.
 
 ```v
+base := hashish.vroom_server_base()
 origin := hashish.VroomPluginOrigin{
     source: 'git:git.example.test/org/release'
     allow:  ['git:git.example.test/org/*']
@@ -176,8 +203,10 @@ defer { host.close() }
 reviewed := host.revision()
 report := host.call(release_room, 'check', 'billing')!
 // After the operator installs and approves the replacement
-revision := host.apply(reviewed, replacement)!
+change := base.apply(host, reviewed, replacement)!
 ```
+
+Capture `base` once when the server starts. The result gives the active `revision`, whether workers `reloaded` and whether the native server image has changed (`restart_needed`). An image change leaves the server running. Code upgrades require the approved native host API. The CLI reloads dashboard switches only.
 
 ### Trust and permissions
 

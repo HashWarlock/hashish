@@ -142,11 +142,16 @@ fn proposal(plugins []Plugin, states map[string]State, plan Plan) ([]string, []P
 
 const switch_sources = ['required', 'denied', 'always', 'file', 'app', 'default']
 
+fn index_plugins(plugins []Plugin) map[string]Plugin {
+	mut index := map[string]Plugin{}
+	for plugin in plugins { index[plugin.name] = plugin }
+	return index
+}
+
 // Preview the current switches and any extra changes a request needs.
 // No manifests are evaluated and no state is changed.
 pub fn preview(plugins []Plugin, plan Plan) Preview {
-	mut index := map[string]Plugin{}
-	for plugin in plugins { index[plugin.name] = plugin }
+	index := index_plugins(plugins)
 	denied := membership(plan.deny)
 	required, failures := required_states(index, plan, denied)
 	if failures.len > 0 { return Preview{ problems: failures } }

@@ -20,6 +20,7 @@ mut:
 	attached  bool
 	metadata  string
 	last      string
+	handled   string
 }
 
 pub fn acquire(root string) !&Host {
