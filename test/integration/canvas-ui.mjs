@@ -8266,7 +8266,10 @@ test('inline prompt restores only trusted mentions and keeps pasted labels as li
     const data=new DataTransfer();
     data.setData('text/plain',' @plan/goal.md ');
     data.setData('text/html','<span class="prompt-file" contenteditable="false">@plan/goal.md</span>');
-    el.dispatchEvent(new ClipboardEvent('paste',{clipboardData:data,cancelable:true}));
+    // Firefox discards the supplied DataTransfer on synthetic paste events.
+    const paste=new ClipboardEvent('paste',{cancelable:true});
+    Object.defineProperty(paste,'clipboardData',{value:data});
+    el.dispatchEvent(paste);
   });
   assert.deepEqual(await inlineParts(field),['Review  please @plan/goal.md ']);
   await submit.click();
@@ -8696,7 +8699,8 @@ test('composer upload clears local bytes on dismissal and hides inline file name
   product.permissions=product.permissions.filter(x=>x!=='vroom.context');
   await page.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));
   await page.locator('dialog[open]').waitFor({state:'detached'});
-  await page.waitForFunction(()=>!product.permissions.includes('vroom.context'));
+  // Revocation clears the old product before the new room read completes.
+  await page.waitForFunction(id=>product?.id===id && !product.permissions.includes('vroom.context'),product.id);
   await btn('Ask model').click();
   assert.ok(await btn('Upload file').isHidden());
   assert.ok(await btn('Edit inline').isHidden());
