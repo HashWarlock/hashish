@@ -28,7 +28,7 @@ fn local_read(root string, parts []string, maximum int, exact bool, expected ?Lo
 		return error('Expected a regular local file')
 	}
 	id := LocalIdentity{ device: u64(st.st_dev), inode: u64(st.st_ino), size: i64(st.st_size) }
-	capacity := if exact { id.checked_size(maximum, expected)! } else { maximum }
+	capacity := if exact { id.checked_size(maximum, expected)! } else if id.size > 0 && id.size < maximum { int(id.size) } else { maximum }
 	mut bytes := []u8{len: capacity}
 	mut total := 0
 	for total < capacity {

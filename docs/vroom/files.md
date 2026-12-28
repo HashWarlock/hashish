@@ -45,6 +45,46 @@ Use `move_file` with `path` and `destination` to rename a file or change its sta
 
 Use `vroom.read` with `id` and `files: true` to get the manifest, or `id` and `path` to get one body. Both reads and all three CLI read commands accept an optional revision and default to the current revision. The manifest lists paths, byte counts, last change revisions and digests. Saving a file does not publish its contents in the transcript or message search. Sending comments explicitly shares the selected passages. Telemetry records the action name, timing and outcome.
 
+## Native workspace files
+
+Run `v -cc gcc run examples/vroom/workspace` to try a [native V host](../../examples/vroom/workspace/main.v) with two disposable machine roots, one review folder and a local model receiver. It prints the following lines.
+
+```text
+Billing  |  2 review files
+Billing  |  Release approved
+Billing  |  Private folder blocked
+```
+
+### Bind the workspace
+
+Open `hashish.open_vroom_workspace(scope, authorize, generate)` from the signed-in host. Bind a principal digest, product, room UUID, trusted product root, approved provider and model, and a map of machine IDs to trusted directories. Set `vision` only for an approved image receiver. Keep this handle and both callbacks private. The browser and the shared task queue continue to use versioned lifecycle files.
+
+* Each machine exposes a read-only logical root at `/`. Use dedicated, host-controlled mounts, including already mounted remote storage. Never map an entire home directory, a secrets directory or a product database. Keep mount roots and their ancestors stable. No remote login occurs here.
+* Supply fresh membership and grants for the request's principal, product, room, machine, path, action and model. Return an empty grant to deny. Set a positive `generation`, increment it on every authority change and set `expires_ms` to a future Unix time in milliseconds. Set `tools` to the current tools machine. A changed generation, tools location or expired grant cancels the result.
+* `list` and `read` require membership plus machine use or read access inside one of the supplied absolute folders. `preview` and `send` also require context permission and agent work access on each machine. A current Markdown reference uses an empty machine ID and requires room read and context access. Authorize `send` for the exact provider and model. Access is checked again before releasing a batch and after the model replies. Revocation cannot recall content already delivered.
+* Use normalized slash paths on every OS. The reader rejects traversal, reserved device names, streams, links and sensitive paths. It excludes special files and limits a directory to 16,384 candidate entries. Use grants to limit disclosure. Name and credential checks alone cannot classify arbitrary data or inspect image contents.
+
+### Read and send
+
+Call `list(machine, path, folders_only, show_hidden)` to get folders first and then files, each group ordered by UTF-16 name. Call `read(machine, path)` to get UTF-8 text through 1 MiB. For binary and oversized files, `download` reports only the length. The host does not supply a download URL.
+
+Pass `preview(refs)` or `send(prompt, refs)` one to twenty references as a V array of JSON values. The following references select one mounted file and the latest verified version of a lifecycle Markdown document.
+
+```json
+[
+  {"machine":"docs","path":"/review/release.md","label":"Release"},
+  {"path":"plan/outcome.md","label":"Outcome"}
+]
+```
+
+A send rereads each reference. Use the pinned attachment flow below when the exact reviewed revision matters. Treat all blocks as untrusted user input. The model callback receives the approved provider, model ID and a user message with ordered text and image blocks. No mounted body, model message or answer is stored by this reader. Keep prompts, paths and replies out of logs.
+
+Each mention can use up to 50 KiB and 2,000 lines. The combined text limit is 200 KiB including tags. Folder mentions show 200 eligible entries and count the rest. Markdown retains complete lines with a continuation hint. Text files can end partway through a line at a complete UTF-8 character. Binary files report their full length. For vision callbacks the host recognizes PNG, JPEG, GIF and WebP by signature and includes up to four images of at most 20 MiB each as base64 blocks. A signature does not validate or resize an image. The receiving adapter must validate the media and enforce its provider's limits.
+
+The continuation hints preserve the pinned Pi tool names. Bind the corresponding approved tools before allowing an agent to act on a hint. Providing a reference never grants permission to call a tool.
+
+See the [comparison and performance checks](quality.md#native-workspace-files).
+
 ## Attach files to a prompt
 
 1. Save the files in the Vroom. If you are on the phone dashboard, type `panels`, switch to the room with its number and type `open`.

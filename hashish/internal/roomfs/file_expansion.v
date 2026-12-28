@@ -21,6 +21,13 @@ pub fn attachment_text(content string) !AttachmentText {
 	return bounded_attachment(content, attachment_bytes, attachment_lines)
 }
 
+// A workspace reader supplies only the bytes within budget. Preserve the
+// streaming decoder's treatment of a split scalar when there is more data.
+pub fn attachment_prefix(prefix string, more bool, max_lines int) !AttachmentText {
+	if !more { return bounded_attachment(prefix, prefix.len, max_lines) }
+	return bounded_attachment(prefix + '\x00', prefix.len, max_lines)
+}
+
 // Roam textIn uses a streaming fatal UTF-8 decoder when more bytes follow.
 // Only a possible unfinished scalar may be dropped. The second byte can
 // already prove an overlong encoding, surrogate or value above U+10FFFF.

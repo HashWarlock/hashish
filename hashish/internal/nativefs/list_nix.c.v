@@ -11,7 +11,7 @@ fn C.fstatat(parent i32, path &char, buf &C.stat, flags i32) i32
 
 // As for read_under, the caller validates the path components. Never
 // resolve a new path string for a subdirectory or an entry's metadata.
-pub fn regular_sizes_under(root string, parts []string, include fn (string) bool, limit int) !map[string]u64 {
+fn list_under(root string, parts []string, include fn (string) bool, limit int, browse bool) !map[string]LocalEntry {
 	flags := C.O_RDONLY | C.O_CLOEXEC | C.O_DIRECTORY | C.O_NOFOLLOW | C.O_NONBLOCK
 	mut fd := C.open(&char(root.str), flags)
 	if fd < 0 { return error('Cannot open local directory') }
@@ -27,7 +27,7 @@ pub fn regular_sizes_under(root string, parts []string, include fn (string) bool
 		return error('Cannot list local directory')
 	}
 	defer { C.closedir(dir) } // closes fd too
-	mut sizes := map[string]u64{}
+	mut sizes := map[string]LocalEntry{}
 	for {
 		C.errno = 0
 		entry := C.readdir(dir)
@@ -39,12 +39,17 @@ pub fn regular_sizes_under(root string, parts []string, include fn (string) bool
 		if name in ['.', '..'] || !include(name) { continue }
 		if sizes.len >= limit || name in sizes { return error('Invalid local file set') }
 		mut st := C.stat{}
-		if C.fstatat(fd, &char(name.str), &st, C.AT_SYMLINK_NOFOLLOW) != 0
-			|| (u32(st.st_mode) & u32(C.S_IFMT)) != u32(C.S_IFREG)
-			|| st.st_nlink != 1 || st.st_size < 0 {
+		if C.fstatat(fd, &char(name.str), &st, C.AT_SYMLINK_NOFOLLOW) != 0 {
+			return error('Cannot inspect local file')
+		}
+		kind := u32(st.st_mode) & u32(C.S_IFMT)
+		if browse && kind == u32(C.S_IFDIR) {
+			sizes[name] = LocalEntry{folder: true}
+		} else if kind == u32(C.S_IFREG) && st.st_nlink == 1 && st.st_size >= 0 {
+			sizes[name] = LocalEntry{size: u64(st.st_size)}
+		} else if !browse {
 			return error('Expected a regular local file')
 		}
-		sizes[name] = u64(st.st_size)
 	}
 	return sizes
 }

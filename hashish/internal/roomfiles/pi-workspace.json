@@ -1,0 +1,3003 @@
+{
+  "revision": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "dirs": [
+    "/",
+    "/review",
+    "/review/src",
+    "/review/empty",
+    "/reviewer",
+    "/private",
+    "/many",
+    "/many/z",
+    "/many/a"
+  ],
+  "rows": [
+    {
+      "path": "/review/check.md",
+      "machine": "build",
+      "base64": "77u/IyBRMwrwn5CdIHN0YXR1cwpTaGlw",
+      "repeat": 1
+    },
+    {
+      "path": "/review/check.md",
+      "machine": "docs",
+      "base64": "RnJvbSB0aGUgb3RoZXIgbWFjaGluZQ==",
+      "repeat": 1
+    },
+    {
+      "path": "/review/empty.txt",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/review/blob.bin",
+      "machine": "build",
+      "base64": "AQIAAw==",
+      "repeat": 1
+    },
+    {
+      "path": "/review/invalid.txt",
+      "machine": "build",
+      "base64": "7aCA",
+      "repeat": 1
+    },
+    {
+      "path": "/review/picture.txt",
+      "machine": "build",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==",
+      "repeat": 1
+    },
+    {
+      "path": "/review/frame.png",
+      "machine": "build",
+      "base64": "/9j/4AAD/9k=",
+      "repeat": 1
+    },
+    {
+      "path": "/review/diagram.jpg",
+      "machine": "build",
+      "base64": "R0lGODlhAHNhbXBsZQ==",
+      "repeat": 1
+    },
+    {
+      "path": "/review/old.txt",
+      "machine": "build",
+      "base64": "R0lGODdhAHNhbXBsZQ==",
+      "repeat": 1
+    },
+    {
+      "path": "/review/banner.gif",
+      "machine": "build",
+      "base64": "UklGRgAAAABXRUJQc2FtcGxl",
+      "repeat": 1
+    },
+    {
+      "path": "/review/short.txt",
+      "machine": "build",
+      "base64": "R0lGODk=",
+      "repeat": 1
+    },
+    {
+      "path": "/review/.cache",
+      "machine": "build",
+      "base64": "c2tpcA==",
+      "repeat": 1
+    },
+    {
+      "path": "/review/.gitignore",
+      "machine": "build",
+      "base64": "YnVpbGQv",
+      "repeat": 1
+    },
+    {
+      "path": "/review/Thumbs.db",
+      "machine": "build",
+      "base64": "anVuaw==",
+      "repeat": 1
+    },
+    {
+      "path": "/review/.prettierrc.json",
+      "machine": "build",
+      "base64": "e30=",
+      "repeat": 1
+    },
+    {
+      "path": "/review/large.txt",
+      "machine": "build",
+      "base64": "eA==",
+      "repeat": 1048577
+    },
+    {
+      "path": "/private/notes.txt",
+      "machine": "build",
+      "base64": "UHJpdmF0ZSBub3Rlcw==",
+      "repeat": 1
+    },
+    {
+      "path": "/reviewer/extra.txt",
+      "machine": "build",
+      "base64": "U2libGluZyBmb2xkZXI=",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f000",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f001",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f002",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f003",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f004",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f005",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f006",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f007",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f008",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f009",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f010",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f011",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f012",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f013",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f014",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f015",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f016",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f017",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f018",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f019",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f020",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f021",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f022",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f023",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f024",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f025",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f026",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f027",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f028",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f029",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f030",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f031",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f032",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f033",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f034",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f035",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f036",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f037",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f038",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f039",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f040",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f041",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f042",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f043",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f044",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f045",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f046",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f047",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f048",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f049",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f050",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f051",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f052",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f053",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f054",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f055",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f056",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f057",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f058",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f059",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f060",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f061",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f062",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f063",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f064",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f065",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f066",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f067",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f068",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f069",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f070",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f071",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f072",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f073",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f074",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f075",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f076",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f077",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f078",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f079",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f080",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f081",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f082",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f083",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f084",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f085",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f086",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f087",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f088",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f089",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f090",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f091",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f092",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f093",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f094",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f095",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f096",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f097",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f098",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f099",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f100",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f101",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f102",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f103",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f104",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f105",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f106",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f107",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f108",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f109",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f110",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f111",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f112",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f113",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f114",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f115",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f116",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f117",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f118",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f119",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f120",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f121",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f122",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f123",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f124",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f125",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f126",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f127",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f128",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f129",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f130",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f131",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f132",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f133",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f134",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f135",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f136",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f137",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f138",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f139",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f140",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f141",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f142",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f143",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f144",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f145",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f146",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f147",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f148",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f149",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f150",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f151",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f152",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f153",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f154",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f155",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f156",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f157",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f158",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f159",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f160",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f161",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f162",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f163",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f164",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f165",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f166",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f167",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f168",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f169",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f170",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f171",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f172",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f173",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f174",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f175",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f176",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f177",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f178",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f179",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f180",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f181",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f182",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f183",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f184",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f185",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f186",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f187",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f188",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f189",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f190",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f191",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f192",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f193",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f194",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f195",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f196",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f197",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f198",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f199",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f200",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f201",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    },
+    {
+      "path": "/many/f202",
+      "machine": "build",
+      "base64": "",
+      "repeat": 1
+    }
+  ],
+  "browse": [
+    {
+      "kind": "read",
+      "path": "/review",
+      "only": false,
+      "hidden": false,
+      "allowed": true,
+      "names": [
+        "empty",
+        "src",
+        ".gitignore",
+        ".prettierrc.json",
+        "banner.gif",
+        "blob.bin",
+        "check.md",
+        "diagram.jpg",
+        "empty.txt",
+        "frame.png",
+        "invalid.txt",
+        "large.txt",
+        "old.txt",
+        "picture.txt",
+        "short.txt"
+      ]
+    },
+    {
+      "kind": "read",
+      "path": "/review",
+      "only": false,
+      "hidden": true,
+      "allowed": true,
+      "names": [
+        "empty",
+        "src",
+        ".cache",
+        ".gitignore",
+        ".prettierrc.json",
+        "Thumbs.db",
+        "banner.gif",
+        "blob.bin",
+        "check.md",
+        "diagram.jpg",
+        "empty.txt",
+        "frame.png",
+        "invalid.txt",
+        "large.txt",
+        "old.txt",
+        "picture.txt",
+        "short.txt"
+      ]
+    },
+    {
+      "kind": "read",
+      "path": "/review",
+      "only": true,
+      "hidden": false,
+      "allowed": true,
+      "names": [
+        "empty",
+        "src"
+      ]
+    },
+    {
+      "kind": "read",
+      "path": "/private",
+      "only": false,
+      "hidden": false,
+      "allowed": false,
+      "names": []
+    },
+    {
+      "kind": "read",
+      "path": "/private",
+      "only": false,
+      "hidden": true,
+      "allowed": false,
+      "names": []
+    },
+    {
+      "kind": "read",
+      "path": "/private",
+      "only": true,
+      "hidden": false,
+      "allowed": false,
+      "names": []
+    },
+    {
+      "kind": "read",
+      "path": "/reviewer",
+      "only": false,
+      "hidden": false,
+      "allowed": false,
+      "names": []
+    },
+    {
+      "kind": "read",
+      "path": "/reviewer",
+      "only": false,
+      "hidden": true,
+      "allowed": false,
+      "names": []
+    },
+    {
+      "kind": "read",
+      "path": "/reviewer",
+      "only": true,
+      "hidden": false,
+      "allowed": false,
+      "names": []
+    },
+    {
+      "kind": "read",
+      "path": "/review/empty",
+      "only": false,
+      "hidden": false,
+      "allowed": true,
+      "names": []
+    },
+    {
+      "kind": "read",
+      "path": "/review/empty",
+      "only": false,
+      "hidden": true,
+      "allowed": true,
+      "names": []
+    },
+    {
+      "kind": "read",
+      "path": "/review/empty",
+      "only": true,
+      "hidden": false,
+      "allowed": true,
+      "names": []
+    },
+    {
+      "kind": "use",
+      "path": "/review",
+      "only": false,
+      "hidden": false,
+      "allowed": true,
+      "names": [
+        "empty",
+        "src",
+        ".gitignore",
+        ".prettierrc.json",
+        "banner.gif",
+        "blob.bin",
+        "check.md",
+        "diagram.jpg",
+        "empty.txt",
+        "frame.png",
+        "invalid.txt",
+        "large.txt",
+        "old.txt",
+        "picture.txt",
+        "short.txt"
+      ]
+    },
+    {
+      "kind": "use",
+      "path": "/review",
+      "only": false,
+      "hidden": true,
+      "allowed": true,
+      "names": [
+        "empty",
+        "src",
+        ".cache",
+        ".gitignore",
+        ".prettierrc.json",
+        "Thumbs.db",
+        "banner.gif",
+        "blob.bin",
+        "check.md",
+        "diagram.jpg",
+        "empty.txt",
+        "frame.png",
+        "invalid.txt",
+        "large.txt",
+        "old.txt",
+        "picture.txt",
+        "short.txt"
+      ]
+    },
+    {
+      "kind": "use",
+      "path": "/review",
+      "only": true,
+      "hidden": false,
+      "allowed": true,
+      "names": [
+        "empty",
+        "src"
+      ]
+    },
+    {
+      "kind": "use",
+      "path": "/private",
+      "only": false,
+      "hidden": false,
+      "allowed": true,
+      "names": [
+        "notes.txt"
+      ]
+    },
+    {
+      "kind": "use",
+      "path": "/private",
+      "only": false,
+      "hidden": true,
+      "allowed": true,
+      "names": [
+        "notes.txt"
+      ]
+    },
+    {
+      "kind": "use",
+      "path": "/private",
+      "only": true,
+      "hidden": false,
+      "allowed": true,
+      "names": []
+    },
+    {
+      "kind": "use",
+      "path": "/reviewer",
+      "only": false,
+      "hidden": false,
+      "allowed": true,
+      "names": [
+        "extra.txt"
+      ]
+    },
+    {
+      "kind": "use",
+      "path": "/reviewer",
+      "only": false,
+      "hidden": true,
+      "allowed": true,
+      "names": [
+        "extra.txt"
+      ]
+    },
+    {
+      "kind": "use",
+      "path": "/reviewer",
+      "only": true,
+      "hidden": false,
+      "allowed": true,
+      "names": []
+    },
+    {
+      "kind": "use",
+      "path": "/review/empty",
+      "only": false,
+      "hidden": false,
+      "allowed": true,
+      "names": []
+    },
+    {
+      "kind": "use",
+      "path": "/review/empty",
+      "only": false,
+      "hidden": true,
+      "allowed": true,
+      "names": []
+    },
+    {
+      "kind": "use",
+      "path": "/review/empty",
+      "only": true,
+      "hidden": false,
+      "allowed": true,
+      "names": []
+    }
+  ],
+  "reads": [
+    {
+      "kind": "read",
+      "path": "/review/check.md",
+      "allowed": true,
+      "expected": {
+        "kind": "text",
+        "text": "# Q3\n🐝 status\nShip",
+        "size": 24
+      }
+    },
+    {
+      "kind": "read",
+      "path": "/review/empty.txt",
+      "allowed": true,
+      "expected": {
+        "kind": "text",
+        "text": "",
+        "size": 0
+      }
+    },
+    {
+      "kind": "read",
+      "path": "/review/blob.bin",
+      "allowed": true,
+      "expected": {
+        "kind": "download",
+        "size": 4
+      }
+    },
+    {
+      "kind": "read",
+      "path": "/review/invalid.txt",
+      "allowed": true,
+      "expected": {
+        "kind": "download",
+        "size": 3
+      }
+    },
+    {
+      "kind": "read",
+      "path": "/review/picture.txt",
+      "allowed": true,
+      "expected": {
+        "kind": "download",
+        "size": 70
+      }
+    },
+    {
+      "kind": "read",
+      "path": "/review/frame.png",
+      "allowed": true,
+      "expected": {
+        "kind": "download",
+        "size": 8
+      }
+    },
+    {
+      "kind": "read",
+      "path": "/review/diagram.jpg",
+      "allowed": true,
+      "expected": {
+        "kind": "download",
+        "size": 13
+      }
+    },
+    {
+      "kind": "read",
+      "path": "/review/old.txt",
+      "allowed": true,
+      "expected": {
+        "kind": "download",
+        "size": 13
+      }
+    },
+    {
+      "kind": "read",
+      "path": "/review/banner.gif",
+      "allowed": true,
+      "expected": {
+        "kind": "download",
+        "size": 18
+      }
+    },
+    {
+      "kind": "read",
+      "path": "/review/short.txt",
+      "allowed": true,
+      "expected": {
+        "kind": "text",
+        "text": "GIF89",
+        "size": 5
+      }
+    },
+    {
+      "kind": "read",
+      "path": "/review/.cache",
+      "allowed": true,
+      "expected": {
+        "kind": "text",
+        "text": "skip",
+        "size": 4
+      }
+    },
+    {
+      "kind": "read",
+      "path": "/review/.gitignore",
+      "allowed": true,
+      "expected": {
+        "kind": "text",
+        "text": "build/",
+        "size": 6
+      }
+    },
+    {
+      "kind": "read",
+      "path": "/review/Thumbs.db",
+      "allowed": true,
+      "expected": {
+        "kind": "text",
+        "text": "junk",
+        "size": 4
+      }
+    },
+    {
+      "kind": "read",
+      "path": "/review/.prettierrc.json",
+      "allowed": true,
+      "expected": {
+        "kind": "text",
+        "text": "{}",
+        "size": 2
+      }
+    },
+    {
+      "kind": "read",
+      "path": "/review/large.txt",
+      "allowed": true,
+      "expected": {
+        "kind": "download",
+        "size": 1048577
+      }
+    },
+    {
+      "kind": "read",
+      "path": "/private/notes.txt",
+      "allowed": false,
+      "expected": {}
+    },
+    {
+      "kind": "read",
+      "path": "/reviewer/extra.txt",
+      "allowed": false,
+      "expected": {}
+    },
+    {
+      "kind": "use",
+      "path": "/review/check.md",
+      "allowed": true,
+      "expected": {
+        "kind": "text",
+        "text": "# Q3\n🐝 status\nShip",
+        "size": 24
+      }
+    },
+    {
+      "kind": "use",
+      "path": "/review/empty.txt",
+      "allowed": true,
+      "expected": {
+        "kind": "text",
+        "text": "",
+        "size": 0
+      }
+    },
+    {
+      "kind": "use",
+      "path": "/review/blob.bin",
+      "allowed": true,
+      "expected": {
+        "kind": "download",
+        "size": 4
+      }
+    },
+    {
+      "kind": "use",
+      "path": "/review/invalid.txt",
+      "allowed": true,
+      "expected": {
+        "kind": "download",
+        "size": 3
+      }
+    },
+    {
+      "kind": "use",
+      "path": "/review/picture.txt",
+      "allowed": true,
+      "expected": {
+        "kind": "download",
+        "size": 70
+      }
+    },
+    {
+      "kind": "use",
+      "path": "/review/frame.png",
+      "allowed": true,
+      "expected": {
+        "kind": "download",
+        "size": 8
+      }
+    },
+    {
+      "kind": "use",
+      "path": "/review/diagram.jpg",
+      "allowed": true,
+      "expected": {
+        "kind": "download",
+        "size": 13
+      }
+    },
+    {
+      "kind": "use",
+      "path": "/review/old.txt",
+      "allowed": true,
+      "expected": {
+        "kind": "download",
+        "size": 13
+      }
+    },
+    {
+      "kind": "use",
+      "path": "/review/banner.gif",
+      "allowed": true,
+      "expected": {
+        "kind": "download",
+        "size": 18
+      }
+    },
+    {
+      "kind": "use",
+      "path": "/review/short.txt",
+      "allowed": true,
+      "expected": {
+        "kind": "text",
+        "text": "GIF89",
+        "size": 5
+      }
+    },
+    {
+      "kind": "use",
+      "path": "/review/.cache",
+      "allowed": true,
+      "expected": {
+        "kind": "text",
+        "text": "skip",
+        "size": 4
+      }
+    },
+    {
+      "kind": "use",
+      "path": "/review/.gitignore",
+      "allowed": true,
+      "expected": {
+        "kind": "text",
+        "text": "build/",
+        "size": 6
+      }
+    },
+    {
+      "kind": "use",
+      "path": "/review/Thumbs.db",
+      "allowed": true,
+      "expected": {
+        "kind": "text",
+        "text": "junk",
+        "size": 4
+      }
+    },
+    {
+      "kind": "use",
+      "path": "/review/.prettierrc.json",
+      "allowed": true,
+      "expected": {
+        "kind": "text",
+        "text": "{}",
+        "size": 2
+      }
+    },
+    {
+      "kind": "use",
+      "path": "/review/large.txt",
+      "allowed": true,
+      "expected": {
+        "kind": "download",
+        "size": 1048577
+      }
+    },
+    {
+      "kind": "use",
+      "path": "/private/notes.txt",
+      "allowed": true,
+      "expected": {
+        "kind": "text",
+        "text": "Private notes",
+        "size": 13
+      }
+    },
+    {
+      "kind": "use",
+      "path": "/reviewer/extra.txt",
+      "allowed": true,
+      "expected": {
+        "kind": "text",
+        "text": "Sibling folder",
+        "size": 14
+      }
+    }
+  ],
+  "markdown": "# Q3\n\nNumbers are up.\n🐝\nFinal line",
+  "cases": [
+    {
+      "refs": [
+        {
+          "machine": "build",
+          "path": "/review/blob.bin",
+          "label": "blob.bin"
+        }
+      ],
+      "bytes": 51200,
+      "lines": 2000,
+      "blocks": [
+        {
+          "type": "text",
+          "text": "<mention n=\"1\" type=\"pi__files__file\" machine=\"build\" path=\"/review/blob.bin\" label=\"blob.bin\" cut=\"a binary file of 4 bytes; not shown\"/>"
+        }
+      ]
+    },
+    {
+      "refs": [
+        {
+          "machine": "build",
+          "path": "/review/invalid.txt",
+          "label": "invalid.txt"
+        }
+      ],
+      "bytes": 51200,
+      "lines": 2000,
+      "blocks": [
+        {
+          "type": "text",
+          "text": "<mention n=\"1\" type=\"pi__files__file\" machine=\"build\" path=\"/review/invalid.txt\" label=\"invalid.txt\" cut=\"a binary file of 3 bytes; not shown\"/>"
+        }
+      ]
+    },
+    {
+      "refs": [
+        {
+          "machine": "build",
+          "path": "/review/empty.txt",
+          "label": "empty.txt"
+        }
+      ],
+      "bytes": 51200,
+      "lines": 2000,
+      "blocks": [
+        {
+          "type": "text",
+          "text": "<mention n=\"1\" type=\"pi__files__file\" machine=\"build\" path=\"/review/empty.txt\" label=\"empty.txt\"/>"
+        }
+      ]
+    },
+    {
+      "refs": [
+        {
+          "machine": "build",
+          "path": "/review/check.md",
+          "label": "check.md"
+        }
+      ],
+      "bytes": 51200,
+      "lines": 2000,
+      "blocks": [
+        {
+          "type": "text",
+          "text": "<mention n=\"1\" type=\"pi__files__file\" machine=\"build\" path=\"/review/check.md\" label=\"check.md\">"
+        },
+        {
+          "type": "text",
+          "text": "# Q3\n🐝 status\nShip"
+        },
+        {
+          "type": "text",
+          "text": "</mention>"
+        }
+      ]
+    },
+    {
+      "refs": [
+        {
+          "machine": "build",
+          "path": "/review/picture.txt",
+          "label": "picture.txt"
+        }
+      ],
+      "bytes": 51200,
+      "lines": 2000,
+      "blocks": [
+        {
+          "type": "text",
+          "text": "<mention n=\"1\" type=\"pi__files__file\" machine=\"build\" path=\"/review/picture.txt\" label=\"picture.txt\">"
+        },
+        {
+          "type": "image",
+          "data": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==",
+          "mimeType": "image/png"
+        },
+        {
+          "type": "text",
+          "text": "</mention>"
+        }
+      ]
+    },
+    {
+      "refs": [
+        {
+          "machine": "build",
+          "path": "/review/frame.png",
+          "label": "frame.png"
+        }
+      ],
+      "bytes": 51200,
+      "lines": 2000,
+      "blocks": [
+        {
+          "type": "text",
+          "text": "<mention n=\"1\" type=\"pi__files__file\" machine=\"build\" path=\"/review/frame.png\" label=\"frame.png\">"
+        },
+        {
+          "type": "image",
+          "data": "/9j/4AAD/9k=",
+          "mimeType": "image/jpeg"
+        },
+        {
+          "type": "text",
+          "text": "</mention>"
+        }
+      ]
+    },
+    {
+      "refs": [
+        {
+          "machine": "build",
+          "path": "/review/diagram.jpg",
+          "label": "diagram.jpg"
+        }
+      ],
+      "bytes": 51200,
+      "lines": 2000,
+      "blocks": [
+        {
+          "type": "text",
+          "text": "<mention n=\"1\" type=\"pi__files__file\" machine=\"build\" path=\"/review/diagram.jpg\" label=\"diagram.jpg\">"
+        },
+        {
+          "type": "image",
+          "data": "R0lGODlhAHNhbXBsZQ==",
+          "mimeType": "image/gif"
+        },
+        {
+          "type": "text",
+          "text": "</mention>"
+        }
+      ]
+    },
+    {
+      "refs": [
+        {
+          "machine": "build",
+          "path": "/review/old.txt",
+          "label": "old.txt"
+        }
+      ],
+      "bytes": 51200,
+      "lines": 2000,
+      "blocks": [
+        {
+          "type": "text",
+          "text": "<mention n=\"1\" type=\"pi__files__file\" machine=\"build\" path=\"/review/old.txt\" label=\"old.txt\">"
+        },
+        {
+          "type": "image",
+          "data": "R0lGODdhAHNhbXBsZQ==",
+          "mimeType": "image/gif"
+        },
+        {
+          "type": "text",
+          "text": "</mention>"
+        }
+      ]
+    },
+    {
+      "refs": [
+        {
+          "machine": "build",
+          "path": "/review/banner.gif",
+          "label": "banner.gif"
+        }
+      ],
+      "bytes": 51200,
+      "lines": 2000,
+      "blocks": [
+        {
+          "type": "text",
+          "text": "<mention n=\"1\" type=\"pi__files__file\" machine=\"build\" path=\"/review/banner.gif\" label=\"banner.gif\">"
+        },
+        {
+          "type": "image",
+          "data": "UklGRgAAAABXRUJQc2FtcGxl",
+          "mimeType": "image/webp"
+        },
+        {
+          "type": "text",
+          "text": "</mention>"
+        }
+      ]
+    },
+    {
+      "refs": [
+        {
+          "machine": "build",
+          "path": "/review/short.txt",
+          "label": "short.txt"
+        }
+      ],
+      "bytes": 51200,
+      "lines": 2000,
+      "blocks": [
+        {
+          "type": "text",
+          "text": "<mention n=\"1\" type=\"pi__files__file\" machine=\"build\" path=\"/review/short.txt\" label=\"short.txt\">"
+        },
+        {
+          "type": "text",
+          "text": "GIF89"
+        },
+        {
+          "type": "text",
+          "text": "</mention>"
+        }
+      ]
+    },
+    {
+      "refs": [
+        {
+          "machine": "build",
+          "path": "/review/empty",
+          "label": "/review/empty"
+        }
+      ],
+      "bytes": 51200,
+      "lines": 2000,
+      "blocks": [
+        {
+          "type": "text",
+          "text": "<mention n=\"1\" type=\"pi__files__file\" machine=\"build\" path=\"/review/empty\" label=\"/review/empty\">"
+        },
+        {
+          "type": "text",
+          "text": "(empty folder)"
+        },
+        {
+          "type": "text",
+          "text": "</mention>"
+        }
+      ]
+    },
+    {
+      "refs": [
+        {
+          "machine": "build",
+          "path": "/review",
+          "label": "/review"
+        }
+      ],
+      "bytes": 51200,
+      "lines": 2000,
+      "blocks": [
+        {
+          "type": "text",
+          "text": "<mention n=\"1\" type=\"pi__files__file\" machine=\"build\" path=\"/review\" label=\"/review\">"
+        },
+        {
+          "type": "text",
+          "text": "empty/\nsrc/\n.cache\n.gitignore\n.prettierrc.json\nThumbs.db\nbanner.gif\nblob.bin\ncheck.md\ndiagram.jpg\nempty.txt\nframe.png\ninvalid.txt\nlarge.txt\nold.txt\npicture.txt\nshort.txt"
+        },
+        {
+          "type": "text",
+          "text": "</mention>"
+        }
+      ]
+    },
+    {
+      "refs": [
+        {
+          "machine": "build",
+          "path": "/many",
+          "label": "/many"
+        }
+      ],
+      "bytes": 51200,
+      "lines": 2000,
+      "blocks": [
+        {
+          "type": "text",
+          "text": "<mention n=\"1\" type=\"pi__files__file\" machine=\"build\" path=\"/many\" label=\"/many\" cut=\"5 more entries; list them with your tools (/many)\">"
+        },
+        {
+          "type": "text",
+          "text": "a/\nz/\nf000\nf001\nf002\nf003\nf004\nf005\nf006\nf007\nf008\nf009\nf010\nf011\nf012\nf013\nf014\nf015\nf016\nf017\nf018\nf019\nf020\nf021\nf022\nf023\nf024\nf025\nf026\nf027\nf028\nf029\nf030\nf031\nf032\nf033\nf034\nf035\nf036\nf037\nf038\nf039\nf040\nf041\nf042\nf043\nf044\nf045\nf046\nf047\nf048\nf049\nf050\nf051\nf052\nf053\nf054\nf055\nf056\nf057\nf058\nf059\nf060\nf061\nf062\nf063\nf064\nf065\nf066\nf067\nf068\nf069\nf070\nf071\nf072\nf073\nf074\nf075\nf076\nf077\nf078\nf079\nf080\nf081\nf082\nf083\nf084\nf085\nf086\nf087\nf088\nf089\nf090\nf091\nf092\nf093\nf094\nf095\nf096\nf097\nf098\nf099\nf100\nf101\nf102\nf103\nf104\nf105\nf106\nf107\nf108\nf109\nf110\nf111\nf112\nf113\nf114\nf115\nf116\nf117\nf118\nf119\nf120\nf121\nf122\nf123\nf124\nf125\nf126\nf127\nf128\nf129\nf130\nf131\nf132\nf133\nf134\nf135\nf136\nf137\nf138\nf139\nf140\nf141\nf142\nf143\nf144\nf145\nf146\nf147\nf148\nf149\nf150\nf151\nf152\nf153\nf154\nf155\nf156\nf157\nf158\nf159\nf160\nf161\nf162\nf163\nf164\nf165\nf166\nf167\nf168\nf169\nf170\nf171\nf172\nf173\nf174\nf175\nf176\nf177\nf178\nf179\nf180\nf181\nf182\nf183\nf184\nf185\nf186\nf187\nf188\nf189\nf190\nf191\nf192\nf193\nf194\nf195\nf196\nf197"
+        },
+        {
+          "type": "text",
+          "text": "</mention>"
+        }
+      ]
+    },
+    {
+      "refs": [
+        {
+          "machine": "build",
+          "path": "/review/check.md",
+          "label": "check.md"
+        },
+        {
+          "machine": "docs",
+          "path": "/review/check.md",
+          "label": "check.md"
+        },
+        {
+          "path": "plan/outcome.md",
+          "label": "Forecast & \"notes\" <Q3>"
+        }
+      ],
+      "bytes": 51200,
+      "lines": 2000,
+      "blocks": [
+        {
+          "type": "text",
+          "text": "<mention n=\"1\" type=\"pi__files__file\" machine=\"build\" path=\"/review/check.md\" label=\"check.md\">"
+        },
+        {
+          "type": "text",
+          "text": "# Q3\n🐝 status\nShip"
+        },
+        {
+          "type": "text",
+          "text": "</mention>"
+        },
+        {
+          "type": "text",
+          "text": "<mention n=\"2\" type=\"pi__files__file\" machine=\"docs\" path=\"/review/check.md\" note=\"it lives on another machine than where this conversation's tools run; to use your tools on it, move your location there with pi__sessions__session__configure\" label=\"check.md\">"
+        },
+        {
+          "type": "text",
+          "text": "From the other machine"
+        },
+        {
+          "type": "text",
+          "text": "</mention>"
+        },
+        {
+          "type": "text",
+          "text": "<mention n=\"3\" type=\"pi__markdown_documents__document\" kind=\"pi__markdown_documents__document\" thing=\"plan/outcome.md\" label=\"Forecast &amp; &quot;notes&quot; &lt;Q3&gt;\">"
+        },
+        {
+          "type": "text",
+          "text": "Text now:\n# Q3\n\nNumbers are up.\n🐝\nFinal line"
+        },
+        {
+          "type": "text",
+          "text": "</mention>"
+        }
+      ]
+    },
+    {
+      "refs": [
+        {
+          "machine": "build",
+          "path": "/review/picture.txt",
+          "label": "picture.txt"
+        },
+        {
+          "machine": "build",
+          "path": "/review/frame.png",
+          "label": "frame.png"
+        },
+        {
+          "machine": "build",
+          "path": "/review/diagram.jpg",
+          "label": "diagram.jpg"
+        },
+        {
+          "machine": "build",
+          "path": "/review/old.txt",
+          "label": "old.txt"
+        },
+        {
+          "machine": "build",
+          "path": "/review/banner.gif",
+          "label": "banner.gif"
+        }
+      ],
+      "bytes": 51200,
+      "lines": 2000,
+      "blocks": [
+        {
+          "type": "text",
+          "text": "<mention n=\"1\" type=\"pi__files__file\" machine=\"build\" path=\"/review/picture.txt\" label=\"picture.txt\">"
+        },
+        {
+          "type": "image",
+          "data": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==",
+          "mimeType": "image/png"
+        },
+        {
+          "type": "text",
+          "text": "</mention>"
+        },
+        {
+          "type": "text",
+          "text": "<mention n=\"2\" type=\"pi__files__file\" machine=\"build\" path=\"/review/frame.png\" label=\"frame.png\">"
+        },
+        {
+          "type": "image",
+          "data": "/9j/4AAD/9k=",
+          "mimeType": "image/jpeg"
+        },
+        {
+          "type": "text",
+          "text": "</mention>"
+        },
+        {
+          "type": "text",
+          "text": "<mention n=\"3\" type=\"pi__files__file\" machine=\"build\" path=\"/review/diagram.jpg\" label=\"diagram.jpg\">"
+        },
+        {
+          "type": "image",
+          "data": "R0lGODlhAHNhbXBsZQ==",
+          "mimeType": "image/gif"
+        },
+        {
+          "type": "text",
+          "text": "</mention>"
+        },
+        {
+          "type": "text",
+          "text": "<mention n=\"4\" type=\"pi__files__file\" machine=\"build\" path=\"/review/old.txt\" label=\"old.txt\">"
+        },
+        {
+          "type": "image",
+          "data": "R0lGODdhAHNhbXBsZQ==",
+          "mimeType": "image/gif"
+        },
+        {
+          "type": "text",
+          "text": "</mention>"
+        },
+        {
+          "type": "text",
+          "text": "<mention n=\"5\" type=\"pi__files__file\" machine=\"build\" path=\"/review/banner.gif\" label=\"banner.gif\" cut=\"images past this message's limit were left out\"/>"
+        }
+      ]
+    },
+    {
+      "refs": [
+        {
+          "machine": "build",
+          "path": "/review/check.md",
+          "label": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA&"
+        }
+      ],
+      "bytes": 51200,
+      "lines": 2000,
+      "blocks": [
+        {
+          "type": "text",
+          "text": "<mention n=\"1\" type=\"pi__files__file\" machine=\"build\" path=\"/review/check.md\" label=\"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA…\">"
+        },
+        {
+          "type": "text",
+          "text": "# Q3\n🐝 status\nShip"
+        },
+        {
+          "type": "text",
+          "text": "</mention>"
+        }
+      ]
+    },
+    {
+      "refs": [
+        {
+          "path": "plan/outcome.md",
+          "label": "Forecast & \"notes\" <Q3>"
+        }
+      ],
+      "bytes": 8,
+      "lines": 2000,
+      "blocks": [
+        {
+          "type": "text",
+          "text": "<mention n=\"1\" type=\"pi__markdown_documents__document\" kind=\"pi__markdown_documents__document\" thing=\"plan/outcome.md\" label=\"Forecast &amp; &quot;notes&quot; &lt;Q3&gt;\" cut=\"the text past this message's limit was left out; read it with your tools\">"
+        },
+        {
+          "type": "text",
+          "text": "Text now"
+        },
+        {
+          "type": "text",
+          "text": "</mention>"
+        }
+      ]
+    },
+    {
+      "refs": [
+        {
+          "machine": "build",
+          "path": "/review/check.md",
+          "label": "check.md"
+        }
+      ],
+      "bytes": 8,
+      "lines": 2000,
+      "blocks": [
+        {
+          "type": "text",
+          "text": "<mention n=\"1\" type=\"pi__files__file\" machine=\"build\" path=\"/review/check.md\" label=\"check.md\" cut=\"the file goes on after line 2; read the rest with your read tool (/review/check.md)\">"
+        },
+        {
+          "type": "text",
+          "text": "# Q3\n"
+        },
+        {
+          "type": "text",
+          "text": "</mention>"
+        }
+      ]
+    },
+    {
+      "refs": [
+        {
+          "path": "plan/outcome.md",
+          "label": "Forecast & \"notes\" <Q3>"
+        }
+      ],
+      "bytes": 9,
+      "lines": 2000,
+      "blocks": [
+        {
+          "type": "text",
+          "text": "<mention n=\"1\" type=\"pi__markdown_documents__document\" kind=\"pi__markdown_documents__document\" thing=\"plan/outcome.md\" label=\"Forecast &amp; &quot;notes&quot; &lt;Q3&gt;\" cut=\"the text past this message's limit was left out; read it with your tools\">"
+        },
+        {
+          "type": "text",
+          "text": "Text now:"
+        },
+        {
+          "type": "text",
+          "text": "</mention>"
+        }
+      ]
+    },
+    {
+      "refs": [
+        {
+          "machine": "build",
+          "path": "/review/check.md",
+          "label": "check.md"
+        }
+      ],
+      "bytes": 9,
+      "lines": 2000,
+      "blocks": [
+        {
+          "type": "text",
+          "text": "<mention n=\"1\" type=\"pi__files__file\" machine=\"build\" path=\"/review/check.md\" label=\"check.md\" cut=\"the file goes on after line 2; read the rest with your read tool (/review/check.md)\">"
+        },
+        {
+          "type": "text",
+          "text": "# Q3\n"
+        },
+        {
+          "type": "text",
+          "text": "</mention>"
+        }
+      ]
+    },
+    {
+      "refs": [
+        {
+          "path": "plan/outcome.md",
+          "label": "Forecast & \"notes\" <Q3>"
+        }
+      ],
+      "bytes": 10,
+      "lines": 2000,
+      "blocks": [
+        {
+          "type": "text",
+          "text": "<mention n=\"1\" type=\"pi__markdown_documents__document\" kind=\"pi__markdown_documents__document\" thing=\"plan/outcome.md\" label=\"Forecast &amp; &quot;notes&quot; &lt;Q3&gt;\" cut=\"5 more lines; pi__markdown_documents__document__read gives the whole document\">"
+        },
+        {
+          "type": "text",
+          "text": "Text now:\n"
+        },
+        {
+          "type": "text",
+          "text": "</mention>"
+        }
+      ]
+    },
+    {
+      "refs": [
+        {
+          "machine": "build",
+          "path": "/review/check.md",
+          "label": "check.md"
+        }
+      ],
+      "bytes": 10,
+      "lines": 2000,
+      "blocks": [
+        {
+          "type": "text",
+          "text": "<mention n=\"1\" type=\"pi__files__file\" machine=\"build\" path=\"/review/check.md\" label=\"check.md\" cut=\"the file goes on after line 2; read the rest with your read tool (/review/check.md)\">"
+        },
+        {
+          "type": "text",
+          "text": "# Q3\n"
+        },
+        {
+          "type": "text",
+          "text": "</mention>"
+        }
+      ]
+    },
+    {
+      "refs": [
+        {
+          "path": "plan/outcome.md",
+          "label": "Forecast & \"notes\" <Q3>"
+        }
+      ],
+      "bytes": 13,
+      "lines": 2000,
+      "blocks": [
+        {
+          "type": "text",
+          "text": "<mention n=\"1\" type=\"pi__markdown_documents__document\" kind=\"pi__markdown_documents__document\" thing=\"plan/outcome.md\" label=\"Forecast &amp; &quot;notes&quot; &lt;Q3&gt;\" cut=\"5 more lines; pi__markdown_documents__document__read gives the whole document\">"
+        },
+        {
+          "type": "text",
+          "text": "Text now:\n"
+        },
+        {
+          "type": "text",
+          "text": "</mention>"
+        }
+      ]
+    },
+    {
+      "refs": [
+        {
+          "machine": "build",
+          "path": "/review/check.md",
+          "label": "check.md"
+        }
+      ],
+      "bytes": 13,
+      "lines": 2000,
+      "blocks": [
+        {
+          "type": "text",
+          "text": "<mention n=\"1\" type=\"pi__files__file\" machine=\"build\" path=\"/review/check.md\" label=\"check.md\" cut=\"the file goes on after line 2; read the rest with your read tool (/review/check.md)\">"
+        },
+        {
+          "type": "text",
+          "text": "# Q3\n🐝 "
+        },
+        {
+          "type": "text",
+          "text": "</mention>"
+        }
+      ]
+    },
+    {
+      "refs": [
+        {
+          "path": "plan/outcome.md",
+          "label": "Forecast & \"notes\" <Q3>"
+        }
+      ],
+      "bytes": 14,
+      "lines": 2000,
+      "blocks": [
+        {
+          "type": "text",
+          "text": "<mention n=\"1\" type=\"pi__markdown_documents__document\" kind=\"pi__markdown_documents__document\" thing=\"plan/outcome.md\" label=\"Forecast &amp; &quot;notes&quot; &lt;Q3&gt;\" cut=\"4 more lines; pi__markdown_documents__document__read gives the whole document\">"
+        },
+        {
+          "type": "text",
+          "text": "Text now:\n# Q3"
+        },
+        {
+          "type": "text",
+          "text": "</mention>"
+        }
+      ]
+    },
+    {
+      "refs": [
+        {
+          "machine": "build",
+          "path": "/review/check.md",
+          "label": "check.md"
+        }
+      ],
+      "bytes": 14,
+      "lines": 2000,
+      "blocks": [
+        {
+          "type": "text",
+          "text": "<mention n=\"1\" type=\"pi__files__file\" machine=\"build\" path=\"/review/check.md\" label=\"check.md\" cut=\"the file goes on after line 2; read the rest with your read tool (/review/check.md)\">"
+        },
+        {
+          "type": "text",
+          "text": "# Q3\n🐝 s"
+        },
+        {
+          "type": "text",
+          "text": "</mention>"
+        }
+      ]
+    },
+    {
+      "refs": [
+        {
+          "path": "plan/outcome.md",
+          "label": "Forecast & \"notes\" <Q3>"
+        }
+      ],
+      "bytes": 15,
+      "lines": 2000,
+      "blocks": [
+        {
+          "type": "text",
+          "text": "<mention n=\"1\" type=\"pi__markdown_documents__document\" kind=\"pi__markdown_documents__document\" thing=\"plan/outcome.md\" label=\"Forecast &amp; &quot;notes&quot; &lt;Q3&gt;\" cut=\"3 more lines; pi__markdown_documents__document__read gives the whole document\">"
+        },
+        {
+          "type": "text",
+          "text": "Text now:\n# Q3\n"
+        },
+        {
+          "type": "text",
+          "text": "</mention>"
+        }
+      ]
+    },
+    {
+      "refs": [
+        {
+          "machine": "build",
+          "path": "/review/check.md",
+          "label": "check.md"
+        }
+      ],
+      "bytes": 15,
+      "lines": 2000,
+      "blocks": [
+        {
+          "type": "text",
+          "text": "<mention n=\"1\" type=\"pi__files__file\" machine=\"build\" path=\"/review/check.md\" label=\"check.md\" cut=\"the file goes on after line 2; read the rest with your read tool (/review/check.md)\">"
+        },
+        {
+          "type": "text",
+          "text": "# Q3\n🐝 st"
+        },
+        {
+          "type": "text",
+          "text": "</mention>"
+        }
+      ]
+    },
+    {
+      "refs": [
+        {
+          "path": "plan/outcome.md",
+          "label": "Forecast & \"notes\" <Q3>"
+        }
+      ],
+      "bytes": 30,
+      "lines": 2000,
+      "blocks": [
+        {
+          "type": "text",
+          "text": "<mention n=\"1\" type=\"pi__markdown_documents__document\" kind=\"pi__markdown_documents__document\" thing=\"plan/outcome.md\" label=\"Forecast &amp; &quot;notes&quot; &lt;Q3&gt;\" cut=\"3 more lines; pi__markdown_documents__document__read gives the whole document\">"
+        },
+        {
+          "type": "text",
+          "text": "Text now:\n# Q3\n"
+        },
+        {
+          "type": "text",
+          "text": "</mention>"
+        }
+      ]
+    },
+    {
+      "refs": [
+        {
+          "machine": "build",
+          "path": "/review/check.md",
+          "label": "check.md"
+        }
+      ],
+      "bytes": 30,
+      "lines": 2000,
+      "blocks": [
+        {
+          "type": "text",
+          "text": "<mention n=\"1\" type=\"pi__files__file\" machine=\"build\" path=\"/review/check.md\" label=\"check.md\">"
+        },
+        {
+          "type": "text",
+          "text": "# Q3\n🐝 status\nShip"
+        },
+        {
+          "type": "text",
+          "text": "</mention>"
+        }
+      ]
+    },
+    {
+      "refs": [
+        {
+          "path": "plan/outcome.md",
+          "label": "Forecast & \"notes\" <Q3>"
+        }
+      ],
+      "bytes": 51200,
+      "lines": 2000,
+      "blocks": [
+        {
+          "type": "text",
+          "text": "<mention n=\"1\" type=\"pi__markdown_documents__document\" kind=\"pi__markdown_documents__document\" thing=\"plan/outcome.md\" label=\"Forecast &amp; &quot;notes&quot; &lt;Q3&gt;\">"
+        },
+        {
+          "type": "text",
+          "text": "Text now:\n# Q3\n\nNumbers are up.\n🐝\nFinal line"
+        },
+        {
+          "type": "text",
+          "text": "</mention>"
+        }
+      ]
+    },
+    {
+      "refs": [
+        {
+          "machine": "build",
+          "path": "/review/check.md",
+          "label": "check.md"
+        }
+      ],
+      "bytes": 51200,
+      "lines": 2000,
+      "blocks": [
+        {
+          "type": "text",
+          "text": "<mention n=\"1\" type=\"pi__files__file\" machine=\"build\" path=\"/review/check.md\" label=\"check.md\">"
+        },
+        {
+          "type": "text",
+          "text": "# Q3\n🐝 status\nShip"
+        },
+        {
+          "type": "text",
+          "text": "</mention>"
+        }
+      ]
+    },
+    {
+      "refs": [
+        {
+          "path": "plan/outcome.md",
+          "label": "Forecast & \"notes\" <Q3>"
+        }
+      ],
+      "bytes": 51200,
+      "lines": 1,
+      "blocks": [
+        {
+          "type": "text",
+          "text": "<mention n=\"1\" type=\"pi__markdown_documents__document\" kind=\"pi__markdown_documents__document\" thing=\"plan/outcome.md\" label=\"Forecast &amp; &quot;notes&quot; &lt;Q3&gt;\" cut=\"the text past this message's limit was left out; read it with your tools\">"
+        },
+        {
+          "type": "text",
+          "text": "Text now:"
+        },
+        {
+          "type": "text",
+          "text": "</mention>"
+        }
+      ]
+    },
+    {
+      "refs": [
+        {
+          "path": "plan/outcome.md",
+          "label": "Forecast & \"notes\" <Q3>"
+        }
+      ],
+      "bytes": 51200,
+      "lines": 2,
+      "blocks": [
+        {
+          "type": "text",
+          "text": "<mention n=\"1\" type=\"pi__markdown_documents__document\" kind=\"pi__markdown_documents__document\" thing=\"plan/outcome.md\" label=\"Forecast &amp; &quot;notes&quot; &lt;Q3&gt;\" cut=\"4 more lines; pi__markdown_documents__document__read gives the whole document\">"
+        },
+        {
+          "type": "text",
+          "text": "Text now:\n# Q3"
+        },
+        {
+          "type": "text",
+          "text": "</mention>"
+        }
+      ]
+    },
+    {
+      "refs": [
+        {
+          "path": "plan/outcome.md",
+          "label": "Forecast & \"notes\" <Q3>"
+        }
+      ],
+      "bytes": 51200,
+      "lines": 3,
+      "blocks": [
+        {
+          "type": "text",
+          "text": "<mention n=\"1\" type=\"pi__markdown_documents__document\" kind=\"pi__markdown_documents__document\" thing=\"plan/outcome.md\" label=\"Forecast &amp; &quot;notes&quot; &lt;Q3&gt;\" cut=\"3 more lines; pi__markdown_documents__document__read gives the whole document\">"
+        },
+        {
+          "type": "text",
+          "text": "Text now:\n# Q3\n"
+        },
+        {
+          "type": "text",
+          "text": "</mention>"
+        }
+      ]
+    },
+    {
+      "refs": [
+        {
+          "path": "plan/outcome.md",
+          "label": "Forecast & \"notes\" <Q3>"
+        }
+      ],
+      "bytes": 51200,
+      "lines": 4,
+      "blocks": [
+        {
+          "type": "text",
+          "text": "<mention n=\"1\" type=\"pi__markdown_documents__document\" kind=\"pi__markdown_documents__document\" thing=\"plan/outcome.md\" label=\"Forecast &amp; &quot;notes&quot; &lt;Q3&gt;\" cut=\"2 more lines; pi__markdown_documents__document__read gives the whole document\">"
+        },
+        {
+          "type": "text",
+          "text": "Text now:\n# Q3\n\nNumbers are up."
+        },
+        {
+          "type": "text",
+          "text": "</mention>"
+        }
+      ]
+    },
+    {
+      "refs": [
+        {
+          "path": "plan/outcome.md",
+          "label": "Forecast & \"notes\" <Q3>"
+        }
+      ],
+      "bytes": 51200,
+      "lines": 5,
+      "blocks": [
+        {
+          "type": "text",
+          "text": "<mention n=\"1\" type=\"pi__markdown_documents__document\" kind=\"pi__markdown_documents__document\" thing=\"plan/outcome.md\" label=\"Forecast &amp; &quot;notes&quot; &lt;Q3&gt;\" cut=\"1 more lines; pi__markdown_documents__document__read gives the whole document\">"
+        },
+        {
+          "type": "text",
+          "text": "Text now:\n# Q3\n\nNumbers are up.\n🐝"
+        },
+        {
+          "type": "text",
+          "text": "</mention>"
+        }
+      ]
+    },
+    {
+      "refs": [
+        {
+          "path": "plan/outcome.md",
+          "label": "Forecast & \"notes\" <Q3>"
+        }
+      ],
+      "bytes": 51200,
+      "lines": 6,
+      "blocks": [
+        {
+          "type": "text",
+          "text": "<mention n=\"1\" type=\"pi__markdown_documents__document\" kind=\"pi__markdown_documents__document\" thing=\"plan/outcome.md\" label=\"Forecast &amp; &quot;notes&quot; &lt;Q3&gt;\">"
+        },
+        {
+          "type": "text",
+          "text": "Text now:\n# Q3\n\nNumbers are up.\n🐝\nFinal line"
+        },
+        {
+          "type": "text",
+          "text": "</mention>"
+        }
+      ]
+    },
+    {
+      "refs": [
+        {
+          "machine": "build",
+          "path": "/review/check.md",
+          "label": "check.md"
+        }
+      ],
+      "bytes": 51200,
+      "lines": 2,
+      "blocks": [
+        {
+          "type": "text",
+          "text": "<mention n=\"1\" type=\"pi__files__file\" machine=\"build\" path=\"/review/check.md\" label=\"check.md\" cut=\"the file goes on after line 2; read the rest with your read tool (/review/check.md)\">"
+        },
+        {
+          "type": "text",
+          "text": "# Q3\n🐝 status"
+        },
+        {
+          "type": "text",
+          "text": "</mention>"
+        }
+      ]
+    },
+    {
+      "refs": [
+        {
+          "machine": "build",
+          "path": "/many",
+          "label": "/many"
+        }
+      ],
+      "bytes": 51200,
+      "lines": 3,
+      "blocks": [
+        {
+          "type": "text",
+          "text": "<mention n=\"1\" type=\"pi__files__file\" machine=\"build\" path=\"/many\" label=\"/many\" cut=\"the text past this message's limit was left out; read it with your tools\">"
+        },
+        {
+          "type": "text",
+          "text": "a/\nz/\nf000"
+        },
+        {
+          "type": "text",
+          "text": "</mention>"
+        }
+      ]
+    }
+  ]
+}

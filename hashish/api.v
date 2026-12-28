@@ -9,6 +9,7 @@ import hashish.internal.mcpclient
 import hashish.internal.model
 import hashish.internal.pipelines
 import hashish.internal.pluginworker
+import hashish.internal.roomfiles
 import hashish.internal.roomsearch
 import hashish.internal.roomtelemetry
 import hashish.internal.roomterminal
@@ -128,6 +129,25 @@ pub type VroomProviderStream = durable.ProviderStream
 
 pub fn open_vroom_provider_stream(provider string, model_id string, authorize fn (string,string) bool) !VroomProviderStream {
 	return VroomProviderStream(durable.open_provider_stream(provider,model_id,authorize)!)
+}
+
+// Signed-in host with fixed product, room, machine roots and model.
+// The caller receives only the scoped workspace handle.
+pub type VroomWorkspace = roomfiles.Workspace
+pub type VroomWorkspaceScope = roomfiles.Scope
+pub type VroomWorkspaceRequest = roomfiles.Request
+pub type VroomWorkspaceGrant = roomfiles.Grant
+pub type VroomWorkspaceBudget = roomfiles.Budget
+pub type VroomWorkspaceEntry = roomfiles.Entry
+pub type VroomWorkspaceFile = roomfiles.File
+
+pub fn open_vroom_workspace(scope VroomWorkspaceScope,
+	authorize fn (VroomWorkspaceRequest) VroomWorkspaceGrant,
+	generate fn (string, string, json2.Any) !json2.Any) !VroomWorkspace {
+	return VroomWorkspace(roomfiles.open(roomfiles.Scope(scope),
+		fn [authorize] (request roomfiles.Request) roomfiles.Grant {
+			return roomfiles.Grant(authorize(VroomWorkspaceRequest(request)))
+		}, generate)!)
 }
 
 // Native session search. Only the trusted host creates identities and

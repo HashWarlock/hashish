@@ -26,6 +26,12 @@ fn (id LocalIdentity) checked_size(maximum int, expected ?LocalIdentity) !int {
 	return int(id.size)
 }
 
+// A short prefix and the complete length, both from one checked handle.
+pub fn prefix_under(root string, parts []string, maximum int) !LocalSnapshot {
+	if maximum < 0 || parts.len == 0 { return error('Unavailable file') }
+	return local_read(root, parts, maximum, false, none)!
+}
+
 // The original prefix API permits truncation at capacity.
 pub fn read_under(root string, parts []string, capacity int) !string {
 	return local_read(root, parts, capacity, false, none)!.data.bytestr()

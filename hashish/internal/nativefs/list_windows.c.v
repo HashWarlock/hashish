@@ -12,9 +12,17 @@ struct C.WIN32_FIND_DATAW {
 
 fn C.FindNextFileW(handle voidptr, data voidptr) i32
 
+// A find record has no link count. Reopen the file without following
+// reparse points before releasing metadata from a workspace listing.
+fn single_file(path string, name string) bool {
+	handle := local_handle(os.join_path(path, name), false) or { return false }
+	C.CloseHandle(handle)
+	return true
+}
+
 // Hold each checked directory without write/delete sharing through the
 // enumeration. read_under separately verifies the link count on the file.
-pub fn regular_sizes_under(root string, parts []string, include fn (string) bool, limit int) !map[string]u64 {
+fn list_under(root string, parts []string, include fn (string) bool, limit int, browse bool) !map[string]LocalEntry {
 	mut path := os.abs_path(root)
 	mut handles := []voidptr{cap: parts.len + 1}
 	defer {
@@ -31,15 +39,18 @@ pub fn regular_sizes_under(root string, parts []string, include fn (string) bool
 	listing := C.FindFirstFileW(pattern, voidptr(&data))
 	if listing == voidptr(-1) { return error('Cannot list local directory') }
 	defer { C.FindClose(listing) }
-	mut sizes := map[string]u64{}
+	mut sizes := map[string]LocalEntry{}
 	for {
 		name := unsafe { string_from_wide(&data.cFileName[0]) }
 		if name !in ['.', '..'] && include(name) {
 			if sizes.len >= limit || name in sizes { return error('Invalid local file set') }
-			if data.dwFileAttributes & u32(C.FILE_ATTRIBUTE_REPARSE_POINT | C.FILE_ATTRIBUTE_DIRECTORY | C.FILE_ATTRIBUTE_DEVICE) != 0 {
-				return error('Expected a regular local file')
+			special := data.dwFileAttributes & u32(C.FILE_ATTRIBUTE_REPARSE_POINT | C.FILE_ATTRIBUTE_DEVICE) != 0
+			folder := data.dwFileAttributes & u32(C.FILE_ATTRIBUTE_DIRECTORY) != 0
+			if !browse && (special || folder) { return error('Expected a regular local file') }
+			if !special && (!browse || folder || single_file(path, name)) {
+				size := (u64(data.nFileSizeHigh) << 32) | u64(data.nFileSizeLow)
+				sizes[name] = LocalEntry{folder: folder, size: size}
 			}
-			sizes[name] = (u64(data.nFileSizeHigh) << 32) | u64(data.nFileSizeLow)
 		}
 		if C.FindNextFileW(listing, voidptr(&data)) == 0 {
 			if C.GetLastError() != C.ERROR_NO_MORE_FILES {

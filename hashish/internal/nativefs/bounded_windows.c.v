@@ -59,20 +59,17 @@ fn local_read(root string, parts []string, maximum int, exact bool, expected ?Lo
 		path = os.join_path(path, part)
 		handles << local_handle(path, i + 1 < parts.len)!
 	}
-	mut id := LocalIdentity{}
-	if exact {
-		mut data := [13]u32{}
-		if C.GetFileInformationByHandle(handles.last(), voidptr(&data[0])) == 0 {
-			return error('Cannot inspect local file')
-		}
-		// Volume serial, 64-bit file index and 64-bit length, in DWORDs.
-		id = LocalIdentity{
-			device: data[7]
-			inode:  (u64(data[11]) << 32) | data[12]
-			size:   i64((u64(data[8]) << 32) | data[9])
-		}
+	mut data := [13]u32{}
+	if C.GetFileInformationByHandle(handles.last(), voidptr(&data[0])) == 0 {
+		return error('Cannot inspect local file')
 	}
-	capacity := if exact { id.checked_size(maximum, expected)! } else { maximum }
+	// Volume serial, 64-bit file index and 64-bit length, in DWORDs.
+	id := LocalIdentity{
+		device: data[7]
+		inode:  (u64(data[11]) << 32) | data[12]
+		size:   i64((u64(data[8]) << 32) | data[9])
+	}
+	capacity := if exact { id.checked_size(maximum, expected)! } else if id.size > 0 && id.size < maximum { int(id.size) } else { maximum }
 	mut bytes := []u8{len: capacity}
 	mut total := 0
 	for total < capacity {

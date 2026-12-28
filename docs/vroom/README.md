@@ -149,6 +149,8 @@ Register the dotted tool names in `tools` and both `vroom.write` and `vroom.run`
 
 ## Model replies
 
+A native V host can [browse approved folders and send current file, image and Markdown references](files.md#native-workspace-files) through a scoped model callback. The browser continues to use reviewed lifecycle attachments.
+
 Type `@` in **Ask model** or **Queue follow-up** to [find and attach up to four saved files](files.md#attach-files-to-a-prompt). Try `@plan/out`, select a result and choose **Preview files**. Vroom checks the selected revision and digest, then shows the untrusted text each file contributes. To inspect a saved version later, choose its path in **Vroom tasks**. Searches stay within the selected room.
 
 [Create and fork private conversations](conversations.md) with saved agent settings and ordered hooks. [Search committed conversation history](search.md#private-session-search) as its worker or open an exact result as an authorized reader. [Read a private provider stream](provider-stream.md) and pass a completed answer to a turn. [Run a private model turn](turns.md) with parallel tools, handoffs, steering and a recoverable review hook. [Keep a summary](turn-summaries.md) when the conversation grows.

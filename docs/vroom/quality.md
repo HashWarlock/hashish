@@ -2,6 +2,21 @@
 
 For transcript search, see the [pinned comparisons and benchmark](search.md#reference-checks-and-timings) and [raw samples](search-measurements.json).
 
+## Native workspace files
+
+The [source comparison](../../scripts/vroom-workspace-files-conformance.mjs) runs pinned Roam file expansion, folder reads, path checks, Markdown and message placement with synthetic machine and document adapters. The [V replay](../../hashish/internal/roomfiles/workspace_test.v) uses two directory roots and a saved Vroom. It compares 24 listings, 34 reads and 40 complete messages, including two different model IDs at the native callback. Separate tests cover the text-only receiver, links, credential markers, expiry, changed grants, revocation while waiting for a reply and failure without partial delivery. External provider processing, resizing and remote machine login remain separate checks.
+
+```sh
+node scripts/vroom-workspace-files-conformance.mjs ../pi --check
+HASHISH_WORKSPACE_FILES_BENCH=1 v -cc gcc hashish/internal/roomfiles/workspace_test.v
+v -cc gcc run examples/vroom/workspace
+bash scripts/verify.sh --recovery
+```
+
+The native jobs report raw nanoseconds and p50, p95 and p99 after ten warmups and 100 measured runs per operation. Each iteration lists 205 entries, reads a text file on the second mount, then delivers a PNG, the second mount's text and the latest Markdown to a local receiver. The send includes reauthorization and serialization. It excludes network and inference time.
+
+The [contracts](../../hashish/internal/contracts/workspace.v) and [sequence proofs](../../test/verification/workspace_steps.v) cover admission, expiry, downgrade, lease replacement, image eligibility, file size, folder counts and line budgets. Filesystem handles, actual time, path validation, decoders, grant callbacks and provider I/O are tested outside the proof.
+
 ## Private session search
 
 The [session benchmark](../../hashish/internal/roomsearch/session_host_test.v) records 10 warmups and 100 measured iterations for one private Billing conversation. Each iteration appends the same synthetic invoice message, verifies the worker's newest match and opens the reader's exact result. Both queries request five hits. The CI job validates the raw nanosecond samples and recalculates p50, p95 and p99 independently for append including indexing, worker search and person search including provider selection. The corpus grows from one to 110 entries. Timings exclude startup, initial attachment, browser rendering and network transport.
