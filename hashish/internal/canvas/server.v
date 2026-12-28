@@ -224,6 +224,10 @@ fn (s LocalCanvas) api(request http.Request) http.Response {
 		&& (model.json_member_count(request.data, true) < 0 || !model.unique_json_keys(request.data, value)) {
 		return rejected(.forbidden, 'Invalid upload fields')
 	}
+	if model.str_field(value, 'tool') in ['preferences.read', 'preferences.save']
+		&& (model.json_member_count(request.data, true) < 0 || !model.unique_json_keys(request.data, value)) {
+		return rejected(.forbidden, 'Invalid personal preference fields')
+	}
 	if model.str_field(value, 'tool') == 'map.layout'
 		&& (model.json_member_count(request.data, true) < 0 || !model.unique_json_keys(request.data, value)) {
 		return rejected(.forbidden, 'Invalid map layout fields')

@@ -1,3 +1,4 @@
+import { exercisePersonalPreferences } from './personal-preferences.mjs';
 import { exerciseBudgets } from './budget-profiles.mjs';
 import { isolatedKeyring } from './keyring.mjs';
 import { modelFixture, exerciseGeneration, exerciseContextPressure } from './generation.mjs';
@@ -71,7 +72,7 @@ export async function exerciseMap(t, cli, home, session, user, secrets) {
     assert.match(value, /^http:\/\/127\.0\.0\.1:\d+\/#[a-f0-9]{64}$/);
     const url = new URL(value);
     async function post(tool, args = {}, status = 200, headers = {}, product = 'dispatch') {
-      const request = ['map.view','map.layout'].includes(tool) ? { tool, args } : { tool, product, args };
+      const request = ['map.view','map.layout','preferences.read','preferences.save'].includes(tool) ? { tool, args } : { tool, product, args };
       const res = await fetch(url.origin + '/api', {
         method: 'POST', body: JSON.stringify(request), signal: AbortSignal.timeout(10000),
         headers: { 'content-type': 'application/json', origin: url.origin,
@@ -97,6 +98,7 @@ export async function exerciseMap(t, cli, home, session, user, secrets) {
     await exerciseRoleAccess({ cli, home, first, peer, user, reviewer, secrets, start });
     const mapper = await start(first);
     const curator = await start(peer);
+    await exercisePersonalPreferences(t,{root,home,first,user,mapper,curator,start,command});
     await mapper.post('map.view', {}, 403, { origin: new URL(curator.href).origin });
     await mapper.post('map.view', {}, 403, { 'x-hashish-map': new URL(curator.href).hash.slice(1) });
     const { products, index } = await mapper.post('map.view');
@@ -246,6 +248,8 @@ export async function exerciseMap(t, cli, home, session, user, secrets) {
     await mapper.post('vroom.read', { id:fork }, 403);
     await mapper.post('vroom.seen', {id:fork,answerRevision:1},403);
     await mapper.post('vroom.read', { query:'handoff' }, 403);
+    await mapper.post('preferences.read', {key:'pi.transcript.detail'}, 403);
+    await mapper.post('preferences.save', {key:'pi.transcript.detail',version:1,value:1,revision:2}, 403);
     await mapper.post('plugins.read', {}, 403);
     await mapper.post('plugins.save', {revision:3,plugins:['pi.context'],on:false}, 403);
     await mapper.post('map.layout', move, 403);

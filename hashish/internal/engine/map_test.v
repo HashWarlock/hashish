@@ -1099,3 +1099,66 @@ fn test_remote_rechecks_the_subject_before_delivering_a_buffered_page() ! {
 	assert c.send(mut host, '["R",1]')!
 	assert host.links.len == 0
 }
+
+fn test_personal_preferences_follow_primary_person_across_product_pages_only() ! {
+	base := os.join_path(os.temp_dir(), 'hs-personal-view-' + rand.uuid_v4())
+	defer { os.rmdir_all(base) or {} }
+	root := os.join_path(base, 'dispatch')
+	other := os.join_path(base, 'returns')
+	host := map_fixture(root, 'dispatch')!
+	secondary := map_fixture(other, 'returns')!
+	first := map_source(root, host)!
+	session := MapSession{[first, map_source(other, secondary)!]}
+	single := MapSession{[map_source(root, host)!]}
+	read := '{"tool":"preferences.read","args":{"key":"pi.transcript.detail"}}'
+	save := '{"tool":"preferences.save","args":{"key":"pi.transcript.detail","version":1,"value":4,"revision":0}}'
+	req := parse_json(read)!.as_map()
+	initial := session.handle(req)!
+	assert field(initial.as_map(), 'value').int() == 2
+	assert field(initial.as_map(), 'revision').int() == 0
+	for raw in [
+		read.replace('"args"', '"product":"dispatch","args"'),
+		read.replace('"key"', '"user":"other","key"'),
+		save.replace('detail', 'missing'),
+		save.replace('detail', 'detail..v'),
+		save.replace('"version":1', '"version":0'),
+		save.replace('"version":1', '"version":2'),
+		save.replace('"revision":0', '"revision":0.1'),
+		save.replace('"revision":0', '"revision":-1'),
+		save.replace('"revision":0', '"revision":4294967296'),
+		save.replace('"revision":0', '"revision":"0"'),
+		save.replace('"value":4', '"value":false'),
+		save.replace('"value":4', '"value":"4"'),
+		save.replace('"value":4', '"value":null'),
+		save.replace('"value":4', '"value":3.5'),
+		save.replace('"value":4', '"value":5'),
+		save.replace('"value":4', '"user":"other"'),
+		save.replace('"value":4', '"value":4,"schema":{}'),
+	] {
+		map_denied(session, raw)!
+	}
+	assert encode(session.handle(req)!) == encode(initial)
+	saved := session.handle(parse_json(save)!.as_map())!
+	assert field(saved.as_map(), 'value').int() == 4
+	assert field(saved.as_map(), 'revision').int() == 1
+	assert encode(saved) == encode(single.handle(req)!)
+	map_denied(single, save)!
+	view := map_read(session, '{}')!
+	assert encode(field(view, 'personalDetail')) == encode(saved)
+	assert !encode(field(view, 'products')).contains('pi.transcript.detail')
+	assert !os.exists(os.join_path(other, '.hashstack', 'personal-preferences.sqlite'))
+	peer := map_source(root, Host{ ...host, identify: teammate_identity })!
+	assert encode(MapSession{[peer]}.handle(req)!) == encode(initial)
+	viewer := MapSession{[map_source(root, Host{ ...host, actor: 'viewer' })!]}
+	assert 'personalDetail' !in map_read(viewer, '{}')!
+	changed := MapSource{ ...first, host: Host{ ...first.host, identify: teammate_identity } }
+	for denied in [viewer, MapSession{[first, peer]}, MapSession{[changed]}] {
+		map_denied(denied, read)!
+		map_denied(denied, save.replace(':0}', ':1}'))!
+	}
+	assert encode(single.handle(req)!) == encode(saved)
+	os.write_file(os.join_path(root, '.hashstack', 'personal-preferences.sqlite'), 'broken')!
+	assert 'personalDetail' !in map_read(session, '{}')!
+	map_denied(session, read)!
+	map_denied(session, save.replace(':0}', ':1}'))!
+}

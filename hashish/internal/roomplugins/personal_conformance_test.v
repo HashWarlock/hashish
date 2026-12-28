@@ -1,0 +1,87 @@
+module roomplugins
+
+import hashish.internal.contracts
+import hashish.internal.model { encode, field, parse_json, sha, str_field }
+import hashish.internal.schema { schema_integer }
+import json2
+import os
+import rand
+
+fn size_string(value json2.Any) bool {
+	return value is string
+}
+
+fn size_number(value json2.Any) bool {
+	num, outside := schema_integer(value)
+	return outside == 0 && num >= 1 && num <= 3
+}
+
+fn size_migration(value json2.Any, from i64) !json2.Any {
+	if from == 1 && value is string && value == 'large' { return json2.Any(3) }
+	return json2.Any(1)
+}
+
+fn test_declared_preferences_against_pinned_facet_and_store() ! {
+	root := os.join_path(os.temp_dir(), 'hs-personal-' + rand.uuid_v4())
+	defer { os.rmdir_all(root) or {} }
+	old := PersonalDefinition{ key: 'test.preferences.size', version: 1, fallback: 'small', validate: size_string }
+	next := PersonalDefinition{ key: old.key, version: 2, fallback: 1, validate: size_number, migrate: size_migration }
+	malformed := PersonalDefinition{ key: 'test.preferences.invalid', version: 1, fallback: 'x' }
+	text := $embed_file('@VMODROOT/hashish/internal/roomplugins/testdata/pi-personal-preferences.json').to_string()
+	fixtures := parse_json(text)!.as_array()
+	assert fixtures.len == 93
+	mut revisions := map[string]int{}
+	mut refused := 0
+	for fixture in fixtures {
+		f := fixture.as_map()
+		key := str_field(f, 'key')
+		version := field(f, 'version').i64()
+		value := field(f, 'value')
+		want := field(f, 'result')
+		label := encode(fixture)
+		match str_field(f, 'type') {
+			'access' {
+				assert contracts.personal_access(str_field(f, 'kind') == 'person', true, true) == field(f, 'allowed').bool(), label
+			}
+			'key' { assert personal_key(key) == field(f, 'allowed').bool(), label }
+			'wire' { assert encode(next.wire(version, value)) == encode(want), label }
+			'effective' {
+				assert encode(next.effective(PersonalRow{version, 1, value})) == encode(want), label
+			}
+			'request' {
+				mut definitions := personal_definitions()
+				definitions << malformed
+				match str_field(f, 'schema') {
+					'old' { definitions << old }
+					'next' { definitions << next }
+					else {}
+				}
+				user := sha(str_field(f, 'person'))
+				scope := user + key
+				query := { 'key': json2.Any(key) }
+				write := field(f, 'write')
+				if write is map[string]json2.Any {
+					mut args := write.clone()
+					args['key'] = key
+					args['revision'] = revisions[scope]
+					if saved := personal_request(root, user, true, args, definitions) {
+						assert field(f, 'accepted').bool(), label
+						revisions[scope]++
+						assert field(saved.as_map(), 'revision').int() == revisions[scope], label
+					} else {
+						assert !field(f, 'accepted').bool(), label
+						refused++
+					}
+				}
+				got := personal_request(root, user, false, query, definitions)!.as_map()
+				assert str_field(got, 'key') == key, label
+				assert field(got, 'version').i64() == field(want.as_map(), 'version').i64(), label
+				assert encode(field(got, 'value')) == encode(field(want.as_map(), 'value')), label
+				revision := if field(got, 'version').int() == 0 { 0 } else { revisions[scope] }
+				assert field(got, 'revision').int() == revision, label
+			}
+			else { assert false, label }
+		}
+	}
+	assert refused == 28
+}

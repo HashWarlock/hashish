@@ -20,7 +20,7 @@ test.after(() => browser?.close());
 
 // Intercept all requests. Exercise the actual embedded UI, with no listener,
 // credential cache or writes to the operator's local product directories.
-async function openMap(t, { editable = true, mobile = false, prepare, roomWorkers } = {}) {
+async function openMap(t, { editable = true, mobile = false, prepare, roomWorkers, personalDetail } = {}) {
   const page = await browser.newPage(mobile ?
     { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true } :
     { viewport: { width: 1360, height: 880 } });
@@ -66,7 +66,7 @@ async function openMap(t, { editable = true, mobile = false, prepare, roomWorker
     }
     if (url.pathname !== '/api' || req.headers()['x-hashish-map'] !== sessionKey) return route.abort();
     const request = req.postDataJSON(), { tool, args, product } = request;
-    if (tool === 'map.view') return route.fulfill({ json: { products, index, layout, roomWorkers } });
+    if (tool === 'map.view') return route.fulfill({ json: { products, index, layout, roomWorkers, personalDetail } });
     writes.push(request);
     if (editable && tool === 'map.layout' && Object.keys(request).length === 2) {
       const { action, id, x, y, from, to } = args;
@@ -95,6 +95,7 @@ async function openMap(t, { editable = true, mobile = false, prepare, roomWorker
     await page.locator(card(products[0].id)).waitFor();
     assert.equal(page.url(), origin + '/');
   }
+  if (personalDetail) await page.clock.install();
   await open();
   return { page, writes, open, layout };
 }
@@ -358,9 +359,9 @@ test('touch users can inspect a component, discuss it and return to the overview
 
 // Keep room transcripts out of map.view. The mock intentionally uses the
 // same stale-write and lost-response paths as a second signed-in product user.
-async function openVroom(t, mobile = false, providers = [], worker) {
+async function openVroom(t, mobile = false, providers = [], worker, personalDetail) {
   let product;
-  const { page, open } = await openMap(t, { mobile, roomWorkers: worker ? true : undefined, prepare: products => {
+  const { page, open } = await openMap(t, { mobile, personalDetail, roomWorkers: worker ? true : undefined, prepare: products => {
     product = products[0];
     product.permissions.push('case.get','vroom.read','vroom.write','vroom.context','vroom.run','vroom.stats');
     if (providers.length) product.permissions.push('vroom.generate');
@@ -9147,4 +9148,84 @@ test('revoking context during a file read closes the attachment viewer and disca
   await page.locator('#refresh').click();
   assert.equal(await page.locator('#attached-source').count(),0);
   assert.doesNotMatch(await page.locator('body').textContent(),/Review owner/);
+});
+
+for (const mobile of [false,true]) test('personal transcript detail syncs privately on '+(mobile?'mobile':'desktop'),async t=>{
+  const state={key:'pi.transcript.detail',version:1,value:2,revision:0};
+  const {page,room,btn,add,product,calls}=await openVroom(t,mobile,[modelProviders[0]],undefined,state);
+  const writes=[];
+  let drop=false;
+  await page.route(origin+'/api',async route=>{
+    const req=route.request(), request=req.postDataJSON();
+    if (request.tool!=='preferences.save') return route.fallback();
+    assert.equal(req.headers()['x-hashish-map'],secret);
+    assert.deepEqual(Object.keys(request).sort(),['args','tool']);
+    writes.push(request.args);
+    if (request.args.revision!==state.revision) {
+      return route.fulfill({status:403,json:{error:'Personal preference changed'}});
+    }
+    state.revision++;
+    state.value=request.args.value;
+    if (drop) return route.abort();
+    return route.fulfill({json:state});
+  });
+  const provider=modelProviders[0].name,taskId=randomUUID();
+  room.tasks.push({id:taskId,kind:'generation',actor:'mapper@'+product.user,provider,status:'running',attempt:1,
+    preview:{model:'test',text:'Review in progress'},
+    streamSteps:{before:[{kind:'thought',streaming:true}],after:[{kind:'call',name:'lookup'}]}});
+  add(room,{action:'generate',taskId,provider,message:'Review release readiness.'});
+  add(room,{action:'claim',taskId,attempt:1});
+  add(room,{action:'tool_intent',taskId});
+  add(room,{action:'tool_result',taskId});
+  await btn('Refresh').click();
+  const control=page.getByRole('combobox',{name:'Transcript detail'});
+  const status=page.locator('#notice');
+  const preview=page.locator('.room-live-preview');
+  const draft=page.locator('#vroom-message');
+  await preview.getByText('Thinking…').waitFor();
+  assert.equal(await control.inputValue(),'2');
+  await draft.fill('Unsent private draft');
+  await control.selectOption('1');
+  await preview.locator('summary').waitFor();
+  assert.equal(await preview.locator('summary').textContent(),'Activity');
+  assert.ok(await preview.getByText('Thinking…').isHidden());
+  assert.ok(await preview.getByText('Review in progress').isVisible());
+  assert.equal(await page.locator('.room-entries > details summary').textContent(),'3 steps');
+  assert.deepEqual(writes,[{key:state.key,version:1,value:1,revision:0}]);
+  await preview.locator('summary').click();
+  await preview.getByText('Thinking…').waitFor();
+  await control.selectOption('3');
+  await preview.getByText('Thinking status',{exact:true}).waitFor();
+  assert.ok(await preview.getByText('Preparing tool · lookup').isVisible());
+  assert.equal(await page.locator('.room-entries > details summary').textContent(),'2 steps');
+  // A stale save must refresh to the other session's choice, including
+  // when no product revision has changed.
+  Object.assign(state,{revision:3,value:4});
+  await control.selectOption('2');
+  await status.filter({hasText:'changed elsewhere'}).waitFor();
+  assert.equal(await control.inputValue(),'4');
+  assert.equal(await page.locator('.room-entries > details').count(),0);
+  assert.ok(await preview.getByText('Thinking…').isVisible());
+  assert.equal(await draft.inputValue(),'Unsent private draft');
+  drop=true;
+  await control.selectOption('1');
+  await status.filter({hasText:'Could not confirm'}).waitFor();
+  assert.equal(await control.inputValue(),'1');
+  assert.equal(state.revision,4);
+  assert.equal(writes.length,4);
+  assert.equal(await draft.inputValue(),'Unsent private draft');
+  // A quiet refresh compares the private revision even if the product,
+  // map, permissions and room revision did not change.
+  Object.assign(state,{revision:5,value:3});
+  await page.clock.fastForward(21000);
+  await preview.getByText('Thinking status',{exact:true}).waitFor();
+  assert.equal(await control.inputValue(),'3');
+  assert.equal(await draft.inputValue(),'Unsent private draft');
+  assert.equal(writes.length,4);
+  state.version=2;
+  await btn('Refresh').click();
+  await control.waitFor({state:'detached'});
+  assert.ok(await preview.getByText('Review in progress').isVisible());
+  assert.equal(calls.filter(r=>r.tool==='vroom.write' && r.args.action!=='create').length,0);
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
 });

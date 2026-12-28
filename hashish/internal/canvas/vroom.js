@@ -4270,6 +4270,49 @@ class Vrooms {
       node('div','room-search',query,scope,status),node('div','row',count,clear),list);
   }
 
+  // Only a signed-in portfolio can attach this snapshot. A missing or
+  // newer declaration still leaves the transcript readable at level two.
+  detail() {
+    const current = data?.personalDetail;
+    return current?.key === 'pi.transcript.detail' && current.version === 1 &&
+      [1,2,3,4].includes(current.value) && Number.isInteger(current.revision) &&
+      current.revision >= 0 && current.revision <= 2147483647 ? current : null;
+  }
+
+  detailControl(heading) {
+    const source = this.detail();
+    if (!source) return;
+    const levels = ['Compact','Standard','Grouped','Expanded'];
+    const select = node('select','room-detail');
+    select.setAttribute('aria-label','Transcript detail');
+    select.title = 'Transcript detail for all your Vrooms on this map';
+    for (const [index,label] of levels.entries()) select.add(new Option(label,String(index + 1)));
+    select.value = String(source.value);
+    select.onchange = async () => {
+      if (busy || this.detail() !== source || !select.isConnected) return;
+      const value = Number(select.value);
+      if (value === source.value) return;
+      const room = this.current, user = product.user;
+      let issue = '';
+      lock(true);
+      try {
+        await request('preferences.save',{key:source.key,version:source.version,revision:source.revision,value});
+      } catch (error) {
+        issue = error.message === 'Personal preference changed' ?
+          'Transcript detail changed elsewhere. Check the latest setting.' :
+          'Could not confirm transcript detail. Check the latest setting.';
+      } finally { lock(false); }
+      // Reconcile even if a committed write lost its response.
+      await refresh();
+      if (!data || product.user !== user || this.current?.id !== room.id || this.current.product !== room.product) return;
+      if (issue) tell(issue,true);
+      else if (this.detail()?.value === value) tell('Transcript detail saved.');
+      else tell('Transcript detail changed. Check the latest setting.',true);
+      $('.room-detail')?.focus({preventScroll:true});
+    };
+    heading.append(node('label','room-detail-label','Detail',select));
+  }
+
   settings(room) {
     const actions = node('div','actions');
     if (room.archived) actions.append(button('Restore',() => this.confirm('restore')));
@@ -4290,13 +4333,21 @@ class Vrooms {
       node('div','byline',node('strong','',preview?.model ? label + ' · ' + preview.model : label)));
     // V has already ordered and filtered these rows. They are read-only
     // indicators, never tool commands, actions or formatted model output.
+    const detail = this.detail()?.value ?? 2;
+    const compact = node('details','room-activity',node('summary','','Activity'));
     const show = rows => {
       for (const step of rows || []) {
         const message = step.kind === 'thought' ? (step.streaming ? 'Thinking…' : 'Thinking complete') :
           step.kind === 'call' ? 'Preparing tool · ' + step.name : '';
-        if (message) card.append(node('div','room-live-step muted',message));
+        if (!message) continue;
+        const line = node('div','room-live-step muted',message);
+        if (detail === 1) compact.append(line);
+        else if (detail === 3 && step.kind === 'thought') {
+          card.append(node('details','room-activity',node('summary','','Thinking status'),line));
+        } else card.append(line);
       }
     };
+    if (detail === 1 && (steps?.before?.length || steps?.after?.length)) card.append(compact);
     show(steps?.before);
     if (preview) card.append(muted('Partial response · Untrusted model output'),node('p','body',preview.text));
     show(steps?.after);
@@ -4330,6 +4381,8 @@ class Vrooms {
       this.visible += this.pageSize;
       this.replacePage(room,entries,end,position);
     },'link'));
+    const detail = this.detail()?.value ?? 2;
+    let group;
     for (let index=first; index<end; index++) {
       const entry = entries[index];
       if (turn(entry)) {
@@ -4392,8 +4445,25 @@ class Vrooms {
         })[entry.action] || entry.action;
         const item = entry.action === 'tool_load' ? '' :
           entry.title || entry.target || (entry.destination ? entry.path + ' → ' + entry.destination : entry.path);
-        content.append(node('div',entry.action === 'respond' ? 'room-event room-receipt' : 'room-event',icon(entry.action === 'pin' ? paths.link : paths.check),
-          node('span','',title + (item ? ' · ' + item : '')),byline(entry.actor,entry.at)));
+        const event = node('div',entry.action === 'respond' ? 'room-event room-receipt' : 'room-event',
+          icon(entry.action === 'pin' ? paths.link : paths.check),
+          node('span','',title + (item ? ' · ' + item : '')),byline(entry.actor,entry.at));
+        // Group adjacent routine steps only. Never fold a message, an
+        // interruption, a retry, an approval, a failure or another turn.
+        const routine = ['tool_intent','tool_result','tool_load'].includes(entry.action) ||
+          (detail === 1 && entry.action === 'claim' && generations.has(entry.taskId));
+        if (detail < 4 && routine && entry.taskId && !interrupted && !entry.retry) {
+          if (!group || group.element !== content.lastElementChild || group.task !== entry.taskId ||
+              group.source !== entry.sourceId) {
+            const summary = node('summary');
+            const element = node('details','room-activity',summary);
+            element.open = detail === 2;
+            group = {element,summary,task:entry.taskId,source:entry.sourceId,count:0};
+            content.append(element);
+          }
+          group.element.append(event);
+          group.summary.textContent = ++group.count + (group.count === 1 ? ' step' : ' steps');
+        } else content.append(event);
       }
       // The filtered transcript is append-only. Its index is unique even
       // when an inherited revision repeats in the local room.
@@ -5099,6 +5169,7 @@ class Vrooms {
       live.setAttribute('aria-pressed',String(!!this.follow));
       heading.append(live);
     }
+    this.detailControl(heading);
     addPluginSettings(heading,product);
     const title = node('div','row',node('h2','',room.title));
     const mark = sessionMark(room);

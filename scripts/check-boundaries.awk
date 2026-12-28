@@ -27,7 +27,7 @@ BEGIN {
     imports["roomfs"]     = "contracts"
     imports["roomcheckout"] = "contracts model roomfs schema storage"
     imports["roommigration"] = "chord contracts model nativefs sqlite storage"
-    imports["roomplugins"] = "contracts model storage"
+    imports["roomplugins"] = "contracts model schema storage"
     imports["toolsearch"] = "model"
     imports["roomsearch"] = "chord contracts durable model roomfs schema sqlite storage"
     imports["vroom"]      = "context contracts guidance model references security"

@@ -241,3 +241,13 @@ fn test_link_transport_uses_identical_origin_secret_and_method_checks() ! {
 	assert observed.calls == 3
 	assert send_body(headers, '{}').status_code == 404
 }
+
+fn test_personal_preference_tokens_are_unambiguous_before_dispatch() {
+	start := '{"tool":"preferences.save","args":{"key":"pi.transcript.detail","version":1,'
+	for tail in ['"revision":0,"revision":1,"value":1', '"revision":1e0,"value":3',
+		'"revision":1.00000000000000001,"value":1', '"revision":1,"value":3.00000000000000001',
+		'"revision":0,"value":4,"va\\u006cue":1', '"revision":0,"version":2,"value":3'] {
+		assert send_body(post_headers, start + tail + '}}').status_code == 403
+	}
+	assert send_body(post_headers, start + '"revision":0,"value":4}}').status_code == 200
+}

@@ -118,6 +118,23 @@ Select the palette beside the saved indicator, or press **T** with a pane focuse
 
 Vroom saves the preference. Changing device mode updates the colors in place without writing a layout, adding an undo step or disturbing a draft. **Undo** can restore the previous preference. The [theme comparison](themes.md) covers Chord’s selection rules.
 
+## Transcript detail
+
+Open a Vroom and choose **Detail** in the conversation header. The setting follows your sign-in across products on the same primary map host. Another open page picks it up on the next map refresh, normally within 20 seconds while visible. Use **Refresh** to check immediately.
+
+| Level | What you see |
+| --- | --- |
+| Compact | Expand **Activity** to see live status and pending tools. Adjacent run starts and tool events fold into a step count. |
+| Standard | See live status and pending tools alongside the preview. Groups of tool events start open. This is the default. |
+| Grouped | Expand **Thinking status** separately from pending tools. Groups of tool events start closed. |
+| Expanded | See each available status and tool event on its own row. |
+
+Messages and answers stay visible at every level. Thinking status reports progress only. No setting reveals private reasoning, tool arguments or a different person's live preview. If another page saves first, Vroom reloads the current setting and keeps your unsent draft.
+
+The host checks direct map and Vroom read access on the primary product. Each authorized account has a separate revision per key in `.hashstack/personal-preferences.sqlite`. Two independent primary directories have separate stores. A missing or unreadable setting leaves the transcript at Standard. A newer schema prevents an older writer from replacing the saved value.
+
+The interactive host also accepts Pi's version-one theme and language values. Only transcript detail has a control here. [Dashboard themes](#choose-a-theme) and the [terminal language](terminal.md#pick-a-language) retain their own settings.
+
 ## Shortcuts
 
 Click a tile to give the dashboard keyboard focus. Text fields retain their normal editing keys. When a pane cannot move or resize, Vroom shows a brief explanation and announces it to screen readers. Metric names include the product in the details view and screen-reader labels.

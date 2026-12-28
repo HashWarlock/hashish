@@ -54,7 +54,7 @@ function tell(message = '', error = false) {
   $('#notice').textContent = message;
 }
 async function request(tool, args, productId = product?.id, signal) {
-  const portfolio = ['map.view','map.layout','dashboard.read','dashboard.save'].includes(tool);
+  const portfolio = ['map.view','map.layout','dashboard.read','dashboard.save','preferences.read','preferences.save'].includes(tool);
   const payload = portfolio ? {tool,args} : {tool,args,product:productId};
   const res = await fetch('/api', {method:'POST', credentials:'omit', cache:'no-store',signal,
     keepalive:tool === 'vroom.worker' && args.action === 'release',
@@ -110,7 +110,7 @@ function updateFilters() {
   $('#count').textContent = (truncated ? 'First 500 · ' : '') + matched + ' of ' + total + (total === 1 ? ' case' : ' cases');
 }
 function snapshotToken(result,next) {
-  return JSON.stringify([next,result.index.root,result.layout,result.roomWorkers,...result.products.map(p =>
+  return JSON.stringify([next,result.index.root,result.layout,result.roomWorkers,result.personalDetail,...result.products.map(p =>
     [p.id,p.catalogDigest,p.discussionDigest,p.permissions,p.capabilities,p.user,p.vrooms,p.providers,p.plugins])]);
 }
 async function refresh(next = active, quiet = false, pick = null, openRoom = null) {

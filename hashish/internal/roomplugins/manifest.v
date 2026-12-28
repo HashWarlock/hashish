@@ -130,6 +130,10 @@ fn valid_plugin_name(name string) bool {
 	if name.len == 0 || name.len > 128 || name == 'pi' || name.all_before('.') == 'mcp' {
 		return false
 	}
+	return dotted_identifier(name)
+}
+
+fn dotted_identifier(name string) bool {
 	// Each dot starts a new part with a letter. A hyphen separates
 	// words within that part, so a digit can follow it.
 	mut previous := u8(`.`)

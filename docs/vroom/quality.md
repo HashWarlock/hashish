@@ -625,6 +625,32 @@ A fork starts a fresh meter. Reset preserves the room's prior charges. Replaying
 
 The native jobs also record two independent in-memory benchmarks with ten warmups and 100 samples per system. They time [512 accounting records](usage-state.md) and [one catalog review over 3,420 keys](catalog-freshness.md), excluding network and storage.
 
+## Personal preference synchronization
+
+The [source comparison](../../scripts/vroom-personal-preferences-conformance.mjs) runs Pi's validators and preference callbacks from pinned Git blobs. The reference uses an in-memory table and test host. V replays all 93 cases with its own declarations and SQLite store, including 28 rejected writes. A version-two reader migrates a version-one value for display. Reading again with version one recovers the original. A committed version-two write blocks older writers.
+
+The [signed-in test](../../test/integration/personal-preferences.mjs) uses separate keyrings, processes and sign-ins on the same primary root. It checks a stale save, another person's defaults, restart, unchanged product data and audit exclusions. The [browser tests](../../test/integration/canvas-ui.mjs) cover desktop and mobile, lost acknowledgements and unsent drafts. The [contracts](../../hashish/internal/contracts/personal_preferences.v) and [six sequences](../../test/verification/personal_steps.v) prove the scalar decisions. SQLite, the issuer and browser rendering are exercised by tests.
+
+Run from the repository root. The OAuth suite needs the Linux integration environment and a current CLI.
+
+```sh
+node --disable-warning=ExperimentalWarning scripts/vroom-personal-preferences-conformance.mjs ../pi --check
+.tools/v/v -cc gcc hashish/internal/roomplugins/personal_conformance_test.v
+.tools/v/v -cc gcc hashish/internal/roomplugins/personal_store_test.v
+.tools/v/v -cc gcc hashish/internal/canvas/server_test.v
+.tools/v/v -cc gcc hashish/internal/engine/map_test.v
+node --test --test-name-pattern='personal transcript detail' test/integration/canvas-ui.mjs
+node --test test/integration/oauth.test.mjs
+bash scripts/verify.sh --recovery
+```
+
+On Linux x64 with V 0.5.3 and GCC, the storage test opened a fresh connection for each operation. It discarded the initial pair and checked every read against its preceding committed write. These times exclude sign-in, HTTP and rendering.
+
+| Operation | Samples | Median ms | p95 ms | p99 ms |
+| --- | ---: | ---: | ---: | ---: |
+| Read | 100 | 0.436 | 1.571 | 2.843 |
+| Save with full synchronization | 100 | 4.210 | 8.192 | 9.552 |
+
 ## Live transcript steps
 
 The [comparison](../../scripts/vroom-live-steps-conformance.mjs) runs the pinned Pi transcript functions against the [provider block fixtures](../../hashish/internal/durable/testdata/pi-provider-blocks.json). The [V tests](../../hashish/internal/durable/live_steps_test.v) compare 165 frames across 18 traces, 19 selected tool parts and 126 unchanged step lists. Each trace checks an empty read before start and a stale read after commitment. Extra tests cover blank text, two calls, repeated summaries, lost permissions and the timestamp boundary.
