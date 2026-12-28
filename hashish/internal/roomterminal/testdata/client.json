@@ -1,0 +1,145 @@
+{
+  "revision": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "traces": [
+    {
+      "events": [
+        {
+          "kind": "resize",
+          "data": "",
+          "x": 108,
+          "y": 30
+        },
+        {
+          "kind": "input",
+          "data": "62696c6cf09f9880",
+          "x": 0,
+          "y": 0
+        },
+        {
+          "kind": "write",
+          "data": "1b5b33326d52656164791b5b306d0d0a",
+          "x": 0,
+          "y": 0
+        },
+        {
+          "kind": "write",
+          "data": "411b5d35323b633b65413d3d0742",
+          "x": 0,
+          "y": 0
+        },
+        {
+          "kind": "resize",
+          "data": "",
+          "x": 0,
+          "y": 44
+        },
+        {
+          "kind": "exit",
+          "data": "",
+          "x": 7,
+          "y": 0
+        }
+      ],
+      "code": 7,
+      "posts": [
+        "resize/80/24",
+        "resize/108/30",
+        "input/62696c6cf09f9880",
+        "resize/80/44"
+      ],
+      "writes": [
+        "1b5b33326d52656164791b5b306d0d0a",
+        "4142",
+        "1b5b3f323032366c1b5b3f313030306c1b5b3f313030326c1b5b3f313030366c1b5b3f313030346c1b5b3f323030346c1b5b3f3235681b371b5b721b381b5b3f37681b5b3f313034396c1b5b306d"
+      ],
+      "modes": [
+        true,
+        false
+      ]
+    },
+    {
+      "events": [
+        {
+          "kind": "input",
+          "data": "03",
+          "x": 20,
+          "y": 0
+        },
+        {
+          "kind": "input",
+          "data": "03",
+          "x": 220,
+          "y": 0
+        },
+        {
+          "kind": "input",
+          "data": "03",
+          "x": 1020,
+          "y": 0
+        },
+        {
+          "kind": "input",
+          "data": "03",
+          "x": 1219,
+          "y": 0
+        }
+      ],
+      "code": 130,
+      "posts": [
+        "resize/80/24",
+        "input/03",
+        "input/03",
+        "input/03"
+      ],
+      "writes": [
+        "1b5b3f323032366c1b5b3f313030306c1b5b3f313030326c1b5b3f313030366c1b5b3f313030346c1b5b3f323030346c1b5b3f3235681b371b5b721b381b5b3f37681b5b3f313034396c1b5b306d"
+      ],
+      "modes": [
+        true,
+        false
+      ]
+    },
+    {
+      "events": [
+        {
+          "kind": "write",
+          "data": "1b5b3f32356c576f726b696e67",
+          "x": 0,
+          "y": 0
+        },
+        {
+          "kind": "input",
+          "data": "0d",
+          "x": 0,
+          "y": 0
+        },
+        {
+          "kind": "resize",
+          "data": "",
+          "x": 96,
+          "y": 0
+        },
+        {
+          "kind": "stop",
+          "data": "",
+          "x": 0,
+          "y": 0
+        }
+      ],
+      "code": 0,
+      "posts": [
+        "resize/80/24",
+        "input/0d",
+        "resize/96/24"
+      ],
+      "writes": [
+        "1b5b3f32356c576f726b696e67",
+        "1b5b3f323032366c1b5b3f313030306c1b5b3f313030326c1b5b3f313030366c1b5b3f313030346c1b5b3f323030346c1b5b3f3235681b371b5b721b381b5b3f37681b5b3f313034396c1b5b306d"
+      ],
+      "modes": [
+        true,
+        false
+      ]
+    }
+  ]
+}

@@ -1147,3 +1147,41 @@ The flood includes a partial snapshot, live packets, an empty packet and two res
 The [14 production decisions](../../hashish/internal/contracts/terminal_stream.v) have 171 proved checks. [Five transition models](../../test/verification/terminal_stream_steps.v) add 20 checks for snapshot replacement, delayed credit, old debt, resynchronization and keyboard admission. These cover the specified decisions. The parser implementation, transport, real clocks, authorization provider and UI still need runtime testing.
 
 On Linux x64 with V 0.5.3 at `396bde5` and GCC, the opt-in benchmark timed enqueue and drain of a 256 KiB snapshot, twelve 64 KiB writes and three resizes. All 100 measured runs credited 1 MiB each after ten warmups. Median time was 121.231 µs, p95 was 680.910 µs and p99 was 2,178.787 µs. The timer includes packet copies, real clock checks and local callbacks. The parser only counts work. Attachment setup, rendering, network time, persistence and a remote grant lookup are excluded. Trials 1 through 100 are measured. The median averages the middle pair and percentiles use nearest rank. Results describe this host and workload.
+
+## Terminal recovery and client launch
+
+Repeat the comparisons with Node 24 and a trusted checkout at the [pinned Pi revision](upstream.json). Use Clang on macOS. Run the Python console test on Linux or macOS with the compiled example path.
+
+```sh
+node --disable-warning=ExperimentalWarning scripts/vroom-terminal-recovery-conformance.mjs "$PI_REPO" --check
+node --disable-warning=ExperimentalWarning scripts/vroom-terminal-client-conformance.mjs "$PI_REPO" --check
+.tools/v/v -cc gcc hashish/internal/roomterminal/terminal_program_test.v
+.tools/v/v -cc gcc hashish/internal/roomterminal/terminal_client_test.v
+mkdir -p bin
+.tools/v/v -cc gcc -o bin/terminal-recovery examples/vroom/terminal-recovery
+bin/terminal-recovery
+python3 test/integration/vroom-recovery.py bin/terminal-recovery
+bash scripts/verify.sh --recovery
+bash scripts/verify.sh --sequences
+HASHISH_TERMINAL_RECOVERY_BENCH=1 .tools/v/v -cc gcc hashish/internal/roomterminal/terminal_program_test.v
+```
+
+[Program replay](../../hashish/internal/roomterminal/terminal_program_test.v) checks 200 ring reads and 51 steps across four sessions against Pi's running terminal, viewer, ring and access watch. Every step compares writes, resizes, viewer events, the next offset and retained bytes while the program is held. The [generator](../../scripts/vroom-terminal-recovery-conformance.mjs) supplies a text parser, validated events, a test socket and deterministic timing. V tests also check stale feeds, partial replay, dropped input, expiry, access changes, backpressure, invalid offsets, parser failure and ambiguous writes.
+
+[Launcher replay](../../hashish/internal/roomterminal/terminal_client_test.v) matches 14 events across three sessions. The [generator](../../scripts/vroom-terminal-client-conformance.mjs) runs the pinned launcher's start and finish paths with an inert response and a recording sandbox. V receives frames one byte at a time and checks posted input, sizes, filtered output, mode changes and exit codes. Additional tests cover consent, grant loss, startup failures, malformed frames, attempted socket selection and cleanup errors.
+
+The [example](../../examples/vroom/terminal-recovery/main.v) exchanges framed input, output, resize and exit messages with a separate local V process over private pipes. On Linux x64 the [PTY test](../../test/integration/vroom-recovery.py) verified raw keyboard mode, one copy of the recovered output, the display reset and exact restoration of the original terminal flags and control characters. It repeated the restoration check on cancellation. These checks use a fixed program and synthetic grants. Network authentication, a production emulator, remote bundle loading and recovery of an OS process after host loss are separate integration work.
+
+The [recovery](../../hashish/internal/contracts/terminal_recovery.v) and [client](../../hashish/internal/contracts/terminal_client.v) modules add 18 decisions and 279 proved obligations. [Eight sequence models](../../test/verification/terminal_recovery_steps.v) add 28 obligations for duplicate output, silent replay, stale feeds, drive changes, offline grants, history, prompts and shutdown. The proofs cover V decision logic. Device APIs, parsers, host callbacks, scheduling and the actual transport require runtime checks.
+
+### Recovery timings
+
+Linux x64, V 0.5.3 at `396bde5`, GCC. Each run restores 1 MiB from byte 1,234, attaches an authorized viewer and reads the retained range. The test compares both copies and skipped counts, reconnects and confirms a full retransmission adds no output. The last checks run outside the timers.
+
+| Operation | Median ms | p95 ms | p99 ms |
+| --- | ---: | ---: | ---: |
+| Connect and replay 1 MiB | 4.289 | 6.016 | 8.662 |
+| Attach viewer and read snapshot | 0.459 | 2.257 | 2.731 |
+| Read retained bytes | 0.188 | 0.874 | 1.223 |
+
+Ten warmups precede 100 measured runs. The median averages the middle two values. Percentiles use nearest rank. Timers include buffer copies, local permission checks and a text-only parser. They exclude program allocation, network time, disk I/O and full terminal emulation. These measurements describe one host.

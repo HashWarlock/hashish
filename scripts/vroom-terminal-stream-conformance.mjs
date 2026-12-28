@@ -1,29 +1,10 @@
 // Run the pinned keyboard with its real libghostty-vt encoder. Only the
 // field, screen clock and local socket are stand-ins. No program runs.
 import assert from 'node:assert/strict';
-import {execFileSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
 import {readFileSync,writeFileSync} from 'node:fs';
-import {stripTypeScriptTypes} from 'node:module';
+import {mode,revision,blob,source,load,hex} from './vroom-terminal-reference.mjs';
 
-const [repo,mode]=process.argv.slice(2);
-if (!repo || !['--write','--check'].includes(mode) || process.argv.length!==4)
-  throw Error('Usage: node scripts/vroom-terminal-stream-conformance.mjs <pi-repository> --check|--write');
-const {revision,projects}=JSON.parse(readFileSync(new URL('../docs/vroom/upstream.json',import.meta.url)));
-assert.match(revision,/^[a-f0-9]{40}$/);
-const git=(...args)=>execFileSync('git',['--no-replace-objects','-C',repo,...args],{
-  maxBuffer:2*1024*1024,env:{...process.env,GIT_NO_LAZY_FETCH:'1'}
-});
-const root=revision+':apps/roam';
-assert.equal(git('rev-parse','--verify',root).toString().trim(),projects['apps/roam'].tree);
-const blob=file=>git('cat-file','blob',root+'/plugins/terminals/'+file);
-const source=file=>blob(file+'.ts').toString('utf8');
-async function load(text){
-  const js=stripTypeScriptTypes(text,{mode:'strip'});
-  assert.doesNotMatch(js,/\bimport\s*[(.'"]|^\s*import\s/m);
-  return import('data:text/javascript;base64,'+Buffer.from(js).toString('base64'));
-}
-const hex=bytes=>Buffer.from(bytes??[]).toString('hex');
 const {Ghostty}=await load(source('ghostty'));
 const ghost=await Ghostty.load(blob('vendor/ghostty/ghostty-vt.wasm'));
 const terminal=()=>ghost.terminal({cols:80,rows:24,scrollback:0});

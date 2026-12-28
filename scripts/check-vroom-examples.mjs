@@ -2,6 +2,8 @@
 // disposable store. Finish this whole step before timing any benchmark.
 import assert from 'node:assert/strict';
 import {execFile} from 'node:child_process';
+import {mkdtemp,rm} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
 import {resolve} from 'node:path';
 import {promisify} from 'node:util';
 
@@ -14,6 +16,7 @@ const checks=[
   ['workspace',['Billing  |  2 review files','Billing  |  Release approved','Billing  |  Private folder blocked']],
   ['search',['Billing  |  Invoice review approved','Billing  |  Opened the original entry']],
   ['surfaces',['Billing  |  1,234 checks','Billing  |  1.234 Tests','Billing  |  Tests 1.234','Billing  |  1.234 Tests']],
+  ['terminal-recovery',['Billing  |  Terminal connected','Billing  |  Review complete','Billing  |  Resized to 112 x 34','Billing  |  Terminal restored']],
   ['terminal-stream',['billing > status','Billing  |  0 critical findings','Pipeline  |  10 of 10 services ready','Billing  |  Access revoked and screen cleared']],
   ['terminal-actions',['Billing  |  Review text copied','Billing  |  Link declined','Billing  |  Changed attachment blocked']],
   ['codemode',['Billing  |  Direct call blocked','Billing  |  Waiting for review','Billing  |  Approved']],
@@ -38,10 +41,26 @@ const checks=[
   ['persistence',['Billing API  |  revision 1  |  1 open','Reopened  |  revision 2  |  0 open']],
   ['tool-output',['Build passed','Ready','Omitted  |  517 lines  |  6742 bytes']],
 ];
+// Reuse the same binary for the pipe and the foreground console.
+async function execute(name,path) {
+  if(name!=='terminal-recovery' || process.platform==='win32')
+    return run(compiler,['-cc',cc,'run',path],{encoding:'utf8'});
+  const dir=await mkdtemp(resolve(tmpdir(),'vroom-tty-'));
+  try {
+    const exe=resolve(dir,'client');
+    await run(compiler,['-cc',cc,'-o',exe,path]);
+    const result=await run(exe,[],{encoding:'utf8',timeout:60000});
+    const pty=await run('python3',['test/integration/vroom-recovery.py',exe],{timeout:60000});
+    console.log(pty.stdout.trim());
+    return result;
+  } finally {
+    await rm(dir,{recursive:true,force:true});
+  }
+}
 async function check([name,expected]) {
   const path='examples/vroom/'+name;
   const start=performance.now();
-  const {stdout,stderr}=await run(compiler,['-cc',cc,'run',path],{encoding:'utf8'});
+  const {stdout,stderr}=await execute(name,path);
   if(stderr)process.stderr.write(stderr);
   const lines=stdout.trim().split(/\r?\n/);
   assert.deepEqual(lines,expected,path+' produced unexpected output');

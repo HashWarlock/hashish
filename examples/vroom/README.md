@@ -98,3 +98,16 @@ Billing  |  Access revoked and screen cleared
 ```
 
 For a signed-in client, follow the [host integration guide](../../docs/vroom/terminal.md#native-terminal-attachments).
+
+## Reconnect a running terminal
+
+Run `.tools/v/v -cc gcc run examples/vroom/terminal-recovery` from the repository root. The [V client](terminal-recovery/main.v) launches a fixed billing program in a separate process, reconnects after a review, checks the restored screen against its history and changes the size. A duplicate output packet must have no effect.
+
+```text
+Billing  |  Terminal connected
+Billing  |  Review complete
+Billing  |  Resized to 112 x 34
+Billing  |  Terminal restored
+```
+
+For a foreground terminal, add `--console` after the example path. Type `status` and press Enter. Ctrl-C cancels the local prompt. The program uses a private pipe and synthetic identity. It needs no service, token or shell command. See [the host API](../../docs/vroom/terminal.md#recover-an-interactive-terminal).

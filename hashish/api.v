@@ -546,6 +546,73 @@ pub fn attach_vroom_terminal(host VroomTerminalHost) !VroomTerminalAttachment {
 	)!)
 }
 
+// Bind a trusted emulator and its machine transport to an existing program.
+// Share only the individual viewer handles with authenticated connections.
+pub type VroomTerminalProgram = roomterminal.TerminalProgram
+pub type VroomTerminalFeed = roomterminal.TerminalFeed
+pub type VroomTerminalViewer = roomterminal.TerminalViewer
+pub type VroomTerminalBatch = roomterminal.TerminalBatch
+pub type VroomTerminalHistory = roomterminal.TerminalHistory
+
+pub struct VroomTerminalMachine {
+pub:
+	product   string
+	room      string
+	terminal  string
+	authorize fn (VroomTerminalTarget) VroomTerminalGrant @[required]
+	apply     fn (VroomTerminalStep) ![]u8                @[required]
+	snapshot  fn () ![]u8                                @[required]
+	write     fn ([]u8) !                                @[required]
+	resize    fn (int, int) !                            @[required]
+	finish    fn (bool)                                  @[required]
+}
+
+pub fn new_vroom_terminal(machine VroomTerminalMachine) !VroomTerminalProgram {
+	authorize, apply := machine.authorize, machine.apply
+	return VroomTerminalProgram(roomterminal.terminal_program(
+		product: machine.product
+		room: machine.room
+		terminal: machine.terminal
+		authorize: fn [authorize] (target roomterminal.TerminalTarget) roomterminal.TerminalGrant {
+			return roomterminal.TerminalGrant(authorize(VroomTerminalTarget(target)))
+		}
+		apply: fn [apply] (step roomterminal.TerminalStep) ![]u8 {
+			return apply(VroomTerminalStep(step))!
+		}
+		snapshot: machine.snapshot
+		write: machine.write
+		resize: machine.resize
+		finish: machine.finish
+	)!)
+}
+
+// One preselected Chord terminal endpoint. Only the host can connect it,
+// set console mode or supply keys. Only receive accepts untrusted bytes.
+pub type VroomTerminalClient = roomterminal.TerminalClient
+
+pub struct VroomClientHost {
+pub:
+	actions    VroomActionHost
+	terminal   string
+	connect    fn () !     @[required]
+	disconnect fn ()       @[required]
+	raw        fn (bool) ! @[required]
+}
+
+pub fn vroom_console_control() fn (bool) ! {
+	return roomterminal.console_control()
+}
+
+pub fn launch_vroom_client(host VroomClientHost, columns int, rows int) !VroomTerminalClient {
+	return VroomTerminalClient(roomterminal.launch_terminal(roomterminal.ClientHost{
+		actions: roomterminal.ActionHost(host.actions)
+		terminal: host.terminal
+		connect: host.connect
+		disconnect: host.disconnect
+		raw: host.raw
+	}, columns, rows)!)
+}
+
 // Open a read-only terminal browser with a fresh grant check per data request.
 pub fn open_terminal(root string, policy string, room string) !roomterminal.Browser {
 	source := engine.terminal_source(root, policy)!

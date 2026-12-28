@@ -167,6 +167,7 @@ fn (mut r ActionRunner) effects(events []chord.PromptIntent) ! {
 	for event in events {
 		if !r.live() { return error(action_denied) }
 		match event.kind {
+			.input { r.send(kind: 'input', data: event.data)! }
 			.draw {
 				r.host.display(event.data)!
 				r.pending.ticket = event.ticket
@@ -217,6 +218,10 @@ fn (mut r ActionRunner) handle(op string, message chord.SandboxMessage, ticket s
 			if r.pending.phase == 1 && !r.renew() { r.cancel()! }
 			events := r.event(kind: .resize, at_ms: r.mono(), columns: columns, rows: rows)!
 			if events.any(it.kind == .refused) { r.cancel()! }
+		}
+		'keyboard' {
+			if r.pending.phase != 0 { return error(action_denied) }
+			r.event(kind: .input, at_ms: r.mono(), data: data)!
 		}
 		'key' { r.answer(ticket, data)! }
 		'dispatch' { r.dispatch(ticket)! }

@@ -8,7 +8,7 @@ import strings
 pub const max_held_units = 1024 * 1024
 const max_held_frames = 4096
 const prompt_guard_ms = 300
-const prompt_reset = '\x1b[?2026l\x1b[?1000l\x1b[?1002l\x1b[?1006l\x1b[?1004l\x1b[?2004l\x1b[?25h\x1b7\x1b[r\x1b8\x1b[?7h\x1b[?1049l\x1b[0m'
+pub const prompt_reset = '\x1b[?2026l\x1b[?1000l\x1b[?1002l\x1b[?1006l\x1b[?1004l\x1b[?2004l\x1b[?25h\x1b7\x1b[r\x1b8\x1b[?7h\x1b[?1049l\x1b[0m'
 
 pub enum PromptEventKind {
 	request
