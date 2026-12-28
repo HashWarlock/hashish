@@ -5,7 +5,7 @@ The [V locale functions](../../hashish/internal/chord/locale.v) use Chord’s or
 1. Pass canonical catalog tags in offer order. `resolve_locale` tries the user’s choice first. An empty choice means no selection.
 2. If the choice has no match, try the device preferences in order. Skip invalid or unsupported tags. For each tag, `match_locale` tries the canonical tag and successively shorter prefixes. If none match, take the first offered locale with the same language and likely script.
 3. If no preference matches, use English when available, then the first offered tag, then `en` for an empty list.
-4. `format_locale` chooses the first canonical device tag of the same language and script, or the catalog tag. This returns a tag for a formatter. Date and number rendering remain with the host.
+4. `format_locale` chooses the first canonical device tag of the same language and script, or the catalog tag. The [native surface formatters](surfaces.md#regional-formatting) use the result for decimal numbers and short UTC dates and times.
 
 For example, `zh-TW` selects `zh-Hant` from `en`, `zh-Hans` and `zh-Hant`. With `zh` also offered, the exact base `zh` wins before the script comparison. An English catalog can use `en-IN` for formatting. The [direction rules](../../hashish/internal/chord/locale_script.v) check Chord’s ten right-to-left scripts after resolving explicit or likely script.
 

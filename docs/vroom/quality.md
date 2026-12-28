@@ -1038,3 +1038,23 @@ Each measurement covers decoding one Chord request, authorization, prompt genera
 | Attach | 196.22 | 381.69 | 530.92 |
 
 The [six decision functions](../../hashish/internal/contracts/terminal_consent.v) and [five sequences](../../test/verification/terminal_consent_steps.v) produced 55 production checks and 10 sequence checks. Their premises include accurate clocks, identity and size facts, live grants and a trusted display. The [host guide](terminal-prompts.md#authorize-an-action) describes the narrower target rules and the limits of revocation.
+
+## Live native views
+
+Run from the repository root with the pinned V compiler, Z3, Node 24 and a trusted Pi checkout at `$PI_REPO`.
+
+```sh
+node --disable-warning=ExperimentalWarning scripts/vroom-surfaces-conformance.mjs "$PI_REPO" --check
+.tools/v/v -cc gcc run examples/vroom/surfaces
+HASHISH_SURFACE_BENCH=1 .tools/v/v -cc gcc hashish/internal/roomterminal/surfaces_test.v
+scripts/verify.sh --recovery
+scripts/verify.sh --sequences
+```
+
+The [native tests](../../hashish/internal/roomterminal/surfaces_test.v) compare 60 rendered messages and their reports, 897 formatted values, six theme states, five reload states and three watched draws against [pinned Chord code](../../scripts/vroom-surfaces-conformance.mjs). They also cover malformed messages, filtered output, an unapproved build, a callback that loses access before display, one failing view, reentry and revision exhaustion.
+
+Each sample opens one in-memory host, installs the base pack, mounts German and English views, takes a reference, adds a theme and locale override, updates the count, withdraws the pack and releases both views and the host. It includes three reloads and seven draws. Pack construction, file I/O, network calls, physical rendering and result assertions are outside the timer. Authorization uses a local fixture.
+
+On one shared Linux x64 machine with V 0.5.3 at `396bde5` and GCC, 100 samples after ten warmups measured 0.191 ms median, 0.566 ms p95 and 1.361 ms p99 per session. Native CI records the raw nanoseconds and checks sample counts and percentiles on every target. Timing varies by host and load.
+
+The [eight production decisions](../../hashish/internal/contracts/surfaces.v) and [four sequence models](../../test/verification/surface_steps.v) produced 54 uncached obligations. They cover revision reservation and retirement, access, message admission, fallback, clock boundaries and delivery after a second grant check. Injecting 18 individual defects into temporary copies of the models produced 18 counterexamples. The proofs assume accurate grant inputs. The trusted callbacks, event loop, internationalization data and terminal display are tested separately.

@@ -42,6 +42,7 @@ struct TranslationDeclaration {
 }
 
 pub struct TranslationIndex {
+	functions map[string]map[string]MessageFunction
 	own      map[string]TranslationDeclaration
 	catalogs map[string]map[string]TranslationPatch
 pub:

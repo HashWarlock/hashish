@@ -21,7 +21,7 @@ The fixture uses synthetic colors for selection tests. The [dashboard stylesheet
 - `terminal_color` checks the terminal override, theme role and mode fallback in order. A malformed value stops the lookup. Missing or invalid colors return the terminal default for the requested layer, `39` for foreground and `49` for background.
 - A one-to-three-digit decimal index from 0 through 255 retains its spelling. Six-digit hexadecimal colors use RGB at true color depth. At 256 colors the closest xterm cube color competes with the closest grey by squared RGB distance. Ties favor the lower cube component and then the cube over grey.
 
-The native module returns data only. It emits no escape sequences, loads no plugin assets and performs no I/O. Registry and facet serving, live preference subscriptions, CSS application and terminal rendering are outside this comparison.
+The native module returns data only. It emits no escape sequences, loads no plugin assets and performs no I/O. The [native surface host](surfaces.md) adds live registration, per-view selections, validated palette variables and styled terminal output. The host application decides where to apply the variables.
 
 ## Reproduce the checks
 

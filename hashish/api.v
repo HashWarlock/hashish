@@ -390,6 +390,51 @@ pub fn vroom(root string, policy string, args []string) !json2.Any {
 	return engine.vroom_command(root, policy, args)!
 }
 
+// Live views for trusted native Vroom clients. Keep handles on one UI
+// event loop. All message functions are supplied by the signed-in host.
+pub type VroomSurfacePack = roomterminal.SurfacePack
+pub type VroomSurfaceSettings = roomterminal.SurfaceSettings
+pub type VroomSurfaceFrame = roomterminal.SurfaceFrame
+
+@[noinit]
+pub struct VroomSurfaces {
+	host roomterminal.Surfaces
+}
+
+pub fn new_vroom_surfaces(principal string, product string, room string, authorize fn (string, string, string, string, string) bool) !VroomSurfaces {
+	return VroomSurfaces{roomterminal.new_surfaces(principal, product, room, authorize)!}
+}
+
+pub fn (s VroomSurfaces) reload(packs []VroomSurfacePack) ! {
+	s.host.reload(packs.map(roomterminal.SurfacePack(it)))!
+}
+
+pub fn (s VroomSurfaces) mount(settings VroomSurfaceSettings, data map[string]json2.Any, draw fn (VroomSurfaceFrame) !) !roomterminal.SurfaceClient {
+	return s.host.mount(roomterminal.SurfaceSettings(settings), data, fn [draw] (frame roomterminal.SurfaceFrame) ! {
+		draw(VroomSurfaceFrame(frame))!
+	})!
+}
+
+pub fn (s VroomSurfaces) on_reload(callback fn (i64, bool)) !roomterminal.SurfaceSubscription {
+	return s.host.on_reload(callback)!
+}
+
+pub fn (s VroomSurfaces) close() {
+	s.host.close()
+}
+
+pub fn vroom_number(locale string, value f64) !string {
+	return chord.format_number(locale, value)!
+}
+
+pub fn vroom_date(locale string, millis i64) !string {
+	return chord.format_date(locale, millis)!
+}
+
+pub fn vroom_time(locale string, millis i64) !string {
+	return chord.format_time(locale, millis)!
+}
+
 // Opt-in action host for one signed-in client. Only receive accepts
 // sandbox frames. Input, approval tickets and dispatch stay with the host.
 pub type VroomActionHost = roomterminal.ActionHost

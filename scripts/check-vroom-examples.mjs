@@ -10,6 +10,7 @@ const compiler=resolve('.tools/v',process.platform==='win32'?'v.exe':'v');
 const cc=process.argv[2]??(process.platform==='darwin'?'clang':'gcc');
 assert.ok(['gcc','clang'].includes(cc) && process.argv.length<=3);
 const checks=[
+  ['surfaces',['Billing  |  1,234 checks','Billing  |  1.234 Tests','Billing  |  Tests 1.234','Billing  |  1.234 Tests']],
   ['terminal-actions',['Billing  |  Review text copied','Billing  |  Link declined','Billing  |  Changed attachment blocked']],
   ['codemode',['Billing  |  Direct call blocked','Billing  |  Waiting for review','Billing  |  Approved']],
   ['mcp-catalog',['Billing  |  Review complete','Billing  |  Previous tool withdrawn','Billing  |  Release approved']],

@@ -25,7 +25,7 @@ Call `lang.render(namespace, key)` for a known key. Call `lang.render_data(expec
 | No locale in the chain provides a declared key | Text from the original first catalog | `fallback` with empty `used` |
 | An undeclared namespace, foreign namespace, unknown key or invalid parameter list | The key | `unknown` with the expected namespace |
 
-These functions perform no plugin loading, code execution, templating or presentation escaping. Keep the original catalog authorization and apply the output rules for the destination, including [terminal filtering](terminal-filter.md). Function-valued messages, plurals, formatting, exceptions in plugin code, host subscriptions and the implicit JavaScript render scope are outside this comparison.
+String catalogs remain literal. The [native surface host](surfaces.md) also accepts approved V functions through a separate local catalog. It supplies the formatting locale explicitly. The wire object requires exactly three fields and up to 32 finite numbers, strings, booleans or nulls in the parameter list. A failed override produces a report without exception details and allows the original message to render. Apply the output rules for the destination, including [terminal filtering](terminal-filter.md).
 
 ## Reproduce the checks
 
