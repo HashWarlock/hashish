@@ -1,6 +1,6 @@
 # Vroom
 
-[Acceptance matrix](acceptance.md) · [Source comparisons](comparisons.md) · [Measurements](quality.md)
+[Acceptance matrix](acceptance.md) · [Source comparisons](comparisons.md) · [Measurements](quality.md) · [Local execution](environments.md)
 
 Vroom is a shared workspace inside one Hashish product. Start it from My Map, discuss a business outcome, pin specific catalog revisions and build a bounded context packet for the next decision. Everyone with room read access on that product can see the transcript. Treat room content as shared business data.
 

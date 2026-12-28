@@ -10,6 +10,7 @@ import hashish.internal.model
 import hashish.internal.pipelines
 import hashish.internal.pluginworker
 import hashish.internal.roombridge
+import hashish.internal.roomenv
 import hashish.internal.roomfiles
 import hashish.internal.roomfs
 import hashish.internal.roomgit
@@ -775,4 +776,29 @@ pub fn review_stage(root string, path string, workflow string, node string, stag
 // Offline operator pipeline. No remote records, policy changes or deployments.
 pub fn pipeline(root string, args []string) !json2.Any {
 	return pipelines.execute(root, args)
+}
+
+// Native hosts supply a trusted machine selection and recheck the exact
+// operation against the current room and capability grants.
+pub type VroomEnvironment = roomenv.Environment
+pub type VroomMachineSelection = roomenv.Selection
+pub type VroomMachineRequest = roomenv.Request
+pub type VroomMachineGrant = roomenv.Grant
+
+pub fn select_vroom_machine(selection VroomMachineSelection, authorize fn (VroomMachineRequest) VroomMachineGrant) !VroomEnvironment {
+	return roomenv.select_machine(selection, authorize)!
+}
+
+pub type VroomEnvironmentCommand = roomenv.Command
+pub type VroomEnvironmentProcess = roomenv.Process
+pub type VroomEnvironmentReader = roomenv.Binary
+pub type VroomEnvironmentDirectory = roomenv.Directory
+pub type VroomEnvironmentWatch = roomenv.Watch
+pub type VroomEnvironmentTarget = roomenv.Target
+pub type VroomEnvironmentList = roomenv.ListOptions
+pub type VroomEnvironmentSpill = roomenv.Spill
+
+pub fn await_vroom_machine(selection VroomMachineSelection, authorize fn (VroomMachineRequest) VroomMachineGrant,
+	wait fn () bool) !VroomEnvironment {
+	return roomenv.await_machine(selection, authorize, wait)!
 }

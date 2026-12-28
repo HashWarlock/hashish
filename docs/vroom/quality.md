@@ -2,6 +2,20 @@
 
 For transcript search, see the [pinned comparisons and benchmark](search.md#reference-checks-and-timings) and [raw samples](search-measurements.json).
 
+## Local execution environments
+
+The [local V host](environments.md) passed 24 pinned Linux environment cases and five optional listing cases. Pi's Node adapter passed the same 24 standard cases. The [machine tests](../../hashish/internal/roomenv/machine_test.v) exercise the working directory, reload, revoked access and cancellation. Additional checks cover a 2.5 MiB range read, external directory changes, watch limits and symlinks outside the selected tree.
+
+The [file benchmark](../../hashish/internal/roomenv/files_test.v) creates 128 files of 1,280 bytes each. Each round checks a 639-byte selection, a complete listing and an empty change report. On shared Linux x86-64 with V 0.5.3 at 396bde5 and GCC, three warmups preceded [30 measured rounds](environment-measurements.json). Percentiles use nearest rank. Timings include the in-memory grant callback. They exclude setup, process startup and network calls.
+
+| Operation | p50 ms | p95 ms |
+| --- | ---: | ---: |
+| Open, scan lines 32 through 95 and close | 0.063 | 0.187 |
+| List 128 files | 0.864 | 11.806 |
+| Poll an unchanged tree and hash 128 files | 16.021 | 40.629 |
+
+Fourteen [V decision functions](../../hashish/internal/contracts/environment.v) have 191 proof obligations. Seven [sequence models](../../test/verification/environment_steps.v) add nine. The proof boundary excludes native filesystem calls, the process launcher, operating system scheduling and the host's access callback.
+
 ## Durable Object storage
 
 The [local Worker suite](cloudflare.md#verification) ran on Linux x86-64 with workerd 2026-12-08 and a 15,543-byte V WebAssembly module. Pi and Vroom each passed 32 live cases, 32 reopen cases, 32 alternating cases, two Worker-specific cases and nine Chord driver cases. The alternating runs switched engines 324 times in total. A second process reopened the accepted prefix from each engine, checked that the refused suffix was absent and appended sequence 3.

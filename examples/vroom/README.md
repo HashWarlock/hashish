@@ -131,3 +131,7 @@ For a foreground terminal, add `--console` after the example path. Type `status`
 ## Restore a shared product view
 
 Run `.tools/v/v -cc gcc run examples/vroom/relay` from the repository root. The [Billing example](relay/main.v) connects a reviewer, restores the release view after a browser crash and revokes access. It uses local test identities and in-memory sockets. See [the expected output and host setup](../../docs/vroom/bridge.md).
+
+## Run an approved command
+
+Run `.tools/v/v -cc gcc run examples/vroom/environment` from the repository root. The [local machine example](environment/main.v) reads a release flag in an isolated project folder, withdraws Work and verifies that the second launch is refused. It uses the example executable itself, with a fixed argument. See [machine selection](../../docs/vroom/environments.md) for the host contract and limits.

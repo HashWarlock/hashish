@@ -939,6 +939,9 @@ jobs:
       - name: Build the private session exchange CLI
         shell: bash
         run: .tools/v/v -cc gcc -o "$RUNNER_TEMP/hashish" cmd/hashish
+      - name: Build the private execution environment test
+        shell: bash
+        run: .tools/v/v -cc gcc -o "$RUNNER_TEMP/environment" test/integration/environment
       - name: Build the private document exchange test
         shell: bash
         run: .tools/v/v -cc gcc -o "$RUNNER_TEMP/exchange" test/integration/pi_documents
@@ -974,6 +977,7 @@ jobs:
           export HASHISH_INDEXEDDB_BROWSER=1
           export HASHISH_WORKER_DIR="$RUNNER_TEMP/worker"
           export HASHISH_WORKERD="$HASHISH_WORKER_DIR/workerd"
+          export HASHISH_ENVIRONMENT="$RUNNER_TEMP/environment"
           export HASHISH_STORE_CLI="$RUNNER_TEMP/hashish"
           for comparison in scripts/vroom-*-conformance.mjs; do
             echo "Checking $comparison"

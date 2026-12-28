@@ -173,6 +173,11 @@ pub fn launch_private(path string, frame string) !&RoomProcess {
 
 fn spawn_piped(exe string, args []string, env map[string]string, embedded bool,
 	frame string, local_dir bool) !&RoomProcess {
+	return spawn_piped_at(exe, args, env, embedded, frame, if local_dir { os.dir(exe) } else { '' })!
+}
+
+fn spawn_piped_at(exe string, args []string, env map[string]string, embedded bool,
+	frame string, dir string) !&RoomProcess {
 	if !os.is_abs_path(exe) { return error(room_launch_failed) }
 	mut argv := []&char{cap: args.len + 2}
 	argv << &char(exe.str)
@@ -210,11 +215,10 @@ fn spawn_piped(exe string, args []string, env map[string]string, embedded bool,
 	}
 	owner := room_owner.get() or { 0 }
 	in_room := frame != '' && owner == os.getpid() && room_group_leader()
-	if local_dir {
+	if dir != '' {
 		symbol := C.dlsym(voidptr(C.RTLD_DEFAULT), c'posix_spawn_file_actions_addchdir_np')
 		if isnil(symbol) { return error(room_launch_failed) }
 		chdir := SpawnChdir(symbol)
-		dir := os.dir(exe)
 		if chdir(&actions, &char(dir.str)) != 0 { return error(room_launch_failed) }
 	}
 	if frame != '' {

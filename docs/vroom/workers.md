@@ -2,6 +2,8 @@
 
 Use a room worker when a local application needs to process queued work for one room and stop it without abandoning an active turn. The room worker runs in the foreground under the signed-in user's broker grants. A parent process owns its standard input and reads the status stream.
 
+Native applications can also [run approved commands in a selected machine folder](environments.md). A room worker does not grant machine access on its own.
+
 | Command | Scope | Lifetime |
 | --- | --- | --- |
 | `hashish vroom drain` | Current product and actor | Attempt up to eight eligible tasks once, print the counts and exit |
