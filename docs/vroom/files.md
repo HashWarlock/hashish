@@ -45,6 +45,39 @@ Use `move_file` with `path` and `destination` to rename a file or change its sta
 
 Use `vroom.read` with `id` and `files: true` to get the manifest, or `id` and `path` to get one body. Both reads and all three CLI read commands accept an optional revision and default to the current revision. The manifest lists paths, byte counts, last change revisions and digests. Saving a file does not publish its contents in the transcript or message search. Sending comments explicitly shares the selected passages. Telemetry records the action name, timing and outcome.
 
+## Git review
+
+Use the [V example](../../examples/vroom/git-review/main.v) to compare a Billing commit and an uncommitted edit to the main branch. It prepares a temporary repository, prints the changed lines and removes the repository. Run it from the project root with Git on your path.
+
+```sh
+v run examples/vroom/git-review
+```
+
+```text
+Billing  |  billing compared with main
+Billing  |  Clear the billing check
+Billing  |  release.md  +2  -1
+Billing  |  +Ready for review
+Billing  |  +Ship on Friday
+```
+
+### Authorize a repository
+
+A signed-in native host sets `VroomWorkspaceScope.git` to the absolute path of a trusted Git installation. The default is disabled. Require an active member, an unexpired grant, `read`, `git_review` and an approved folder covering the repository root. The callback receives `git_stack`, `git_files` or `git_patch` for that root. Machine access alone is insufficient. A review grant covers the **whole repository and its history**, including commit subjects, authors and old paths. Grant it only to people cleared for that scope.
+
+Use a stable, trusted local checkout with a real `.git` directory. Vroom rejects ancestor discovery, linked worktrees, alternate object stores, config includes and partial clones. Git runs with fixed arguments, private pipes and an isolated environment. The runner disables optional index writes, external diffs, filters, text converters, hooks, filesystem monitors and lazy fetching. This assumes the host controls Git, repository metadata and the mount. Use a separate protected checkout when other processes can replace those files.
+
+### Select changes
+
+1. Call `client.git_stack('build', '/project')`. The first row is `working` when edits exist. Up to 200 commits follow in Git log order. The base uses the remote default branch first, then the usual remote and local main or master branches.
+2. Build a `hashish.VroomGitRange` using the returned `review` and full revision IDs. Choose the oldest included row as `from` and the newest as `to`. Repeat an ID for a single commit or use `working` twice to inspect only local edits.
+3. Call `client.git_files('build', '/project', span, '')`. Pass a repository-relative folder to expand a group. New folders with at least 100 added files can fold. Each response shows up to 3,000 files and 3,000 groups. Counts for untracked files are limited to the first 200 visible regular files up to 1 MiB each. Zero can mean an unavailable count.
+4. Call `client.git_patch('build', '/project', span, file.path, false)`. The last argument enables full context when true. Check `cut` before relying on completeness. Patches end on a complete line within 1 MiB. The host limits each Git process to 15 seconds and rejects oversized metadata.
+
+The host rechecks the grant before each command and before returning results. Refresh the stack after an access, branch or status change. **Working edits are live.** File bytes can change without changing Git status. Use commit IDs for a repeatable comparison.
+
+Workspace path rules apply to both sides of detected renames. Credential checks can reject a patch or commit title, but cannot identify every secret or infer provenance when Git reports unrelated additions and deletions. This API reads changes locally. It does not send patches to a model or implement the browser review pane. See [quality checks](quality.md#git-review) for the verification scope.
+
 ## Native workspace files
 
 Run `v -cc gcc run examples/vroom/workspace` to try a [native V host](../../examples/vroom/workspace/main.v) with two disposable machine roots, one review folder and a local model receiver. It prints the following lines.

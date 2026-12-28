@@ -1,0 +1,2428 @@
+{
+  "revision": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "rows": [
+    {
+      "label": "unborn",
+      "request": {
+        "op": "stack"
+      },
+      "answer": {
+        "root": "/project",
+        "backend": "git",
+        "branch": "main",
+        "base": null,
+        "revisions": [],
+        "cut": false
+      }
+    },
+    {
+      "label": "first working entry",
+      "request": {
+        "op": "stack"
+      },
+      "answer": {
+        "root": "/project",
+        "backend": "git",
+        "branch": "main",
+        "base": null,
+        "revisions": [
+          {
+            "revision": "working",
+            "kind": "working",
+            "short": "",
+            "title": "",
+            "author": "",
+            "at": 0
+          }
+        ],
+        "cut": false
+      }
+    },
+    {
+      "label": "before first commit",
+      "request": {
+        "op": "files",
+        "from": "working",
+        "to": "working",
+        "folder": ""
+      },
+      "answer": {
+        "files": [
+          {
+            "status": "added",
+            "additions": 3,
+            "deletions": 0,
+            "binary": false,
+            "path": "a.txt"
+          }
+        ],
+        "folders": [],
+        "cut": false
+      }
+    },
+    {
+      "label": "local main",
+      "request": {
+        "op": "stack"
+      },
+      "answer": {
+        "root": "/project",
+        "backend": "git",
+        "branch": "main",
+        "base": null,
+        "revisions": [
+          {
+            "revision": "036137f4cff3f69d28c0717f0edbde3d2cdb31d0",
+            "kind": "commit",
+            "short": "036137f",
+            "title": "Base",
+            "author": "Ann",
+            "at": 1700000001000
+          }
+        ],
+        "cut": false
+      }
+    },
+    {
+      "label": "root change",
+      "request": {
+        "op": "files",
+        "from": "036137f4cff3f69d28c0717f0edbde3d2cdb31d0",
+        "to": "036137f4cff3f69d28c0717f0edbde3d2cdb31d0",
+        "folder": ""
+      },
+      "answer": {
+        "files": [
+          {
+            "path": "a.txt",
+            "status": "added",
+            "additions": 3,
+            "deletions": 0,
+            "binary": false
+          }
+        ],
+        "folders": [],
+        "cut": false
+      }
+    },
+    {
+      "label": "root patch",
+      "request": {
+        "op": "patch",
+        "from": "036137f4cff3f69d28c0717f0edbde3d2cdb31d0",
+        "to": "036137f4cff3f69d28c0717f0edbde3d2cdb31d0",
+        "path": "a.txt",
+        "full": false
+      },
+      "answer": {
+        "text": "diff --git a/a.txt b/a.txt\nnew file mode 100644\nindex 0000000..4cb29ea\n--- /dev/null\n+++ b/a.txt\n@@ -0,0 +1,3 @@\n+one\n+two\n+three\n",
+        "cut": false
+      }
+    },
+    {
+      "label": "clean topic",
+      "request": {
+        "op": "stack"
+      },
+      "answer": {
+        "root": "/project",
+        "backend": "git",
+        "branch": "topic",
+        "base": {
+          "name": "main",
+          "revision": "036137f4cff3f69d28c0717f0edbde3d2cdb31d0"
+        },
+        "revisions": [
+          {
+            "revision": "a05b78f5fe69535820e59ffae9090a762387184e",
+            "kind": "commit",
+            "short": "a05b78f",
+            "title": "Add b",
+            "author": "Ann",
+            "at": 1700000003000
+          },
+          {
+            "revision": "47f0f7e0036257e0db4a6b62e9d20e2c26997b27",
+            "kind": "commit",
+            "short": "47f0f7e",
+            "title": "Change two",
+            "author": "Ann",
+            "at": 1700000002000
+          }
+        ],
+        "cut": false
+      }
+    },
+    {
+      "label": "dirty topic",
+      "request": {
+        "op": "stack"
+      },
+      "answer": {
+        "root": "/project",
+        "backend": "git",
+        "branch": "topic",
+        "base": {
+          "name": "main",
+          "revision": "036137f4cff3f69d28c0717f0edbde3d2cdb31d0"
+        },
+        "revisions": [
+          {
+            "revision": "working",
+            "kind": "working",
+            "short": "",
+            "title": "",
+            "author": "",
+            "at": 0
+          },
+          {
+            "revision": "a05b78f5fe69535820e59ffae9090a762387184e",
+            "kind": "commit",
+            "short": "a05b78f",
+            "title": "Add b",
+            "author": "Ann",
+            "at": 1700000003000
+          },
+          {
+            "revision": "47f0f7e0036257e0db4a6b62e9d20e2c26997b27",
+            "kind": "commit",
+            "short": "47f0f7e",
+            "title": "Change two",
+            "author": "Ann",
+            "at": 1700000002000
+          }
+        ],
+        "cut": false
+      }
+    },
+    {
+      "label": "entire branch",
+      "request": {
+        "op": "files",
+        "from": "47f0f7e0036257e0db4a6b62e9d20e2c26997b27",
+        "to": "working",
+        "folder": ""
+      },
+      "answer": {
+        "files": [
+          {
+            "path": "a.txt",
+            "status": "modified",
+            "additions": 2,
+            "deletions": 1,
+            "binary": false
+          },
+          {
+            "path": "b.txt",
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "new.txt"
+          }
+        ],
+        "folders": [],
+        "cut": false
+      }
+    },
+    {
+      "label": "one commit",
+      "request": {
+        "op": "files",
+        "from": "47f0f7e0036257e0db4a6b62e9d20e2c26997b27",
+        "to": "47f0f7e0036257e0db4a6b62e9d20e2c26997b27",
+        "folder": ""
+      },
+      "answer": {
+        "files": [
+          {
+            "path": "a.txt",
+            "status": "modified",
+            "additions": 1,
+            "deletions": 1,
+            "binary": false
+          }
+        ],
+        "folders": [],
+        "cut": false
+      }
+    },
+    {
+      "label": "uncommitted",
+      "request": {
+        "op": "files",
+        "from": "working",
+        "to": "working",
+        "folder": ""
+      },
+      "answer": {
+        "files": [
+          {
+            "path": "a.txt",
+            "status": "modified",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "new.txt"
+          }
+        ],
+        "folders": [],
+        "cut": false
+      }
+    },
+    {
+      "label": "one commit only",
+      "request": {
+        "op": "patch",
+        "from": "47f0f7e0036257e0db4a6b62e9d20e2c26997b27",
+        "to": "47f0f7e0036257e0db4a6b62e9d20e2c26997b27",
+        "path": "a.txt",
+        "full": false
+      },
+      "answer": {
+        "text": "diff --git a/a.txt b/a.txt\nindex 4cb29ea..f04eb26 100644\n--- a/a.txt\n+++ b/a.txt\n@@ -1,3 +1,3 @@\n one\n-two\n+2\n three\n",
+        "cut": false
+      }
+    },
+    {
+      "label": "two commits",
+      "request": {
+        "op": "patch",
+        "from": "47f0f7e0036257e0db4a6b62e9d20e2c26997b27",
+        "to": "a05b78f5fe69535820e59ffae9090a762387184e",
+        "path": "b.txt",
+        "full": false
+      },
+      "answer": {
+        "text": "diff --git a/b.txt b/b.txt\nnew file mode 100644\nindex 0000000..af9c6fd\n--- /dev/null\n+++ b/b.txt\n@@ -0,0 +1 @@\n+bee\n",
+        "cut": false
+      }
+    },
+    {
+      "label": "new file",
+      "request": {
+        "op": "patch",
+        "from": "working",
+        "to": "working",
+        "path": "new.txt",
+        "full": false
+      },
+      "answer": {
+        "text": "diff --git a/new.txt b/new.txt\nnew file mode 100644\nindex 0000000..92d5444\n--- /dev/null\n+++ b/new.txt\n@@ -0,0 +1 @@\n+fresh\n",
+        "cut": false
+      }
+    },
+    {
+      "label": "full working file",
+      "request": {
+        "op": "patch",
+        "from": "working",
+        "to": "working",
+        "path": "a.txt",
+        "full": true
+      },
+      "answer": {
+        "text": "diff --git a/a.txt b/a.txt\nindex f04eb26..ea14db2 100644\n--- a/a.txt\n+++ b/a.txt\n@@ -1,3 +1,4 @@\n one\n 2\n three\n+four\n",
+        "cut": false
+      }
+    },
+    {
+      "label": "staged, unstaged and new",
+      "request": {
+        "op": "stack"
+      },
+      "answer": {
+        "root": "/project",
+        "backend": "git",
+        "branch": "topic",
+        "base": {
+          "name": "main",
+          "revision": "036137f4cff3f69d28c0717f0edbde3d2cdb31d0"
+        },
+        "revisions": [
+          {
+            "revision": "working",
+            "kind": "working",
+            "short": "",
+            "title": "",
+            "author": "",
+            "at": 0
+          },
+          {
+            "revision": "a05b78f5fe69535820e59ffae9090a762387184e",
+            "kind": "commit",
+            "short": "a05b78f",
+            "title": "Add b",
+            "author": "Ann",
+            "at": 1700000003000
+          },
+          {
+            "revision": "47f0f7e0036257e0db4a6b62e9d20e2c26997b27",
+            "kind": "commit",
+            "short": "47f0f7e",
+            "title": "Change two",
+            "author": "Ann",
+            "at": 1700000002000
+          }
+        ],
+        "cut": false
+      }
+    },
+    {
+      "label": "mixed working changes",
+      "request": {
+        "op": "files",
+        "from": "working",
+        "to": "working",
+        "folder": ""
+      },
+      "answer": {
+        "files": [
+          {
+            "path": "a.txt",
+            "status": "modified",
+            "additions": 3,
+            "deletions": 1,
+            "binary": false
+          },
+          {
+            "status": "added",
+            "additions": 0,
+            "deletions": 0,
+            "binary": true,
+            "path": "media.bin"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "new.txt"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "notes.txt"
+          },
+          {
+            "path": "renamed file.txt",
+            "status": "renamed",
+            "additions": 0,
+            "deletions": 0,
+            "binary": false,
+            "previous": "b.txt"
+          }
+        ],
+        "folders": [],
+        "cut": false
+      }
+    },
+    {
+      "label": "staged and unstaged edit",
+      "request": {
+        "op": "patch",
+        "from": "working",
+        "to": "working",
+        "path": "a.txt",
+        "full": false
+      },
+      "answer": {
+        "text": "diff --git a/a.txt b/a.txt\nindex f04eb26..f575bc7 100644\n--- a/a.txt\n+++ b/a.txt\n@@ -1,3 +1,5 @@\n+zero\n one\n 2\n-three\n+THREE\n+four\n",
+        "cut": false
+      }
+    },
+    {
+      "label": "rename",
+      "request": {
+        "op": "patch",
+        "from": "working",
+        "to": "working",
+        "path": "renamed file.txt",
+        "full": false
+      },
+      "answer": {
+        "text": "diff --git a/b.txt b/renamed file.txt\nsimilarity index 100%\nrename from b.txt\nrename to renamed file.txt\n",
+        "cut": false
+      }
+    },
+    {
+      "label": "binary",
+      "request": {
+        "op": "patch",
+        "from": "working",
+        "to": "working",
+        "path": "media.bin",
+        "full": false
+      },
+      "answer": {
+        "text": "diff --git a/media.bin b/media.bin\nnew file mode 100644\nindex 0000000..c3027df\nBinary files /dev/null and b/media.bin differ\n",
+        "cut": false
+      }
+    },
+    {
+      "label": "final line without newline",
+      "request": {
+        "op": "patch",
+        "from": "working",
+        "to": "working",
+        "path": "notes.txt",
+        "full": false
+      },
+      "answer": {
+        "text": "diff --git a/notes.txt b/notes.txt\nnew file mode 100644\nindex 0000000..a315fe6\n--- /dev/null\n+++ b/notes.txt\n@@ -0,0 +1 @@\n+last line\n\\ No newline at end of file\n",
+        "cut": false
+      }
+    },
+    {
+      "label": "committed changes",
+      "request": {
+        "op": "stack"
+      },
+      "answer": {
+        "root": "/project",
+        "backend": "git",
+        "branch": "topic",
+        "base": {
+          "name": "main",
+          "revision": "036137f4cff3f69d28c0717f0edbde3d2cdb31d0"
+        },
+        "revisions": [
+          {
+            "revision": "8a0764e2db11e929fa67a4a4725ad7922480c00b",
+            "kind": "commit",
+            "short": "8a0764e",
+            "title": "Rename and edit",
+            "author": "Ann",
+            "at": 1700000004000
+          },
+          {
+            "revision": "a05b78f5fe69535820e59ffae9090a762387184e",
+            "kind": "commit",
+            "short": "a05b78f",
+            "title": "Add b",
+            "author": "Ann",
+            "at": 1700000003000
+          },
+          {
+            "revision": "47f0f7e0036257e0db4a6b62e9d20e2c26997b27",
+            "kind": "commit",
+            "short": "47f0f7e",
+            "title": "Change two",
+            "author": "Ann",
+            "at": 1700000002000
+          }
+        ],
+        "cut": false
+      }
+    },
+    {
+      "label": "committed rename and binary",
+      "request": {
+        "op": "files",
+        "from": "8a0764e2db11e929fa67a4a4725ad7922480c00b",
+        "to": "8a0764e2db11e929fa67a4a4725ad7922480c00b",
+        "folder": ""
+      },
+      "answer": {
+        "files": [
+          {
+            "path": "a.txt",
+            "status": "modified",
+            "additions": 3,
+            "deletions": 1,
+            "binary": false
+          },
+          {
+            "path": "media.bin",
+            "status": "added",
+            "additions": 0,
+            "deletions": 0,
+            "binary": true
+          },
+          {
+            "path": "new.txt",
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false
+          },
+          {
+            "path": "notes.txt",
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false
+          },
+          {
+            "path": "renamed file.txt",
+            "status": "renamed",
+            "additions": 0,
+            "deletions": 0,
+            "binary": false,
+            "previous": "b.txt"
+          }
+        ],
+        "folders": [],
+        "cut": false
+      }
+    },
+    {
+      "label": "committed rename",
+      "request": {
+        "op": "patch",
+        "from": "8a0764e2db11e929fa67a4a4725ad7922480c00b",
+        "to": "8a0764e2db11e929fa67a4a4725ad7922480c00b",
+        "path": "renamed file.txt",
+        "full": false
+      },
+      "answer": {
+        "text": "diff --git a/b.txt b/renamed file.txt\nsimilarity index 100%\nrename from b.txt\nrename to renamed file.txt\n",
+        "cut": false
+      }
+    },
+    {
+      "label": "generated folder",
+      "request": {
+        "op": "stack"
+      },
+      "answer": {
+        "root": "/project",
+        "backend": "git",
+        "branch": "topic",
+        "base": {
+          "name": "main",
+          "revision": "036137f4cff3f69d28c0717f0edbde3d2cdb31d0"
+        },
+        "revisions": [
+          {
+            "revision": "working",
+            "kind": "working",
+            "short": "",
+            "title": "",
+            "author": "",
+            "at": 0
+          },
+          {
+            "revision": "8a0764e2db11e929fa67a4a4725ad7922480c00b",
+            "kind": "commit",
+            "short": "8a0764e",
+            "title": "Rename and edit",
+            "author": "Ann",
+            "at": 1700000004000
+          },
+          {
+            "revision": "a05b78f5fe69535820e59ffae9090a762387184e",
+            "kind": "commit",
+            "short": "a05b78f",
+            "title": "Add b",
+            "author": "Ann",
+            "at": 1700000003000
+          },
+          {
+            "revision": "47f0f7e0036257e0db4a6b62e9d20e2c26997b27",
+            "kind": "commit",
+            "short": "47f0f7e",
+            "title": "Change two",
+            "author": "Ann",
+            "at": 1700000002000
+          }
+        ],
+        "cut": false
+      }
+    },
+    {
+      "label": "innermost new folder",
+      "request": {
+        "op": "files",
+        "from": "working",
+        "to": "working",
+        "folder": ""
+      },
+      "answer": {
+        "files": [],
+        "folders": [
+          {
+            "path": "out/run",
+            "files": 100
+          }
+        ],
+        "cut": false
+      }
+    },
+    {
+      "label": "generated and manual changes",
+      "request": {
+        "op": "stack"
+      },
+      "answer": {
+        "root": "/project",
+        "backend": "git",
+        "branch": "topic",
+        "base": {
+          "name": "main",
+          "revision": "036137f4cff3f69d28c0717f0edbde3d2cdb31d0"
+        },
+        "revisions": [
+          {
+            "revision": "working",
+            "kind": "working",
+            "short": "",
+            "title": "",
+            "author": "",
+            "at": 0
+          },
+          {
+            "revision": "8a0764e2db11e929fa67a4a4725ad7922480c00b",
+            "kind": "commit",
+            "short": "8a0764e",
+            "title": "Rename and edit",
+            "author": "Ann",
+            "at": 1700000004000
+          },
+          {
+            "revision": "a05b78f5fe69535820e59ffae9090a762387184e",
+            "kind": "commit",
+            "short": "a05b78f",
+            "title": "Add b",
+            "author": "Ann",
+            "at": 1700000003000
+          },
+          {
+            "revision": "47f0f7e0036257e0db4a6b62e9d20e2c26997b27",
+            "kind": "commit",
+            "short": "47f0f7e",
+            "title": "Change two",
+            "author": "Ann",
+            "at": 1700000002000
+          }
+        ],
+        "cut": false
+      }
+    },
+    {
+      "label": "top folder",
+      "request": {
+        "op": "files",
+        "from": "working",
+        "to": "working",
+        "folder": ""
+      },
+      "answer": {
+        "files": [
+          {
+            "path": "a.txt",
+            "status": "modified",
+            "additions": 1,
+            "deletions": 5,
+            "binary": false
+          }
+        ],
+        "folders": [
+          {
+            "path": "out",
+            "files": 101
+          }
+        ],
+        "cut": false
+      }
+    },
+    {
+      "label": "folder expanded",
+      "request": {
+        "op": "files",
+        "from": "working",
+        "to": "working",
+        "folder": "out"
+      },
+      "answer": {
+        "files": [
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/README.md"
+          }
+        ],
+        "folders": [
+          {
+            "path": "out/run",
+            "files": 100
+          }
+        ],
+        "cut": false
+      }
+    },
+    {
+      "label": "folder contents",
+      "request": {
+        "op": "files",
+        "from": "working",
+        "to": "working",
+        "folder": "out/run"
+      },
+      "answer": {
+        "files": [
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/0.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/1.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/10.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/11.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/12.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/13.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/14.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/15.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/16.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/17.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/18.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/19.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/2.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/20.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/21.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/22.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/23.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/24.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/25.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/26.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/27.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/28.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/29.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/3.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/30.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/31.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/32.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/33.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/34.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/35.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/36.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/37.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/38.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/39.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/4.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/40.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/41.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/42.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/43.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/44.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/45.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/46.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/47.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/48.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/49.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/5.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/50.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/51.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/52.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/53.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/54.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/55.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/56.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/57.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/58.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/59.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/6.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/60.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/61.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/62.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/63.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/64.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/65.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/66.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/67.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/68.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/69.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/7.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/70.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/71.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/72.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/73.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/74.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/75.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/76.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/77.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/78.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/79.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/8.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/80.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/81.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/82.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/83.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/84.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/85.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/86.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/87.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/88.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/89.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/9.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/90.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/91.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/92.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/93.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/94.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/95.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/96.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/97.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/98.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/99.json"
+          }
+        ],
+        "folders": [],
+        "cut": false
+      }
+    },
+    {
+      "label": "committed folder",
+      "request": {
+        "op": "stack"
+      },
+      "answer": {
+        "root": "/project",
+        "backend": "git",
+        "branch": "topic",
+        "base": {
+          "name": "main",
+          "revision": "036137f4cff3f69d28c0717f0edbde3d2cdb31d0"
+        },
+        "revisions": [
+          {
+            "revision": "5666780d4525cb4b78a2b5f5f54352cb95e29b74",
+            "kind": "commit",
+            "short": "5666780",
+            "title": "Runs",
+            "author": "Ann",
+            "at": 1700000005000
+          },
+          {
+            "revision": "8a0764e2db11e929fa67a4a4725ad7922480c00b",
+            "kind": "commit",
+            "short": "8a0764e",
+            "title": "Rename and edit",
+            "author": "Ann",
+            "at": 1700000004000
+          },
+          {
+            "revision": "a05b78f5fe69535820e59ffae9090a762387184e",
+            "kind": "commit",
+            "short": "a05b78f",
+            "title": "Add b",
+            "author": "Ann",
+            "at": 1700000003000
+          },
+          {
+            "revision": "47f0f7e0036257e0db4a6b62e9d20e2c26997b27",
+            "kind": "commit",
+            "short": "47f0f7e",
+            "title": "Change two",
+            "author": "Ann",
+            "at": 1700000002000
+          }
+        ],
+        "cut": false
+      }
+    },
+    {
+      "label": "new folder in a commit",
+      "request": {
+        "op": "files",
+        "from": "5666780d4525cb4b78a2b5f5f54352cb95e29b74",
+        "to": "5666780d4525cb4b78a2b5f5f54352cb95e29b74",
+        "folder": ""
+      },
+      "answer": {
+        "files": [
+          {
+            "path": "a.txt",
+            "status": "modified",
+            "additions": 1,
+            "deletions": 5,
+            "binary": false
+          }
+        ],
+        "folders": [
+          {
+            "path": "out",
+            "files": 101
+          }
+        ],
+        "cut": false
+      }
+    },
+    {
+      "label": "existing folder",
+      "request": {
+        "op": "stack"
+      },
+      "answer": {
+        "root": "/project",
+        "backend": "git",
+        "branch": "topic",
+        "base": {
+          "name": "main",
+          "revision": "036137f4cff3f69d28c0717f0edbde3d2cdb31d0"
+        },
+        "revisions": [
+          {
+            "revision": "working",
+            "kind": "working",
+            "short": "",
+            "title": "",
+            "author": "",
+            "at": 0
+          },
+          {
+            "revision": "5666780d4525cb4b78a2b5f5f54352cb95e29b74",
+            "kind": "commit",
+            "short": "5666780",
+            "title": "Runs",
+            "author": "Ann",
+            "at": 1700000005000
+          },
+          {
+            "revision": "8a0764e2db11e929fa67a4a4725ad7922480c00b",
+            "kind": "commit",
+            "short": "8a0764e",
+            "title": "Rename and edit",
+            "author": "Ann",
+            "at": 1700000004000
+          },
+          {
+            "revision": "a05b78f5fe69535820e59ffae9090a762387184e",
+            "kind": "commit",
+            "short": "a05b78f",
+            "title": "Add b",
+            "author": "Ann",
+            "at": 1700000003000
+          },
+          {
+            "revision": "47f0f7e0036257e0db4a6b62e9d20e2c26997b27",
+            "kind": "commit",
+            "short": "47f0f7e",
+            "title": "Change two",
+            "author": "Ann",
+            "at": 1700000002000
+          }
+        ],
+        "cut": false
+      }
+    },
+    {
+      "label": "existing folder remains expanded",
+      "request": {
+        "op": "files",
+        "from": "working",
+        "to": "working",
+        "folder": ""
+      },
+      "answer": {
+        "files": [
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/more-0.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/more-1.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/more-10.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/more-11.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/more-12.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/more-13.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/more-14.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/more-15.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/more-16.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/more-17.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/more-18.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/more-19.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/more-2.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/more-20.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/more-21.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/more-22.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/more-23.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/more-24.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/more-25.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/more-26.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/more-27.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/more-28.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/more-29.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/more-3.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/more-30.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/more-31.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/more-32.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/more-33.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/more-34.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/more-35.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/more-36.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/more-37.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/more-38.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/more-39.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/more-4.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/more-40.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/more-41.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/more-42.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/more-43.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/more-44.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/more-45.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/more-46.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/more-47.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/more-48.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/more-49.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/more-5.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/more-50.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/more-51.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/more-52.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/more-53.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/more-54.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/more-55.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/more-56.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/more-57.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/more-58.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/more-59.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/more-6.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/more-60.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/more-61.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/more-62.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/more-63.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/more-64.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/more-65.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/more-66.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/more-67.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/more-68.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/more-69.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/more-7.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/more-70.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/more-71.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/more-72.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/more-73.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/more-74.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/more-75.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/more-76.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/more-77.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/more-78.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/more-79.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/more-8.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/more-80.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/more-81.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/more-82.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/more-83.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/more-84.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/more-85.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/more-86.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/more-87.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/more-88.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/more-89.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/more-9.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/more-90.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/more-91.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/more-92.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/more-93.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/more-94.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/more-95.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/more-96.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/more-97.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/more-98.json"
+          },
+          {
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "binary": false,
+            "path": "out/run/more-99.json"
+          }
+        ],
+        "folders": [],
+        "cut": false
+      }
+    },
+    {
+      "label": "remote default takes precedence",
+      "request": {
+        "op": "stack"
+      },
+      "answer": {
+        "root": "/project",
+        "backend": "git",
+        "branch": "topic",
+        "base": {
+          "name": "origin/release",
+          "revision": "47f0f7e0036257e0db4a6b62e9d20e2c26997b27"
+        },
+        "revisions": [
+          {
+            "revision": "working",
+            "kind": "working",
+            "short": "",
+            "title": "",
+            "author": "",
+            "at": 0
+          },
+          {
+            "revision": "5666780d4525cb4b78a2b5f5f54352cb95e29b74",
+            "kind": "commit",
+            "short": "5666780",
+            "title": "Runs",
+            "author": "Ann",
+            "at": 1700000005000
+          },
+          {
+            "revision": "8a0764e2db11e929fa67a4a4725ad7922480c00b",
+            "kind": "commit",
+            "short": "8a0764e",
+            "title": "Rename and edit",
+            "author": "Ann",
+            "at": 1700000004000
+          },
+          {
+            "revision": "a05b78f5fe69535820e59ffae9090a762387184e",
+            "kind": "commit",
+            "short": "a05b78f",
+            "title": "Add b",
+            "author": "Ann",
+            "at": 1700000003000
+          }
+        ],
+        "cut": false
+      }
+    },
+    {
+      "label": "detached HEAD",
+      "request": {
+        "op": "stack"
+      },
+      "answer": {
+        "root": "/project",
+        "backend": "git",
+        "branch": "",
+        "base": {
+          "name": "origin/release",
+          "revision": "47f0f7e0036257e0db4a6b62e9d20e2c26997b27"
+        },
+        "revisions": [
+          {
+            "revision": "working",
+            "kind": "working",
+            "short": "",
+            "title": "",
+            "author": "",
+            "at": 0
+          },
+          {
+            "revision": "8a0764e2db11e929fa67a4a4725ad7922480c00b",
+            "kind": "commit",
+            "short": "8a0764e",
+            "title": "Rename and edit",
+            "author": "Ann",
+            "at": 1700000004000
+          },
+          {
+            "revision": "a05b78f5fe69535820e59ffae9090a762387184e",
+            "kind": "commit",
+            "short": "a05b78f",
+            "title": "Add b",
+            "author": "Ann",
+            "at": 1700000003000
+          }
+        ],
+        "cut": false
+      }
+    }
+  ]
+}

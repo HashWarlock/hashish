@@ -31,6 +31,10 @@ With the updated [local worker](../extensions/local-model/README.md#provider-err
 
 Submission records the prompt and a task. Its ID is the request UUID. To run just that task, use `hashish vroom run <id> <task-id>`. A retry of the same submission must use the same request and unchanged evidence and policy. Do not include credentials in requests. Treat replies as untrusted suggestions and record approved decisions through cases.
 
+## Review a release branch
+
+Run `v run examples/vroom/git-review` from the project root with Git on your path. The [example](git-review/main.v) builds a disposable Billing repository, compares one commit and a working edit with the main branch, and prints the two added lines. See [Git review](../../docs/vroom/files.md#git-review) for the host permissions and limits.
+
 ## Ask about a saved document
 
 After [saving the example file](../../docs/vroom/files.md#read-or-update-a-file), choose **Ask model** and type “Which exceptions need a response within one business day? @plan/out”. Tap `plan/outcome.md` or press Enter. Check that the path appears under the prompt and choose **Preview files**. You can also select it through **Attach files** and **Add file**. Only submitting sends the selected text to the approved worker. The [CLI example](../../docs/vroom/files.md#preview-from-the-cli) shows the same revision and digest checks.

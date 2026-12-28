@@ -23,6 +23,7 @@ pub:
 	provider  string
 	model_id  string
 	vision    bool
+	git       string
 }
 
 pub struct Request {
@@ -44,6 +45,7 @@ pub:
 	member      bool
 	read        bool
 	use_machine bool
+	git_review  bool
 	folders     []string
 	work        bool
 	context     bool
@@ -146,9 +148,13 @@ fn inside(folders []string, path string) bool {
 fn admitted(req Request, g Grant) bool {
 	doc := req.machine == ''
 	mention := req.action in ['preview', 'send']
-	return g.generation > 0 && contracts.workspace_admit(g.member, g.read, !doc && g.use_machine,
+	active := g.generation > 0 && contracts.workspace_admit(g.member, g.read, !doc && g.use_machine,
 		doc || inside(g.folders, req.path), mention, doc || g.work, g.context, time.now().unix_milli(), g.expires_ms)
 		&& contracts.workspace_dispatch(req.action == 'send', g.model, false, false, 0)
+	if req.action in ['git_stack', 'git_files', 'git_patch'] {
+		return contracts.git_access(active, g.read, g.git_review, !doc && inside(g.folders, req.path))
+	}
+	return active
 }
 
 fn (w Workspace) acquire(machine string, path string, action string) !Lease {

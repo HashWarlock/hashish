@@ -92,6 +92,33 @@ One local Linux x64 run used a short release note and one anchored comment. Each
 
 The [V contracts](../../hashish/internal/contracts/review_host.v) and [transition checks](../../test/verification/review_steps.v) cover authorization, epoch changes, input limits, edit coordinates, permanent deletion, revision floors and delivery choices. Authentication, SQLite, DOM ranges, text conversion and external callbacks remain runtime boundaries.
 
+## Git review
+
+The [native review host](files.md#git-review) matched the [pinned Pi backend](../../scripts/vroom-git-conformance.mjs) on 13 revision stacks, 13 change lists and 10 complete patches. Both runners build the same disposable repositories with fixed author and commit dates. The comparison substitutes a logical root and a fixed time for the working row. Vroom's extra selection digest is tested separately.
+
+The [integration tests](../../test/integration/git-review.test.mjs) cover unborn and detached branches, local and remote bases, staged and working edits, selected commits, binary changes, renames, missing final newlines and new folder grouping. They also exercise access withdrawal, status and branch changes, protected paths, credential checks, filter suppression, index preservation, literal names and a multibyte patch above 1 MiB. The [unit tests](../../hashish/internal/roomgit/review_test.v) check malformed records, ordering, truncation and limits.
+
+To reproduce on Linux, set `../pi` to a trusted checkout containing the pinned objects. On Windows use the corresponding `.exe` paths. Omit `VROOM_GIT_BENCH=1` to run only the integration suite.
+
+```sh
+node --disable-warning=ExperimentalWarning scripts/vroom-git-conformance.mjs ../pi --check
+v -cc gcc hashish/internal/roomgit/review_test.v
+mkdir -p bin
+v -cc gcc -o bin/git-review test/integration/git_review
+VROOM_GIT_BENCH=1 node --test --test-concurrency=1 test/integration/git-review.test.mjs
+bash scripts/verify.sh
+```
+
+The [timing samples](git-measurements.json) use Linux x86-64, V 0.5.3 `396bde5`, Git 2.56.1 and Node 24.22.3. Each operation starts a native host and includes permission checks, local Git processes and parsing the result. The Billing repository has one branch commit, a working edit and an untracked file. Two warmups precede 20 measured trials per operation. The p95 column uses the nearest rank. Compilation and proof jobs ran concurrently. Use these numbers as a small local workload baseline.
+
+| Operation | Median | p95 | Maximum |
+|---|---:|---:|---:|
+| Open branch history | 60.7 ms | 83.6 ms | 98.6 ms |
+| List changed files | 118.9 ms | 157.5 ms | 183.6 ms |
+| Read a patch | 125.1 ms | 159.5 ms | 177.9 ms |
+
+The verifier discharged 134 obligations across nine [production decisions](../../hashish/internal/contracts/git_review.v) and 19 across nine [sequence models](../../test/verification/git_steps.v). These cover authorization, range selection, parent choice, process limits, exit codes, protected renames, grouping, untracked counts and result sizes. The proofs assume accurate host observations. The integration suite exercises Git, native process handling, the filesystem and parsers.
+
 ## Native workspace files
 
 The [source comparison](../../scripts/vroom-workspace-files-conformance.mjs) runs pinned Roam file expansion, folder reads, path checks, Markdown and message placement with synthetic machine and document adapters. The [V replay](../../hashish/internal/roomfiles/workspace_test.v) uses two directory roots and a saved Vroom. It compares 24 listings, 34 reads and 40 complete messages, including two different model IDs at the native callback. Separate tests cover the text-only receiver, links, credential markers, expiry, changed grants, revocation while waiting for a reply and failure without partial delivery. External provider processing, resizing and remote machine login remain separate checks.

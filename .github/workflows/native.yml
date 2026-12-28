@@ -553,6 +553,11 @@ jobs:
           console.log('Vroom workspace files batch', JSON.stringify(files));
           console.log('Vroom live reviews batch', JSON.stringify(reviews));
           NODE
+      - name: Compare Vroom Git history, working changes and patches with Pi
+        shell: bash
+        run: |
+          .tools/v/v -cc ${{ matrix.cc }} -o bin/git-review test/integration/git_review
+          node --test --test-concurrency=1 test/integration/git-review.test.mjs
       - name: Build and check public Vroom examples
         run: node scripts/check-vroom-examples.mjs ${{ matrix.cc }}
       - name: Build the read-only Vroom map client

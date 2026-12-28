@@ -11,6 +11,7 @@ import hashish.internal.pipelines
 import hashish.internal.pluginworker
 import hashish.internal.roombridge
 import hashish.internal.roomfiles
+import hashish.internal.roomgit
 import hashish.internal.roomfs
 import hashish.internal.roomrelay
 import hashish.internal.roomreviews
@@ -189,6 +190,10 @@ pub type VroomWorkspaceGrant = roomfiles.Grant
 pub type VroomWorkspaceBudget = roomfiles.Budget
 pub type VroomWorkspaceEntry = roomfiles.Entry
 pub type VroomWorkspaceFile = roomfiles.File
+pub type VroomGitRange = roomgit.Range
+pub type VroomGitStack = roomgit.Stack
+pub type VroomGitFiles = roomgit.Files
+pub type VroomGitPatch = roomgit.Patch
 
 pub fn open_vroom_workspace(scope VroomWorkspaceScope,
 	authorize fn (VroomWorkspaceRequest) VroomWorkspaceGrant,

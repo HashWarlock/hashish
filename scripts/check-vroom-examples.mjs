@@ -12,6 +12,8 @@ const compiler=resolve('.tools/v',process.platform==='win32'?'v.exe':'v');
 const cc=process.argv[2]??(process.platform==='darwin'?'clang':'gcc');
 assert.ok(['gcc','clang'].includes(cc) && process.argv.length<=3);
 const checks=[
+  ['git-review',['Billing  |  billing compared with main','Billing  |  Clear the billing check',
+    'Billing  |  release.md  +2  -1','Billing  |  +Ready for review','Billing  |  +Ship on Friday']],
   ['reviews',['Billing  |  Two edits merged','Billing  |  Review restored','Billing  |  One agent reply']],
   ['workspace',['Billing  |  2 review files','Billing  |  Release approved','Billing  |  Private folder blocked']],
   ['search',['Billing  |  Invoice review approved','Billing  |  Opened the original entry']],
