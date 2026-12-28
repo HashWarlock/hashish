@@ -625,11 +625,30 @@ A fork starts a fresh meter. Reset preserves the room's prior charges. Replaying
 
 The native jobs also record two independent in-memory benchmarks with ten warmups and 100 samples per system. They time [512 accounting records](usage-state.md) and [one catalog review over 3,420 keys](catalog-freshness.md), excluding network and storage.
 
+## Map shortcut visibility and recovery
+
+The [comparison](../../scripts/vroom-page-slots-conformance.mjs) runs the pinned Roam page slot class with a simulated identity signal, deterministic clock and in-memory Storage. The [browser module test](../../test/integration/pane-slots.test.mjs) replays 38 scenarios, comparing 128 observed values and the remaining records. These include delayed sign-in, writes before subscriber callbacks, parser side effects, rollback to a previous version, eviction of unread values, protected drafts, and restoration after a write cannot fit.
+
+The [V WebAssembly decisions](../../cmd/vroom_slots/page_slots.v) have 131 proof obligations. [Two server gates](../../hashish/internal/contracts/slot_access.v) add six. [Seven sequence models](../../test/verification/page_slot_steps.v) check nine obligations, including a directory shortcut after access changes and unread records under quota pressure. The browser module measured 4,398 bytes against a 4,608-byte limit and has no imports. The proofs assume accurate identity, access, storage and attachment facts. JavaScript delivers browser events and stores values. The tests exercise those bindings separately.
+
+The [six Chromium cases](../../test/integration/page-slots.mjs) cover phone and desktop controls, independent products, retained controls after withdrawal, owner changes, invalid data, wrong actions and unavailable storage. The [two-product test](../../test/integration/portfolio-probe.mjs) creates a Vroom from the filtered directory, restarts the host and checks that a different product cannot read the room. The tested scope is two approved actions with per-origin visibility. React bindings, third-party code and cross-device shortcut sync are outside this scope.
+
+On Linux x64 with Node 24 the median for 32 writes and 32 restores across 16 products was 225 µs, p95 was 651 µs and p99 was 1,233 µs over 100 samples after ten warmups. This measures the generated module and adapter with in-memory Storage, excluding browser rendering, physical storage and transport.
+
+Use Node 24 with the pinned Pi checkout. The portfolio test also needs a current Linux CLI, Chromium and the integration environment.
+
+```sh
+node --disable-warning=ExperimentalWarning scripts/vroom-page-slots-conformance.mjs ../pi --check
+node --test test/integration/pane-slots.test.mjs
+node --test --test-name-pattern="page slot" test/integration/canvas-ui.mjs
+node --test test/integration/portfolio-probe.mjs
+```
+
 ## Registered browser scripts
 
 The [source comparison](../../scripts/vroom-registered-conformance.mjs) executes Chord's registered script wrapper, browser loader, module wrapper and evaluator at the [pinned revision](upstream.json). The reference uses an in-memory script element and a single host package. The [V replay](../../hashish/internal/chord/registered_test.v) checks every wrapper, URL and integrity value. The [Chromium suite](../../test/integration/registered-facets.mjs) matches all 16 outcomes, including four successful mounts and 12 refusals. The refused cases cover wrong names and digests, absent registration, transport failure, unsupported imports, invalid exports and exceptions.
 
-Nine more browser cases check duplicate or invalid callbacks, multiple or unknown actions, integrity failure before execution, product scope, a late response after withdrawal, retry and ignored product URLs. The [compiled host scenario](../../test/integration/application-translations.mjs) checks the exact bytes received at phone and desktop sizes, one script request per browser across language changes, and absence of the private map header on those requests.
+Nine more browser cases check duplicate or invalid callbacks, multiple or unknown actions, integrity failure before execution, product scope, a late response after withdrawal, retry and ignored product URLs. The [compiled host scenario](../../test/integration/application-translations.mjs) checks the exact bytes received at phone and desktop sizes, one request per approved script per browser across language changes, and absence of the private map header on those requests.
 
 The [server decisions](../../hashish/internal/contracts/facet.v) have 12 proof obligations, the [browser decisions](../../cmd/vroom_facets/choices.v) have nine, and [five models](../../test/verification/facet_steps.v) cover changed bytes, foreign hosts, reused approvals, publication and access loss. They assume the supplied comparison and authorization facts. Hash calculation, browser integrity enforcement, script evaluation, DOM behavior and transport are exercised separately. The [WebAssembly test](../../test/integration/pane-facets.test.mjs) checks all 72 Boolean input combinations and a 2,560-byte budget. The generated module measured 2,485 bytes and had no imports.
 
@@ -656,11 +675,11 @@ bash scripts/verify.sh
 
 ## Browser language and appearance
 
-The [pinned comparison](../../scripts/vroom-application-translations-conformance.mjs) reads Roam's language list, runs its language option formatter and evaluates selected catalog strings and message calls. It uses a stub for the choice validator after checking the eight fixed tags. The [V replay](../../hashish/internal/roomlocale/page_test.v) checks 21 language selections and 584 labels across eight namespaces. Of these, 320 come from Pi and 264 are Vroom terms. For each non-English language the test removes each namespace in turn. All 56 cases check English fallback and continued translation of the other namespaces.
+The [pinned comparison](../../scripts/vroom-application-translations-conformance.mjs) reads Roam's language list, runs its language option formatter and evaluates selected catalog strings and message calls. It uses a stub for the choice validator after checking the eight fixed tags. The [V replay](../../hashish/internal/roomlocale/page_test.v) checks 21 language selections and 600 labels across eight namespaces. Of these, 320 come from Pi and 280 are Vroom terms. For each non-English language the test removes each namespace in turn. All 56 cases check English fallback and continued translation of the other namespaces.
 
 The [signed-in browser test](../../test/integration/application-translations.mjs) uses a phone viewport and a desktop on an English device to check the same person's choices, all eight languages, theme changes, reset, an independent reader and unchanged product data. [Browser fixtures](../../test/integration/canvas-ui.mjs) also simulate conflicting writes, missing responses and unavailable choices. [Six V decisions](../../hashish/internal/contracts/web_language.v) add 55 proof obligations for device input bounds, language priority, saved selection state, theme and access. [Six sequence checks](../../test/verification/web_language_steps.v) use the same decisions. The proofs assume parsed inputs. Catalog text, SQLite, browser rendering and sign-in are tested separately.
 
-One Linux x64 run with V 0.5.3 at `396bde5` and GCC measured 100 localized response objects after ten warmups. The median was 1.557 ms, p95 was 3.599 ms and p99 was 8.333 ms. Encoded sizes ranged from 3,088 to 3,509 bytes. The timer includes the embedded catalog reads, composition, rendering and JSON encoding. It excludes storage, network and browser work.
+One Linux x64 run with V 0.5.3 at `396bde5` and GCC measured 100 localized response objects after ten warmups. The median was 2.197 ms, p95 was 3.492 ms and p99 was 4.927 ms. Encoded sizes ranged from 3,167 to 3,614 bytes. The timer includes the embedded catalog reads, composition, rendering and JSON encoding. It excludes storage, network and browser work.
 
 Use Node 24, the pinned Pi checkout and the Linux integration environment for the signed-in test.
 

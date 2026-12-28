@@ -52,6 +52,7 @@ fn main() {
 	emit('mentions.js', browser_module('cmd/vroom_mentions', 20480, false))
 	emit('prompt.js', browser_module('cmd/vroom_prompt', 8192, false))
 	emit('facets.js', browser_module('cmd/vroom_facets', 2560, false))
+	emit('slots.js', browser_module('cmd/vroom_slots', 4608, false))
 }
 
 fn browser_module(dir string, limit int, with_retry bool) string {

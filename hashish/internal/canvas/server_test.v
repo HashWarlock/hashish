@@ -256,7 +256,14 @@ fn test_personal_preference_tokens_are_unambiguous_before_dispatch() {
 fn test_facet_path_exactly_matches_the_pinned_browser_manifest() ! {
 	assets := embedded_facets()!
 	book := parse_json(assets.manifest())!.as_array()
-	assert book.len == 1
+	assert book.len == 2
+	rooms := book[1].as_map()
+	room_url := str_field(rooms, 'url')
+	assert str_field(rooms, 'name') == room_plugin
+	assert room_url == '/facets/' + room_plugin + '/' + str_field(rooms, 'digest')[7..] + '.js'
+	room := send('GET ' + room_url + ' HTTP/1.1\r\nHost: ' + test_address + '\r\n\r\n')
+	assert room.status_code == 200 && room.body.contains("slot.action('rooms')")
+	assert room.body.starts_with('chordFacet("vroom.rooms","' + str_field(rooms, 'digest') + '",')
 	entry := book[0].as_map()
 	url := str_field(entry, 'url')
 	digest := str_field(entry, 'digest')
@@ -271,7 +278,7 @@ fn test_facet_path_exactly_matches_the_pinned_browser_manifest() ! {
 	assert reply.body.starts_with('chordFacet("vroom.components","' + digest + '",')
 	assert reply.header.values(.content_type) == ['text/javascript; charset=utf-8']
 	assert !reply.body.contains(test_key)
-	for path in ['/facets/', '/components.js', '/facets.js', url + '/', url + '?revision=1',
+	for path in [room_url.replace(room_plugin, component_plugin), '/rooms.js', '/slots.js', '/facets/', '/components.js', '/facets.js', url + '/', url + '?revision=1',
 		url.replace(component_plugin, 'other.web'), url.replace(digest[7..], 'a'.repeat(64)),
 		url.replace('vroom.', 'vroom%2E'), url.replace(component_plugin, '..')] {
 		assert send('GET ' + path + ' HTTP/1.1\r\nHost: ' + test_address + '\r\n\r\n').status_code == 404

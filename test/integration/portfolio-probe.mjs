@@ -210,7 +210,11 @@ test('signed-in map creates two product Vrooms, exports transcripts, restores co
             await tabTo(button('Create Vroom'),1);
             await page.keyboard.press('Enter');
           } else {
-            await product.click();
+            stage = id + ' scoped directory from the map shortcut';
+            await page.locator('.product-node[data-product="'+id+'"] [data-app-tile="rooms"]').click();
+            assert.equal(await page.locator('[aria-label="Vroom product"]').inputValue(),id);
+            assert.equal(await page.locator('.new-vroom').count(),1);
+            assert.equal(await button('New Vroom').getAttribute('data-product'),id);
             stage = id + ' room creation';
             await button('New Vroom').click();
             await page.getByLabel('Vroom title').fill(title(id));

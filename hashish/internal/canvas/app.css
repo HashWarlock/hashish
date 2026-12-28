@@ -66,8 +66,13 @@ svg { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width:
 .personal-choice span:last-child { display: flex; align-items: center; gap: 6px; color: var(--accent) }
 .personal-choice[aria-pressed=true] { background: var(--mint); color: var(--accent); border-color: var(--accent) }
 .personal-settings .link { justify-self: start }
+.map-shortcuts { padding: 12px 0; font-size: 13px }
+.map-shortcuts summary { cursor: pointer; font-weight: 600 }
+.map-shortcuts label { display: flex; align-items: center; gap: 8px; min-height: 40px }
+.map-shortcuts input[type=checkbox] { width: 17px; height: 17px; margin: 0; accent-color: var(--accent) }
+.node-bar .node-rooms { flex: none }
 .node-bar .node-coding { min-width: 0; display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis }
-.node-bar:has(.node-coding) .node-comments span { display: none }
+.node-bar:has(.node-coding, .node-rooms) .node-comments span { display: none }
 .node-bar:has(.node-coding) .node-comments, .node-bar:has(.node-coding) .node-cases { flex-shrink: 0 }
 @media (max-width: 640px) {
   header:has(#preferences:not([hidden])) nav { overflow-x: auto; min-width: 0 }

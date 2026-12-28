@@ -1,0 +1,578 @@
+{
+  "revision": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "cases": [
+    {
+      "label": "part identity, subscriptions and unsubscribe",
+      "events": [
+        "change",
+        1,
+        true,
+        true,
+        0,
+        true,
+        1,
+        true,
+        0,
+        true,
+        3,
+        0,
+        0,
+        9
+      ],
+      "records": []
+    },
+    {
+      "label": "transient value shared on reload",
+      "events": [
+        true,
+        13,
+        3
+      ],
+      "records": []
+    },
+    {
+      "label": "read once and refresh lastUse",
+      "events": [
+        15,
+        15
+      ],
+      "records": [
+        [
+          "pi.page-slot:anna:sample.panel:x:y",
+          "{\"version\":1,\"lastUse\":101,\"value\":15}"
+        ]
+      ]
+    },
+    {
+      "label": "wrong version",
+      "events": [
+        0,
+        0
+      ],
+      "records": [
+        [
+          "pi.page-slot:anna:sample.panel:x:y",
+          "{\"version\":2,\"lastUse\":5,\"value\":3}"
+        ]
+      ]
+    },
+    {
+      "label": "parser refuses",
+      "events": [
+        0,
+        0
+      ],
+      "records": [
+        [
+          "pi.page-slot:anna:sample.panel:x:y",
+          "{\"version\":1,\"lastUse\":5,\"value\":\"x\"}"
+        ]
+      ]
+    },
+    {
+      "label": "non-record",
+      "events": [
+        0,
+        0
+      ],
+      "records": [
+        [
+          "pi.page-slot:anna:sample.panel:x:y",
+          "null"
+        ]
+      ]
+    },
+    {
+      "label": "malformed JSON",
+      "events": [
+        0,
+        0
+      ],
+      "records": [
+        [
+          "pi.page-slot:anna:sample.panel:x:y",
+          "{"
+        ]
+      ]
+    },
+    {
+      "label": "missing timestamp",
+      "events": [
+        0,
+        0
+      ],
+      "records": [
+        [
+          "pi.page-slot:anna:sample.panel:x:y",
+          "{\"version\":1,\"value\":5}"
+        ]
+      ]
+    },
+    {
+      "label": "early write",
+      "events": [
+        true,
+        0,
+        4,
+        1,
+        true
+      ],
+      "records": [
+        [
+          "pi.page-slot:anna:sample.panel:a",
+          "{\"version\":1,\"lastUse\":102,\"value\":7}"
+        ]
+      ]
+    },
+    {
+      "label": "missing storage",
+      "events": [
+        false,
+        0,
+        4,
+        0,
+        false
+      ],
+      "records": []
+    },
+    {
+      "label": "anonymous",
+      "events": [
+        true,
+        0,
+        4,
+        0,
+        false
+      ],
+      "records": []
+    },
+    {
+      "label": "refused storage",
+      "events": [
+        false,
+        3
+      ],
+      "records": []
+    },
+    {
+      "label": "subscriber writes after storage",
+      "events": [
+        3,
+        4,
+        true,
+        4
+      ],
+      "records": [
+        [
+          "pi.page-slot:anna:sample.panel:a",
+          "{\"version\":1,\"lastUse\":102,\"value\":4}"
+        ]
+      ]
+    },
+    {
+      "label": "new version retires queued writes",
+      "events": [
+        true,
+        0,
+        0,
+        false,
+        true
+      ],
+      "records": [
+        [
+          "pi.page-slot:anna:sample.panel:a",
+          "{\"version\":2,\"lastUse\":101,\"value\":2}"
+        ]
+      ]
+    },
+    {
+      "label": "older declaration first used after newer",
+      "events": [
+        true,
+        false,
+        false,
+        2
+      ],
+      "records": [
+        [
+          "pi.page-slot:anna:sample.panel:a",
+          "{\"version\":2,\"lastUse\":101,\"value\":2}"
+        ]
+      ]
+    },
+    {
+      "label": "rollback never revives old generation",
+      "events": [
+        true,
+        false,
+        false,
+        false,
+        7
+      ],
+      "records": [
+        [
+          "pi.page-slot:anna:sample.panel:a",
+          "{\"version\":1,\"lastUse\":101,\"value\":7}"
+        ]
+      ]
+    },
+    {
+      "label": "skipped version cannot replace a newer declaration",
+      "events": [
+        true,
+        false,
+        13,
+        13
+      ],
+      "records": [
+        [
+          "pi.page-slot:anna:sample.panel:a",
+          "{\"version\":1,\"lastUse\":101,\"value\":13}"
+        ]
+      ]
+    },
+    {
+      "label": "retire during subscriber",
+      "events": [
+        true,
+        0,
+        6
+      ],
+      "records": [
+        [
+          "pi.page-slot:anna:sample.panel:a",
+          "{\"version\":2,\"lastUse\":102,\"value\":6}"
+        ]
+      ]
+    },
+    {
+      "label": "retire during updater",
+      "events": [
+        false,
+        0,
+        6
+      ],
+      "records": [
+        [
+          "pi.page-slot:anna:sample.panel:a",
+          "{\"version\":2,\"lastUse\":101,\"value\":6}"
+        ]
+      ]
+    },
+    {
+      "label": "resolve delayed identity before notifying readers",
+      "events": [
+        0,
+        0,
+        "a",
+        1,
+        "b",
+        43,
+        1,
+        43
+      ],
+      "records": [
+        [
+          "pi.page-slot:anna:sample.panel:a",
+          "{\"version\":1,\"lastUse\":101,\"value\":1}"
+        ],
+        [
+          "pi.page-slot:anna:sample.panel:b",
+          "{\"version\":1,\"lastUse\":103,\"value\":43}"
+        ]
+      ]
+    },
+    {
+      "label": "retire before a pending notification",
+      "events": [
+        "a",
+        0
+      ],
+      "records": [
+        [
+          "pi.page-slot:anna:sample.panel:b",
+          "{\"version\":2,\"lastUse\":101,\"value\":2}"
+        ]
+      ]
+    },
+    {
+      "label": "last waiting setter chooses eviction class",
+      "events": [
+        true,
+        true
+      ],
+      "records": [
+        [
+          "pi.page-slot:anna:sample.panel:a",
+          "{\"version\":1,\"lastUse\":101,\"value\":2,\"evict\":\"last\"}"
+        ]
+      ]
+    },
+    {
+      "label": "use parser of the first reader",
+      "events": [
+        14,
+        14
+      ],
+      "records": [
+        [
+          "pi.page-slot:anna:sample.panel:a",
+          "{\"version\":1,\"lastUse\":101,\"value\":14}"
+        ]
+      ]
+    },
+    {
+      "label": "parser calls retire",
+      "events": [
+        0,
+        0,
+        false
+      ],
+      "records": [
+        [
+          "pi.page-slot:anna:sample.panel:a",
+          "{\"version\":2,\"lastUse\":101,\"value\":41}"
+        ]
+      ]
+    },
+    {
+      "label": "parser calls set",
+      "events": [
+        11,
+        11,
+        true
+      ],
+      "records": [
+        [
+          "pi.page-slot:anna:sample.panel:a",
+          "{\"version\":1,\"lastUse\":102,\"value\":6}"
+        ]
+      ]
+    },
+    {
+      "label": "parser calls remove",
+      "events": [
+        0,
+        0,
+        true
+      ],
+      "records": [
+        [
+          "pi.page-slot:anna:sample.panel:a",
+          "{\"version\":1,\"lastUse\":101,\"value\":6}"
+        ]
+      ]
+    },
+    {
+      "label": "queued remove frees room before set",
+      "events": [
+        true
+      ],
+      "records": [
+        [
+          "pi.page-slot:anna:sample.panel:a",
+          "{\"version\":1,\"lastUse\":101,\"value\":1}"
+        ],
+        [
+          "pi.page-slot:anna:sample.panel:keep",
+          "{\"version\":1,\"lastUse\":1,\"value\":5}"
+        ]
+      ]
+    },
+    {
+      "label": "queued set with opening version 1",
+      "events": [
+        true,
+        5
+      ],
+      "records": [
+        [
+          "pi.page-slot:anna:sample.panel:a",
+          "{\"version\":1,\"lastUse\":101,\"value\":4}"
+        ],
+        [
+          "pi.page-slot:anna:sample.panel:b",
+          "{\"version\":1,\"lastUse\":102,\"value\":5}"
+        ]
+      ]
+    },
+    {
+      "label": "queued set with opening version 2",
+      "events": [
+        true,
+        0
+      ],
+      "records": [
+        [
+          "pi.page-slot:anna:sample.panel:a",
+          "{\"version\":1,\"lastUse\":101,\"value\":4}"
+        ],
+        [
+          "pi.page-slot:anna:sample.panel:c",
+          "{\"version\":1,\"lastUse\":9,\"value\":6}"
+        ]
+      ]
+    },
+    {
+      "label": "early eviction followed by read",
+      "events": [
+        true,
+        88,
+        88
+      ],
+      "records": [
+        [
+          "pi.page-slot:anna:sample.panel:a",
+          "{\"version\":1,\"lastUse\":101,\"value\":5}"
+        ]
+      ]
+    },
+    {
+      "label": "early eviction followed by set",
+      "events": [
+        true,
+        true,
+        2,
+        2
+      ],
+      "records": [
+        [
+          "pi.page-slot:anna:sample.panel:b",
+          "{\"version\":1,\"lastUse\":102,\"value\":2}"
+        ]
+      ]
+    },
+    {
+      "label": "early eviction followed by remove",
+      "events": [
+        true,
+        0,
+        0
+      ],
+      "records": [
+        [
+          "pi.page-slot:anna:sample.panel:a",
+          "{\"version\":1,\"lastUse\":101,\"value\":5}"
+        ]
+      ]
+    },
+    {
+      "label": "later eviction followed by read",
+      "events": [
+        true,
+        88,
+        88
+      ],
+      "records": [
+        [
+          "pi.page-slot:anna:sample.panel:a",
+          "{\"version\":1,\"lastUse\":101,\"value\":5}"
+        ]
+      ]
+    },
+    {
+      "label": "later eviction followed by set",
+      "events": [
+        true,
+        true,
+        2,
+        2
+      ],
+      "records": [
+        [
+          "pi.page-slot:anna:sample.panel:b",
+          "{\"version\":1,\"lastUse\":102,\"value\":2}"
+        ]
+      ]
+    },
+    {
+      "label": "later eviction followed by remove",
+      "events": [
+        true,
+        0,
+        0
+      ],
+      "records": [
+        [
+          "pi.page-slot:anna:sample.panel:a",
+          "{\"version\":1,\"lastUse\":101,\"value\":5}"
+        ]
+      ]
+    },
+    {
+      "label": "quota oldest",
+      "events": [
+        true,
+        12
+      ],
+      "records": [
+        [
+          "pi.page-slot:anna:sample.panel:a",
+          "{\"version\":1,\"lastUse\":101,\"value\":12}"
+        ],
+        [
+          "pi.page-slot:anna:sample.panel:second",
+          "{\"version\":1,\"lastUse\":2,\"value\":4}"
+        ],
+        [
+          "pi.page-slot:other:sample.panel:peer",
+          "{\"version\":1,\"lastUse\":1,\"value\":3}"
+        ],
+        [
+          "unrelated",
+          "preserve"
+        ]
+      ]
+    },
+    {
+      "label": "quota last",
+      "events": [
+        true,
+        12
+      ],
+      "records": [
+        [
+          "pi.page-slot:anna:sample.panel:a",
+          "{\"version\":1,\"lastUse\":101,\"value\":12}"
+        ],
+        [
+          "pi.page-slot:anna:sample.panel:first",
+          "{\"version\":1,\"lastUse\":1,\"value\":1,\"evict\":\"last\"}"
+        ],
+        [
+          "pi.page-slot:other:sample.panel:peer",
+          "{\"version\":1,\"lastUse\":1,\"value\":3}"
+        ],
+        [
+          "unrelated",
+          "preserve"
+        ]
+      ]
+    },
+    {
+      "label": "quota oversize",
+      "events": [
+        false,
+        "oversize"
+      ],
+      "records": [
+        [
+          "pi.page-slot:anna:sample.panel:first",
+          "{\"version\":1,\"lastUse\":1,\"value\":1}"
+        ],
+        [
+          "pi.page-slot:anna:sample.panel:second",
+          "{\"version\":1,\"lastUse\":2,\"value\":4}"
+        ],
+        [
+          "pi.page-slot:other:sample.panel:peer",
+          "{\"version\":1,\"lastUse\":1,\"value\":3}"
+        ],
+        [
+          "unrelated",
+          "preserve"
+        ]
+      ]
+    }
+  ]
+}

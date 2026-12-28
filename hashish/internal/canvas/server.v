@@ -159,10 +159,11 @@ fn (s LocalCanvas) dispatch(request http.Request) http.Response {
 			return response(.ok, 'text/html; charset=utf-8', $embed_file('@VMODROOT/hashish/internal/canvas/index.html').to_string())
 		}
 		2 {
+			slots := $embed_file('@VMODROOT/hashish/internal/canvas/slots.js').to_string()
 			loader := $embed_file('@VMODROOT/hashish/internal/canvas/facets.js').to_string()
 			app := $embed_file('@VMODROOT/hashish/internal/canvas/app.js').to_string()
 			return response(.ok, 'text/javascript; charset=utf-8',
-				loader.replace('/*@approved*/[]', s.assets.manifest()) + '\n' + app)
+				slots + '\n' + loader.replace('/*@approved*/[]', s.assets.manifest()) + '\n' + app)
 		}
 		3 {
 			return response(.ok, 'text/css; charset=utf-8', $embed_file('@VMODROOT/hashish/internal/canvas/app.css').to_string())

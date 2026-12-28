@@ -1,5 +1,18 @@
 # Vroom plugin settings
 
+## Choose map shortcuts
+
+On **My Map**, open a product and expand **Map shortcuts** at the bottom of its overview. Turn off a shortcut to remove it from this product's card. Turn it back on from the same menu. Your changes leave other cards and teammates' views alone.
+
+| Shortcut | Opens | Required access |
+| --- | --- | --- |
+| Coding | Components and APIs in the product overview | Map access and a visible component or API |
+| Vrooms | The room directory filtered to this product | Map access and permission to read Vrooms |
+
+To start a conversation, choose the Vrooms icon on the card and select **New Vroom**. Creating a room also requires write permission. If a shortcut is hidden, you can still open the product itself.
+
+Shortcut choices are local to this browser, origin, signed-in user and product. A new host or port starts a separate set of choices. If browser storage refuses a write, the choice lasts for the current page. The [approved actions](themes.md#approved-browser-scripts) store a Boolean with a version and last-use time under opaque user and product keys. They store no room content or credentials. Access is checked on every new map snapshot.
+
 ## Change your settings
 
 Sign in, open a product on **My Map** and choose **Plugins**. You can also open the settings from the Vroom directory or a room. Choose a switch, check any related changes, then select **Apply changes** or **Cancel**. Your selection follows your account across Vrooms in this product on this installation. Other users and products keep their own choices.

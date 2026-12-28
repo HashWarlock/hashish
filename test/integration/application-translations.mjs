@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
 import {readFileSync} from 'node:fs';
+import {approved} from './page-slots.mjs';
 
 // Exercise the compiled V host with two independent OS sign-ins for
 // one person and a separate reader. Never copy launcher URLs into logs.
@@ -12,17 +13,18 @@ export async function exerciseLanguages(mapper,second,curator) {
   const own=JSON.parse(readFileSync(new URL('vroom.json',directory)));
   const failures=[];
   const loads=new Map();
-  const pinned=JSON.parse(readFileSync(new URL('../chord/testdata/pi-registered.json',directory))).cases[0];
   async function approvedShortcut(page) {
-    await page.locator('[data-app-tile="coding"]').first().waitFor();
+    for (const action of ['coding','rooms']) await page.locator('[data-app-tile="'+action+'"]').first().waitFor();
     const responses=loads.get(page);
-    assert.equal(responses.length,1);
-    const [response]=responses;
-    assert.equal(new URL(response.url()).pathname,pinned.entry.url);
-    assert.equal(response.status(),200);
-    assert.equal(response.request().headers()['x-hashish-map'],undefined);
-    assert.equal(response.headers()['cross-origin-resource-policy'],'same-origin');
-    assert.equal(await response.text(),pinned.wrapper);
+    assert.equal(responses.length,approved.length);
+    for (const pinned of approved) {
+      const response=responses.find(r=>new URL(r.url()).pathname===pinned.entry.url);
+      assert.ok(response);
+      assert.equal(response.status(),200);
+      assert.equal(response.request().headers()['x-hashish-map'],undefined);
+      assert.equal(response.headers()['cross-origin-resource-policy'],'same-origin');
+      assert.equal(await response.text(),pinned.wrapper);
+    }
   }
   const option=name=>'[data-pick-option="'+name+'"]';
   const control=name=>'[data-preference-choice="pi.chrome.'+name+'"]';
@@ -109,8 +111,19 @@ export async function exerciseLanguages(mapper,second,curator) {
     assert.equal(await coding.textContent(),'Programmieren');
     await coding.click();
     await phone.locator('[data-section="components"][open]').waitFor();
+    await phone.locator('.map-shortcuts summary').click();
+    await phone.locator('[data-shortcut="vroom.components"]').uncheck();
+    assert.equal(await coding.count(),0);
+    assert.equal(await desktop.locator('[data-app-tile="coding"]').count(),1);
+    const keys=await phone.evaluate(()=>Object.keys(localStorage).filter(k=>k.startsWith('pi.page-slot:')));
+    assert.equal(keys.length,1);
+    assert.match(keys[0],/^pi\.page-slot:[a-f0-9]{64}:vroom\.components\.visible:[a-f0-9]{64}$/);
+    assert.ok(!keys[0].includes(before.products[0].user.slice(7)));
+    await phone.locator('#close-panel').click();
+    await phone.locator('[data-app-tile="rooms"]').click();
+    assert.equal(await phone.locator('[aria-label="Vroom product"]').inputValue(),before.products[0].id);
     assert.equal((await mapper.post('map.view')).index.root,before.index.root);
     assert.deepEqual(failures,[]);
-    console.log('Verified eight interface languages, themes, reset, isolated sign-ins and one pinned Coding script per browser');
+    console.log('Verified eight interface languages, themes, reset, isolated sign-ins and both approved shortcuts once per browser');
   } finally { await browser.close(); }
 }

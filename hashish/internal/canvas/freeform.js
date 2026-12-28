@@ -188,15 +188,21 @@ class Freeform {
       cases.append(count + (count === 1 ? ' case' : ' cases'));
       bar.append(cases);
     }
-    globalThis.VroomFacets?.components(p,active => {
-      if (!bar.isConnected) return;
-      const coding = button(webText('pi.home.coding','Coding'),() => {
-        if (coding.isConnected && active()) this.activate(p.id,'coding');
-      },'node-coding');
-      coding.dataset.appTile = 'coding';
-      coding.title = p.name + ' · ' + roomText('components','Components');
-      bar.insertBefore(coding,comments);
-    });
+    const shortcut = (name,action,label,content) => {
+      const anchor = document.createComment(name);
+      bar.append(anchor);
+      globalThis.VroomFacets?.mount(name,p,anchor,active => {
+        const control = button(content,() => {
+          if (control.isConnected && active()) this.activate(p.id,action);
+        },'node-' + action);
+        control.dataset.appTile = action;
+        control.title = p.name + ' · ' + label;
+        if (action === 'rooms') control.setAttribute('aria-label',control.title);
+        return visible => visible ? anchor.before(control) : control.remove();
+      });
+    };
+    shortcut('vroom.components','coding',roomText('components','Components'),webText('pi.home.coding','Coding'));
+    shortcut('vroom.rooms','rooms','Vrooms',icon('M3 4h18v13H9l-6 4zM7 9h10m-10 4h6'));
     const total = p.comments.filter(c => c.target === 'product:' + p.id).length;
     const comments = button(icon(paths.comment),() => this.activate(p.id,'thread'),'node-comments');
     comments.setAttribute('aria-label',p.name + ' comments · ' + total);

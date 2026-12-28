@@ -46,7 +46,7 @@ For an external product, [try Dispatch](docs/harness.md). Authorized direct skil
 
 ## Start a Vroom
 
-Run `hashish vroom` with an approved, signed-in mapper. Select a product in **My Map** and choose **New Vroom**. Post messages, pin catalog records, run a context check and build a packet of current evidence. Open **Vrooms → Room map** to find rooms by product or paste a shared link. Choose **Build handoff** to [render a deterministic prompt from permitted references](docs/vroom/handoffs.md). For model replies, [install and approve the local V worker](examples/vroom/README.md).
+Run `hashish vroom` with an approved, signed-in mapper. Select a product in **My Map** and choose **New Vroom**. The [Vrooms shortcut](docs/vroom/plugins.md#choose-map-shortcuts) on a product card also opens its room directory. Post messages, pin catalog records, run a context check and build a packet of current evidence. Open **Vrooms → Room map** to find rooms by product or paste a shared link. Choose **Build handoff** to [render a deterministic prompt from permitted references](docs/vroom/handoffs.md). For model replies, [install and approve the local V worker](examples/vroom/README.md).
 
 Choose **Summarize context** to review earlier messages. Write the note yourself or [request a private model draft](docs/vroom/summaries.md#request-a-private-draft) from an approved provider. You can [opt into retries](docs/vroom/summaries.md#retry-a-private-draft) for eligible providers. Each attempt may incur a charge. Only **Save summary** shares the reviewed note with room readers.
 

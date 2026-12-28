@@ -373,6 +373,13 @@ function choose(p, row, tab, section = p.id === product.id ? expanded : '') {
 }
 function openProduct(id, kind, keyboard=false) {
   const p = productFor(id);
+  if (kind === 'rooms') {
+    if (!busy && canReadRooms(p)) {
+      vrooms.search = {product:p.id};
+      $('#rooms').click();
+    }
+    return;
+  }
   panel = kind === 'coding' ? 'details' : kind;
   const tab = kind === 'cases' && p.permissions.includes('case.get') ? 'decision' : 'overview';
   choose(p, null, kind === 'thread' ? 'discussion' : tab,
@@ -422,6 +429,7 @@ async function applyLayout(args) {
   if (args.id && data) studio.focusProduct(args.id);
 }
 function paint() {
+  globalThis.VroomFacets?.detach();
   const inRooms = mode === 'rooms' || mode === 'vroom';
   const inDashboard = mode === 'dashboard';
   if (mode !== 'vroom') {
@@ -643,7 +651,29 @@ function productOverview(p, rows, {discuss, chooseCase, expanded, onExpand, trun
   }
   if (!agents.length) grants.append(muted('No agent details available.'));
   section('agents','Agents, skills & tools',join([count(agents.length,'agent'),count(skills.length,'skill'),count(tools.size,'tool')]),null,grants);
+  if (mode === 'canvas') view.append(mapShortcutControls(p));
   return view;
+}
+
+function mapShortcutControls(p) {
+  const status = node('small','');
+  status.setAttribute('role','status');
+  const group = node('details','map-shortcuts',node('summary','',roomText('shortcuts','Map shortcuts')),status);
+  group.hidden = true;
+  for (const [name,title] of [['vroom.components',webText('pi.home.coding','Coding')],['vroom.rooms','Vrooms']]) {
+    globalThis.VroomFacets?.mount(name,p,group,(_active,set) => {
+      group.hidden = false;
+      const input = node('input');
+      input.type = 'checkbox';
+      input.dataset.shortcut = name;
+      input.onchange = () => {
+        status.textContent = set(input.checked) ? '' : roomText('temporary','Saved for this page only');
+      };
+      status.before(node('label','',input,title));
+      return visible => { input.checked = visible; };
+    });
+  }
+  return group;
 }
 
 function card(title, detail, action, cls, symbol) {

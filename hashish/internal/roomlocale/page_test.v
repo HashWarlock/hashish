@@ -33,9 +33,9 @@ fn test_page_matches_pinned_offers_and_every_rendered_label() ! {
 				count++
 			}
 		}
-		assert page.labels.len == 73
+		assert page.labels.len == 75
 	}
-	assert count == 584
+	assert count == 600
 }
 
 fn test_pinned_picker_device_fallback_and_withdrawal() ! {

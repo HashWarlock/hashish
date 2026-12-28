@@ -32,7 +32,9 @@
     "lifecycle": "Lifecycle files",
     "pluginSettings": "Plugin settings",
     "closePanel": "Close panel",
-    "comments": "Comments"
+    "comments": "Comments",
+    "shortcuts": "Map shortcuts",
+    "temporary": "Saved for this page only"
   },
   "de": {
     "map": "Meine Karte",
@@ -67,7 +69,9 @@
     "lifecycle": "Lebenszyklusdateien",
     "pluginSettings": "Plugin-Einstellungen",
     "closePanel": "Bereich schließen",
-    "comments": "Kommentare"
+    "comments": "Kommentare",
+    "shortcuts": "Kartenkurzbefehle",
+    "temporary": "Nur für diese Seite gespeichert"
   },
   "es": {
     "map": "Mi mapa",
@@ -102,7 +106,9 @@
     "lifecycle": "Archivos del ciclo de vida",
     "pluginSettings": "Ajustes de complementos",
     "closePanel": "Cerrar panel",
-    "comments": "Comentarios"
+    "comments": "Comentarios",
+    "shortcuts": "Accesos del mapa",
+    "temporary": "Guardado solo para esta página"
   },
   "fr": {
     "map": "Ma carte",
@@ -137,7 +143,9 @@
     "lifecycle": "Fichiers du cycle de vie",
     "pluginSettings": "Réglages des extensions",
     "closePanel": "Fermer le panneau",
-    "comments": "Commentaires"
+    "comments": "Commentaires",
+    "shortcuts": "Raccourcis de la carte",
+    "temporary": "Enregistré pour cette page uniquement"
   },
   "ja": {
     "map": "マイマップ",
@@ -172,7 +180,9 @@
     "lifecycle": "ライフサイクルファイル",
     "pluginSettings": "プラグイン設定",
     "closePanel": "パネルを閉じる",
-    "comments": "コメント"
+    "comments": "コメント",
+    "shortcuts": "マップのショートカット",
+    "temporary": "このページのみで保存"
   },
   "ko": {
     "map": "내 지도",
@@ -207,7 +217,9 @@
     "lifecycle": "수명 주기 파일",
     "pluginSettings": "플러그인 설정",
     "closePanel": "패널 닫기",
-    "comments": "댓글"
+    "comments": "댓글",
+    "shortcuts": "지도 바로가기",
+    "temporary": "이 페이지에만 저장됨"
   },
   "zh-Hans": {
     "map": "我的地图",
@@ -242,7 +254,9 @@
     "lifecycle": "生命周期文件",
     "pluginSettings": "插件设置",
     "closePanel": "关闭面板",
-    "comments": "评论"
+    "comments": "评论",
+    "shortcuts": "地图快捷方式",
+    "temporary": "仅保存在此页面"
   },
   "zh-Hant": {
     "map": "我的地圖",
@@ -277,6 +291,8 @@
     "lifecycle": "生命週期檔案",
     "pluginSettings": "外掛程式設定",
     "closePanel": "關閉面板",
-    "comments": "留言"
+    "comments": "留言",
+    "shortcuts": "地圖快速鍵",
+    "temporary": "僅儲存在此頁面"
   }
 }

@@ -1209,26 +1209,45 @@ fn test_browser_languages_are_private_presentation_not_case_filters() ! {
 	assert str_field(fallback, 'locale') == 'en' && str_field(fallback, 'scheme') == 'system'
 }
 
-fn test_map_facets_only_list_authorized_visible_product_components() {
+fn test_map_facets_isolate_approved_product_slots_per_viewer() {
 	user := 'sha256:' + '1'.repeat(64)
 	other := 'sha256:' + '2'.repeat(64)
 	mut cards := []json2.Any{}
 	for item in [
-		['dispatch', user, 'map.view', 'api'],
-		['inventory', user, 'map.view', 'component'],
-		['guest', other, 'map.view', 'api'],
-		['no-view', user, 'vroom.read', 'api'],
-		['empty', user, 'map.view', 'product'],
+		['dispatch', user, 'api', 'map.view', 'vroom.read'],
+		['inventory', user, 'component', 'map.view'],
+		['rooms', user, 'product', 'map.view', 'vroom.read'],
+		['dispatch', other, 'product', 'map.view', 'vroom.read'],
+		['no-view', user, 'api', 'vroom.read'],
+		['empty', user, 'product', 'map.view'],
+		['', user, 'api', 'map.view', 'vroom.read'],
+		['guest', '', 'api', 'map.view', 'vroom.read'],
 	] {
 		cards << json2.Any({
 			'id':          json2.Any(item[0])
 			'user':        json2.Any(item[1])
-			'permissions': json2.Any([json2.Any(item[2])])
-			'nodes':       json2.Any([json2.Any({ 'kind': json2.Any(item[3]) })])
+			'permissions': json2.Any(item[3..].map(json2.Any(it)))
+			'nodes':       json2.Any([json2.Any({ 'kind': json2.Any(item[2]) })])
 		})
 	}
-	assert encode(map_facets(user, cards)) == '{"vroom.components":["dispatch","inventory"]}'
-	assert encode(map_facets(other, cards)) == '{"vroom.components":["guest"]}'
-	assert encode(map_facets('', cards)) == '{}'
-	assert encode(map_facets(user, [])) == '{}'
+	mut page := map[string]json2.Any{}
+	map_facets(user, cards, mut page)
+	assert encode(field(page, 'facets')) == '{"vroom.components":["dispatch","inventory"],"vroom.rooms":["dispatch","rooms"]}'
+	owner := str_field(page, 'slotOwner')
+	parts := field(page, 'slotParts').as_map()
+	assert parts.len == 3 && owner.len == 64
+	part := str_field(parts, 'dispatch')
+	assert part.len == 64 && part != str_field(parts, 'inventory') && part != owner
+	assert owner != user[7..] && part != user[7..]
+	map_facets(other, cards, mut page)
+	assert encode(field(page, 'facets')) == '{"vroom.rooms":["dispatch"]}'
+	assert str_field(page, 'slotOwner') != owner
+	assert str_field(field(page, 'slotParts').as_map(), 'dispatch') != part
+	map_facets(user, cards, mut page)
+	assert str_field(page, 'slotOwner') == owner
+	assert str_field(field(page, 'slotParts').as_map(), 'dispatch') == part
+	map_facets('', cards, mut page)
+	assert encode(page) == '{"facets":{}}'
+	map_facets(user, [], mut page)
+	assert encode(page) == '{"facets":{}}'
 }
