@@ -18,6 +18,8 @@ fn (h Harness) for_principal(user string) !Harness {
 		names << storage.owner_grants(h.root, h.broker.product_id, h.broker.pin, user)!
 		_, invited, _ := h.invitation_scope(user)!
 		names << invited
+		_, group_skills := h.roster_scope(user)!
+		names << group_skills
 	}
 	return Harness{ ...h, broker: h.broker.restrict(names) }
 }
@@ -25,6 +27,9 @@ fn (h Harness) for_principal(user string) !Harness {
 // Owner operations are signed-in CLI commands. No owner identifier, claimed
 // role, policy digest or permission flag can be supplied by a tool call.
 pub fn manage_access(root string, policy string, args []string) !json2.Any {
+	if args.len > 0 && contracts.roster_command(args[0], args.len) {
+		return manage_roster(root, policy, args)!
+	}
 	return harness_host(policy).call(root, access_operation(args)!)!
 }
 
@@ -81,6 +86,8 @@ fn (h Harness) access_request(host Host, op Operation, access UserAccess) !json2
 		baseline << grants
 		invited_roles, invited, invitations := h.invitation_scope(user)!
 		baseline << invited
+		group_roles, group_skills := h.roster_scope(user)!
+		baseline << group_skills
 		scoped := b.restrict(baseline)
 		actors := if user == host.user { [host.actor] } else { agents }
 		mut skills := []string{}
@@ -96,6 +103,7 @@ fn (h Harness) access_request(host Host, op Operation, access UserAccess) !json2
 			'grants': strings_any(sorted_keys(grants))
 			'skills': strings_any(skills)
 		}
+		if group_roles.len > 0 { summary['groupRoles'] = strings_any(group_roles) }
 		if invitations.len > 0 {
 			summary['invitedRoles'] = strings_any(invited_roles)
 			summary['invitations'] = json2.Any(invitations.map(invitation_value(it)))

@@ -1,6 +1,6 @@
 # Vroom acceptance matrix
 
-**152 verified · 19 open · 171 checks**
+**153 verified · 18 open · 171 checks**
 
 Each row tracks one user-visible behavior or integration. Verified applies to the stated test and scope. A check can cover a limited environment or a subset of a larger feature. The counts do not measure the fraction of all Pi functions implemented.
 
@@ -21,7 +21,7 @@ The behavior links open the Hashish guides. The Pi links point to the [pinned re
 
 | ID | Behavior | Source | Acceptance test | Status | Evidence and scope |
 |---|---|---|---|---|---|
-| 02.01 | [Enroll Radius identities](../authentication.md) | [Pi](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/plugins/radius/test/roster-sync.test.ts) | Sign in through the fixture issuer, synchronize its roster twice and verify stable people and grants. | Open | — |
+| 02.01 | [Enroll Radius identities](../authentication.md#enroll-radius-identities) | [Pi](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/plugins/radius/test/roster-sync.test.ts) | Sign in through the fixture issuer, synchronize its roster twice and verify stable people and grants. | Verified | [Evidence](../../test/integration/radius-roster.mjs) Two signed-in accounts, an issuer-local Radius fixture, repeat sync, group roles, live map revocation, expiry, outage recovery and disconnect. Live tenant provisioning and a separate gateway remain unverified. |
 | 02.02 | [Control remote access](../authentication.md) | [Pi](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/plugins/radius/test/remote.test.ts) | Verify access starts disabled, only the owner can enable it and sign-out disconnects the relay. | Verified | [Evidence](../../hashish/internal/roomrelay/relay_test.v) The native switch starts off, checks the signed-in owner and device lock, closes on sign-out and rejects stale connections. The adapter supplies the authenticated transport. |
 | 02.03 | [Pair another device](../authentication.md) | [Pi](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/plugins/sign-in/test/device-link.test.ts) | Redeem a device link in a second browser, verify the same principal and refuse a second redemption. | Verified | [Evidence](../../test/integration/browser-pairing.mjs) Two independent Chromium profiles on one loopback listener, same OAuth principal, one use, replay refusal and live withdrawal. |
 | 02.04 | [Delegate access through invitations](../role-access.md) | [Pi](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/plugins/sign-in/test/invite.test.ts) | Redeem a valid invitation and verify the granted role. Reject expired and withdrawn invitations. | Verified | [Evidence](../../test/integration/role-access.mjs) Named OAuth recipient, one-use product role, live withdrawal, deadline and replay tests. |

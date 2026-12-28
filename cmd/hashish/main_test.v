@@ -188,6 +188,9 @@ fn test_access_operation_is_closed_and_cannot_claim_an_owner() ! {
 		['access', 'grant', 'subject', 'find'],
 		['access', 'invite', 'subject', 'viewer'], ['access', 'accept', 'id'],
 		['access', 'withdraw', 'subject', 'id'],
+		['access','radius-sync','org'], ['access','radius-show','org'], ['access','radius-watch','org'],
+		['access','radius-grant','org','group','role'], ['access','radius-revoke','org','group','role'],
+		['access','radius-disconnect','org'],
 		['access', 'revoke', 'subject', 'find', '--policy', 'policy.json']] {
 		assert parse(args)!.command == 'access'
 	}
@@ -196,6 +199,8 @@ fn test_access_operation_is_closed_and_cannot_claim_an_owner() ! {
 		['access', 'invite', 'user'], ['access', 'invite', 'user', 'viewer', 'agent'],
 		['access', 'accept', 'user', 'id'], ['access', 'accept', 'id', '--owner=me'],
 		['access', 'withdraw', 'id'],
+		['access','radius-sync','org','token'], ['access','radius-watch'], ['access','radius-show','org','user'],
+		['access','radius-grant','org','team'], ['access','radius-revoke','org','group','role','owner'],
 		['access', 'grant', 'user', 'skill', '--owner=me'], ['access', 'revoke', 'user', 'find',
 			'extra']] {
 		if _ := parse(args) {

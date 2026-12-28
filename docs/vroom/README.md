@@ -185,6 +185,8 @@ To [choose a shared default provider](dashboard.md#choose-a-vroom-provider), sel
 
 ## Data boundaries
 
+Product owners can manage [Radius group roles](../role-access.md#share-a-role-with-a-radius-group) for approved teammates. The map and Vroom recheck effective permissions on each protected request. The directory remains private to the owner.
+
 - Product owners can [back up and restore shared Vrooms](portable.md#back-up-and-restore-a-workspace) using an encrypted folder archive or a Radius server. Restore requires a fresh store.
 - [Chord](../chord.md) stores documents, history and retry receipts in the product's private `.hashstack/vroom.sqlite`. Use SQLite backups, protect file access and back up the lifecycle, discussion and audit stores with it. Room content is readable to anyone with direct database access.
 - The [context builder](../../hashish/internal/vroom/context.v) defaults to 32,768 encoded JSON bytes. The broker accepts `budgetBytes` from 2,048 to 65,536. It reserves space for explicitly selected files and the reviewed summary, prioritizes rules and evidence, keeps a contiguous suffix of messages and reports omitted items. Room messages and reviewed comments retain their untrusted designation. A stale pin cannot silently select replacement evidence.

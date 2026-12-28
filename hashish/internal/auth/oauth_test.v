@@ -261,3 +261,44 @@ printf 200
 		}
 	}
 }
+
+fn test_directory_requires_verified_owner_and_fixed_same_issuer_paths() ! {
+	base := new_oauth_client('https://id.example', 'client', 'https://external.example')!
+	owner := Identity{base.issuer,'owner'}.principal()!
+	session := OAuthSession{base.issuer,base.client_id,'owner',time.now().unix()+3600,'synthetic'}
+	mut vault := &TestVault{value: json2.encode(session)}
+	mut trace := &OAuthTrace{}
+	client := OAuthClient{
+		...base
+		request: fn [mut vault, mut trace] (req OAuthRequest) !OAuthResponse {
+			match req.url {
+				'https://id.example/.well-known/openid-configuration' { return example_discovery() }
+				'https://id.example/profile' {
+					assert req.bearer == 'synthetic'
+					return OAuthResponse{200,{'sub':json2.Any('owner')}}
+				}
+				'https://id.example/v1/organizations/org/members' {
+					trace.calls++
+					assert req.bearer == 'synthetic'
+					return OAuthResponse{200,{'ok':json2.Any(true)}}
+				}
+				'https://id.example/v1/organizations/org/groups' {
+					trace.calls++
+					vault.value = ''
+					return OAuthResponse{200,{'ok':json2.Any(true)}}
+				}
+				else { assert false, req.url }
+			}
+			return error('Unexpected path')
+		}
+	}
+	for org in ['../else','//other','a?b','%2e%2e','org/name','','a'.repeat(129)] {
+		if _ := client.directory_list(vault, owner, org, 'members') { assert false }
+	}
+	if _ := client.directory_list(vault, 'wrong', 'org', 'members') { assert false }
+	if _ := client.directory_list(vault, owner, 'org', 'access') { assert false }
+	assert trace.calls == 0
+	assert client.directory_list(vault, owner, 'org', 'members')!['ok']!.bool()
+	if _ := client.directory_list(vault, owner, 'org', 'groups') { assert false }
+	assert trace.calls == 2
+}

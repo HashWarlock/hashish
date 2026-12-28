@@ -1,0 +1,394 @@
+{
+  "revision": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "cases": [
+    {
+      "name": "ordinary",
+      "members": "{\"ok\":true,\"members\":[{\"user_id\":\"owner\",\"display_name\":\"Owner\",\"email\":\"owner@example.invalid\",\"groups\":[{\"id\":\"g\"}]},{\"user_id\":\"a\",\"display_name\":\"  Ada  \",\"email\":\"a@example.invalid\",\"groups\":[{\"id\":\"g\"},{\"id\":\"missing\"}]},{\"user_id\":\"b\",\"display_name\":\" \",\"email\":\"b@example.invalid\",\"groups\":[{\"id\":\"g\"},{\"id\":\"@members\"}]}],\"extra\":true}",
+      "groups": "{\"ok\":true,\"groups\":[{\"id\":\"g\",\"name\":\"Design\"},{\"id\":\"empty\",\"name\":\"No members\"},{\"id\":\"@members\",\"name\":\"Members\"}]}",
+      "people": [
+        {
+          "user": "a",
+          "name": "Ada"
+        },
+        {
+          "user": "b",
+          "name": "b@example.invalid"
+        }
+      ],
+      "teams": [
+        {
+          "id": "g",
+          "name": "Design",
+          "members": [
+            "a",
+            "b"
+          ]
+        },
+        {
+          "id": "empty",
+          "name": "No members",
+          "members": []
+        },
+        {
+          "id": "@members",
+          "name": "Members",
+          "members": [
+            "b"
+          ]
+        }
+      ],
+      "stage": 2,
+      "delay": 300000,
+      "reported": false
+    },
+    {
+      "name": "missing memberships",
+      "members": "{\"ok\":true,\"members\":[{\"user_id\":\"owner\",\"display_name\":\"Owner\",\"email\":\"owner@example.invalid\",\"groups\":[{\"id\":\"g\"}]},{\"user_id\":\"a\",\"email\":\"a@example.invalid\"}],\"extra\":true}",
+      "groups": "{\"ok\":true,\"groups\":[]}",
+      "people": [
+        {
+          "user": "a",
+          "name": "a@example.invalid"
+        }
+      ],
+      "stage": 1,
+      "teams": [],
+      "delay": 60000,
+      "reported": false
+    },
+    {
+      "name": "repeated user",
+      "members": "{\"ok\":true,\"members\":[{\"user_id\":\"a\",\"display_name\":\"  Ada  \",\"email\":\"a@example.invalid\",\"groups\":[{\"id\":\"g\"},{\"id\":\"missing\"}]},{\"user_id\":\"a\",\"display_name\":\"  Ada  \",\"email\":\"a@example.invalid\",\"groups\":[{\"id\":\"g\"},{\"id\":\"missing\"}]}],\"extra\":true}",
+      "groups": "{\"ok\":true,\"groups\":[{\"id\":\"g\",\"name\":\"Design\"},{\"id\":\"empty\",\"name\":\"No members\"},{\"id\":\"@members\",\"name\":\"Members\"}]}",
+      "stage": 0,
+      "people": [],
+      "teams": [],
+      "delay": 60000,
+      "reported": true
+    },
+    {
+      "name": "repeated group",
+      "members": "{\"ok\":true,\"members\":[{\"user_id\":\"owner\",\"display_name\":\"Owner\",\"email\":\"owner@example.invalid\",\"groups\":[{\"id\":\"g\"}]},{\"user_id\":\"a\",\"display_name\":\"  Ada  \",\"email\":\"a@example.invalid\",\"groups\":[{\"id\":\"g\"},{\"id\":\"missing\"}]},{\"user_id\":\"b\",\"display_name\":\" \",\"email\":\"b@example.invalid\",\"groups\":[{\"id\":\"g\"},{\"id\":\"@members\"}]}],\"extra\":true}",
+      "groups": "{\"ok\":true,\"groups\":[{\"id\":\"g\",\"name\":\"Design\"},{\"id\":\"g\",\"name\":\"Design\"}]}",
+      "people": [
+        {
+          "user": "a",
+          "name": "Ada"
+        },
+        {
+          "user": "b",
+          "name": "b@example.invalid"
+        }
+      ],
+      "stage": 1,
+      "teams": [],
+      "delay": 60000,
+      "reported": false
+    },
+    {
+      "name": "same email",
+      "members": "{\"ok\":true,\"members\":[{\"user_id\":\"a\",\"display_name\":\"  Ada  \",\"email\":\"a@example.invalid\",\"groups\":[{\"id\":\"g\"},{\"id\":\"missing\"}]},{\"user_id\":\"b\",\"display_name\":\" \",\"email\":\"a@example.invalid\",\"groups\":[{\"id\":\"g\"},{\"id\":\"@members\"}]}],\"extra\":true}",
+      "groups": "{\"ok\":true,\"groups\":[{\"id\":\"g\",\"name\":\"Design\"},{\"id\":\"empty\",\"name\":\"No members\"},{\"id\":\"@members\",\"name\":\"Members\"}]}",
+      "people": [
+        {
+          "user": "a",
+          "name": "Ada"
+        },
+        {
+          "user": "b",
+          "name": "a@example.invalid"
+        }
+      ],
+      "teams": [
+        {
+          "id": "g",
+          "name": "Design",
+          "members": [
+            "a",
+            "b"
+          ]
+        },
+        {
+          "id": "empty",
+          "name": "No members",
+          "members": []
+        },
+        {
+          "id": "@members",
+          "name": "Members",
+          "members": [
+            "b"
+          ]
+        }
+      ],
+      "stage": 2,
+      "delay": 300000,
+      "reported": false
+    },
+    {
+      "name": "empty group id",
+      "members": "{\"ok\":true,\"members\":[{\"user_id\":\"a\",\"display_name\":\"  Ada  \",\"email\":\"a@example.invalid\",\"groups\":[{\"id\":\"\"}]}],\"extra\":true}",
+      "groups": "{\"ok\":true,\"groups\":[{\"id\":\"g\",\"name\":\"Design\"},{\"id\":\"empty\",\"name\":\"No members\"},{\"id\":\"@members\",\"name\":\"Members\"}]}",
+      "people": [
+        {
+          "user": "a",
+          "name": "Ada"
+        }
+      ],
+      "stage": 1,
+      "teams": [],
+      "delay": 60000,
+      "reported": false
+    },
+    {
+      "name": "invalid member id",
+      "members": "{\"ok\":true,\"members\":[{\"user_id\":\"\",\"display_name\":\"  Ada  \",\"email\":\"a@example.invalid\",\"groups\":[{\"id\":\"g\"},{\"id\":\"missing\"}]}],\"extra\":true}",
+      "groups": "{\"ok\":true,\"groups\":[{\"id\":\"g\",\"name\":\"Design\"},{\"id\":\"empty\",\"name\":\"No members\"},{\"id\":\"@members\",\"name\":\"Members\"}]}",
+      "stage": 0,
+      "people": [],
+      "teams": [],
+      "delay": 60000,
+      "reported": true
+    },
+    {
+      "name": "blank name",
+      "members": "{\"ok\":true,\"members\":[{\"user_id\":\"b\",\"display_name\":\" \",\"email\":\" \",\"groups\":[{\"id\":\"g\"},{\"id\":\"@members\"}]}],\"extra\":true}",
+      "groups": "{\"ok\":true,\"groups\":[{\"id\":\"g\",\"name\":\"Design\"},{\"id\":\"empty\",\"name\":\"No members\"},{\"id\":\"@members\",\"name\":\"Members\"}]}",
+      "stage": 0,
+      "people": [],
+      "teams": [],
+      "delay": 60000,
+      "reported": false
+    },
+    {
+      "name": "long display",
+      "members": "{\"ok\":true,\"members\":[{\"user_id\":\"max\",\"display_name\":\"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\",\"email\":\"max@example.invalid\",\"groups\":[]}],\"extra\":true}",
+      "groups": "{\"ok\":true,\"groups\":[{\"id\":\"g\",\"name\":\"Design\"},{\"id\":\"empty\",\"name\":\"No members\"},{\"id\":\"@members\",\"name\":\"Members\"}]}",
+      "people": [
+        {
+          "user": "max",
+          "name": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+        }
+      ],
+      "teams": [
+        {
+          "id": "g",
+          "name": "Design",
+          "members": []
+        },
+        {
+          "id": "empty",
+          "name": "No members",
+          "members": []
+        },
+        {
+          "id": "@members",
+          "name": "Members",
+          "members": []
+        }
+      ],
+      "stage": 2,
+      "delay": 300000,
+      "reported": false
+    },
+    {
+      "name": "oversized group",
+      "members": "{\"ok\":true,\"members\":[{\"user_id\":\"owner\",\"display_name\":\"Owner\",\"email\":\"owner@example.invalid\",\"groups\":[{\"id\":\"g\"}]},{\"user_id\":\"a\",\"display_name\":\"  Ada  \",\"email\":\"a@example.invalid\",\"groups\":[{\"id\":\"g\"},{\"id\":\"missing\"}]},{\"user_id\":\"b\",\"display_name\":\" \",\"email\":\"b@example.invalid\",\"groups\":[{\"id\":\"g\"},{\"id\":\"@members\"}]}],\"extra\":true}",
+      "groups": "{\"ok\":true,\"groups\":[{\"id\":\"g\",\"name\":\"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\"}]}",
+      "people": [
+        {
+          "user": "a",
+          "name": "Ada"
+        },
+        {
+          "user": "b",
+          "name": "b@example.invalid"
+        }
+      ],
+      "stage": 1,
+      "teams": [],
+      "delay": 60000,
+      "reported": false
+    },
+    {
+      "name": "no display",
+      "members": "{\"ok\":true,\"members\":[{\"user_id\":\"x\",\"email\":\"  person@example.invalid  \",\"groups\":[]}],\"extra\":true}",
+      "groups": "{\"ok\":true,\"groups\":[{\"id\":\"g\",\"name\":\"Design\"},{\"id\":\"empty\",\"name\":\"No members\"},{\"id\":\"@members\",\"name\":\"Members\"}]}",
+      "people": [
+        {
+          "user": "x",
+          "name": "person@example.invalid"
+        }
+      ],
+      "teams": [
+        {
+          "id": "g",
+          "name": "Design",
+          "members": []
+        },
+        {
+          "id": "empty",
+          "name": "No members",
+          "members": []
+        },
+        {
+          "id": "@members",
+          "name": "Members",
+          "members": []
+        }
+      ],
+      "stage": 2,
+      "delay": 300000,
+      "reported": false
+    },
+    {
+      "name": "malformed membership",
+      "members": "{\"ok\":true,\"members\":[{\"user_id\":\"a\",\"display_name\":\"  Ada  \",\"email\":\"a@example.invalid\",\"groups\":[null]}],\"extra\":true}",
+      "groups": "{\"ok\":true,\"groups\":[{\"id\":\"g\",\"name\":\"Design\"},{\"id\":\"empty\",\"name\":\"No members\"},{\"id\":\"@members\",\"name\":\"Members\"}]}",
+      "people": [
+        {
+          "user": "a",
+          "name": "Ada"
+        }
+      ],
+      "stage": 1,
+      "teams": [],
+      "delay": 60000,
+      "reported": false
+    },
+    {
+      "name": "missing email",
+      "members": "{\"ok\":true,\"members\":[{\"user_id\":\"x\",\"groups\":[]}],\"extra\":true}",
+      "groups": "{\"ok\":true,\"groups\":[{\"id\":\"g\",\"name\":\"Design\"},{\"id\":\"empty\",\"name\":\"No members\"},{\"id\":\"@members\",\"name\":\"Members\"}]}",
+      "stage": 0,
+      "people": [],
+      "teams": [],
+      "delay": 60000,
+      "reported": true
+    },
+    {
+      "name": "bad members",
+      "members": "{\"ok\":true,\"members\":null,\"extra\":true}",
+      "groups": "{\"ok\":true,\"groups\":[{\"id\":\"g\",\"name\":\"Design\"},{\"id\":\"empty\",\"name\":\"No members\"},{\"id\":\"@members\",\"name\":\"Members\"}]}",
+      "stage": 0,
+      "people": [],
+      "teams": [],
+      "delay": 60000,
+      "reported": false
+    },
+    {
+      "name": "bad groups",
+      "members": "{\"ok\":true,\"members\":[{\"user_id\":\"owner\",\"display_name\":\"Owner\",\"email\":\"owner@example.invalid\",\"groups\":[{\"id\":\"g\"}]},{\"user_id\":\"a\",\"display_name\":\"  Ada  \",\"email\":\"a@example.invalid\",\"groups\":[{\"id\":\"g\"},{\"id\":\"missing\"}]},{\"user_id\":\"b\",\"display_name\":\" \",\"email\":\"b@example.invalid\",\"groups\":[{\"id\":\"g\"},{\"id\":\"@members\"}]}],\"extra\":true}",
+      "groups": "{\"ok\":true,\"groups\":null}",
+      "people": [
+        {
+          "user": "a",
+          "name": "Ada"
+        },
+        {
+          "user": "b",
+          "name": "b@example.invalid"
+        }
+      ],
+      "stage": 1,
+      "teams": [],
+      "delay": 60000,
+      "reported": false
+    },
+    {
+      "name": "disconnected group",
+      "members": "{\"ok\":true,\"members\":[{\"user_id\":\"owner\",\"display_name\":\"Owner\",\"email\":\"owner@example.invalid\",\"groups\":[{\"id\":\"g\"}]},{\"user_id\":\"a\",\"display_name\":\"  Ada  \",\"email\":\"a@example.invalid\",\"groups\":[{\"id\":\"g\"},{\"id\":\"missing\"}]},{\"user_id\":\"b\",\"display_name\":\" \",\"email\":\"b@example.invalid\",\"groups\":[{\"id\":\"g\"},{\"id\":\"@members\"}]}],\"extra\":true}",
+      "groups": "{\"ok\":true,\"groups\":[]}",
+      "people": [
+        {
+          "user": "a",
+          "name": "Ada"
+        },
+        {
+          "user": "b",
+          "name": "b@example.invalid"
+        }
+      ],
+      "teams": [],
+      "stage": 2,
+      "delay": 300000,
+      "reported": false
+    },
+    {
+      "name": "empty roster",
+      "members": "{\"ok\":true,\"members\":[],\"extra\":true}",
+      "groups": "{\"ok\":true,\"groups\":[]}",
+      "people": [],
+      "teams": [],
+      "stage": 2,
+      "delay": 300000,
+      "reported": false
+    },
+    {
+      "name": "connecting account",
+      "members": "{\"ok\":true,\"members\":[{\"user_id\":\"owner\",\"display_name\":\"Owner\",\"email\":\"owner@example.invalid\",\"groups\":[{\"id\":\"g\"}]}],\"extra\":true}",
+      "groups": "{\"ok\":true,\"groups\":[{\"id\":\"g\",\"name\":\"Design\"},{\"id\":\"empty\",\"name\":\"No members\"},{\"id\":\"@members\",\"name\":\"Members\"}]}",
+      "people": [],
+      "teams": [
+        {
+          "id": "g",
+          "name": "Design",
+          "members": []
+        },
+        {
+          "id": "empty",
+          "name": "No members",
+          "members": []
+        },
+        {
+          "id": "@members",
+          "name": "Members",
+          "members": []
+        }
+      ],
+      "stage": 2,
+      "delay": 300000,
+      "reported": false
+    },
+    {
+      "name": "reconnected",
+      "members": "{\"ok\":true,\"members\":[{\"user_id\":\"owner\",\"display_name\":\"Owner\",\"email\":\"owner@example.invalid\",\"groups\":[{\"id\":\"g\"}]},{\"user_id\":\"a\",\"display_name\":\"  Ada  \",\"email\":\"a@example.invalid\",\"groups\":[{\"id\":\"g\"},{\"id\":\"missing\"}]},{\"user_id\":\"b\",\"display_name\":\" \",\"email\":\"b@example.invalid\",\"groups\":[{\"id\":\"g\"},{\"id\":\"@members\"}]}],\"extra\":true}",
+      "groups": "{\"ok\":true,\"groups\":[{\"id\":\"g\",\"name\":\"Design\"},{\"id\":\"empty\",\"name\":\"No members\"},{\"id\":\"@members\",\"name\":\"Members\"}]}",
+      "people": [
+        {
+          "user": "a",
+          "name": "Ada"
+        },
+        {
+          "user": "b",
+          "name": "b@example.invalid"
+        }
+      ],
+      "teams": [
+        {
+          "id": "g",
+          "name": "Design",
+          "members": [
+            "a",
+            "b"
+          ]
+        },
+        {
+          "id": "empty",
+          "name": "No members",
+          "members": []
+        },
+        {
+          "id": "@members",
+          "name": "Members",
+          "members": [
+            "b"
+          ]
+        }
+      ],
+      "stage": 2,
+      "delay": 300000,
+      "reported": false
+    }
+  ]
+}

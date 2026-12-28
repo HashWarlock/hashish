@@ -1,5 +1,6 @@
 // Exercise the compiled CLI over real TLS with a disposable issuer, home and product.
 import assert from 'node:assert/strict';
+import { radiusFixture } from './radius-roster.mjs';
 import { execFile, execFileSync, spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -36,6 +37,7 @@ test('signed-in workflow, scoped MCP access, telemetry, revocation and logout', 
   const key = join(home, 'key.pem');
   let issuer;
   let revoked = false, pauseUserInfo, onIdentity;
+  const directory = radiusFixture();
   execFileSync('openssl', ['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-days', '1',
     '-subj', '/CN=127.0.0.1', '-addext', 'subjectAltName=IP:127.0.0.1',
     '-out', cert, '-keyout', key], { stdio: 'ignore' });
@@ -59,6 +61,7 @@ test('signed-in workflow, scoped MCP access, telemetry, revocation and logout', 
         }
         return send();
       }
+      if (directory.handle(req,res)) return;
       if (req.headers.authorization) return reply({}, 400);
       if (req.method === 'GET' && req.url === '/.well-known/openid-configuration') {
         return reply({ issuer, device_authorization_endpoint: issuer + '/device',
@@ -138,7 +141,7 @@ test('signed-in workflow, scoped MCP access, telemetry, revocation and logout', 
     { env: localEnv, timeout: 15000 });
   assert.equal(JSON.parse(inspected.stdout).output.id, 'product:hashish');
 
-  await exerciseMap(t, cli, home, env, user, secrets, fn => { onIdentity = fn; });
+  await exerciseMap(t, cli, home, env, user, secrets, fn => { onIdentity = fn; }, directory);
   await exerciseExtensions(cli, home, env, user);
 
   const child = spawn(cli, ['harness-mcp', '--root', root], { env, timeout: 30000 });

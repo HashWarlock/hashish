@@ -68,6 +68,25 @@ Only the signed-in recipient can accept. The ID selects a record within the prod
 
 This CLI flow covers named accounts and product roles. It does not create guest identities, send email, expose anonymous join links or limit a role to a single room. Review the product scope before issuing an offer.
 
+## Share a role with a Radius group
+
+After [synchronizing an organization](authentication.md#enroll-radius-identities), find the group digest in `hashish access radius-show north`. An owner can grant an approved role to that group. Use the actual organization, group digest and role in place of these examples.
+
+```sh
+hashish access radius-grant north <group-digest> viewer
+hashish access radius-show north
+hashish access show <principal-digest>
+hashish access radius-revoke north <group-digest> viewer
+```
+
+- The owner must hold every skill in the role through their own static assignments and active agent. Group access cannot be delegated. Workflow-only principals and owners receive no extra permissions from a group.
+- The broker checks current membership, the original owner's authority, the recipient's approved agents and the product policy on every call. `access show` lists effective `groupRoles` separately from static roles, direct exceptions and invitations. Existing tool approvals, reference restrictions and consent still apply.
+- A failed directory refresh suspends group access. A valid people list can still update names. Only a complete group response can remove a deleted group's assignments. An empty or departed membership loses access without deleting the group grant. An owner can revoke an assignment during a suspension. A later refresh cannot recreate a revoked grant.
+- Each verified snapshot expires after six minutes, including when the watcher stops. A backward clock reading before verification is invalid. A disconnect fences outstanding requests. Reconnect by starting a new sync or watcher. Distinct organizations have separate group identifiers and independent grants.
+- The private `.hashstack/radius-roster.sqlite` stores display names, identity digests, membership and grant records under the product and approval digest. Protect it like the owner grant store. Keep the directory out of prompts, shared exports and public repositories. Disconnect an organization before decommissioning it. Direct grants and product roles have independent lifetimes.
+
+The two responses each have the OAuth transport limit of 256 KiB. One source supports up to 2,048 members, 1,024 groups, 8,192 membership entries and 128 role assignments.
+
 ## Model access
 
 For [model tool discovery](vroom/tool-search.md), give the user access to the approved model, the room operations and only the catalog aliases they need. The agent and the user must both have access. In **Ask model**, the user reviews the available tools and can permit search for one prompt. Search only returns matching declarations. Reading a catalog record requires a separate call. The worker checks current permissions again before each step.

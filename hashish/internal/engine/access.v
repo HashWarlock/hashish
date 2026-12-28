@@ -151,13 +151,23 @@ fn (host Host) call(root string, op Operation) !json2.Any {
 		if op.action == 'map.write' && err is LayoutConflict { return err }
 		return error('${err.msg()} (trace ${t.id})')
 	}
-	t.event(host.actor, op.action, '', 'success', timer)!
+	// A watcher needs the failure result to select its retry interval.
+	// The audit trail must still distinguish a suspension from success.
+	if op.action == 'access.radius-sync' && !field(result.as_map(), 'active').bool() {
+		t.event(host.actor, op.action, '', 'failure', timer)!
+	} else {
+		t.event(host.actor, op.action, '', 'success', timer)!
+	}
 	return result
 }
 
 // Grant management needs the product registry to check both parties. All
 // execution and discovery receive only the signed-in principal's broker.
 fn (h Harness) dispatch(host Host, op Operation, access UserAccess) !json2.Any {
+	if op.action in ['access.radius-sync', 'access.radius-show', 'access.radius-disconnect',
+		'access.radius-grant', 'access.radius-revoke'] {
+		return h.roster_request(host, op, access)!
+	}
 	if op.action in ['access.show', 'access.grant', 'access.revoke', 'access.invite', 'access.accept', 'access.withdraw'] {
 		return h.access_request(host, op, access)!
 	}

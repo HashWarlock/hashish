@@ -53,6 +53,25 @@ Use an agent name from the selected product's registry. The Hashish sample inclu
 
 To limit a person's tool access within those agents or delegate individual exceptions to product owners, configure [product roles and owner grants](role-access.md). The approval digest covers role definitions, assignments and owner identities.
 
+## Enroll Radius identities
+
+An owner of a [role-enabled product](role-access.md) can synchronize an organization from the same HTTPS origin that issued their OAuth session. This is an explicit CLI operation. Signing in alone does not read a directory. The issuer must have no path or trailing slash and must serve Radius `/v1/organizations/<org>/members` and `/groups` for this account. The client uses the verified OAuth session in the OS credential store. Only the two fixed paths are available. The backup server credential, discovery aliases and arbitrary gateway URLs cannot select the target.
+
+Run the commands from the approved product with your own organization identifier. The example uses `north`. Use letters, digits, hyphens or underscores, up to 128 characters.
+
+```sh
+hashish login
+hashish access radius-sync north
+hashish access radius-show north
+hashish access radius-watch north
+```
+
+`radius-sync` makes one pass and reports counts. `radius-show` displays private names, user digests, verified groups, existing group grants and the last verified time and expiry in milliseconds. Limit this output to the owner. `radius-watch` runs in the foreground and refreshes immediately and every five minutes. It retries a failed roster after one minute and reports the second consecutive failure once. Sign-in or policy changes can stop the watcher. Use `hashish access radius-disconnect north` to suspend group access immediately. A delayed response or sleeping watcher cannot undo that command. A new explicit sync can reconnect.
+
+Identity uses the issuer and subject from `whoami`. A rename keeps the same identity. Two subjects with matching emails remain distinct. Names fall back to the email when the display name is blank. The connecting account is excluded. Enrollment creates no session, owner, agent assignment or access grant. Only an already approved product principal can use a [group role](role-access.md#share-a-role-with-a-radius-group).
+
+This adapter has been tested against the pinned Radius reader and a local OAuth issuer using synthetic accounts. A live Radius tenant and a gateway separate from the issuer remain unverified.
+
 ## Session lifecycle and boundaries
 
 Hashish saves one OAuth session per OS user in the [system credential store](platforms.md). The CLI, MCP server, map and Vroom share it across products and agents. A successful `hashish login` replaces the previous session. The service is `org.hashwarlock.hashish.oauth` and the account is `session-v1`.

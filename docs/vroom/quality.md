@@ -193,6 +193,16 @@ Run `HASHISH_GRANT_BENCH=1 .tools/v/v -cc gcc hashish/internal/storage/owner_gra
 
 The [signed-in test](../../test/integration/role-access.mjs) exercises permission changes on an open map. [Native tests](../../hashish/internal/engine/harness_test.v) exercise workflow discovery, delegation and revocation over a live MCP session. [Store tests](../../hashish/internal/storage/owner_grants_test.v) cover concurrency, interrupted writes, restart, unsafe paths and isolation across products and approvals.
 
+### Radius roster refresh
+
+The [signed-in Linux test](../../test/integration/radius-roster.mjs) uses a disposable OAuth issuer and two separate OS keyrings. It synchronizes the directory twice, exercises Vroom and tool discovery, and checks that a delayed response cannot reconnect a disconnected organization. An open map loses room data after group removal or expiry and regains it on a verified refresh. The [source comparison](../../scripts/vroom-roster-conformance.mjs) runs Pi's roster parser, schema checks and refresh loop through 19 synthetic passes. The [V test](../../hashish/internal/roomroster/directory_test.v) checks the resulting people, groups, retry intervals and sustained failure reports.
+
+For a local sample with 1,001 people, 1,001 membership links and one role grant, the database refresh took 21.21 ms at p50 and 31.93 ms at p95. The indexed lookup took 0.635 ms at p50 and 1.416 ms at p95. These are nearest ranks over 30 runs after three warmups on Linux x86-64 with V 0.5.3 (396bde5) and GCC during other checks. The refresh includes both SQLite transactions and a new connection for each. Lookup includes opening and checking the store. The sample excludes network, OAuth, response parsing and the final broker decision.
+
+```sh
+VROOM_ROSTER_BENCH=1 v -nocache -cc gcc -cflags '-pipe' hashish/internal/storage/roster_test.v
+```
+
 ### Browser pairing
 
 The [reference comparison](../../scripts/vroom-device-link-conformance.mjs) exercises Pi’s one-time sign-in service with synthetic identities and a controlled clock. The [native tests](../../hashish/internal/canvas/device_pair_test.v) replay 32 decisions at issuance and around the ten-minute deadline and compare four origin choices. They also race eight attempts against one link, switch accounts, deny mixed credentials, check the tab limit and revoke active and pending access.
