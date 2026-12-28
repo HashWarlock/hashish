@@ -30,6 +30,7 @@ User commands
   hashish vroom config | apply                     Review plugin policy or reload switches
   hashish vroom start | status | stop | restart       Manage the local background service
   hashish vroom plugin-plan [plan.json]                Preview pinned plugin dependencies offline
+  hashish vroom plugin-sources <installation> [follow <review-digest>]
   hashish vroom plugin-scan <folder> [plan.json] [shared-folder]
   hashish vroom plugin-watch <folder> [plan.json] [shared-folder]
   hashish vroom telemetry [before-ms]
@@ -250,7 +251,7 @@ fn run(args []string) !int {
 	if cmd.command == 'pipeline' {
 		return contracts.pipeline_status(cmd.args[0], (result.as_map()['ready'] or { json2.Any(true) }).bool())
 	}
-	if cmd.command == 'vroom' && cmd.args[0] in ['plugin-plan', 'plugin-scan']
+	if cmd.command == 'vroom' && cmd.args[0] in ['plugin-plan', 'plugin-scan', 'plugin-sources']
 		&& result.as_map()['status']!.str() in ['refused', 'needsCompanions'] { return 2 }
 	if cmd.command == 'vroom' && cmd.args[0] == 'inspect-store'
 		&& result.as_map()['needsRecovery']! == json2.Any(true) { return 2 }

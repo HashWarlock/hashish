@@ -1188,6 +1188,34 @@ Use clang on macOS and add `.exe` to Windows output names. The [test](../../test
 
 On Linux, run `node --disable-warning=ExperimentalWarning scripts/vroom-worker-base-conformance.mjs ../pi --check` with a trusted Pi checkout and Node 24. The reference uses the pinned `readRecorded` and `workerBaseOf` on a prebuilt module. It starts five child processes. The reference peer uses its own directory for the same build. In V two rooms can use one private directory. The [contract checks](../../hashish/internal/contracts/worker_base.v) and [sequence models](../../test/verification/worker_base_steps.v) cover the 256-child limit, refusal after close, cleanup after the last release and restoration only when idle. The [private filesystem tests](../../hashish/internal/extensions/base_test.v) check the actual OS behavior.
 
+## Installed plugin sources
+
+The [reference runner](../../scripts/vroom-installed-sources-conformance.mjs) loads the pinned Git objects for Roam’s effective source list, artifact records, candidate checks, publication and startup decisions. The [V suite](../../hashish/internal/roomplugins/installed_test.v) compares 512 combinations of layers, prior ownership, artifact identity, pending targets, copy completeness and admission. It also compares 18 conflicting-name batches in both input orders and four repository names.
+
+The six cases from [Pi’s unshadowing tests](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/test/plugin-sources/unshadowing.test.ts) run at the source publication boundary. The runner supplies copy availability and a fixed clock. Vroom uses disposable installed copies and a private SQLite database. The checks cover reuse of an identical copy, missing approval, missing dependencies, an already claimed name, interruption before removal and loss of the replacement before publication. The last two stop after the durable intent and reopen the store. Physical symlink failures, remote fetches and package-manager execution are outside this test.
+
+The [CLI tests](../../test/integration/plugin-sources.test.mjs) use separate processes for review and follow. They check recovery, two competing writers, different installation paths, withheld origins, malformed input, corrupt state and redaction. The [nine source contracts](../../hashish/internal/contracts/plugin_sources.v) contribute 129 proved obligations. The [nine sequence models](../../test/verification/source_steps.v) add 13. The proofs cover the decisions made from validated inputs. They assume accurate filesystem observations and SQLite transaction semantics.
+
+Run with a trusted Pi checkout, Node 24, V, Z3 and a built `bin/hashish`.
+
+```sh
+node --disable-warning=ExperimentalWarning scripts/vroom-installed-sources-conformance.mjs "$PI_REPO" --check
+HASHISH_SOURCE_BENCH=1 .tools/v/v -nocache -cc gcc -cflags "-pipe" hashish/internal/roomplugins/installed_test.v
+node --test --test-concurrency=1 test/integration/plugin-scan.test.mjs test/integration/plugin-sources.test.mjs
+bash scripts/verify.sh --recovery
+bash scripts/verify.sh --sequences
+```
+
+The [100 samples](installed-measurements.json) alternate one app approval and one file override after ten warmups. Both copies are installed locally. One Linux x86-64 run used V 0.5.3 at `396bde5` with GCC. The clock excludes fixture writes and process startup. Follow includes a fresh preview, two durable commits, revalidation and the resulting report. Each reopen reads from a new database connection and checks the expected commit. Nearest-rank times are in milliseconds.
+
+| Operation | Median | p95 | Maximum |
+|---|---:|---:|---:|
+| Preview | 1.841 | 5.437 | 11.546 |
+| Follow | 15.854 | 40.300 | 75.657 |
+| Reopen | 1.463 | 4.303 | 9.763 |
+
+See [the installed source guide](plugins.md#select-installed-sources) for the supported input forms and trust boundary.
+
 ## Multi-room plugin updates
 
 Run these commands from the repository root with Node 24, the V compiler and a trusted Pi checkout at `$PI_REPO`. The first two commands run on Linux in CI. The native tests run on Linux, macOS and Windows. Substitute clang on macOS and add `.exe` to the Windows output names.

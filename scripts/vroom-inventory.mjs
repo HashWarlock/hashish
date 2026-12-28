@@ -89,7 +89,7 @@ function checkAcceptance() {
     assert.ok(dest.href.startsWith(root.href) && !dest.search && statSync(dest).isFile(), path);
     if (dest.hash) {
       const headings = [...readFileSync(dest, 'utf8').matchAll(/^## (.+)$/gm)];
-      assert.ok(headings.some(m => '#' + m[1].toLowerCase() === dest.hash), path);
+      assert.ok(headings.some(m => '#' + m[1].trim().toLowerCase().replace(/ +/g,'-') === dest.hash), path);
     }
   }
   let area = 0, row = 0, open = 0, verified = 0;

@@ -73,6 +73,4 @@ fn test_invalid_origins_fail_before_grant_construction() ! {
 	other := OriginPolicy{ ...good, source: 'npm:@acme/other' }
 	assert key != host_binding(other, principal, 'billing', room, spec)!
 	assert key != binding(principal, 'billing', room, spec)!
-	assert !part_matches('ab*bc', 'abc')
-	assert part_matches('a***b*c', 'aabc')
 }

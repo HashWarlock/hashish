@@ -1,0 +1,12 @@
+{
+  "request": "npm:@sample/release@2.0.0",
+  "artifact": {
+    "kind": "npm",
+    "name": "@sample/release",
+    "version": "2.0.0"
+  },
+  "source": "npm:@sample/release",
+  "deps": "installed",
+  "provisional": false,
+  "loadFailed": false
+}

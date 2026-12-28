@@ -3,6 +3,7 @@ module contracts
 pub fn vroom_command(action string, argc int) bool
 	ensures
 		result == ((action == '' && argc == 0) || ((action == 'plugin-plan' || action == 'memory-store' || action == 'terminal' || action == 'tui') && (argc == 1 || argc == 2))
+			|| (action == 'plugin-sources' && (argc == 2 || argc == 4))
 			|| ((action == 'plugin-scan' || action == 'plugin-watch') && argc >= 2 && argc <= 4)
 			|| ((action == 'list' || action == 'stats' || action == 'drain' || action == 'start' || action == 'restart' || action == 'status' || action == 'stop' || action == 'server' || action == 'apply' || action == 'config') && argc == 1)
 			|| (action == 'worker' && argc >= 1 && argc <= 3)
@@ -15,6 +16,7 @@ pub fn vroom_command(action string, argc int) bool
 {
 	if action == '' { return argc == 0 }
 	if action == 'plugin-plan' || action == 'memory-store' || action == 'terminal' || action == 'tui' { return argc == 1 || argc == 2 }
+	if action == 'plugin-sources' { return argc == 2 || argc == 4 }
 	if action == 'plugin-scan' || action == 'plugin-watch' { return argc >= 2 && argc <= 4 }
 	if action == 'worker' { return argc >= 1 && argc <= 3 }
 	if action == 'supervise' || action == 'telemetry' { return argc == 1 || argc == 2 }

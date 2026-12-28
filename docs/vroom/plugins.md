@@ -77,6 +77,55 @@ Run `hashish vroom config` to inspect the proposed selection and source for all 
 
 Use `hashish vroom apply` to refresh the switch file on a running background service. Refresh the tab to see the controls. The foreground map reads the same files at launch. Neither mode watches files automatically. Policy changes leave private preferences intact. Removing a lock reveals the saved preference again.
 
+## Select installed sources
+
+Use `vroom plugin-sources` to choose among **already installed** Git HTTPS or npm copies. A trusted operator supplies the resolved declarations for each installation. The administrator's entry takes precedence over the file entry, which takes precedence over the app's approval. Vroom checks the strongest entry first. Denying it cannot activate a weaker one.
+
+The command runs offline. It never installs dependencies, loads a plugin, starts a worker or edits a Pi installation. A saved selection identifies eligible metadata. Running a native worker still requires [an origin-bound grant](#update-a-native-plugin) for the principal, product, room and executable digest.
+
+### Try recovery
+
+From the repository root, copy the [example](../../examples/vroom/installed) into a private scratch directory. The commands below use a POSIX shell. The V CLI accepts the same arguments on Windows.
+
+```sh
+root="$(mktemp -d)"
+cp -R examples/vroom/installed "$root/release"
+bin/hashish vroom plugin-sources release --root "$root"
+```
+
+The preview shows `file` above `app`, with `release-two` selected at version 2.0.0. Check the source, layer, artifact, copy and plugin names. To save the reviewed selection, substitute the complete `review` value, including its `sha256:` prefix.
+
+```sh
+bin/hashish vroom plugin-sources release follow '<review-digest>' --root "$root"
+```
+
+Remove the `file` property from **the scratch copy** of `sources.json` and run the preview again. The app wants 1.0.0. The 2.0.0 override no longer qualifies. Use the new review digest to follow the change. A fresh preview should now report `current` with `release-one`. If the original copy is absent, the result requests `stop` and retains the exact approval for recovery. Restore the approved copy and review again to recover.
+
+### Prepare an installation
+
+- Choose a trusted, operator-controlled directory under `--root`. Use a relative path with forward slashes. Do not point the command at an untrusted checkout, an active Pi directory or a shared writable parent. Keep credentials in the system keystore.
+- `sources.json` accepts `admin`, `file` and `app` lists of resolved `request` and `artifact` pairs. These are the installer’s resolved inputs. The command does not interpret arbitrary configuration, fetch a branch or choose a package version from a registry. Each layer may list a source key once. Omit the layer when it stops listing a key. Use an explicit empty object to retire all sources. A missing or unreadable declarations file rejects the operation.
+- Optional `allow` patterns use the [worker origin rules](#update-a-native-plugin) for Git and npm. An empty list blocks all non-admin sources. Without a list, valid installed origins pass this filter. Wildcards cannot span a path separator. Use the [example allowlist](../../examples/vroom/installed/sources.json) as a starting point.
+- For npm, the artifact holds `kind`, `name` and `version`. For Git, supply `kind`, a credential-free HTTPS `url`, lowercase hexadecimal `commit` and `ref` with kind `head`, `commit`, `branch` or `tag`. Branches and tags require a name. For example, the request `git:https://forge.test/team/release@heads/main` matches a branch named `main`. The canonical key is `git:forge.test/team/release`. A different commit, transport, ref kind or ref name cannot satisfy the approval.
+- Put each copy in `plugin-copies/<id>/`. Use a portable directory name, the marker `.pi-roam-copy`, [copy.json](../../examples/vroom/installed/plugin-copies/release-one/copy.json) and an ordinary `package/` directory. The copy record names the source, original request and exact artifact. Only copies with `deps` set to `installed`, `provisional` false and `loadFailed` false qualify. A replacement must be unique. The current matching copy wins over redundant copies.
+- The [folder scanner](#discover-plugins-and-preview-dependencies) checks manifests, package ownership, named facets, maker declarations and conflicting names. Entry points are observed without executing them. Treat the installer’s provenance as a trust boundary. The review covers selection metadata and excludes executable bytes. The worker host independently checks executable digests.
+- Limits are 64 KiB of declarations, 64 declarations and 64 allow patterns, 128 copy directories, 16 KiB per copy record and 32 plugin folders per selected repository. Ambiguous names, unsafe paths and unreadable state cannot become approvals.
+
+### Understand the result
+
+| Field | Meaning |
+|---|---|
+| `layer` and `shadows` | Winning declaration and lower-priority layers for the same source key |
+| `case` and `wanted` | Pi’s record comparison and any exact recovery target. Before the first publication, an app approval with no record can be reported as `unshadowed` even when an override is selected. |
+| `running` | Previously published artifact still eligible for this view, or `null`. There is no process liveness claim. |
+| `action` and `selected` | Proposed change and exact result of following it. `adopt` reuses a matching installed copy. `stop` withdraws the mapping and preserves the target. `drop` retires a key no layer lists. |
+| `pending` and `failure` | Interrupted install or removal, and the current reason a copy cannot qualify |
+| `review` | Digest bound to this directory, declarations, prior revision and projection. It carries no access grant. |
+
+The preview is read-only. A follow records intent, checks the projection again and publishes the mapping in `.hashstack/plugin-sources.sqlite`. This avoids symlink privileges on Windows. Both commits compare the prior snapshot. Repeating an unchanged review leaves the revision alone. A competing writer, edited declaration or changed manifest invalidates the old review. After interruption, review the pending state before following again. A former file copy cannot become the app’s fallback.
+
+Exit code 0 indicates a ready result. Exit code 2 indicates at least one refused selection. Following a reviewed refusal can still remove an unsafe mapping and save valid entries. Check `applied` and each source’s `action`. Exit code 1 indicates an invalid invocation, unavailable store or stale review. Reopen after any interrupted call. See [source comparisons and timings](quality.md#installed-plugin-sources).
+
 ## Discover plugins and preview dependencies
 
 Use `hashish vroom plugin-plan` to inspect the 44 bundled Roam manifests at [the reference revision](https://github.com/earendil-works/pi/tree/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/plugins). This offline V command reports the effect of a proposed switch before anyone installs or approves code. It reads only the embedded inventory and an optional local plan. It cannot install plugins, change any setting, read a Vroom, run a worker or grant a capability.

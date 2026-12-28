@@ -141,6 +141,11 @@ pub fn vroom_command(root string, policy string, args []string) !json2.Any {
 			input['id'] = args[1]
 			input['exportRevision'] = int(revision)
 		}
+		'plugin-sources' {
+			if policy != '' { return error('Installed sources use their own declarations. Omit --policy.') }
+			if args.len == 4 && args[2] != 'follow' { return error('Expected follow and a review digest') }
+			return roomplugins.installed_report(root, args[1], args[3] or { '' }, args.len == 4)!
+		}
 		'plugin-scan', 'plugin-watch' {
 			if policy != '' { return error('Local plugin scans use a plan file. Omit --policy.') }
 			return roomplugins.local_report(root, args[1..], args[0] == 'plugin-watch')!

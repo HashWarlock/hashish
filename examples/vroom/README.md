@@ -58,6 +58,10 @@ For the CLI, use the current room revision and a new request ID in a file for `h
 
 Omit both thinking fields for workers without `thinkingLevels`. A worker with no `modelIds` declaration still accepts the original request shape. Omit `modelId` in that case.
 
+## Recover an installed plugin
+
+Run `bin/hashish vroom plugin-sources examples/vroom/installed` to preview a file override. The [example](installed/sources.json) declares two preinstalled versions of the same npm source. The [walkthrough](../../docs/vroom/plugins.md#select-installed-sources) shows how to apply a reviewed selection and restore the exact app version in a disposable copy.
+
 ## Test browser recovery
 
 Run `.tools/v/v -cc gcc run examples/vroom/indexeddb` and open [the release journal](http://127.0.0.1:7826/). Save a sample decision and reload. Use **Clear demo data** to remove entries from this example. The [storage guide](../../docs/vroom/indexeddb.md) explains origin isolation, recovery and the Pi comparison.
