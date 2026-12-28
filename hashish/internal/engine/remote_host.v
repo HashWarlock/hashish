@@ -5,7 +5,7 @@ import crypto.subtle
 import hashish.internal.canvas
 import hashish.internal.chord
 import hashish.internal.contracts
-import hashish.internal.model { encode }
+import hashish.internal.model { encode, str_field }
 import json2
 import os
 import time
@@ -149,9 +149,25 @@ fn serve_remote_links(session MapSession, inbox chan RemoteRequest) {
 	}
 }
 
+// Pairing inherits the launcher's authenticated scope across the entire
+// portfolio. The browser cannot choose another user, product or agent.
+fn (session MapSession) check_pair(action string) !string {
+	if session.sources.len == 0 { return error(remote_denied) }
+	user := session.sources[0].host.user
+	for source in session.sources {
+		if user == '' || source.host.user != user { return error(remote_denied) }
+		bound := source.host.call(source.root, Operation{ action: action })!.as_map()
+		if str_field(bound, 'user') != user || str_field(bound, 'product') != source.product {
+			return error(remote_denied)
+		}
+	}
+	return user
+}
+
 fn serve_map_endpoints(session MapSession, handler canvas.Handler, control ?canvas.Lifecycle) ! {
+	check := fn [session] (action string) !string { return session.check_pair(action) }
 	if os.getenv('HASHISH_VROOM_LINKS') != '1' {
-		return canvas.serve_managed(handler, none, control)
+		return canvas.serve_browser(handler, none, control, check)
 	}
 	$if !windows { os.signal_ignore(.pipe) }
 	inbox := chan RemoteRequest{}
@@ -167,5 +183,5 @@ fn serve_map_endpoints(session MapSession, handler canvas.Handler, control ?canv
 		if result == '' { return error(remote_denied) }
 		return result
 	}
-	canvas.serve_managed(handler, links, control)!
+	canvas.serve_browser(handler, links, control, check)!
 }

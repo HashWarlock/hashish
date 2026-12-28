@@ -12,6 +12,7 @@ import { exerciseRoomViews } from './vroom-views.mjs';
 import { measureVroom } from './vroom-quality.mjs';
 import { exerciseVroom } from './vroom.mjs';
 import { exerciseTerminal, exerciseTerminalBrowser } from './terminal.mjs';
+import { exerciseBrowserPairing } from './browser-pairing.mjs';
 import { exerciseVroomLink } from './vroom-link.mjs';
 import assert from 'node:assert/strict';
 import { exerciseRemote } from './vroom-remote.mjs';
@@ -97,6 +98,8 @@ export async function exerciseMap(t, cli, home, session, user, secrets) {
     await finishArguments();
     await exerciseRoleAccess({ cli, home, first, peer, user, reviewer, secrets, start });
     const mapper = await start(first);
+    if (process.env.HASHISH_VROOM_BROWSER === '1') await exerciseBrowserPairing(mapper,user,root,
+      async ()=>(await command(first,'activity','--limit','500')).events);
     const curator = await start(peer);
     await exercisePersonalPreferences(t,{root,home,first,user,mapper,curator,start,command});
     await mapper.post('map.view', {}, 403, { origin: new URL(curator.href).origin });

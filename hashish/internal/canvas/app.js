@@ -1,12 +1,13 @@
 'use strict';
 
 // Keep the single-process key in this tab's memory only.
-const key = location.hash.slice(1);
+const pairingEnabled = /*@pairing*/false;
+let key = location.hash.slice(1);
 history.replaceState(null, '', '/');
 // Reopening the launcher in a tab already at / can be a fragment-only
 // navigation. Start a new page so it consumes the key and checks access.
 window.addEventListener('hashchange',() => {
-  if (/^#[0-9a-f]{64}$/.test(location.hash)) location.reload();
+  if (/^#(?:vroom-pair\.)?[0-9a-f]{64}$/.test(location.hash)) location.reload();
   else history.replaceState(null, '', '/');
 });
 const $ = selector => document.querySelector(selector);
@@ -141,6 +142,68 @@ function applyPresentation() {
   filters.querySelector('button[type=submit]').textContent = roomText('search','Search');
 }
 
+async function browserLink(action, secret) {
+  const header = action === 'redeem' ? 'X-Hashish-Pair' : 'X-Hashish-Map';
+  const response = await fetch('/pair/' + action,{method:'POST',credentials:'omit',cache:'no-store',
+    headers:{'Content-Type':'application/json',[header]:secret},body:'{}'});
+  if (!response.ok) throw new Error('Browser link unavailable');
+  return response.json();
+}
+async function redeemBrowserLink(token) {
+  key = '';
+  try {
+    const result = await browserLink('redeem',token);
+    if (!/^vroom-tab\.[0-9a-f]{64}$/.test(result.key)) throw new Error();
+    key = result.key;
+    await refresh();
+  } catch {
+    tell('Browser link unavailable. Open a new link from the original browser.',true);
+  }
+}
+function pairingControls(view,live) {
+  const field = node('input');
+  field.id = 'pair-link';
+  field.readOnly = true;
+  field.autocomplete = 'off';
+  field.spellcheck = false;
+  field.setAttribute('aria-label','One-time browser link');
+  field.onclick = () => field.select();
+  const offer = node('div','stack',muted('Open once in another browser on this computer within 10 minutes. Anyone with this link gets your access. A new link replaces this one.'),field);
+  function hideOffer() {
+    field.value = '';
+    offer.hidden = true;
+  }
+  hideOffer();
+  dialog.addEventListener('close',hideOffer,{once:true});
+  async function manage(action) {
+    if (!live() || issue.disabled) return;
+    issue.disabled = revoke.disabled = true;
+    status.textContent = '';
+    hideOffer();
+    try {
+      const result = await browserLink(action,key);
+      if (!live()) return;
+      if (action === 'revoke' && result.disconnected === true) {
+        status.textContent = 'Paired browsers disconnected. Pending link canceled.';
+      } else if (action === 'issue' && result.url?.startsWith(location.origin + '/#') &&
+          /^vroom-pair\.[0-9a-f]{64}$/.test(result.url.slice(location.origin.length + 2))) {
+        field.value = result.url;
+        offer.hidden = false;
+        field.focus();
+        field.select();
+      } else throw new Error();
+    } catch {
+      if (live()) status.textContent = 'Could not update browser access. Check your sign-in and try again.';
+    } finally { issue.disabled = revoke.disabled = false; }
+  }
+  const issue = button('Pair browser',() => manage('issue'));
+  issue.id = 'pair-browser';
+  const revoke = button('Disconnect paired browsers',() => manage('revoke'),'link');
+  revoke.id = 'disconnect-browsers';
+  const status = muted('');
+  status.setAttribute('role','status');
+  view.append(node('section','stack pairing-controls',node('div','pairing-buttons',issue,revoke),offer,status));
+}
 function personalSettings(focus,problem='') {
   const settings = data?.presentation?.settings;
   if (!settings || busy) return;
@@ -199,6 +262,8 @@ function personalSettings(focus,problem='') {
   const identity = node('section','personal-session',node('h3','',chrome('thisBrowser')),muted(short(user)));
   identity.dataset.signInGroup = 'here';
   view.append(node('h3','',chrome('signIns')),identity);
+  if (pairingEnabled && /^[0-9a-f]{64}$/.test(key)) pairingControls(view,live);
+  if (key.startsWith('vroom-tab.')) identity.append(muted('Paired browser'));
   const unavailable = chrome('unavailable').replace('{tag}',settings.language.value || '');
   const languages = [{value:'',label:chrome('browserLanguage')},...settings.options];
   const current = settings.unavailable ? unavailable :
@@ -1045,6 +1110,7 @@ function showPane(id) {
 }
 for (const id of ['overview','discussion','decision']) $('#' + id).onclick = () => showPane(id);
 if (/^[0-9a-f]{64}$/.test(key)) refresh();
+else if (pairingEnabled && /^vroom-pair\.[0-9a-f]{64}$/.test(key)) redeemBrowserLink(key);
 else tell('Open the full private link from your hashish vroom or hashish map command.',true);
 setInterval(() => { if (data && !document.hidden) refresh(active,true) },20000);
 function roomVisibility() {

@@ -1,0 +1,311 @@
+{
+  "revision": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "origins": [
+    {
+      "address": "http://127.0.0.1:12345",
+      "accepted": true
+    },
+    {
+      "address": "https://relay.invalid",
+      "accepted": false
+    },
+    {
+      "address": "file:///tmp",
+      "accepted": false
+    },
+    {
+      "address": "garbage",
+      "accepted": false
+    }
+  ],
+  "rows": [
+    {
+      "scenario": "valid",
+      "elapsed": 0,
+      "ttl": 600000,
+      "accepted": true,
+      "remaining": false,
+      "retry": false,
+      "replay": false
+    },
+    {
+      "scenario": "valid",
+      "elapsed": 599999,
+      "ttl": 600000,
+      "accepted": true,
+      "remaining": false,
+      "retry": false,
+      "replay": false
+    },
+    {
+      "scenario": "valid",
+      "elapsed": 600000,
+      "ttl": 600000,
+      "accepted": false,
+      "remaining": false,
+      "retry": false,
+      "replay": false
+    },
+    {
+      "scenario": "valid",
+      "elapsed": 600001,
+      "ttl": 600000,
+      "accepted": false,
+      "remaining": false,
+      "retry": false,
+      "replay": false
+    },
+    {
+      "scenario": "wrong",
+      "elapsed": 0,
+      "ttl": 600000,
+      "accepted": false,
+      "remaining": true,
+      "retry": true,
+      "replay": false
+    },
+    {
+      "scenario": "wrong",
+      "elapsed": 599999,
+      "ttl": 600000,
+      "accepted": false,
+      "remaining": true,
+      "retry": true,
+      "replay": false
+    },
+    {
+      "scenario": "wrong",
+      "elapsed": 600000,
+      "ttl": 600000,
+      "accepted": false,
+      "remaining": true,
+      "retry": false,
+      "replay": false
+    },
+    {
+      "scenario": "wrong",
+      "elapsed": 600001,
+      "ttl": 600000,
+      "accepted": false,
+      "remaining": true,
+      "retry": false,
+      "replay": false
+    },
+    {
+      "scenario": "missing",
+      "elapsed": 0,
+      "ttl": 600000,
+      "accepted": false,
+      "remaining": true,
+      "retry": true,
+      "replay": false
+    },
+    {
+      "scenario": "missing",
+      "elapsed": 599999,
+      "ttl": 600000,
+      "accepted": false,
+      "remaining": true,
+      "retry": true,
+      "replay": false
+    },
+    {
+      "scenario": "missing",
+      "elapsed": 600000,
+      "ttl": 600000,
+      "accepted": false,
+      "remaining": true,
+      "retry": false,
+      "replay": false
+    },
+    {
+      "scenario": "missing",
+      "elapsed": 600001,
+      "ttl": 600000,
+      "accepted": false,
+      "remaining": true,
+      "retry": false,
+      "replay": false
+    },
+    {
+      "scenario": "malformed",
+      "elapsed": 0,
+      "ttl": 600000,
+      "accepted": false,
+      "remaining": true,
+      "retry": true,
+      "replay": false
+    },
+    {
+      "scenario": "malformed",
+      "elapsed": 599999,
+      "ttl": 600000,
+      "accepted": false,
+      "remaining": true,
+      "retry": true,
+      "replay": false
+    },
+    {
+      "scenario": "malformed",
+      "elapsed": 600000,
+      "ttl": 600000,
+      "accepted": false,
+      "remaining": true,
+      "retry": false,
+      "replay": false
+    },
+    {
+      "scenario": "malformed",
+      "elapsed": 600001,
+      "ttl": 600000,
+      "accepted": false,
+      "remaining": true,
+      "retry": false,
+      "replay": false
+    },
+    {
+      "scenario": "replaced",
+      "elapsed": 0,
+      "ttl": 600000,
+      "accepted": false,
+      "remaining": true,
+      "retry": true,
+      "replay": false
+    },
+    {
+      "scenario": "replaced",
+      "elapsed": 599999,
+      "ttl": 600000,
+      "accepted": false,
+      "remaining": true,
+      "retry": true,
+      "replay": false
+    },
+    {
+      "scenario": "replaced",
+      "elapsed": 600000,
+      "ttl": 600000,
+      "accepted": false,
+      "remaining": true,
+      "retry": false,
+      "replay": false
+    },
+    {
+      "scenario": "replaced",
+      "elapsed": 600001,
+      "ttl": 600000,
+      "accepted": false,
+      "remaining": true,
+      "retry": false,
+      "replay": false
+    },
+    {
+      "scenario": "forgotten",
+      "elapsed": 0,
+      "ttl": 600000,
+      "accepted": false,
+      "remaining": false,
+      "retry": false,
+      "replay": false
+    },
+    {
+      "scenario": "forgotten",
+      "elapsed": 599999,
+      "ttl": 600000,
+      "accepted": false,
+      "remaining": false,
+      "retry": false,
+      "replay": false
+    },
+    {
+      "scenario": "forgotten",
+      "elapsed": 600000,
+      "ttl": 600000,
+      "accepted": false,
+      "remaining": false,
+      "retry": false,
+      "replay": false
+    },
+    {
+      "scenario": "forgotten",
+      "elapsed": 600001,
+      "ttl": 600000,
+      "accepted": false,
+      "remaining": false,
+      "retry": false,
+      "replay": false
+    },
+    {
+      "scenario": "other",
+      "elapsed": 0,
+      "ttl": 600000,
+      "accepted": false,
+      "remaining": true,
+      "retry": true,
+      "replay": false
+    },
+    {
+      "scenario": "other",
+      "elapsed": 599999,
+      "ttl": 600000,
+      "accepted": false,
+      "remaining": true,
+      "retry": true,
+      "replay": false
+    },
+    {
+      "scenario": "other",
+      "elapsed": 600000,
+      "ttl": 600000,
+      "accepted": false,
+      "remaining": true,
+      "retry": false,
+      "replay": false
+    },
+    {
+      "scenario": "other",
+      "elapsed": 600001,
+      "ttl": 600000,
+      "accepted": false,
+      "remaining": true,
+      "retry": false,
+      "replay": false
+    },
+    {
+      "scenario": "other-removed",
+      "elapsed": 0,
+      "ttl": 600000,
+      "accepted": true,
+      "remaining": false,
+      "retry": false,
+      "replay": false
+    },
+    {
+      "scenario": "other-removed",
+      "elapsed": 599999,
+      "ttl": 600000,
+      "accepted": true,
+      "remaining": false,
+      "retry": false,
+      "replay": false
+    },
+    {
+      "scenario": "other-removed",
+      "elapsed": 600000,
+      "ttl": 600000,
+      "accepted": false,
+      "remaining": false,
+      "retry": false,
+      "replay": false
+    },
+    {
+      "scenario": "other-removed",
+      "elapsed": 600001,
+      "ttl": 600000,
+      "accepted": false,
+      "remaining": false,
+      "retry": false,
+      "replay": false
+    }
+  ]
+}

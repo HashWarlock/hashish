@@ -183,6 +183,21 @@ Run `HASHISH_GRANT_BENCH=1 .tools/v/v -cc gcc hashish/internal/storage/owner_gra
 
 The [signed-in test](../../test/integration/role-access.mjs) exercises permission changes on an open map. [Native tests](../../hashish/internal/engine/harness_test.v) exercise workflow discovery, delegation and revocation over a live MCP session. [Store tests](../../hashish/internal/storage/owner_grants_test.v) cover concurrency, interrupted writes, restart, unsafe paths and isolation across products and approvals.
 
+### Browser pairing
+
+The [reference comparison](../../scripts/vroom-device-link-conformance.mjs) exercises Pi’s one-time sign-in service with synthetic identities and a controlled clock. The [native tests](../../hashish/internal/canvas/device_pair_test.v) replay 32 decisions at issuance and around the ten-minute deadline and compare four origin choices. They also race eight attempts against one link, switch accounts, deny mixed credentials, check the tab limit and revoke active and pending access.
+
+The [browser check](../../test/integration/browser-pairing.mjs) runs in the signed-in map suite when `HASHISH_VROOM_BROWSER=1`. It uses isolated Chromium profiles, a test OAuth issuer and a temporary system keyring. It checks the full principal, replay denial, revocation, URL cleanup, browser storage and the audit trail. This covers a second browser on one computer. Cross-host enrollment remains open.
+
+To repeat the local benchmark, run `VROOM_PAIR_BENCH=1 .tools/v/v -nocache -cc gcc -cflags '-pipe' hashish/internal/canvas/device_pair_test.v`. Each sample includes in-memory HTTP parsing, the listener lock, credential checks, an identity stub and response construction. The paired call uses an echo handler. The timings exclude sockets, browser rendering, the OAuth service, keyring and audit writes. These are 100 rounds after ten warmups with V 0.5.3 on a shared Linux x86-64 runner during compilation and verification.
+
+| Operation | Median | p95 |
+|---|---:|---:|
+| Issue link | 328.9 µs | 1,968.3 µs |
+| Redeem link | 77.0 µs | 962.5 µs |
+| Check paired API call | 60.5 µs | 994.0 µs |
+| Disconnect | 54.0 µs | 1,015.2 µs |
+
 ### Signed-in invitations
 
 The [Pi comparison](../../scripts/vroom-invitations-conformance.mjs) runs the pinned redemption, role assignment, withdrawal and eligibility code with synthetic people, one workspace and a controlled clock. Its 20 viewer and editor traces cover first use, the last valid millisecond, the deadline, expiry, replay, loss of authority, removal of the recipient and withdrawal before and after acceptance. The V [storage tests](../../hashish/internal/storage/invitations_test.v) compare the decisions, race two writers and check rollback after uncommitted changes. The [live test](../../test/integration/role-access.mjs) uses separate OAuth sessions, isolated system keyrings and an open product map.

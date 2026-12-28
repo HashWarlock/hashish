@@ -131,7 +131,7 @@ fn (h Harness) map_tool(host Host, tool string, args map[string]json2.Any) !json
 fn (h Harness) map_request(host Host, op Operation, access UserAccess) !json2.Any {
 	skills := h.map_skills(host.actor, access.workflow_only)
 	if 'map.view' !in skills { return error('Direct map access required') }
-	if op.action == 'map.connect' {
+	if op.action in ['map.connect', 'map.pair.issue', 'map.pair.redeem', 'map.pair.check', 'map.pair.revoke'] {
 		return {
 			'user':    json2.Any(host.user)
 			'product': h.broker.product_id

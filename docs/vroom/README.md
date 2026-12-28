@@ -6,6 +6,8 @@ Vroom is a shared workspace inside one Hashish product. Start it from My Map, di
 
 The V executable owns authorization, persistence, replay, context selection, task execution and metrics. It serves an embedded HTML, CSS and JavaScript interface over loopback. It runs without a Pi checkout, Node server or model key. This is an initial port. [Compare the implemented behavior with Roam, Durable and Chord](parity.md).
 
+To open the same workspace in another browser on this computer, use [Preferences → Pair browser](../authentication.md#pair-another-browser). Keep the one-time link private.
+
 For a custom desktop application, [connect a native host](bridge.md) to restore a product view after a browser crash and relay an authorized session. Remote access starts off.
 
 To keep the local map open after closing your shell, run `hashish vroom start`. See [background service commands](workers.md#background-service) for status, restart and shutdown. Use `hashish vroom config` to inspect [plugin switches](plugins.md#configure-plugin-switches) and `hashish vroom apply` to reload them on the running server.

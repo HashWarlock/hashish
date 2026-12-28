@@ -33,6 +33,8 @@ struct LocalCanvas {
 	handler Handler
 	links   ?LinkHandler
 	assets  chord.RegisteredScripts
+	pair_check ?PairCheck
+	pairs   &BrowserPairs = &BrowserPairs{}
 	gate    &sync.Mutex = sync.new_mutex()
 }
 
@@ -56,6 +58,10 @@ pub:
 }
 
 pub fn serve_managed(handler Handler, links ?LinkHandler, control ?Lifecycle) ! {
+	serve_browser(handler, links, control, none)!
+}
+
+pub fn serve_browser(handler Handler, links ?LinkHandler, control ?Lifecycle, check ?PairCheck) ! {
 	secret := rand.bytes(32)!.hex()
 	mut listener := net.listen_tcp(.ip, '127.0.0.1:0')!
 	defer {
@@ -70,6 +76,7 @@ pub fn serve_managed(handler Handler, links ?LinkHandler, control ?Lifecycle) ! 
 		secret:  secret
 		handler: handler
 		links:   links
+		pair_check: check
 		assets:  embedded_facets()!
 	}
 	// Browsers open speculative connections. Bound concurrency so idle
@@ -154,6 +161,8 @@ fn (s LocalCanvas) read_response(mut reader io.BufferedReader) http.Response {
 
 fn (s LocalCanvas) dispatch(request http.Request) http.Response {
 	host_ok := request.header.values(.host) == [s.address]
+	route := contracts.pair_route(host_ok, request.method.str(), request.url)
+	if route != 0 { return s.pair(request, route) }
 	match contracts.canvas_route(host_ok, request.method.str(), request.url) {
 		1 {
 			return response(.ok, 'text/html; charset=utf-8', $embed_file('@VMODROOT/hashish/internal/canvas/index.html').to_string())
@@ -161,7 +170,8 @@ fn (s LocalCanvas) dispatch(request http.Request) http.Response {
 		2 {
 			slots := $embed_file('@VMODROOT/hashish/internal/canvas/slots.js').to_string()
 			loader := $embed_file('@VMODROOT/hashish/internal/canvas/facets.js').to_string()
-			app := $embed_file('@VMODROOT/hashish/internal/canvas/app.js').to_string()
+			mut app := $embed_file('@VMODROOT/hashish/internal/canvas/app.js').to_string()
+			if _ := s.pair_check { app = app.replace('/*@pairing*/false', 'true') }
 			return response(.ok, 'text/javascript; charset=utf-8',
 				slots + '\n' + loader.replace('/*@approved*/[]', s.assets.manifest()) + '\n' + app)
 		}
@@ -206,7 +216,11 @@ fn (s LocalCanvas) dispatch(request http.Request) http.Response {
 fn (s LocalCanvas) api(request http.Request) http.Response {
 	origin_ok := request.header.values(.origin) == ['http://' + s.address]
 	secrets := request.header.custom_values('X-Hashish-Map')
-	secret_ok := secrets.len == 1 && subtle.constant_time_compare(secrets[0].bytes(), s.secret.bytes()) == 1
+	primary := secrets.len == 1 && s.secret != ''
+		&& subtle.constant_time_compare(secrets[0].bytes(), s.secret.bytes()) == 1
+	tab := request.url == '/api' && secrets.len == 1 && secrets[0].starts_with(tab_prefix)
+		&& request.header.custom_values('X-Hashish-Link').len == 0
+	secret_ok := (primary || tab) && request.header.custom_values('X-Hashish-Pair').len == 0
 	types := request.header.values(.content_type)
 	json_body := types.len == 1 && types[0].to_lower() in [json_type, 'application/json; charset=utf-8']
 	if !contracts.canvas_authorized(origin_ok, secret_ok, json_body, request.data.len) {
@@ -231,6 +245,17 @@ fn (s LocalCanvas) api(request http.Request) http.Response {
 		}
 		return response(.ok, json_type, result)
 	}
+	// Serialize session checks and mutations even across multiple tabs.
+	mut gate := s.gate
+	gate.lock()
+	defer {
+		gate.unlock()
+	}
+	if !primary {
+		check := s.pair_check or { return rejected(.forbidden, pair_denied) }
+		mut pairs := s.pairs
+		if !pairs.allow(secrets[0], request.url == '/api', check) { return rejected(.forbidden, pair_denied) }
+	}
 	value := model.parse_json(request.data) or { return rejected(.bad_request, 'Invalid JSON') }
 	if value !is map[string]json2.Any {
 		return rejected(.bad_request, 'Expected a JSON object')
@@ -253,14 +278,10 @@ fn (s LocalCanvas) api(request http.Request) http.Response {
 	}
 	// The loopback key belongs only in the request header. Check decoded
 	// strings (including escaped fragments) before dispatch or telemetry.
-	if s.secret != '' && model.encode(value).contains(s.secret) {
+	encoded := model.encode(value)
+	if !contracts.pair_payload(s.secret != '' && encoded.contains(s.secret),
+		contains_browser_key(encoded, pair_prefix), contains_browser_key(encoded, tab_prefix)) {
 		return rejected(.forbidden, 'Keep private session keys out of map data')
-	}
-	// Serialize session checks and mutations even across multiple tabs.
-	mut gate := s.gate
-	gate.lock()
-	defer {
-		gate.unlock()
 	}
 	result := s.handler.handle(value) or {
 		if err is model.LayoutConflict { return rejected(.conflict, err.msg()) }

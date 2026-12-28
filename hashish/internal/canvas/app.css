@@ -58,6 +58,9 @@ svg { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width:
 #identity:empty { display: none }
 .personal-settings h3 { margin: 4px 0 6px; font-size: 13px; color: var(--soft) }
 .personal-session { display: flex; align-items: baseline; gap: 8px; padding-bottom: 10px; border-bottom: 1px solid var(--line) }
+.pairing-buttons { display: flex; gap: 12px; flex-wrap: wrap }
+.pairing-controls input { width: 100%; min-width: 0; font: 13px monospace }
+.pairing-controls [hidden], .pairing-controls [role=status]:empty { display: none }
 .personal-session h3 { color: var(--ink); margin: 0 }
 .personal-settings .personal-choice {
   width: 100%; min-height: 44px; text-align: left; justify-content: space-between;

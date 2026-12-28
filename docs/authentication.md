@@ -69,6 +69,14 @@ The stored JSON contains the issuer, public client ID, subject, expiry and acces
 
 The session expires at the provider's access-token deadline or after 24 hours, whichever comes first. Expiry stops access without deleting the entry. Run `hashish login` again to renew it. Run `hashish logout` to remove the local session and verify deletion. Use the provider's controls separately to revoke the grant or end browser SSO. Restart existing MCP sessions after changing users.
 
+## Pair another browser
+
+Open a signed-in map with `hashish vroom` or `hashish map`. In the original tab, choose **Preferences → Pair browser**. Copy the selected private link into a different browser or profile on this computer. Anyone who redeems it has your identity and product permissions. To grant another person access under their own name, use a [role invitation](role-access.md#invite-a-teammate-to-a-role).
+
+The newest link works once for ten minutes. Creating another replaces the pending link. A paired tab can use the map API but cannot pair another browser, disconnect peers or open the relay transport. Up to eight tabs can pair per listener. Reloading a paired page clears its in-memory key. Choose **Disconnect paired browsers** in the original tab to invalidate every paired key and pending link, including keys for closed tabs. A disconnected tab clears its view on the next failed refresh. Stopping the listener clears all links and keys.
+
+The address is bound to IPv4 loopback. This feature does not connect phones or other computers. The link secret travels in the URL fragment, which the page removes before sending a same-origin redemption request. Keep it out of messages, clipboard history and recordings. The listener retains only digests of link and paired tab keys in memory. OAuth credentials remain in the system store. Pairing rechecks the signed-in identity and direct map access for each product at redemption and on every paired call. A failed identity check invalidates those paired sessions. The audit records use the signed-in principal and the `map.pair.issue`, `map.pair.redeem`, `map.pair.check` and `map.pair.revoke` actions.
+
 ## Integration credentials
 
 As the local OS user, import each integration once from a trusted launcher with the indicated variables set only for the import process. Never type secrets into command arguments, save them in shell profiles or add them to a product. The command verifies the stored record and prints only the service and action. It cannot display a secret. Each service has one separate account per OS user across all products. Use separate OS users for independent sets of service credentials.
