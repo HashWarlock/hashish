@@ -2,6 +2,17 @@
 
 See [Plugin registries](plugin-registries.md) to publish a native command, inspect its owner and withdraw it on reload. Use [Testing plugins](plugin-testing.md) to exercise compiled callbacks in a disposable Vroom.
 
+## Render a reviewed prompt
+
+A V host can turn an approved Markdown template into the next message in a Vroom. With the body `Review $2 for $1` and arguments `Billing "weekend dispatch"`, the result is `Review weekend dispatch for Billing`. The [runnable test](../../hashish/prompt_files_test.v) follows a reference through the render, commits the text to Durable and finishes the turn after reopening the room.
+
+1. Pass only authorized entries to `vroom_prompt_list`, with project entries first when they take priority. The first enabled entry with a given name wins. The result lists both offered and shadowed paths. Check command names with `vroom_prompt_conflict`. Whitespace and empty names are invalid, and `compact` is reserved.
+2. Read the restricted front matter with `vroom_prompt_document`. The fallback summary uses the first nonempty line and up to 60 UTF-16 code units, preserving whole characters.
+3. Call `render_vroom_prompt(markdown, args, chips, agent)`. Set `agent` from the authenticated caller. A template marked `disable-model-invocation: true` rejects agent rendering. Argument substitutions run once. Unused arguments follow the body.
+4. Recheck access before dispatch. Rendering grants no permission to read files, follow references, invoke tools or contact a model.
+
+A host supplies the content. These APIs do not open paths or add a browser picker. The renderer accepts up to 65,536 UTF-8 bytes each for the document and argument string, 1,024 arguments and 256 reference ranges. Supply sorted, nonoverlapping half-open UTF-16 ranges on character boundaries. Returned offsets identify each reference’s first position in the output. Expansion stops with an error above 262,144 UTF-16 units.
+
 ## Coding and model tool switches
 
 A trusted V host can call [`vroom_tool_family`](../../hashish/api.v#L413) with the authenticated principal, product, room, kind, thing and actor type. The host resolves current access on each request. Supply an explicit approval, live state and role. For agents, supply the nearest effective thing. A loading reference may wait once through the host's cancellation-aware `settle` callback. The authorization callback runs during writes and must never reenter the store.

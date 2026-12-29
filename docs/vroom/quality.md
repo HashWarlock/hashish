@@ -2,6 +2,12 @@
 
 For transcript search, see the [pinned comparisons and benchmark](search.md#reference-checks-and-timings) and [raw samples](search-measurements.json).
 
+## Markdown prompts
+
+The [source comparison](../../scripts/vroom-prompt-files-conformance.mjs) runs 54 Pi tests from five prompt modules. The [V replay](../../hashish/internal/roomplugins/prompt_files_test.v) checks 23 documents, four source lists, 56 template renders and ten command names. The [native handoff](../../hashish/prompt_files_test.v) covers a denied invocation and a user-approved turn across restart. The [contracts](../../hashish/internal/contracts/prompt_files.v) and [sequence checks](../../test/verification/prompt_file_steps.v) prove 42 and six conditions for reference boundaries, output size, slice bounds and source priority. These proofs exclude the Markdown parser and storage engine.
+
+On Linux x64 with V 0.5.3 at `396bde5` and GCC, a batch of 56 renders and result checks took a median 0.389 ms, p95 0.839 ms and p99 1.525 ms. The [100 samples](prompt-files-measurements.json) follow ten warm-up batches. An uncached proof run was active. Run `HASHISH_PROMPT_BENCH=1 .tools/v/v -cc gcc hashish/internal/roomplugins/prompt_files_test.v` to repeat the measurement.
+
 ## Grouped dashboard panes
 
 The [comparison](../../scripts/vroom-pane-tree-conformance.mjs) exercises Pi’s pinned [layout tree](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/plugins/layout/tree.ts). V matched 190 transitions including one permission filter, 2,232 directional neighbour lookups, 15 parse cases and 35 pair resizing cases. The [store tests](../../hashish/internal/dashboard/pane_store_test.v) cover reopening, grant loss and recovery, hidden previews, malformed requests and damaged snapshots. The [map session test](../../hashish/internal/engine/map_test.v) checks two products, stale saves, a restricted viewer and isolation between principals.

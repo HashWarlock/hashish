@@ -477,6 +477,32 @@ pub fn bind_vroom_turn_tool(offer VroomToolOffer, handler VroomToolHandler) !Vro
 	}
 }
 
+// Render only text and reference labels already authorized for this turn.
+// The native host resolves reference IDs separately at dispatch.
+pub type VroomPromptDocument = roomplugins.PromptDocument
+pub type VroomPromptEntry = roomplugins.PromptEntry
+pub type VroomPromptList = roomplugins.PromptList
+pub type VroomPromptSpan = roomplugins.PromptSpan
+pub type VroomPromptFill = roomplugins.PromptFill
+
+pub fn vroom_prompt_document(markdown string) !VroomPromptDocument {
+	return VroomPromptDocument(roomplugins.prompt_document(markdown)!)
+}
+
+pub fn vroom_prompt_list(entries []VroomPromptEntry, project bool, user bool) !VroomPromptList {
+	return VroomPromptList(roomplugins.offer_prompts(entries.map(roomplugins.PromptEntry(it)), project, user)!)
+}
+
+pub fn vroom_prompt_conflict(name string) string {
+	return roomplugins.prompt_command_conflict(name)
+}
+
+pub fn render_vroom_prompt(markdown string, args string, chips []VroomPromptSpan, agent bool) !VroomPromptFill {
+	doc := roomplugins.prompt_document(markdown)!
+	if agent && doc.disable_model_invocation { return error('Direct user request required') }
+	return VroomPromptFill(roomplugins.fill_prompt(doc.body, args, chips.map(roomplugins.PromptSpan(it)))!)
+}
+
 pub type VroomCompaction = durable.TurnCompaction
 pub type VroomSummaryHook = durable.TurnSummaryHook
 

@@ -1,0 +1,1044 @@
+{
+  "revision": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "tests": [
+    "gives its fields and the body after them, trimmed",
+    "reads quoted values, their escapes too",
+    "reads a block value: a literal one keeps its lines, a folded one joins them",
+    "joins a plain value spread over indented lines",
+    "drops a comment after a plain value",
+    "without frontmatter, has no fields and is all body, untrimmed",
+    "keeps a nested key out of the top-level fields",
+    "reads a file with Windows line ends and a byte-order mark",
+    "gives its name, description and whether the model may invoke it, and its body",
+    "leaves the model free to invoke it unless the file says true",
+    "counts a blank description as none",
+    "without frontmatter, has no fields and is all body",
+    "ignores other keys, nested ones too",
+    "gives its description, its argument hint and its body",
+    "without a description, describes itself by the body's first non-empty line",
+    "cuts a first line longer than 60 characters, marking the cut",
+    "has an empty description with neither a description nor a line",
+    "has no argument hint unless its file gives one",
+    "counts a blank description as none",
+    "without frontmatter, is all body",
+    "offers the project's entry of a name both folders have, leaving the user's out",
+    "offers the user's entry of a name both folders have while the project switch is off",
+    "leaves out the entries of a switch that is off",
+    "leaves out a second entry of a name from the same folder too",
+    "$1, $2 take one argument each, and one past the last is empty",
+    "$@ and $ARGUMENTS take every argument, joined by spaces",
+    "with no arguments every placeholder is empty",
+    "$0 is filled in with nothing",
+    "$10 is the tenth argument, not the first followed by a 0",
+    "a placeholder inside a word is filled in, and other names are left as written",
+    "${N:-default} takes the default when the argument is missing or empty",
+    "${@:-default} and ${ARGUMENTS:-default} take the default only when there are no arguments",
+    "${@:N} takes the arguments from position N, ${@:0} all of them",
+    "${@:N:L} takes L arguments from position N",
+    "an argument or a default holding a placeholder is not filled in again",
+    "splits on any whitespace, newlines included, outside quotes",
+    "keeps quoted spaces and newlines in one argument, single or double quotes",
+    "keeps a quoted empty argument in its place",
+    "keeps apostrophes inside words as text",
+    "keeps a quote with no closing match as text",
+    "keeps the enclosing quote character after a backslash inside quotes, other backslashes as typed",
+    "keeps unicode and special characters",
+    "follow the filled text on a new line, in the order typed, joined by spaces",
+    "add nothing when every argument is used",
+    "are every argument for a template with no placeholder",
+    "never include an argument a default, a slice or $@ used",
+    "keep their quoted text as one argument",
+    "a chip moves with its argument to the placeholder",
+    "a chip in an unused argument lands in the line after the filled text",
+    "a chip lands once, where its argument first appears; a later copy is plain text",
+    "a chip inside a longer argument keeps its offset in it",
+    "chips in $@ and slices land at their arguments' places",
+    "a chip's words are never split or read for quotes",
+    "a chip inside an unclosed quote lands where the quote's text is read again"
+  ],
+  "files": [
+    {
+      "text": "---\nname: commit\ndescription: Writes a commit message.\n---\n\n# Commit\nDo it.\n",
+      "body": "# Commit\nDo it.",
+      "fields": {
+        "name": "commit",
+        "description": "Writes a commit message."
+      },
+      "name": "commit",
+      "description": "Writes a commit message.",
+      "disabled": false,
+      "summary": "Writes a commit message.",
+      "hint": ""
+    },
+    {
+      "text": "---\nname: 'it''s'\ndescription: \"Says \\\"hi\\\": twice\"\n---\n",
+      "body": "",
+      "fields": {
+        "name": "it's",
+        "description": "Says \"hi\": twice"
+      },
+      "name": "it's",
+      "description": "Says \"hi\": twice",
+      "disabled": false,
+      "summary": "Says \"hi\": twice",
+      "hint": ""
+    },
+    {
+      "text": "---\ndescription: |\n  First line.\n  Second line.\n---\n",
+      "body": "",
+      "fields": {
+        "description": "First line.\nSecond line."
+      },
+      "name": "",
+      "description": "First line.\nSecond line.",
+      "disabled": false,
+      "summary": "First line.\nSecond line.",
+      "hint": ""
+    },
+    {
+      "text": "---\ndescription: >-\n  First line,\n  same sentence.\n---\n",
+      "body": "",
+      "fields": {
+        "description": "First line, same sentence."
+      },
+      "name": "",
+      "description": "First line, same sentence.",
+      "disabled": false,
+      "summary": "First line, same sentence.",
+      "hint": ""
+    },
+    {
+      "text": "---\ndescription: Reviews code\n  for bugs.\nname: review\n---\n",
+      "body": "",
+      "fields": {
+        "description": "Reviews code for bugs.",
+        "name": "review"
+      },
+      "name": "review",
+      "description": "Reviews code for bugs.",
+      "disabled": false,
+      "summary": "Reviews code for bugs.",
+      "hint": ""
+    },
+    {
+      "text": "---\nname: review # the short one\n---\n",
+      "body": "",
+      "fields": {
+        "name": "review"
+      },
+      "name": "review",
+      "description": "",
+      "disabled": false,
+      "summary": "",
+      "hint": ""
+    },
+    {
+      "text": "# Just text\n",
+      "body": "# Just text\n",
+      "fields": {},
+      "name": "",
+      "description": "",
+      "disabled": false,
+      "summary": "# Just text",
+      "hint": ""
+    },
+    {
+      "text": "---\nlicense: MIT\nmetadata:\n  name: nested\ndescription: x\n---\nBody",
+      "body": "Body",
+      "fields": {
+        "license": "MIT",
+        "metadata": "name: nested",
+        "description": "x"
+      },
+      "name": "",
+      "description": "x",
+      "disabled": false,
+      "summary": "x",
+      "hint": ""
+    },
+    {
+      "text": "﻿---\r\nname: win\r\n---\r\nBody\r\n",
+      "body": "Body",
+      "fields": {
+        "name": "win"
+      },
+      "name": "win",
+      "description": "",
+      "disabled": false,
+      "summary": "Body",
+      "hint": ""
+    },
+    {
+      "text": "---\nname: commit\ndescription: Writes a commit message.\ndisable-model-invocation: true\n---\n\n# Commit\nDo it.\n",
+      "body": "# Commit\nDo it.",
+      "fields": {
+        "name": "commit",
+        "description": "Writes a commit message.",
+        "disable-model-invocation": "true"
+      },
+      "name": "commit",
+      "description": "Writes a commit message.",
+      "disabled": true,
+      "summary": "Writes a commit message.",
+      "hint": ""
+    },
+    {
+      "text": "---\ndescription: x\ndisable-model-invocation: false\n---\n",
+      "body": "",
+      "fields": {
+        "description": "x",
+        "disable-model-invocation": "false"
+      },
+      "name": "",
+      "description": "x",
+      "disabled": false,
+      "summary": "x",
+      "hint": ""
+    },
+    {
+      "text": "---\ndescription: x\n---\n",
+      "body": "",
+      "fields": {
+        "description": "x"
+      },
+      "name": "",
+      "description": "x",
+      "disabled": false,
+      "summary": "x",
+      "hint": ""
+    },
+    {
+      "text": "---\ndescription: '  '\n---\n",
+      "body": "",
+      "fields": {
+        "description": "  "
+      },
+      "name": "",
+      "description": "",
+      "disabled": false,
+      "summary": "",
+      "hint": ""
+    },
+    {
+      "text": "---\ndescription:\n---\n",
+      "body": "",
+      "fields": {
+        "description": ""
+      },
+      "name": "",
+      "description": "",
+      "disabled": false,
+      "summary": "",
+      "hint": ""
+    },
+    {
+      "text": "---\ndescription: Review the staged changes\nargument-hint: \"[focus]\"\n---\nReview them. Focus on $1.\n",
+      "body": "Review them. Focus on $1.",
+      "fields": {
+        "description": "Review the staged changes",
+        "argument-hint": "[focus]"
+      },
+      "name": "",
+      "description": "Review the staged changes",
+      "disabled": false,
+      "summary": "Review the staged changes",
+      "hint": "[focus]"
+    },
+    {
+      "text": "---\nargument-hint: <file>\n---\n\n\nExplain $1.\nThen stop.\n",
+      "body": "Explain $1.\nThen stop.",
+      "fields": {
+        "argument-hint": "<file>"
+      },
+      "name": "",
+      "description": "",
+      "disabled": false,
+      "summary": "Explain $1.",
+      "hint": "<file>"
+    },
+    {
+      "text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n",
+      "body": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n",
+      "fields": {},
+      "name": "",
+      "description": "",
+      "disabled": false,
+      "summary": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx...",
+      "hint": ""
+    },
+    {
+      "text": "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy\n",
+      "body": "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy\n",
+      "fields": {},
+      "name": "",
+      "description": "",
+      "disabled": false,
+      "summary": "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy",
+      "hint": ""
+    },
+    {
+      "text": "---\nargument-hint: x\n---\n",
+      "body": "",
+      "fields": {
+        "argument-hint": "x"
+      },
+      "name": "",
+      "description": "",
+      "disabled": false,
+      "summary": "",
+      "hint": "x"
+    },
+    {
+      "text": "---\ndescription: x\n---\nBody",
+      "body": "Body",
+      "fields": {
+        "description": "x"
+      },
+      "name": "",
+      "description": "x",
+      "disabled": false,
+      "summary": "x",
+      "hint": ""
+    },
+    {
+      "text": "---\ndescription: x\nargument-hint: '  '\n---\nBody",
+      "body": "Body",
+      "fields": {
+        "description": "x",
+        "argument-hint": "  "
+      },
+      "name": "",
+      "description": "x",
+      "disabled": false,
+      "summary": "x",
+      "hint": ""
+    },
+    {
+      "text": "---\ndescription: ' '\n---\nThe line.",
+      "body": "The line.",
+      "fields": {
+        "description": " "
+      },
+      "name": "",
+      "description": "",
+      "disabled": false,
+      "summary": "The line.",
+      "hint": ""
+    },
+    {
+      "text": "Say hi.\n",
+      "body": "Say hi.\n",
+      "fields": {},
+      "name": "",
+      "description": "",
+      "disabled": false,
+      "summary": "Say hi.",
+      "hint": ""
+    }
+  ],
+  "offers": [
+    {
+      "entries": [
+        {
+          "name": "review",
+          "path": "/project/review.md",
+          "source": "project"
+        },
+        {
+          "name": "review",
+          "path": "/user/review.md",
+          "source": "user"
+        },
+        {
+          "name": "commit",
+          "path": "/user/commit.md",
+          "source": "user"
+        }
+      ],
+      "user": true,
+      "project": true,
+      "offered": [
+        {
+          "name": "review",
+          "path": "/project/review.md",
+          "source": "project"
+        },
+        {
+          "name": "commit",
+          "path": "/user/commit.md",
+          "source": "user"
+        }
+      ],
+      "taken": [
+        {
+          "path": "/user/review.md",
+          "source": "user",
+          "by": "/project/review.md"
+        }
+      ]
+    },
+    {
+      "entries": [
+        {
+          "name": "review",
+          "path": "/project/review.md",
+          "source": "project"
+        },
+        {
+          "name": "review",
+          "path": "/user/review.md",
+          "source": "user"
+        },
+        {
+          "name": "commit",
+          "path": "/user/commit.md",
+          "source": "user"
+        }
+      ],
+      "user": true,
+      "project": false,
+      "offered": [
+        {
+          "name": "review",
+          "path": "/user/review.md",
+          "source": "user"
+        },
+        {
+          "name": "commit",
+          "path": "/user/commit.md",
+          "source": "user"
+        }
+      ],
+      "taken": []
+    },
+    {
+      "entries": [
+        {
+          "name": "review",
+          "path": "/project/review.md",
+          "source": "project"
+        },
+        {
+          "name": "review",
+          "path": "/user/review.md",
+          "source": "user"
+        },
+        {
+          "name": "commit",
+          "path": "/user/commit.md",
+          "source": "user"
+        }
+      ],
+      "user": false,
+      "project": true,
+      "offered": [
+        {
+          "name": "review",
+          "path": "/project/review.md",
+          "source": "project"
+        }
+      ],
+      "taken": []
+    },
+    {
+      "entries": [
+        {
+          "name": "review",
+          "path": "/project/review.md",
+          "source": "project"
+        },
+        {
+          "name": "review",
+          "path": "/project/b/review.md",
+          "source": "project"
+        }
+      ],
+      "user": true,
+      "project": true,
+      "offered": [
+        {
+          "name": "review",
+          "path": "/project/review.md",
+          "source": "project"
+        }
+      ],
+      "taken": [
+        {
+          "path": "/project/b/review.md",
+          "source": "project",
+          "by": "/project/review.md"
+        }
+      ]
+    }
+  ],
+  "fills": [
+    {
+      "body": "Fix $1 in $2 ($3)",
+      "args": "bug parser",
+      "chips": [],
+      "text": "Fix bug in parser ()",
+      "spans": []
+    },
+    {
+      "body": "$@ / $ARGUMENTS",
+      "args": "a  b\tc",
+      "chips": [],
+      "text": "a b c / a b c",
+      "spans": []
+    },
+    {
+      "body": "<$1><$@><$ARGUMENTS><${@:2}>",
+      "args": "",
+      "chips": [],
+      "text": "<><><><>",
+      "spans": []
+    },
+    {
+      "body": "<$0>",
+      "args": "a",
+      "chips": [],
+      "text": "<>\na",
+      "spans": []
+    },
+    {
+      "body": "<$10>",
+      "args": "1 2 3 4 5 6 7 8 9 ten",
+      "chips": [],
+      "text": "<ten>\n1 2 3 4 5 6 7 8 9",
+      "spans": []
+    },
+    {
+      "body": "pre$@post $arguments $X",
+      "args": "a",
+      "chips": [],
+      "text": "preapost $arguments $X",
+      "spans": []
+    },
+    {
+      "body": "Focus on ${1:-correctness}.",
+      "args": "",
+      "chips": [],
+      "text": "Focus on correctness.",
+      "spans": []
+    },
+    {
+      "body": "Focus on ${1:-correctness}.",
+      "args": "\"\"",
+      "chips": [],
+      "text": "Focus on correctness.",
+      "spans": []
+    },
+    {
+      "body": "Focus on ${1:-correctness}.",
+      "args": "concurrency",
+      "chips": [],
+      "text": "Focus on concurrency.",
+      "spans": []
+    },
+    {
+      "body": "${2:-the rest, all of it}",
+      "args": "one",
+      "chips": [],
+      "text": "the rest, all of it\none",
+      "spans": []
+    },
+    {
+      "body": "${@:-everything} ${ARGUMENTS:-all}",
+      "args": "",
+      "chips": [],
+      "text": "everything all",
+      "spans": []
+    },
+    {
+      "body": "${@:-everything}",
+      "args": "a b",
+      "chips": [],
+      "text": "a b",
+      "spans": []
+    },
+    {
+      "body": "${@:2} $1",
+      "args": "a b c",
+      "chips": [],
+      "text": "b c a",
+      "spans": []
+    },
+    {
+      "body": "${@:0}",
+      "args": "a b c",
+      "chips": [],
+      "text": "a b c",
+      "spans": []
+    },
+    {
+      "body": "<${@:9}>",
+      "args": "a b c",
+      "chips": [],
+      "text": "<>\na b c",
+      "spans": []
+    },
+    {
+      "body": "${@:2:2}",
+      "args": "a b c d",
+      "chips": [],
+      "text": "b c\na d",
+      "spans": []
+    },
+    {
+      "body": "<${@:2:0}>",
+      "args": "a b c",
+      "chips": [],
+      "text": "<>\na b c",
+      "spans": []
+    },
+    {
+      "body": "${@:2:99} $1",
+      "args": "a b c",
+      "chips": [],
+      "text": "b c a",
+      "spans": []
+    },
+    {
+      "body": "$1 $2",
+      "args": "$2 x",
+      "chips": [],
+      "text": "$2 x",
+      "spans": []
+    },
+    {
+      "body": "${1:-$ARGUMENTS}",
+      "args": "",
+      "chips": [],
+      "text": "$ARGUMENTS",
+      "spans": []
+    },
+    {
+      "body": "${@:1}",
+      "args": "${@:2} b",
+      "chips": [],
+      "text": "${@:2} b",
+      "spans": []
+    },
+    {
+      "body": "[$1][$2][$3][$4][$5]",
+      "args": "  a\n\n\tb  c  ",
+      "chips": [],
+      "text": "[a][b][c][][]",
+      "spans": []
+    },
+    {
+      "body": "[$1][$2][$3][$4][$5]",
+      "args": "\"first arg\" 'second arg' \"line1\nline2\"",
+      "chips": [],
+      "text": "[first arg][second arg][line1\nline2][][]",
+      "spans": []
+    },
+    {
+      "body": "[$1][$2][$3]",
+      "args": "a '' c",
+      "chips": [],
+      "text": "[a][][c]",
+      "spans": []
+    },
+    {
+      "body": "[$1][$2][$3][$4][$5]",
+      "args": "why doesn't the user's cache",
+      "chips": [],
+      "text": "[why][doesn't][the][user's][cache]",
+      "spans": []
+    },
+    {
+      "body": "[$1][$2][$3][$4][$5]",
+      "args": "say \"hello world",
+      "chips": [],
+      "text": "[say][\"hello][world][][]",
+      "spans": []
+    },
+    {
+      "body": "[$1][$2][$3][$4][$5]",
+      "args": "'tis the",
+      "chips": [],
+      "text": "['tis][the][][][]",
+      "spans": []
+    },
+    {
+      "body": "[$1][$2][$3][$4][$5]",
+      "args": "\"it's\" 'x",
+      "chips": [],
+      "text": "[it's]['x][][][]",
+      "spans": []
+    },
+    {
+      "body": "[$1][$2][$3][$4][$5]",
+      "args": "\"quoted \\\"text\\\"\" 'it\\'s here'",
+      "chips": [],
+      "text": "[quoted \"text\"][it's here][][][]",
+      "spans": []
+    },
+    {
+      "body": "[$1][$2][$3][$4][$5]",
+      "args": "\"C:\\dir\\file\" 'a\\\"b'",
+      "chips": [],
+      "text": "[C:\\dir\\file][a\\\"b][][][]",
+      "spans": []
+    },
+    {
+      "body": "[$1][$2][$3][$4][$5]",
+      "args": "say \\\"hi",
+      "chips": [],
+      "text": "[say][\\\"hi][][][]",
+      "spans": []
+    },
+    {
+      "body": "[$1][$2][$3][$4][$5]",
+      "args": "日本語 🎉 $100 @user",
+      "chips": [],
+      "text": "[日本語][🎉][$100][@user][]",
+      "spans": []
+    },
+    {
+      "body": "Review $2.",
+      "args": "and auth.ts be brief",
+      "chips": [],
+      "text": "Review auth.ts.\nand be brief",
+      "spans": []
+    },
+    {
+      "body": "Review $1 for ${2:-correctness}.",
+      "args": "auth.ts security",
+      "chips": [],
+      "text": "Review auth.ts for security.",
+      "spans": []
+    },
+    {
+      "body": "Explain the build.",
+      "args": "in short",
+      "chips": [],
+      "text": "Explain the build.\nin short",
+      "spans": []
+    },
+    {
+      "body": "${1:-x} ${@:2:1}",
+      "args": "a b c",
+      "chips": [],
+      "text": "a b\nc",
+      "spans": []
+    },
+    {
+      "body": "$ARGUMENTS",
+      "args": "a b",
+      "chips": [],
+      "text": "a b",
+      "spans": []
+    },
+    {
+      "body": "${@:-none}",
+      "args": "a b",
+      "chips": [],
+      "text": "a b",
+      "spans": []
+    },
+    {
+      "body": "Hi.",
+      "args": "'one two' three",
+      "chips": [],
+      "text": "Hi.\none two three",
+      "spans": []
+    },
+    {
+      "body": "Review $1 for ${2:-correctness}.",
+      "args": "@auth.ts security",
+      "chips": [
+        {
+          "at": 0,
+          "end": 8
+        }
+      ],
+      "text": "Review @auth.ts for security.",
+      "spans": [
+        7
+      ]
+    },
+    {
+      "body": "Review $1 for ${2:-correctness}.",
+      "args": "@auth.ts security @notes.md",
+      "chips": [
+        {
+          "at": 0,
+          "end": 8
+        },
+        {
+          "at": 18,
+          "end": 27
+        }
+      ],
+      "text": "Review @auth.ts for security.\n@notes.md",
+      "spans": [
+        7,
+        30
+      ]
+    },
+    {
+      "body": "$1 and $1",
+      "args": "@a",
+      "chips": [
+        {
+          "at": 0,
+          "end": 2
+        }
+      ],
+      "text": "@a and @a",
+      "spans": [
+        0
+      ]
+    },
+    {
+      "body": "Fix: $1",
+      "args": "\"see @a now\"",
+      "chips": [
+        {
+          "at": 5,
+          "end": 7
+        }
+      ],
+      "text": "Fix: see @a now",
+      "spans": [
+        9
+      ]
+    },
+    {
+      "body": "$2 $1",
+      "args": "x@a y",
+      "chips": [
+        {
+          "at": 1,
+          "end": 3
+        }
+      ],
+      "text": "y x@a",
+      "spans": [
+        3
+      ]
+    },
+    {
+      "body": "[$@] [${@:2}]",
+      "args": "@a b @c",
+      "chips": [
+        {
+          "at": 0,
+          "end": 2
+        },
+        {
+          "at": 5,
+          "end": 7
+        }
+      ],
+      "text": "[@a b @c] [b @c]",
+      "spans": [
+        1,
+        6
+      ]
+    },
+    {
+      "body": "${@:2}: $1",
+      "args": "@a b @c",
+      "chips": [
+        {
+          "at": 0,
+          "end": 2
+        },
+        {
+          "at": 5,
+          "end": 7
+        }
+      ],
+      "text": "b @c: @a",
+      "spans": [
+        6,
+        2
+      ]
+    },
+    {
+      "body": "[$1][$2]",
+      "args": "@Anna Smith's 'x",
+      "chips": [
+        {
+          "at": 0,
+          "end": 13
+        }
+      ],
+      "text": "[@Anna Smith's]['x]",
+      "spans": [
+        1
+      ]
+    },
+    {
+      "body": "[$1][$2]",
+      "args": "\"@a b",
+      "chips": [
+        {
+          "at": 1,
+          "end": 3
+        }
+      ],
+      "text": "[\"@a][b]",
+      "spans": [
+        2
+      ]
+    },
+    {
+      "body": "⚡ $2 / $1 / $2",
+      "args": "☀️  @🧩 foo  'x y'",
+      "chips": [
+        {
+          "at": 4,
+          "end": 11
+        }
+      ],
+      "text": "⚡ @🧩 foo / ☀️ / @🧩 foo\nx y",
+      "spans": [
+        2
+      ]
+    },
+    {
+      "body": "${1:-$2} | ${@:2:1}",
+      "args": "☀️  @🧩 foo  'x y'",
+      "chips": [
+        {
+          "at": 4,
+          "end": 11
+        }
+      ],
+      "text": "☀️ | @🧩 foo\nx y",
+      "spans": [
+        5
+      ]
+    },
+    {
+      "body": "${ARGUMENTS:-sum} $0",
+      "args": "☀️  @🧩 foo  'x y'",
+      "chips": [
+        {
+          "at": 4,
+          "end": 11
+        }
+      ],
+      "text": "☀️ @🧩 foo x y ",
+      "spans": [
+        3
+      ]
+    },
+    {
+      "body": "${@:0:0}",
+      "args": "☀️  @🧩 foo  'x y'",
+      "chips": [
+        {
+          "at": 4,
+          "end": 11
+        }
+      ],
+      "text": "\n☀️ @🧩 foo x y",
+      "spans": [
+        4
+      ]
+    },
+    {
+      "body": "unchanged",
+      "args": "☀️  @🧩 foo  'x y'",
+      "chips": [
+        {
+          "at": 4,
+          "end": 11
+        }
+      ],
+      "text": "unchanged\n☀️ @🧩 foo x y",
+      "spans": [
+        13
+      ]
+    },
+    {
+      "body": "${0:-no} $999999999999999999999999",
+      "args": "☀️  @🧩 foo  'x y'",
+      "chips": [
+        {
+          "at": 4,
+          "end": 11
+        }
+      ],
+      "text": "no \n☀️ @🧩 foo x y",
+      "spans": [
+        7
+      ]
+    },
+    {
+      "body": "${@:2} $ARGUMENTS | $1",
+      "args": "☀️  @🧩 foo  'x y'",
+      "chips": [
+        {
+          "at": 4,
+          "end": 11
+        }
+      ],
+      "text": "@🧩 foo x y ☀️ @🧩 foo x y | ☀️",
+      "spans": [
+        0
+      ]
+    },
+    {
+      "body": "${1:-missing $2}",
+      "args": "☀️  @🧩 foo  'x y'",
+      "chips": [
+        {
+          "at": 4,
+          "end": 11
+        }
+      ],
+      "text": "☀️\n@🧩 foo x y",
+      "spans": [
+        3
+      ]
+    }
+  ],
+  "names": [
+    {
+      "name": "",
+      "reason": "untypable"
+    },
+    {
+      "name": "review",
+      "reason": ""
+    },
+    {
+      "name": "review all",
+      "reason": "untypable"
+    },
+    {
+      "name": "compact",
+      "reason": "command"
+    },
+    {
+      "name": "review-all",
+      "reason": ""
+    },
+    {
+      "name": "Δ",
+      "reason": ""
+    },
+    {
+      "name": "保守",
+      "reason": ""
+    },
+    {
+      "name": "a\tb",
+      "reason": "untypable"
+    },
+    {
+      "name": "a b",
+      "reason": "untypable"
+    },
+    {
+      "name": "a﻿b",
+      "reason": "untypable"
+    }
+  ]
+}
