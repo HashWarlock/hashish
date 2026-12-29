@@ -196,6 +196,7 @@ mut:
 	revision int = 1
 	sources  map[string]Source
 	things   ?BoundThings
+	listener ?thread
 	work     &sync.WaitGroup = sync.new_waitgroup()
 	active   bool
 	ended    bool

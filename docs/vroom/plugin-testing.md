@@ -45,7 +45,19 @@ See the [V tests](../../hashish/testing/facet_loader_test.v) for an end-to-end c
 4. Call `host.stop()!` to retire tokens, drain work and close resources while keeping the data. A failed client cleanup cannot prevent plugin cleanup. Call `next := host.restart()!` to transfer the same data to a fresh test server. Only a successful restart transfers ownership. The previous handle can no longer delete the directory.
 5. Call `close` on the final owner to remove its private tree. The host checks directory identity before reopening or deleting a tree. A replaced directory fails the check. Where a test deliberately replaces a directory it must restore it or clean up both paths itself.
 
-Only trusted test code belongs here. The module opens no listener. Its opaque random tokens live in one test instance's memory and work only with that instance. No real account or credential is needed. The [dependency check](../../scripts/check-boundaries.awk) keeps the production API, service and CLI independent of the test module. Compiled callbacks have the test process's privileges. This facility provides no sandbox for untrusted code.
+Only trusted test code belongs here. The server starts without a listener. A test can explicitly [enable a private loopback listener](#test-a-client-over-loopback). Its opaque random tokens live in one test instance's memory and work only with that instance. No real account or credential is needed. The [dependency check](../../scripts/check-boundaries.awk) keeps the production API, service and CLI independent of the test module. Compiled callbacks have the test process's privileges. This facility provides no sandbox for untrusted code.
+
+## Test a client over loopback
+
+Call `site := host.loopback(testing.ListenerOptions{})!` on a multi-plugin test server. The address always uses an ephemeral IPv4 loopback port. This opt-in helper neither starts the product map nor changes production routing. Use only synthetic principals, data and trusted test callbacks.
+
+- Call `site.client('person', 'casey')!` to start a signed-in client. Use `principal()!` to check its sign-in and `command(name, args)!` to exercise the live server registry. A handler must check its own permissions. A refused command returns a generic error and leaves the client usable.
+- Test HTTP authentication with `GET /_probe/principal` at `site.address`, using a token from this server. The route refuses browser origins, cookies, request bodies and duplicate headers. Missing or foreign credentials get HTTP 401. An unlisted host gets HTTP 403. Keep authorization headers out of logs.
+- For public address tests pass a live `authorize` callback in `ListenerOptions`. It receives the authenticated actor and an edit flag. Return an `AddressGrant` with the current role, session liveness and approval. The optional `other` list represents host contributions from other plugins. Use the client's `addresses()!` and `change_addresses(delta)!` on this same server.
+- Call `site.client_at('person', 'casey', 'proxy.example:8443')!` for an admitted authority with an explicit port. Only the HTTP Host header changes. The client connects directly to the private test socket without a DNS lookup or proxy. Removing the host also prevents further calls on its live sockets.
+- Close individual clients with `close()`. The server closes remaining clients and joins the listener on stop. After restart, open a new listener. The host list persists in the private tree. Sign-ins expire and old client handles cannot reach the new server.
+
+This [V suite](../../hashish/testing/loopback_test.v) uses real HTTP and binary WebSockets with Chord hello, call, result and error frames. A single prebound test object supports identity, commands and address operations. It does not support arbitrary remote holds or a page base. The listener serves six simultaneous connections, with four waiting slots, one request per HTTP connection, 16 KiB per WebSocket message and 256 sequential calls per connection. The [transport contracts](../../hashish/internal/contracts/fixture_transport.v) and [recovery model](../../test/verification/fixture_transport_steps.v) cover authorization at dispatch and response, replay and restart.
 
 ## Drive a conversation
 
@@ -253,7 +265,7 @@ The [pinned generator](../../scripts/vroom-page-stand-ins-conformance.mjs) exerc
 | Pi testing surface | Verified here | Remaining work |
 | --- | --- | --- |
 | Single plugin and worker | Private directories, stubs, registries, scoped V checkout discovery, cache invalidation and failed setup | Dynamic compilation and transitive input tracking beyond linked V modules |
-| Test server | Built-in exclusions, test identities, command execution, stop, handover and client failure | Real loopback clients, linked page hosts and full apply diagnostics |
+| Test server | Built-in exclusions, [HTTP and binary WebSocket clients](#test-a-client-over-loopback), identity, command execution, host revocation, stop, handover and client failure | Arbitrary object holds, linked page hosts and full apply diagnostics |
 | Harness | Model opt-in, plugin selection, prompt and tool inspection, [live settings and subscribed holdings](#follow-agent-settings-and-grants), whole compiled worker replacement, failed-edit retry, restart and replay | Automatic compilation of source edits and production model and location changes |
 | Test helpers | Absent configuration, typed script calls, fixed classifier, section overlays, hold selection, [Things bindings and sharing](#test-things-and-sharing), [test workspace creation](#make-a-test-workspace) | Full Things host with crash and reload, workspace page and image model fixtures |
 | Interface contracts | [Five machine, nine provider and six vault cases](#check-a-plugin-interface), including a real local connector | Testing deployed providers and platform vaults with their own adapters |

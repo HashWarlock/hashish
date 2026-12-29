@@ -1,0 +1,954 @@
+{
+  "revision": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "other": [
+    "z.example",
+    "other.example"
+  ],
+  "steps": [
+    {
+      "add": [],
+      "remove": [],
+      "refused": false,
+      "hosts": [],
+      "others": [
+        "other.example",
+        "z.example"
+      ],
+      "origin": ""
+    },
+    {
+      "add": [
+        "first.example",
+        "next.example",
+        "other.example",
+        "first.example"
+      ],
+      "remove": [],
+      "refused": false,
+      "hosts": [
+        "first.example",
+        "next.example",
+        "other.example"
+      ],
+      "others": [
+        "z.example"
+      ],
+      "origin": "https://first.example"
+    },
+    {
+      "add": [
+        "first.example",
+        "third.example"
+      ],
+      "remove": [
+        "missing.example",
+        "first.example"
+      ],
+      "refused": false,
+      "hosts": [
+        "next.example",
+        "other.example",
+        "first.example",
+        "third.example"
+      ],
+      "others": [
+        "z.example"
+      ],
+      "origin": "https://next.example"
+    },
+    {
+      "add": [
+        "bad.example:443",
+        "lost.example"
+      ],
+      "remove": [
+        "third.example"
+      ],
+      "refused": true,
+      "hosts": [
+        "next.example",
+        "other.example",
+        "first.example",
+        "third.example"
+      ],
+      "others": [
+        "z.example"
+      ],
+      "origin": "https://next.example"
+    },
+    {
+      "add": [
+        "ok.example:8443",
+        "127.0.0.1:80"
+      ],
+      "remove": [
+        "other.example"
+      ],
+      "refused": false,
+      "hosts": [
+        "next.example",
+        "first.example",
+        "third.example",
+        "ok.example:8443",
+        "127.0.0.1:80"
+      ],
+      "others": [
+        "other.example",
+        "z.example"
+      ],
+      "origin": "https://next.example"
+    },
+    {
+      "add": [
+        "host:0001"
+      ],
+      "remove": [],
+      "refused": true,
+      "hosts": [
+        "next.example",
+        "first.example",
+        "third.example",
+        "ok.example:8443",
+        "127.0.0.1:80"
+      ],
+      "others": [
+        "other.example",
+        "z.example"
+      ],
+      "origin": "https://next.example"
+    },
+    {
+      "add": [
+        "host:0"
+      ],
+      "remove": [],
+      "refused": false,
+      "hosts": [
+        "next.example",
+        "first.example",
+        "third.example",
+        "ok.example:8443",
+        "127.0.0.1:80",
+        "host:0"
+      ],
+      "others": [
+        "other.example",
+        "z.example"
+      ],
+      "origin": "https://next.example"
+    },
+    {
+      "add": [
+        "host:65535"
+      ],
+      "remove": [],
+      "refused": false,
+      "hosts": [
+        "next.example",
+        "first.example",
+        "third.example",
+        "ok.example:8443",
+        "127.0.0.1:80",
+        "host:0",
+        "host:65535"
+      ],
+      "others": [
+        "other.example",
+        "z.example"
+      ],
+      "origin": "https://next.example"
+    },
+    {
+      "add": [
+        "host:65536"
+      ],
+      "remove": [],
+      "refused": true,
+      "hosts": [
+        "next.example",
+        "first.example",
+        "third.example",
+        "ok.example:8443",
+        "127.0.0.1:80",
+        "host:0",
+        "host:65535"
+      ],
+      "others": [
+        "other.example",
+        "z.example"
+      ],
+      "origin": "https://next.example"
+    },
+    {
+      "add": [
+        "bad:99999"
+      ],
+      "remove": [],
+      "refused": true,
+      "hosts": [
+        "next.example",
+        "first.example",
+        "third.example",
+        "ok.example:8443",
+        "127.0.0.1:80",
+        "host:0",
+        "host:65535"
+      ],
+      "others": [
+        "other.example",
+        "z.example"
+      ],
+      "origin": "https://next.example"
+    },
+    {
+      "add": [
+        "host:"
+      ],
+      "remove": [],
+      "refused": true,
+      "hosts": [
+        "next.example",
+        "first.example",
+        "third.example",
+        "ok.example:8443",
+        "127.0.0.1:80",
+        "host:0",
+        "host:65535"
+      ],
+      "others": [
+        "other.example",
+        "z.example"
+      ],
+      "origin": "https://next.example"
+    },
+    {
+      "add": [
+        "Upper"
+      ],
+      "remove": [],
+      "refused": true,
+      "hosts": [
+        "next.example",
+        "first.example",
+        "third.example",
+        "ok.example:8443",
+        "127.0.0.1:80",
+        "host:0",
+        "host:65535"
+      ],
+      "others": [
+        "other.example",
+        "z.example"
+      ],
+      "origin": "https://next.example"
+    },
+    {
+      "add": [
+        "name."
+      ],
+      "remove": [],
+      "refused": true,
+      "hosts": [
+        "next.example",
+        "first.example",
+        "third.example",
+        "ok.example:8443",
+        "127.0.0.1:80",
+        "host:0",
+        "host:65535"
+      ],
+      "others": [
+        "other.example",
+        "z.example"
+      ],
+      "origin": "https://next.example"
+    },
+    {
+      "add": [
+        "a..b"
+      ],
+      "remove": [],
+      "refused": true,
+      "hosts": [
+        "next.example",
+        "first.example",
+        "third.example",
+        "ok.example:8443",
+        "127.0.0.1:80",
+        "host:0",
+        "host:65535"
+      ],
+      "others": [
+        "other.example",
+        "z.example"
+      ],
+      "origin": "https://next.example"
+    },
+    {
+      "add": [
+        "a.b"
+      ],
+      "remove": [],
+      "refused": false,
+      "hosts": [
+        "next.example",
+        "first.example",
+        "third.example",
+        "ok.example:8443",
+        "127.0.0.1:80",
+        "host:0",
+        "host:65535",
+        "a.b"
+      ],
+      "others": [
+        "other.example",
+        "z.example"
+      ],
+      "origin": "https://next.example"
+    },
+    {
+      "add": [
+        "a.b-"
+      ],
+      "remove": [],
+      "refused": true,
+      "hosts": [
+        "next.example",
+        "first.example",
+        "third.example",
+        "ok.example:8443",
+        "127.0.0.1:80",
+        "host:0",
+        "host:65535",
+        "a.b"
+      ],
+      "others": [
+        "other.example",
+        "z.example"
+      ],
+      "origin": "https://next.example"
+    },
+    {
+      "add": [
+        "a.-b"
+      ],
+      "remove": [],
+      "refused": true,
+      "hosts": [
+        "next.example",
+        "first.example",
+        "third.example",
+        "ok.example:8443",
+        "127.0.0.1:80",
+        "host:0",
+        "host:65535",
+        "a.b"
+      ],
+      "others": [
+        "other.example",
+        "z.example"
+      ],
+      "origin": "https://next.example"
+    },
+    {
+      "add": [
+        "a_b"
+      ],
+      "remove": [],
+      "refused": true,
+      "hosts": [
+        "next.example",
+        "first.example",
+        "third.example",
+        "ok.example:8443",
+        "127.0.0.1:80",
+        "host:0",
+        "host:65535",
+        "a.b"
+      ],
+      "others": [
+        "other.example",
+        "z.example"
+      ],
+      "origin": "https://next.example"
+    },
+    {
+      "add": [
+        "bad/x"
+      ],
+      "remove": [],
+      "refused": true,
+      "hosts": [
+        "next.example",
+        "first.example",
+        "third.example",
+        "ok.example:8443",
+        "127.0.0.1:80",
+        "host:0",
+        "host:65535",
+        "a.b"
+      ],
+      "others": [
+        "other.example",
+        "z.example"
+      ],
+      "origin": "https://next.example"
+    },
+    {
+      "add": [
+        "user@example"
+      ],
+      "remove": [],
+      "refused": true,
+      "hosts": [
+        "next.example",
+        "first.example",
+        "third.example",
+        "ok.example:8443",
+        "127.0.0.1:80",
+        "host:0",
+        "host:65535",
+        "a.b"
+      ],
+      "others": [
+        "other.example",
+        "z.example"
+      ],
+      "origin": "https://next.example"
+    },
+    {
+      "add": [
+        "*.dev"
+      ],
+      "remove": [],
+      "refused": true,
+      "hosts": [
+        "next.example",
+        "first.example",
+        "third.example",
+        "ok.example:8443",
+        "127.0.0.1:80",
+        "host:0",
+        "host:65535",
+        "a.b"
+      ],
+      "others": [
+        "other.example",
+        "z.example"
+      ],
+      "origin": "https://next.example"
+    },
+    {
+      "add": [
+        "[::1]"
+      ],
+      "remove": [],
+      "refused": true,
+      "hosts": [
+        "next.example",
+        "first.example",
+        "third.example",
+        "ok.example:8443",
+        "127.0.0.1:80",
+        "host:0",
+        "host:65535",
+        "a.b"
+      ],
+      "others": [
+        "other.example",
+        "z.example"
+      ],
+      "origin": "https://next.example"
+    },
+    {
+      "add": [
+        "127.1"
+      ],
+      "remove": [],
+      "refused": true,
+      "hosts": [
+        "next.example",
+        "first.example",
+        "third.example",
+        "ok.example:8443",
+        "127.0.0.1:80",
+        "host:0",
+        "host:65535",
+        "a.b"
+      ],
+      "others": [
+        "other.example",
+        "z.example"
+      ],
+      "origin": "https://next.example"
+    },
+    {
+      "add": [
+        "0x7f.0.0.1"
+      ],
+      "remove": [],
+      "refused": true,
+      "hosts": [
+        "next.example",
+        "first.example",
+        "third.example",
+        "ok.example:8443",
+        "127.0.0.1:80",
+        "host:0",
+        "host:65535",
+        "a.b"
+      ],
+      "others": [
+        "other.example",
+        "z.example"
+      ],
+      "origin": "https://next.example"
+    },
+    {
+      "add": [
+        "0x7f000001"
+      ],
+      "remove": [],
+      "refused": true,
+      "hosts": [
+        "next.example",
+        "first.example",
+        "third.example",
+        "ok.example:8443",
+        "127.0.0.1:80",
+        "host:0",
+        "host:65535",
+        "a.b"
+      ],
+      "others": [
+        "other.example",
+        "z.example"
+      ],
+      "origin": "https://next.example"
+    },
+    {
+      "add": [
+        "host.123"
+      ],
+      "remove": [],
+      "refused": true,
+      "hosts": [
+        "next.example",
+        "first.example",
+        "third.example",
+        "ok.example:8443",
+        "127.0.0.1:80",
+        "host:0",
+        "host:65535",
+        "a.b"
+      ],
+      "others": [
+        "other.example",
+        "z.example"
+      ],
+      "origin": "https://next.example"
+    },
+    {
+      "add": [
+        "01.2.3.4"
+      ],
+      "remove": [],
+      "refused": true,
+      "hosts": [
+        "next.example",
+        "first.example",
+        "third.example",
+        "ok.example:8443",
+        "127.0.0.1:80",
+        "host:0",
+        "host:65535",
+        "a.b"
+      ],
+      "others": [
+        "other.example",
+        "z.example"
+      ],
+      "origin": "https://next.example"
+    },
+    {
+      "add": [
+        "1.2.3.4"
+      ],
+      "remove": [],
+      "refused": false,
+      "hosts": [
+        "next.example",
+        "first.example",
+        "third.example",
+        "ok.example:8443",
+        "127.0.0.1:80",
+        "host:0",
+        "host:65535",
+        "a.b",
+        "1.2.3.4"
+      ],
+      "others": [
+        "other.example",
+        "z.example"
+      ],
+      "origin": "https://next.example"
+    },
+    {
+      "add": [
+        "xn--mnchen-3ya.example"
+      ],
+      "remove": [],
+      "refused": false,
+      "hosts": [
+        "next.example",
+        "first.example",
+        "third.example",
+        "ok.example:8443",
+        "127.0.0.1:80",
+        "host:0",
+        "host:65535",
+        "a.b",
+        "1.2.3.4",
+        "xn--mnchen-3ya.example"
+      ],
+      "others": [
+        "other.example",
+        "z.example"
+      ],
+      "origin": "https://next.example"
+    },
+    {
+      "add": [
+        "xn--a.example"
+      ],
+      "remove": [],
+      "refused": false,
+      "hosts": [
+        "next.example",
+        "first.example",
+        "third.example",
+        "ok.example:8443",
+        "127.0.0.1:80",
+        "host:0",
+        "host:65535",
+        "a.b",
+        "1.2.3.4",
+        "xn--mnchen-3ya.example",
+        "xn--a.example"
+      ],
+      "others": [
+        "other.example",
+        "z.example"
+      ],
+      "origin": "https://next.example"
+    },
+    {
+      "add": [
+        "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      ],
+      "remove": [],
+      "refused": true,
+      "hosts": [
+        "next.example",
+        "first.example",
+        "third.example",
+        "ok.example:8443",
+        "127.0.0.1:80",
+        "host:0",
+        "host:65535",
+        "a.b",
+        "1.2.3.4",
+        "xn--mnchen-3ya.example",
+        "xn--a.example"
+      ],
+      "others": [
+        "other.example",
+        "z.example"
+      ],
+      "origin": "https://next.example"
+    },
+    {
+      "add": [],
+      "remove": [
+        "next.example",
+        "first.example",
+        "third.example",
+        "ok.example:8443",
+        "127.0.0.1:80",
+        "host:0",
+        "host:65535",
+        "a.b",
+        "1.2.3.4",
+        "xn--mnchen-3ya.example",
+        "xn--a.example"
+      ],
+      "refused": false,
+      "hosts": [],
+      "others": [
+        "other.example",
+        "z.example"
+      ],
+      "origin": ""
+    },
+    {
+      "add": [
+        "many-0.example",
+        "many-1.example",
+        "many-2.example",
+        "many-3.example",
+        "many-4.example",
+        "many-5.example",
+        "many-6.example",
+        "many-7.example",
+        "many-8.example",
+        "many-9.example",
+        "many-10.example",
+        "many-11.example",
+        "many-12.example",
+        "many-13.example",
+        "many-14.example",
+        "many-15.example",
+        "many-16.example",
+        "many-17.example",
+        "many-18.example",
+        "many-19.example",
+        "many-20.example",
+        "many-21.example",
+        "many-22.example",
+        "many-23.example",
+        "many-24.example",
+        "many-25.example",
+        "many-26.example",
+        "many-27.example",
+        "many-28.example",
+        "many-29.example",
+        "many-30.example",
+        "many-31.example",
+        "many-32.example"
+      ],
+      "remove": [],
+      "refused": true,
+      "hosts": [],
+      "others": [
+        "other.example",
+        "z.example"
+      ],
+      "origin": ""
+    },
+    {
+      "add": [
+        "many-0.example",
+        "many-1.example",
+        "many-2.example",
+        "many-3.example",
+        "many-4.example",
+        "many-5.example",
+        "many-6.example",
+        "many-7.example",
+        "many-8.example",
+        "many-9.example",
+        "many-10.example",
+        "many-11.example",
+        "many-12.example",
+        "many-13.example",
+        "many-14.example",
+        "many-15.example",
+        "many-16.example",
+        "many-17.example",
+        "many-18.example",
+        "many-19.example",
+        "many-20.example",
+        "many-21.example",
+        "many-22.example",
+        "many-23.example",
+        "many-24.example",
+        "many-25.example",
+        "many-26.example",
+        "many-27.example",
+        "many-28.example",
+        "many-29.example",
+        "many-30.example",
+        "many-31.example"
+      ],
+      "remove": [],
+      "refused": false,
+      "hosts": [
+        "many-0.example",
+        "many-1.example",
+        "many-2.example",
+        "many-3.example",
+        "many-4.example",
+        "many-5.example",
+        "many-6.example",
+        "many-7.example",
+        "many-8.example",
+        "many-9.example",
+        "many-10.example",
+        "many-11.example",
+        "many-12.example",
+        "many-13.example",
+        "many-14.example",
+        "many-15.example",
+        "many-16.example",
+        "many-17.example",
+        "many-18.example",
+        "many-19.example",
+        "many-20.example",
+        "many-21.example",
+        "many-22.example",
+        "many-23.example",
+        "many-24.example",
+        "many-25.example",
+        "many-26.example",
+        "many-27.example",
+        "many-28.example",
+        "many-29.example",
+        "many-30.example",
+        "many-31.example"
+      ],
+      "others": [
+        "other.example",
+        "z.example"
+      ],
+      "origin": "https://many-0.example"
+    },
+    {
+      "add": [
+        "last.example"
+      ],
+      "remove": [],
+      "refused": true,
+      "hosts": [
+        "many-0.example",
+        "many-1.example",
+        "many-2.example",
+        "many-3.example",
+        "many-4.example",
+        "many-5.example",
+        "many-6.example",
+        "many-7.example",
+        "many-8.example",
+        "many-9.example",
+        "many-10.example",
+        "many-11.example",
+        "many-12.example",
+        "many-13.example",
+        "many-14.example",
+        "many-15.example",
+        "many-16.example",
+        "many-17.example",
+        "many-18.example",
+        "many-19.example",
+        "many-20.example",
+        "many-21.example",
+        "many-22.example",
+        "many-23.example",
+        "many-24.example",
+        "many-25.example",
+        "many-26.example",
+        "many-27.example",
+        "many-28.example",
+        "many-29.example",
+        "many-30.example",
+        "many-31.example"
+      ],
+      "others": [
+        "other.example",
+        "z.example"
+      ],
+      "origin": "https://many-0.example"
+    },
+    {
+      "add": [
+        "last.example"
+      ],
+      "remove": [
+        "many-0.example"
+      ],
+      "refused": false,
+      "hosts": [
+        "many-1.example",
+        "many-2.example",
+        "many-3.example",
+        "many-4.example",
+        "many-5.example",
+        "many-6.example",
+        "many-7.example",
+        "many-8.example",
+        "many-9.example",
+        "many-10.example",
+        "many-11.example",
+        "many-12.example",
+        "many-13.example",
+        "many-14.example",
+        "many-15.example",
+        "many-16.example",
+        "many-17.example",
+        "many-18.example",
+        "many-19.example",
+        "many-20.example",
+        "many-21.example",
+        "many-22.example",
+        "many-23.example",
+        "many-24.example",
+        "many-25.example",
+        "many-26.example",
+        "many-27.example",
+        "many-28.example",
+        "many-29.example",
+        "many-30.example",
+        "many-31.example",
+        "last.example"
+      ],
+      "others": [
+        "other.example",
+        "z.example"
+      ],
+      "origin": "https://many-1.example"
+    },
+    {
+      "add": [],
+      "remove": [
+        "many-1.example",
+        "many-2.example",
+        "many-3.example",
+        "many-4.example",
+        "many-5.example",
+        "many-6.example",
+        "many-7.example",
+        "many-8.example",
+        "many-9.example",
+        "many-10.example",
+        "many-11.example",
+        "many-12.example",
+        "many-13.example",
+        "many-14.example",
+        "many-15.example",
+        "many-16.example",
+        "many-17.example",
+        "many-18.example",
+        "many-19.example",
+        "many-20.example",
+        "many-21.example",
+        "many-22.example",
+        "many-23.example",
+        "many-24.example",
+        "many-25.example",
+        "many-26.example",
+        "many-27.example",
+        "many-28.example",
+        "many-29.example",
+        "many-30.example",
+        "many-31.example",
+        "last.example"
+      ],
+      "refused": false,
+      "hosts": [],
+      "others": [
+        "other.example",
+        "z.example"
+      ],
+      "origin": ""
+    }
+  ]
+}

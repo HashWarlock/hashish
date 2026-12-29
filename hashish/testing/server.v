@@ -52,7 +52,8 @@ pub fn (h Host) token(kind string, id string) !string {
 }
 
 // A synthetic identity belongs to this one instance only. Never inject
-// this lookup into a network service or a production identity provider.
+// this lookup into a production service. A fixture can explicitly opt in
+// to a private loopback listener for this one test server.
 pub fn (h Host) authenticate(header string) ?Actor {
 	s := h.instance
 	if header.len > 256 { return none }
@@ -141,6 +142,10 @@ fn (mut s Instance) shutdown() {
 		client() or { s.failed = true }
 	}
 	s.clients.clear()
+	if listener := s.listener {
+		listener.wait()
+		s.listener = none
+	}
 	if bound := s.things {
 		bound.service.close() or { s.failed = true }
 		s.things = none

@@ -13,6 +13,26 @@ A V host can turn an approved Markdown template into the next message in a Vroom
 
 A host supplies the content. These APIs do not open paths or add a browser picker. The renderer accepts up to 65,536 UTF-8 bytes each for the document and argument string, 1,024 arguments and 256 reference ranges. Supply sorted, nonoverlapping half-open UTF-16 ranges on character boundaries. Returned offsets identify each reference’s first position in the output. Expansion stops with an error above 262,144 UTF-16 units.
 
+## Receive an OAuth callback
+
+Use `hashish.vroom_oauth_returns()` once per trusted sign-in host. Call `begin(redirect, signal)!` before presenting a provider's authorization URL, and include the returned attempt's random `state`. Supply a cancellation channel such as a V context's `done()`. The configured redirect requires HTTPS or an explicit loopback HTTP port. Use exact canonical spelling with a path and no query or fragment.
+
+Pass the HTTP method, trusted transport origin, raw pathname and unmodified query without the question mark to `receive`. Never derive the origin from an untrusted forwarded header or from the query. A malformed return, mismatched state or HEAD request leaves the pending attempt available. A matching denial or code consumes it. The browser should see only a static response with caching and referrers disabled.
+
+Read `attempt.response()` once from the controlling task. It waits until completion or cancellation. A refusal or cancellation has no code. Close an abandoned attempt with `attempt.close()` and call `close()` on the receiver at shutdown. A receiver admits up to 256 pending attempts and queries of up to 8 KiB with 64 unique parameters. Codes stay in process. Never write them to logs or telemetry.
+
+The [replay](../../hashish/internal/auth/oauth_returns_test.v) covers the pinned callback receiver, including cancellation and concurrent delivery. The host owns the route, issuer validation, PKCE exchange and system keystore. This helper does not change the existing device login flow or open a callback listener.
+
+## Route an approved host
+
+Bind `hashish.vroom_addresses(root, other, authorize)!` from a trusted host. Each private server root owns a single address list. The callback resolves an authenticated principal's current role, liveness and approval. A viewer or higher can read the list. Only a live, approved admin can edit it. The server rechecks before returning a snapshot or committing a change. Never take a role from the request body.
+
+- `view()!` returns the ordered names, the first name as an HTTPS origin and other contributions in sorted order, excluding names already in the list.
+- `change(delta)!` removes names before appending unique additions. Use canonical lowercase ASCII Host values, including an optional port. Supply the browser spelling for international names. A pasted URL, implicit HTTPS port written as 443, port with leading zeroes, numeric alias, malformed entry or more than 32 names rejects the transaction. SQLite serializes concurrent edits and stores the list under `.hashstack/public-address.sqlite`.
+- `admits(host)` reports exact membership for server routing. Always check the caller's access independently. It does not publish a route, bind a public interface or configure a proxy.
+
+The [pinned comparison](../../scripts/vroom-public-address-conformance.mjs) runs Pi’s store and server projections on an in-memory document. The [V tests](../../hashish/internal/roomplugins/public_address_test.v) reopen SQLite after each edit, test simultaneous authors and refuse damaged storage. The [loopback test](plugin-testing.md#test-a-client-over-loopback) exercises HTTP and existing WebSockets. Pi's browser settings and free-text address conversion remain separate.
+
 ## Coding and model tool switches
 
 A trusted V host can call [`vroom_tool_family`](../../hashish/api.v#L413) with the authenticated principal, product, room, kind, thing and actor type. The host resolves current access on each request. Supply an explicit approval, live state and role. For agents, supply the nearest effective thing. A loading reference may wait once through the host's cancellation-aware `settle` callback. The authorization callback runs during writes and must never reenter the store.

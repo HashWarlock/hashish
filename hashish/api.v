@@ -1,5 +1,6 @@
 module hashish
 
+import hashish.internal.auth
 import hashish.internal.catalog
 import hashish.internal.chord
 import hashish.internal.durable
@@ -442,6 +443,28 @@ pub type VroomTurnHost = durable.TurnHost
 pub type VroomTurnTool = durable.TurnTool
 pub const vroom_coding_tools = roomplugins.coding_family
 pub const vroom_model_tools = roomplugins.model_family
+
+pub type VroomOAuthReturns = auth.OAuthReturns
+pub type VroomOAuthAttempt = auth.OAuthAttempt
+pub type VroomAuthorizationCode = auth.AuthorizationCode
+
+// One receiver per trusted sign-in host. Browser replies are not sessions.
+pub fn vroom_oauth_returns() VroomOAuthReturns {
+	return VroomOAuthReturns(auth.oauth_returns())
+}
+
+pub type VroomAddressGrant = roomplugins.AddressGrant
+pub type VroomAddressChange = roomplugins.AddressChange
+pub type VroomAddressView = roomplugins.AddressView
+pub type VroomAddresses = roomplugins.Addresses
+
+// The trusted service supplies this server's root and a live grant lookup.
+// A listed host is only a routing decision. It grants no product access.
+pub fn vroom_addresses(root string, other []string, authorize fn (bool) VroomAddressGrant) !VroomAddresses {
+	return roomplugins.public_addresses(root, other, fn [authorize] (edit bool) roomplugins.AddressGrant {
+		return roomplugins.AddressGrant(authorize(edit))
+	})!
+}
 
 pub type VroomToolScope = roomplugins.ToolScope
 pub type VroomToolCheck = roomplugins.ToolCheck

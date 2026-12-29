@@ -1,0 +1,649 @@
+{
+  "revision": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "cases": [
+    {
+      "name": "delivers the code and issuer once, and detaches from cancellation",
+      "receivers": 1,
+      "actions": [
+        {
+          "op": "expect",
+          "site": 0,
+          "state": "attempt",
+          "url": "https://pi.example.test:8443/callback",
+          "aborted": false,
+          "handle": 0,
+          "result": {
+            "code": "one+two",
+            "state": "attempt",
+            "iss": "https://issuer.example.test"
+          }
+        },
+        {
+          "op": "receive",
+          "site": 0,
+          "state": "attempt",
+          "origin": "https://pi.example.test:8443",
+          "path": "/callback",
+          "query": "state=attempt&code=one%2Btwo&iss=https%3A%2F%2Fissuer.example.test&extension=ignored",
+          "aborted": false,
+          "outcome": "received"
+        },
+        {
+          "op": "receive",
+          "site": 0,
+          "state": "attempt",
+          "origin": "https://pi.example.test:8443",
+          "path": "/callback",
+          "query": "state=attempt&code=one%2Btwo&iss=https%3A%2F%2Fissuer.example.test&extension=ignored",
+          "aborted": false,
+          "outcome": "invalid"
+        }
+      ]
+    },
+    {
+      "name": "uses the exact transport origin and pathname and the registered state",
+      "receivers": 1,
+      "actions": [
+        {
+          "op": "expect",
+          "site": 0,
+          "state": "attempt",
+          "url": "https://pi.example.test:8443/callback",
+          "aborted": false,
+          "handle": 0,
+          "result": {
+            "code": "once",
+            "state": "attempt"
+          }
+        },
+        {
+          "op": "receive",
+          "site": 0,
+          "state": "attempt",
+          "origin": "http://pi.example.test:8443",
+          "path": "/callback",
+          "query": "state=attempt&code=once",
+          "aborted": false,
+          "outcome": "invalid"
+        },
+        {
+          "op": "receive",
+          "site": 0,
+          "state": "attempt",
+          "origin": "https://another.example.test:8443",
+          "path": "/callback",
+          "query": "state=attempt&code=once",
+          "aborted": false,
+          "outcome": "invalid"
+        },
+        {
+          "op": "receive",
+          "site": 0,
+          "state": "attempt",
+          "origin": "https://pi.example.test",
+          "path": "/callback",
+          "query": "state=attempt&code=once",
+          "aborted": false,
+          "outcome": "invalid"
+        },
+        {
+          "op": "receive",
+          "site": 0,
+          "state": "attempt",
+          "origin": "https://pi.example.test:8443",
+          "path": "/%63allback",
+          "query": "state=attempt&code=once",
+          "aborted": false,
+          "outcome": "invalid"
+        },
+        {
+          "op": "receive",
+          "site": 0,
+          "state": "attempt",
+          "origin": "https://pi.example.test:8443",
+          "path": "/callback/",
+          "query": "state=attempt&code=once",
+          "aborted": false,
+          "outcome": "invalid"
+        },
+        {
+          "op": "receive",
+          "site": 0,
+          "state": "unknown",
+          "origin": "https://pi.example.test:8443",
+          "path": "/callback",
+          "query": "state=unknown&code=once",
+          "aborted": false,
+          "outcome": "invalid"
+        },
+        {
+          "op": "receive",
+          "site": 0,
+          "state": "attempt",
+          "origin": "https://pi.example.test:8443",
+          "path": "/callback",
+          "query": "state=attempt&code=once",
+          "aborted": false,
+          "outcome": "received"
+        }
+      ]
+    },
+    {
+      "name": "does not claim a return with duplicate parameters",
+      "receivers": 1,
+      "actions": [
+        {
+          "op": "expect",
+          "site": 0,
+          "state": "attempt",
+          "url": "https://pi.example.test:8443/callback",
+          "aborted": false,
+          "handle": 0,
+          "result": {
+            "code": "once",
+            "state": "attempt"
+          }
+        },
+        {
+          "op": "receive",
+          "site": 0,
+          "state": "attempt",
+          "origin": "https://pi.example.test:8443",
+          "path": "/callback",
+          "query": "state=attempt&state=attempt&code=once",
+          "aborted": false,
+          "outcome": "invalid"
+        },
+        {
+          "op": "receive",
+          "site": 0,
+          "state": "attempt",
+          "origin": "https://pi.example.test:8443",
+          "path": "/callback",
+          "query": "state=attempt&code=once&code=once",
+          "aborted": false,
+          "outcome": "invalid"
+        },
+        {
+          "op": "receive",
+          "site": 0,
+          "state": "attempt",
+          "origin": "https://pi.example.test:8443",
+          "path": "/callback",
+          "query": "state=attempt&code=once&iss=one&iss=two",
+          "aborted": false,
+          "outcome": "invalid"
+        },
+        {
+          "op": "receive",
+          "site": 0,
+          "state": "attempt",
+          "origin": "https://pi.example.test:8443",
+          "path": "/callback",
+          "query": "state=attempt&code=once&extension=one&extension=two",
+          "aborted": false,
+          "outcome": "invalid"
+        },
+        {
+          "op": "receive",
+          "site": 0,
+          "state": "attempt",
+          "origin": "https://pi.example.test:8443",
+          "path": "/callback",
+          "query": "state=attempt&error=access_denied&error=access_denied",
+          "aborted": false,
+          "outcome": "invalid"
+        },
+        {
+          "op": "receive",
+          "site": 0,
+          "state": "attempt",
+          "origin": "https://pi.example.test:8443",
+          "path": "/callback",
+          "query": "state=attempt&error=access_denied&error_description=one&error_description=two",
+          "aborted": false,
+          "outcome": "invalid"
+        },
+        {
+          "op": "receive",
+          "site": 0,
+          "state": "attempt",
+          "origin": "https://pi.example.test:8443",
+          "path": "/callback",
+          "query": "state=attempt&error=access_denied&error_uri=%2Fone&error_uri=%2Ftwo",
+          "aborted": false,
+          "outcome": "invalid"
+        },
+        {
+          "op": "receive",
+          "site": 0,
+          "state": "attempt",
+          "origin": "https://pi.example.test:8443",
+          "path": "/callback",
+          "query": "state=attempt&code=once",
+          "aborted": false,
+          "outcome": "received"
+        }
+      ]
+    },
+    {
+      "name": "does not claim a malformed success or error",
+      "receivers": 1,
+      "actions": [
+        {
+          "op": "expect",
+          "site": 0,
+          "state": "attempt",
+          "url": "https://pi.example.test:8443/callback",
+          "aborted": false,
+          "handle": 0,
+          "result": {
+            "code": "once",
+            "state": "attempt"
+          }
+        },
+        {
+          "op": "receive",
+          "site": 0,
+          "state": "",
+          "origin": "https://pi.example.test:8443",
+          "path": "/callback",
+          "query": "code=once",
+          "aborted": false,
+          "outcome": "invalid"
+        },
+        {
+          "op": "receive",
+          "site": 0,
+          "state": "",
+          "origin": "https://pi.example.test:8443",
+          "path": "/callback",
+          "query": "state=&code=once",
+          "aborted": false,
+          "outcome": "invalid"
+        },
+        {
+          "op": "receive",
+          "site": 0,
+          "state": "attempt",
+          "origin": "https://pi.example.test:8443",
+          "path": "/callback",
+          "query": "state=attempt",
+          "aborted": false,
+          "outcome": "invalid"
+        },
+        {
+          "op": "receive",
+          "site": 0,
+          "state": "attempt",
+          "origin": "https://pi.example.test:8443",
+          "path": "/callback",
+          "query": "state=attempt&code=",
+          "aborted": false,
+          "outcome": "invalid"
+        },
+        {
+          "op": "receive",
+          "site": 0,
+          "state": "attempt",
+          "origin": "https://pi.example.test:8443",
+          "path": "/callback",
+          "query": "state=attempt&code=once&iss=",
+          "aborted": false,
+          "outcome": "invalid"
+        },
+        {
+          "op": "receive",
+          "site": 0,
+          "state": "attempt",
+          "origin": "https://pi.example.test:8443",
+          "path": "/callback",
+          "query": "state=attempt&error=",
+          "aborted": false,
+          "outcome": "invalid"
+        },
+        {
+          "op": "receive",
+          "site": 0,
+          "state": "attempt",
+          "origin": "https://pi.example.test:8443",
+          "path": "/callback",
+          "query": "state=attempt&error=+",
+          "aborted": false,
+          "outcome": "invalid"
+        },
+        {
+          "op": "receive",
+          "site": 0,
+          "state": "attempt",
+          "origin": "https://pi.example.test:8443",
+          "path": "/callback",
+          "query": "state=attempt&error=%00",
+          "aborted": false,
+          "outcome": "invalid"
+        },
+        {
+          "op": "receive",
+          "site": 0,
+          "state": "attempt",
+          "origin": "https://pi.example.test:8443",
+          "path": "/callback",
+          "query": "state=attempt&code=once&error=access_denied",
+          "aborted": false,
+          "outcome": "invalid"
+        },
+        {
+          "op": "receive",
+          "site": 0,
+          "state": "attempt",
+          "origin": "https://pi.example.test:8443",
+          "path": "/callback",
+          "query": "state=attempt&code=once&error_description=Denied",
+          "aborted": false,
+          "outcome": "invalid"
+        },
+        {
+          "op": "receive",
+          "site": 0,
+          "state": "attempt",
+          "origin": "https://pi.example.test:8443",
+          "path": "/callback",
+          "query": "state=attempt&code=once&error_uri=%2Fhelp",
+          "aborted": false,
+          "outcome": "invalid"
+        },
+        {
+          "op": "receive",
+          "site": 0,
+          "state": "attempt",
+          "origin": "https://pi.example.test:8443",
+          "path": "/callback",
+          "query": "state=attempt&error=access_denied&error_description=",
+          "aborted": false,
+          "outcome": "invalid"
+        },
+        {
+          "op": "receive",
+          "site": 0,
+          "state": "attempt",
+          "origin": "https://pi.example.test:8443",
+          "path": "/callback",
+          "query": "state=attempt&error=access_denied&error_description=%0A",
+          "aborted": false,
+          "outcome": "invalid"
+        },
+        {
+          "op": "receive",
+          "site": 0,
+          "state": "attempt",
+          "origin": "https://pi.example.test:8443",
+          "path": "/callback",
+          "query": "state=attempt&error=access_denied&error_uri=",
+          "aborted": false,
+          "outcome": "invalid"
+        },
+        {
+          "op": "receive",
+          "site": 0,
+          "state": "attempt",
+          "origin": "https://pi.example.test:8443",
+          "path": "/callback",
+          "query": "state=attempt&error=access_denied&error_uri=not+a+URI",
+          "aborted": false,
+          "outcome": "invalid"
+        },
+        {
+          "op": "receive",
+          "site": 0,
+          "state": "attempt",
+          "origin": "https://pi.example.test:8443",
+          "path": "/callback",
+          "query": "state=attempt&code=once",
+          "aborted": false,
+          "outcome": "received"
+        }
+      ]
+    },
+    {
+      "name": "claims a valid denial once without passing on the provider's text",
+      "receivers": 1,
+      "actions": [
+        {
+          "op": "expect",
+          "site": 0,
+          "state": "attempt",
+          "url": "https://pi.example.test:8443/callback",
+          "aborted": false,
+          "handle": 0,
+          "result": {}
+        },
+        {
+          "op": "receive",
+          "site": 0,
+          "state": "attempt",
+          "origin": "https://pi.example.test:8443",
+          "path": "/callback",
+          "query": "state=attempt&error=access_denied&error_description=Not+approved&error_uri=%2Fhelp",
+          "aborted": false,
+          "outcome": "denied"
+        },
+        {
+          "op": "receive",
+          "site": 0,
+          "state": "attempt",
+          "origin": "https://pi.example.test:8443",
+          "path": "/callback",
+          "query": "state=attempt&error=access_denied&error_description=Not+approved&error_uri=%2Fhelp",
+          "aborted": false,
+          "outcome": "invalid"
+        },
+        {
+          "op": "receive",
+          "site": 0,
+          "state": "attempt",
+          "origin": "https://pi.example.test:8443",
+          "path": "/callback",
+          "query": "state=attempt&code=once",
+          "aborted": false,
+          "outcome": "invalid"
+        }
+      ]
+    },
+    {
+      "name": "rejects registration of a state already pending without replacing its wait",
+      "receivers": 1,
+      "actions": [
+        {
+          "op": "expect",
+          "site": 0,
+          "state": "attempt",
+          "url": "https://pi.example.test:8443/callback",
+          "aborted": false,
+          "handle": 0,
+          "result": {
+            "code": "once",
+            "state": "attempt"
+          }
+        },
+        {
+          "op": "expect",
+          "site": 0,
+          "state": "attempt",
+          "url": "https://pi.example.test:8443/callback",
+          "aborted": false,
+          "refused": true
+        },
+        {
+          "op": "receive",
+          "site": 0,
+          "state": "attempt",
+          "origin": "https://pi.example.test:8443",
+          "path": "/callback",
+          "query": "state=attempt&code=once",
+          "aborted": false,
+          "outcome": "received"
+        }
+      ]
+    },
+    {
+      "name": "closes only the handle's own wait, even when closed again after the entry was removed",
+      "receivers": 1,
+      "actions": [
+        {
+          "op": "expect",
+          "site": 0,
+          "state": "attempt",
+          "url": "https://pi.example.test:8443/callback",
+          "aborted": false,
+          "handle": 0,
+          "result": {}
+        },
+        {
+          "op": "close",
+          "site": 0,
+          "handle": 0
+        },
+        {
+          "op": "receive",
+          "site": 0,
+          "state": "attempt",
+          "origin": "https://pi.example.test:8443",
+          "path": "/callback",
+          "query": "state=attempt&code=once",
+          "aborted": false,
+          "outcome": "invalid"
+        },
+        {
+          "op": "expect",
+          "site": 0,
+          "state": "attempt",
+          "url": "https://pi.example.test:8443/callback",
+          "aborted": false,
+          "handle": 1,
+          "result": {
+            "code": "once",
+            "state": "attempt"
+          }
+        },
+        {
+          "op": "close",
+          "site": 0,
+          "handle": 0
+        },
+        {
+          "op": "receive",
+          "site": 0,
+          "state": "attempt",
+          "origin": "https://pi.example.test:8443",
+          "path": "/callback",
+          "query": "state=attempt&code=once",
+          "aborted": false,
+          "outcome": "received"
+        }
+      ]
+    },
+    {
+      "name": "aborts a pending wait and refuses the return as soon as the signal aborts",
+      "receivers": 1,
+      "actions": [
+        {
+          "op": "expect",
+          "site": 0,
+          "state": "attempt",
+          "url": "https://pi.example.test:8443/callback",
+          "aborted": false,
+          "handle": 0,
+          "result": {}
+        },
+        {
+          "op": "receive",
+          "site": 0,
+          "state": "attempt",
+          "origin": "https://pi.example.test:8443",
+          "path": "/callback",
+          "query": "state=attempt&code=once",
+          "aborted": true,
+          "outcome": "invalid"
+        },
+        {
+          "op": "receive",
+          "site": 0,
+          "state": "attempt",
+          "origin": "https://pi.example.test:8443",
+          "path": "/callback",
+          "query": "state=attempt&code=once",
+          "aborted": true,
+          "outcome": "invalid"
+        }
+      ]
+    },
+    {
+      "name": "does not register an already-aborted wait",
+      "receivers": 1,
+      "actions": [
+        {
+          "op": "expect",
+          "site": 0,
+          "state": "attempt",
+          "url": "https://pi.example.test:8443/callback",
+          "aborted": true,
+          "handle": 0,
+          "result": {}
+        },
+        {
+          "op": "receive",
+          "site": 0,
+          "state": "attempt",
+          "origin": "https://pi.example.test:8443",
+          "path": "/callback",
+          "query": "state=attempt&code=once",
+          "aborted": true,
+          "outcome": "invalid"
+        },
+        {
+          "op": "close",
+          "site": 0,
+          "handle": 0
+        }
+      ]
+    },
+    {
+      "name": "keeps each receiver's pending state private to its facet",
+      "receivers": 2,
+      "actions": [
+        {
+          "op": "expect",
+          "site": 0,
+          "state": "attempt",
+          "url": "https://pi.example.test:8443/callback",
+          "aborted": false,
+          "handle": 0,
+          "result": {
+            "code": "once",
+            "state": "attempt"
+          }
+        },
+        {
+          "op": "receive",
+          "site": 1,
+          "state": "attempt",
+          "origin": "https://pi.example.test:8443",
+          "path": "/callback",
+          "query": "state=attempt&code=once",
+          "aborted": false,
+          "outcome": "invalid"
+        },
+        {
+          "op": "receive",
+          "site": 0,
+          "state": "attempt",
+          "origin": "https://pi.example.test:8443",
+          "path": "/callback",
+          "query": "state=attempt&code=once",
+          "aborted": false,
+          "outcome": "received"
+        }
+      ]
+    }
+  ]
+}
