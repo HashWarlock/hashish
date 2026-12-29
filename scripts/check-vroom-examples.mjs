@@ -12,6 +12,8 @@ const compiler=resolve('.tools/v',process.platform==='win32'?'v.exe':'v');
 const cc=process.argv[2]??(process.platform==='darwin'?'clang':'gcc');
 assert.ok(['gcc','clang'].includes(cc) && process.argv.length<=3);
 const checks=[
+  ['compiled-facets',['Reader   |  Review denied.','Casey    |  Hold for review',
+    'Worker   |  Hold for review','Recovery |  Hold for review']],
   ['folder-installs',['Billing  |  Release checks use 1.0.0.','Billing  |  Waiting for a matching lockfile.',
     'Billing  |  Release checks use 1.3.0.']],
   ['case-waits',['Billing  |  Review saved.','Worker   |  Generation 2 restored.','Billing  |  Ready for owner review.']],

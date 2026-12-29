@@ -244,6 +244,12 @@ The [measurements](plugin-testing-measurements.json) use a server and worker cre
 | Settle the answer and read results | 8.1674 | 24.6111 | 5.1594 | 15.0305 |
 | Close and remove the private directories | 0.5263 | 3.7424 | 0.4574 | 0.9858 |
 
+### Typed test models
+
+The [comparison](../../scripts/vroom-plugin-testing-conformance.mjs) executes the pinned provider's catalog, image and classifier functions with a fixed clock. The [V tests](../../hashish/testing/faux_models_test.v) compare all four catalog entries, the entire one-pixel PNG response and three classifier batches. V checks the timestamp against the call interval before substituting the reference clock. The cases cover a pending conversation, rejection after a generation change, invalid IDs and batch limits. A tool requests an image while its turn is running. The test restarts the worker after commit and verifies one call and a restored receipt.
+
+V and Z3 proved 25 conditions across the two [fixture decisions](../../hashish/internal/contracts/fixture_models.v) and three more in the [composed checks](../../test/verification/fixture_model_steps.v). They constrain the active provider, model IDs, limits and worker generation. The response shape and image bytes are compared at runtime.
+
 ### Native module discovery
 
 The [pinned comparison](../../scripts/vroom-facet-loading-conformance.mjs) exercises five Chord repository listings and ten Roam facet lookups. V matched seven builds, including independent server and worker builds, a concurrent pair and retry after failures. The [native tests](../../hashish/testing/facet_loader_test.v) also exercised an edited shared file, an edit during setup, refusal of a stale or unauthorized registration, a reviewed update in a running worker and restart. Eleven additional checks execute Chord’s `BuildMemo` with synthetic files, then replay edits, deletions and restorations with real files in V. The exit check covers shared inputs of kept builds and skips installed packages and failed builds. Tests also cover binary changes after a null byte, an unrelated plugin retaining its cache, and a second callback editing an earlier member of a batch.

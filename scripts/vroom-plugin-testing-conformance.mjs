@@ -159,13 +159,24 @@ for(const present of [false,true])for(const requested of [[],['scan'],['suite'],
 
 
 const contract=api('faux-model-provider/contract'),worker=api('faux-model-provider/worker');
-const {callAnswer,callsAnswer,scripted,answerOf,classified}=load(block(contract,'export const CALL_PREFIX')+
-  block(worker,'export function scripted()'),'({callAnswer,callsAnswer,scripted,answerOf,classified})',{
+const {callAnswer,callsAnswer,scripted,answerOf,classified,models}=load(
+  block(contract,'export const FAUX_PROVIDER','/** The environment value')+block(contract,'export const CALL_PREFIX')+
+  block(worker,'export function scripted()'),'({callAnswer,callsAnswer,scripted,answerOf,classified,models:[...FAUX_MODELS,...FAUX_TYPED_MODELS]})',{
     fauxProvider:()=>{let answer;return {setResponses:steps=>answer=steps[0],provider:{streamSimple:()=>answer}};},
-    FAUX_PROVIDER:'faux',SCRIPT_ENV:'steps',fauxToolCall:(tool,args)=>({tool,args}),fauxAssistantMessage:value,
+    Date:{now:()=>1700000000000},SCRIPT_ENV:'steps',fauxToolCall:(tool,args)=>({tool,args}),fauxAssistantMessage:value,
   });
 const questions=[{type:'bool'},{type:'score'},{type:'choice',criteria:{yes:'ship',no:'hold'}},{type:'choice',criteria:{}}];
 const classifier=questions.map(q=>({type:q.type,choices:Object.keys(q.criteria??{}),result:classified(q)}));
+const typed={models,image:await scripted().generateImages(models[2]),batches:[]};
+for(const ids of [[],['eligible'],['release','priority','verdict','empty']]){
+  const inputs=Object.fromEntries(ids.map((id,i)=>[id,questions[i]]));
+  const result=await scripted().classify(models[3],{questions:inputs});
+  typed.batches.push({ids,result});
+}
+assert.equal(typed.image.output[0].mimeType,'image/png');
+assert.equal(Buffer.from(typed.image.output[0].data,'base64').readUInt32BE(16),1);
+assert.equal(Buffer.from(typed.image.output[0].data,'base64').readUInt32BE(20),1);
+console.log(typed.models.length,'model definitions, one transparent PNG and',typed.batches.length,'classification batches');
 const answers=[];
 for(const steps of [[],['one'],['a','b','c']])for(let size=0;size<5;size++){
   const messages=Array.from({length:size},()=>[{role:'user'},{role:'assistant'}]).flat();
@@ -309,7 +320,7 @@ for(const scenario of ['person','resolve','denied','start','open','close']){
 }
 
 const data={revision,diagnostics,pages,state,generations,authentication,headers,facets,lifecycle,idle:one.idleMs,selections,
-  classifier,answers,single,multiple,messages,results,sections,held,transitions:once,reload:transitions,edits};
+  classifier,typed,answers,single,multiple,messages,results,sections,held,transitions:once,reload:transitions,edits};
 const file=new URL('../hashish/testing/testdata/pi-testing.json',import.meta.url);
 const body=JSON.stringify(data,null,2)+'\n';
 if(mode==='--write')writeFileSync(file,body);

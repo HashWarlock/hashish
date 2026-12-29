@@ -336,6 +336,176 @@
       }
     }
   ],
+  "typed": {
+    "models": [
+      {
+        "id": "faux-1",
+        "name": "faux-1",
+        "api": "faux",
+        "provider": "faux",
+        "baseUrl": "http://localhost:0",
+        "reasoning": false,
+        "input": [
+          "text",
+          "image"
+        ],
+        "cost": {
+          "input": 0,
+          "output": 0,
+          "cacheRead": 0,
+          "cacheWrite": 0
+        },
+        "contextWindow": 128000,
+        "maxTokens": 16384
+      },
+      {
+        "id": "faux-thinking",
+        "name": "faux-thinking",
+        "api": "faux",
+        "provider": "faux",
+        "baseUrl": "http://localhost:0",
+        "reasoning": true,
+        "input": [
+          "text",
+          "image"
+        ],
+        "cost": {
+          "input": 0,
+          "output": 0,
+          "cacheRead": 0,
+          "cacheWrite": 0
+        },
+        "contextWindow": 128000,
+        "maxTokens": 16384
+      },
+      {
+        "type": "image",
+        "id": "faux-image",
+        "name": "Faux Image",
+        "api": "faux-images",
+        "provider": "faux",
+        "baseUrl": "http://localhost:0",
+        "input": [
+          "text",
+          "image"
+        ],
+        "output": [
+          "image"
+        ],
+        "cost": {
+          "input": 0,
+          "output": 0,
+          "cacheRead": 0,
+          "cacheWrite": 0
+        }
+      },
+      {
+        "type": "classifier",
+        "id": "faux-classifier",
+        "name": "Faux Classifier",
+        "api": "faux-classify",
+        "provider": "faux",
+        "baseUrl": "http://localhost:0",
+        "input": [
+          "text"
+        ],
+        "cost": {
+          "input": 0,
+          "output": 0,
+          "cacheRead": 0,
+          "cacheWrite": 0
+        },
+        "contextWindow": 8192
+      }
+    ],
+    "image": {
+      "api": "faux-images",
+      "provider": "faux",
+      "model": "faux-image",
+      "output": [
+        {
+          "type": "image",
+          "data": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=",
+          "mimeType": "image/png"
+        }
+      ],
+      "stopReason": "stop",
+      "timestamp": 1700000000000
+    },
+    "batches": [
+      {
+        "ids": [],
+        "result": {
+          "api": "faux-classify",
+          "provider": "faux",
+          "model": "faux-classifier",
+          "answers": {},
+          "stopReason": "stop",
+          "timestamp": 1700000000000
+        }
+      },
+      {
+        "ids": [
+          "eligible"
+        ],
+        "result": {
+          "api": "faux-classify",
+          "provider": "faux",
+          "model": "faux-classifier",
+          "answers": {
+            "eligible": {
+              "type": "bool",
+              "probability": 1
+            }
+          },
+          "stopReason": "stop",
+          "timestamp": 1700000000000
+        }
+      },
+      {
+        "ids": [
+          "release",
+          "priority",
+          "verdict",
+          "empty"
+        ],
+        "result": {
+          "api": "faux-classify",
+          "provider": "faux",
+          "model": "faux-classifier",
+          "answers": {
+            "release": {
+              "type": "bool",
+              "probability": 1
+            },
+            "priority": {
+              "type": "score",
+              "score": 0,
+              "confidence": 1
+            },
+            "verdict": {
+              "type": "choice",
+              "choice": "yes",
+              "probabilities": {
+                "yes": 1
+              },
+              "confidence": 1
+            },
+            "empty": {
+              "type": "choice",
+              "choice": "",
+              "probabilities": {
+                "": 1
+              },
+              "confidence": 1
+            }
+          },
+          "stopReason": "stop",
+          "timestamp": 1700000000000
+        }
+      }
+    ]
+  },
   "answers": [
     {
       "steps": [],

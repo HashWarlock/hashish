@@ -119,6 +119,24 @@ Include `testing.test_model_provider()` explicitly in the test server's plugin l
 
 The test server accepts 64 active plugins, 256 synthetic sign-ins and 256 client cleanups. One harness accepts 32 tools, a queue of 128 responses, and eight calls per response. A single `settle` performs up to 256 steps. Durable applies its own validation to requests and responses.
 
+## Test image and classifier tools
+
+With the test provider registered, inspect `h.faux_models()!` for the two conversation models and the image and classifier definitions. The image and classifier run entirely in memory. They do not advance the scripted response queue or read a real model credential.
+
+```v
+picture := h.generate_images('faux-image', 'Preview Billing')!
+questions := [
+    testing.ClassifierQuestion{ id: 'eligible', kind: 'bool' },
+    testing.ClassifierQuestion{ id: 'priority', kind: 'score' },
+    testing.ClassifierQuestion{ id: 'verdict', kind: 'choice', choices: ['review', 'hold'] },
+]
+reply := h.classify_batch('faux-classifier', questions)!
+```
+
+Every image result carries one base64-encoded transparent 1×1 PNG. The classifier returns a probability of one, a score of zero or the first listed choice. An empty choice list returns the empty string. The response includes provider, model, API, stop reason and a timestamp in milliseconds. A closed or restarting worker cannot supply a result.
+
+Use at most 32 KiB for an image prompt and 64 uniquely named questions in a batch. Each choice question accepts up to 64 ordered strings of up to 256 bytes. The [tool test](../../hashish/testing/faux_models_test.v) exercises a nested provider call and recovery from a committed receipt.
+
 ## Replace a running worker plugin
 
 A test server can now ship a new implementation of a selected plugin to its workers. Add a compiled V factory to the plugin’s `worker` field. It receives the worker’s session ID and private directories and returns a `WorkerFacet`. Supply one action per declared tool, the prompt sections this plugin owns and a cleanup callback. A plugin that contributes only sections needs no actions. Release partial setup in the factory if it returns an error.
@@ -393,7 +411,7 @@ The [pinned generator](../../scripts/vroom-page-stand-ins-conformance.mjs) exerc
 | Single plugin and worker | Private directories, stubs, registries, scoped V checkout discovery, binary assets, declared dependency trees, [compiled server commands and worker tools](#compile-reviewed-v-facets), cache invalidation, final input checks and failed setup | Automatic resolution of imports and generated inputs, compiled web fixtures |
 | Test server | [Built-in selection](#start-from-a-built-in-checkout), [language fallback](#follow-the-page-language), [HTTP and binary WebSocket clients](#test-a-client-over-loopback), identity, command execution, host revocation, [registered object holds](#bind-a-test-object), [followed state and events](#follow-an-object-and-receive-events), [linked page clients and case diagnostics](#link-a-page-to-a-test-server), stop, handover and client failure | Full production page hosting, remote routing and segmented calls |
 | Harness | Model opt-in, plugin selection, prompt and tool inspection, [live settings and subscribed holdings](#follow-agent-settings-and-grants), whole compiled worker replacement, [per-worker apply reports](#inspect-a-worker-update), failed-edit retry, restart and replay | Automatic discovery of edit dependencies and production model and location changes |
-| Test helpers | Absent configuration, typed script calls, fixed classifier, section overlays, hold selection, [Things bindings and sharing](#test-things-and-sharing), [test workspace creation](#make-a-test-workspace) | Full Things host with crash and reload, workspace page and image model fixtures |
+| Test helpers | Absent configuration, typed script calls, [image and classifier fixtures](#test-image-and-classifier-tools), section overlays, hold selection, [Things bindings and sharing](#test-things-and-sharing), [test workspace creation](#make-a-test-workspace) | Full Things host with crash and reload, workspace page and image processing |
 | Interface contracts | [Five machine, nine provider and six vault cases](#check-a-plugin-interface), including a real local connector | Testing deployed providers and platform vaults with their own adapters |
 | Waits | [Named waits, probe retry, parent and case cancellation, sibling isolation and ordered reports](#wait-for-a-worker-or-page) | Automatic framework hooks and call sites |
 | Page and browser testing | [Recorded outbound frames and partial release](#hold-and-release-chord-frames), [signed-in pages](#drive-signed-in-browser-sessions), [recorded history and server calls](#record-page-navigation-and-plugin-calls), page diagnostics, warnings and crash handling | DOM stand-ins, page worlds, additional browser controls, accessibility and visual comparisons |
