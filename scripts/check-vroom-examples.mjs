@@ -12,6 +12,8 @@ const compiler=resolve('.tools/v',process.platform==='win32'?'v.exe':'v');
 const cc=process.argv[2]??(process.platform==='darwin'?'clang':'gcc');
 assert.ok(['gcc','clang'].includes(cc) && process.argv.length<=3);
 const checks=[
+  ['thing-recovery',['Billing  |  Cleanup interrupted.','Recovery |  Restored the cleanup job and its review association.',
+    'Review   |  Waiting for the review plugin.','Billing  |  Review removed. No pending jobs.']],
   ['compiled-facets',['Reader   |  Review denied.','Casey    |  Hold for review',
     'Worker   |  Hold for review','Recovery |  Hold for review']],
   ['folder-installs',['Billing  |  Release checks use 1.0.0.','Billing  |  Waiting for a matching lockfile.',

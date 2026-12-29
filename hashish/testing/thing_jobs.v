@@ -76,6 +76,7 @@ mut:
 	now     i64
 	edits   map[string]int
 	hooks   map[string]ThingHook
+	making  map[string]string
 	waiting []&Retirement
 	events  []ThingJobReport
 }
@@ -129,6 +130,7 @@ fn (j ThingJobs) shutdown(crash bool) ! {
 	if q.closed { return }
 	q.closed = true
 	q.clear_pending()
+	q.making.clear()
 	q.hooks.clear()
 	if crash || !q.host.tree.intact() {
 		durable.interrupt_job_host(q.ledger)
@@ -149,6 +151,7 @@ pub fn (j ThingJobs) reload_store() ! {
 	q.collect_interruptions()!
 	q.closed = true
 	q.clear_pending()
+	q.making.clear()
 	q.ledger.close() or { return error(unavailable) }
 	q.ledger = retire_store(q.host)!
 	q.epoch++

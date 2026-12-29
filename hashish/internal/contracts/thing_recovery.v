@@ -89,13 +89,13 @@ pub fn thing_retry_time(now i64, elapsed int) i64
 // -1 rejects invalid state, zero retries, owners + 1 settles.
 pub fn thing_retire_step(index int, owners int, success bool) int
 	ensures
-		(result < 0) == (index < 0 || owners < 0 || owners > 32 || index > owners)
-		result <= 33
+		(result < 0) == (index < 0 || owners < 0 || owners > 64 || index > owners)
+		result <= 65
 		result < 0 || (result == 0) == !success
 		result <= 0 || result == index + 1
 		result <= 0 || ((result > owners) == (index == owners))
 {
-	if index < 0 || index > owners || owners < 0 || owners > 32 { return -1 }
+	if index < 0 || index > owners || owners < 0 || owners > 64 { return -1 }
 	if !success { return 0 }
 	return index + 1
 }

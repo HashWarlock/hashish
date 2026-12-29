@@ -1,0 +1,331 @@
+{
+  "revision": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "suites": [
+    "reserves before committing a live ordinary owner's exact association",
+    "recovers an abandoned reservation only for its exact association",
+    "refuses a staged commit once its pending ordinary make starts unwinding",
+    "rejects workspaces and missing, archived or retired ordinary Things as owners"
+  ],
+  "steps": [
+    {
+      "method": "live",
+      "thing": "card",
+      "owner": "demo.records",
+      "token": "token",
+      "intervene": false,
+      "result": "ok"
+    },
+    {
+      "method": "reserve",
+      "thing": "card",
+      "owner": "demo.records",
+      "token": "token",
+      "intervene": false,
+      "result": "reserved"
+    },
+    {
+      "method": "pending",
+      "thing": "card",
+      "owner": "demo.records",
+      "token": "token",
+      "intervene": false,
+      "result": "token"
+    },
+    {
+      "method": "owners",
+      "thing": "card",
+      "owner": "demo.records",
+      "token": "token",
+      "intervene": false,
+      "result": "demo.records"
+    },
+    {
+      "method": "isBound",
+      "thing": "card",
+      "owner": "demo.records",
+      "token": "token",
+      "intervene": false,
+      "result": "false"
+    },
+    {
+      "method": "remove",
+      "thing": "card",
+      "owner": "demo.records",
+      "token": "token",
+      "intervene": false,
+      "result": "null"
+    },
+    {
+      "method": "reserve",
+      "thing": "card",
+      "owner": "demo.records",
+      "token": "token",
+      "intervene": false,
+      "result": "collision"
+    },
+    {
+      "method": "commit",
+      "thing": "card",
+      "owner": "demo.records",
+      "token": "token",
+      "intervene": false,
+      "result": "committed"
+    },
+    {
+      "method": "cancelPending",
+      "thing": "card",
+      "owner": "demo.records",
+      "token": "token",
+      "intervene": false,
+      "result": "null"
+    },
+    {
+      "method": "isBound",
+      "thing": "card",
+      "owner": "demo.records",
+      "token": "token",
+      "intervene": false,
+      "result": "true"
+    },
+    {
+      "method": "pending",
+      "thing": "card",
+      "owner": "demo.records",
+      "token": "token",
+      "intervene": false,
+      "result": "null"
+    },
+    {
+      "method": "commit",
+      "thing": "card",
+      "owner": "demo.records",
+      "token": "token",
+      "intervene": false,
+      "result": "changed"
+    },
+    {
+      "method": "isBound",
+      "thing": "card",
+      "owner": "demo.notes",
+      "token": "token",
+      "intervene": false,
+      "result": "false"
+    },
+    {
+      "method": "remove",
+      "thing": "card",
+      "owner": "demo.notes",
+      "token": "token",
+      "intervene": false,
+      "result": "null"
+    },
+    {
+      "method": "commit",
+      "thing": "card",
+      "owner": "demo.notes",
+      "token": "token",
+      "intervene": false,
+      "result": "changed"
+    },
+    {
+      "method": "live",
+      "thing": "alpha",
+      "owner": "demo.records",
+      "token": "token",
+      "intervene": false,
+      "result": "ok"
+    },
+    {
+      "method": "reserve",
+      "thing": "alpha",
+      "owner": "demo.records",
+      "token": "first",
+      "intervene": false,
+      "result": "reserved"
+    },
+    {
+      "method": "reserve",
+      "thing": "card",
+      "owner": "demo.notes",
+      "token": "late",
+      "intervene": false,
+      "result": "reserved"
+    },
+    {
+      "method": "reserve",
+      "thing": "card",
+      "owner": "demo.records",
+      "token": "last",
+      "intervene": false,
+      "result": "reserved"
+    },
+    {
+      "method": "owners",
+      "thing": "card",
+      "owner": "demo.records",
+      "token": "token",
+      "intervene": false,
+      "result": "demo.notes,demo.records"
+    },
+    {
+      "method": "pending",
+      "thing": "card",
+      "owner": "demo.records",
+      "token": "token",
+      "intervene": false,
+      "result": "first"
+    },
+    {
+      "method": "cancelPending",
+      "thing": "card",
+      "owner": "demo.records",
+      "token": "first",
+      "intervene": false,
+      "result": "null"
+    },
+    {
+      "method": "pending",
+      "thing": "card",
+      "owner": "demo.records",
+      "token": "token",
+      "intervene": false,
+      "result": "first"
+    },
+    {
+      "method": "cancelPending",
+      "thing": "alpha",
+      "owner": "demo.records",
+      "token": "first",
+      "intervene": false,
+      "result": "null"
+    },
+    {
+      "method": "pending",
+      "thing": "card",
+      "owner": "demo.records",
+      "token": "token",
+      "intervene": false,
+      "result": "last"
+    },
+    {
+      "method": "archived",
+      "thing": "card",
+      "owner": "demo.records",
+      "token": "token",
+      "intervene": false,
+      "result": "ok"
+    },
+    {
+      "method": "commit",
+      "thing": "card",
+      "owner": "demo.records",
+      "token": "last",
+      "intervene": false,
+      "result": "changed"
+    },
+    {
+      "method": "reserve",
+      "thing": "card",
+      "owner": "demo.notes",
+      "token": "archived",
+      "intervene": false,
+      "result": "changed"
+    },
+    {
+      "method": "absent",
+      "thing": "card",
+      "owner": "demo.records",
+      "token": "token",
+      "intervene": false,
+      "result": "ok"
+    },
+    {
+      "method": "owners",
+      "thing": "card",
+      "owner": "demo.records",
+      "token": "token",
+      "intervene": false,
+      "result": "demo.notes,demo.records"
+    },
+    {
+      "method": "remove",
+      "thing": "card",
+      "owner": "demo.records",
+      "token": "token",
+      "intervene": false,
+      "result": "null"
+    },
+    {
+      "method": "cancelPending",
+      "thing": "card",
+      "owner": "demo.records",
+      "token": "last",
+      "intervene": false,
+      "result": "null"
+    },
+    {
+      "method": "owners",
+      "thing": "card",
+      "owner": "demo.records",
+      "token": "token",
+      "intervene": false,
+      "result": "demo.notes"
+    },
+    {
+      "method": "making",
+      "thing": "building",
+      "owner": "demo.records",
+      "token": "token",
+      "intervene": false,
+      "result": "ok"
+    },
+    {
+      "method": "reserve",
+      "thing": "building",
+      "owner": "demo.notes",
+      "token": "race",
+      "intervene": false,
+      "result": "reserved"
+    },
+    {
+      "method": "commit",
+      "thing": "building",
+      "owner": "demo.notes",
+      "token": "race",
+      "intervene": true,
+      "result": "changed"
+    },
+    {
+      "method": "isBound",
+      "thing": "building",
+      "owner": "demo.notes",
+      "token": "race",
+      "intervene": false,
+      "result": "false"
+    },
+    {
+      "method": "pending",
+      "thing": "building",
+      "owner": "demo.notes",
+      "token": "race",
+      "intervene": false,
+      "result": "race"
+    },
+    {
+      "method": "cancelPending",
+      "thing": "building",
+      "owner": "demo.notes",
+      "token": "race",
+      "intervene": false,
+      "result": "null"
+    },
+    {
+      "method": "owners",
+      "thing": "building",
+      "owner": "demo.records",
+      "token": "token",
+      "intervene": false,
+      "result": ""
+    }
+  ]
+}

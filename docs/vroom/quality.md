@@ -2,6 +2,12 @@
 
 For transcript search, see the [pinned comparisons and benchmark](search.md#reference-checks-and-timings) and [raw samples](search-measurements.json).
 
+## Durable Thing records
+
+The [pinned runner](../../scripts/vroom-thing-records-conformance.mjs) executes four Pi cases using the original record methods and pending make logic. It supplies a SQLite transaction adapter, test identities and local callbacks. The [V replay](../../hashish/testing/thing_records_test.v) matched 40 operations with four additional server interruptions. Further checks cover a make that ends and starts again, a stale promotion after reload, an owner added during deletion and the same owner appearing in two rows. After five interrupted deletions only the affected owner or kind can release the waiting job.
+
+V and Z3 proved 75 conditions for [four record decisions](../../hashish/internal/contracts/thing_records.v) and six for [four sequence models](../../test/verification/thing_record_steps.v). The [retirement proof](#things-retirement-recovery) also passed again with the owner limit raised to the server's 64-plugin capacity. The [runnable example](../../examples/vroom/thing-recovery/main.v) checks the association before and after recovery and validates that cleanup leaves no pending job.
+
 ## Overlapping calls during Things cleanup
 
 The [pinned runner](../../scripts/vroom-thing-calls-conformance.mjs) executes 17 Pi tests for counters, watches and cleanup. It supplies cancellation and telemetry locally. The [V tests](../../hashish/testing/thing_calls_test.v) match ten call marks, five quiet checks, six tracker sizes and three cleanup rounds including two repeats. Separate checks cover two writers on one ID, cancellation, shutdown, a new process identity and a retirement that can proceed while another waits. The tracker released every ID after 10,000 calls over 1,000 targets. With 512 targets still busy, 500 additional calls left only the busy targets and their one workspace.
@@ -14,7 +20,14 @@ V and Z3 proved 47 conditions for [four decisions](../../hashish/internal/contra
 
 V and Z3 proved 105 conditions for [seven decisions](../../hashish/internal/contracts/thing_recovery.v) and 33 for [six sequences](../../test/verification/thing_recovery_steps.v). The focused run included 143 existing job conditions, for 281 proved with zero disproved, unknown, skipped or cached. These cover the decision model. SQLite, process loss and callback behavior are tested separately.
 
-On Linux x86-64, 30 [samples](thing-recovery-measurements.json) measured one complete retirement with a no-op deletion hook in a running server, including the SQLite commits. The nearest-rank median was 13.43 ms, p95 was 32.84 ms and the maximum was 89.74 ms. Reproduce with `HASHISH_TEST_THINGS_BENCH=1 v -cc gcc hashish/testing/thing_jobs_test.v`. The [native workflow](../../.github/workflows/native.yml) records the same samples per runner.
+Each [Linux x86-64 run](thing-recovery-measurements.json) measured 30 complete retirements with a no-op deletion hook in a running server. The final implementation includes durable commits and automatic owner lookup. Percentiles use nearest ranks.
+
+| Local load | Median | p95 | Maximum |
+| --- | ---: | ---: | ---: |
+| During builds | 49.23 ms | 115.00 ms | 138.39 ms |
+| After builds | 42.64 ms | 151.86 ms | 184.64 ms |
+
+The earlier explicit-owner run at `f5c5669` measured 13.43 ms at the median and 32.84 ms at p95. The machine load and code changed, so these results cannot isolate the cost of owner discovery. Reproduce with `HASHISH_TEST_THINGS_BENCH=1 v -cc gcc hashish/testing/thing_jobs_test.v`. The [native workflow](../../.github/workflows/native.yml) records samples per runner.
 
 ## Nested V worker inputs
 

@@ -389,6 +389,31 @@ Call `host.things_store(ctx)!` to obtain the root workspace ID in `store.pi`. Co
 - Use `store.read(name, keys, ctx)!` for the [16 queries](../../hashish/testing/thing_queries.v). For example, `store.read('children', '{"parent":"billing"}', ctx)!` returns encoded rows in page order. A single-record lookup returns zero or one row. List reads ask for 100 rows at a time. Invalid rows, duplicate keys, repeated cursors, cancellation or a failed page discard the entire read. Each reply is limited to 1 MiB and a collection to 128 pages and 4 MiB.
 - Use `store.share(header, row, choice, ctx)!` to test client choices. Supply a person’s test bearer header, a JSON party and its displayed extra roles, and a choice of `rung`, `extra`, `inherit` or `remove`. Include a thing ID to change one item. The [client path](../../hashish/testing/thing_share.v) forwards one change to the separate sharing callback. That callback must authorize the signed-in actor against the current grants before writing. The host rejects unknown sign-ins and worker credentials. It never falls back to the privileged setup callback.
 
+## Bind records to a Thing
+
+The [Billing example](../../examples/vroom/thing-recovery/main.v) interrupts a deletion, reopens the server and finishes the pending review when its plugin registers. Run `v -cc gcc run examples/vroom/thing-recovery` from the repository root.
+
+Use `store := jobs.records()!` on an approved test server to set up an ordinary Thing. Use synthetic association IDs only. The field `token` identifies a reservation in the test database. Keep credentials in the system keystore.
+
+```v
+record := testing.ThingRecord{
+    owner: 'billing.review'
+    thing: 'release-42'
+    token: 'review-42'
+}
+store.set_phase(record.thing, .live)!
+assert store.reserve(record)! == 'reserved'
+assert store.pending(record.owner)! == [record]
+assert store.commit(record)! == 'committed'
+assert store.is_bound(record)!
+```
+
+A live ordinary Thing or one currently being made can accept a reservation. Workspaces, missing Things and archived rows cannot. Two reservations for the same token collide. A mismatched owner, Thing or token cannot commit, cancel or remove another binding. Use `write := store.stage_commit(record)!` and `write.publish()!` to exercise a race with undo. A changed record snapshot, a new make or a reloaded store rejects the old promotion.
+
+The [private Chord store](../../hashish/testing/thing_records.v) keeps live and archived rows, pending reservations and committed bindings across restarts. The making flag is local to the running store. Use `store.pending(owner)!` for the first recoverable reservation and `store.cancel_pending(record)!` to release it. Only committed rows appear in `store.of_thing(owner, thing)!`. Use `store.remove(record)!` after cleanup.
+
+Retirement reads owners in name order from both pending and committed rows. It checks again after the kind's deletion hook and on each repeated attempt. A plugin with several rows runs once per pass. The fixture supplies the phase changes and the decision to enqueue retirement. It does not implement the full Things creation or permissions service.
+
 ## Track calls during cleanup
 
 One [call tracker](../../hashish/testing/thing_calls.v) belongs to each test server that enables `pi.things`. Wrap a trusted plugin operation in `calls.run`. While it runs, the server tracks both the Thing ID and its workspace ID, counting a shared ID only once. Returning an error releases both counts. Reloading a plugin or its job store keeps this activity. A fresh server starts empty.
@@ -410,7 +435,7 @@ For a manual check, take `watch := calls.watch(id)!`, then `sample := watch.mark
 
 ## Recover a Things retirement
 
-When a test removes a Thing, its kind can have a deletion hook and other plugins can own records that need cleanup. On a test server with `pi.things`, the [retirement queue](../../hashish/testing/thing_jobs.v) stores those jobs in the private SQLite directory. Supply the kind and the record owners as compiled plugins on that server.
+When a test removes a Thing, its kind can have a deletion hook and other plugins can own records that need cleanup. On a test server with `pi.things`, the [retirement queue](../../hashish/testing/thing_jobs.v) stores those jobs in the private SQLite directory. Supply the kind and the record owners as compiled plugins on that server. The queue discovers owners with [saved records](#bind-records-to-a-thing). Test code can also name additional owners explicitly.
 
 ```v
 jobs := host.thing_jobs()!
@@ -431,7 +456,7 @@ Each call to `step` processes saved outcomes and invokes at most one hook. A fal
 
 Use `host.crash()!` to leave in-flight reservations on disk and `next := host.restart()!` to recover the private tree. Sign in again and register hooks on the new host. After the fifth interrupted attempt, the [durable store](../../hashish/internal/durable/job_chain.v) atomically transfers the key to a fresh run. The new run waits for a change to the kind or one of its record owners in that process. Republishing the same hook value, reloading an unrelated plugin or returning a rejected edit leaves it waiting. `jobs.reload_store()!` reopens the store under the current host, keeping the registrations. Once the changed code passes the gate, that decision survives a store reload. Old callbacks cannot settle a new invocation.
 
-The [reference replay](../../hashish/testing/thing_jobs_test.v) uses an explicit list of at most 32 owners and a queue of 64 targets. It simulates crash timing with test hosts. A [separate test](../../hashish/internal/durable/job_host_test.v) exits real writer processes. Read interruption and retry codes with `jobs.reports()!`. These reports omit raw callback errors and retain up to 256 events before draining. Enable `recording` to count deletion attempts with `host.count('pi.things.retire.attempts')!`.
+The [reference replay](../../hashish/testing/thing_jobs_test.v) uses an explicit list of at most 32 additional owners. The host accepts up to 64 plugins and 64 queued targets. It simulates crash timing with test hosts. A [separate test](../../hashish/internal/durable/job_host_test.v) exits real writer processes. Read interruption and retry codes with `jobs.reports()!`. These reports omit raw callback errors and retain up to 256 events before draining. Enable `recording` to count deletion attempts with `host.count('pi.things.retire.attempts')!`.
 
 ## Make a test workspace
 
@@ -472,7 +497,7 @@ The [pinned generator](../../scripts/vroom-page-stand-ins-conformance.mjs) exerc
 | Single plugin and worker | Private directories, stubs, registries, scoped V checkout discovery, binary assets, [automatic local imports and explicit dependencies](#review-imported-modules), [compiled server commands and worker tools](#compile-reviewed-v-facets), cache invalidation, [test process exit checks](#check-inputs-at-test-exit) and failed setup | Build-time generated inputs and compiled web fixtures |
 | Test server | [Built-in selection](#start-from-a-built-in-checkout), [copied contract edits](#review-imported-modules), [language fallback](#follow-the-page-language), [HTTP and binary WebSocket clients](#test-a-client-over-loopback), identity, command execution, host revocation, [registered object holds](#bind-a-test-object), [followed state and events](#follow-an-object-and-receive-events), [linked page clients and case diagnostics](#link-a-page-to-a-test-server), stop, handover and client failure | Full production page hosting, remote routing and segmented calls |
 | Harness | Model opt-in, plugin selection, prompt and tool inspection, [live settings and subscribed holdings](#follow-agent-settings-and-grants), whole compiled worker replacement, [per-worker apply reports](#inspect-a-worker-update), failed-edit retry, restart and replay | Production model and location changes |
-| Test helpers | Absent configuration, typed script calls, [image and classifier fixtures](#test-image-and-classifier-tools), section overlays, hold selection, [Things bindings and sharing](#test-things-and-sharing), [test workspace creation](#make-a-test-workspace), [retirement through crashes and reloads](#recover-a-things-retirement), [overlapping writes](#track-calls-during-cleanup) | Full Things store, live owner discovery, remaining jobs, workspace page and image processing |
+| Test helpers | Absent configuration, typed script calls, [image and classifier fixtures](#test-image-and-classifier-tools), section overlays, hold selection, [Things bindings and sharing](#test-things-and-sharing), [test workspace creation](#make-a-test-workspace), [retirement through crashes and reloads](#recover-a-things-retirement), [overlapping writes](#track-calls-during-cleanup), [record writes and owner discovery](#bind-records-to-a-thing) | Full Things store, remaining jobs, workspace page and image processing |
 | Interface contracts | [Five machine, nine provider and six vault cases](#check-a-plugin-interface), including a real local connector | Testing deployed providers and platform vaults with their own adapters |
 | Waits | [Named waits, probe retry, parent and case cancellation, sibling isolation and ordered reports](#wait-for-a-worker-or-page) | Automatic framework hooks and call sites |
 | Page and browser testing | [Recorded outbound frames and partial release](#hold-and-release-chord-frames), [signed-in pages](#drive-signed-in-browser-sessions), [recorded history and server calls](#record-page-navigation-and-plugin-calls), page diagnostics, warnings and crash handling | DOM stand-ins, page worlds, additional browser controls, accessibility and visual comparisons |

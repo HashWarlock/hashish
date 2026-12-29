@@ -152,6 +152,10 @@ Run `.tools/v/v -cc gcc run examples/vroom/plugin-testing` from the repository r
 
 Run `.tools/v/v -cc gcc run examples/vroom/compiled-facets` from the repository root. The [Billing example](compiled-facets/main.v) builds a command and a worker from reviewed V files, denies a reader and recovers a review after restart. See [compiler requirements and expected output](../../docs/vroom/plugin-testing.md#compile-reviewed-v-facets). Use trusted sources only.
 
+## Recover a review after a crash
+
+Run `.tools/v/v -cc gcc run examples/vroom/thing-recovery` from the repository root. The [Billing example](thing-recovery/main.v) interrupts a deletion hook, recovers the job from the private SQLite directory and discovers a plugin that owns a review. Cleanup waits for that plugin to register and ends with no pending jobs.
+
 ## Observe a worker restart
 
 Run `.tools/v/v -cc gcc run examples/vroom/case-waits` from the repository root. The [Billing review](case-waits/main.v) saves a request, waits for a new worker generation and retrieves the answer from the reopened store. See [case waits](../../docs/vroom/plugin-testing.md#wait-for-a-worker-or-page) for cancellation and diagnostic rules.

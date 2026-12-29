@@ -17,10 +17,11 @@ struct Retirement {
 	kind         string
 	thing        string
 	key          string
-	owners       []string
+	declared     []string
 	origin       string
 	chained_here bool
 mut:
+	owners   []string
 	window   ?CleanupWindow
 	again    bool
 	index    int
@@ -56,6 +57,18 @@ fn (p &Retirement) target() (string, string) {
 	return owner, owner + '/'
 }
 
+// Kind code can add or remove records. Discover the live set after it
+// returns, and again on each retry. Explicit fixture owners run first.
+fn (q &ThingQueue) cleanup_owners(thing string, declared []string) ![]string {
+	mut result := declared.clone()
+	view := q.read_records()!
+	for owner in view.owners(thing) {
+		if owner !in result { result << owner }
+	}
+	if result.len > 64 { return error(unavailable) }
+	return result
+}
+
 fn (mut q ThingQueue) remember(work durable.JobInvocation) ! {
 	args := work.args.as_map()
 	state := work.state.as_map()
@@ -63,8 +76,10 @@ fn (mut q ThingQueue) remember(work durable.JobInvocation) ! {
 	kind := str_field(args, 'kind')
 	thing := str_field(args, 'thing')
 	key := owner + '/' + kind
-	owners := field(args, 'owners').as_array().map(it.str())
-	if !record_list(owners) { return error(unavailable) }
+	declared := field(args, 'owners').as_array().map(it.str())
+	if !record_list(declared) { return error(unavailable) }
+	chained := str_field(args, 'crashedIn') == q.host.identity
+	owners := if chained { q.cleanup_owners(thing, declared)! } else { declared.clone() }
 	attempts := field(state, 'attempts').i64()
 	if !label(owner) || !label(kind) || !thing_text(thing) || attempts < 0 || attempts > 2147483647 {
 		return error(unavailable)
@@ -75,9 +90,10 @@ fn (mut q ThingQueue) remember(work durable.JobInvocation) ! {
 		kind:         kind
 		thing:        thing
 		key:          key
+		declared:     declared
 		owners:       owners
 		origin:       q.contributions(key, owners)
-		chained_here: str_field(args, 'crashedIn') == q.host.identity
+		chained_here: chained
 		attempts:     int(attempts)
 		passed:       field(state, 'passed').bool()
 	}
@@ -199,6 +215,9 @@ fn (mut q ThingQueue) complete(action ThingAction, allowed bool, ok bool) ! {
 	current := q.registration(action.key) == action.hook.id
 	decision := contracts.thing_hook_result(q.live(), q.epoch == action.epoch, current, allowed, ok)
 	if decision == 0 { return error(unavailable) }
+	if decision == 1 && p.index == 0 {
+		p.owners = q.cleanup_owners(p.thing, p.declared)!
+	}
 	next := contracts.thing_retire_step(p.index, p.owners.len, decision == 1)
 	if next < 0 { return error(unavailable) }
 	match decision {

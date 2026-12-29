@@ -56,7 +56,7 @@ fn thing_next_retry(now i64, previous int) i64
 }
 fn thing_cleanup_after_reply(index int, owners int, current bool, allowed bool, success bool) int
 	requires
-		owners >= 0 && owners <= 32
+		owners >= 0 && owners <= 64
 		index >= 0 && index <= owners
 	ensures
 		result >= 0 && result <= owners + 1
