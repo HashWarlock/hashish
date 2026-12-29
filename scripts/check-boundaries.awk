@@ -3,7 +3,7 @@
 BEGIN {
     imports["api"]        = "catalog chord durable engine github mcpclient model pipelines pluginworker registryreader roombridge roomcoding roomenv roomfiles roomfs roomgit roomimages roomplugins roomports roomregistry roomrelay roomreviews roomsearch roomssh roomtelemetry roomterminal storage telemetry"
     # Opt-in test fixtures cannot be imported by any production domain.
-    imports["testing"]    = "contracts durable model nativefs roomregistry"
+    imports["testing"]    = "contracts durable model nativefs roomplugins roomregistry"
     imports["auth"]       = "contracts dpapi keystore model schema"
     imports["broker"]     = "catalog connectors contracts extensions guidance memory model references schema security"
     imports["canvas"]     = "chord contracts model"

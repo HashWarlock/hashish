@@ -1,0 +1,152 @@
+{
+  "revision": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "listings": [
+    {
+      "entries": [
+        "stats",
+        "polls"
+      ],
+      "accepted": true,
+      "names": [
+        "@acme/suite/polls",
+        "@acme/suite/stats"
+      ]
+    },
+    {
+      "entries": [
+        "polls",
+        "polls/more"
+      ],
+      "accepted": false,
+      "names": []
+    },
+    {
+      "entries": [
+        "../outside"
+      ],
+      "accepted": false,
+      "names": []
+    },
+    {
+      "entries": [],
+      "accepted": false,
+      "names": []
+    },
+    {
+      "entries": [
+        "stats",
+        "stats"
+      ],
+      "accepted": true,
+      "names": [
+        "@acme/suite/stats"
+      ]
+    }
+  ],
+  "calls": [
+    {
+      "folder": "@acme/suite/polls",
+      "kind": "worker",
+      "scope": "plugins",
+      "fail": false,
+      "pair": true,
+      "name": "@acme/suite/polls",
+      "builds": [
+        "@acme/suite/polls worker"
+      ]
+    },
+    {
+      "folder": "@acme/suite/polls",
+      "kind": "worker",
+      "scope": "plugins",
+      "fail": false,
+      "pair": false,
+      "name": "@acme/suite/polls",
+      "builds": []
+    },
+    {
+      "folder": "@acme/suite/polls",
+      "kind": "server",
+      "scope": "plugins",
+      "fail": false,
+      "pair": false,
+      "name": "@acme/suite/polls",
+      "builds": [
+        "@acme/suite/polls server"
+      ]
+    },
+    {
+      "folder": "@acme/suite/stats",
+      "kind": "worker",
+      "scope": "plugins",
+      "fail": true,
+      "pair": false,
+      "name": "",
+      "builds": [
+        "@acme/suite/stats worker"
+      ]
+    },
+    {
+      "folder": "@acme/suite/stats",
+      "kind": "worker",
+      "scope": "plugins",
+      "fail": true,
+      "pair": false,
+      "name": "",
+      "builds": [
+        "@acme/suite/stats worker"
+      ]
+    },
+    {
+      "folder": "@acme/suite/stats",
+      "kind": "worker",
+      "scope": "plugins",
+      "fail": false,
+      "pair": false,
+      "name": "@acme/suite/stats",
+      "builds": [
+        "@acme/suite/stats worker"
+      ]
+    },
+    {
+      "folder": "@acme/suite/stats",
+      "kind": "worker",
+      "scope": "plugins",
+      "fail": false,
+      "pair": false,
+      "name": "@acme/suite/stats",
+      "builds": []
+    },
+    {
+      "folder": "missing",
+      "kind": "server",
+      "scope": "plugins",
+      "fail": false,
+      "pair": false,
+      "name": "",
+      "builds": []
+    },
+    {
+      "folder": "overview",
+      "kind": "server",
+      "scope": "builtins",
+      "fail": false,
+      "pair": false,
+      "name": "overview",
+      "builds": [
+        "overview server"
+      ]
+    },
+    {
+      "folder": "standalone",
+      "kind": "server",
+      "scope": "standalone",
+      "fail": false,
+      "pair": false,
+      "name": "standalone",
+      "builds": [
+        "standalone server"
+      ]
+    }
+  ]
+}

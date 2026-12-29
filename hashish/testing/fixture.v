@@ -125,6 +125,19 @@ fn label(value string) bool {
 	return value.len in 1 .. 129 && value.bytes().all(it.is_alnum() || it in [45, 46, 58, 95])
 }
 
+// Repository selectors are logical names. They never become paths.
+fn repository_name(value string) bool {
+	if label(value) && value !in ['.', '..'] { return true }
+	if value.len !in 1 .. 513 { return false }
+	parts := value.split('/')
+	if parts.len < 2 || parts.len > 10 { return false }
+	for i, item in parts {
+		name := if i == 0 { item.trim_string_left('@') } else { item }
+		if !label(name) || name in ['.', '..'] || name.contains(':') { return false }
+	}
+	return true
+}
+
 fn selected(options Options) ![]Plugin {
 	mut names := map[string]bool{}
 	mut built := map[string]bool{}
@@ -138,7 +151,7 @@ fn selected(options Options) ![]Plugin {
 				built[name] = true
 			}
 			valid := label(name) && name == name.to_lower() && !name.contains(':')
-				&& (plugin.repository == '' || label(plugin.repository))
+				&& (plugin.repository == '' || repository_name(plugin.repository))
 				&& (plugin.provider == (name == 'pi.test-model-provider'))
 				&& plugin.tools.len <= 32 && plugin.declarations.len <= 64
 			match contracts.fixture_select(valid, group, group && name in options.leave_out,

@@ -49,7 +49,7 @@ pub fn worker_scripts(host Host, selectors []string) ![]string {
 	if s.plan.tier != 3 || !s.live() || selectors.len > 64 { return error(unavailable) }
 	mut missing := map[string]bool{}
 	for name in selectors {
-		if !label(name) { return error(unavailable) }
+		if !repository_name(name) { return error(unavailable) }
 		missing[name] = true
 	}
 	mut names := []string{}

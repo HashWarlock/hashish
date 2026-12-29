@@ -161,6 +161,10 @@ The [measurements](plugin-testing-measurements.json) use a server and worker cre
 | Settle the answer and read results | 8.1674 | 24.6111 | 5.1594 | 15.0305 |
 | Close and remove the private directories | 0.5263 | 3.7424 | 0.4574 | 0.9858 |
 
+### Native module discovery
+
+The [pinned comparison](../../scripts/vroom-facet-loading-conformance.mjs) exercises five Chord repository listings and ten Roam facet lookups. V matched seven builds, including independent server and worker builds, a concurrent pair and retry after failures. The [native tests](../../hashish/testing/facet_loader_test.v) also exercised an edited shared file, an edit during setup, refusal of a stale or unauthorized registration, a reviewed update in a running worker and restart. The [two decisions](../../hashish/internal/contracts/facet_loading.v) have 28 proved conditions and the [four composed models](../../test/verification/facet_loading_steps.v) have eight more. These proofs cover admission and release decisions. The tests exercise the filesystem and compiler boundary.
+
 ### Worker edits
 
 The [reload tests](../../hashish/testing/worker_edits_test.v) compare nine operations against the pinned Chord runtime and facet loader. They check per-plugin versions, failed setup and retry, prompt sections and nine Durable tool results. Eleven acquired objects were released. Additional cases exercise a superseded edit, a prompt key collision, an interrupted tool, setup failure, server handover and a failed cleanup. The tests use compiled factories and a scripted model.

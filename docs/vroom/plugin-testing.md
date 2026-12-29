@@ -23,6 +23,20 @@ Supply a `start` callback that returns a cleanup function for any fixture resour
 
 A declaration consists of a registry kind, an optional object type and items. Names and duplicates follow the [native registry rules](plugin-registries.md). Inspect `host.registry(kind)!`. A command handler receives the caller, winning reference and arguments. It owns any role checks beyond the test identity.
 
+## Load a reviewed V checkout
+
+Use `facet_inputs(root, path, layout)!` to inspect a private fixture folder relative to a trusted root. The returned rows contain folder, repository, manifest name, kind, enabled flag and digest. A scoped folder such as `@acme/suite/polls` keeps its full name. The manifest name, such as `acme.polls`, identifies the plugin on a test server.
+
+- Choose `.plugins` for a folder of repositories. The scanner follows explicit `chord.plugins` listings in `package.json`. Choose `.standalone` for a single plugin or `.builtins` for a trusted built-in tree.
+- Use a flat V module with `plugin.json` and at least one of `server.v`, `worker.v` or `web.v`. The fingerprint includes the direct V files and package metadata in the plugin and its repository. A shared file edit invalidates each member. Transitive imports outside those folders require separate build review.
+- The test host supplies reviewed `LinkedFacet` entries. Each pairs a known input with a V function compiled into the test binary. Use `facet_loader(root, path, layout, links)!` to create a cache for this checkout. Call `close` when finished. A loader does not execute checkout text or install packages.
+
+Use `loader.plugin_facet(folder, kind)!` to resolve one entry. Concurrent requests share a build. A failed build leaves no cache entry. Use `loader.worker_scripts()!` to inspect enabled workers in discovery order. A build can fail independently. Invalid discovery rejects the root. Select only successful registrations when building a test server.
+
+To ship an edit, review the new source, link its implementation and open a new loader. Call `loader.apply_workers(server, expected, folders)!` with the current server revision and the requested folders. Then call `h.reload_workers()!`. A renamed plugin, changed repository, missing build or altered tool contract blocks the batch. Active test workers keep the last approved snapshot until an edit is explicitly applied.
+
+See the [V tests](../../hashish/testing/facet_loader_test.v) for an end-to-end checkout, edit, restart and cleanup. The [pinned comparison](../../scripts/vroom-facet-loading-conformance.mjs) checks Chord’s listing logic and Roam’s cache with filesystem and build substitutes. V uses real temporary directories and statically linked callbacks. The scanner accepts at most 64 plugins, 512 input files and 4 MiB per checkout. Individual files have a 64 KiB limit and selection documents a 16 KiB limit.
+
 ## Exercise a test server
 
 1. Pass built-in fixtures and plugins to `testing.test_server(options)!`. Use `leave_out` for named built-ins. Unknown exclusions and duplicate active names fail setup. The test server carries a 300 ms idle interval by default.
@@ -208,9 +222,9 @@ The [pinned generator](../../scripts/vroom-page-stand-ins-conformance.mjs) exerc
 
 | Pi testing surface | Verified here | Remaining work |
 | --- | --- | --- |
-| Single plugin and worker | Separate directories, runtime identity, stubs, registry calls and failed setup | Source discovery, compilation, module loading and base cache invalidation |
-| Test server | Built-in exclusions, test identities, command execution, stop, handover and client failure | Real loopback clients, running page and worker hosts, apply diagnostics and an editable plugin root |
-| Harness | Model opt-in, plugin selection, prompt and tool inspection, whole compiled worker replacement, failed-edit retry, restart and replay | Live agent settings, subscribed holdings and loading edits from source |
+| Single plugin and worker | Private directories, stubs, registries, scoped V checkout discovery, cache invalidation and failed setup | Dynamic compilation and transitive input tracking beyond linked V modules |
+| Test server | Built-in exclusions, test identities, command execution, stop, handover and client failure | Real loopback clients, linked page hosts and full apply diagnostics |
+| Harness | Model opt-in, plugin selection, prompt and tool inspection, whole compiled worker replacement, failed-edit retry, restart and replay | Live agent settings, subscribed holdings and automatic compilation of source edits |
 | Test helpers | Absent configuration, typed script calls, fixed classifier, section overlays and hold selection | Complete Things fixtures, test places and image model fixtures |
 | Interface contracts | [Five machine, nine provider and six vault cases](#check-a-plugin-interface), including a real local connector | Testing deployed providers and platform vaults with their own adapters |
 | Waits | [Named waits, probe retry, parent and case cancellation, sibling isolation and ordered reports](#wait-for-a-worker-or-page) | Automatic framework hooks and call sites |
