@@ -2,6 +2,18 @@
 
 For transcript search, see the [pinned comparisons and benchmark](search.md#reference-checks-and-timings) and [raw samples](search-measurements.json).
 
+## Terminal plugin isolation
+
+The four [upstream sandbox tests](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/packages/chord/test/node/tui/sandbox.test.ts) passed under Node 26.5.1 on a Linux pseudo-terminal. They exercise a linked temporary root, the process permission layer, application and plugin isolation, and downloaded code. The [comparison](../../scripts/vroom-terminal-sandbox-conformance.mjs) checks the exact child bridge and flags and records ten runtime decisions. V and Z3 verified 26 [decision conditions](../../hashish/internal/contracts/tui_isolation.v) and five [sequences](../../test/verification/isolation_steps.v).
+
+The separate [V host test](../../hashish/terminal_isolation_test.v) verifies five successful renders, denial of ten built-ins, an empty environment, invalid messages, rejection of host requests, revocation and cleanup. Each successful render launches new processes to check the version and run the plugin. With 0, 385, 4,096, 65,536 and 262,144 padding bytes, single Linux measurements were 806,860, 296,958, 227,981, 377,170 and 205,741 µs respectively. The host was running concurrent proofs. These samples include process startup and scheduling and set no latency threshold.
+
+Run the host test with a trusted runtime installed.
+
+```sh
+HASHISH_SANDBOX_NODE="$(command -v node)" .tools/v/v -cc gcc hashish/terminal_isolation_test.v
+```
+
 ## Provider SDK replay
 
 The [generator](../../scripts/vroom-pi-providers-conformance.mjs) reads every known provider and its imported chat and classifier APIs from the pinned Pi commit. It runs Pi's synthetic chat provider and streaming JSON parser for each of 56 chat bindings under 43 names. Each binding replays a stopped answer, a tool proposal and a rejection. The [V tests](../../hashish/internal/durable/pi_events_test.v) compare every partial and completed block in order, including explicitly released status summaries and growing arguments.

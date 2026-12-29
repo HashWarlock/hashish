@@ -4,6 +4,14 @@ The [controller](../../hashish/internal/chord/tui_prompt.v) and [question builde
 
 `TerminalPrompt.advance` takes one event and returns ordered effects. It has no OS handles. A choice in this model cannot modify the clipboard, open a browser or read a file. Vroom’s built-in viewer does not forward requests to the OS.
 
+## Render a terminal plugin
+
+A trusted host calls `render_vroom_terminal_plugin(scope, node, source, approve)!` with a host-installed absolute Node path (26.5.1 or later), approved source up to 8 MiB and a fresh authorization callback. Bind `VroomPluginScope` to the user, product, room and `'sha256:' + sha256.hexhash(source)`. Check that exact digest against the approved registry. A digest alone grants no access. Return a current `VroomPluginGrant` for that scope with membership, activity, approval, positive generation and expiry in Unix milliseconds. Any missing grant, change of generation or expiry discards the display.
+
+The [V launcher](../../hashish/internal/roomterminal/isolate.v) passes one 80 × 24 start frame over pipes to the [pinned Chord bridge](../../scripts/vroom-terminal-sandbox-conformance.mjs) in a private directory with an empty environment. Only filtered writes and a final exit code from 0 through 255 can reach the caller. No credentials, clipboard actions, sockets, filesystem requests or interactive commands are forwarded. Limits are 10 seconds for rendering, 256 frames, 1 MiB of framed output and 64 KiB of diagnostics. The public error omits child details.
+
+Use a trusted runtime and operating system isolation for untrusted workloads. The Node permission layer alone leaves gaps for signals, machine details and path existence. The [checks](quality.md#terminal-plugin-isolation) cover one render on Linux. A persistent interactive session needs its own authorization and transport lifecycle.
+
 ## Authorize an action
 
 The [native V host](../../hashish/internal/roomterminal/action_host.v) handles clipboard, browser and attachment requests from one authenticated client. It owns the [prompt](../../hashish/internal/chord/tui_prompt.v), checks current permissions and passes approved work to the installed adapters. The built-in transcript reader stays read-only.

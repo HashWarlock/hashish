@@ -864,6 +864,20 @@ pub fn new_vroom_terminal(machine VroomTerminalMachine) !VroomTerminalProgram {
 
 // One preselected Chord terminal endpoint. Only the host can connect it,
 // set console mode or supply keys. Only receive accepts untrusted bytes.
+// One display-only terminal render with a host-approved bundle digest.
+pub type VroomPluginScope = roomterminal.PluginScope
+pub type VroomPluginGrant = roomterminal.PluginGrant
+pub type VroomPluginDisplay = roomterminal.PluginDisplay
+
+pub fn render_vroom_terminal_plugin(scope VroomPluginScope, node string, source string,
+	authorize fn (VroomPluginScope) VroomPluginGrant) !VroomPluginDisplay {
+	result := roomterminal.run_isolated(roomterminal.PluginScope(scope), node, source,
+		fn [authorize] (s roomterminal.PluginScope) roomterminal.PluginGrant {
+			return roomterminal.PluginGrant(authorize(VroomPluginScope(s)))
+		})!
+	return VroomPluginDisplay(result)
+}
+
 pub type VroomTerminalClient = roomterminal.TerminalClient
 
 pub struct VroomClientHost {

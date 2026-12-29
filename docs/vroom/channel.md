@@ -23,7 +23,7 @@ The relay queues owned copies of outgoing bytes until the open notification. Its
 - The native API uses callbacks and positive integer subscription tokens. Completion runs inline after removing the pending ID. Pi resolves a promise. Two registrations receive distinct tokens. A listener added during dispatch starts with the next event. Repeated removal is harmless.
 - The native channel accepts positive dimensions, up to 256 subscriptions including the terminal’s size listener, 256 pending requests and eight concurrent relays. The launcher's independent action policy still applies. Request headers must fit 1 MiB after JSON escaping. An individual write can contain up to 17 MiB before splitting.
 - Each relay limits messages to 4 MiB and each backlog to 65,536 messages and 8 MiB through the [queue contract](../../hashish/internal/contracts/transport.v). Overflow closes that relay. These limits and explicit cleanup on launcher loss are native safeguards.
-- Live pipe I/O, process isolation, bundle loading and remote launcher integration remain outstanding. This component supplies no security sandbox.
+- The separate [display renderer](terminal-prompts.md#render-a-terminal-plugin) runs one approved bundle in a restricted process over live pipes. This channel still needs persistent interactive I/O and remote launcher integration.
 
 ## Verification
 

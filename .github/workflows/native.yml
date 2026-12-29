@@ -958,6 +958,17 @@ jobs:
         if: matrix.os == 'ubuntu-24.04'
         run: node --test test/integration/portfolio-probe.mjs
 
+      - name: Select the terminal sandbox runtime
+        if: matrix.os == 'ubuntu-24.04'
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '26.5.1'
+          package-manager-cache: false
+      - name: Exercise the restricted terminal plugin process
+        if: matrix.os == 'ubuntu-24.04'
+        shell: bash
+        run: HASHISH_SANDBOX_NODE="$(command -v node)" .tools/v/v -cc gcc hashish/terminal_isolation_test.v
+
   # Windows compilation and the storage benchmarks can exceed the job
   # limit together. Keep the complete V suite on a separate runner with
   # the exact same pinned compiler, SQLite and test environment.

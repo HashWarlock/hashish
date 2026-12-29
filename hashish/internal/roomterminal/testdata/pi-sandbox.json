@@ -1,0 +1,53 @@
+{
+  "revision": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "rows": [
+    {
+      "version": "18.20.8",
+      "admitted": false
+    },
+    {
+      "version": "24.22.3",
+      "admitted": false
+    },
+    {
+      "version": "25.0.0",
+      "admitted": false
+    },
+    {
+      "version": "26.0.0",
+      "admitted": false
+    },
+    {
+      "version": "26.4.9",
+      "admitted": false
+    },
+    {
+      "version": "26.5.0",
+      "admitted": false
+    },
+    {
+      "version": "26.5.1",
+      "admitted": true
+    },
+    {
+      "version": "26.5.2",
+      "admitted": true
+    },
+    {
+      "version": "26.6.0",
+      "admitted": true
+    },
+    {
+      "version": "27.0.0",
+      "admitted": true
+    }
+  ],
+  "maximum": 8388608,
+  "flags": [
+    "--permission",
+    "--allow-fs-read=/test/bootstrap.cjs",
+    "--no-experimental-sqlite",
+    "--max-old-space-size=96",
+    "/test/bootstrap.cjs"
+  ]
+}
