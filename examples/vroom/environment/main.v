@@ -5,30 +5,41 @@ import os
 import rand
 import time
 
-// A self-contained example. Only the installed executable and fixed argv
-// can be selected. No provider, server, shell, PATH or credential is needed.
+// Only one absolute program and one exact argument are approved.
+// The child needs no shell, inherited PATH or application DLLs.
 struct Access {
 mut:
 	work bool = true
 }
 
 fn main() {
+	if os.args.len != 1 { exit(2) }
 	run_example() or { panic(err) }
 }
 
-fn run_example() ! {
-	if os.args.len == 2 && os.args[1] == '--check-inventory' {
-		value := os.read_file('release.txt') or { exit(3) }
-		if value != 'ready' { exit(4) }
-		println('Inventory is ready for release.')
-		return
+fn release_program() !string {
+	// On Windows, starting another copy of the host in an empty
+	// environment can lose the runtime SQLite DLL supplied by UCRT64.
+	$if windows {
+		root := os.getenv('SystemRoot')
+		if !os.is_abs_path(root) { return error('Missing Windows system directory') }
+		return os.join_path(root, 'System32', 'sort.exe')
+	} $else {
+		return if os.is_file('/usr/bin/sort') { '/usr/bin/sort' } else { '/bin/sort' }
 	}
-	if os.args.len != 1 { exit(2) }
+}
+
+fn release_ready(status int, output string) bool {
+	return status == 0 && output.replace('\r\n', '\n') == 'quality ready\nsecurity ready\n'
+}
+
+fn run_example() ! {
 	root := os.join_path(os.temp_dir(), 'vroom-example-' + rand.uuid_v4())
 	folder := os.join_path(root, 'inventory')
 	os.mkdir_all(folder, mode: 0o700)!
 	defer { os.rmdir_all(root) or {} }
-	os.write_file(os.join_path(folder, 'release.txt'), 'ready')!
+	os.write_file(os.join_path(folder, 'release.txt'), 'security ready\r\nquality ready\r\n')!
+	program := release_program()!
 	mut access := &Access{}
 	selection := hashish.VroomMachineSelection{
 		principal: 'sha256:' + 'b'.repeat(64)
@@ -38,13 +49,13 @@ fn run_example() ! {
 		root:      root
 		folder:    'inventory'
 		programs:  {
-			'release-check': os.executable()
+			'release-check': program
 		}
 	}
 	env := hashish.select_vroom_machine(selection, fn [mut access, selection] (request hashish.VroomMachineRequest) hashish.VroomMachineGrant {
 		approved := request.action in ['select', 'describe']
 			|| (request.action == 'exec' && request.program == 'release-check' && !request.shell
-				&& request.args == ['--check-inventory'] && request.path == '.')
+				&& request.args == ['release.txt'] && request.path == '.')
 		return hashish.VroomMachineGrant{
 			member:     request.principal == selection.principal && request.product == selection.product
 				&& request.room == selection.room
@@ -57,14 +68,18 @@ fn run_example() ! {
 		}
 	})!
 	println(env.prompt())
-	command := hashish.VroomEnvironmentCommand{ program: 'release-check', args: ['--check-inventory'] }
+	command := hashish.VroomEnvironmentCommand{ program: 'release-check', args: ['release.txt'] }
 	mut process := env.start(command)!
 	defer { process.close() }
+	mut output := ''
 	for {
 		packet := process.poll(false)!
-		print(packet.stdout)
+		output += packet.stdout
 		if !packet.running {
-			if packet.exit_code != 0 { return error('Release check failed') }
+			if !release_ready(packet.exit_code, output) {
+				return error('Release check failed (exit ${packet.exit_code})')
+			}
+			println('Inventory is ready for release.')
 			break
 		}
 		time.sleep(time.millisecond)

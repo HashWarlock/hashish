@@ -1,6 +1,6 @@
 # Local execution environments
 
-A trusted V host can give a product Vroom access to a selected project folder and a registry of approved programs. The [example](../../examples/vroom/environment/main.v) checks an inventory release flag, withdraws Work and attempts the check again.
+A trusted V host can give a product Vroom access to a selected project folder and a registry of approved programs. The [example](../../examples/vroom/environment/main.v) sorts two release approvals in the inventory folder, checks their exact values, withdraws Work and attempts the check again.
 
 ```sh
 .tools/v/v -cc gcc run examples/vroom/environment
@@ -12,6 +12,8 @@ Inventory is ready for release.
 No machine is available.
 Work permission withdrawn. Launch refused.
 ```
+
+The example registers the system sort utility at an absolute path and approves only the argument `release.txt`. On Windows it uses `System32\sort.exe` under `SystemRoot`. On macOS and Linux it uses `/usr/bin/sort` or `/bin/sort`. The child needs neither the parent’s PATH nor Hashish’s runtime libraries. V checks both the exit status and the two complete output lines before reporting success.
 
 ## Machine selection
 

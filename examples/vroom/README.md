@@ -134,7 +134,7 @@ Run `.tools/v/v -cc gcc run examples/vroom/relay` from the repository root. The 
 
 ## Run an approved command
 
-Run `.tools/v/v -cc gcc run examples/vroom/environment` from the repository root. The [local machine example](environment/main.v) reads a release flag in an isolated project folder, withdraws Work and verifies that the second launch is refused. It uses the example executable itself, with a fixed argument. See [machine selection](../../docs/vroom/environments.md) for the host contract and limits.
+Run `.tools/v/v -cc gcc run examples/vroom/environment` from the repository root. The [local machine example](environment/main.v) checks two approvals in an isolated project folder, withdraws Work and verifies that the second launch is refused. It runs the system sort utility by absolute path with one fixed file name. See [machine selection](../../docs/vroom/environments.md) for the host contract and limits.
 
 ## Delegate a release review
 

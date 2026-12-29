@@ -919,6 +919,9 @@ jobs:
       - *windows_tools
       - *v_bootstrap
       - *v_build
+      - name: Check the isolated Windows release command before the full suite
+        shell: bash
+        run: .tools/v/v -cc ${{ matrix.cc }} examples/vroom/environment/main_test.v
       - *v_tests
 
 
