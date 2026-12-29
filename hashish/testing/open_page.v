@@ -41,7 +41,11 @@ mut:
 fn (mut bridge PageBridge) act(request BrowserRequest) !BrowserReply {
 	client := bridge.client
 	if request.action == 'close' {
-		if !bridge.started || bridge.ended {
+		// Browser already suppresses repeats after success. A second
+		// dispatch means the driver failed its first close. Preserve
+		// that failure so shutdown cannot approve a tree handoff.
+		if bridge.ended { return error(page_unavailable) }
+		if !bridge.started {
 			return BrowserReply{ page: request.page, sequence: request.sequence, ok: true }
 		}
 		bridge.ended = true

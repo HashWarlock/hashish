@@ -230,3 +230,30 @@ fn test_reporting_limits_and_teardown() ! {
 	}
 	assert other.diagnostics().errors == [ServerIssue{'host', 'client cleanup failed'}]
 }
+
+fn test_failed_page_driver_close_blocks_later_tree_handoff() ! {
+	server := test_server(Options{})!
+	cases := new_case_waits('close')
+	closes := chan bool{cap: 2}
+	site := server.loopback(ListenerOptions{})!
+	page := site.link_page(cases, PageOptions{ person: 'owner' }, fn [closes] (_ LocalClient, request BrowserRequest) !BrowserReply {
+		if request.action == 'close' {
+			closes <- true
+			return error('private close diagnostic')
+		}
+		return BrowserReply{ page: request.page, sequence: request.sequence, ok: true }
+	})!
+	if _ := page.close() {
+		assert false
+	}
+	if _ := server.restart() {
+		assert false
+	}
+	if _ := server.close() {
+		assert false
+	}
+	assert closes.len == 1 && !os.exists(server.runtime.dirs.root)
+	report := cases.end(true).diagnostics
+	assert !report.clean()
+	assert report.servers[0].errors == [ServerIssue{'host', 'client cleanup failed'}]
+}

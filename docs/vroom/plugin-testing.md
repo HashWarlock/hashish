@@ -186,7 +186,7 @@ On restart, start a new listener with preferences enabled and sign in again. Cli
 
 ## Link a page to a test server
 
-Use `testing.open_page(cases, options, listener, page_options, driver)!` for an isolated test server and its first browser adapter. To put a second page on a running server, call `site.link_page(cases, page_options, driver)!` on the original loopback listener. A shared server stays with its owner. Always call `page.close()!` in teardown.
+Use `testing.open_page(cases, options, listener, page_options, driver)!` for an isolated test server and its first browser adapter. To put a second page on a running server, call `site.link_page(cases, page_options, driver)!` on the original loopback listener. A shared server stays with its owner. If the driver fails to close a linked page, the test server records a cleanup failure and refuses to hand its data to a replacement. Always call `page.close()!` in teardown.
 
 1. Give `PageOptions` either a synthetic person ID or a trusted `resolve(host) !string` callback. A failed lookup ends setup. The helper creates a separate sign-in for each page.
 2. The driver receives a scoped `LocalClient` and a `BrowserRequest`. It can call commands or [subscribe to objects](#follow-an-object-and-receive-events) using this identity. The adapter still owns rendering and browser isolation. A response is checked against the original session before use.

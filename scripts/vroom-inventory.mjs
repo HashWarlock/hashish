@@ -124,7 +124,9 @@ function checkAcceptance() {
       verified++;
     } else {
       assert.equal(status, 'Open', id);
-      assert.equal(result, '—', id);
+      const progress = result.match(/^\[Progress\]\(([^)]+)\) \S/);
+      assert.ok(progress, 'Missing partial results and outstanding scope for ' + id);
+      checkLocal(progress[1]);
       open++;
     }
   }

@@ -383,7 +383,7 @@ The app uses native Vroom features for the three switches above. The offline too
 Keep one `hashish.new_vroom_preference_choice(options, current)!` per person and setting. Options can be strings or safe integers of one type. Use `json2.null` for an empty selection. An empty string can be a real option.
 
 ```v
-row := hashish.new_vroom_preference_choice([json2.Any('system'), 'dark', 'light'], 'system')!
+row := hashish.new_vroom_preference_choice([json2.Any('system'), json2.Any('dark'), json2.Any('light')], 'system')!
 dark := row.pick('dark') or { return error('No change') }
 light := row.pick('light') or { return error('No change') }
 row.settle(light, '')
@@ -401,6 +401,8 @@ The [tests](../../hashish/preference_choice_test.v) compare the V API with Pi's 
 ## Track bundled behavior
 
 The [bundled plugin index](bundled-replay.md) lists direct comparisons and upstream test counts for each plugin. Before counting a plugin as verified, replay the actual operation, refusal and recovery against the pinned implementation. A settings transition alone cannot establish the behavior of an enabled plugin.
+
+The [personal preferences replay](quality.md#personal-preference-synchronization) connects the [server and storage cases](../../hashish/internal/roomplugins/personal_conformance_test.v) to [native choice handling](../../hashish/preference_choice_test.v) and [authorized socket traffic](../../hashish/testing/personal_test.v). It covers both pinned preference test files at the action level. Rendering with the complete plugin host and its component registry remains separate.
 
 ## Update a native plugin
 
