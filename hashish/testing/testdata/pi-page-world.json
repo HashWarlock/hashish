@@ -1,0 +1,301 @@
+{
+  "revision": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "digest": "6854458997f7f43844bd3b58077e52868f8dd76d4faef91cb6d04c1a7527e30a",
+  "results": [
+    {
+      "role": "owner",
+      "redemption": "made",
+      "person": "root",
+      "writes": [
+        {
+          "method": "makeWorkspace",
+          "args": "{\"kind\":\"pi.test-places.place\",\"workspace\":\"pi\",\"name\":\"Team\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "reply": "\"team\""
+        }
+      ],
+      "paths": [
+        "/w/team?probe=settings&w=team",
+        "/w/child?probe=list&w=child&q=R%26D+%2B+10%25+%2F+%E6%9D%B1%E4%BA%AC%7E&empty="
+      ]
+    },
+    {
+      "role": "guest",
+      "redemption": "made",
+      "person": "visitor",
+      "writes": [
+        {
+          "method": "makeWorkspace",
+          "args": "{\"kind\":\"pi.test-places.place\",\"workspace\":\"pi\",\"name\":\"Team\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "reply": "\"team\""
+        },
+        {
+          "method": "createInvite",
+          "args": "{\"workspace\":\"team\",\"role\":\"viewer\",\"by\":{\"kind\":\"person\",\"person\":\"root\"}}",
+          "reply": "{\"link\":\"test.invite\",\"invite\":\"test\"}"
+        },
+        {
+          "method": "redeemInvite",
+          "args": "{\"link\":\"test.invite\",\"name\":\"Anna\"}",
+          "reply": "{\"kind\":\"made\",\"person\":\"visitor\"}"
+        }
+      ],
+      "paths": [
+        "/w/team?probe=settings&w=team",
+        "/w/child?probe=list&w=child&q=R%26D+%2B+10%25+%2F+%E6%9D%B1%E4%BA%AC%7E&empty="
+      ]
+    },
+    {
+      "role": "viewer",
+      "redemption": "made",
+      "person": "anna",
+      "writes": [
+        {
+          "method": "makeWorkspace",
+          "args": "{\"kind\":\"pi.test-places.place\",\"workspace\":\"pi\",\"name\":\"Team\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "reply": "\"team\""
+        },
+        {
+          "method": "createPerson",
+          "args": "{\"name\":\"Anna\",\"madeBy\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "reply": "\"anna\""
+        },
+        {
+          "method": "setRole",
+          "args": "{\"workspace\":\"team\",\"party\":{\"kind\":\"person\",\"person\":\"anna\"},\"role\":\"viewer\",\"source\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "reply": "null"
+        }
+      ],
+      "paths": [
+        "/w/team?probe=settings&w=team",
+        "/w/child?probe=list&w=child&q=R%26D+%2B+10%25+%2F+%E6%9D%B1%E4%BA%AC%7E&empty="
+      ]
+    },
+    {
+      "role": "participant",
+      "redemption": "made",
+      "person": "anna",
+      "writes": [
+        {
+          "method": "makeWorkspace",
+          "args": "{\"kind\":\"pi.test-places.place\",\"workspace\":\"pi\",\"name\":\"Team\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "reply": "\"team\""
+        },
+        {
+          "method": "createPerson",
+          "args": "{\"name\":\"Anna\",\"madeBy\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "reply": "\"anna\""
+        },
+        {
+          "method": "setRole",
+          "args": "{\"workspace\":\"team\",\"party\":{\"kind\":\"person\",\"person\":\"anna\"},\"role\":\"participant\",\"source\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "reply": "null"
+        }
+      ],
+      "paths": [
+        "/w/team?probe=settings&w=team",
+        "/w/child?probe=list&w=child&q=R%26D+%2B+10%25+%2F+%E6%9D%B1%E4%BA%AC%7E&empty="
+      ]
+    },
+    {
+      "role": "editor",
+      "redemption": "made",
+      "person": "anna",
+      "writes": [
+        {
+          "method": "makeWorkspace",
+          "args": "{\"kind\":\"pi.test-places.place\",\"workspace\":\"pi\",\"name\":\"Team\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "reply": "\"team\""
+        },
+        {
+          "method": "createPerson",
+          "args": "{\"name\":\"Anna\",\"madeBy\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "reply": "\"anna\""
+        },
+        {
+          "method": "setRole",
+          "args": "{\"workspace\":\"team\",\"party\":{\"kind\":\"person\",\"person\":\"anna\"},\"role\":\"editor\",\"source\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "reply": "null"
+        },
+        {
+          "method": "make",
+          "args": "{\"kind\":\"test.note\",\"name\":\"Notes\",\"workspace\":\"team\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "reply": "\"notes\""
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"kind\":\"pi.test-places.place\",\"workspace\":\"team\",\"name\":\"Sprint\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "reply": "\"child\""
+        },
+        {
+          "method": "createPerson",
+          "args": "{\"name\":\"Leo\",\"madeBy\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "reply": "\"leo\""
+        },
+        {
+          "method": "setRole",
+          "args": "{\"workspace\":\"child\",\"party\":{\"kind\":\"person\",\"person\":\"leo\"},\"role\":\"editor\",\"source\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "reply": "null"
+        },
+        {
+          "method": "makeGroup",
+          "args": "{\"name\":\"Operations\",\"managedBy\":{\"kind\":\"people\"}}",
+          "reply": "\"ops\""
+        },
+        {
+          "method": "setRole",
+          "args": "{\"workspace\":\"team\",\"party\":{\"kind\":\"group\",\"group\":\"ops\"},\"role\":\"editor\",\"source\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "reply": "null"
+        },
+        {
+          "method": "setRole",
+          "args": "{\"workspace\":\"team\",\"party\":{\"kind\":\"person\",\"person\":\"leo\"},\"role\":\"none\",\"source\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"},\"thing\":\"notes\"}",
+          "reply": "null"
+        },
+        {
+          "method": "unsetRole",
+          "args": "{\"workspace\":\"team\",\"party\":{\"kind\":\"person\",\"person\":\"leo\"},\"thing\":\"notes\"}",
+          "reply": "null"
+        },
+        {
+          "method": "setSwitch",
+          "args": "{\"workspace\":\"team\",\"item\":{\"kind\":\"thing\",\"thing\":\"notes\"},\"shown\":false}",
+          "reply": "null"
+        },
+        {
+          "method": "workspace",
+          "args": "\"notes\"",
+          "reply": "null"
+        },
+        {
+          "method": "rename",
+          "args": "{\"thing\":\"notes\",\"name\":\"Archive\"}",
+          "reply": "null"
+        },
+        {
+          "method": "workspace",
+          "args": "\"child\"",
+          "reply": "{\"workspace\":\"child\"}"
+        },
+        {
+          "method": "renameWorkspace",
+          "args": "{\"workspace\":\"child\",\"name\":\"Review\"}",
+          "reply": "null"
+        }
+      ],
+      "paths": [
+        "/w/team?probe=settings&w=team",
+        "/w/child?probe=list&w=child&q=R%26D+%2B+10%25+%2F+%E6%9D%B1%E4%BA%AC%7E&empty="
+      ]
+    },
+    {
+      "role": "admin",
+      "redemption": "made",
+      "person": "anna",
+      "writes": [
+        {
+          "method": "makeWorkspace",
+          "args": "{\"kind\":\"pi.test-places.place\",\"workspace\":\"pi\",\"name\":\"Team\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "reply": "\"team\""
+        },
+        {
+          "method": "createPerson",
+          "args": "{\"name\":\"Anna\",\"madeBy\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "reply": "\"anna\""
+        },
+        {
+          "method": "setRole",
+          "args": "{\"workspace\":\"team\",\"party\":{\"kind\":\"person\",\"person\":\"anna\"},\"role\":\"admin\",\"source\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "reply": "null"
+        }
+      ],
+      "paths": [
+        "/w/team?probe=settings&w=team",
+        "/w/child?probe=list&w=child&q=R%26D+%2B+10%25+%2F+%E6%9D%B1%E4%BA%AC%7E&empty="
+      ]
+    },
+    {
+      "role": "guest",
+      "redemption": "joined",
+      "person": "",
+      "writes": [
+        {
+          "method": "makeWorkspace",
+          "args": "{\"kind\":\"pi.test-places.place\",\"workspace\":\"pi\",\"name\":\"Team\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "reply": "\"team\""
+        },
+        {
+          "method": "createInvite",
+          "args": "{\"workspace\":\"team\",\"role\":\"viewer\",\"by\":{\"kind\":\"person\",\"person\":\"root\"}}",
+          "reply": "{\"link\":\"test.invite\",\"invite\":\"test\"}"
+        },
+        {
+          "method": "redeemInvite",
+          "args": "{\"link\":\"test.invite\",\"name\":\"Anna\"}",
+          "reply": "{\"kind\":\"joined\",\"person\":\"visitor\"}"
+        }
+      ],
+      "paths": []
+    },
+    {
+      "role": "guest",
+      "redemption": "refused",
+      "person": "",
+      "writes": [
+        {
+          "method": "makeWorkspace",
+          "args": "{\"kind\":\"pi.test-places.place\",\"workspace\":\"pi\",\"name\":\"Team\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "reply": "\"team\""
+        },
+        {
+          "method": "createInvite",
+          "args": "{\"workspace\":\"team\",\"role\":\"viewer\",\"by\":{\"kind\":\"person\",\"person\":\"root\"}}",
+          "reply": "{\"link\":\"test.invite\",\"invite\":\"test\"}"
+        },
+        {
+          "method": "redeemInvite",
+          "args": "{\"link\":\"test.invite\",\"name\":\"Anna\"}",
+          "reply": "{\"kind\":\"refused\",\"person\":\"visitor\"}"
+        }
+      ],
+      "paths": []
+    },
+    {
+      "role": "guest",
+      "redemption": "asks",
+      "person": "",
+      "writes": [
+        {
+          "method": "makeWorkspace",
+          "args": "{\"kind\":\"pi.test-places.place\",\"workspace\":\"pi\",\"name\":\"Team\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "reply": "\"team\""
+        },
+        {
+          "method": "createInvite",
+          "args": "{\"workspace\":\"team\",\"role\":\"viewer\",\"by\":{\"kind\":\"person\",\"person\":\"root\"}}",
+          "reply": "{\"link\":\"test.invite\",\"invite\":\"test\"}"
+        },
+        {
+          "method": "redeemInvite",
+          "args": "{\"link\":\"test.invite\",\"name\":\"Anna\"}",
+          "reply": "{\"kind\":\"asks\",\"person\":\"visitor\"}"
+        }
+      ],
+      "paths": []
+    }
+  ],
+  "attributes": [
+    [
+      "a",
+      "b",
+      "c"
+    ],
+    [
+      "a",
+      "b",
+      "c",
+      "child",
+      "hidden"
+    ],
+    []
+  ]
+}

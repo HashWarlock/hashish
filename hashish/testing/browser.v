@@ -126,7 +126,8 @@ fn (b Browser) begin(action string, valid bool, cost int) !BrowserTurn {
 	known := action in ['open', 'text', 'click', 'type', 'ready', 'back', 'forward', 'reload',
 		'enter', 'escape', 'screenshot', 'size', 'color_scheme', 'history', 'leave', 'settled',
 		'box', 'drag', 'swipe', 'tap', 'hover', 'press_mouse', 'press', 'insert_text', 'element',
-		'accessibility'] || (action == 'start' && p.number == 0)
+		'accessibility', 'probe', 'record_attribute', 'attribute_values', 'record_frames',
+		'sent_frames'] || (action == 'start' && p.number == 0)
 	if !contracts.browser_send(p.cases.active(), p.closed, p.busy, known, valid, p.number)
 		|| !contracts.browser_reserve(p.number, cost) {
 		p.lock.unlock()

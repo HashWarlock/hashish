@@ -14,6 +14,10 @@ fn dispatch(q testing.BrowserRequest) !testing.BrowserReply {
 }
 
 fn main() {
+	if os.args.len == 2 && os.args[1] == '--world' {
+		run_world()!
+		return
+	}
 	if os.args.len == 3 && os.args[1] == '--choices' {
 		run_choices(os.args[2])!
 		return

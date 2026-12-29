@@ -211,3 +211,22 @@ if(process.env.CHROMIUM_PATH||mode==='--write'||process.env.HASHISH_INDEXEDDB_BR
   assert.equal(saved.traces.length,17);
   console.log('Checked insertText pin only. Set CHROMIUM_PATH to replay DOM edits.');
 }
+
+const worldSources=['src/api/v1/testing/page-world.ts','test/page-tools.ts','test/page-world.test.ts',
+  'src/api/v1/testing/kind-server.ts','src/things/contract.ts','src/api/v1/testing/identities.ts']
+  .map(file=>execFileSync('git',['--no-replace-objects','-C',repo,'cat-file','blob',
+    revision+':apps/roam/'+file],{encoding:'utf8',env:{...process.env,GIT_NO_LAZY_FETCH:'1'}}));
+const worldDigest=createHash('sha256').update(JSON.stringify(worldSources)).digest('hex');
+const worldFile=new URL('../hashish/testing/testdata/pi-page-world.json',import.meta.url);
+const liveWorld=!!process.env.CHROMIUM_PATH||mode==='--write'||process.env.HASHISH_INDEXEDDB_BROWSER==='1';
+const {compareWorld}=await import('../test/integration/world-reference.mjs');
+const worldData=await compareWorld(worldSources,liveWorld);
+const worldPin={revision,digest:worldDigest,...worldData};
+if(mode==='--write')writeFileSync(worldFile,JSON.stringify(worldPin,null,2)+'\n');
+else {
+  const saved=JSON.parse(readFileSync(worldFile,'utf8'));
+  if(!liveWorld)delete saved.attributes;
+  assert.deepEqual(saved,worldPin);
+}
+console.log('Vroom pageWorld',worldPin.results.length,'identity cases,',
+  liveWorld?'pinned Chromium attribute test and document reset':'set CHROMIUM_PATH for attribute replay');

@@ -953,6 +953,7 @@ jobs:
           .tools/v/v -cc gcc -o bin/browser-sessions test/integration/browser_sessions
           CHROMIUM_PATH="$chrome" node test/integration/browser-sessions.mjs
           CHROMIUM_PATH="$chrome" node test/integration/browser-sessions.mjs bin/browser-sessions --choices
+          CHROMIUM_PATH="$chrome" node test/integration/browser-sessions.mjs bin/browser-sessions --world
           .tools/v/v -cc gcc -o bin/room-reader test/integration/room_reader
           CHROMIUM_PATH="$chrome" node test/integration/room-reader.mjs
           CHROMIUM_PATH="$chrome" npm test --prefix test/integration

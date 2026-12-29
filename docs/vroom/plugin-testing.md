@@ -622,6 +622,29 @@ Use `testing.stand_in_calls(answers)` to record a method name, contract and JSON
 
 The [pinned generator](../../scripts/vroom-page-stand-ins-conformance.mjs) exercises six method outcomes and 28 navigation steps. The [V tests](../../hashish/testing/page_stand_ins_test.v) compare 50 events, slot states, IDs, failures and call order. The [two history decisions](../../hashish/internal/contracts/page_testing.v) have 56 proved conditions.
 
+## Test a page in a workspace
+
+Use `testing.page_world(cases, options, driver, ctx)!` with a native `pi.things` adapter. It starts a private test server, makes Team under the store’s root and signs a person into the browser. The default is Anna, an editor. Set `role` to `owner`, `guest`, `viewer`, `participant`, `editor` or `admin`. A guest must redeem a viewer invitation and receive a new identity. A refusal, a request for more information, an existing person or the owner’s ID stops setup. The V fixture checks the machine owner for every role, including ordinary members.
+
+```v
+world := testing.page_world(cases, testing.WorldOptions{
+	server: testing.Options{ plugins: [things] }
+	role: 'guest'
+}, driver, ctx)!
+defer { world.close() or {} }
+world.record_frames()!
+world.page.browser.record_attribute('data-probe-value')!
+world.probe('settings', {})!
+world.shows('#title')!
+assert world.gone('#missing')!
+```
+
+The [server writes](../../hashish/testing/world_writes.v) are for trusted test setup. The browser driver receives only its own client. Use `world.writes.thing(name, kind, workspace)!` to create a record. An empty workspace defaults to Team. A new person or group gets editor access there. `role(party, role, workspace, thing)!` takes a party encoded as JSON. Use `'none'` for an explicit denial or an empty string to remove the override. An empty thing selects the workspace. `hide` turns off a thing’s switch. `rename` checks for a workspace first and refuses mismatched store results.
+
+`probe` builds a local workspace path. Pass `{'w': 'child', 'q': 'release notes'}` to switch workspaces and add query text. Up to 32 parameters fit within a 4,096-byte path. Keys and workspace names are restricted identifiers. A parameter cannot replace the probe name. General browser navigation still requires a plain local path. `shows` and `gone` check presence by element ID.
+
+The [browser fixture](../../test/integration/world-fixture.mjs) records up to 32 public `data-` attributes from the next document. Read `attribute_values(name)!` for distinct values including transient changes. `sent_frames()!` and `holds()!` report outgoing fixture messages in order. Each new document starts fresh. Read at most 256 items per snapshot within the browser’s 16 KiB response limit. Oversized, malformed and private results fail the observation. The [browser example](../../test/integration/browser_sessions/world.v) uses a disposable WebSocket intercepted by Playwright. A separate [frame gate](#hold-and-release-chord-frames) controls partial releases on native test links.
+
 ## Insert text at the caret
 
 Use `testing.page_editor` for a text commit from a keyboard input method or dictation. Each insertion delivers the whole phrase. It sends no individual key events. Use the [browser driver](#drive-signed-in-browser-sessions) for a live page.
@@ -674,7 +697,7 @@ narrow.remove('tile')
 | Single plugin and worker | Private directories, stubs, registries, [worker idle time and lingering objects](#test-worker-shutdown), scoped V checkout discovery, binary assets, [automatic local imports and explicit dependencies](#review-imported-modules), [compiled server commands and worker tools](#compile-reviewed-v-facets), [V WebAssembly fixtures](#compile-a-web-fixture), [generated entries](#generate-a-reviewed-entry), cache invalidation, [test process exit checks](#check-inputs-at-test-exit) and failed setup | Loading full page components |
 | Test server | [Built-in selection](#start-from-a-built-in-checkout), [worker storage and cancellation](#test-stored-worker-sessions), [copied contract edits](#review-imported-modules), [language fallback](#follow-the-page-language), [HTTP and binary WebSocket clients](#test-a-client-over-loopback), identity, command execution, host revocation, [registered object holds](#bind-a-test-object), [followed state and events](#follow-an-object-and-receive-events), [linked page clients and case diagnostics](#link-a-page-to-a-test-server), stop, handover and client failure | Full production page hosting, remote routing and segmented calls |
 | Harness | Model opt-in, plugin selection, prompt and tool inspection, [live settings and subscribed holdings](#follow-agent-settings-and-grants), whole compiled worker replacement, [per-worker apply reports](#inspect-a-worker-update), failed-edit retry, restart and replay | Production model and location changes |
-| Test helpers | Absent configuration, typed script calls, [image and classifier fixtures](#test-image-and-classifier-tools), section overlays, hold selection, [Things bindings and sharing](#test-things-and-sharing), [test workspace creation](#make-a-test-workspace), [retirement through crashes and reloads](#recover-a-things-retirement), [overlapping writes](#track-calls-during-cleanup), [record writes and owner discovery](#bind-records-to-a-thing) | Full Things store, remaining jobs, workspace page and image processing |
+| Test helpers | Absent configuration, typed script calls, [image and classifier fixtures](#test-image-and-classifier-tools), section overlays, hold selection, [Things bindings and sharing](#test-things-and-sharing), [test workspace creation](#make-a-test-workspace), [retirement through crashes and reloads](#recover-a-things-retirement), [overlapping writes](#track-calls-during-cleanup), [record writes and owner discovery](#bind-records-to-a-thing) | Full Things store, remaining jobs, live workspace page and image processing |
 | Interface contracts | [Five machine, nine provider and six vault cases](#check-a-plugin-interface), including a real local connector | Testing deployed providers and platform vaults with their own adapters |
 | Waits | [Named waits, probe retry, parent and case cancellation, sibling isolation and ordered reports](#wait-for-a-worker-or-page) | Automatic framework hooks and call sites |
-| Page and browser testing | [Recorded outbound frames and partial release](#hold-and-release-chord-frames), [signed-in pages](#drive-signed-in-browser-sessions), [drag and touch](#inspect-a-tile-and-move-it), [shortcuts, focus and accessibility snapshots](#test-shortcuts-and-focus), [recorded history and server calls](#record-page-navigation-and-plugin-calls), [responsive queries](#exercise-responsive-page-layouts), [text insertion and cancellation](#insert-text-at-the-caret), page diagnostics, warnings and crash handling | Broader DOM support, page worlds, probes, live page updates and visual comparisons |
+| Page and browser testing | [Recorded outbound frames and partial release](#hold-and-release-chord-frames), [signed-in pages](#drive-signed-in-browser-sessions), [drag and touch](#inspect-a-tile-and-move-it), [shortcuts, focus and accessibility snapshots](#test-shortcuts-and-focus), [recorded history and server calls](#record-page-navigation-and-plugin-calls), [responsive queries](#exercise-responsive-page-layouts), [text insertion and cancellation](#insert-text-at-the-caret), [workspace probes and link observations](#test-a-page-in-a-workspace), page diagnostics, warnings and crash handling | Broader DOM support, production component roots, live page updates and visual comparisons |

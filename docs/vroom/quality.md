@@ -123,6 +123,21 @@ One [Linux loopback run](../../test/integration/ssh-host.mjs) took 153.866 ms fo
 node test/integration/ssh-host.mjs
 ```
 
+## Workspace page tests
+
+The [pinned runner](../../scripts/vroom-page-stand-ins-conformance.mjs) executes Pi’s `pageWorld` and `storeWrites` with a synthetic Things adapter. The [native V suite](../../hashish/testing/page_world_test.v) matches [six sign-ins and three rejected guest outcomes](../../hashish/testing/testdata/pi-page-world.json), 38 store calls and 12 paths. It checks the difference between an explicit denial and removal of a role override. Additional checks cover an owner ID returned for a new person, setup errors, a changed workspace result, cancellation, unsafe routes, private frame data and teardown. The [reference browser](../../test/integration/world-reference.mjs) runs the original Pi attribute test and adds a detached subtree and a new document.
+
+The [V browser case](../../test/integration/browser_sessions/world.v) ran in Chromium on Linux x86-64 as a desktop editor and a guest with emulated touch. Across four navigations it checked 18 Chord frames, 14 holds and six attribute snapshots. After revocation each page refused three operations before reaching the driver. Both browser contexts closed with zero external requests. The test uses a signed-in loopback fixture, a mock socket and synthetic store records. Production component hosting and physical accessibility tests remain open.
+
+V and Z3 proved 51 [decision conditions](../../hashish/internal/contracts/page_world.v) and six [sequence conditions](../../test/verification/page_world_steps.v), with zero skipped, unknown or cached. These cover sign-in, role selection, navigation limits and attribute bounds. Browser and native tests check the actual interfaces. Thirty batches of 100 UTF-8 probe paths took a median 334.08 µs and nearest-rank p95 of 3342.66 µs per batch on shared Linux x86-64. Times include path assertions and exclude navigation.
+
+```sh
+CHROMIUM_PATH=/usr/bin/chromium node --disable-warning=ExperimentalWarning scripts/vroom-page-stand-ins-conformance.mjs "$PI_REPO" --check
+.tools/v/v -cc gcc hashish/testing/page_world_test.v
+.tools/v/v -cc gcc -o bin/browser-sessions test/integration/browser_sessions
+CHROMIUM_PATH=/usr/bin/chromium node test/integration/browser-sessions.mjs bin/browser-sessions --world
+```
+
 ## Caret editing
 
 The [source runner](../../scripts/vroom-page-stand-ins-conformance.mjs) executes Pi’s `insertText`, all four original tests and the mentions typing helper in a [blank Chromium document](../../test/integration/insert-text-reference.mjs). The browser permits no network requests. The [V editor tests](../../hashish/testing/page_edit_test.v) match [17 attempts](../../hashish/testing/testdata/pi-insert-text.json), with 14 successful edits, one prevented edit and two missing or misplaced caret refusals. They compare 29 input events, child contents, boundaries and the final caret. Additional cases check Japanese, a combining mark, emoji, newlines and replacing a selection across a chip. The mentions helper covers focusing and typing. Suggestion lists and recipient permissions require separate tests.

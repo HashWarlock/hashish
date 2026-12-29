@@ -12,6 +12,9 @@ import {mkdtemp,rm,writeFile} from 'node:fs/promises';
 import {chromium} from 'playwright';
 import {choicePages} from './choice-fixture.mjs';
 
+import {worldPages,dataObservation,recordFrames} from './world-fixture.mjs';
+
+const world=process.argv[3]==='--world';
 const choices=process.argv[3]==='--choices';
 let pages=new Map(),build;
 
@@ -57,7 +60,8 @@ document.getElementById('error').onclick=()=>{
   throw Error('fixture exception');
 };
 </script></body></html>`;
-if(!choices)pages=new Map([['/w/pi',html],['/w/pi/next',html]]);
+if(world)pages=worldPages();
+else if(!choices)pages=new Map([['/w/pi',html],['/w/pi/next',html]]);
 const issued=new Map(), seen=new Map(), used=new Set();
 const server=createServer((req,res)=>{
   const session=issued.get(req.headers.cookie);
@@ -66,9 +70,10 @@ const server=createServer((req,res)=>{
     return;
   }
   seen.set(session,(seen.get(session)??0)+1);
+  const connect=world?"; connect-src "+origin.replace('http:','ws:')+"/frames":"";
   const wasm=choices?" 'wasm-unsafe-eval'":"";
   res.writeHead(200,{'content-type':'text/html;charset=utf-8','cache-control':'no-store',
-    'content-security-policy':"default-src 'none'; script-src 'unsafe-inline'"+wasm+"; style-src 'unsafe-inline'; base-uri 'none'"}).end(pages.get(req.url));
+    'content-security-policy':"default-src 'none'; script-src 'unsafe-inline'"+wasm+"; style-src 'unsafe-inline'; base-uri 'none'"+connect}).end(pages.get(req.url));
 });
 const tmp=await mkdtemp(join(tmpdir(),'vroom-browser-'));
 const opened=new Map(),times=[];
@@ -106,10 +111,24 @@ async function execute(q) {
   const state=opened.get(key);
   assert.ok(state);
   const {ctx,page,cookie,events,cdp,bars}=state;
-  assert.equal(n,++state.n);
+  // The V bridge rejects exactly three attempts after revocation
+  // (frames, attributes, probe) before dispatching the close.
+  if(world&&action==='close')assert.equal(n,state.n+4);
+  else assert.equal(n,++state.n);
   let text='';
   switch(action) {
     case 'start': break;
+    case 'record_frames':
+      assert.ok(world);await recordFrames(state,origin);break;
+    case 'sent_frames':
+      assert.ok(world);
+      text=JSON.stringify(state.sent??[]);break;
+    case 'record_attribute': case 'attribute_values':
+      assert.ok(world);
+      text=await dataObservation(state,action,target);break;
+    case 'probe':
+      assert.ok(world&&pages.has(target));
+      assert.equal((await page.goto(origin+target)).status(),200);break;
     case 'open': assert.equal((await page.goto(origin+target)).status(),200);break;
     case 'ready': await page.locator(target).waitFor({state:'visible'});break;
     case 'text': text=await page.evaluate(q=>document.querySelector(q)?.textContent??'',target);break;
@@ -247,7 +266,7 @@ try {
   await blocked.text();
   browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
   const file=resolve(process.argv[2]??'bin/browser-sessions');
-  worker=spawn(file,choices?['--choices',tmp]:[],{stdio:['pipe','pipe','inherit'],timeout:choices?180000:90000});
+  worker=spawn(file,choices?['--choices',tmp]:world?['--world']:[],{stdio:['pipe','pipe','inherit'],timeout:choices?180000:90000});
   const done=once(worker,'exit');
   const lines=createInterface({input:worker.stdout,crlfDelay:Infinity});
   for await(const line of lines) {
@@ -265,14 +284,15 @@ try {
     worker.stdin.write(JSON.stringify({page:q.page,sequence:q.sequence,ok:true,...result})+'\n');
   }
   assert.deepEqual(await done,[0,null]);
-  const contexts=choices?2:3;
-  assert.equal(shots,choices?2:4);
+  const contexts=choices||world?2:3;
+  assert.equal(shots,world?0:choices?2:4);
   assert.equal(used.size,contexts);
   assert.equal(seen.size,contexts);
   assert.equal(disposed,contexts);
   assert.equal(browser.contexts().length,0);
   assert.equal(issued.size+opened.size+denied,0);
-  console.log(choices?'Vroom web facet passed, 25 desktop and 25 touch steps, 2 reloads, 0 external requests':
+  console.log(world?'Vroom page worlds passed, editor and guest, 4 navigations, 18 frames, 14 holds, 6 attribute sets, 2 revocations, 0 external requests':
+    choices?'Vroom web facet passed, 25 desktop and 25 touch steps, 2 reloads, 0 external requests':
     'Vroom signed-in browser checks passed, 3 contexts disposed, 4 screenshots, 0 external requests');
   console.log(JSON.stringify({chromium:browser.version(),build,actions_us:times}));
 } finally {
