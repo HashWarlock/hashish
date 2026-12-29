@@ -27,6 +27,7 @@ fn (mut box MemberBox) change(kind string, value json2.Any) {
 @[heap]
 struct MemberWatch {
 	observation chord.LiveObservation
+	order       chord.RowOrder
 	box         &MemberBox
 mut:
 	fresh  i64
@@ -34,12 +35,12 @@ mut:
 	last   json2.Any = json2.null
 }
 
-fn start_member(signal chord.LiveSignal, start i64) !&MemberWatch {
+fn start_member(signal chord.LiveSignal, start i64, order chord.RowOrder) !&MemberWatch {
 	mut box := &MemberBox{}
 	observation, failed := signal.observe_recovering(fn [mut box] (kind string, value json2.Any) ! {
 		box.change(kind, value)
 	})!
-	return &MemberWatch{ observation: observation, box: box, fresh: start, failed: failed, last: observation.initial }
+	return &MemberWatch{ order: order, observation: observation, box: box, fresh: start, failed: failed, last: observation.initial }
 }
 
 // Coalesce under pressure, preserving the first set number until the
@@ -56,6 +57,14 @@ fn (mut w MemberWatch) advance() (bool, []json2.Any) {
 	if dirty {
 		w.failed = failed
 		w.last = value
+	}
+	if w.order.key.len > 0 {
+		send, ops := w.order.advance_rows(prior, w.last, w.failed, w.fresh > 0, was_failed) or {
+			w.failed = true
+			w.last = json2.null
+			return true, []json2.Any{}
+		}
+		return send, ops
 	}
 	if w.failed { return w.fresh > 0 || !was_failed, []json2.Any{} }
 	if w.fresh > 0 || was_failed {
@@ -109,13 +118,14 @@ fn (mut stream ObjectStream) replace(obj ObjectBinding, members []json2.Any, num
 	for idx in wanted.keys().sorted() {
 		if idx in stream.watches { continue }
 		source := obj.followed[idx] or { return error(unavailable) }
+		order := obj.ordered[idx] or { chord.RowOrder{} }
 		first_set := if initial { i64(0) } else { number }
 		if gate := obj.observe_gate {
 			gate.lock()
 			defer { gate.unlock() }
-			stream.watches[idx] = start_member(source, first_set)!
+			stream.watches[idx] = start_member(source, first_set, order)!
 		} else {
-			stream.watches[idx] = start_member(source, first_set)!
+			stream.watches[idx] = start_member(source, first_set, order)!
 		}
 	}
 	stream.number = number

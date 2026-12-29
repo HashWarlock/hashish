@@ -410,7 +410,7 @@ The [reconnect test](../../hashish/testing/personal_test.v) changes a setting fr
 
 ## Track bundled behavior
 
-The [built-in provider replay](quality.md#model-provider-deployments) compares three Pi profiles over signed-in Chord. It covers worker authorization, reader visibility, maker controls and outsider refusal with a synthetic account. See the [deployment guide](plugin-testing.md#deploy-a-provider-for-a-test) for the host callbacks.
+The [built-in provider replay](quality.md#model-provider-deployments) compares three Pi profiles over signed-in Chord. It covers worker authorization, reader visibility, maker controls and outsider refusal with a synthetic account. The [model list test](quality.md#ordered-model-recovery) also verifies the first successful value after a failure. See the [deployment guide](plugin-testing.md#deploy-a-provider-for-a-test) for the host callbacks.
 
 The [bundled plugin index](bundled-replay.md) lists direct comparisons and upstream test counts for each plugin. Before counting a plugin as verified, replay the actual operation, refusal and recovery against the pinned implementation. A settings transition alone cannot establish the behavior of an enabled plugin.
 

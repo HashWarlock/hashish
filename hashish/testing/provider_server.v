@@ -1,5 +1,6 @@
 module testing
 
+import hashish.internal.chord
 import hashish.internal.contracts
 import hashish.internal.model
 import json2
@@ -32,6 +33,7 @@ pub:
 pub struct ProviderDeployment {
 pub:
 	address ProviderAddress
+	models  ?ProviderRows
 	grant   fn (Actor) ProviderGrant  @[required]
 	open    fn (Actor) !ProviderHandle @[required]
 }
@@ -70,7 +72,15 @@ fn (d ProviderDeployment) admit(actor Actor, params json2.Any) !ObjectBinding {
 			return error(unavailable)
 		}
 	}
+	mut followed := map[int]chord.LiveSignal{}
+	mut ordered := map[int]chord.RowOrder{}
+	if models := d.models {
+		followed[0] = models.signal
+		ordered[0] = provider_order()
+	}
 	return ObjectBinding{
+		followed:    followed
+		ordered:     ordered
 		methods:     methods
 		permissions: methods.clone()
 		live:        fn [d, actor, original] () bool {

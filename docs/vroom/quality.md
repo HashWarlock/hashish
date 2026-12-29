@@ -309,6 +309,22 @@ The [Linux measurements](interface-kit-measurements.json) use GCC and V 0.5.3 at
 | Vault | 6 | 31.667 | 197.140 | 51.800 | 406.025 |
 | Model provider | 9 | 51.812 | 367.521 | 86.690 | 488.476 |
 
+## Ordered model recovery
+
+The [source comparison](../../scripts/vroom-ordered-conformance.mjs) runs seven Chord merge tests and the provider's recovery test directly from the pinned source. It supplies the schema snapshots, a test host and a controlled watch, and uses Pi's trusted delta reader for Pi's own operations. The [V replay](../../hashish/internal/chord/ordered_test.v) compared all 913 root splices and applied them to reconstruct all 212 expected lists, including 200 seeded changes. The merge accepts nondecreasing inputs as in Pi, including 54 targets with repeated keys. Publication separately rejects duplicate keys. Tests also cover composite keys, direction, UTF-16 ordering, type changes and the 512-operation wire limit.
+
+The [model tests](../../hashish/testing/provider_rows_test.v) matched 14 observations across two watches. Reordering without a value change sends nothing. Failure removes the old value and the next success sends the complete list even when unchanged. The adapter compares the original failure case plus additional local inputs against the pinned implementation. In a separate signed-in WebSocket test a reader and worker recovered, including a subscription that began during failure. The reader disconnected, reconnected to updated data and then lost access. All three references were released. The live connection may combine multiple outstanding updates to a member.
+
+V and Z3 proved 112 conditions across [three decisions](../../hashish/internal/contracts/ordered_rows.v) and [six sequences](../../test/verification/ordered_row_steps.v) with zero unknown, skipped or cached. They cover merge actions, cursor progress and bounds, and recovery decisions. Native tests compare actual sorting, edit positions, decoding and the reconstructed state.
+
+[Linux x86-64 measurements](ordered-measurements.json) used 1,000 already sorted rows with ten separated changes. Validation, merge and update selection took 6.84 ms at the median and 10.21 ms at p95 over 30 samples after three warmups, using nearest ranks during other builds. Serialization and transport were outside the timer. The edit list occupied 417 bytes of compact JSON against 25,889 bytes for a replacement, a 98.4% reduction for this input. These are JSON sizes before binary framing.
+
+```sh
+node --disable-warning=ExperimentalWarning scripts/vroom-ordered-conformance.mjs "$PI" --check
+HASHISH_TEST_ORDERED_BENCH=1 v -cc gcc hashish/internal/chord/ordered_test.v
+v -cc gcc hashish/testing/provider_rows_test.v
+```
+
 ## Model provider deployments
 
 The [pinned adapter](../../scripts/vroom-provider-reference.mjs) runs the original three provider registrations, the nine test callbacks and the built-in member handlers. The account store, catalog, sign-in, roles and watches use local fixtures. [V](../../test/integration/provider_host/main.v) opens a fresh server per case, authenticates test clients over binary Chord and uses a disposable system vault. Only credential presence crosses the connection. Neither side contacts a vendor.

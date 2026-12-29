@@ -1,0 +1,43 @@
+{
+  "platform": "Linux x86-64",
+  "compiler": "V 0.5.3 396bde5 with GCC",
+  "revision": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "scope": "Two sorted 1000-row inputs. Ten in-place changes. Includes validation, merge and selection of replacement or splices. Excludes serialization, decode and delivery. Concurrent compilation on a shared host.",
+  "warmups": 3,
+  "compact_json_bytes": {
+    "ops": 417,
+    "full": 25889
+  },
+  "merge_ns": [
+    13925796,
+    6390512,
+    5225378,
+    7677283,
+    3708966,
+    6911783,
+    8777121,
+    6840419,
+    5811983,
+    5190702,
+    7240016,
+    8367146,
+    8483078,
+    8073812,
+    8929427,
+    5709572,
+    7713968,
+    7938347,
+    4876639,
+    6417374,
+    10208992,
+    5472929,
+    4947485,
+    4839716,
+    7809201,
+    5577794,
+    8649253,
+    6239003,
+    5864074,
+    8043369
+  ]
+}

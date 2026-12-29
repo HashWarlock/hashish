@@ -18,6 +18,9 @@ pub:
 pub struct ObjectBinding {
 	// Serializes the snapshot with writes in a built-in fixture.
 	observe_gate ?&sync.Mutex
+	// Only trusted fixtures can select a merge strategy. Each ordered
+	// signal publishes validated, sorted rows with unique keys.
+	ordered map[int]chord.RowOrder
 pub:
 	permissions []int
 	members map[int]json2.Any
@@ -117,7 +120,7 @@ fn (mut o ObjectSession) acquire(id i64, fields []json2.Any) ![]u8 {
 		wire := stream.bind(id,bound,fields,o.events,o.active())!
 		if !o.active() || !bound.live() { return error(unavailable) }
 		o.handles[id] = ObjectBinding{...bound,methods:bound.methods.clone(),members:map[int]json2.Any{},
-			followed:bound.followed.clone(),events:bound.events.clone()}
+			followed:bound.followed.clone(),events:bound.events.clone(),ordered:bound.ordered.clone()}
 		o.pending++
 		acquired = true
 		return wire

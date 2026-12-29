@@ -434,7 +434,7 @@ phone.swipe(92, 286, 270, 430)!
 assert phone.text('#pointer')! == 'swiped 270,430'
 ```
 
-V sends ten moves in order and reserves space for release before the gesture starts. Only `text` and `screenshot` are available through the held handle, up to eight observations. The handle expires before release. Use `hover` and `press_mouse` for a stationary pointer or `tap` for a touch target. Touch requires a phone viewport. A failed input sequence with an uncertain key or pointer state retires the context.
+V sends ten moves in order and reserves space for release before the gesture starts. Only `text` and `screenshot` are available through the held handle, up to eight observations. Concurrent and nested inspections fail immediately. The handle expires before release on all targets, including default Windows builds. Use `hover` and `press_mouse` for a stationary pointer or `tap` for a touch target. Touch requires a phone viewport. A failed input sequence with an uncertain key or pointer state retires the context.
 
 ### Test shortcuts and focus
 
@@ -546,6 +546,25 @@ Use [`testing.deployed_provider`](../../hashish/testing/provider_client.v) as th
 - Use `release` to end each observation. The kit closes the host and calls the supplied cleanup function even on setup or case failure. A connection failure while testing an outsider fails the case.
 
 The [native fixture](../../test/integration/provider_host/main.v) shows all four principals. [Its test](../../test/integration/provider-host.test.mjs) uses disposable system keys and synthetic catalogs. It sends no requests to vendors. See the [measured results](quality.md#model-provider-deployments).
+
+#### Follow the model catalog
+
+Create one [`testing.provider_rows(initial)!`](../../hashish/testing/provider_rows.v) per account and set `ProviderDeployment.models` to that source. Readers and workers can subscribe through a signed-in client. Each subscription uses the grant for that workspace and provider. Release the subscription before closing its client. Close the source when the deployment ends.
+
+```v
+watch := client.follow_models(address)!
+defer { watch.stop() or {} }
+view := watch.current()!
+if view.failed {
+    println('Catalog unavailable')
+} else {
+    for row in view.rows {
+        println(row.name)
+    }
+}
+```
+
+On the host, `catalog.publish(rows)!` accepts any order and requires distinct model IDs. It sorts by UTF-16 name and then ID. Invalid input leaves the current list intact. `catalog.fail()!` marks the catalog unavailable and removes its visible rows. Publishing an empty list is a successful update. The next successful publication sends a complete value even if it repeats the last good list. A lost grant ends the reference and a later grant requires a new subscription. See the [recovery tests](quality.md#ordered-model-recovery).
 
 ### Vault backend
 
