@@ -119,6 +119,7 @@ struct Worker {
 	serial   &sync.Mutex = sync.new_mutex()
 	gate     &sync.Mutex = sync.new_mutex()
 mut:
+	catalog        &SessionCatalog
 	agent          AgentFollow
 	scripts        Scripts
 	objects        []Object
@@ -145,6 +146,7 @@ pub:
 fn (w &Worker) open(mode string) !durable.TurnSession {
 	server := w.server
 	mut script := w.model
+	mut catalog := w.catalog
 	names := w.tools.map(it.name)
 	mut tools := []durable.TurnTool{}
 	for tool in w.tools {
@@ -163,8 +165,9 @@ fn (w &Worker) open(mode string) !durable.TurnSession {
 	host := durable.TurnHost{
 		model:     'faux-1'
 		version:   1
-		authorize: fn [server, names] (kind string, name string) bool {
-			return server.live() && ((kind == 'model' && name == 'faux-1') || (kind == 'tool' && name in names))
+		authorize: fn [server, names, mut catalog] (kind string, name string) bool {
+			return ((kind == 'model' && name == 'faux-1') || (kind == 'tool' && name in names))
+				&& catalog.allowed(server.live())
 		}
 		generate:  fn [mut script] (request json2.Any) !json2.Any {
 			return script.answer(request)!
@@ -200,6 +203,7 @@ pub fn test_harness(server Host, options HarnessOptions) !Harness {
 		tools:    tools
 		bindings: bindings
 		grants:   options.grants.clone()
+		catalog:  &SessionCatalog{actor: Actor{'worker', id, ''}, sources: s.plan.providers}
 		agent:    AgentFollow{ enabled: options.follow_agent, place: prepared.location }
 		model:    &Script{}
 	}
@@ -272,10 +276,12 @@ pub fn (h Harness) sections() !map[string]string {
 }
 
 pub fn (h Harness) submit(id string, text string) ! {
-	w := h.worker
+	mut w := h.worker
 	w.serial.lock()
 	defer { w.serial.unlock() }
 	if !w.offer('', ToolGrant{}) { return error(unavailable) }
+	w.catalog.begin(w.server.live())!
+	defer { w.catalog.end() }
 	w.current()!.submit(id, text, 'reject')!
 }
 
@@ -288,6 +294,8 @@ pub fn (h Harness) view() !json2.Any {
 
 fn (mut w Worker) step() ! {
 	if !w.offer('', ToolGrant{}) { return error(unavailable) }
+	w.catalog.begin(w.server.live())!
+	defer { w.catalog.end() }
 	session := w.current()!
 	session.step() or {
 		w.model.advance(false)!

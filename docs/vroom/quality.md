@@ -2,6 +2,19 @@
 
 For transcript search, see the [pinned comparisons and benchmark](search.md#reference-checks-and-timings) and [raw samples](search-measurements.json).
 
+## Live session providers
+
+The [source comparison](../../scripts/vroom-session-providers-conformance.mjs) runs the pinned provider holding, definition check and admission function with local watchables. All four Pi references were released. The [V test](../../hashish/testing/session_providers_test.v) checks 27 catalog snapshots through the trusted test host, a signed-in reader and the session’s worker. It compares completion, ordering, names, model rows and chat offers. It also compares all 32 combinations of caller, agent scope, session visibility and workspace presence at the decision boundary. The authenticated V read endpoint here serves the session’s own agents only.
+
+The [V catalog](../../hashish/testing/session_providers.v) reads live Chord values on demand. Tests blocked dispatch after account failure, empty rows and a withdrawn grant, even with a second account offering the same model. A changed grant after a tool ran prevented its result from entering the journal. Restart repeated the replay-safe call with the same ID. Two parallel calls then completed. The test uses scripted chat and local accounts without credentials.
+
+On Linux x64, one run of the 27 changes with three reads each took 15,371 microseconds, including publication and assertions. This is a functional test timing. It excludes compilation and remote networks. [Provider decisions](../../hashish/internal/contracts/session_providers.v) and [four sequences](../../test/verification/session_provider_steps.v) added 33 conditions. The combined focused V and Z3 run proved 280 conditions across 47 functions with no skips, counterexamples, unknowns or cached results. The total includes the earlier model and session checks.
+
+```sh
+node --disable-warning=ExperimentalWarning scripts/vroom-session-providers-conformance.mjs "$PI_REPO" --check
+.tools/v/v -cc gcc hashish/testing/session_providers_test.v
+```
+
 ## Session starts
 
 The [pinned decision runner](../../scripts/vroom-session-start-conformance.mjs) executes Pi’s session startup and machine permission functions using local Things and connector responses. In the [V harness](../../hashish/testing/session_start_test.v), all 129 matching cases checked the connector call list and actual session outcome. The comparison checks success or refusal and preserves private V errors. It does not assert identical diagnostic strings.
