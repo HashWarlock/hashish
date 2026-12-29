@@ -455,6 +455,26 @@ Change the viewport with `size(width, height, phone)` and `color_scheme('dark')`
 
 The [pinned comparisons](../../scripts/vroom-browser-sessions-conformance.mjs) include selected input helpers from the provider, session and command plugins. They cover the keys and target coordinates those helpers send. The full plugin journeys and physical screen reader checks have [separate acceptance criteria](acceptance.md).
 
+### Check which components redrew
+
+A V test driver can report one committed component tree with `testing.render_events(nodes)!`. Supply `RenderNode` values in preorder with the root at depth zero. Append the events to `BrowserReply.events`. A component counts on its first commit and subsequently when `worked` is true. Set `previous` on updates. Mark a reused child list with `reused_children`. A memo wrapper passes its key to its immediate children, including through another memo wrapper.
+
+```v
+events := testing.render_events([
+    testing.RenderNode{},
+    testing.RenderNode{ depth: 1, kind: .memo, key: 'dispatch' },
+    testing.RenderNode{ depth: 2, kind: .component, name: 'ProductRow' },
+])!
+// Return events in the reply for this request. After the action completes
+// the test can read just this component's keys.
+assert page.rendered('ProductRow')! == [testing.RenderKey{true, 'dispatch'}]
+assert page.rendered('ProductRow')!.len == 0
+```
+
+`Browser.rendered` and `OpenedPage.rendered` consume only the named component’s keys in commit order. `keyed` distinguishes an absent key from an empty one. A key may contain a newline, as Pi’s model keys do. A linked page rechecks the original sign-in before a read. Render records stay out of console and error reports. Use synthetic names and keys only.
+
+The [V replay](../../hashish/testing/page_renders_test.v) covers malformed trees, concurrent page identities and four model screens. The adapter accepts up to 16,384 nodes in one tree, depth 128 and 4,096 unread render records per page. A name is at most 256 UTF-8 bytes and a record at most 1,024. The separate limit of 64 diagnostic events still applies. A malformed or oversized batch fails as a unit.
+
 ## Hold and release Chord frames
 
 Use `testing.recorded_link(forward)` to inspect outbound traffic on a synthetic test link. Supply the underlying transport's send callback. The owner still controls inbound traffic, shutdown and receiver scheduling. The [in-memory Chord test](../../hashish/testing/frames_test.v) connects two real V endpoints without opening a socket.
@@ -769,4 +789,4 @@ narrow.remove('tile')
 | Test helpers | Absent configuration, typed script calls, [image and classifier fixtures](#test-image-and-classifier-tools), section overlays, hold selection, [Things bindings and sharing](#test-things-and-sharing), [test workspace creation](#make-a-test-workspace), [retirement through crashes and reloads](#recover-a-things-retirement), [overlapping writes](#track-calls-during-cleanup), [record writes and owner discovery](#bind-records-to-a-thing) | Full Things store, remaining jobs, live workspace page and image processing |
 | Interface contracts | [Five machine, nine provider and six vault cases](#check-a-plugin-interface), including a real local connector, a [system vault](#native-vault-custody) and [three provider deployments](#deploy-a-provider-for-a-test) | Production account, catalog and sign-in integration and native results across platforms |
 | Waits | [Named waits, probe retry, cancellation and ordered reports](#wait-for-a-worker-or-page), [native V hooks, lazy caller labels and page wait cleanup](#use-v-test-hooks-and-caller-locations) | Automatic discovery of the full caller chain without explicit V locations |
-| Page and browser testing | [Recorded outbound frames and partial release](#hold-and-release-chord-frames), [signed-in pages](#drive-signed-in-browser-sessions), [drag and touch](#inspect-a-tile-and-move-it), [shortcuts, focus and accessibility snapshots](#test-shortcuts-and-focus), [recorded history and server calls](#record-page-navigation-and-plugin-calls), [responsive queries](#exercise-responsive-page-layouts), [text insertion and cancellation](#insert-text-at-the-caret), [workspace probes and link observations](#test-a-page-in-a-workspace), page diagnostics, warnings and crash handling | Broader DOM support, production component roots, live page updates and visual comparisons |
+| Page and browser testing | [Recorded outbound frames and partial release](#hold-and-release-chord-frames), [signed-in pages](#drive-signed-in-browser-sessions), [component renders](#check-which-components-redrew), [drag and touch](#inspect-a-tile-and-move-it), [shortcuts, focus and accessibility snapshots](#test-shortcuts-and-focus), [recorded history and server calls](#record-page-navigation-and-plugin-calls), [responsive queries](#exercise-responsive-page-layouts), [text insertion and cancellation](#insert-text-at-the-caret), [workspace probes and link observations](#test-a-page-in-a-workspace), page diagnostics, warnings and crash handling | Broader DOM support, production component roots, live page updates and visual comparisons |

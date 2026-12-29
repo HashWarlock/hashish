@@ -113,7 +113,7 @@ fn test_picker_compares_listing_identity_order_rank_and_filter_with_pi() ! {
 		}
 		assert keys == item.keys, item.query
 	}
-	println('Matched 9 listings, 7 account orders, 46 rankings and 19 prefix filters against Pi.')
+	eprintln('Matched 9 listings, 7 account orders, 46 rankings and 19 prefix filters against Pi.')
 }
 
 @[heap]

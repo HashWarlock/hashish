@@ -309,6 +309,30 @@ The [Linux measurements](interface-kit-measurements.json) use GCC and V 0.5.3 at
 | Vault | 6 | 31.667 | 197.140 | 51.800 | 406.025 |
 | Model provider | 9 | 51.812 | 367.521 | 86.690 | 488.476 |
 
+## Page rendering
+
+The [pinned comparison](../../scripts/vroom-page-renders-conformance.mjs) runs Pi’s component hook and its read-and-clear method on synthetic commit trees. The [V browser tests](../../hashish/testing/page_renders_test.v) matched all 107 reads in 51 phases. They check mount and update behavior, nested memo keys, reused child lists, display names and the difference between an empty key and no key. A separate signed-in test isolates two pages belonging to the same user. It rejects an issued token as a key and refuses pending reads after sign-out. Additional checks reject stale replies, invalid batches, a canceled case and a closed page.
+
+The replay uses the pinned provider test’s account and model factories. It runs Pi’s listing function with unchanged records retaining their identity and runs [V search](../../hashish/internal/roomsearch/picker.v) with updated catalogs. The two adapters supply component commits for comparison. They do not launch React or measure browser layout or painting.
+
+| Provider change | Visible rows | Rows drawn |
+| --- | ---: | ---: |
+| List three providers | 30 | 30 |
+| Add one model | 31 | 1 |
+| Wait for a fourth provider | 31 | 0 |
+| Receive the fourth provider’s models | 41 | 10 |
+
+The [render decisions](../../hashish/internal/contracts/page_renders.v) and [sequence checks](../../test/verification/page_render_steps.v) passed 35 proof obligations in 12 functions. Together with the provider, ordering and picker checks below, an uncached run proved **369 conditions in 43 functions** with zero disproved, unknown or skipped. These proofs cover decision logic. Tests cover dispatch, strings, tree traversal and release.
+
+The [Linux x86-64 measurements](page-render-measurements.json) use a prebuilt tree with 1,000 keyed rows and ten changes. Traversal, event validation, queue insertion and reading the ten keys took 0.14 ms at the median and 1.35 ms at p95, using nearest ranks over 30 samples after three warmups during other builds. [Native CI](../../.github/workflows/native.yml) reports the samples for this check, ordered Chord changes and model queries.
+
+```sh
+node --disable-warning=ExperimentalWarning scripts/vroom-page-renders-conformance.mjs "$PI" --check
+HASHISH_RENDER_BENCH=1 v -cc gcc hashish/testing/page_renders_test.v
+v -cc gcc hashish/testing/open_page_test.v
+v -cc gcc hashish/testing/browser_controls_test.v
+```
+
 ## Model picker
 
 The [source runner](../../scripts/vroom-picker-conformance.mjs) executes Pi’s 16 picker tests and two prefix search tests with synthetic identities. The [V comparison](../../hashish/internal/roomsearch/picker_test.v) matched nine listings, seven group orders, 46 rankings and 19 filters, including extra queries on three accounts. It checks reuse of unchanged rows, separation of accounts offering the same model, renamed accounts, Unicode folding, version shorthand and stable ties.
@@ -331,7 +355,7 @@ node --test --test-name-pattern='Vroom provider menu' test/integration/canvas-ui
 
 ### Combined verification
 
-A single uncached run of `v verify --resource-limit 2000000` on the provider member, ordered row and picker contracts and their corresponding `test/verification` sequence files proved 334 conditions across 31 functions. No conditions were disproved, unknown, skipped or cached. The provider and vault step for [4a0b01e](https://github.com/HashWarlock/hashish/actions/runs/52537343792) passed on Linux x86-64, Linux ARM64 and Windows x64. The [native Windows check](https://github.com/HashWarlock/hashish/actions/runs/52539391255/job/162552942194) for drag inspection and release passed with default V flags on 6c44f83.
+A single uncached run of `v verify --resource-limit 2000000` on the provider member, ordered row and picker contracts and their corresponding `test/verification` sequence files proved 334 conditions across 31 functions. No conditions were disproved, unknown, skipped or cached. The provider and vault step for [4a0b01e](https://github.com/HashWarlock/hashish/actions/runs/52537343792) passed on Linux x86-64, Linux ARM64 and Windows x64. The same step also passed on [Intel macOS at 6c44f83](https://github.com/HashWarlock/hashish/actions/runs/52539391255/job/162552942234). The [native Windows check](https://github.com/HashWarlock/hashish/actions/runs/52539391255/job/162552942194) for drag inspection and release passed with default V flags on 6c44f83.
 
 ## Ordered model recovery
 

@@ -57,7 +57,7 @@ fn (mut bridge PageBridge) act(request BrowserRequest) !BrowserReply {
 	if !bridge.current() { return error(page_unavailable) }
 	reply := bridge.driver(client, request)!
 	bridge.started = true
-	if !bridge.current() || reply.text.len > 16384 || reply.events.len > 64 {
+	if !bridge.current() || reply.text.len > 16384 || reply.events.len > 4160 {
 		return error(page_unavailable)
 	}
 	instance.gate.lock()
@@ -109,6 +109,8 @@ pub fn (site Loopback) link_page(cases CaseWaits, options PageOptions, driver Pa
 	browser := start_browser(cases, errors, options.viewport, fn [mut bridge] (request BrowserRequest) !BrowserReply {
 		return bridge.act(request)!
 	})!
+	mut state := browser.state
+	state.render_access = fn [bridge] () bool { return bridge.current() }
 	host.on_close(fn [browser] () ! { browser.close()! }) or {
 		browser.close() or {}
 		return error(page_unavailable)

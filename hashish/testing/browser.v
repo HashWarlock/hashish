@@ -58,6 +58,8 @@ mut:
 	viewport       Viewport
 	allow_warnings bool
 	console        []string
+	renders        RenderQueue
+	render_access  ?fn () bool
 	lock           &sync.Mutex = sync.new_mutex()
 	number         int
 	busy           bool
@@ -175,17 +177,20 @@ fn (t BrowserTurn) exchange(action string, target string, value string, view Vie
 	// Validate the entire batch before accepting a new viewport or any
 	// diagnostics. A stale response cannot log into another session.
 	same := reply.page == request.page && reply.sequence == request.sequence
+	records := render_batch(reply.events)!
+	diagnostics := reply.events.len - records.len
 	p.lock.lock()
 	if !contracts.browser_return(p.cases.active() && !t.wait.aborted(), p.closed, same, reply.ok,
-		reply.text.len, reply.events.len) || !utf8.validate_str(reply.text)
-		|| reply.events.any(it.text.len > 1024 || !utf8.validate_str(it.text)
-			|| it.kind !in ['log', 'error', 'exception', 'warning']) {
+		reply.text.len, diagnostics) || !utf8.validate_str(reply.text)
+		|| !contracts.render_fit(p.renders.total, records.len, diagnostics) {
 		p.lock.unlock()
 		return error(page_unavailable)
 	}
+	p.renders.append(records)
 	p.viewport = view
 	allowed := p.allow_warnings
 	for event in reply.events {
+		if event.kind == 'render' { continue }
 		if p.console.len == 256 { p.console.delete(0) }
 		p.console << page_line(if event.kind == 'exception' {
 			'uncaught: ' + event.text
@@ -260,6 +265,7 @@ pub fn (b Browser) close() ! {
 	mut p := b.state
 	p.lock.lock()
 	p.closed = true
+	p.renders = RenderQueue{}
 	p.lock.unlock()
 	b.dispose()!
 }

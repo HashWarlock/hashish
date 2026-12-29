@@ -8,8 +8,8 @@ const [repo,mode]=process.argv.slice(2);
 assert.ok(repo&&process.argv.length===4&&['--write','--check'].includes(mode));
 const {revision}=JSON.parse(readFileSync(new URL('../docs/vroom/upstream.json',import.meta.url)));
 assert.equal(revision,'24110871cb139a4a4cfb77fcec32cc6ceb147708');
-const source=path=>execFileSync('git',['--no-replace-objects','-C',repo,'cat-file','blob',
-  revision+':'+path+'.ts'],{encoding:'utf8',env:{...process.env,GIT_NO_LAZY_FETCH:'1'}});
+const source=(path,extension='.ts')=>execFileSync('git',['--no-replace-objects','-C',repo,'cat-file','blob',
+  revision+':'+path+extension],{encoding:'utf8',env:{...process.env,GIT_NO_LAZY_FETCH:'1'}});
 const chord=name=>source('packages/chord/'+name);
 const provider=name=>source('apps/roam/plugins/providers/'+name);
 function part(text,from,to){
@@ -29,4 +29,4 @@ function fixture(name,data){
   else assert.equal(readFileSync(file,'utf8'),actual,'Mismatch in '+name);
 }
 
-export {chord,provider,part,load,fixture};
+export {source,chord,provider,part,load,fixture};

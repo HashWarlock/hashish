@@ -52,7 +52,7 @@ fn test_merge_walk_against_pinned_chord() ! {
 		assert same_row_data(json2.Any(before), json2.Any(step.before.map(ref.pool[it])))
 	}
 	assert repeated == 54
-	println('Matched all ${operations} splices and reconstructed 212 snapshots from seven Pi cases.')
+	eprintln('Matched all ${operations} splices and reconstructed 212 snapshots from seven Pi cases.')
 }
 
 fn test_ordering_and_key_identity() ! {
