@@ -176,7 +176,9 @@ The [local integration fixture](../../test/integration/ssh-host.mjs) uses an iso
 
 ## Signed-in browser testing
 
-The [V testing module](plugin-testing.md#drive-signed-in-browser-sessions) supports independent browser contexts, navigation, typed input, page errors and cleanup. The Chromium checks use synthetic credentials and a phone viewport. Physical phone and screen reader checks remain open.
+The [V testing module](plugin-testing.md#drive-signed-in-browser-sessions) supports independent browser contexts, navigation, typed input, page errors and cleanup. The Chromium checks use synthetic credentials and a phone viewport. The [accessibility tests](../../test/integration/room-accessibility.mjs) follow real keyboard focus through room creation, invalid input, the message composer, a failed context request, retry and closing the preview. Chromium exposes named dialogs, the room heading, a live error message and only the active dialog controls. The composer reached **Build Vroom context** in seven Tab presses on both test viewports. Physical phone and screen reader checks remain open.
+
+For the screen reader pass, navigate by accessible name to a product, choose **New Vroom**, submit a blank title and confirm the alert is read. Enter a valid title, create the room and check that the composer is announced. Open **Build Vroom context**. Verify that a failed request is announced and leaves a usable retry target. On success, read the room title and product evidence and close the dialog. Verify focus returns to the context button. Record the operating system, browser, reader, versions, gestures or keys and actual announcements for each device.
 
 ## Private port previews
 

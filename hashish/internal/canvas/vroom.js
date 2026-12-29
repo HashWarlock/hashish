@@ -3753,6 +3753,17 @@ class Vrooms {
     if (busy) return;
     let problem;
     const prior = dialog.open && $('#content').firstElementChild;
+    // Inert content loses keyboard focus before showModal can remember
+    // its opener. Restore it only within the same signed-in room.
+    const opener = !prior && document.activeElement;
+    const origin = product, room = this.current;
+    const restore = () => {
+      if (dialog.open || busy || (document.activeElement !== document.body && !dialog.contains(document.activeElement)) ||
+          product?.id !== origin?.id || product?.user !== origin?.user || this.current?.id !== room?.id) return;
+      const target = opener?.isConnected ? opener :
+        opener?.id === 'build-vroom-context' && $('#build-vroom-context');
+      if (target) target.focus({preventScroll:true});
+    };
     lock(true);
     try {
       const packet = await request(tool,args);
@@ -3765,11 +3776,17 @@ class Vrooms {
     finally { lock(false) }
     // The dialog was inert during the request. Restore a keyboard target
     // after revealing the review, including after a budget change.
-    if (!problem && dialog.open && $('.context-review')) $('#dismiss').focus({preventScroll:true});
+    if (!problem && dialog.open) {
+      if (opener) dialog.addEventListener('close',restore,{once:true});
+      $('#dismiss').focus({preventScroll:true});
+    }
     if (problem) {
       if (prior && prior.isConnected) dialog.close();
       await refresh();
-      if (data) tell(problem,true);
+      if (data) {
+        tell(problem,true);
+        if (opener) restore();
+      }
     }
   }
 
@@ -4972,7 +4989,10 @@ class Vrooms {
       records.append(node('label','','Catalog record',picker),row);
     }
     if (allow('vroom.context') && pluginEnabled(product,'pi.context')) {
-      records.append(button('Build Vroom context',() => this.context(),'primary'),
+      const build = button('Build Vroom context',() => this.context(),'primary');
+      build.id = 'build-vroom-context';
+      build.setAttribute('aria-haspopup','dialog');
+      records.append(build,
         muted('Room messages enter the packet as untrusted text. Stale pins are excluded.'));
       if (room.compactedThrough) records.append(muted('Summarized through message ' + room.compactedThrough));
       if (canSummarize(product,room)) {

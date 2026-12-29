@@ -6,6 +6,7 @@ import { createRequire } from 'node:module';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import test from 'node:test';
+import {registerRoomAccessTests} from './room-accessibility.mjs';
 import {registerPageSlotTests} from './page-slots.mjs';
 import {registerFacetTests} from './registered-facets.mjs';
 
@@ -375,6 +376,12 @@ test('touch users can inspect a component, discuss it and return to the overview
 // Keep room transcripts out of map.view. The mock intentionally uses the
 // same stale-write and lost-response paths as a second signed-in product user.
 async function openVroom(t, mobile = false, providers = [], worker, personalDetail, presentation) {
+  return roomFixture(t, {mobile,providers,worker,personalDetail,presentation});
+}
+
+registerRoomAccessTests(roomFixture);
+
+async function roomFixture(t, {mobile,providers = [],worker,personalDetail,presentation,create}) {
   let product;
   const { page, open } = await openMap(t, { mobile, personalDetail, presentation, roomWorkers: worker ? true : undefined, prepare: products => {
     product = products[0];
@@ -568,10 +575,14 @@ async function openVroom(t, mobile = false, providers = [], worker, personalDeta
     return json({id:room.id,revision:room.revision,requestId:args.requestId,taskId:args.requestId});
   });
   const btn = name => page.getByRole('button',{name,exact:true});
-  await page.locator(dispatch + ' .node-main').click();
-  await btn('New Vroom').click();
-  await page.getByLabel('Vroom title').fill('Queue reliability');
-  await btn('Create Vroom').click();
+  const card = page.locator(dispatch + ' .node-main');
+  if (create) await create(page,card,btn);
+  else {
+    await card.click();
+    await btn('New Vroom').click();
+    await page.getByLabel('Vroom title').fill('Queue reliability');
+    await btn('Create Vroom').click();
+  }
   await page.locator('.vroom-workspace').waitFor();
   const room = [...rooms.values()][0];
   assert.equal(calls[0].product,'dispatch');
