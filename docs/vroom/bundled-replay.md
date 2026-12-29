@@ -2,19 +2,19 @@
 
 The [acceptance check](acceptance.md#06-plugin-lifecycle-and-toolkit) covers each plugin’s actions, permission failures and recovery. It remains open. A linked generator exercises selected source functions. Full plugin behavior still needs a separate replay for each plugin. Shared packages and indirect coverage are excluded from the direct comparison count.
 
-The pinned checkout contains 1,050 test files across 44 plugins. 35 plugins have direct source comparisons and 9 have none. The counts describe files and links. See [comparisons](comparisons.md) for the V implementations and test cases.
+The pinned checkout contains 1,050 test files across 44 plugins. 36 plugins have direct source comparisons and 8 have none. The counts describe files and links. See [comparisons](comparisons.md) for the V implementations and test cases.
 
 The [inventory check](../../scripts/vroom-inventory.mjs) validates the plugin names, upstream test counts and source references. Rebuild this page with `node scripts/vroom-inventory.mjs ../pi --write`.
 
 ## Direct comparisons still needed
 
-`pi.agent-to-agent`, `pi.canvas`, `pi.debug`, `pi.docs`, `pi.home`, `pi.html-widgets`, `pi.onboarding`, `pi.shell-env`, `pi.vcs`.
+`pi.canvas`, `pi.debug`, `pi.docs`, `pi.home`, `pi.html-widgets`, `pi.onboarding`, `pi.shell-env`, `pi.vcs`.
 
 ## Pinned sources
 
 | Plugin | Pi test files | Direct comparison generators |
 | --- | ---: | --- |
-| [pi.agent-to-agent](https://github.com/earendil-works/pi/tree/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/plugins/agent-to-agent) | 12 | — |
+| [pi.agent-to-agent](https://github.com/earendil-works/pi/tree/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/plugins/agent-to-agent) | 12 | [Agent messaging and reply permissions](../../scripts/vroom-agent-mail-conformance.mjs) |
 | [pi.auth](https://github.com/earendil-works/pi/tree/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/plugins/auth) | 12 | [OAuth callback delivery](../../scripts/vroom-oauth-returns-conformance.mjs) |
 | [pi.backup](https://github.com/earendil-works/pi/tree/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/plugins/backup) | 31 | [Workspace backup](../../scripts/vroom-backup-conformance.mjs) |
 | [pi.canvas](https://github.com/earendil-works/pi/tree/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/plugins/canvas) | 16 | — |

@@ -13,6 +13,17 @@ A V host can turn an approved Markdown template into the next message in a Vroom
 
 A host supplies the content. These APIs do not open paths or add a browser picker. The renderer accepts up to 65,536 UTF-8 bytes each for the document and argument string, 1,024 arguments and 256 reference ranges. Supply sorted, nonoverlapping half-open UTF-16 ranges on character boundaries. Returned offsets identify each reference’s first position in the output. Expansion stops with an error above 262,144 UTF-16 units.
 
+## Message another session
+
+Bind `hashish.vroom_agent_mail(root, sender, network, host)!` from the trusted session host. Each session has a unique ID within the server root. The authorization callback must resolve both sessions, the caller's current network, the tool switch, the target's privacy and the caller's effective role there. Treat every delivered message as an agent request. It carries no owner authority.
+
+1. Call `send(target, call, text, steer)!` with a stable tool call ID. A normal send requires the same active network and an open target inbox. Admin authority at the target can cross networks and a closed inbox if a target network exists. Self, gone, inactive and unapproved calls fail.
+2. A placed message grants its recipient one reply. A reply uses the oldest available grant only when a normal send is unavailable. It grants nothing back. Neither `answer` nor `stop` can spend a reply grant. The [two-session example](../../hashish/agent_mail_test.v) demonstrates a private Billing agent asking for review.
+3. The delivery adapter receives the request ID, author, target and message with `followUp` or `steer`. Return `placed` after acknowledgment and `refused` only if no action took place. A refusal restores a reserved grant. An error or any other value leaves the outcome `unknown`. Reusing the same call returns its recorded outcome without redelivery. Changed content or a different target for that ID is rejected.
+4. Use `set_inbox` with admin approval. A setting applies while the current privacy mode matches the one at the time of the change. Private sessions default to replies only. Call `forget_vroom_agent_mail` after permanent session removal, never on archive.
+
+The [store](../../hashish/internal/roomplugins/agent_mail_store.v) reserves sends in private SQLite before invoking host code. It stores request identifiers and content digests without message text. A pending outcome requires reconciliation with the delivery host. Pending starts also fail closed in V, including after process interruption. The [pinned comparison](../../scripts/vroom-agent-mail-conformance.mjs) runs Pi's rules, broker and store with synthetic controls. V's [tests](../../hashish/internal/roomplugins/agent_mail_test.v) use real SQLite. Session browsing, the network settings UI and production delivery adapters are separate work.
+
 ## Receive an OAuth callback
 
 Use `hashish.vroom_oauth_returns()` once per trusted sign-in host. Call `begin(redirect, signal)!` before presenting a provider's authorization URL, and include the returned attempt's random `state`. Supply a cancellation channel such as a V context's `done()`. The configured redirect requires HTTPS or an explicit loopback HTTP port. Use exact canonical spelling with a path and no query or fragment.

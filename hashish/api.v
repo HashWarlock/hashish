@@ -444,6 +444,40 @@ pub type VroomTurnTool = durable.TurnTool
 pub const vroom_coding_tools = roomplugins.coding_family
 pub const vroom_model_tools = roomplugins.model_family
 
+pub type VroomAgentMail = roomplugins.AgentMail
+pub type VroomMailCheck = roomplugins.MailCheck
+pub type VroomMailGrant = roomplugins.MailGrant
+pub type VroomMailMessage = roomplugins.MailMessage
+pub type VroomMailInbox = roomplugins.MailInbox
+
+pub struct VroomMailHost {
+pub:
+	authorize fn (VroomMailCheck) VroomMailGrant @[required]
+	deliver   fn (VroomMailMessage) !string @[required]
+	answer    ?fn (string, int) !string
+	stop      ?fn (string) !bool
+}
+
+// Bind from the private session host. Session IDs are unique in this
+// server root. The effective network is rechecked on each call.
+pub fn vroom_agent_mail(root string, sender string, network string, host VroomMailHost) !VroomAgentMail {
+	return VroomAgentMail(roomplugins.agent_mail(root, sender, network, roomplugins.MailHost{
+		authorize: fn [host] (q roomplugins.MailCheck) roomplugins.MailGrant {
+			return roomplugins.MailGrant(host.authorize(VroomMailCheck(q)))
+		}
+		deliver: fn [host] (msg roomplugins.MailMessage) !string {
+			return host.deliver(VroomMailMessage(msg))!
+		}
+		answer: host.answer
+		stop:   host.stop
+	})!)
+}
+
+// Host lifecycle callback after permanent removal. Never use for archive.
+pub fn forget_vroom_agent_mail(root string, session string) ! {
+	roomplugins.forget_agent_mail(root, session)!
+}
+
 pub type VroomOAuthReturns = auth.OAuthReturns
 pub type VroomOAuthAttempt = auth.OAuthAttempt
 pub type VroomAuthorizationCode = auth.AuthorizationCode

@@ -1,0 +1,3250 @@
+{
+  "revision": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "tests": [
+    "starts with a session in the same network whose inbox is open, by every verb",
+    "refuses the caller's own session",
+    "refuses a target that is no live session, a grant notwithstanding",
+    "refuses a session with no thing in effect, also for Admin agents",
+    "refuses a session of another network: an Override here fences its place both ways",
+    "refuses a session whose inbox takes replies only, for reads and stops alike",
+    "starts with any session with a thing in effect where the caller's agents are Admin: network and inbox passed",
+    "turns a send refused by network or inbox into a reply while a grant is left",
+    "never lets a grant answer or stop",
+    "starts rather than replies where starting is allowed: the grant is kept",
+    "is open by default, replies while Private",
+    "is what was set while as Private as now",
+    "reads as replies once Private turned on over an open one, and open again once it turned off",
+    "decides each pair by the rules as built",
+    "lets S1 reply once Setup wrote to it",
+    "is one network for every channel without overrides, #ceo taking replies only",
+    "fences each category with its Override here",
+    "lets #sales reply once #ceo wrote to it"
+  ],
+  "decisions": [
+    {
+      "verb": "send",
+      "self": false,
+      "live": false,
+      "network": "",
+      "open": false,
+      "admin": false,
+      "grant": false,
+      "result": "gone"
+    },
+    {
+      "verb": "send",
+      "self": false,
+      "live": false,
+      "network": "",
+      "open": false,
+      "admin": false,
+      "grant": true,
+      "result": "gone"
+    },
+    {
+      "verb": "send",
+      "self": false,
+      "live": false,
+      "network": "",
+      "open": false,
+      "admin": true,
+      "grant": false,
+      "result": "gone"
+    },
+    {
+      "verb": "send",
+      "self": false,
+      "live": false,
+      "network": "",
+      "open": false,
+      "admin": true,
+      "grant": true,
+      "result": "gone"
+    },
+    {
+      "verb": "send",
+      "self": false,
+      "live": false,
+      "network": "",
+      "open": true,
+      "admin": false,
+      "grant": false,
+      "result": "gone"
+    },
+    {
+      "verb": "send",
+      "self": false,
+      "live": false,
+      "network": "",
+      "open": true,
+      "admin": false,
+      "grant": true,
+      "result": "gone"
+    },
+    {
+      "verb": "send",
+      "self": false,
+      "live": false,
+      "network": "",
+      "open": true,
+      "admin": true,
+      "grant": false,
+      "result": "gone"
+    },
+    {
+      "verb": "send",
+      "self": false,
+      "live": false,
+      "network": "",
+      "open": true,
+      "admin": true,
+      "grant": true,
+      "result": "gone"
+    },
+    {
+      "verb": "send",
+      "self": false,
+      "live": false,
+      "network": "org",
+      "open": false,
+      "admin": false,
+      "grant": false,
+      "result": "gone"
+    },
+    {
+      "verb": "send",
+      "self": false,
+      "live": false,
+      "network": "org",
+      "open": false,
+      "admin": false,
+      "grant": true,
+      "result": "gone"
+    },
+    {
+      "verb": "send",
+      "self": false,
+      "live": false,
+      "network": "org",
+      "open": false,
+      "admin": true,
+      "grant": false,
+      "result": "gone"
+    },
+    {
+      "verb": "send",
+      "self": false,
+      "live": false,
+      "network": "org",
+      "open": false,
+      "admin": true,
+      "grant": true,
+      "result": "gone"
+    },
+    {
+      "verb": "send",
+      "self": false,
+      "live": false,
+      "network": "org",
+      "open": true,
+      "admin": false,
+      "grant": false,
+      "result": "gone"
+    },
+    {
+      "verb": "send",
+      "self": false,
+      "live": false,
+      "network": "org",
+      "open": true,
+      "admin": false,
+      "grant": true,
+      "result": "gone"
+    },
+    {
+      "verb": "send",
+      "self": false,
+      "live": false,
+      "network": "org",
+      "open": true,
+      "admin": true,
+      "grant": false,
+      "result": "gone"
+    },
+    {
+      "verb": "send",
+      "self": false,
+      "live": false,
+      "network": "org",
+      "open": true,
+      "admin": true,
+      "grant": true,
+      "result": "gone"
+    },
+    {
+      "verb": "send",
+      "self": false,
+      "live": false,
+      "network": "override",
+      "open": false,
+      "admin": false,
+      "grant": false,
+      "result": "gone"
+    },
+    {
+      "verb": "send",
+      "self": false,
+      "live": false,
+      "network": "override",
+      "open": false,
+      "admin": false,
+      "grant": true,
+      "result": "gone"
+    },
+    {
+      "verb": "send",
+      "self": false,
+      "live": false,
+      "network": "override",
+      "open": false,
+      "admin": true,
+      "grant": false,
+      "result": "gone"
+    },
+    {
+      "verb": "send",
+      "self": false,
+      "live": false,
+      "network": "override",
+      "open": false,
+      "admin": true,
+      "grant": true,
+      "result": "gone"
+    },
+    {
+      "verb": "send",
+      "self": false,
+      "live": false,
+      "network": "override",
+      "open": true,
+      "admin": false,
+      "grant": false,
+      "result": "gone"
+    },
+    {
+      "verb": "send",
+      "self": false,
+      "live": false,
+      "network": "override",
+      "open": true,
+      "admin": false,
+      "grant": true,
+      "result": "gone"
+    },
+    {
+      "verb": "send",
+      "self": false,
+      "live": false,
+      "network": "override",
+      "open": true,
+      "admin": true,
+      "grant": false,
+      "result": "gone"
+    },
+    {
+      "verb": "send",
+      "self": false,
+      "live": false,
+      "network": "override",
+      "open": true,
+      "admin": true,
+      "grant": true,
+      "result": "gone"
+    },
+    {
+      "verb": "send",
+      "self": false,
+      "live": true,
+      "network": "",
+      "open": false,
+      "admin": false,
+      "grant": false,
+      "result": "no-thing"
+    },
+    {
+      "verb": "send",
+      "self": false,
+      "live": true,
+      "network": "",
+      "open": false,
+      "admin": false,
+      "grant": true,
+      "result": "reply"
+    },
+    {
+      "verb": "send",
+      "self": false,
+      "live": true,
+      "network": "",
+      "open": false,
+      "admin": true,
+      "grant": false,
+      "result": "no-thing"
+    },
+    {
+      "verb": "send",
+      "self": false,
+      "live": true,
+      "network": "",
+      "open": false,
+      "admin": true,
+      "grant": true,
+      "result": "reply"
+    },
+    {
+      "verb": "send",
+      "self": false,
+      "live": true,
+      "network": "",
+      "open": true,
+      "admin": false,
+      "grant": false,
+      "result": "no-thing"
+    },
+    {
+      "verb": "send",
+      "self": false,
+      "live": true,
+      "network": "",
+      "open": true,
+      "admin": false,
+      "grant": true,
+      "result": "reply"
+    },
+    {
+      "verb": "send",
+      "self": false,
+      "live": true,
+      "network": "",
+      "open": true,
+      "admin": true,
+      "grant": false,
+      "result": "no-thing"
+    },
+    {
+      "verb": "send",
+      "self": false,
+      "live": true,
+      "network": "",
+      "open": true,
+      "admin": true,
+      "grant": true,
+      "result": "reply"
+    },
+    {
+      "verb": "send",
+      "self": false,
+      "live": true,
+      "network": "org",
+      "open": false,
+      "admin": false,
+      "grant": false,
+      "result": "replies-only"
+    },
+    {
+      "verb": "send",
+      "self": false,
+      "live": true,
+      "network": "org",
+      "open": false,
+      "admin": false,
+      "grant": true,
+      "result": "reply"
+    },
+    {
+      "verb": "send",
+      "self": false,
+      "live": true,
+      "network": "org",
+      "open": false,
+      "admin": true,
+      "grant": false,
+      "result": "start"
+    },
+    {
+      "verb": "send",
+      "self": false,
+      "live": true,
+      "network": "org",
+      "open": false,
+      "admin": true,
+      "grant": true,
+      "result": "start"
+    },
+    {
+      "verb": "send",
+      "self": false,
+      "live": true,
+      "network": "org",
+      "open": true,
+      "admin": false,
+      "grant": false,
+      "result": "start"
+    },
+    {
+      "verb": "send",
+      "self": false,
+      "live": true,
+      "network": "org",
+      "open": true,
+      "admin": false,
+      "grant": true,
+      "result": "start"
+    },
+    {
+      "verb": "send",
+      "self": false,
+      "live": true,
+      "network": "org",
+      "open": true,
+      "admin": true,
+      "grant": false,
+      "result": "start"
+    },
+    {
+      "verb": "send",
+      "self": false,
+      "live": true,
+      "network": "org",
+      "open": true,
+      "admin": true,
+      "grant": true,
+      "result": "start"
+    },
+    {
+      "verb": "send",
+      "self": false,
+      "live": true,
+      "network": "override",
+      "open": false,
+      "admin": false,
+      "grant": false,
+      "result": "other-network"
+    },
+    {
+      "verb": "send",
+      "self": false,
+      "live": true,
+      "network": "override",
+      "open": false,
+      "admin": false,
+      "grant": true,
+      "result": "reply"
+    },
+    {
+      "verb": "send",
+      "self": false,
+      "live": true,
+      "network": "override",
+      "open": false,
+      "admin": true,
+      "grant": false,
+      "result": "start"
+    },
+    {
+      "verb": "send",
+      "self": false,
+      "live": true,
+      "network": "override",
+      "open": false,
+      "admin": true,
+      "grant": true,
+      "result": "start"
+    },
+    {
+      "verb": "send",
+      "self": false,
+      "live": true,
+      "network": "override",
+      "open": true,
+      "admin": false,
+      "grant": false,
+      "result": "other-network"
+    },
+    {
+      "verb": "send",
+      "self": false,
+      "live": true,
+      "network": "override",
+      "open": true,
+      "admin": false,
+      "grant": true,
+      "result": "reply"
+    },
+    {
+      "verb": "send",
+      "self": false,
+      "live": true,
+      "network": "override",
+      "open": true,
+      "admin": true,
+      "grant": false,
+      "result": "start"
+    },
+    {
+      "verb": "send",
+      "self": false,
+      "live": true,
+      "network": "override",
+      "open": true,
+      "admin": true,
+      "grant": true,
+      "result": "start"
+    },
+    {
+      "verb": "send",
+      "self": true,
+      "live": false,
+      "network": "",
+      "open": false,
+      "admin": false,
+      "grant": false,
+      "result": "self"
+    },
+    {
+      "verb": "send",
+      "self": true,
+      "live": false,
+      "network": "",
+      "open": false,
+      "admin": false,
+      "grant": true,
+      "result": "self"
+    },
+    {
+      "verb": "send",
+      "self": true,
+      "live": false,
+      "network": "",
+      "open": false,
+      "admin": true,
+      "grant": false,
+      "result": "self"
+    },
+    {
+      "verb": "send",
+      "self": true,
+      "live": false,
+      "network": "",
+      "open": false,
+      "admin": true,
+      "grant": true,
+      "result": "self"
+    },
+    {
+      "verb": "send",
+      "self": true,
+      "live": false,
+      "network": "",
+      "open": true,
+      "admin": false,
+      "grant": false,
+      "result": "self"
+    },
+    {
+      "verb": "send",
+      "self": true,
+      "live": false,
+      "network": "",
+      "open": true,
+      "admin": false,
+      "grant": true,
+      "result": "self"
+    },
+    {
+      "verb": "send",
+      "self": true,
+      "live": false,
+      "network": "",
+      "open": true,
+      "admin": true,
+      "grant": false,
+      "result": "self"
+    },
+    {
+      "verb": "send",
+      "self": true,
+      "live": false,
+      "network": "",
+      "open": true,
+      "admin": true,
+      "grant": true,
+      "result": "self"
+    },
+    {
+      "verb": "send",
+      "self": true,
+      "live": false,
+      "network": "org",
+      "open": false,
+      "admin": false,
+      "grant": false,
+      "result": "self"
+    },
+    {
+      "verb": "send",
+      "self": true,
+      "live": false,
+      "network": "org",
+      "open": false,
+      "admin": false,
+      "grant": true,
+      "result": "self"
+    },
+    {
+      "verb": "send",
+      "self": true,
+      "live": false,
+      "network": "org",
+      "open": false,
+      "admin": true,
+      "grant": false,
+      "result": "self"
+    },
+    {
+      "verb": "send",
+      "self": true,
+      "live": false,
+      "network": "org",
+      "open": false,
+      "admin": true,
+      "grant": true,
+      "result": "self"
+    },
+    {
+      "verb": "send",
+      "self": true,
+      "live": false,
+      "network": "org",
+      "open": true,
+      "admin": false,
+      "grant": false,
+      "result": "self"
+    },
+    {
+      "verb": "send",
+      "self": true,
+      "live": false,
+      "network": "org",
+      "open": true,
+      "admin": false,
+      "grant": true,
+      "result": "self"
+    },
+    {
+      "verb": "send",
+      "self": true,
+      "live": false,
+      "network": "org",
+      "open": true,
+      "admin": true,
+      "grant": false,
+      "result": "self"
+    },
+    {
+      "verb": "send",
+      "self": true,
+      "live": false,
+      "network": "org",
+      "open": true,
+      "admin": true,
+      "grant": true,
+      "result": "self"
+    },
+    {
+      "verb": "send",
+      "self": true,
+      "live": false,
+      "network": "override",
+      "open": false,
+      "admin": false,
+      "grant": false,
+      "result": "self"
+    },
+    {
+      "verb": "send",
+      "self": true,
+      "live": false,
+      "network": "override",
+      "open": false,
+      "admin": false,
+      "grant": true,
+      "result": "self"
+    },
+    {
+      "verb": "send",
+      "self": true,
+      "live": false,
+      "network": "override",
+      "open": false,
+      "admin": true,
+      "grant": false,
+      "result": "self"
+    },
+    {
+      "verb": "send",
+      "self": true,
+      "live": false,
+      "network": "override",
+      "open": false,
+      "admin": true,
+      "grant": true,
+      "result": "self"
+    },
+    {
+      "verb": "send",
+      "self": true,
+      "live": false,
+      "network": "override",
+      "open": true,
+      "admin": false,
+      "grant": false,
+      "result": "self"
+    },
+    {
+      "verb": "send",
+      "self": true,
+      "live": false,
+      "network": "override",
+      "open": true,
+      "admin": false,
+      "grant": true,
+      "result": "self"
+    },
+    {
+      "verb": "send",
+      "self": true,
+      "live": false,
+      "network": "override",
+      "open": true,
+      "admin": true,
+      "grant": false,
+      "result": "self"
+    },
+    {
+      "verb": "send",
+      "self": true,
+      "live": false,
+      "network": "override",
+      "open": true,
+      "admin": true,
+      "grant": true,
+      "result": "self"
+    },
+    {
+      "verb": "send",
+      "self": true,
+      "live": true,
+      "network": "",
+      "open": false,
+      "admin": false,
+      "grant": false,
+      "result": "self"
+    },
+    {
+      "verb": "send",
+      "self": true,
+      "live": true,
+      "network": "",
+      "open": false,
+      "admin": false,
+      "grant": true,
+      "result": "self"
+    },
+    {
+      "verb": "send",
+      "self": true,
+      "live": true,
+      "network": "",
+      "open": false,
+      "admin": true,
+      "grant": false,
+      "result": "self"
+    },
+    {
+      "verb": "send",
+      "self": true,
+      "live": true,
+      "network": "",
+      "open": false,
+      "admin": true,
+      "grant": true,
+      "result": "self"
+    },
+    {
+      "verb": "send",
+      "self": true,
+      "live": true,
+      "network": "",
+      "open": true,
+      "admin": false,
+      "grant": false,
+      "result": "self"
+    },
+    {
+      "verb": "send",
+      "self": true,
+      "live": true,
+      "network": "",
+      "open": true,
+      "admin": false,
+      "grant": true,
+      "result": "self"
+    },
+    {
+      "verb": "send",
+      "self": true,
+      "live": true,
+      "network": "",
+      "open": true,
+      "admin": true,
+      "grant": false,
+      "result": "self"
+    },
+    {
+      "verb": "send",
+      "self": true,
+      "live": true,
+      "network": "",
+      "open": true,
+      "admin": true,
+      "grant": true,
+      "result": "self"
+    },
+    {
+      "verb": "send",
+      "self": true,
+      "live": true,
+      "network": "org",
+      "open": false,
+      "admin": false,
+      "grant": false,
+      "result": "self"
+    },
+    {
+      "verb": "send",
+      "self": true,
+      "live": true,
+      "network": "org",
+      "open": false,
+      "admin": false,
+      "grant": true,
+      "result": "self"
+    },
+    {
+      "verb": "send",
+      "self": true,
+      "live": true,
+      "network": "org",
+      "open": false,
+      "admin": true,
+      "grant": false,
+      "result": "self"
+    },
+    {
+      "verb": "send",
+      "self": true,
+      "live": true,
+      "network": "org",
+      "open": false,
+      "admin": true,
+      "grant": true,
+      "result": "self"
+    },
+    {
+      "verb": "send",
+      "self": true,
+      "live": true,
+      "network": "org",
+      "open": true,
+      "admin": false,
+      "grant": false,
+      "result": "self"
+    },
+    {
+      "verb": "send",
+      "self": true,
+      "live": true,
+      "network": "org",
+      "open": true,
+      "admin": false,
+      "grant": true,
+      "result": "self"
+    },
+    {
+      "verb": "send",
+      "self": true,
+      "live": true,
+      "network": "org",
+      "open": true,
+      "admin": true,
+      "grant": false,
+      "result": "self"
+    },
+    {
+      "verb": "send",
+      "self": true,
+      "live": true,
+      "network": "org",
+      "open": true,
+      "admin": true,
+      "grant": true,
+      "result": "self"
+    },
+    {
+      "verb": "send",
+      "self": true,
+      "live": true,
+      "network": "override",
+      "open": false,
+      "admin": false,
+      "grant": false,
+      "result": "self"
+    },
+    {
+      "verb": "send",
+      "self": true,
+      "live": true,
+      "network": "override",
+      "open": false,
+      "admin": false,
+      "grant": true,
+      "result": "self"
+    },
+    {
+      "verb": "send",
+      "self": true,
+      "live": true,
+      "network": "override",
+      "open": false,
+      "admin": true,
+      "grant": false,
+      "result": "self"
+    },
+    {
+      "verb": "send",
+      "self": true,
+      "live": true,
+      "network": "override",
+      "open": false,
+      "admin": true,
+      "grant": true,
+      "result": "self"
+    },
+    {
+      "verb": "send",
+      "self": true,
+      "live": true,
+      "network": "override",
+      "open": true,
+      "admin": false,
+      "grant": false,
+      "result": "self"
+    },
+    {
+      "verb": "send",
+      "self": true,
+      "live": true,
+      "network": "override",
+      "open": true,
+      "admin": false,
+      "grant": true,
+      "result": "self"
+    },
+    {
+      "verb": "send",
+      "self": true,
+      "live": true,
+      "network": "override",
+      "open": true,
+      "admin": true,
+      "grant": false,
+      "result": "self"
+    },
+    {
+      "verb": "send",
+      "self": true,
+      "live": true,
+      "network": "override",
+      "open": true,
+      "admin": true,
+      "grant": true,
+      "result": "self"
+    },
+    {
+      "verb": "answer",
+      "self": false,
+      "live": false,
+      "network": "",
+      "open": false,
+      "admin": false,
+      "grant": false,
+      "result": "gone"
+    },
+    {
+      "verb": "answer",
+      "self": false,
+      "live": false,
+      "network": "",
+      "open": false,
+      "admin": false,
+      "grant": true,
+      "result": "gone"
+    },
+    {
+      "verb": "answer",
+      "self": false,
+      "live": false,
+      "network": "",
+      "open": false,
+      "admin": true,
+      "grant": false,
+      "result": "gone"
+    },
+    {
+      "verb": "answer",
+      "self": false,
+      "live": false,
+      "network": "",
+      "open": false,
+      "admin": true,
+      "grant": true,
+      "result": "gone"
+    },
+    {
+      "verb": "answer",
+      "self": false,
+      "live": false,
+      "network": "",
+      "open": true,
+      "admin": false,
+      "grant": false,
+      "result": "gone"
+    },
+    {
+      "verb": "answer",
+      "self": false,
+      "live": false,
+      "network": "",
+      "open": true,
+      "admin": false,
+      "grant": true,
+      "result": "gone"
+    },
+    {
+      "verb": "answer",
+      "self": false,
+      "live": false,
+      "network": "",
+      "open": true,
+      "admin": true,
+      "grant": false,
+      "result": "gone"
+    },
+    {
+      "verb": "answer",
+      "self": false,
+      "live": false,
+      "network": "",
+      "open": true,
+      "admin": true,
+      "grant": true,
+      "result": "gone"
+    },
+    {
+      "verb": "answer",
+      "self": false,
+      "live": false,
+      "network": "org",
+      "open": false,
+      "admin": false,
+      "grant": false,
+      "result": "gone"
+    },
+    {
+      "verb": "answer",
+      "self": false,
+      "live": false,
+      "network": "org",
+      "open": false,
+      "admin": false,
+      "grant": true,
+      "result": "gone"
+    },
+    {
+      "verb": "answer",
+      "self": false,
+      "live": false,
+      "network": "org",
+      "open": false,
+      "admin": true,
+      "grant": false,
+      "result": "gone"
+    },
+    {
+      "verb": "answer",
+      "self": false,
+      "live": false,
+      "network": "org",
+      "open": false,
+      "admin": true,
+      "grant": true,
+      "result": "gone"
+    },
+    {
+      "verb": "answer",
+      "self": false,
+      "live": false,
+      "network": "org",
+      "open": true,
+      "admin": false,
+      "grant": false,
+      "result": "gone"
+    },
+    {
+      "verb": "answer",
+      "self": false,
+      "live": false,
+      "network": "org",
+      "open": true,
+      "admin": false,
+      "grant": true,
+      "result": "gone"
+    },
+    {
+      "verb": "answer",
+      "self": false,
+      "live": false,
+      "network": "org",
+      "open": true,
+      "admin": true,
+      "grant": false,
+      "result": "gone"
+    },
+    {
+      "verb": "answer",
+      "self": false,
+      "live": false,
+      "network": "org",
+      "open": true,
+      "admin": true,
+      "grant": true,
+      "result": "gone"
+    },
+    {
+      "verb": "answer",
+      "self": false,
+      "live": false,
+      "network": "override",
+      "open": false,
+      "admin": false,
+      "grant": false,
+      "result": "gone"
+    },
+    {
+      "verb": "answer",
+      "self": false,
+      "live": false,
+      "network": "override",
+      "open": false,
+      "admin": false,
+      "grant": true,
+      "result": "gone"
+    },
+    {
+      "verb": "answer",
+      "self": false,
+      "live": false,
+      "network": "override",
+      "open": false,
+      "admin": true,
+      "grant": false,
+      "result": "gone"
+    },
+    {
+      "verb": "answer",
+      "self": false,
+      "live": false,
+      "network": "override",
+      "open": false,
+      "admin": true,
+      "grant": true,
+      "result": "gone"
+    },
+    {
+      "verb": "answer",
+      "self": false,
+      "live": false,
+      "network": "override",
+      "open": true,
+      "admin": false,
+      "grant": false,
+      "result": "gone"
+    },
+    {
+      "verb": "answer",
+      "self": false,
+      "live": false,
+      "network": "override",
+      "open": true,
+      "admin": false,
+      "grant": true,
+      "result": "gone"
+    },
+    {
+      "verb": "answer",
+      "self": false,
+      "live": false,
+      "network": "override",
+      "open": true,
+      "admin": true,
+      "grant": false,
+      "result": "gone"
+    },
+    {
+      "verb": "answer",
+      "self": false,
+      "live": false,
+      "network": "override",
+      "open": true,
+      "admin": true,
+      "grant": true,
+      "result": "gone"
+    },
+    {
+      "verb": "answer",
+      "self": false,
+      "live": true,
+      "network": "",
+      "open": false,
+      "admin": false,
+      "grant": false,
+      "result": "no-thing"
+    },
+    {
+      "verb": "answer",
+      "self": false,
+      "live": true,
+      "network": "",
+      "open": false,
+      "admin": false,
+      "grant": true,
+      "result": "no-thing"
+    },
+    {
+      "verb": "answer",
+      "self": false,
+      "live": true,
+      "network": "",
+      "open": false,
+      "admin": true,
+      "grant": false,
+      "result": "no-thing"
+    },
+    {
+      "verb": "answer",
+      "self": false,
+      "live": true,
+      "network": "",
+      "open": false,
+      "admin": true,
+      "grant": true,
+      "result": "no-thing"
+    },
+    {
+      "verb": "answer",
+      "self": false,
+      "live": true,
+      "network": "",
+      "open": true,
+      "admin": false,
+      "grant": false,
+      "result": "no-thing"
+    },
+    {
+      "verb": "answer",
+      "self": false,
+      "live": true,
+      "network": "",
+      "open": true,
+      "admin": false,
+      "grant": true,
+      "result": "no-thing"
+    },
+    {
+      "verb": "answer",
+      "self": false,
+      "live": true,
+      "network": "",
+      "open": true,
+      "admin": true,
+      "grant": false,
+      "result": "no-thing"
+    },
+    {
+      "verb": "answer",
+      "self": false,
+      "live": true,
+      "network": "",
+      "open": true,
+      "admin": true,
+      "grant": true,
+      "result": "no-thing"
+    },
+    {
+      "verb": "answer",
+      "self": false,
+      "live": true,
+      "network": "org",
+      "open": false,
+      "admin": false,
+      "grant": false,
+      "result": "replies-only"
+    },
+    {
+      "verb": "answer",
+      "self": false,
+      "live": true,
+      "network": "org",
+      "open": false,
+      "admin": false,
+      "grant": true,
+      "result": "replies-only"
+    },
+    {
+      "verb": "answer",
+      "self": false,
+      "live": true,
+      "network": "org",
+      "open": false,
+      "admin": true,
+      "grant": false,
+      "result": "start"
+    },
+    {
+      "verb": "answer",
+      "self": false,
+      "live": true,
+      "network": "org",
+      "open": false,
+      "admin": true,
+      "grant": true,
+      "result": "start"
+    },
+    {
+      "verb": "answer",
+      "self": false,
+      "live": true,
+      "network": "org",
+      "open": true,
+      "admin": false,
+      "grant": false,
+      "result": "start"
+    },
+    {
+      "verb": "answer",
+      "self": false,
+      "live": true,
+      "network": "org",
+      "open": true,
+      "admin": false,
+      "grant": true,
+      "result": "start"
+    },
+    {
+      "verb": "answer",
+      "self": false,
+      "live": true,
+      "network": "org",
+      "open": true,
+      "admin": true,
+      "grant": false,
+      "result": "start"
+    },
+    {
+      "verb": "answer",
+      "self": false,
+      "live": true,
+      "network": "org",
+      "open": true,
+      "admin": true,
+      "grant": true,
+      "result": "start"
+    },
+    {
+      "verb": "answer",
+      "self": false,
+      "live": true,
+      "network": "override",
+      "open": false,
+      "admin": false,
+      "grant": false,
+      "result": "other-network"
+    },
+    {
+      "verb": "answer",
+      "self": false,
+      "live": true,
+      "network": "override",
+      "open": false,
+      "admin": false,
+      "grant": true,
+      "result": "other-network"
+    },
+    {
+      "verb": "answer",
+      "self": false,
+      "live": true,
+      "network": "override",
+      "open": false,
+      "admin": true,
+      "grant": false,
+      "result": "start"
+    },
+    {
+      "verb": "answer",
+      "self": false,
+      "live": true,
+      "network": "override",
+      "open": false,
+      "admin": true,
+      "grant": true,
+      "result": "start"
+    },
+    {
+      "verb": "answer",
+      "self": false,
+      "live": true,
+      "network": "override",
+      "open": true,
+      "admin": false,
+      "grant": false,
+      "result": "other-network"
+    },
+    {
+      "verb": "answer",
+      "self": false,
+      "live": true,
+      "network": "override",
+      "open": true,
+      "admin": false,
+      "grant": true,
+      "result": "other-network"
+    },
+    {
+      "verb": "answer",
+      "self": false,
+      "live": true,
+      "network": "override",
+      "open": true,
+      "admin": true,
+      "grant": false,
+      "result": "start"
+    },
+    {
+      "verb": "answer",
+      "self": false,
+      "live": true,
+      "network": "override",
+      "open": true,
+      "admin": true,
+      "grant": true,
+      "result": "start"
+    },
+    {
+      "verb": "answer",
+      "self": true,
+      "live": false,
+      "network": "",
+      "open": false,
+      "admin": false,
+      "grant": false,
+      "result": "self"
+    },
+    {
+      "verb": "answer",
+      "self": true,
+      "live": false,
+      "network": "",
+      "open": false,
+      "admin": false,
+      "grant": true,
+      "result": "self"
+    },
+    {
+      "verb": "answer",
+      "self": true,
+      "live": false,
+      "network": "",
+      "open": false,
+      "admin": true,
+      "grant": false,
+      "result": "self"
+    },
+    {
+      "verb": "answer",
+      "self": true,
+      "live": false,
+      "network": "",
+      "open": false,
+      "admin": true,
+      "grant": true,
+      "result": "self"
+    },
+    {
+      "verb": "answer",
+      "self": true,
+      "live": false,
+      "network": "",
+      "open": true,
+      "admin": false,
+      "grant": false,
+      "result": "self"
+    },
+    {
+      "verb": "answer",
+      "self": true,
+      "live": false,
+      "network": "",
+      "open": true,
+      "admin": false,
+      "grant": true,
+      "result": "self"
+    },
+    {
+      "verb": "answer",
+      "self": true,
+      "live": false,
+      "network": "",
+      "open": true,
+      "admin": true,
+      "grant": false,
+      "result": "self"
+    },
+    {
+      "verb": "answer",
+      "self": true,
+      "live": false,
+      "network": "",
+      "open": true,
+      "admin": true,
+      "grant": true,
+      "result": "self"
+    },
+    {
+      "verb": "answer",
+      "self": true,
+      "live": false,
+      "network": "org",
+      "open": false,
+      "admin": false,
+      "grant": false,
+      "result": "self"
+    },
+    {
+      "verb": "answer",
+      "self": true,
+      "live": false,
+      "network": "org",
+      "open": false,
+      "admin": false,
+      "grant": true,
+      "result": "self"
+    },
+    {
+      "verb": "answer",
+      "self": true,
+      "live": false,
+      "network": "org",
+      "open": false,
+      "admin": true,
+      "grant": false,
+      "result": "self"
+    },
+    {
+      "verb": "answer",
+      "self": true,
+      "live": false,
+      "network": "org",
+      "open": false,
+      "admin": true,
+      "grant": true,
+      "result": "self"
+    },
+    {
+      "verb": "answer",
+      "self": true,
+      "live": false,
+      "network": "org",
+      "open": true,
+      "admin": false,
+      "grant": false,
+      "result": "self"
+    },
+    {
+      "verb": "answer",
+      "self": true,
+      "live": false,
+      "network": "org",
+      "open": true,
+      "admin": false,
+      "grant": true,
+      "result": "self"
+    },
+    {
+      "verb": "answer",
+      "self": true,
+      "live": false,
+      "network": "org",
+      "open": true,
+      "admin": true,
+      "grant": false,
+      "result": "self"
+    },
+    {
+      "verb": "answer",
+      "self": true,
+      "live": false,
+      "network": "org",
+      "open": true,
+      "admin": true,
+      "grant": true,
+      "result": "self"
+    },
+    {
+      "verb": "answer",
+      "self": true,
+      "live": false,
+      "network": "override",
+      "open": false,
+      "admin": false,
+      "grant": false,
+      "result": "self"
+    },
+    {
+      "verb": "answer",
+      "self": true,
+      "live": false,
+      "network": "override",
+      "open": false,
+      "admin": false,
+      "grant": true,
+      "result": "self"
+    },
+    {
+      "verb": "answer",
+      "self": true,
+      "live": false,
+      "network": "override",
+      "open": false,
+      "admin": true,
+      "grant": false,
+      "result": "self"
+    },
+    {
+      "verb": "answer",
+      "self": true,
+      "live": false,
+      "network": "override",
+      "open": false,
+      "admin": true,
+      "grant": true,
+      "result": "self"
+    },
+    {
+      "verb": "answer",
+      "self": true,
+      "live": false,
+      "network": "override",
+      "open": true,
+      "admin": false,
+      "grant": false,
+      "result": "self"
+    },
+    {
+      "verb": "answer",
+      "self": true,
+      "live": false,
+      "network": "override",
+      "open": true,
+      "admin": false,
+      "grant": true,
+      "result": "self"
+    },
+    {
+      "verb": "answer",
+      "self": true,
+      "live": false,
+      "network": "override",
+      "open": true,
+      "admin": true,
+      "grant": false,
+      "result": "self"
+    },
+    {
+      "verb": "answer",
+      "self": true,
+      "live": false,
+      "network": "override",
+      "open": true,
+      "admin": true,
+      "grant": true,
+      "result": "self"
+    },
+    {
+      "verb": "answer",
+      "self": true,
+      "live": true,
+      "network": "",
+      "open": false,
+      "admin": false,
+      "grant": false,
+      "result": "self"
+    },
+    {
+      "verb": "answer",
+      "self": true,
+      "live": true,
+      "network": "",
+      "open": false,
+      "admin": false,
+      "grant": true,
+      "result": "self"
+    },
+    {
+      "verb": "answer",
+      "self": true,
+      "live": true,
+      "network": "",
+      "open": false,
+      "admin": true,
+      "grant": false,
+      "result": "self"
+    },
+    {
+      "verb": "answer",
+      "self": true,
+      "live": true,
+      "network": "",
+      "open": false,
+      "admin": true,
+      "grant": true,
+      "result": "self"
+    },
+    {
+      "verb": "answer",
+      "self": true,
+      "live": true,
+      "network": "",
+      "open": true,
+      "admin": false,
+      "grant": false,
+      "result": "self"
+    },
+    {
+      "verb": "answer",
+      "self": true,
+      "live": true,
+      "network": "",
+      "open": true,
+      "admin": false,
+      "grant": true,
+      "result": "self"
+    },
+    {
+      "verb": "answer",
+      "self": true,
+      "live": true,
+      "network": "",
+      "open": true,
+      "admin": true,
+      "grant": false,
+      "result": "self"
+    },
+    {
+      "verb": "answer",
+      "self": true,
+      "live": true,
+      "network": "",
+      "open": true,
+      "admin": true,
+      "grant": true,
+      "result": "self"
+    },
+    {
+      "verb": "answer",
+      "self": true,
+      "live": true,
+      "network": "org",
+      "open": false,
+      "admin": false,
+      "grant": false,
+      "result": "self"
+    },
+    {
+      "verb": "answer",
+      "self": true,
+      "live": true,
+      "network": "org",
+      "open": false,
+      "admin": false,
+      "grant": true,
+      "result": "self"
+    },
+    {
+      "verb": "answer",
+      "self": true,
+      "live": true,
+      "network": "org",
+      "open": false,
+      "admin": true,
+      "grant": false,
+      "result": "self"
+    },
+    {
+      "verb": "answer",
+      "self": true,
+      "live": true,
+      "network": "org",
+      "open": false,
+      "admin": true,
+      "grant": true,
+      "result": "self"
+    },
+    {
+      "verb": "answer",
+      "self": true,
+      "live": true,
+      "network": "org",
+      "open": true,
+      "admin": false,
+      "grant": false,
+      "result": "self"
+    },
+    {
+      "verb": "answer",
+      "self": true,
+      "live": true,
+      "network": "org",
+      "open": true,
+      "admin": false,
+      "grant": true,
+      "result": "self"
+    },
+    {
+      "verb": "answer",
+      "self": true,
+      "live": true,
+      "network": "org",
+      "open": true,
+      "admin": true,
+      "grant": false,
+      "result": "self"
+    },
+    {
+      "verb": "answer",
+      "self": true,
+      "live": true,
+      "network": "org",
+      "open": true,
+      "admin": true,
+      "grant": true,
+      "result": "self"
+    },
+    {
+      "verb": "answer",
+      "self": true,
+      "live": true,
+      "network": "override",
+      "open": false,
+      "admin": false,
+      "grant": false,
+      "result": "self"
+    },
+    {
+      "verb": "answer",
+      "self": true,
+      "live": true,
+      "network": "override",
+      "open": false,
+      "admin": false,
+      "grant": true,
+      "result": "self"
+    },
+    {
+      "verb": "answer",
+      "self": true,
+      "live": true,
+      "network": "override",
+      "open": false,
+      "admin": true,
+      "grant": false,
+      "result": "self"
+    },
+    {
+      "verb": "answer",
+      "self": true,
+      "live": true,
+      "network": "override",
+      "open": false,
+      "admin": true,
+      "grant": true,
+      "result": "self"
+    },
+    {
+      "verb": "answer",
+      "self": true,
+      "live": true,
+      "network": "override",
+      "open": true,
+      "admin": false,
+      "grant": false,
+      "result": "self"
+    },
+    {
+      "verb": "answer",
+      "self": true,
+      "live": true,
+      "network": "override",
+      "open": true,
+      "admin": false,
+      "grant": true,
+      "result": "self"
+    },
+    {
+      "verb": "answer",
+      "self": true,
+      "live": true,
+      "network": "override",
+      "open": true,
+      "admin": true,
+      "grant": false,
+      "result": "self"
+    },
+    {
+      "verb": "answer",
+      "self": true,
+      "live": true,
+      "network": "override",
+      "open": true,
+      "admin": true,
+      "grant": true,
+      "result": "self"
+    },
+    {
+      "verb": "stop",
+      "self": false,
+      "live": false,
+      "network": "",
+      "open": false,
+      "admin": false,
+      "grant": false,
+      "result": "gone"
+    },
+    {
+      "verb": "stop",
+      "self": false,
+      "live": false,
+      "network": "",
+      "open": false,
+      "admin": false,
+      "grant": true,
+      "result": "gone"
+    },
+    {
+      "verb": "stop",
+      "self": false,
+      "live": false,
+      "network": "",
+      "open": false,
+      "admin": true,
+      "grant": false,
+      "result": "gone"
+    },
+    {
+      "verb": "stop",
+      "self": false,
+      "live": false,
+      "network": "",
+      "open": false,
+      "admin": true,
+      "grant": true,
+      "result": "gone"
+    },
+    {
+      "verb": "stop",
+      "self": false,
+      "live": false,
+      "network": "",
+      "open": true,
+      "admin": false,
+      "grant": false,
+      "result": "gone"
+    },
+    {
+      "verb": "stop",
+      "self": false,
+      "live": false,
+      "network": "",
+      "open": true,
+      "admin": false,
+      "grant": true,
+      "result": "gone"
+    },
+    {
+      "verb": "stop",
+      "self": false,
+      "live": false,
+      "network": "",
+      "open": true,
+      "admin": true,
+      "grant": false,
+      "result": "gone"
+    },
+    {
+      "verb": "stop",
+      "self": false,
+      "live": false,
+      "network": "",
+      "open": true,
+      "admin": true,
+      "grant": true,
+      "result": "gone"
+    },
+    {
+      "verb": "stop",
+      "self": false,
+      "live": false,
+      "network": "org",
+      "open": false,
+      "admin": false,
+      "grant": false,
+      "result": "gone"
+    },
+    {
+      "verb": "stop",
+      "self": false,
+      "live": false,
+      "network": "org",
+      "open": false,
+      "admin": false,
+      "grant": true,
+      "result": "gone"
+    },
+    {
+      "verb": "stop",
+      "self": false,
+      "live": false,
+      "network": "org",
+      "open": false,
+      "admin": true,
+      "grant": false,
+      "result": "gone"
+    },
+    {
+      "verb": "stop",
+      "self": false,
+      "live": false,
+      "network": "org",
+      "open": false,
+      "admin": true,
+      "grant": true,
+      "result": "gone"
+    },
+    {
+      "verb": "stop",
+      "self": false,
+      "live": false,
+      "network": "org",
+      "open": true,
+      "admin": false,
+      "grant": false,
+      "result": "gone"
+    },
+    {
+      "verb": "stop",
+      "self": false,
+      "live": false,
+      "network": "org",
+      "open": true,
+      "admin": false,
+      "grant": true,
+      "result": "gone"
+    },
+    {
+      "verb": "stop",
+      "self": false,
+      "live": false,
+      "network": "org",
+      "open": true,
+      "admin": true,
+      "grant": false,
+      "result": "gone"
+    },
+    {
+      "verb": "stop",
+      "self": false,
+      "live": false,
+      "network": "org",
+      "open": true,
+      "admin": true,
+      "grant": true,
+      "result": "gone"
+    },
+    {
+      "verb": "stop",
+      "self": false,
+      "live": false,
+      "network": "override",
+      "open": false,
+      "admin": false,
+      "grant": false,
+      "result": "gone"
+    },
+    {
+      "verb": "stop",
+      "self": false,
+      "live": false,
+      "network": "override",
+      "open": false,
+      "admin": false,
+      "grant": true,
+      "result": "gone"
+    },
+    {
+      "verb": "stop",
+      "self": false,
+      "live": false,
+      "network": "override",
+      "open": false,
+      "admin": true,
+      "grant": false,
+      "result": "gone"
+    },
+    {
+      "verb": "stop",
+      "self": false,
+      "live": false,
+      "network": "override",
+      "open": false,
+      "admin": true,
+      "grant": true,
+      "result": "gone"
+    },
+    {
+      "verb": "stop",
+      "self": false,
+      "live": false,
+      "network": "override",
+      "open": true,
+      "admin": false,
+      "grant": false,
+      "result": "gone"
+    },
+    {
+      "verb": "stop",
+      "self": false,
+      "live": false,
+      "network": "override",
+      "open": true,
+      "admin": false,
+      "grant": true,
+      "result": "gone"
+    },
+    {
+      "verb": "stop",
+      "self": false,
+      "live": false,
+      "network": "override",
+      "open": true,
+      "admin": true,
+      "grant": false,
+      "result": "gone"
+    },
+    {
+      "verb": "stop",
+      "self": false,
+      "live": false,
+      "network": "override",
+      "open": true,
+      "admin": true,
+      "grant": true,
+      "result": "gone"
+    },
+    {
+      "verb": "stop",
+      "self": false,
+      "live": true,
+      "network": "",
+      "open": false,
+      "admin": false,
+      "grant": false,
+      "result": "no-thing"
+    },
+    {
+      "verb": "stop",
+      "self": false,
+      "live": true,
+      "network": "",
+      "open": false,
+      "admin": false,
+      "grant": true,
+      "result": "no-thing"
+    },
+    {
+      "verb": "stop",
+      "self": false,
+      "live": true,
+      "network": "",
+      "open": false,
+      "admin": true,
+      "grant": false,
+      "result": "no-thing"
+    },
+    {
+      "verb": "stop",
+      "self": false,
+      "live": true,
+      "network": "",
+      "open": false,
+      "admin": true,
+      "grant": true,
+      "result": "no-thing"
+    },
+    {
+      "verb": "stop",
+      "self": false,
+      "live": true,
+      "network": "",
+      "open": true,
+      "admin": false,
+      "grant": false,
+      "result": "no-thing"
+    },
+    {
+      "verb": "stop",
+      "self": false,
+      "live": true,
+      "network": "",
+      "open": true,
+      "admin": false,
+      "grant": true,
+      "result": "no-thing"
+    },
+    {
+      "verb": "stop",
+      "self": false,
+      "live": true,
+      "network": "",
+      "open": true,
+      "admin": true,
+      "grant": false,
+      "result": "no-thing"
+    },
+    {
+      "verb": "stop",
+      "self": false,
+      "live": true,
+      "network": "",
+      "open": true,
+      "admin": true,
+      "grant": true,
+      "result": "no-thing"
+    },
+    {
+      "verb": "stop",
+      "self": false,
+      "live": true,
+      "network": "org",
+      "open": false,
+      "admin": false,
+      "grant": false,
+      "result": "replies-only"
+    },
+    {
+      "verb": "stop",
+      "self": false,
+      "live": true,
+      "network": "org",
+      "open": false,
+      "admin": false,
+      "grant": true,
+      "result": "replies-only"
+    },
+    {
+      "verb": "stop",
+      "self": false,
+      "live": true,
+      "network": "org",
+      "open": false,
+      "admin": true,
+      "grant": false,
+      "result": "start"
+    },
+    {
+      "verb": "stop",
+      "self": false,
+      "live": true,
+      "network": "org",
+      "open": false,
+      "admin": true,
+      "grant": true,
+      "result": "start"
+    },
+    {
+      "verb": "stop",
+      "self": false,
+      "live": true,
+      "network": "org",
+      "open": true,
+      "admin": false,
+      "grant": false,
+      "result": "start"
+    },
+    {
+      "verb": "stop",
+      "self": false,
+      "live": true,
+      "network": "org",
+      "open": true,
+      "admin": false,
+      "grant": true,
+      "result": "start"
+    },
+    {
+      "verb": "stop",
+      "self": false,
+      "live": true,
+      "network": "org",
+      "open": true,
+      "admin": true,
+      "grant": false,
+      "result": "start"
+    },
+    {
+      "verb": "stop",
+      "self": false,
+      "live": true,
+      "network": "org",
+      "open": true,
+      "admin": true,
+      "grant": true,
+      "result": "start"
+    },
+    {
+      "verb": "stop",
+      "self": false,
+      "live": true,
+      "network": "override",
+      "open": false,
+      "admin": false,
+      "grant": false,
+      "result": "other-network"
+    },
+    {
+      "verb": "stop",
+      "self": false,
+      "live": true,
+      "network": "override",
+      "open": false,
+      "admin": false,
+      "grant": true,
+      "result": "other-network"
+    },
+    {
+      "verb": "stop",
+      "self": false,
+      "live": true,
+      "network": "override",
+      "open": false,
+      "admin": true,
+      "grant": false,
+      "result": "start"
+    },
+    {
+      "verb": "stop",
+      "self": false,
+      "live": true,
+      "network": "override",
+      "open": false,
+      "admin": true,
+      "grant": true,
+      "result": "start"
+    },
+    {
+      "verb": "stop",
+      "self": false,
+      "live": true,
+      "network": "override",
+      "open": true,
+      "admin": false,
+      "grant": false,
+      "result": "other-network"
+    },
+    {
+      "verb": "stop",
+      "self": false,
+      "live": true,
+      "network": "override",
+      "open": true,
+      "admin": false,
+      "grant": true,
+      "result": "other-network"
+    },
+    {
+      "verb": "stop",
+      "self": false,
+      "live": true,
+      "network": "override",
+      "open": true,
+      "admin": true,
+      "grant": false,
+      "result": "start"
+    },
+    {
+      "verb": "stop",
+      "self": false,
+      "live": true,
+      "network": "override",
+      "open": true,
+      "admin": true,
+      "grant": true,
+      "result": "start"
+    },
+    {
+      "verb": "stop",
+      "self": true,
+      "live": false,
+      "network": "",
+      "open": false,
+      "admin": false,
+      "grant": false,
+      "result": "self"
+    },
+    {
+      "verb": "stop",
+      "self": true,
+      "live": false,
+      "network": "",
+      "open": false,
+      "admin": false,
+      "grant": true,
+      "result": "self"
+    },
+    {
+      "verb": "stop",
+      "self": true,
+      "live": false,
+      "network": "",
+      "open": false,
+      "admin": true,
+      "grant": false,
+      "result": "self"
+    },
+    {
+      "verb": "stop",
+      "self": true,
+      "live": false,
+      "network": "",
+      "open": false,
+      "admin": true,
+      "grant": true,
+      "result": "self"
+    },
+    {
+      "verb": "stop",
+      "self": true,
+      "live": false,
+      "network": "",
+      "open": true,
+      "admin": false,
+      "grant": false,
+      "result": "self"
+    },
+    {
+      "verb": "stop",
+      "self": true,
+      "live": false,
+      "network": "",
+      "open": true,
+      "admin": false,
+      "grant": true,
+      "result": "self"
+    },
+    {
+      "verb": "stop",
+      "self": true,
+      "live": false,
+      "network": "",
+      "open": true,
+      "admin": true,
+      "grant": false,
+      "result": "self"
+    },
+    {
+      "verb": "stop",
+      "self": true,
+      "live": false,
+      "network": "",
+      "open": true,
+      "admin": true,
+      "grant": true,
+      "result": "self"
+    },
+    {
+      "verb": "stop",
+      "self": true,
+      "live": false,
+      "network": "org",
+      "open": false,
+      "admin": false,
+      "grant": false,
+      "result": "self"
+    },
+    {
+      "verb": "stop",
+      "self": true,
+      "live": false,
+      "network": "org",
+      "open": false,
+      "admin": false,
+      "grant": true,
+      "result": "self"
+    },
+    {
+      "verb": "stop",
+      "self": true,
+      "live": false,
+      "network": "org",
+      "open": false,
+      "admin": true,
+      "grant": false,
+      "result": "self"
+    },
+    {
+      "verb": "stop",
+      "self": true,
+      "live": false,
+      "network": "org",
+      "open": false,
+      "admin": true,
+      "grant": true,
+      "result": "self"
+    },
+    {
+      "verb": "stop",
+      "self": true,
+      "live": false,
+      "network": "org",
+      "open": true,
+      "admin": false,
+      "grant": false,
+      "result": "self"
+    },
+    {
+      "verb": "stop",
+      "self": true,
+      "live": false,
+      "network": "org",
+      "open": true,
+      "admin": false,
+      "grant": true,
+      "result": "self"
+    },
+    {
+      "verb": "stop",
+      "self": true,
+      "live": false,
+      "network": "org",
+      "open": true,
+      "admin": true,
+      "grant": false,
+      "result": "self"
+    },
+    {
+      "verb": "stop",
+      "self": true,
+      "live": false,
+      "network": "org",
+      "open": true,
+      "admin": true,
+      "grant": true,
+      "result": "self"
+    },
+    {
+      "verb": "stop",
+      "self": true,
+      "live": false,
+      "network": "override",
+      "open": false,
+      "admin": false,
+      "grant": false,
+      "result": "self"
+    },
+    {
+      "verb": "stop",
+      "self": true,
+      "live": false,
+      "network": "override",
+      "open": false,
+      "admin": false,
+      "grant": true,
+      "result": "self"
+    },
+    {
+      "verb": "stop",
+      "self": true,
+      "live": false,
+      "network": "override",
+      "open": false,
+      "admin": true,
+      "grant": false,
+      "result": "self"
+    },
+    {
+      "verb": "stop",
+      "self": true,
+      "live": false,
+      "network": "override",
+      "open": false,
+      "admin": true,
+      "grant": true,
+      "result": "self"
+    },
+    {
+      "verb": "stop",
+      "self": true,
+      "live": false,
+      "network": "override",
+      "open": true,
+      "admin": false,
+      "grant": false,
+      "result": "self"
+    },
+    {
+      "verb": "stop",
+      "self": true,
+      "live": false,
+      "network": "override",
+      "open": true,
+      "admin": false,
+      "grant": true,
+      "result": "self"
+    },
+    {
+      "verb": "stop",
+      "self": true,
+      "live": false,
+      "network": "override",
+      "open": true,
+      "admin": true,
+      "grant": false,
+      "result": "self"
+    },
+    {
+      "verb": "stop",
+      "self": true,
+      "live": false,
+      "network": "override",
+      "open": true,
+      "admin": true,
+      "grant": true,
+      "result": "self"
+    },
+    {
+      "verb": "stop",
+      "self": true,
+      "live": true,
+      "network": "",
+      "open": false,
+      "admin": false,
+      "grant": false,
+      "result": "self"
+    },
+    {
+      "verb": "stop",
+      "self": true,
+      "live": true,
+      "network": "",
+      "open": false,
+      "admin": false,
+      "grant": true,
+      "result": "self"
+    },
+    {
+      "verb": "stop",
+      "self": true,
+      "live": true,
+      "network": "",
+      "open": false,
+      "admin": true,
+      "grant": false,
+      "result": "self"
+    },
+    {
+      "verb": "stop",
+      "self": true,
+      "live": true,
+      "network": "",
+      "open": false,
+      "admin": true,
+      "grant": true,
+      "result": "self"
+    },
+    {
+      "verb": "stop",
+      "self": true,
+      "live": true,
+      "network": "",
+      "open": true,
+      "admin": false,
+      "grant": false,
+      "result": "self"
+    },
+    {
+      "verb": "stop",
+      "self": true,
+      "live": true,
+      "network": "",
+      "open": true,
+      "admin": false,
+      "grant": true,
+      "result": "self"
+    },
+    {
+      "verb": "stop",
+      "self": true,
+      "live": true,
+      "network": "",
+      "open": true,
+      "admin": true,
+      "grant": false,
+      "result": "self"
+    },
+    {
+      "verb": "stop",
+      "self": true,
+      "live": true,
+      "network": "",
+      "open": true,
+      "admin": true,
+      "grant": true,
+      "result": "self"
+    },
+    {
+      "verb": "stop",
+      "self": true,
+      "live": true,
+      "network": "org",
+      "open": false,
+      "admin": false,
+      "grant": false,
+      "result": "self"
+    },
+    {
+      "verb": "stop",
+      "self": true,
+      "live": true,
+      "network": "org",
+      "open": false,
+      "admin": false,
+      "grant": true,
+      "result": "self"
+    },
+    {
+      "verb": "stop",
+      "self": true,
+      "live": true,
+      "network": "org",
+      "open": false,
+      "admin": true,
+      "grant": false,
+      "result": "self"
+    },
+    {
+      "verb": "stop",
+      "self": true,
+      "live": true,
+      "network": "org",
+      "open": false,
+      "admin": true,
+      "grant": true,
+      "result": "self"
+    },
+    {
+      "verb": "stop",
+      "self": true,
+      "live": true,
+      "network": "org",
+      "open": true,
+      "admin": false,
+      "grant": false,
+      "result": "self"
+    },
+    {
+      "verb": "stop",
+      "self": true,
+      "live": true,
+      "network": "org",
+      "open": true,
+      "admin": false,
+      "grant": true,
+      "result": "self"
+    },
+    {
+      "verb": "stop",
+      "self": true,
+      "live": true,
+      "network": "org",
+      "open": true,
+      "admin": true,
+      "grant": false,
+      "result": "self"
+    },
+    {
+      "verb": "stop",
+      "self": true,
+      "live": true,
+      "network": "org",
+      "open": true,
+      "admin": true,
+      "grant": true,
+      "result": "self"
+    },
+    {
+      "verb": "stop",
+      "self": true,
+      "live": true,
+      "network": "override",
+      "open": false,
+      "admin": false,
+      "grant": false,
+      "result": "self"
+    },
+    {
+      "verb": "stop",
+      "self": true,
+      "live": true,
+      "network": "override",
+      "open": false,
+      "admin": false,
+      "grant": true,
+      "result": "self"
+    },
+    {
+      "verb": "stop",
+      "self": true,
+      "live": true,
+      "network": "override",
+      "open": false,
+      "admin": true,
+      "grant": false,
+      "result": "self"
+    },
+    {
+      "verb": "stop",
+      "self": true,
+      "live": true,
+      "network": "override",
+      "open": false,
+      "admin": true,
+      "grant": true,
+      "result": "self"
+    },
+    {
+      "verb": "stop",
+      "self": true,
+      "live": true,
+      "network": "override",
+      "open": true,
+      "admin": false,
+      "grant": false,
+      "result": "self"
+    },
+    {
+      "verb": "stop",
+      "self": true,
+      "live": true,
+      "network": "override",
+      "open": true,
+      "admin": false,
+      "grant": true,
+      "result": "self"
+    },
+    {
+      "verb": "stop",
+      "self": true,
+      "live": true,
+      "network": "override",
+      "open": true,
+      "admin": true,
+      "grant": false,
+      "result": "self"
+    },
+    {
+      "verb": "stop",
+      "self": true,
+      "live": true,
+      "network": "override",
+      "open": true,
+      "admin": true,
+      "grant": true,
+      "result": "self"
+    }
+  ],
+  "inboxes": [
+    {
+      "saved": "",
+      "previous": false,
+      "hidden": false,
+      "inbox": "open",
+      "explicit": false
+    },
+    {
+      "saved": "",
+      "previous": false,
+      "hidden": true,
+      "inbox": "replies",
+      "explicit": false
+    },
+    {
+      "saved": "",
+      "previous": true,
+      "hidden": false,
+      "inbox": "open",
+      "explicit": false
+    },
+    {
+      "saved": "",
+      "previous": true,
+      "hidden": true,
+      "inbox": "replies",
+      "explicit": false
+    },
+    {
+      "saved": "open",
+      "previous": false,
+      "hidden": false,
+      "inbox": "open",
+      "explicit": true
+    },
+    {
+      "saved": "open",
+      "previous": false,
+      "hidden": true,
+      "inbox": "replies",
+      "explicit": false
+    },
+    {
+      "saved": "open",
+      "previous": true,
+      "hidden": false,
+      "inbox": "open",
+      "explicit": false
+    },
+    {
+      "saved": "open",
+      "previous": true,
+      "hidden": true,
+      "inbox": "open",
+      "explicit": true
+    },
+    {
+      "saved": "replies",
+      "previous": false,
+      "hidden": false,
+      "inbox": "replies",
+      "explicit": true
+    },
+    {
+      "saved": "replies",
+      "previous": false,
+      "hidden": true,
+      "inbox": "replies",
+      "explicit": false
+    },
+    {
+      "saved": "replies",
+      "previous": true,
+      "hidden": false,
+      "inbox": "open",
+      "explicit": false
+    },
+    {
+      "saved": "replies",
+      "previous": true,
+      "hidden": true,
+      "inbox": "replies",
+      "explicit": true
+    }
+  ],
+  "steps": [
+    {
+      "sender": "target",
+      "target": "source",
+      "call": "missing",
+      "phase": "ok",
+      "steer": false,
+      "off": false,
+      "result": "refused",
+      "attempts": [],
+      "grants": [],
+      "receipts": {}
+    },
+    {
+      "sender": "source",
+      "target": "target",
+      "call": "disabled",
+      "phase": "ok",
+      "steer": false,
+      "off": true,
+      "result": "refused",
+      "attempts": [],
+      "grants": [],
+      "receipts": {}
+    },
+    {
+      "sender": "source",
+      "target": "target",
+      "call": "denied",
+      "phase": "refuse",
+      "steer": false,
+      "off": false,
+      "result": "refused",
+      "attempts": [
+        "a2a:source:denied followUp"
+      ],
+      "grants": [],
+      "receipts": {}
+    },
+    {
+      "sender": "source",
+      "target": "target",
+      "call": "start",
+      "phase": "ok",
+      "steer": false,
+      "off": false,
+      "result": "message",
+      "attempts": [
+        "a2a:source:start followUp"
+      ],
+      "grants": [
+        "a2a:source:start"
+      ],
+      "receipts": {
+        "a2a:source:start": "message"
+      }
+    },
+    {
+      "sender": "source",
+      "target": "target",
+      "call": "start",
+      "phase": "ok",
+      "steer": false,
+      "off": false,
+      "result": "message",
+      "attempts": [],
+      "grants": [
+        "a2a:source:start"
+      ],
+      "receipts": {
+        "a2a:source:start": "message"
+      }
+    },
+    {
+      "sender": "source",
+      "target": "target",
+      "call": "second",
+      "phase": "ok",
+      "steer": true,
+      "off": false,
+      "result": "message",
+      "attempts": [
+        "a2a:source:second steer"
+      ],
+      "grants": [
+        "a2a:source:start",
+        "a2a:source:second"
+      ],
+      "receipts": {
+        "a2a:source:start": "message",
+        "a2a:source:second": "message"
+      }
+    },
+    {
+      "sender": "target",
+      "target": "source",
+      "call": "before",
+      "phase": "before",
+      "steer": false,
+      "off": false,
+      "result": "refused",
+      "attempts": [],
+      "grants": [
+        "a2a:source:start",
+        "a2a:source:second"
+      ],
+      "receipts": {
+        "a2a:source:start": "message",
+        "a2a:source:second": "message"
+      }
+    },
+    {
+      "sender": "target",
+      "target": "source",
+      "call": "reply",
+      "phase": "refuse",
+      "steer": false,
+      "off": false,
+      "result": "refused",
+      "attempts": [
+        "a2a:target:reply followUp"
+      ],
+      "grants": [
+        "a2a:source:start",
+        "a2a:source:second"
+      ],
+      "receipts": {
+        "a2a:source:start": "message",
+        "a2a:source:second": "message"
+      }
+    },
+    {
+      "sender": "target",
+      "target": "source",
+      "call": "reply",
+      "phase": "ok",
+      "steer": false,
+      "off": false,
+      "result": "reply",
+      "attempts": [
+        "a2a:target:reply followUp"
+      ],
+      "grants": [
+        "a2a:source:second"
+      ],
+      "receipts": {
+        "a2a:source:start": "message",
+        "a2a:source:second": "message",
+        "a2a:target:reply": "reply"
+      }
+    },
+    {
+      "sender": "target",
+      "target": "source",
+      "call": "reply",
+      "phase": "ok",
+      "steer": false,
+      "off": false,
+      "result": "reply",
+      "attempts": [],
+      "grants": [
+        "a2a:source:second"
+      ],
+      "receipts": {
+        "a2a:source:start": "message",
+        "a2a:source:second": "message",
+        "a2a:target:reply": "reply"
+      }
+    },
+    {
+      "sender": "target",
+      "target": "source",
+      "call": "held",
+      "phase": "lost",
+      "steer": false,
+      "off": false,
+      "result": "unknown",
+      "attempts": [
+        "a2a:target:held followUp"
+      ],
+      "grants": [],
+      "receipts": {
+        "a2a:source:start": "message",
+        "a2a:source:second": "message",
+        "a2a:target:reply": "reply",
+        "a2a:target:held": "pending"
+      }
+    },
+    {
+      "sender": "target",
+      "target": "source",
+      "call": "held",
+      "phase": "ok",
+      "steer": false,
+      "off": false,
+      "result": "unknown",
+      "attempts": [],
+      "grants": [],
+      "receipts": {
+        "a2a:source:start": "message",
+        "a2a:source:second": "message",
+        "a2a:target:reply": "reply",
+        "a2a:target:held": "pending"
+      }
+    },
+    {
+      "sender": "target",
+      "target": "source",
+      "call": "none",
+      "phase": "ok",
+      "steer": false,
+      "off": false,
+      "result": "refused",
+      "attempts": [],
+      "grants": [],
+      "receipts": {
+        "a2a:source:start": "message",
+        "a2a:source:second": "message",
+        "a2a:target:reply": "reply",
+        "a2a:target:held": "pending"
+      }
+    },
+    {
+      "sender": "another",
+      "target": "target",
+      "call": "next",
+      "phase": "ok",
+      "steer": false,
+      "off": false,
+      "result": "message",
+      "attempts": [
+        "a2a:another:next followUp"
+      ],
+      "grants": [
+        "a2a:another:next"
+      ],
+      "receipts": {
+        "a2a:source:start": "message",
+        "a2a:source:second": "message",
+        "a2a:target:reply": "reply",
+        "a2a:target:held": "pending",
+        "a2a:another:next": "message"
+      }
+    },
+    {
+      "sender": "source",
+      "target": "target",
+      "call": "last",
+      "phase": "remove",
+      "steer": false,
+      "off": false,
+      "result": "message",
+      "attempts": [
+        "a2a:source:last followUp"
+      ],
+      "grants": [],
+      "receipts": {}
+    }
+  ]
+}
