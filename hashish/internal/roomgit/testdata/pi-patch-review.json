@@ -1,0 +1,1364 @@
+{
+  "revision": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "tests": [
+    "numbers each line on its sides and gathers each side's code",
+    "keeps each hunk's start and section",
+    "marks the lines a file ends without a newline after",
+    "notes a rename, a mode change, a new file and a binary one",
+    "reads an empty patch as no rows",
+    "shows a thread under its last line where its text is still there",
+    "finds lines that moved by their text",
+    "places a comment on the old side among the old lines",
+    "calls a thread whose lines are gone outdated",
+    "joins replies to their thread, oldest first"
+  ],
+  "patches": [
+    {
+      "text": "diff --git a/src/a.ts b/src/a.ts\nindex 1111111..2222222 100644\n--- a/src/a.ts\n+++ b/src/a.ts\n@@ -1,3 +1,4 @@ function top()\n one\n-two\n+two!\n+two and a half\n three\n@@ -10,2 +11,2 @@\n ten\n-eleven\n\\ No newline at end of file\n+eleven!\n\\ No newline at end of file\n",
+      "notes": [],
+      "rows": [
+        "hunk||-1|-1|-1|-1|1|1|0|function top()",
+        "line|same|1|1|0|0|0|0|0|one",
+        "line|remove|2|-1|1|-1|0|0|0|two",
+        "line|add|-1|2|-1|1|0|0|0|two!",
+        "line|add|-1|3|-1|2|0|0|0|two and a half",
+        "line|same|3|4|2|3|0|0|0|three",
+        "hunk||-1|-1|-1|-1|10|11|0|",
+        "line|same|10|11|3|4|0|0|0|ten",
+        "line|remove|11|-1|4|-1|0|0|1|eleven",
+        "line|add|-1|12|-1|5|0|0|1|eleven!"
+      ],
+      "before": [
+        "one",
+        "two",
+        "three",
+        "ten",
+        "eleven"
+      ],
+      "after": [
+        "one",
+        "two!",
+        "two and a half",
+        "three",
+        "ten",
+        "eleven!"
+      ]
+    },
+    {
+      "text": "diff --git a/a b/b\nsimilarity index 100%\nrename from a\nrename to b\nold mode 100644\nnew mode 100755\n",
+      "notes": [
+        "renamed|a||",
+        "mode|100644|100755|"
+      ],
+      "rows": [],
+      "before": [],
+      "after": []
+    },
+    {
+      "text": "diff --git a/x.png b/x.png\nnew file mode 100644\nBinary files /dev/null and b/x.png differ\n",
+      "notes": [
+        "new|||100644",
+        "binary|||"
+      ],
+      "rows": [],
+      "before": [],
+      "after": []
+    },
+    {
+      "text": "",
+      "notes": [],
+      "rows": [],
+      "before": [],
+      "after": []
+    },
+    {
+      "text": "@@ -1,4 +1,5 @@\n alpha\n-beta\n+beta two\n+gamma\n delta\n epsilon\n",
+      "notes": [],
+      "rows": [
+        "hunk||-1|-1|-1|-1|1|1|0|",
+        "line|same|1|1|0|0|0|0|0|alpha",
+        "line|remove|2|-1|1|-1|0|0|0|beta",
+        "line|add|-1|2|-1|1|0|0|0|beta two",
+        "line|add|-1|3|-1|2|0|0|0|gamma",
+        "line|same|3|4|2|3|0|0|0|delta",
+        "line|same|4|5|3|4|0|0|0|epsilon"
+      ],
+      "before": [
+        "alpha",
+        "beta",
+        "delta",
+        "epsilon"
+      ],
+      "after": [
+        "alpha",
+        "beta two",
+        "gamma",
+        "delta",
+        "epsilon"
+      ]
+    },
+    {
+      "text": "diff --git a/test b/test\ncopy from a\ncopy to b\n@@ -12 +9 @@ start\n-x\n+y\n",
+      "notes": [
+        "copied|a||"
+      ],
+      "rows": [
+        "hunk||-1|-1|-1|-1|12|9|0|start",
+        "line|remove|12|-1|0|-1|0|0|0|x",
+        "line|add|-1|9|-1|0|0|0|0|y"
+      ],
+      "before": [
+        "x"
+      ],
+      "after": [
+        "y"
+      ]
+    },
+    {
+      "text": "deleted file mode 100644\n@@ -1,1 +0,0 @@\n-gone\n",
+      "notes": [
+        "deleted|||100644"
+      ],
+      "rows": [
+        "hunk||-1|-1|-1|-1|1|0|0|",
+        "line|remove|1|-1|0|-1|0|0|0|gone"
+      ],
+      "before": [
+        "gone"
+      ],
+      "after": []
+    },
+    {
+      "text": "GIT binary patch\n",
+      "notes": [
+        "binary|||"
+      ],
+      "rows": [],
+      "before": [],
+      "after": []
+    },
+    {
+      "text": "@@ -5,2 +9,3 @@\n a\n-b\n+c\n+d\ndiff --git a/other b/other\n@@ -2 +3 @@\n no\n",
+      "notes": [],
+      "rows": [
+        "hunk||-1|-1|-1|-1|5|9|0|",
+        "line|same|5|9|0|0|0|0|0|a",
+        "line|remove|6|-1|1|-1|0|0|0|b",
+        "line|add|-1|10|-1|1|0|0|0|c",
+        "line|add|-1|11|-1|2|0|0|0|d"
+      ],
+      "before": [
+        "a",
+        "b"
+      ],
+      "after": [
+        "a",
+        "c",
+        "d"
+      ]
+    }
+  ],
+  "file": "@@ -1,4 +1,5 @@\n alpha\n-beta\n+beta two\n+gamma\n delta\n epsilon\n",
+  "placements": [
+    {
+      "side": "old",
+      "line": 1,
+      "quote": [],
+      "positions": [
+        1,
+        1
+      ],
+      "replies": [
+        [
+          "c",
+          "e"
+        ],
+        [
+          "d"
+        ]
+      ]
+    },
+    {
+      "side": "old",
+      "line": 1,
+      "quote": [
+        "alpha"
+      ],
+      "positions": [
+        1,
+        1
+      ],
+      "replies": [
+        [
+          "c",
+          "e"
+        ],
+        [
+          "d"
+        ]
+      ]
+    },
+    {
+      "side": "old",
+      "line": 1,
+      "quote": [
+        "beta"
+      ],
+      "positions": [
+        2,
+        1
+      ],
+      "replies": [
+        [
+          "c",
+          "e"
+        ],
+        [
+          "d"
+        ]
+      ]
+    },
+    {
+      "side": "old",
+      "line": 1,
+      "quote": [
+        "beta two",
+        "gamma"
+      ],
+      "positions": [
+        -1,
+        1
+      ],
+      "replies": [
+        [
+          "c",
+          "e"
+        ],
+        [
+          "d"
+        ]
+      ]
+    },
+    {
+      "side": "old",
+      "line": 1,
+      "quote": [
+        "delta",
+        "epsilon"
+      ],
+      "positions": [
+        6,
+        1
+      ],
+      "replies": [
+        [
+          "c",
+          "e"
+        ],
+        [
+          "d"
+        ]
+      ]
+    },
+    {
+      "side": "old",
+      "line": 1,
+      "quote": [
+        "missing"
+      ],
+      "positions": [
+        -1,
+        1
+      ],
+      "replies": [
+        [
+          "c",
+          "e"
+        ],
+        [
+          "d"
+        ]
+      ]
+    },
+    {
+      "side": "old",
+      "line": 2,
+      "quote": [],
+      "positions": [
+        2,
+        1
+      ],
+      "replies": [
+        [
+          "c",
+          "e"
+        ],
+        [
+          "d"
+        ]
+      ]
+    },
+    {
+      "side": "old",
+      "line": 2,
+      "quote": [
+        "alpha"
+      ],
+      "positions": [
+        1,
+        1
+      ],
+      "replies": [
+        [
+          "c",
+          "e"
+        ],
+        [
+          "d"
+        ]
+      ]
+    },
+    {
+      "side": "old",
+      "line": 2,
+      "quote": [
+        "beta"
+      ],
+      "positions": [
+        2,
+        1
+      ],
+      "replies": [
+        [
+          "c",
+          "e"
+        ],
+        [
+          "d"
+        ]
+      ]
+    },
+    {
+      "side": "old",
+      "line": 2,
+      "quote": [
+        "beta two",
+        "gamma"
+      ],
+      "positions": [
+        -1,
+        1
+      ],
+      "replies": [
+        [
+          "c",
+          "e"
+        ],
+        [
+          "d"
+        ]
+      ]
+    },
+    {
+      "side": "old",
+      "line": 2,
+      "quote": [
+        "delta",
+        "epsilon"
+      ],
+      "positions": [
+        6,
+        1
+      ],
+      "replies": [
+        [
+          "c",
+          "e"
+        ],
+        [
+          "d"
+        ]
+      ]
+    },
+    {
+      "side": "old",
+      "line": 2,
+      "quote": [
+        "missing"
+      ],
+      "positions": [
+        -1,
+        1
+      ],
+      "replies": [
+        [
+          "c",
+          "e"
+        ],
+        [
+          "d"
+        ]
+      ]
+    },
+    {
+      "side": "old",
+      "line": 3,
+      "quote": [],
+      "positions": [
+        5,
+        1
+      ],
+      "replies": [
+        [
+          "c",
+          "e"
+        ],
+        [
+          "d"
+        ]
+      ]
+    },
+    {
+      "side": "old",
+      "line": 3,
+      "quote": [
+        "alpha"
+      ],
+      "positions": [
+        1,
+        1
+      ],
+      "replies": [
+        [
+          "c",
+          "e"
+        ],
+        [
+          "d"
+        ]
+      ]
+    },
+    {
+      "side": "old",
+      "line": 3,
+      "quote": [
+        "beta"
+      ],
+      "positions": [
+        2,
+        1
+      ],
+      "replies": [
+        [
+          "c",
+          "e"
+        ],
+        [
+          "d"
+        ]
+      ]
+    },
+    {
+      "side": "old",
+      "line": 3,
+      "quote": [
+        "beta two",
+        "gamma"
+      ],
+      "positions": [
+        -1,
+        1
+      ],
+      "replies": [
+        [
+          "c",
+          "e"
+        ],
+        [
+          "d"
+        ]
+      ]
+    },
+    {
+      "side": "old",
+      "line": 3,
+      "quote": [
+        "delta",
+        "epsilon"
+      ],
+      "positions": [
+        6,
+        1
+      ],
+      "replies": [
+        [
+          "c",
+          "e"
+        ],
+        [
+          "d"
+        ]
+      ]
+    },
+    {
+      "side": "old",
+      "line": 3,
+      "quote": [
+        "missing"
+      ],
+      "positions": [
+        -1,
+        1
+      ],
+      "replies": [
+        [
+          "c",
+          "e"
+        ],
+        [
+          "d"
+        ]
+      ]
+    },
+    {
+      "side": "old",
+      "line": 4,
+      "quote": [],
+      "positions": [
+        6,
+        1
+      ],
+      "replies": [
+        [
+          "c",
+          "e"
+        ],
+        [
+          "d"
+        ]
+      ]
+    },
+    {
+      "side": "old",
+      "line": 4,
+      "quote": [
+        "alpha"
+      ],
+      "positions": [
+        1,
+        1
+      ],
+      "replies": [
+        [
+          "c",
+          "e"
+        ],
+        [
+          "d"
+        ]
+      ]
+    },
+    {
+      "side": "old",
+      "line": 4,
+      "quote": [
+        "beta"
+      ],
+      "positions": [
+        2,
+        1
+      ],
+      "replies": [
+        [
+          "c",
+          "e"
+        ],
+        [
+          "d"
+        ]
+      ]
+    },
+    {
+      "side": "old",
+      "line": 4,
+      "quote": [
+        "beta two",
+        "gamma"
+      ],
+      "positions": [
+        -1,
+        1
+      ],
+      "replies": [
+        [
+          "c",
+          "e"
+        ],
+        [
+          "d"
+        ]
+      ]
+    },
+    {
+      "side": "old",
+      "line": 4,
+      "quote": [
+        "delta",
+        "epsilon"
+      ],
+      "positions": [
+        6,
+        1
+      ],
+      "replies": [
+        [
+          "c",
+          "e"
+        ],
+        [
+          "d"
+        ]
+      ]
+    },
+    {
+      "side": "old",
+      "line": 4,
+      "quote": [
+        "missing"
+      ],
+      "positions": [
+        -1,
+        1
+      ],
+      "replies": [
+        [
+          "c",
+          "e"
+        ],
+        [
+          "d"
+        ]
+      ]
+    },
+    {
+      "side": "old",
+      "line": 40,
+      "quote": [],
+      "positions": [
+        -1,
+        1
+      ],
+      "replies": [
+        [
+          "c",
+          "e"
+        ],
+        [
+          "d"
+        ]
+      ]
+    },
+    {
+      "side": "old",
+      "line": 40,
+      "quote": [
+        "alpha"
+      ],
+      "positions": [
+        1,
+        1
+      ],
+      "replies": [
+        [
+          "c",
+          "e"
+        ],
+        [
+          "d"
+        ]
+      ]
+    },
+    {
+      "side": "old",
+      "line": 40,
+      "quote": [
+        "beta"
+      ],
+      "positions": [
+        2,
+        1
+      ],
+      "replies": [
+        [
+          "c",
+          "e"
+        ],
+        [
+          "d"
+        ]
+      ]
+    },
+    {
+      "side": "old",
+      "line": 40,
+      "quote": [
+        "beta two",
+        "gamma"
+      ],
+      "positions": [
+        -1,
+        1
+      ],
+      "replies": [
+        [
+          "c",
+          "e"
+        ],
+        [
+          "d"
+        ]
+      ]
+    },
+    {
+      "side": "old",
+      "line": 40,
+      "quote": [
+        "delta",
+        "epsilon"
+      ],
+      "positions": [
+        6,
+        1
+      ],
+      "replies": [
+        [
+          "c",
+          "e"
+        ],
+        [
+          "d"
+        ]
+      ]
+    },
+    {
+      "side": "old",
+      "line": 40,
+      "quote": [
+        "missing"
+      ],
+      "positions": [
+        -1,
+        1
+      ],
+      "replies": [
+        [
+          "c",
+          "e"
+        ],
+        [
+          "d"
+        ]
+      ]
+    },
+    {
+      "side": "new",
+      "line": 1,
+      "quote": [],
+      "positions": [
+        1,
+        1
+      ],
+      "replies": [
+        [
+          "c",
+          "e"
+        ],
+        [
+          "d"
+        ]
+      ]
+    },
+    {
+      "side": "new",
+      "line": 1,
+      "quote": [
+        "alpha"
+      ],
+      "positions": [
+        1,
+        1
+      ],
+      "replies": [
+        [
+          "c",
+          "e"
+        ],
+        [
+          "d"
+        ]
+      ]
+    },
+    {
+      "side": "new",
+      "line": 1,
+      "quote": [
+        "beta"
+      ],
+      "positions": [
+        -1,
+        1
+      ],
+      "replies": [
+        [
+          "c",
+          "e"
+        ],
+        [
+          "d"
+        ]
+      ]
+    },
+    {
+      "side": "new",
+      "line": 1,
+      "quote": [
+        "beta two",
+        "gamma"
+      ],
+      "positions": [
+        4,
+        1
+      ],
+      "replies": [
+        [
+          "c",
+          "e"
+        ],
+        [
+          "d"
+        ]
+      ]
+    },
+    {
+      "side": "new",
+      "line": 1,
+      "quote": [
+        "delta",
+        "epsilon"
+      ],
+      "positions": [
+        6,
+        1
+      ],
+      "replies": [
+        [
+          "c",
+          "e"
+        ],
+        [
+          "d"
+        ]
+      ]
+    },
+    {
+      "side": "new",
+      "line": 1,
+      "quote": [
+        "missing"
+      ],
+      "positions": [
+        -1,
+        1
+      ],
+      "replies": [
+        [
+          "c",
+          "e"
+        ],
+        [
+          "d"
+        ]
+      ]
+    },
+    {
+      "side": "new",
+      "line": 2,
+      "quote": [],
+      "positions": [
+        3,
+        1
+      ],
+      "replies": [
+        [
+          "c",
+          "e"
+        ],
+        [
+          "d"
+        ]
+      ]
+    },
+    {
+      "side": "new",
+      "line": 2,
+      "quote": [
+        "alpha"
+      ],
+      "positions": [
+        1,
+        1
+      ],
+      "replies": [
+        [
+          "c",
+          "e"
+        ],
+        [
+          "d"
+        ]
+      ]
+    },
+    {
+      "side": "new",
+      "line": 2,
+      "quote": [
+        "beta"
+      ],
+      "positions": [
+        -1,
+        1
+      ],
+      "replies": [
+        [
+          "c",
+          "e"
+        ],
+        [
+          "d"
+        ]
+      ]
+    },
+    {
+      "side": "new",
+      "line": 2,
+      "quote": [
+        "beta two",
+        "gamma"
+      ],
+      "positions": [
+        4,
+        1
+      ],
+      "replies": [
+        [
+          "c",
+          "e"
+        ],
+        [
+          "d"
+        ]
+      ]
+    },
+    {
+      "side": "new",
+      "line": 2,
+      "quote": [
+        "delta",
+        "epsilon"
+      ],
+      "positions": [
+        6,
+        1
+      ],
+      "replies": [
+        [
+          "c",
+          "e"
+        ],
+        [
+          "d"
+        ]
+      ]
+    },
+    {
+      "side": "new",
+      "line": 2,
+      "quote": [
+        "missing"
+      ],
+      "positions": [
+        -1,
+        1
+      ],
+      "replies": [
+        [
+          "c",
+          "e"
+        ],
+        [
+          "d"
+        ]
+      ]
+    },
+    {
+      "side": "new",
+      "line": 3,
+      "quote": [],
+      "positions": [
+        4,
+        1
+      ],
+      "replies": [
+        [
+          "c",
+          "e"
+        ],
+        [
+          "d"
+        ]
+      ]
+    },
+    {
+      "side": "new",
+      "line": 3,
+      "quote": [
+        "alpha"
+      ],
+      "positions": [
+        1,
+        1
+      ],
+      "replies": [
+        [
+          "c",
+          "e"
+        ],
+        [
+          "d"
+        ]
+      ]
+    },
+    {
+      "side": "new",
+      "line": 3,
+      "quote": [
+        "beta"
+      ],
+      "positions": [
+        -1,
+        1
+      ],
+      "replies": [
+        [
+          "c",
+          "e"
+        ],
+        [
+          "d"
+        ]
+      ]
+    },
+    {
+      "side": "new",
+      "line": 3,
+      "quote": [
+        "beta two",
+        "gamma"
+      ],
+      "positions": [
+        4,
+        1
+      ],
+      "replies": [
+        [
+          "c",
+          "e"
+        ],
+        [
+          "d"
+        ]
+      ]
+    },
+    {
+      "side": "new",
+      "line": 3,
+      "quote": [
+        "delta",
+        "epsilon"
+      ],
+      "positions": [
+        6,
+        1
+      ],
+      "replies": [
+        [
+          "c",
+          "e"
+        ],
+        [
+          "d"
+        ]
+      ]
+    },
+    {
+      "side": "new",
+      "line": 3,
+      "quote": [
+        "missing"
+      ],
+      "positions": [
+        -1,
+        1
+      ],
+      "replies": [
+        [
+          "c",
+          "e"
+        ],
+        [
+          "d"
+        ]
+      ]
+    },
+    {
+      "side": "new",
+      "line": 4,
+      "quote": [],
+      "positions": [
+        5,
+        1
+      ],
+      "replies": [
+        [
+          "c",
+          "e"
+        ],
+        [
+          "d"
+        ]
+      ]
+    },
+    {
+      "side": "new",
+      "line": 4,
+      "quote": [
+        "alpha"
+      ],
+      "positions": [
+        1,
+        1
+      ],
+      "replies": [
+        [
+          "c",
+          "e"
+        ],
+        [
+          "d"
+        ]
+      ]
+    },
+    {
+      "side": "new",
+      "line": 4,
+      "quote": [
+        "beta"
+      ],
+      "positions": [
+        -1,
+        1
+      ],
+      "replies": [
+        [
+          "c",
+          "e"
+        ],
+        [
+          "d"
+        ]
+      ]
+    },
+    {
+      "side": "new",
+      "line": 4,
+      "quote": [
+        "beta two",
+        "gamma"
+      ],
+      "positions": [
+        4,
+        1
+      ],
+      "replies": [
+        [
+          "c",
+          "e"
+        ],
+        [
+          "d"
+        ]
+      ]
+    },
+    {
+      "side": "new",
+      "line": 4,
+      "quote": [
+        "delta",
+        "epsilon"
+      ],
+      "positions": [
+        6,
+        1
+      ],
+      "replies": [
+        [
+          "c",
+          "e"
+        ],
+        [
+          "d"
+        ]
+      ]
+    },
+    {
+      "side": "new",
+      "line": 4,
+      "quote": [
+        "missing"
+      ],
+      "positions": [
+        -1,
+        1
+      ],
+      "replies": [
+        [
+          "c",
+          "e"
+        ],
+        [
+          "d"
+        ]
+      ]
+    },
+    {
+      "side": "new",
+      "line": 40,
+      "quote": [],
+      "positions": [
+        -1,
+        1
+      ],
+      "replies": [
+        [
+          "c",
+          "e"
+        ],
+        [
+          "d"
+        ]
+      ]
+    },
+    {
+      "side": "new",
+      "line": 40,
+      "quote": [
+        "alpha"
+      ],
+      "positions": [
+        1,
+        1
+      ],
+      "replies": [
+        [
+          "c",
+          "e"
+        ],
+        [
+          "d"
+        ]
+      ]
+    },
+    {
+      "side": "new",
+      "line": 40,
+      "quote": [
+        "beta"
+      ],
+      "positions": [
+        -1,
+        1
+      ],
+      "replies": [
+        [
+          "c",
+          "e"
+        ],
+        [
+          "d"
+        ]
+      ]
+    },
+    {
+      "side": "new",
+      "line": 40,
+      "quote": [
+        "beta two",
+        "gamma"
+      ],
+      "positions": [
+        4,
+        1
+      ],
+      "replies": [
+        [
+          "c",
+          "e"
+        ],
+        [
+          "d"
+        ]
+      ]
+    },
+    {
+      "side": "new",
+      "line": 40,
+      "quote": [
+        "delta",
+        "epsilon"
+      ],
+      "positions": [
+        6,
+        1
+      ],
+      "replies": [
+        [
+          "c",
+          "e"
+        ],
+        [
+          "d"
+        ]
+      ]
+    },
+    {
+      "side": "new",
+      "line": 40,
+      "quote": [
+        "missing"
+      ],
+      "positions": [
+        -1,
+        1
+      ],
+      "replies": [
+        [
+          "c",
+          "e"
+        ],
+        [
+          "d"
+        ]
+      ]
+    }
+  ]
+}

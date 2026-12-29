@@ -1,0 +1,786 @@
+{
+  "revision": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "heads": [
+    {
+      "text": "# Polls\n\nVotes people cast.\nOne per person.\n\n## More\n",
+      "fallback": "x",
+      "title": "Polls",
+      "summary": "Votes people cast. One per person."
+    },
+    {
+      "text": "# A\n\n- a list\n",
+      "fallback": "x",
+      "title": "A",
+      "summary": ""
+    },
+    {
+      "text": "# A\n\n```ts\ncode\n```\n",
+      "fallback": "x",
+      "title": "A",
+      "summary": ""
+    },
+    {
+      "text": "# A\n## B\n",
+      "fallback": "x",
+      "title": "A",
+      "summary": ""
+    },
+    {
+      "text": "No title here.\n",
+      "fallback": "pi:x",
+      "title": "pi:x",
+      "summary": "No title here."
+    },
+    {
+      "text": "# A\n\nword word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word \n",
+      "fallback": "x",
+      "title": "A",
+      "summary": "word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word…"
+    },
+    {
+      "text": "   # Intro ###\r\nsum\rtext\n> quote\n",
+      "fallback": "guide",
+      "title": "Intro",
+      "summary": "sum text"
+    },
+    {
+      "text": "# no title?\n1. item",
+      "fallback": "guide",
+      "title": "no title?",
+      "summary": ""
+    },
+    {
+      "text": "### more",
+      "fallback": "guide",
+      "title": "guide",
+      "summary": ""
+    },
+    {
+      "text": "\n  # 🪴\n\nCafé\n|r|",
+      "fallback": "guide",
+      "title": "🪴",
+      "summary": "Café"
+    },
+    {
+      "text": "\n    # code",
+      "fallback": "guide",
+      "title": "guide",
+      "summary": ""
+    },
+    {
+      "text": "##\nraw",
+      "fallback": "guide",
+      "title": "guide",
+      "summary": ""
+    }
+  ],
+  "tests": [
+    "gives the title and the paragraph after it, on one line",
+    "gives no summary when a list, code or a heading follows the title, and the id as the title without one",
+    "ends a long paragraph at a word within SUMMARY_CHARS, with an ellipsis"
+  ],
+  "parts": [
+    {
+      "chunk": "",
+      "n": 1,
+      "suffix": "",
+      "lengths": [
+        0
+      ]
+    },
+    {
+      "chunk": "b",
+      "n": 30000,
+      "suffix": "",
+      "lengths": [
+        30000
+      ]
+    },
+    {
+      "chunk": "a",
+      "n": 29999,
+      "suffix": "💡!",
+      "lengths": [
+        29999,
+        3
+      ]
+    },
+    {
+      "chunk": "e",
+      "n": 30000,
+      "suffix": "💡",
+      "lengths": [
+        30000,
+        2
+      ]
+    },
+    {
+      "chunk": "🚀",
+      "n": 50000,
+      "suffix": "z",
+      "lengths": [
+        30000,
+        30000,
+        30000,
+        10001
+      ]
+    },
+    {
+      "chunk": "résumé\r\n",
+      "n": 8000,
+      "suffix": "end",
+      "lengths": [
+        30000,
+        30000,
+        4003
+      ]
+    },
+    {
+      "chunk": "x\n",
+      "n": 1000,
+      "suffix": "z",
+      "lengths": [
+        2001
+      ]
+    },
+    {
+      "chunk": "x",
+      "n": 100001,
+      "suffix": "",
+      "lengths": [
+        30000,
+        30000,
+        30000,
+        10001
+      ]
+    }
+  ],
+  "cases": [
+    {
+      "text": "# Start\r\nbody 💡\n## Design\r\nbody 💡\n### Note\r\nbody 💡\n### Note\r\nbody 💡\n## Build 🪴\r\nbody 💡\n### Tools\r\nbody 💡\n",
+      "whole": false,
+      "headings": [
+        {
+          "key": "h1",
+          "level": 1,
+          "title": "Start",
+          "at": 0
+        },
+        {
+          "key": "h2",
+          "level": 2,
+          "title": "Design",
+          "at": 17
+        },
+        {
+          "key": "h3",
+          "level": 3,
+          "title": "Note",
+          "at": 36
+        },
+        {
+          "key": "h4",
+          "level": 3,
+          "title": "Note",
+          "at": 54
+        },
+        {
+          "key": "h5",
+          "level": 2,
+          "title": "Build 🪴",
+          "at": 72
+        },
+        {
+          "key": "h6",
+          "level": 3,
+          "title": "Tools",
+          "at": 93
+        }
+      ],
+      "outline": [
+        {
+          "key": "h1",
+          "level": 1,
+          "title": "Start",
+          "own": 17,
+          "span": 17
+        },
+        {
+          "key": "h2",
+          "level": 2,
+          "title": "Design",
+          "own": 19,
+          "span": 55
+        },
+        {
+          "key": "h3",
+          "level": 3,
+          "title": "Note",
+          "own": 18,
+          "span": 18
+        },
+        {
+          "key": "h4",
+          "level": 3,
+          "title": "Note",
+          "own": 18,
+          "span": 18
+        },
+        {
+          "key": "h5",
+          "level": 2,
+          "title": "Build 🪴",
+          "own": 21,
+          "span": 40
+        },
+        {
+          "key": "h6",
+          "level": 3,
+          "title": "Tools",
+          "own": 19,
+          "span": 19
+        }
+      ],
+      "selections": [
+        {
+          "name": "h0",
+          "key": "",
+          "value": ""
+        },
+        {
+          "name": "h1",
+          "key": "h1",
+          "value": "# Start\r\nbody 💡\n"
+        },
+        {
+          "name": "h2",
+          "key": "h2",
+          "value": "## Design\r\nbody 💡\n### Note\r\nbody 💡\n### Note\r\nbody 💡\n"
+        },
+        {
+          "name": "h3",
+          "key": "h3",
+          "value": "### Note\r\nbody 💡\n"
+        },
+        {
+          "name": "h4",
+          "key": "h4",
+          "value": "### Note\r\nbody 💡\n"
+        },
+        {
+          "name": "h5",
+          "key": "h5",
+          "value": "## Build 🪴\r\nbody 💡\n### Tools\r\nbody 💡\n"
+        },
+        {
+          "name": "h6",
+          "key": "h6",
+          "value": "### Tools\r\nbody 💡\n"
+        },
+        {
+          "name": "h7",
+          "key": "",
+          "value": ""
+        },
+        {
+          "name": "Start",
+          "key": "h1",
+          "value": "# Start\r\nbody 💡\n"
+        },
+        {
+          "name": "Design",
+          "key": "h2",
+          "value": "## Design\r\nbody 💡\n### Note\r\nbody 💡\n### Note\r\nbody 💡\n"
+        },
+        {
+          "name": "Note",
+          "key": "",
+          "value": ""
+        },
+        {
+          "name": "Build 🪴",
+          "key": "h5",
+          "value": "## Build 🪴\r\nbody 💡\n### Tools\r\nbody 💡\n"
+        },
+        {
+          "name": "missing",
+          "key": "",
+          "value": ""
+        }
+      ]
+    },
+    {
+      "text": "scope\r\n# Start\r\nbody 💡\n## Design\r\nbody 💡\n### Note\r\nbody 💡\n### Note\r\nbody 💡\n## Build 🪴\r\nbody 💡\n### Tools\r\nbody 💡\n",
+      "whole": false,
+      "headings": [
+        {
+          "key": "h1",
+          "level": 1,
+          "title": "Start",
+          "at": 7
+        },
+        {
+          "key": "h2",
+          "level": 2,
+          "title": "Design",
+          "at": 24
+        },
+        {
+          "key": "h3",
+          "level": 3,
+          "title": "Note",
+          "at": 43
+        },
+        {
+          "key": "h4",
+          "level": 3,
+          "title": "Note",
+          "at": 61
+        },
+        {
+          "key": "h5",
+          "level": 2,
+          "title": "Build 🪴",
+          "at": 79
+        },
+        {
+          "key": "h6",
+          "level": 3,
+          "title": "Tools",
+          "at": 100
+        }
+      ],
+      "outline": [
+        {
+          "key": "h0",
+          "level": 0,
+          "title": "",
+          "own": 7,
+          "span": 7
+        },
+        {
+          "key": "h1",
+          "level": 1,
+          "title": "Start",
+          "own": 17,
+          "span": 17
+        },
+        {
+          "key": "h2",
+          "level": 2,
+          "title": "Design",
+          "own": 19,
+          "span": 55
+        },
+        {
+          "key": "h3",
+          "level": 3,
+          "title": "Note",
+          "own": 18,
+          "span": 18
+        },
+        {
+          "key": "h4",
+          "level": 3,
+          "title": "Note",
+          "own": 18,
+          "span": 18
+        },
+        {
+          "key": "h5",
+          "level": 2,
+          "title": "Build 🪴",
+          "own": 21,
+          "span": 40
+        },
+        {
+          "key": "h6",
+          "level": 3,
+          "title": "Tools",
+          "own": 19,
+          "span": 19
+        }
+      ],
+      "selections": [
+        {
+          "name": "h0",
+          "key": "h0",
+          "value": "scope\r\n"
+        },
+        {
+          "name": "h1",
+          "key": "h1",
+          "value": "# Start\r\nbody 💡\n"
+        },
+        {
+          "name": "h2",
+          "key": "h2",
+          "value": "## Design\r\nbody 💡\n### Note\r\nbody 💡\n### Note\r\nbody 💡\n"
+        },
+        {
+          "name": "h3",
+          "key": "h3",
+          "value": "### Note\r\nbody 💡\n"
+        },
+        {
+          "name": "h4",
+          "key": "h4",
+          "value": "### Note\r\nbody 💡\n"
+        },
+        {
+          "name": "h5",
+          "key": "h5",
+          "value": "## Build 🪴\r\nbody 💡\n### Tools\r\nbody 💡\n"
+        },
+        {
+          "name": "h6",
+          "key": "h6",
+          "value": "### Tools\r\nbody 💡\n"
+        },
+        {
+          "name": "h7",
+          "key": "",
+          "value": ""
+        },
+        {
+          "name": "Start",
+          "key": "h1",
+          "value": "# Start\r\nbody 💡\n"
+        },
+        {
+          "name": "Design",
+          "key": "h2",
+          "value": "## Design\r\nbody 💡\n### Note\r\nbody 💡\n### Note\r\nbody 💡\n"
+        },
+        {
+          "name": "Note",
+          "key": "",
+          "value": ""
+        },
+        {
+          "name": "Build 🪴",
+          "key": "h5",
+          "value": "## Build 🪴\r\nbody 💡\n### Tools\r\nbody 💡\n"
+        },
+        {
+          "name": "missing",
+          "key": "",
+          "value": ""
+        }
+      ]
+    },
+    {
+      "text": "# Start\r\nbody 💡\n## Design\r\nbody 💡\n### Note\r\nbody 💡\n### Note\r\nbody 💡\n## Build 🪴\r\nbody 💡\n### Tools\r\nbody 💡\n",
+      "whole": true,
+      "headings": [
+        {
+          "key": "h1",
+          "level": 1,
+          "title": "Start",
+          "at": 0
+        },
+        {
+          "key": "h2",
+          "level": 2,
+          "title": "Design",
+          "at": 17
+        },
+        {
+          "key": "h3",
+          "level": 3,
+          "title": "Note",
+          "at": 36
+        },
+        {
+          "key": "h4",
+          "level": 3,
+          "title": "Note",
+          "at": 54
+        },
+        {
+          "key": "h5",
+          "level": 2,
+          "title": "Build 🪴",
+          "at": 72
+        },
+        {
+          "key": "h6",
+          "level": 3,
+          "title": "Tools",
+          "at": 93
+        }
+      ],
+      "outline": [
+        {
+          "key": "h1",
+          "level": 1,
+          "title": "Start",
+          "own": 17,
+          "span": 112
+        },
+        {
+          "key": "h2",
+          "level": 2,
+          "title": "Design",
+          "own": 19,
+          "span": 55
+        },
+        {
+          "key": "h3",
+          "level": 3,
+          "title": "Note",
+          "own": 18,
+          "span": 18
+        },
+        {
+          "key": "h4",
+          "level": 3,
+          "title": "Note",
+          "own": 18,
+          "span": 18
+        },
+        {
+          "key": "h5",
+          "level": 2,
+          "title": "Build 🪴",
+          "own": 21,
+          "span": 40
+        },
+        {
+          "key": "h6",
+          "level": 3,
+          "title": "Tools",
+          "own": 19,
+          "span": 19
+        }
+      ],
+      "selections": [
+        {
+          "name": "h0",
+          "key": "",
+          "value": ""
+        },
+        {
+          "name": "h1",
+          "key": "h1",
+          "value": "# Start\r\nbody 💡\n## Design\r\nbody 💡\n### Note\r\nbody 💡\n### Note\r\nbody 💡\n## Build 🪴\r\nbody 💡\n### Tools\r\nbody 💡\n"
+        },
+        {
+          "name": "h2",
+          "key": "h2",
+          "value": "## Design\r\nbody 💡\n### Note\r\nbody 💡\n### Note\r\nbody 💡\n"
+        },
+        {
+          "name": "h3",
+          "key": "h3",
+          "value": "### Note\r\nbody 💡\n"
+        },
+        {
+          "name": "h4",
+          "key": "h4",
+          "value": "### Note\r\nbody 💡\n"
+        },
+        {
+          "name": "h5",
+          "key": "h5",
+          "value": "## Build 🪴\r\nbody 💡\n### Tools\r\nbody 💡\n"
+        },
+        {
+          "name": "h6",
+          "key": "h6",
+          "value": "### Tools\r\nbody 💡\n"
+        },
+        {
+          "name": "h7",
+          "key": "",
+          "value": ""
+        },
+        {
+          "name": "Start",
+          "key": "h1",
+          "value": "# Start\r\nbody 💡\n## Design\r\nbody 💡\n### Note\r\nbody 💡\n### Note\r\nbody 💡\n## Build 🪴\r\nbody 💡\n### Tools\r\nbody 💡\n"
+        },
+        {
+          "name": "Design",
+          "key": "h2",
+          "value": "## Design\r\nbody 💡\n### Note\r\nbody 💡\n### Note\r\nbody 💡\n"
+        },
+        {
+          "name": "Note",
+          "key": "",
+          "value": ""
+        },
+        {
+          "name": "Build 🪴",
+          "key": "h5",
+          "value": "## Build 🪴\r\nbody 💡\n### Tools\r\nbody 💡\n"
+        },
+        {
+          "name": "missing",
+          "key": "",
+          "value": ""
+        }
+      ]
+    },
+    {
+      "text": "scope\r\n# Start\r\nbody 💡\n## Design\r\nbody 💡\n### Note\r\nbody 💡\n### Note\r\nbody 💡\n## Build 🪴\r\nbody 💡\n### Tools\r\nbody 💡\n",
+      "whole": true,
+      "headings": [
+        {
+          "key": "h1",
+          "level": 1,
+          "title": "Start",
+          "at": 7
+        },
+        {
+          "key": "h2",
+          "level": 2,
+          "title": "Design",
+          "at": 24
+        },
+        {
+          "key": "h3",
+          "level": 3,
+          "title": "Note",
+          "at": 43
+        },
+        {
+          "key": "h4",
+          "level": 3,
+          "title": "Note",
+          "at": 61
+        },
+        {
+          "key": "h5",
+          "level": 2,
+          "title": "Build 🪴",
+          "at": 79
+        },
+        {
+          "key": "h6",
+          "level": 3,
+          "title": "Tools",
+          "at": 100
+        }
+      ],
+      "outline": [
+        {
+          "key": "h0",
+          "level": 0,
+          "title": "",
+          "own": 7,
+          "span": 7
+        },
+        {
+          "key": "h1",
+          "level": 1,
+          "title": "Start",
+          "own": 17,
+          "span": 112
+        },
+        {
+          "key": "h2",
+          "level": 2,
+          "title": "Design",
+          "own": 19,
+          "span": 55
+        },
+        {
+          "key": "h3",
+          "level": 3,
+          "title": "Note",
+          "own": 18,
+          "span": 18
+        },
+        {
+          "key": "h4",
+          "level": 3,
+          "title": "Note",
+          "own": 18,
+          "span": 18
+        },
+        {
+          "key": "h5",
+          "level": 2,
+          "title": "Build 🪴",
+          "own": 21,
+          "span": 40
+        },
+        {
+          "key": "h6",
+          "level": 3,
+          "title": "Tools",
+          "own": 19,
+          "span": 19
+        }
+      ],
+      "selections": [
+        {
+          "name": "h0",
+          "key": "h0",
+          "value": "scope\r\n"
+        },
+        {
+          "name": "h1",
+          "key": "h1",
+          "value": "# Start\r\nbody 💡\n## Design\r\nbody 💡\n### Note\r\nbody 💡\n### Note\r\nbody 💡\n## Build 🪴\r\nbody 💡\n### Tools\r\nbody 💡\n"
+        },
+        {
+          "name": "h2",
+          "key": "h2",
+          "value": "## Design\r\nbody 💡\n### Note\r\nbody 💡\n### Note\r\nbody 💡\n"
+        },
+        {
+          "name": "h3",
+          "key": "h3",
+          "value": "### Note\r\nbody 💡\n"
+        },
+        {
+          "name": "h4",
+          "key": "h4",
+          "value": "### Note\r\nbody 💡\n"
+        },
+        {
+          "name": "h5",
+          "key": "h5",
+          "value": "## Build 🪴\r\nbody 💡\n### Tools\r\nbody 💡\n"
+        },
+        {
+          "name": "h6",
+          "key": "h6",
+          "value": "### Tools\r\nbody 💡\n"
+        },
+        {
+          "name": "h7",
+          "key": "",
+          "value": ""
+        },
+        {
+          "name": "Start",
+          "key": "h1",
+          "value": "# Start\r\nbody 💡\n## Design\r\nbody 💡\n### Note\r\nbody 💡\n### Note\r\nbody 💡\n## Build 🪴\r\nbody 💡\n### Tools\r\nbody 💡\n"
+        },
+        {
+          "name": "Design",
+          "key": "h2",
+          "value": "## Design\r\nbody 💡\n### Note\r\nbody 💡\n### Note\r\nbody 💡\n"
+        },
+        {
+          "name": "Note",
+          "key": "",
+          "value": ""
+        },
+        {
+          "name": "Build 🪴",
+          "key": "h5",
+          "value": "## Build 🪴\r\nbody 💡\n### Tools\r\nbody 💡\n"
+        },
+        {
+          "name": "missing",
+          "key": "",
+          "value": ""
+        }
+      ]
+    }
+  ]
+}

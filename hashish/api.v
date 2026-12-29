@@ -396,6 +396,45 @@ pub type VroomGitRange = roomgit.Range
 pub type VroomGitStack = roomgit.Stack
 pub type VroomGitFiles = roomgit.Files
 pub type VroomGitPatch = roomgit.Patch
+pub type VroomReviewComment = roomgit.ReviewComment
+pub type VroomReviewPatch = roomgit.ReviewPatch
+pub type VroomReviewThread = roomgit.ReviewThread
+
+pub fn vroom_review_threads(patch VroomReviewPatch, comments []VroomReviewComment) ![]VroomReviewThread {
+	rows := patch.threads(comments.map(roomgit.ReviewComment(it)))!
+	return rows.map(VroomReviewThread(it))
+}
+
+pub type VroomShellPlan = roomenv.ShellPlan
+pub type VroomShellSnapshot = roomenv.ShellSnapshot
+
+pub fn vroom_shell_plan(shell string, home string, env map[string]string) !VroomShellPlan {
+	return roomenv.shell_plan(shell,home,env)!
+}
+
+pub fn vroom_shell_sources(trace string) ![]string {
+	return roomenv.shell_sources(trace)!
+}
+
+pub fn vroom_shell_values(names []string, snapshot VroomShellSnapshot) !map[string]string {
+	return roomenv.shell_values(names,snapshot)!
+}
+
+pub type VroomGuide = roomplugins.Guide
+pub type VroomGuideHeading = roomplugins.GuideHeading
+pub type VroomGuideHead = roomplugins.GuideHead
+
+pub fn vroom_guide_head(text string, fallback string) !VroomGuideHead {
+	return roomplugins.guide_head(text,fallback)!
+}
+
+pub fn vroom_guide_index(text string, headings []VroomGuideHeading, whole bool) !VroomGuide {
+	return roomplugins.guide_index(text,headings.map(roomplugins.GuideHeading(it)),whole)!
+}
+
+pub fn vroom_guide_parts(text string) ![]string {
+	return roomplugins.guide_parts(text)!
+}
 
 pub fn open_vroom_workspace(scope VroomWorkspaceScope,
 	authorize fn (VroomWorkspaceRequest) VroomWorkspaceGrant,

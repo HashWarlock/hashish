@@ -1,0 +1,857 @@
+{
+  "revision": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "launches": [
+    {
+      "shell": "/bin/bash",
+      "home": "/demo/home",
+      "env": {
+        "HOME": "/demo/home",
+        "SHELL": "/bin/bash",
+        "LOGNAME": "tester",
+        "USER": "tester",
+        "LANG": "C",
+        "PATH": "/bin",
+        "TERM": "",
+        "TMPDIR": "/tmp/demo",
+        "UNRELATED": "excluded"
+      },
+      "picked": {
+        "HOME": "/demo/home",
+        "USER": "tester",
+        "LOGNAME": "tester",
+        "SHELL": "/bin/bash",
+        "PATH": "/bin",
+        "TERM": "",
+        "LANG": "C",
+        "TMPDIR": "/tmp/demo"
+      },
+      "kind": "bash",
+      "files": [
+        "/demo/home/.bash_profile",
+        "/demo/home/.bash_login",
+        "/demo/home/.profile",
+        "/demo/home/.bashrc",
+        "/etc/profile",
+        "/etc/bashrc"
+      ],
+      "folders": []
+    },
+    {
+      "shell": "/bin/bash",
+      "home": "/demo/home",
+      "env": {
+        "HOME": "/demo/home",
+        "SHELL": "/bin/bash",
+        "LOGNAME": "tester",
+        "USER": "tester",
+        "LANG": "C",
+        "PATH": "/bin",
+        "TERM": "",
+        "TMPDIR": "/tmp/demo",
+        "UNRELATED": "excluded",
+        "ZDOTDIR": "/demo/home/z",
+        "XDG_CONFIG_HOME": "/demo/home/config"
+      },
+      "picked": {
+        "HOME": "/demo/home",
+        "USER": "tester",
+        "LOGNAME": "tester",
+        "SHELL": "/bin/bash",
+        "PATH": "/bin",
+        "TERM": "",
+        "LANG": "C",
+        "TMPDIR": "/tmp/demo",
+        "ZDOTDIR": "/demo/home/z",
+        "XDG_CONFIG_HOME": "/demo/home/config"
+      },
+      "kind": "bash",
+      "files": [
+        "/demo/home/.bash_profile",
+        "/demo/home/.bash_login",
+        "/demo/home/.profile",
+        "/demo/home/.bashrc",
+        "/etc/profile",
+        "/etc/bashrc"
+      ],
+      "folders": []
+    },
+    {
+      "shell": "/bin/fish",
+      "home": "/demo/home",
+      "env": {
+        "HOME": "/demo/home",
+        "SHELL": "/bin/fish",
+        "LOGNAME": "tester",
+        "USER": "tester",
+        "LANG": "C",
+        "PATH": "/bin",
+        "TERM": "",
+        "TMPDIR": "/tmp/demo",
+        "UNRELATED": "excluded"
+      },
+      "picked": {
+        "HOME": "/demo/home",
+        "USER": "tester",
+        "LOGNAME": "tester",
+        "SHELL": "/bin/fish",
+        "PATH": "/bin",
+        "TERM": "",
+        "LANG": "C",
+        "TMPDIR": "/tmp/demo"
+      },
+      "kind": "fish",
+      "files": [
+        "/demo/home/.config/fish/config.fish",
+        "/demo/home/.config/fish/fish_variables",
+        "/etc/fish/config.fish"
+      ],
+      "folders": [
+        "/demo/home/.config/fish/conf.d",
+        "/etc/fish/conf.d"
+      ]
+    },
+    {
+      "shell": "/bin/fish",
+      "home": "/demo/home",
+      "env": {
+        "HOME": "/demo/home",
+        "SHELL": "/bin/fish",
+        "LOGNAME": "tester",
+        "USER": "tester",
+        "LANG": "C",
+        "PATH": "/bin",
+        "TERM": "",
+        "TMPDIR": "/tmp/demo",
+        "UNRELATED": "excluded",
+        "ZDOTDIR": "/demo/home/z",
+        "XDG_CONFIG_HOME": "/demo/home/config"
+      },
+      "picked": {
+        "HOME": "/demo/home",
+        "USER": "tester",
+        "LOGNAME": "tester",
+        "SHELL": "/bin/fish",
+        "PATH": "/bin",
+        "TERM": "",
+        "LANG": "C",
+        "TMPDIR": "/tmp/demo",
+        "ZDOTDIR": "/demo/home/z",
+        "XDG_CONFIG_HOME": "/demo/home/config"
+      },
+      "kind": "fish",
+      "files": [
+        "/demo/home/config/fish/config.fish",
+        "/demo/home/config/fish/fish_variables",
+        "/etc/fish/config.fish"
+      ],
+      "folders": [
+        "/demo/home/config/fish/conf.d",
+        "/etc/fish/conf.d"
+      ]
+    },
+    {
+      "shell": "/bin/zsh",
+      "home": "/demo/home",
+      "env": {
+        "HOME": "/demo/home",
+        "SHELL": "/bin/zsh",
+        "LOGNAME": "tester",
+        "USER": "tester",
+        "LANG": "C",
+        "PATH": "/bin",
+        "TERM": "",
+        "TMPDIR": "/tmp/demo",
+        "UNRELATED": "excluded"
+      },
+      "picked": {
+        "HOME": "/demo/home",
+        "USER": "tester",
+        "LOGNAME": "tester",
+        "SHELL": "/bin/zsh",
+        "PATH": "/bin",
+        "TERM": "",
+        "LANG": "C",
+        "TMPDIR": "/tmp/demo"
+      },
+      "kind": "zsh",
+      "files": [
+        "/demo/home/.zshenv",
+        "/demo/home/.zprofile",
+        "/demo/home/.zshrc",
+        "/demo/home/.zlogin",
+        "/etc/zshenv",
+        "/etc/zprofile",
+        "/etc/zshrc",
+        "/etc/zlogin"
+      ],
+      "folders": []
+    },
+    {
+      "shell": "/bin/zsh",
+      "home": "/demo/home",
+      "env": {
+        "HOME": "/demo/home",
+        "SHELL": "/bin/zsh",
+        "LOGNAME": "tester",
+        "USER": "tester",
+        "LANG": "C",
+        "PATH": "/bin",
+        "TERM": "",
+        "TMPDIR": "/tmp/demo",
+        "UNRELATED": "excluded",
+        "ZDOTDIR": "/demo/home/z",
+        "XDG_CONFIG_HOME": "/demo/home/config"
+      },
+      "picked": {
+        "HOME": "/demo/home",
+        "USER": "tester",
+        "LOGNAME": "tester",
+        "SHELL": "/bin/zsh",
+        "PATH": "/bin",
+        "TERM": "",
+        "LANG": "C",
+        "TMPDIR": "/tmp/demo",
+        "ZDOTDIR": "/demo/home/z",
+        "XDG_CONFIG_HOME": "/demo/home/config"
+      },
+      "kind": "zsh",
+      "files": [
+        "/demo/home/z/.zshenv",
+        "/demo/home/z/.zprofile",
+        "/demo/home/z/.zshrc",
+        "/demo/home/z/.zlogin",
+        "/etc/zshenv",
+        "/etc/zprofile",
+        "/etc/zshrc",
+        "/etc/zlogin"
+      ],
+      "folders": []
+    },
+    {
+      "shell": "/bin/sh",
+      "home": "/demo/home",
+      "env": {
+        "HOME": "/demo/home",
+        "SHELL": "/bin/sh",
+        "LOGNAME": "tester",
+        "USER": "tester",
+        "LANG": "C",
+        "PATH": "/bin",
+        "TERM": "",
+        "TMPDIR": "/tmp/demo",
+        "UNRELATED": "excluded"
+      },
+      "picked": {
+        "HOME": "/demo/home",
+        "USER": "tester",
+        "LOGNAME": "tester",
+        "SHELL": "/bin/sh",
+        "PATH": "/bin",
+        "TERM": "",
+        "LANG": "C",
+        "TMPDIR": "/tmp/demo"
+      },
+      "kind": "other",
+      "files": [
+        "/demo/home/.profile",
+        "/etc/profile"
+      ],
+      "folders": []
+    },
+    {
+      "shell": "/bin/sh",
+      "home": "/demo/home",
+      "env": {
+        "HOME": "/demo/home",
+        "SHELL": "/bin/sh",
+        "LOGNAME": "tester",
+        "USER": "tester",
+        "LANG": "C",
+        "PATH": "/bin",
+        "TERM": "",
+        "TMPDIR": "/tmp/demo",
+        "UNRELATED": "excluded",
+        "ZDOTDIR": "/demo/home/z",
+        "XDG_CONFIG_HOME": "/demo/home/config"
+      },
+      "picked": {
+        "HOME": "/demo/home",
+        "USER": "tester",
+        "LOGNAME": "tester",
+        "SHELL": "/bin/sh",
+        "PATH": "/bin",
+        "TERM": "",
+        "LANG": "C",
+        "TMPDIR": "/tmp/demo",
+        "ZDOTDIR": "/demo/home/z",
+        "XDG_CONFIG_HOME": "/demo/home/config"
+      },
+      "kind": "other",
+      "files": [
+        "/demo/home/.profile",
+        "/etc/profile"
+      ],
+      "folders": []
+    },
+    {
+      "shell": "/bin/ksh",
+      "home": "/demo/home",
+      "env": {
+        "HOME": "/demo/home",
+        "SHELL": "/bin/ksh",
+        "LOGNAME": "tester",
+        "USER": "tester",
+        "LANG": "C",
+        "PATH": "/bin",
+        "TERM": "",
+        "TMPDIR": "/tmp/demo",
+        "UNRELATED": "excluded"
+      },
+      "picked": {
+        "HOME": "/demo/home",
+        "USER": "tester",
+        "LOGNAME": "tester",
+        "SHELL": "/bin/ksh",
+        "PATH": "/bin",
+        "TERM": "",
+        "LANG": "C",
+        "TMPDIR": "/tmp/demo"
+      },
+      "kind": "other",
+      "files": [
+        "/demo/home/.profile",
+        "/etc/profile"
+      ],
+      "folders": []
+    },
+    {
+      "shell": "/bin/ksh",
+      "home": "/demo/home",
+      "env": {
+        "HOME": "/demo/home",
+        "SHELL": "/bin/ksh",
+        "LOGNAME": "tester",
+        "USER": "tester",
+        "LANG": "C",
+        "PATH": "/bin",
+        "TERM": "",
+        "TMPDIR": "/tmp/demo",
+        "UNRELATED": "excluded",
+        "ZDOTDIR": "/demo/home/z",
+        "XDG_CONFIG_HOME": "/demo/home/config"
+      },
+      "picked": {
+        "HOME": "/demo/home",
+        "USER": "tester",
+        "LOGNAME": "tester",
+        "SHELL": "/bin/ksh",
+        "PATH": "/bin",
+        "TERM": "",
+        "LANG": "C",
+        "TMPDIR": "/tmp/demo",
+        "ZDOTDIR": "/demo/home/z",
+        "XDG_CONFIG_HOME": "/demo/home/config"
+      },
+      "kind": "other",
+      "files": [
+        "/demo/home/.profile",
+        "/etc/profile"
+      ],
+      "folders": []
+    },
+    {
+      "shell": "/bin/nu",
+      "home": "/demo/home",
+      "env": {
+        "HOME": "/demo/home",
+        "SHELL": "/bin/nu",
+        "LOGNAME": "tester",
+        "USER": "tester",
+        "LANG": "C",
+        "PATH": "/bin",
+        "TERM": "",
+        "TMPDIR": "/tmp/demo",
+        "UNRELATED": "excluded"
+      },
+      "picked": {
+        "HOME": "/demo/home",
+        "USER": "tester",
+        "LOGNAME": "tester",
+        "SHELL": "/bin/nu",
+        "PATH": "/bin",
+        "TERM": "",
+        "LANG": "C",
+        "TMPDIR": "/tmp/demo"
+      },
+      "kind": "nu",
+      "files": [],
+      "folders": []
+    },
+    {
+      "shell": "/bin/nu",
+      "home": "/demo/home",
+      "env": {
+        "HOME": "/demo/home",
+        "SHELL": "/bin/nu",
+        "LOGNAME": "tester",
+        "USER": "tester",
+        "LANG": "C",
+        "PATH": "/bin",
+        "TERM": "",
+        "TMPDIR": "/tmp/demo",
+        "UNRELATED": "excluded",
+        "ZDOTDIR": "/demo/home/z",
+        "XDG_CONFIG_HOME": "/demo/home/config"
+      },
+      "picked": {
+        "HOME": "/demo/home",
+        "USER": "tester",
+        "LOGNAME": "tester",
+        "SHELL": "/bin/nu",
+        "PATH": "/bin",
+        "TERM": "",
+        "LANG": "C",
+        "TMPDIR": "/tmp/demo",
+        "ZDOTDIR": "/demo/home/z",
+        "XDG_CONFIG_HOME": "/demo/home/config"
+      },
+      "kind": "nu",
+      "files": [],
+      "folders": []
+    },
+    {
+      "shell": "/bin/nushell",
+      "home": "/demo/home",
+      "env": {
+        "HOME": "/demo/home",
+        "SHELL": "/bin/nushell",
+        "LOGNAME": "tester",
+        "USER": "tester",
+        "LANG": "C",
+        "PATH": "/bin",
+        "TERM": "",
+        "TMPDIR": "/tmp/demo",
+        "UNRELATED": "excluded"
+      },
+      "picked": {
+        "HOME": "/demo/home",
+        "USER": "tester",
+        "LOGNAME": "tester",
+        "SHELL": "/bin/nushell",
+        "PATH": "/bin",
+        "TERM": "",
+        "LANG": "C",
+        "TMPDIR": "/tmp/demo"
+      },
+      "kind": "nu",
+      "files": [],
+      "folders": []
+    },
+    {
+      "shell": "/bin/nushell",
+      "home": "/demo/home",
+      "env": {
+        "HOME": "/demo/home",
+        "SHELL": "/bin/nushell",
+        "LOGNAME": "tester",
+        "USER": "tester",
+        "LANG": "C",
+        "PATH": "/bin",
+        "TERM": "",
+        "TMPDIR": "/tmp/demo",
+        "UNRELATED": "excluded",
+        "ZDOTDIR": "/demo/home/z",
+        "XDG_CONFIG_HOME": "/demo/home/config"
+      },
+      "picked": {
+        "HOME": "/demo/home",
+        "USER": "tester",
+        "LOGNAME": "tester",
+        "SHELL": "/bin/nushell",
+        "PATH": "/bin",
+        "TERM": "",
+        "LANG": "C",
+        "TMPDIR": "/tmp/demo",
+        "ZDOTDIR": "/demo/home/z",
+        "XDG_CONFIG_HOME": "/demo/home/config"
+      },
+      "kind": "nu",
+      "files": [],
+      "folders": []
+    },
+    {
+      "shell": "/bin/fake",
+      "home": "/demo/home",
+      "env": {
+        "HOME": "/demo/home",
+        "SHELL": "/bin/fake",
+        "LOGNAME": "tester",
+        "USER": "tester",
+        "LANG": "C",
+        "PATH": "/bin",
+        "TERM": "",
+        "TMPDIR": "/tmp/demo",
+        "UNRELATED": "excluded"
+      },
+      "picked": {
+        "HOME": "/demo/home",
+        "USER": "tester",
+        "LOGNAME": "tester",
+        "SHELL": "/bin/fake",
+        "PATH": "/bin",
+        "TERM": "",
+        "LANG": "C",
+        "TMPDIR": "/tmp/demo"
+      },
+      "kind": "other",
+      "files": [
+        "/demo/home/.profile",
+        "/etc/profile"
+      ],
+      "folders": []
+    },
+    {
+      "shell": "/bin/fake",
+      "home": "/demo/home",
+      "env": {
+        "HOME": "/demo/home",
+        "SHELL": "/bin/fake",
+        "LOGNAME": "tester",
+        "USER": "tester",
+        "LANG": "C",
+        "PATH": "/bin",
+        "TERM": "",
+        "TMPDIR": "/tmp/demo",
+        "UNRELATED": "excluded",
+        "ZDOTDIR": "/demo/home/z",
+        "XDG_CONFIG_HOME": "/demo/home/config"
+      },
+      "picked": {
+        "HOME": "/demo/home",
+        "USER": "tester",
+        "LOGNAME": "tester",
+        "SHELL": "/bin/fake",
+        "PATH": "/bin",
+        "TERM": "",
+        "LANG": "C",
+        "TMPDIR": "/tmp/demo",
+        "ZDOTDIR": "/demo/home/z",
+        "XDG_CONFIG_HOME": "/demo/home/config"
+      },
+      "kind": "other",
+      "files": [
+        "/demo/home/.profile",
+        "/etc/profile"
+      ],
+      "folders": []
+    }
+  ],
+  "traces": [
+    {
+      "raw": "",
+      "files": []
+    },
+    {
+      "raw": "+/demo/.zshrc:1> <sourcetrace>\n+/demo/.zshrc:2> <sourcetrace>",
+      "files": [
+        "/demo/.zshrc"
+      ]
+    },
+    {
+      "raw": "+relative:2> <sourcetrace>\n+/proc/self/fd/2:2> <sourcetrace>\n+/dev/fd/5:2> <sourcetrace>\n+/dev:2> <sourcetrace>\n+/demo/name:with space:2> <sourcetrace>\n+/device/ok:2> <sourcetrace>\n+/procure/ok:2> <sourcetrace>",
+      "files": [
+        "/demo/name:with space",
+        "/device/ok",
+        "/procure/ok"
+      ]
+    },
+    {
+      "raw": "+/demo/first:1> <sourcetrace>\n+/demo/bad:no> <sourcetrace>\n+/demo/last:8> <sourcetrace>",
+      "files": [
+        "/demo/first",
+        "/demo/last"
+      ]
+    }
+  ],
+  "windows": [
+    {
+      "names": [
+        "Theme",
+        "leaf",
+        "MISS"
+      ],
+      "user": "",
+      "system": "",
+      "env": {
+        "Root": "C:/demo",
+        "Leaf": "fallback",
+        "MISS": "not a registry value"
+      },
+      "values": {}
+    },
+    {
+      "names": [
+        "Theme",
+        "leaf",
+        "MISS"
+      ],
+      "user": "",
+      "system": "    Theme    REG_SZ    system\r\n    Leaf    REG_SZ    leaf\r\n    other    REG_SZ    unused",
+      "env": {
+        "Root": "C:/demo",
+        "Leaf": "fallback",
+        "MISS": "not a registry value"
+      },
+      "values": {
+        "Theme": "system",
+        "leaf": "leaf"
+      }
+    },
+    {
+      "names": [
+        "Theme",
+        "leaf",
+        "MISS"
+      ],
+      "user": "    THEME    REG_SZ    warm",
+      "system": "",
+      "env": {
+        "Root": "C:/demo",
+        "Leaf": "fallback",
+        "MISS": "not a registry value"
+      },
+      "values": {
+        "Theme": "warm"
+      }
+    },
+    {
+      "names": [
+        "Theme",
+        "leaf",
+        "MISS"
+      ],
+      "user": "    THEME    REG_SZ    warm",
+      "system": "    Theme    REG_SZ    system\r\n    Leaf    REG_SZ    leaf\r\n    other    REG_SZ    unused",
+      "env": {
+        "Root": "C:/demo",
+        "Leaf": "fallback",
+        "MISS": "not a registry value"
+      },
+      "values": {
+        "Theme": "warm",
+        "leaf": "leaf"
+      }
+    },
+    {
+      "names": [
+        "Theme",
+        "leaf",
+        "MISS"
+      ],
+      "user": "    theme    REG_SZ    ",
+      "system": "",
+      "env": {
+        "Root": "C:/demo",
+        "Leaf": "fallback",
+        "MISS": "not a registry value"
+      },
+      "values": {
+        "Theme": ""
+      }
+    },
+    {
+      "names": [
+        "Theme",
+        "leaf",
+        "MISS"
+      ],
+      "user": "    theme    REG_SZ    ",
+      "system": "    Theme    REG_SZ    system\r\n    Leaf    REG_SZ    leaf\r\n    other    REG_SZ    unused",
+      "env": {
+        "Root": "C:/demo",
+        "Leaf": "fallback",
+        "MISS": "not a registry value"
+      },
+      "values": {
+        "Theme": "",
+        "leaf": "leaf"
+      }
+    },
+    {
+      "names": [
+        "Theme",
+        "leaf",
+        "MISS"
+      ],
+      "user": "    Theme    REG_SZ    changed\r\n    tHEME    REG_SZ    override",
+      "system": "",
+      "env": {
+        "Root": "C:/demo",
+        "Leaf": "fallback",
+        "MISS": "not a registry value"
+      },
+      "values": {
+        "Theme": "override"
+      }
+    },
+    {
+      "names": [
+        "Theme",
+        "leaf",
+        "MISS"
+      ],
+      "user": "    Theme    REG_SZ    changed\r\n    tHEME    REG_SZ    override",
+      "system": "    Theme    REG_SZ    system\r\n    Leaf    REG_SZ    leaf\r\n    other    REG_SZ    unused",
+      "env": {
+        "Root": "C:/demo",
+        "Leaf": "fallback",
+        "MISS": "not a registry value"
+      },
+      "values": {
+        "Theme": "override",
+        "leaf": "leaf"
+      }
+    },
+    {
+      "names": [
+        "Theme",
+        "leaf",
+        "MISS"
+      ],
+      "user": "    theme    REG_EXPAND_SZ    %root%/%leaf%/%unknown%",
+      "system": "",
+      "env": {
+        "Root": "C:/demo",
+        "Leaf": "fallback",
+        "MISS": "not a registry value"
+      },
+      "values": {
+        "Theme": "C:/demo/fallback/%unknown%"
+      }
+    },
+    {
+      "names": [
+        "Theme",
+        "leaf",
+        "MISS"
+      ],
+      "user": "    theme    REG_EXPAND_SZ    %root%/%leaf%/%unknown%",
+      "system": "    Theme    REG_SZ    system\r\n    Leaf    REG_SZ    leaf\r\n    other    REG_SZ    unused",
+      "env": {
+        "Root": "C:/demo",
+        "Leaf": "fallback",
+        "MISS": "not a registry value"
+      },
+      "values": {
+        "Theme": "C:/demo/leaf/%unknown%",
+        "leaf": "leaf"
+      }
+    },
+    {
+      "names": [
+        "Theme",
+        "leaf",
+        "MISS"
+      ],
+      "user": "    THEME    REG_SZ    %ROOT%",
+      "system": "",
+      "env": {
+        "Root": "C:/demo",
+        "Leaf": "fallback",
+        "MISS": "not a registry value"
+      },
+      "values": {
+        "Theme": "%ROOT%"
+      }
+    },
+    {
+      "names": [
+        "Theme",
+        "leaf",
+        "MISS"
+      ],
+      "user": "    THEME    REG_SZ    %ROOT%",
+      "system": "    Theme    REG_SZ    system\r\n    Leaf    REG_SZ    leaf\r\n    other    REG_SZ    unused",
+      "env": {
+        "Root": "C:/demo",
+        "Leaf": "fallback",
+        "MISS": "not a registry value"
+      },
+      "values": {
+        "Theme": "%ROOT%",
+        "leaf": "leaf"
+      }
+    },
+    {
+      "names": [
+        "Theme",
+        "leaf",
+        "MISS"
+      ],
+      "user": "    THEME    REG_EXPAND_SZ    %leaf%\r\n    LEAF    REG_SZ    user",
+      "system": "",
+      "env": {
+        "Root": "C:/demo",
+        "Leaf": "fallback",
+        "MISS": "not a registry value"
+      },
+      "values": {
+        "Theme": "user",
+        "leaf": "user"
+      }
+    },
+    {
+      "names": [
+        "Theme",
+        "leaf",
+        "MISS"
+      ],
+      "user": "    THEME    REG_EXPAND_SZ    %leaf%\r\n    LEAF    REG_SZ    user",
+      "system": "    Theme    REG_SZ    system\r\n    Leaf    REG_SZ    leaf\r\n    other    REG_SZ    unused",
+      "env": {
+        "Root": "C:/demo",
+        "Leaf": "fallback",
+        "MISS": "not a registry value"
+      },
+      "values": {
+        "Theme": "user",
+        "leaf": "user"
+      }
+    },
+    {
+      "names": [
+        "Theme",
+        "leaf",
+        "MISS"
+      ],
+      "user": "    THEME    REG_EXPAND_SZ    %theme%",
+      "system": "",
+      "env": {
+        "Root": "C:/demo",
+        "Leaf": "fallback",
+        "MISS": "not a registry value"
+      },
+      "values": {
+        "Theme": "%theme%"
+      }
+    },
+    {
+      "names": [
+        "Theme",
+        "leaf",
+        "MISS"
+      ],
+      "user": "    THEME    REG_EXPAND_SZ    %theme%",
+      "system": "    Theme    REG_SZ    system\r\n    Leaf    REG_SZ    leaf\r\n    other    REG_SZ    unused",
+      "env": {
+        "Root": "C:/demo",
+        "Leaf": "fallback",
+        "MISS": "not a registry value"
+      },
+      "values": {
+        "Theme": "%theme%",
+        "leaf": "leaf"
+      }
+    }
+  ]
+}

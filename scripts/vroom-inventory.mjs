@@ -158,10 +158,13 @@ function checkPluginIndex() {
   const header=[
     '# Bundled plugin replay index','',
     'The [acceptance check](acceptance.md#06-plugin-lifecycle-and-toolkit) covers each plugin’s actions, permission failures and recovery. It remains open. A linked generator exercises selected source functions. Full plugin behavior still needs a separate replay for each plugin. Shared packages and indirect coverage are excluded from the direct comparison count.','',
-    'The pinned checkout contains '+tests.length.toLocaleString('en-US')+' test files across '+folders.length+' plugins. '+(folders.length-without.length)+' plugins have direct source comparisons and '+without.length+' have none. The counts describe files and links. See [comparisons](comparisons.md) for the V implementations and test cases.','',
+    'The pinned checkout contains '+tests.length.toLocaleString('en-US')+' test files across '+folders.length+' plugins. '+
+      (without.length ? (folders.length-without.length)+' plugins have direct source comparisons and '+without.length+' have none.' :
+        'Each plugin now has at least one direct source comparison.')+
+      ' The counts describe files and links. See [comparisons](comparisons.md) for the V implementations and test cases.','',
     'The [inventory check](../../scripts/vroom-inventory.mjs) validates the plugin names, upstream test counts and source references. Rebuild this page with `node scripts/vroom-inventory.mjs ../pi --write`.','',
-    '## Direct comparisons still needed','',
-    without.map(name=>'`pi.'+name+'`').join(', ')+'.','',
+    ...(without.length ? ['## Direct comparisons still needed','',
+      without.map(name=>'`pi.'+name+'`').join(', ')+'.',''] : []),
     '## Pinned sources','',
     '| Plugin | Pi test files | Direct comparison generators |',
     '| --- | ---: | --- |',
@@ -177,6 +180,9 @@ function checkPluginIndex() {
   const body=[...header,...rows,''].join('\n');
   const page=new URL('bundled-replay.md',file);
   if (process.argv[3]==='--write') writeFileSync(page,body);
-  else assert.equal(readFileSync(page,'utf8'),body,'Rebuild bundled-replay.md with --write');
+  else {
+    assert.equal(readFileSync(page,'utf8'),body,'Rebuild bundled-replay.md with --write');
+    assert.deepEqual(without,[],'Each bundled plugin needs a direct comparison');
+  }
   console.log('Vroom bundled plugins',folders.length,'plugins,',tests.length,'test files,',without.length,'without direct comparisons');
 }
