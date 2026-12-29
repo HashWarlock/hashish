@@ -266,7 +266,7 @@ fn (d &PeopleDirectory) publish(view PeopleView, ctx context.Context) ! {
 			if check := intent {
 				now := config.clock()!
 				turn := PeopleView{ config: config, before: snapshot, now: now, docs: snapshot.docs }
-				if !contracts.group_turn(opened, now, host.signed_person(check.actor),
+				if !contracts.group_turn(opened, now, host.signed_action(check.actor, check.method),
 					turn.allowed(check)!) {
 					return error(unavailable)
 				}
@@ -298,4 +298,5 @@ fn (d &PeopleDirectory) publish(view PeopleView, ctx context.Context) ! {
 				return error(unavailable)
 			}
 		})!
+	d.advance_groups(view, put, remove)
 }

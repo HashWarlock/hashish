@@ -5,11 +5,14 @@ import hashish.internal.contracts
 import hashish.internal.model { encode, field, str_field }
 import json2
 
-// A session worker may only revoke, under its own agent party. Its
-// session is the authenticated worker ID, never a client-supplied party.
+// Limit workers to the group surface and invitation revocation. Resolve
+// the agent party using the authenticated worker ID.
 fn (s &Instance) signed_action(actor Actor, method string) bool {
 	if actor.kind != 'worker' { return s.signed_person(actor) }
-	if method != 'revokeInvite' || !label(actor.id) { return false }
+	if method !in ['revokeInvite', 'groupAccess', 'groupSnapshot', 'groupChoices', 'addMember',
+		'removeMember', 'renameGroup'] || !label(actor.id) {
+		return false
+	}
 	s.gate.lock()
 	defer { s.gate.unlock() }
 	if !s.active { return false }

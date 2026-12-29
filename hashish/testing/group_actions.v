@@ -1,7 +1,7 @@
 module testing
 
 import hashish.internal.contracts
-import hashish.internal.model { encode, field, str_field }
+import hashish.internal.model { field, str_field }
 import hashish.internal.nativeicu
 import hashish.internal.roomroles
 import json2
@@ -9,6 +9,7 @@ import json2
 // Kept only until publication. Never serialize an actor into the directory.
 struct GroupIntent {
 	actor  Actor
+	method string
 	action int
 	group  string
 	person string
@@ -31,7 +32,7 @@ fn group_intent(method string, args map[string]json2.Any, actor Actor) !GroupInt
 		|| (action == 4 && !label(at)) {
 		return error(unavailable)
 	}
-	return GroupIntent{actor, action, group, person, at}
+	return GroupIntent{actor, method, action, group, person, at}
 }
 
 fn (v &PeopleView) allowed(check GroupIntent) !bool {
@@ -41,15 +42,18 @@ fn (v &PeopleView) allowed(check GroupIntent) !bool {
 	mut offered := false
 	mut share := false
 	if check.action == 1 {
-		owner := v.owner_flag(who.id)
+		owner := who.kind == 'person' && v.owner_flag(who.id)
 		target := 'person/' + check.person
 		exists := target in v.docs
-		together := exists && !owner && v.meets(v.projection(who)!, target)!
+		together := exists && !owner && v.meets(v.group_projection(who)!, target)!
 		offered = contracts.group_offered(exists, owner, together)
 	} else if check.action == 4 {
 		share = v.workspace_admin(v.projection(who)!, check.at)!
 	}
-	return contracts.group_edit(check.action, who.kind == 'person' && who.sign_in != '',
+	worker := who.kind == 'worker'
+	signed := worker || (who.kind == 'person' && who.sign_in != '')
+	eligible := contracts.watch_action(worker, signed, !worker || v.live_place(who.id), check.action)
+	return contracts.group_edit(check.action, eligible,
 		manager, offered, share)
 }
 
@@ -78,36 +82,14 @@ fn (mut v PeopleView) delete_group(group string) ! {
 	}
 }
 
-fn (v &PeopleView) group_read(actor Actor, method string, args map[string]json2.Any) !string {
+fn (v &PeopleView) group_read(actor Actor, args map[string]json2.Any) !string {
 	id := str_field(args, 'group')
 	if !known_group_id(id) { return error(unavailable) }
 	access := v.access(actor, id)!
 	if access == 'none' { return 'null' }
-	if method == 'groupChoices' {
-		query := field(args, 'query')
-		if access != 'change' || args.len != 2 || query !is string { return error(unavailable) }
-		return json2.encode(v.group_choices(actor, id, query.str())!)
-	}
-	if args.len != 1 { return error(unavailable) }
-	row := v.row('group/' + id)!
-	entries := v.selected_rows('groupMembersNamed.ofGroup', args)!
-	mut members := []GroupMember{cap: entries.len}
-	for item in entries {
-		member := item.as_map()
-		members << GroupMember{
-			person:    str_field(member, 'person')
-			name:      str_field(member, 'name')
-			source:    encode(field(member, 'source'))
-			removable: field(member, 'removable') == json2.Any(true)
-		}
-	}
-	return json2.encode(GroupState{
-		group:      id
-		name:       str_field(row, 'name')
-		managed_by: encode(field(row, 'managedBy'))
-		can_change: access == 'change'
-		members:    members
-	})
+	query := field(args, 'query')
+	if access != 'change' || args.len != 2 || query !is string { return error(unavailable) }
+	return json2.encode(v.group_choices(actor, id, query.str())!)
 }
 
 struct PersonOption {
@@ -134,8 +116,8 @@ fn matches_person(name string, words []string) !bool {
 // Compute the caller's visible sites once for the entire picker. Only a
 // person's own rows can offer them, even if the caller sees their group.
 fn (v &PeopleView) group_choices(actor Actor, group string, query string) ![]PagePerson {
-	p := v.projection(actor)!
-	owner := v.owner_flag(actor.id)
+	p := v.group_projection(actor)!
+	owner := actor.kind == 'person' && v.owner_flag(actor.id)
 	words := nativeicu.picker_text(query)!.fields()
 	mut members := map[string]bool{}
 	for key, doc in v.docs {

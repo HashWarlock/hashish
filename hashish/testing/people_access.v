@@ -1,7 +1,7 @@
 module testing
 
 import context
-import hashish.internal.model { encode, field, str_field }
+import hashish.internal.model { encode, str_field }
 import hashish.internal.roomroles
 import json2
 
@@ -54,11 +54,18 @@ pub fn (t TestThings) role_at(header string, workspace string, ctx context.Conte
 	return WorkspaceRole(json2.decode[roomroles.Answer](raw, strict: true)!)
 }
 
+fn (t TestThings) group_identity(header string) !Actor {
+	host := Host{ instance: t.instance }
+	actor := host.authenticate(header) or { return error(unavailable) }
+	if !t.instance.signed_action(actor, 'groupAccess') { return error(unavailable) }
+	return actor
+}
+
 pub fn (t TestThings) group_access(header string, group string, ctx context.Context) !string {
 	args := encode({
 		'group': json2.Any(group)
 	})
-	raw := t.people_call(header, 'groupAccess', args, ctx)!
+	raw := t.people_as(t.group_identity(header)!, 'groupAccess', args, ctx)!
 	return json2.decode[string](raw, strict: true)!
 }
 
@@ -79,40 +86,6 @@ fn (v &PeopleView) policy_read(actor Actor, method string, args map[string]json2
 	walk := v.walk(str_field(args, 'workspace'))!
 	p := v.projection(actor)!
 	return json2.encode(roomroles.decide(p.own, p.groups, walk, p.grants)!)
-}
-
-// With a fixed workspace tree, presence can begin only where one of
-// the parties has a row. Test that both are present at the same site.
-fn (v &PeopleView) meets(p PeopleRoles, target string) !bool {
-	mut candidates := map[string]bool{}
-	for row in p.grants {
-		if !v.live_place(row.at) { continue }
-		if row.party == target || row.party == p.own || row.party in p.groups {
-			candidates[row.at] = true
-		}
-	}
-	for at, _ in candidates {
-		walk := v.walk(at)!
-		if roomroles.decide(target, [], walk, p.grants)!.role != 'none'
-			&& roomroles.decide(p.own, p.groups, walk, p.grants)!.role != 'none' {
-			return true
-		}
-	}
-	return false
-}
-
-fn (v &PeopleView) access(actor Actor, id string) !string {
-	p := v.projection(actor)!
-	group := 'group/' + id
-	if group !in v.docs { return 'none' }
-	manager := field(v.row(group)!, 'managedBy').as_map()
-	kind := str_field(manager, 'kind')
-	owner := v.owner_flag(actor.id)
-	member := group in p.groups
-	if kind == 'workspace' && !v.live_place(str_field(manager, 'workspace')) { return 'none' }
-	admin := kind == 'workspace' && v.workspace_admin(p, str_field(manager, 'workspace'))!
-	together := !owner && !member && !admin && v.meets(p, group)!
-	return roomroles.group_access(true, kind, owner, admin, member, together)
 }
 
 fn (v &PeopleView) workspace_admin(p PeopleRoles, at string) !bool {

@@ -124,24 +124,28 @@ struct PeopleDirectory {
 	config   PeopleConfig
 	gate     &sync.Mutex     = sync.new_mutex()
 	registry &RosterRegistry = &RosterRegistry{}
+	watches  &GroupIndex     = &GroupIndex{}
 }
 
 fn people_service(s &Instance, config PeopleConfig) !ThingService {
 	if s.plan.tier != 3 { return error(unavailable) }
 	d := &PeopleDirectory{ host: s, config: config }
 	return ThingService{
-		invoke: fn [d] (request ThingRequest, ctx context.Context) !string {
+		directory: d
+		invoke:    fn [d] (request ThingRequest, ctx context.Context) !string {
 			return d.execute(Actor{ kind: 'server' }, request, ctx) or { return error(unavailable) }
 		}
-		share:  fn [d] (actor Actor, request ThingRequest, ctx context.Context) !string {
+		share:     fn [d] (actor Actor, request ThingRequest, ctx context.Context) !string {
 			if !d.host.signed_action(actor, request.method) { return error(unavailable) }
 			return d.execute(actor, request, ctx) or { return error(unavailable) }
 		}
-		close:  fn [d] () ! {
+		close:     fn [d] () ! {
 			d.gate.lock()
 			defer { d.gate.unlock() }
 			mut registry := d.registry
 			registry.closed = true
+			mut watches := d.watches
+			watches.signals = map[int]&GroupSignal{}
 			registry.entries = map[string]RosterRegistration{}
 		}
 	}
@@ -165,8 +169,8 @@ fn (d &PeopleDirectory) execute(actor Actor, request ThingRequest, ctx context.C
 		if args.len != 1 { return error(unavailable) }
 		return json2.encode(view.share_groups(actor, str_field(args, 'workspace'))!)
 	}
-	if request.method in ['groupSnapshot', 'groupChoices'] {
-		return view.group_read(actor, request.method, args)!
+	if request.method == 'groupChoices' {
+		return view.group_read(actor, args)!
 	}
 	if request.method == 'itemRole' {
 		if args.len != 2 { return error(unavailable) }

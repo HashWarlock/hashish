@@ -699,6 +699,19 @@ Parents default to `pi`. The fixture rejects unknown parents, cycles and more th
 
 The fixture limits a directory to 4,096 records and a change to 256 writes. Its workspace tree is fixed at startup. Use a custom [Things adapter](#test-things-and-sharing) for arbitrary kinds, plugin extras in persisted roles, new workspace creation, reparenting, delegated identity and full session agents. See [tested behavior and measurements](quality.md#people-and-workspace-access).
 
+## Inspect Things callers
+
+Use `actor.thing_caller()!` to describe who acted. The caller’s `key()` returns `person:<id>`, `worker:<session>` or `server`. The test server authenticates each operation independently. A stored key contains no sign-in and cannot authorize an action.
+
+| Operation | Result |
+| --- | --- |
+| `testing.thing_caller_of_key(key)!` | The person, session agent or server named by a trusted key. A group or source key is refused. |
+| `testing.thing_asker_of_key(key)!` | An optional caller. The reserved `agents` query has no specific caller. |
+| `actor.thing_author()!` | The author kept in `madeBy`. The server uses the Things plugin. |
+| `actor.thing_source()!` | The origin stored on a row. A person's or worker’s manual action survives their departure. |
+| `testing.thing_acts_as(source)!` | The source to store for an action on behalf of the given JSON source. |
+| `testing.thing_caller_of(source)!` | The caller description for the given JSON source. A person or agent acts as itself. An automated action runs as the server. |
+
 ## Manage a group as a signed-in person
 
 Call `store.hold_group(header, id, ctx)` with a synthetic sign-in. The resulting `HeldGroup` belongs to that person and test host. Each poll and action uses the current directory. The first poll reports a change. Unrelated writes leave `changed` false. A poll that detects lost access closes the handle. A later grant requires a fresh handle.
@@ -716,6 +729,26 @@ if update.changed {
 ```
 
 The English member sheet joins sources by person. A manager can use `choices(query, ctx)`, `add_member`, `remove_member` and `rename`. Removing a manual entry preserves memberships supplied by a provider or Thing. The directory checks authority and picker visibility again at commit. To delete the group, call `store.remove_group(header, workspace, id, ctx)`. The workspace returns the result even when deletion removes the caller’s own Admin role. The fixture polls synchronously. Browser updates and localization need separate checks.
+
+### Watch access changes
+
+Use a watch when a page needs to learn that a group has become visible again. A watch returns access levels only. If the last poll of the group itself was denied, acquire a new `HeldGroup` before showing any names.
+
+```v
+watch := store.watch_group(header, id, ctx)!
+defer { watch.close() }
+notice := watch.poll(ctx)!
+for change in notice.changes {
+    println(change)
+}
+println(notice.access)
+```
+
+The first poll returns the current level. A later poll drains that watch’s queued changes in commit order. The three levels are `none`, `see` and `change`. Polling also rechecks temporary grants against the clock. A cancelled read leaves the queue intact. A test directory accepts 256 watches. A watch ends if a 129th unread change arrives. Releasing the watch or restarting the host ends its subscription. Closing one watch leaves independent holders active.
+
+A test worker may use its own authenticated session for `hold_group` and `watch_group`. Only a live session with Admin at the workspace that manages the group can edit it. A worker cannot use a person's ownership or group membership, or delete a group through a workspace. Recheck the picker before offering a new member.
+
+`GroupUpdate.rows` retains the same immutable object for an unchanged person, source and name. `rebuilt` counts newly allocated named rows. `state.members` still supplies value copies for building the sheet. `GroupNotice.workspace_reads` counts distinct workspaces consulted per role evaluation, including ancestors. The directory also reads and validates a Chord snapshot on each poll.
 
 ### Synchronize a roster
 
@@ -1007,7 +1040,7 @@ narrow.remove('tile')
 | Single plugin and worker | Private directories, stubs, registries, [worker idle time and lingering objects](#test-worker-shutdown), scoped V checkout discovery, binary assets, [automatic local imports and explicit dependencies](#review-imported-modules), [compiled server commands and worker tools](#compile-reviewed-v-facets), [V WebAssembly fixtures](#compile-a-web-fixture), [generated entries](#generate-a-reviewed-entry), cache invalidation, [test process exit checks](#check-inputs-at-test-exit) and failed setup | Loading full page components |
 | Test server | [Built-in selection](#start-from-a-built-in-checkout), [worker storage and cancellation](#test-stored-worker-sessions), [copied contract edits](#review-imported-modules), [language fallback](#follow-the-page-language), [HTTP and binary WebSocket clients](#test-a-client-over-loopback), identity, command execution, host revocation, [registered object holds](#bind-a-test-object), [segmented calls](#send-bytes-in-methods), [followed state and events](#follow-an-object-and-receive-events), [linked page clients and case diagnostics](#link-a-page-to-a-test-server), stop, handover and client failure | Full production page hosting, remote routing and delegated identities |
 | Harness | Model opt-in, plugin selection, prompt and tool inspection, [live settings and subscribed holdings](#follow-agent-settings-and-grants), [session locations and model changes](#set-a-session-location-and-model), [machine selection and scratch folders](#start-on-a-selected-machine), [live provider changes](#follow-the-sessions-providers), whole compiled worker replacement, [per-worker apply reports](#inspect-a-worker-update), failed-edit retry, restart and replay | No remaining gap identified in these scripted chat cases. See Interface contracts and Page and browser testing for live integrations. |
-| Test helpers | Absent configuration, typed script calls, [image and classifier fixtures](#test-image-and-classifier-tools), [worker images](#prepare-worker-images), section overlays, hold selection, [Things bindings and sharing](#test-things-and-sharing), [durable people, groups and workspace roles](#test-people-and-workspace-access), [group actions and roster sync](#manage-a-group-as-a-signed-in-person), [workspace invitations](#test-workspace-invitations), [item permissions and recovery](#test-board-access-and-recovery), [test workspace creation](#make-a-test-workspace), [retirement through crashes and reloads](#recover-a-things-retirement), [overlapping writes](#track-calls-during-cleanup), [record writes and owner discovery](#bind-records-to-a-thing) | Remaining Things operations including item invitations, session agents, item and session roles, jobs and live workspace pages |
+| Test helpers | Absent configuration, typed script calls, [image and classifier fixtures](#test-image-and-classifier-tools), [worker images](#prepare-worker-images), section overlays, hold selection, [Things bindings and sharing](#test-things-and-sharing), [durable people, groups and workspace roles](#test-people-and-workspace-access), [caller identity and history](#inspect-things-callers), [group actions and roster sync](#manage-a-group-as-a-signed-in-person), [group watches and worker authority](#watch-access-changes), [workspace invitations](#test-workspace-invitations), [item permissions and recovery](#test-board-access-and-recovery), [test workspace creation](#make-a-test-workspace), [retirement through crashes and reloads](#recover-a-things-retirement), [overlapping writes](#track-calls-during-cleanup), [record writes and owner discovery](#bind-records-to-a-thing) | Remaining Things operations include dynamic workspace and session creation, delegated session roles, jobs and live workspace pages. Item invitations and worker actions have test-host coverage. |
 | Interface contracts | [Five machine, nine provider and six vault cases](#check-a-plugin-interface), including a real local connector, a [system vault](#native-vault-custody) and [three provider deployments](#deploy-a-provider-for-a-test) | Production account, catalog and sign-in integration and native results across platforms |
 | Waits | [Named waits, probe retry, cancellation and ordered reports](#wait-for-a-worker-or-page), [native V hooks, automatic caller locations, lazy labels and cleanup](#use-v-test-hooks-and-caller-locations) | Native results across platforms. The compiler omits receiver frames and only supplies basenames. Use explicit locations for those frames. |
 | Page and browser testing | [Recorded outbound frames and partial release](#hold-and-release-chord-frames), [signed-in pages](#drive-signed-in-browser-sessions), [component renders](#check-which-components-redrew), [drag and touch](#inspect-a-tile-and-move-it), [shortcuts, focus and accessibility snapshots](#test-shortcuts-and-focus), [recorded history and server calls](#record-page-navigation-and-plugin-calls), [responsive queries](#exercise-responsive-page-layouts), [text insertion and cancellation](#insert-text-at-the-caret), [workspace probes and link observations](#test-a-page-in-a-workspace), page diagnostics, warnings and crash handling | Broader DOM support, production component roots, live page updates and visual comparisons |

@@ -26,7 +26,7 @@ The [native tests](../../hashish/testing/item_access_test.v) exercise the [board
 
 A regression test caught a V 0.5.3 conversion of a narrowed JSON boolean when assigned to a struct field. [The revoke path](../../hashish/testing/invite_cleanup.v) explicitly decodes the flag once for both authorization and deletion. A session worker can end a link during sign-in but cannot remove its pending person. The denial preserves both the revision and the sign-in. Archiving the worker’s session suspends authority in another workspace. Removing the session clears the outside grant. The owner-only removal test covers two enrollment scopes and retains the other person's rows.
 
-The [item rules](../../hashish/internal/contracts/item_access.v), [party actions](../../hashish/internal/contracts/party_actions.v) and their [item](../../test/verification/item_access_steps.v) and [party](../../test/verification/party_action_steps.v) sequences passed 482 conditions across 53 functions with shared dependencies. V and Z3 reported zero counterexamples, unknowns, skips or cached results. The broader recovery and transport run of `scripts/verify.sh --sequences` proved 12,599 conditions in 1,646 functions with no skips or cached results. These totals overlap. The proofs cover the decision functions. Replay and restart tests cover their integration with Chord, JSON and test sessions.
+The [item rules](../../hashish/internal/contracts/item_access.v), [party actions](../../hashish/internal/contracts/party_actions.v) and their [item](../../test/verification/item_access_steps.v) and [party](../../test/verification/party_action_steps.v) sequences passed 482 conditions across 53 functions with shared dependencies. V and Z3 reported zero counterexamples, unknowns, skips or cached results. The broader recovery and transport run of `scripts/verify.sh --sequences` proved 12,641 conditions in 1,658 functions with no counterexamples, unknowns, skips or cached results. These totals overlap. The proofs cover the decision functions. Replay and restart tests cover their integration with Chord, JSON and test sessions.
 
 ### Invitation timings
 
@@ -57,24 +57,37 @@ bash scripts/verify.sh --sequences
 
 ## Group management and roster recovery
 
-The [native V replay](../../hashish/testing/group_actions_test.v) matched 168 steps from 15 of 23 [Pi group tests](../../scripts/vroom-group-views-conformance.mjs), including 15 expected refusals. Pi runs its original callbacks against in-memory tables with substitute host, watch and workspace services. V uses signed-in test callers and Chord. Ten English member sheets also matched the pinned grouping, labels and action flags. These checks stop before browser rendering.
+The [native V replay](../../hashish/testing/group_actions_test.v) matched 508 steps from all 23 [original Group tests](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/test/things/group-object.test.ts), including 15 expected refusals. Ten English member sheets matched the grouping, labels and action flags before browser rendering. The [reference runner](../../scripts/vroom-group-views-conformance.mjs) executes the original callbacks and Pi’s admission, role and attachment code against substitute tables, identity, list and watch services. V uses authenticated test callers, a fixed workspace tree, synchronous polling and real Chord commits.
 
-The [original Group suite](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/test/things/group-object.test.ts) has eight more cases. Two require workspace removal with a live access observer or a worker acting as an agent. Two check object reuse and collection when the last holder leaves. Four measure how much work an incremental update triggers. The polling benchmark below measures elapsed time and cannot establish those cost bounds.
+The [caller comparison](../../scripts/vroom-thing-callers-conformance.mjs) records all 11 calls in Pi’s two original tests and 48 additional calls, including eight expected refusals across the full set. The [V tests](../../hashish/testing/thing_callers_test.v) also check that stored caller keys cannot authenticate, sign-ins stay out of history and unknown source shapes are rejected.
+
+The [access watch](../../hashish/testing/group_watch.v) followed a removed placement from See to None, then to Change after a new Admin grant. A private boundary blocked inherited access, reopening restored it, and closing it removed access again. A worker acting as its own session added and removed a manual entry without dropping the provider or Thing entry. In the large group, adding member 121 preserved all 120 existing row pointers. Pi’s weak reference test checks collection in the JavaScript adapter. V checks zero remaining subscriptions and refusal of the released handle. V garbage collection timing, browser delivery and the production Pi scheduler remain outside this comparison.
+
+| Role evaluation | Workspaces in fixture | Distinct workspaces consulted in V | Pi test limit |
+| --- | ---: | ---: | ---: |
+| Another person gets access to a leaf | 46 | 0 | 2 |
+| Attach to a group in one team | 46 | 3 | 4 |
+| Caller joins another group | 46 | 3 | 4 |
+| Target group has no placement | 11 | 0 | 0 |
+
+Both test hosts count the distinct workspace IDs visited while resolving roles, including ancestors. V skips reevaluation when a write affects unrelated parties. These bounds exclude grant scans, Chord snapshot validation, storage I/O and list rendering. They do not measure Pi’s production cache. The [watch decisions](../../hashish/internal/contracts/group_watch.v) and [transition checks](../../test/verification/group_watch_steps.v), with group actions and workspace roles, produced 137 proved conditions in 23 functions. Every condition was resolved without a skip or cached answer. These 137 checks overlap the full recovery and transport run. The native watch tests cover independent cursors, expiry, cancellation, failed writes, restart, withdrawal of worker Admin and overflow after 128 unread changes.
 
 The [roster comparison](../../scripts/vroom-roster-sync-conformance.mjs) runs three original tests with a substitute host. V exercises the restart scenario directly and compares four picker states, six grant decisions and three encoded source keys. The restart test preserves local membership and the group grant, suspends external membership, denies old handles and recovers access through a fresh provider snapshot. Other tests cover source replacement, withdrawal, identity reuse across scopes, rejection of stale writes and atomic group deletion. No live directory is contacted.
 
 The [group actions](../../hashish/internal/contracts/group_actions.v) and [roster decisions](../../hashish/internal/contracts/plugin_rosters.v) are checked alongside [group transitions](../../test/verification/group_action_steps.v) and [roster transitions](../../test/verification/plugin_roster_steps.v). With the people, workspace, test identity and Chord dependencies, V and Z3 4.8.12 proved 392 conditions across 57 functions. There were no skips, unknown results, counterexamples or cached answers. These proofs cover decisions and modeled transitions. Native tests cover persistence, identity handling and presentation.
 
-On this shared Linux x64 runner, V 0.5.3 `396bde5` and GCC 14.2 ran five warm-ups and 30 paired samples for an unchanged group of 100 members. Proofs ran concurrently. The percentiles use nearest rank.
+On this shared Linux x64 runner, V 0.5.3 `396bde5` and GCC 14.2 ran five warm-ups and 30 paired samples for an unchanged group of 100 members. Proofs ran concurrently. The [paired timings](group-access-measurements.json) use nearest-rank percentiles. These are shared-runner measurements. The row reuse checks do not establish a latency improvement.
 
 | Operation | Median | p95 |
 | --- | ---: | ---: |
-| Poll the group, including the store read, permission check and decoding | 5.365 ms | 11.802 ms |
-| Build sorted member rows from that result | 0.589 ms | 1.802 ms |
+| Poll the group, including the store read, permission check and row lookup | 9.150 ms | 15.972 ms |
+| Build sorted member rows from that result | 0.767 ms | 3.996 ms |
 
 Run from the repository root with `PI` set to the pinned local Pi checkout. The [roster example](../../examples/vroom/roster/main.v) demonstrates recovery in a separate test server.
 
 ```sh
+node scripts/vroom-thing-callers-conformance.mjs "$PI" --check
+v -cc gcc hashish/testing/thing_callers_test.v
 node scripts/vroom-group-views-conformance.mjs "$PI" --check
 node scripts/vroom-roster-sync-conformance.mjs "$PI" --check
 HASHISH_GROUP_BENCH=1 v -cc gcc hashish/testing/group_actions_test.v

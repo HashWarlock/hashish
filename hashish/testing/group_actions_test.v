@@ -318,11 +318,12 @@ struct GroupSheetCase {
 }
 
 struct GroupTrace {
-	title  string
-	minted []string
-	steps  []GroupStep
-	groups []string
-	people []string
+	parents map[string]string
+	title   string
+	minted  []string
+	steps   []GroupStep
+	groups  []string
+	people  []string
 }
 
 struct GroupStep {
@@ -358,6 +359,10 @@ struct GroupReplay {
 mut:
 	links   map[string]string
 	handles map[string]HeldGroup
+	workers map[string]HeldGroup
+	watches map[string]GroupWatch
+	prior   map[string]&GroupMember
+	work    int
 	ids     map[string]string
 }
 
@@ -370,6 +375,7 @@ fn (r &GroupReplay) substitute(raw string) string {
 fn (mut r GroupReplay) execute(method string, raw string, ctx context.Context) !string {
 	mut args := thing_args(raw)!
 	actor := str_field(args, 'actor')
+	worker := str_field(args, 'worker')
 	group := str_field(args, 'group')
 	handle := field(args, 'ref').str()
 	match method {
@@ -383,15 +389,90 @@ fn (mut r GroupReplay) execute(method string, raw string, ctx context.Context) !
 			args['link'] = r.links[str_field(args, 'link')] or { return error('Missing group invitation') }
 			return r.store.call(method, encode(args), ctx)!
 		}
+		'watch', 'signal' {
+			if method == 'watch' {
+				r.watches[handle] = r.store.watch_group(group_header(r.host, actor)!, group, ctx)!
+			}
+			watch := r.watches[handle] or { return error('Missing active watch') }
+			update := watch.poll(ctx)!
+			r.work += update.workspace_reads
+			return encode({
+				'access':  json2.Any(update.access)
+				'changes': update.changes.map(json2.Any(it))
+			})
+		}
+		'budget' {
+			limit := field(args, 'limit').int()
+			if limit >= 0 {
+				println('Group access | ' + r.work.str() + ' distinct workspace reads, limit ' + limit.str())
+				assert r.work <= limit
+			}
+			r.work = 0
+		}
+		'detach' {
+			watch := r.watches[handle] or { return error('Missing watch on release') }
+			watch.close()
+			watch.close()
+			if _ := watch.poll(ctx) { return error('Released watch still resolved') }
+			r.watches.delete(handle)
+			return r.store.group_watch_count().str()
+		}
 		'hold' {
-			header := group_header(r.host, actor)!
-			r.handles[handle] = r.store.hold_group(header, group, ctx)!
+			header := if worker != '' {
+				'Bearer ' + r.host.token('worker', worker)!
+			} else {
+				group_header(r.host, actor)!
+			}
+			held := r.store.hold_group(header, group, ctx)!
+			r.handles[handle] = held
+			if worker != '' { r.workers[worker + '/' + group] = held }
 		}
 		'poll' {
 			held := r.handles[handle] or { return error('Unknown group session') }
-			return group_snapshot_wire(held.poll(ctx)!.state)!
+			update := held.poll(ctx)!
+			// Compare identities independently of the host's allocation counter.
+			prefix := handle + '/'
+			mut rebuilt := []string{}
+			mut next := map[string]&GroupMember{}
+			for row in update.rows {
+				key := prefix + row.person + '/' + row.source
+				next[key] = row
+				if prior := r.prior[key] {
+					if voidptr(prior) == voidptr(row) { continue }
+				}
+				rebuilt << row.name
+			}
+			assert update.rebuilt == rebuilt.len
+			assert rebuilt == field(args, 'rebuilt').as_array().map(it.str())
+			for key in r.prior.keys() {
+				if key.starts_with(prefix) { r.prior.delete(key) }
+			}
+			for key, row in next { r.prior[key] = row }
+			return group_snapshot_wire(update.state)!
+		}
+		'sources' {
+			mut sources := []string{}
+			for data in r.store.read('membersOf', encode({
+				'group': json2.Any(group)
+			}), ctx)! {
+				row := thing_args(data)!
+				if str_field(row, 'person') == str_field(args, 'person') {
+					sources << str_field(field(row, 'source').as_map(), 'kind')
+				}
+			}
+			sources.sort()
+			return json2.encode(sources)
 		}
 		'addMember', 'removeMember', 'renameGroup', 'removeGroup' {
+			if worker != '' {
+				held := r.workers[worker + '/' + group] or { return error('Unknown worker') }
+				match method {
+					'addMember' { held.add_member(str_field(args, 'person'), ctx)! }
+					'removeMember' { held.remove_member(str_field(args, 'person'), ctx)! }
+					else { return error('Unexpected worker write') }
+				}
+				return 'null'
+			}
 			if actor == '' {
 				return r.store.request(method, raw, ctx)!
 			}
@@ -412,8 +493,15 @@ fn (mut r GroupReplay) execute(method string, raw string, ctx context.Context) !
 }
 
 fn replay_group_trace(trace GroupTrace) ! {
-	mut clock := &MembershipTime{}
-	host := group_host(mut clock)!
+	mut sites := trace.parents.keys()
+	sites.sort()
+	host := test_server(Options{
+		plugins: [people_plugin(PeopleConfig{
+			user:       'ann'
+			workspaces: sites
+			parents:    trace.parents
+		})!]
+	})!
 	defer { host.close() or {} }
 	ctx := context.background()
 	t := host.things_store(ctx)!
@@ -442,6 +530,7 @@ fn replay_group_trace(trace GroupTrace) ! {
 		expected := r.substitute(step.answer)
 		assert render(thing_json(reply)!, .canonical) == render(thing_json(expected)!, .canonical), trace.title + ' ' + step.method
 	}
+	assert t.group_watch_count() == 0 && r.watches.len == 0
 	assert r.ids.len == trace.minted.len
 	assert t.read('persons', '{}', ctx)!.map(str_field(thing_args(it)!, 'person')) == trace.people.map(r.ids[it])
 	snap := chord.read(host.runtime.dirs.state, record_scope, directory_object)!
@@ -456,7 +545,7 @@ fn test_pinned_group_admission_and_changes() ! {
 		strict: true
 	)!
 	assert ref.revision == '24110871cb139a4a4cfb77fcec32cc6ceb147708'
-	assert ref.traces.len == 15 && ref.sheets.len == 10
+	assert ref.traces.len == 23 && ref.sheets.len == 10
 	for sample in ref.sheets {
 		shown := sample.state.sheet(sample.path, sample.titles)!
 		assert shown == sample.answer
@@ -469,8 +558,8 @@ fn test_pinned_group_admission_and_changes() ! {
 		steps += trace.steps.len
 		refusals += trace.steps.filter(it.refused).len
 	}
-	assert steps == 168 && refusals == 15
-	println('Group object | 15 original tests, 168 steps, 15 expected refusals matched')
+	assert steps == 508 && refusals == 15
+	println('Group object | 23 original tests, 508 steps, 15 expected refusals matched')
 }
 
 fn test_group_stale_writes_and_large_roster() ! {
@@ -517,6 +606,18 @@ fn test_group_stale_writes_and_large_roster() ! {
 	}
 	fresh := h.poll(ctx)!
 	assert fresh.changed && fresh.state.members.len == 100
+	assert fresh.rebuilt == 0
+	t.call('renamePerson', encode({
+		'person': json2.Any(member)
+		'name':   'First reviewer'
+	}), ctx)!
+	renamed := h.poll(ctx)!
+	assert renamed.rebuilt == 1 && renamed.rows[0].name == 'First reviewer'
+	assert fresh.rows[0].name != renamed.rows[0].name
+	for i in 1 .. 100 {
+		assert voidptr(renamed.rows[i]) == voidptr(fresh.rows[i])
+	}
+	println('Group rows | one rename replaced one of 100 immutable objects')
 	assert !h.poll(ctx)!.changed
 	assert h.choices('', ctx)! == [PagePerson{owner, 'Ann'}]
 	if os.getenv('HASHISH_GROUP_BENCH') != '1' { return }
@@ -784,4 +885,144 @@ fn test_roster_visibility_and_grants_match_pi() ! {
 	assert t.read('rolesAt', '{"at":"pi"}', ctx)!.len == 1
 	assert t.share_groups(key, 'family', ctx)![0].group == second.group_id('admins')!
 	println('Rosters | 4 original picker states, 6 grant decisions and 3 encoded scope names matched')
+}
+
+fn test_group_watch_delivers_committed_transitions_and_releases_every_cursor() ! {
+	mut clock := &MembershipTime{}
+	host := group_host(mut clock)!
+	defer { host.close() or {} }
+	ctx := context.background()
+	t := host.things_store(ctx)!
+	ann := t.person('Ann', ['family'], 'viewer', ctx)!.person
+	key := group_header(host, ann)!
+	g := group_id(t, 'family', 'Ops')!
+	group_role(t, 'family', 'group', g, 'editor')!
+	mut base := context.background()
+	cancelled, cancel := context.with_cancel(mut base)
+	cancel()
+	if _ := t.watch_group(key, g, cancelled) {
+		assert false
+	}
+	if _ := t.watch_group(key, 'invalid', ctx) {
+		assert false
+	}
+	if _ := t.watch_group(key + ' ', g, ctx) {
+		assert false
+	}
+	assert t.group_watch_count() == 0
+	first := t.watch_group(key, g, ctx)!
+	second := t.watch_group(key, g, ctx)!
+	assert t.group_watch_count() == 2 && first.poll(ctx)!.access == 'see'
+	group_role(t, 'family', 'person', ann, 'none')!
+	group_role(t, 'family', 'person', ann, 'admin')!
+	if _ := first.poll(cancelled) {
+		assert false
+	}
+	assert first.poll(ctx)!.changes == ['none', 'change']
+	assert first.poll(ctx)!.changes.len == 0
+	first.close()
+	assert second.poll(ctx)!.changes == ['none', 'change']
+	assert t.group_watch_count() == 1
+	before := group_revision(host)!
+	if _ := t.remove_group(key, 'club', g, ctx) {
+		assert false
+	}
+	assert group_revision(host)! == before
+	assert second.poll(ctx)!.workspace_reads == 0
+	group_role(t, 'family', 'person', ann, 'viewer')!
+	t.call('elevate', '{"workspace":"family","party":' + encode(directory_party(ann)) + ',"by":{"kind":"manual"},"until":200}', ctx)!
+	assert second.poll(ctx)!.changes == ['see', 'change']
+	clock.now = 200
+	expired := second.poll(ctx)!
+	assert expired.access == 'see' && expired.changes == ['see']
+	host.crash()!
+	assert t.group_watch_count() == 0
+	if _ := second.poll(ctx) {
+		assert false
+	}
+	second.close()
+	next := host.restart()!
+	defer { next.close() or {} }
+	reopened := next.things_store(ctx)!
+	if _ := reopened.watch_group(key, g, ctx) {
+		assert false
+	}
+	fresh := reopened.watch_group(group_header(next, ann)!, g, ctx)!
+	defer { fresh.close() }
+	assert fresh.poll(ctx)!.access == 'see'
+	println('Group watches | two independent cursors, cancelled reads, expiry, failed writes and restart passed')
+}
+
+fn test_group_worker_requires_live_session_and_current_manager_access() ! {
+	mut clock := &MembershipTime{}
+	host := group_host(mut clock)!
+	defer { host.close() or {} }
+	ctx := context.background()
+	t := host.things_store(ctx)!
+	id := group_id(t, 'family', 'Editors')!
+	viewer := t.person('Viewer', ['family'], 'viewer', ctx)!.person
+	key := 'Bearer ' + host.token('worker', 'family')!
+	other := 'Bearer ' + host.token('worker', 'club')!
+	for header in [key, other, 'Bearer ' + host.token('worker', 'pi')!,
+		'Bearer ' + host.token('worker', t.owner(ctx)!.person)!] {
+		if _ := t.hold_group(header, id, ctx) {
+			assert false
+		}
+	}
+	party := '{"workspace":"family","party":{"kind":"agent","session":"family"}'
+	t.call('setRole', party + ',"role":"admin","by":{"kind":"manual"},"source":{"kind":"manual"}}', ctx)!
+	held := t.hold_group(key, id, ctx)!
+	defer { held.close() }
+	assert held.poll(ctx)!.state.can_change
+	if _ := t.hold_group(other, id, ctx) {
+		assert false
+	}
+	worker_watch := t.watch_group(key, id, ctx)!
+	defer { worker_watch.close() }
+	assert worker_watch.poll(ctx)!.access == 'change'
+	if _ := t.remove_group(key, 'family', id, ctx) {
+		assert false
+	}
+	people := thing_json(t.call('makeGroup', '{"name":"People","managedBy":{"kind":"people"}}', ctx)!)!.str()
+	assert t.group_access(key, people, ctx)! == 'none'
+	t.call('unsetRole', party + '}', ctx)!
+	assert worker_watch.poll(ctx)!.changes == ['none']
+	rev := group_revision(host)!
+	if _ := held.add_member(viewer, ctx) {
+		assert false
+	}
+	if _ := held.poll(ctx) {
+		assert false
+	}
+	assert held.session.cache.len == 0 && held.session.closed
+	assert group_revision(host)! == rev
+	println('Worker management | wrong session, owner collision, people-only actions and withdrawn Admin refused')
+}
+
+fn test_group_watch_overflow_ends_only_the_slow_observer() ! {
+	mut clock := &MembershipTime{}
+	host := group_host(mut clock)!
+	defer { host.close() or {} }
+	ctx := context.background()
+	t := host.things_store(ctx)!
+	ann := t.person('Ann', ['family'], 'viewer', ctx)!.person
+	key := group_header(host, ann)!
+	g := group_id(t, 'family', 'QA')!
+	slow := t.watch_group(key, g, ctx)!
+	fast := t.watch_group(key, g, ctx)!
+	defer { fast.close() }
+	for i in 0 .. 129 {
+		if i == 128 {
+			assert t.group_watch_count() == 2
+		}
+		group_role(t, 'family', 'person', ann, if i % 2 == 0 { 'admin' } else { 'viewer' })!
+		assert fast.poll(ctx)!.changes == [if i % 2 == 0 { 'change' } else { 'none' }]
+	}
+	assert t.group_watch_count() == 1
+	if _ := slow.poll(ctx) {
+		assert false
+	}
+	assert fast.poll(ctx)!.access == 'change'
+	assert t.group_access(key, g, ctx)! == 'change'
+	println('Group watches | a slow observer ends on transition 129 without discarding the committed write')
 }

@@ -18,6 +18,7 @@ pub:
 pub type ThingFactory = fn (Runtime) !ThingService
 
 pub struct ThingService {
+	directory ?&PeopleDirectory
 pub:
 	invoke fn (ThingRequest, context.Context) !string @[required]
 	share  ?fn (Actor, ThingRequest, context.Context) !string

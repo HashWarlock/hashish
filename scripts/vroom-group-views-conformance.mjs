@@ -1,8 +1,11 @@
 // Run original Group object tests with the pinned store writes, admission,
 // role, picker, cleanup and presentation rules. Keyed tables, watch delivery,
-// identity setup and the two-level workspace tree are local test adapters.
+// identity setup and workspace paths are local test adapters.
 import assert from 'node:assert/strict';
 import {readFileSync,writeFileSync} from 'node:fs';
+import {mock} from 'node:test';
+import {setFlagsFromString} from 'node:v8';
+import {runInNewContext} from 'node:vm';
 import {inviteWorld} from './vroom-invite-links-conformance.mjs';
 import {source,part,compile,revision,mode,peopleApi} from './vroom-people-conformance.mjs';
 
@@ -10,18 +13,24 @@ const things=file=>source('src/things/'+file+'.ts');
 const rules=things('access-rules'),levels=things('rungs'),contract=things('contract');
 const caller=things('callers'),checks=things('checks'),cleanup=things('cleanup');
 const groupSource=things('group-object'),test=source('test/things/group-object.test.ts');
-const ids={person:x=>x,group:x=>x,plugin:x=>x};
-const Group={},GroupAccess={},ThingsStore={},Workspace={},context={};
+const ids={workspace:x=>x,thing:x=>x,person:x=>x,group:x=>x,plugin:x=>x};
+const Group={},AccessHandles={},GroupAccess={},ThingsStore={},Workspace={},context={};
 const stub=(text,start)=>part(text,start,'\n}\n')+'\n}';
 const method=(text,start)=>part(text,'\t'+start,'\n\t}')+'\n\t}';
 const failure=(code,message)=>Object.assign(Error(message),{code});
+const until=async(observable,accept)=>{const value=observable.value;assert.ok(accept(value));return value;};
+const collected=compile(stub(source('test/until.ts'),'export async function collected('),
+  {setFlagsFromString,runInNewContext},'collected');
 const roleApi=compile([
+  stub(contract,'export function callerKeyOf('),
+  stub(contract,'export function sessionOf('),
+  stub(things('contract.server'),'export async function attachToWorld<'),
   part(contract,'export const AGENT_KEY_PREFIX','/** The party whose key'),
   part(levels,'export const RUNGS =',';')+';',
   part(levels,'export function higherRole'),
   part(things('role-at'),'export const NO_ROLE'),
   stub(rules,'export function partyKeysOf('),stub(rules,'function firstUnder('),
-  part(caller,'export function callerOfPrincipal','export function actsAs'),
+  part(caller,'export function callerOfKey','export function actsAs'),
   stub(things('picker'),'export function offers('),
   ...['managerCheck','offerCheck','shareCheck'].map(name=>stub(checks,'export function '+name+'(')),
   'class Rules { #linesOf(keys){return this.lines(keys)} #partyPresentAt(at,key){return this.roleAt({parties:{own:key,groups:[]}},at).role!=="none"}',
@@ -34,24 +43,26 @@ const roleApi=compile([
   part(groupSource,'const DENIED:'),
 ].join('\n'),{
   Group,GroupAccess,ThingsStore,THINGS_PLUGIN:'pi.things',admin:'admin',
-  callerKey:p=>'person:'+p.person,deny:()=>null,allow:value=>value,messages:{message:key=>key},
+  AccessHandles,until,callerKey:p=>roleApi.callerKeyOf(roleApi.callerOfPrincipal(p)),deny:()=>null,allow:value=>value,messages:{message:key=>key},
   eq:(key,val)=>row=>row[key]===val,
   holds:(asks,at,tick,c)=>{assert.equal(tick,'share');return asks.roleAt(asks.who(c),at).role==='admin';},
   forbidden:(_,o)=>failure('forbidden',o.message),invalid:(_,msg,o)=>failure('invalid',o?.message??msg),
-},'{Rules,Clean,partyKey,roleAt,managerCheck,offerCheck,shareCheck,serveGroup}');
+},'{Rules,Clean,callerKeyOf,callerOfPrincipal,sessionOf,partyKey,roleAt,managerCheck,offerCheck,shareCheck,serveGroup}');
 const providers=new Map();
 roleApi.serveGroup({serve:(kind,create,options)=>providers.set(kind,{create,...options})});
 const media=providers.get(Group);
 const observed=read=>({get value(){return read();},async watch(){return {start(){}};}});
 const refused=async(promise,code,message)=>assert.rejects(promise,error=>
   error.code===code && (message===undefined||error.message===message));
-const suite=part(test,'/** A workspace under','describe("what a group view costs"');
+const suite=part(test,'/** A workspace under');
 const traces=[];
 
 async function runTest(index){
   const {fixture,workspaces}=await inviteWorld();
   const {tx,record,personOps,allMemberships,allPeople,allGroups}=fixture;
   const store={...fixture.store},live=new Set(['pi']);
+  const parents={},privateSites=new Set();
+  let counting,total=0;
   const page=read=>({page:async q=>({items:read(q)})});
   const named=group=>allMemberships().filter(m=>m.group===group)
     .map(({person,source})=>({person,source,name:tx.get('persons',{person}).name,
@@ -61,22 +72,31 @@ async function runTest(index){
   const groupKeys=id=>[...new Set(allMemberships().filter(m=>m.person===id).map(m=>'group/'+m.group))];
   asks.reads={groups:{get:q=>one('groups',q)},persons:{get:q=>one('persons',q)}};
   asks.who=p=>{
+    if(p.kind==='agent'||p.kind==='worker')return {server:false,parties:{own:'agent/'+p.session,groups:[]}};
     assert.equal(p.kind,'person');
     const groups=groupKeys(p.person);
     return {server:false,entries:{groups,owner:one('persons',p).owner===1},parties:{own:'person/'+p.person,groups}};
   };
-  asks.lines=keys=>fixture.rows('roles').filter(row=>keys.includes(row.partyKey)).map(({at})=>({
-    workspace:at,pathText:at==='pi'?'/pi/':'/pi/'+at+'/',
-  }));
-  asks.roleAt=({parties},at)=>roleApi.roleAt(parties,(at==='pi'?['pi']:[at,'pi']).map(at=>({at,private:false})),{
-    row:(at,partyKey)=>one('roles',{at,partyKey}),elevated:()=>false,
-  });
+  asks.lines=keys=>fixture.rows('roles').filter(row=>keys.includes(row.partyKey)&&workspaces.has(row.at))
+    .map(({at})=>({workspace:at,pathText:workspaces.get(at).pathText}));
+  asks.roleAt=({parties},at)=>{
+    const walk=workspaces.get(at).pathText.split('/').filter(Boolean).reverse()
+      .map(at=>({at,private:privateSites.has(at)}));
+    for(const row of walk)counting?.add(row.at);
+    return roleApi.roleAt(parties,walk,{row:(at,partyKey)=>one('roles',{at,partyKey}),elevated:()=>false});
+  };
   const access=(who,id)=>asks.groupAccess(id,who,{kind:'meetings',looked:new Set(),
     meetings:asks.meetings([who.parties.own,...who.parties.groups],'group/'+id)});
   store.makeWorkspace=async({workspace,name})=>{
-    assert.equal(workspace,'pi');const id=name.toLowerCase();live.add(id);
-    workspaces.set(id,{workspace:id,parent:workspace,pathText:'pi/'+id+'/'});
+    assert.ok(live.has(workspace));
+    const id=name.toLowerCase().replaceAll(' ','-');
+    assert.ok(!live.has(id));live.add(id);parents[id]=workspace;
+    workspaces.set(id,{workspace:id,parent:workspace,pathText:workspaces.get(workspace).pathText+id+'/'});
     return id;
+  };
+  store.setPrivate=async args=>{
+    if(args.private)privateSites.add(args.workspace);else privateSites.delete(args.workspace);
+    return record('setPrivate',args);
   };
   store.makeWorkspaceGroup=async({workspace,name})=>store.makeGroup({name,managedBy:{kind:'workspace',workspace}});
   store.unsetRole=async args=>{
@@ -88,10 +108,16 @@ async function runTest(index){
   store.groups={one:page(({group})=>allGroups().filter(r=>r.group===group))};
   store.personGroups={ofPerson:page(({person})=>allMemberships().filter(r=>r.person===person)
     .map(r=>one('groups',r)))};
+  const identity=p=>p.session?{worker:p.session}:{actor:p.person};
+  store.groupMembers={...store.groupMembers,one:page(args=>{
+    const items=allMemberships().filter(r=>r.group===args.group&&r.person===args.person);
+    record('sources',args,items.map(r=>r.source.kind).sort());
+    return items;
+  })};
   for(const method of ['addToGroup','removeMember','renameGroup','removeGroup']){
     store[method]=async({caller,...args})=>{
       const key=caller?(method==='addToGroup'?'addMember':method):method;
-      const request=caller?{...args,actor:caller.person}:args;
+      const request=caller?{...args,...identity(caller)}:args;
       if(caller&&method==='addToGroup'){assert.deepEqual(args.source,{kind:'manual'});delete request.source;}
       try{
         if(!one('groups',args))throw failure('invalid','missing');
@@ -116,23 +142,36 @@ async function runTest(index){
   let handle=0;
   const hold=(group,principal)=>{
     const ref=++handle,who=()=>asks.who(principal);
+    const key=m=>JSON.stringify([m.person,m.source]);
+    let prior=new Map(),shown=new Map();
+    const members=()=>{
+      const rows=named(group).map(row=>{
+        const old=prior.get(key(row));
+        return old?.name===row.name?old:row;
+      });
+      prior=new Map(rows.map(row=>[key(row),row]));
+      return {rows,moreAfter:false};
+    };
     const self={
       get(kind){return kind===ThingsStore?store:{access:observed(()=>access(who(),group))};},
       liveQuery:()=>observed(()=>({rows:allGroups().filter(g=>g.group===group)})),
       derive:(inputs,fn)=>observed(()=>fn(inputs.map(i=>i.value))),
-      list:()=>({value:observed(()=>({rows:named(group)}))}),
+      list:()=>({value:observed(members)}),
     };
     const admitted=media.admit({group},principal,self);
     const allowed=admitted.value;
-    record('hold',{group,actor:principal.person,ref},null,!allowed);
+    record('hold',{group,...identity(principal),ref},null,!allowed);
     if(!allowed)throw failure('forbidden','notGiven');
     const object=media.create({group},principal,allowed,self);
     const snapshot=()=>{
       const grant=admitted.value;
       if(!grant){record('poll',{ref},null,true);return null;}
       const info=object.info.value;
-      record('poll',{ref},{group,name:info.name,managed_by:info.managedBy,
-        can_change:grant.granted.includes('change'),members:object.members.value.rows});
+      const rows=object.members.value.rows;
+      const rebuilt=rows.filter(row=>shown.get(key(row))!==row).map(row=>row.name);
+      shown=new Map(rows.map(row=>[key(row),row]));
+      record('poll',{ref,rebuilt},{group,name:info.name,managed_by:info.managedBy,
+        can_change:grant.granted.includes('change'),members:rows});
       return grant;
     };
     const result={info:observed(()=>{snapshot();return object.info.value;}),
@@ -144,31 +183,93 @@ async function runTest(index){
     }
     return result;
   };
-  const w={errors:[],host:{root:(run,_,{principal})=>run({get:async(kind,{group,workspace})=>{
-    if(kind===Workspace)return {removeGroup:args=>store.removeGroup({...args,workspace,caller:principal})};
-    assert.equal(kind,Group);return hold(group,principal);
-  }})}};
+  // Run Pi's follow/attach path on an in-memory observer adapter. Count
+  // distinct workspaces on role walks, excluding setup and table scans.
+  const active=new Map();
+  const registry={value:{open:true,async group(group,caller,observer){
+    const ref=++handle;
+    function read(){
+      counting=new Set();
+      const value=access(asks.who(caller),group);
+      total+=counting.size;
+      counting=undefined;
+      return value;
+    }
+    let value=read();
+    record('watch',{ref,group,...identity(caller)},{access:value,changes:[]});
+    active.set(ref,()=>{
+      const next=read(),changes=[];
+      if(value!==next){
+        changes.push(next);value=next;
+        observer.advance({kind:'value',value});
+      }
+      record('signal',{ref},{access:value,changes});
+    });
+    return {value,detach(){if(active.delete(ref))record('detach',{ref},active.size);}};
+  }}};
+  for(const method of ['addToGroup','setRole','removeWorkspace','setPrivate']){
+    const write=store[method];
+    store[method]=async(...args)=>{
+      const output=await write(...args);
+      for(const update of active.values())update();
+      return output;
+    };
+  }
+  async function get(kind,args){
+    assert.equal(kind,GroupAccess);
+    let attached,value;
+    const ref=providers.get(kind).create(args,{
+      registry:key=>{assert.equal(key,AccessHandles);return registry;},
+      retryOn:handles=>assert.equal(handles,registry),
+      follow:subscribe=>{
+        attached=subscribe({advance:call=>{assert.equal(call.kind,'value');value=call.value;}},context);
+        return observed(()=>value);
+      },
+    });
+    const initial=await attached;
+    value=initial.value;
+    return {...ref,release:initial.detach};
+  }
+  // Pair each baseline with the upper bound asserted by the pinned test.
+  const limits=({19:[-1,2],20:[-1,4,-1,4],21:[-1,0]})[index]??[];
+  const w={errors:[],count(name){
+    assert.equal(name,'world-computes');assert.ok(limits.length);
+    record('budget',{limit:limits.shift()});return total;
+  },host:{get,registry:key=>{assert.equal(key,AccessHandles);return registry;},
+    async root(run,_,{principal}){
+      const refs=[];
+      try{
+        return await run({get:async(kind,args)=>{
+          if(kind===Workspace)return {removeGroup:request=>store.removeGroup({...request,workspace:args.workspace,caller:principal})};
+          if(kind===GroupAccess){const ref=await get(kind,args);refs.push(ref);return ref;}
+          assert.equal(kind,Group);return hold(args.group,principal);
+        }});
+      }finally{for(const ref of refs)ref.release();}
+    },
+  }};
   const tests=[];
   compile(suite,{w,store,pi:'pi',Group,Workspace,assert,context,ids,refused,partyKey:roleApi.partyKey,
     BY:{kind:'plugin',plugin:'test.maker'},TestArea:{name:'area'},
-    until:async(observable,accept)=>assert.ok(accept(observable.value)),within:()=>context,
+    until,within:()=>context,collected,AccessHandles,GroupAccess,TestSession:{name:'session'},
+    sessionOf:roleApi.sessionOf,callerKeyOf:roleApi.callerKeyOf,AccessRules:roleApi.Rules,thingsPlugin:{id:x=>x},
     isChordError:e=>!!e.code,messageKey:e=>e.message,
     describe:(_,run)=>run(),it:(name,run)=>tests.push({name,run})},'null');
   const current=tests[index];
   assert.ok(current);
-  await current.run();
-  traces.push({title:current.name,minted:fixture.minted,steps:fixture.steps,
+  try{await current.run({mock});}finally{mock.restoreAll();}
+  assert.equal(limits.length,0);
+  // Two independent reads in the final test are retained until host shutdown.
+  for(const ref of active.keys()){
+    active.delete(ref);
+    record('detach',{ref},active.size);
+  }
+  traces.push({title:current.name,parents,minted:fixture.minted,steps:fixture.steps,
     groups:allGroups().map(g=>g.group),people:allPeople().map(p=>p.person)});
 }
 
-// Exclude agent identities, live workspace removal, server
-// registry lifetimes and allocation-count tests from this comparison.
-const selected=[0,1,2,3,5,6,7,8,10,11,12,13,14,15,16];
-const pending=[4,9,17,18,19,20,21,22];
 const titlesInSource=Array.from(test.matchAll(/^\s*it\("(.+)", async /gm),m=>m[1]);
-assert.deepEqual([...selected,...pending].sort((a,b)=>a-b),Array.from(titlesInSource.keys()),
-  'Classify every original Group test when updating the source pin');
-for(const i of selected){
+assert.equal(titlesInSource.length,23,'Review all Group tests when updating the pin');
+for(const i of titlesInSource.keys()){
   await runTest(i);
   assert.equal(traces.at(-1).title,titlesInSource[i]);
 }
