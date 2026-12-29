@@ -33,11 +33,11 @@ pub fn workspace_choice(own int, group int) int
 // groups on its own level. A group's nearest None blocks that group alone.
 pub fn workspace_group(index int, nearest int, own_here bool, seen bool, rank int) bool
 	ensures
-		result == (index >= 0 && index <= 128 && (nearest == -1 || nearest == index)
+		result == (index >= 0 && index <= 129 && (nearest == -1 || nearest == index)
 			&& !own_here && !seen && rank > 0 && rank < 4)
 		!result || (!seen && !own_here)
 {
-	return index >= 0 && index <= 128 && (nearest == -1 || nearest == index)
+	return index >= 0 && index <= 129 && (nearest == -1 || nearest == index)
 		&& !own_here && !seen && rank > 0 && rank < 4
 }
 

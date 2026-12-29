@@ -44,6 +44,10 @@ fn (mut v PeopleView) set_owner(args map[string]json2.Any, actor Actor) ! {
 }
 
 fn (v &PeopleView) permitted_party(at string, key string) bool {
+	if key.starts_with('agent/') {
+		session := key.all_after('/')
+		return label(session) && session != v.config.pi && 'removed/' + session !in v.docs
+	}
 	row := v.docs[key] or { return false }
 	if key.starts_with('person/') { return true }
 	if !key.starts_with('group/') { return false }
@@ -52,27 +56,35 @@ fn (v &PeopleView) permitted_party(at string, key string) bool {
 }
 
 // The signed-in Share path targets Pi. Only trusted setup may name a
-// different workspace or supply provenance. Item roles are out of scope.
+// different workspace, grant on an available board or supply provenance.
 fn (mut v PeopleView) write_role(method string, args map[string]json2.Any, actor Actor) ! {
 	server := actor.kind == 'server'
-	at := if server { str_field(args, 'workspace') } else { v.config.pi }
+	place := if server { str_field(args, 'workspace') } else { v.config.pi }
+	item := 'thing' in args
+	at := if item { str_field(args, 'thing') } else { place }
+	if item && (!server || !v.available_item(place, at)) { return error(unavailable) }
+	home := if item { v.item_home(at) } else { place }
 	party := field(args, 'party')
 	key := thing_key(party, true)!
+	if key.starts_with('agent/') && key.all_after('/') in v.config.workspaces
+		&& !v.live_place(key.all_after('/')) {
+		return error(unavailable)
+	}
 	protected := key.starts_with('person/') && v.owner_flag(key.all_after('/'))
 	if !contracts.people_role_write(server || (actor.kind == 'person' && v.owner_flag(actor.id)),
-		v.known(at), key in v.docs, v.permitted_party(at, key), at == v.config.pi, protected) {
+		v.live_place(place), key in v.docs || (server && key.starts_with('agent/')), v.permitted_party(home, key), at == v.config.pi, protected) {
 		return error(unavailable)
 	}
 	name := role_key(at, key)
 	if method == 'unsetRole' {
-		if args.len != 1 + int(server) { return error(unavailable) }
+		if args.len != 1 + int(server) + int(item) { return error(unavailable) }
 		v.docs.delete(name)
 		return
 	}
 	role := str_field(args, 'role')
 	if !v.roster_allows(key, name, role)! { return error(unavailable) }
 	if (role != 'none' && role !in directory_rungs)
-		|| args.len != 2 + 3 * int(server) + int(server && 'extras' in args) {
+		|| args.len != 2 + 3 * int(server) + int(server && 'extras' in args) + int(item) {
 		return error(unavailable)
 	}
 	if 'extras' in args {
@@ -90,6 +102,9 @@ fn (mut v PeopleView) write_role(method string, args map[string]json2.Any, actor
 	for value in [source, by] {
 		origin := thing_key(value, false)!
 		if origin.starts_with('system/') { return error(unavailable) }
+	}
+	if role != 'none' && key.starts_with('agent/') {
+		v.close_session(key.all_after('/'), home)!
 	}
 	v.docs[name] = json2.Any({
 		'at':     json2.Any(at)

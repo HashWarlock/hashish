@@ -19,14 +19,15 @@ struct PeopleView {
 	before chord.Snapshot
 	now    i64
 mut:
-	sources     map[string]RosterRegistration
-	retired     []string
-	intent      ?GroupIntent
-	link_intent ?LinkIntent
-	deadline    i64
-	machine     string
-	last        string
-	docs        map[string]json2.Any
+	sources      map[string]RosterRegistration
+	retired      []string
+	intent       ?GroupIntent
+	link_intent  ?LinkIntent
+	party_intent ?PartyIntent
+	deadline     i64
+	machine      string
+	last         string
+	docs         map[string]json2.Any
 }
 
 fn directory_name(name string) bool {
@@ -60,7 +61,7 @@ fn (v &PeopleView) row(name string) !map[string]json2.Any {
 }
 
 fn (v &PeopleView) known(workspace string) bool {
-	return workspace == v.config.pi || workspace in v.config.workspaces
+	return workspace == v.config.pi || (workspace in v.config.workspaces && 'removed/' + workspace !in v.docs)
 }
 
 fn (v &PeopleView) owner_flag(id string) bool {
@@ -124,7 +125,8 @@ fn (v &PeopleView) validate_role(name string, row map[string]json2.Any) ! {
 	party := thing_key(field(row, 'party'), true)!
 	role := str_field(row, 'role')
 	extras := field(row, 'extras')
-	if row.len != 6 || !v.known(at) || !v.permitted_party(at, party)
+	home := if v.known(at) { at } else { v.item_home(at) }
+	if row.len != 6 || !v.known(home) || !v.permitted_party(home, party)
 		|| name != role_key(at, party) || (role != 'none' && role !in directory_rungs)
 		|| extras !is []json2.Any || extras.as_array().len != 0 {
 		return error(unavailable)
@@ -132,8 +134,14 @@ fn (v &PeopleView) validate_role(name string, row map[string]json2.Any) ! {
 	source := thing_key(field(row, 'source'), false)!
 	by := thing_key(field(row, 'by'), false)!
 	if source.starts_with('system/') || by.starts_with('system/') {
-		if at != v.config.pi || source != 'system/owner' || by != source || role != 'admin'
-			|| !party.starts_with('person/') || !v.owner_flag(party.all_after('/')) {
+		if by != source || role != 'admin' || !party.starts_with('person/') {
+			return error(unavailable)
+		}
+		if source == 'system/maker' {
+			if field(v.row('thing/' + at)!, 'by') != field(row, 'party') {
+				return error(unavailable)
+			}
+		} else if source != 'system/owner' || at != v.config.pi || !v.owner_flag(party.all_after('/')) {
 			return error(unavailable)
 		}
 	}
@@ -148,6 +156,7 @@ fn (mut v PeopleView) validate() ! {
 		|| !v.owner_flag(v.machine) {
 		return error(unavailable)
 	}
+	v.validate_lines()!
 	mut roster_members := 0
 	for key, data in v.docs {
 		if key == 'machine' { continue }
@@ -207,6 +216,12 @@ fn (mut v PeopleView) validate() ! {
 			v.validate_role(key, row)!
 		} else if key.starts_with('elevation/') {
 			v.validate_elevation(key, row)!
+		} else if key.starts_with('switch/') || key.starts_with('hidden/') {
+			v.validate_switch(key, row)!
+		} else if key.starts_with('thing/') {
+			v.validate_item(key, row)!
+		} else if key.starts_with('archive/') || key.starts_with('removed/') {
+			v.validate_line(key, row)!
 		} else if key.starts_with('private/') {
 			at := str_field(row, 'workspace')
 			if row.len != 1 || key != 'private/' + at || !v.known(at) || at == v.config.pi {
@@ -234,6 +249,7 @@ fn (d &PeopleDirectory) publish(view PeopleView, ctx context.Context) ! {
 	host := d.host
 	intent := view.intent
 	link_intent := view.link_intent
+	party_intent := view.party_intent
 	snapshot := view.before
 	deadline := view.deadline
 	opened := view.now
@@ -244,7 +260,7 @@ fn (d &PeopleDirectory) publish(view PeopleView, ctx context.Context) ! {
 	hash := digest(json2.Any([json2.Any(revision), json2.Any(put),
 		json2.Any(remove.map(json2.Any(it)))]))
 	chord.commit_checked(host.tree.dirs.state, record_scope, directory_object, revision,
-		rand.uuid_v4(), hash, put, remove, fn [host, ctx, revision, count, edits, deadline, opened, config, intent, link_intent, snapshot] () ! {
+		rand.uuid_v4(), hash, put, remove, fn [host, ctx, revision, count, edits, deadline, opened, config, intent, link_intent, party_intent, snapshot] () ! {
 			// Re-evaluate the pre-write roles at the actual commit time.
 			// A deletion may legitimately remove the manager's own grant.
 			if check := intent {
@@ -252,6 +268,14 @@ fn (d &PeopleDirectory) publish(view PeopleView, ctx context.Context) ! {
 				turn := PeopleView{ config: config, before: snapshot, now: now, docs: snapshot.docs }
 				if !contracts.group_turn(opened, now, host.signed_person(check.actor),
 					turn.allowed(check)!) {
+					return error(unavailable)
+				}
+			}
+			if party := party_intent {
+				now := config.clock()!
+				prewrite := PeopleView{ config: config, before: snapshot, now: now, docs: snapshot.docs }
+				if !contracts.group_turn(opened, now, host.signed_action(party.actor, party.method),
+					prewrite.party_allowed(party)!) {
 					return error(unavailable)
 				}
 			}

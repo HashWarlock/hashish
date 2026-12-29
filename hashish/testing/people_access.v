@@ -37,7 +37,7 @@ fn (t TestThings) people_as(actor Actor, method string, args string, ctx context
 	s.enter()!
 	defer { s.work.done() }
 	if !s.plan.plugins.any(it.name == 'pi.things' && it.people != none) || thing_cancelled(ctx)
-		|| !s.signed_person(actor) {
+		|| !s.signed_action(actor, method) {
 		return error(unavailable)
 	}
 	action := t.service.share or { return error(unavailable) }
@@ -86,6 +86,7 @@ fn (v &PeopleView) policy_read(actor Actor, method string, args map[string]json2
 fn (v &PeopleView) meets(p PeopleRoles, target string) !bool {
 	mut candidates := map[string]bool{}
 	for row in p.grants {
+		if !v.live_place(row.at) { continue }
 		if row.party == target || row.party == p.own || row.party in p.groups {
 			candidates[row.at] = true
 		}
@@ -108,12 +109,14 @@ fn (v &PeopleView) access(actor Actor, id string) !string {
 	kind := str_field(manager, 'kind')
 	owner := v.owner_flag(actor.id)
 	member := group in p.groups
+	if kind == 'workspace' && !v.live_place(str_field(manager, 'workspace')) { return 'none' }
 	admin := kind == 'workspace' && v.workspace_admin(p, str_field(manager, 'workspace'))!
 	together := !owner && !member && !admin && v.meets(p, group)!
 	return roomroles.group_access(true, kind, owner, admin, member, together)
 }
 
 fn (v &PeopleView) workspace_admin(p PeopleRoles, at string) !bool {
+	if !v.live_place(at) { return false }
 	walk := v.walk(at)!
 	return roomroles.decide(p.own, p.groups, walk, p.grants)!.role == 'admin'
 }

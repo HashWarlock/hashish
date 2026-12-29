@@ -52,7 +52,7 @@ fn extend(mut extras []string, additions []string) {
 // The party list comes from the same revision as the grant rows.
 // Ties preserve the first deciding party. Extras retain encounter order.
 pub fn decide(own string, groups []string, walk []Step, grants []Grant) !Answer {
-	if groups.len > 4096 || walk.len !in 1 .. 130 || grants.len > 4096 { return error(invalid) }
+	if groups.len > 4096 || walk.len !in 1 .. 131 || grants.len > 4096 { return error(invalid) }
 	mut parties := [own]
 	parties << groups
 	if !unique(parties) || !unique(walk.map(it.at)) { return error(invalid) }

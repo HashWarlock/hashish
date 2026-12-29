@@ -15,6 +15,52 @@ fn (v &PeopleView) selected_rows(method string, args map[string]json2.Any) ![]js
 	for name, doc in v.docs {
 		row := doc.as_map()
 		match method {
+			'things.one', 'things.ofMaker', 'places.one', 'places.here' {
+				if !name.starts_with('thing/') || !v.live_place(str_field(row, 'workspace')) {
+					continue
+				}
+				id := str_field(row, 'thing')
+				if method.ends_with('.one') && id != str_field(args, 'thing') { continue }
+				if method == 'places.here' && str_field(row, 'workspace') != str_field(args, 'workspace') {
+					continue
+				}
+				if method == 'things.ofMaker' && (str_field(row, 'kind') != str_field(args, 'kind')
+					|| thing_key(field(row, 'by'), false)! != str_field(args, 'sourceKey')) {
+					continue
+				}
+				if method.starts_with('things.') {
+					matches[id] = json2.Any({
+						'thing':  json2.Any(id)
+						'kind':   field(row, 'kind')
+						'name':   field(row, 'name')
+						'view':   ''
+						'madeBy': field(row, 'by')
+						'madeAt': field(row, 'madeAt')
+						'kept':   json2.null
+					})
+				} else {
+					matches[id] = json2.Any({
+						'thing':     json2.Any(id)
+						'kind':      field(row, 'kind')
+						'name':      field(row, 'name')
+						'workspace': field(row, 'workspace')
+					})
+				}
+			}
+			'switches.here' {
+				if name.starts_with('switch/') && str_field(row, 'workspace') == str_field(args, 'workspace')
+					&& v.live_place(str_field(row, 'workspace')) {
+					id := str_field(row, 'thing')
+					matches[id] = json2.Any({
+						'workspace': field(row, 'workspace')
+						'item':      json2.Any({
+							'kind':  json2.Any('thing')
+							'thing': id
+						})
+						'shown':     field(row, 'shown')
+					})
+				}
+			}
 			'persons.one', 'persons.all' {
 				if name.starts_with('person/') && (method == 'persons.all' || name == 'person/' + person) {
 					matches[name] = doc

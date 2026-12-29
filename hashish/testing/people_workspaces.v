@@ -32,7 +32,7 @@ fn (v &PeopleView) below(at string, parent string) bool {
 }
 
 fn (v &PeopleView) walk(at string) ![]roomroles.Step {
-	if !v.known(at) { return error(unavailable) }
+	if !v.live_place(at) { return error(unavailable) }
 	mut steps := []roomroles.Step{}
 	mut id := at
 	for steps.len <= v.config.workspaces.len {
@@ -46,7 +46,7 @@ fn (v &PeopleView) walk(at string) ![]roomroles.Step {
 fn (mut v PeopleView) set_private(args map[string]json2.Any) ! {
 	at := str_field(args, 'workspace')
 	is_private := field(args, 'private')
-	if args.len != 2 || !v.known(at) || at == v.config.pi || is_private !is bool {
+	if args.len != 2 || !v.live_place(at) || at == v.config.pi || is_private !is bool {
 		return error(unavailable)
 	}
 	key := 'private/' + at
@@ -91,7 +91,9 @@ fn (mut v PeopleView) elevation(method string, args map[string]json2.Any) ! {
 	at := str_field(args, 'workspace')
 	party := field(args, 'party')
 	id := thing_key(party, true)!
-	if !v.known(at) || !v.permitted_party(at, id) { return error(unavailable) }
+	if !v.live_place(at) || id.starts_with('agent/') || !v.permitted_party(at, id) {
+		return error(unavailable)
+	}
 	key := elevation_key(at, id)
 	if method == 'takeBack' {
 		if args.len != 2 { return error(unavailable) }
@@ -135,17 +137,22 @@ fn (v &PeopleView) projection(actor Actor) !PeopleRoles {
 fn (v &PeopleView) roles_for(person string) !PeopleRoles {
 	own := 'person/' + person
 	if own !in v.docs { return error(unavailable) }
+	return v.project_party(own)!
+}
+
+fn (v &PeopleView) project_party(own string) !PeopleRoles {
 	mut groups := map[string]bool{}
 	mut grants := []roomroles.Grant{}
 	for key, value in v.docs {
 		row := value.as_map()
-		if key.starts_with('member/') && str_field(row, 'person') == person {
+		if key.starts_with('member/') && own == 'person/' + str_field(row, 'person') {
 			groups['group/' + str_field(row, 'group')] = true
 			continue
 		}
 		overlay := key.starts_with('elevation/')
 		if !overlay && !key.starts_with('role/') { continue }
 		at := str_field(row, 'at')
+		if !v.live_place(at) && !v.live_place(v.item_home(at)) { continue }
 		party := thing_key(field(row, 'party'), true)!
 		if overlay && role_key(at, party) in v.docs { continue }
 		mut elevated := false

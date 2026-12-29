@@ -148,6 +148,7 @@ fn (v &PeopleView) group_choices(actor Actor, group string, query string) ![]Pag
 		mut sites := map[string]bool{}
 		mut rows := map[string][]roomroles.Grant{}
 		for row in p.grants {
+			if !v.live_place(row.at) { continue }
 			if row.party.starts_with('person/') { rows[row.party] << row }
 			sites[row.at] = true
 		}

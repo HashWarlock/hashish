@@ -54,6 +54,7 @@ struct RosterRegistration {
 @[heap]
 struct RosterRegistry {
 mut:
+	closed  bool
 	entries map[string]RosterRegistration
 }
 

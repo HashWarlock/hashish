@@ -11,14 +11,15 @@ struct LinkIntent {
 	maker     string
 	workspace string
 	group     string
+	target    string
 	expires   i64
 	redeem    bool
 }
 
-fn (v &PeopleView) may_bring(person string, at string, group string) !bool {
-	if !v.known(at) || 'person/' + person !in v.docs { return false }
+fn (v &PeopleView) may_bring(person string, at string, group string, target string) !bool {
+	if !v.live_place(at) || 'person/' + person !in v.docs { return false }
 	projection := v.roles_for(person)!
-	admin := v.workspace_admin(projection, at)!
+	admin := v.share_item(projection, at, target)!
 	if !admin || group == '' { return contracts.link_check(admin, group != '', false, false) }
 	row := v.docs['group/' + group] or { return false }
 	by := field(row.as_map(), 'managedBy').as_map()
@@ -30,17 +31,21 @@ fn (v &PeopleView) may_bring(person string, at string, group string) !bool {
 	return contracts.link_check(admin, true, manager, v.permitted_party(at, 'group/' + group))
 }
 
-fn (v &PeopleView) may_issue(actor Actor, at string, group string) !bool {
+fn (v &PeopleView) may_issue(actor Actor, at string, group string, target string) !bool {
 	if actor.kind == 'server' {
-		return v.known(at) && (group == '' || v.permitted_party(at, 'group/' + group))
+		return v.live_place(at) && (target == '' || v.available_item(at, target)) && (group == '' || v.permitted_party(at, 'group/' + group))
 	}
-	return actor.kind == 'person' && actor.sign_in != '' && v.may_bring(actor.id, at, group)!
+	return actor.kind == 'person' && actor.sign_in != '' && v.may_bring(actor.id, at, group, target)!
 }
 
 fn (v &PeopleView) link_authority(check LinkIntent) !bool {
-	if !check.redeem { return v.may_issue(check.actor, check.workspace, check.group)! }
-	if check.maker != '' { return v.may_bring(check.maker, check.workspace, check.group)! }
-	return v.known(check.workspace) && (check.group == '' || v.permitted_party(check.workspace, 'group/' + check.group))
+	if !check.redeem {
+		return v.may_issue(check.actor, check.workspace, check.group, check.target)!
+	}
+	if check.maker != '' {
+		return v.may_bring(check.maker, check.workspace, check.group, check.target)!
+	}
+	return v.may_issue(Actor{ kind: 'server' }, check.workspace, check.group, check.target)!
 }
 
 fn link_maker(by json2.Any) !string {
@@ -67,7 +72,13 @@ fn (mut v PeopleView) validate_link(name string, row map[string]json2.Any) ! {
 	pending := field(row, 'pending')
 	verifier := str_field(row, 'hash')
 	maker := link_maker(field(row, 'by'))!
-	if row.len != 13 || !directory_id(id) || name != 'invite/' + id || !v.known(at)
+	if 'target' in row {
+		target := field(row, 'target')
+		if target !is string || (target.str() != '' && !directory_id(target.str())) {
+			return error(unavailable)
+		}
+	}
+	if row.len != 13 + int('target' in row) || !directory_id(id) || name != 'invite/' + id || !v.known(at)
 		|| 'group/' + id in v.docs || 'person/' + id in v.docs
 		|| str_field(row, 'role') !in directory_rungs || created > expiry
 		|| group !is string || (group.str() != '' && !known_group_id(group.str()))
@@ -118,13 +129,14 @@ fn (mut v PeopleView) sweep_links() ! {
 fn (mut v PeopleView) issue_link(args map[string]json2.Any, actor Actor) !json2.Any {
 	at := str_field(args, 'workspace')
 	role := str_field(args, 'role')
+	target := str_field(args, 'target')
 	group := str_field(args, 'group')
 	note := str_field(args, 'note')
 	server := actor.kind == 'server'
-	if args.len != 2 + int(server) + int('group' in args) + int('note' in args) + int('uses' in args) + int('expires' in args)
+	if args.len != 2 + int(server) + int('target' in args) + int('group' in args) + int('note' in args) + int('uses' in args) + int('expires' in args)
 		|| role !in directory_rungs || ('note' in args && !directory_name(note))
 		|| ('group' in args && !known_group_id(group))
-		|| !v.may_issue(actor, at, group)! {
+		|| ('target' in args && !directory_id(target)) || !v.may_issue(actor, at, group, target)! {
 		return error(unavailable)
 	}
 	by := if server { field(args, 'by') } else { directory_party(actor.id) }
@@ -150,6 +162,7 @@ fn (mut v PeopleView) issue_link(args map[string]json2.Any, actor Actor) !json2.
 	v.docs['invite/' + id] = json2.Any({
 		'invite':    json2.Any(id)
 		'workspace': at
+		'target':    target
 		'role':      role
 		'group':     group
 		'note':      note
@@ -162,7 +175,7 @@ fn (mut v PeopleView) issue_link(args map[string]json2.Any, actor Actor) !json2.
 		'hash':      sha(link)
 		'copyable':  copyable
 	})
-	v.link_intent = LinkIntent{actor, maker, at, group, expiry, false}
+	v.link_intent = LinkIntent{actor, maker, at, group, target, expiry, false}
 	return json2.Any({
 		'invite': json2.Any(id)
 		'link':   link

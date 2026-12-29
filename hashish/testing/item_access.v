@@ -1,0 +1,120 @@
+module testing
+
+import context
+import hashish.internal.contracts
+import hashish.internal.model { encode, field, str_field }
+import hashish.internal.roomroles
+import json2
+
+// Resolve the signed person's role without accepting a party, a home
+// workspace, a list of ancestors, or a role from the caller.
+pub fn (t TestThings) role_on(header string, workspace string, thing string, ctx context.Context) !WorkspaceRole {
+	raw := t.people_call(header, 'itemRole', encode({
+		'workspace': json2.Any(workspace)
+		'thing':     thing
+	}), ctx)!
+	return WorkspaceRole(json2.decode[roomroles.Answer](raw, strict: true)!)
+}
+
+fn (v &PeopleView) item_home(id string) string {
+	item := v.docs['thing/' + id] or { return '' }
+	return str_field(item.as_map(), 'workspace')
+}
+
+fn (v &PeopleView) on_item(p PeopleRoles, at string, id string) !roomroles.Answer {
+	if !v.available_item(at, id) { return error(unavailable) }
+	return roomroles.decide_item(p.own, p.groups, v.walk(at)!, p.grants, id, v.item_home(id))!
+}
+
+fn (v &PeopleView) share_item(p PeopleRoles, at string, target string) !bool {
+	if !v.live_place(at) || (target != '' && !v.available_item(at, target)) { return false }
+	rank := if target == '' { 0 } else { roomroles.ranks.index(v.on_item(p, at, target)!.role) }
+	return contracts.item_share(true, false, v.workspace_admin(p, at)!, target != '', rank)
+}
+
+fn (mut v PeopleView) validate_item(key string, row map[string]json2.Any) ! {
+	id := str_field(row, 'thing')
+	maker := thing_key(field(row, 'by'), false)!
+	people_time(field(row, 'madeAt'))!
+	if row.len != 6 || !directory_id(id) || key != 'thing/' + id || id in v.config.workspaces
+		|| id == v.config.pi || 'group/' + id in v.docs || 'person/' + id in v.docs || 'invite/' + id in v.docs
+		|| !v.known(str_field(row, 'workspace')) || !directory_name(str_field(row, 'name'))
+		|| str_field(row, 'kind') != 'test.board'
+		|| (!maker.starts_with('plugin/') && !maker.starts_with('thing/') && !maker.starts_with('person/')) {
+		return error(unavailable)
+	}
+	if id > v.last { v.last = id }
+}
+
+// Only the test board kind is installed. Its input is the empty object.
+// A person's maker row is independent of the lifetime of the board.
+fn (mut v PeopleView) make_item(args map[string]json2.Any) !json2.Any {
+	at := str_field(args, 'workspace')
+	by := field(args, 'by')
+	party := thing_key(by, false)!
+	if args.len != 5 || !v.live_place(at) || field(args, 'input') != json2.Any(map[string]json2.Any{})
+		|| (party.starts_with('person/') && party !in v.docs) {
+		return error(unavailable)
+	}
+	id := v.new_id()!
+	v.docs['thing/' + id] = json2.Any({
+		'thing':     json2.Any(id)
+		'workspace': at
+		'kind':      field(args, 'kind')
+		'name':      field(args, 'name')
+		'by':        by
+		'madeAt':    v.now
+	})
+	if party.starts_with('person/') {
+		system := json2.Any({
+			'kind': json2.Any('system')
+			'as':   'maker'
+		})
+		v.docs[role_key(id, party)] = json2.Any({
+			'at':     json2.Any(id)
+			'party':  by
+			'role':   'admin'
+			'extras': []json2.Any{}
+			'source': system
+			'by':     system
+		})
+	}
+	return json2.Any(id)
+}
+
+fn (mut v PeopleView) erase_item(id string) ! {
+	for key in v.docs.keys() {
+		if key.starts_with('role/' + id + '/') || (key.starts_with('switch/') && key.ends_with('/' + id))
+			|| (key.starts_with('invite/')
+				&& str_field(v.row(key)!, 'target') == id) {
+			v.docs.delete(key)
+		}
+	}
+	v.docs.delete('thing/' + id)
+	v.delete_source({
+		'source': json2.Any({
+			'kind':  json2.Any('thing')
+			'thing': id
+		})
+	}, Actor{ kind: 'server' })!
+}
+
+fn (mut v PeopleView) item_operation(method string, args map[string]json2.Any) !json2.Any {
+	match method {
+		'make' { return v.make_item(args)! }
+		'setArchived' { return v.set_archived(args)! }
+		'removeWorkspace' { v.remove_branch(args)! }
+		'rename', 'move' { v.item_edit(method, args)! }
+		'setSwitch', 'setDefaults' { v.item_switch(method, args)! }
+		'remove' {
+			at := str_field(args, 'workspace')
+			id := str_field(args, 'thing')
+			if args.len != 2 || !v.live_place(at) || v.item_home(id) != at {
+				return error(unavailable)
+			}
+			v.erase_item(id)!
+		}
+		else { return error(unavailable) }
+	}
+	return json2.Any(json2.null)
+}

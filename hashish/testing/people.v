@@ -134,17 +134,25 @@ fn people_service(s &Instance, config PeopleConfig) !ThingService {
 			return d.execute(Actor{ kind: 'server' }, request, ctx) or { return error(unavailable) }
 		}
 		share:  fn [d] (actor Actor, request ThingRequest, ctx context.Context) !string {
-			if actor.kind != 'person' || actor.sign_in == '' { return error(unavailable) }
+			if !d.host.signed_action(actor, request.method) { return error(unavailable) }
 			return d.execute(actor, request, ctx) or { return error(unavailable) }
 		}
-		close:  fn () ! {}
+		close:  fn [d] () ! {
+			d.gate.lock()
+			defer { d.gate.unlock() }
+			mut registry := d.registry
+			registry.closed = true
+			registry.entries = map[string]RosterRegistration{}
+		}
 	}
 }
 
 fn (d &PeopleDirectory) execute(actor Actor, request ThingRequest, ctx context.Context) !string {
 	d.gate.lock()
 	defer { d.gate.unlock() }
-	if !d.host.live() || !d.host.tree.intact() || thing_cancelled(ctx) { return error(unavailable) }
+	if d.registry.closed || !d.host.live() || !d.host.tree.intact() || thing_cancelled(ctx) {
+		return error(unavailable)
+	}
 	mut view := d.load(request.method == 'pi')!
 	args := thing_args(request.args)!
 	if request.limit > 0 { return view.page(request, args)! }
@@ -160,6 +168,10 @@ fn (d &PeopleDirectory) execute(actor Actor, request ThingRequest, ctx context.C
 	if request.method in ['groupSnapshot', 'groupChoices'] {
 		return view.group_read(actor, request.method, args)!
 	}
+	if request.method == 'itemRole' {
+		if args.len != 2 { return error(unavailable) }
+		return json2.encode(view.on_item(view.projection(actor)!, str_field(args, 'workspace'), str_field(args, 'thing'))!)
+	}
 	if request.method in ['resolveRole', 'groupAccess'] {
 		return view.policy_read(actor, request.method, args)!
 	}
@@ -172,6 +184,12 @@ fn (d &PeopleDirectory) execute(actor Actor, request ThingRequest, ctx context.C
 	}
 	answer := if request.method == 'pi' {
 		json2.Any(d.config.pi)
+	} else if request.method in ['make', 'remove', 'removeWorkspace', 'setArchived', 'rename',
+		'move', 'setSwitch', 'setDefaults'] {
+		if actor.kind != 'server' { return error(unavailable) }
+		view.item_operation(request.method, args)!
+	} else if request.method in ['removePerson', 'offerRole'] {
+		view.party_change(actor, request.method, args)!
 	} else if request.method == 'createInvite' {
 		view.issue_link(args, actor)!
 	} else if request.method == 'redeemInvite' {

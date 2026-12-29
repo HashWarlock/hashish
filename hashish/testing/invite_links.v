@@ -15,6 +15,7 @@ pub const invite_path = '/_pi-roam/invite/#'
 pub struct InviteOffer {
 pub:
 	role      string
+	target    string
 	group     string
 	note      string
 	uses      i64 = 1
@@ -31,6 +32,10 @@ pub:
 // A signed-in workspace Admin can invite a person. The application
 // supplies the authenticated actor, never the note or client input.
 pub fn (t TestThings) invite(header string, workspace string, offer InviteOffer, ctx context.Context) !InvitePath {
+	return t.offer_invite(t.people_identity(header)!, workspace, offer, ctx)!
+}
+
+fn (t TestThings) offer_invite(actor Actor, workspace string, offer InviteOffer, ctx context.Context) !InvitePath {
 	mut request := {
 		'workspace': json2.Any(workspace)
 		'role':      offer.role
@@ -41,9 +46,10 @@ pub fn (t TestThings) invite(header string, workspace string, offer InviteOffer,
 		if offer.uses != 1 { return error(unavailable) }
 		request['uses'] = 'unlimited'
 	}
+	if offer.target != '' { request['target'] = offer.target }
 	if offer.group != '' { request['group'] = offer.group }
 	if offer.note != '' { request['note'] = offer.note }
-	row := thing_args(t.people_call(header, 'createInvite', encode(request), ctx)!)!
+	row := thing_args(t.people_as(actor, 'createInvite', encode(request), ctx)!)!
 	return InvitePath{str_field(row, 'invite'), invite_path + str_field(row, 'link')}
 }
 
@@ -59,7 +65,9 @@ pub fn (t TestThings) invite_link(header string, workspace string, invite string
 }
 
 pub fn (t TestThings) revoke_invite(header string, workspace string, invite string, remove_people bool, ctx context.Context) ! {
-	raw := t.people_call(header, 'revokeInvite', encode({
+	host := Host{ instance: t.instance }
+	actor := host.authenticate(header) or { return error(unavailable) }
+	raw := t.people_as(actor, 'revokeInvite', encode({
 		'workspace':    json2.Any(workspace)
 		'invite':       invite
 		'removePeople': remove_people
@@ -101,7 +109,7 @@ fn invite_proof(id string, secret string, verifier string) bool {
 fn (v &PeopleView) show_link(args map[string]json2.Any, actor Actor) !json2.Any {
 	id := str_field(args, 'invite')
 	at := str_field(args, 'workspace')
-	if args.len != 2 || !v.known(at) || !thing_text(id) { return error(unavailable) }
+	if args.len != 2 || !v.live_place(at) || !thing_text(id) { return error(unavailable) }
 	if actor.kind != 'server' && !v.workspace_admin(v.projection(actor)!, at)! {
 		return error(unavailable)
 	}
@@ -113,13 +121,14 @@ fn (v &PeopleView) show_link(args map[string]json2.Any, actor Actor) !json2.Any 
 		return json2.Any(json2.null)
 	}
 	group := str_field(row, 'group')
-	if !v.may_issue(actor, at, group)! { return error(unavailable) }
+	target := str_field(row, 'target')
+	if !v.may_issue(actor, at, group, target)! { return error(unavailable) }
 	secret := v.invite_secret(id, true)!
 	if !invite_proof(id, secret, str_field(row, 'hash')) { return error(unavailable) }
 	// The keyring can block while time-limited Share authority expires.
 	now := v.config.clock()!
 	turn := PeopleView{ config: v.config, now: now, docs: v.docs }
-	if !contracts.link_turn(v.now, now, people_time(field(row, 'expires'))!, true, true, turn.may_issue(actor, at, group)!) {
+	if !contracts.link_turn(v.now, now, people_time(field(row, 'expires'))!, true, true, turn.may_issue(actor, at, group, target)!) {
 		return error(unavailable)
 	}
 	return json2.Any(id + '.' + secret)

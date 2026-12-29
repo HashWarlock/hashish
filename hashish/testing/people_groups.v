@@ -24,6 +24,9 @@ fn (v &PeopleView) manager(value json2.Any) !string {
 
 fn (mut v PeopleView) make_group(name string, manager json2.Any) !string {
 	v.manager(manager)!
+	if str_field(manager.as_map(), 'kind') == 'workspace' && !v.live_place(str_field(manager.as_map(), 'workspace')) {
+		return error(unavailable)
+	}
 	if synced_manager(manager) != '' { return error(unavailable) }
 	if !directory_name(name) { return error(unavailable) }
 	id := v.new_id()!
@@ -177,7 +180,9 @@ fn (mut v PeopleView) change(method string, args map[string]json2.Any, actor Act
 			})!
 		}
 		'removeGroup' {
-			if args.len != 2 || !v.known(str_field(args, 'workspace')) { return error(unavailable) }
+			if args.len != 2 || !v.live_place(str_field(args, 'workspace')) {
+				return error(unavailable)
+			}
 			v.delete_group(str_field(args, 'group'))!
 		}
 		'setSourceGroups' { v.source_groups(args)! }

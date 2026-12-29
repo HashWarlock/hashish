@@ -22,6 +22,10 @@ fn (mut v PeopleView) settle_sources(retired map[string]bool) ! {
 			continue
 		}
 		if !key.starts_with('role/') && !key.starts_with('member/') { continue }
+		if key.starts_with('role/') {
+			at := str_field(row, 'at')
+			if !v.live_place(at) && !v.live_place(v.item_home(at)) { continue }
+		}
 		person := if key.starts_with('member/') {
 			str_field(row, 'person')
 		} else {
@@ -44,15 +48,30 @@ fn (mut v PeopleView) settle_sources(retired map[string]bool) ! {
 fn (mut v PeopleView) revoke_link(args map[string]json2.Any, actor Actor) !json2.Any {
 	at := str_field(args, 'workspace')
 	id := str_field(args, 'invite')
-	remove := field(args, 'removePeople')
-	if args.len != 3 || remove !is bool || !directory_id(id) || !v.may_issue(actor, at, '')! {
+	if args.len != 3 || field(args, 'removePeople') !is bool || !directory_id(id) {
 		return error(unavailable)
 	}
+	// Parse once. V 0.5.3 can lose a narrowed json2.Any boolean in a
+	// struct literal. Authorization and execution must use the same value.
+	remove := field(args, 'removePeople') == json2.Any(true)
 	link := 'invite/' + id
 	if str_field(v.row(link)!, 'workspace') != at { return error(unavailable) }
-	v.link_intent = LinkIntent{actor, '', at, '', 0, false}
+	if actor.kind == 'worker' {
+		check := PartyIntent{
+			actor:     actor
+			method:    'revokeInvite'
+			workspace: at
+			invite:    id
+			remove:    remove
+		}
+		if !v.party_allowed(check)! { return error(unavailable) }
+		v.party_intent = check
+	} else {
+		if !v.may_issue(actor, at, '', '')! { return error(unavailable) }
+		v.link_intent = LinkIntent{actor, '', at, '', '', 0, false}
+	}
 	v.docs.delete(link)
-	if field(args, 'removePeople') == json2.Any(true) {
+	if remove {
 		for key in v.docs.keys() {
 			if !key.starts_with('role/') && !key.starts_with('member/') { continue }
 			if thing_key(field(v.row(key)!, 'source'), false)! == link { v.docs.delete(key) }

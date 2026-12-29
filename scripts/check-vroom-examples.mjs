@@ -17,6 +17,8 @@ const checks=[
   ['backup-stream',['Inventory |  Access denied.','Billing   |  Review saved.','Recovery  |  Review approved',
     'Retry     |  Already saved. No bytes sent.']],
   ['byte-methods',['Inventory |  Access denied.','Billing   |  1048576 bytes verified.']],
+  ['item-access',['Billing   | Sam can view the release plan only.','Archive   | The plan is unavailable.',
+    'Revoke    | Plan access removed. Inventory Editor access retained.']],
   ['invitations',['Billing   | Sam joined as Viewer.','Restart   | Viewer access restored. Link reuse denied.',
     'Revoke    | Billing access removed. Inventory Editor access retained.']],
   ['roster',['Reviewers | Sam has viewer access.','Restart   | Access suspended pending roster verification.',

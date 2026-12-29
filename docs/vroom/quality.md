@@ -4,35 +4,53 @@ For transcript search, see the [pinned comparisons and benchmark](search.md#refe
 
 ## Workspace invitations and source cleanup
 
-The [invitation comparison](../../scripts/vroom-invite-links-conformance.mjs) runs 31 original Pi callbacks. The [V replay](../../hashish/testing/invite_links_test.v) matched 321 steps, 200 final records and the seven expected account sign-outs. It checks that refused writes, invalid secrets and name prompts leave the revision unchanged. The Group replay below separately covers withdrawal of a provider and deletion of a group with a live invitation.
+The [invitation comparison](../../scripts/vroom-invite-links-conformance.mjs) runs 43 original Pi callbacks. The [V replay](../../hashish/testing/invite_links_test.v) matched 419 steps, 286 final records and all 13 expected account sign-outs. It checks that refused writes, invalid secrets and name prompts leave the revision unchanged. The Group replay below separately covers withdrawal of a provider and deletion of a group with a live invitation.
 
 | Pinned file | Cases replayed | Steps | Final records |
 | --- | ---: | ---: | ---: |
-| [Invitations](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/test/things/invites.test.ts) | 26 of 34 | 296 | 182 |
+| [Invitations](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/test/things/invites.test.ts) | 34 of 34 | 363 | 243 |
 | [Legacy link](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/test/things/invites-no-secret.test.ts) | 1 of 1 | 6 | 6 |
-| [Source cleanup](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/test/things/cleanup.test.ts) | 4 of 9 | 19 | 12 |
+| [Source cleanup](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/test/things/cleanup.test.ts) | 8 of 8 runtime tests | 50 | 37 |
 
-The Pi adapter uses pinned invitation, role and cleanup code with a small workspace tree, in-memory tables, a synthetic signer and synchronous sign-out delivery. It applies the original SQL edits for damaged groups and the legacy link to an in-memory SQLite mirror. V writes private Chord revisions and uses separate IDs and sign-ins. The replay maps IDs between the two hosts. The saved fixture contains no usable credentials. Remaining cases include item targets, changing workspace trees, session agents, held references during plugin reload and account removal across enrollment scopes.
+The Pi adapter uses pinned invitation, role and cleanup code with a small workspace tree, in-memory tables, a synthetic signer and synchronous sign-out delivery. It applies the original SQL edits for damaged groups and the legacy link to an in-memory SQLite mirror. V writes private Chord revisions and uses separate IDs and sign-ins. The replay maps IDs between the two hosts. The saved fixture contains no usable credentials. It exercises the pinned share, role, eligibility, archive preconditions, enrollment and cleanup rules. The adapter substitutes tree updates and a reload event. V closes and rebinds its directory and checks that the old raw store fails. The ninth cleanup test uses TypeScript compilation to reject three types of source. V separately rejects the person, agent and manual inputs at runtime without a revision change. It does not reproduce the TypeScript compiler check.
 
 An independent V race produced one successful spend, seven losing completions and one new revision. A separate test advanced the clock from 199 to 200 milliseconds at the writer lock. The link expired at 200 and the role remained unchanged. A restart preserved the pending newcomer's ID. The [Linux keyring integration](../../test/integration/vault_host/invite.v) checked that a new owner sign-in could copy a link after restart, the old sign-in failed and revocation prevented another copy. Tests used an isolated temporary keyring. See [key custody and the example](plugin-testing.md#keep-invitation-secrets-outside-chord).
 
 V and Z3 4.8.12 proved 86 conditions for ten [invitation decisions](../../hashish/internal/contracts/invite_links.v). With the [sequence checks](../../test/verification/invite_link_steps.v), Chord, identity and directory dependencies the focused run proved 353 conditions across 37 functions. Neither run had a skip, unknown, counterexample or cached answer. The totals overlap. The proofs cover decisions and modeled transitions. Native tests exercise SQLite, key custody, concurrent completions and recovery.
 
+## Item roles and recovery
+
+The [reference generator](../../scripts/vroom-thing-rung-conformance.mjs) runs all 24 original Pi cases. The [V resolver](../../hashish/internal/roomroles/item.v) and [replay](../../hashish/internal/roomroles/item_test.v) match the effective role, deciding party, deciding place and ordered plugin roles. Another 3,456 combinations cover three rows, each absent or assigned one of five ranks, two possible parties at the item, two opening paths and four privacy settings.
+
+The [native tests](../../hashish/testing/item_access_test.v) exercise the [board fixture](plugin-testing.md#test-board-access-and-recovery). A child Admin received Participant on an inherited board and could not re-share it. An invitation granted access only to the board and opened the correct home path. Visibility changes, placement changes, an invalid move and a loss of authority were rechecked. A nested restore reopened the path while a separately archived sibling stayed closed. A second restart confirmed that removal persisted.
+
+A regression test caught a V 0.5.3 conversion of a narrowed JSON boolean when assigned to a struct field. [The revoke path](../../hashish/testing/invite_cleanup.v) explicitly decodes the flag once for both authorization and deletion. A session worker can end a link during sign-in but cannot remove its pending person. The denial preserves both the revision and the sign-in. Archiving the worker’s session suspends authority in another workspace. Removing the session clears the outside grant. The owner-only removal test covers two enrollment scopes and retains the other person's rows.
+
+The [item rules](../../hashish/internal/contracts/item_access.v), [party actions](../../hashish/internal/contracts/party_actions.v) and their [item](../../test/verification/item_access_steps.v) and [party](../../test/verification/party_action_steps.v) sequences passed 482 conditions across 53 functions with shared dependencies. V and Z3 reported zero counterexamples, unknowns, skips or cached results. The broader recovery and transport run of `scripts/verify.sh --sequences` proved 12,599 conditions in 1,646 functions with no skips or cached results. These totals overlap. The proofs cover the decision functions. Replay and restart tests cover their integration with Chord, JSON and test sessions.
+
 ### Invitation timings
 
-The shared Linux x64 runner used V 0.5.3 `396bde5` and GCC 14.2 with concurrent proof and compilation work. Five warm-ups preceded 30 paired samples. Each iteration starts with 51 people. The benchmark uses a synthetic key callback and excludes native keyring latency. Percentiles use nearest rank.
+The shared Linux x64 runner used V 0.5.3 `396bde5` and GCC 14.2 with concurrent proof and compilation work. Five warm-ups preceded 30 samples per operation. The link pair and the board pair ran separately. Each iteration starts with 51 people. The benchmark uses a synthetic key callback and excludes native keyring latency. Percentiles use nearest rank.
 
 | Operation | Median | p95 |
 | --- | ---: | ---: |
-| Check a valid link for an unnamed newcomer | 9.148 ms | 27.364 ms |
-| Issue, redeem, spend and revoke a one-use link including person cleanup | 69.793 ms | 171.833 ms |
+| Check a valid link for an unnamed newcomer | 5.467 ms | 30.966 ms |
+| Issue, redeem, spend and revoke a one-use link including person cleanup | 59.001 ms | 137.447 ms |
+| Resolve a signed-in item role through a descendant | 8.194 ms | 18.131 ms |
+| Archive and restore a branch containing the board | 36.599 ms | 80.873 ms |
+
+[Raw timings](item-access-measurements.json) include the role read and the two archive writes. These are measurements on this test host.
 
 From the repository root set `PI` to the pinned checkout and run the following checks.
 
 ```sh
+node scripts/vroom-thing-rung-conformance.mjs "$PI" --check
 node scripts/vroom-invite-links-conformance.mjs "$PI" --check
 node scripts/vroom-group-views-conformance.mjs "$PI" --check
+v -cc gcc hashish/internal/roomroles/item_test.v
+HASHISH_LINK_BENCH=1 v -cc gcc hashish/testing/item_access_test.v
 HASHISH_LINK_BENCH=1 v -cc gcc hashish/testing/invite_links_test.v
+v -cc gcc run examples/vroom/item-access
 v -cc gcc run examples/vroom/invitations
 bash scripts/verify.sh --sequences
 ```

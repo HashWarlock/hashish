@@ -50,17 +50,20 @@ fn (mut v PeopleView) bring_in(row map[string]json2.Any, person string) ! {
 	role := str_field(row, 'role')
 	source := invitation_source(str_field(row, 'invite'))
 	party := directory_party(person)
-	key := role_key(at, 'person/' + person)
+	target := str_field(row, 'target')
+	key := role_key(if target == '' { at } else { target }, 'person/' + person)
 	old := v.docs[key] or { json2.Any(map[string]json2.Any{}) }
 	previous_role := str_field(old.as_map(), 'role')
 	if contracts.link_raise(directory_rungs.index(previous_role) + 1, directory_rungs.index(role) + 1) {
-		v.write_role('setRole', {
+		mut grant := {
 			'workspace': json2.Any(at)
 			'party':     party
 			'role':      role
 			'source':    source
 			'by':        field(row, 'by')
-		}, Actor{ kind: 'server' })!
+		}
+		if target != '' { grant['thing'] = target }
+		v.write_role('setRole', grant, Actor{ kind: 'server' })!
 	}
 	group := str_field(row, 'group')
 	if group == '' { return }
@@ -96,16 +99,26 @@ fn (mut v PeopleView) redeem_link(args map[string]json2.Any, actor Actor) !json2
 	expiry := people_time(field(row, 'expires'))!
 	pending := str_field(row, 'pending')
 	current := v.now >= people_time(field(row, 'created'))! && v.now < expiry
-	match contracts.link_gate(true, used, limit, pending != '', current) {
-		0 { return link_refusal('invalid') }
-		1 { return link_refusal('expired') }
-		else {}
-	}
 	id := str_field(row, 'invite')
 	at := str_field(row, 'workspace')
+	target := str_field(row, 'target')
+	gate := contracts.link_gate(true, used, limit, pending != '', current)
+	match contracts.item_visit(gate, v.live_place(at), target == '' || v.live_place(v.item_home(target))) {
+		0 { return link_refusal('invalid') }
+		1 { return link_refusal('expired') }
+		2 {}
+		3 {
+			v.docs.delete('invite/' + id)
+			return link_refusal('gone')
+		}
+		else { return link_refusal('gone') }
+	}
 	group := str_field(row, 'group')
 	maker := link_maker(field(row, 'by'))!
-	allowed := maker == '' || v.may_bring(maker, at, group)!
+	here := target == '' || v.available_item(at, target)
+	check_target := if here { target } else { '' }
+	allowed := maker == '' || v.may_bring(maker, at, group, check_target)!
+	if allowed && !here { return link_refusal('gone') }
 	usable := group == '' || v.permitted_party(at, 'group/' + group)
 	known := if pending != '' {
 		'person/' + pending in v.docs
@@ -140,15 +153,16 @@ fn (mut v PeopleView) redeem_link(args map[string]json2.Any, actor Actor) !json2
 		row['used'] = used + 1
 		if step == 5 && limit == 1 { row['pending'] = person }
 		v.docs['invite/' + id] = json2.Any(row)
-		v.link_intent = LinkIntent{actor, maker, at, group, expiry, true}
+		v.link_intent = LinkIntent{actor, maker, at, group, target, expiry, true}
 	}
 	mut path := []json2.Any{}
-	for point in v.walk(at)!.reverse() { path << json2.Any(point.at) }
+	home := if target == '' { at } else { v.item_home(target) }
+	for point in v.walk(home)!.reverse() { path << json2.Any(point.at) }
 	mut result := {
 		'kind':      json2.Any('joined')
 		'path':      json2.Any(path)
-		'workspace': at
-		'thing':     ''
+		'workspace': home
+		'thing':     target
 	}
 	if step != 6 {
 		result['kind'] = 'made'

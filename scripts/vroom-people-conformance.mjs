@@ -28,13 +28,13 @@ const identities=source('src/api/v1/testing/identities.ts');
 const suite=source('test/things/people.test.ts');
 const THINGS={kind:'plugin',plugin:'pi.things'}, ThingsStore={};
 const keys={persons:['person'],groups:['group'],groupMembers:['group','person','sourceKey'],
-  roles:['at','partyKey'],elevations:['at','partyKey'],invites:['invite'],marks:['person'],owner:['mark'],enrollments:['plugin','provider','scope','subject']};
+  workspaces:['workspace'],things:['thing'],places:['thing'],roles:['at','partyKey'],elevations:['at','partyKey'],invites:['invite'],marks:['person'],owner:['mark'],enrollments:['plugin','provider','scope','subject']};
 const tables=Object.fromEntries(Object.keys(keys).map(k=>[k,k]));
 const compare=(a,b)=>a<b?-1:a>b?1:0;
 const where=predicate=>predicate(new Proxy({},{get:(_,field)=>field}));
 const bindings={
   THINGS, ThingsStore, THINGS_PLUGIN:'pi.things', Groups:'groups', GroupMembers:'groupMembers',
-  admin:'admin', NOT_ARCHIVED:0, invalid:()=>Error('invalid'), messages:{message:key=>key},
+  asThing:x=>x, asWorkspace:x=>x, admin:'admin', NOT_ARCHIVED:0, invalid:()=>Error('invalid'), messages:{message:key=>key},
   eq:(key,value)=>row=>row[key]===value, and:(a,b)=>row=>a(row)&&b(row),
   query:()=>({where}), uuidv7:()=>active.mint(),
 };
@@ -88,8 +88,8 @@ async function world() {
       return record('machineOwner',{}, {person,name:tx.get('persons',{person}).name});
     },
     async setRole(args) {
-      const {workspace,...row}=args;
-      await roleOps.put(tx,{...row,at:workspace,extras:[]});
+      const {workspace,thing,...row}=args;
+      await roleOps.put(tx,{...row,at:thing??workspace,extras:[]});
       return record('setRole',args);
     },
     async setOwner(args) {

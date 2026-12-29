@@ -21,7 +21,7 @@ fn link_server(mut clock InviteClock) !Host {
 	return test_server(Options{
 		plugins: [people_plugin(PeopleConfig{
 			user:       'Ann'
-			workspaces: ['family', 'club', 'other', 'shop', 'room', 'home', 'notes']
+			workspaces: ['family', 'club', 'other', 'shop', 'room', 'home', 'notes', 'team']
 			parents:    {
 				'shop':  'family'
 				'room':  'family'
@@ -182,9 +182,10 @@ struct LinkStep {
 }
 
 struct LinkReplay {
-	host  Host
-	store TestThings
+	host Host
 mut:
+	store TestThings
+	held  ?HeldWorkspace
 	ids   map[string]string
 	links map[string]string
 }
@@ -231,6 +232,45 @@ fn (mut r LinkReplay) execute_link(step LinkStep, ctx context.Context) !string {
 	}
 	actor := str_field(args, 'actor')
 	args.delete('actor')
+	if method == 'hold' {
+		r.held = r.host.hold_workspace(link_identity(r.host, actor)!, str_field(args, 'workspace'), ctx)!
+		return 'null'
+	}
+	if method == 'reload' {
+		r.host.reload_people(ctx)!
+		if _ := r.store.owner(ctx) { return error('Stale store survived reload') }
+		r.store = r.host.things_store(ctx)!
+		return 'null'
+	}
+	if held := r.held {
+		if method in ['createInvite', 'offerRole'] {
+			assert held.actor.id == actor && held.at == str_field(args, 'workspace')
+			if method == 'offerRole' {
+				held.set_role(str_field(args, 'person'), str_field(args, 'role'), '', ctx)!
+				return 'null'
+			}
+			issued := held.invite(InviteOffer{ role: str_field(args, 'role'), note: str_field(args, 'note') }, ctx)!
+			r.links[issued.invite] = issued.url.all_after('#')
+			return json2.encode(issued.invite)
+		}
+	}
+	if method == 'syncPluginPeople' {
+		source := json2.decode[RosterScope](encode(field(args, 'source')), strict: true)!
+		roster := r.store.connect_roster(source, ctx)!
+		members := json2.decode[[]RosterPerson](encode(field(args, 'members')), strict: true)!
+		return json2.encode(roster.sync_people(members, '', ctx)!)
+	}
+	if method == 'removePerson' {
+		r.store.remove_person(link_identity(r.host, actor)!, str_field(args, 'person'), ctx)!
+		return 'null'
+	}
+	if 'worker' in args {
+		assert method == 'revokeInvite' && actor == ''
+		token := 'Bearer ' + r.host.token('worker', str_field(args, 'worker'))!
+		r.store.revoke_invite(token, str_field(args, 'workspace'), str_field(args, 'invite'),
+			field(args, 'removePeople') == json2.Any(true), ctx)!
+		return 'null'
+	}
 	if 'link' in args {
 		id := str_field(args, 'link')
 		args['link'] = if id == 'invalid' {
@@ -273,6 +313,15 @@ fn link_facts(host Host) ![]string {
 				items << [str_field(row, 'person'), str_field(row, 'name'),
 					thing_key(field(row, 'madeBy'), false)!]
 			}
+			'enrollment' {
+				items << [str_field(row, 'plugin'), str_field(row, 'provider'),
+					str_field(row, 'scope'), str_field(row, 'subject'), str_field(row, 'person')]
+			}
+			'thing' {
+				items << [str_field(row, 'thing'), str_field(row, 'workspace'), str_field(row, 'kind'),
+					str_field(row, 'name')]
+			}
+			'archive', 'removed' { items << str_field(row, 'workspace') }
 			'group' {
 				by := field(row, 'managedBy').as_map()
 				kind := str_field(by, 'kind')
@@ -298,7 +347,7 @@ fn link_facts(host Host) ![]string {
 				items << [str_field(row, 'invite'), str_field(row, 'workspace'),
 					str_field(row, 'role'), str_field(row, 'group'), str_field(row, 'note'),
 					thing_key(field(row, 'by'), false)!, people_time(field(row, 'used'))!.str(),
-					str_field(row, 'pending')]
+					str_field(row, 'pending'), str_field(row, 'target')]
 			}
 			'machine' { continue }
 			else { return error('Unexpected record in invitation replay') }
@@ -332,14 +381,17 @@ fn run_link_trace(trace LinkTrace) ! {
 		}
 		assert !step.refused, label
 		if r.ids.len < step.minted {
-			id := if step.method == 'redeemInvite' {
+			id := if step.method == 'syncPluginPeople' {
+				enrolled := json2.decode[[]Enrolled](answer, strict: true)!
+				enrolled.last().person
+			} else if step.method == 'redeemInvite' {
 				str_field(thing_args(answer)!, 'person')
 			} else {
 				thing_json(answer)!.str()
 			}
 			assert directory_id(id) && id !in r.ids.values(), label
 			r.ids[trace.minted[r.ids.len]] = id
-			if step.method in ['createPerson', 'redeemInvite'] {
+			if step.method in ['createPerson', 'redeemInvite', 'syncPluginPeople'] {
 				signins[id] = link_identity(host, id)!
 			}
 		}
@@ -350,7 +402,9 @@ fn run_link_trace(trace LinkTrace) ! {
 			'asks',
 			'refused',
 		] {
-			assert link_state(host)!.revision == version, label
+			// Only a still-usable link into an archived workspace is cleared.
+			gone := str_field(thing_args(answer)!, 'reason') == 'gone'
+			assert link_state(host)!.revision == version + int(gone), label
 		}
 	}
 	assert r.ids.len == trace.minted.len
@@ -380,8 +434,8 @@ fn test_original_link_traces() ! {
 		actions += trace.steps.len
 		facts += trace.facts.len
 	}
-	assert ref.traces.len == 31 && actions == 321 && facts == 200
-	println('Invites | 31 original tests, 321 steps and 200 final records matched')
+	assert ref.traces.len == 43 && actions == 419 && facts == 286
+	println('Invites | 43 original tests, 419 steps and 286 final records matched')
 }
 
 fn spend_once(t TestThings, raw string, mut gate sync.WaitGroup) string {
