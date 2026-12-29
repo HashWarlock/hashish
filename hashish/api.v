@@ -445,6 +445,33 @@ pub type VroomTurnTool = durable.TurnTool
 pub const vroom_coding_tools = roomplugins.coding_family
 pub const vroom_model_tools = roomplugins.model_family
 
+pub type VroomBoardRect = dashboard.BoardRect
+pub type VroomBoardShape = dashboard.BoardShape
+pub type VroomBoardCamera = dashboard.BoardCamera
+
+pub fn vroom_board_fit(region VroomBoardRect, width f64, height f64) !VroomBoardCamera {
+	return dashboard.board_fit(region,width,height)!
+}
+
+pub fn vroom_board_bounds(boxes []VroomBoardRect) !VroomBoardRect {
+	return dashboard.board_bounds(boxes.map(dashboard.BoardRect(it)))!
+}
+
+pub type VroomWidgetBinding = roomplugins.WidgetBinding
+pub type VroomDebugRoute = roomplugins.DebugRoute
+
+pub fn vroom_widget_message(binding VroomWidgetBinding, source string, raw string) !json2.Any {
+	return roomplugins.widget_message(binding,source,raw)!
+}
+
+pub fn vroom_debug_route(parts []string) !VroomDebugRoute {
+	return roomplugins.debug_route(parts)!
+}
+
+pub fn vroom_debug_record(raw string) !json2.Any {
+	return roomplugins.debug_record(raw)!
+}
+
 pub type VroomHomeItem = dashboard.HomeItem
 pub type VroomHomeFloor = dashboard.HomeFloor
 pub type VroomTourFacts = dashboard.TourFacts

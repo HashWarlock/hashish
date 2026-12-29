@@ -1,0 +1,1079 @@
+{
+  "revision": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "frames": [
+    {
+      "raw": "null",
+      "expected": ""
+    },
+    {
+      "raw": "0",
+      "expected": ""
+    },
+    {
+      "raw": "\"\"",
+      "expected": ""
+    },
+    {
+      "raw": "[]",
+      "expected": ""
+    },
+    {
+      "raw": "{}",
+      "expected": ""
+    },
+    {
+      "raw": "{\"kind\":\"ready\"}",
+      "expected": ""
+    },
+    {
+      "raw": "{\"channel\":\"other\",\"kind\":\"ready\"}",
+      "expected": ""
+    },
+    {
+      "raw": "{\"channel\":\"pi.html-widgets\",\"kind\":\"no\"}",
+      "expected": ""
+    },
+    {
+      "raw": "{\"channel\":\"pi.html-widgets\",\"kind\":\"ready\",\"extra\":1}",
+      "expected": "{\"kind\":\"ready\"}"
+    },
+    {
+      "raw": "{\"channel\":\"pi.html-widgets\",\"kind\":\"change\",\"ops\":[]}",
+      "expected": ""
+    },
+    {
+      "raw": "{\"channel\":\"pi.html-widgets\",\"kind\":\"change\",\"id\":\"a\",\"ops\":[1,{\"k\":\"a\"}]}",
+      "expected": "{\"kind\":\"change\",\"id\":\"a\",\"ops\":[1,{\"k\":\"a\"}]}"
+    },
+    {
+      "raw": "{\"channel\":\"pi.html-widgets\",\"kind\":\"presence-set\",\"json\":\"null\"}",
+      "expected": "{\"kind\":\"presence-set\",\"json\":\"null\"}"
+    },
+    {
+      "raw": "{\"channel\":\"pi.html-widgets\",\"kind\":\"presence-set\",\"json\":false}",
+      "expected": ""
+    },
+    {
+      "raw": "{\"channel\":\"pi.html-widgets\",\"kind\":\"presence-set\",\"json\":\"\"}",
+      "expected": ""
+    },
+    {
+      "raw": "{\"channel\":\"pi.html-widgets\",\"kind\":\"error\",\"source\":\"console\",\"text\":\"test\"}",
+      "expected": "{\"kind\":\"error\",\"report\":{\"kind\":\"console\",\"text\":\"test\"}}"
+    },
+    {
+      "raw": "{\"channel\":\"pi.html-widgets\",\"kind\":\"error\",\"source\":\"blocked\",\"text\":\"test\"}",
+      "expected": "{\"kind\":\"error\",\"report\":{\"kind\":\"blocked\",\"text\":\"test\"}}"
+    },
+    {
+      "raw": "{\"channel\":\"pi.html-widgets\",\"kind\":\"error\",\"source\":\"other\",\"text\":\"test\"}",
+      "expected": "{\"kind\":\"error\",\"report\":{\"kind\":\"uncaught\",\"text\":\"test\"}}"
+    },
+    {
+      "raw": "{\"channel\":\"pi.html-widgets\",\"kind\":\"error\",\"text\":\"\"}",
+      "expected": ""
+    },
+    {
+      "raw": "{\"channel\":\"pi.html-widgets\",\"kind\":\"error\",\"text\":2}",
+      "expected": ""
+    },
+    {
+      "raw": "{\"channel\":\"pi.html-widgets\",\"kind\":\"error\",\"text\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"}",
+      "expected": "{\"kind\":\"error\",\"report\":{\"kind\":\"uncaught\",\"text\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"}}"
+    },
+    {
+      "raw": "{\"channel\":\"pi.html-widgets\",\"id\":null,\"kind\":\"answer\",\"ok\":true}",
+      "expected": ""
+    },
+    {
+      "raw": "{\"channel\":\"pi.html-widgets\",\"id\":null,\"kind\":\"answer\",\"ok\":true,\"json\":\"42\"}",
+      "expected": ""
+    },
+    {
+      "raw": "{\"channel\":\"pi.html-widgets\",\"id\":null,\"kind\":\"answer\",\"ok\":false,\"error\":\"bad\"}",
+      "expected": ""
+    },
+    {
+      "raw": "{\"channel\":\"pi.html-widgets\",\"id\":null,\"kind\":\"answer\",\"ok\":true,\"json\":null}",
+      "expected": ""
+    },
+    {
+      "raw": "{\"channel\":\"pi.html-widgets\",\"id\":null,\"kind\":\"answer\",\"ok\":1}",
+      "expected": ""
+    },
+    {
+      "raw": "{\"channel\":\"pi.html-widgets\",\"id\":null,\"kind\":\"answer\",\"ok\":false,\"error\":1}",
+      "expected": ""
+    },
+    {
+      "raw": "{\"channel\":\"pi.html-widgets\",\"id\":null,\"kind\":\"send\",\"json\":1}",
+      "expected": ""
+    },
+    {
+      "raw": "{\"channel\":\"pi.html-widgets\",\"id\":null,\"kind\":\"send\",\"json\":\"\"}",
+      "expected": ""
+    },
+    {
+      "raw": "{\"channel\":\"pi.html-widgets\",\"id\":null,\"kind\":\"send\",\"json\":\"{}\"}",
+      "expected": ""
+    },
+    {
+      "raw": "{\"channel\":\"pi.html-widgets\",\"id\":null,\"kind\":\"change\",\"ops\":[1]}",
+      "expected": ""
+    },
+    {
+      "raw": "{\"channel\":\"pi.html-widgets\",\"id\":1,\"kind\":\"answer\",\"ok\":true}",
+      "expected": ""
+    },
+    {
+      "raw": "{\"channel\":\"pi.html-widgets\",\"id\":1,\"kind\":\"answer\",\"ok\":true,\"json\":\"42\"}",
+      "expected": ""
+    },
+    {
+      "raw": "{\"channel\":\"pi.html-widgets\",\"id\":1,\"kind\":\"answer\",\"ok\":false,\"error\":\"bad\"}",
+      "expected": ""
+    },
+    {
+      "raw": "{\"channel\":\"pi.html-widgets\",\"id\":1,\"kind\":\"answer\",\"ok\":true,\"json\":null}",
+      "expected": ""
+    },
+    {
+      "raw": "{\"channel\":\"pi.html-widgets\",\"id\":1,\"kind\":\"answer\",\"ok\":1}",
+      "expected": ""
+    },
+    {
+      "raw": "{\"channel\":\"pi.html-widgets\",\"id\":1,\"kind\":\"answer\",\"ok\":false,\"error\":1}",
+      "expected": ""
+    },
+    {
+      "raw": "{\"channel\":\"pi.html-widgets\",\"id\":1,\"kind\":\"send\",\"json\":1}",
+      "expected": ""
+    },
+    {
+      "raw": "{\"channel\":\"pi.html-widgets\",\"id\":1,\"kind\":\"send\",\"json\":\"\"}",
+      "expected": ""
+    },
+    {
+      "raw": "{\"channel\":\"pi.html-widgets\",\"id\":1,\"kind\":\"send\",\"json\":\"{}\"}",
+      "expected": ""
+    },
+    {
+      "raw": "{\"channel\":\"pi.html-widgets\",\"id\":1,\"kind\":\"change\",\"ops\":[1]}",
+      "expected": ""
+    },
+    {
+      "raw": "{\"channel\":\"pi.html-widgets\",\"id\":\"\",\"kind\":\"answer\",\"ok\":true}",
+      "expected": ""
+    },
+    {
+      "raw": "{\"channel\":\"pi.html-widgets\",\"id\":\"\",\"kind\":\"answer\",\"ok\":true,\"json\":\"42\"}",
+      "expected": ""
+    },
+    {
+      "raw": "{\"channel\":\"pi.html-widgets\",\"id\":\"\",\"kind\":\"answer\",\"ok\":false,\"error\":\"bad\"}",
+      "expected": ""
+    },
+    {
+      "raw": "{\"channel\":\"pi.html-widgets\",\"id\":\"\",\"kind\":\"answer\",\"ok\":true,\"json\":null}",
+      "expected": ""
+    },
+    {
+      "raw": "{\"channel\":\"pi.html-widgets\",\"id\":\"\",\"kind\":\"answer\",\"ok\":1}",
+      "expected": ""
+    },
+    {
+      "raw": "{\"channel\":\"pi.html-widgets\",\"id\":\"\",\"kind\":\"answer\",\"ok\":false,\"error\":1}",
+      "expected": ""
+    },
+    {
+      "raw": "{\"channel\":\"pi.html-widgets\",\"id\":\"\",\"kind\":\"send\",\"json\":1}",
+      "expected": ""
+    },
+    {
+      "raw": "{\"channel\":\"pi.html-widgets\",\"id\":\"\",\"kind\":\"send\",\"json\":\"\"}",
+      "expected": ""
+    },
+    {
+      "raw": "{\"channel\":\"pi.html-widgets\",\"id\":\"\",\"kind\":\"send\",\"json\":\"{}\"}",
+      "expected": ""
+    },
+    {
+      "raw": "{\"channel\":\"pi.html-widgets\",\"id\":\"\",\"kind\":\"change\",\"ops\":[1]}",
+      "expected": ""
+    },
+    {
+      "raw": "{\"channel\":\"pi.html-widgets\",\"id\":\"1\",\"kind\":\"answer\",\"ok\":true}",
+      "expected": "{\"kind\":\"answer\",\"answer\":{\"id\":\"1\",\"ok\":true}}"
+    },
+    {
+      "raw": "{\"channel\":\"pi.html-widgets\",\"id\":\"1\",\"kind\":\"answer\",\"ok\":true,\"json\":\"42\"}",
+      "expected": "{\"kind\":\"answer\",\"answer\":{\"id\":\"1\",\"ok\":true,\"json\":\"42\"}}"
+    },
+    {
+      "raw": "{\"channel\":\"pi.html-widgets\",\"id\":\"1\",\"kind\":\"answer\",\"ok\":false,\"error\":\"bad\"}",
+      "expected": "{\"kind\":\"answer\",\"answer\":{\"id\":\"1\",\"ok\":false,\"error\":\"bad\"}}"
+    },
+    {
+      "raw": "{\"channel\":\"pi.html-widgets\",\"id\":\"1\",\"kind\":\"answer\",\"ok\":true,\"json\":null}",
+      "expected": ""
+    },
+    {
+      "raw": "{\"channel\":\"pi.html-widgets\",\"id\":\"1\",\"kind\":\"answer\",\"ok\":1}",
+      "expected": ""
+    },
+    {
+      "raw": "{\"channel\":\"pi.html-widgets\",\"id\":\"1\",\"kind\":\"answer\",\"ok\":false,\"error\":1}",
+      "expected": "{\"kind\":\"answer\",\"answer\":{\"id\":\"1\",\"ok\":false,\"error\":\"\"}}"
+    },
+    {
+      "raw": "{\"channel\":\"pi.html-widgets\",\"id\":\"1\",\"kind\":\"send\",\"json\":1}",
+      "expected": ""
+    },
+    {
+      "raw": "{\"channel\":\"pi.html-widgets\",\"id\":\"1\",\"kind\":\"send\",\"json\":\"\"}",
+      "expected": ""
+    },
+    {
+      "raw": "{\"channel\":\"pi.html-widgets\",\"id\":\"1\",\"kind\":\"send\",\"json\":\"{}\"}",
+      "expected": "{\"kind\":\"send\",\"id\":\"1\",\"json\":\"{}\"}"
+    },
+    {
+      "raw": "{\"channel\":\"pi.html-widgets\",\"id\":\"1\",\"kind\":\"change\",\"ops\":[1]}",
+      "expected": "{\"kind\":\"change\",\"id\":\"1\",\"ops\":[1]}"
+    },
+    {
+      "raw": "{\"channel\":\"pi.html-widgets\",\"id\":\"💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬\",\"kind\":\"answer\",\"ok\":true}",
+      "expected": "{\"kind\":\"answer\",\"answer\":{\"id\":\"💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬\",\"ok\":true}}"
+    },
+    {
+      "raw": "{\"channel\":\"pi.html-widgets\",\"id\":\"💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬\",\"kind\":\"answer\",\"ok\":true,\"json\":\"42\"}",
+      "expected": "{\"kind\":\"answer\",\"answer\":{\"id\":\"💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬\",\"ok\":true,\"json\":\"42\"}}"
+    },
+    {
+      "raw": "{\"channel\":\"pi.html-widgets\",\"id\":\"💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬\",\"kind\":\"answer\",\"ok\":false,\"error\":\"bad\"}",
+      "expected": "{\"kind\":\"answer\",\"answer\":{\"id\":\"💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬\",\"ok\":false,\"error\":\"bad\"}}"
+    },
+    {
+      "raw": "{\"channel\":\"pi.html-widgets\",\"id\":\"💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬\",\"kind\":\"answer\",\"ok\":true,\"json\":null}",
+      "expected": ""
+    },
+    {
+      "raw": "{\"channel\":\"pi.html-widgets\",\"id\":\"💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬\",\"kind\":\"answer\",\"ok\":1}",
+      "expected": ""
+    },
+    {
+      "raw": "{\"channel\":\"pi.html-widgets\",\"id\":\"💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬\",\"kind\":\"answer\",\"ok\":false,\"error\":1}",
+      "expected": "{\"kind\":\"answer\",\"answer\":{\"id\":\"💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬\",\"ok\":false,\"error\":\"\"}}"
+    },
+    {
+      "raw": "{\"channel\":\"pi.html-widgets\",\"id\":\"💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬\",\"kind\":\"send\",\"json\":1}",
+      "expected": ""
+    },
+    {
+      "raw": "{\"channel\":\"pi.html-widgets\",\"id\":\"💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬\",\"kind\":\"send\",\"json\":\"\"}",
+      "expected": ""
+    },
+    {
+      "raw": "{\"channel\":\"pi.html-widgets\",\"id\":\"💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬\",\"kind\":\"send\",\"json\":\"{}\"}",
+      "expected": "{\"kind\":\"send\",\"id\":\"💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬\",\"json\":\"{}\"}"
+    },
+    {
+      "raw": "{\"channel\":\"pi.html-widgets\",\"id\":\"💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬\",\"kind\":\"change\",\"ops\":[1]}",
+      "expected": "{\"kind\":\"change\",\"id\":\"💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬💬\",\"ops\":[1]}"
+    },
+    {
+      "raw": "{\"channel\":\"pi.html-widgets\",\"id\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\",\"kind\":\"answer\",\"ok\":true}",
+      "expected": ""
+    },
+    {
+      "raw": "{\"channel\":\"pi.html-widgets\",\"id\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\",\"kind\":\"answer\",\"ok\":true,\"json\":\"42\"}",
+      "expected": ""
+    },
+    {
+      "raw": "{\"channel\":\"pi.html-widgets\",\"id\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\",\"kind\":\"answer\",\"ok\":false,\"error\":\"bad\"}",
+      "expected": ""
+    },
+    {
+      "raw": "{\"channel\":\"pi.html-widgets\",\"id\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\",\"kind\":\"answer\",\"ok\":true,\"json\":null}",
+      "expected": ""
+    },
+    {
+      "raw": "{\"channel\":\"pi.html-widgets\",\"id\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\",\"kind\":\"answer\",\"ok\":1}",
+      "expected": ""
+    },
+    {
+      "raw": "{\"channel\":\"pi.html-widgets\",\"id\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\",\"kind\":\"answer\",\"ok\":false,\"error\":1}",
+      "expected": ""
+    },
+    {
+      "raw": "{\"channel\":\"pi.html-widgets\",\"id\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\",\"kind\":\"send\",\"json\":1}",
+      "expected": ""
+    },
+    {
+      "raw": "{\"channel\":\"pi.html-widgets\",\"id\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\",\"kind\":\"send\",\"json\":\"\"}",
+      "expected": ""
+    },
+    {
+      "raw": "{\"channel\":\"pi.html-widgets\",\"id\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\",\"kind\":\"send\",\"json\":\"{}\"}",
+      "expected": ""
+    },
+    {
+      "raw": "{\"channel\":\"pi.html-widgets\",\"id\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\",\"kind\":\"change\",\"ops\":[1]}",
+      "expected": ""
+    }
+  ],
+  "limits": [
+    {
+      "kind": "send",
+      "len": 65535,
+      "accept": true,
+      "error": ""
+    },
+    {
+      "kind": "send",
+      "len": 65536,
+      "accept": true,
+      "error": ""
+    },
+    {
+      "kind": "send",
+      "len": 65537,
+      "accept": false,
+      "error": ""
+    },
+    {
+      "kind": "presence-set",
+      "len": 4095,
+      "accept": true,
+      "error": ""
+    },
+    {
+      "kind": "presence-set",
+      "len": 4096,
+      "accept": true,
+      "error": ""
+    },
+    {
+      "kind": "presence-set",
+      "len": 4097,
+      "accept": false,
+      "error": ""
+    },
+    {
+      "kind": "answer",
+      "len": 1048575,
+      "accept": true,
+      "error": ""
+    },
+    {
+      "kind": "answer",
+      "len": 1048576,
+      "accept": true,
+      "error": ""
+    },
+    {
+      "kind": "answer",
+      "len": 1048577,
+      "accept": true,
+      "error": "The value is 1048577 characters of JSON; at most 1048576"
+    },
+    {
+      "kind": "change",
+      "len": 4095,
+      "accept": true,
+      "error": ""
+    },
+    {
+      "kind": "change",
+      "len": 4096,
+      "accept": true,
+      "error": ""
+    },
+    {
+      "kind": "change",
+      "len": 4097,
+      "accept": false,
+      "error": ""
+    }
+  ],
+  "tests": [
+    "keeps data whole and leaves out functions and undefined",
+    "replaces an image block's base64 bytes by their size, and keeps another `data`",
+    "writes numbers JSON can't hold as text and marks a cycle",
+    "is the overview without segments, and formats it as none",
+    "round-trips a section alone and with a conversation",
+    "is malformed for an unknown section, a key no conversation has, or a third segment"
+  ],
+  "routes": [
+    {
+      "parts": [
+        "overview"
+      ],
+      "section": "overview",
+      "conversation": "",
+      "canonical": []
+    },
+    {
+      "parts": [
+        "overview",
+        "1"
+      ],
+      "section": "overview",
+      "conversation": "1",
+      "canonical": [
+        "overview",
+        "1"
+      ]
+    },
+    {
+      "parts": [
+        "overview",
+        "0"
+      ],
+      "section": "",
+      "conversation": "",
+      "canonical": []
+    },
+    {
+      "parts": [
+        "overview",
+        "03"
+      ],
+      "section": "",
+      "conversation": "",
+      "canonical": []
+    },
+    {
+      "parts": [
+        "overview",
+        "5",
+        "extra"
+      ],
+      "section": "",
+      "conversation": "",
+      "canonical": []
+    },
+    {
+      "parts": [
+        "overview",
+        "99999999999999999999"
+      ],
+      "section": "overview",
+      "conversation": "99999999999999999999",
+      "canonical": [
+        "overview",
+        "99999999999999999999"
+      ]
+    },
+    {
+      "parts": [
+        "overview",
+        "111111111111111111111"
+      ],
+      "section": "",
+      "conversation": "",
+      "canonical": []
+    },
+    {
+      "parts": [
+        "overview",
+        "1a"
+      ],
+      "section": "",
+      "conversation": "",
+      "canonical": []
+    },
+    {
+      "parts": [
+        "trace"
+      ],
+      "section": "trace",
+      "conversation": "",
+      "canonical": [
+        "trace"
+      ]
+    },
+    {
+      "parts": [
+        "trace",
+        "1"
+      ],
+      "section": "trace",
+      "conversation": "1",
+      "canonical": [
+        "trace",
+        "1"
+      ]
+    },
+    {
+      "parts": [
+        "trace",
+        "0"
+      ],
+      "section": "",
+      "conversation": "",
+      "canonical": []
+    },
+    {
+      "parts": [
+        "trace",
+        "03"
+      ],
+      "section": "",
+      "conversation": "",
+      "canonical": []
+    },
+    {
+      "parts": [
+        "trace",
+        "5",
+        "extra"
+      ],
+      "section": "",
+      "conversation": "",
+      "canonical": []
+    },
+    {
+      "parts": [
+        "trace",
+        "99999999999999999999"
+      ],
+      "section": "trace",
+      "conversation": "99999999999999999999",
+      "canonical": [
+        "trace",
+        "99999999999999999999"
+      ]
+    },
+    {
+      "parts": [
+        "trace",
+        "111111111111111111111"
+      ],
+      "section": "",
+      "conversation": "",
+      "canonical": []
+    },
+    {
+      "parts": [
+        "trace",
+        "1a"
+      ],
+      "section": "",
+      "conversation": "",
+      "canonical": []
+    },
+    {
+      "parts": [
+        "prompt"
+      ],
+      "section": "prompt",
+      "conversation": "",
+      "canonical": [
+        "prompt"
+      ]
+    },
+    {
+      "parts": [
+        "prompt",
+        "1"
+      ],
+      "section": "prompt",
+      "conversation": "1",
+      "canonical": [
+        "prompt",
+        "1"
+      ]
+    },
+    {
+      "parts": [
+        "prompt",
+        "0"
+      ],
+      "section": "",
+      "conversation": "",
+      "canonical": []
+    },
+    {
+      "parts": [
+        "prompt",
+        "03"
+      ],
+      "section": "",
+      "conversation": "",
+      "canonical": []
+    },
+    {
+      "parts": [
+        "prompt",
+        "5",
+        "extra"
+      ],
+      "section": "",
+      "conversation": "",
+      "canonical": []
+    },
+    {
+      "parts": [
+        "prompt",
+        "99999999999999999999"
+      ],
+      "section": "prompt",
+      "conversation": "99999999999999999999",
+      "canonical": [
+        "prompt",
+        "99999999999999999999"
+      ]
+    },
+    {
+      "parts": [
+        "prompt",
+        "111111111111111111111"
+      ],
+      "section": "",
+      "conversation": "",
+      "canonical": []
+    },
+    {
+      "parts": [
+        "prompt",
+        "1a"
+      ],
+      "section": "",
+      "conversation": "",
+      "canonical": []
+    },
+    {
+      "parts": [
+        "context"
+      ],
+      "section": "context",
+      "conversation": "",
+      "canonical": [
+        "context"
+      ]
+    },
+    {
+      "parts": [
+        "context",
+        "1"
+      ],
+      "section": "context",
+      "conversation": "1",
+      "canonical": [
+        "context",
+        "1"
+      ]
+    },
+    {
+      "parts": [
+        "context",
+        "0"
+      ],
+      "section": "",
+      "conversation": "",
+      "canonical": []
+    },
+    {
+      "parts": [
+        "context",
+        "03"
+      ],
+      "section": "",
+      "conversation": "",
+      "canonical": []
+    },
+    {
+      "parts": [
+        "context",
+        "5",
+        "extra"
+      ],
+      "section": "",
+      "conversation": "",
+      "canonical": []
+    },
+    {
+      "parts": [
+        "context",
+        "99999999999999999999"
+      ],
+      "section": "context",
+      "conversation": "99999999999999999999",
+      "canonical": [
+        "context",
+        "99999999999999999999"
+      ]
+    },
+    {
+      "parts": [
+        "context",
+        "111111111111111111111"
+      ],
+      "section": "",
+      "conversation": "",
+      "canonical": []
+    },
+    {
+      "parts": [
+        "context",
+        "1a"
+      ],
+      "section": "",
+      "conversation": "",
+      "canonical": []
+    },
+    {
+      "parts": [
+        "tasks"
+      ],
+      "section": "tasks",
+      "conversation": "",
+      "canonical": [
+        "tasks"
+      ]
+    },
+    {
+      "parts": [
+        "tasks",
+        "1"
+      ],
+      "section": "tasks",
+      "conversation": "1",
+      "canonical": [
+        "tasks",
+        "1"
+      ]
+    },
+    {
+      "parts": [
+        "tasks",
+        "0"
+      ],
+      "section": "",
+      "conversation": "",
+      "canonical": []
+    },
+    {
+      "parts": [
+        "tasks",
+        "03"
+      ],
+      "section": "",
+      "conversation": "",
+      "canonical": []
+    },
+    {
+      "parts": [
+        "tasks",
+        "5",
+        "extra"
+      ],
+      "section": "",
+      "conversation": "",
+      "canonical": []
+    },
+    {
+      "parts": [
+        "tasks",
+        "99999999999999999999"
+      ],
+      "section": "tasks",
+      "conversation": "99999999999999999999",
+      "canonical": [
+        "tasks",
+        "99999999999999999999"
+      ]
+    },
+    {
+      "parts": [
+        "tasks",
+        "111111111111111111111"
+      ],
+      "section": "",
+      "conversation": "",
+      "canonical": []
+    },
+    {
+      "parts": [
+        "tasks",
+        "1a"
+      ],
+      "section": "",
+      "conversation": "",
+      "canonical": []
+    },
+    {
+      "parts": [
+        "data"
+      ],
+      "section": "data",
+      "conversation": "",
+      "canonical": [
+        "data"
+      ]
+    },
+    {
+      "parts": [
+        "data",
+        "1"
+      ],
+      "section": "data",
+      "conversation": "1",
+      "canonical": [
+        "data",
+        "1"
+      ]
+    },
+    {
+      "parts": [
+        "data",
+        "0"
+      ],
+      "section": "",
+      "conversation": "",
+      "canonical": []
+    },
+    {
+      "parts": [
+        "data",
+        "03"
+      ],
+      "section": "",
+      "conversation": "",
+      "canonical": []
+    },
+    {
+      "parts": [
+        "data",
+        "5",
+        "extra"
+      ],
+      "section": "",
+      "conversation": "",
+      "canonical": []
+    },
+    {
+      "parts": [
+        "data",
+        "99999999999999999999"
+      ],
+      "section": "data",
+      "conversation": "99999999999999999999",
+      "canonical": [
+        "data",
+        "99999999999999999999"
+      ]
+    },
+    {
+      "parts": [
+        "data",
+        "111111111111111111111"
+      ],
+      "section": "",
+      "conversation": "",
+      "canonical": []
+    },
+    {
+      "parts": [
+        "data",
+        "1a"
+      ],
+      "section": "",
+      "conversation": "",
+      "canonical": []
+    },
+    {
+      "parts": [
+        "secrets"
+      ],
+      "section": "",
+      "conversation": "",
+      "canonical": []
+    },
+    {
+      "parts": [
+        "secrets",
+        "1"
+      ],
+      "section": "",
+      "conversation": "",
+      "canonical": []
+    },
+    {
+      "parts": [
+        "secrets",
+        "0"
+      ],
+      "section": "",
+      "conversation": "",
+      "canonical": []
+    },
+    {
+      "parts": [
+        "secrets",
+        "03"
+      ],
+      "section": "",
+      "conversation": "",
+      "canonical": []
+    },
+    {
+      "parts": [
+        "secrets",
+        "5",
+        "extra"
+      ],
+      "section": "",
+      "conversation": "",
+      "canonical": []
+    },
+    {
+      "parts": [
+        "secrets",
+        "99999999999999999999"
+      ],
+      "section": "",
+      "conversation": "",
+      "canonical": []
+    },
+    {
+      "parts": [
+        "secrets",
+        "111111111111111111111"
+      ],
+      "section": "",
+      "conversation": "",
+      "canonical": []
+    },
+    {
+      "parts": [
+        "secrets",
+        "1a"
+      ],
+      "section": "",
+      "conversation": "",
+      "canonical": []
+    },
+    {
+      "parts": [],
+      "section": "overview",
+      "conversation": "",
+      "canonical": []
+    },
+    {
+      "parts": [
+        "",
+        "1"
+      ],
+      "section": "",
+      "conversation": "",
+      "canonical": []
+    },
+    {
+      "parts": [
+        "",
+        "0"
+      ],
+      "section": "",
+      "conversation": "",
+      "canonical": []
+    },
+    {
+      "parts": [
+        "",
+        "03"
+      ],
+      "section": "",
+      "conversation": "",
+      "canonical": []
+    },
+    {
+      "parts": [
+        "",
+        "5",
+        "extra"
+      ],
+      "section": "",
+      "conversation": "",
+      "canonical": []
+    },
+    {
+      "parts": [
+        "",
+        "99999999999999999999"
+      ],
+      "section": "",
+      "conversation": "",
+      "canonical": []
+    },
+    {
+      "parts": [
+        "",
+        "111111111111111111111"
+      ],
+      "section": "",
+      "conversation": "",
+      "canonical": []
+    },
+    {
+      "parts": [
+        "",
+        "1a"
+      ],
+      "section": "",
+      "conversation": "",
+      "canonical": []
+    }
+  ],
+  "records": [
+    {
+      "raw": "null",
+      "expected": "null"
+    },
+    {
+      "raw": "1",
+      "expected": "1"
+    },
+    {
+      "raw": "\"x\"",
+      "expected": "\"x\""
+    },
+    {
+      "raw": "[true,{\"data\":\"retained\"}]",
+      "expected": "[true,{\"data\":\"retained\"}]"
+    },
+    {
+      "raw": "{\"type\":\"image\",\"data\":\"A\"}",
+      "expected": "{\"type\":\"image\",\"data\":\"A\"}"
+    },
+    {
+      "raw": "{\"content\":[{\"type\":\"image\",\"mimeType\":\"image/png\",\"data\":\"\"},{\"type\":\"text\",\"text\":\"caption\"}],\"data\":\"text\",\"nested\":{\"image\":{\"type\":\"image\",\"mimeType\":\"image/png\",\"data\":\"\"}}}",
+      "expected": "{\"content\":[{\"type\":\"image\",\"mimeType\":\"image/png\",\"data\":\"[image: 0 bytes]\"},{\"type\":\"text\",\"text\":\"caption\"}],\"data\":\"text\",\"nested\":{\"image\":{\"type\":\"image\",\"mimeType\":\"image/png\",\"data\":\"[image: 0 bytes]\"}}}"
+    },
+    {
+      "raw": "{\"content\":[{\"type\":\"image\",\"mimeType\":\"image/png\",\"data\":\"A\"},{\"type\":\"text\",\"text\":\"caption\"}],\"data\":\"text\",\"nested\":{\"image\":{\"type\":\"image\",\"mimeType\":\"image/png\",\"data\":\"A\"}}}",
+      "expected": "{\"content\":[{\"type\":\"image\",\"mimeType\":\"image/png\",\"data\":\"[image: 0 bytes]\"},{\"type\":\"text\",\"text\":\"caption\"}],\"data\":\"text\",\"nested\":{\"image\":{\"type\":\"image\",\"mimeType\":\"image/png\",\"data\":\"[image: 0 bytes]\"}}}"
+    },
+    {
+      "raw": "{\"content\":[{\"type\":\"image\",\"mimeType\":\"image/png\",\"data\":\"ABC\"},{\"type\":\"text\",\"text\":\"caption\"}],\"data\":\"text\",\"nested\":{\"image\":{\"type\":\"image\",\"mimeType\":\"image/png\",\"data\":\"ABC\"}}}",
+      "expected": "{\"content\":[{\"type\":\"image\",\"mimeType\":\"image/png\",\"data\":\"[image: 2 bytes]\"},{\"type\":\"text\",\"text\":\"caption\"}],\"data\":\"text\",\"nested\":{\"image\":{\"type\":\"image\",\"mimeType\":\"image/png\",\"data\":\"[image: 2 bytes]\"}}}"
+    },
+    {
+      "raw": "{\"content\":[{\"type\":\"image\",\"mimeType\":\"image/png\",\"data\":\"AAAA\"},{\"type\":\"text\",\"text\":\"caption\"}],\"data\":\"text\",\"nested\":{\"image\":{\"type\":\"image\",\"mimeType\":\"image/png\",\"data\":\"AAAA\"}}}",
+      "expected": "{\"content\":[{\"type\":\"image\",\"mimeType\":\"image/png\",\"data\":\"[image: 3 bytes]\"},{\"type\":\"text\",\"text\":\"caption\"}],\"data\":\"text\",\"nested\":{\"image\":{\"type\":\"image\",\"mimeType\":\"image/png\",\"data\":\"[image: 3 bytes]\"}}}"
+    },
+    {
+      "raw": "{\"content\":[{\"type\":\"image\",\"mimeType\":\"image/png\",\"data\":\"ABC==\"},{\"type\":\"text\",\"text\":\"caption\"}],\"data\":\"text\",\"nested\":{\"image\":{\"type\":\"image\",\"mimeType\":\"image/png\",\"data\":\"ABC==\"}}}",
+      "expected": "{\"content\":[{\"type\":\"image\",\"mimeType\":\"image/png\",\"data\":\"[image: 3 bytes]\"},{\"type\":\"text\",\"text\":\"caption\"}],\"data\":\"text\",\"nested\":{\"image\":{\"type\":\"image\",\"mimeType\":\"image/png\",\"data\":\"[image: 3 bytes]\"}}}"
+    },
+    {
+      "raw": "{\"content\":[{\"type\":\"image\",\"mimeType\":\"image/png\",\"data\":\"💬a\"},{\"type\":\"text\",\"text\":\"caption\"}],\"data\":\"text\",\"nested\":{\"image\":{\"type\":\"image\",\"mimeType\":\"image/png\",\"data\":\"💬a\"}}}",
+      "expected": "{\"content\":[{\"type\":\"image\",\"mimeType\":\"image/png\",\"data\":\"[image: 2 bytes]\"},{\"type\":\"text\",\"text\":\"caption\"}],\"data\":\"text\",\"nested\":{\"image\":{\"type\":\"image\",\"mimeType\":\"image/png\",\"data\":\"[image: 2 bytes]\"}}}"
+    },
+    {
+      "raw": "{\"content\":[{\"type\":\"image\",\"mimeType\":\"image/png\",\"data\":\"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\"},{\"type\":\"text\",\"text\":\"caption\"}],\"data\":\"text\",\"nested\":{\"image\":{\"type\":\"image\",\"mimeType\":\"image/png\",\"data\":\"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\"}}}",
+      "expected": "{\"content\":[{\"type\":\"image\",\"mimeType\":\"image/png\",\"data\":\"[image: 3000 bytes]\"},{\"type\":\"text\",\"text\":\"caption\"}],\"data\":\"text\",\"nested\":{\"image\":{\"type\":\"image\",\"mimeType\":\"image/png\",\"data\":\"[image: 3000 bytes]\"}}}"
+    }
+  ]
+}

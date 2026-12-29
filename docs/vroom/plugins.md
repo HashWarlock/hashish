@@ -13,6 +13,14 @@ A V host can turn an approved Markdown template into the next message in a Vroom
 
 A host supplies the content. These APIs do not open paths or add a browser picker. The renderer accepts up to 65,536 UTF-8 bytes each for the document and argument string, 1,024 arguments and 256 reference ranges. Supply sorted, nonoverlapping half-open UTF-16 ranges on character boundaries. Returned offsets identify each reference’s first position in the output. Expansion stops with an error above 262,144 UTF-16 units.
 
+## Inspect a board and its widget messages
+
+Call `vroom_board_fit` with the visible region and viewport size. Keep the returned camera per viewer and board. Use `point`, `pan` and `zoom_at` for gestures. Zoom stays between 10% and 800%. Use `vroom_board_bounds`, `meets` and `touches` only on authorized items. Shape angles are radians about the center. Line and pencil paths are pairs of box-relative coordinates. See the [native example](../../hashish/board_test.v) and [selection tests](../../hashish/internal/dashboard/board_view_test.v).
+
+Bind the current frame ID, grant and pending request ID in the host. Pass the actual sender from the transport to `vroom_widget_message`. Never accept either identity from a widget. The decoder checks the channel, type, source and size. Match a reply against a live request and consume it atomically before dispatch. Validate nested JSON and state changes separately in their stores. These functions parse envelopes and do not execute scripts.
+
+Use `vroom_debug_route` to resolve session sections. Check access to that conversation before projecting an authorized JSON record with `vroom_debug_record`. The result replaces image bytes with Pi's size estimate and retains all other text, which may be sensitive. Keep it out of telemetry. The [comparison](../../scripts/vroom-widget-debug-conformance.mjs) uses synthetic inputs. V accepts JSON up to 8 MiB and 64 levels deep with unique keys. Runtime objects and cycles are outside the JSON API. The graphical canvas and iframe lifecycle are separate from these native functions.
+
 ## Open Home and resume an owner tour
 
 Use `hashish.vroom_home(items)!` with the host's ordered catalog. Mark only approved contributions as admitted. Mark provider-managed or unresolved MCP sources as managed. The empty cell ID is the provider slot. If a short first row also needs session defaults, V places them immediately before that slot. The pinned source overwrites the slot and returns an undefined item in 15 of the 257 layouts tested. The [fixture](../../scripts/vroom-home-conformance.mjs) retains those differences.
