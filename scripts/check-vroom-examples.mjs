@@ -12,6 +12,7 @@ const compiler=resolve('.tools/v',process.platform==='win32'?'v.exe':'v');
 const cc=process.argv[2]??(process.platform==='darwin'?'clang':'gcc');
 assert.ok(['gcc','clang'].includes(cc) && process.argv.length<=3);
 const checks=[
+  ['interface-kits',['Vaults   |  6 checks passed.','Billing  |  Inventory cannot load the Billing record.']],
   ['plugin-testing',['Billing  |  Check saved. Restarting the worker.','Review   |  No critical findings.',
     'Billing  |  Ready for owner review.']],
   ['plugin-registry',['Review   |  inventory before platform','Billing  |  Inventory reviewed the release.',

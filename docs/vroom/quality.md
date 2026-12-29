@@ -2,6 +2,22 @@
 
 For transcript search, see the [pinned comparisons and benchmark](search.md#reference-checks-and-timings) and [raw samples](search-measurements.json).
 
+## Plugin interface tests
+
+The [reference runner](../../scripts/vroom-interface-kits-conformance.mjs) executes the pinned Pi cases with synthetic connectors, model providers and vaults. The [V tests](../../hashish/testing/kits_test.v) compare each passed, failed or skipped case by name. All 368 outcomes matched across 50 adapters. Eight working adapters passed. The 42 faulty adapters failed the expected cases. One provider-wide credential skipped the model-specific revision check. These comparisons cover the test APIs. They do not certify a deployed plugin.
+
+Separately, the [native machine test](../../hashish/testing/local_connector_test.v) exercises private directories, a shell command, Unicode I/O and revoked connections through the local environment. Additional checks cover redaction of setup errors, release after failed observations, clearing returned buffers and failure of cleanup during a skipped case. The [guide](plugin-testing.md#check-a-plugin-interface) describes the adapters and the public example.
+
+V and Z3 proved 60 obligations in eleven [decision functions](../../hashish/internal/contracts/interface_kits.v) and 16 in eleven [sequence models](../../test/verification/kit_steps.v). They cover case results, platform and command rules, key length and reported identity, typed failures, thinking levels, management permissions, refresh, cache updates and revision decisions. The adapters, strings, hashing, native I/O and memory clearing require runtime tests.
+
+The [Linux measurements](interface-kit-measurements.json) use GCC and V 0.5.3 at 396bde5. Each sample runs one entire passing suite on in-memory adapters, including fresh setup and cleanup for every case. The provider has a live catalog and a model-specific revision. No sample includes a network call, system keystore or process launch. Both runs shared the machine with builds and proofs. After three warmups, each run recorded 30 rounds. The table uses nearest-rank percentiles in microseconds.
+
+| Suite | Cases | First p50 µs | First p95 µs | Repeat p50 µs | Repeat p95 µs |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Machine | 5 | 13.830 | 56.964 | 23.916 | 260.421 |
+| Vault | 6 | 31.667 | 197.140 | 51.800 | 406.025 |
+| Model provider | 9 | 51.812 | 367.521 | 86.690 | 488.476 |
+
 ## Testing plugins
 
 The [pinned comparison](../../scripts/vroom-plugin-testing-conformance.mjs) exercises Pi's test hosts and model helpers with isolated dependencies. The [V tests](../../hashish/testing/fixture_test.v) check two facet kinds, ten sign-in headers, eight server events, ten worker selections, fifteen script choices, four classifications, eight holder lookups and nine worker events. Additional tests cover concurrent restart, stale handles, a replaced directory and failed client cleanup. The [testing guide](plugin-testing.md#coverage-against-pi) lists scope and gaps.
