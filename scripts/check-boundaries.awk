@@ -44,7 +44,7 @@ BEGIN {
     imports["roomplugins"] = "contracts model pluginorigin roomfs schema storage"
     imports["nativeicu"]  = "contracts"
     imports["toolsearch"] = "contracts model nativeicu"
-    imports["roomsearch"] = "chord contracts durable model roomfs schema sqlite storage"
+    imports["roomsearch"] = "chord contracts durable model nativeicu roomfs schema sqlite storage"
     imports["vroom"]      = "context contracts guidance model references security"
     imports["guidance"]   = "contracts model"
     imports["references"] = "model roomfs"

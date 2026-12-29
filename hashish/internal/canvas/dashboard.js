@@ -1086,7 +1086,10 @@ window.VroomDashboard = class VroomDashboard {
         (this.tile?.models || normalized.startsWith('/') || toolWords.length>1)) {
       return this.options.models.tools(this,toolWords);
     }
-    if (this.options?.models && parts[0]==='model') return this.options?.models.handle(this,parts);
+    if (this.options?.models && parts[0]==='model') {
+      const query=toolWords[1]?.toLowerCase()==='find' ? toolWords.slice(2).join(' ') : null;
+      return this.options.models.handle(this,parts,query);
+    }
     this.options?.models?.cancel();
     if (this.mobile) {
       const token=parts.at(-1);

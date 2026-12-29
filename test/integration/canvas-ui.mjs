@@ -467,7 +467,8 @@ async function roomFixture(t, {mobile,providers = [],worker,personalDetail,prese
     if (!room) return deny();
     if (tool === 'vroom.read' && args.providerSetting) {
       const {id,product,revision,archived,defaultProvider,defaultModelId,defaultThinkingLevel,defaultRunThinkingLevel,providerUnavailable,suggestedModel,suggestionSource,promptCaches} = room;
-      return json({id,product,revision,archived,defaultProvider,defaultModelId,defaultThinkingLevel,defaultRunThinkingLevel,providerUnavailable,suggestedModel,suggestionSource,promptCaches});
+      const modelMatches=args.query===undefined ? undefined : room.modelMatches;
+      return json({id,product,revision,archived,defaultProvider,defaultModelId,defaultThinkingLevel,defaultRunThinkingLevel,providerUnavailable,suggestedModel,suggestionSource,promptCaches,modelMatches});
     }
     if (tool === 'vroom.read') return json(room);
     if (tool === 'vroom.run') {
@@ -7788,6 +7789,38 @@ async function modelPanel(t,mobile=true,providers=[...modelProviders]) {
   return {...f,chat,command,host,layout,writes,list};
 }
 
+test('Vroom provider menu binds mobile search numbers to the reviewed subset',async t=>{
+  const {room,command,writes,host,calls}=await modelPanel(t);
+  room.modelMatches=[{provider:'worker.operations'}];
+  await command('/model find OPs/4.1');
+  const reply=host.locator('.log .reply').filter({hasText:'1. worker.operations'});
+  await reply.waitFor();
+  assert.doesNotMatch(await reply.innerText(),/worker.summary/);
+  assert.deepEqual(calls.at(-1).args,{id:room.id,providerSetting:true,query:'OPs/4.1'});
+  await command('model 1');
+  await host.getByText(/Set worker.operations as the default/).waitFor();
+  assert.equal(writes().length,0);
+  await command('model confirm');
+  await host.getByText('Default provider saved for new prompts.').waitFor();
+  assert.deepEqual(writes().map(w=>w.args.provider),['worker.operations']);
+});
+
+test('Vroom provider menu clears proposals on empty or duplicate search results',async t=>{
+  const {room,command,writes,host,list}=await modelPanel(t,false);
+  await list();
+  await command('model 1');
+  await host.getByText(/Set worker.summary as the default/).waitFor();
+  room.modelMatches=[];
+  await command('/model find nothing');
+  await host.getByText(/No matching models/).waitFor();
+  await command('model confirm');
+  assert.deepEqual(writes(),[]);
+  room.modelMatches=[{provider:'worker.summary'},{provider:'worker.summary'}];
+  await command('/model find summary');
+  await host.getByText(/Provider list unavailable or changed/).waitFor();
+  assert.deepEqual(writes(),[]);
+});
+
 test('Vroom provider menu saves a shared choice only after explicit mobile confirmation',async t=>{
   const {page,room,command,list,writes,host,btn,calls,layout}=await modelPanel(t);
   assert.match(await list(),/Default provider · None[\s\S]*1\. worker.summary[\s\S]*2\. worker.operations/);
@@ -7926,6 +7959,21 @@ test('Vroom provider menu binds the reviewed revision and never automatically re
 const modelA='org/Atlas:7b@Q4', modelB='org/atlas:7b@Q4';
 const multiProvider=()=>({...modelProviders[0],modelIds:[modelA,modelB]});
 const optionA='worker.summary / '+modelA, optionB='worker.summary / '+modelB;
+
+test('Vroom provider menu validates exact filtered IDs and denies unlisted names',async t=>{
+  const {room,command,writes,host}=await modelPanel(t,true,[multiProvider()]);
+  room.modelMatches=[{provider:'worker.summary',modelId:modelB}];
+  await command('/model find Atlas:7b@Q4');
+  await host.getByText('1. '+optionB,{exact:false}).waitFor();
+  await command('model 1');
+  await host.getByText('Set '+optionB+' as the default',{exact:false}).waitFor();
+  room.modelMatches=[{provider:'worker.summary',modelId:'not-offered'}];
+  await command('/model find other');
+  await host.getByText(/Provider list unavailable or changed/).waitFor();
+  assert.equal(await host.getByText(/not-offered/).count(),0);
+  await command('model confirm');
+  assert.deepEqual(writes(),[]);
+});
 
 test('Vroom model IDs bind a reviewed menu number and preselect the exact case-sensitive model',async t=>{
   const {page,room,product,command,list,writes,host,btn,calls}=await modelPanel(t,true,[multiProvider(),modelProviders[1]]);

@@ -503,7 +503,10 @@ async function browserCheck({ href, post }) {
     await mobileCommand('/model');
     await dashboard.getByText(/Default provider · None/).waitFor();
     await capture('vroom-model-list');
-    await mobileCommand('model 4 medium');
+    await mobileCommand('/model find review/1.7b');
+    await dashboard.getByText(/1\. review_choice \/ qwen3:1\.7b/).waitFor();
+    await capture('vroom-model-search');
+    await mobileCommand('model 1 medium');
     await dashboard.getByText(/Thinking · requested medium · effective high/).waitFor();
     await dashboard.getByText(/Set review_choice \/ qwen3:1\.7b as the default/).waitFor();
     const originalSetting=await post('vroom.read',{id:roomId,providerSetting:true});

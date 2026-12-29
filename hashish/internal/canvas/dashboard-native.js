@@ -327,24 +327,31 @@ class RoomProviderMenu {
     view.say(message);
     view.input.focus();
   }
-  async handle(view,parts) {
+  async handle(view,parts,query=null) {
     if (this.pendingTools || (this.read && !this.menu)) this.cancel();
     const scope=view.tile?.models;
     if (!scope || !this.live() || busy) {
       this.cancel();
       return view.say('Select a Vroom panel with model access first.');
     }
+    if (query!==null) {
+      if (!query || [...query].length>500) {
+        this.cancel();
+        return view.say('Type /model find followed by up to 500 characters.');
+      }
+      return this.list(view,scope,query);
+    }
     const arg=parts[1];
     const number=/^[1-9][0-9]{0,8}$/.test(arg) ? Number(arg) : 0;
     const verb=parts.length===1 ? 1 : number && parts.length<=3 ? 2 : parts.length!==2 ? 0 :
       arg==='clear' ? 3 : arg==='confirm' ? 4 : arg==='cancel' ? 5 : 0;
     const menu=this.menu?.scope===scope ? this.menu : null;
-    const action=globalThis.VroomSession.command(verb,number,scope.choices.length,menu?.pending ?? -2);
+    const action=globalThis.VroomSession.command(verb,number,menu?.choices.length ?? scope.choices.length,menu?.pending ?? -2);
     switch (action) {
       case 1: return this.list(view,scope);
       case 2: case 3: {
         menu.pending=action===2 ? number : 0;
-        const row=menu.pending ? scope.choices[menu.pending-1] : null;
+        const row=menu.pending ? menu.choices[menu.pending-1] : null;
         const asked=parts[2] ?? (row?.levels ? menu.requested : undefined);
         menu.proposal=row ? RoomProviderMenu.resolve(row,asked) : {provider:''};
         if (!menu.proposal) {
@@ -364,12 +371,29 @@ class RoomProviderMenu {
         return view.say('Type model to list providers, then model and a listed number, or model clear.');
     }
   }
-  async list(view,scope) {
+  static matches(scope,hits) {
+    if (!Array.isArray(hits) || hits.length>scope.choices.length) throw Error();
+    const id=p=>JSON.stringify([p.provider,p.modelId]);
+    const declared=new Map(scope.choices.map(p=>[id(p),p]));
+    if (declared.size!==scope.choices.length) throw Error();
+    return hits.map(hit=>{
+      if (typeof hit?.provider!=='string' ||
+          (hit.modelId!==undefined && typeof hit.modelId!=='string') ||
+          Object.keys(hit).some(k=>k!=='provider' && k!=='modelId')) throw Error();
+      const key=id(hit),choice=declared.get(key);
+      if (!choice) throw Error();
+      declared.delete(key);
+      return choice;
+    });
+  }
+  async list(view,scope,query=null) {
     this.cancel();
     const reading=this.read=new AbortController();
     const current=()=>this.live() && this.read===reading && view.tile?.models===scope;
     try {
-      const result=await request('vroom.read',{id:scope.id,providerSetting:true},scope.product,reading.signal);
+      const args={id:scope.id,providerSetting:true};
+      if (query!==null) args.query=query;
+      const result=await request('vroom.read',args,scope.product,reading.signal);
       if (!current()) return;
       const stored=RoomProviderMenu.saved(result);
       const setting=stored ?? result.suggestedModel;
@@ -377,16 +401,20 @@ class RoomProviderMenu {
           result.revision!==scope.revision || !Number.isSafeInteger(result.revision) || result.revision<1 ||
           (setting && (result.providerUnavailable || !scope.choices.some(p=>RoomProviderMenu.approved(p,setting))))) throw Error();
       const title=view.tile.subtitle+' · '+view.tile.title+' · Revision '+result.revision;
-      this.menu={scope,title,pending:-1,requested:setting?.thinkingLevel ?? 'medium'};
+      const choices=query===null ? scope.choices : RoomProviderMenu.matches(scope,result.modelMatches);
+      if (!choices.length) return view.say('No matching models. Type /model to see all approved choices.');
+      // Bind subsequent numbers to exactly the list shown for this revision.
+      this.menu={scope,choices,title,pending:-1,requested:setting?.thinkingLevel ?? 'medium'};
       const saved=result.providerUnavailable ? 'Unavailable' : stored ? RoomProviderMenu.detail(stored) :
         setting ? 'None · '+(result.suggestionSource==='policy' ? 'Product default' : 'Suggested')+
           ' · '+RoomProviderMenu.detail(setting) : 'None';
-      const rows=scope.choices.map((p,i)=>[(i+1)+'. '+RoomProviderMenu.label(p),
+      const rows=choices.map((p,i)=>[(i+1)+'. '+RoomProviderMenu.label(p),
         p.levels ? 'Supports '+p.levels.join(', ') : '',RoomProviderMenu.cache(result,p)].filter(Boolean).join(' · '));
-      const example=scope.choices.findIndex(p=>p.levels)+1;
+      const example=choices.findIndex(p=>p.levels)+1;
       const hint=example ? ' Append a thinking level, e.g. model '+example+' medium.' : '';
       view.say(title+'\nDefault provider · '+saved+'\n'+rows.join('\n')+
-        '\nType model and a number to choose, or model clear.'+hint);
+        '\nType model and a number to choose, or model clear.'+hint+
+        ' Search with /model find followed by a name or ID.');
     } catch {
       if (!current()) return;
       this.cancel();

@@ -309,6 +309,30 @@ The [Linux measurements](interface-kit-measurements.json) use GCC and V 0.5.3 at
 | Vault | 6 | 31.667 | 197.140 | 51.800 | 406.025 |
 | Model provider | 9 | 51.812 | 367.521 | 86.690 | 488.476 |
 
+## Model picker
+
+The [source runner](../../scripts/vroom-picker-conformance.mjs) executes Pi’s 16 picker tests and two prefix search tests with synthetic identities. The [V comparison](../../hashish/internal/roomsearch/picker_test.v) matched nine listings, seven group orders, 46 rankings and 19 filters, including extra queries on three accounts. It checks reuse of unchanged rows, separation of accounts offering the same model, renamed accounts, Unicode folding, version shorthand and stable ties.
+
+[Ranking](../../hashish/internal/roomsearch/ranking.v) scores each term in one field. A provider match and a name match can cover different terms. A single term cannot span the two fields. [Prefix filtering](../../hashish/internal/roomsearch/picker.v) preserves source order. The native adapter uses the system ICU library for compatibility decomposition, categories, lowercasing and English collation. Rare characters may sort differently across ICU versions. Binary sort keys stay in memory. A grant change hides stale matches immediately. Refresh the listing to use the new grant.
+
+The signed-in [dashboard search](dashboard.md#choose-a-vroom-provider) uses the approved worker alias and any declared model IDs. The server checks the caller and policy again after ranking. The room’s saved provider breaks ties before other accounts. The menu has no persisted recency history. [Browser tests](../../test/integration/canvas-ui.mjs) exercise mobile confirmation, exact IDs, empty results, duplicates and unknown IDs. [V and Z3](../../hashish/internal/contracts/picker.v) proved 67 conditions over five decisions and [five sequences](../../test/verification/picker_steps.v) with no unknown, skipped or cached results. String operations, ICU and floating-point scores are tested by replay.
+
+In a separate Linux x86-64 run with the compiled V application, a disposable local OAuth issuer signed in two test identities. The API returned the approved model and rejected an unauthorized reader, a blank search and mixed settings. Chromium at 390 × 844 searched for `review/1.7b` and selected `model 1 medium`. The stored revision stayed at 1 until confirmation. A fresh CLI process read revision 2, `review_choice`, `qwen3:1.7b` and the requested medium and effective high levels. This run used synthetic data and a browser viewport. VoiceOver and TalkBack still need checks on physical phones.
+
+In the [Linux x86-64 benchmark](model-picker-measurements.json), one 500-model listing took 3.13 ms to index. The query `bllng/rvw42` took 0.44 ms at the median and 1.74 ms at p95 across 30 runs on that index after three warmups, using nearest ranks. The dashboard builds its index per request. The benchmark excludes authentication, HTTP and rendering.
+
+```sh
+node --disable-warning=ExperimentalWarning scripts/vroom-picker-conformance.mjs "$PI" --check
+v -cc gcc hashish/internal/nativeicu/picker_test.v
+HASHISH_PICKER_BENCH=1 v -cc gcc hashish/internal/roomsearch/picker_test.v
+v -cc gcc hashish/internal/engine/model_defaults_test.v
+node --test --test-name-pattern='Vroom provider menu' test/integration/canvas-ui.mjs
+```
+
+### Combined verification
+
+A single uncached run of `v verify --resource-limit 2000000` on the provider member, ordered row and picker contracts and their corresponding `test/verification` sequence files proved 334 conditions across 31 functions. No conditions were disproved, unknown, skipped or cached. The provider and vault step for [4a0b01e](https://github.com/HashWarlock/hashish/actions/runs/52537343792) passed on Linux x86-64, Linux ARM64 and Windows x64. The [native Windows check](https://github.com/HashWarlock/hashish/actions/runs/52539391255/job/162552942194) for drag inspection and release passed with default V flags on 6c44f83.
+
 ## Ordered model recovery
 
 The [source comparison](../../scripts/vroom-ordered-conformance.mjs) runs seven Chord merge tests and the provider's recovery test directly from the pinned source. It supplies the schema snapshots, a test host and a controlled watch, and uses Pi's trusted delta reader for Pi's own operations. The [V replay](../../hashish/internal/chord/ordered_test.v) compared all 913 root splices and applied them to reconstruct all 212 expected lists, including 200 seeded changes. The merge accepts nondecreasing inputs as in Pi, including 54 targets with repeated keys. Publication separately rejects duplicate keys. Tests also cover composite keys, direction, UTF-16 ordering, type changes and the 512-operation wire limit.

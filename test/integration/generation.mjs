@@ -1523,6 +1523,13 @@ async function exerciseProviderSetting(root,command,first,mapper,curator,fixture
   assert.deepEqual((await mapper.post('vroom.read',{id,query:'local_reply'})).hits,[]);
   assert.deepEqual(await mapper.post('vroom.read',{id,providerSetting:true}),
     {id,product:'dispatch',revision:2,archived:false,defaultProvider:'local_reply'});
+  const byName={id,providerSetting:true,query:'local_reply'};
+  const matches=await mapper.post('vroom.read',byName);
+  assert.deepEqual(matches.modelMatches,[{provider:'local_reply'}]);
+  assert.equal(matches.revision,chosen.revision);
+  await curator.post('vroom.read',byName,403);
+  await mapper.post('vroom.read',{...byName,query:' '},403);
+  await mapper.post('vroom.read',{...byName,since:1},403);
   await curator.post('vroom.read',{id,providerSetting:true},403);
   await mapper.post('vroom.read',{id,providerSetting:true,since:1},403);
   hidden(await curator.post('vroom.read',{id}));
@@ -1969,6 +1976,12 @@ async function exerciseModelIds(root,command,first,mapper,curator,fixture,policy
   const saved = await read();
   assert.equal(saved.defaultModelId,review);
   assert.equal(saved.defaultProvider,provider);
+  const find={id,providerSetting:true,query:'review/1.7b'};
+  const found=await mapper.post('vroom.read',find);
+  assert.deepEqual(found.modelMatches,[{provider,modelId:review}]);
+  assert.equal(found.revision,saved.revision);
+  assert.deepEqual((await mapper.post('vroom.read',{...find,query:'no-such-model-xyz'})).modelMatches,[]);
+  await curator.post('vroom.read',find,403);
   assert.deepEqual(await mapper.post('vroom.read',{id,providerSetting:true}),
     {id,revision:2,product:'dispatch',archived:false,defaultProvider:provider,defaultModelId:review,
       defaultThinkingLevel:'medium',defaultRunThinkingLevel:'high'});

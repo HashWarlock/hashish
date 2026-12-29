@@ -377,11 +377,12 @@ fn (h Harness) vroom_request(host Host, tool string, args map[string]json2.Any, 
 				return setting
 			}
 			if 'providerSetting' in args {
-				if args.len != 2 || id == '' || field(args, 'providerSetting') != json2.Any(true)
+				if args.keys().any(it !in ['id','providerSetting','query']) || id == ''
+					|| field(args, 'providerSetting') != json2.Any(true)
 					|| 'vroom.generate' !in skills {
 					return error('Expected a room and model setting access')
 				}
-				return h.room_with_provider(host, id, true)!
+				return h.provider_menu(host, id, args)!
 			}
 			if 'exportRevision' in args {
 				if args.len != 2 || id == '' { return error('Expected a room and export revision') }

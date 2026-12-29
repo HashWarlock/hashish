@@ -113,3 +113,39 @@ fn test_policy_visibility_and_explicit_approval_survive_fallbacks() ! {
 	assert 'suggestedModel' !in denied
 	assert !encode(denied).contains('review')
 }
+
+fn test_model_search_keeps_account_keys_and_current_grants() ! {
+	data := parse_json($embed_file('@VMODROOT/hashish/internal/engine/testdata/pi-model-policy.json').to_string())!.as_array()
+	h := model_policy_host(data[0].as_map())
+	assert h.provider_hits('reader', '', 'fast')!.len == 0
+	assert h.provider_hits('limited', 'review', 'review')!.len == 0
+	assert h.provider_hits('limited', 'review', 'lrg')! == parse_json('[{"provider":"alpha","modelId":"large"}]')!.as_array()
+	both := h.provider_hits('owner', 'alpha', 'lrg')!
+	assert both.len == 2 && str_field(both[0].as_map(), 'provider') == 'alpha'
+	assert str_field(h.provider_hits('owner', 'review', 'lrg')![0].as_map(), 'provider') == 'review'
+	assert h.provider_hits('owner', '', 'rvw/a/b:1')! == parse_json('[{"provider":"review","modelId":"a/b:1"}]')!.as_array()
+}
+
+fn test_single_model_alias_is_not_validated_or_returned_as_a_model_id() ! {
+	data := parse_json($embed_file('@VMODROOT/hashish/internal/engine/testdata/pi-model-policy.json').to_string())!.as_array()
+	base := model_policy_host(data[0].as_map())
+	alias := 'special_' + 'x'.repeat(132)
+	worker := Manifest{
+		name: 'ext.model-single'
+		kind: 'tool'
+		input: {
+			'requestId': json2.Any('string')
+			'context': 'object'
+			'prompt': 'string'
+		}
+		output: base.broker.skills['review'].worker.output
+	}
+	mut skills := base.broker.skills.clone()
+	skills[alias] = Skill{ steps: [worker.name], worker: worker }
+	h := Harness{...base, broker: Broker{...base.broker, skills: skills}}
+	result := h.provider_hits('owner', '', 'special')!
+	assert result.len == 1 && result[0].as_map().keys() == ['provider']
+	assert str_field(result[0].as_map(), 'provider') == alias
+	assert h.provider_hits('limited', '', 'special')!.len == 0
+	assert h.provider_hits('owner', '', 'lrg')!.len == 2
+}

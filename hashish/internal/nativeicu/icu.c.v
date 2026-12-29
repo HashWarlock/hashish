@@ -1,6 +1,6 @@
 module nativeicu
 
-// The only native interface for tool search. ICU's C API uses UTF-16 offsets
+// Native Unicode access for tool and model search. ICU's C API uses UTF-16 offsets
 // and signed 32-bit error codes. The loader keeps one immutable set of
 // functions for the lifetime of the process. Iterators are never shared.
 import dl
@@ -15,6 +15,9 @@ type ReadWord = fn (voidptr) i32
 type CloseWord = fn (voidptr)
 
 struct Api {
+	handle    voidptr
+	suffix    string
+	locale_lib string
 	nfc       Nfc       = unsafe { nil }
 	normalize Normalize = unsafe { nil }
 	lower     Lower     = unsafe { nil }
@@ -33,9 +36,12 @@ $if windows {
 	fn C.LoadLibraryExW(file_name &u16, file voidptr, flags u32) voidptr
 }
 
-fn bind(handle voidptr, suffix string) !Api {
+fn bind(handle voidptr, suffix string, locale_lib string) !Api {
 	if handle == 0 { return error(unavailable) }
 	return Api{
+		handle: handle
+		suffix: suffix
+		locale_lib: locale_lib
 		nfc:       Nfc(dl.sym_opt(handle, 'unorm2_getNFCInstance' + suffix)!)
 		normalize: Normalize(dl.sym_opt(handle, 'unorm2_normalize' + suffix)!)
 		lower:     Lower(dl.sym_opt(handle, 'u_strToLower' + suffix)!)
@@ -54,10 +60,10 @@ fn load() Api {
 		name := 'icu.dll'.to_wide()
 		defer { unsafe { free(name) } }
 		handle := C.LoadLibraryExW(name, unsafe { nil }, 0x800) // LOAD_LIBRARY_SEARCH_SYSTEM32
-		return bind(handle, '') or { Api{} }
+		return bind(handle, '', '') or { Api{} }
 	} $else $if macos {
 		handle := dl.open('/usr/lib/libicucore.A.dylib', dl.rtld_now)
-		return bind(handle, '') or { Api{} }
+		return bind(handle, '', '') or { Api{} }
 	} $else {
 		// Linux distribution packages version both the soname and C symbols.
 		for major := 90; major >= 60; major-- {
@@ -65,7 +71,7 @@ fn load() Api {
 				'/usr/lib64', '/usr/lib', '/lib64', '/lib'] {
 				handle := dl.open('${base}/libicuuc.so.${major}', dl.rtld_now)
 				if handle == 0 { continue }
-				api := bind(handle, '_${major}') or {
+				api := bind(handle, '_${major}', '${base}/libicui18n.so.${major}') or {
 					dl.close(handle)
 					continue
 				}
