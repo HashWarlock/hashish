@@ -1,5 +1,6 @@
 // Compare local checkout naming and facet caching using pinned Chord and Roam.
 import {posix} from 'node:path';
+import {createHash} from 'node:crypto';
 import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
 import {readFileSync,writeFileSync} from 'node:fs';
@@ -83,8 +84,47 @@ for (const [folder,kind,scope,failure,pair] of [
 }
 assert.equal(calls[0].builds.length,1);
 assert.equal(calls[5].name,suite+'/stats');
+// Exercise Chord's kept builds, with an in-memory filesystem and a
+// content hash taken directly from the pinned implementation.
+const within=load(block(src,'export function within(','/**\n * Whether the `/`-separated'),'within',posix);
+const contentHash=load(block(source('packages/chord/src/node/plugins/base-inputs.ts'),
+  'export function contentHash(','/** Reads `path`'),'contentHash',{createHash});
+const checkout='/approved',polls='fixtures/'+suite+'/polls',stats='fixtures/'+suite+'/stats';
+const inputs=[polls+'/theme.css',polls+'/node_modules/example/value.v',
+  'modules/locale/labels.bin',stats+'/worker.v','fixtures/declined/worker.v'];
+const fixture=(file,edit=false)=>file.endsWith('.v')?Buffer.from(edit?'module changed\n':'module fixture\n')
+  :Buffer.from([0,255,0,edit?12:11]);
+const contents=new Map(inputs.map(file=>[checkout+'/'+file,fixture(file)]));
+const BuildMemo=load(block(source('packages/chord/src/node/surfaces/build-memo.ts'),
+  'export class BuildMemo '),'BuildMemo',{
+    ...posix,within,contentHash,realpathSync:{native:file=>file},
+    statSync:file=>({isFile:()=>contents.has(file)}),
+    readFileSync:file=>{if(!contents.has(file))throw new Error('gone');return contents.get(file);},
+    awaitWithContext:async pending=>pending,
+  });
+const memo=new BuildMemo({under:[checkout]});
+const records=files=>({inputs:new Map(files.map(file=>[checkout+'/'+file,
+  contentHash(contents.get(checkout+'/'+file))]))});
+const surface={entry:checkout+'/'+inputs[0],platform:'web',prefix:'',resolution:{conditions:[]}};
+const worker={entry:checkout+'/'+inputs[3],conditions:[]};
+const broken={entry:checkout+'/'+inputs[4],conditions:[]};
+const kept=await memo.base(surface,async()=>records(inputs.slice(0,3)),{});
+assert.equal(await memo.base(surface,async()=>assert.fail('rebuilt'),{}),kept);
+await memo.workerBase(worker,async()=>records(inputs.slice(3,4)),{});
+await assert.rejects(memo.workerBase(broken,async()=>{throw new Error('failed');},{}),/failed/);
+const changes=[];
+for(const [action,index] of [['check',0],['edit',4],['edit',1],['edit',2],['edit',0],
+    ['delete',3],['restore',2],['restore',0],['restore',3],['delete',0],['restore',0]]) {
+  const file=inputs[index],path=checkout+'/'+file;
+  if(action==='delete')contents.delete(path);
+  if(action==='edit')contents.set(path,fixture(file,true));
+  if(action==='restore')contents.set(path,fixture(file));
+  changes.push({action,file,changed:memo.changedInputs().map(name=>posix.relative(checkout,name)).sort()});
+}
+assert.equal(changes[5].changed.length,3);
+assert.deepEqual(changes.at(-1).changed,[]);
 const file=new URL('../hashish/testing/testdata/pi-facet-loading.json',import.meta.url);
-const body=JSON.stringify({revision,listings,calls},null,2)+'\n';
+const body=JSON.stringify({revision,listings,calls,changes},null,2)+'\n';
 if(mode==='--write')writeFileSync(file,body);
 else assert.equal(readFileSync(file,'utf8'),body);
-console.log(listings.length,'repository lists and',calls.length,'facet cases with',calls.flatMap(row=>row.builds).length,'builds');
+console.log(listings.length,'repository lists and',calls.length,'facet cases with',calls.flatMap(row=>row.builds).length,'builds and',changes.length,'input checks');

@@ -4,7 +4,7 @@ For transcript search, see the [pinned comparisons and benchmark](search.md#refe
 
 ## Nested V worker inputs
 
-The [fixture tests](../../hashish/testing/facet_loader_test.v) track a nested plugin edit, changes in a shared module, additions and deletions, manifest and source changes during a build, restoration, links and per-file bounds. The [loader](../../hashish/testing/facet_loader.v) resolves reviewed implementations. Compiling arbitrary source and tracking inputs from outside the checkout remain open.
+The [fixture tests](../../hashish/testing/facet_loader_test.v) track a nested plugin edit, changes in a shared module, additions and deletions, manifest and source changes during a build, restoration, links and per-file bounds. The [loader](../../hashish/testing/facet_loader.v) resolves reviewed implementations. The host can also bind assets and dependency directories under the trusted root. Automated import resolution and compilation of reviewed edits remain open.
 
 The [sample data](nested-worker-measurements.json) includes 30 observations per operation on Linux x64 with V 0.5.3 at `396bde5` and GCC 14.2.0. Percentiles use the nearest rank. Both tests ran on a shared development machine. These are observations for the stated inputs.
 
@@ -14,6 +14,17 @@ The [sample data](nested-worker-measurements.json) includes 30 observations per 
 | Apply a linked worker revision and reload its test harness | 21.468 µs | 32.537 µs | 56.152 µs |
 
 The first measurement times `worker_scripts` after three warmups. It includes checking the filesystem and the cached registrations. Only two factories ran across all 33 calls. The [second test](../../hashish/testing/worker_edits_test.v) measures `apply_workers` and `reload_workers` on 30 consecutive revisions in one live harness, without checkout discovery. Run the two test files separately with `v -cc gcc`.
+
+### Worker batch checks
+
+With binary inputs and dependency tracking enabled, we timed the same two-worker case with eight shared V files before and after removing redundant scans on cache hits. Both versions check the initial inventory and rescan before returning the batch. A newly built worker still requires its own scan before publication. A test changes the first worker’s asset inside the second factory and checks that the batch fails.
+
+| Cache hit policy | p50 | p95 | p99 |
+| --- | ---: | ---: | ---: |
+| Recheck every cached worker separately | 12.852 ms | 17.601 ms | 18.910 ms |
+| Recheck the entire batch before release | 4.230 ms | 7.923 ms | 19.893 ms |
+
+Each row contains 30 observations after three warmups. The [raw samples](nested-worker-measurements.json) come from separate runs on a shared Linux host. System load varied, so the two samples describe these runs only.
 
 ## Command shortcuts
 
@@ -235,7 +246,9 @@ The [measurements](plugin-testing-measurements.json) use a server and worker cre
 
 ### Native module discovery
 
-The [pinned comparison](../../scripts/vroom-facet-loading-conformance.mjs) exercises five Chord repository listings and ten Roam facet lookups. V matched seven builds, including independent server and worker builds, a concurrent pair and retry after failures. The [native tests](../../hashish/testing/facet_loader_test.v) also exercised an edited shared file, an edit during setup, refusal of a stale or unauthorized registration, a reviewed update in a running worker and restart. The [two decisions](../../hashish/internal/contracts/facet_loading.v) have 28 proved conditions and the [four composed models](../../test/verification/facet_loading_steps.v) have eight more. These proofs cover admission and release decisions. The tests exercise the filesystem and compiler boundary.
+The [pinned comparison](../../scripts/vroom-facet-loading-conformance.mjs) exercises five Chord repository listings and ten Roam facet lookups. V matched seven builds, including independent server and worker builds, a concurrent pair and retry after failures. The [native tests](../../hashish/testing/facet_loader_test.v) also exercised an edited shared file, an edit during setup, refusal of a stale or unauthorized registration, a reviewed update in a running worker and restart. Eleven additional checks execute Chord’s `BuildMemo` with synthetic files, then replay edits, deletions and restorations with real files in V. The exit check covers shared inputs of kept builds and skips installed packages and failed builds. Tests also cover binary changes after a null byte, an unrelated plugin retaining its cache, and a second callback editing an earlier member of a batch.
+
+The [four decisions](../../hashish/internal/contracts/facet_loading.v) have 47 proved conditions and the [six composed models](../../test/verification/facet_loading_steps.v) have 20 more. The proofs cover admission, release, input limits and reporting. Tests exercise real filesystem reads. Build callbacks use linked V functions.
 
 ### Worker edits
 

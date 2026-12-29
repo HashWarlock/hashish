@@ -9,6 +9,13 @@ import sync
 
 pub type FacetLayout = roomplugins.FacetLayout
 pub type FacetInput = roomplugins.NativeFacet
+pub type FacetDependency = roomplugins.NativeDependency
+
+@[params]
+pub struct FacetOptions {
+pub:
+	dependencies []FacetDependency
+}
 
 // A loader owns one checkout. A V test binary links its implementations
 // explicitly. Neither a file in the checkout nor an incoming message can
@@ -26,9 +33,15 @@ pub:
 	plugin ?Plugin
 }
 
-pub fn facet_inputs(root string, path string, layout FacetLayout) ![]FacetInput {
-	found := roomplugins.native_facets(root, path, roomplugins.FacetLayout(layout)) or { return error(unavailable) }
-	return found.map(FacetInput(it))
+fn scan_checkout(root string, path string, layout FacetLayout, options FacetOptions) !roomplugins.NativeCheckout {
+	if options.dependencies.len > 64 { return error(unavailable) }
+	deps := options.dependencies.map(roomplugins.NativeDependency(it))
+	return roomplugins.native_checkout(root, path, roomplugins.FacetLayout(layout), deps) or { return error(unavailable) }
+}
+
+pub fn facet_inputs(root string, path string, layout FacetLayout, options FacetOptions) ![]FacetInput {
+	found := scan_checkout(root, path, layout, options)!
+	return found.facets.map(FacetInput(it))
 }
 
 @[heap]
@@ -43,6 +56,7 @@ struct BuildState {
 	root   string
 	path   string
 	layout FacetLayout
+	options FacetOptions
 	id     nativefs.LocalIdentity
 	gate   &sync.Mutex = sync.new_mutex()
 mut:
@@ -55,14 +69,23 @@ mut:
 @[noinit]
 pub struct FacetLoader {
 	state &BuildState
+	baseline roomplugins.NativeCheckout
 }
 
-pub fn facet_loader(root string, path string, layout FacetLayout, links []LinkedFacet) !FacetLoader {
+pub fn facet_loader(root string, path string, layout FacetLayout, links []LinkedFacet, options FacetOptions) !FacetLoader {
 	if root == '' || root.contains('\x00') || links.len > 192 { return error(unavailable) }
 	base := os.abs_path(root)
 	id := nativefs.environment_directory(base) or { return error(unavailable) }
-	mut state := &BuildState{ root: base, path: path, layout: layout, id: id }
-	snapshot := state.inspect()!
+	if options.dependencies.len > 64 { return error(unavailable) }
+	mut state := &BuildState{
+		root: base
+		path: path
+		layout: layout
+		id: id
+		options: FacetOptions{dependencies: options.dependencies.clone()}
+	}
+	baseline := state.checkout()!
+	snapshot := baseline.facets.map(FacetInput(it))
 	for link in links {
 		key := link.input.digest
 		if !model.valid_digest(key) || key in state.links || link.input !in snapshot {
@@ -70,10 +93,14 @@ pub fn facet_loader(root string, path string, layout FacetLayout, links []Linked
 		}
 		state.links[key] = link
 	}
-	return FacetLoader{state}
+	return FacetLoader{state, baseline}
 }
 
 fn (s &BuildState) inspect() ![]FacetInput {
+	return s.checkout()!.facets.map(FacetInput(it))
+}
+
+fn (s &BuildState) checkout() !roomplugins.NativeCheckout {
 	s.gate.lock()
 	closed := s.closed
 	s.gate.unlock()
@@ -81,7 +108,7 @@ fn (s &BuildState) inspect() ![]FacetInput {
 	if (nativefs.environment_directory(s.root) or { return error(unavailable) }) != s.id {
 		return error(unavailable)
 	}
-	entries := facet_inputs(s.root, s.path, s.layout)!
+	entries := scan_checkout(s.root, s.path, s.layout, s.options)!
 	if (nativefs.environment_directory(s.root) or { return error(unavailable) }) != s.id {
 		return error(unavailable)
 	}
@@ -102,7 +129,10 @@ fn checked_plugin(input FacetInput, plug Plugin) !Plugin {
 	return rows[0]
 }
 
-fn (mut s BuildState) resolve(input FacetInput) !Plugin {
+// A batch rescans the complete checkout before returning any row.
+// Individual lookups must recheck the input here. New builds always
+// recheck it before publishing to the cache in either mode.
+fn (mut s BuildState) resolve(input FacetInput, batch bool) !Plugin {
 	key := input.digest
 	s.gate.lock()
 	link := s.links[key] or {
@@ -114,7 +144,7 @@ fn (mut s BuildState) resolve(input FacetInput) !Plugin {
 		1 {
 			value := s.ready[key]
 			s.gate.unlock()
-			if input !in s.inspect()! { return error(unavailable) }
+			if !batch && input !in s.inspect()! { return error(unavailable) }
 			return checked_plugin(input, value)!
 		}
 		2 {
@@ -126,7 +156,7 @@ fn (mut s BuildState) resolve(input FacetInput) !Plugin {
 			mut done := task.done
 			done.wait()
 			value := task.result or { return error(unavailable) }
-			if input !in s.inspect()! { return error(unavailable) }
+			if !batch && input !in s.inspect()! { return error(unavailable) }
 			return checked_plugin(input, value)!
 		}
 		3 {}
@@ -164,7 +194,7 @@ fn (mut s BuildState) resolve(input FacetInput) !Plugin {
 pub fn (l FacetLoader) plugin_facet(folder string, kind string) !Plugin {
 	mut s := l.state
 	for input in s.inspect()! {
-		if input.folder == folder && input.kind == kind { return s.resolve(input)! }
+		if input.folder == folder && input.kind == kind { return s.resolve(input, false)! }
 	}
 	return error(unavailable)
 }
@@ -177,7 +207,7 @@ pub fn (l FacetLoader) worker_scripts() ![]WorkerScript {
 	mut rows := []WorkerScript{}
 	for input in inputs {
 		if input.kind != 'worker' || !input.enabled { continue }
-		plug := s.resolve(input) or {
+		plug := s.resolve(input, true) or {
 			rows << WorkerScript{ input: input, built: 'failed' }
 			continue
 		}
@@ -223,11 +253,47 @@ pub fn (l FacetLoader) apply_workers(server Host, expected int, folders []string
 	return server.apply_workers(expected, edits)!
 }
 
-pub fn (l FacetLoader) close() {
-	mut s := l.state
+fn (mut s BuildState) kept_folders(retire bool) ![]string {
 	s.gate.lock()
 	defer { s.gate.unlock() }
-	s.closed = true
-	s.ready.clear()
-	s.links.clear()
+	if s.closed { return error(unavailable) }
+	mut names := map[string]bool{}
+	for key, _ in s.ready {
+		names[s.links[key].input.folder] = true
+	}
+	if retire {
+		s.closed = true
+		s.ready.clear()
+		s.links.clear()
+	}
+	return names.keys()
+}
+
+// Callbacks never run under the cache lock. Retiring before the audit
+// prevents any build still in flight from becoming a new kept result.
+fn (l FacetLoader) audit(retire bool) ![]string {
+	mut s := l.state
+	used := s.kept_folders(retire)!
+	if (nativefs.environment_directory(s.root) or { return error(unavailable) }) != s.id {
+		return error(unavailable)
+	}
+	changed := l.baseline.changed_inputs(s.root, used)
+	if (nativefs.environment_directory(s.root) or { return error(unavailable) }) != s.id {
+		return error(unavailable)
+	}
+	return changed
+}
+
+pub fn (l FacetLoader) changed_inputs() ![]string {
+	return l.audit(false)!
+}
+
+pub fn (l FacetLoader) close_checked() ! {
+	changed := l.audit(true)!
+	if changed.len != 0 { return error('Plugin inputs changed: ' + changed.join(', ')) }
+}
+
+pub fn (l FacetLoader) close() {
+	mut s := l.state
+	s.kept_folders(true) or {}
 }

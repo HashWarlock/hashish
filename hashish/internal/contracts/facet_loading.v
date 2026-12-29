@@ -27,3 +27,33 @@ pub fn fixture_facet_release(open bool, approved bool, same bool, valid bool, wo
 	if !open || !approved || !same || !valid { return false }
 	return worker == factory
 }
+
+// A binary asset can contain any bytes. V sources and manifest data
+// must be text. Charge a new path once, after reading the whole file.
+pub fn fixture_input_budget(count int, left int, bytes int, text bool, valid bool) int
+	ensures
+		result == -1 || (result >= 0 && result <= left && result <= 4194304)
+		(result >= 0) == (count >= 0 && count < 512 && left >= 0 && left <= 4194304
+			&& bytes >= 0 && bytes <= 65536 && bytes <= left && (!text || valid))
+		result < 0 || result + bytes == left
+		count < 512 || result < 0
+		!text || valid || result < 0
+{
+	if count < 0 || count >= 512 || left < 0 || left > 4194304 || bytes < 0
+		|| bytes > 65536 || bytes > left || (text && !valid) {
+		return -1
+	}
+	return left - bytes
+}
+
+// The final audit only examines kept inputs. Leave installed packages
+// to the install step, as Chord's changedInputs does.
+pub fn fixture_input_changed(installed bool, readable bool, same bool) bool
+	ensures
+		result == (!installed && (!readable || !same))
+		!installed || !result
+		installed || readable || result
+{
+	if installed { return false }
+	return !readable || !same
+}

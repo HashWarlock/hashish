@@ -9,6 +9,13 @@ struct LoaderTrace {
 	revision string
 	listings []ListingTrace
 	calls    []BuildTrace
+	changes  []InputTrace
+}
+
+struct InputTrace {
+	action  string
+	file    string
+	changed []string
 }
 
 struct ListingTrace {
@@ -410,4 +417,192 @@ fn test_measure_nested_cache_revalidation() ! {
 	}
 	assert log.builds.len == 2
 	println(json2.encode({'nested_revalidation_ns':times}))
+}
+
+fn fixture_bytes(file string, edited bool) []u8 {
+	if file.ends_with('.v') {
+		return if edited { 'module changed\n'.bytes() } else { 'module fixture\n'.bytes() }
+	}
+	return [u8(0), 255, 0, if edited { u8(12) } else { u8(11) }]
+}
+
+fn test_pinned_changed_inputs_audit_only_successfully_kept_builds() ! {
+	tree := loader_tree()!
+	defer { tree.remove() or {} }
+	root := tree.dirs.root
+	polls := '@acme/suite/polls'
+	stats := '@acme/suite/stats'
+	write_native(os.join_path(root, 'fixtures', 'declined'), 'demo.declined', ['worker'])!
+	mut paths := map[string]string{}
+	for name in ['fixtures/' + polls + '/theme.css',
+		'fixtures/' + polls + '/node_modules/example/value.v', 'modules/locale/labels.bin',
+		'fixtures/' + stats + '/worker.v', 'fixtures/declined/worker.v'] {
+		dest := os.join_path(root, name)
+		os.mkdir_all(os.dir(dest))!
+		os.write_file_array(dest, fixture_bytes(name, false))!
+		paths[name] = dest
+	}
+	opts := FacetOptions{dependencies: [FacetDependency{folder: polls, path: 'modules/locale'}]}
+	mut log := &BuildLog{}
+	mut links := []LinkedFacet{}
+	for input in facet_inputs(root, 'fixtures', .plugins, opts)! {
+		links << log.link(input)
+	}
+	loader := facet_loader(root, 'fixtures', .plugins, links, opts)!
+	defer { loader.close() }
+	loader.plugin_facet(polls, 'server')!
+	loader.plugin_facet(polls, 'server')!
+	loader.plugin_facet(stats, 'worker')!
+	log.fail = true
+	if _ := loader.plugin_facet('declined', 'worker') { assert false }
+	assert log.builds.len == 3
+	trace := loader_trace()!
+	assert trace.changes.len == 11
+	for step in trace.changes {
+		dest := paths[step.file] or { return error('Unexpected input') }
+		match step.action {
+			'delete' { os.rm(dest)! }
+			'edit', 'restore' { os.write_file_array(dest, fixture_bytes(step.file, step.action == 'edit'))! }
+			'check' {}
+			else { return error('Unexpected action') }
+		}
+		assert loader.changed_inputs()! == step.changed
+	}
+	loader.close_checked()!
+	if _ := loader.changed_inputs() { assert false }
+	println('Matched 11 pinned Chord input checks for kept, failed, changed, missing and restored files.')
+}
+
+fn test_binary_assets_and_external_inputs_only_invalidate_consumers() ! {
+	tree := loader_tree()!
+	defer { tree.remove() or {} }
+	root := tree.dirs.root
+	polls := '@acme/suite/polls'
+	stats := '@acme/suite/stats'
+	assets := os.join_path(root, 'modules', 'messages', 'locale')
+	os.mkdir_all(assets)!
+	leaf := os.join_path(assets, 'strings.dat')
+	os.write_file_array(leaf, fixture_bytes(leaf, false))!
+	header := os.join_path(root, 'fixtures', '@acme', 'suite', 'stats', 'helper.h')
+	os.write_file(header, '#define VERSION 1')!
+	mut deps := [FacetDependency{folder: polls, path: 'modules/messages'}]
+	mut links := []LinkedFacet{}
+	mut log := &BuildLog{}
+	for input in facet_inputs(root, 'fixtures', .plugins, dependencies: deps)! {
+		links << log.link(input)
+	}
+	// A different dependency selection cannot reuse another checkout's approval.
+	if _ := facet_loader(root, 'fixtures', .plugins, links) { assert false }
+	loader := facet_loader(root, 'fixtures', .plugins, links, dependencies: deps)!
+	defer { loader.close() }
+	deps[0] = FacetDependency{folder: stats, path: 'modules/messages'}
+	assert loader.worker_scripts()!.map(it.built) == ['script', 'script']
+	os.write_file_array(leaf, fixture_bytes(leaf, true))!
+	assert loader.worker_scripts()!.map(it.built) == ['failed', 'script']
+	assert loader.changed_inputs()! == ['modules/messages/locale/strings.dat']
+	os.write_file_array(leaf, fixture_bytes(leaf, false))!
+	assert loader.worker_scripts()!.map(it.built) == ['script', 'script']
+	os.write_file(header, '#define VERSION 2')!
+	assert loader.worker_scripts()!.map(it.built) == ['script', 'failed']
+	os.write_file(os.join_path(assets, 'additional.json'), '{}')!
+	assert loader.worker_scripts()!.map(it.built) == ['failed', 'failed']
+	assert log.builds.len == 2
+	// The exit audit compares recorded paths. Full rescans above also detect new paths.
+	expected := 'fixtures/@acme/suite/stats/helper.h'
+	assert loader.changed_inputs()! == [expected]
+	mut refused := false
+	loader.close_checked() or {
+		refused = true
+		assert err.msg() == 'Plugin inputs changed: ' + expected
+	}
+	assert refused
+	if _ := loader.plugin_facet(stats, 'worker') { assert false }
+}
+
+fn test_no_implicit_or_unsafe_external_reads() ! {
+	tree := loader_tree()!
+	defer { tree.remove() or {} }
+	root := tree.dirs.root
+	dir := os.join_path(root, 'dependencies')
+	os.mkdir_all(dir)!
+	leaf := os.join_path(dir, 'input.v')
+	os.write_file_array(leaf, [u8(0xff)])!
+	dep := FacetDependency{folder: 'standalone', path: 'dependencies'}
+	// Invalid V source in an unrelated folder is never read.
+	assert facet_inputs(root, 'standalone', .standalone)!.len == 1
+	if _ := facet_inputs(root, 'standalone', .standalone, dependencies: [dep]) { assert false }
+	os.rm(leaf)!
+	for path in ['../dependencies', '/dependencies', 'dependencies/..', 'dependencies\\other',
+		'dependencies/.git', 'missing', 'standalone', 'standalone/inner', 'CON'] {
+		if _ := facet_inputs(root, 'standalone', .standalone, dependencies: [
+			FacetDependency{folder: 'standalone', path: path},
+		]) { assert false }
+	}
+	if _ := facet_inputs(root, 'standalone', .standalone, dependencies: [dep, dep]) { assert false }
+	if _ := facet_inputs(root, 'standalone', .standalone, dependencies: [
+		FacetDependency{folder: 'absent', path: 'dependencies'},
+	]) { assert false }
+	blob := os.join_path(dir, 'payload')
+	os.write_file(blob, 'a'.repeat(65536))!
+	assert facet_inputs(root, 'standalone', .standalone, dependencies: [dep])!.len == 1
+	os.write_file(blob, 'a'.repeat(65537))!
+	if _ := facet_inputs(root, 'standalone', .standalone, dependencies: [dep]) { assert false }
+	$if !windows {
+		os.rm(blob)!
+		os.symlink(os.join_path(root, 'standalone', 'server.v'), blob)!
+		if _ := facet_inputs(root, 'standalone', .standalone, dependencies: [dep]) { assert false }
+	}
+}
+
+fn test_an_asset_changed_during_build_is_never_kept() ! {
+	tree := loader_tree()!
+	defer { tree.remove() or {} }
+	root := tree.dirs.root
+	asset := os.join_path(root, 'standalone', 'shader.bin')
+	os.write_file_array(asset, fixture_bytes(asset, false))!
+	input := facet_inputs(root, 'standalone', .standalone)![0]
+	loader := facet_loader(root, 'standalone', .standalone, [LinkedFacet{
+		input: input
+		build: fn [asset] () !Plugin {
+			os.write_file_array(asset, fixture_bytes(asset, true))!
+			return Plugin{name: 'demo.single'}
+		}
+	}])!
+	defer { loader.close() }
+	if _ := loader.plugin_facet('standalone', 'server') { assert false }
+	assert loader.changed_inputs()!.len == 0
+	loader.close_checked()!
+}
+
+fn test_a_later_factory_cannot_return_a_stale_batch() ! {
+	tree := loader_tree()!
+	defer { tree.remove() or {} }
+	root := tree.dirs.root
+	file := os.join_path(root, 'fixtures', '@acme', 'suite', 'polls', 'theme.css')
+	os.write_file(file, 'original')!
+	mut links := []LinkedFacet{}
+	mut log := &BuildLog{}
+	for input in facet_inputs(root, 'fixtures', .plugins)! {
+		if input.kind != 'worker' { continue }
+		if input.name == 'acme.polls' {
+			links << log.link(input)
+			continue
+		}
+		links << LinkedFacet{
+			input: input
+			build: fn [file] () !Plugin {
+				os.write_file(file, 'edited')!
+				return Plugin{name: 'acme.stats', worker: linked_worker}
+			}
+		}
+	}
+	loader := facet_loader(root, 'fixtures', .plugins, links)!
+	defer { loader.close() }
+	loader.plugin_facet('@acme/suite/polls', 'worker')!
+	if _ := loader.worker_scripts() { assert false }
+	assert loader.changed_inputs()! == ['fixtures/@acme/suite/polls/theme.css']
+	os.write_file(file, 'original')!
+	assert loader.worker_scripts()!.map(it.built) == ['script', 'script']
+	assert log.builds.len == 1
+	loader.close_checked()!
 }

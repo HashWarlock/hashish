@@ -148,5 +148,78 @@
         "standalone server"
       ]
     }
+  ],
+  "changes": [
+    {
+      "action": "check",
+      "file": "fixtures/@acme/suite/polls/theme.css",
+      "changed": []
+    },
+    {
+      "action": "edit",
+      "file": "fixtures/declined/worker.v",
+      "changed": []
+    },
+    {
+      "action": "edit",
+      "file": "fixtures/@acme/suite/polls/node_modules/example/value.v",
+      "changed": []
+    },
+    {
+      "action": "edit",
+      "file": "modules/locale/labels.bin",
+      "changed": [
+        "modules/locale/labels.bin"
+      ]
+    },
+    {
+      "action": "edit",
+      "file": "fixtures/@acme/suite/polls/theme.css",
+      "changed": [
+        "fixtures/@acme/suite/polls/theme.css",
+        "modules/locale/labels.bin"
+      ]
+    },
+    {
+      "action": "delete",
+      "file": "fixtures/@acme/suite/stats/worker.v",
+      "changed": [
+        "fixtures/@acme/suite/polls/theme.css",
+        "fixtures/@acme/suite/stats/worker.v",
+        "modules/locale/labels.bin"
+      ]
+    },
+    {
+      "action": "restore",
+      "file": "modules/locale/labels.bin",
+      "changed": [
+        "fixtures/@acme/suite/polls/theme.css",
+        "fixtures/@acme/suite/stats/worker.v"
+      ]
+    },
+    {
+      "action": "restore",
+      "file": "fixtures/@acme/suite/polls/theme.css",
+      "changed": [
+        "fixtures/@acme/suite/stats/worker.v"
+      ]
+    },
+    {
+      "action": "restore",
+      "file": "fixtures/@acme/suite/stats/worker.v",
+      "changed": []
+    },
+    {
+      "action": "delete",
+      "file": "fixtures/@acme/suite/polls/theme.css",
+      "changed": [
+        "fixtures/@acme/suite/polls/theme.css"
+      ]
+    },
+    {
+      "action": "restore",
+      "file": "fixtures/@acme/suite/polls/theme.css",
+      "changed": []
+    }
   ]
 }

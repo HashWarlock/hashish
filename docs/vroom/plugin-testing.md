@@ -28,14 +28,30 @@ A declaration consists of a registry kind, an optional object type and items. Na
 Use `facet_inputs(root, path, layout)!` to inspect a private fixture folder relative to a trusted root. The returned rows contain folder, repository, manifest name, kind, enabled flag and digest. A scoped folder such as `@acme/suite/polls` keeps its full name. The manifest name, such as `acme.polls`, identifies the plugin on a test server.
 
 - Choose `.plugins` for a folder of repositories. The scanner follows explicit `chord.plugins` listings in `package.json`. Choose `.standalone` for a single plugin or `.builtins` for a trusted built-in tree.
-- Use a V module with `plugin.json` and at least one of `server.v`, `worker.v` or `web.v` at its root. The fingerprint covers nested V files, `v.mod`, `v.sum`, `plugin.json` and `package.json` through 32 levels. Nested code under a listed plugin affects that plugin. A change elsewhere under its shared repository invalidates every member. The loader skips Git metadata. This conservative scan includes unused V files. Keep shared code outside sibling plugin folders and review imports from other roots, generated inputs and embedded assets separately.
+- Use a V module with `plugin.json` and at least one of `server.v`, `worker.v` or `web.v` at its root. The fingerprint covers regular files through 32 levels, including nested V sources, manifests, C headers and binary assets. An edit inside a listed plugin affects that plugin. A change in its shared repository affects every member. The scanner excludes Git metadata. It includes unused files, so keep build outputs elsewhere.
 - The test host supplies reviewed `LinkedFacet` entries. Each pairs a known input with a V function compiled into the test binary. Use `facet_loader(root, path, layout, links)!` to create a cache for this checkout. Call `close` when finished. A loader does not execute checkout text or install packages.
+
+If a plugin imports a module or embeds assets from another directory, declare it under the same trusted root. Supply the same options for approval and loading. For example, the following fixture includes `modules/messages` only in the fingerprint for `@acme/suite/polls`.
+
+```v
+options := testing.FacetOptions{
+	dependencies: [testing.FacetDependency{
+		folder: '@acme/suite/polls'
+		path:   'modules/messages'
+	}]
+}
+inputs := testing.facet_inputs(root, 'fixtures', .plugins, options)!
+```
+
+Review the returned inputs, then call `testing.facet_loader(root, 'fixtures', .plugins, links, options)!`. Up to 64 declarations can point to directories outside the plugin tree. Use relative paths. An unknown plugin, a missing directory, links, duplicate declarations and path traversal fail discovery. List transitive dependencies explicitly. The loader never searches the host's module directories.
 
 Use `loader.plugin_facet(folder, kind)!` to resolve one entry. A cached entry is checked against a fresh inventory before return. Changes during a build prevent publication. Restoring the reviewed bytes makes a previous successful build eligible again. Concurrent requests share a build. A failed build leaves no cache entry. Use `loader.worker_scripts()!` to inspect enabled workers in discovery order. A build can fail independently. Invalid discovery rejects the root. Select only successful registrations when building a test server.
 
 To ship an edit, review the new source, link its implementation and open a new loader. Call `loader.apply_workers(server, expected, folders)!` with the current server revision and the requested folders. Then call `h.reload_workers()!`. A renamed plugin, changed repository, missing build or altered tool contract blocks the batch. Active test workers keep the last approved snapshot until an edit is explicitly applied.
 
-See the [V tests](../../hashish/testing/facet_loader_test.v) for an end-to-end checkout, edit, restart and cleanup. The [pinned comparison](../../scripts/vroom-facet-loading-conformance.mjs) checks Chord’s listing logic and Roam’s cache with filesystem and build substitutes. V uses real temporary directories and statically linked callbacks. The scanner accepts at most 64 plugins, 512 input files and 4 MiB per checkout. Individual files have a 64 KiB limit and selection documents a 16 KiB limit.
+At teardown use `loader.close_checked()!` to retire the loader and fail the test if a kept input changed or disappeared. The error names the affected relative paths. Use `loader.changed_inputs()!` to inspect the same list while the loader remains open. Failed builds contribute no files. As in Chord, the final check skips installed packages under `node_modules` and ignores files restored to their original bytes. It reports each changed file once. Before reuse, full discovery also detects newly added files. Use plain `close()` for an intentional edit test or as a deferred fallback.
+
+See the [V tests](../../hashish/testing/facet_loader_test.v) for an end-to-end checkout, edit, restart and cleanup. The [pinned comparison](../../scripts/vroom-facet-loading-conformance.mjs) checks Chord’s listing and input audit alongside Roam’s cache with filesystem and build substitutes. V uses real temporary directories and statically linked callbacks. The scanner accepts at most 64 plugins, 512 input files and 4 MiB per checkout. Individual files have a 64 KiB limit and selection documents a 16 KiB limit.
 
 ## Exercise a test server
 
@@ -338,7 +354,7 @@ The [pinned generator](../../scripts/vroom-page-stand-ins-conformance.mjs) exerc
 
 | Pi testing surface | Verified here | Remaining work |
 | --- | --- | --- |
-| Single plugin and worker | Private directories, stubs, registries, scoped V checkout discovery, nested V inputs, cache invalidation and failed setup | Dynamic compilation, external imports and non-V build inputs |
+| Single plugin and worker | Private directories, stubs, registries, scoped V checkout discovery, binary assets, declared dependency trees, cache invalidation, final input checks and failed setup | Dynamic compilation and automatic resolution of imports and generated inputs |
 | Test server | Built-in exclusions, [HTTP and binary WebSocket clients](#test-a-client-over-loopback), identity, command execution, host revocation, [registered object holds](#bind-a-test-object), [followed state and events](#follow-an-object-and-receive-events), [linked page clients and case diagnostics](#link-a-page-to-a-test-server), stop, handover and client failure | Full production page hosting, remote routing and segmented calls |
 | Harness | Model opt-in, plugin selection, prompt and tool inspection, [live settings and subscribed holdings](#follow-agent-settings-and-grants), whole compiled worker replacement, [per-worker apply reports](#inspect-a-worker-update), failed-edit retry, restart and replay | Automatic compilation of source edits and production model and location changes |
 | Test helpers | Absent configuration, typed script calls, fixed classifier, section overlays, hold selection, [Things bindings and sharing](#test-things-and-sharing), [test workspace creation](#make-a-test-workspace) | Full Things host with crash and reload, workspace page and image model fixtures |
