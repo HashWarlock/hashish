@@ -93,12 +93,40 @@ Recovery |  Hold for review
 
 Use this test API only with trusted V code and a trusted toolchain. The compiler and its children have the host account's privileges. The private checkout and limited build environment provide no OS sandbox. Keep secrets out of the test files.
 
-1. Review the inputs and record each approved digest outside the checkout. Use an `ext.` plugin name followed by a valid plan ID. Each entry is a V program that implements [the worker protocol](../../sdk/worker/worker.v). The server declares commands. The worker declares replay-safe tools with host argument validators and an optional final `sections` method. The limit is 32 methods per entry.
+1. Review the inputs and record each approved digest outside the checkout. Use an `ext.` plugin name followed by a valid plan ID. Each native server or worker entry is a V program that implements [the worker protocol](../../sdk/worker/worker.v). The server declares commands. The worker declares replay-safe tools with host argument validators and an optional final `sections` method. The limit is 32 methods per entry.
 2. Call `testing.compiled_facets(root, path, layout, builds, permit, options)!`. Each `FacetBuild` selects one reviewed input. The host's `FacetPermit` checks the input, ordered methods and operation. Return zero to deny or a Unix time in seconds at which access ends. Validate the image digest after compilation, the session and method for worker calls and the caller for server commands. The host checks `compile` during the build, `publish` on reuse, `start` on launch, `member` for calls and `command` before and after a server request.
 3. Call `loader.server_plugin(folder)!` to combine the server and worker from the same checkout for a test server. To test the worker alone, use `loader.plugin_facet(folder, 'worker')!`, then `test_plugin` with a worker session. Check `isolated_sections()!` and `isolated_tool(name, receipt, args)!`. The tool must return exactly the result accepted by Durable, such as `{"text":"Hold for review"}`. Check the [example worker](../../examples/vroom/compiled-facets/plugins/billing/worker.v) for the envelope.
 4. Use the [checked runner](#check-inputs-at-test-exit) when the source is expected to remain unchanged. To try a reviewed edit while a turn is open, apply the new worker to the server, settle the original turn and then reload the harness. A restarted server needs a fresh sign-in.
 
-The compiler uses a private copy of the approved files, the pinned worker SDK, V's standard library and explicit module paths. It never requests package installation. It rejects builds taking 120 seconds or longer, combined diagnostics and output over 256 KiB, and executables larger than 16 MiB. Each host launches its own child from the captured image. Keep dependencies explicit, including files referenced by `$embed_file`. Web fixtures still use linked callbacks.
+The compiler uses a private copy of the approved files, the pinned worker SDK, V's standard library and explicit module paths. It never requests package installation. It rejects builds taking 120 seconds or longer, combined diagnostics and output over 256 KiB, and executables larger than 16 MiB. Each host launches its own child from the captured image. Keep dependencies explicit, including files referenced by `$embed_file`. A web entry has a separate [WebAssembly build](#compile-a-web-fixture).
+
+### Compile a web fixture
+
+Start with a reviewed `web.v` in the same checkout. Use a V `module main` with an empty `fn main() {}` and public functions for the reviewed operations. The [preference example](../../test/integration/browser_sessions/choices.v) prepares its file before discovery from the production V decision functions. The WebAssembly backend needs the function bodies without their postconditions. The native verifier checks those postconditions in the [original source](../../hashish/internal/contracts/preference_choice.v).
+
+```v
+build := testing.FacetBuild{
+	input: approved
+	exports: ['preference_change', 'preference_pick', 'preference_answer']
+}
+loader := testing.compiled_facets(root, 'preferences', .standalone, [build], permit)!
+defer { loader.close() }
+web := loader.web_facet(approved.folder)!
+assert web.exports == build.exports
+loader.close_checked()!
+```
+
+Here `approved` is the reviewed web input and `permit` is the test host's authorization callback. The host authorizes `compile` for the input and ordered members, `publish` for the image digest and `web` for each delivery. Reject unknown operations. A cached build still requires fresh publication and delivery decisions. The loader checks the checkout again after the callback. A returned byte snapshot belongs to the trusted adapter. Revocation blocks later requests. The adapter must dispose of previously delivered code when access ends.
+
+- Declare one to 32 distinct function names. A web entry cannot also declare native tools, commands or prompt sections. `loader.server_plugin` ignores web entries.
+- The [V reader](../../hashish/testing/facet_web.v) limits the image to 1 MiB and checks section lengths, the version, the exact export set and the absence of imports and automatic start sections. The pinned compiler adds `memory`, `__v_alloc`, `main` and `_start`. Use only declared operations. The browser must validate the full module and instantiate it with no imports.
+- The compiler keeps a private home, module path and working tree. V reuses its own compiler tools via the host's absolute `VTOOLS_CACHE_DIR` or platform cache. Use a trusted compiler cache. No user V flags, package fetches or worker SDK are needed by a web entry.
+
+The [loopback example](../../test/integration/choice-fixture.mjs) checks the digest, asks the WebAssembly engine to validate the module, and renders a choice row using synthetic options. Only signed-in contexts can open the page. Run both [browser cases](quality.md#signed-in-browser-sessions) after building the driver.
+
+```sh
+CHROMIUM_PATH=/usr/bin/chromium node test/integration/browser-sessions.mjs bin/browser-sessions --choices
+```
 
 ## Exercise a test server
 
@@ -532,7 +560,7 @@ The [pinned generator](../../scripts/vroom-page-stand-ins-conformance.mjs) exerc
 
 | Pi testing surface | Verified here | Remaining work |
 | --- | --- | --- |
-| Single plugin and worker | Private directories, stubs, registries, scoped V checkout discovery, binary assets, [automatic local imports and explicit dependencies](#review-imported-modules), [compiled server commands and worker tools](#compile-reviewed-v-facets), cache invalidation, [test process exit checks](#check-inputs-at-test-exit) and failed setup | Build-time generated inputs and compiled web fixtures |
+| Single plugin and worker | Private directories, stubs, registries, scoped V checkout discovery, binary assets, [automatic local imports and explicit dependencies](#review-imported-modules), [compiled server commands and worker tools](#compile-reviewed-v-facets), [V WebAssembly fixtures](#compile-a-web-fixture), cache invalidation, [test process exit checks](#check-inputs-at-test-exit) and failed setup | Tracking dependencies generated during a build and loading full page components |
 | Test server | [Built-in selection](#start-from-a-built-in-checkout), [copied contract edits](#review-imported-modules), [language fallback](#follow-the-page-language), [HTTP and binary WebSocket clients](#test-a-client-over-loopback), identity, command execution, host revocation, [registered object holds](#bind-a-test-object), [followed state and events](#follow-an-object-and-receive-events), [linked page clients and case diagnostics](#link-a-page-to-a-test-server), stop, handover and client failure | Full production page hosting, remote routing and segmented calls |
 | Harness | Model opt-in, plugin selection, prompt and tool inspection, [live settings and subscribed holdings](#follow-agent-settings-and-grants), whole compiled worker replacement, [per-worker apply reports](#inspect-a-worker-update), failed-edit retry, restart and replay | Production model and location changes |
 | Test helpers | Absent configuration, typed script calls, [image and classifier fixtures](#test-image-and-classifier-tools), section overlays, hold selection, [Things bindings and sharing](#test-things-and-sharing), [test workspace creation](#make-a-test-workspace), [retirement through crashes and reloads](#recover-a-things-retirement), [overlapping writes](#track-calls-during-cleanup), [record writes and owner discovery](#bind-records-to-a-thing) | Full Things store, remaining jobs, workspace page and image processing |

@@ -46,10 +46,10 @@ const builtins='/shipped', home='overview';
 const shipped={name:home,dir:builtins+'/'+home};
 const builds=[];
 let fail=false;
-const {pluginFacet,builtInPlugin}=load(block(api('plugin-facet'),'export function builtInPlugin('),
-  '({pluginFacet,builtInPlugin})',{
+const {pluginFacet,builtInPlugin,builtFacet}=load(block(api('plugin-facet'),'export function builtInPlugin('),
+  '({pluginFacet,builtInPlugin,builtFacet})',{
     ...posix,realpath:async dir=>posix.normalize(dir),MODULES:{server:{},worker:{}},
-    PLUGINS:builtins,PLUGIN_API:{},HOST_EXPORTS:{},FACET_CACHE:undefined,KINDS:{worker:{},server:{}},
+    PLUGINS:builtins,PLUGIN_API:{},HOST_EXPORTS:{},FACET_CACHE:undefined,KINDS:{worker:{},server:{},web:{platform:"web"}},
     discoverPlugins:async ([path])=>({plugins:path===root?plugins:path===builtins?[shipped]:[],problems:[]}),
     discoverOneRepository:async dir=>({plugins:[{name:posix.basename(dir),dir}],problems:[]}),
     buildFacet:async (plugin,kind)=>{
@@ -70,10 +70,17 @@ for (const [folder,kind,scope,failure,pair] of [
   ['missing','server','plugins'],
   [home,'server','builtins'],
   ['standalone','server','standalone'],
+  [suite+'/polls','web','plugins',false,true],
+  [suite+'/polls','web','plugins'],
+  [suite+'/stats','web','plugins',true],
+  [suite+'/stats','web','plugins'],
+  [suite+'/stats','web','plugins'],
+  ['missing','web','plugins'],
 ]){
   fail=!!failure;
   const path=scope==='plugins'?root+'/'+folder:scope==='builtins'?builtInPlugin(folder):'/'+folder;
-  const call=()=>pluginFacet(path,kind,{},scope==='plugins'?{root}:{});
+  const options=scope==='plugins'?{root}:{};
+  const call=()=>kind==='web'?builtFacet(path,kind,{}, {},options):pluginFacet(path,kind,{},options);
   let name='';
   try{
     const result=pair?await Promise.all([call(),call()]):[await call()];
@@ -84,6 +91,9 @@ for (const [folder,kind,scope,failure,pair] of [
 }
 assert.equal(calls[0].builds.length,1);
 assert.equal(calls[5].name,suite+'/stats');
+assert.deepEqual(calls.slice(10).map(x=>[x.name,x.builds.length]),[
+  [suite+'/polls',1],[suite+'/polls',0],['',1],[suite+'/stats',1],[suite+'/stats',0],['',0]
+]);
 // Exercise Chord's kept builds, with an in-memory filesystem and a
 // content hash taken directly from the pinned implementation.
 const within=load(block(src,'export function within(','/**\n * Whether the `/`-separated'),'within',posix);

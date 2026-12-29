@@ -412,7 +412,14 @@ The [reconnect test](../../hashish/testing/personal_test.v) changes a setting fr
 
 The [bundled plugin index](bundled-replay.md) lists direct comparisons and upstream test counts for each plugin. Before counting a plugin as verified, replay the actual operation, refusal and recovery against the pinned implementation. A settings transition alone cannot establish the behavior of an enabled plugin.
 
-The [personal preferences replay](quality.md#personal-preference-synchronization) connects the [server and storage cases](../../hashish/internal/roomplugins/personal_conformance_test.v) to [native choice handling](../../hashish/preference_choice_test.v) and [authorized socket traffic](../../hashish/testing/personal_test.v). Both original test files run against adapters. V also replays the three page registries and the preference hook. Full browser rendering with the complete plugin host remains separate.
+The [personal preferences replay](quality.md#personal-preference-synchronization) connects the [server and storage cases](../../hashish/internal/roomplugins/personal_conformance_test.v) to [native choice handling](../../hashish/preference_choice_test.v) and [authorized socket traffic](../../hashish/testing/personal_test.v). Both original test files run against adapters. V also replays the three page registries and the preference hook. The [WebAssembly fixture](plugin-testing.md#compile-a-web-fixture) replays both viewport types in Chromium.
+
+| Pinned preference suite | Action | Refusal | Recovery |
+| --- | --- | --- | --- |
+| [Service](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/plugins/preferences/test/preferences.test.ts) | Read defaults and share validated writes across sign-ins for one person | Reject invalid declarations, values and stale writers | Reopen SQLite, reinstate a withdrawn declaration and read a migrated value |
+| [Choice row](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/plugins/preferences/test/choice.test.tsx) | Pick again while a save is pending, including a return to the displayed option | Ignore an older refusal after a newer result and show only the latest failure | Clear the refusal on the next pick and reject a late completion in a fresh page |
+
+The [V browser test](../../test/integration/browser_sessions/choices.v) drives a synthetic row with controlled replies. It checks each result against the pinned trace. The [service test](../../hashish/internal/roomplugins/personal_conformance_test.v) uses the V store. Running the complete production plugin host with all page integrations remains separate.
 
 ## Update a native plugin
 

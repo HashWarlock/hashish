@@ -1,0 +1,82 @@
+{
+  "scenario": "test/integration/browser_sessions/choices.v",
+  "adapter": "test/integration/choice-fixture.mjs",
+  "pin": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "system": "Linux x86-64",
+  "v": "0.5.3 396bde5",
+  "chromium": "156.0.8078.79",
+  "scope": "Five sequential runs after one warmup, concurrent builds and proofs. Each run uses a fresh checkout, V process and loader. The host compiler tools are available. Adapter time is the sum of measured operations and excludes browser launch, IPC, V compilation and V assertions. Touch uses a phone viewport in Chromium.",
+  "per_run": {
+    "wasm_bytes": 2524,
+    "trace_steps_per_viewport": 25,
+    "viewports": 2,
+    "stale_answers_after_reload": 2,
+    "signed_in_contexts_disposed": 2,
+    "external_requests": 0,
+    "adapter_calls": 377,
+    "operations": {
+      "accessibility": 2,
+      "box": 27,
+      "click": 27,
+      "close": 2,
+      "open": 12,
+      "ready": 14,
+      "reload": 2,
+      "screenshot": 2,
+      "settled": 27,
+      "start": 2,
+      "text": 206,
+      "touch_end": 27,
+      "touch_start": 27
+    }
+  },
+  "samples": [
+    {
+      "run": 1,
+      "compile_us": 3190025,
+      "cache_us": 507,
+      "adapter_us": 17306121
+    },
+    {
+      "run": 2,
+      "compile_us": 3448610,
+      "cache_us": 566,
+      "adapter_us": 21557777
+    },
+    {
+      "run": 3,
+      "compile_us": 2472821,
+      "cache_us": 856,
+      "adapter_us": 17034633
+    },
+    {
+      "run": 4,
+      "compile_us": 2621983,
+      "cache_us": 654,
+      "adapter_us": 22033713
+    },
+    {
+      "run": 5,
+      "compile_us": 3484906,
+      "cache_us": 348,
+      "adapter_us": 31717421
+    }
+  ],
+  "summary": {
+    "compile_us": {
+      "median_us": 3190025,
+      "min_us": 2472821,
+      "max_us": 3484906
+    },
+    "cache_us": {
+      "median_us": 566,
+      "min_us": 348,
+      "max_us": 856
+    },
+    "adapter_us": {
+      "median_us": 21557777,
+      "min_us": 17034633,
+      "max_us": 31717421
+    }
+  }
+}

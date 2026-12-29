@@ -309,7 +309,7 @@ The [three decisions](../../hashish/internal/contracts/facet_exit.v) add 31 prov
 
 ### Native module discovery
 
-The [pinned comparison](../../scripts/vroom-facet-loading-conformance.mjs) exercises five Chord repository listings and ten Roam facet lookups. V matched seven builds, including independent server and worker builds, a concurrent pair and retry after failures. The [native tests](../../hashish/testing/facet_loader_test.v) also exercised an edited shared file, an edit during setup, refusal of a stale or unauthorized registration, a reviewed update in a running worker and restart. Eleven additional checks execute Chord’s `BuildMemo` with synthetic files, then replay edits, deletions and restorations with real files in V. The exit check covers shared inputs of kept builds and skips installed packages and failed builds. Tests also cover binary changes after a null byte, an unrelated plugin retaining its cache, and a second callback editing an earlier member of a batch.
+The [pinned comparison](../../scripts/vroom-facet-loading-conformance.mjs) exercises five Chord repository listings and 16 Roam facet lookups. V matched ten builds, including separate server, worker and web entries, concurrent requests, repeated lookups, a missing plugin and retry after failures. The [native tests](../../hashish/testing/facet_loader_test.v) also exercised an edited shared file, an edit during setup, refusal of a stale or unauthorized registration, a reviewed update in a running worker and restart. Eleven additional checks execute Chord’s `BuildMemo` with synthetic files, then replay edits, deletions and restorations with real files in V. The exit check covers shared inputs of kept builds and skips installed packages and failed builds. Tests also cover binary changes after a null byte, an unrelated plugin retaining its cache, and a second callback editing an earlier member of a batch.
 
 The [four decisions](../../hashish/internal/contracts/facet_loading.v) have 47 proved conditions and the [six composed models](../../test/verification/facet_loading_steps.v) have 20 more. The proofs cover admission, release, input limits and reporting. The cache tests use real filesystem reads and linked V callbacks.
 
@@ -322,6 +322,22 @@ The [built-in loader](../../hashish/testing/builtin_selection.v) replays ten pin
 The [compiler tests](../../hashish/testing/facet_compiler_test.v) also replay all three pinned Roam `workerScripts` cases. A missing import fails one worker while its sibling compiles. A missing manifest or missing root fails discovery. The Pi comparison supplies filesystem and compiler substitutes. V builds actual server and worker executables and exercises the child protocol. The tests deny an unauthorized reader, withhold a reply after revocation, reject a stale dependency, restore a pending Durable turn against the original worker and load the reviewed asset for the next turn and after restart. Old sign-ins fail on the replacement server.
 
 The two-level import test built both Billing entries in 34.323 seconds on shared Linux x86-64. An earlier cold build of both Billing entries took 40.273 seconds on shared Linux x86-64 with GCC 14.2 and V 0.5.3 at `396bde5`, during other builds and verification. These are single observations of distinct inputs, including capture and cleanup. The [three build decisions](../../hashish/internal/contracts/facet_compiler.v) add 35 proved conditions and [composed checks](../../test/verification/facet_compiler_steps.v) add eight. They cover method combinations, time, output size, approval and publication. Compilation, filesystem isolation and process behavior are tested separately.
+
+### Compiled web fixtures
+
+The [V loader](../../hashish/testing/facet_web.v) compiles reviewed web entries in a private checkout. The [native tests](../../hashish/testing/facet_web_test.v) exercise revoked compile, publication and delivery grants, malformed images, extra exports, source edits during delivery and later recovery. V and Z3 proved 20 conditions across [four decisions](../../hashish/internal/contracts/facet_web.v) and 13 more in [three composed checks](../../test/verification/facet_web_steps.v). The uncached focused run also rechecked 82 existing build and loader conditions. These proofs cover admission, bounded reads, section selection and release. The compiler, module parser and browser execution rely on runtime checks.
+
+The [preference driver](../../test/integration/browser_sessions/choices.v) builds the production choice functions as a 2,524-byte WebAssembly module. A [Chromium adapter](../../test/integration/choice-fixture.mjs) validates the digest, imports and exports. It sends only initial values, options and actions into the page. V checks the results against the [pinned traces](../../hashish/internal/roomplugins/testdata/pi-preference-choice.json). Each run covers six traces and 25 steps in each of two signed-in contexts, with one additional stale completion and a new pick after reload per context.
+
+[Five runs](web-facet-measurements.json) after a warmup passed on Linux x86-64 with V 0.5.3 (396bde5) and Chromium 156.0.8078.79. They exercised 250 trace steps, ten reloads and 1,885 adapter calls. All ten contexts closed. No request left loopback. The phone viewport uses touch emulation.
+
+| Time per run | Minimum | Median | Maximum |
+| --- | ---: | ---: | ---: |
+| Build from a fresh checkout with compiler tools available | 2.47 s | 3.19 s | 3.48 s |
+| Recheck the same build in the loader | 0.348 ms | 0.566 ms | 0.856 ms |
+| Sum of 377 browser adapter calls | 17.03 s | 21.56 s | 31.72 s |
+
+The measurements include concurrent compiler and solver work. The adapter timer excludes process launch, compilation, IPC and V assertions. A first installation can also need to build V's optional compiler backend. [Reproduce both runs](plugin-testing.md#compile-a-web-fixture) using synthetic inputs.
 
 ### Worker edits
 
@@ -1251,6 +1267,8 @@ bash scripts/verify.sh --sequences
 The [source comparison](../../scripts/vroom-personal-preferences-conformance.mjs) runs Pi's validators and preference callbacks from pinned Git blobs. The reference uses an in-memory table and test host. V replays all 93 cases with its own declarations and SQLite store, including 28 rejected writes. A version-two reader migrates a version-one value for display. Reading again with version one recovers the original. A committed version-two write blocks older writers.
 
 The generator also executes all four original preference service tests with an in-memory host. Its four controls change the admitted account, remove schema validation, suppress migration or allow an older client to overwrite a newer row. Each change must cause the expected assertion to fail. V replays [36 operations](../../hashish/internal/roomplugins/personal_conformance_test.v) with private SQLite stores. Each request reopens the database. A separate test restarts the server.
+
+The [browser replay](#compiled-web-fixtures) covers the four original choice cases, a numeric menu and an empty option with a placeholder. After an interrupted page, a repeated completion cannot add a refusal to the new row.
 
 The [registry tests](../../hashish/internal/roomregistry/registry_test.v) match 21 snapshots of preference views, sections and profile rows, including duplicate owners and handover. The [panel tests](../../hashish/preference_panel_test.v) replay 17 renders of Pi’s `usePreference` with simulated hooks. [Panel decisions](../../hashish/internal/contracts/personal_panel.v) and [three compositions](../../test/verification/personal_panel_steps.v) add 24 proved conditions for fallback, offline reads, reconnects, sign-out and submission. The [socket test](../../hashish/testing/personal_test.v) exercises a disconnect while another sign-in updates the same setting.
 

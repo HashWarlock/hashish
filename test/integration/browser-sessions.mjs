@@ -10,6 +10,10 @@ import {resolve,join} from 'node:path';
 import {tmpdir} from 'node:os';
 import {mkdtemp,rm,writeFile} from 'node:fs/promises';
 import {chromium} from 'playwright';
+import {choicePages} from './choice-fixture.mjs';
+
+const choices=process.argv[3]==='--choices';
+let pages=new Map(),build;
 
 const html=`<!doctype html><html><head><meta name=viewport content="width=device-width,initial-scale=1"></head>
 <style>#tile{position:absolute;left:32px;top:256px;width:120px;height:60px;touch-action:none;
@@ -53,16 +57,18 @@ document.getElementById('error').onclick=()=>{
   throw Error('fixture exception');
 };
 </script></body></html>`;
+if(!choices)pages=new Map([['/w/pi',html],['/w/pi/next',html]]);
 const issued=new Map(), seen=new Map(), used=new Set();
 const server=createServer((req,res)=>{
   const session=issued.get(req.headers.cookie);
-  if(!session || !['/w/pi','/w/pi/next'].includes(req.url)) {
+  if(!session || !pages.has(req.url)) {
     res.writeHead(403).end('Signed out');
     return;
   }
   seen.set(session,(seen.get(session)??0)+1);
+  const wasm=choices?" 'wasm-unsafe-eval'":"";
   res.writeHead(200,{'content-type':'text/html;charset=utf-8','cache-control':'no-store',
-    'content-security-policy':"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'"}).end(html);
+    'content-security-policy':"default-src 'none'; script-src 'unsafe-inline'"+wasm+"; style-src 'unsafe-inline'; base-uri 'none'"}).end(pages.get(req.url));
 });
 const tmp=await mkdtemp(join(tmpdir(),'vroom-browser-'));
 const opened=new Map(),times=[];
@@ -81,7 +87,7 @@ async function execute(q) {
     assert.equal((await ctx.cookies()).length,0);
     await ctx.route('**/*',route=>{
       const request=route.request();
-      if(request.method()!=='GET'||![origin+'/w/pi',origin+'/w/pi/next'].includes(request.url())){
+      if(request.method()!=='GET'||![...pages.keys()].some(path=>origin+path===request.url())){
         denied++;
         return route.abort();
       }
@@ -241,25 +247,34 @@ try {
   await blocked.text();
   browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
   const file=resolve(process.argv[2]??'bin/browser-sessions');
-  worker=spawn(file,[],{stdio:['pipe','pipe','inherit'],timeout:90000});
+  worker=spawn(file,choices?['--choices',tmp]:[],{stdio:['pipe','pipe','inherit'],timeout:choices?180000:90000});
   const done=once(worker,'exit');
   const lines=createInterface({input:worker.stdout,crlfDelay:Infinity});
   for await(const line of lines) {
     const q=JSON.parse(line);
+    if(choices&&!build){
+      pages=choicePages(q);
+      assert.equal(pages.size,6);
+      assert.equal((await fetch(origin+'/w/choice/0')).status,403);
+      build={compile_us:Number(q.compile_us),cache_us:Number(q.cache_us),bytes:Buffer.from(q.wasm,'base64').length};
+      continue;
+    }
     const start=performance.now();
     const result=await execute(q);
     times.push([q.action,Math.round(1000*(performance.now()-start))]);
     worker.stdin.write(JSON.stringify({page:q.page,sequence:q.sequence,ok:true,...result})+'\n');
   }
   assert.deepEqual(await done,[0,null]);
-  assert.equal(shots,4);
-  assert.equal(used.size,3);
-  assert.equal(seen.size,3);
-  assert.equal(disposed,3);
+  const contexts=choices?2:3;
+  assert.equal(shots,choices?2:4);
+  assert.equal(used.size,contexts);
+  assert.equal(seen.size,contexts);
+  assert.equal(disposed,contexts);
   assert.equal(browser.contexts().length,0);
   assert.equal(issued.size+opened.size+denied,0);
-  console.log('Vroom signed-in browser checks passed, 3 contexts disposed, 4 screenshots, 0 external requests');
-  console.log(JSON.stringify({chromium:browser.version(),actions_us:times}));
+  console.log(choices?'Vroom web facet passed, 25 desktop and 25 touch steps, 2 reloads, 0 external requests':
+    'Vroom signed-in browser checks passed, 3 contexts disposed, 4 screenshots, 0 external requests');
+  console.log(JSON.stringify({chromium:browser.version(),build,actions_us:times}));
 } finally {
   if(worker && worker.exitCode===null)worker.kill();
   await browser?.close();

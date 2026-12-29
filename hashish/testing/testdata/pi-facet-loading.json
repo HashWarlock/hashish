@@ -147,6 +147,66 @@
       "builds": [
         "standalone server"
       ]
+    },
+    {
+      "folder": "@acme/suite/polls",
+      "kind": "web",
+      "scope": "plugins",
+      "fail": false,
+      "pair": true,
+      "name": "@acme/suite/polls",
+      "builds": [
+        "@acme/suite/polls web"
+      ]
+    },
+    {
+      "folder": "@acme/suite/polls",
+      "kind": "web",
+      "scope": "plugins",
+      "fail": false,
+      "pair": false,
+      "name": "@acme/suite/polls",
+      "builds": []
+    },
+    {
+      "folder": "@acme/suite/stats",
+      "kind": "web",
+      "scope": "plugins",
+      "fail": true,
+      "pair": false,
+      "name": "",
+      "builds": [
+        "@acme/suite/stats web"
+      ]
+    },
+    {
+      "folder": "@acme/suite/stats",
+      "kind": "web",
+      "scope": "plugins",
+      "fail": false,
+      "pair": false,
+      "name": "@acme/suite/stats",
+      "builds": [
+        "@acme/suite/stats web"
+      ]
+    },
+    {
+      "folder": "@acme/suite/stats",
+      "kind": "web",
+      "scope": "plugins",
+      "fail": false,
+      "pair": false,
+      "name": "@acme/suite/stats",
+      "builds": []
+    },
+    {
+      "folder": "missing",
+      "kind": "web",
+      "scope": "plugins",
+      "fail": false,
+      "pair": false,
+      "name": "",
+      "builds": []
     }
   ],
   "changes": [

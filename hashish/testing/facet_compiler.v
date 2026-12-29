@@ -26,6 +26,7 @@ pub:
 	tools    []FacetTool
 	commands []string
 	sections bool
+	exports  []string
 }
 
 // A grant is an exclusive Unix deadline. Only the host supplies this
@@ -53,12 +54,20 @@ struct BuildRequest {
 
 fn reviewed_build(build FacetBuild, permit FacetPermit) !BuildRequest {
 	input := build.input
-	if !input.enabled || !input.name.starts_with('ext.') || !model.plan_id(input.name[4..])
-		|| !contracts.fixture_compile_methods(input.kind == 'worker', input.kind == 'server',
-			build.tools.len, build.commands.len, build.sections) {
+	if !input.enabled || !input.name.starts_with('ext.') || !model.plan_id(input.name[4..]) {
 		return error(unavailable)
 	}
-	mut members := build.commands.clone()
+	web := input.kind == 'web'
+	if web || build.exports.len > 0 {
+		if !contracts.fixture_web_plan(web, build.exports.len, build.tools.len, build.commands.len,
+			build.sections) {
+			return error(unavailable)
+		}
+	} else if !contracts.fixture_compile_methods(input.kind == 'worker', input.kind == 'server',
+		build.tools.len, build.commands.len, build.sections) {
+		return error(unavailable)
+	}
+	mut members := if web { build.exports.clone() } else { build.commands.clone() }
 	for tool in build.tools {
 		if tool.version < 1 || !tool.replay_safe { return error(unavailable) }
 		members << tool.name
@@ -66,7 +75,10 @@ fn reviewed_build(build FacetBuild, permit FacetPermit) !BuildRequest {
 	if build.sections { members << 'sections' }
 	mut seen := map[string]bool{}
 	for name in members {
-		if !model.plan_id(name) || name in seen { return error(unavailable) }
+		if !model.plan_id(name) || name in seen
+			|| (web && (name in ['memory', 'main'] || name.contains('-'))) {
+			return error(unavailable)
+		}
 		seen[name] = true
 	}
 	return BuildRequest{input, members, build.tools.clone(), build.sections, permit}
@@ -135,18 +147,22 @@ fn (r BuildRequest) build_private(tree Tree, path string, layout FacetLayout, fi
 	for file, body in files {
 		put_source(os.join_path(checkout, file), body)!
 	}
-	// The SDK is the version linked into the test host. No package fetch,
-	// environment-supplied V flags or lookup in the user's module cache.
-	sdk := $if prod {
-		$embed_file('@VMODROOT/sdk/worker/worker.v').to_string()
-	} $else {
-		nativefs.snapshot_under(@VMODROOT, ['sdk', 'worker', 'worker.v'], 65536, none)!.data.bytestr()
+	web := r.input.kind == 'web'
+	if !web {
+		// The SDK is the version linked into the test host. No package fetch,
+		// environment-supplied V flags or lookup in the user's module cache.
+		sdk := $if prod {
+			$embed_file('@VMODROOT/sdk/worker/worker.v').to_string()
+		} $else {
+			nativefs.snapshot_under(@VMODROOT, ['sdk', 'worker', 'worker.v'], 65536, none)!.data.bytestr()
+		}
+		if model.sha(sdk) != 'sha256:56668b632f5a8534e5e80ff981e2418a4aaefc6066844b0ff1bfd96f4fd71a1e' {
+			return error(unavailable)
+		}
+		put_source(os.join_path(dir, 'sdk', 'worker', 'worker.v'), sdk)!
 	}
-	if model.sha(sdk) != 'sha256:56668b632f5a8534e5e80ff981e2418a4aaefc6066844b0ff1bfd96f4fd71a1e' {
-		return error(unavailable)
-	}
-	put_source(os.join_path(dir, 'sdk', 'worker', 'worker.v'), sdk)!
-	name := $if windows { 'facet.exe' } $else { 'facet' }
+	native_name := $if windows { 'facet.exe' } $else { 'facet' }
+	name := if web { 'facet.wasm' } else { native_name }
 	cc := $if macos { 'clang' } $else { 'gcc' }
 	compiler := @VEXE
 	if !os.is_abs_path(compiler) || !os.is_executable(compiler) { return error(unavailable) }
@@ -155,7 +171,7 @@ fn (r BuildRequest) build_private(tree Tree, path string, layout FacetLayout, fi
 	} $else {
 		'/usr/bin:/bin'
 	}
-	env := {
+	mut env := {
 		'PATH':        search
 		'LC_ALL':      'C'
 		'HOME':        tree.dirs.home
@@ -165,6 +181,23 @@ fn (r BuildRequest) build_private(tree Tree, path string, layout FacetLayout, fi
 		'TMP':         tree.dirs.cache
 		'TEMP':        tree.dirs.cache
 	}
+	if web {
+		// V delegates Wasm to its full compiler. Reuse the test host's
+		// compiler tools only. Do not share HOME, VMODULES or VFLAGS.
+		// An explicit per-build VMODULES directory also changes V's
+		// tool-cache key. Its default is already under the private HOME.
+		env.delete('VMODULES')
+		tools := os.getenv('VTOOLS_CACHE_DIR')
+		if tools != '' {
+			if !os.is_abs_path(tools) { return error(unavailable) }
+			env['VTOOLS_CACHE_DIR'] = tools
+		} else {
+			xdg := os.getenv('XDG_CACHE_HOME')
+			cache := if xdg == '' { os.join_path(os.home_dir(), '.cache') } else { xdg }
+			if !os.is_abs_path(cache) { return error(unavailable) }
+			env['XDG_CACHE_HOME'] = cache
+		}
+	}
 	base := if layout == .standalone || r.input.repository == path.all_after_last('/') {
 		path
 	} else {
@@ -173,8 +206,8 @@ fn (r BuildRequest) build_private(tree Tree, path string, layout FacetLayout, fi
 	modules := ['@vlib', dir, checkout, os.join_path(checkout, base), os.join_path(checkout, folder)].join('|')
 	// Ordinary V development builds reread $embed_file paths at runtime.
 	// Carry their bytes in the image before removing the private checkout.
-	args := ['-cc', cc, '-prod', '-no-prod-options', '-path', modules, '-o', os.join_path(dir, name),
-		os.join_path(checkout, entry)]
+	mut args := if web { ['-prod', '-b', 'wasm'] } else { ['-cc', cc, '-prod', '-no-prod-options'] }
+	args << ['-path', modules, '-o', os.join_path(dir, name), os.join_path(checkout, entry)]
 	if !tree.intact() || !contracts.plugin_publish(began, time.now().unix(), approved,
 		r.deadline('compile', '', '', '', Actor{}), false) {
 		return error(unavailable)
@@ -200,6 +233,7 @@ fn (r BuildRequest) build_private(tree Tree, path string, layout FacetLayout, fi
 	}
 	status := proc.finish()
 	if status != 0 || !tree.intact() { return status, []u8{} }
-	result := nativefs.snapshot_under(dir, [name], 16777216, none)!
+	limit := if web { 1048576 } else { 16777216 }
+	result := nativefs.snapshot_under(dir, [name], limit, none)!
 	return status, result.data
 }

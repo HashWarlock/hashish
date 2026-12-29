@@ -87,6 +87,7 @@ pub:
 pub type Cleanup = fn () !
 
 pub struct Plugin {
+	web      ?WebImage
 	provider bool
 	mount ?fn (Runtime) !(Handler, Cleanup)
 	approved ?fn () bool

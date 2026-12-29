@@ -26,6 +26,9 @@ fn (r BuildRequest) bind_image(data []u8) !Plugin {
 	check := fn [image] () bool {
 		return image.build.deadline('publish', image.spec.digest, '', '', Actor{}) > time.now().unix()
 	}
+	if r.input.kind == 'web' {
+		return web_plugin(r, data, image.spec.digest, check)!
+	}
 	if r.input.kind == 'server' {
 		return Plugin{
 			name:         r.input.name

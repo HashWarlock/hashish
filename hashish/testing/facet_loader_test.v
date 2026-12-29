@@ -148,6 +148,9 @@ fn test_pinned_cache_load_concurrency_and_failure_retry() ! {
 	tree := loader_tree()!
 	defer { tree.remove() or {} }
 	root := tree.dirs.root
+	for plugin in ['polls', 'stats'] {
+		os.write_file(os.join_path(root, 'fixtures', '@acme', 'suite', plugin, 'web.v'), 'module main\nfn main() {}\n')!
+	}
 	mut log := &BuildLog{}
 	regular := log.loader(root, 'fixtures', .plugins)!
 	shipped := log.loader(root, 'builtins', .builtins)!
@@ -158,7 +161,7 @@ fn test_pinned_cache_load_concurrency_and_failure_retry() ! {
 		lone.close()
 	}
 	trace := loader_trace()!
-	assert trace.calls.len == 10
+	assert trace.calls.len == 16
 	mut count := 0
 	for row in trace.calls {
 		loader := match row.scope {
@@ -181,7 +184,7 @@ fn test_pinned_cache_load_concurrency_and_failure_retry() ! {
 		count += log.builds.len
 		log.builds.clear()
 	}
-	assert count == 7
+	assert count == 10
 	rows := regular.worker_scripts()!
 	assert rows.map(it.input.folder) == ['@acme/suite/polls', '@acme/suite/stats']
 	mut plugins := [test_model_provider()]
@@ -205,7 +208,7 @@ fn test_pinned_cache_load_concurrency_and_failure_retry() ! {
 	if _ := regular.plugin_facet('@acme/suite/polls', 'worker') {
 		assert false
 	}
-	println('Compared 5 pinned listings and 10 facet calls, including 7 builds.')
+	println('Compared 5 pinned listings and 16 facet calls, including 10 builds.')
 }
 
 fn test_edited_shared_files_and_unregistered_workers_refuse_stale_builds() ! {

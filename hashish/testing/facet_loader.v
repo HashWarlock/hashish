@@ -208,7 +208,11 @@ fn (mut s BuildState) resolve(input FacetInput, batch bool) !Plugin {
 pub fn (l FacetLoader) plugin_facet(folder string, kind string) !Plugin {
 	mut s := l.state
 	for input in s.inspect()! {
-		if input.folder == folder && input.kind == kind { return s.resolve(input, false)! }
+		if input.folder == folder && input.kind == kind {
+			plug := s.resolve(input, false)!
+			if plug.web != none { return error(unavailable) }
+			return plug
+		}
 	}
 	return error(unavailable)
 }
