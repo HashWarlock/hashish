@@ -206,6 +206,12 @@ On Linux x86-64 with V 0.5.3 at 396bde5 and GCC 14.2.0, selection from 64 in-mem
 
 The [pinned runner](../../scripts/vroom-case-waits-conformance.mjs) executes Pi's case hooks with explicit test contexts, Chord parent signals, page error reporters, warning recorder and asynchronous wait functions. The [native tests](../../hashish/testing/waits_test.v) compare eight case lifecycles, twelve page scenarios, sixteen warning inputs and five probe histories against [41 saved outcomes](../../hashish/testing/testdata/pi-case-waits.json). The page callbacks are synthetic. The comparison covers string diagnostics and cancellation, without a DOM or browser driver.
 
+The same runner executes Pi’s `callSite`, `sourceLine` and `nameWaits` with a fixed file table, controlled call stacks and synthetic polling. The [V replay](../../hashish/testing/wait_sites_test.v) checks [fourteen locations and six hook outcomes](../../hashish/testing/testdata/pi-wait-sites.json) including cancellation at ordinary teardown, timeout, failure before and during a wait, settlement and late registration. It compares the public message, ordered report, start, stop and source lookup. The [native hooks](../../test/integration/case_hooks/hooks_test.v) run in V’s own test framework. The [browser test](../../hashish/testing/browser_controls_test.v) ends a case inside the predicate and checks that the obsolete snapshot cannot succeed or leak private text.
+
+The [caller and hook rules](../../hashish/internal/contracts/case_sites.v) added 21 conditions and the [five sequences](../../test/verification/case_site_steps.v) added five. All 26 passed. They cover frame admission, excerpt bounds, hook reuse and exclusion during cleanup. V’s [explicit location](plugin-testing.md#use-v-test-hooks-and-caller-locations) and optional public source callback let these tests run without stack inspection or reads from a caller-supplied path.
+
+On a shared Linux x86-64 host with V 0.5.3 and GCC, a batch of the fourteen caller descriptions took 100.46 µs at the median and 696.21 µs at p95. These are nearest-rank values over 30 rounds after three warmups. Each batch includes public source callbacks and assertions. It excludes file access, browser traffic and timer delays.
+
 Additional V tests race page failure, settlement and case end for the same ticket. They exercise same-name concurrent cases, cleanup failure, parent context values, late registration, malformed input, public error labels and capacity. The [worker test](../../hashish/testing/fixture_test.v) uses the same case timer while two requests join one restart. It checks one recorded result and a replay with the same call ID.
 
 V and Z3 proved 93 obligations in eight [decision functions](../../hashish/internal/contracts/case_waits.v) and 19 in eight [sequence models](../../test/verification/wait_steps.v). The models cover late admission, duplicate settlement, reporting, cancellation, sibling ownership, page registration, crash handling and warnings. Mutex scheduling, context propagation, timing and callback behavior require native tests.
@@ -223,6 +229,8 @@ Reproduce the comparison and nearest-rank measurements from the repository root.
 ```sh
 node --disable-warning=ExperimentalWarning scripts/vroom-case-waits-conformance.mjs ../pi --check
 HASHISH_TEST_WAITS_BENCH=1 .tools/v/v -cc gcc hashish/testing/waits_test.v
+HASHISH_TEST_SITES_BENCH=1 .tools/v/v -cc gcc hashish/testing/wait_sites_test.v
+.tools/v/v -cc gcc test/integration/case_hooks/hooks_test.v
 ```
 
 ## Chord test server streams

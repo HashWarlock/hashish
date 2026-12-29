@@ -492,6 +492,27 @@ fn test_browser_device_state_and_accessibility_value_limits() ! {
 	assert d.seen.last().action == 'close'
 }
 
+fn test_browser_element_wait_reports_only_the_call_site_on_case_end() ! {
+	c := new_case_waits('site')
+	mut d := &Controls{}
+	page := d.browser(c, new_page_errors(false, ''), Viewport{})!
+	defer { page.close() or {} }
+	d.answers['element'] = json2.encode(BrowserElement{true, true, true, false, 'private', 'test'})
+	done := chan WaitReport{cap: 1}
+	if _ := page.wait_for('#private', fn [c, done] (_ BrowserElement) bool {
+		done <- c.end(true)
+		return true
+	}, at: @FILE_LINE) {
+		assert false
+	}
+	assert done.len == 1
+	report := <-done
+	assert report.waits.len == 2
+	assert report.waits[1].contains('browser_controls_test.v:')
+	assert !report.summary().contains('private')
+	assert d.seen.filter(it.action == 'element').len == 1
+}
+
 fn test_browser_uncertain_key_press_cannot_continue_and_taps_reserve_release() ! {
 	for fault in ['key_down', 'stale-key_up', 'other-key_up', 'touch_end', 'mouse_up', 'leave',
 		'capacity'] {

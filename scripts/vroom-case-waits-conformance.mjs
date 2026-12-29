@@ -1,4 +1,5 @@
 // Evaluate the pinned case and page helpers with explicit, synthetic test contexts.
+import {posix} from 'node:path';
 import {inspect} from 'node:util';
 import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
@@ -128,6 +129,90 @@ for(const sequence of [['ready'],['error','ready'],['old','ready'],['predicate',
   assert.equal(attempts,sequence.length);
   probes.push({sequence,answer,summary:end(true)});
 }
+// Only named synthetic files are available to Pi's stack formatter. Never
+// open paths from frames, even in the reference implementation.
+const files={
+  'billing.test.v':'  open()\n  view.wait_for(\n   "#saved",\n   fn () {\n    return true\n   })!\n  ignored()',
+  'shared/review.v':'\tfirst()\r\n   check([1, 2])\r\n',
+  'space here.v':'ready()',
+  'limits.v':'call(\n  a\n    b\n  c\nd\ne\n)',
+  'long.v':'🟡'.repeat(110),
+  'single.v':'\ufeff  one() \t\nsecond()',
+  'first.v':'[\n  {\n  }\n]\nnext()',
+  'blank.v':'a\n\nc',
+};
+const root='/fixture/';
+let reads=0;
+const caller=load(block(api('page/waits'),'function callSite('),'callSite',{
+  relative:posix.relative,process:{cwd:()=>root},fileURLToPath:s=>decodeURIComponent(new URL(s).pathname),
+  readFileSync:path=>{
+    assert.ok(path.startsWith(root));
+    const name=path.slice(root.length);
+    reads++;
+    if(!Object.hasOwn(files,name))throw new Error('fixture no longer available');
+    return files[name];
+  }
+});
+const locations=[
+  [],['billing.test.v:2'],['billing.test.v:1'],['space here.v:1','shared/review.v:2'],
+  ['node_modules/runner/hook.v:1','src/api/v1/testing/page/waits.ts:19'],
+  ['src/api/v1/testing/x.ts:2','billing.test.v:2','shared/review.v:2','node_modules/a.v:1','space here.v:1','limits.v:1'],
+  ['removed.v:6','single.v:1'],['limits.v:1'],['long.v:1'],['first.v:1'],['blank.v:2'],['blank.v:4'],
+  ['one/node_modules/runner/a.ts:1','single.v:1'],['shared/review.v:1','shared/review.v:1','blank.v:3'],
+];
+const stack=frames=>['Error','    at run (node:internal/process:1:2)',...frames.map((at,i)=>i%2
+  ? '    at '+root+at+':2' : '    at test (file://'+root+at.replaceAll(' ','%20')+':9)')].join('\n');
+const sites=locations.map(frames=>{
+  const before=reads,description=caller(stack(frames));
+  assert.ok(reads-before<=3);
+  return {frames,description};
+});
+
+// Run the actual nameWaits hook. A controlled stack and timers expose
+// exactly when a case reads source and terminates a polling callback.
+let wrapper;
+const baseline=stack(locations[5]);
+class StackError extends Error {constructor(...args){super(...args);this.stack=baseline;}}
+const nameWaits=load(block(api('page/waits'),'const LONGEST =','/**\n * The frames'),'nameWaits',{
+  ...waits,casePages,firstLine,Error:StackError,callSite:caller,
+  configure:({asyncUtilTimeout,asyncWrapper})=>{assert.equal(asyncUtilTimeout,2147483647);wrapper=asyncWrapper;}
+});
+nameWaits();
+const hooks=[];
+for(const action of ['settle','end','timeout','crash','earlier','late']){
+  start();
+  const p=new PageErrors(false);
+  errorsReporter(p)();
+  if(action==='earlier')p.report('view failed',true);
+  if(action==='late')end(false);
+  let ran=0,stops=0,summary='';
+  const beforeReads=reads;
+  const task=wrapper(()=>{
+    ran++;
+    if(action==='settle')return Promise.resolve('ok');
+    return new Promise((_,reject)=>{
+      const deadline=setTimeout(()=>{
+        clearInterval(poll);
+        stops++;
+        reject(new Error('deadline'));
+      },60000);
+      const poll=setInterval(()=>{},60000);
+      deadline.unref();poll.unref();
+    });
+  }).then(value=>value,e=>e.message);
+  if(action==='crash')p.report('view failed',true);
+  if(action==='end'||action==='timeout')summary=end(action==='timeout');
+  const answer=await task;
+  if(['settle','crash','earlier'].includes(action))summary=end(true);
+  assert.equal(stops,['end','timeout','crash'].includes(action)?1:0);
+  hooks.push({action,ran,stops,answer,summary,read:reads!==beforeReads});
+}
+const siteFixture=new URL('../hashish/testing/testdata/pi-wait-sites.json',import.meta.url);
+const siteBytes=JSON.stringify({revision,files,sites,hooks},null,2)+'\n';
+if(mode==='--write')writeFileSync(siteFixture,siteBytes);
+else assert.equal(readFileSync(siteFixture,'utf8'),siteBytes);
+console.log('Vroom wait sites',sites.length,'framework hooks',hooks.length);
+
 const result={revision,cases,pages,warnings,probes};
 const fixture=new URL('../hashish/testing/testdata/pi-case-waits.json',import.meta.url);
 const bytes=JSON.stringify(result,null,2)+'\n';

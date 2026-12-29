@@ -59,8 +59,11 @@ pub fn (b Browser) element(selector string) !BrowserElement {
 	return browser_element(b.call('element', selector, '')!)!
 }
 
-pub fn (b Browser) wait_for(selector string, predicate fn (BrowserElement) bool) !BrowserElement {
-	t := b.begin('element', browser_input('element', selector, ''), 1)!
+pub fn (b Browser) wait_for(selector string, predicate fn (BrowserElement) bool, site WaitSite) !BrowserElement {
+	where := if site.at != '' || site.callers.len > 0 { site.label() } else {
+		fn () string { return 'Browser element' }
+	}
+	t := b.begin_named('element', browser_input('element', selector, ''), 1, where)!
 	defer { t.end(false, true) }
 	timer := time.new_stopwatch()
 	for i in 0 .. 500 {

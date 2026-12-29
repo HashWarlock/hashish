@@ -118,7 +118,7 @@ fn main() {
 	phone.tap('#watch')!
 	button := phone.wait_for('#watch', fn (view testing.BrowserElement) bool {
 		return view.visible && !view.disabled && view.text == 'Observing'
-	})!
+	}, at: @FILE_LINE)!
 	assert button.found
 	assert phone.accessibility()!.any(it.role == 'button' && it.name == 'Observing')
 	assert phone.leave()! == ['12:00 warning: unused read']

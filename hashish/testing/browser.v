@@ -121,6 +121,10 @@ struct BrowserAnswer {
 }
 
 fn (b Browser) begin(action string, valid bool, cost int) !BrowserTurn {
+	return b.begin_named(action, valid, cost, fn [action] () string { return 'Browser ' + action })
+}
+
+fn (b Browser) begin_named(action string, valid bool, cost int, where fn () string) !BrowserTurn {
 	mut p := b.state
 	p.lock.lock()
 	known := action in ['open', 'text', 'click', 'type', 'ready', 'back', 'forward', 'reload',
@@ -136,7 +140,7 @@ fn (b Browser) begin(action string, valid bool, cost int) !BrowserTurn {
 	p.busy = true
 	view := p.viewport
 	p.lock.unlock()
-	wait := p.cases.page_wait(fn [action] () string { return 'Browser ' + action }) or {
+	wait := p.cases.page_wait(where) or {
 		b.release(false, false)
 		return error(page_unavailable)
 	}

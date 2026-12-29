@@ -272,6 +272,8 @@ jobs:
           HASHISH_TEST_EDITS_BENCH: '1'
           HASHISH_TEST_THINGS_BENCH: '1'
         run: |
+          .tools/v/v -cc ${{ matrix.cc }} test/integration/case_hooks/hooks_test.v
+          .tools/v/v -cc ${{ matrix.cc }} hashish/testing/wait_sites_test.v
           for area in waits frames loopback_streams worker_edits things thing_jobs pane_tree; do
             target="hashish/testing/${area}_test.v"
             if [ "$area" = pane_tree ]; then target="hashish/internal/dashboard/pane_tree_test.v"; fi

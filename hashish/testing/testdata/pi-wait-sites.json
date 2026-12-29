@@ -1,0 +1,158 @@
+{
+  "revision": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "files": {
+    "billing.test.v": "  open()\n  view.wait_for(\n   \"#saved\",\n   fn () {\n    return true\n   })!\n  ignored()",
+    "shared/review.v": "\tfirst()\r\n   check([1, 2])\r\n",
+    "space here.v": "ready()",
+    "limits.v": "call(\n  a\n    b\n  c\nd\ne\n)",
+    "long.v": "🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡",
+    "single.v": "﻿  one() \t\nsecond()",
+    "first.v": "[\n  {\n  }\n]\nnext()",
+    "blank.v": "a\n\nc"
+  },
+  "sites": [
+    {
+      "frames": [],
+      "description": "a wait (its caller not found on the stack)"
+    },
+    {
+      "frames": [
+        "billing.test.v:2"
+      ],
+      "description": "at billing.test.v:2: view.wait_for( \"#saved\", fn () { return true })!"
+    },
+    {
+      "frames": [
+        "billing.test.v:1"
+      ],
+      "description": "at billing.test.v:1: open()"
+    },
+    {
+      "frames": [
+        "space here.v:1",
+        "shared/review.v:2"
+      ],
+      "description": "at space here.v:1: ready()\n    from shared/review.v:2: check([1, 2])"
+    },
+    {
+      "frames": [
+        "node_modules/runner/hook.v:1",
+        "src/api/v1/testing/page/waits.ts:19"
+      ],
+      "description": "a wait (its caller not found on the stack)"
+    },
+    {
+      "frames": [
+        "src/api/v1/testing/x.ts:2",
+        "billing.test.v:2",
+        "shared/review.v:2",
+        "node_modules/a.v:1",
+        "space here.v:1",
+        "limits.v:1"
+      ],
+      "description": "at billing.test.v:2: view.wait_for( \"#saved\", fn () { return true })!\n    from shared/review.v:2: check([1, 2])\n    from space here.v:1: ready()"
+    },
+    {
+      "frames": [
+        "removed.v:6",
+        "single.v:1"
+      ],
+      "description": "at removed.v:6: \n    from single.v:1: one()"
+    },
+    {
+      "frames": [
+        "limits.v:1"
+      ],
+      "description": "at limits.v:1: call( a b c d"
+    },
+    {
+      "frames": [
+        "long.v:1"
+      ],
+      "description": "at long.v:1: 🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡"
+    },
+    {
+      "frames": [
+        "first.v:1"
+      ],
+      "description": "at first.v:1: [ { } ]"
+    },
+    {
+      "frames": [
+        "blank.v:2"
+      ],
+      "description": "at blank.v:2: "
+    },
+    {
+      "frames": [
+        "blank.v:4"
+      ],
+      "description": "at blank.v:4: "
+    },
+    {
+      "frames": [
+        "one/node_modules/runner/a.ts:1",
+        "single.v:1"
+      ],
+      "description": "at single.v:1: one()"
+    },
+    {
+      "frames": [
+        "shared/review.v:1",
+        "shared/review.v:1",
+        "blank.v:3"
+      ],
+      "description": "at shared/review.v:1: first()\n    from shared/review.v:1: first()\n    from blank.v:3: c"
+    }
+  ],
+  "hooks": [
+    {
+      "action": "settle",
+      "ran": 1,
+      "stops": 0,
+      "answer": "ok",
+      "summary": "release: the waits it began, the last where it stopped:\n  pageStandIns: the page reported no error",
+      "read": false
+    },
+    {
+      "action": "end",
+      "ran": 1,
+      "stops": 1,
+      "answer": "at billing.test.v:2: view.wait_for( \"#saved\", fn () { return true })!\n    from shared/review.v:2: check([1, 2])\n    from space here.v:1: ready(): the case ended",
+      "summary": "",
+      "read": true
+    },
+    {
+      "action": "timeout",
+      "ran": 1,
+      "stops": 1,
+      "answer": "at billing.test.v:2: view.wait_for( \"#saved\", fn () { return true })!\n    from shared/review.v:2: check([1, 2])\n    from space here.v:1: ready(): the case ended",
+      "summary": "release: the waits it began, the last where it stopped:\n  pageStandIns: the page reported no error\n  at billing.test.v:2: view.wait_for( \"#saved\", fn () { return true })!\n    from shared/review.v:2: check([1, 2])\n    from space here.v:1: ready()",
+      "read": true
+    },
+    {
+      "action": "crash",
+      "ran": 1,
+      "stops": 1,
+      "answer": "pageStandIns: a view crashed (React reported an error), so the wait fails at once: view failed\n  at billing.test.v:2: view.wait_for( \"#saved\", fn () { return true })!\n    from shared/review.v:2: check([1, 2])\n    from space here.v:1: ready()",
+      "summary": "release: the waits it began, the last where it stopped:\n  pageStandIns: the page reported an error:\n    view failed",
+      "read": true
+    },
+    {
+      "action": "earlier",
+      "ran": 0,
+      "stops": 0,
+      "answer": "pageStandIns: a view crashed (React reported an error), so the wait fails at once: view failed\n  at billing.test.v:2: view.wait_for( \"#saved\", fn () { return true })!\n    from shared/review.v:2: check([1, 2])\n    from space here.v:1: ready()",
+      "summary": "release: the waits it began, the last where it stopped:\n  pageStandIns: the page reported an error:\n    view failed",
+      "read": true
+    },
+    {
+      "action": "late",
+      "ran": 0,
+      "stops": 0,
+      "answer": "at billing.test.v:2: view.wait_for( \"#saved\", fn () { return true })!\n    from shared/review.v:2: check([1, 2])\n    from space here.v:1: ready(): begun after its case ended",
+      "summary": "",
+      "read": true
+    }
+  ]
+}
