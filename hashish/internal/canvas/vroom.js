@@ -3778,6 +3778,9 @@ class Vrooms {
       if (packet.product !== product.id) throw Error('Could not confirm the product.');
       const view = render(packet);
       view.append(node('details','',node('summary','','Full report'),node('pre','',JSON.stringify(packet,null,2))));
+      // The live region becomes accessible again when this dialog closes.
+      // Retire only this report's error, preserving unrelated notices.
+      if ($('#notice').dataset.reportTool === tool) tell();
       modal(title,view);
     } catch (err) { problem = err.message }
     finally { lock(false) }
@@ -3791,7 +3794,7 @@ class Vrooms {
       if (prior && prior.isConnected) dialog.close();
       await refresh();
       if (data) {
-        tell(problem,true);
+        tell(problem,true,tool);
         if (opener) restore();
       }
     }

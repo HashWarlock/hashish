@@ -50,9 +50,11 @@ const bullseye = 'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M18 12a6 6 0 1 1-12 0 
 const badge = status => node('span','badge ' + status,status);
 const muted = text => node('p','muted',text);
 const fact = (title, text) => node('div','fact',node('span','caption',title),text);
-function tell(message = '', error = false) {
-  $('#notice').className = error ? 'error' : '';
-  $('#notice').textContent = message;
+function tell(message = '', error = false, reportTool = '') {
+  const notice = $('#notice');
+  notice.className = error ? 'error' : '';
+  notice.dataset.reportTool = reportTool;
+  notice.textContent = message;
 }
 async function request(tool, args, productId = product?.id, signal) {
   const portfolio = ['map.view','map.layout','dashboard.read','dashboard.save','preferences.read','preferences.save'].includes(tool);

@@ -184,6 +184,8 @@ On Debian 13, Orca 48.1 with AT-SPI 2.56.2, eSpeak NG 1.52 and Chromium 156 anno
 
 The first desktop run exposed a missed announcement. A transcript refresh could interrupt the polite error status. The [browser adapter](../../hashish/internal/canvas/vroom.js) now associates the error with **Build Vroom context** when it restores focus to that button in the same room. Orca said “Context changed. Try again.” Enter opened **Vroom context** and read the room title and “Bounded queue” evidence. Escape returned focus to the button with the error description removed.
 
+Removing that description alone left the old error in the live status region. Some runs announced it again when the report closed. The browser now clears that report’s error on success and keeps any newer notice. The [browser test](../../test/integration/room-accessibility.mjs) checks the status and accessibility tree after the dialog closes, plus an unrelated message validation error. The desktop runner closes Orca’s buffered log before it checks the final speech output. Some desktop runs missed the initial product announcement. A complete isolated run captured all 12 phrases in order. The test still fails on any missing phrase or a repeated retry prompt after return.
+
 Run this optional test on Linux with Playwright installed under `test/integration`, a local Chromium executable, Orca, Xvfb, xauth, xdotool, xfwm4, D-Bus, AT-SPI, Speech Dispatcher and its eSpeak NG module. The runner uses Debian’s module and configuration directories. Set `ORCA_MODULES` and `ORCA_CONFIGS` for other installation paths.
 
 ```sh

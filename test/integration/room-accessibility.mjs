@@ -17,7 +17,7 @@ function keys(page) {
       const action = key==='Enter' || key==='Escape';
       if (action) await page.waitForTimeout(800);
       send('key','--clearmodifiers',({Enter:'Return','Control+a':'ctrl+a'})[key] || key);
-      await page.waitForTimeout(action ? 1800 : key==='Tab' ? 650 : 160);
+      await page.waitForTimeout(action ? 1800 : key==='Tab' ? 900 : 160);
     },
     async type(text) {
       send('type','--clearmodifiers','--delay','85',text);
@@ -40,7 +40,8 @@ async function create(page,card,btn) {
     await page.bringToFront();
     const session = await page.context().newCDPSession(page);
     await session.send('Emulation.setFocusEmulationEnabled',{enabled:false});
-    await page.waitForTimeout(1250);
+    // Allow the desktop reader to attach to the foreground Chromium window.
+    await page.waitForTimeout(2200);
     for (let i=0; i<5 && !await page.evaluate(()=>document.hasFocus()); i++) {
       await keys(page).press('F6');
       await page.waitForTimeout(480);
@@ -66,6 +67,28 @@ async function create(page,card,btn) {
 }
 
 export function registerRoomAccessTests(roomFixture) {
+  test('A successful report preserves a newer message error',async t=>{
+    const {page,btn} = await roomFixture(t,{mobile:false});
+    const build = btn('Build Vroom context');
+    let fail = true;
+    await page.route('**/api',async route=>{
+      if (fail && route.request().postDataJSON()?.tool==='vroom.context') {
+        fail = false;
+        return route.fulfill({status:409,json:{error:'Context changed. Try again.'}});
+      }
+      return route.fallback();
+    });
+    await build.click();
+    const status = page.locator('#notice');
+    await status.filter({hasText:'Context changed. Try again.'}).waitFor();
+    await page.locator('#vroom-message').fill('  ');
+    await btn('Post message').click();
+    await status.filter({hasText:'Enter a message'}).waitFor();
+    await build.click();
+    await btn('Close dialog').click();
+    assert.equal(await status.textContent(),'Enter a message of 1 to 4,096 bytes.');
+  });
+
   for (const mobile of [false,true]) test('Room accessibility tree and focus on '+(mobile?'phone viewport':'desktop'),async t=>{
     const {page,btn,calls,room} = await roomFixture(t,{mobile,create});
     const message = page.getByRole('textbox',{name:'Vroom message'});
@@ -112,6 +135,10 @@ export function registerRoomAccessTests(roomFixture) {
     await page.locator('#build-vroom-context:focus').waitFor();
     await tabTo(page,build,0);
     assert.equal(await build.getAttribute('aria-describedby'),null);
+    // Closing a modal exposes live regions again. Orca can announce the
+    // old status even after the button has lost its description.
+    assert.equal(await page.locator('#notice').textContent(),'');
+    assert.ok(!(await visibleNodes()).some(n=>n.name?.value==='Context changed. Try again.'));
     assert.equal(calls.filter(c=>c.tool==='vroom.context').length,1);
     assert.deepEqual(calls.find(c=>c.tool==='vroom.context').args,{id:room.id,revision:room.revision});
     t.diagnostic('Composer to context · '+tabs+' Tab presses');

@@ -31,7 +31,26 @@ DefaultModule espeak-ng
 SPEECH
 dbus-run-session -- xvfb-run -a -s '-screen 0 1600x1100x24 -nolisten tcp' bash -seu <<'DESKTOP'
 pids=()
+reader=
+stop_reader() {
+  # Stop the reader while its speech service and accessibility bus still
+  # answer. A failed speech assertion must not hang in the cleanup trap.
+  if [[ -n $reader ]]; then
+    kill "$reader" 2>/dev/null || true
+    for i in {1..40}; do kill -0 "$reader" 2>/dev/null || break; sleep .1; done
+    if jobs -pr | grep -Fxq "$reader"; then
+      kill -KILL "$reader" 2>/dev/null || true
+      wait "$reader" 2>/dev/null || true
+      reader=
+      echo 'Orca did not close the speech log cleanly.' >&2
+      return 1
+    fi
+    wait "$reader" 2>/dev/null || true
+    reader=
+  fi
+}
 cleanup() {
+  stop_reader || true
   for pid in "${pids[@]}"; do kill "$pid" 2>/dev/null || true; done
   wait || true
 }
@@ -49,16 +68,19 @@ timeout 5 spd-say -O | grep -q 'espeak-ng'
 orca --version
 orca --debug --debug-file "$HOME/logs/orca" >"$HOME/logs/reader" 2>&1 &
 reader=$!
-pids+=("$reader")
 for i in {1..80}; do
   grep -q 'SPEECH OUTPUT:' "$HOME/logs/orca" 2>/dev/null && break
   sleep .1
 done
 kill -0 "$reader"
+grep -q 'SPEECH OUTPUT:' "$HOME/logs/orca"
 export HASHISH_ROOM_ORCA=1
 timeout 120 node --test --test-reporter=spec --test-name-pattern='Room accessibility tree and focus on desktop' \
   test/integration/canvas-ui.mjs
 kill -0 "$reader"
+# Orca buffers its debug file. Let it close the log before looking for
+# speech or checking for a late repeat of the previous error.
+stop_reader
 node - "$HOME/logs/orca" <<'CHECK'
 const assert = require('node:assert/strict');
 const log = require('node:fs').readFileSync(process.argv[2],'utf8');
