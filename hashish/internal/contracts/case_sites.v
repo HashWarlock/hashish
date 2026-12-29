@@ -38,3 +38,16 @@ pub fn wait_hook_allowed(running bool, closing bool, start bool) bool
 {
 	return !closing && running != start
 }
+
+// Capture only basename locations that belong to test code. Inspect at
+// most the most recent 32 compiler frames and keep at most three.
+pub fn wait_trace_frame(owned bool, safe bool, line i64, depth int, kept int) bool
+	ensures
+		result == (owned && safe && line > 0 && line <= 2147483647
+			&& depth >= 0 && depth < 32 && kept >= 0 && kept < 3)
+		!result || owned
+		!result || line > 0
+		!result || kept < 3
+{
+	return owned && safe && line > 0 && line <= 2147483647 && depth >= 0 && depth < 32 && kept >= 0 && kept < 3
+}

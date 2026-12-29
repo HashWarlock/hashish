@@ -207,6 +207,15 @@ for(const action of ['settle','end','timeout','crash','earlier','late']){
   assert.equal(stops,['end','timeout','crash'].includes(action)?1:0);
   hooks.push({action,ran,stops,answer,summary,read:reads!==beforeReads});
 }
+// Call the actual reference formatter on the three nested V helpers.
+// The fourth test frame falls outside Pi's limit. There is no source
+// text for these files, so the comparison is exclusively about location.
+const traced=caller(stack(['src/api/v1/testing/page/waits.ts:100','wait_trace_test.v:8',
+  'wait_trace_test.v:12','wait_trace_test.v:16','wait_trace_test.v:20']));
+const traceFile=new URL('../hashish/testing/testdata/pi-wait-trace.json',import.meta.url);
+const traceBytes=JSON.stringify({revision,description:traced},null,2)+'\n';
+if(mode==='--write')writeFileSync(traceFile,traceBytes);
+else assert.equal(readFileSync(traceFile,'utf8'),traceBytes);
 const siteFixture=new URL('../hashish/testing/testdata/pi-wait-sites.json',import.meta.url);
 const siteBytes=JSON.stringify({revision,files,sites,hooks},null,2)+'\n';
 if(mode==='--write')writeFileSync(siteFixture,siteBytes);

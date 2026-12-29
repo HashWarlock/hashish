@@ -37,3 +37,19 @@ fn wait_hooks_reuse_after_join(start bool) bool
 	return wait_hook_allowed(false, false, true) && wait_hook_allowed(true, false, false)
 		&& !wait_hook_allowed(true, true, false) && wait_hook_allowed(false, false, start)
 }
+
+fn wait_trace_outer(safe bool, line i64, kept int) bool
+	ensures
+		!result
+{
+	return wait_trace_frame(true,safe,line,32,kept) || wait_trace_frame(true,safe,line,0,3)
+		|| wait_trace_frame(false,safe,line,0,kept)
+}
+
+fn wait_trace_no_source(line int, depth int, kept int) bool
+	ensures
+		!result
+{
+	return wait_trace_frame(true,true,line,depth,kept)
+		&& wait_frame(true,1,line,kept,false) == 2
+}

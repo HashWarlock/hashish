@@ -208,7 +208,9 @@ The [pinned runner](../../scripts/vroom-case-waits-conformance.mjs) executes Pi'
 
 The same runner executes Pi’s `callSite`, `sourceLine` and `nameWaits` with a fixed file table, controlled call stacks and synthetic polling. The [V replay](../../hashish/testing/wait_sites_test.v) checks [fourteen locations and six hook outcomes](../../hashish/testing/testdata/pi-wait-sites.json) including cancellation at ordinary teardown, timeout, failure before and during a wait, settlement and late registration. It compares the public message, ordered report, start, stop and source lookup. The [native hooks](../../test/integration/case_hooks/hooks_test.v) run in V’s own test framework. The [browser test](../../hashish/testing/browser_controls_test.v) ends a case inside the predicate and checks that the obsolete snapshot cannot succeed or leak private text.
 
-The [caller and hook rules](../../hashish/internal/contracts/case_sites.v) added 21 conditions and the [five sequences](../../test/verification/case_site_steps.v) added five. All 26 passed. They cover frame admission, excerpt bounds, hook reuse and exclusion during cleanup. V’s [explicit location](plugin-testing.md#use-v-test-hooks-and-caller-locations) and optional public source callback let these tests run without stack inspection or reads from a caller-supplied path.
+The [caller and hook rules](../../hashish/internal/contracts/case_sites.v) and [sequence checks](../../test/verification/case_site_steps.v) proved 32 conditions in 11 functions. They cover frame admission, caller depth, the three-location limit, excerpt bounds, hook reuse and exclusion during cleanup.
+
+The [compiler integration](../../test/integration/case_trace/wait_trace_test.v) checks locations from nested package calls against [Pi’s formatter](../../hashish/testing/testdata/pi-wait-trace.json). It compares the three locations in order on the calling thread and two workers, including their exact line numbers. It also checks cooperative cancellation, a browser predicate interrupted by teardown and explicit overrides. Automatic capture uses V's `-d callstack` flag. [Caller labels](plugin-testing.md#use-v-test-hooks-and-caller-locations) remain available in a standard build through explicit locations. The timing below covers formatting with explicit frames.
 
 On a shared Linux x86-64 host with V 0.5.3 and GCC, a batch of the fourteen caller descriptions took 100.46 µs at the median and 696.21 µs at p95. These are nearest-rank values over 30 rounds after three warmups. Each batch includes public source callbacks and assertions. It excludes file access, browser traffic and timer delays.
 
@@ -230,6 +232,8 @@ Reproduce the comparison and nearest-rank measurements from the repository root.
 node --disable-warning=ExperimentalWarning scripts/vroom-case-waits-conformance.mjs ../pi --check
 HASHISH_TEST_WAITS_BENCH=1 .tools/v/v -cc gcc hashish/testing/waits_test.v
 HASHISH_TEST_SITES_BENCH=1 .tools/v/v -cc gcc hashish/testing/wait_sites_test.v
+.tools/v/v -cc gcc hashish/testing/wait_trace_test.v
+.tools/v/v -d callstack -cc gcc test/integration/case_trace/wait_trace_test.v
 .tools/v/v -cc gcc test/integration/case_hooks/hooks_test.v
 ```
 
