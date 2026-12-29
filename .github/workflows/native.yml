@@ -250,27 +250,31 @@ jobs:
             }));
           }
           NODE
-      - name: Measure case waits, frame delivery and worker reloads
+      - name: Measure case waits, frames, worker reloads, Things queries and pane edits
         shell: bash
         env:
           HASHISH_TEST_WAITS_BENCH: '1'
           HASHISH_TEST_FRAMES_BENCH: '1'
           HASHISH_TEST_EDITS_BENCH: '1'
+          HASHISH_TEST_THINGS_BENCH: '1'
         run: |
-          for area in waits frames worker_edits; do
-            .tools/v/v -cc ${{ matrix.cc }} "hashish/testing/${area}_test.v" > "$RUNNER_TEMP/$area.json"
+          for area in waits frames worker_edits things pane_tree; do
+            target="hashish/testing/${area}_test.v"
+            if [ "$area" = pane_tree ]; then target="hashish/internal/dashboard/pane_tree_test.v"; fi
+            .tools/v/v -cc ${{ matrix.cc }} "$target" > "$RUNNER_TEMP/$area.json"
             node - "$RUNNER_TEMP/$area.json" "$area" <<'NODE'
           const assert = require('node:assert/strict');
           const run = require(process.argv[2]);
           const area = process.argv[3];
-          const paths = {waits:['settle','timeout','crash'],frames:['direct','drain','partial'],worker_edits:['reload']}[area];
+          const paths = {waits:['settle','timeout','crash'],frames:['direct','drain','partial'],worker_edits:['reload'],things:['read'],pane_tree:['edit_ns']}[area];
           for (const action of paths) {
             const samples = run[action];
-            assert.equal(samples.length, 30);
+            assert.equal(samples.length, area === 'pane_tree' ? 189 : 30);
             assert.ok(samples.every(n => Number.isSafeInteger(n) && n >= 0));
             const sorted = [...samples].sort((a,b) => a-b);
+            const at = p => sorted[Math.ceil(p * sorted.length) - 1];
             console.log('Vroom', area, action, JSON.stringify({
-              p50Ns:sorted[14], p95Ns:sorted[28], maxNs:sorted[29], ns:samples
+              p50Ns:at(.50), p95Ns:at(.95), maxNs:sorted.at(-1), ns:samples
             }));
           }
           NODE

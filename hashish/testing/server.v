@@ -141,6 +141,10 @@ fn (mut s Instance) shutdown() {
 		client() or { s.failed = true }
 	}
 	s.clients.clear()
+	if bound := s.things {
+		bound.service.close() or { s.failed = true }
+		s.things = none
+	}
 	for end in s.cleanups.reverse() {
 		end() or { s.failed = true }
 	}

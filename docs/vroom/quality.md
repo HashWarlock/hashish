@@ -161,6 +161,21 @@ The [Linux measurements](interface-kit-measurements.json) use GCC and V 0.5.3 at
 | Vault | 6 | 31.667 | 197.140 | 51.800 | 406.025 |
 | Model provider | 9 | 51.812 | 367.521 | 86.690 | 488.476 |
 
+## Things and test workspace fixtures
+
+The [pinned comparison](../../scripts/vroom-thing-testing-conformance.mjs) exercises Pi’s TestThings facade, party and source keys, Share actions, and the test workspace contract and worker. The [V replay](../../hashish/testing/things_test.v) matched 32 server calls, 28 queries across 16 methods and 50 page requests, 30 sharing choices and three workspace creations. It uses local store adapters, including a first read that fails before binding. The workspace tool runs through a V Durable worker that restarts after each creation. The [fixture guide](plugin-testing.md#test-things-and-sharing) describes which parts of the store a linked implementation must supply.
+
+Native tests reject an unauthorized actor, an expired sign-in, changed receipt arguments, a withdrawn edit grant, malformed replies, repeated cursors and incomplete reads. A cancelled second page returns no rows. The [four decisions](../../hashish/internal/contracts/thing_testing.v) and [five sequences](../../test/verification/thing_testing_steps.v) account for 101 and five proved conditions respectively. They cover binding, page limits, share routing, workspace creation and receipt reuse. The proof assumes the callback reports the correct role and access state. It does not cover the linked adapter or a deployed service.
+
+A Linux x64 run with V 0.5.3 at `396bde5` and GCC measured [30 two-page reads](thing-testing-measurements.json) after two warm-ups. Median time was 24.648 µs, p95 was 33.125 µs and the maximum was 34.962 µs. Each read returned three synthetic records from a bound fixture while local tests and uncached proofs ran. The samples exclude network and disk access.
+
+```sh
+node scripts/vroom-thing-testing-conformance.mjs /path/to/pi --check
+.tools/v/v -cc gcc test hashish/testing
+HASHISH_TEST_THINGS_BENCH=1 .tools/v/v -cc gcc hashish/testing/things_test.v
+bash scripts/verify.sh --sequences
+```
+
 ## Testing plugins
 
 The [pinned comparison](../../scripts/vroom-plugin-testing-conformance.mjs) exercises Pi's test hosts and model helpers with isolated dependencies. The [V tests](../../hashish/testing/fixture_test.v) check two facet kinds, ten sign-in headers, eight server events, ten worker selections, fifteen script choices, four classifications, eight holder lookups and nine worker events. Additional tests cover concurrent restart, stale handles, a replaced directory and failed client cleanup. The [testing guide](plugin-testing.md#coverage-against-pi) lists scope and gaps.

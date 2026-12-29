@@ -206,6 +206,26 @@ Call `testing.vault_backend_cases(name, setup)!` with a [VaultUnderTest](../../h
 
 Map the backend's missing-key error to `testing.Refusal{ kind: .key_missing }`. An unrelated error with the same message fails the test. Use synthetic data and dedicated test vaults. A production implementation still needs a system keystore.
 
+## Test Things and sharing
+
+Create a `testing.Plugin` named `pi.things` with a compiled `things` factory. The factory receives the server’s test runtime. It returns a `testing.ThingService` with an `invoke` callback, an optional `share` callback and a `close` function. The [example adapter in the tests](../../hashish/testing/things_test.v) records operations in memory. Use synthetic data and keep the adapter inside the test executable.
+
+Call `host.things_store(ctx)!` to obtain the root workspace ID in `store.pi`. Concurrent callers on a running host share one binding. A failed first read releases it and permits a fresh attempt. A restart requires a new binding and new test credentials. Callbacks should honor the supplied context and return before closing their host.
+
+- Use `store.call(method, args, ctx)!` only for trusted test setup. It forwards one of [32 server methods](../../hashish/testing/things.v) with a JSON object. The linked test adapter owns each method’s schema, effects and return value. Use `store.made_pending(ctx)!` for a snapshot of pending work.
+- Use `store.read(name, keys, ctx)!` for the [16 queries](../../hashish/testing/thing_queries.v). For example, `store.read('children', '{"parent":"billing"}', ctx)!` returns encoded rows in page order. A single-record lookup returns zero or one row. List reads ask for 100 rows at a time. Invalid rows, duplicate keys, repeated cursors, cancellation or a failed page discard the entire read. Each reply is limited to 1 MiB and a collection to 128 pages and 4 MiB.
+- Use `store.share(header, row, choice, ctx)!` to test client choices. Supply a person’s test bearer header, a JSON party and its displayed extra roles, and a choice of `rung`, `extra`, `inherit` or `remove`. Include a thing ID to change one item. The [client path](../../hashish/testing/thing_share.v) forwards one change to the separate sharing callback. That callback must authorize the signed-in actor against the current grants before writing. The host rejects unknown sign-ins and worker credentials. It never falls back to the privileged setup callback.
+
+## Make a test workspace
+
+Use `places := testing.test_places('billing')!` for one synthetic agent session. Add `places.plugin()` and `testing.test_model_provider()` to the test server and select `pi.test-places` in the harness. Give the agent a role with `places.set_role('billing', 'editor')!`. The worker’s `make` tool accepts a parent ID, a name of 1 to 200 characters and an optional privacy flag.
+
+```json
+{"workspace":"billing","name":"Release review","private":true}
+```
+
+The response contains just the workspace ID. Inspect `places.created()` in the test to check the parent, name and privacy setting. Only editors and admins can create a child. Give the agent an explicit role on a child before creating a workspace under it. A repeated receipt with the same arguments reuses the ID while access holds. A changed request or withdrawn grant fails. The [test directory](../../hashish/testing/test_places.v) holds up to 512 workspaces in memory and survives a worker restart within the same test. It is separate from the product catalog and real user grants.
+
 ## Record page navigation and plugin calls
 
 Use one `testing.recorded_window(start, position)!` per case. Each `PageLocation` has a local path, a JSON state string and a same-document flag. Use `push_state(path, state)!` to discard forward history or `replace_state(path, state)!` to keep the current slot with a fresh ID. An empty path keeps the current address. Call `drain()` to inspect the ordered events since the previous read.
@@ -225,7 +245,7 @@ The [pinned generator](../../scripts/vroom-page-stand-ins-conformance.mjs) exerc
 | Single plugin and worker | Private directories, stubs, registries, scoped V checkout discovery, cache invalidation and failed setup | Dynamic compilation and transitive input tracking beyond linked V modules |
 | Test server | Built-in exclusions, test identities, command execution, stop, handover and client failure | Real loopback clients, linked page hosts and full apply diagnostics |
 | Harness | Model opt-in, plugin selection, prompt and tool inspection, whole compiled worker replacement, failed-edit retry, restart and replay | Live agent settings, subscribed holdings and automatic compilation of source edits |
-| Test helpers | Absent configuration, typed script calls, fixed classifier, section overlays and hold selection | Complete Things fixtures, test places and image model fixtures |
+| Test helpers | Absent configuration, typed script calls, fixed classifier, section overlays, hold selection, [Things bindings and sharing](#test-things-and-sharing), [test workspace creation](#make-a-test-workspace) | Full Things host with crash and reload, live holds, workspace page and image model fixtures |
 | Interface contracts | [Five machine, nine provider and six vault cases](#check-a-plugin-interface), including a real local connector | Testing deployed providers and platform vaults with their own adapters |
 | Waits | [Named waits, probe retry, parent and case cancellation, sibling isolation and ordered reports](#wait-for-a-worker-or-page) | Automatic framework hooks and call sites |
 | Page and browser testing | [Recorded outbound frames and partial release](#hold-and-release-chord-frames), [signed-in pages](#drive-signed-in-browser-sessions), [recorded history and server calls](#record-page-navigation-and-plugin-calls), page diagnostics, warnings and crash handling | DOM stand-ins, page worlds, additional browser controls, accessibility and visual comparisons |

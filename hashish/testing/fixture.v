@@ -93,6 +93,7 @@ pub:
 	repository   string
 	start        ?fn (Runtime) !Cleanup
 	worker       ?WorkerFactory
+	things       ?ThingFactory
 	declarations []Declaration
 	command      ?fn (Actor, string, json2.Any) !json2.Any
 	tools        []Tool
@@ -153,6 +154,7 @@ fn selected(options Options) ![]Plugin {
 			valid := label(name) && name == name.to_lower() && !name.contains(':')
 				&& (plugin.repository == '' || repository_name(plugin.repository))
 				&& (plugin.provider == (name == 'pi.test-model-provider'))
+				&& (plugin.things == none || name == 'pi.things')
 				&& plugin.tools.len <= 32 && plugin.declarations.len <= 64
 			match contracts.fixture_select(valid, group, group && name in options.leave_out,
 				name in names, result.len) {
@@ -189,9 +191,11 @@ struct Instance {
 	identity  string
 	gate      &sync.Mutex = sync.new_mutex()
 	lifecycle &sync.Mutex = sync.new_mutex()
+	binding   &sync.Mutex = sync.new_mutex()
 mut:
 	revision int = 1
 	sources  map[string]Source
+	things   ?BoundThings
 	work     &sync.WaitGroup = sync.new_waitgroup()
 	active   bool
 	ended    bool
