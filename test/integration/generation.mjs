@@ -1490,7 +1490,9 @@ async function exerciseSummaryRetry(root,command,first,mapper,curator,fixture,fi
 async function exerciseProviderSetting(root,command,first,mapper,curator,fixture,policy) {
   const start = fixture.calls.length;
   const stats = () => command(first,'vroom','stats');
+  const successes=(s,action)=>s.operations.find(op=>op.action===action)?.success ?? 0;
   const before = await stats();
+  const providerReads = s => successes(s,'vroom.provider_setting') - successes(before,'vroom.provider_setting');
   const {id} = await command(first,'vroom','create','Dispatch model preference');
   const read = () => mapper.post('vroom.read',{id});
   const set = (revision,provider) => ({id,action:'set_provider',requestId:randomUUID(),revision,provider});
@@ -1521,12 +1523,15 @@ async function exerciseProviderSetting(root,command,first,mapper,curator,fixture
   assert.equal(chosen.entries.at(-1).action,'set_provider');
   hidden(chosen.entries);
   assert.deepEqual((await mapper.post('vroom.read',{id,query:'local_reply'})).hits,[]);
+  assert.equal(providerReads(await stats()),0);
   assert.deepEqual(await mapper.post('vroom.read',{id,providerSetting:true}),
     {id,product:'dispatch',revision:2,archived:false,defaultProvider:'local_reply'});
+  assert.equal(providerReads(await stats()),1);
   const byName={id,providerSetting:true,query:'local_reply'};
   const matches=await mapper.post('vroom.read',byName);
   assert.deepEqual(matches.modelMatches,[{provider:'local_reply'}]);
   assert.equal(matches.revision,chosen.revision);
+  assert.equal(providerReads(await stats()),2);
   await curator.post('vroom.read',byName,403);
   await mapper.post('vroom.read',{...byName,query:' '},403);
   await mapper.post('vroom.read',{...byName,since:1},403);
@@ -1602,10 +1607,9 @@ async function exerciseProviderSetting(root,command,first,mapper,curator,fixture
   const after = await stats();
   const inferences = s => s.operations.find(op=>op.action==='vroom.inference').completed;
   assert.equal(inferences(after),inferences(before));
-  const successes=(s,action)=>s.operations.find(op=>op.action===action)?.success ?? 0;
   // Both initial writes and successful exact replays are operations.
   assert.equal(successes(after,'vroom.set_provider')-successes(before,'vroom.set_provider'),6);
-  assert.equal(successes(after,'vroom.provider_setting')-successes(before,'vroom.provider_setting'),1);
+  assert.equal(providerReads(after),2);
   assert.deepEqual(after.usage,before.usage);
   assert.equal(fixture.calls.length,start);
   const done = await mapper.post('vroom.run',{id:branch,taskId:queued.taskId});
