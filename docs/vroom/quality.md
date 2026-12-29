@@ -261,6 +261,12 @@ The [comparison](../../scripts/vroom-plugin-testing-conformance.mjs) executes th
 
 V and Z3 proved 25 conditions across the two [fixture decisions](../../hashish/internal/contracts/fixture_models.v) and three more in the [composed checks](../../test/verification/fixture_model_steps.v). They constrain the active provider, model IDs, limits and worker generation. The response shape and image bytes are compared at runtime.
 
+### Test process exit
+
+The [pinned listener](../../scripts/vroom-facet-exit-conformance.mjs) runs in separate Node processes with a synthetic memo, including the original Roam child fixture and its assertion. The [V test](../../hashish/testing/facet_exit_test.v) starts 13 processes. Ten match the reference exit codes and file lists. Five fail on a changed or deleted input, a pair of changes or edits during teardown and after early closure. Five succeed with clean, restored, installed, failed-build or unused inputs. V also checks a failed body, a failed body with a changed file and refusal of nested guards.
+
+The [three decisions](../../hashish/internal/contracts/facet_exit.v) add 31 proved conditions and [two sequences](../../test/verification/facet_exit_steps.v) add seven. The focused proof includes 47 existing loader conditions. Its 85 conditions passed without skips, unknowns or cache hits. The [runner](plugin-testing.md#check-inputs-at-test-exit) checks normal returns and propagated errors. Forced termination remains outside its scope.
+
 ### Native module discovery
 
 The [pinned comparison](../../scripts/vroom-facet-loading-conformance.mjs) exercises five Chord repository listings and ten Roam facet lookups. V matched seven builds, including independent server and worker builds, a concurrent pair and retry after failures. The [native tests](../../hashish/testing/facet_loader_test.v) also exercised an edited shared file, an edit during setup, refusal of a stale or unauthorized registration, a reviewed update in a running worker and restart. Eleven additional checks execute Chord’s `BuildMemo` with synthetic files, then replay edits, deletions and restorations with real files in V. The exit check covers shared inputs of kept builds and skips installed packages and failed builds. Tests also cover binary changes after a null byte, an unrelated plugin retaining its cache, and a second callback editing an earlier member of a batch.

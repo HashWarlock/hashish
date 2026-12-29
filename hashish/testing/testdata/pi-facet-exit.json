@@ -1,0 +1,66 @@
+{
+  "revision": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "cases": [
+    {
+      "action": "clean",
+      "code": 0,
+      "files": []
+    },
+    {
+      "action": "edit",
+      "code": 1,
+      "files": [
+        "apps/roam/src/page.tsx"
+      ]
+    },
+    {
+      "action": "delete",
+      "code": 1,
+      "files": [
+        "apps/roam/src/page.tsx"
+      ]
+    },
+    {
+      "action": "restore",
+      "code": 0,
+      "files": []
+    },
+    {
+      "action": "early_close",
+      "code": 1,
+      "files": [
+        "apps/roam/src/page.tsx"
+      ]
+    },
+    {
+      "action": "teardown",
+      "code": 1,
+      "files": [
+        "apps/roam/src/page.tsx"
+      ]
+    },
+    {
+      "action": "installed",
+      "code": 0,
+      "files": []
+    },
+    {
+      "action": "failed",
+      "code": 0,
+      "files": []
+    },
+    {
+      "action": "unused",
+      "code": 0,
+      "files": []
+    },
+    {
+      "action": "pair",
+      "code": 1,
+      "files": [
+        "apps/roam/src/page.tsx",
+        "apps/roam/src/style.css"
+      ]
+    }
+  ]
+}

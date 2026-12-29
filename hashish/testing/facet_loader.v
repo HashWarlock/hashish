@@ -68,6 +68,8 @@ mut:
 	busy   map[string]&BuildFlight
 	ready  map[string]Plugin
 	closed bool
+	guarded bool
+	retained []string
 }
 
 @[noinit]
@@ -265,15 +267,17 @@ pub fn (l FacetLoader) apply_workers(server Host, expected int, folders []string
 	return server.apply_workers(expected, edits)!
 }
 
-fn (mut s BuildState) kept_folders(retire bool) ![]string {
+fn (mut s BuildState) kept_folders(retire bool, final_check bool) ![]string {
 	s.gate.lock()
 	defer { s.gate.unlock() }
-	if s.closed { return error(unavailable) }
+	if !contracts.fixture_exit_retain(s.closed, final_check, s.guarded) { return error(unavailable) }
+	if s.closed { return s.retained.clone() }
 	mut names := map[string]bool{}
 	for key, _ in s.ready {
 		names[s.links[key].input.folder] = true
 	}
 	if retire {
+		if s.guarded && !final_check { s.retained = names.keys() }
 		s.closed = true
 		s.ready.clear()
 		s.links.clear()
@@ -283,9 +287,9 @@ fn (mut s BuildState) kept_folders(retire bool) ![]string {
 
 // Callbacks never run under the cache lock. Retiring before the audit
 // prevents any build still in flight from becoming a new kept result.
-fn (l FacetLoader) audit(retire bool) ![]string {
+fn (l FacetLoader) audit(retire bool, final_check bool) ![]string {
 	mut s := l.state
-	used := s.kept_folders(retire)!
+	used := s.kept_folders(retire, final_check)!
 	if (nativefs.environment_directory(s.root) or { return error(unavailable) }) != s.id {
 		return error(unavailable)
 	}
@@ -297,17 +301,17 @@ fn (l FacetLoader) audit(retire bool) ![]string {
 }
 
 pub fn (l FacetLoader) changed_inputs() ![]string {
-	return l.audit(false)!
+	return l.audit(false, false)!
 }
 
 pub fn (l FacetLoader) close_checked() ! {
-	changed := l.audit(true)!
+	changed := l.audit(true, false)!
 	if changed.len != 0 { return error('Plugin inputs changed: ' + changed.join(', ')) }
 }
 
 pub fn (l FacetLoader) close() {
 	mut s := l.state
-	s.kept_folders(true) or {}
+	s.kept_folders(true, false) or {}
 }
 
 // Compose the two host facets from one discovery snapshot. Rechecking

@@ -51,10 +51,15 @@ fn main() {
 		}
 	}
 	loader := testing.compiled_facets(root, 'plugins', .plugins, builds, permit, opts)!
-	defer { loader.close() }
+	loader.run_checked(review_billing) or {
+		eprintln(err.msg())
+		exit(1)
+	}
+}
+
+fn review_billing(loader testing.FacetLoader) ! {
 	api := loader.server_plugin('billing')!
 	worker := loader.plugin_facet('billing', 'worker')!
-	loader.close_checked()!
 	host := testing.test_server(testing.Options{ plugins: [
 		testing.test_model_provider(),
 		api,
