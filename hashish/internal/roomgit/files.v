@@ -194,9 +194,7 @@ pub fn (host Host) files(selected Range, folder string) !Files {
 	batch := repo.changes(ends, folder)!
 	visible := batch.rows.filter(repo.allowed(it))
 	groups := repo.groups(visible, folder, ends.before)!
-	mut folders := []Folder{}
-	for path, count in groups { folders << Folder{path, count} }
-	folders.sort_with_compare(sort_folder)
+	folders := group_entries(groups)
 	mut rows := []Change{}
 	mut counted := 0
 	for item in visible {

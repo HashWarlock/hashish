@@ -66,3 +66,60 @@ const content=JSON.stringify({revision,rows},null,2)+'\n';
 if(mode==='--write') writeFileSync(target,content);
 else assert.deepEqual(JSON.parse(readFileSync(target,'utf8')),JSON.parse(content));
 console.log('Pinned Pi Git backend',JSON.stringify(summary));
+
+// Keep the original assertions and record the actual decisions at each
+// helper boundary. Only the ordered path and status affect folder grouping.
+const folderFunctions=Function('NEW_FOLDER_FILES','"use strict";\n'+parts[2]+
+  '\nreturn {newFolderCandidates,grouped,innermostOf,underAny};')(bounds.NEW_FOLDER_FILES);
+const folderTests=stripTypeScriptTypes(read('git/test/new-folders.test'))
+  .replace(/^import .*;$/gm,'');
+assert.doesNotMatch(folderTests,/\bimport\s*[(.'"]|^\s*(?:import|export)\b/m);
+const list=map=>[...map].map(([path,files])=>({path,files}));
+const cases=[];
+let current;
+function record(kind,files) {
+  const added=[],touched=[];
+  for(const file of files) (file.status==='added'?added:touched).push(file.path);
+  return {kind,added,touched};
+}
+const helpers={
+  assert,NEW_FOLDER_FILES:bounds.NEW_FOLDER_FILES,
+  describe:(_,body)=>body(),
+  it:(title,body)=>{
+    current={title,steps:[]};
+    assert.equal(body(),undefined);
+    assert.ok(current.steps.length);
+    cases.push(current);
+  },
+  newFolderCandidates(files,within) {
+    const levels=folderFunctions.newFolderCandidates(files,within);
+    current.steps.push({...record('candidates',files),within:within??'',levels:levels.map(list)});
+    return levels;
+  },
+  grouped(files,selected) {
+    const result=folderFunctions.grouped(files,selected);
+    current.steps.push({...record('grouped',files),selected:list(selected),
+      kept:result.files.map(f=>f.path),folders:result.folders});
+    return result;
+  },
+  innermostOf(selected,levels) {
+    const result=folderFunctions.innermostOf(selected,levels);
+    current.steps.push({kind:'innermost',selected:list(selected),folders:list(result)});
+    return result;
+  },
+  underAny(path,folders) {
+    const under=folderFunctions.underAny(path,folders);
+    current.steps.push({kind:'under',path,parents:[...folders.keys()],under});
+    return under;
+  },
+};
+Function(...Object.keys(helpers),'"use strict";\n'+folderTests)(...Object.values(helpers));
+assert.equal(cases.length,6);
+const steps=cases.flatMap(c=>c.steps);
+assert.equal(steps.length,9);
+const groupTarget=new URL('../hashish/internal/roomgit/testdata/pi-folders.json',import.meta.url);
+const groupContent='{\n  "revision": "'+revision+'",\n  "cases": [\n'+
+  cases.map(c=>'    '+JSON.stringify(c)).join(',\n')+'\n  ]\n}\n';
+if(mode==='--write')writeFileSync(groupTarget,groupContent);
+else assert.equal(readFileSync(groupTarget,'utf8'),groupContent);
+console.log('Pinned Pi Git folders',cases.length,'original cases and',steps.length,'observations');

@@ -812,11 +812,14 @@ The [native review host](files.md#git-review) matched the [pinned Pi backend](..
 
 The [integration tests](../../test/integration/git-review.test.mjs) cover unborn and detached branches, local and remote bases, staged and working edits, selected commits, binary changes, renames, missing final newlines and new folder grouping. They also exercise access withdrawal, status and branch changes, protected paths, credential checks, filter suppression, index preservation, literal names and a multibyte patch above 1 MiB. The [unit tests](../../hashish/internal/roomgit/review_test.v) check malformed records, ordering, truncation and limits.
 
+The [folder replay](../../hashish/internal/roomgit/groups_test.v) compares nine observations from all six original Pi folder tests. They check counts from the selected folder, mixed additions and edits, the first 100 additions, a chain of single children and exact path boundaries. V also checks an empty first level, ordering and the 64-component workspace limit, including the file. The [level contract](../../hashish/internal/contracts/git_review.v) and [selection proofs](../../test/verification/git_steps.v) cover the relative index and refusal to fold an existing folder, a changed folder or one already grouped. They assume correct counts and Git tree answers.
+
 To reproduce on Linux, set `../pi` to a trusted checkout containing the pinned objects. On Windows use the corresponding `.exe` paths. Omit `VROOM_GIT_BENCH=1` to run only the integration suite.
 
 ```sh
 node --disable-warning=ExperimentalWarning scripts/vroom-git-conformance.mjs ../pi --check
 v -cc gcc hashish/internal/roomgit/review_test.v
+VROOM_GIT_BENCH=1 v -cc gcc hashish/internal/roomgit/groups_test.v
 mkdir -p bin
 v -cc gcc -o bin/git-review test/integration/git_review
 VROOM_GIT_BENCH=1 node --test --test-concurrency=1 test/integration/git-review.test.mjs
@@ -831,7 +834,11 @@ The [timing samples](git-measurements.json) use Linux x86-64, V 0.5.3 `396bde5`,
 | List changed files | 118.9 ms | 157.5 ms | 183.6 ms |
 | Read a patch | 125.1 ms | 159.5 ms | 177.9 ms |
 
-The verifier discharged 134 obligations across nine [production decisions](../../hashish/internal/contracts/git_review.v) and 19 across nine [sequence models](../../test/verification/git_steps.v). These cover authorization, range selection, parent choice, process limits, exit codes, protected renames, grouping, untracked counts and result sizes. The proofs assume accurate host observations. The integration suite exercises Git, native process handling, the filesystem and parsers.
+The [folder measurements](git-folders-measurements.json) cover 2,000 additions in 20 separate folders and 20 modified notes under Billing. Across 100 in-memory samples after ten warmups, the median was 6.89 ms and p95 was 14.00 ms. Every iteration produced 20 folder entries and kept all 20 notes visible. This measures candidate selection, chain collapse, sorting and file filtering. It excludes setup, process startup and Git I/O.
+
+The same run repeated the small Billing repository benchmark above. Median and p95 were 106.3 and 167.9 ms for branch history, 215.2 and 374.0 ms for changed files, and 237.4 and 428.5 ms for a patch. These times were higher while the verifier, compiler and signed-in integration tests ran concurrently. The workloads do not isolate the cause of the difference.
+
+The verifier discharged 146 obligations across ten [production decisions](../../hashish/internal/contracts/git_review.v) and 24 across eleven [sequence models](../../test/verification/git_steps.v). These cover authorization, range selection, parent choice, process limits, exit codes, protected renames, grouping, untracked counts and result sizes. The proofs assume accurate host observations. The integration suite exercises Git, native process handling, the filesystem and parsers.
 
 ## Native workspace files
 

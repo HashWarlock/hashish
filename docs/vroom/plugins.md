@@ -410,6 +410,8 @@ The [reconnect test](../../hashish/testing/personal_test.v) changes a setting fr
 
 ## Track bundled behavior
 
+The [Git replay](quality.md#git-review) includes the six original folder tests. It checks selection by depth, edits under candidate folders, single-child chains and names that share a prefix. Native integration tests also exercise changed permissions and a branch moving during review.
+
 The [backup transfer replay](quality.md#worker-backup-streams) runs all five Pi worker and streaming tests, then compares the upload server on 19 cases. A [V example](../../examples/vroom/backup-stream/main.v) exercises the signed-in test host with a temporary encrypted folder. Scheduled uploads, worker status reports, target maintenance, live Radius recovery and full account restore still need coverage.
 
 The [built-in provider replay](quality.md#model-provider-deployments) compares three Pi profiles over signed-in Chord. It covers worker authorization, reader visibility, maker controls and outsider refusal with a synthetic account. The [picker](quality.md#model-picker) checks provider grouping, row reuse and model ranking. The [render replay](quality.md#page-rendering) compares the visible model keys as a fourth provider joins. The [model list test](quality.md#ordered-model-recovery) also verifies the first successful value after a failure. See the [deployment guide](plugin-testing.md#deploy-a-provider-for-a-test) for the host callbacks.

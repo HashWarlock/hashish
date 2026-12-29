@@ -75,3 +75,21 @@ fn git_untracked_step(visible bool, regular bool, size i64, index int) bool
 	if !git_patch_allowed(visible, true, true, true) { return false }
 	return git_count_untracked(index, size, regular)
 }
+
+fn git_fold_step(depth int, base int, count int, changed bool, exists bool, nested bool) bool
+	ensures
+		result == (base >= 0 && depth > base && depth <= 63 && count >= 100
+			&& !changed && !exists && !nested)
+{
+	candidate := git_group(count, changed, false, false)
+	if !candidate || git_folder_level(depth, base) < 0 { return false }
+	return git_group(count, false, exists, nested)
+}
+
+fn git_child_level_step(base int) int
+	ensures
+		result == 0
+{
+	if base < 0 || base >= 63 { return 0 }
+	return git_folder_level(base + 1, base)
+}

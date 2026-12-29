@@ -121,3 +121,15 @@ pub fn git_visible(count int, timeline bool) int
 	if count > 3000 { return 3000 }
 	return count
 }
+
+// A folder occupies at most 63 of the 64 permitted path components.
+// Its first child is level zero in a review scoped to that folder.
+pub fn git_folder_level(depth int, base int) int
+	ensures
+		result >= -1 && result < 63
+		(result >= 0) == (base >= 0 && depth > base && depth <= 63)
+		result < 0 || result + base + 1 == depth
+{
+	if base < 0 || depth <= base || depth > 63 { return -1 }
+	return depth - base - 1
+}
