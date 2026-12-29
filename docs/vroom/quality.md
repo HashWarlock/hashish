@@ -301,6 +301,24 @@ The [Linux measurements](interface-kit-measurements.json) use GCC and V 0.5.3 at
 | Vault | 6 | 31.667 | 197.140 | 51.800 | 406.025 |
 | Model provider | 9 | 51.812 | 367.521 | 86.690 | 488.476 |
 
+## Native vault custody
+
+The [Pi adapter](../../scripts/vroom-vault-reference.mjs) runs seven original macOS vault callbacks against a simulated `security` command. The [V tests](../../hashish/internal/keystore/vault_test.v) replay [eleven record outcomes](../../hashish/internal/keystore/testdata/pi-vault.json) including corrupt and mismatched records. The [host](../../hashish/internal/keystore/vault.v) scopes each key to the canonical product directory, approved scope and identifier. The host must authorize that scope on each request. It returns the fingerprint after provisioning. Callers that load bytes must clear their buffer after use.
+
+The [native test](../../test/integration/vault-host.test.mjs) ran on Linux x86-64 with a private D-Bus session and disposable Secret Service keyring. All six vault interface cases and eleven record cases passed. Six competing V processes returned one fingerprint. A fresh process loaded the key, an unrelated scope could not, and a wrong fingerprint could neither load nor retire the key. An unavailable service failed closed. Retirement left no key or files in the product directory.
+
+On the final run with V 0.5.3 and GCC the six cases took 435.21 ms including launch and cleanup. The six competing provisions took 382.58 ms including launch. These are single observations on a shared host. The native workflow also targets an isolated macOS test keychain and Windows Credential Manager. Target type checks and a simulated Keychain command cannot establish native results on either OS.
+
+V and Z3 proved 50 conditions in the [vault decisions](../../hashish/internal/contracts/vault_keys.v) and five in [sequence tests](../../test/verification/vault_key_steps.v). These cover identity, record handling, matching, return and retirement decisions. Locks, native storage, random generation, hashing and buffer clearing depend on runtime behavior.
+
+Run from the repository root with a pinned Pi checkout, the project V compiler, a `bin` directory and the Linux keyring test dependencies.
+
+```sh
+node scripts/vroom-interface-kits-conformance.mjs /path/to/pi --check
+.tools/v/v -cc gcc -o bin/vault-host test/integration/vault_host
+HASHISH_TEST_KEYSTORE=1 HASHISH_VAULT_TEST_CC=gcc node --test test/integration/vault-host.test.mjs
+```
+
 ## Things and test workspace fixtures
 
 The [pinned comparison](../../scripts/vroom-thing-testing-conformance.mjs) exercises Pi’s TestThings facade, party and source keys, Share actions, and the test workspace contract and worker. The [V replay](../../hashish/testing/things_test.v) matched 32 server calls, 28 queries across 16 methods and 50 page requests, 30 sharing choices and three workspace creations. It uses local store adapters, including a first read that fails before binding. The workspace tool runs through a V Durable worker that restarts after each creation. The [fixture guide](plugin-testing.md#test-things-and-sharing) describes which parts of the store a linked implementation must supply.

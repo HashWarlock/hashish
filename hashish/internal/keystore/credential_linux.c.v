@@ -2,6 +2,7 @@ module keystore
 
 #flag linux -l:libsecret-1.so.0
 #flag linux -l:libglib-2.0.so.0
+#flag linux -l:libgobject-2.0.so.0
 #flag linux -I @VMODROOT/hashish/internal/keystore
 #include "secret_abi.h"
 
@@ -16,6 +17,8 @@ fn C.secret_service_lookup_sync(voidptr, voidptr, voidptr, voidptr, &voidptr) vo
 fn C.secret_service_clear_sync(voidptr, voidptr, voidptr, voidptr, &voidptr) int
 fn C.g_hash_table_unref(voidptr)
 fn C.g_error_free(voidptr)
+fn C.secret_service_search_sync(voidptr, voidptr, voidptr, int, voidptr, &voidptr) voidptr
+fn C.hashish_free_secret_items(voidptr)
 
 // Use the D-Bus Secret Service API explicitly so backend selection cannot
 // redirect the session into a libsecret file. Only the account is searchable.
@@ -45,7 +48,15 @@ fn platform_put(account string, data string) ! {
 		'mongodb-v1' { 'Hashish MongoDB' }
 		'neo4j-v1' { 'Hashish Neo4j' }
 		else {
-			if account.starts_with('vroom-v1-') { 'Hashish Vroom local session' } else if account.starts_with('deferred-v1-') { 'Hashish private model job' } else { 'Hashish OAuth session' }
+			if account.starts_with('vault-v1-') {
+				'Hashish Vroom vault'
+			} else if account.starts_with('vroom-v1-') {
+				'Hashish Vroom local session'
+			} else if account.starts_with('deferred-v1-') {
+				'Hashish private model job'
+			} else {
+				'Hashish OAuth session'
+			}
 		}
 	}
 	ok := C.secret_service_store_sync(0, schema, attrs, 0, &char(label.str), value, 0, &problem)
@@ -54,6 +65,30 @@ fn platform_put(account string, data string) ! {
 		return error(unavailable)
 	}
 	if ok == 0 { return error(unavailable) }
+}
+
+// The directory guard serializes cooperating Vroom writers. A lookup
+// may be empty for a locked item, so also check metadata without asking
+// for secrets or unlocking an item. Never replace an inaccessible key.
+fn vault_item_exists(schema voidptr, attrs voidptr) !bool {
+	mut problem := voidptr(0)
+	items := C.secret_service_search_sync(0, schema, attrs, 0, 0, &problem)
+	defer { if !isnil(items) { C.hashish_free_secret_items(items) } }
+	if !isnil(problem) {
+		C.g_error_free(problem)
+		return error(unavailable)
+	}
+	return !isnil(items)
+}
+
+fn platform_add_vault(account string, data string) ! {
+	schema, attrs := secret_query(account)!
+	defer {
+		C.g_hash_table_unref(attrs)
+		C.secret_schema_unref(schema)
+	}
+	if vault_item_exists(schema, attrs)! { return }
+	platform_put(account, data)!
 }
 
 fn platform_get(account string) !string {
@@ -69,7 +104,12 @@ fn platform_get(account string) !string {
 		C.g_error_free(problem)
 		return error(unavailable)
 	}
-	if isnil(value) { return '' }
+	if isnil(value) {
+		if account.starts_with('vault-v1-') && vault_item_exists(schema, attrs)! {
+			return error(unavailable)
+		}
+		return ''
+	}
 	mut length := uint(0)
 	bytes := C.secret_value_get(value, &length)
 	if isnil(bytes) || length == 0 || length > 65536 { return error(unavailable) }

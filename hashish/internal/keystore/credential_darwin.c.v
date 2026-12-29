@@ -50,6 +50,14 @@ fn keychain_query(account string) !voidptr {
 }
 
 fn platform_put(account string, data string) ! {
+	write_credential(account, data, true)!
+}
+
+fn platform_add_vault(account string, data string) ! {
+	write_credential(account, data, false)!
+}
+
+fn write_credential(account string, data string, replace bool) ! {
 	if data == '' { return error('Empty Keychain credential') }
 	query := keychain_query(account)!
 	defer { C.CFRelease(query) }
@@ -59,6 +67,7 @@ fn platform_put(account string, data string) ! {
 	C.CFDictionarySetValue(query, C.kSecValueData, value)
 	mut status := C.SecItemAdd(query, unsafe { nil })
 	if status == C.errSecDuplicateItem {
+		if !replace { return }
 		// Updating in place preserves the item's access controls and keeps
 		// the previous credential intact if the replacement is denied.
 		C.CFDictionaryRemoveValue(query, C.kSecValueData)

@@ -25,6 +25,10 @@ pub fn lock_migration(directory string) !MigrationGuard {
 	return error('Cannot lock the legacy session directory')
 }
 
+fn vault_lock(directory string, _ string) !MigrationGuard {
+	return lock_migration(directory)!
+}
+
 pub fn (guard MigrationGuard) release() {
 	if guard.fd >= 0 { C.close(guard.fd) }
 }

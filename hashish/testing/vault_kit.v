@@ -1,6 +1,7 @@
 module testing
 
 import crypto.sha256
+import crypto.subtle
 import hashish.internal.contracts
 
 // Use two distinct, empty test vaults. load must return a caller-owned
@@ -19,7 +20,7 @@ pub fn vault_backend_cases(name string, setup fn () !VaultUnderTest) !CaseReport
 }
 
 fn clear_key(mut key []u8) {
-	for i in 0 .. key.len { key[i] = 0 }
+	subtle.secure_zero(mut key)
 }
 
 fn (v VaultUnderTest) matches(id string, fingerprint string) !bool {

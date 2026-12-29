@@ -149,12 +149,21 @@ fn win_part(target string, slot u8, index int) string {
 }
 
 fn platform_put(account string, data string) ! {
+	write_credential(account, data, true)!
+}
+
+fn platform_add_vault(account string, data string) ! {
+	write_credential(account, data, false)!
+}
+
+fn write_credential(account string, data string, replace bool) ! {
 	if data.len == 0 || data.len > session_limit { return error(cred_invalid) }
 	target := win_target(account)!
 	guard := win_lock(target)!
 	defer { win_unlock(guard) }
 	old := win_read(target)!
 	defer { if old.len > 0 { C.SecureZeroMemory(old.data, old.len) } }
+	if !replace && old.len != 0 { return }
 	previous := if old.len == 0 { 0 } else { win_parts(win_length(old)!) }
 	mut root := []u8{len: header_size, cap: blob_limit}
 	defer { C.SecureZeroMemory(root.data, root.len) }

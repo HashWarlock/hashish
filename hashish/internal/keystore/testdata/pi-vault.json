@@ -1,0 +1,108 @@
+{
+  "revision": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "results": [
+    {
+      "name": "provisions a key and answers its SHA-256 fingerprint in lowercase hex",
+      "stored": 1,
+      "writes": 1
+    },
+    {
+      "name": "never replaces a provisioned key: a second provision answers the same fingerprint",
+      "stored": 1,
+      "writes": 1
+    },
+    {
+      "name": "loads exactly the key of the fingerprint, as a fresh buffer each time",
+      "stored": 1,
+      "writes": 1
+    },
+    {
+      "name": "reports a vault never provisioned as key-missing, and a load provisions nothing",
+      "stored": 0,
+      "writes": 0
+    },
+    {
+      "name": "reports another fingerprint than the vault's key as key-missing",
+      "stored": 1,
+      "writes": 1
+    },
+    {
+      "name": "keeps vaults apart: each its own key, one's fingerprint loads nothing of the other",
+      "stored": 2,
+      "writes": 2
+    },
+    {
+      "name": "concurrent provisions return the same stored fingerprint",
+      "stored": 1,
+      "writes": 1
+    }
+  ],
+  "records": [
+    {
+      "kind": "missing",
+      "first": "key-missing",
+      "provision": "registered",
+      "writes": 1
+    },
+    {
+      "kind": "valid",
+      "first": "key-missing",
+      "provision": "registered",
+      "writes": 0
+    },
+    {
+      "kind": "zero",
+      "first": "key-missing",
+      "provision": "registered",
+      "writes": 0
+    },
+    {
+      "kind": "short",
+      "first": "vault-failed",
+      "provision": "vault-failed",
+      "writes": 0
+    },
+    {
+      "kind": "long",
+      "first": "vault-failed",
+      "provision": "vault-failed",
+      "writes": 0
+    },
+    {
+      "kind": "uppercase",
+      "first": "vault-failed",
+      "provision": "vault-failed",
+      "writes": 0
+    },
+    {
+      "kind": "invalid",
+      "first": "vault-failed",
+      "provision": "vault-failed",
+      "writes": 0
+    },
+    {
+      "kind": "prefix",
+      "first": "vault-failed",
+      "provision": "vault-failed",
+      "writes": 0
+    },
+    {
+      "kind": "newline",
+      "first": "vault-failed",
+      "provision": "vault-failed",
+      "writes": 0
+    },
+    {
+      "kind": "space",
+      "first": "vault-failed",
+      "provision": "vault-failed",
+      "writes": 0
+    },
+    {
+      "kind": "nul",
+      "first": "vault-failed",
+      "provision": "vault-failed",
+      "writes": 0
+    }
+  ]
+}

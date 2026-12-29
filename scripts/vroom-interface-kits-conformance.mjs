@@ -205,3 +205,11 @@ if(mode==='--write')writeFileSync(file,data);
 else assert.equal(readFileSync(file,'utf8'),data);
 for(const s of suites)console.log(s.name,s.labels.length+' cases',s.rows.length+' scenarios',
   s.rows.filter(r=>r.failed.length>0).length+' faulty adapters detected');
+
+const {vaultReference}=await import('./vroom-vault-reference.mjs');
+const native=await vaultReference(roam,block,load,SECRET_KEY_BYTES,PluginError);
+const vaultFile=new URL('../hashish/internal/keystore/testdata/pi-vault.json',import.meta.url);
+const vaultData=JSON.stringify({revision,...native},null,2)+'\n';
+if(mode==='--write')writeFileSync(vaultFile,vaultData);
+else assert.equal(readFileSync(vaultFile,'utf8'),vaultData,'Native key custody reference differs');
+console.log(native.results.length,'pinned Keychain callbacks and',native.records.length,'record cases');

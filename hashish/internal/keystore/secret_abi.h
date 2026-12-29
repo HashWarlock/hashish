@@ -14,4 +14,10 @@ extern void *secret_service_lookup_sync(void *, const void *, void *, void *, vo
 extern int secret_service_clear_sync(void *, const void *, void *, void *, void **);
 extern void g_hash_table_unref(void *);
 extern void g_error_free(void *);
+extern void *secret_service_search_sync(void *, const void *, void *, int, void *, void **);
+extern void g_list_free_full(void *, void (*)(void *));
+extern void g_object_unref(void *);
+static inline void hashish_free_secret_items(void *items) {
+    g_list_free_full(items, g_object_unref);
+}
 #endif
