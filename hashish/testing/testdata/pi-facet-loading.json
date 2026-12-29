@@ -222,6 +222,108 @@
       "changed": []
     }
   ],
+  "imports": [
+    {
+      "action": "edit",
+      "file": "modules/unused/other.v",
+      "changed": []
+    },
+    {
+      "action": "edit",
+      "file": "modules/locale/names.bin",
+      "changed": [
+        "modules/locale/names.bin"
+      ]
+    },
+    {
+      "action": "edit",
+      "file": "modules/locale/words.v",
+      "changed": [
+        "modules/locale/names.bin",
+        "modules/locale/words.v"
+      ]
+    },
+    {
+      "action": "delete",
+      "file": "modules/messages/labels.v",
+      "changed": [
+        "modules/locale/names.bin",
+        "modules/locale/words.v",
+        "modules/messages/labels.v"
+      ]
+    },
+    {
+      "action": "restore",
+      "file": "modules/locale/names.bin",
+      "changed": [
+        "modules/locale/words.v",
+        "modules/messages/labels.v"
+      ]
+    },
+    {
+      "action": "restore",
+      "file": "modules/locale/words.v",
+      "changed": [
+        "modules/messages/labels.v"
+      ]
+    },
+    {
+      "action": "restore",
+      "file": "modules/messages/labels.v",
+      "changed": []
+    },
+    {
+      "action": "delete",
+      "file": "modules/locale/names.bin",
+      "changed": [
+        "modules/locale/names.bin"
+      ]
+    },
+    {
+      "action": "restore",
+      "file": "modules/locale/names.bin",
+      "changed": []
+    }
+  ],
+  "marks": [
+    {
+      "action": "start",
+      "dirty": []
+    },
+    {
+      "action": "contract",
+      "dirty": [
+        "auth",
+        "providers"
+      ]
+    },
+    {
+      "action": "restore",
+      "dirty": []
+    },
+    {
+      "action": "private",
+      "dirty": [
+        "auth"
+      ]
+    },
+    {
+      "action": "add",
+      "dirty": [
+        "chrome"
+      ]
+    },
+    {
+      "action": "remove",
+      "dirty": [
+        "runner"
+      ]
+    },
+    {
+      "action": "reset",
+      "dirty": []
+    }
+  ],
   "worker_cases": [
     {
       "title": "builds a root's worker facets as a Pi does: each plugin's script, a failed build as it fails",

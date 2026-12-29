@@ -31,19 +31,23 @@ Use `facet_inputs(root, path, layout)!` to inspect a private fixture folder rela
 - Use a V module with `plugin.json` and at least one of `server.v`, `worker.v` or `web.v` at its root. The fingerprint covers regular files through 32 levels, including nested V sources, manifests, C headers and binary assets. An edit inside a listed plugin affects that plugin. A change in its shared repository affects every member. The scanner excludes Git metadata. It includes unused files, so keep build outputs elsewhere.
 - For a linked build, the test host supplies reviewed `LinkedFacet` entries. Each pairs a known input with a V function compiled into the test binary. Use `facet_loader(root, path, layout, links)!` to create a cache for this checkout. Call `close` when finished. Linked builds use only the supplied callbacks. For native builds, see [Compile reviewed V facets](#compile-reviewed-v-facets).
 
-If a plugin imports a module or embeds assets from another directory, declare it under the same trusted root. Supply the same options for approval and loading. For example, the following fixture includes `modules/messages` only in the fingerprint for `@acme/suite/polls`.
+### Review imported modules
+
+Use the same options for discovery, approval and loading. Automatic discovery is off by default. The [Billing example](../../examples/vroom/compiled-facets/main.v) authorizes the `modules` namespace in its private checkout.
 
 ```v
-options := testing.FacetOptions{
-	dependencies: [testing.FacetDependency{
-		folder: '@acme/suite/polls'
-		path:   'modules/messages'
-	}]
-}
-inputs := testing.facet_inputs(root, 'fixtures', .plugins, options)!
+options := testing.FacetOptions{ import_roots: ['modules'] }
+dependencies := testing.facet_dependencies(root, 'plugins', .plugins, options)!
+inputs := testing.facet_inputs(root, 'plugins', .plugins, options)!
 ```
 
-Review the returned inputs, then call `testing.facet_loader(root, 'fixtures', .plugins, links, options)!`. Up to 64 declarations can point to directories outside the plugin tree. Use relative paths. An unknown plugin, a missing directory, links, duplicate declarations and path traversal fail discovery. List transitive dependencies explicitly. The loader never searches the host's module directories.
+Review the relative names and each digest before granting access. `import modules.messages` selects `modules/messages` and follows its imports in approved namespaces. A namespace may contain several path components, such as `library/shared`. Imports in shared repository code apply to every member. All V files in a selected tree count, including generated sources already present, platform files and conditional branches. An asset edit inside the tree affects only its consumers. A new file in an unrelated sibling directory leaves the approval intact.
+
+For files outside those namespaces, add `dependencies: [testing.FacetDependency{folder: 'billing', path: 'assets/labels'}]`. Manual declarations and discovered modules selecting the same bytes share a digest. The host can declare up to 64 namespaces and 64 explicit inputs. Each plugin may reach 64 distinct directories. Duplicate visits and cycles count once. The compiler decides whether the imports are valid V.
+
+A missing imported directory marks that plugin's rows `unresolved`. Its workers report `failed` without running a callback. Recheck and approve the new inputs after restoring the directory. Unsafe paths, overlapping namespaces, a bare namespace import, a missing explicit directory and links fail discovery. The loader never fetches packages or executes a generator. Run code generation separately and review the output before loading.
+
+In a built-in copy, the host can explicitly select `copy/auth/contracts`. A provider that imports `copy.auth.contracts.session` then receives the session module. The auth plugin's manifest and private entry stay out of the provider's build. Call `loader.dirty_folders()!` for a fresh, sorted comparison with the opening snapshot. An edit to that contract marks `auth` and `providers`. Editing auth's private server marks only `auth`. This check also finds added and removed folders, requires no builds, and clears a mark after exact restoration. It runs on demand.
 
 Use `loader.plugin_facet(folder, kind)!` to resolve one entry. A cached entry is checked against a fresh inventory before return. Changes during a build prevent publication. Restoring the reviewed bytes makes a previous successful build eligible again. Concurrent requests share a build. A failed build leaves no cache entry. Use `loader.worker_scripts()!` to inspect enabled workers in discovery order. A build can fail independently. Invalid discovery rejects the root. Select only successful registrations when building a test server.
 
@@ -408,9 +412,9 @@ The [pinned generator](../../scripts/vroom-page-stand-ins-conformance.mjs) exerc
 
 | Pi testing surface | Verified here | Remaining work |
 | --- | --- | --- |
-| Single plugin and worker | Private directories, stubs, registries, scoped V checkout discovery, binary assets, declared dependency trees, [compiled server commands and worker tools](#compile-reviewed-v-facets), cache invalidation, final input checks and failed setup | Automatic resolution of imports and generated inputs, compiled web fixtures |
-| Test server | [Built-in selection](#start-from-a-built-in-checkout), [language fallback](#follow-the-page-language), [HTTP and binary WebSocket clients](#test-a-client-over-loopback), identity, command execution, host revocation, [registered object holds](#bind-a-test-object), [followed state and events](#follow-an-object-and-receive-events), [linked page clients and case diagnostics](#link-a-page-to-a-test-server), stop, handover and client failure | Full production page hosting, remote routing and segmented calls |
-| Harness | Model opt-in, plugin selection, prompt and tool inspection, [live settings and subscribed holdings](#follow-agent-settings-and-grants), whole compiled worker replacement, [per-worker apply reports](#inspect-a-worker-update), failed-edit retry, restart and replay | Automatic discovery of edit dependencies and production model and location changes |
+| Single plugin and worker | Private directories, stubs, registries, scoped V checkout discovery, binary assets, [automatic local imports and explicit dependencies](#review-imported-modules), [compiled server commands and worker tools](#compile-reviewed-v-facets), cache invalidation, final input checks and failed setup | Build-time generated inputs and compiled web fixtures |
+| Test server | [Built-in selection](#start-from-a-built-in-checkout), [copied contract edits](#review-imported-modules), [language fallback](#follow-the-page-language), [HTTP and binary WebSocket clients](#test-a-client-over-loopback), identity, command execution, host revocation, [registered object holds](#bind-a-test-object), [followed state and events](#follow-an-object-and-receive-events), [linked page clients and case diagnostics](#link-a-page-to-a-test-server), stop, handover and client failure | Full production page hosting, remote routing and segmented calls |
+| Harness | Model opt-in, plugin selection, prompt and tool inspection, [live settings and subscribed holdings](#follow-agent-settings-and-grants), whole compiled worker replacement, [per-worker apply reports](#inspect-a-worker-update), failed-edit retry, restart and replay | Production model and location changes |
 | Test helpers | Absent configuration, typed script calls, [image and classifier fixtures](#test-image-and-classifier-tools), section overlays, hold selection, [Things bindings and sharing](#test-things-and-sharing), [test workspace creation](#make-a-test-workspace) | Full Things host with crash and reload, workspace page and image processing |
 | Interface contracts | [Five machine, nine provider and six vault cases](#check-a-plugin-interface), including a real local connector | Testing deployed providers and platform vaults with their own adapters |
 | Waits | [Named waits, probe retry, parent and case cancellation, sibling isolation and ordered reports](#wait-for-a-worker-or-page) | Automatic framework hooks and call sites |

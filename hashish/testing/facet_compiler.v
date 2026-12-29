@@ -80,11 +80,11 @@ fn (r BuildRequest) deadline(operation string, image string, session string, mem
 // code. No process runs until a caller actually requests a reviewed facet.
 pub fn compiled_facets(root string, path string, layout FacetLayout, builds []FacetBuild,
 	permit FacetPermit, options FacetOptions) !FacetLoader {
-	if root == '' || builds.len !in 1 .. 65 || options.dependencies.len > 64 {
+	if root == '' || builds.len !in 1 .. 65 {
 		return error(unavailable)
 	}
 	base := os.abs_path(root)
-	opts := FacetOptions{ dependencies: options.dependencies.clone() }
+	opts := options.snapshot()!
 	mut links := []LinkedFacet{}
 	for build in builds {
 		request := reviewed_build(build, permit)!

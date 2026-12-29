@@ -15,6 +15,8 @@ pub type FacetDependency = roomplugins.NativeDependency
 pub struct FacetOptions {
 pub:
 	dependencies []FacetDependency
+	// Trusted namespaces relative to root, e.g. ['modules'] for modules.labels.
+	import_roots []string
 }
 
 // A loader owns one checkout. Only the test host may link an
@@ -33,9 +35,12 @@ pub:
 }
 
 fn scan_checkout(root string, path string, layout FacetLayout, options FacetOptions) !roomplugins.NativeCheckout {
-	if options.dependencies.len > 64 { return error(unavailable) }
+	if options.dependencies.len > 64 || options.import_roots.len > 64 { return error(unavailable) }
 	deps := options.dependencies.map(roomplugins.NativeDependency(it))
-	return roomplugins.native_checkout(root, path, roomplugins.FacetLayout(layout), deps) or { return error(unavailable) }
+	imports := roomplugins.NativeImports{ roots: options.import_roots }
+	return roomplugins.native_checkout(root, path, roomplugins.FacetLayout(layout), deps, imports) or {
+		return error(unavailable)
+	}
 }
 
 pub fn facet_inputs(root string, path string, layout FacetLayout, options FacetOptions) ![]FacetInput {
@@ -75,13 +80,12 @@ pub fn facet_loader(root string, path string, layout FacetLayout, links []Linked
 	if root == '' || root.contains('\x00') || links.len > 192 { return error(unavailable) }
 	base := os.abs_path(root)
 	id := nativefs.environment_directory(base) or { return error(unavailable) }
-	if options.dependencies.len > 64 { return error(unavailable) }
 	mut state := &BuildState{
 		root: base
 		path: path
 		layout: layout
 		id: id
-		options: FacetOptions{dependencies: options.dependencies.clone()}
+		options: options.snapshot()!
 	}
 	baseline := state.checkout()!
 	snapshot := baseline.facets.map(FacetInput(it))
@@ -145,7 +149,8 @@ fn (mut s BuildState) resolve(input FacetInput, batch bool) !Plugin {
 		s.gate.unlock()
 		return error(unavailable)
 	}
-	match contracts.fixture_facet_start(!s.closed, key in s.links, link.input == input,
+	ready := contracts.fixture_import_ready(key in s.links, input.unresolved)
+	match contracts.fixture_facet_start(!s.closed, ready, link.input == input,
 		key in s.ready, key in s.busy) {
 		1 {
 			value := s.ready[key]
@@ -188,7 +193,8 @@ fn (mut s BuildState) resolve(input FacetInput, batch bool) !Plugin {
 	current := s.inspect()!
 	s.gate.lock()
 	defer { s.gate.unlock() }
-	if !contracts.fixture_facet_release(!s.closed, key in s.links, input in current,
+	approved := contracts.fixture_import_ready(key in s.links, input.unresolved)
+	if !contracts.fixture_facet_release(!s.closed, approved, input in current,
 		plug.name == input.name, input.kind == 'worker', plug.worker != none) {
 		return error(unavailable)
 	}

@@ -23,6 +23,7 @@ pub:
 	kind       string
 	digest     string
 	enabled    bool
+	unresolved bool
 }
 
 // The fixture host declares extra directories under its trusted root.
@@ -38,6 +39,7 @@ pub struct NativeCheckout {
 	stamps map[string]string
 pub:
 	facets []NativeFacet
+	dependencies []NativeDependency
 }
 
 struct InputTree {
@@ -46,7 +48,10 @@ struct InputTree {
 }
 
 struct ModuleFiles {
+	imports NativeImports
 mut:
+	spellings map[string]string
+	references map[string][]string
 	stamps map[string]string
 	active []string
 	budget int = 4 * 1024 * 1024
@@ -70,6 +75,9 @@ fn (mut files ModuleFiles) capture(r FolderReader, path string) !string {
 	left := contracts.fixture_input_budget(files.stamps.len, files.budget, body.len, text,
 		!text || utf8.validate_str(body))
 	if left < 0 { return error(folder_input_error) }
+	if files.imports.roots.len > 0 && name.ends_with('.v') {
+		files.references[path] = source_imports(body)!
+	}
 	files.budget = left
 	stamp := model.sha(body)
 	files.stamps[path] = stamp
@@ -130,7 +138,8 @@ fn dependency_paths(path string, dirs map[string]string, dependencies []NativeDe
 	return paths
 }
 
-pub fn native_checkout(root string, path string, layout FacetLayout, dependencies []NativeDependency) !NativeCheckout {
+pub fn native_checkout(root string, path string, layout FacetLayout, dependencies []NativeDependency,
+	imports NativeImports) !NativeCheckout {
 	parts := path.split('/')
 	if root == '' || root.contains('\x00') || !utf8.validate_str(root)
 		|| path.len !in 1 .. 1025 || parts.len > 54 || !parts.all(folder_segment(it)) {
@@ -148,7 +157,9 @@ pub fn native_checkout(root string, path string, layout FacetLayout, dependencie
 	}
 	r.check_names()!
 	if r.files.len != 0 || r.dirs.len > 64 { return error(folder_facet_error) }
-	mut files := ModuleFiles{}
+	imports.validate(path, layout, r.dirs)!
+	mut files := ModuleFiles{ imports: imports }
+	mut resolved := []NativeDependency{}
 	mut results := []NativeFacet{}
 	mut taken := map[string]bool{}
 	mut repositories := map[string]InputTree{}
@@ -179,9 +190,16 @@ pub fn native_checkout(root string, path string, layout FacetLayout, dependencie
 		mut inputs := shared.paths.clone()
 		if repo != dir { inputs << own.paths }
 		mut bindings := [shared.digest, own.digest]
-		for dep in paths[folder].sorted() {
-			if dep !in extra { extra[dep] = files.tree(mut r, dep, false)! }
-			imported := extra[dep]
+		deps := files.dependencies(mut r, inputs, paths[folder], mut extra)!
+		mut unresolved := false
+		for dep in deps {
+			resolved << NativeDependency{folder, dep}
+			imported := extra[dep] or {
+				bindings << dep + '=missing'
+				unresolved = true
+				continue
+			}
+			if imported.paths.len == 0 && dep !in paths[folder] { unresolved = true }
 			bindings << dep + '=' + imported.digest
 			inputs << imported.paths
 		}
@@ -195,7 +213,7 @@ pub fn native_checkout(root string, path string, layout FacetLayout, dependencie
 		for kind in folder_kinds {
 			if kind + '.v' !in names { continue }
 			stamp := model.sha([layout.str(), relative, folder, manifest.name, kind, bindings.join('\n')].join('\n'))
-			results << NativeFacet{folder, relative, manifest.name, kind, stamp, manifest.default_on}
+			results << NativeFacet{folder, relative, manifest.name, kind, stamp, manifest.default_on, unresolved}
 		}
 		if before == results.len { return error(folder_facet_error) }
 	}
@@ -207,13 +225,15 @@ pub fn native_checkout(root string, path string, layout FacetLayout, dependencie
 	for relative, observed in r.walked {
 		if !folder_unchanged(observed.stat, r.info(relative)!) { return error(folder_input_error) }
 	}
-	return NativeCheckout{recorded, files.stamps, results}
+	return NativeCheckout{recorded, files.stamps, results, resolved}
 }
 
 // Return a copy of the reviewed inputs, never an instruction to compile
 // from the live directory. Only this facet's recorded paths may be read.
 pub fn (checkout NativeCheckout) build_inputs(root string, input NativeFacet) !map[string]string {
-	if input !in checkout.facets { return error(folder_input_error) }
+	if !contracts.fixture_import_ready(input in checkout.facets, input.unresolved) {
+		return error(folder_input_error)
+	}
 	mut sources := map[string]string{}
 	for file in checkout.paths[input.folder] {
 		if file in sources { continue }

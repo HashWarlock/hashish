@@ -123,9 +123,121 @@ for(const [action,index] of [['check',0],['edit',4],['edit',1],['edit',2],['edit
 }
 assert.equal(changes[5].changed.length,3);
 assert.deepEqual(changes.at(-1).changed,[]);
+// Run the pinned onLoad hook on the files a two-hop consumer reads. The
+// input set here is specified independently of V's automatic resolution.
+const audited=['modules/messages/labels.v','modules/locale/names.bin',
+  'modules/unused/other.v','modules/locale/words.v'];
+for(const name of audited)contents.set(checkout+'/'+name,fixture(name));
+const recordedSources=load(block(source('packages/chord/src/node/plugins/base-inputs.ts'),
+    'export async function readRecorded('),'recordedSources',
+  {contentHash,readFile:async file=>{assert.ok(contents.has(file));return contents.get(file);}});
+const importedMemo=new BuildMemo({under:[checkout]});
+const entry=checkout+'/'+polls+'/worker.v';
+contents.set(entry,fixture(entry));
+const visited=new Map();
+await importedMemo.workerBase({entry,conditions:[]},async()=>{
+  let onLoad;
+  recordedSources(visited).setup({onLoad:(_options,cb)=>{onLoad=cb;}});
+  for(const path of [entry,...[0,1,3].map(i=>checkout+'/'+audited[i])]){
+    const read=await onLoad({namespace:'file',path});
+    assert.equal(read.loader,'default');
+    assert.equal(read.contents,contents.get(path));
+  }
+  assert.equal(await onLoad({namespace:'virtual',path:checkout+'/'+audited[2]}),undefined);
+  return {inputs:visited};
+},{});
+assert.equal(visited.size,4);
+const imports=[];
+for(const [action,index] of [['edit',2],['edit',1],['edit',3],['delete',0],['restore',1],
+    ['restore',3],['restore',0],['delete',1],['restore',1]]){
+  const file=audited[index],path=checkout+'/'+file;
+  if(action==='delete')contents.delete(path);
+  else contents.set(path,fixture(file,action==='edit'));
+  imports.push({action,file,changed:importedMemo.changedInputs().map(n=>posix.relative(checkout,n)).sort()});
+}
+assert.deepEqual(imports[0].changed,[]);
+assert.deepEqual(imports[3].changed,[audited[1],audited[3],audited[0]]);
+assert.deepEqual(imports.at(-1).changed,[]);
+console.log(imports.length,'transitive input checks with the Chord source loader and worker memo');
 // Run Roam's three original workerScripts tests. The adapter models a
 // missing module in a private in-memory checkout. V performs real builds.
 const testing=source('apps/roam/test/testing.test.ts');
+// Exercise the real Chord mark decisions and Roam's builtIn-copy test.
+// Synthetic discovery and build records stand in for a filesystem watcher.
+// Each record compares the input bytes read at build time through BuildMemo.
+const facetKey=load(block(src,'export function facetKey(','/**\n * The plugins of a discovery'),
+  'facetKey',{});
+const samePlugin=load(block(src,'export function samePlugin(','/** The facet files'),
+  'samePlugin',{});
+const decisions=block(source('packages/chord/src/node/plugins/watcher.ts'),
+  '#compute(): PluginsState','/**\n\t * Skips the test folders');
+const Marks=load('class Marks {\n'+
+  '#latched=new Set(); #made=["server"]; #members=new Map(); #set=0;\n'+
+  '#packages={asksInstall:()=>false}; #base={list:()=>[]}; #discovery; #records; #plugins;\n'+
+  'constructor(plugins,records){this.#records=records;this.#discovery={plugins};'+
+  'this.#plugins=new Set(plugins.map(p=>p.name))}\n'+
+  'running(){return running} read(){return this.#compute().dirty}\n'+decisions+'\n}',
+  'Marks',{facetKey,samePlugin,running:['auth','providers','runner']});
+const copied=checkout+'/copy',contract=copied+'/auth/contract.server.ts';
+const descriptor=name=>({name,layout:'directory',root:copied,dir:copied+'/'+name,
+  facets:{server:copied+'/'+name+'/server.ts'}});
+const members=['auth','providers','runner'].map(descriptor);
+const reads=new Map(),initial=new Map();
+const watched={
+  get:key=>initial.get(key),
+  differs:key=>!!reads.get(key)?.changedInputs().length,
+};
+assert.ok(source('apps/roam/plugins/providers/server.ts').includes('from "@earendil-works/pi-roam/v1/server/auth"'));
+contents.set(contract,Buffer.from('contract'));
+for(const plugin of members){
+  const entry=plugin.facets.server,key=facetKey(plugin.name,'server');
+  const read=new BuildMemo({under:[copied]});
+  contents.set(entry,Buffer.from('server'));
+  const paths=plugin.name==='runner'?[entry]:[entry,contract];
+  await read.base({...surface,entry},async()=>records(paths.map(path=>posix.relative(checkout,path))),{});
+  reads.set(key,read);
+  initial.set(key,{plugin});
+}
+const marks=[];
+function observe(action,now=members){
+  const dirty=new Marks(now,watched).read();
+  marks.push({action,dirty});
+  return {dirty};
+}
+observe('start');
+let runCopy,closedCopy=false,removedCopy=false;
+load(block(testing,'it("builds a builtIn copy','it("signs a request in'),'undefined',{
+  it:(_title,run)=>{runCopy=run;},mkdtemp:async()=>copied,join:posix.join,tmpdir:()=>'/tmp',
+  sep:'/',cp:async(from,to)=>{assert.equal(from,'plugins');assert.equal(to,copied);},
+  assert,context:{},within:()=>({}),until:async(view,ok)=>assert.ok(ok(view.value)),
+  rm:async path=>{assert.equal(path,copied);removedCopy=true;},
+  testServer:async({builtIn})=>{
+    assert.equal(builtIn,copied);
+    const plugins={value:{dirty:[]}};
+    copyView=plugins;
+    return {plugins,close:async()=>{closedCopy=true;}};
+  },
+  appendFile:async(path,text)=>{
+    assert.equal(path,contract);
+    contents.set(path,Buffer.concat([contents.get(path),Buffer.from(text)]));
+    copyView.value=observe('contract');
+  },
+});
+let copyView;
+await runCopy();
+assert.ok(closedCopy && removedCopy);
+assert.deepEqual(marks.at(-1).dirty,['auth','providers']);
+contents.set(contract,Buffer.from('contract'));
+observe('restore');
+contents.set(members[0].facets.server,Buffer.from('edited'));
+observe('private');
+contents.set(members[0].facets.server,Buffer.from('server'));
+observe('add',[...members,descriptor('chrome')]);
+observe('remove',members.slice(0,2));
+observe('reset');
+assert.deepEqual(marks.map(step=>step.dirty),[[],['auth','providers'],[],['auth'],['chrome'],['runner'],[]]);
+console.log(marks.length,'copied built-in marks including the original Roam contract edit');
+
 const declarations=load(block(testing,'const PLUGIN =','const root = await'),'PLUGIN',{});
 const folders=new Set(),documents=new Map(),callbacks=[],cleanup=[],scriptResults=[];
 const missing='import "./missing.ts";\n';
@@ -213,7 +325,7 @@ assert.equal(rootCases.filter(t=>t.refused).length,3);
 console.log(rootCases.length,'built-in selections and omissions, including missing folders and unknown names');
 
 const file=new URL('../hashish/testing/testdata/pi-facet-loading.json',import.meta.url);
-const body=JSON.stringify({revision,listings,calls,changes,worker_cases:workerCases,root_cases:rootCases},null,2)+'\n';
+const body=JSON.stringify({revision,listings,calls,changes,imports,marks,worker_cases:workerCases,root_cases:rootCases},null,2)+'\n';
 if(mode==='--write')writeFileSync(file,body);
 else assert.equal(readFileSync(file,'utf8'),body);
 console.log(listings.length,'repository lists and',calls.length,'facet cases with',calls.flatMap(row=>row.builds).length,'builds and',changes.length,'input checks,',workerCases.length,'original worker cases');

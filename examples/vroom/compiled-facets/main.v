@@ -31,9 +31,7 @@ fn permit(access testing.FacetAccess) i64 {
 
 fn main() {
 	root := os.join_path(@VMODROOT, 'examples', 'vroom', 'compiled-facets')
-	opts := testing.FacetOptions{
-		dependencies: [testing.FacetDependency{ folder: 'billing', path: 'modules/messages' }]
-	}
+	opts := testing.FacetOptions{ import_roots: ['modules'] }
 	mut builds := []testing.FacetBuild{}
 	for input in testing.facet_inputs(root, 'plugins', .plugins, opts)! {
 		if input.kind == 'server' {

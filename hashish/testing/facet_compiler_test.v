@@ -18,6 +18,7 @@ struct WorkerCase {
 
 const billing_entry = 'plugins/billing'
 const billing_messages = 'modules/messages'
+const billing_copy = 'modules/copybook'
 
 fn compiler_tree() !Tree {
 	tree := make_tree()!
@@ -26,15 +27,16 @@ fn compiler_tree() !Tree {
 		'plugins/billing/plugin.json': $embed_file('@VMODROOT/examples/vroom/compiled-facets/plugins/billing/plugin.json').to_string()
 		'plugins/billing/worker.v':    $embed_file('@VMODROOT/examples/vroom/compiled-facets/plugins/billing/worker.v').to_string()
 		'plugins/billing/server.v':    $embed_file('@VMODROOT/examples/vroom/compiled-facets/plugins/billing/server.v').to_string()
-		'modules/messages/labels.v':   $embed_file('@VMODROOT/examples/vroom/compiled-facets/modules/messages/labels.v').to_string()
-		'modules/messages/status.txt': $embed_file('@VMODROOT/examples/vroom/compiled-facets/modules/messages/status.txt').to_string()
+		'modules/messages/labels.v':   'module messages\nimport modules.copybook as text\npub fn status() string { return text.status() }\n'
+		'modules/copybook/labels.v':   $embed_file('@VMODROOT/examples/vroom/compiled-facets/modules/messages/labels.v').to_string().replace('module messages', 'module copybook')
+		'modules/copybook/status.txt': $embed_file('@VMODROOT/examples/vroom/compiled-facets/modules/messages/status.txt').to_string()
 	}
 	for file, body in texts { put_source(os.join_path(root, file), body)! }
 	return tree
 }
 
 fn compiler_options() FacetOptions {
-	return FacetOptions{ dependencies: [FacetDependency{ folder: 'billing', path: billing_messages }] }
+	return FacetOptions{ import_roots: ['modules'] }
 }
 
 fn billing_tool() FacetTool {
@@ -104,6 +106,9 @@ fn test_reviewed_v_facets_authorization_reload_and_restart() ! {
 	tree := compiler_tree()!
 	defer { tree.remove() or {} }
 	root := tree.dirs.root
+	assert facet_dependencies(root, 'plugins', .plugins, compiler_options())!.map(it.path) == [
+		billing_copy, billing_messages,
+	]
 	mut grants := &Grants{}
 	loader := grants.checkout(root, true)!
 	defer { loader.close() }
@@ -165,11 +170,11 @@ fn test_reviewed_v_facets_authorization_reload_and_restart() ! {
 	h.respond([call, 'First', call, 'Next'])!
 	h.submit('hold', 'Check Billing')!
 	h.step()!
-	os.write_file(os.join_path(root, billing_messages, 'status.txt'), 'Cleared for release')!
+	os.write_file(os.join_path(root, billing_copy, 'status.txt'), 'Cleared for release')!
 	if _ := loader.apply_workers(host, 1, ['billing']) {
 		assert false
 	}
-	assert loader.changed_inputs()! == ['modules/messages/status.txt']
+	assert loader.changed_inputs()! == ['modules/copybook/status.txt']
 	grants.compile = true
 	changed := grants.checkout(root, false)!
 	defer { changed.close() }
@@ -221,7 +226,7 @@ fn test_build_errors_are_scoped_and_do_not_escape() ! {
 	assert trace.revision == '24110871cb139a4a4cfb77fcec32cc6ceb147708'
 	assert trace.worker_cases.len == 3 && !trace.worker_cases[0].refused
 	os.mv(os.join_path(root, 'plugins', 'billing'), os.join_path(root, 'plugins', 'dir'))!
-	opts := FacetOptions{ dependencies: [FacetDependency{ folder: 'dir', path: billing_messages }] }
+	opts := compiler_options()
 	mut grants := &Grants{}
 	mut builds := []FacetBuild{}
 	for input in facet_inputs(root, 'plugins', .plugins, opts)! {

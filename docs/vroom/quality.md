@@ -4,7 +4,7 @@ For transcript search, see the [pinned comparisons and benchmark](search.md#refe
 
 ## Nested V worker inputs
 
-The [fixture tests](../../hashish/testing/facet_loader_test.v) track a nested plugin edit, changes in a shared module, additions and deletions, manifest and source changes during a build, restoration, links and per-file bounds. The [loader](../../hashish/testing/facet_loader.v) resolves reviewed implementations. The host can also bind assets and dependency directories under the trusted root. The [compiler tests](#native-module-discovery) build and apply reviewed edits. Automatic import discovery remains open.
+The [fixture tests](../../hashish/testing/facet_loader_test.v) track a nested plugin edit, changes in a shared module, additions and deletions, manifest and source changes during a build, restoration, links and per-file bounds. The [loader](../../hashish/testing/facet_loader.v) resolves reviewed implementations. The host can also bind assets and dependency directories under the trusted root. The [compiler tests](#native-module-discovery) build and apply reviewed edits. The host can [authorize local imports](plugin-testing.md#review-imported-modules) and inspect the selected modules before approval.
 
 The [sample data](nested-worker-measurements.json) includes 30 observations per operation on Linux x64 with V 0.5.3 at `396bde5` and GCC 14.2.0. Percentiles use the nearest rank. Both tests ran on a shared development machine. These are observations for the stated inputs.
 
@@ -25,6 +25,17 @@ With binary inputs and dependency tracking enabled, we timed the same two-worker
 | Recheck the entire batch before release | 4.230 ms | 7.923 ms | 19.893 ms |
 
 Each row contains 30 observations after three warmups. The [raw samples](nested-worker-measurements.json) come from separate runs on a shared Linux host. System load varied, so the two samples describe these runs only.
+
+### Imported worker inputs
+
+Two workers share a checkout. One imports a three-module graph with a shared dependency, a cycle and a binary asset. The other has no local imports. Each observation covers two full inventories and a cached lookup of both workers. After three warmups, each run produced 30 [samples](nested-worker-measurements.json) without rebuilding either worker.
+
+| Run | p50 | p95 | p99 |
+| --- | ---: | ---: | ---: |
+| 1 | 1.907 ms | 6.856 ms | 7.979 ms |
+| 2 | 13.040 ms | 79.992 ms | 100.040 ms |
+
+Both runs used the shared Linux host during other builds. The second included simultaneous compiler, scanner and cross-target checks. Load varied substantially. These timings describe the observed runs and establish no latency guarantee. Run `.tools/v/v -cc gcc hashish/testing/facet_loader_test.v` and read `import_revalidation_ns` to repeat the measurement.
 
 ## Command shortcuts
 
@@ -256,11 +267,15 @@ The [pinned comparison](../../scripts/vroom-facet-loading-conformance.mjs) exerc
 
 The [four decisions](../../hashish/internal/contracts/facet_loading.v) have 47 proved conditions and the [six composed models](../../test/verification/facet_loading_steps.v) have 20 more. The proofs cover admission, release, input limits and reporting. The cache tests use real filesystem reads and linked V callbacks.
 
+The [import scanner test](../../hashish/internal/roomplugins/native_import_source_test.v) compares 13 inputs with V’s lexer, including nested comments, interpolation, aliases, conditional imports and the Billing sources. Nine changes replay the pinned Chord `recordedSources` loader and worker memo with an independently specified set of files. V discovers those inputs from local source. Seven further states compare [changed folders](../../hashish/testing/facet_imports.v) with Chord’s watcher decisions, including Roam’s original copied contract test. The upstream run uses synthetic discovery and build records. V stages real files and checks that a provider gets the authorized contract without the owner's private server. This compares changes on demand. It does not test background file notifications.
+
+The [import decisions](../../hashish/internal/contracts/facet_imports.v) add 54 proved conditions. The [composed checks](../../test/verification/facet_import_steps.v) add 22 covering repeated edges, imported contracts, absent inputs, launch and publication. The focused run included 47 existing loader conditions, yielding 123 proved with no unknowns, skips or cache hits. Parsing, file I/O and compiler behavior have executable tests.
+
 The [built-in loader](../../hashish/testing/builtin_selection.v) replays ten pinned selections and omissions. The comparison supplies Pi with directory and discovery adapters. V creates the plugin tree on disk, discovers it again on each use and removes a folder between starts. It checks unknown exclusions, duplicate entries, selection without building and replacement ownership. The reviewed opening snapshot is the reference inventory for a native checkout.
 
 The [compiler tests](../../hashish/testing/facet_compiler_test.v) also replay all three pinned Roam `workerScripts` cases. A missing import fails one worker while its sibling compiles. A missing manifest or missing root fails discovery. The Pi comparison supplies filesystem and compiler substitutes. V builds actual server and worker executables and exercises the child protocol. The tests deny an unauthorized reader, withhold a reply after revocation, reject a stale dependency, restore a pending Durable turn against the original worker and load the reviewed asset for the next turn and after restart. Old sign-ins fail on the replacement server.
 
-One cold build of both Billing entries took 40.273 seconds on shared Linux x86-64 with GCC 14.2 and V 0.5.3 at `396bde5`, during other builds and verification. This is a single observation, including capture and cleanup. The [three build decisions](../../hashish/internal/contracts/facet_compiler.v) add 35 proved conditions and [composed checks](../../test/verification/facet_compiler_steps.v) add eight. They cover method combinations, time, output size, approval and publication. Compilation, filesystem isolation and process behavior are tested separately.
+The two-level import test built both Billing entries in 34.323 seconds on shared Linux x86-64. An earlier cold build of both Billing entries took 40.273 seconds on shared Linux x86-64 with GCC 14.2 and V 0.5.3 at `396bde5`, during other builds and verification. These are single observations of distinct inputs, including capture and cleanup. The [three build decisions](../../hashish/internal/contracts/facet_compiler.v) add 35 proved conditions and [composed checks](../../test/verification/facet_compiler_steps.v) add eight. They cover method combinations, time, output size, approval and publication. Compilation, filesystem isolation and process behavior are tested separately.
 
 ### Worker edits
 

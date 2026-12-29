@@ -10,6 +10,8 @@ struct LoaderTrace {
 	listings []ListingTrace
 	calls    []BuildTrace
 	changes  []InputTrace
+	imports  []InputTrace
+	marks []FolderMark
 	worker_cases []BuildOutcome
 	root_cases []BuiltinTrace
 }
@@ -687,4 +689,233 @@ fn test_excluded_builtin_is_never_built_and_a_replacement_keeps_its_own_identity
 	assert host.instance.plan.plugins.last().repository == 'shipped'
 	os.write_file(os.join_path(root, 'copy', 'chrome', 'server.v'), 'module unused\n')!
 	loader.close_checked()!
+}
+
+fn test_discovered_imports_match_chord_audit_and_only_rebuild_consumers() ! {
+	tree := loader_tree()!
+	defer { tree.remove() or {} }
+	root := tree.dirs.root
+	polls := '@acme/suite/polls'
+	stats := '@acme/suite/stats'
+	entry := os.join_path(root, 'fixtures', polls, 'worker.v')
+	os.write_file(entry, 'module main\nimport modules.messages as messages\nimport sdk.worker\n'
+		+ 'import modules2.outside\n// import modules.unused\nconst hint = "import modules.unused"\n')!
+	labels := 'modules/messages/labels.v'
+	words := 'modules/locale/words.v'
+	binary := 'modules/locale/names.bin'
+	unrelated := 'modules/unused/other.v'
+	// A diamond ending in a back edge is safe to inventory even when the
+	// V compiler would reject the actual circular call graph.
+	original := {
+		labels: 'module messages\nimport modules.locale { title }\nimport modules.common\n'
+		words: 'module locale\nimport modules.messages\nimport modules.common\n'
+		binary: fixture_bytes(binary, false).bytestr()
+		unrelated: 'module unused\nimport modules.offline\n'
+		'modules/common/key.v': 'module common\n'
+	}
+	for name, body in original {
+		put_source(os.join_path(root, name), body)!
+	}
+	mut roots := ['modules']
+	opts := FacetOptions{ import_roots: roots }
+	deps := facet_dependencies(root, 'fixtures', .plugins, opts)!
+	assert deps.map(it.folder) == [polls, polls, polls]
+	assert deps.map(it.path) == ['modules/common','modules/locale','modules/messages']
+	scan := scan_checkout(root, 'fixtures', .plugins, opts)!
+	poll := scan.facets.filter(it.folder == polls && it.kind == 'worker')[0]
+	sibling := scan.facets.filter(it.folder == stats && it.kind == 'worker')[0]
+	files := scan.build_inputs(root, poll)!
+	assert binary in files && files[binary] == original[binary]
+	assert unrelated !in files
+	assert binary !in scan.build_inputs(root, sibling)!
+	inputs := facet_inputs(root, 'fixtures', .plugins, opts)!
+	assert inputs == facet_inputs(root, 'fixtures', .plugins, dependencies: deps)!
+	assert inputs == facet_inputs(root, 'fixtures', .plugins, dependencies: deps, import_roots: roots)!
+	mut links := []LinkedFacet{}
+	mut log := &BuildLog{}
+	for input in inputs { links << log.link(input) }
+	loader := facet_loader(root, 'fixtures', .plugins, links, opts)!
+	defer { loader.close() }
+	roots[0] = 'outside'
+	assert loader.worker_scripts()!.map(it.built) == ['script','script']
+	trace := loader_trace()!
+	assert trace.imports.len == 9
+	for step in trace.imports {
+		body := original[step.file] or { return error('Unexpected file') }
+		dest := os.join_path(root, step.file)
+		match step.action {
+			'delete' { os.rm(dest)! }
+			'edit' { os.write_file_array(dest, fixture_bytes(step.file, true))! }
+			'restore' { os.write_file(dest, body)! }
+			else { return error('Unexpected action') }
+		}
+		assert loader.changed_inputs()! == step.changed
+		status := if step.changed.len == 0 { 'script' } else { 'failed' }
+		assert loader.worker_scripts()!.map(it.built) == [status,'script']
+	}
+	assert log.builds.len == 2
+	mut samples := []i64{}
+	for n in 0 .. 33 {
+		sw := time.new_stopwatch()
+		rows := loader.worker_scripts()!
+		elapsed := sw.elapsed().nanoseconds()
+		assert rows.map(it.built) == ['script','script']
+		if n >= 3 { samples << elapsed }
+	}
+	assert log.builds.len == 2
+	loader.close_checked()!
+	println(json2.encode({'import_revalidation_ns':samples}))
+}
+
+fn test_trusted_import_paths_and_missing_module_isolation() ! {
+	tree := loader_tree()!
+	defer { tree.remove() or {} }
+	root := tree.dirs.root
+	source := os.join_path(root, 'fixtures','@acme','suite','polls','worker.v')
+	os.write_file(source,'module fixture\nimport modules.local\n')!
+	opts := FacetOptions{import_roots: ['modules']}
+	scan := scan_checkout(root,'fixtures',.plugins,opts)!
+	missing := scan.facets.filter(it.unresolved)
+	assert missing.len == 2 && missing.all(it.folder == '@acme/suite/polls')
+	if _ := scan.build_inputs(root, missing[0]) { assert false }
+	mut links := []LinkedFacet{}
+	mut log := &BuildLog{}
+	for input in facet_inputs(root,'fixtures',.plugins,opts)! { links << log.link(input) }
+	loader := facet_loader(root,'fixtures',.plugins,links,opts)!
+	defer { loader.close() }
+	assert loader.worker_scripts()!.map(it.built) == ['failed','script']
+	assert log.builds == ['@acme/suite/stats worker']
+	if _ := facet_inputs(root,'fixtures',.plugins,dependencies:[FacetDependency{
+		folder:'@acme/suite/polls', path:'modules/local'}]) { assert false }
+	// A newly arrived module needs its own approval.
+	target := os.join_path(root, 'modules', 'local', 'source.v')
+	put_source(target,'module local\n')!
+	valid := facet_inputs(root,'fixtures',.plugins,opts)!
+	assert valid.all(!it.unresolved)
+	assert loader.worker_scripts()!.map(it.built) == ['failed','script']
+	assert log.builds.len == 1
+	for bad in [[''],['.'],['..'],['../modules'],['modules/'],['/modules'],['modules//local'],
+		['modules','Modules'],['modules','modules/local'],['fixtures'],['FIXTURES/foo'],['sdk'],
+		['SDK/worker'],['.git'],['con'],['1test'],['pair-1'],['bad\\name']] {
+		if _ := facet_inputs(root,'fixtures',.plugins,import_roots:bad) { assert false, bad.str() }
+	}
+	for name in ['modules', 'Modules.local','modules.CON','modules.1foo','modules.local\nimport modules.Local'] {
+		os.write_file(source,'module fixture\nimport '+name+'\n')!
+		if _ := facet_inputs(root,'fixtures',.plugins,opts) { assert false, name }
+	}
+	os.write_file(source,'module fixture\nimport modules.local\n')!
+	$if !windows {
+		os.rm(target)!
+		os.symlink(source,target)!
+		if _ := facet_inputs(root,'fixtures',.plugins,opts) { assert false }
+		os.rm(target)!
+		os.rmdir(os.dir(target))!
+		os.symlink(os.dir(source),os.dir(target))!
+		if _ := facet_inputs(root,'fixtures',.plugins,opts) { assert false }
+	}
+}
+
+fn test_imports_share_a_bounded_queue_with_host_declarations() ! {
+	tree := loader_tree()!
+	defer { tree.remove() or {} }
+	root := tree.dirs.root
+	entry := os.join_path(root,'standalone','server.v')
+	mut text := 'module main\n'
+	for i in 0 .. 64 {
+		text += 'import modules.m'+i.str()+'\n'
+	}
+	os.write_file(entry,text+'import modules.m0\n')!
+	opts := FacetOptions{import_roots:['modules']}
+	assert facet_dependencies(root,'standalone',.standalone,opts)!.len == 64
+	os.write_file(entry,text+'import modules.m64\n')!
+	if _ := facet_inputs(root,'standalone',.standalone,opts) { assert false }
+	// Shared code and a manually selected directory can each introduce
+	// imports. Distinct consumer folders still get their own closure.
+	os.write_file(os.join_path(root,'fixtures','@acme','suite','shared.v'),
+		'module shared\nimport library.nested.info\n')!
+	put_source(os.join_path(root,'library','nested','info','data.v'),'module info\n')!
+	put_source(os.join_path(root,'host','links.v'),'module host\nimport library.nested.info\n')!
+	assert facet_dependencies(root,'fixtures',.plugins,import_roots:['library/nested'],
+		dependencies:[FacetDependency{folder:'@acme/suite/polls',path:'host'}])!.map(it.path) ==
+		['host','library/nested/info','library/nested/info']
+}
+struct FolderMark {
+	action string
+	dirty []string
+}
+
+fn test_pinned_copy_contract_edit_marks_the_owner_and_importer() ! {
+	tree := make_tree()!
+	defer { tree.remove() or {} }
+	root := tree.dirs.root
+	dir := os.join_path(root, 'copy')
+	for folder in ['auth', 'providers', 'runner'] {
+		write_native(os.join_path(dir, folder), 'pi.' + folder, ['server'])!
+	}
+	private := os.join_path(dir, 'auth', 'server.v')
+	prior := os.read_file(private)!
+	contract := os.join_path(dir, 'auth', 'contracts', 'session', 'api.v')
+	api := 'module session\npub const version = 1\n'
+	put_source(contract, api)!
+	os.write_file(os.join_path(dir, 'providers', 'server.v'),
+		'module main\nimport copy.auth.contracts.session\n')!
+	opts := FacetOptions{ import_roots: ['copy/auth/contracts'] }
+	for root_name in ['copy', 'copy/auth', 'copy/auth/other', 'copy/unknown/contracts',
+		'copy/auth/contracts/session', 'Copy/auth/contracts'] {
+		if _ := facet_inputs(root, 'copy', .builtins, import_roots: [root_name]) {
+			assert false, root_name
+		}
+	}
+	// A non-built-in tree cannot grant sibling access by choosing this layout.
+	if _ := facet_inputs(root, 'copy', .plugins, opts) { assert false }
+	scan := scan_checkout(root, 'copy', .builtins, opts)!
+	assert scan.dependencies.len == 1
+	assert scan.dependencies[0].folder == 'providers'
+	assert scan.dependencies[0].path == 'copy/auth/contracts/session'
+	input := scan.facets.filter(it.folder == 'providers')[0]
+	staged := scan.build_inputs(root, input)!
+	assert staged['copy/auth/contracts/session/api.v'] == api
+	assert 'copy/auth/server.v' !in staged && 'copy/auth/plugin.json' !in staged
+	mut links := []LinkedFacet{}
+	mut log := &BuildLog{}
+	for entry in facet_inputs(root, 'copy', .builtins, opts)! { links << log.link(entry) }
+	loader := facet_loader(root,'copy',.builtins,links,opts)!
+	defer { loader.close() }
+	trace := loader_trace()!
+	assert trace.marks.len == 7
+	for step in trace.marks {
+		match step.action {
+			'start' {
+				assert loader.dirty_folders()!.len == 0 && log.builds.len == 0
+				host := loader.test_server(Options{})!
+				host.close()!
+			}
+			'contract' {
+				os.write_file(contract,api+'// edited in the copy\n')!
+				if _ := loader.plugin_facet('providers','server') { assert false }
+				if _ := loader.test_server(Options{}) { assert false }
+				loader.plugin_facet('runner','server')!
+			}
+			'restore' { os.write_file(contract,api)! }
+			'private' {
+				os.write_file(private,'module main\n')!
+				loader.plugin_facet('providers','server')!
+			}
+			'add' {
+				os.write_file(private,prior)!
+				write_native(os.join_path(dir,'chrome'),'pi.chrome',['server'])!
+			}
+			'remove' {
+				os.rmdir_all(os.join_path(dir, 'chrome'))!
+				os.rmdir_all(os.join_path(dir, 'runner'))!
+			}
+			'reset' { write_native(os.join_path(dir,'runner'),'pi.runner',['server'])! }
+			else { return error('Unexpected mark') }
+		}
+		assert loader.dirty_folders()! == step.dirty
+		assert loader.dirty_folders()! == step.dirty
+	}
+	assert log.builds.len == 3
+	loader.close_checked()!
+	if _ := loader.dirty_folders() { assert false }
 }
