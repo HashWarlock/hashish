@@ -1,0 +1,167 @@
+module testing
+
+import context
+import hashish.internal.model { encode, field, str_field }
+import json2
+import sync
+
+// Test data only. Workspace IDs are the fixture's allow-list, never
+// paths or grants to a live product. The root is included automatically.
+pub struct PeopleConfig {
+pub:
+	user       string
+	pi         string = 'pi'
+	workspaces []string
+	parents    map[string]string
+	now        ?fn () i64 // Synthetic UTC milliseconds, for expiry tests only.
+}
+
+pub struct PagePerson {
+pub:
+	person string
+	name   string
+}
+
+pub fn people_plugin(config PeopleConfig) !Plugin {
+	if !label(config.pi) || config.workspaces.len > 128
+		|| (config.user != '' && !directory_name(config.user)) {
+		return error(unavailable)
+	}
+	mut seen := {
+		config.pi: true
+	}
+	for id in config.workspaces {
+		if !label(id) || id in seen { return error(unavailable) }
+		seen[id] = true
+	}
+	for child, parent in config.parents {
+		if child !in seen || child == config.pi || parent !in seen { return error(unavailable) }
+		mut at := parent
+		for depth := 0; at != config.pi; depth++ {
+			if depth >= config.workspaces.len || at == child { return error(unavailable) }
+			at = config.parents[at] or { config.pi }
+		}
+	}
+	return Plugin{
+		name:   'pi.things'
+		people: PeopleConfig{ ...config, workspaces: config.workspaces.clone(), parents: config.parents.clone() }
+	}
+}
+
+// Like Pi's owner and person helpers, these are trusted test setup calls.
+// Use Host.token('person', page.person) for an individual browser session.
+pub fn (t TestThings) owner(ctx context.Context) !PagePerson {
+	row := thing_args(t.request('machineOwner', '{}', ctx)!)!
+	person := str_field(row, 'person')
+	name := str_field(row, 'name')
+	if row.len != 2 || !label(person) || !directory_name(name) { return error(unavailable) }
+	return PagePerson{person, name}
+}
+
+// Each workspace is a separate write. If a later assignment is refused,
+// the person and any earlier assignments remain visible to the test.
+pub fn (t TestThings) person(name string, workspaces []string, role string, ctx context.Context) !PagePerson {
+	rung := if role == '' { 'editor' } else { role }
+	if !directory_name(name) || workspaces.len > 128 || rung !in directory_rungs {
+		return error(unavailable)
+	}
+	manual := json2.Any({
+		'kind': json2.Any('manual')
+	})
+	made := thing_json(t.call('createPerson', encode({
+		'name':   json2.Any(name)
+		'madeBy': manual
+	}), ctx)!)!
+	if made !is string || !label(made.str()) { return error(unavailable) }
+	id := made.str()
+	for workspace in workspaces {
+		t.call('setRole', encode({
+			'workspace': json2.Any(workspace)
+			'party':     directory_party(id)
+			'role':      rung
+			'source':    manual
+			'by':        {
+				'kind':   json2.Any('plugin')
+				'plugin': 'pi.testing'
+			}
+		}), ctx)!
+	}
+	return PagePerson{id, name}
+}
+
+// Administrative store operations which the curated TestThings.call
+// surface deliberately omits. Only the local test author has this handle.
+pub fn (t TestThings) set_source_groups(person string, source string, groups []string, ctx context.Context) ! {
+	if groups.len > 100 { return error(unavailable) }
+	t.request('setSourceGroups', encode({
+		'person': json2.Any(person)
+		'source': thing_json(source)!
+		'groups': groups.map(json2.Any(it))
+	}), ctx)!
+}
+
+pub fn (t TestThings) remove_member(group string, person string, ctx context.Context) ! {
+	t.request('removeMember', encode({
+		'group':  json2.Any(group)
+		'person': person
+	}), ctx)!
+}
+
+// Exercise the signed-in ownership check. Authentication is always done
+// by this host. The current owner flag is read inside the write lease.
+pub fn (t TestThings) set_owner(header string, person string, owner bool, ctx context.Context) ! {
+	reply := t.people_call(header, 'setOwner', encode({
+		'person': json2.Any(person)
+		'owner':  owner
+	}), ctx)!
+	if reply != 'null' { return error(unavailable) }
+}
+
+@[heap]
+struct PeopleDirectory {
+	host   &Instance
+	config PeopleConfig
+	gate   &sync.Mutex = sync.new_mutex()
+}
+
+fn people_service(s &Instance, config PeopleConfig) !ThingService {
+	if s.plan.tier != 3 { return error(unavailable) }
+	d := &PeopleDirectory{ host: s, config: config }
+	return ThingService{
+		invoke: fn [d] (request ThingRequest, ctx context.Context) !string {
+			return d.execute(Actor{ kind: 'server' }, request, ctx) or { return error(unavailable) }
+		}
+		share:  fn [d] (actor Actor, request ThingRequest, ctx context.Context) !string {
+			if actor.kind != 'person' || actor.sign_in == '' { return error(unavailable) }
+			return d.execute(actor, request, ctx) or { return error(unavailable) }
+		}
+		close:  fn () ! {}
+	}
+}
+
+fn (d &PeopleDirectory) execute(actor Actor, request ThingRequest, ctx context.Context) !string {
+	d.gate.lock()
+	defer { d.gate.unlock() }
+	if !d.host.live() || !d.host.tree.intact() || thing_cancelled(ctx) { return error(unavailable) }
+	mut view := d.load(request.method == 'pi')!
+	args := thing_args(request.args)!
+	if request.limit > 0 { return view.page(request, args)! }
+	if request.method in ['resolveRole', 'groupAccess'] {
+		return view.policy_read(actor, request.method, args)!
+	}
+	if request.method == 'machineOwner' {
+		owner := view.row('person/' + view.machine)!
+		return encode({
+			'person': json2.Any(view.machine)
+			'name':   field(owner, 'name')
+		})
+	}
+	answer := if request.method == 'pi' {
+		json2.Any(d.config.pi)
+	} else {
+		view.change(request.method, args, actor)!
+	}
+	if request.method != 'pi' { view.validate()! }
+	d.publish(view, ctx)!
+	return encode(answer)
+}

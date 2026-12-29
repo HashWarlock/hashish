@@ -1,0 +1,231 @@
+module testing
+
+import context
+import encoding.utf8
+import hashish.internal.chord
+import hashish.internal.contracts
+import hashish.internal.model { digest, encode, field, sha, str_field, valid_uuid }
+import json2
+import rand
+import time
+
+const directory_object = 'people'
+const directory_rungs = ['viewer', 'participant', 'editor', 'admin']
+
+// Rows never change in place. A failed operation discards the whole
+// proposed revision, including changes a provider made to several groups.
+struct PeopleView {
+	config PeopleConfig
+	before chord.Snapshot
+	now    i64
+mut:
+	deadline i64
+	machine  string
+	last     string
+	docs     map[string]json2.Any
+}
+
+fn directory_name(name string) bool {
+	return name.len in 1 .. 801 && utf8.validate_str(name) && name.runes().len <= 200
+		&& !name.contains('\x00')
+}
+
+fn directory_id(id string) bool {
+	return valid_uuid(id) && id[14] == `7` && id[19] in [`8`, `9`, `a`, `b`]
+}
+
+fn directory_party(id string) json2.Any {
+	return json2.Any({
+		'kind':   json2.Any('person')
+		'person': id
+	})
+}
+
+fn member_key(group string, person string, source string) string {
+	return 'member/' + group + '/' + person + '/' + sha(source)
+}
+
+fn role_key(at string, party string) string {
+	return 'role/' + at + '/' + party
+}
+
+fn (v &PeopleView) row(name string) !map[string]json2.Any {
+	data := v.docs[name] or { return error(unavailable) }
+	if data !is map[string]json2.Any { return error(unavailable) }
+	return data.as_map()
+}
+
+fn (v &PeopleView) known(workspace string) bool {
+	return workspace == v.config.pi || workspace in v.config.workspaces
+}
+
+fn (v &PeopleView) owner_flag(id string) bool {
+	doc := v.docs['person/' + id] or { return false }
+	return field(doc.as_map(), 'owner') == json2.Any(true)
+}
+
+fn (mut v PeopleView) new_id() !string {
+	// Across a restart, the most recent durable ID is the lower bound.
+	// Refuse a clock rollback instead of returning out-of-order IDs.
+	mut sequence := rand.new_uuid_v7_session()
+	for attempt in 0 .. 5 {
+		id := sequence.next()
+		if id > v.last {
+			v.last = id
+			return id
+		}
+		if attempt < 4 { time.sleep(time.millisecond) }
+	}
+	return error(unavailable)
+}
+
+fn (mut v PeopleView) bootstrap() ! {
+	v.machine = v.new_id()!
+	user := v.config.user
+	name := if user == '' { 'Owner' } else { user.capitalize() }
+	v.docs['machine'] = json2.Any({
+		'person':     json2.Any(v.machine)
+		'pi':         v.config.pi
+		'parents':    v.config.parent_digest()
+		'workspaces': v.config.workspaces.map(json2.Any(it))
+	})
+	v.docs['person/' + v.machine] = json2.Any({
+		'person': json2.Any(v.machine)
+		'name':   name
+		'owner':  true
+		'madeBy': {
+			'kind':   json2.Any('plugin')
+			'plugin': 'pi.things'
+		}
+	})
+	v.owner_grant(v.machine)
+}
+
+fn (d &PeopleDirectory) load(opening bool) !PeopleView {
+	snapshot := chord.read(d.host.tree.dirs.state, record_scope, directory_object)!
+	mut view := PeopleView{ config: d.config, before: snapshot, now: d.config.clock()!, docs: snapshot.docs.clone() }
+	if snapshot.revision == 0 {
+		if !opening || snapshot.docs.len != 0 { return error(unavailable) }
+		view.bootstrap()!
+	} else {
+		view.machine = str_field(view.row('machine')!, 'person')
+	}
+	view.validate()!
+	return view
+}
+
+fn (v &PeopleView) validate_role(name string, row map[string]json2.Any) ! {
+	at := str_field(row, 'at')
+	party := thing_key(field(row, 'party'), true)!
+	role := str_field(row, 'role')
+	extras := field(row, 'extras')
+	if row.len != 6 || !v.known(at) || !v.permitted_party(at, party)
+		|| name != role_key(at, party) || (role != 'none' && role !in directory_rungs)
+		|| extras !is []json2.Any || extras.as_array().len != 0 {
+		return error(unavailable)
+	}
+	source := thing_key(field(row, 'source'), false)!
+	by := thing_key(field(row, 'by'), false)!
+	if source.starts_with('system/') || by.starts_with('system/') {
+		if at != v.config.pi || source != 'system/owner' || by != source || role != 'admin'
+			|| !party.starts_with('person/') || !v.owner_flag(party.all_after('/')) {
+			return error(unavailable)
+		}
+	}
+}
+
+fn (mut v PeopleView) validate() ! {
+	meta := v.row('machine')!
+	if v.docs.len !in 3 .. 4097 || !directory_id(v.machine) || meta.len != 4
+		|| str_field(meta, 'parents') != v.config.parent_digest()
+		|| str_field(meta, 'person') != v.machine || str_field(meta, 'pi') != v.config.pi
+		|| field(meta, 'workspaces') != json2.Any(v.config.workspaces.map(json2.Any(it)))
+		|| !v.owner_flag(v.machine) {
+		return error(unavailable)
+	}
+	for key, data in v.docs {
+		if key == 'machine' { continue }
+		if data !is map[string]json2.Any { return error(unavailable) }
+		row := data.as_map()
+		person := str_field(row, 'person')
+		group := str_field(row, 'group')
+		if key.starts_with('person/') {
+			flag := field(row, 'owner')
+			if row.len != 4 || !directory_id(person) || key != 'person/' + person || flag !is bool
+				|| !directory_name(str_field(row, 'name')) {
+				return error(unavailable)
+			}
+			source := thing_key(field(row, 'madeBy'), false)!
+			if person == v.machine && source != 'plugin/pi.things' { return error(unavailable) }
+			role := v.docs[role_key(v.config.pi, key)] or { json2.Any(map[string]json2.Any{}) }
+			assignment := role.as_map()
+			system := str_field(field(assignment, 'source').as_map(), 'kind') == 'system'
+			if !contracts.people_owner_row(person == v.machine, flag, system,
+				str_field(assignment, 'role') == 'admin', enrolled_person(source)) {
+				return error(unavailable)
+			}
+			if person > v.last { v.last = person }
+		} else if key.starts_with('group/') {
+			if row.len != 3 || !directory_id(group) || key != 'group/' + group
+				|| 'person/' + group in v.docs || !directory_name(str_field(row, 'name')) {
+				return error(unavailable)
+			}
+			v.manager(field(row, 'managedBy'))!
+			if group > v.last { v.last = group }
+		} else if key.starts_with('member/') {
+			source := thing_key(field(row, 'source'), false)!
+			if row.len != 3 || key != member_key(group, person, source)
+				|| 'person/' + person !in v.docs || 'group/' + group !in v.docs {
+				return error(unavailable)
+			}
+		} else if key.starts_with('role/') {
+			v.validate_role(key, row)!
+		} else if key.starts_with('elevation/') {
+			v.validate_elevation(key, row)!
+		} else if key.starts_with('private/') {
+			at := str_field(row, 'workspace')
+			if row.len != 1 || key != 'private/' + at || !v.known(at) || at == v.config.pi {
+				return error(unavailable)
+			}
+		} else {
+			return error(unavailable)
+		}
+	}
+}
+
+fn (d &PeopleDirectory) publish(view PeopleView, ctx context.Context) ! {
+	mut put := map[string]json2.Any{}
+	mut remove := []string{}
+	for name, row in view.docs {
+		if previous := view.before.docs[name] {
+			if row == previous { continue }
+		}
+		put[name] = row
+	}
+	for name, _ in view.before.docs {
+		if name !in view.docs { remove << name }
+	}
+	if put.len + remove.len == 0 { return }
+	host := d.host
+	deadline := view.deadline
+	opened := view.now
+	config := d.config
+	revision := view.before.revision
+	count := view.docs.len
+	edits := put.len + remove.len
+	hash := digest(json2.Any([json2.Any(revision), json2.Any(put),
+		json2.Any(remove.map(json2.Any(it)))]))
+	chord.commit_checked(host.tree.dirs.state, record_scope, directory_object, revision,
+		rand.uuid_v4(), hash, put, remove, fn [host, ctx, revision, count, edits, deadline, opened, config] () ! {
+			if deadline != 0 {
+				now := config.clock()!
+				if now < opened || !contracts.workspace_elevation(now, deadline) {
+					return error(unavailable)
+				}
+			}
+			if !contracts.people_publish(host.live(), host.tree.intact(), thing_cancelled(ctx),
+				revision, count, edits) {
+				return error(unavailable)
+			}
+		})!
+}

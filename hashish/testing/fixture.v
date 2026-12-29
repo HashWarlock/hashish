@@ -91,6 +91,7 @@ pub type Cleanup = fn () !
 pub struct Plugin {
 	web      ?WebImage
 	provider bool
+	people ?PeopleConfig
 	mount ?fn (Runtime) !(Handler, Cleanup)
 	approved ?fn () bool
 pub:
@@ -163,6 +164,7 @@ fn selected(options Options) ![]Plugin {
 				&& (plugin.repository == '' || repository_name(plugin.repository))
 				&& (plugin.provider == (name == 'pi.test-model-provider'))
 				&& (plugin.things == none || name == 'pi.things')
+				&& (plugin.people == none || (name == 'pi.things' && plugin.things == none))
 				&& plugin.tools.len <= 32 && plugin.declarations.len <= 64
 			match contracts.fixture_select(valid, group, group && name in options.leave_out,
 				name in names, result.len) {

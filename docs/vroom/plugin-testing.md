@@ -661,6 +661,44 @@ Call `host.things_store(ctx)!` to obtain the root workspace ID in `store.pi`. Co
 - Use `store.read(name, keys, ctx)!` for the [16 queries](../../hashish/testing/thing_queries.v). For example, `store.read('children', '{"parent":"billing"}', ctx)!` returns encoded rows in page order. A single-record lookup returns zero or one row. List reads ask for 100 rows at a time. Invalid rows, duplicate keys, repeated cursors, cancellation or a failed page discard the entire read. Each reply is limited to 1 MiB and a collection to 128 pages and 4 MiB.
 - Use `store.share(header, row, choice, ctx)!` to test client choices. Supply a person’s test bearer header, a JSON party and its displayed extra roles, and a choice of `rung`, `extra`, `inherit` or `remove`. Include a thing ID to change one item. The [client path](../../hashish/testing/thing_share.v) forwards one change to the separate sharing callback. That callback must authorize the signed-in actor against the current grants before writing. The host rejects unknown sign-ins and worker credentials. It never falls back to the privileged setup callback.
 
+## Test people and workspace access
+
+Use `testing.people_plugin` with `test_server` for a private, Chord-backed directory. Assign synthetic identities only. The example below creates an editor on a product, checks the inherited role in a child workspace and signs in the fixture owner. It needs `context` and `hashish.testing`.
+
+```v
+ctx := context.background()
+plugin := testing.people_plugin(testing.PeopleConfig{
+    user:       'ann'
+    workspaces: ['billing', 'review']
+    parents:    {'review': 'billing'}
+})!
+host := testing.test_server(testing.Options{ plugins: [plugin] })!
+defer { host.close() or {} }
+store := host.things_store(ctx)!
+editor := store.person('Leo', ['billing'], 'editor', ctx)!
+session := 'Bearer ' + host.token('person', editor.person)!
+assert store.role_at(session, 'review', ctx)!.role == 'editor'
+owner := store.owner(ctx)!
+admin := 'Bearer ' + host.token('person', owner.person)!
+store.set_owner(admin, editor.person, true, ctx)!
+assert store.role_at(session, 'review', ctx)!.role == 'admin'
+store.set_owner(admin, editor.person, false, ctx)!
+assert store.role_at(session, 'review', ctx)!.role == 'editor'
+```
+
+Each host owns its directory. Paths and credentials stay outside the records. A crash preserves the directory while invalidating its old handles and test sign-ins. Reopen the store on the restarted host and issue a fresh token. Closing the host removes the test data. This fixture has no connection to production accounts.
+
+### Choose the right caller
+
+- **Test setup** can create or rename people and groups, assign memberships and workspace roles, mark a workspace private and apply or withdraw an elevation. `store.person` defaults to Editor. It creates the person and applies each requested workspace separately. Earlier writes survive a later refusal.
+- **Sign-in providers** can be simulated with `store.set_source_groups`. It replaces one named provider’s memberships for one person in one commit. `store.remove_member` preserves provider and Thing memberships.
+- **A signed-in person** can inspect their own effective workspace role with `role_at` and group access with `group_access`. Only a group’s manager can use `rename_group`. An owner manages people-managed groups. A workspace Admin manages its own groups. Provider groups allow inspection only. Owner changes require a current owner and preserve the machine owner.
+- **Share** accepts root role changes by a signed-in owner through the fixture. The separate `testing.order_share` helper sorts rows already visible to the caller. It puts people present first, then owners, higher roles and named parties. It compares folded names and party keys by UTF-16 code unit. The display flags grant no permissions.
+
+Parents default to `pi`. The fixture rejects unknown parents, cycles and more than 128 configured workspaces. A workspace group can hold a role in its own subtree. Admin access crosses private boundaries. Ordinary roles stop at the first private workspace and a direct None blocks ordinary group access. Elevation overlays the stored role. An `until` value of zero lasts until `takeBack`. Other values use UTC milliseconds. A test can inject a clock through `PeopleConfig.now`. Stored elevation rows are available to setup queries even after their deadline. Expired grants provide no access.
+
+The fixture limits a directory to 4,096 records and a change to 256 writes. Its workspace tree is fixed at startup. Use a custom [Things adapter](#test-things-and-sharing) for item roles, session agents, plugin extras in persisted roles, invitations, full workspace management and other unsupported operations. See [tested behavior and measurements](quality.md#people-and-workspace-access).
+
 ## Bind records to a Thing
 
 The [Billing example](../../examples/vroom/thing-recovery/main.v) interrupts a deletion, reopens the server and finishes the pending review when its plugin registers. Run `v -cc gcc run examples/vroom/thing-recovery` from the repository root.
@@ -888,7 +926,7 @@ narrow.remove('tile')
 | Single plugin and worker | Private directories, stubs, registries, [worker idle time and lingering objects](#test-worker-shutdown), scoped V checkout discovery, binary assets, [automatic local imports and explicit dependencies](#review-imported-modules), [compiled server commands and worker tools](#compile-reviewed-v-facets), [V WebAssembly fixtures](#compile-a-web-fixture), [generated entries](#generate-a-reviewed-entry), cache invalidation, [test process exit checks](#check-inputs-at-test-exit) and failed setup | Loading full page components |
 | Test server | [Built-in selection](#start-from-a-built-in-checkout), [worker storage and cancellation](#test-stored-worker-sessions), [copied contract edits](#review-imported-modules), [language fallback](#follow-the-page-language), [HTTP and binary WebSocket clients](#test-a-client-over-loopback), identity, command execution, host revocation, [registered object holds](#bind-a-test-object), [segmented calls](#send-bytes-in-methods), [followed state and events](#follow-an-object-and-receive-events), [linked page clients and case diagnostics](#link-a-page-to-a-test-server), stop, handover and client failure | Full production page hosting, remote routing and delegated identities |
 | Harness | Model opt-in, plugin selection, prompt and tool inspection, [live settings and subscribed holdings](#follow-agent-settings-and-grants), [session locations and model changes](#set-a-session-location-and-model), [machine selection and scratch folders](#start-on-a-selected-machine), [live provider changes](#follow-the-sessions-providers), whole compiled worker replacement, [per-worker apply reports](#inspect-a-worker-update), failed-edit retry, restart and replay | No remaining gap identified in these scripted chat cases. See Interface contracts and Page and browser testing for live integrations. |
-| Test helpers | Absent configuration, typed script calls, [image and classifier fixtures](#test-image-and-classifier-tools), [worker images](#prepare-worker-images), section overlays, hold selection, [Things bindings and sharing](#test-things-and-sharing), [test workspace creation](#make-a-test-workspace), [retirement through crashes and reloads](#recover-a-things-retirement), [overlapping writes](#track-calls-during-cleanup), [record writes and owner discovery](#bind-records-to-a-thing) | Full Things store, remaining jobs and live workspace page |
+| Test helpers | Absent configuration, typed script calls, [image and classifier fixtures](#test-image-and-classifier-tools), [worker images](#prepare-worker-images), section overlays, hold selection, [Things bindings and sharing](#test-things-and-sharing), [durable people, groups and workspace roles](#test-people-and-workspace-access), [test workspace creation](#make-a-test-workspace), [retirement through crashes and reloads](#recover-a-things-retirement), [overlapping writes](#track-calls-during-cleanup), [record writes and owner discovery](#bind-records-to-a-thing) | Remaining Things operations including invitations, item and session roles, jobs and live workspace pages |
 | Interface contracts | [Five machine, nine provider and six vault cases](#check-a-plugin-interface), including a real local connector, a [system vault](#native-vault-custody) and [three provider deployments](#deploy-a-provider-for-a-test) | Production account, catalog and sign-in integration and native results across platforms |
 | Waits | [Named waits, probe retry, cancellation and ordered reports](#wait-for-a-worker-or-page), [native V hooks, automatic caller locations, lazy labels and cleanup](#use-v-test-hooks-and-caller-locations) | Native results across platforms. The compiler omits receiver frames and only supplies basenames. Use explicit locations for those frames. |
 | Page and browser testing | [Recorded outbound frames and partial release](#hold-and-release-chord-frames), [signed-in pages](#drive-signed-in-browser-sessions), [component renders](#check-which-components-redrew), [drag and touch](#inspect-a-tile-and-move-it), [shortcuts, focus and accessibility snapshots](#test-shortcuts-and-focus), [recorded history and server calls](#record-page-navigation-and-plugin-calls), [responsive queries](#exercise-responsive-page-layouts), [text insertion and cancellation](#insert-text-at-the-caret), [workspace probes and link observations](#test-a-page-in-a-workspace), page diagnostics, warnings and crash handling | Broader DOM support, production component roots, live page updates and visual comparisons |

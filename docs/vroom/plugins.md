@@ -448,6 +448,8 @@ The [reconnect test](../../hashish/testing/personal_test.v) changes a setting fr
 
 ## Track bundled behavior
 
+The [Things Share replay](quality.md#people-and-workspace-access) runs the four original role table tests. The V directory checks access changes across group membership, owner changes, private workspaces, expiry and restart. Live invite flows, item roles and the full group page still need integration checks.
+
 The [model worker](quality.md#typed-model-worker) and [settings](quality.md#model-tool-settings) comparisons run the 16 original tests across all four model-tools test files. The V checks also cover an interrupted generation, a provider grant changed during dispatch and a panel closed before commit. Local adapters stand in for Pi services. Live account and dashboard integration remain open.
 
 The [Git replay](quality.md#git-review) runs all 18 tests from the four pinned files. Seven use disposable repositories on both backends. The remaining tests cover parsing, messages and folder grouping. It checks selection by depth, edits under candidate folders, single-child chains and names that share a prefix. Native integration tests also exercise changed permissions and a branch moving during review.

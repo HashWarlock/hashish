@@ -73,8 +73,12 @@ pub fn (h Host) things_store(ctx context.Context) !TestThings {
 	if ready := s.things { return TestThings{s, ready.service, ready.pi} }
 	for plugin in s.plan.plugins {
 		if plugin.name != 'pi.things' { continue }
-		open := plugin.things or { return error(unavailable) }
-		service := open(h.runtime)!
+		service := if config := plugin.people {
+			people_service(s, config)!
+		} else {
+			open := plugin.things or { return error(unavailable) }
+			open(h.runtime)!
+		}
 		mut accepted := false
 		defer {
 			if !accepted {

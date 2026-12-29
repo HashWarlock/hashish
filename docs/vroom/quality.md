@@ -2,6 +2,27 @@
 
 For transcript search, see the [pinned comparisons and benchmark](search.md#reference-checks-and-timings) and [raw samples](search-measurements.json).
 
+## People and workspace access
+
+The [V directory](plugin-testing.md#test-people-and-workspace-access) uses a private Chord store per test server. On Linux x64 the [people replay](../../hashish/testing/people_test.v) matched all 46 steps and 67 ordered reads in [seven pinned scenarios](../../scripts/vroom-people-conformance.mjs). Five come from the Pi people suite. Two exercise setup and ownership. Pi uses an in-memory transaction and substitute IDs. V allocates UUIDv7 identities and writes to SQLite.
+
+The [workspace replay](../../scripts/vroom-workspace-roles-conformance.mjs) runs 41 original pure tests. The [V resolver](../../hashish/internal/roomroles/resolve_test.v) matched 44 answers, including the deciding row and plugin roles. It also matched 11,664 generated walks across two levels, six choices for each of four role slots, three private boundary positions and three elevation choices. A separate comparison matched 96 group access decisions with supplied meeting facts. The V store computes its own shared-workspace visibility. The comparison excludes Pi’s live World suite.
+
+The [Share tests](../../hashish/testing/things_test.v) compare all four tests from the pinned Things role table. Three additional orderings cover accents, compatibility forms, punctuation, supplementary characters, overlapping group and person IDs and names that fold to the same value. Six lists and five role writes matched. Presence changes the order only.
+
+The signed-in store tests check owner promotion and removal, restart with a new sign-in, stale writes, membership withdrawal, protected provider groups, private boundaries and expiry under the writer lock. One scenario starts a rename at millisecond 199 of the test clock. The elevation ends at 200. Publication at 200 fails and both the prior name and the revision remain unchanged. Another stores a real deadline above 32 bits and checks that withdrawal restores the earlier Viewer role.
+
+The [people](../../hashish/internal/contracts/people.v) and [workspace](../../hashish/internal/contracts/workspace_roles.v) decisions proved 78 and 48 conditions respectively. A focused run combining those contracts with Chord, test identities and the [people](../../test/verification/people_steps.v) and [workspace](../../test/verification/workspace_role_steps.v) sequences proved 319 conditions across 36 functions, with zero skips, unknowns, counterexamples or cached results. The totals overlap. The proofs cover decisions and modeled transitions. Native tests exercise the clock, JSON, database and locking code.
+
+On the shared Linux x64 runner with V 0.5.3 `396bde5` and GCC 14.2, five warm-ups preceded 30 samples of each operation. The table uses nearest-rank percentiles. Compilation and other proofs were active during the run. These measurements describe this test host.
+
+| Operation on 102 people | Median | p95 |
+| --- | ---: | ---: |
+| Read the complete directory in two pages | 11.106 ms | 35.700 ms |
+| Rename a person and commit | 12.356 ms | 28.160 ms |
+
+Reproduce the measurements with `HASHISH_PEOPLE_BENCH=1 v -cc gcc hashish/testing/people_test.v`. Run `v -cc gcc hashish/internal/roomroles/resolve_test.v`, `v -cc gcc hashish/testing/things_test.v` and `bash scripts/verify.sh --sequences` for the resolver, Share and composed verification. The fixture changes also passed V type checks for Windows x64, Linux ARM64 and both macOS architectures. Native results on those systems are tracked separately in CI.
+
 ## Live session providers
 
 The [source comparison](../../scripts/vroom-session-providers-conformance.mjs) runs the pinned provider holding, definition check and admission function with local watchables. All four Pi references were released. The [V test](../../hashish/testing/session_providers_test.v) checks 27 catalog snapshots through the trusted test host, a signed-in reader and the session’s worker. It compares completion, ordering, names, model rows and chat offers. It also compares all 32 combinations of caller, agent scope, session visibility and workspace presence at the decision boundary. The authenticated V read endpoint here serves the session’s own agents only.

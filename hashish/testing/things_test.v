@@ -11,9 +11,17 @@ struct ThingReference {
 	calls    []FixtureMethod
 	reads    []FixtureRead
 	shares   []FixtureShare
+	orders   []FixtureOrder
+	choices  []FixtureShare
 	places   []TestPlace
 	opens    int
 	releases int
+}
+
+struct FixtureOrder {
+	rows   []ShareParty
+	here   []string
+	answer []string
 }
 
 struct FixtureMethod {
@@ -169,6 +177,34 @@ fn test_pi_things_facade_commands_and_every_collection() ! {
 	assert log.released == 2
 	if os.getenv('HASHISH_TEST_THINGS_BENCH') != '1' {
 		println('Compared 32 TestThings methods, 28 reads and 50 page requests.')
+	}
+}
+
+fn test_share_order_and_original_role_choices() ! {
+	source := thing_reference()!
+	assert source.orders.len == 6 && source.choices.len == 5
+	for sample in source.orders {
+		assert order_share(sample.rows,sample.here)!.map(it.party_key) == sample.answer
+	}
+	row := source.orders[0].rows[0]
+	if _ := order_share([row,row],[]) { assert false }
+	if _ := order_share([ShareParty{...row,role:'root'}],[]) { assert false }
+	mut log := &ThingRecorder{}
+	host := test_server(Options{plugins:[log.plugin()]})!
+	defer { host.close() or {} }
+	ctx := context.background()
+	t := host.things_store(ctx)!
+	key := 'Bearer ' + host.token('person','owner')!
+	for choice in source.choices {
+		shown := ShareRow{choice.party,choice.extras}
+		t.share(key,shown,choice.choice,ctx)!
+		written := log.writes.last()
+		assert written.method == choice.method
+		assert render(thing_json(written.args)!, .canonical) == render(thing_json(choice.args)!, .canonical)
+	}
+	assert log.writes.len == 5
+	if os.getenv('HASHISH_TEST_THINGS_BENCH') != '1' {
+		println('Share matched six orders and all five changes from the original role choices.')
 	}
 }
 
