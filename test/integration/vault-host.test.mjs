@@ -3,12 +3,11 @@
 import assert from 'node:assert/strict';
 import {execFile} from 'node:child_process';
 import {randomBytes} from 'node:crypto';
-import {mkdirSync,mkdtempSync,readdirSync,readFileSync,realpathSync,rmSync} from 'node:fs';
-import {tmpdir} from 'node:os';
-import {basename,join,resolve} from 'node:path';
+import {readdirSync,readFileSync} from 'node:fs';
+import {join,resolve} from 'node:path';
 import test from 'node:test';
 import {promisify} from 'node:util';
-import {isolatedKeyring} from './keyring.mjs';
+import {vaultFixture} from './vault-fixture.mjs';
 
 const run=promisify(execFile),win=process.platform==='win32';
 const program=resolve(process.env.HASHISH_VAULT_FIXTURE||(win?'bin/vault-host.exe':'bin/vault-host'));
@@ -18,22 +17,7 @@ const expected=pin.suites.find(s=>s.name==='vault').rows.find(r=>r.fault==='norm
 test('Vroom OS vault passes the pinned kit and survives competing provisions and restarts',{
   skip:process.env.HASHISH_TEST_KEYSTORE!=='1',timeout:240000,
 },async t=>{
-  const home=realpathSync(mkdtempSync(join(tmpdir(),'hashish-vault-')));
-  t.after(()=>rmSync(home,{recursive:true,force:true,maxRetries:5}));
-  const root=join(home,'Vault fixture');
-  mkdirSync(root,{mode:0o700});
-  const env=win?{USERPROFILE:home,SystemRoot:process.env.SystemRoot,PATH:process.env.PATH}:
-    process.platform==='linux'?await isolatedKeyring(t,home):{HOME:process.env.HOME,PATH:process.env.PATH};
-  if(process.platform==='darwin'){
-    const keychain=process.env.HASHISH_TEST_KEYCHAIN;
-    assert.ok(keychain&&basename(keychain)==='hashish-test.keychain-db');
-    for(const verb of ['default-keychain','list-keychains']){
-      const {stdout}=await run('/usr/bin/security',[verb,'-d','user']);
-      const paths=stdout.trim().split(/\r?\n/).map(s=>realpathSync(s.trim().replace(/^"|"$/g,'')));
-      assert.deepEqual(paths,[realpathSync(keychain)]);
-    }
-  }
-  env.HASHISH_TEST_KEYSTORE='1';
+  const {root,home,env}=await vaultFixture(t);
   async function invoke(action,...args){
     const childEnv=action==='offline'?{...env,DBUS_SESSION_BUS_ADDRESS:'unix:path='+join(home,'absent')}:env;
     const result=await run(program,[root,action,...args],{env:childEnv,timeout:25000,windowsHide:true})

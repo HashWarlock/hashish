@@ -213,3 +213,14 @@ const vaultData=JSON.stringify({revision,...native},null,2)+'\n';
 if(mode==='--write')writeFileSync(vaultFile,vaultData);
 else assert.equal(readFileSync(vaultFile,'utf8'),vaultData,'Native key custody reference differs');
 console.log(native.results.length,'pinned Keychain callbacks and',native.records.length,'record cases');
+
+const {providerReference}=await import('./vroom-provider-reference.mjs');
+const providers=await providerReference(roam,block,load,
+  {assert,context:{},PluginError,DEFAULT_PROMPT_CACHE,THINKING_LEVELS,ModelRows},
+  suites.find(s=>s.name==='model-provider').labels);
+const providerFile=new URL('../hashish/testing/testdata/pi-provider-server.json',import.meta.url);
+const providerData=JSON.stringify({revision,...providers},null,2)+'\n';
+if(mode==='--write')writeFileSync(providerFile,providerData);
+else assert.equal(readFileSync(providerFile,'utf8'),providerData,'Provider server reference differs');
+console.log(providers.profiles.length,'built-in provider profiles,',providers.checks.length,
+  'request outcomes and',providers.patches.length,'cache changes');

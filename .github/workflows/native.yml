@@ -192,18 +192,20 @@ jobs:
         run: |
           .tools/v/v -cc ${{ matrix.cc }} -o bin/code-restart test/integration/code_restart
           node --test --test-reporter=spec test/integration/code-restart.mjs
-      - name: Verify native vault custody, competing provisions and fresh process reads
+      - name: Verify native vault custody, competing provisions and model provider roles
         shell: bash
         run: |
           .tools/v/v -cc ${{ matrix.cc }} -o bin/vault-host test/integration/vault_host
+          .tools/v/v -cc ${{ matrix.cc }} -o bin/provider-host test/integration/provider_host
           if [[ "$RUNNER_OS" == macOS ]]; then
             codesign --force --sign - bin/vault-host
+            codesign --force --sign - bin/provider-host
             keychain="$RUNNER_TEMP/hashish-test.keychain-db"
             export HASHISH_TEST_KEYCHAIN="$keychain"
             security unlock-keychain -p "" "$keychain"
             trap 'security lock-keychain "$keychain"' EXIT
           fi
-          HASHISH_TEST_KEYSTORE=1 HASHISH_VAULT_TEST_CC=${{ matrix.cc }} node --test --test-reporter=spec test/integration/vault-host.test.mjs
+          HASHISH_TEST_KEYSTORE=1 HASHISH_VAULT_TEST_CC=${{ matrix.cc }} node --test --test-concurrency=1 --test-reporter=spec test/integration/vault-host.test.mjs test/integration/provider-host.test.mjs
       - name: Verify detached Vroom startup, browser keys and listener shutdown
         shell: bash
         run: |

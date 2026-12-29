@@ -309,6 +309,32 @@ The [Linux measurements](interface-kit-measurements.json) use GCC and V 0.5.3 at
 | Vault | 6 | 31.667 | 197.140 | 51.800 | 406.025 |
 | Model provider | 9 | 51.812 | 367.521 | 86.690 | 488.476 |
 
+## Model provider deployments
+
+The [pinned adapter](../../scripts/vroom-provider-reference.mjs) runs the original three provider registrations, the nine test callbacks and the built-in member handlers. The account store, catalog, sign-in, roles and watches use local fixtures. [V](../../test/integration/provider_host/main.v) opens a fresh server per case, authenticates test clients over binary Chord and uses a disposable system vault. Only credential presence crosses the connection. Neither side contacts a vendor.
+
+| Pi registration | Passed | Skipped | Credential lookups | Refreshes | Handles released |
+|---|---:|---:|---:|---:|---:|
+| Anthropic with a refreshable catalog | 8 | 1 | 1 | 1 | 19 |
+| OpenAI with a static catalog | 8 | 1 | 1 | 0 | 19 |
+| Anthropic with one configured model | 9 | 0 | 2 | 0 | 20 |
+
+The [native test](../../test/integration/provider-host.test.mjs) checks the exact case IDs, skips, credential resolutions and successful refreshes against [Pi](../../hashish/testing/testdata/pi-provider-server.json). The two skips are Pi's revision case for provider-wide credentials. The configured profile exercises the missing, stale and current revisions. A separate [signed-in replay](../../hashish/testing/provider_server_test.v) matched all 14 Pi outcomes and resolution counts, plus six V cases covering reconfiguration, route changes, regrants, access loss, failed lookup and empty credentials. All 36 partial cache changes matched.
+
+An early Linux run failed at the first catalog case. In a separate startup probe, Secret Service had yet to claim its bus name in 15 of 30 keyring launches. After [waiting for that name](../../test/integration/keyring.mjs), zero of 30 launches had this issue. Ten fresh [Linux x86-64 runs](provider-deployment-measurements.json) then passed without retries. All 270 deployments retired their keys and all 580 handles were released. A run of all three profiles took 3.36 s at the median and 6.32 s at p95. Separately, 30 batches of 36 cache changes after three warmups took 122 µs at the median and 1.40 ms at p95 per batch, including patch construction, decoding and assertions. These are nearest ranks on a shared machine during other builds.
+
+The [role, request and cache rules](../../hashish/internal/contracts/provider_members.v) and [seven sequences](../../test/verification/provider_member_steps.v) passed 155 proof obligations across 12 functions with zero unknown, skipped or cached results. The solver checks decisions. Native tests cover the OS service, callbacks and WebSocket transport.
+
+Run the following in a disposable Linux test account with Secret Service, D-Bus, GLib tools and a pinned Pi checkout. The native workflow isolates the keychain separately on macOS.
+
+```sh
+node --disable-warning=ExperimentalWarning scripts/vroom-interface-kits-conformance.mjs "$PI" --check
+HASHISH_TEST_PROVIDER_BENCH=1 v -cc gcc hashish/testing/provider_server_test.v
+mkdir -p bin
+v -cc gcc -o bin/provider-host test/integration/provider_host
+HASHISH_TEST_KEYSTORE=1 node --test --test-reporter=spec test/integration/provider-host.test.mjs
+```
+
 ## Native vault custody
 
 The [Pi adapter](../../scripts/vroom-vault-reference.mjs) runs seven original macOS vault callbacks against a simulated `security` command. The [V tests](../../hashish/internal/keystore/vault_test.v) replay [eleven record outcomes](../../hashish/internal/keystore/testdata/pi-vault.json) including corrupt and mismatched records. The [host](../../hashish/internal/keystore/vault.v) scopes each key to the canonical product directory, approved scope and identifier. The host must authorize that scope on each request. It returns the fingerprint after provisioning. Callers that load bytes must clear their buffer after use.

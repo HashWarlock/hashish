@@ -114,7 +114,10 @@ fn (p ModelProviderUnderTest) state(role ProviderRole, event Observation) !Provi
 }
 
 fn (p ModelProviderUnderTest) outsider_held() !bool {
-	h := p.hold(.outsider) or { return false }
+	h := p.hold(.outsider) or {
+		if err is ProviderLinkError { return err }
+		return false
+	}
 	h.release()!
 	return true
 }

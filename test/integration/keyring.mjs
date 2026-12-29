@@ -30,5 +30,10 @@ export async function isolatedKeyring(t, home) {
     env: { ...env, LD_LIBRARY_PATH: process.env.LD_LIBRARY_PATH },
     input: randomBytes(32).toString('hex') + '\n', stdio: ['pipe', 'ignore', 'ignore'], timeout: 10000,
   });
+  // --unlock can return before the daemon owns its name. Wait on the
+  // private bus without activating a fallback or reading any records.
+  execFileSync('gdbus', ['wait', '--session', '--timeout=5', 'org.freedesktop.secrets'], {
+    env, stdio: 'ignore', timeout: 6000,
+  });
   return env;
 }

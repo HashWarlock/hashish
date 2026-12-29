@@ -66,6 +66,8 @@ pub enum RefusalKind {
 	key_missing
 	needs_model
 	stale
+	not_offered
+	invalid_request
 }
 
 pub struct Refusal {
@@ -79,6 +81,8 @@ pub fn (r Refusal) msg() string {
 		.key_missing { 'pi.secrets.key-missing' }
 		.needs_model { 'pi.providers.needs-model' }
 		.stale { 'pi.providers.stale' }
+		.not_offered { 'pi.providers.not-offered' }
+		.invalid_request { 'Invalid provider request' }
 		.unknown { 'Unknown test refusal' }
 	}
 }

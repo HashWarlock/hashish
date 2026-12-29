@@ -1,0 +1,506 @@
+{
+  "revision": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "profiles": [
+    {
+      "name": "pi.providers.anthropic",
+      "passed": [
+        "catalog",
+        "auth",
+        "sign-in",
+        "visibility",
+        "management",
+        "refresh",
+        "defaults",
+        "cache"
+      ],
+      "skipped": [
+        "revision"
+      ],
+      "resolved": 1,
+      "refreshes": 1
+    },
+    {
+      "name": "pi.providers.openai",
+      "passed": [
+        "catalog",
+        "auth",
+        "sign-in",
+        "visibility",
+        "management",
+        "refresh",
+        "defaults",
+        "cache"
+      ],
+      "skipped": [
+        "revision"
+      ],
+      "resolved": 1,
+      "refreshes": 0
+    },
+    {
+      "name": "pi.providers.anthropic, configured",
+      "passed": [
+        "catalog",
+        "auth",
+        "sign-in",
+        "visibility",
+        "management",
+        "refresh",
+        "defaults",
+        "cache",
+        "revision"
+      ],
+      "skipped": [],
+      "resolved": 2,
+      "refreshes": 0
+    }
+  ],
+  "checks": [
+    {
+      "configured": false,
+      "action": "empty",
+      "outcome": "ok",
+      "resolved": 1
+    },
+    {
+      "configured": false,
+      "action": "model",
+      "outcome": "invalid",
+      "resolved": 0
+    },
+    {
+      "configured": false,
+      "action": "revision",
+      "outcome": "invalid",
+      "resolved": 0
+    },
+    {
+      "configured": false,
+      "action": "stale",
+      "outcome": "stale",
+      "resolved": 0
+    },
+    {
+      "configured": false,
+      "action": "current",
+      "outcome": "ok",
+      "resolved": 1
+    },
+    {
+      "configured": false,
+      "action": "changed",
+      "outcome": "stale",
+      "resolved": 1
+    },
+    {
+      "configured": false,
+      "action": "removed",
+      "outcome": "not-offered",
+      "resolved": 1
+    },
+    {
+      "configured": true,
+      "action": "empty",
+      "outcome": "needs-model",
+      "resolved": 0
+    },
+    {
+      "configured": true,
+      "action": "model",
+      "outcome": "invalid",
+      "resolved": 0
+    },
+    {
+      "configured": true,
+      "action": "revision",
+      "outcome": "invalid",
+      "resolved": 0
+    },
+    {
+      "configured": true,
+      "action": "stale",
+      "outcome": "stale",
+      "resolved": 0
+    },
+    {
+      "configured": true,
+      "action": "current",
+      "outcome": "ok",
+      "resolved": 1
+    },
+    {
+      "configured": true,
+      "action": "changed",
+      "outcome": "stale",
+      "resolved": 1
+    },
+    {
+      "configured": true,
+      "action": "removed",
+      "outcome": "not-offered",
+      "resolved": 1
+    }
+  ],
+  "patches": [
+    {
+      "retention": "short",
+      "warm": false,
+      "keep": "",
+      "heat": "",
+      "next": {
+        "retention": "short",
+        "warm": false
+      }
+    },
+    {
+      "retention": "short",
+      "warm": false,
+      "keep": "",
+      "heat": "yes",
+      "next": {
+        "retention": "short",
+        "warm": true
+      }
+    },
+    {
+      "retention": "short",
+      "warm": false,
+      "keep": "",
+      "heat": "no",
+      "next": {
+        "retention": "short",
+        "warm": false
+      }
+    },
+    {
+      "retention": "short",
+      "warm": false,
+      "keep": "short",
+      "heat": "",
+      "next": {
+        "retention": "short",
+        "warm": false
+      }
+    },
+    {
+      "retention": "short",
+      "warm": false,
+      "keep": "short",
+      "heat": "yes",
+      "next": {
+        "retention": "short",
+        "warm": true
+      }
+    },
+    {
+      "retention": "short",
+      "warm": false,
+      "keep": "short",
+      "heat": "no",
+      "next": {
+        "retention": "short",
+        "warm": false
+      }
+    },
+    {
+      "retention": "short",
+      "warm": false,
+      "keep": "long",
+      "heat": "",
+      "next": {
+        "retention": "long",
+        "warm": false
+      }
+    },
+    {
+      "retention": "short",
+      "warm": false,
+      "keep": "long",
+      "heat": "yes",
+      "next": {
+        "retention": "long",
+        "warm": true
+      }
+    },
+    {
+      "retention": "short",
+      "warm": false,
+      "keep": "long",
+      "heat": "no",
+      "next": {
+        "retention": "long",
+        "warm": false
+      }
+    },
+    {
+      "retention": "short",
+      "warm": true,
+      "keep": "",
+      "heat": "",
+      "next": {
+        "retention": "short",
+        "warm": true
+      }
+    },
+    {
+      "retention": "short",
+      "warm": true,
+      "keep": "",
+      "heat": "yes",
+      "next": {
+        "retention": "short",
+        "warm": true
+      }
+    },
+    {
+      "retention": "short",
+      "warm": true,
+      "keep": "",
+      "heat": "no",
+      "next": {
+        "retention": "short",
+        "warm": false
+      }
+    },
+    {
+      "retention": "short",
+      "warm": true,
+      "keep": "short",
+      "heat": "",
+      "next": {
+        "retention": "short",
+        "warm": true
+      }
+    },
+    {
+      "retention": "short",
+      "warm": true,
+      "keep": "short",
+      "heat": "yes",
+      "next": {
+        "retention": "short",
+        "warm": true
+      }
+    },
+    {
+      "retention": "short",
+      "warm": true,
+      "keep": "short",
+      "heat": "no",
+      "next": {
+        "retention": "short",
+        "warm": false
+      }
+    },
+    {
+      "retention": "short",
+      "warm": true,
+      "keep": "long",
+      "heat": "",
+      "next": {
+        "retention": "long",
+        "warm": true
+      }
+    },
+    {
+      "retention": "short",
+      "warm": true,
+      "keep": "long",
+      "heat": "yes",
+      "next": {
+        "retention": "long",
+        "warm": true
+      }
+    },
+    {
+      "retention": "short",
+      "warm": true,
+      "keep": "long",
+      "heat": "no",
+      "next": {
+        "retention": "long",
+        "warm": false
+      }
+    },
+    {
+      "retention": "long",
+      "warm": false,
+      "keep": "",
+      "heat": "",
+      "next": {
+        "retention": "long",
+        "warm": false
+      }
+    },
+    {
+      "retention": "long",
+      "warm": false,
+      "keep": "",
+      "heat": "yes",
+      "next": {
+        "retention": "long",
+        "warm": true
+      }
+    },
+    {
+      "retention": "long",
+      "warm": false,
+      "keep": "",
+      "heat": "no",
+      "next": {
+        "retention": "long",
+        "warm": false
+      }
+    },
+    {
+      "retention": "long",
+      "warm": false,
+      "keep": "short",
+      "heat": "",
+      "next": {
+        "retention": "short",
+        "warm": false
+      }
+    },
+    {
+      "retention": "long",
+      "warm": false,
+      "keep": "short",
+      "heat": "yes",
+      "next": {
+        "retention": "short",
+        "warm": true
+      }
+    },
+    {
+      "retention": "long",
+      "warm": false,
+      "keep": "short",
+      "heat": "no",
+      "next": {
+        "retention": "short",
+        "warm": false
+      }
+    },
+    {
+      "retention": "long",
+      "warm": false,
+      "keep": "long",
+      "heat": "",
+      "next": {
+        "retention": "long",
+        "warm": false
+      }
+    },
+    {
+      "retention": "long",
+      "warm": false,
+      "keep": "long",
+      "heat": "yes",
+      "next": {
+        "retention": "long",
+        "warm": true
+      }
+    },
+    {
+      "retention": "long",
+      "warm": false,
+      "keep": "long",
+      "heat": "no",
+      "next": {
+        "retention": "long",
+        "warm": false
+      }
+    },
+    {
+      "retention": "long",
+      "warm": true,
+      "keep": "",
+      "heat": "",
+      "next": {
+        "retention": "long",
+        "warm": true
+      }
+    },
+    {
+      "retention": "long",
+      "warm": true,
+      "keep": "",
+      "heat": "yes",
+      "next": {
+        "retention": "long",
+        "warm": true
+      }
+    },
+    {
+      "retention": "long",
+      "warm": true,
+      "keep": "",
+      "heat": "no",
+      "next": {
+        "retention": "long",
+        "warm": false
+      }
+    },
+    {
+      "retention": "long",
+      "warm": true,
+      "keep": "short",
+      "heat": "",
+      "next": {
+        "retention": "short",
+        "warm": true
+      }
+    },
+    {
+      "retention": "long",
+      "warm": true,
+      "keep": "short",
+      "heat": "yes",
+      "next": {
+        "retention": "short",
+        "warm": true
+      }
+    },
+    {
+      "retention": "long",
+      "warm": true,
+      "keep": "short",
+      "heat": "no",
+      "next": {
+        "retention": "short",
+        "warm": false
+      }
+    },
+    {
+      "retention": "long",
+      "warm": true,
+      "keep": "long",
+      "heat": "",
+      "next": {
+        "retention": "long",
+        "warm": true
+      }
+    },
+    {
+      "retention": "long",
+      "warm": true,
+      "keep": "long",
+      "heat": "yes",
+      "next": {
+        "retention": "long",
+        "warm": true
+      }
+    },
+    {
+      "retention": "long",
+      "warm": true,
+      "keep": "long",
+      "heat": "no",
+      "next": {
+        "retention": "long",
+        "warm": false
+      }
+    }
+  ]
+}
