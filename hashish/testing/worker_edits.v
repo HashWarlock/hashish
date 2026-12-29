@@ -210,6 +210,12 @@ fn (mut w Worker) load_workers(turn durable.TurnSession, opening bool) ! {
 	// including old objects retained after a failed edit.
 	accepted := Scripts{scripts.revision, objects.map(it.source)}
 	w.publish(accepted, objects, prompt, opening, mode == 2)!
+	// Publish diagnostics only for this accepted snapshot. A failed
+	// candidate retains the running object and the rejected revision.
+	w.failures.clear()
+	for source in scripts.sources {
+		if source.name in failed { w.failures[source.name] = source.revision }
+	}
 	published = true
 	retire(retired) or {
 		w.cleanup_failed = true

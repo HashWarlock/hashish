@@ -95,6 +95,14 @@ println(versions['inventory'])
 
 The [pinned comparison](../../scripts/vroom-plugin-testing-conformance.mjs) runs Chord’s worker runtime and facet loader with a local evaluator. The [V tests](../../hashish/testing/worker_edits_test.v) check tool results, prompt sections, unchanged objects, setup failures, retries and restarts. The [decisions](../../hashish/internal/contracts/worker_edits.v) and [sequence models](../../test/verification/worker_edit_steps.v) cover admission and recovery. Compiling new source and dynamically installing arbitrary modules remain outside this fixture.
 
+## Inspect a worker update
+
+Use `h.worker_report()!` before and after a reload. The report takes one snapshot of the server's published scripts and one of the selected worker objects while reload is excluded. `running` names the revision in use, `offered` the revision the server can supply and `failed` the last rejected factory revision. A later edit alone cannot clear a failure. A successful reload publishes the replacements and clears resolved failures.
+
+- `status.kind` reports a current failure before pending changes. The count includes each plugin once. Results exclude unselected plugins and private factory errors.
+- `status.rows` lists the selected plugins in worker order. A failed plugin can keep its old object while a sibling is already running the new revision. `status.changes` lists pending edits with their reasons. A preview never starts a worker.
+- Page errors and unrelated hosts are outside this per-worker view. The [pinned comparison](../../scripts/vroom-plugin-control-conformance.mjs) also checks the underlying projection on multi-host inputs, restarts, device policy, shadowed folders, missing requirements and outstanding repository changes. The [V recovery test](../../hashish/testing/worker_edits_test.v) exercises two edits around a failed load and a restart.
+
 ## Wait for a worker or page
 
 Run the [Billing example](../../examples/vroom/case-waits/main.v) to watch a submitted request survive a worker restart. The worker opens a real private Durable store. The model response is scripted.
@@ -265,8 +273,8 @@ The [pinned generator](../../scripts/vroom-page-stand-ins-conformance.mjs) exerc
 | Pi testing surface | Verified here | Remaining work |
 | --- | --- | --- |
 | Single plugin and worker | Private directories, stubs, registries, scoped V checkout discovery, cache invalidation and failed setup | Dynamic compilation and transitive input tracking beyond linked V modules |
-| Test server | Built-in exclusions, [HTTP and binary WebSocket clients](#test-a-client-over-loopback), identity, command execution, host revocation, stop, handover and client failure | Arbitrary object holds, linked page hosts and full apply diagnostics |
-| Harness | Model opt-in, plugin selection, prompt and tool inspection, [live settings and subscribed holdings](#follow-agent-settings-and-grants), whole compiled worker replacement, failed-edit retry, restart and replay | Automatic compilation of source edits and production model and location changes |
+| Test server | Built-in exclusions, [HTTP and binary WebSocket clients](#test-a-client-over-loopback), identity, command execution, host revocation, stop, handover and client failure | Arbitrary object holds, linked page hosts and aggregate diagnostics across pages and servers |
+| Harness | Model opt-in, plugin selection, prompt and tool inspection, [live settings and subscribed holdings](#follow-agent-settings-and-grants), whole compiled worker replacement, [per-worker apply reports](#inspect-a-worker-update), failed-edit retry, restart and replay | Automatic compilation of source edits and production model and location changes |
 | Test helpers | Absent configuration, typed script calls, fixed classifier, section overlays, hold selection, [Things bindings and sharing](#test-things-and-sharing), [test workspace creation](#make-a-test-workspace) | Full Things host with crash and reload, workspace page and image model fixtures |
 | Interface contracts | [Five machine, nine provider and six vault cases](#check-a-plugin-interface), including a real local connector | Testing deployed providers and platform vaults with their own adapters |
 | Waits | [Named waits, probe retry, parent and case cancellation, sibling isolation and ordered reports](#wait-for-a-worker-or-page) | Automatic framework hooks and call sites |

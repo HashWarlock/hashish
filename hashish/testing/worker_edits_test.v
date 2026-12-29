@@ -324,3 +324,48 @@ fn test_cleanup_failure_releases_all_objects_and_private_tree() ! {
 	h.close()!
 	assert log.stopped.len == 2
 }
+
+fn test_worker_control_report_retains_failed_revision_until_recovery() ! {
+	mut log := &EditRecorder{}
+	server := log.server()!
+	defer { server.close() or {} }
+	h := test_harness(server, HarnessOptions{plugins:['suite']})!
+	initial := h.worker_report()!
+	assert initial.status.kind == 'none' && initial.running == initial.offered
+	assert initial.failed.len == 0 && 'other' !in initial.offered
+	server.apply_workers(1, [
+		WorkerEdit{'inventory', log.prepare('inventory',2)},
+		WorkerEdit{'review', log.prepare('review',2)},
+		WorkerEdit{'other', log.prepare('other',2)},
+	])!
+	preview := h.worker_report()!
+	assert preview.status.kind == 'changed' && preview.status.count == 2
+	assert preview.status.changes.map(it.plugin) == ['inventory','review']
+	log.refuse = 'inventory'
+	mut refused := false
+	h.reload_workers() or { refused = err is WorkerFailure }
+	assert refused
+	failed := h.worker_report()!
+	assert failed.status.kind == 'failed' && failed.status.count == 1
+	assert failed.failed == {'inventory': 2}
+	assert failed.running == {'inventory': 1, 'review': 2}
+	assert failed.offered == {'inventory': 2, 'review': 2}
+	assert failed.status.rows[0].kind == 'failed' && failed.status.rows[0].since
+	assert failed.status.rows[1].kind == 'loaded'
+	assert failed.status.changes.map(it.plugin) == ['inventory']
+	assert !failed.str().contains('private failure details')
+	mut detached := failed.failed.clone()
+	detached.clear()
+	server.apply_workers(2, [WorkerEdit{'inventory', log.prepare('inventory',3)}])!
+	newer := h.worker_report()!
+	assert newer.failed['inventory'] == 2 && newer.offered['inventory'] == 3
+	assert newer.status.kind == 'failed' && newer.running['inventory'] == 1
+	log.refuse = ''
+	h.reload_workers()!
+	h.restart()!
+	restored := h.worker_report()!
+	assert restored.failed.len == 0 && restored.running == restored.offered
+	assert restored.running['inventory'] == 3 && restored.status.kind == 'none'
+	h.close()!
+	if _ := h.worker_report() { assert false }
+}

@@ -1,0 +1,3845 @@
+{
+  "revision": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "tests": [
+    "are every running host's current failures, each plugin once",
+    "are none while every running host reports none",
+    "needs install first, also when it fails and is dirty",
+    "needs install by a restart when its install is one only a restart loads",
+    "is failed, changed since when it is also dirty (a failed build Chord keeps dirty)",
+    "is changed when dirty and not failing, else loaded",
+    "is none when nothing changed, failed or needs a restart",
+    "counts changed plugins and those needing install, each once",
+    "says a restart is needed over changed plugins",
+    "says a restart is needed for an install only a restart loads, which an Apply doesn't count",
+    "says the apply failed while a running host has a failing plugin, over a restart needed and changes",
+    "counts plugin sources with an update last, after every other status",
+    "says a restart is needed when the device policy over plugins changed, over changed plugins",
+    "says the device policy has a problem over a restart needed, below a failure",
+    "counts what an Apply would take: each plugin owed by name (its row's, or its name with no row) and each owed repository's plugins (the repository itself with none)",
+    "lists what an Apply would take, each change once with every reason it has, the same changes it counts",
+    "is refused, or refused but still running while a kind runs its folder",
+    "is shadowed, never borrowing the failures and marks of its winner of the same Chord name",
+    "is off while its switch is off, off not removed everywhere yet or on not running everywhere yet while owed",
+    "counts the requirements switched off",
+    "lists each folder by Chord name then root, with its manifest's display fields and how many warnings",
+    "tells two single-file plugins of one root apart by Chord name: one running leaves the other refused"
+  ],
+  "samples": [
+    {
+      "input": {
+        "folders": [
+          {
+            "plugin": "a",
+            "root": "/own",
+            "folder": "/own/a",
+            "name": "acme.a",
+            "verdict": "chosen",
+            "disabled": false,
+            "requires": []
+          }
+        ],
+        "running": [],
+        "failed": [
+          "a"
+        ],
+        "dirty": [
+          "a"
+        ],
+        "install": [
+          "a"
+        ],
+        "restart": [],
+        "base": false,
+        "projected": {},
+        "switches": [],
+        "repositories": [],
+        "policy": "same",
+        "updates": 0
+      },
+      "result": {
+        "rows": [
+          {
+            "plugin": "a",
+            "kind": "needs_install",
+            "next": "apply",
+            "since": false,
+            "needs": []
+          }
+        ],
+        "changes": [
+          {
+            "kind": "plugin",
+            "plugin": "a",
+            "name": "acme.a",
+            "repository": "",
+            "source": "",
+            "why": [
+              "files",
+              "install"
+            ]
+          }
+        ],
+        "kind": "failed",
+        "count": 1
+      }
+    },
+    {
+      "input": {
+        "folders": [
+          {
+            "plugin": "a",
+            "root": "/own",
+            "folder": "/own/a",
+            "name": "acme.a",
+            "verdict": "chosen",
+            "disabled": false,
+            "requires": []
+          }
+        ],
+        "running": [],
+        "failed": [
+          "a"
+        ],
+        "dirty": [],
+        "install": [
+          "a"
+        ],
+        "restart": [
+          "a"
+        ],
+        "base": false,
+        "projected": {},
+        "switches": [],
+        "repositories": [],
+        "policy": "same",
+        "updates": 0
+      },
+      "result": {
+        "rows": [
+          {
+            "plugin": "a",
+            "kind": "needs_install",
+            "next": "restart",
+            "since": false,
+            "needs": []
+          }
+        ],
+        "changes": [],
+        "kind": "failed",
+        "count": 1
+      }
+    },
+    {
+      "input": {
+        "folders": [
+          {
+            "plugin": "a",
+            "root": "/own",
+            "folder": "/own/a",
+            "name": "acme.a",
+            "verdict": "chosen",
+            "disabled": false,
+            "requires": []
+          }
+        ],
+        "running": [],
+        "failed": [
+          "a"
+        ],
+        "dirty": [
+          "a"
+        ],
+        "install": [],
+        "restart": [],
+        "base": false,
+        "projected": {},
+        "switches": [],
+        "repositories": [],
+        "policy": "same",
+        "updates": 0
+      },
+      "result": {
+        "rows": [
+          {
+            "plugin": "a",
+            "kind": "failed",
+            "next": "",
+            "since": true,
+            "needs": []
+          }
+        ],
+        "changes": [
+          {
+            "kind": "plugin",
+            "plugin": "a",
+            "name": "acme.a",
+            "repository": "",
+            "source": "",
+            "why": [
+              "files"
+            ]
+          }
+        ],
+        "kind": "failed",
+        "count": 1
+      }
+    },
+    {
+      "input": {
+        "folders": [
+          {
+            "plugin": "a",
+            "root": "/own",
+            "folder": "/own/a",
+            "name": "acme.a",
+            "verdict": "chosen",
+            "disabled": false,
+            "requires": []
+          }
+        ],
+        "running": [],
+        "failed": [
+          "a"
+        ],
+        "dirty": [],
+        "install": [],
+        "restart": [],
+        "base": false,
+        "projected": {},
+        "switches": [],
+        "repositories": [],
+        "policy": "same",
+        "updates": 0
+      },
+      "result": {
+        "rows": [
+          {
+            "plugin": "a",
+            "kind": "failed",
+            "next": "",
+            "since": false,
+            "needs": []
+          }
+        ],
+        "changes": [],
+        "kind": "failed",
+        "count": 1
+      }
+    },
+    {
+      "input": {
+        "folders": [
+          {
+            "plugin": "b",
+            "root": "/own",
+            "folder": "/own/b",
+            "name": "acme.b",
+            "verdict": "chosen",
+            "disabled": false,
+            "requires": []
+          }
+        ],
+        "running": [],
+        "failed": [
+          "a"
+        ],
+        "dirty": [
+          "b"
+        ],
+        "install": [],
+        "restart": [],
+        "base": false,
+        "projected": {},
+        "switches": [],
+        "repositories": [],
+        "policy": "same",
+        "updates": 0
+      },
+      "result": {
+        "rows": [
+          {
+            "plugin": "b",
+            "kind": "changed",
+            "next": "",
+            "since": false,
+            "needs": []
+          }
+        ],
+        "changes": [
+          {
+            "kind": "plugin",
+            "plugin": "b",
+            "name": "acme.b",
+            "repository": "",
+            "source": "",
+            "why": [
+              "files"
+            ]
+          }
+        ],
+        "kind": "failed",
+        "count": 1
+      }
+    },
+    {
+      "input": {
+        "folders": [
+          {
+            "plugin": "b",
+            "root": "/own",
+            "folder": "/own/b",
+            "name": "acme.b",
+            "verdict": "chosen",
+            "disabled": false,
+            "requires": []
+          }
+        ],
+        "running": [],
+        "failed": [
+          "a"
+        ],
+        "dirty": [
+          "a"
+        ],
+        "install": [],
+        "restart": [],
+        "base": false,
+        "projected": {},
+        "switches": [],
+        "repositories": [],
+        "policy": "same",
+        "updates": 0
+      },
+      "result": {
+        "rows": [
+          {
+            "plugin": "b",
+            "kind": "loaded",
+            "next": "",
+            "since": false,
+            "needs": []
+          }
+        ],
+        "changes": [
+          {
+            "kind": "plugin",
+            "plugin": "a",
+            "name": "",
+            "repository": "",
+            "source": "",
+            "why": [
+              "files"
+            ]
+          }
+        ],
+        "kind": "failed",
+        "count": 1
+      }
+    },
+    {
+      "input": {
+        "folders": [],
+        "running": [],
+        "failed": [],
+        "dirty": [],
+        "install": [],
+        "restart": [],
+        "base": false,
+        "projected": {},
+        "switches": [],
+        "repositories": [],
+        "policy": "same",
+        "updates": 0
+      },
+      "result": {
+        "rows": [],
+        "changes": [],
+        "kind": "none",
+        "count": 0
+      }
+    },
+    {
+      "input": {
+        "folders": [],
+        "running": [],
+        "failed": [],
+        "dirty": [],
+        "install": [],
+        "restart": [],
+        "base": false,
+        "projected": {},
+        "switches": [],
+        "repositories": [],
+        "policy": "same",
+        "updates": 0
+      },
+      "result": {
+        "rows": [],
+        "changes": [],
+        "kind": "none",
+        "count": 0
+      }
+    },
+    {
+      "input": {
+        "folders": [],
+        "running": [],
+        "failed": [],
+        "dirty": [
+          "a",
+          "b"
+        ],
+        "install": [
+          "b",
+          "c"
+        ],
+        "restart": [],
+        "base": false,
+        "projected": {},
+        "switches": [],
+        "repositories": [],
+        "policy": "same",
+        "updates": 0
+      },
+      "result": {
+        "rows": [],
+        "changes": [
+          {
+            "kind": "plugin",
+            "plugin": "a",
+            "name": "",
+            "repository": "",
+            "source": "",
+            "why": [
+              "files"
+            ]
+          },
+          {
+            "kind": "plugin",
+            "plugin": "b",
+            "name": "",
+            "repository": "",
+            "source": "",
+            "why": [
+              "files",
+              "install"
+            ]
+          },
+          {
+            "kind": "plugin",
+            "plugin": "c",
+            "name": "",
+            "repository": "",
+            "source": "",
+            "why": [
+              "install"
+            ]
+          }
+        ],
+        "kind": "changed",
+        "count": 3
+      }
+    },
+    {
+      "input": {
+        "folders": [],
+        "running": [],
+        "failed": [],
+        "dirty": [
+          "a",
+          "b"
+        ],
+        "install": [
+          "b",
+          "c"
+        ],
+        "restart": [],
+        "base": false,
+        "projected": {},
+        "switches": [],
+        "repositories": [],
+        "policy": "same",
+        "updates": 0
+      },
+      "result": {
+        "rows": [],
+        "changes": [
+          {
+            "kind": "plugin",
+            "plugin": "a",
+            "name": "",
+            "repository": "",
+            "source": "",
+            "why": [
+              "files"
+            ]
+          },
+          {
+            "kind": "plugin",
+            "plugin": "b",
+            "name": "",
+            "repository": "",
+            "source": "",
+            "why": [
+              "files",
+              "install"
+            ]
+          },
+          {
+            "kind": "plugin",
+            "plugin": "c",
+            "name": "",
+            "repository": "",
+            "source": "",
+            "why": [
+              "install"
+            ]
+          }
+        ],
+        "kind": "changed",
+        "count": 3
+      }
+    },
+    {
+      "input": {
+        "folders": [],
+        "running": [],
+        "failed": [],
+        "dirty": [
+          "a"
+        ],
+        "install": [],
+        "restart": [],
+        "base": true,
+        "projected": {},
+        "switches": [],
+        "repositories": [],
+        "policy": "same",
+        "updates": 0
+      },
+      "result": {
+        "rows": [],
+        "changes": [
+          {
+            "kind": "plugin",
+            "plugin": "a",
+            "name": "",
+            "repository": "",
+            "source": "",
+            "why": [
+              "files"
+            ]
+          }
+        ],
+        "kind": "restart",
+        "count": 0
+      }
+    },
+    {
+      "input": {
+        "folders": [],
+        "running": [],
+        "failed": [],
+        "dirty": [
+          "a"
+        ],
+        "install": [],
+        "restart": [],
+        "base": true,
+        "projected": {},
+        "switches": [],
+        "repositories": [],
+        "policy": "same",
+        "updates": 0
+      },
+      "result": {
+        "rows": [],
+        "changes": [
+          {
+            "kind": "plugin",
+            "plugin": "a",
+            "name": "",
+            "repository": "",
+            "source": "",
+            "why": [
+              "files"
+            ]
+          }
+        ],
+        "kind": "restart",
+        "count": 0
+      }
+    },
+    {
+      "input": {
+        "folders": [],
+        "running": [],
+        "failed": [],
+        "dirty": [],
+        "install": [
+          "a",
+          "b"
+        ],
+        "restart": [
+          "a"
+        ],
+        "base": false,
+        "projected": {},
+        "switches": [],
+        "repositories": [],
+        "policy": "same",
+        "updates": 0
+      },
+      "result": {
+        "rows": [],
+        "changes": [
+          {
+            "kind": "plugin",
+            "plugin": "b",
+            "name": "",
+            "repository": "",
+            "source": "",
+            "why": [
+              "install"
+            ]
+          }
+        ],
+        "kind": "restart",
+        "count": 0
+      }
+    },
+    {
+      "input": {
+        "folders": [],
+        "running": [],
+        "failed": [],
+        "dirty": [],
+        "install": [
+          "a",
+          "b"
+        ],
+        "restart": [
+          "a"
+        ],
+        "base": false,
+        "projected": {},
+        "switches": [],
+        "repositories": [],
+        "policy": "same",
+        "updates": 0
+      },
+      "result": {
+        "rows": [],
+        "changes": [
+          {
+            "kind": "plugin",
+            "plugin": "b",
+            "name": "",
+            "repository": "",
+            "source": "",
+            "why": [
+              "install"
+            ]
+          }
+        ],
+        "kind": "restart",
+        "count": 0
+      }
+    },
+    {
+      "input": {
+        "folders": [],
+        "running": [],
+        "failed": [],
+        "dirty": [],
+        "install": [
+          "a",
+          "b"
+        ],
+        "restart": [
+          "a"
+        ],
+        "base": false,
+        "projected": {},
+        "switches": [],
+        "repositories": [],
+        "policy": "same",
+        "updates": 0
+      },
+      "result": {
+        "rows": [],
+        "changes": [
+          {
+            "kind": "plugin",
+            "plugin": "b",
+            "name": "",
+            "repository": "",
+            "source": "",
+            "why": [
+              "install"
+            ]
+          }
+        ],
+        "kind": "restart",
+        "count": 0
+      }
+    },
+    {
+      "input": {
+        "folders": [],
+        "running": [],
+        "failed": [],
+        "dirty": [
+          "coding"
+        ],
+        "install": [],
+        "restart": [],
+        "base": true,
+        "projected": {},
+        "switches": [],
+        "repositories": [],
+        "policy": "same",
+        "updates": 0
+      },
+      "result": {
+        "rows": [],
+        "changes": [
+          {
+            "kind": "plugin",
+            "plugin": "coding",
+            "name": "",
+            "repository": "",
+            "source": "",
+            "why": [
+              "files"
+            ]
+          }
+        ],
+        "kind": "restart",
+        "count": 0
+      }
+    },
+    {
+      "input": {
+        "folders": [],
+        "running": [],
+        "failed": [
+          "coding"
+        ],
+        "dirty": [
+          "coding"
+        ],
+        "install": [],
+        "restart": [],
+        "base": true,
+        "projected": {},
+        "switches": [],
+        "repositories": [],
+        "policy": "same",
+        "updates": 0
+      },
+      "result": {
+        "rows": [],
+        "changes": [
+          {
+            "kind": "plugin",
+            "plugin": "coding",
+            "name": "",
+            "repository": "",
+            "source": "",
+            "why": [
+              "files"
+            ]
+          }
+        ],
+        "kind": "failed",
+        "count": 1
+      }
+    },
+    {
+      "input": {
+        "folders": [],
+        "running": [],
+        "failed": [],
+        "dirty": [],
+        "install": [],
+        "restart": [],
+        "base": false,
+        "projected": {},
+        "switches": [],
+        "repositories": [],
+        "policy": "same",
+        "updates": 0
+      },
+      "result": {
+        "rows": [],
+        "changes": [],
+        "kind": "none",
+        "count": 0
+      }
+    },
+    {
+      "input": {
+        "folders": [],
+        "running": [],
+        "failed": [
+          "d",
+          "c",
+          "a",
+          "d"
+        ],
+        "dirty": [],
+        "install": [],
+        "restart": [],
+        "base": false,
+        "projected": {},
+        "switches": [],
+        "repositories": [],
+        "policy": "same",
+        "updates": 0
+      },
+      "result": {
+        "rows": [],
+        "changes": [],
+        "kind": "failed",
+        "count": 3
+      }
+    },
+    {
+      "input": {
+        "folders": [],
+        "running": [],
+        "failed": [],
+        "dirty": [
+          "coding"
+        ],
+        "install": [],
+        "restart": [],
+        "base": false,
+        "projected": {},
+        "switches": [],
+        "repositories": [],
+        "policy": "same",
+        "updates": 0
+      },
+      "result": {
+        "rows": [],
+        "changes": [
+          {
+            "kind": "plugin",
+            "plugin": "coding",
+            "name": "",
+            "repository": "",
+            "source": "",
+            "why": [
+              "files"
+            ]
+          }
+        ],
+        "kind": "changed",
+        "count": 1
+      }
+    },
+    {
+      "input": {
+        "folders": [],
+        "running": [],
+        "failed": [],
+        "dirty": [
+          "coding"
+        ],
+        "install": [],
+        "restart": [],
+        "base": false,
+        "projected": {},
+        "switches": [],
+        "repositories": [],
+        "policy": "same",
+        "updates": 0
+      },
+      "result": {
+        "rows": [],
+        "changes": [
+          {
+            "kind": "plugin",
+            "plugin": "coding",
+            "name": "",
+            "repository": "",
+            "source": "",
+            "why": [
+              "files"
+            ]
+          }
+        ],
+        "kind": "changed",
+        "count": 1
+      }
+    },
+    {
+      "input": {
+        "folders": [],
+        "running": [],
+        "failed": [],
+        "dirty": [],
+        "install": [],
+        "restart": [],
+        "base": false,
+        "projected": {},
+        "switches": [],
+        "repositories": [],
+        "policy": "same",
+        "updates": 0
+      },
+      "result": {
+        "rows": [],
+        "changes": [],
+        "kind": "none",
+        "count": 0
+      }
+    },
+    {
+      "input": {
+        "folders": [],
+        "running": [],
+        "failed": [],
+        "dirty": [],
+        "install": [],
+        "restart": [],
+        "base": false,
+        "projected": {},
+        "switches": [],
+        "repositories": [],
+        "policy": "same",
+        "updates": 2
+      },
+      "result": {
+        "rows": [],
+        "changes": [],
+        "kind": "updates",
+        "count": 2
+      }
+    },
+    {
+      "input": {
+        "folders": [],
+        "running": [],
+        "failed": [],
+        "dirty": [
+          "a"
+        ],
+        "install": [],
+        "restart": [],
+        "base": false,
+        "projected": {},
+        "switches": [],
+        "repositories": [],
+        "policy": "same",
+        "updates": 0
+      },
+      "result": {
+        "rows": [],
+        "changes": [
+          {
+            "kind": "plugin",
+            "plugin": "a",
+            "name": "",
+            "repository": "",
+            "source": "",
+            "why": [
+              "files"
+            ]
+          }
+        ],
+        "kind": "changed",
+        "count": 1
+      }
+    },
+    {
+      "input": {
+        "folders": [],
+        "running": [],
+        "failed": [],
+        "dirty": [
+          "a"
+        ],
+        "install": [],
+        "restart": [],
+        "base": false,
+        "projected": {},
+        "switches": [],
+        "repositories": [],
+        "policy": "same",
+        "updates": 2
+      },
+      "result": {
+        "rows": [],
+        "changes": [
+          {
+            "kind": "plugin",
+            "plugin": "a",
+            "name": "",
+            "repository": "",
+            "source": "",
+            "why": [
+              "files"
+            ]
+          }
+        ],
+        "kind": "changed",
+        "count": 1
+      }
+    },
+    {
+      "input": {
+        "folders": [],
+        "running": [],
+        "failed": [],
+        "dirty": [
+          "a"
+        ],
+        "install": [],
+        "restart": [],
+        "base": false,
+        "projected": {},
+        "switches": [],
+        "repositories": [],
+        "policy": "same",
+        "updates": 0
+      },
+      "result": {
+        "rows": [],
+        "changes": [
+          {
+            "kind": "plugin",
+            "plugin": "a",
+            "name": "",
+            "repository": "",
+            "source": "",
+            "why": [
+              "files"
+            ]
+          }
+        ],
+        "kind": "changed",
+        "count": 1
+      }
+    },
+    {
+      "input": {
+        "folders": [],
+        "running": [],
+        "failed": [],
+        "dirty": [
+          "a"
+        ],
+        "install": [],
+        "restart": [],
+        "base": false,
+        "projected": {},
+        "switches": [],
+        "repositories": [],
+        "policy": "changed",
+        "updates": 0
+      },
+      "result": {
+        "rows": [],
+        "changes": [
+          {
+            "kind": "plugin",
+            "plugin": "a",
+            "name": "",
+            "repository": "",
+            "source": "",
+            "why": [
+              "files"
+            ]
+          }
+        ],
+        "kind": "restart",
+        "count": 0
+      }
+    },
+    {
+      "input": {
+        "folders": [],
+        "running": [],
+        "failed": [],
+        "dirty": [],
+        "install": [],
+        "restart": [],
+        "base": true,
+        "projected": {},
+        "switches": [],
+        "repositories": [],
+        "policy": "same",
+        "updates": 0
+      },
+      "result": {
+        "rows": [],
+        "changes": [],
+        "kind": "restart",
+        "count": 0
+      }
+    },
+    {
+      "input": {
+        "folders": [],
+        "running": [],
+        "failed": [],
+        "dirty": [],
+        "install": [],
+        "restart": [],
+        "base": true,
+        "projected": {},
+        "switches": [],
+        "repositories": [],
+        "policy": "invalid",
+        "updates": 0
+      },
+      "result": {
+        "rows": [],
+        "changes": [],
+        "kind": "policy",
+        "count": 0
+      }
+    },
+    {
+      "input": {
+        "folders": [],
+        "running": [],
+        "failed": [],
+        "dirty": [],
+        "install": [],
+        "restart": [],
+        "base": true,
+        "projected": {},
+        "switches": [],
+        "repositories": [],
+        "policy": "same",
+        "updates": 0
+      },
+      "result": {
+        "rows": [],
+        "changes": [],
+        "kind": "restart",
+        "count": 0
+      }
+    },
+    {
+      "input": {
+        "folders": [],
+        "running": [],
+        "failed": [
+          "coding"
+        ],
+        "dirty": [],
+        "install": [],
+        "restart": [],
+        "base": true,
+        "projected": {},
+        "switches": [],
+        "repositories": [],
+        "policy": "invalid",
+        "updates": 0
+      },
+      "result": {
+        "rows": [],
+        "changes": [],
+        "kind": "failed",
+        "count": 1
+      }
+    },
+    {
+      "input": {
+        "folders": [
+          {
+            "plugin": "a",
+            "root": "/own",
+            "folder": "/own/a",
+            "name": "acme.a",
+            "verdict": "chosen",
+            "disabled": false,
+            "requires": []
+          },
+          {
+            "plugin": "npm-polls/polls",
+            "root": "/links",
+            "folder": "/links/npm-polls/polls",
+            "name": "acme.npm-polls/polls",
+            "verdict": "chosen",
+            "disabled": false,
+            "requires": []
+          },
+          {
+            "plugin": "npm-polls/votes",
+            "root": "/links",
+            "folder": "/links/npm-polls/votes",
+            "name": "acme.npm-polls/votes",
+            "verdict": "chosen",
+            "disabled": false,
+            "requires": []
+          }
+        ],
+        "running": [],
+        "failed": [],
+        "dirty": [
+          "a"
+        ],
+        "install": [],
+        "restart": [],
+        "base": false,
+        "projected": {},
+        "switches": [
+          {
+            "name": "acme.a",
+            "take": "on"
+          },
+          {
+            "name": "acme.gone",
+            "take": "off"
+          }
+        ],
+        "repositories": [
+          {
+            "repository": "npm-polls",
+            "source": "npm:polls"
+          },
+          {
+            "repository": "npm-new",
+            "source": "npm:new"
+          }
+        ],
+        "policy": "same",
+        "updates": 0
+      },
+      "result": {
+        "rows": [
+          {
+            "plugin": "a",
+            "kind": "on_pending",
+            "next": "",
+            "since": false,
+            "needs": []
+          },
+          {
+            "plugin": "npm-polls/polls",
+            "kind": "on_pending",
+            "next": "",
+            "since": false,
+            "needs": []
+          },
+          {
+            "plugin": "npm-polls/votes",
+            "kind": "on_pending",
+            "next": "",
+            "since": false,
+            "needs": []
+          }
+        ],
+        "changes": [
+          {
+            "kind": "plugin",
+            "plugin": "a",
+            "name": "acme.a",
+            "repository": "",
+            "source": "",
+            "why": [
+              "files",
+              "on"
+            ]
+          },
+          {
+            "kind": "named",
+            "plugin": "",
+            "name": "acme.gone",
+            "repository": "",
+            "source": "",
+            "why": [
+              "off"
+            ]
+          },
+          {
+            "kind": "plugin",
+            "plugin": "npm-polls/polls",
+            "name": "acme.npm-polls/polls",
+            "repository": "",
+            "source": "",
+            "why": [
+              "source"
+            ]
+          },
+          {
+            "kind": "plugin",
+            "plugin": "npm-polls/votes",
+            "name": "acme.npm-polls/votes",
+            "repository": "",
+            "source": "",
+            "why": [
+              "source"
+            ]
+          },
+          {
+            "kind": "repository",
+            "plugin": "",
+            "name": "",
+            "repository": "npm-new",
+            "source": "npm:new",
+            "why": []
+          }
+        ],
+        "kind": "changed",
+        "count": 5
+      }
+    },
+    {
+      "input": {
+        "folders": [
+          {
+            "plugin": "a",
+            "root": "/own",
+            "folder": "/own/a",
+            "name": "acme.a",
+            "verdict": "chosen",
+            "disabled": false,
+            "requires": []
+          },
+          {
+            "plugin": "npm-polls/polls",
+            "root": "/links",
+            "folder": "/links/npm-polls/polls",
+            "name": "acme.npm-polls/polls",
+            "verdict": "chosen",
+            "disabled": false,
+            "requires": []
+          }
+        ],
+        "running": [],
+        "failed": [],
+        "dirty": [
+          "a",
+          "loose"
+        ],
+        "install": [
+          "a"
+        ],
+        "restart": [],
+        "base": false,
+        "projected": {},
+        "switches": [
+          {
+            "name": "acme.a",
+            "take": "on"
+          },
+          {
+            "name": "acme.gone",
+            "take": "off"
+          }
+        ],
+        "repositories": [
+          {
+            "repository": "npm-polls",
+            "source": "npm:polls"
+          },
+          {
+            "repository": "npm-new",
+            "source": "npm:new"
+          }
+        ],
+        "policy": "same",
+        "updates": 0
+      },
+      "result": {
+        "rows": [
+          {
+            "plugin": "a",
+            "kind": "on_pending",
+            "next": "",
+            "since": false,
+            "needs": []
+          },
+          {
+            "plugin": "npm-polls/polls",
+            "kind": "on_pending",
+            "next": "",
+            "since": false,
+            "needs": []
+          }
+        ],
+        "changes": [
+          {
+            "kind": "plugin",
+            "plugin": "a",
+            "name": "acme.a",
+            "repository": "",
+            "source": "",
+            "why": [
+              "files",
+              "install",
+              "on"
+            ]
+          },
+          {
+            "kind": "plugin",
+            "plugin": "loose",
+            "name": "",
+            "repository": "",
+            "source": "",
+            "why": [
+              "files"
+            ]
+          },
+          {
+            "kind": "named",
+            "plugin": "",
+            "name": "acme.gone",
+            "repository": "",
+            "source": "",
+            "why": [
+              "off"
+            ]
+          },
+          {
+            "kind": "plugin",
+            "plugin": "npm-polls/polls",
+            "name": "acme.npm-polls/polls",
+            "repository": "",
+            "source": "",
+            "why": [
+              "source"
+            ]
+          },
+          {
+            "kind": "repository",
+            "plugin": "",
+            "name": "",
+            "repository": "npm-new",
+            "source": "npm:new",
+            "why": []
+          }
+        ],
+        "kind": "changed",
+        "count": 5
+      }
+    },
+    {
+      "input": {
+        "folders": [
+          {
+            "plugin": "a",
+            "root": "/own",
+            "folder": "/own/a",
+            "name": "acme.a",
+            "verdict": "chosen",
+            "disabled": false,
+            "requires": []
+          },
+          {
+            "plugin": "npm-polls/polls",
+            "root": "/links",
+            "folder": "/links/npm-polls/polls",
+            "name": "acme.npm-polls/polls",
+            "verdict": "chosen",
+            "disabled": false,
+            "requires": []
+          }
+        ],
+        "running": [],
+        "failed": [],
+        "dirty": [
+          "a",
+          "loose"
+        ],
+        "install": [
+          "a"
+        ],
+        "restart": [],
+        "base": false,
+        "projected": {},
+        "switches": [
+          {
+            "name": "acme.a",
+            "take": "on"
+          },
+          {
+            "name": "acme.gone",
+            "take": "off"
+          }
+        ],
+        "repositories": [
+          {
+            "repository": "npm-polls",
+            "source": "npm:polls"
+          },
+          {
+            "repository": "npm-new",
+            "source": "npm:new"
+          }
+        ],
+        "policy": "same",
+        "updates": 0
+      },
+      "result": {
+        "rows": [
+          {
+            "plugin": "a",
+            "kind": "on_pending",
+            "next": "",
+            "since": false,
+            "needs": []
+          },
+          {
+            "plugin": "npm-polls/polls",
+            "kind": "on_pending",
+            "next": "",
+            "since": false,
+            "needs": []
+          }
+        ],
+        "changes": [
+          {
+            "kind": "plugin",
+            "plugin": "a",
+            "name": "acme.a",
+            "repository": "",
+            "source": "",
+            "why": [
+              "files",
+              "install",
+              "on"
+            ]
+          },
+          {
+            "kind": "plugin",
+            "plugin": "loose",
+            "name": "",
+            "repository": "",
+            "source": "",
+            "why": [
+              "files"
+            ]
+          },
+          {
+            "kind": "named",
+            "plugin": "",
+            "name": "acme.gone",
+            "repository": "",
+            "source": "",
+            "why": [
+              "off"
+            ]
+          },
+          {
+            "kind": "plugin",
+            "plugin": "npm-polls/polls",
+            "name": "acme.npm-polls/polls",
+            "repository": "",
+            "source": "",
+            "why": [
+              "source"
+            ]
+          },
+          {
+            "kind": "repository",
+            "plugin": "",
+            "name": "",
+            "repository": "npm-new",
+            "source": "npm:new",
+            "why": []
+          }
+        ],
+        "kind": "changed",
+        "count": 5
+      }
+    },
+    {
+      "input": {
+        "folders": [
+          {
+            "plugin": "q",
+            "root": "/own",
+            "folder": "/own/q",
+            "name": "acme.q",
+            "verdict": "refused",
+            "disabled": false,
+            "requires": []
+          }
+        ],
+        "running": [
+          {
+            "plugin": "r",
+            "root": "/own",
+            "folder": "/own/r"
+          }
+        ],
+        "failed": [
+          "a"
+        ],
+        "dirty": [
+          "a"
+        ],
+        "install": [],
+        "restart": [],
+        "base": false,
+        "projected": {},
+        "switches": [],
+        "repositories": [],
+        "policy": "same",
+        "updates": 0
+      },
+      "result": {
+        "rows": [
+          {
+            "plugin": "q",
+            "kind": "refused",
+            "next": "",
+            "since": false,
+            "needs": []
+          }
+        ],
+        "changes": [
+          {
+            "kind": "plugin",
+            "plugin": "a",
+            "name": "",
+            "repository": "",
+            "source": "",
+            "why": [
+              "files"
+            ]
+          }
+        ],
+        "kind": "failed",
+        "count": 1
+      }
+    },
+    {
+      "input": {
+        "folders": [
+          {
+            "plugin": "r",
+            "root": "/own",
+            "folder": "/own/r",
+            "name": "acme.r",
+            "verdict": "refused",
+            "disabled": false,
+            "requires": []
+          }
+        ],
+        "running": [
+          {
+            "plugin": "r",
+            "root": "/own",
+            "folder": "/own/r"
+          }
+        ],
+        "failed": [
+          "a"
+        ],
+        "dirty": [
+          "a"
+        ],
+        "install": [],
+        "restart": [],
+        "base": false,
+        "projected": {},
+        "switches": [],
+        "repositories": [],
+        "policy": "same",
+        "updates": 0
+      },
+      "result": {
+        "rows": [
+          {
+            "plugin": "r",
+            "kind": "refused_running",
+            "next": "",
+            "since": false,
+            "needs": []
+          }
+        ],
+        "changes": [
+          {
+            "kind": "plugin",
+            "plugin": "a",
+            "name": "",
+            "repository": "",
+            "source": "",
+            "why": [
+              "files"
+            ]
+          }
+        ],
+        "kind": "failed",
+        "count": 1
+      }
+    },
+    {
+      "input": {
+        "folders": [
+          {
+            "plugin": "a",
+            "root": "/shared",
+            "folder": "/shared/a",
+            "name": "acme.a",
+            "verdict": "shadowed",
+            "disabled": false,
+            "requires": []
+          }
+        ],
+        "running": [
+          {
+            "plugin": "r",
+            "root": "/own",
+            "folder": "/own/r"
+          }
+        ],
+        "failed": [
+          "a"
+        ],
+        "dirty": [
+          "a"
+        ],
+        "install": [],
+        "restart": [],
+        "base": false,
+        "projected": {},
+        "switches": [],
+        "repositories": [],
+        "policy": "same",
+        "updates": 0
+      },
+      "result": {
+        "rows": [
+          {
+            "plugin": "a",
+            "kind": "shadowed",
+            "next": "",
+            "since": false,
+            "needs": []
+          }
+        ],
+        "changes": [
+          {
+            "kind": "plugin",
+            "plugin": "a",
+            "name": "",
+            "repository": "",
+            "source": "",
+            "why": [
+              "files"
+            ]
+          }
+        ],
+        "kind": "failed",
+        "count": 1
+      }
+    },
+    {
+      "input": {
+        "folders": [
+          {
+            "plugin": "a",
+            "root": "/own",
+            "folder": "/own/a",
+            "name": "acme.a",
+            "verdict": "chosen",
+            "disabled": false,
+            "requires": []
+          }
+        ],
+        "running": [
+          {
+            "plugin": "r",
+            "root": "/own",
+            "folder": "/own/r"
+          }
+        ],
+        "failed": [
+          "a"
+        ],
+        "dirty": [
+          "a"
+        ],
+        "install": [],
+        "restart": [],
+        "base": false,
+        "projected": {},
+        "switches": [],
+        "repositories": [],
+        "policy": "same",
+        "updates": 0
+      },
+      "result": {
+        "rows": [
+          {
+            "plugin": "a",
+            "kind": "failed",
+            "next": "",
+            "since": true,
+            "needs": []
+          }
+        ],
+        "changes": [
+          {
+            "kind": "plugin",
+            "plugin": "a",
+            "name": "acme.a",
+            "repository": "",
+            "source": "",
+            "why": [
+              "files"
+            ]
+          }
+        ],
+        "kind": "failed",
+        "count": 1
+      }
+    },
+    {
+      "input": {
+        "folders": [
+          {
+            "plugin": "o",
+            "root": "/own",
+            "folder": "/own/o",
+            "name": "acme.o",
+            "verdict": "chosen",
+            "disabled": true,
+            "requires": []
+          }
+        ],
+        "running": [
+          {
+            "plugin": "r",
+            "root": "/own",
+            "folder": "/own/r"
+          }
+        ],
+        "failed": [
+          "a"
+        ],
+        "dirty": [
+          "a"
+        ],
+        "install": [],
+        "restart": [],
+        "base": false,
+        "projected": {},
+        "switches": [],
+        "repositories": [],
+        "policy": "same",
+        "updates": 0
+      },
+      "result": {
+        "rows": [
+          {
+            "plugin": "o",
+            "kind": "off",
+            "next": "",
+            "since": false,
+            "needs": []
+          }
+        ],
+        "changes": [
+          {
+            "kind": "plugin",
+            "plugin": "a",
+            "name": "",
+            "repository": "",
+            "source": "",
+            "why": [
+              "files"
+            ]
+          }
+        ],
+        "kind": "failed",
+        "count": 1
+      }
+    },
+    {
+      "input": {
+        "folders": [
+          {
+            "plugin": "o",
+            "root": "/own",
+            "folder": "/own/o",
+            "name": "acme.o",
+            "verdict": "chosen",
+            "disabled": true,
+            "requires": []
+          }
+        ],
+        "running": [
+          {
+            "plugin": "r",
+            "root": "/own",
+            "folder": "/own/r"
+          }
+        ],
+        "failed": [
+          "a"
+        ],
+        "dirty": [
+          "a"
+        ],
+        "install": [],
+        "restart": [],
+        "base": false,
+        "projected": {},
+        "switches": [
+          {
+            "name": "acme.o",
+            "take": "off"
+          }
+        ],
+        "repositories": [],
+        "policy": "same",
+        "updates": 0
+      },
+      "result": {
+        "rows": [
+          {
+            "plugin": "o",
+            "kind": "off_pending",
+            "next": "",
+            "since": false,
+            "needs": []
+          }
+        ],
+        "changes": [
+          {
+            "kind": "plugin",
+            "plugin": "a",
+            "name": "",
+            "repository": "",
+            "source": "",
+            "why": [
+              "files"
+            ]
+          },
+          {
+            "kind": "plugin",
+            "plugin": "o",
+            "name": "acme.o",
+            "repository": "",
+            "source": "",
+            "why": [
+              "off"
+            ]
+          }
+        ],
+        "kind": "failed",
+        "count": 1
+      }
+    },
+    {
+      "input": {
+        "folders": [
+          {
+            "plugin": "n",
+            "root": "/own",
+            "folder": "/own/n",
+            "name": "acme.n",
+            "verdict": "chosen",
+            "disabled": false,
+            "requires": []
+          }
+        ],
+        "running": [
+          {
+            "plugin": "r",
+            "root": "/own",
+            "folder": "/own/r"
+          }
+        ],
+        "failed": [
+          "a"
+        ],
+        "dirty": [
+          "a"
+        ],
+        "install": [],
+        "restart": [],
+        "base": false,
+        "projected": {},
+        "switches": [
+          {
+            "name": "acme.n",
+            "take": "on"
+          }
+        ],
+        "repositories": [],
+        "policy": "same",
+        "updates": 0
+      },
+      "result": {
+        "rows": [
+          {
+            "plugin": "n",
+            "kind": "on_pending",
+            "next": "",
+            "since": false,
+            "needs": []
+          }
+        ],
+        "changes": [
+          {
+            "kind": "plugin",
+            "plugin": "a",
+            "name": "",
+            "repository": "",
+            "source": "",
+            "why": [
+              "files"
+            ]
+          },
+          {
+            "kind": "plugin",
+            "plugin": "n",
+            "name": "acme.n",
+            "repository": "",
+            "source": "",
+            "why": [
+              "on"
+            ]
+          }
+        ],
+        "kind": "failed",
+        "count": 1
+      }
+    },
+    {
+      "input": {
+        "folders": [
+          {
+            "plugin": "n",
+            "root": "/own",
+            "folder": "/own/n",
+            "name": "acme.n",
+            "verdict": "chosen",
+            "disabled": false,
+            "requires": [
+              "acme.o",
+              "acme.b"
+            ]
+          },
+          {
+            "plugin": "o",
+            "root": "/own",
+            "folder": "/own/o",
+            "name": "acme.o",
+            "verdict": "chosen",
+            "disabled": true,
+            "requires": []
+          },
+          {
+            "plugin": "b",
+            "root": "/own",
+            "folder": "/own/b",
+            "name": "acme.b",
+            "verdict": "chosen",
+            "disabled": false,
+            "requires": []
+          }
+        ],
+        "running": [
+          {
+            "plugin": "r",
+            "root": "/own",
+            "folder": "/own/r"
+          }
+        ],
+        "failed": [
+          "a"
+        ],
+        "dirty": [
+          "a"
+        ],
+        "install": [],
+        "restart": [],
+        "base": false,
+        "projected": {},
+        "switches": [],
+        "repositories": [],
+        "policy": "same",
+        "updates": 0
+      },
+      "result": {
+        "rows": [
+          {
+            "plugin": "n",
+            "kind": "loaded",
+            "next": "",
+            "since": false,
+            "needs": [
+              "acme.o"
+            ]
+          },
+          {
+            "plugin": "o",
+            "kind": "off",
+            "next": "",
+            "since": false,
+            "needs": []
+          },
+          {
+            "plugin": "b",
+            "kind": "loaded",
+            "next": "",
+            "since": false,
+            "needs": []
+          }
+        ],
+        "changes": [
+          {
+            "kind": "plugin",
+            "plugin": "a",
+            "name": "",
+            "repository": "",
+            "source": "",
+            "why": [
+              "files"
+            ]
+          }
+        ],
+        "kind": "failed",
+        "count": 1
+      }
+    },
+    {
+      "input": {
+        "folders": [
+          {
+            "plugin": "b",
+            "root": "/own",
+            "folder": "/own/b",
+            "name": "acme.b",
+            "verdict": "chosen",
+            "disabled": false,
+            "requires": []
+          },
+          {
+            "plugin": "a",
+            "root": "/shared",
+            "folder": "/shared/a",
+            "name": "acme.a",
+            "verdict": "shadowed",
+            "disabled": false,
+            "requires": []
+          },
+          {
+            "plugin": "a",
+            "root": "/own",
+            "folder": "/own/a",
+            "name": "acme.a",
+            "verdict": "chosen",
+            "disabled": false,
+            "requires": []
+          }
+        ],
+        "running": [
+          {
+            "plugin": "r",
+            "root": "/own",
+            "folder": "/own/r"
+          }
+        ],
+        "failed": [
+          "a"
+        ],
+        "dirty": [
+          "a"
+        ],
+        "install": [],
+        "restart": [],
+        "base": false,
+        "projected": {},
+        "switches": [],
+        "repositories": [],
+        "policy": "same",
+        "updates": 0
+      },
+      "result": {
+        "rows": [
+          {
+            "plugin": "b",
+            "kind": "loaded",
+            "next": "",
+            "since": false,
+            "needs": []
+          },
+          {
+            "plugin": "a",
+            "kind": "shadowed",
+            "next": "",
+            "since": false,
+            "needs": []
+          },
+          {
+            "plugin": "a",
+            "kind": "failed",
+            "next": "",
+            "since": true,
+            "needs": []
+          }
+        ],
+        "changes": [
+          {
+            "kind": "plugin",
+            "plugin": "a",
+            "name": "acme.a",
+            "repository": "",
+            "source": "",
+            "why": [
+              "files"
+            ]
+          }
+        ],
+        "kind": "failed",
+        "count": 1
+      }
+    },
+    {
+      "input": {
+        "folders": [
+          {
+            "plugin": "bad",
+            "root": "/r",
+            "folder": "/r",
+            "name": "acme.bad",
+            "verdict": "refused",
+            "disabled": false,
+            "requires": []
+          }
+        ],
+        "running": [
+          {
+            "plugin": "good",
+            "root": "/r",
+            "folder": "/r"
+          }
+        ],
+        "failed": [],
+        "dirty": [],
+        "install": [],
+        "restart": [],
+        "base": false,
+        "projected": {},
+        "switches": [],
+        "repositories": [],
+        "policy": "same",
+        "updates": 0
+      },
+      "result": {
+        "rows": [
+          {
+            "plugin": "bad",
+            "kind": "refused",
+            "next": "",
+            "since": false,
+            "needs": []
+          }
+        ],
+        "changes": [],
+        "kind": "none",
+        "count": 0
+      }
+    },
+    {
+      "input": {
+        "folders": [
+          {
+            "plugin": "abc/check",
+            "root": "/test",
+            "folder": "/test/abc/check",
+            "name": "acme.abc/check",
+            "verdict": "chosen",
+            "disabled": false,
+            "requires": [
+              "acme.other",
+              "acme.missing"
+            ]
+          },
+          {
+            "plugin": "other",
+            "root": "/test",
+            "folder": "/test/other",
+            "name": "acme.other",
+            "verdict": "chosen",
+            "disabled": false,
+            "requires": []
+          },
+          {
+            "plugin": "abc2/check",
+            "root": "/test",
+            "folder": "/test/abc2/check",
+            "name": "acme.abc2/check",
+            "verdict": "chosen",
+            "disabled": false,
+            "requires": []
+          }
+        ],
+        "running": [],
+        "failed": [
+          "abc/check",
+          "abc/check"
+        ],
+        "dirty": [
+          "abc/check",
+          "new",
+          "abc/check"
+        ],
+        "install": [
+          "new",
+          "other"
+        ],
+        "restart": [
+          "new"
+        ],
+        "base": false,
+        "projected": {
+          "acme.other": true
+        },
+        "switches": [
+          {
+            "name": "acme.other",
+            "take": "off"
+          }
+        ],
+        "repositories": [
+          {
+            "repository": "abc",
+            "source": "test"
+          }
+        ],
+        "policy": "same",
+        "updates": 3
+      },
+      "result": {
+        "rows": [
+          {
+            "plugin": "abc/check",
+            "kind": "on_pending",
+            "next": "",
+            "since": false,
+            "needs": [
+              "acme.other",
+              "acme.missing"
+            ]
+          },
+          {
+            "plugin": "other",
+            "kind": "off_pending",
+            "next": "",
+            "since": false,
+            "needs": []
+          },
+          {
+            "plugin": "abc2/check",
+            "kind": "loaded",
+            "next": "",
+            "since": false,
+            "needs": []
+          }
+        ],
+        "changes": [
+          {
+            "kind": "plugin",
+            "plugin": "abc/check",
+            "name": "acme.abc/check",
+            "repository": "",
+            "source": "",
+            "why": [
+              "files",
+              "source"
+            ]
+          },
+          {
+            "kind": "plugin",
+            "plugin": "new",
+            "name": "",
+            "repository": "",
+            "source": "",
+            "why": [
+              "files"
+            ]
+          },
+          {
+            "kind": "plugin",
+            "plugin": "other",
+            "name": "acme.other",
+            "repository": "",
+            "source": "",
+            "why": [
+              "install",
+              "off"
+            ]
+          }
+        ],
+        "kind": "failed",
+        "count": 1
+      }
+    },
+    {
+      "input": {
+        "folders": [
+          {
+            "plugin": "abc/check",
+            "root": "/test",
+            "folder": "/test/abc/check",
+            "name": "acme.abc/check",
+            "verdict": "chosen",
+            "disabled": false,
+            "requires": [
+              "acme.other",
+              "acme.missing"
+            ]
+          },
+          {
+            "plugin": "other",
+            "root": "/test",
+            "folder": "/test/other",
+            "name": "acme.other",
+            "verdict": "chosen",
+            "disabled": false,
+            "requires": []
+          },
+          {
+            "plugin": "abc2/check",
+            "root": "/test",
+            "folder": "/test/abc2/check",
+            "name": "acme.abc2/check",
+            "verdict": "chosen",
+            "disabled": false,
+            "requires": []
+          }
+        ],
+        "running": [],
+        "failed": [
+          "abc/check",
+          "abc/check"
+        ],
+        "dirty": [
+          "abc/check",
+          "new",
+          "abc/check"
+        ],
+        "install": [
+          "new",
+          "other"
+        ],
+        "restart": [
+          "new"
+        ],
+        "base": false,
+        "projected": {
+          "acme.other": true
+        },
+        "switches": [
+          {
+            "name": "acme.other",
+            "take": "off"
+          }
+        ],
+        "repositories": [
+          {
+            "repository": "abc",
+            "source": "test"
+          }
+        ],
+        "policy": "invalid",
+        "updates": 3
+      },
+      "result": {
+        "rows": [
+          {
+            "plugin": "abc/check",
+            "kind": "on_pending",
+            "next": "",
+            "since": false,
+            "needs": [
+              "acme.other",
+              "acme.missing"
+            ]
+          },
+          {
+            "plugin": "other",
+            "kind": "off_pending",
+            "next": "",
+            "since": false,
+            "needs": []
+          },
+          {
+            "plugin": "abc2/check",
+            "kind": "loaded",
+            "next": "",
+            "since": false,
+            "needs": []
+          }
+        ],
+        "changes": [
+          {
+            "kind": "plugin",
+            "plugin": "abc/check",
+            "name": "acme.abc/check",
+            "repository": "",
+            "source": "",
+            "why": [
+              "files",
+              "source"
+            ]
+          },
+          {
+            "kind": "plugin",
+            "plugin": "new",
+            "name": "",
+            "repository": "",
+            "source": "",
+            "why": [
+              "files"
+            ]
+          },
+          {
+            "kind": "plugin",
+            "plugin": "other",
+            "name": "acme.other",
+            "repository": "",
+            "source": "",
+            "why": [
+              "install",
+              "off"
+            ]
+          }
+        ],
+        "kind": "failed",
+        "count": 1
+      }
+    },
+    {
+      "input": {
+        "folders": [
+          {
+            "plugin": "abc/check",
+            "root": "/test",
+            "folder": "/test/abc/check",
+            "name": "acme.abc/check",
+            "verdict": "chosen",
+            "disabled": false,
+            "requires": [
+              "acme.other",
+              "acme.missing"
+            ]
+          },
+          {
+            "plugin": "other",
+            "root": "/test",
+            "folder": "/test/other",
+            "name": "acme.other",
+            "verdict": "chosen",
+            "disabled": false,
+            "requires": []
+          },
+          {
+            "plugin": "abc2/check",
+            "root": "/test",
+            "folder": "/test/abc2/check",
+            "name": "acme.abc2/check",
+            "verdict": "chosen",
+            "disabled": false,
+            "requires": []
+          }
+        ],
+        "running": [],
+        "failed": [
+          "abc/check",
+          "abc/check"
+        ],
+        "dirty": [
+          "abc/check",
+          "new",
+          "abc/check"
+        ],
+        "install": [
+          "new",
+          "other"
+        ],
+        "restart": [
+          "new"
+        ],
+        "base": false,
+        "projected": {
+          "acme.other": true
+        },
+        "switches": [
+          {
+            "name": "acme.other",
+            "take": "off"
+          }
+        ],
+        "repositories": [
+          {
+            "repository": "abc",
+            "source": "test"
+          }
+        ],
+        "policy": "changed",
+        "updates": 3
+      },
+      "result": {
+        "rows": [
+          {
+            "plugin": "abc/check",
+            "kind": "on_pending",
+            "next": "",
+            "since": false,
+            "needs": [
+              "acme.other",
+              "acme.missing"
+            ]
+          },
+          {
+            "plugin": "other",
+            "kind": "off_pending",
+            "next": "",
+            "since": false,
+            "needs": []
+          },
+          {
+            "plugin": "abc2/check",
+            "kind": "loaded",
+            "next": "",
+            "since": false,
+            "needs": []
+          }
+        ],
+        "changes": [
+          {
+            "kind": "plugin",
+            "plugin": "abc/check",
+            "name": "acme.abc/check",
+            "repository": "",
+            "source": "",
+            "why": [
+              "files",
+              "source"
+            ]
+          },
+          {
+            "kind": "plugin",
+            "plugin": "new",
+            "name": "",
+            "repository": "",
+            "source": "",
+            "why": [
+              "files"
+            ]
+          },
+          {
+            "kind": "plugin",
+            "plugin": "other",
+            "name": "acme.other",
+            "repository": "",
+            "source": "",
+            "why": [
+              "install",
+              "off"
+            ]
+          }
+        ],
+        "kind": "failed",
+        "count": 1
+      }
+    },
+    {
+      "input": {
+        "folders": [
+          {
+            "plugin": "abc/check",
+            "root": "/test",
+            "folder": "/test/abc/check",
+            "name": "acme.abc/check",
+            "verdict": "chosen",
+            "disabled": false,
+            "requires": [
+              "acme.other",
+              "acme.missing"
+            ]
+          },
+          {
+            "plugin": "other",
+            "root": "/test",
+            "folder": "/test/other",
+            "name": "acme.other",
+            "verdict": "chosen",
+            "disabled": false,
+            "requires": []
+          },
+          {
+            "plugin": "abc2/check",
+            "root": "/test",
+            "folder": "/test/abc2/check",
+            "name": "acme.abc2/check",
+            "verdict": "chosen",
+            "disabled": false,
+            "requires": []
+          }
+        ],
+        "running": [],
+        "failed": [],
+        "dirty": [
+          "abc/check",
+          "new",
+          "abc/check"
+        ],
+        "install": [
+          "new",
+          "other"
+        ],
+        "restart": [
+          "new"
+        ],
+        "base": false,
+        "projected": {
+          "acme.other": true
+        },
+        "switches": [
+          {
+            "name": "acme.other",
+            "take": "on"
+          }
+        ],
+        "repositories": [
+          {
+            "repository": "abc",
+            "source": "test"
+          }
+        ],
+        "policy": "same",
+        "updates": 3
+      },
+      "result": {
+        "rows": [
+          {
+            "plugin": "abc/check",
+            "kind": "on_pending",
+            "next": "",
+            "since": false,
+            "needs": [
+              "acme.other",
+              "acme.missing"
+            ]
+          },
+          {
+            "plugin": "other",
+            "kind": "off",
+            "next": "",
+            "since": false,
+            "needs": []
+          },
+          {
+            "plugin": "abc2/check",
+            "kind": "loaded",
+            "next": "",
+            "since": false,
+            "needs": []
+          }
+        ],
+        "changes": [
+          {
+            "kind": "plugin",
+            "plugin": "abc/check",
+            "name": "acme.abc/check",
+            "repository": "",
+            "source": "",
+            "why": [
+              "files",
+              "source"
+            ]
+          },
+          {
+            "kind": "plugin",
+            "plugin": "new",
+            "name": "",
+            "repository": "",
+            "source": "",
+            "why": [
+              "files"
+            ]
+          },
+          {
+            "kind": "plugin",
+            "plugin": "other",
+            "name": "acme.other",
+            "repository": "",
+            "source": "",
+            "why": [
+              "install",
+              "on"
+            ]
+          }
+        ],
+        "kind": "restart",
+        "count": 0
+      }
+    },
+    {
+      "input": {
+        "folders": [
+          {
+            "plugin": "abc/check",
+            "root": "/test",
+            "folder": "/test/abc/check",
+            "name": "acme.abc/check",
+            "verdict": "chosen",
+            "disabled": false,
+            "requires": [
+              "acme.other",
+              "acme.missing"
+            ]
+          },
+          {
+            "plugin": "other",
+            "root": "/test",
+            "folder": "/test/other",
+            "name": "acme.other",
+            "verdict": "chosen",
+            "disabled": false,
+            "requires": []
+          },
+          {
+            "plugin": "abc2/check",
+            "root": "/test",
+            "folder": "/test/abc2/check",
+            "name": "acme.abc2/check",
+            "verdict": "chosen",
+            "disabled": false,
+            "requires": []
+          }
+        ],
+        "running": [],
+        "failed": [],
+        "dirty": [
+          "abc/check",
+          "new",
+          "abc/check"
+        ],
+        "install": [
+          "new",
+          "other"
+        ],
+        "restart": [
+          "new"
+        ],
+        "base": false,
+        "projected": {
+          "acme.other": true
+        },
+        "switches": [
+          {
+            "name": "acme.other",
+            "take": "on"
+          }
+        ],
+        "repositories": [
+          {
+            "repository": "abc",
+            "source": "test"
+          }
+        ],
+        "policy": "invalid",
+        "updates": 3
+      },
+      "result": {
+        "rows": [
+          {
+            "plugin": "abc/check",
+            "kind": "on_pending",
+            "next": "",
+            "since": false,
+            "needs": [
+              "acme.other",
+              "acme.missing"
+            ]
+          },
+          {
+            "plugin": "other",
+            "kind": "off",
+            "next": "",
+            "since": false,
+            "needs": []
+          },
+          {
+            "plugin": "abc2/check",
+            "kind": "loaded",
+            "next": "",
+            "since": false,
+            "needs": []
+          }
+        ],
+        "changes": [
+          {
+            "kind": "plugin",
+            "plugin": "abc/check",
+            "name": "acme.abc/check",
+            "repository": "",
+            "source": "",
+            "why": [
+              "files",
+              "source"
+            ]
+          },
+          {
+            "kind": "plugin",
+            "plugin": "new",
+            "name": "",
+            "repository": "",
+            "source": "",
+            "why": [
+              "files"
+            ]
+          },
+          {
+            "kind": "plugin",
+            "plugin": "other",
+            "name": "acme.other",
+            "repository": "",
+            "source": "",
+            "why": [
+              "install",
+              "on"
+            ]
+          }
+        ],
+        "kind": "policy",
+        "count": 0
+      }
+    },
+    {
+      "input": {
+        "folders": [
+          {
+            "plugin": "abc/check",
+            "root": "/test",
+            "folder": "/test/abc/check",
+            "name": "acme.abc/check",
+            "verdict": "chosen",
+            "disabled": false,
+            "requires": [
+              "acme.other",
+              "acme.missing"
+            ]
+          },
+          {
+            "plugin": "other",
+            "root": "/test",
+            "folder": "/test/other",
+            "name": "acme.other",
+            "verdict": "chosen",
+            "disabled": false,
+            "requires": []
+          },
+          {
+            "plugin": "abc2/check",
+            "root": "/test",
+            "folder": "/test/abc2/check",
+            "name": "acme.abc2/check",
+            "verdict": "chosen",
+            "disabled": false,
+            "requires": []
+          }
+        ],
+        "running": [],
+        "failed": [],
+        "dirty": [
+          "abc/check",
+          "new",
+          "abc/check"
+        ],
+        "install": [
+          "new",
+          "other"
+        ],
+        "restart": [
+          "new"
+        ],
+        "base": false,
+        "projected": {
+          "acme.other": true
+        },
+        "switches": [
+          {
+            "name": "acme.other",
+            "take": "on"
+          }
+        ],
+        "repositories": [
+          {
+            "repository": "abc",
+            "source": "test"
+          }
+        ],
+        "policy": "changed",
+        "updates": 3
+      },
+      "result": {
+        "rows": [
+          {
+            "plugin": "abc/check",
+            "kind": "on_pending",
+            "next": "",
+            "since": false,
+            "needs": [
+              "acme.other",
+              "acme.missing"
+            ]
+          },
+          {
+            "plugin": "other",
+            "kind": "off",
+            "next": "",
+            "since": false,
+            "needs": []
+          },
+          {
+            "plugin": "abc2/check",
+            "kind": "loaded",
+            "next": "",
+            "since": false,
+            "needs": []
+          }
+        ],
+        "changes": [
+          {
+            "kind": "plugin",
+            "plugin": "abc/check",
+            "name": "acme.abc/check",
+            "repository": "",
+            "source": "",
+            "why": [
+              "files",
+              "source"
+            ]
+          },
+          {
+            "kind": "plugin",
+            "plugin": "new",
+            "name": "",
+            "repository": "",
+            "source": "",
+            "why": [
+              "files"
+            ]
+          },
+          {
+            "kind": "plugin",
+            "plugin": "other",
+            "name": "acme.other",
+            "repository": "",
+            "source": "",
+            "why": [
+              "install",
+              "on"
+            ]
+          }
+        ],
+        "kind": "restart",
+        "count": 0
+      }
+    },
+    {
+      "input": {
+        "folders": [
+          {
+            "plugin": "abc/check",
+            "root": "/test",
+            "folder": "/test/abc/check",
+            "name": "acme.abc/check",
+            "verdict": "chosen",
+            "disabled": false,
+            "requires": [
+              "acme.other",
+              "acme.missing"
+            ]
+          },
+          {
+            "plugin": "other",
+            "root": "/test",
+            "folder": "/test/other",
+            "name": "acme.other",
+            "verdict": "chosen",
+            "disabled": false,
+            "requires": []
+          },
+          {
+            "plugin": "abc2/check",
+            "root": "/test",
+            "folder": "/test/abc2/check",
+            "name": "acme.abc2/check",
+            "verdict": "chosen",
+            "disabled": false,
+            "requires": []
+          }
+        ],
+        "running": [],
+        "failed": [
+          "abc/check",
+          "abc/check"
+        ],
+        "dirty": [
+          "abc/check",
+          "new",
+          "abc/check"
+        ],
+        "install": [
+          "new",
+          "other"
+        ],
+        "restart": [
+          "new"
+        ],
+        "base": false,
+        "projected": {
+          "acme.other": false
+        },
+        "switches": [
+          {
+            "name": "acme.other",
+            "take": "off"
+          }
+        ],
+        "repositories": [
+          {
+            "repository": "abc",
+            "source": "test"
+          }
+        ],
+        "policy": "same",
+        "updates": 3
+      },
+      "result": {
+        "rows": [
+          {
+            "plugin": "abc/check",
+            "kind": "on_pending",
+            "next": "",
+            "since": false,
+            "needs": [
+              "acme.missing"
+            ]
+          },
+          {
+            "plugin": "other",
+            "kind": "off_pending",
+            "next": "",
+            "since": false,
+            "needs": []
+          },
+          {
+            "plugin": "abc2/check",
+            "kind": "loaded",
+            "next": "",
+            "since": false,
+            "needs": []
+          }
+        ],
+        "changes": [
+          {
+            "kind": "plugin",
+            "plugin": "abc/check",
+            "name": "acme.abc/check",
+            "repository": "",
+            "source": "",
+            "why": [
+              "files",
+              "source"
+            ]
+          },
+          {
+            "kind": "plugin",
+            "plugin": "new",
+            "name": "",
+            "repository": "",
+            "source": "",
+            "why": [
+              "files"
+            ]
+          },
+          {
+            "kind": "plugin",
+            "plugin": "other",
+            "name": "acme.other",
+            "repository": "",
+            "source": "",
+            "why": [
+              "install",
+              "off"
+            ]
+          }
+        ],
+        "kind": "failed",
+        "count": 1
+      }
+    },
+    {
+      "input": {
+        "folders": [
+          {
+            "plugin": "abc/check",
+            "root": "/test",
+            "folder": "/test/abc/check",
+            "name": "acme.abc/check",
+            "verdict": "chosen",
+            "disabled": false,
+            "requires": [
+              "acme.other",
+              "acme.missing"
+            ]
+          },
+          {
+            "plugin": "other",
+            "root": "/test",
+            "folder": "/test/other",
+            "name": "acme.other",
+            "verdict": "chosen",
+            "disabled": false,
+            "requires": []
+          },
+          {
+            "plugin": "abc2/check",
+            "root": "/test",
+            "folder": "/test/abc2/check",
+            "name": "acme.abc2/check",
+            "verdict": "chosen",
+            "disabled": false,
+            "requires": []
+          }
+        ],
+        "running": [],
+        "failed": [
+          "abc/check",
+          "abc/check"
+        ],
+        "dirty": [
+          "abc/check",
+          "new",
+          "abc/check"
+        ],
+        "install": [
+          "new",
+          "other"
+        ],
+        "restart": [
+          "new"
+        ],
+        "base": false,
+        "projected": {
+          "acme.other": false
+        },
+        "switches": [
+          {
+            "name": "acme.other",
+            "take": "off"
+          }
+        ],
+        "repositories": [
+          {
+            "repository": "abc",
+            "source": "test"
+          }
+        ],
+        "policy": "invalid",
+        "updates": 3
+      },
+      "result": {
+        "rows": [
+          {
+            "plugin": "abc/check",
+            "kind": "on_pending",
+            "next": "",
+            "since": false,
+            "needs": [
+              "acme.missing"
+            ]
+          },
+          {
+            "plugin": "other",
+            "kind": "off_pending",
+            "next": "",
+            "since": false,
+            "needs": []
+          },
+          {
+            "plugin": "abc2/check",
+            "kind": "loaded",
+            "next": "",
+            "since": false,
+            "needs": []
+          }
+        ],
+        "changes": [
+          {
+            "kind": "plugin",
+            "plugin": "abc/check",
+            "name": "acme.abc/check",
+            "repository": "",
+            "source": "",
+            "why": [
+              "files",
+              "source"
+            ]
+          },
+          {
+            "kind": "plugin",
+            "plugin": "new",
+            "name": "",
+            "repository": "",
+            "source": "",
+            "why": [
+              "files"
+            ]
+          },
+          {
+            "kind": "plugin",
+            "plugin": "other",
+            "name": "acme.other",
+            "repository": "",
+            "source": "",
+            "why": [
+              "install",
+              "off"
+            ]
+          }
+        ],
+        "kind": "failed",
+        "count": 1
+      }
+    },
+    {
+      "input": {
+        "folders": [
+          {
+            "plugin": "abc/check",
+            "root": "/test",
+            "folder": "/test/abc/check",
+            "name": "acme.abc/check",
+            "verdict": "chosen",
+            "disabled": false,
+            "requires": [
+              "acme.other",
+              "acme.missing"
+            ]
+          },
+          {
+            "plugin": "other",
+            "root": "/test",
+            "folder": "/test/other",
+            "name": "acme.other",
+            "verdict": "chosen",
+            "disabled": false,
+            "requires": []
+          },
+          {
+            "plugin": "abc2/check",
+            "root": "/test",
+            "folder": "/test/abc2/check",
+            "name": "acme.abc2/check",
+            "verdict": "chosen",
+            "disabled": false,
+            "requires": []
+          }
+        ],
+        "running": [],
+        "failed": [
+          "abc/check",
+          "abc/check"
+        ],
+        "dirty": [
+          "abc/check",
+          "new",
+          "abc/check"
+        ],
+        "install": [
+          "new",
+          "other"
+        ],
+        "restart": [
+          "new"
+        ],
+        "base": false,
+        "projected": {
+          "acme.other": false
+        },
+        "switches": [
+          {
+            "name": "acme.other",
+            "take": "off"
+          }
+        ],
+        "repositories": [
+          {
+            "repository": "abc",
+            "source": "test"
+          }
+        ],
+        "policy": "changed",
+        "updates": 3
+      },
+      "result": {
+        "rows": [
+          {
+            "plugin": "abc/check",
+            "kind": "on_pending",
+            "next": "",
+            "since": false,
+            "needs": [
+              "acme.missing"
+            ]
+          },
+          {
+            "plugin": "other",
+            "kind": "off_pending",
+            "next": "",
+            "since": false,
+            "needs": []
+          },
+          {
+            "plugin": "abc2/check",
+            "kind": "loaded",
+            "next": "",
+            "since": false,
+            "needs": []
+          }
+        ],
+        "changes": [
+          {
+            "kind": "plugin",
+            "plugin": "abc/check",
+            "name": "acme.abc/check",
+            "repository": "",
+            "source": "",
+            "why": [
+              "files",
+              "source"
+            ]
+          },
+          {
+            "kind": "plugin",
+            "plugin": "new",
+            "name": "",
+            "repository": "",
+            "source": "",
+            "why": [
+              "files"
+            ]
+          },
+          {
+            "kind": "plugin",
+            "plugin": "other",
+            "name": "acme.other",
+            "repository": "",
+            "source": "",
+            "why": [
+              "install",
+              "off"
+            ]
+          }
+        ],
+        "kind": "failed",
+        "count": 1
+      }
+    },
+    {
+      "input": {
+        "folders": [
+          {
+            "plugin": "abc/check",
+            "root": "/test",
+            "folder": "/test/abc/check",
+            "name": "acme.abc/check",
+            "verdict": "chosen",
+            "disabled": false,
+            "requires": [
+              "acme.other",
+              "acme.missing"
+            ]
+          },
+          {
+            "plugin": "other",
+            "root": "/test",
+            "folder": "/test/other",
+            "name": "acme.other",
+            "verdict": "chosen",
+            "disabled": false,
+            "requires": []
+          },
+          {
+            "plugin": "abc2/check",
+            "root": "/test",
+            "folder": "/test/abc2/check",
+            "name": "acme.abc2/check",
+            "verdict": "chosen",
+            "disabled": false,
+            "requires": []
+          }
+        ],
+        "running": [],
+        "failed": [],
+        "dirty": [
+          "abc/check",
+          "new",
+          "abc/check"
+        ],
+        "install": [
+          "new",
+          "other"
+        ],
+        "restart": [
+          "new"
+        ],
+        "base": false,
+        "projected": {
+          "acme.other": false
+        },
+        "switches": [
+          {
+            "name": "acme.other",
+            "take": "on"
+          }
+        ],
+        "repositories": [
+          {
+            "repository": "abc",
+            "source": "test"
+          }
+        ],
+        "policy": "same",
+        "updates": 3
+      },
+      "result": {
+        "rows": [
+          {
+            "plugin": "abc/check",
+            "kind": "on_pending",
+            "next": "",
+            "since": false,
+            "needs": [
+              "acme.missing"
+            ]
+          },
+          {
+            "plugin": "other",
+            "kind": "on_pending",
+            "next": "",
+            "since": false,
+            "needs": []
+          },
+          {
+            "plugin": "abc2/check",
+            "kind": "loaded",
+            "next": "",
+            "since": false,
+            "needs": []
+          }
+        ],
+        "changes": [
+          {
+            "kind": "plugin",
+            "plugin": "abc/check",
+            "name": "acme.abc/check",
+            "repository": "",
+            "source": "",
+            "why": [
+              "files",
+              "source"
+            ]
+          },
+          {
+            "kind": "plugin",
+            "plugin": "new",
+            "name": "",
+            "repository": "",
+            "source": "",
+            "why": [
+              "files"
+            ]
+          },
+          {
+            "kind": "plugin",
+            "plugin": "other",
+            "name": "acme.other",
+            "repository": "",
+            "source": "",
+            "why": [
+              "install",
+              "on"
+            ]
+          }
+        ],
+        "kind": "restart",
+        "count": 0
+      }
+    },
+    {
+      "input": {
+        "folders": [
+          {
+            "plugin": "abc/check",
+            "root": "/test",
+            "folder": "/test/abc/check",
+            "name": "acme.abc/check",
+            "verdict": "chosen",
+            "disabled": false,
+            "requires": [
+              "acme.other",
+              "acme.missing"
+            ]
+          },
+          {
+            "plugin": "other",
+            "root": "/test",
+            "folder": "/test/other",
+            "name": "acme.other",
+            "verdict": "chosen",
+            "disabled": false,
+            "requires": []
+          },
+          {
+            "plugin": "abc2/check",
+            "root": "/test",
+            "folder": "/test/abc2/check",
+            "name": "acme.abc2/check",
+            "verdict": "chosen",
+            "disabled": false,
+            "requires": []
+          }
+        ],
+        "running": [],
+        "failed": [],
+        "dirty": [
+          "abc/check",
+          "new",
+          "abc/check"
+        ],
+        "install": [
+          "new",
+          "other"
+        ],
+        "restart": [
+          "new"
+        ],
+        "base": false,
+        "projected": {
+          "acme.other": false
+        },
+        "switches": [
+          {
+            "name": "acme.other",
+            "take": "on"
+          }
+        ],
+        "repositories": [
+          {
+            "repository": "abc",
+            "source": "test"
+          }
+        ],
+        "policy": "invalid",
+        "updates": 3
+      },
+      "result": {
+        "rows": [
+          {
+            "plugin": "abc/check",
+            "kind": "on_pending",
+            "next": "",
+            "since": false,
+            "needs": [
+              "acme.missing"
+            ]
+          },
+          {
+            "plugin": "other",
+            "kind": "on_pending",
+            "next": "",
+            "since": false,
+            "needs": []
+          },
+          {
+            "plugin": "abc2/check",
+            "kind": "loaded",
+            "next": "",
+            "since": false,
+            "needs": []
+          }
+        ],
+        "changes": [
+          {
+            "kind": "plugin",
+            "plugin": "abc/check",
+            "name": "acme.abc/check",
+            "repository": "",
+            "source": "",
+            "why": [
+              "files",
+              "source"
+            ]
+          },
+          {
+            "kind": "plugin",
+            "plugin": "new",
+            "name": "",
+            "repository": "",
+            "source": "",
+            "why": [
+              "files"
+            ]
+          },
+          {
+            "kind": "plugin",
+            "plugin": "other",
+            "name": "acme.other",
+            "repository": "",
+            "source": "",
+            "why": [
+              "install",
+              "on"
+            ]
+          }
+        ],
+        "kind": "policy",
+        "count": 0
+      }
+    },
+    {
+      "input": {
+        "folders": [
+          {
+            "plugin": "abc/check",
+            "root": "/test",
+            "folder": "/test/abc/check",
+            "name": "acme.abc/check",
+            "verdict": "chosen",
+            "disabled": false,
+            "requires": [
+              "acme.other",
+              "acme.missing"
+            ]
+          },
+          {
+            "plugin": "other",
+            "root": "/test",
+            "folder": "/test/other",
+            "name": "acme.other",
+            "verdict": "chosen",
+            "disabled": false,
+            "requires": []
+          },
+          {
+            "plugin": "abc2/check",
+            "root": "/test",
+            "folder": "/test/abc2/check",
+            "name": "acme.abc2/check",
+            "verdict": "chosen",
+            "disabled": false,
+            "requires": []
+          }
+        ],
+        "running": [],
+        "failed": [],
+        "dirty": [
+          "abc/check",
+          "new",
+          "abc/check"
+        ],
+        "install": [
+          "new",
+          "other"
+        ],
+        "restart": [
+          "new"
+        ],
+        "base": false,
+        "projected": {
+          "acme.other": false
+        },
+        "switches": [
+          {
+            "name": "acme.other",
+            "take": "on"
+          }
+        ],
+        "repositories": [
+          {
+            "repository": "abc",
+            "source": "test"
+          }
+        ],
+        "policy": "changed",
+        "updates": 3
+      },
+      "result": {
+        "rows": [
+          {
+            "plugin": "abc/check",
+            "kind": "on_pending",
+            "next": "",
+            "since": false,
+            "needs": [
+              "acme.missing"
+            ]
+          },
+          {
+            "plugin": "other",
+            "kind": "on_pending",
+            "next": "",
+            "since": false,
+            "needs": []
+          },
+          {
+            "plugin": "abc2/check",
+            "kind": "loaded",
+            "next": "",
+            "since": false,
+            "needs": []
+          }
+        ],
+        "changes": [
+          {
+            "kind": "plugin",
+            "plugin": "abc/check",
+            "name": "acme.abc/check",
+            "repository": "",
+            "source": "",
+            "why": [
+              "files",
+              "source"
+            ]
+          },
+          {
+            "kind": "plugin",
+            "plugin": "new",
+            "name": "",
+            "repository": "",
+            "source": "",
+            "why": [
+              "files"
+            ]
+          },
+          {
+            "kind": "plugin",
+            "plugin": "other",
+            "name": "acme.other",
+            "repository": "",
+            "source": "",
+            "why": [
+              "install",
+              "on"
+            ]
+          }
+        ],
+        "kind": "restart",
+        "count": 0
+      }
+    }
+  ]
+}

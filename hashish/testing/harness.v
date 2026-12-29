@@ -119,6 +119,7 @@ mut:
 	agent          AgentFollow
 	scripts        Scripts
 	objects        []Object
+	failures       map[string]int
 	cleanup_failed bool
 	model          &Script
 	turn           ?durable.TurnSession
