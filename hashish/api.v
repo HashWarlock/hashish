@@ -3,6 +3,7 @@ module hashish
 import hashish.internal.auth
 import hashish.internal.catalog
 import hashish.internal.chord
+import hashish.internal.dashboard
 import hashish.internal.durable
 import hashish.internal.engine
 import hashish.internal.github
@@ -443,6 +444,44 @@ pub type VroomTurnHost = durable.TurnHost
 pub type VroomTurnTool = durable.TurnTool
 pub const vroom_coding_tools = roomplugins.coding_family
 pub const vroom_model_tools = roomplugins.model_family
+
+pub type VroomHomeItem = dashboard.HomeItem
+pub type VroomHomeFloor = dashboard.HomeFloor
+pub type VroomTourFacts = dashboard.TourFacts
+pub type VroomTourRoute = dashboard.TourRoute
+pub type VroomTourStep = dashboard.TourStep
+pub type VroomTourProgress = dashboard.TourProgress
+pub type VroomTourGrant = dashboard.TourGrant
+
+pub fn vroom_home(items []VroomHomeItem) !VroomHomeFloor {
+	return dashboard.home_floor(items.map(dashboard.HomeItem(it)))!
+}
+
+pub fn vroom_tour_route(parts []string) !VroomTourRoute {
+	return dashboard.tour_route(parts)!
+}
+
+pub fn vroom_tour_steps(current string, facts VroomTourFacts) ![]VroomTourStep {
+	rows := dashboard.tour_steps(current, facts)!
+	return rows.map(VroomTourStep(it))
+}
+
+pub struct VroomTourHost {
+pub:
+	authorize fn (op string) VroomTourGrant @[required]
+	status    fn (workspace string) !string @[required]
+	create    fn (key string) !string @[required]
+}
+
+pub fn vroom_owner_tour(root string, principal string, host VroomTourHost, op string, step string) !VroomTourProgress {
+	return dashboard.owner_tour(root, principal, dashboard.TourHost{
+		authorize: fn [host] (op string) dashboard.TourGrant {
+			return dashboard.TourGrant(host.authorize(op))
+		}
+		status: host.status
+		create: host.create
+	}, op, step)!
+}
 
 pub type VroomAgentMail = roomplugins.AgentMail
 pub type VroomMailCheck = roomplugins.MailCheck

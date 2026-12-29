@@ -1,0 +1,2538 @@
+{
+  "revision": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "tests": [
+    "keeps the same things in the same cells, what the sign-in brought left out",
+    "leaves another plugin's things on the floor once a provider of its own lands",
+    "walks every step",
+    "steps to the next and the previous step",
+    "shows Back from the step after the first one: the provider's",
+    "shows the things big before placing them: Global's six own things and the session's agent",
+    "is loading while its fact is read",
+    "is Done once its fact holds, also as the current step",
+    "is Set up for a thing a first start made",
+    "is Not yet while what its fact waits for isn't there",
+    "makes the session without a model provider: its step waits for nothing",
+    "is Now as the current step, open as any other",
+    "keeps Next waiting on a gated step until its facts hold, or while they are read",
+    "sends a step past a gate that doesn't hold back to the first such step",
+    "waits while an earlier gate's facts are read",
+    "round trips every piece it reads",
+    "reads an unknown track or step and a segment too many as malformed"
+  ],
+  "boards": [
+    {
+      "items": [
+        {
+          "id": "t-backup",
+          "kind": "pi.backup.backup",
+          "defaults": false
+        },
+        {
+          "id": "t-tools",
+          "kind": "pi.tools.coding-tools",
+          "defaults": false
+        },
+        {
+          "id": "t-hand-mcp",
+          "kind": "pi.mcp.server",
+          "defaults": false
+        },
+        {
+          "id": "t-skills",
+          "kind": "pi.prompt.skills",
+          "defaults": false
+        },
+        {
+          "id": "t-a",
+          "kind": "pi.notes.notebook",
+          "defaults": false
+        },
+        {
+          "id": "t-b",
+          "kind": "pi.html-pages.pages",
+          "defaults": false
+        },
+        {
+          "id": "t-c",
+          "kind": "pi.terminals.terminals",
+          "defaults": false
+        },
+        {
+          "id": "t-d",
+          "kind": "pi.ports.forwards",
+          "defaults": false
+        },
+        {
+          "id": "t-e",
+          "kind": "pi.subagents.subagents",
+          "defaults": false
+        },
+        {
+          "id": "t-f",
+          "kind": "pi.translations-de.de",
+          "defaults": false
+        },
+        {
+          "id": "t-defaults",
+          "kind": "pi.sessions.defaults",
+          "defaults": true
+        },
+        {
+          "id": "t-g",
+          "kind": "pi.prompt.prompts",
+          "defaults": false
+        },
+        {
+          "id": "t-radius",
+          "kind": "pi.radius.account",
+          "defaults": false
+        }
+      ],
+      "providers": [],
+      "through": [],
+      "columns": 7,
+      "order": [
+        "t-backup",
+        "t-tools",
+        "t-hand-mcp",
+        "t-skills",
+        "t-a",
+        "t-b",
+        "",
+        "t-c",
+        "t-d",
+        "t-e",
+        "t-f",
+        "t-g",
+        "t-defaults"
+      ],
+      "broken": false
+    },
+    {
+      "items": [
+        {
+          "id": "t-backup",
+          "kind": "pi.backup.backup",
+          "defaults": false
+        },
+        {
+          "id": "t-tools",
+          "kind": "pi.tools.coding-tools",
+          "defaults": false
+        },
+        {
+          "id": "t-hand-mcp",
+          "kind": "pi.mcp.server",
+          "defaults": false
+        },
+        {
+          "id": "t-skills",
+          "kind": "pi.prompt.skills",
+          "defaults": false
+        },
+        {
+          "id": "t-machine",
+          "kind": "pi.radius.machine",
+          "defaults": false
+        },
+        {
+          "id": "t-radius-mcp",
+          "kind": "pi.mcp.server",
+          "defaults": false
+        },
+        {
+          "id": "t-a",
+          "kind": "pi.notes.notebook",
+          "defaults": false
+        },
+        {
+          "id": "t-b",
+          "kind": "pi.html-pages.pages",
+          "defaults": false
+        },
+        {
+          "id": "t-c",
+          "kind": "pi.terminals.terminals",
+          "defaults": false
+        },
+        {
+          "id": "t-d",
+          "kind": "pi.ports.forwards",
+          "defaults": false
+        },
+        {
+          "id": "t-e",
+          "kind": "pi.subagents.subagents",
+          "defaults": false
+        },
+        {
+          "id": "t-f",
+          "kind": "pi.translations-de.de",
+          "defaults": false
+        },
+        {
+          "id": "t-defaults",
+          "kind": "pi.sessions.defaults",
+          "defaults": true
+        },
+        {
+          "id": "t-g",
+          "kind": "pi.prompt.prompts",
+          "defaults": false
+        },
+        {
+          "id": "t-radius",
+          "kind": "pi.radius.account",
+          "defaults": false
+        }
+      ],
+      "providers": [
+        "pi.radius.models"
+      ],
+      "through": [
+        "t-radius-mcp"
+      ],
+      "columns": 7,
+      "order": [
+        "t-backup",
+        "t-tools",
+        "t-hand-mcp",
+        "t-skills",
+        "t-a",
+        "t-b",
+        "",
+        "t-c",
+        "t-d",
+        "t-e",
+        "t-f",
+        "t-g",
+        "t-defaults"
+      ],
+      "broken": false
+    },
+    {
+      "items": [
+        {
+          "id": "t-backup",
+          "kind": "pi.backup.backup",
+          "defaults": false
+        },
+        {
+          "id": "t-tools",
+          "kind": "pi.tools.coding-tools",
+          "defaults": false
+        },
+        {
+          "id": "t-hand-mcp",
+          "kind": "pi.mcp.server",
+          "defaults": false
+        },
+        {
+          "id": "t-skills",
+          "kind": "pi.prompt.skills",
+          "defaults": false
+        },
+        {
+          "id": "t-a",
+          "kind": "pi.notes.notebook",
+          "defaults": false
+        },
+        {
+          "id": "t-b",
+          "kind": "pi.html-pages.pages",
+          "defaults": false
+        },
+        {
+          "id": "t-c",
+          "kind": "pi.terminals.terminals",
+          "defaults": false
+        },
+        {
+          "id": "t-d",
+          "kind": "pi.ports.forwards",
+          "defaults": false
+        },
+        {
+          "id": "t-e",
+          "kind": "pi.subagents.subagents",
+          "defaults": false
+        },
+        {
+          "id": "t-f",
+          "kind": "pi.translations-de.de",
+          "defaults": false
+        },
+        {
+          "id": "t-defaults",
+          "kind": "pi.sessions.defaults",
+          "defaults": true
+        },
+        {
+          "id": "t-g",
+          "kind": "pi.prompt.prompts",
+          "defaults": false
+        },
+        {
+          "id": "t-radius",
+          "kind": "pi.radius.account",
+          "defaults": false
+        },
+        {
+          "id": "t-machine",
+          "kind": "pi.radius.machine",
+          "defaults": false
+        }
+      ],
+      "providers": [
+        "pi.providers.openrouter"
+      ],
+      "through": [],
+      "columns": 7,
+      "order": [
+        "t-backup",
+        "t-tools",
+        "t-hand-mcp",
+        "t-skills",
+        "t-a",
+        "t-b",
+        "",
+        "t-c",
+        "t-d",
+        "t-e",
+        "t-f",
+        "t-g",
+        "t-machine",
+        "t-defaults"
+      ],
+      "broken": false
+    }
+  ],
+  "sizes": [
+    {
+      "n": 0,
+      "defaults": -1,
+      "columns": 6,
+      "order": "s",
+      "broken": false
+    },
+    {
+      "n": 1,
+      "defaults": -1,
+      "columns": 6,
+      "order": "0,s",
+      "broken": false
+    },
+    {
+      "n": 1,
+      "defaults": 0,
+      "columns": 6,
+      "order": "?,0",
+      "broken": true
+    },
+    {
+      "n": 2,
+      "defaults": -1,
+      "columns": 6,
+      "order": "0,1,s",
+      "broken": false
+    },
+    {
+      "n": 2,
+      "defaults": 0,
+      "columns": 6,
+      "order": "1,?,0",
+      "broken": true
+    },
+    {
+      "n": 2,
+      "defaults": 1,
+      "columns": 6,
+      "order": "0,?,1",
+      "broken": true
+    },
+    {
+      "n": 3,
+      "defaults": -1,
+      "columns": 6,
+      "order": "0,1,2,s",
+      "broken": false
+    },
+    {
+      "n": 3,
+      "defaults": 0,
+      "columns": 6,
+      "order": "1,2,?,0",
+      "broken": true
+    },
+    {
+      "n": 3,
+      "defaults": 2,
+      "columns": 6,
+      "order": "0,1,?,2",
+      "broken": true
+    },
+    {
+      "n": 3,
+      "defaults": 1,
+      "columns": 6,
+      "order": "0,2,?,1",
+      "broken": true
+    },
+    {
+      "n": 4,
+      "defaults": -1,
+      "columns": 6,
+      "order": "0,1,2,3,s",
+      "broken": false
+    },
+    {
+      "n": 4,
+      "defaults": 0,
+      "columns": 6,
+      "order": "1,2,3,?,0",
+      "broken": true
+    },
+    {
+      "n": 4,
+      "defaults": 3,
+      "columns": 6,
+      "order": "0,1,2,?,3",
+      "broken": true
+    },
+    {
+      "n": 4,
+      "defaults": 2,
+      "columns": 6,
+      "order": "0,1,3,?,2",
+      "broken": true
+    },
+    {
+      "n": 5,
+      "defaults": -1,
+      "columns": 6,
+      "order": "0,1,2,3,4,s",
+      "broken": false
+    },
+    {
+      "n": 5,
+      "defaults": 0,
+      "columns": 6,
+      "order": "1,2,3,4,?,0",
+      "broken": true
+    },
+    {
+      "n": 5,
+      "defaults": 4,
+      "columns": 6,
+      "order": "0,1,2,3,?,4",
+      "broken": true
+    },
+    {
+      "n": 5,
+      "defaults": 2,
+      "columns": 6,
+      "order": "0,1,3,4,?,2",
+      "broken": true
+    },
+    {
+      "n": 6,
+      "defaults": -1,
+      "columns": 7,
+      "order": "0,1,2,3,4,5,s",
+      "broken": false
+    },
+    {
+      "n": 6,
+      "defaults": 0,
+      "columns": 7,
+      "order": "1,2,3,4,5,?,0",
+      "broken": true
+    },
+    {
+      "n": 6,
+      "defaults": 5,
+      "columns": 7,
+      "order": "0,1,2,3,4,?,5",
+      "broken": true
+    },
+    {
+      "n": 6,
+      "defaults": 3,
+      "columns": 7,
+      "order": "0,1,2,4,5,?,3",
+      "broken": true
+    },
+    {
+      "n": 7,
+      "defaults": -1,
+      "columns": 6,
+      "order": "0,1,2,3,4,s,5,6",
+      "broken": false
+    },
+    {
+      "n": 7,
+      "defaults": 0,
+      "columns": 6,
+      "order": "1,2,3,4,5,s,6,0",
+      "broken": false
+    },
+    {
+      "n": 7,
+      "defaults": 6,
+      "columns": 6,
+      "order": "0,1,2,3,4,s,5,6",
+      "broken": false
+    },
+    {
+      "n": 7,
+      "defaults": 3,
+      "columns": 6,
+      "order": "0,1,2,4,5,s,6,3",
+      "broken": false
+    },
+    {
+      "n": 8,
+      "defaults": -1,
+      "columns": 6,
+      "order": "0,1,2,3,4,s,5,6,7",
+      "broken": false
+    },
+    {
+      "n": 8,
+      "defaults": 0,
+      "columns": 6,
+      "order": "1,2,3,4,5,s,6,7,0",
+      "broken": false
+    },
+    {
+      "n": 8,
+      "defaults": 7,
+      "columns": 6,
+      "order": "0,1,2,3,4,s,5,6,7",
+      "broken": false
+    },
+    {
+      "n": 8,
+      "defaults": 4,
+      "columns": 6,
+      "order": "0,1,2,3,5,s,6,7,4",
+      "broken": false
+    },
+    {
+      "n": 9,
+      "defaults": -1,
+      "columns": 6,
+      "order": "0,1,2,3,4,s,5,6,7,8",
+      "broken": false
+    },
+    {
+      "n": 9,
+      "defaults": 0,
+      "columns": 6,
+      "order": "1,2,3,4,5,s,6,7,8,0",
+      "broken": false
+    },
+    {
+      "n": 9,
+      "defaults": 8,
+      "columns": 6,
+      "order": "0,1,2,3,4,s,5,6,7,8",
+      "broken": false
+    },
+    {
+      "n": 9,
+      "defaults": 4,
+      "columns": 6,
+      "order": "0,1,2,3,5,s,6,7,8,4",
+      "broken": false
+    },
+    {
+      "n": 10,
+      "defaults": -1,
+      "columns": 6,
+      "order": "0,1,2,3,4,s,5,6,7,8,9",
+      "broken": false
+    },
+    {
+      "n": 10,
+      "defaults": 0,
+      "columns": 6,
+      "order": "1,2,3,4,5,s,6,7,8,9,0",
+      "broken": false
+    },
+    {
+      "n": 10,
+      "defaults": 9,
+      "columns": 6,
+      "order": "0,1,2,3,4,s,5,6,7,8,9",
+      "broken": false
+    },
+    {
+      "n": 10,
+      "defaults": 5,
+      "columns": 6,
+      "order": "0,1,2,3,4,s,6,7,8,9,5",
+      "broken": false
+    },
+    {
+      "n": 11,
+      "defaults": -1,
+      "columns": 6,
+      "order": "0,1,2,3,4,s,5,6,7,8,9,10",
+      "broken": false
+    },
+    {
+      "n": 11,
+      "defaults": 0,
+      "columns": 6,
+      "order": "1,2,3,4,5,s,6,7,8,9,10,0",
+      "broken": false
+    },
+    {
+      "n": 11,
+      "defaults": 10,
+      "columns": 6,
+      "order": "0,1,2,3,4,s,5,6,7,8,9,10",
+      "broken": false
+    },
+    {
+      "n": 11,
+      "defaults": 5,
+      "columns": 6,
+      "order": "0,1,2,3,4,s,6,7,8,9,10,5",
+      "broken": false
+    },
+    {
+      "n": 12,
+      "defaults": -1,
+      "columns": 7,
+      "order": "0,1,2,3,4,5,s,6,7,8,9,10,11",
+      "broken": false
+    },
+    {
+      "n": 12,
+      "defaults": 0,
+      "columns": 7,
+      "order": "1,2,3,4,5,6,s,7,8,9,10,11,0",
+      "broken": false
+    },
+    {
+      "n": 12,
+      "defaults": 11,
+      "columns": 7,
+      "order": "0,1,2,3,4,5,s,6,7,8,9,10,11",
+      "broken": false
+    },
+    {
+      "n": 12,
+      "defaults": 6,
+      "columns": 7,
+      "order": "0,1,2,3,4,5,s,7,8,9,10,11,6",
+      "broken": false
+    },
+    {
+      "n": 13,
+      "defaults": -1,
+      "columns": 7,
+      "order": "0,1,2,3,4,5,s,6,7,8,9,10,11,12",
+      "broken": false
+    },
+    {
+      "n": 13,
+      "defaults": 0,
+      "columns": 7,
+      "order": "1,2,3,4,5,6,s,7,8,9,10,11,12,0",
+      "broken": false
+    },
+    {
+      "n": 13,
+      "defaults": 12,
+      "columns": 7,
+      "order": "0,1,2,3,4,5,s,6,7,8,9,10,11,12",
+      "broken": false
+    },
+    {
+      "n": 13,
+      "defaults": 6,
+      "columns": 7,
+      "order": "0,1,2,3,4,5,s,7,8,9,10,11,12,6",
+      "broken": false
+    },
+    {
+      "n": 14,
+      "defaults": -1,
+      "columns": 6,
+      "order": "0,1,2,3,4,s,5,6,7,8,9,10,11,12,13",
+      "broken": false
+    },
+    {
+      "n": 14,
+      "defaults": 0,
+      "columns": 6,
+      "order": "1,2,3,4,5,s,6,7,8,9,10,0,11,12,13",
+      "broken": false
+    },
+    {
+      "n": 14,
+      "defaults": 13,
+      "columns": 6,
+      "order": "0,1,2,3,4,s,5,6,7,8,9,13,10,11,12",
+      "broken": false
+    },
+    {
+      "n": 14,
+      "defaults": 7,
+      "columns": 6,
+      "order": "0,1,2,3,4,s,5,6,8,9,10,7,11,12,13",
+      "broken": false
+    },
+    {
+      "n": 15,
+      "defaults": -1,
+      "columns": 6,
+      "order": "0,1,2,3,4,s,5,6,7,8,9,10,11,12,13,14",
+      "broken": false
+    },
+    {
+      "n": 15,
+      "defaults": 0,
+      "columns": 6,
+      "order": "1,2,3,4,5,s,6,7,8,9,10,0,11,12,13,14",
+      "broken": false
+    },
+    {
+      "n": 15,
+      "defaults": 14,
+      "columns": 6,
+      "order": "0,1,2,3,4,s,5,6,7,8,9,14,10,11,12,13",
+      "broken": false
+    },
+    {
+      "n": 15,
+      "defaults": 7,
+      "columns": 6,
+      "order": "0,1,2,3,4,s,5,6,8,9,10,7,11,12,13,14",
+      "broken": false
+    },
+    {
+      "n": 16,
+      "defaults": -1,
+      "columns": 6,
+      "order": "0,1,2,3,4,s,5,6,7,8,9,10,11,12,13,14,15",
+      "broken": false
+    },
+    {
+      "n": 16,
+      "defaults": 0,
+      "columns": 6,
+      "order": "1,2,3,4,5,s,6,7,8,9,10,0,11,12,13,14,15",
+      "broken": false
+    },
+    {
+      "n": 16,
+      "defaults": 15,
+      "columns": 6,
+      "order": "0,1,2,3,4,s,5,6,7,8,9,15,10,11,12,13,14",
+      "broken": false
+    },
+    {
+      "n": 16,
+      "defaults": 8,
+      "columns": 6,
+      "order": "0,1,2,3,4,s,5,6,7,9,10,8,11,12,13,14,15",
+      "broken": false
+    },
+    {
+      "n": 17,
+      "defaults": -1,
+      "columns": 6,
+      "order": "0,1,2,3,4,s,5,6,7,8,9,10,11,12,13,14,15,16",
+      "broken": false
+    },
+    {
+      "n": 17,
+      "defaults": 0,
+      "columns": 6,
+      "order": "1,2,3,4,5,s,6,7,8,9,10,0,11,12,13,14,15,16",
+      "broken": false
+    },
+    {
+      "n": 17,
+      "defaults": 16,
+      "columns": 6,
+      "order": "0,1,2,3,4,s,5,6,7,8,9,16,10,11,12,13,14,15",
+      "broken": false
+    },
+    {
+      "n": 17,
+      "defaults": 8,
+      "columns": 6,
+      "order": "0,1,2,3,4,s,5,6,7,9,10,8,11,12,13,14,15,16",
+      "broken": false
+    },
+    {
+      "n": 18,
+      "defaults": -1,
+      "columns": 7,
+      "order": "0,1,2,3,4,5,s,6,7,8,9,10,11,12,13,14,15,16,17",
+      "broken": false
+    },
+    {
+      "n": 18,
+      "defaults": 0,
+      "columns": 7,
+      "order": "1,2,3,4,5,6,s,7,8,9,10,11,12,0,13,14,15,16,17",
+      "broken": false
+    },
+    {
+      "n": 18,
+      "defaults": 17,
+      "columns": 7,
+      "order": "0,1,2,3,4,5,s,6,7,8,9,10,11,17,12,13,14,15,16",
+      "broken": false
+    },
+    {
+      "n": 18,
+      "defaults": 9,
+      "columns": 7,
+      "order": "0,1,2,3,4,5,s,6,7,8,10,11,12,9,13,14,15,16,17",
+      "broken": false
+    },
+    {
+      "n": 19,
+      "defaults": -1,
+      "columns": 7,
+      "order": "0,1,2,3,4,5,s,6,7,8,9,10,11,12,13,14,15,16,17,18",
+      "broken": false
+    },
+    {
+      "n": 19,
+      "defaults": 0,
+      "columns": 7,
+      "order": "1,2,3,4,5,6,s,7,8,9,10,11,12,0,13,14,15,16,17,18",
+      "broken": false
+    },
+    {
+      "n": 19,
+      "defaults": 18,
+      "columns": 7,
+      "order": "0,1,2,3,4,5,s,6,7,8,9,10,11,18,12,13,14,15,16,17",
+      "broken": false
+    },
+    {
+      "n": 19,
+      "defaults": 9,
+      "columns": 7,
+      "order": "0,1,2,3,4,5,s,6,7,8,10,11,12,9,13,14,15,16,17,18",
+      "broken": false
+    },
+    {
+      "n": 20,
+      "defaults": -1,
+      "columns": 7,
+      "order": "0,1,2,3,4,5,s,6,7,8,9,10,11,12,13,14,15,16,17,18,19",
+      "broken": false
+    },
+    {
+      "n": 20,
+      "defaults": 0,
+      "columns": 7,
+      "order": "1,2,3,4,5,6,s,7,8,9,10,11,12,0,13,14,15,16,17,18,19",
+      "broken": false
+    },
+    {
+      "n": 20,
+      "defaults": 19,
+      "columns": 7,
+      "order": "0,1,2,3,4,5,s,6,7,8,9,10,11,19,12,13,14,15,16,17,18",
+      "broken": false
+    },
+    {
+      "n": 20,
+      "defaults": 10,
+      "columns": 7,
+      "order": "0,1,2,3,4,5,s,6,7,8,9,11,12,10,13,14,15,16,17,18,19",
+      "broken": false
+    },
+    {
+      "n": 21,
+      "defaults": -1,
+      "columns": 6,
+      "order": "0,1,2,3,4,s,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20",
+      "broken": false
+    },
+    {
+      "n": 21,
+      "defaults": 0,
+      "columns": 6,
+      "order": "1,2,3,4,5,s,6,7,8,9,10,0,11,12,13,14,15,16,17,18,19,20",
+      "broken": false
+    },
+    {
+      "n": 21,
+      "defaults": 20,
+      "columns": 6,
+      "order": "0,1,2,3,4,s,5,6,7,8,9,20,10,11,12,13,14,15,16,17,18,19",
+      "broken": false
+    },
+    {
+      "n": 21,
+      "defaults": 10,
+      "columns": 6,
+      "order": "0,1,2,3,4,s,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20",
+      "broken": false
+    },
+    {
+      "n": 22,
+      "defaults": -1,
+      "columns": 6,
+      "order": "0,1,2,3,4,s,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21",
+      "broken": false
+    },
+    {
+      "n": 22,
+      "defaults": 0,
+      "columns": 6,
+      "order": "1,2,3,4,5,s,6,7,8,9,10,0,11,12,13,14,15,16,17,18,19,20,21",
+      "broken": false
+    },
+    {
+      "n": 22,
+      "defaults": 21,
+      "columns": 6,
+      "order": "0,1,2,3,4,s,5,6,7,8,9,21,10,11,12,13,14,15,16,17,18,19,20",
+      "broken": false
+    },
+    {
+      "n": 22,
+      "defaults": 11,
+      "columns": 6,
+      "order": "0,1,2,3,4,s,5,6,7,8,9,11,10,12,13,14,15,16,17,18,19,20,21",
+      "broken": false
+    },
+    {
+      "n": 23,
+      "defaults": -1,
+      "columns": 6,
+      "order": "0,1,2,3,4,s,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22",
+      "broken": false
+    },
+    {
+      "n": 23,
+      "defaults": 0,
+      "columns": 6,
+      "order": "1,2,3,4,5,s,6,7,8,9,10,0,11,12,13,14,15,16,17,18,19,20,21,22",
+      "broken": false
+    },
+    {
+      "n": 23,
+      "defaults": 22,
+      "columns": 6,
+      "order": "0,1,2,3,4,s,5,6,7,8,9,22,10,11,12,13,14,15,16,17,18,19,20,21",
+      "broken": false
+    },
+    {
+      "n": 23,
+      "defaults": 11,
+      "columns": 6,
+      "order": "0,1,2,3,4,s,5,6,7,8,9,11,10,12,13,14,15,16,17,18,19,20,21,22",
+      "broken": false
+    },
+    {
+      "n": 24,
+      "defaults": -1,
+      "columns": 7,
+      "order": "0,1,2,3,4,5,s,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23",
+      "broken": false
+    },
+    {
+      "n": 24,
+      "defaults": 0,
+      "columns": 7,
+      "order": "1,2,3,4,5,6,s,7,8,9,10,11,12,0,13,14,15,16,17,18,19,20,21,22,23",
+      "broken": false
+    },
+    {
+      "n": 24,
+      "defaults": 23,
+      "columns": 7,
+      "order": "0,1,2,3,4,5,s,6,7,8,9,10,11,23,12,13,14,15,16,17,18,19,20,21,22",
+      "broken": false
+    },
+    {
+      "n": 24,
+      "defaults": 12,
+      "columns": 7,
+      "order": "0,1,2,3,4,5,s,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23",
+      "broken": false
+    },
+    {
+      "n": 25,
+      "defaults": -1,
+      "columns": 7,
+      "order": "0,1,2,3,4,5,s,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24",
+      "broken": false
+    },
+    {
+      "n": 25,
+      "defaults": 0,
+      "columns": 7,
+      "order": "1,2,3,4,5,6,s,7,8,9,10,11,12,0,13,14,15,16,17,18,19,20,21,22,23,24",
+      "broken": false
+    },
+    {
+      "n": 25,
+      "defaults": 24,
+      "columns": 7,
+      "order": "0,1,2,3,4,5,s,6,7,8,9,10,11,24,12,13,14,15,16,17,18,19,20,21,22,23",
+      "broken": false
+    },
+    {
+      "n": 25,
+      "defaults": 12,
+      "columns": 7,
+      "order": "0,1,2,3,4,5,s,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24",
+      "broken": false
+    },
+    {
+      "n": 26,
+      "defaults": -1,
+      "columns": 7,
+      "order": "0,1,2,3,4,5,s,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25",
+      "broken": false
+    },
+    {
+      "n": 26,
+      "defaults": 0,
+      "columns": 7,
+      "order": "1,2,3,4,5,6,s,7,8,9,10,11,12,0,13,14,15,16,17,18,19,20,21,22,23,24,25",
+      "broken": false
+    },
+    {
+      "n": 26,
+      "defaults": 25,
+      "columns": 7,
+      "order": "0,1,2,3,4,5,s,6,7,8,9,10,11,25,12,13,14,15,16,17,18,19,20,21,22,23,24",
+      "broken": false
+    },
+    {
+      "n": 26,
+      "defaults": 13,
+      "columns": 7,
+      "order": "0,1,2,3,4,5,s,6,7,8,9,10,11,13,12,14,15,16,17,18,19,20,21,22,23,24,25",
+      "broken": false
+    },
+    {
+      "n": 27,
+      "defaults": -1,
+      "columns": 7,
+      "order": "0,1,2,3,4,5,s,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26",
+      "broken": false
+    },
+    {
+      "n": 27,
+      "defaults": 0,
+      "columns": 7,
+      "order": "1,2,3,4,5,6,s,7,8,9,10,11,12,0,13,14,15,16,17,18,19,20,21,22,23,24,25,26",
+      "broken": false
+    },
+    {
+      "n": 27,
+      "defaults": 26,
+      "columns": 7,
+      "order": "0,1,2,3,4,5,s,6,7,8,9,10,11,26,12,13,14,15,16,17,18,19,20,21,22,23,24,25",
+      "broken": false
+    },
+    {
+      "n": 27,
+      "defaults": 13,
+      "columns": 7,
+      "order": "0,1,2,3,4,5,s,6,7,8,9,10,11,13,12,14,15,16,17,18,19,20,21,22,23,24,25,26",
+      "broken": false
+    },
+    {
+      "n": 28,
+      "defaults": -1,
+      "columns": 6,
+      "order": "0,1,2,3,4,s,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27",
+      "broken": false
+    },
+    {
+      "n": 28,
+      "defaults": 0,
+      "columns": 6,
+      "order": "1,2,3,4,5,s,6,7,8,9,10,0,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27",
+      "broken": false
+    },
+    {
+      "n": 28,
+      "defaults": 27,
+      "columns": 6,
+      "order": "0,1,2,3,4,s,5,6,7,8,9,27,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26",
+      "broken": false
+    },
+    {
+      "n": 28,
+      "defaults": 14,
+      "columns": 6,
+      "order": "0,1,2,3,4,s,5,6,7,8,9,14,10,11,12,13,15,16,17,18,19,20,21,22,23,24,25,26,27",
+      "broken": false
+    },
+    {
+      "n": 29,
+      "defaults": -1,
+      "columns": 6,
+      "order": "0,1,2,3,4,s,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28",
+      "broken": false
+    },
+    {
+      "n": 29,
+      "defaults": 0,
+      "columns": 6,
+      "order": "1,2,3,4,5,s,6,7,8,9,10,0,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28",
+      "broken": false
+    },
+    {
+      "n": 29,
+      "defaults": 28,
+      "columns": 6,
+      "order": "0,1,2,3,4,s,5,6,7,8,9,28,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27",
+      "broken": false
+    },
+    {
+      "n": 29,
+      "defaults": 14,
+      "columns": 6,
+      "order": "0,1,2,3,4,s,5,6,7,8,9,14,10,11,12,13,15,16,17,18,19,20,21,22,23,24,25,26,27,28",
+      "broken": false
+    },
+    {
+      "n": 30,
+      "defaults": -1,
+      "columns": 7,
+      "order": "0,1,2,3,4,5,s,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29",
+      "broken": false
+    },
+    {
+      "n": 30,
+      "defaults": 0,
+      "columns": 7,
+      "order": "1,2,3,4,5,6,s,7,8,9,10,11,12,0,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29",
+      "broken": false
+    },
+    {
+      "n": 30,
+      "defaults": 29,
+      "columns": 7,
+      "order": "0,1,2,3,4,5,s,6,7,8,9,10,11,29,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28",
+      "broken": false
+    },
+    {
+      "n": 30,
+      "defaults": 15,
+      "columns": 7,
+      "order": "0,1,2,3,4,5,s,6,7,8,9,10,11,15,12,13,14,16,17,18,19,20,21,22,23,24,25,26,27,28,29",
+      "broken": false
+    },
+    {
+      "n": 31,
+      "defaults": -1,
+      "columns": 7,
+      "order": "0,1,2,3,4,5,s,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30",
+      "broken": false
+    },
+    {
+      "n": 31,
+      "defaults": 0,
+      "columns": 7,
+      "order": "1,2,3,4,5,6,s,7,8,9,10,11,12,0,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30",
+      "broken": false
+    },
+    {
+      "n": 31,
+      "defaults": 30,
+      "columns": 7,
+      "order": "0,1,2,3,4,5,s,6,7,8,9,10,11,30,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29",
+      "broken": false
+    },
+    {
+      "n": 31,
+      "defaults": 15,
+      "columns": 7,
+      "order": "0,1,2,3,4,5,s,6,7,8,9,10,11,15,12,13,14,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30",
+      "broken": false
+    },
+    {
+      "n": 32,
+      "defaults": -1,
+      "columns": 7,
+      "order": "0,1,2,3,4,5,s,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31",
+      "broken": false
+    },
+    {
+      "n": 32,
+      "defaults": 0,
+      "columns": 7,
+      "order": "1,2,3,4,5,6,s,7,8,9,10,11,12,0,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31",
+      "broken": false
+    },
+    {
+      "n": 32,
+      "defaults": 31,
+      "columns": 7,
+      "order": "0,1,2,3,4,5,s,6,7,8,9,10,11,31,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30",
+      "broken": false
+    },
+    {
+      "n": 32,
+      "defaults": 16,
+      "columns": 7,
+      "order": "0,1,2,3,4,5,s,6,7,8,9,10,11,16,12,13,14,15,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31",
+      "broken": false
+    },
+    {
+      "n": 33,
+      "defaults": -1,
+      "columns": 7,
+      "order": "0,1,2,3,4,5,s,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32",
+      "broken": false
+    },
+    {
+      "n": 33,
+      "defaults": 0,
+      "columns": 7,
+      "order": "1,2,3,4,5,6,s,7,8,9,10,11,12,0,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32",
+      "broken": false
+    },
+    {
+      "n": 33,
+      "defaults": 32,
+      "columns": 7,
+      "order": "0,1,2,3,4,5,s,6,7,8,9,10,11,32,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31",
+      "broken": false
+    },
+    {
+      "n": 33,
+      "defaults": 16,
+      "columns": 7,
+      "order": "0,1,2,3,4,5,s,6,7,8,9,10,11,16,12,13,14,15,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32",
+      "broken": false
+    },
+    {
+      "n": 34,
+      "defaults": -1,
+      "columns": 7,
+      "order": "0,1,2,3,4,5,s,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33",
+      "broken": false
+    },
+    {
+      "n": 34,
+      "defaults": 0,
+      "columns": 7,
+      "order": "1,2,3,4,5,6,s,7,8,9,10,11,12,0,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33",
+      "broken": false
+    },
+    {
+      "n": 34,
+      "defaults": 33,
+      "columns": 7,
+      "order": "0,1,2,3,4,5,s,6,7,8,9,10,11,33,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32",
+      "broken": false
+    },
+    {
+      "n": 34,
+      "defaults": 17,
+      "columns": 7,
+      "order": "0,1,2,3,4,5,s,6,7,8,9,10,11,17,12,13,14,15,16,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33",
+      "broken": false
+    },
+    {
+      "n": 35,
+      "defaults": -1,
+      "columns": 6,
+      "order": "0,1,2,3,4,s,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34",
+      "broken": false
+    },
+    {
+      "n": 35,
+      "defaults": 0,
+      "columns": 6,
+      "order": "1,2,3,4,5,s,6,7,8,9,10,0,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34",
+      "broken": false
+    },
+    {
+      "n": 35,
+      "defaults": 34,
+      "columns": 6,
+      "order": "0,1,2,3,4,s,5,6,7,8,9,34,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33",
+      "broken": false
+    },
+    {
+      "n": 35,
+      "defaults": 17,
+      "columns": 6,
+      "order": "0,1,2,3,4,s,5,6,7,8,9,17,10,11,12,13,14,15,16,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34",
+      "broken": false
+    },
+    {
+      "n": 36,
+      "defaults": -1,
+      "columns": 6,
+      "order": "0,1,2,3,4,s,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35",
+      "broken": false
+    },
+    {
+      "n": 36,
+      "defaults": 0,
+      "columns": 6,
+      "order": "1,2,3,4,5,s,6,7,8,9,10,0,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35",
+      "broken": false
+    },
+    {
+      "n": 36,
+      "defaults": 35,
+      "columns": 6,
+      "order": "0,1,2,3,4,s,5,6,7,8,9,35,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34",
+      "broken": false
+    },
+    {
+      "n": 36,
+      "defaults": 18,
+      "columns": 6,
+      "order": "0,1,2,3,4,s,5,6,7,8,9,18,10,11,12,13,14,15,16,17,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35",
+      "broken": false
+    },
+    {
+      "n": 37,
+      "defaults": -1,
+      "columns": 6,
+      "order": "0,1,2,3,4,s,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36",
+      "broken": false
+    },
+    {
+      "n": 37,
+      "defaults": 0,
+      "columns": 6,
+      "order": "1,2,3,4,5,s,6,7,8,9,10,0,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36",
+      "broken": false
+    },
+    {
+      "n": 37,
+      "defaults": 36,
+      "columns": 6,
+      "order": "0,1,2,3,4,s,5,6,7,8,9,36,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35",
+      "broken": false
+    },
+    {
+      "n": 37,
+      "defaults": 18,
+      "columns": 6,
+      "order": "0,1,2,3,4,s,5,6,7,8,9,18,10,11,12,13,14,15,16,17,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36",
+      "broken": false
+    },
+    {
+      "n": 38,
+      "defaults": -1,
+      "columns": 6,
+      "order": "0,1,2,3,4,s,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37",
+      "broken": false
+    },
+    {
+      "n": 38,
+      "defaults": 0,
+      "columns": 6,
+      "order": "1,2,3,4,5,s,6,7,8,9,10,0,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37",
+      "broken": false
+    },
+    {
+      "n": 38,
+      "defaults": 37,
+      "columns": 6,
+      "order": "0,1,2,3,4,s,5,6,7,8,9,37,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36",
+      "broken": false
+    },
+    {
+      "n": 38,
+      "defaults": 19,
+      "columns": 6,
+      "order": "0,1,2,3,4,s,5,6,7,8,9,19,10,11,12,13,14,15,16,17,18,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37",
+      "broken": false
+    },
+    {
+      "n": 39,
+      "defaults": -1,
+      "columns": 6,
+      "order": "0,1,2,3,4,s,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38",
+      "broken": false
+    },
+    {
+      "n": 39,
+      "defaults": 0,
+      "columns": 6,
+      "order": "1,2,3,4,5,s,6,7,8,9,10,0,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38",
+      "broken": false
+    },
+    {
+      "n": 39,
+      "defaults": 38,
+      "columns": 6,
+      "order": "0,1,2,3,4,s,5,6,7,8,9,38,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37",
+      "broken": false
+    },
+    {
+      "n": 39,
+      "defaults": 19,
+      "columns": 6,
+      "order": "0,1,2,3,4,s,5,6,7,8,9,19,10,11,12,13,14,15,16,17,18,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38",
+      "broken": false
+    },
+    {
+      "n": 40,
+      "defaults": -1,
+      "columns": 6,
+      "order": "0,1,2,3,4,s,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39",
+      "broken": false
+    },
+    {
+      "n": 40,
+      "defaults": 0,
+      "columns": 6,
+      "order": "1,2,3,4,5,s,6,7,8,9,10,0,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39",
+      "broken": false
+    },
+    {
+      "n": 40,
+      "defaults": 39,
+      "columns": 6,
+      "order": "0,1,2,3,4,s,5,6,7,8,9,39,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38",
+      "broken": false
+    },
+    {
+      "n": 40,
+      "defaults": 20,
+      "columns": 6,
+      "order": "0,1,2,3,4,s,5,6,7,8,9,20,10,11,12,13,14,15,16,17,18,19,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39",
+      "broken": false
+    },
+    {
+      "n": 41,
+      "defaults": -1,
+      "columns": 6,
+      "order": "0,1,2,3,4,s,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40",
+      "broken": false
+    },
+    {
+      "n": 41,
+      "defaults": 0,
+      "columns": 6,
+      "order": "1,2,3,4,5,s,6,7,8,9,10,0,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40",
+      "broken": false
+    },
+    {
+      "n": 41,
+      "defaults": 40,
+      "columns": 6,
+      "order": "0,1,2,3,4,s,5,6,7,8,9,40,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39",
+      "broken": false
+    },
+    {
+      "n": 41,
+      "defaults": 20,
+      "columns": 6,
+      "order": "0,1,2,3,4,s,5,6,7,8,9,20,10,11,12,13,14,15,16,17,18,19,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40",
+      "broken": false
+    },
+    {
+      "n": 42,
+      "defaults": -1,
+      "columns": 6,
+      "order": "0,1,2,3,4,s,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41",
+      "broken": false
+    },
+    {
+      "n": 42,
+      "defaults": 0,
+      "columns": 6,
+      "order": "1,2,3,4,5,s,6,7,8,9,10,0,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41",
+      "broken": false
+    },
+    {
+      "n": 42,
+      "defaults": 41,
+      "columns": 6,
+      "order": "0,1,2,3,4,s,5,6,7,8,9,41,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40",
+      "broken": false
+    },
+    {
+      "n": 42,
+      "defaults": 21,
+      "columns": 6,
+      "order": "0,1,2,3,4,s,5,6,7,8,9,21,10,11,12,13,14,15,16,17,18,19,20,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41",
+      "broken": false
+    },
+    {
+      "n": 43,
+      "defaults": -1,
+      "columns": 6,
+      "order": "0,1,2,3,4,s,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42",
+      "broken": false
+    },
+    {
+      "n": 43,
+      "defaults": 0,
+      "columns": 6,
+      "order": "1,2,3,4,5,s,6,7,8,9,10,0,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42",
+      "broken": false
+    },
+    {
+      "n": 43,
+      "defaults": 42,
+      "columns": 6,
+      "order": "0,1,2,3,4,s,5,6,7,8,9,42,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41",
+      "broken": false
+    },
+    {
+      "n": 43,
+      "defaults": 21,
+      "columns": 6,
+      "order": "0,1,2,3,4,s,5,6,7,8,9,21,10,11,12,13,14,15,16,17,18,19,20,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42",
+      "broken": false
+    },
+    {
+      "n": 44,
+      "defaults": -1,
+      "columns": 6,
+      "order": "0,1,2,3,4,s,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43",
+      "broken": false
+    },
+    {
+      "n": 44,
+      "defaults": 0,
+      "columns": 6,
+      "order": "1,2,3,4,5,s,6,7,8,9,10,0,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43",
+      "broken": false
+    },
+    {
+      "n": 44,
+      "defaults": 43,
+      "columns": 6,
+      "order": "0,1,2,3,4,s,5,6,7,8,9,43,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42",
+      "broken": false
+    },
+    {
+      "n": 44,
+      "defaults": 22,
+      "columns": 6,
+      "order": "0,1,2,3,4,s,5,6,7,8,9,22,10,11,12,13,14,15,16,17,18,19,20,21,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43",
+      "broken": false
+    },
+    {
+      "n": 45,
+      "defaults": -1,
+      "columns": 6,
+      "order": "0,1,2,3,4,s,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44",
+      "broken": false
+    },
+    {
+      "n": 45,
+      "defaults": 0,
+      "columns": 6,
+      "order": "1,2,3,4,5,s,6,7,8,9,10,0,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44",
+      "broken": false
+    },
+    {
+      "n": 45,
+      "defaults": 44,
+      "columns": 6,
+      "order": "0,1,2,3,4,s,5,6,7,8,9,44,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43",
+      "broken": false
+    },
+    {
+      "n": 45,
+      "defaults": 22,
+      "columns": 6,
+      "order": "0,1,2,3,4,s,5,6,7,8,9,22,10,11,12,13,14,15,16,17,18,19,20,21,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44",
+      "broken": false
+    },
+    {
+      "n": 46,
+      "defaults": -1,
+      "columns": 6,
+      "order": "0,1,2,3,4,s,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45",
+      "broken": false
+    },
+    {
+      "n": 46,
+      "defaults": 0,
+      "columns": 6,
+      "order": "1,2,3,4,5,s,6,7,8,9,10,0,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45",
+      "broken": false
+    },
+    {
+      "n": 46,
+      "defaults": 45,
+      "columns": 6,
+      "order": "0,1,2,3,4,s,5,6,7,8,9,45,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44",
+      "broken": false
+    },
+    {
+      "n": 46,
+      "defaults": 23,
+      "columns": 6,
+      "order": "0,1,2,3,4,s,5,6,7,8,9,23,10,11,12,13,14,15,16,17,18,19,20,21,22,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45",
+      "broken": false
+    },
+    {
+      "n": 47,
+      "defaults": -1,
+      "columns": 6,
+      "order": "0,1,2,3,4,s,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46",
+      "broken": false
+    },
+    {
+      "n": 47,
+      "defaults": 0,
+      "columns": 6,
+      "order": "1,2,3,4,5,s,6,7,8,9,10,0,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46",
+      "broken": false
+    },
+    {
+      "n": 47,
+      "defaults": 46,
+      "columns": 6,
+      "order": "0,1,2,3,4,s,5,6,7,8,9,46,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45",
+      "broken": false
+    },
+    {
+      "n": 47,
+      "defaults": 23,
+      "columns": 6,
+      "order": "0,1,2,3,4,s,5,6,7,8,9,23,10,11,12,13,14,15,16,17,18,19,20,21,22,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46",
+      "broken": false
+    },
+    {
+      "n": 48,
+      "defaults": -1,
+      "columns": 7,
+      "order": "0,1,2,3,4,5,s,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47",
+      "broken": false
+    },
+    {
+      "n": 48,
+      "defaults": 0,
+      "columns": 7,
+      "order": "1,2,3,4,5,6,s,7,8,9,10,11,12,0,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47",
+      "broken": false
+    },
+    {
+      "n": 48,
+      "defaults": 47,
+      "columns": 7,
+      "order": "0,1,2,3,4,5,s,6,7,8,9,10,11,47,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46",
+      "broken": false
+    },
+    {
+      "n": 48,
+      "defaults": 24,
+      "columns": 7,
+      "order": "0,1,2,3,4,5,s,6,7,8,9,10,11,24,12,13,14,15,16,17,18,19,20,21,22,23,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47",
+      "broken": false
+    },
+    {
+      "n": 49,
+      "defaults": -1,
+      "columns": 6,
+      "order": "0,1,2,3,4,s,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48",
+      "broken": false
+    },
+    {
+      "n": 49,
+      "defaults": 0,
+      "columns": 6,
+      "order": "1,2,3,4,5,s,6,7,8,9,10,0,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48",
+      "broken": false
+    },
+    {
+      "n": 49,
+      "defaults": 48,
+      "columns": 6,
+      "order": "0,1,2,3,4,s,5,6,7,8,9,48,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47",
+      "broken": false
+    },
+    {
+      "n": 49,
+      "defaults": 24,
+      "columns": 6,
+      "order": "0,1,2,3,4,s,5,6,7,8,9,24,10,11,12,13,14,15,16,17,18,19,20,21,22,23,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48",
+      "broken": false
+    },
+    {
+      "n": 50,
+      "defaults": -1,
+      "columns": 6,
+      "order": "0,1,2,3,4,s,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49",
+      "broken": false
+    },
+    {
+      "n": 50,
+      "defaults": 0,
+      "columns": 6,
+      "order": "1,2,3,4,5,s,6,7,8,9,10,0,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49",
+      "broken": false
+    },
+    {
+      "n": 50,
+      "defaults": 49,
+      "columns": 6,
+      "order": "0,1,2,3,4,s,5,6,7,8,9,49,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48",
+      "broken": false
+    },
+    {
+      "n": 50,
+      "defaults": 25,
+      "columns": 6,
+      "order": "0,1,2,3,4,s,5,6,7,8,9,25,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49",
+      "broken": false
+    },
+    {
+      "n": 51,
+      "defaults": -1,
+      "columns": 6,
+      "order": "0,1,2,3,4,s,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50",
+      "broken": false
+    },
+    {
+      "n": 51,
+      "defaults": 0,
+      "columns": 6,
+      "order": "1,2,3,4,5,s,6,7,8,9,10,0,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50",
+      "broken": false
+    },
+    {
+      "n": 51,
+      "defaults": 50,
+      "columns": 6,
+      "order": "0,1,2,3,4,s,5,6,7,8,9,50,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49",
+      "broken": false
+    },
+    {
+      "n": 51,
+      "defaults": 25,
+      "columns": 6,
+      "order": "0,1,2,3,4,s,5,6,7,8,9,25,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50",
+      "broken": false
+    },
+    {
+      "n": 52,
+      "defaults": -1,
+      "columns": 6,
+      "order": "0,1,2,3,4,s,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51",
+      "broken": false
+    },
+    {
+      "n": 52,
+      "defaults": 0,
+      "columns": 6,
+      "order": "1,2,3,4,5,s,6,7,8,9,10,0,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51",
+      "broken": false
+    },
+    {
+      "n": 52,
+      "defaults": 51,
+      "columns": 6,
+      "order": "0,1,2,3,4,s,5,6,7,8,9,51,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50",
+      "broken": false
+    },
+    {
+      "n": 52,
+      "defaults": 26,
+      "columns": 6,
+      "order": "0,1,2,3,4,s,5,6,7,8,9,26,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51",
+      "broken": false
+    },
+    {
+      "n": 53,
+      "defaults": -1,
+      "columns": 6,
+      "order": "0,1,2,3,4,s,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52",
+      "broken": false
+    },
+    {
+      "n": 53,
+      "defaults": 0,
+      "columns": 6,
+      "order": "1,2,3,4,5,s,6,7,8,9,10,0,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52",
+      "broken": false
+    },
+    {
+      "n": 53,
+      "defaults": 52,
+      "columns": 6,
+      "order": "0,1,2,3,4,s,5,6,7,8,9,52,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51",
+      "broken": false
+    },
+    {
+      "n": 53,
+      "defaults": 26,
+      "columns": 6,
+      "order": "0,1,2,3,4,s,5,6,7,8,9,26,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52",
+      "broken": false
+    },
+    {
+      "n": 54,
+      "defaults": -1,
+      "columns": 7,
+      "order": "0,1,2,3,4,5,s,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53",
+      "broken": false
+    },
+    {
+      "n": 54,
+      "defaults": 0,
+      "columns": 7,
+      "order": "1,2,3,4,5,6,s,7,8,9,10,11,12,0,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53",
+      "broken": false
+    },
+    {
+      "n": 54,
+      "defaults": 53,
+      "columns": 7,
+      "order": "0,1,2,3,4,5,s,6,7,8,9,10,11,53,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52",
+      "broken": false
+    },
+    {
+      "n": 54,
+      "defaults": 27,
+      "columns": 7,
+      "order": "0,1,2,3,4,5,s,6,7,8,9,10,11,27,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53",
+      "broken": false
+    },
+    {
+      "n": 55,
+      "defaults": -1,
+      "columns": 7,
+      "order": "0,1,2,3,4,5,s,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54",
+      "broken": false
+    },
+    {
+      "n": 55,
+      "defaults": 0,
+      "columns": 7,
+      "order": "1,2,3,4,5,6,s,7,8,9,10,11,12,0,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54",
+      "broken": false
+    },
+    {
+      "n": 55,
+      "defaults": 54,
+      "columns": 7,
+      "order": "0,1,2,3,4,5,s,6,7,8,9,10,11,54,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53",
+      "broken": false
+    },
+    {
+      "n": 55,
+      "defaults": 27,
+      "columns": 7,
+      "order": "0,1,2,3,4,5,s,6,7,8,9,10,11,27,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54",
+      "broken": false
+    },
+    {
+      "n": 56,
+      "defaults": -1,
+      "columns": 6,
+      "order": "0,1,2,3,4,s,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55",
+      "broken": false
+    },
+    {
+      "n": 56,
+      "defaults": 0,
+      "columns": 6,
+      "order": "1,2,3,4,5,s,6,7,8,9,10,0,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55",
+      "broken": false
+    },
+    {
+      "n": 56,
+      "defaults": 55,
+      "columns": 6,
+      "order": "0,1,2,3,4,s,5,6,7,8,9,55,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54",
+      "broken": false
+    },
+    {
+      "n": 56,
+      "defaults": 28,
+      "columns": 6,
+      "order": "0,1,2,3,4,s,5,6,7,8,9,28,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55",
+      "broken": false
+    },
+    {
+      "n": 57,
+      "defaults": -1,
+      "columns": 6,
+      "order": "0,1,2,3,4,s,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56",
+      "broken": false
+    },
+    {
+      "n": 57,
+      "defaults": 0,
+      "columns": 6,
+      "order": "1,2,3,4,5,s,6,7,8,9,10,0,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56",
+      "broken": false
+    },
+    {
+      "n": 57,
+      "defaults": 56,
+      "columns": 6,
+      "order": "0,1,2,3,4,s,5,6,7,8,9,56,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55",
+      "broken": false
+    },
+    {
+      "n": 57,
+      "defaults": 28,
+      "columns": 6,
+      "order": "0,1,2,3,4,s,5,6,7,8,9,28,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56",
+      "broken": false
+    },
+    {
+      "n": 58,
+      "defaults": -1,
+      "columns": 6,
+      "order": "0,1,2,3,4,s,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57",
+      "broken": false
+    },
+    {
+      "n": 58,
+      "defaults": 0,
+      "columns": 6,
+      "order": "1,2,3,4,5,s,6,7,8,9,10,0,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57",
+      "broken": false
+    },
+    {
+      "n": 58,
+      "defaults": 57,
+      "columns": 6,
+      "order": "0,1,2,3,4,s,5,6,7,8,9,57,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56",
+      "broken": false
+    },
+    {
+      "n": 58,
+      "defaults": 29,
+      "columns": 6,
+      "order": "0,1,2,3,4,s,5,6,7,8,9,29,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57",
+      "broken": false
+    },
+    {
+      "n": 59,
+      "defaults": -1,
+      "columns": 6,
+      "order": "0,1,2,3,4,s,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58",
+      "broken": false
+    },
+    {
+      "n": 59,
+      "defaults": 0,
+      "columns": 6,
+      "order": "1,2,3,4,5,s,6,7,8,9,10,0,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58",
+      "broken": false
+    },
+    {
+      "n": 59,
+      "defaults": 58,
+      "columns": 6,
+      "order": "0,1,2,3,4,s,5,6,7,8,9,58,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57",
+      "broken": false
+    },
+    {
+      "n": 59,
+      "defaults": 29,
+      "columns": 6,
+      "order": "0,1,2,3,4,s,5,6,7,8,9,29,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58",
+      "broken": false
+    },
+    {
+      "n": 60,
+      "defaults": -1,
+      "columns": 7,
+      "order": "0,1,2,3,4,5,s,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59",
+      "broken": false
+    },
+    {
+      "n": 60,
+      "defaults": 0,
+      "columns": 7,
+      "order": "1,2,3,4,5,6,s,7,8,9,10,11,12,0,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59",
+      "broken": false
+    },
+    {
+      "n": 60,
+      "defaults": 59,
+      "columns": 7,
+      "order": "0,1,2,3,4,5,s,6,7,8,9,10,11,59,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58",
+      "broken": false
+    },
+    {
+      "n": 60,
+      "defaults": 30,
+      "columns": 7,
+      "order": "0,1,2,3,4,5,s,6,7,8,9,10,11,30,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59",
+      "broken": false
+    },
+    {
+      "n": 61,
+      "defaults": -1,
+      "columns": 7,
+      "order": "0,1,2,3,4,5,s,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60",
+      "broken": false
+    },
+    {
+      "n": 61,
+      "defaults": 0,
+      "columns": 7,
+      "order": "1,2,3,4,5,6,s,7,8,9,10,11,12,0,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60",
+      "broken": false
+    },
+    {
+      "n": 61,
+      "defaults": 60,
+      "columns": 7,
+      "order": "0,1,2,3,4,5,s,6,7,8,9,10,11,60,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59",
+      "broken": false
+    },
+    {
+      "n": 61,
+      "defaults": 30,
+      "columns": 7,
+      "order": "0,1,2,3,4,5,s,6,7,8,9,10,11,30,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60",
+      "broken": false
+    },
+    {
+      "n": 62,
+      "defaults": -1,
+      "columns": 7,
+      "order": "0,1,2,3,4,5,s,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61",
+      "broken": false
+    },
+    {
+      "n": 62,
+      "defaults": 0,
+      "columns": 7,
+      "order": "1,2,3,4,5,6,s,7,8,9,10,11,12,0,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61",
+      "broken": false
+    },
+    {
+      "n": 62,
+      "defaults": 61,
+      "columns": 7,
+      "order": "0,1,2,3,4,5,s,6,7,8,9,10,11,61,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60",
+      "broken": false
+    },
+    {
+      "n": 62,
+      "defaults": 31,
+      "columns": 7,
+      "order": "0,1,2,3,4,5,s,6,7,8,9,10,11,31,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61",
+      "broken": false
+    },
+    {
+      "n": 63,
+      "defaults": -1,
+      "columns": 6,
+      "order": "0,1,2,3,4,s,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62",
+      "broken": false
+    },
+    {
+      "n": 63,
+      "defaults": 0,
+      "columns": 6,
+      "order": "1,2,3,4,5,s,6,7,8,9,10,0,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62",
+      "broken": false
+    },
+    {
+      "n": 63,
+      "defaults": 62,
+      "columns": 6,
+      "order": "0,1,2,3,4,s,5,6,7,8,9,62,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61",
+      "broken": false
+    },
+    {
+      "n": 63,
+      "defaults": 31,
+      "columns": 6,
+      "order": "0,1,2,3,4,s,5,6,7,8,9,31,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62",
+      "broken": false
+    },
+    {
+      "n": 64,
+      "defaults": -1,
+      "columns": 6,
+      "order": "0,1,2,3,4,s,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63",
+      "broken": false
+    },
+    {
+      "n": 64,
+      "defaults": 0,
+      "columns": 6,
+      "order": "1,2,3,4,5,s,6,7,8,9,10,0,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63",
+      "broken": false
+    },
+    {
+      "n": 64,
+      "defaults": 63,
+      "columns": 6,
+      "order": "0,1,2,3,4,s,5,6,7,8,9,63,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62",
+      "broken": false
+    },
+    {
+      "n": 64,
+      "defaults": 32,
+      "columns": 6,
+      "order": "0,1,2,3,4,s,5,6,7,8,9,32,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63",
+      "broken": false
+    }
+  ],
+  "steps": [
+    {
+      "id": "things",
+      "thing": false,
+      "talks": false,
+      "next": "provider",
+      "previous": "",
+      "back": false
+    },
+    {
+      "id": "provider",
+      "thing": true,
+      "talks": false,
+      "next": "machine",
+      "previous": "things",
+      "back": true
+    },
+    {
+      "id": "machine",
+      "thing": true,
+      "talks": false,
+      "next": "defaults",
+      "previous": "provider",
+      "back": true
+    },
+    {
+      "id": "defaults",
+      "thing": true,
+      "talks": false,
+      "next": "tools",
+      "previous": "machine",
+      "back": true
+    },
+    {
+      "id": "tools",
+      "thing": true,
+      "talks": false,
+      "next": "agents",
+      "previous": "defaults",
+      "back": true
+    },
+    {
+      "id": "agents",
+      "thing": true,
+      "talks": false,
+      "next": "skills",
+      "previous": "tools",
+      "back": true
+    },
+    {
+      "id": "skills",
+      "thing": true,
+      "talks": false,
+      "next": "places",
+      "previous": "agents",
+      "back": true
+    },
+    {
+      "id": "places",
+      "thing": false,
+      "talks": false,
+      "next": "session",
+      "previous": "skills",
+      "back": true
+    },
+    {
+      "id": "session",
+      "thing": false,
+      "talks": false,
+      "next": "agent",
+      "previous": "places",
+      "back": true
+    },
+    {
+      "id": "agent",
+      "thing": true,
+      "talks": false,
+      "next": "make",
+      "previous": "session",
+      "back": true
+    },
+    {
+      "id": "make",
+      "thing": false,
+      "talks": true,
+      "next": "anywhere",
+      "previous": "agent",
+      "back": true
+    },
+    {
+      "id": "anywhere",
+      "thing": false,
+      "talks": true,
+      "next": "",
+      "previous": "make",
+      "back": true
+    }
+  ],
+  "states": [
+    "done/done/0/|loading/loading/1/|set-up/set-up/0/|loading/loading/1/|set-up/set-up/0/|set-up/set-up/0/|set-up/set-up/0/|done/done/0/|loading/loading/1/|loading/loading/1/|loading/loading/0/|loading/loading/0/",
+    "done/done/0/|now/open/1/|set-up/set-up/0/|loading/loading/1/|set-up/set-up/0/|set-up/set-up/0/|set-up/set-up/0/|done/done/0/|loading/loading/1/|loading/loading/1/|loading/loading/0/|loading/loading/0/",
+    "done/done/0/|done/done/1/|set-up/set-up/0/|loading/loading/1/|set-up/set-up/0/|set-up/set-up/0/|set-up/set-up/0/|done/done/0/|loading/loading/1/|loading/loading/1/|loading/loading/0/|loading/loading/0/",
+    "done/done/0/|loading/loading/1/|set-up/set-up/0/|now/open/1/|set-up/set-up/0/|set-up/set-up/0/|set-up/set-up/0/|done/done/0/|loading/loading/1/|loading/loading/1/|loading/loading/0/|loading/loading/0/",
+    "done/done/0/|now/open/1/|set-up/set-up/0/provider|now/open/1/provider|set-up/set-up/0/provider|set-up/set-up/0/provider|set-up/set-up/0/provider|done/done/0/provider|loading/loading/1/provider|loading/loading/1/provider|loading/loading/0/provider|loading/loading/0/provider",
+    "done/done/0/|done/done/1/|set-up/set-up/0/provider|now/open/1/provider|set-up/set-up/0/provider|set-up/set-up/0/provider|set-up/set-up/0/provider|done/done/0/provider|loading/loading/1/provider|loading/loading/1/provider|loading/loading/0/provider|loading/loading/0/provider",
+    "done/done/0/|loading/loading/1/|set-up/set-up/0/|done/done/0/|set-up/set-up/0/|set-up/set-up/0/|set-up/set-up/0/|done/done/0/|loading/loading/1/|loading/loading/1/|loading/loading/0/|loading/loading/0/",
+    "done/done/0/|now/open/1/|set-up/set-up/0/provider|done/done/0/provider|set-up/set-up/0/provider|set-up/set-up/0/provider|set-up/set-up/0/provider|done/done/0/provider|loading/loading/1/provider|loading/loading/1/provider|loading/loading/0/provider|loading/loading/0/provider",
+    "done/done/0/|done/done/0/|set-up/set-up/0/|done/done/0/|set-up/set-up/0/|set-up/set-up/0/|set-up/set-up/0/|done/done/0/|loading/loading/1/|loading/loading/1/|loading/loading/0/|loading/loading/0/",
+    "done/done/0/|loading/loading/1/|set-up/set-up/0/|loading/loading/1/|set-up/set-up/0/|set-up/set-up/0/|set-up/set-up/0/|done/done/0/|now/open/1/|loading/loading/1/|not-yet/not-yet/0/|not-yet/not-yet/0/",
+    "done/done/0/|now/open/1/|set-up/set-up/0/|loading/loading/1/|set-up/set-up/0/|set-up/set-up/0/|set-up/set-up/0/|done/done/0/|now/open/1/|loading/loading/1/|not-yet/not-yet/0/|not-yet/not-yet/0/",
+    "done/done/0/|done/done/1/|set-up/set-up/0/|loading/loading/1/|set-up/set-up/0/|set-up/set-up/0/|set-up/set-up/0/|done/done/0/|now/open/1/|loading/loading/1/|not-yet/not-yet/0/|not-yet/not-yet/0/",
+    "done/done/0/|loading/loading/1/|set-up/set-up/0/|now/open/1/|set-up/set-up/0/|set-up/set-up/0/|set-up/set-up/0/|done/done/0/|now/open/1/|loading/loading/1/|not-yet/not-yet/0/|not-yet/not-yet/0/",
+    "done/done/0/|now/open/1/|set-up/set-up/0/provider|now/open/1/provider|set-up/set-up/0/provider|set-up/set-up/0/provider|set-up/set-up/0/provider|done/done/0/provider|now/open/1/provider|loading/loading/1/provider|not-yet/not-yet/0/provider|not-yet/not-yet/0/provider",
+    "done/done/0/|done/done/1/|set-up/set-up/0/provider|now/open/1/provider|set-up/set-up/0/provider|set-up/set-up/0/provider|set-up/set-up/0/provider|done/done/0/provider|now/open/1/provider|loading/loading/1/provider|not-yet/not-yet/0/provider|not-yet/not-yet/0/provider",
+    "done/done/0/|loading/loading/1/|set-up/set-up/0/|done/done/0/|set-up/set-up/0/|set-up/set-up/0/|set-up/set-up/0/|done/done/0/|now/open/1/|loading/loading/1/|not-yet/not-yet/0/|not-yet/not-yet/0/",
+    "done/done/0/|now/open/1/|set-up/set-up/0/provider|done/done/0/provider|set-up/set-up/0/provider|set-up/set-up/0/provider|set-up/set-up/0/provider|done/done/0/provider|now/open/1/provider|loading/loading/1/provider|not-yet/not-yet/0/provider|not-yet/not-yet/0/provider",
+    "done/done/0/|done/done/0/|set-up/set-up/0/|done/done/0/|set-up/set-up/0/|set-up/set-up/0/|set-up/set-up/0/|done/done/0/|now/open/1/|loading/loading/1/session|not-yet/not-yet/0/session|not-yet/not-yet/0/session",
+    "done/done/0/|loading/loading/1/|set-up/set-up/0/|loading/loading/1/|set-up/set-up/0/|set-up/set-up/0/|set-up/set-up/0/|done/done/0/|done/done/0/|loading/loading/1/|now/open/0/|now/open/0/",
+    "done/done/0/|now/open/1/|set-up/set-up/0/|loading/loading/1/|set-up/set-up/0/|set-up/set-up/0/|set-up/set-up/0/|done/done/0/|done/done/0/|loading/loading/1/|now/open/0/|now/open/0/",
+    "done/done/0/|done/done/1/|set-up/set-up/0/|loading/loading/1/|set-up/set-up/0/|set-up/set-up/0/|set-up/set-up/0/|done/done/0/|done/done/0/|loading/loading/1/|now/open/0/|now/open/0/",
+    "done/done/0/|loading/loading/1/|set-up/set-up/0/|now/open/1/|set-up/set-up/0/|set-up/set-up/0/|set-up/set-up/0/|done/done/0/|done/done/0/|loading/loading/1/|now/open/0/|now/open/0/",
+    "done/done/0/|now/open/1/|set-up/set-up/0/provider|now/open/1/provider|set-up/set-up/0/provider|set-up/set-up/0/provider|set-up/set-up/0/provider|done/done/0/provider|done/done/0/provider|loading/loading/1/provider|now/open/0/provider|now/open/0/provider",
+    "done/done/0/|done/done/1/|set-up/set-up/0/provider|now/open/1/provider|set-up/set-up/0/provider|set-up/set-up/0/provider|set-up/set-up/0/provider|done/done/0/provider|done/done/0/provider|loading/loading/1/provider|now/open/0/provider|now/open/0/provider",
+    "done/done/0/|loading/loading/1/|set-up/set-up/0/|done/done/0/|set-up/set-up/0/|set-up/set-up/0/|set-up/set-up/0/|done/done/0/|done/done/0/|loading/loading/1/|now/open/0/|now/open/0/",
+    "done/done/0/|now/open/1/|set-up/set-up/0/provider|done/done/0/provider|set-up/set-up/0/provider|set-up/set-up/0/provider|set-up/set-up/0/provider|done/done/0/provider|done/done/0/provider|loading/loading/1/provider|now/open/0/provider|now/open/0/provider",
+    "done/done/0/|done/done/0/|set-up/set-up/0/|done/done/0/|set-up/set-up/0/|set-up/set-up/0/|set-up/set-up/0/|done/done/0/|done/done/0/|loading/loading/1/|now/open/0/|now/open/0/",
+    "done/done/0/|loading/loading/1/|set-up/set-up/0/|loading/loading/1/|set-up/set-up/0/|set-up/set-up/0/|set-up/set-up/0/|done/done/0/|loading/loading/1/|loading/loading/1/|loading/loading/0/|loading/loading/0/",
+    "done/done/0/|now/open/1/|set-up/set-up/0/|loading/loading/1/|set-up/set-up/0/|set-up/set-up/0/|set-up/set-up/0/|done/done/0/|loading/loading/1/|loading/loading/1/|loading/loading/0/|loading/loading/0/",
+    "done/done/0/|done/done/1/|set-up/set-up/0/|loading/loading/1/|set-up/set-up/0/|set-up/set-up/0/|set-up/set-up/0/|done/done/0/|loading/loading/1/|loading/loading/1/|loading/loading/0/|loading/loading/0/",
+    "done/done/0/|loading/loading/1/|set-up/set-up/0/|now/open/1/|set-up/set-up/0/|set-up/set-up/0/|set-up/set-up/0/|done/done/0/|loading/loading/1/|loading/loading/1/|loading/loading/0/|loading/loading/0/",
+    "done/done/0/|now/open/1/|set-up/set-up/0/provider|now/open/1/provider|set-up/set-up/0/provider|set-up/set-up/0/provider|set-up/set-up/0/provider|done/done/0/provider|loading/loading/1/provider|loading/loading/1/provider|loading/loading/0/provider|loading/loading/0/provider",
+    "done/done/0/|done/done/1/|set-up/set-up/0/provider|now/open/1/provider|set-up/set-up/0/provider|set-up/set-up/0/provider|set-up/set-up/0/provider|done/done/0/provider|loading/loading/1/provider|loading/loading/1/provider|loading/loading/0/provider|loading/loading/0/provider",
+    "done/done/0/|loading/loading/1/|set-up/set-up/0/|done/done/0/|set-up/set-up/0/|set-up/set-up/0/|set-up/set-up/0/|done/done/0/|loading/loading/1/|loading/loading/1/|loading/loading/0/|loading/loading/0/",
+    "done/done/0/|now/open/1/|set-up/set-up/0/provider|done/done/0/provider|set-up/set-up/0/provider|set-up/set-up/0/provider|set-up/set-up/0/provider|done/done/0/provider|loading/loading/1/provider|loading/loading/1/provider|loading/loading/0/provider|loading/loading/0/provider",
+    "done/done/0/|done/done/0/|set-up/set-up/0/|done/done/0/|set-up/set-up/0/|set-up/set-up/0/|set-up/set-up/0/|done/done/0/|loading/loading/1/|loading/loading/1/|loading/loading/0/|loading/loading/0/",
+    "done/done/0/|loading/loading/1/|set-up/set-up/0/|loading/loading/1/|set-up/set-up/0/|set-up/set-up/0/|set-up/set-up/0/|done/done/0/|now/open/1/|not-yet/not-yet/1/|not-yet/not-yet/0/|not-yet/not-yet/0/",
+    "done/done/0/|now/open/1/|set-up/set-up/0/|loading/loading/1/|set-up/set-up/0/|set-up/set-up/0/|set-up/set-up/0/|done/done/0/|now/open/1/|not-yet/not-yet/1/|not-yet/not-yet/0/|not-yet/not-yet/0/",
+    "done/done/0/|done/done/1/|set-up/set-up/0/|loading/loading/1/|set-up/set-up/0/|set-up/set-up/0/|set-up/set-up/0/|done/done/0/|now/open/1/|not-yet/not-yet/1/|not-yet/not-yet/0/|not-yet/not-yet/0/",
+    "done/done/0/|loading/loading/1/|set-up/set-up/0/|now/open/1/|set-up/set-up/0/|set-up/set-up/0/|set-up/set-up/0/|done/done/0/|now/open/1/|not-yet/not-yet/1/|not-yet/not-yet/0/|not-yet/not-yet/0/",
+    "done/done/0/|now/open/1/|set-up/set-up/0/provider|now/open/1/provider|set-up/set-up/0/provider|set-up/set-up/0/provider|set-up/set-up/0/provider|done/done/0/provider|now/open/1/provider|not-yet/not-yet/1/provider|not-yet/not-yet/0/provider|not-yet/not-yet/0/provider",
+    "done/done/0/|done/done/1/|set-up/set-up/0/provider|now/open/1/provider|set-up/set-up/0/provider|set-up/set-up/0/provider|set-up/set-up/0/provider|done/done/0/provider|now/open/1/provider|not-yet/not-yet/1/provider|not-yet/not-yet/0/provider|not-yet/not-yet/0/provider",
+    "done/done/0/|loading/loading/1/|set-up/set-up/0/|done/done/0/|set-up/set-up/0/|set-up/set-up/0/|set-up/set-up/0/|done/done/0/|now/open/1/|not-yet/not-yet/1/|not-yet/not-yet/0/|not-yet/not-yet/0/",
+    "done/done/0/|now/open/1/|set-up/set-up/0/provider|done/done/0/provider|set-up/set-up/0/provider|set-up/set-up/0/provider|set-up/set-up/0/provider|done/done/0/provider|now/open/1/provider|not-yet/not-yet/1/provider|not-yet/not-yet/0/provider|not-yet/not-yet/0/provider",
+    "done/done/0/|done/done/0/|set-up/set-up/0/|done/done/0/|set-up/set-up/0/|set-up/set-up/0/|set-up/set-up/0/|done/done/0/|now/open/1/|not-yet/not-yet/1/session|not-yet/not-yet/0/session|not-yet/not-yet/0/session",
+    "done/done/0/|loading/loading/1/|set-up/set-up/0/|loading/loading/1/|set-up/set-up/0/|set-up/set-up/0/|set-up/set-up/0/|done/done/0/|done/done/0/|now/open/1/|now/open/0/|now/open/0/",
+    "done/done/0/|now/open/1/|set-up/set-up/0/|loading/loading/1/|set-up/set-up/0/|set-up/set-up/0/|set-up/set-up/0/|done/done/0/|done/done/0/|now/open/1/|now/open/0/|now/open/0/",
+    "done/done/0/|done/done/1/|set-up/set-up/0/|loading/loading/1/|set-up/set-up/0/|set-up/set-up/0/|set-up/set-up/0/|done/done/0/|done/done/0/|now/open/1/|now/open/0/|now/open/0/",
+    "done/done/0/|loading/loading/1/|set-up/set-up/0/|now/open/1/|set-up/set-up/0/|set-up/set-up/0/|set-up/set-up/0/|done/done/0/|done/done/0/|now/open/1/|now/open/0/|now/open/0/",
+    "done/done/0/|now/open/1/|set-up/set-up/0/provider|now/open/1/provider|set-up/set-up/0/provider|set-up/set-up/0/provider|set-up/set-up/0/provider|done/done/0/provider|done/done/0/provider|now/open/1/provider|now/open/0/provider|now/open/0/provider",
+    "done/done/0/|done/done/1/|set-up/set-up/0/provider|now/open/1/provider|set-up/set-up/0/provider|set-up/set-up/0/provider|set-up/set-up/0/provider|done/done/0/provider|done/done/0/provider|now/open/1/provider|now/open/0/provider|now/open/0/provider",
+    "done/done/0/|loading/loading/1/|set-up/set-up/0/|done/done/0/|set-up/set-up/0/|set-up/set-up/0/|set-up/set-up/0/|done/done/0/|done/done/0/|now/open/1/|now/open/0/|now/open/0/",
+    "done/done/0/|now/open/1/|set-up/set-up/0/provider|done/done/0/provider|set-up/set-up/0/provider|set-up/set-up/0/provider|set-up/set-up/0/provider|done/done/0/provider|done/done/0/provider|now/open/1/provider|now/open/0/provider|now/open/0/provider",
+    "done/done/0/|done/done/0/|set-up/set-up/0/|done/done/0/|set-up/set-up/0/|set-up/set-up/0/|set-up/set-up/0/|done/done/0/|done/done/0/|now/open/1/|now/open/0/agent|now/open/0/agent",
+    "done/done/0/|loading/loading/1/|set-up/set-up/0/|loading/loading/1/|set-up/set-up/0/|set-up/set-up/0/|set-up/set-up/0/|done/done/0/|loading/loading/1/|done/done/0/|loading/loading/0/|loading/loading/0/",
+    "done/done/0/|now/open/1/|set-up/set-up/0/|loading/loading/1/|set-up/set-up/0/|set-up/set-up/0/|set-up/set-up/0/|done/done/0/|loading/loading/1/|done/done/0/|loading/loading/0/|loading/loading/0/",
+    "done/done/0/|done/done/1/|set-up/set-up/0/|loading/loading/1/|set-up/set-up/0/|set-up/set-up/0/|set-up/set-up/0/|done/done/0/|loading/loading/1/|done/done/0/|loading/loading/0/|loading/loading/0/",
+    "done/done/0/|loading/loading/1/|set-up/set-up/0/|now/open/1/|set-up/set-up/0/|set-up/set-up/0/|set-up/set-up/0/|done/done/0/|loading/loading/1/|done/done/0/|loading/loading/0/|loading/loading/0/",
+    "done/done/0/|now/open/1/|set-up/set-up/0/provider|now/open/1/provider|set-up/set-up/0/provider|set-up/set-up/0/provider|set-up/set-up/0/provider|done/done/0/provider|loading/loading/1/provider|done/done/0/provider|loading/loading/0/provider|loading/loading/0/provider",
+    "done/done/0/|done/done/1/|set-up/set-up/0/provider|now/open/1/provider|set-up/set-up/0/provider|set-up/set-up/0/provider|set-up/set-up/0/provider|done/done/0/provider|loading/loading/1/provider|done/done/0/provider|loading/loading/0/provider|loading/loading/0/provider",
+    "done/done/0/|loading/loading/1/|set-up/set-up/0/|done/done/0/|set-up/set-up/0/|set-up/set-up/0/|set-up/set-up/0/|done/done/0/|loading/loading/1/|done/done/0/|loading/loading/0/|loading/loading/0/",
+    "done/done/0/|now/open/1/|set-up/set-up/0/provider|done/done/0/provider|set-up/set-up/0/provider|set-up/set-up/0/provider|set-up/set-up/0/provider|done/done/0/provider|loading/loading/1/provider|done/done/0/provider|loading/loading/0/provider|loading/loading/0/provider",
+    "done/done/0/|done/done/0/|set-up/set-up/0/|done/done/0/|set-up/set-up/0/|set-up/set-up/0/|set-up/set-up/0/|done/done/0/|loading/loading/1/|done/done/0/|loading/loading/0/|loading/loading/0/",
+    "done/done/0/|loading/loading/1/|set-up/set-up/0/|loading/loading/1/|set-up/set-up/0/|set-up/set-up/0/|set-up/set-up/0/|done/done/0/|now/open/1/|done/done/0/|not-yet/not-yet/0/|not-yet/not-yet/0/",
+    "done/done/0/|now/open/1/|set-up/set-up/0/|loading/loading/1/|set-up/set-up/0/|set-up/set-up/0/|set-up/set-up/0/|done/done/0/|now/open/1/|done/done/0/|not-yet/not-yet/0/|not-yet/not-yet/0/",
+    "done/done/0/|done/done/1/|set-up/set-up/0/|loading/loading/1/|set-up/set-up/0/|set-up/set-up/0/|set-up/set-up/0/|done/done/0/|now/open/1/|done/done/0/|not-yet/not-yet/0/|not-yet/not-yet/0/",
+    "done/done/0/|loading/loading/1/|set-up/set-up/0/|now/open/1/|set-up/set-up/0/|set-up/set-up/0/|set-up/set-up/0/|done/done/0/|now/open/1/|done/done/0/|not-yet/not-yet/0/|not-yet/not-yet/0/",
+    "done/done/0/|now/open/1/|set-up/set-up/0/provider|now/open/1/provider|set-up/set-up/0/provider|set-up/set-up/0/provider|set-up/set-up/0/provider|done/done/0/provider|now/open/1/provider|done/done/0/provider|not-yet/not-yet/0/provider|not-yet/not-yet/0/provider",
+    "done/done/0/|done/done/1/|set-up/set-up/0/provider|now/open/1/provider|set-up/set-up/0/provider|set-up/set-up/0/provider|set-up/set-up/0/provider|done/done/0/provider|now/open/1/provider|done/done/0/provider|not-yet/not-yet/0/provider|not-yet/not-yet/0/provider",
+    "done/done/0/|loading/loading/1/|set-up/set-up/0/|done/done/0/|set-up/set-up/0/|set-up/set-up/0/|set-up/set-up/0/|done/done/0/|now/open/1/|done/done/0/|not-yet/not-yet/0/|not-yet/not-yet/0/",
+    "done/done/0/|now/open/1/|set-up/set-up/0/provider|done/done/0/provider|set-up/set-up/0/provider|set-up/set-up/0/provider|set-up/set-up/0/provider|done/done/0/provider|now/open/1/provider|done/done/0/provider|not-yet/not-yet/0/provider|not-yet/not-yet/0/provider",
+    "done/done/0/|done/done/0/|set-up/set-up/0/|done/done/0/|set-up/set-up/0/|set-up/set-up/0/|set-up/set-up/0/|done/done/0/|now/open/1/|done/done/0/session|not-yet/not-yet/0/session|not-yet/not-yet/0/session",
+    "done/done/0/|loading/loading/1/|set-up/set-up/0/|loading/loading/1/|set-up/set-up/0/|set-up/set-up/0/|set-up/set-up/0/|done/done/0/|done/done/0/|done/done/0/|now/open/0/|now/open/0/",
+    "done/done/0/|now/open/1/|set-up/set-up/0/|loading/loading/1/|set-up/set-up/0/|set-up/set-up/0/|set-up/set-up/0/|done/done/0/|done/done/0/|done/done/0/|now/open/0/|now/open/0/",
+    "done/done/0/|done/done/1/|set-up/set-up/0/|loading/loading/1/|set-up/set-up/0/|set-up/set-up/0/|set-up/set-up/0/|done/done/0/|done/done/0/|done/done/0/|now/open/0/|now/open/0/",
+    "done/done/0/|loading/loading/1/|set-up/set-up/0/|now/open/1/|set-up/set-up/0/|set-up/set-up/0/|set-up/set-up/0/|done/done/0/|done/done/0/|done/done/0/|now/open/0/|now/open/0/",
+    "done/done/0/|now/open/1/|set-up/set-up/0/provider|now/open/1/provider|set-up/set-up/0/provider|set-up/set-up/0/provider|set-up/set-up/0/provider|done/done/0/provider|done/done/0/provider|done/done/0/provider|now/open/0/provider|now/open/0/provider",
+    "done/done/0/|done/done/1/|set-up/set-up/0/provider|now/open/1/provider|set-up/set-up/0/provider|set-up/set-up/0/provider|set-up/set-up/0/provider|done/done/0/provider|done/done/0/provider|done/done/0/provider|now/open/0/provider|now/open/0/provider",
+    "done/done/0/|loading/loading/1/|set-up/set-up/0/|done/done/0/|set-up/set-up/0/|set-up/set-up/0/|set-up/set-up/0/|done/done/0/|done/done/0/|done/done/0/|now/open/0/|now/open/0/",
+    "done/done/0/|now/open/1/|set-up/set-up/0/provider|done/done/0/provider|set-up/set-up/0/provider|set-up/set-up/0/provider|set-up/set-up/0/provider|done/done/0/provider|done/done/0/provider|done/done/0/provider|now/open/0/provider|now/open/0/provider",
+    "done/done/0/|done/done/0/|set-up/set-up/0/|done/done/0/|set-up/set-up/0/|set-up/set-up/0/|set-up/set-up/0/|done/done/0/|done/done/0/|done/done/0/|now/open/0/|now/open/0/"
+  ],
+  "routes": [
+    {
+      "parts": [],
+      "valid": true,
+      "step": ""
+    },
+    {
+      "parts": [
+        "coding"
+      ],
+      "valid": true,
+      "step": ""
+    },
+    {
+      "parts": [
+        "coding",
+        "things"
+      ],
+      "valid": true,
+      "step": "things"
+    },
+    {
+      "parts": [
+        "coding",
+        "provider"
+      ],
+      "valid": true,
+      "step": "provider"
+    },
+    {
+      "parts": [
+        "coding",
+        "machine"
+      ],
+      "valid": true,
+      "step": "machine"
+    },
+    {
+      "parts": [
+        "coding",
+        "defaults"
+      ],
+      "valid": true,
+      "step": "defaults"
+    },
+    {
+      "parts": [
+        "coding",
+        "tools"
+      ],
+      "valid": true,
+      "step": "tools"
+    },
+    {
+      "parts": [
+        "coding",
+        "agents"
+      ],
+      "valid": true,
+      "step": "agents"
+    },
+    {
+      "parts": [
+        "coding",
+        "skills"
+      ],
+      "valid": true,
+      "step": "skills"
+    },
+    {
+      "parts": [
+        "coding",
+        "places"
+      ],
+      "valid": true,
+      "step": "places"
+    },
+    {
+      "parts": [
+        "coding",
+        "session"
+      ],
+      "valid": true,
+      "step": "session"
+    },
+    {
+      "parts": [
+        "coding",
+        "agent"
+      ],
+      "valid": true,
+      "step": "agent"
+    },
+    {
+      "parts": [
+        "coding",
+        "make"
+      ],
+      "valid": true,
+      "step": "make"
+    },
+    {
+      "parts": [
+        "coding",
+        "anywhere"
+      ],
+      "valid": true,
+      "step": "anywhere"
+    },
+    {
+      "parts": [
+        "coding",
+        "invalid"
+      ],
+      "valid": false,
+      "step": ""
+    },
+    {
+      "parts": [
+        "light"
+      ],
+      "valid": false,
+      "step": ""
+    },
+    {
+      "parts": [
+        "agent"
+      ],
+      "valid": false,
+      "step": ""
+    },
+    {
+      "parts": [
+        "coding",
+        ""
+      ],
+      "valid": false,
+      "step": ""
+    },
+    {
+      "parts": [
+        "coding",
+        "agent",
+        "more"
+      ],
+      "valid": false,
+      "step": ""
+    },
+    {
+      "parts": [
+        "~show",
+        "agent"
+      ],
+      "valid": false,
+      "step": ""
+    }
+  ],
+  "actions": [
+    {
+      "person": "alice",
+      "op": "reach",
+      "step": "session",
+      "saved": "session",
+      "workspace": "",
+      "finished": false,
+      "total": 0
+    },
+    {
+      "person": "bob",
+      "op": "finish",
+      "step": "",
+      "saved": "things",
+      "workspace": "",
+      "finished": true,
+      "total": 0
+    },
+    {
+      "person": "alice",
+      "op": "parallel",
+      "step": "",
+      "saved": "session",
+      "workspace": "session-1",
+      "finished": false,
+      "total": 1
+    },
+    {
+      "person": "alice",
+      "op": "open",
+      "step": "",
+      "saved": "session",
+      "workspace": "session-1",
+      "finished": false,
+      "total": 1
+    },
+    {
+      "person": "alice",
+      "op": "finish",
+      "step": "",
+      "saved": "session",
+      "workspace": "session-1",
+      "finished": true,
+      "total": 1
+    },
+    {
+      "person": "bob",
+      "op": "open",
+      "step": "",
+      "saved": "things",
+      "workspace": "session-2",
+      "finished": true,
+      "total": 2
+    },
+    {
+      "person": "alice",
+      "op": "archive",
+      "step": "",
+      "saved": "session",
+      "workspace": "session-1",
+      "finished": true,
+      "total": 2
+    },
+    {
+      "person": "alice",
+      "op": "open",
+      "step": "",
+      "saved": "session",
+      "workspace": "session-3",
+      "finished": true,
+      "total": 3
+    },
+    {
+      "person": "alice",
+      "op": "remove",
+      "step": "",
+      "saved": "session",
+      "workspace": "session-3",
+      "finished": true,
+      "total": 3
+    },
+    {
+      "person": "alice",
+      "op": "open",
+      "step": "",
+      "saved": "session",
+      "workspace": "session-4",
+      "finished": true,
+      "total": 4
+    },
+    {
+      "person": "bob",
+      "op": "reach",
+      "step": "provider",
+      "saved": "provider",
+      "workspace": "session-2",
+      "finished": true,
+      "total": 4
+    },
+    {
+      "person": "alice",
+      "op": "reach",
+      "step": "anywhere",
+      "saved": "anywhere",
+      "workspace": "session-4",
+      "finished": true,
+      "total": 4
+    }
+  ]
+}

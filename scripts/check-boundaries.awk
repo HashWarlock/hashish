@@ -1,7 +1,7 @@
 # Each row names the internal modules a domain may depend on. Cross-domain
 # coordination belongs in engine. Tests may compose modules for integration.
 BEGIN {
-    imports["api"]        = "auth catalog chord durable engine github mcpclient model pipelines pluginworker registryreader roombridge roomcoding roomenv roomfiles roomfs roomgit roomimages roomplugins roomports roomregistry roomrelay roomreviews roomsearch roomssh roomtelemetry roomterminal storage telemetry"
+    imports["api"]        = "auth catalog chord dashboard durable engine github mcpclient model pipelines pluginworker registryreader roombridge roomcoding roomenv roomfiles roomfs roomgit roomimages roomplugins roomports roomregistry roomrelay roomreviews roomsearch roomssh roomtelemetry roomterminal storage telemetry"
     # Opt-in test fixtures cannot be imported by any production domain.
     imports["testing"]    = "chord contracts durable model nativefs roomplugins roomregistry"
     imports["auth"]       = "contracts dpapi keystore model schema"

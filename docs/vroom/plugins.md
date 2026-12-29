@@ -13,6 +13,16 @@ A V host can turn an approved Markdown template into the next message in a Vroom
 
 A host supplies the content. These APIs do not open paths or add a browser picker. The renderer accepts up to 65,536 UTF-8 bytes each for the document and argument string, 1,024 arguments and 256 reference ranges. Supply sorted, nonoverlapping half-open UTF-16 ranges on character boundaries. Returned offsets identify each reference’s first position in the output. Expansion stops with an error above 262,144 UTF-16 units.
 
+## Open Home and resume an owner tour
+
+Use `hashish.vroom_home(items)!` with the host's ordered catalog. Mark only approved contributions as admitted. Mark provider-managed or unresolved MCP sources as managed. The empty cell ID is the provider slot. If a short first row also needs session defaults, V places them immediately before that slot. The pinned source overwrites the slot and returns an undefined item in 15 of the 257 layouts tested. The [fixture](../../scripts/vroom-home-conformance.mjs) retains those differences.
+
+Use `vroom_tour_route` to parse path segments and `vroom_tour_steps` for the coding track. The host supplies live provider, model, session and agent facts. A pending fact holds the gate until it resolves. Redirect only to a populated `blocked_by`. Progress records navigation and confers no permission.
+
+Bind `vroom_owner_tour(root, principal, host, op, step)!` to one private product root and a verified owner identity. Call `read`, `reach`, `open` or `finish`. Only `reach` takes a nonempty step. Each owner has a private progress row. The session is created on first open and replaced after confirmed archive or removal. Return `live`, `archived` or `removed` only for a workspace that belongs to this owner and product. An uncertain result stops the open.
+
+The host rechecks approval for every operation. Its create callback must enforce current access and deduplicate by the supplied key even after a lost response. Keep these callbacks short and use a separate session store. The progress transaction is held across creation. See the [public API example](../../hashish/home_test.v) and [recovery tests](../../hashish/internal/dashboard/home_test.v). The V API provides layout and state for a host. The browser tour, animation and visual stand-ins remain separate.
+
 ## Message another session
 
 Bind `hashish.vroom_agent_mail(root, sender, network, host)!` from the trusted session host. Each session has a unique ID within the server root. The authorization callback must resolve both sessions, the caller's current network, the tool switch, the target's privacy and the caller's effective role there. Treat every delivered message as an agent request. It carries no owner authority.
