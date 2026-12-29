@@ -14,6 +14,7 @@ assert.ok(['gcc','clang'].includes(cc) && process.argv.length<=3);
 const checks=[
   ['folder-installs',['Billing  |  Release checks use 1.0.0.','Billing  |  Waiting for a matching lockfile.',
     'Billing  |  Release checks use 1.3.0.']],
+  ['case-waits',['Billing  |  Review saved.','Worker   |  Generation 2 restored.','Billing  |  Ready for owner review.']],
   ['interface-kits',['Vaults   |  6 checks passed.','Billing  |  Inventory cannot load the Billing record.']],
   ['plugin-testing',['Billing  |  Check saved. Restarting the worker.','Review   |  No critical findings.',
     'Billing  |  Ready for owner review.']],

@@ -47,6 +47,72 @@ Include `testing.test_model_provider()` explicitly in the test server's plugin l
 
 The test server accepts 64 active plugins, 256 synthetic sign-ins and 256 client cleanups. One harness accepts 32 tools, a queue of 128 responses, and eight calls per response. A single `settle` performs up to 256 steps. Durable applies its own validation to requests and responses.
 
+## Wait for a worker or page
+
+Run the [Billing example](../../examples/vroom/case-waits/main.v) to watch a submitted request survive a worker restart. The worker opens a real private Durable store. The model response is scripted.
+
+```sh
+.tools/v/v -cc gcc run examples/vroom/case-waits
+```
+
+```text
+Billing  |  Review saved.
+Worker   |  Generation 2 restored.
+Billing  |  Ready for owner review.
+```
+
+Use `testing.run_wait_case(name, limit, body, teardown)!` for one cooperative timeout. Pass the supplied `testing.CaseWaits` handle to each callback or thread belonging to the case. Two simultaneous cases can use the same display name. Each owns its own waits.
+
+- Use `c.within('saved', mut parent)!` to give an operation a child `context.Context`. The returned ticket exposes `ctx`. Parent cancellation and case cancellation both reach the child. Neither changes the parent. For a label evaluated only on cancellation use `c.begin(what)!`.
+- Use `c.eventually(probe, accepts)!` for a result visible only by polling. Both callbacks may fail. The helper retries every 10 ms until a result passes or the case ends. It records the most recent unsuccessful observation for a later timeout. A probe that finishes after cancellation cannot supply a successful answer.
+- Use `c.pending(what)!` for work that should disappear from diagnostics once complete. Call `ticket.settle()` on success or failure. Repeating it is safe. An unfinished pending ticket is cancelled even on clean teardown. A pending ticket started after teardown is already cancelled.
+- For a page fixture, create `p := testing.new_page_errors(false, '')`, then call `c.use_page(p)!` once or more. A new `c.page_wait(where)!` observes the pages attached at that moment. An unexpected view crash reported with `p.report(text, true)` immediately cancels the ticket, even if the crash happened before the wait. A host error or an expected view crash only contributes a diagnostic. Registering a page in one case cannot attach it to another case.
+- Deliver console warnings to `p.warn(line)`. Call `p.check_warnings()!` from teardown. A timestamped warning fails this check unless the second argument of `new_page_errors` gives a nonempty reason to allow warnings. Read `p.warnings()` and `p.errors()` for snapshots. The fixture records the first line up to 200 UTF-16 units and preserves complete Unicode characters.
+
+The runner always calls teardown after the body returns. A timeout stops waits even while the body is still running. A failed teardown also stops and reports named waits. On ordinary completion, including a body failure with successful teardown, named waits are forgotten. A caller can instead own the lifecycle with `testing.new_case_waits(name)` and `c.end(abort_case)`. The first end drains the case exactly once.
+
+Handle `testing.WaitFailure` to inspect `timeout`, `cleanup_failed` and `report.summary()`. The summary lists waits in registration order. Nothing is printed automatically. Use public synthetic labels, page messages and values. A thrown probe error is reduced to a generic message unless the callback deliberately returns `testing.ProbeFailure{ label: '...' }`. Keep credentials, real customer data and arbitrary adapter output out of all diagnostics.
+
+A case allows 4,096 attached waits, including named history, and 64 distinct pages. The timer cannot interrupt a blocked native function. Keep label callbacks short, honor cancellation in worker code and join threads before returning. These helpers operate on explicit V handles and reported events. They do not install browser hooks or infer the call site from a stack.
+
+## Hold and release Chord frames
+
+Use `testing.recorded_link(forward)` to inspect outbound traffic on a synthetic test link. Supply the underlying transport's send callback. The owner still controls inbound traffic, shutdown and receiver scheduling. The [in-memory Chord test](../../hashish/testing/frames_test.v) connects two real V endpoints without opening a socket.
+
+```v
+module main
+
+import encoding.hex
+import hashish.testing
+
+fn main() {
+	link := testing.recorded_link(fn (data []u8) ! {
+		println(testing.frame_of(data).kind)
+	})
+	link.gate('app.notes')!
+	hold := hex.decode('01ac02096170702e6e6f746573020123456789abcdef107b226964223a317d06736572766572027b7d00')!
+	link.send(hold)!
+	link.send([u8(2), 1])!
+	assert link.held().len == 2
+	link.release_count(1)!
+	assert link.holds()[0].contract == 'app.notes'
+	assert link.gated()
+	link.release()!
+	assert link.sent().len == 2
+}
+```
+
+The callback prints `hold` and then `release`. The second frame has no matching name. It stays behind the first until the caller releases it.
+
+- `gate(text)` starts holding at the first frame containing the UTF-8 bytes of `text`. An empty match selects every frame. Once a message is held, subsequent sends queue in order even if the match changes.
+- Inspect `sent()`, `holds()` and `held()` for snapshots. Use `gated()` as a probe in `CaseWaits.eventually` when the sender runs in another thread.
+- `release_count(n)` sends at most the first `n` queued messages. A negative count releases zero. `release()` sends the entire queue. An empty queue at release disarms the gate. A busy link refuses overlapping writes and releases. Reading a snapshot during a callback is safe.
+- A failed callback leaves the failed message and its successors queued during release. Successful earlier messages stay recorded. A direct send failure records nothing. Return success only after the receiver accepts the bytes. If delivery can succeed before an error is returned, use a receipt or idempotent receiver.
+
+One recorder accepts at most 4,096 total messages and 8 MiB across sent and held messages. The individual frame limit is 4 MiB. A match has at most 4,096 bytes. Create a fresh recorder for each test. Only pass synthetic traffic. Snapshots can include uncompressed hold parameters.
+
+The observer reads the low five kind bits and the first unsigned integer for page holds, releases, calls and follows. It reports `other` for opaque, compressed, truncated or wrapped holds. A traced hold can cause Pi's page counter to report the trace as a contract. V omits this diagnostic while forwarding the same bytes. Use the full Chord decoder for routing, validation and envelope fields. The page counter cannot authorize traffic.
+
 ## Check a plugin interface
 
 Run one of these suites against a test implementation. Each case starts with a fresh fixture. The [vault example](../../examples/vroom/interface-kits/main.v) uses synthetic bytes and requires no account or keystore access.
@@ -98,13 +164,14 @@ Map the backend's missing-key error to `testing.Refusal{ kind: .key_missing }`. 
 
 ## Coverage against Pi
 
-[Acceptance item 06.12](acceptance.md#06-plugin-lifecycle-and-toolkit) remains open. The [pinned comparison](../../scripts/vroom-plugin-testing-conformance.mjs) executes Pi's test code with local stand-ins for the file system, transport, model, plugin loader and worker. The [V suite](../../hashish/testing/fixture_test.v) exercises the corresponding native behavior using real directories, Chord registries and Durable stores. The [interface comparison](../../scripts/vroom-interface-kits-conformance.mjs) runs the three Pi suites on synthetic adapters and records their case results for the [V tests](../../hashish/testing/kits_test.v). See the [source links](comparisons.md) and [measurements](quality.md#testing-plugins).
+[Acceptance item 06.12](acceptance.md#06-plugin-lifecycle-and-toolkit) remains open. The [pinned comparison](../../scripts/vroom-plugin-testing-conformance.mjs) executes Pi's test code with local stand-ins for the file system, transport, model, plugin loader and worker. The [V suite](../../hashish/testing/fixture_test.v) exercises the corresponding native behavior using real directories, Chord registries and Durable stores. The [interface comparison](../../scripts/vroom-interface-kits-conformance.mjs) runs the three Pi suites on synthetic adapters and records their case results for the [V tests](../../hashish/testing/kits_test.v). The [case wait comparison](../../scripts/vroom-case-waits-conformance.mjs) executes the pinned case hooks and page helpers with synthetic signals and messages. See the [source links](comparisons.md) and [wait measurements](quality.md#case-waits), [frame measurements](quality.md#page-frame-recording) and [plugin timings](quality.md#testing-plugins).
 
 | Pi testing surface | Verified here | Remaining work |
 | --- | --- | --- |
 | Single plugin and worker | Separate directories, runtime identity, stubs, registry calls and failed setup | Source discovery, compilation, module loading and base cache invalidation |
 | Test server | Built-in exclusions, test identities, command execution, stop, handover and client failure | Real loopback clients, running page and worker hosts, apply diagnostics and an editable plugin root |
 | Harness | Model opt-in, plugin selection, prompt and tool inspection, action replacement, restart and replay | Live agent settings, subscribed holdings and full worker script replacement |
-| Test helpers | Absent configuration, typed script calls, fixed classifier, section overlays and hold selection | Complete Things fixtures, test places, named waits and image model fixtures |
+| Test helpers | Absent configuration, typed script calls, fixed classifier, section overlays and hold selection | Complete Things fixtures, test places and image model fixtures |
 | Interface contracts | [Five machine, nine provider and six vault cases](#check-a-plugin-interface), including a real local connector | Testing deployed providers and platform vaults with their own adapters |
-| Page and browser testing | No claim in this module | DOM stand-ins, page worlds, browser drivers, accessibility and visual comparisons |
+| Waits | [Named waits, probe retry, parent and case cancellation, sibling isolation and ordered reports](#wait-for-a-worker-or-page) | Automatic framework hooks and call sites |
+| Page and browser testing | [Recorded outbound frames and partial release](#hold-and-release-chord-frames), page diagnostics, warnings and crash handling | DOM stand-ins, page worlds, browser drivers, accessibility and visual comparisons |

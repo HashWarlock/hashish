@@ -408,15 +408,23 @@ fn worker_restart(h Harness) bool {
 	return true
 }
 
-fn wait_for_count(host Host, name string) ! {
-	clock := time.new_stopwatch()
-	for host.count(name)! == 0 {
-		if clock.elapsed() > 15 * time.second { return error('Missing ' + name) }
-		time.sleep(time.millisecond)
-	}
+fn wait_for_count(c CaseWaits, host Host, name string) ! {
+	c.begin(fn [name] () string { return name })!
+	c.eventually(fn [host, name] () !json2.Any {
+		return host.count(name)!
+	}, fn (value json2.Any) !bool {
+		return value.int() > 0
+	})!
 }
 
 fn test_pending_tool_restarts_join_and_replay_once() ! {
+	run_wait_case('restart the Billing worker', 15 * time.second, pending_restart, no_cleanup) or {
+		if err is WaitFailure && err.report.waits.len > 0 { return error(err.report.summary()) }
+		return err
+	}
+}
+
+fn pending_restart(c CaseWaits) ! {
 	calls := chan string{cap: 2}
 	release := chan bool{cap: 2}
 	tool := Tool{
@@ -455,9 +463,9 @@ fn test_pending_tool_restarts_join_and_replay_once() ! {
 		}
 	}
 	left := spawn worker_restart(h)
-	wait_for_count(s, 'worker.restart')!
+	wait_for_count(c, s, 'worker.restart')!
 	right := spawn worker_restart(h)
-	wait_for_count(s, 'worker.join')!
+	wait_for_count(c, s, 'worker.join')!
 	release <- true
 	completed := work.wait()
 	first := left.wait()

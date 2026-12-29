@@ -1,0 +1,1052 @@
+{
+  "revision": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "frames": [
+    {
+      "kind": "other"
+    },
+    {
+      "kind": "other"
+    },
+    {
+      "kind": "hold",
+      "id": 300,
+      "contract": "app.notes",
+      "params": "{\"id\":1}"
+    },
+    {
+      "kind": "hold",
+      "id": 1,
+      "contract": "app.notes",
+      "params": "{\"session\":\"S1\"}"
+    },
+    {
+      "kind": "hold",
+      "id": 2,
+      "contract": "app.notes",
+      "params": "{}"
+    },
+    {
+      "kind": "hold",
+      "id": 3,
+      "contract": "app.notes",
+      "params": "{}"
+    },
+    {
+      "kind": "hold",
+      "id": 4,
+      "contract": "app.notes",
+      "params": "{}"
+    },
+    {
+      "kind": "hold",
+      "id": 5,
+      "contract": "app.notes",
+      "params": "{}"
+    },
+    {
+      "kind": "hold",
+      "id": 6,
+      "contract": "app.notes",
+      "params": "{}"
+    },
+    {
+      "kind": "follow",
+      "id": 3
+    },
+    {
+      "kind": "follow",
+      "id": 3
+    },
+    {
+      "kind": "release",
+      "id": 0
+    },
+    {
+      "kind": "call",
+      "id": 3
+    },
+    {
+      "kind": "call",
+      "id": 4
+    },
+    {
+      "kind": "other"
+    },
+    {
+      "kind": "other"
+    },
+    {
+      "kind": "other"
+    },
+    {
+      "kind": "other"
+    },
+    {
+      "kind": "other"
+    },
+    {
+      "kind": "other"
+    },
+    {
+      "kind": "other"
+    },
+    {
+      "kind": "other"
+    },
+    {
+      "kind": "other"
+    },
+    {
+      "kind": "other"
+    },
+    {
+      "kind": "other"
+    },
+    {
+      "kind": "other"
+    },
+    {
+      "kind": "other"
+    },
+    {
+      "kind": "other"
+    },
+    {
+      "kind": "other"
+    },
+    {
+      "kind": "other"
+    },
+    {
+      "kind": "other"
+    },
+    {
+      "kind": "other"
+    },
+    {
+      "kind": "other"
+    },
+    {
+      "kind": "other"
+    },
+    {
+      "kind": "other"
+    },
+    {
+      "kind": "other"
+    },
+    {
+      "kind": "other"
+    },
+    {
+      "kind": "other"
+    },
+    {
+      "kind": "other"
+    },
+    {
+      "kind": "other"
+    },
+    {
+      "kind": "other"
+    },
+    {
+      "kind": "release",
+      "id": 2
+    },
+    {
+      "kind": "call",
+      "id": 2
+    },
+    {
+      "kind": "other"
+    },
+    {
+      "kind": "other"
+    },
+    {
+      "kind": "other"
+    },
+    {
+      "kind": "other"
+    },
+    {
+      "kind": "other"
+    },
+    {
+      "kind": "other"
+    },
+    {
+      "kind": "other"
+    },
+    {
+      "kind": "other"
+    },
+    {
+      "kind": "other"
+    },
+    {
+      "kind": "hold",
+      "id": 3,
+      "contract": "app.notes",
+      "params": "{}"
+    },
+    {
+      "kind": "hold",
+      "id": 4,
+      "contract": "t",
+      "params": "{}"
+    },
+    {
+      "kind": "other"
+    },
+    {
+      "kind": "other"
+    },
+    {
+      "kind": "other"
+    },
+    {
+      "kind": "hold",
+      "id": 46,
+      "contract": "\"pi-memory-span\":\"1\",\"pi-memory-trace\":\"s:1\"}\u0005\tapp.notes\u0001\u0001#Eg����\u0004{}\u0006server\u0002{}\u0000",
+      "params": ""
+    },
+    {
+      "kind": "other"
+    },
+    {
+      "kind": "call",
+      "id": 9
+    },
+    {
+      "kind": "call",
+      "id": 2
+    },
+    {
+      "kind": "call",
+      "id": 9
+    },
+    {
+      "kind": "call",
+      "id": 2
+    },
+    {
+      "kind": "other"
+    },
+    {
+      "kind": "call",
+      "id": 0
+    },
+    {
+      "kind": "other"
+    },
+    {
+      "kind": "other"
+    },
+    {
+      "kind": "other"
+    },
+    {
+      "kind": "other"
+    },
+    {
+      "kind": "release",
+      "id": 9007199254740991
+    },
+    {
+      "kind": "other"
+    },
+    {
+      "kind": "follow",
+      "id": 129
+    },
+    {
+      "kind": "other"
+    },
+    {
+      "kind": "other"
+    },
+    {
+      "kind": "call",
+      "id": 1
+    },
+    {
+      "kind": "call",
+      "id": 2
+    },
+    {
+      "kind": "call",
+      "id": 2
+    },
+    {
+      "kind": "other"
+    },
+    {
+      "kind": "other"
+    },
+    {
+      "kind": "other"
+    },
+    {
+      "kind": "other"
+    },
+    {
+      "kind": "other"
+    },
+    {
+      "kind": "other"
+    },
+    {
+      "kind": "other"
+    },
+    {
+      "kind": "other"
+    }
+  ],
+  "traces": [
+    [
+      {
+        "action": "send",
+        "text": "",
+        "value": 0,
+        "sent": [
+          0
+        ],
+        "held": [],
+        "holds": 0
+      },
+      {
+        "action": "gate",
+        "text": "app.notes",
+        "value": 0,
+        "sent": [
+          0
+        ],
+        "held": [],
+        "holds": 0
+      },
+      {
+        "action": "send",
+        "text": "",
+        "value": 11,
+        "sent": [
+          0,
+          11
+        ],
+        "held": [],
+        "holds": 0
+      },
+      {
+        "action": "send",
+        "text": "",
+        "value": 2,
+        "sent": [
+          0,
+          11
+        ],
+        "held": [
+          2
+        ],
+        "holds": 0
+      },
+      {
+        "action": "send",
+        "text": "",
+        "value": 9,
+        "sent": [
+          0,
+          11
+        ],
+        "held": [
+          2,
+          9
+        ],
+        "holds": 0
+      },
+      {
+        "action": "send",
+        "text": "",
+        "value": 12,
+        "sent": [
+          0,
+          11
+        ],
+        "held": [
+          2,
+          9,
+          12
+        ],
+        "holds": 0
+      },
+      {
+        "action": "partial",
+        "text": "",
+        "value": 1,
+        "sent": [
+          0,
+          11,
+          2
+        ],
+        "held": [
+          9,
+          12
+        ],
+        "holds": 1
+      },
+      {
+        "action": "send",
+        "text": "",
+        "value": 3,
+        "sent": [
+          0,
+          11,
+          2
+        ],
+        "held": [
+          9,
+          12,
+          3
+        ],
+        "holds": 1
+      },
+      {
+        "action": "partial",
+        "text": "",
+        "value": 1,
+        "sent": [
+          0,
+          11,
+          2,
+          9
+        ],
+        "held": [
+          12,
+          3
+        ],
+        "holds": 1
+      },
+      {
+        "action": "all",
+        "text": "",
+        "value": 0,
+        "sent": [
+          0,
+          11,
+          2,
+          9,
+          12,
+          3
+        ],
+        "held": [],
+        "holds": 2
+      },
+      {
+        "action": "send",
+        "text": "",
+        "value": 2,
+        "sent": [
+          0,
+          11,
+          2,
+          9,
+          12,
+          3,
+          2
+        ],
+        "held": [],
+        "holds": 3
+      }
+    ],
+    [
+      {
+        "action": "gate",
+        "text": "",
+        "value": 0,
+        "sent": [],
+        "held": [],
+        "holds": 0
+      },
+      {
+        "action": "send",
+        "text": "",
+        "value": 2,
+        "sent": [],
+        "held": [
+          2
+        ],
+        "holds": 0
+      },
+      {
+        "action": "send",
+        "text": "",
+        "value": 3,
+        "sent": [],
+        "held": [
+          2,
+          3
+        ],
+        "holds": 0
+      },
+      {
+        "action": "send",
+        "text": "",
+        "value": 11,
+        "sent": [],
+        "held": [
+          2,
+          3,
+          11
+        ],
+        "holds": 0
+      },
+      {
+        "action": "partial",
+        "text": "",
+        "value": 0,
+        "sent": [],
+        "held": [
+          2,
+          3,
+          11
+        ],
+        "holds": 0
+      },
+      {
+        "action": "send",
+        "text": "",
+        "value": 9,
+        "sent": [],
+        "held": [
+          2,
+          3,
+          11,
+          9
+        ],
+        "holds": 0
+      },
+      {
+        "action": "partial",
+        "text": "",
+        "value": -1,
+        "sent": [],
+        "held": [
+          2,
+          3,
+          11,
+          9
+        ],
+        "holds": 0
+      },
+      {
+        "action": "send",
+        "text": "",
+        "value": 12,
+        "sent": [],
+        "held": [
+          2,
+          3,
+          11,
+          9,
+          12
+        ],
+        "holds": 0
+      },
+      {
+        "action": "partial",
+        "text": "",
+        "value": 20,
+        "sent": [
+          2,
+          3,
+          11,
+          9,
+          12
+        ],
+        "held": [],
+        "holds": 2
+      },
+      {
+        "action": "send",
+        "text": "",
+        "value": 3,
+        "sent": [
+          2,
+          3,
+          11,
+          9,
+          12,
+          3
+        ],
+        "held": [],
+        "holds": 3
+      }
+    ],
+    [
+      {
+        "action": "gate",
+        "text": "missing",
+        "value": 0,
+        "sent": [],
+        "held": [],
+        "holds": 0
+      },
+      {
+        "action": "send",
+        "text": "",
+        "value": 12,
+        "sent": [
+          12
+        ],
+        "held": [],
+        "holds": 0
+      },
+      {
+        "action": "send",
+        "text": "",
+        "value": 2,
+        "sent": [
+          12,
+          2
+        ],
+        "held": [],
+        "holds": 1
+      },
+      {
+        "action": "send",
+        "text": "",
+        "value": 11,
+        "sent": [
+          12,
+          2,
+          11
+        ],
+        "held": [],
+        "holds": 1
+      },
+      {
+        "action": "all",
+        "text": "",
+        "value": 0,
+        "sent": [
+          12,
+          2,
+          11
+        ],
+        "held": [],
+        "holds": 1
+      },
+      {
+        "action": "send",
+        "text": "",
+        "value": 9,
+        "sent": [
+          12,
+          2,
+          11,
+          9
+        ],
+        "held": [],
+        "holds": 1
+      }
+    ],
+    [
+      {
+        "action": "gate",
+        "text": "",
+        "value": 0,
+        "sent": [],
+        "held": [],
+        "holds": 0
+      },
+      {
+        "action": "all",
+        "text": "",
+        "value": 0,
+        "sent": [],
+        "held": [],
+        "holds": 0
+      },
+      {
+        "action": "send",
+        "text": "",
+        "value": 11,
+        "sent": [
+          11
+        ],
+        "held": [],
+        "holds": 0
+      },
+      {
+        "action": "send",
+        "text": "",
+        "value": 2,
+        "sent": [
+          11,
+          2
+        ],
+        "held": [],
+        "holds": 1
+      },
+      {
+        "action": "gate",
+        "text": "app.notes",
+        "value": 0,
+        "sent": [
+          11,
+          2
+        ],
+        "held": [],
+        "holds": 1
+      },
+      {
+        "action": "send",
+        "text": "",
+        "value": 12,
+        "sent": [
+          11,
+          2,
+          12
+        ],
+        "held": [],
+        "holds": 1
+      },
+      {
+        "action": "send",
+        "text": "",
+        "value": 3,
+        "sent": [
+          11,
+          2,
+          12
+        ],
+        "held": [
+          3
+        ],
+        "holds": 1
+      },
+      {
+        "action": "gate",
+        "text": "missing",
+        "value": 0,
+        "sent": [
+          11,
+          2,
+          12
+        ],
+        "held": [
+          3
+        ],
+        "holds": 1
+      },
+      {
+        "action": "send",
+        "text": "",
+        "value": 11,
+        "sent": [
+          11,
+          2,
+          12
+        ],
+        "held": [
+          3,
+          11
+        ],
+        "holds": 1
+      },
+      {
+        "action": "all",
+        "text": "",
+        "value": 0,
+        "sent": [
+          11,
+          2,
+          12,
+          3,
+          11
+        ],
+        "held": [],
+        "holds": 2
+      },
+      {
+        "action": "send",
+        "text": "",
+        "value": 4,
+        "sent": [
+          11,
+          2,
+          12,
+          3,
+          11,
+          4
+        ],
+        "held": [],
+        "holds": 3
+      }
+    ],
+    [
+      {
+        "action": "gate",
+        "text": "\"session\"",
+        "value": 0,
+        "sent": [],
+        "held": [],
+        "holds": 0
+      },
+      {
+        "action": "send",
+        "text": "",
+        "value": 2,
+        "sent": [
+          2
+        ],
+        "held": [],
+        "holds": 1
+      },
+      {
+        "action": "send",
+        "text": "",
+        "value": 3,
+        "sent": [
+          2
+        ],
+        "held": [
+          3
+        ],
+        "holds": 1
+      },
+      {
+        "action": "send",
+        "text": "",
+        "value": 9,
+        "sent": [
+          2
+        ],
+        "held": [
+          3,
+          9
+        ],
+        "holds": 1
+      },
+      {
+        "action": "send",
+        "text": "",
+        "value": 11,
+        "sent": [
+          2
+        ],
+        "held": [
+          3,
+          9,
+          11
+        ],
+        "holds": 1
+      },
+      {
+        "action": "partial",
+        "text": "",
+        "value": 2,
+        "sent": [
+          2,
+          3,
+          9
+        ],
+        "held": [
+          11
+        ],
+        "holds": 2
+      },
+      {
+        "action": "send",
+        "text": "",
+        "value": 13,
+        "sent": [
+          2,
+          3,
+          9
+        ],
+        "held": [
+          11,
+          13
+        ],
+        "holds": 2
+      },
+      {
+        "action": "partial",
+        "text": "",
+        "value": 2,
+        "sent": [
+          2,
+          3,
+          9,
+          11,
+          13
+        ],
+        "held": [],
+        "holds": 2
+      },
+      {
+        "action": "send",
+        "text": "",
+        "value": 12,
+        "sent": [
+          2,
+          3,
+          9,
+          11,
+          13,
+          12
+        ],
+        "held": [],
+        "holds": 2
+      }
+    ],
+    [
+      {
+        "action": "gate",
+        "text": "app.notes",
+        "value": 0,
+        "sent": [],
+        "held": [],
+        "holds": 0
+      },
+      {
+        "action": "send",
+        "text": "",
+        "value": 2,
+        "sent": [],
+        "held": [
+          2
+        ],
+        "holds": 0
+      },
+      {
+        "action": "send",
+        "text": "",
+        "value": 3,
+        "sent": [],
+        "held": [
+          2,
+          3
+        ],
+        "holds": 0
+      },
+      {
+        "action": "send",
+        "text": "",
+        "value": 9,
+        "sent": [],
+        "held": [
+          2,
+          3,
+          9
+        ],
+        "holds": 0
+      },
+      {
+        "action": "send",
+        "text": "",
+        "value": 12,
+        "sent": [],
+        "held": [
+          2,
+          3,
+          9,
+          12
+        ],
+        "holds": 0
+      },
+      {
+        "action": "partial",
+        "text": "",
+        "value": 1,
+        "sent": [
+          2
+        ],
+        "held": [
+          3,
+          9,
+          12
+        ],
+        "holds": 1
+      },
+      {
+        "action": "send",
+        "text": "",
+        "value": 11,
+        "sent": [
+          2
+        ],
+        "held": [
+          3,
+          9,
+          12,
+          11
+        ],
+        "holds": 1
+      },
+      {
+        "action": "partial",
+        "text": "",
+        "value": 1,
+        "sent": [
+          2,
+          3
+        ],
+        "held": [
+          9,
+          12,
+          11
+        ],
+        "holds": 2
+      },
+      {
+        "action": "send",
+        "text": "",
+        "value": 2,
+        "sent": [
+          2,
+          3
+        ],
+        "held": [
+          9,
+          12,
+          11,
+          2
+        ],
+        "holds": 2
+      },
+      {
+        "action": "all",
+        "text": "",
+        "value": 0,
+        "sent": [
+          2,
+          3,
+          9,
+          12,
+          11,
+          2
+        ],
+        "held": [],
+        "holds": 3
+      },
+      {
+        "action": "send",
+        "text": "",
+        "value": 11,
+        "sent": [
+          2,
+          3,
+          9,
+          12,
+          11,
+          2,
+          11
+        ],
+        "held": [],
+        "holds": 3
+      }
+    ]
+  ]
+}

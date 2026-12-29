@@ -148,6 +148,10 @@ Run `.tools/v/v -cc gcc run examples/vroom/folder-installs` from the repository 
 
 Run `.tools/v/v -cc gcc run examples/vroom/plugin-testing` from the repository root. The [Billing example](plugin-testing/main.v) records a tool result in Durable, restarts the worker and checks the answer with a scripted model. See [Testing plugins](../../docs/vroom/plugin-testing.md) for the test API and cleanup rules.
 
+## Observe a worker restart
+
+Run `.tools/v/v -cc gcc run examples/vroom/case-waits` from the repository root. The [Billing review](case-waits/main.v) saves a request, waits for a new worker generation and retrieves the answer from the reopened store. See [case waits](../../docs/vroom/plugin-testing.md#wait-for-a-worker-or-page) for cancellation and diagnostic rules.
+
 ## Transfer a review command
 
 Run `.tools/v/v -cc gcc run examples/vroom/plugin-registry` from the repository root. In the [example](plugin-registry/main.v), Inventory and Platform register the same review command. Inventory wins by name. When its registration ends, Platform handles the next review. The [registry guide](../../docs/vroom/plugin-registries.md) explains how to supply the approval checks.

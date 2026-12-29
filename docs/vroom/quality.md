@@ -2,6 +2,50 @@
 
 For transcript search, see the [pinned comparisons and benchmark](search.md#reference-checks-and-timings) and [raw samples](search-measurements.json).
 
+## Case waits
+
+The [pinned runner](../../scripts/vroom-case-waits-conformance.mjs) executes Pi's case hooks with explicit test contexts, Chord parent signals, page error reporters, warning recorder and asynchronous wait functions. The [native tests](../../hashish/testing/waits_test.v) compare eight case lifecycles, twelve page scenarios, sixteen warning inputs and five probe histories against [41 saved outcomes](../../hashish/testing/testdata/pi-case-waits.json). The page callbacks are synthetic. The comparison covers string diagnostics and cancellation, without a DOM or browser driver.
+
+Additional V tests race page failure, settlement and case end for the same ticket. They exercise same-name concurrent cases, cleanup failure, parent context values, late registration, malformed input, public error labels and capacity. The [worker test](../../hashish/testing/fixture_test.v) uses the same case timer while two requests join one restart. It checks one recorded result and a replay with the same call ID.
+
+V and Z3 proved 93 obligations in eight [decision functions](../../hashish/internal/contracts/case_waits.v) and 19 in eight [sequence models](../../test/verification/wait_steps.v). The models cover late admission, duplicate settlement, reporting, cancellation, sibling ownership, page registration, crash handling and warnings. Mutex scheduling, context propagation, timing and callback behavior require native tests.
+
+[Linux x86-64 samples](case-wait-measurements.json) use V 0.5.3 at 396bde5 and GCC 14.2.0. Each sample registers 32 page waits, settles or cancels them and drains one case. The timeout path exercises cancellation directly without sleeping. Two runs each use three warmups and 30 measured rounds per path. Other verification jobs ran concurrently. The slowest batch was 12.65 ms. Browser latency requires separate measurements.
+
+| Path | First p50 µs | First p95 µs | Repeat p50 µs | Repeat p95 µs |
+|---|---:|---:|---:|---:|
+| Settle each wait | 175.897 | 729.977 | 188.341 | 327.606 |
+| Cancel at timeout | 211.383 | 650.529 | 189.442 | 967.983 |
+| Cancel on page crash | 148.933 | 263.046 | 202.953 | 688.525 |
+
+Reproduce the comparison and nearest-rank measurements from the repository root.
+
+```sh
+node --disable-warning=ExperimentalWarning scripts/vroom-case-waits-conformance.mjs ../pi --check
+HASHISH_TEST_WAITS_BENCH=1 .tools/v/v -cc gcc hashish/testing/waits_test.v
+```
+
+## Page frame recording
+
+The [reference runner](../../scripts/vroom-page-frames-conformance.mjs) executes the pinned page stand-in and the browser recorder with an in-memory WebSocket substitute. The [V tests](../../hashish/testing/frames_test.v) match all 58 snapshots across six traces, including zero, negative, oversized and partial releases. They check the exact forwarded bytes, queue order and visible holds at each step. No browser or network connection is required.
+
+Of 85 [Chord fixtures](../../hashish/internal/chord/testdata/pi-link.json), 84 yield the same summary. In fixture 57 (zero-based), the first field of a traced hold is a trace length. Pi's page helper reads it as the hold ID, then includes telemetry and binary data in the contract name. The [V recorder](../../hashish/testing/frames.v) reports `other` for that envelope. The full Chord decoder independently identifies `app.notes`. This difference affects only test observations. Forwarding preserves the original packet.
+
+Native cases also check truncated fields, the maximum safe integer, queue quotas, caller buffer reuse, delivery through a Chord memory link and a failure after one successful send. V and Z3 proved 72 conditions for the [four decisions](../../hashish/internal/contracts/frame_gate.v) and ten more for [six sequences](../../test/verification/frame_steps.v). These cover admission, ordering, prefix length, failed delivery, retry and disclosure. The byte parser and the underlying send callback are tested separately.
+
+[Linux x86-64 samples](frame-gate-measurements.json) time 64 hold messages and an in-memory receiver. Each run uses three warmups and 30 measured batches per path. Partial delivery releases 16 messages, then 48. Other verification jobs ran concurrently. The slowest batch took 14.82 ms.
+
+| Path | First p50 µs | First p95 µs | Repeat p50 µs | Repeat p95 µs |
+|---|---:|---:|---:|---:|
+| Send directly | 43.984 | 65.966 | 43.476 | 62.957 |
+| Hold and release all | 117.754 | 915.749 | 81.690 | 169.436 |
+| Release in two groups | 125.315 | 697.189 | 86.214 | 257.650 |
+
+```sh
+node --disable-warning=ExperimentalWarning scripts/vroom-page-frames-conformance.mjs ../pi --check
+HASHISH_TEST_FRAMES_BENCH=1 .tools/v/v -cc gcc hashish/testing/frames_test.v
+```
+
 ## Folder dependency updates
 
 The [reference runner](../../scripts/vroom-folder-installs-conformance.mjs) executes the pinned Roam acceptance code and Chord grouping on synthetic files. The [V tests](../../hashish/internal/roomplugins/folder_installs_test.v) replay the same 57 cases through the native folder host and compare the next action and the resolved version, including absence. All matched, including eight restart decisions. Eleven separate scenarios cover the [upstream suite](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/test/plugin-sources/accepted-installs.test.ts). The reference runner isolates the decision functions. It does not run a Pi server or npm.

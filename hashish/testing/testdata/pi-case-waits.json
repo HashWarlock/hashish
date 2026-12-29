@@ -1,0 +1,363 @@
+{
+  "revision": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "cases": [
+    {
+      "failed": false,
+      "parent": false,
+      "settle": false,
+      "summary": "",
+      "signals": [
+        "",
+        "page: the case ended",
+        "",
+        "late: begun after its case ended",
+        "",
+        "",
+        ""
+      ],
+      "sibling": "release: the waits it began, the last where it stopped:\n  other"
+    },
+    {
+      "failed": false,
+      "parent": false,
+      "settle": true,
+      "summary": "",
+      "signals": [
+        "",
+        "",
+        "",
+        "late: begun after its case ended",
+        "",
+        "",
+        ""
+      ],
+      "sibling": "release: the waits it began, the last where it stopped:\n  other"
+    },
+    {
+      "failed": false,
+      "parent": true,
+      "settle": false,
+      "summary": "",
+      "signals": [
+        "parent closed",
+        "page: the case ended",
+        "",
+        "late: begun after its case ended",
+        "",
+        "",
+        "parent closed"
+      ],
+      "sibling": "release: the waits it began, the last where it stopped:\n  other"
+    },
+    {
+      "failed": false,
+      "parent": true,
+      "settle": true,
+      "summary": "",
+      "signals": [
+        "parent closed",
+        "",
+        "",
+        "late: begun after its case ended",
+        "",
+        "",
+        "parent closed"
+      ],
+      "sibling": "release: the waits it began, the last where it stopped:\n  other"
+    },
+    {
+      "failed": true,
+      "parent": false,
+      "settle": false,
+      "summary": "release: the waits it began, the last where it stopped:\n  saved\n  page\n  last",
+      "signals": [
+        "saved: the case ended",
+        "page: the case ended",
+        "last: the case ended",
+        "late: begun after its case ended",
+        "",
+        "",
+        ""
+      ],
+      "sibling": "release: the waits it began, the last where it stopped:\n  other"
+    },
+    {
+      "failed": true,
+      "parent": false,
+      "settle": true,
+      "summary": "release: the waits it began, the last where it stopped:\n  saved\n  last",
+      "signals": [
+        "saved: the case ended",
+        "",
+        "last: the case ended",
+        "late: begun after its case ended",
+        "",
+        "",
+        ""
+      ],
+      "sibling": "release: the waits it began, the last where it stopped:\n  other"
+    },
+    {
+      "failed": true,
+      "parent": true,
+      "settle": false,
+      "summary": "release: the waits it began, the last where it stopped:\n  saved\n  page\n  last",
+      "signals": [
+        "parent closed",
+        "page: the case ended",
+        "last: the case ended",
+        "late: begun after its case ended",
+        "",
+        "",
+        "parent closed"
+      ],
+      "sibling": "release: the waits it began, the last where it stopped:\n  other"
+    },
+    {
+      "failed": true,
+      "parent": true,
+      "settle": true,
+      "summary": "release: the waits it began, the last where it stopped:\n  saved\n  last",
+      "signals": [
+        "parent closed",
+        "",
+        "last: the case ended",
+        "late: begun after its case ended",
+        "",
+        "",
+        "parent closed"
+      ],
+      "sibling": "release: the waits it began, the last where it stopped:\n  other"
+    }
+  ],
+  "pages": [
+    {
+      "expected": false,
+      "when": "none",
+      "outcome": "ok",
+      "summary": "release: the waits it began, the last where it stopped:\n  pageStandIns: the page reported no error\n  pageStandIns: the page reported no error"
+    },
+    {
+      "expected": false,
+      "when": "host",
+      "outcome": "ok",
+      "summary": "release: the waits it began, the last where it stopped:\n  pageStandIns: the page reported an error:\n    host rejected\n  pageStandIns: the page reported no error"
+    },
+    {
+      "expected": false,
+      "when": "earlier",
+      "outcome": "pageStandIns: a view crashed (React reported an error), so the wait fails at once: view failed (and 1 more)\n  review",
+      "summary": "release: the waits it began, the last where it stopped:\n  pageStandIns: the page reported 2 errors:\n    view failed\n    view failed\n  pageStandIns: the page reported no error"
+    },
+    {
+      "expected": false,
+      "when": "during",
+      "outcome": "pageStandIns: a view crashed (React reported an error), so the wait fails at once: view failed\n  review",
+      "summary": "release: the waits it began, the last where it stopped:\n  pageStandIns: the page reported an error:\n    view failed\n  pageStandIns: the page reported no error"
+    },
+    {
+      "expected": false,
+      "when": "later",
+      "outcome": "pageStandIns: a view crashed (React reported an error), so the wait fails at once: view failed\n  review",
+      "summary": "release: the waits it began, the last where it stopped:\n  pageStandIns: the page reported an error:\n    view failed\n  pageStandIns: the page reported no error"
+    },
+    {
+      "expected": false,
+      "when": "settled",
+      "outcome": "ok",
+      "summary": "release: the waits it began, the last where it stopped:\n  pageStandIns: the page reported an error:\n    view failed\n  pageStandIns: the page reported no error"
+    },
+    {
+      "expected": true,
+      "when": "none",
+      "outcome": "ok",
+      "summary": "release: the waits it began, the last where it stopped:\n  pageStandIns: the page reported no error\n  pageStandIns: the page reported no error"
+    },
+    {
+      "expected": true,
+      "when": "host",
+      "outcome": "ok",
+      "summary": "release: the waits it began, the last where it stopped:\n  pageStandIns: the page reported an error:\n    host rejected\n  pageStandIns: the page reported no error"
+    },
+    {
+      "expected": true,
+      "when": "earlier",
+      "outcome": "ok",
+      "summary": "release: the waits it began, the last where it stopped:\n  pageStandIns: the page reported 2 errors:\n    view failed\n    view failed\n  pageStandIns: the page reported no error"
+    },
+    {
+      "expected": true,
+      "when": "during",
+      "outcome": "ok",
+      "summary": "release: the waits it began, the last where it stopped:\n  pageStandIns: the page reported an error:\n    view failed\n  pageStandIns: the page reported no error"
+    },
+    {
+      "expected": true,
+      "when": "later",
+      "outcome": "ok",
+      "summary": "release: the waits it began, the last where it stopped:\n  pageStandIns: the page reported an error:\n    view failed\n  pageStandIns: the page reported no error"
+    },
+    {
+      "expected": true,
+      "when": "settled",
+      "outcome": "ok",
+      "summary": "release: the waits it began, the last where it stopped:\n  pageStandIns: the page reported an error:\n    view failed\n  pageStandIns: the page reported no error"
+    }
+  ],
+  "warnings": [
+    {
+      "allowed": false,
+      "message": "12:30 warning: missing",
+      "failed": true,
+      "count": 1,
+      "summary": "release: the waits it began, the last where it stopped:\n  pageStandIns: the page reported an error:\n    12:30 warning: missing"
+    },
+    {
+      "allowed": false,
+      "message": "warning: ordinary",
+      "failed": false,
+      "count": 0,
+      "summary": "release: the waits it began, the last where it stopped:\n  pageStandIns: the page reported no error"
+    },
+    {
+      "allowed": false,
+      "message": "a b warning: skip",
+      "failed": false,
+      "count": 0,
+      "summary": "release: the waits it began, the last where it stopped:\n  pageStandIns: the page reported no error"
+    },
+    {
+      "allowed": false,
+      "message": "\t warning: skip",
+      "failed": false,
+      "count": 0,
+      "summary": "release: the waits it began, the last where it stopped:\n  pageStandIns: the page reported no error"
+    },
+    {
+      "allowed": false,
+      "message": "  warning: skip",
+      "failed": false,
+      "count": 0,
+      "summary": "release: the waits it began, the last where it stopped:\n  pageStandIns: the page reported no error"
+    },
+    {
+      "allowed": false,
+      "message": "﻿ warning: skip",
+      "failed": false,
+      "count": 0,
+      "summary": "release: the waits it began, the last where it stopped:\n  pageStandIns: the page reported no error"
+    },
+    {
+      "allowed": false,
+      "message": " warning: include",
+      "failed": true,
+      "count": 1,
+      "summary": "release: the waits it began, the last where it stopped:\n  pageStandIns: the page reported an error:\n     warning: include"
+    },
+    {
+      "allowed": false,
+      "message": "12 warning: 🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡",
+      "failed": true,
+      "count": 1,
+      "summary": "release: the waits it began, the last where it stopped:\n  pageStandIns: the page reported an error:\n    12 warning: 🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡"
+    },
+    {
+      "allowed": true,
+      "message": "12:30 warning: missing",
+      "failed": false,
+      "count": 1,
+      "summary": "release: the waits it began, the last where it stopped:\n  pageStandIns: the page reported no error"
+    },
+    {
+      "allowed": true,
+      "message": "warning: ordinary",
+      "failed": false,
+      "count": 0,
+      "summary": "release: the waits it began, the last where it stopped:\n  pageStandIns: the page reported no error"
+    },
+    {
+      "allowed": true,
+      "message": "a b warning: skip",
+      "failed": false,
+      "count": 0,
+      "summary": "release: the waits it began, the last where it stopped:\n  pageStandIns: the page reported no error"
+    },
+    {
+      "allowed": true,
+      "message": "\t warning: skip",
+      "failed": false,
+      "count": 0,
+      "summary": "release: the waits it began, the last where it stopped:\n  pageStandIns: the page reported no error"
+    },
+    {
+      "allowed": true,
+      "message": "  warning: skip",
+      "failed": false,
+      "count": 0,
+      "summary": "release: the waits it began, the last where it stopped:\n  pageStandIns: the page reported no error"
+    },
+    {
+      "allowed": true,
+      "message": "﻿ warning: skip",
+      "failed": false,
+      "count": 0,
+      "summary": "release: the waits it began, the last where it stopped:\n  pageStandIns: the page reported no error"
+    },
+    {
+      "allowed": true,
+      "message": " warning: include",
+      "failed": false,
+      "count": 1,
+      "summary": "release: the waits it began, the last where it stopped:\n  pageStandIns: the page reported no error"
+    },
+    {
+      "allowed": true,
+      "message": "12 warning: 🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡🟡",
+      "failed": false,
+      "count": 1,
+      "summary": "release: the waits it began, the last where it stopped:\n  pageStandIns: the page reported no error"
+    }
+  ],
+  "probes": [
+    {
+      "sequence": [
+        "ready"
+      ],
+      "answer": "ready",
+      "summary": "release: the waits it began, the last where it stopped:\n  eventually: nothing passed yet"
+    },
+    {
+      "sequence": [
+        "error",
+        "ready"
+      ],
+      "answer": "ready",
+      "summary": "release: the waits it began, the last where it stopped:\n  eventually: unavailable"
+    },
+    {
+      "sequence": [
+        "old",
+        "ready"
+      ],
+      "answer": "ready",
+      "summary": "release: the waits it began, the last where it stopped:\n  eventually: \"old\" did not pass"
+    },
+    {
+      "sequence": [
+        "predicate",
+        "ready"
+      ],
+      "answer": "ready",
+      "summary": "release: the waits it began, the last where it stopped:\n  eventually: not checked"
+    },
+    {
+      "sequence": [
+        "old",
+        "error",
+        "ready"
+      ],
+      "answer": "ready",
+      "summary": "release: the waits it began, the last where it stopped:\n  eventually: unavailable"
+    }
+  ]
+}

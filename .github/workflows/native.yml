@@ -234,6 +234,30 @@ jobs:
             }));
           }
           NODE
+      - name: Measure case waits and frame delivery
+        shell: bash
+        env:
+          HASHISH_TEST_WAITS_BENCH: '1'
+          HASHISH_TEST_FRAMES_BENCH: '1'
+        run: |
+          for area in waits frames; do
+            .tools/v/v -cc ${{ matrix.cc }} "hashish/testing/${area}_test.v" > "$RUNNER_TEMP/$area.json"
+            node - "$RUNNER_TEMP/$area.json" "$area" <<'NODE'
+          const assert = require('node:assert/strict');
+          const run = require(process.argv[2]);
+          const area = process.argv[3];
+          const paths = area === 'waits' ? ['settle','timeout','crash'] : ['direct','drain','partial'];
+          for (const action of paths) {
+            const samples = run[action];
+            assert.equal(samples.length, 30);
+            assert.ok(samples.every(n => Number.isSafeInteger(n) && n >= 0));
+            const sorted = [...samples].sort((a,b) => a-b);
+            console.log('Vroom', area, action, JSON.stringify({
+              p50Ns:sorted[14], p95Ns:sorted[28], maxNs:sorted[29], ns:samples
+            }));
+          }
+          NODE
+          done
       - &v_tests
         name: Run native V tests
         if: runner.os != 'Windows' || github.job == 'windows_tests'
