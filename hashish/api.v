@@ -410,6 +410,73 @@ pub fn open_vroom_conversations(root string, name string, mode string, owner str
 pub type VroomTurns = durable.TurnSession
 pub type VroomTurnHost = durable.TurnHost
 pub type VroomTurnTool = durable.TurnTool
+pub const vroom_coding_tools = roomplugins.coding_family
+pub const vroom_model_tools = roomplugins.model_family
+
+pub type VroomToolScope = roomplugins.ToolScope
+pub type VroomToolCheck = roomplugins.ToolCheck
+pub type VroomToolAccess = roomplugins.ToolAccess
+pub type VroomToolFamily = roomplugins.ToolFamily
+pub type VroomToolChange = roomplugins.ToolLimits
+pub type VroomToolSettings = roomplugins.ToolSettings
+pub type VroomToolOffer = roomplugins.ToolOffer
+
+// Bind only from an authenticated, trusted host. authorize resolves the
+// effective thing, policy and actor from host state on every call.
+pub fn vroom_tool_family(root string, scope VroomToolScope,
+	authorize fn (VroomToolCheck) VroomToolAccess, settle ?fn (VroomToolCheck) !) !VroomToolFamily {
+	mut host := roomplugins.ToolHost{
+		authorize: fn [authorize] (q roomplugins.ToolCheck) roomplugins.ToolAccess {
+			return roomplugins.ToolAccess(authorize(VroomToolCheck(q)))
+		}
+	}
+	if wait := settle {
+		host = roomplugins.ToolHost{
+			...host
+			settle: fn [wait] (q roomplugins.ToolCheck) ! { wait(VroomToolCheck(q))! }
+		}
+	}
+	return VroomToolFamily(roomplugins.tool_family(root, roomplugins.ToolScope(scope), host)!)
+}
+
+// No implementation arrives over the wire. Only the host can install a
+// replay-safe callback. The current limits accompany each admitted call.
+pub struct VroomToolHandler {
+pub:
+	name        string
+	version     int
+	replay_safe bool
+	sequential  bool
+	handoff     bool
+	terminate   bool
+	accept      fn (json2.Any) bool @[required]
+	execute     fn (string, json2.Any, VroomToolSettings) !json2.Any @[required]
+}
+
+pub fn bind_vroom_turn_tool(offer VroomToolOffer, handler VroomToolHandler) !VroomTurnTool {
+	name := handler.name
+	offer.check(name)!
+	if handler.version < 1 || !handler.replay_safe { return error('Vroom tools unavailable') }
+	return VroomTurnTool{
+		name:        name
+		version:     handler.version
+		replay_safe: true
+		sequential:  handler.sequential
+		handoff:     handler.handoff
+		terminate:   handler.terminate
+		binding:     offer.binding()
+		available:   fn [offer, name] () bool {
+			offer.check(name) or { return false }
+			return true
+		}
+		accept:      handler.accept
+		execute:     fn [handler, offer, name] (id string, args json2.Any) !json2.Any {
+			current := offer.check(name)!
+			return handler.execute(id, args, VroomToolSettings(current))!
+		}
+	}
+}
+
 pub type VroomCompaction = durable.TurnCompaction
 pub type VroomSummaryHook = durable.TurnSummaryHook
 

@@ -1,0 +1,2308 @@
+{
+  "revision": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "families": [
+    {
+      "kind": "pi.tools.coding",
+      "order": [
+        "read",
+        "write",
+        "edit",
+        "bash",
+        "manage"
+      ],
+      "steps": [
+        {
+          "action": "make",
+          "name": "",
+          "on": false,
+          "disabled": [],
+          "lines": 0,
+          "bytes": 0,
+          "locked": false,
+          "cancelled": false,
+          "refused": false,
+          "present": true,
+          "off": [],
+          "max_lines": 2000,
+          "max_bytes": 51200,
+          "tools": [
+            "read",
+            "write",
+            "edit",
+            "bash"
+          ],
+          "manage": true
+        },
+        {
+          "action": "set",
+          "name": "",
+          "on": false,
+          "disabled": [],
+          "lines": 0,
+          "bytes": 0,
+          "locked": false,
+          "cancelled": false,
+          "refused": false,
+          "present": true,
+          "off": [],
+          "max_lines": 2000,
+          "max_bytes": 51200,
+          "tools": [
+            "read",
+            "write",
+            "edit",
+            "bash"
+          ],
+          "manage": true
+        },
+        {
+          "action": "set",
+          "name": "",
+          "on": false,
+          "disabled": [
+            "read",
+            "read"
+          ],
+          "lines": 0,
+          "bytes": 0,
+          "locked": false,
+          "cancelled": false,
+          "refused": false,
+          "present": true,
+          "off": [
+            "read"
+          ],
+          "max_lines": 2000,
+          "max_bytes": 51200,
+          "tools": [
+            "write",
+            "edit",
+            "bash"
+          ],
+          "manage": true
+        },
+        {
+          "action": "set",
+          "name": "",
+          "on": false,
+          "disabled": [
+            "write",
+            "write"
+          ],
+          "lines": 0,
+          "bytes": 0,
+          "locked": false,
+          "cancelled": false,
+          "refused": false,
+          "present": true,
+          "off": [
+            "write"
+          ],
+          "max_lines": 2000,
+          "max_bytes": 51200,
+          "tools": [
+            "read",
+            "edit",
+            "bash"
+          ],
+          "manage": true
+        },
+        {
+          "action": "set",
+          "name": "",
+          "on": false,
+          "disabled": [
+            "write",
+            "read",
+            "write",
+            "read"
+          ],
+          "lines": 0,
+          "bytes": 0,
+          "locked": false,
+          "cancelled": false,
+          "refused": false,
+          "present": true,
+          "off": [
+            "read",
+            "write"
+          ],
+          "max_lines": 2000,
+          "max_bytes": 51200,
+          "tools": [
+            "edit",
+            "bash"
+          ],
+          "manage": true
+        },
+        {
+          "action": "set",
+          "name": "",
+          "on": false,
+          "disabled": [
+            "edit",
+            "edit"
+          ],
+          "lines": 0,
+          "bytes": 0,
+          "locked": false,
+          "cancelled": false,
+          "refused": false,
+          "present": true,
+          "off": [
+            "edit"
+          ],
+          "max_lines": 2000,
+          "max_bytes": 51200,
+          "tools": [
+            "read",
+            "write",
+            "bash"
+          ],
+          "manage": true
+        },
+        {
+          "action": "set",
+          "name": "",
+          "on": false,
+          "disabled": [
+            "edit",
+            "read",
+            "edit",
+            "read"
+          ],
+          "lines": 0,
+          "bytes": 0,
+          "locked": false,
+          "cancelled": false,
+          "refused": false,
+          "present": true,
+          "off": [
+            "read",
+            "edit"
+          ],
+          "max_lines": 2000,
+          "max_bytes": 51200,
+          "tools": [
+            "write",
+            "bash"
+          ],
+          "manage": true
+        },
+        {
+          "action": "set",
+          "name": "",
+          "on": false,
+          "disabled": [
+            "edit",
+            "write",
+            "edit",
+            "write"
+          ],
+          "lines": 0,
+          "bytes": 0,
+          "locked": false,
+          "cancelled": false,
+          "refused": false,
+          "present": true,
+          "off": [
+            "write",
+            "edit"
+          ],
+          "max_lines": 2000,
+          "max_bytes": 51200,
+          "tools": [
+            "read",
+            "bash"
+          ],
+          "manage": true
+        },
+        {
+          "action": "set",
+          "name": "",
+          "on": false,
+          "disabled": [
+            "edit",
+            "write",
+            "read",
+            "edit",
+            "write",
+            "read"
+          ],
+          "lines": 0,
+          "bytes": 0,
+          "locked": false,
+          "cancelled": false,
+          "refused": false,
+          "present": true,
+          "off": [
+            "read",
+            "write",
+            "edit"
+          ],
+          "max_lines": 2000,
+          "max_bytes": 51200,
+          "tools": [
+            "bash"
+          ],
+          "manage": true
+        },
+        {
+          "action": "set",
+          "name": "",
+          "on": false,
+          "disabled": [
+            "bash",
+            "bash"
+          ],
+          "lines": 0,
+          "bytes": 0,
+          "locked": false,
+          "cancelled": false,
+          "refused": false,
+          "present": true,
+          "off": [
+            "bash"
+          ],
+          "max_lines": 2000,
+          "max_bytes": 51200,
+          "tools": [
+            "read",
+            "write",
+            "edit"
+          ],
+          "manage": true
+        },
+        {
+          "action": "set",
+          "name": "",
+          "on": false,
+          "disabled": [
+            "bash",
+            "read",
+            "bash",
+            "read"
+          ],
+          "lines": 0,
+          "bytes": 0,
+          "locked": false,
+          "cancelled": false,
+          "refused": false,
+          "present": true,
+          "off": [
+            "read",
+            "bash"
+          ],
+          "max_lines": 2000,
+          "max_bytes": 51200,
+          "tools": [
+            "write",
+            "edit"
+          ],
+          "manage": true
+        },
+        {
+          "action": "set",
+          "name": "",
+          "on": false,
+          "disabled": [
+            "bash",
+            "write",
+            "bash",
+            "write"
+          ],
+          "lines": 0,
+          "bytes": 0,
+          "locked": false,
+          "cancelled": false,
+          "refused": false,
+          "present": true,
+          "off": [
+            "write",
+            "bash"
+          ],
+          "max_lines": 2000,
+          "max_bytes": 51200,
+          "tools": [
+            "read",
+            "edit"
+          ],
+          "manage": true
+        },
+        {
+          "action": "set",
+          "name": "",
+          "on": false,
+          "disabled": [
+            "bash",
+            "write",
+            "read",
+            "bash",
+            "write",
+            "read"
+          ],
+          "lines": 0,
+          "bytes": 0,
+          "locked": false,
+          "cancelled": false,
+          "refused": false,
+          "present": true,
+          "off": [
+            "read",
+            "write",
+            "bash"
+          ],
+          "max_lines": 2000,
+          "max_bytes": 51200,
+          "tools": [
+            "edit"
+          ],
+          "manage": true
+        },
+        {
+          "action": "set",
+          "name": "",
+          "on": false,
+          "disabled": [
+            "bash",
+            "edit",
+            "bash",
+            "edit"
+          ],
+          "lines": 0,
+          "bytes": 0,
+          "locked": false,
+          "cancelled": false,
+          "refused": false,
+          "present": true,
+          "off": [
+            "edit",
+            "bash"
+          ],
+          "max_lines": 2000,
+          "max_bytes": 51200,
+          "tools": [
+            "read",
+            "write"
+          ],
+          "manage": true
+        },
+        {
+          "action": "set",
+          "name": "",
+          "on": false,
+          "disabled": [
+            "bash",
+            "edit",
+            "read",
+            "bash",
+            "edit",
+            "read"
+          ],
+          "lines": 0,
+          "bytes": 0,
+          "locked": false,
+          "cancelled": false,
+          "refused": false,
+          "present": true,
+          "off": [
+            "read",
+            "edit",
+            "bash"
+          ],
+          "max_lines": 2000,
+          "max_bytes": 51200,
+          "tools": [
+            "write"
+          ],
+          "manage": true
+        },
+        {
+          "action": "set",
+          "name": "",
+          "on": false,
+          "disabled": [
+            "bash",
+            "edit",
+            "write",
+            "bash",
+            "edit",
+            "write"
+          ],
+          "lines": 0,
+          "bytes": 0,
+          "locked": false,
+          "cancelled": false,
+          "refused": false,
+          "present": true,
+          "off": [
+            "write",
+            "edit",
+            "bash"
+          ],
+          "max_lines": 2000,
+          "max_bytes": 51200,
+          "tools": [
+            "read"
+          ],
+          "manage": true
+        },
+        {
+          "action": "set",
+          "name": "",
+          "on": false,
+          "disabled": [
+            "bash",
+            "edit",
+            "write",
+            "read",
+            "bash",
+            "edit",
+            "write",
+            "read"
+          ],
+          "lines": 0,
+          "bytes": 0,
+          "locked": false,
+          "cancelled": false,
+          "refused": false,
+          "present": true,
+          "off": [
+            "read",
+            "write",
+            "edit",
+            "bash"
+          ],
+          "max_lines": 2000,
+          "max_bytes": 51200,
+          "tools": [],
+          "manage": true
+        },
+        {
+          "action": "set",
+          "name": "",
+          "on": false,
+          "disabled": [
+            "manage",
+            "manage"
+          ],
+          "lines": 0,
+          "bytes": 0,
+          "locked": false,
+          "cancelled": false,
+          "refused": false,
+          "present": true,
+          "off": [
+            "manage"
+          ],
+          "max_lines": 2000,
+          "max_bytes": 51200,
+          "tools": [
+            "read",
+            "write",
+            "edit",
+            "bash"
+          ],
+          "manage": false
+        },
+        {
+          "action": "set",
+          "name": "",
+          "on": false,
+          "disabled": [
+            "manage",
+            "read",
+            "manage",
+            "read"
+          ],
+          "lines": 0,
+          "bytes": 0,
+          "locked": false,
+          "cancelled": false,
+          "refused": false,
+          "present": true,
+          "off": [
+            "read",
+            "manage"
+          ],
+          "max_lines": 2000,
+          "max_bytes": 51200,
+          "tools": [
+            "write",
+            "edit",
+            "bash"
+          ],
+          "manage": false
+        },
+        {
+          "action": "set",
+          "name": "",
+          "on": false,
+          "disabled": [
+            "manage",
+            "write",
+            "manage",
+            "write"
+          ],
+          "lines": 0,
+          "bytes": 0,
+          "locked": false,
+          "cancelled": false,
+          "refused": false,
+          "present": true,
+          "off": [
+            "write",
+            "manage"
+          ],
+          "max_lines": 2000,
+          "max_bytes": 51200,
+          "tools": [
+            "read",
+            "edit",
+            "bash"
+          ],
+          "manage": false
+        },
+        {
+          "action": "set",
+          "name": "",
+          "on": false,
+          "disabled": [
+            "manage",
+            "write",
+            "read",
+            "manage",
+            "write",
+            "read"
+          ],
+          "lines": 0,
+          "bytes": 0,
+          "locked": false,
+          "cancelled": false,
+          "refused": false,
+          "present": true,
+          "off": [
+            "read",
+            "write",
+            "manage"
+          ],
+          "max_lines": 2000,
+          "max_bytes": 51200,
+          "tools": [
+            "edit",
+            "bash"
+          ],
+          "manage": false
+        },
+        {
+          "action": "set",
+          "name": "",
+          "on": false,
+          "disabled": [
+            "manage",
+            "edit",
+            "manage",
+            "edit"
+          ],
+          "lines": 0,
+          "bytes": 0,
+          "locked": false,
+          "cancelled": false,
+          "refused": false,
+          "present": true,
+          "off": [
+            "edit",
+            "manage"
+          ],
+          "max_lines": 2000,
+          "max_bytes": 51200,
+          "tools": [
+            "read",
+            "write",
+            "bash"
+          ],
+          "manage": false
+        },
+        {
+          "action": "set",
+          "name": "",
+          "on": false,
+          "disabled": [
+            "manage",
+            "edit",
+            "read",
+            "manage",
+            "edit",
+            "read"
+          ],
+          "lines": 0,
+          "bytes": 0,
+          "locked": false,
+          "cancelled": false,
+          "refused": false,
+          "present": true,
+          "off": [
+            "read",
+            "edit",
+            "manage"
+          ],
+          "max_lines": 2000,
+          "max_bytes": 51200,
+          "tools": [
+            "write",
+            "bash"
+          ],
+          "manage": false
+        },
+        {
+          "action": "set",
+          "name": "",
+          "on": false,
+          "disabled": [
+            "manage",
+            "edit",
+            "write",
+            "manage",
+            "edit",
+            "write"
+          ],
+          "lines": 0,
+          "bytes": 0,
+          "locked": false,
+          "cancelled": false,
+          "refused": false,
+          "present": true,
+          "off": [
+            "write",
+            "edit",
+            "manage"
+          ],
+          "max_lines": 2000,
+          "max_bytes": 51200,
+          "tools": [
+            "read",
+            "bash"
+          ],
+          "manage": false
+        },
+        {
+          "action": "set",
+          "name": "",
+          "on": false,
+          "disabled": [
+            "manage",
+            "edit",
+            "write",
+            "read",
+            "manage",
+            "edit",
+            "write",
+            "read"
+          ],
+          "lines": 0,
+          "bytes": 0,
+          "locked": false,
+          "cancelled": false,
+          "refused": false,
+          "present": true,
+          "off": [
+            "read",
+            "write",
+            "edit",
+            "manage"
+          ],
+          "max_lines": 2000,
+          "max_bytes": 51200,
+          "tools": [
+            "bash"
+          ],
+          "manage": false
+        },
+        {
+          "action": "set",
+          "name": "",
+          "on": false,
+          "disabled": [
+            "manage",
+            "bash",
+            "manage",
+            "bash"
+          ],
+          "lines": 0,
+          "bytes": 0,
+          "locked": false,
+          "cancelled": false,
+          "refused": false,
+          "present": true,
+          "off": [
+            "bash",
+            "manage"
+          ],
+          "max_lines": 2000,
+          "max_bytes": 51200,
+          "tools": [
+            "read",
+            "write",
+            "edit"
+          ],
+          "manage": false
+        },
+        {
+          "action": "set",
+          "name": "",
+          "on": false,
+          "disabled": [
+            "manage",
+            "bash",
+            "read",
+            "manage",
+            "bash",
+            "read"
+          ],
+          "lines": 0,
+          "bytes": 0,
+          "locked": false,
+          "cancelled": false,
+          "refused": false,
+          "present": true,
+          "off": [
+            "read",
+            "bash",
+            "manage"
+          ],
+          "max_lines": 2000,
+          "max_bytes": 51200,
+          "tools": [
+            "write",
+            "edit"
+          ],
+          "manage": false
+        },
+        {
+          "action": "set",
+          "name": "",
+          "on": false,
+          "disabled": [
+            "manage",
+            "bash",
+            "write",
+            "manage",
+            "bash",
+            "write"
+          ],
+          "lines": 0,
+          "bytes": 0,
+          "locked": false,
+          "cancelled": false,
+          "refused": false,
+          "present": true,
+          "off": [
+            "write",
+            "bash",
+            "manage"
+          ],
+          "max_lines": 2000,
+          "max_bytes": 51200,
+          "tools": [
+            "read",
+            "edit"
+          ],
+          "manage": false
+        },
+        {
+          "action": "set",
+          "name": "",
+          "on": false,
+          "disabled": [
+            "manage",
+            "bash",
+            "write",
+            "read",
+            "manage",
+            "bash",
+            "write",
+            "read"
+          ],
+          "lines": 0,
+          "bytes": 0,
+          "locked": false,
+          "cancelled": false,
+          "refused": false,
+          "present": true,
+          "off": [
+            "read",
+            "write",
+            "bash",
+            "manage"
+          ],
+          "max_lines": 2000,
+          "max_bytes": 51200,
+          "tools": [
+            "edit"
+          ],
+          "manage": false
+        },
+        {
+          "action": "set",
+          "name": "",
+          "on": false,
+          "disabled": [
+            "manage",
+            "bash",
+            "edit",
+            "manage",
+            "bash",
+            "edit"
+          ],
+          "lines": 0,
+          "bytes": 0,
+          "locked": false,
+          "cancelled": false,
+          "refused": false,
+          "present": true,
+          "off": [
+            "edit",
+            "bash",
+            "manage"
+          ],
+          "max_lines": 2000,
+          "max_bytes": 51200,
+          "tools": [
+            "read",
+            "write"
+          ],
+          "manage": false
+        },
+        {
+          "action": "set",
+          "name": "",
+          "on": false,
+          "disabled": [
+            "manage",
+            "bash",
+            "edit",
+            "read",
+            "manage",
+            "bash",
+            "edit",
+            "read"
+          ],
+          "lines": 0,
+          "bytes": 0,
+          "locked": false,
+          "cancelled": false,
+          "refused": false,
+          "present": true,
+          "off": [
+            "read",
+            "edit",
+            "bash",
+            "manage"
+          ],
+          "max_lines": 2000,
+          "max_bytes": 51200,
+          "tools": [
+            "write"
+          ],
+          "manage": false
+        },
+        {
+          "action": "set",
+          "name": "",
+          "on": false,
+          "disabled": [
+            "manage",
+            "bash",
+            "edit",
+            "write",
+            "manage",
+            "bash",
+            "edit",
+            "write"
+          ],
+          "lines": 0,
+          "bytes": 0,
+          "locked": false,
+          "cancelled": false,
+          "refused": false,
+          "present": true,
+          "off": [
+            "write",
+            "edit",
+            "bash",
+            "manage"
+          ],
+          "max_lines": 2000,
+          "max_bytes": 51200,
+          "tools": [
+            "read"
+          ],
+          "manage": false
+        },
+        {
+          "action": "set",
+          "name": "",
+          "on": false,
+          "disabled": [
+            "manage",
+            "bash",
+            "edit",
+            "write",
+            "read",
+            "manage",
+            "bash",
+            "edit",
+            "write",
+            "read"
+          ],
+          "lines": 0,
+          "bytes": 0,
+          "locked": false,
+          "cancelled": false,
+          "refused": false,
+          "present": true,
+          "off": [
+            "read",
+            "write",
+            "edit",
+            "bash",
+            "manage"
+          ],
+          "max_lines": 2000,
+          "max_bytes": 51200,
+          "tools": [],
+          "manage": false
+        },
+        {
+          "action": "legacy",
+          "name": "",
+          "on": false,
+          "disabled": [
+            "obsolete",
+            "manage",
+            "read",
+            "read"
+          ],
+          "lines": 0,
+          "bytes": 0,
+          "locked": false,
+          "cancelled": false,
+          "refused": false,
+          "present": true,
+          "off": [
+            "read",
+            "manage"
+          ],
+          "max_lines": 2000,
+          "max_bytes": 51200,
+          "tools": [
+            "write",
+            "edit",
+            "bash"
+          ],
+          "manage": false
+        },
+        {
+          "action": "switch",
+          "name": "read",
+          "on": true,
+          "disabled": [],
+          "lines": 0,
+          "bytes": 0,
+          "locked": true,
+          "cancelled": false,
+          "refused": true,
+          "present": true,
+          "off": [
+            "read",
+            "manage"
+          ],
+          "max_lines": 2000,
+          "max_bytes": 51200,
+          "tools": [
+            "write",
+            "edit",
+            "bash"
+          ],
+          "manage": false
+        },
+        {
+          "action": "switch",
+          "name": "read",
+          "on": false,
+          "disabled": [],
+          "lines": 0,
+          "bytes": 0,
+          "locked": true,
+          "cancelled": false,
+          "refused": false,
+          "present": true,
+          "off": [
+            "read",
+            "manage"
+          ],
+          "max_lines": 2000,
+          "max_bytes": 51200,
+          "tools": [
+            "write",
+            "edit",
+            "bash"
+          ],
+          "manage": false
+        },
+        {
+          "action": "switch",
+          "name": "manage",
+          "on": true,
+          "disabled": [],
+          "lines": 0,
+          "bytes": 0,
+          "locked": false,
+          "cancelled": true,
+          "refused": true,
+          "present": true,
+          "off": [
+            "read",
+            "manage"
+          ],
+          "max_lines": 2000,
+          "max_bytes": 51200,
+          "tools": [
+            "write",
+            "edit",
+            "bash"
+          ],
+          "manage": false
+        },
+        {
+          "action": "switch",
+          "name": "read",
+          "on": true,
+          "disabled": [],
+          "lines": 0,
+          "bytes": 0,
+          "locked": false,
+          "cancelled": false,
+          "refused": false,
+          "present": true,
+          "off": [
+            "manage"
+          ],
+          "max_lines": 2000,
+          "max_bytes": 51200,
+          "tools": [
+            "read",
+            "write",
+            "edit",
+            "bash"
+          ],
+          "manage": false
+        },
+        {
+          "action": "switch",
+          "name": "write",
+          "on": true,
+          "disabled": [],
+          "lines": 0,
+          "bytes": 0,
+          "locked": false,
+          "cancelled": false,
+          "refused": false,
+          "present": true,
+          "off": [
+            "manage"
+          ],
+          "max_lines": 2000,
+          "max_bytes": 51200,
+          "tools": [
+            "read",
+            "write",
+            "edit",
+            "bash"
+          ],
+          "manage": false
+        },
+        {
+          "action": "switch",
+          "name": "edit",
+          "on": true,
+          "disabled": [],
+          "lines": 0,
+          "bytes": 0,
+          "locked": false,
+          "cancelled": false,
+          "refused": false,
+          "present": true,
+          "off": [
+            "manage"
+          ],
+          "max_lines": 2000,
+          "max_bytes": 51200,
+          "tools": [
+            "read",
+            "write",
+            "edit",
+            "bash"
+          ],
+          "manage": false
+        },
+        {
+          "action": "switch",
+          "name": "bash",
+          "on": true,
+          "disabled": [],
+          "lines": 0,
+          "bytes": 0,
+          "locked": false,
+          "cancelled": false,
+          "refused": false,
+          "present": true,
+          "off": [
+            "manage"
+          ],
+          "max_lines": 2000,
+          "max_bytes": 51200,
+          "tools": [
+            "read",
+            "write",
+            "edit",
+            "bash"
+          ],
+          "manage": false
+        },
+        {
+          "action": "switch",
+          "name": "manage",
+          "on": true,
+          "disabled": [],
+          "lines": 0,
+          "bytes": 0,
+          "locked": false,
+          "cancelled": false,
+          "refused": false,
+          "present": true,
+          "off": [],
+          "max_lines": 2000,
+          "max_bytes": 51200,
+          "tools": [
+            "read",
+            "write",
+            "edit",
+            "bash"
+          ],
+          "manage": true
+        },
+        {
+          "action": "configure",
+          "name": "",
+          "on": false,
+          "disabled": [],
+          "lines": 100,
+          "bytes": 0,
+          "locked": true,
+          "cancelled": false,
+          "refused": false,
+          "present": true,
+          "off": [],
+          "max_lines": 100,
+          "max_bytes": 51200,
+          "tools": [
+            "read",
+            "write",
+            "edit",
+            "bash"
+          ],
+          "manage": true
+        },
+        {
+          "action": "configure",
+          "name": "",
+          "on": false,
+          "disabled": [],
+          "lines": 0,
+          "bytes": 10485760,
+          "locked": false,
+          "cancelled": false,
+          "refused": false,
+          "present": true,
+          "off": [],
+          "max_lines": 100,
+          "max_bytes": 10485760,
+          "tools": [
+            "read",
+            "write",
+            "edit",
+            "bash"
+          ],
+          "manage": true
+        },
+        {
+          "action": "configure",
+          "name": "",
+          "on": false,
+          "disabled": [],
+          "lines": 100000,
+          "bytes": 4096,
+          "locked": false,
+          "cancelled": false,
+          "refused": false,
+          "present": true,
+          "off": [],
+          "max_lines": 100000,
+          "max_bytes": 4096,
+          "tools": [
+            "read",
+            "write",
+            "edit",
+            "bash"
+          ],
+          "manage": true
+        },
+        {
+          "action": "configure",
+          "name": "",
+          "on": false,
+          "disabled": [],
+          "lines": 1000,
+          "bytes": 0,
+          "locked": false,
+          "cancelled": true,
+          "refused": true,
+          "present": true,
+          "off": [],
+          "max_lines": 100000,
+          "max_bytes": 4096,
+          "tools": [
+            "read",
+            "write",
+            "edit",
+            "bash"
+          ],
+          "manage": true
+        },
+        {
+          "action": "remove",
+          "name": "",
+          "on": false,
+          "disabled": [],
+          "lines": 0,
+          "bytes": 0,
+          "locked": false,
+          "cancelled": false,
+          "refused": false,
+          "present": false,
+          "off": [],
+          "max_lines": 2000,
+          "max_bytes": 51200,
+          "tools": [],
+          "manage": false
+        },
+        {
+          "action": "remove",
+          "name": "",
+          "on": false,
+          "disabled": [],
+          "lines": 0,
+          "bytes": 0,
+          "locked": false,
+          "cancelled": false,
+          "refused": false,
+          "present": false,
+          "off": [],
+          "max_lines": 2000,
+          "max_bytes": 51200,
+          "tools": [],
+          "manage": false
+        }
+      ],
+      "grants": [
+        {
+          "agent": false,
+          "role": "none",
+          "read": false,
+          "make": false,
+          "edit": false,
+          "use": false
+        },
+        {
+          "agent": false,
+          "role": "viewer",
+          "read": true,
+          "make": false,
+          "edit": false,
+          "use": false
+        },
+        {
+          "agent": false,
+          "role": "participant",
+          "read": true,
+          "make": false,
+          "edit": false,
+          "use": false
+        },
+        {
+          "agent": false,
+          "role": "editor",
+          "read": true,
+          "make": true,
+          "edit": true,
+          "use": false
+        },
+        {
+          "agent": false,
+          "role": "admin",
+          "read": true,
+          "make": true,
+          "edit": true,
+          "use": false
+        },
+        {
+          "agent": true,
+          "role": "none",
+          "read": false,
+          "make": false,
+          "edit": false,
+          "use": false
+        },
+        {
+          "agent": true,
+          "role": "viewer",
+          "read": true,
+          "make": false,
+          "edit": false,
+          "use": true
+        },
+        {
+          "agent": true,
+          "role": "participant",
+          "read": true,
+          "make": false,
+          "edit": false,
+          "use": true
+        },
+        {
+          "agent": true,
+          "role": "editor",
+          "read": true,
+          "make": false,
+          "edit": false,
+          "use": true
+        },
+        {
+          "agent": true,
+          "role": "admin",
+          "read": true,
+          "make": true,
+          "edit": true,
+          "use": true
+        }
+      ],
+      "guards": [
+        {
+          "name": "read",
+          "scenario": "live",
+          "allowed": true
+        },
+        {
+          "name": "read",
+          "scenario": "failed",
+          "allowed": false
+        },
+        {
+          "name": "read",
+          "scenario": "ended",
+          "allowed": false
+        },
+        {
+          "name": "read",
+          "scenario": "denied",
+          "allowed": false
+        },
+        {
+          "name": "read",
+          "scenario": "grant",
+          "allowed": false
+        },
+        {
+          "name": "read",
+          "scenario": "nearer",
+          "allowed": false
+        },
+        {
+          "name": "read",
+          "scenario": "none",
+          "allowed": false
+        },
+        {
+          "name": "read",
+          "scenario": "reload",
+          "allowed": true
+        },
+        {
+          "name": "read",
+          "scenario": "lost",
+          "allowed": false
+        },
+        {
+          "name": "read",
+          "scenario": "switch",
+          "allowed": false
+        },
+        {
+          "name": "read",
+          "scenario": "manage",
+          "allowed": true
+        },
+        {
+          "name": "write",
+          "scenario": "live",
+          "allowed": true
+        },
+        {
+          "name": "write",
+          "scenario": "failed",
+          "allowed": false
+        },
+        {
+          "name": "write",
+          "scenario": "ended",
+          "allowed": false
+        },
+        {
+          "name": "write",
+          "scenario": "denied",
+          "allowed": false
+        },
+        {
+          "name": "write",
+          "scenario": "grant",
+          "allowed": false
+        },
+        {
+          "name": "write",
+          "scenario": "nearer",
+          "allowed": false
+        },
+        {
+          "name": "write",
+          "scenario": "none",
+          "allowed": false
+        },
+        {
+          "name": "write",
+          "scenario": "reload",
+          "allowed": true
+        },
+        {
+          "name": "write",
+          "scenario": "lost",
+          "allowed": false
+        },
+        {
+          "name": "write",
+          "scenario": "switch",
+          "allowed": false
+        },
+        {
+          "name": "write",
+          "scenario": "manage",
+          "allowed": true
+        },
+        {
+          "name": "edit",
+          "scenario": "live",
+          "allowed": true
+        },
+        {
+          "name": "edit",
+          "scenario": "failed",
+          "allowed": false
+        },
+        {
+          "name": "edit",
+          "scenario": "ended",
+          "allowed": false
+        },
+        {
+          "name": "edit",
+          "scenario": "denied",
+          "allowed": false
+        },
+        {
+          "name": "edit",
+          "scenario": "grant",
+          "allowed": false
+        },
+        {
+          "name": "edit",
+          "scenario": "nearer",
+          "allowed": false
+        },
+        {
+          "name": "edit",
+          "scenario": "none",
+          "allowed": false
+        },
+        {
+          "name": "edit",
+          "scenario": "reload",
+          "allowed": true
+        },
+        {
+          "name": "edit",
+          "scenario": "lost",
+          "allowed": false
+        },
+        {
+          "name": "edit",
+          "scenario": "switch",
+          "allowed": false
+        },
+        {
+          "name": "edit",
+          "scenario": "manage",
+          "allowed": true
+        },
+        {
+          "name": "bash",
+          "scenario": "live",
+          "allowed": true
+        },
+        {
+          "name": "bash",
+          "scenario": "failed",
+          "allowed": false
+        },
+        {
+          "name": "bash",
+          "scenario": "ended",
+          "allowed": false
+        },
+        {
+          "name": "bash",
+          "scenario": "denied",
+          "allowed": false
+        },
+        {
+          "name": "bash",
+          "scenario": "grant",
+          "allowed": false
+        },
+        {
+          "name": "bash",
+          "scenario": "nearer",
+          "allowed": false
+        },
+        {
+          "name": "bash",
+          "scenario": "none",
+          "allowed": false
+        },
+        {
+          "name": "bash",
+          "scenario": "reload",
+          "allowed": true
+        },
+        {
+          "name": "bash",
+          "scenario": "lost",
+          "allowed": false
+        },
+        {
+          "name": "bash",
+          "scenario": "switch",
+          "allowed": false
+        },
+        {
+          "name": "bash",
+          "scenario": "manage",
+          "allowed": true
+        }
+      ]
+    },
+    {
+      "kind": "pi.model-tools.tools",
+      "order": [
+        "classifiers",
+        "images",
+        "manage"
+      ],
+      "steps": [
+        {
+          "action": "make",
+          "name": "",
+          "on": false,
+          "disabled": [],
+          "lines": 0,
+          "bytes": 0,
+          "locked": false,
+          "cancelled": false,
+          "refused": false,
+          "present": true,
+          "off": [],
+          "max_lines": 0,
+          "max_bytes": 0,
+          "tools": [
+            "pi__model_tools__tools__models",
+            "pi__model_tools__tools__classify",
+            "pi__model_tools__tools__generate_images"
+          ],
+          "manage": true
+        },
+        {
+          "action": "set",
+          "name": "",
+          "on": false,
+          "disabled": [],
+          "lines": 0,
+          "bytes": 0,
+          "locked": false,
+          "cancelled": false,
+          "refused": false,
+          "present": true,
+          "off": [],
+          "max_lines": 0,
+          "max_bytes": 0,
+          "tools": [
+            "pi__model_tools__tools__models",
+            "pi__model_tools__tools__classify",
+            "pi__model_tools__tools__generate_images"
+          ],
+          "manage": true
+        },
+        {
+          "action": "set",
+          "name": "",
+          "on": false,
+          "disabled": [
+            "classifiers",
+            "classifiers"
+          ],
+          "lines": 0,
+          "bytes": 0,
+          "locked": false,
+          "cancelled": false,
+          "refused": false,
+          "present": true,
+          "off": [
+            "classifiers"
+          ],
+          "max_lines": 0,
+          "max_bytes": 0,
+          "tools": [
+            "pi__model_tools__tools__models",
+            "pi__model_tools__tools__generate_images"
+          ],
+          "manage": true
+        },
+        {
+          "action": "set",
+          "name": "",
+          "on": false,
+          "disabled": [
+            "images",
+            "images"
+          ],
+          "lines": 0,
+          "bytes": 0,
+          "locked": false,
+          "cancelled": false,
+          "refused": false,
+          "present": true,
+          "off": [
+            "images"
+          ],
+          "max_lines": 0,
+          "max_bytes": 0,
+          "tools": [
+            "pi__model_tools__tools__models",
+            "pi__model_tools__tools__classify"
+          ],
+          "manage": true
+        },
+        {
+          "action": "set",
+          "name": "",
+          "on": false,
+          "disabled": [
+            "images",
+            "classifiers",
+            "images",
+            "classifiers"
+          ],
+          "lines": 0,
+          "bytes": 0,
+          "locked": false,
+          "cancelled": false,
+          "refused": false,
+          "present": true,
+          "off": [
+            "classifiers",
+            "images"
+          ],
+          "max_lines": 0,
+          "max_bytes": 0,
+          "tools": [],
+          "manage": true
+        },
+        {
+          "action": "set",
+          "name": "",
+          "on": false,
+          "disabled": [
+            "manage",
+            "manage"
+          ],
+          "lines": 0,
+          "bytes": 0,
+          "locked": false,
+          "cancelled": false,
+          "refused": false,
+          "present": true,
+          "off": [
+            "manage"
+          ],
+          "max_lines": 0,
+          "max_bytes": 0,
+          "tools": [
+            "pi__model_tools__tools__models",
+            "pi__model_tools__tools__classify",
+            "pi__model_tools__tools__generate_images"
+          ],
+          "manage": false
+        },
+        {
+          "action": "set",
+          "name": "",
+          "on": false,
+          "disabled": [
+            "manage",
+            "classifiers",
+            "manage",
+            "classifiers"
+          ],
+          "lines": 0,
+          "bytes": 0,
+          "locked": false,
+          "cancelled": false,
+          "refused": false,
+          "present": true,
+          "off": [
+            "classifiers",
+            "manage"
+          ],
+          "max_lines": 0,
+          "max_bytes": 0,
+          "tools": [
+            "pi__model_tools__tools__models",
+            "pi__model_tools__tools__generate_images"
+          ],
+          "manage": false
+        },
+        {
+          "action": "set",
+          "name": "",
+          "on": false,
+          "disabled": [
+            "manage",
+            "images",
+            "manage",
+            "images"
+          ],
+          "lines": 0,
+          "bytes": 0,
+          "locked": false,
+          "cancelled": false,
+          "refused": false,
+          "present": true,
+          "off": [
+            "images",
+            "manage"
+          ],
+          "max_lines": 0,
+          "max_bytes": 0,
+          "tools": [
+            "pi__model_tools__tools__models",
+            "pi__model_tools__tools__classify"
+          ],
+          "manage": false
+        },
+        {
+          "action": "set",
+          "name": "",
+          "on": false,
+          "disabled": [
+            "manage",
+            "images",
+            "classifiers",
+            "manage",
+            "images",
+            "classifiers"
+          ],
+          "lines": 0,
+          "bytes": 0,
+          "locked": false,
+          "cancelled": false,
+          "refused": false,
+          "present": true,
+          "off": [
+            "classifiers",
+            "images",
+            "manage"
+          ],
+          "max_lines": 0,
+          "max_bytes": 0,
+          "tools": [],
+          "manage": false
+        },
+        {
+          "action": "legacy",
+          "name": "",
+          "on": false,
+          "disabled": [
+            "obsolete",
+            "manage",
+            "classifiers",
+            "classifiers"
+          ],
+          "lines": 0,
+          "bytes": 0,
+          "locked": false,
+          "cancelled": false,
+          "refused": false,
+          "present": true,
+          "off": [
+            "classifiers",
+            "manage"
+          ],
+          "max_lines": 0,
+          "max_bytes": 0,
+          "tools": [
+            "pi__model_tools__tools__models",
+            "pi__model_tools__tools__generate_images"
+          ],
+          "manage": false
+        },
+        {
+          "action": "switch",
+          "name": "classifiers",
+          "on": true,
+          "disabled": [],
+          "lines": 0,
+          "bytes": 0,
+          "locked": true,
+          "cancelled": false,
+          "refused": true,
+          "present": true,
+          "off": [
+            "classifiers",
+            "manage"
+          ],
+          "max_lines": 0,
+          "max_bytes": 0,
+          "tools": [
+            "pi__model_tools__tools__models",
+            "pi__model_tools__tools__generate_images"
+          ],
+          "manage": false
+        },
+        {
+          "action": "switch",
+          "name": "classifiers",
+          "on": false,
+          "disabled": [],
+          "lines": 0,
+          "bytes": 0,
+          "locked": true,
+          "cancelled": false,
+          "refused": false,
+          "present": true,
+          "off": [
+            "classifiers",
+            "manage"
+          ],
+          "max_lines": 0,
+          "max_bytes": 0,
+          "tools": [
+            "pi__model_tools__tools__models",
+            "pi__model_tools__tools__generate_images"
+          ],
+          "manage": false
+        },
+        {
+          "action": "switch",
+          "name": "manage",
+          "on": true,
+          "disabled": [],
+          "lines": 0,
+          "bytes": 0,
+          "locked": false,
+          "cancelled": true,
+          "refused": true,
+          "present": true,
+          "off": [
+            "classifiers",
+            "manage"
+          ],
+          "max_lines": 0,
+          "max_bytes": 0,
+          "tools": [
+            "pi__model_tools__tools__models",
+            "pi__model_tools__tools__generate_images"
+          ],
+          "manage": false
+        },
+        {
+          "action": "switch",
+          "name": "classifiers",
+          "on": true,
+          "disabled": [],
+          "lines": 0,
+          "bytes": 0,
+          "locked": false,
+          "cancelled": false,
+          "refused": false,
+          "present": true,
+          "off": [
+            "manage"
+          ],
+          "max_lines": 0,
+          "max_bytes": 0,
+          "tools": [
+            "pi__model_tools__tools__models",
+            "pi__model_tools__tools__classify",
+            "pi__model_tools__tools__generate_images"
+          ],
+          "manage": false
+        },
+        {
+          "action": "switch",
+          "name": "images",
+          "on": true,
+          "disabled": [],
+          "lines": 0,
+          "bytes": 0,
+          "locked": false,
+          "cancelled": false,
+          "refused": false,
+          "present": true,
+          "off": [
+            "manage"
+          ],
+          "max_lines": 0,
+          "max_bytes": 0,
+          "tools": [
+            "pi__model_tools__tools__models",
+            "pi__model_tools__tools__classify",
+            "pi__model_tools__tools__generate_images"
+          ],
+          "manage": false
+        },
+        {
+          "action": "switch",
+          "name": "manage",
+          "on": true,
+          "disabled": [],
+          "lines": 0,
+          "bytes": 0,
+          "locked": false,
+          "cancelled": false,
+          "refused": false,
+          "present": true,
+          "off": [],
+          "max_lines": 0,
+          "max_bytes": 0,
+          "tools": [
+            "pi__model_tools__tools__models",
+            "pi__model_tools__tools__classify",
+            "pi__model_tools__tools__generate_images"
+          ],
+          "manage": true
+        },
+        {
+          "action": "remove",
+          "name": "",
+          "on": false,
+          "disabled": [],
+          "lines": 0,
+          "bytes": 0,
+          "locked": false,
+          "cancelled": false,
+          "refused": false,
+          "present": false,
+          "off": [],
+          "max_lines": 0,
+          "max_bytes": 0,
+          "tools": [],
+          "manage": false
+        },
+        {
+          "action": "remove",
+          "name": "",
+          "on": false,
+          "disabled": [],
+          "lines": 0,
+          "bytes": 0,
+          "locked": false,
+          "cancelled": false,
+          "refused": false,
+          "present": false,
+          "off": [],
+          "max_lines": 0,
+          "max_bytes": 0,
+          "tools": [],
+          "manage": false
+        }
+      ],
+      "grants": [
+        {
+          "agent": false,
+          "role": "none",
+          "read": false,
+          "make": false,
+          "edit": false,
+          "use": false
+        },
+        {
+          "agent": false,
+          "role": "viewer",
+          "read": true,
+          "make": false,
+          "edit": false,
+          "use": false
+        },
+        {
+          "agent": false,
+          "role": "participant",
+          "read": true,
+          "make": false,
+          "edit": false,
+          "use": false
+        },
+        {
+          "agent": false,
+          "role": "editor",
+          "read": true,
+          "make": true,
+          "edit": true,
+          "use": false
+        },
+        {
+          "agent": false,
+          "role": "admin",
+          "read": true,
+          "make": true,
+          "edit": true,
+          "use": false
+        },
+        {
+          "agent": true,
+          "role": "none",
+          "read": false,
+          "make": false,
+          "edit": false,
+          "use": false
+        },
+        {
+          "agent": true,
+          "role": "viewer",
+          "read": true,
+          "make": false,
+          "edit": false,
+          "use": true
+        },
+        {
+          "agent": true,
+          "role": "participant",
+          "read": true,
+          "make": false,
+          "edit": false,
+          "use": true
+        },
+        {
+          "agent": true,
+          "role": "editor",
+          "read": true,
+          "make": false,
+          "edit": false,
+          "use": true
+        },
+        {
+          "agent": true,
+          "role": "admin",
+          "read": true,
+          "make": true,
+          "edit": true,
+          "use": true
+        }
+      ],
+      "guards": [
+        {
+          "name": "pi__model_tools__tools__models",
+          "scenario": "live",
+          "allowed": true
+        },
+        {
+          "name": "pi__model_tools__tools__models",
+          "scenario": "failed",
+          "allowed": false
+        },
+        {
+          "name": "pi__model_tools__tools__models",
+          "scenario": "ended",
+          "allowed": false
+        },
+        {
+          "name": "pi__model_tools__tools__models",
+          "scenario": "denied",
+          "allowed": false
+        },
+        {
+          "name": "pi__model_tools__tools__models",
+          "scenario": "grant",
+          "allowed": false
+        },
+        {
+          "name": "pi__model_tools__tools__models",
+          "scenario": "nearer",
+          "allowed": false
+        },
+        {
+          "name": "pi__model_tools__tools__models",
+          "scenario": "none",
+          "allowed": false
+        },
+        {
+          "name": "pi__model_tools__tools__models",
+          "scenario": "reload",
+          "allowed": true
+        },
+        {
+          "name": "pi__model_tools__tools__models",
+          "scenario": "lost",
+          "allowed": false
+        },
+        {
+          "name": "pi__model_tools__tools__models",
+          "scenario": "switch",
+          "allowed": false
+        },
+        {
+          "name": "pi__model_tools__tools__models",
+          "scenario": "manage",
+          "allowed": true
+        },
+        {
+          "name": "pi__model_tools__tools__classify",
+          "scenario": "live",
+          "allowed": true
+        },
+        {
+          "name": "pi__model_tools__tools__classify",
+          "scenario": "failed",
+          "allowed": false
+        },
+        {
+          "name": "pi__model_tools__tools__classify",
+          "scenario": "ended",
+          "allowed": false
+        },
+        {
+          "name": "pi__model_tools__tools__classify",
+          "scenario": "denied",
+          "allowed": false
+        },
+        {
+          "name": "pi__model_tools__tools__classify",
+          "scenario": "grant",
+          "allowed": false
+        },
+        {
+          "name": "pi__model_tools__tools__classify",
+          "scenario": "nearer",
+          "allowed": false
+        },
+        {
+          "name": "pi__model_tools__tools__classify",
+          "scenario": "none",
+          "allowed": false
+        },
+        {
+          "name": "pi__model_tools__tools__classify",
+          "scenario": "reload",
+          "allowed": true
+        },
+        {
+          "name": "pi__model_tools__tools__classify",
+          "scenario": "lost",
+          "allowed": false
+        },
+        {
+          "name": "pi__model_tools__tools__classify",
+          "scenario": "switch",
+          "allowed": false
+        },
+        {
+          "name": "pi__model_tools__tools__classify",
+          "scenario": "manage",
+          "allowed": true
+        },
+        {
+          "name": "pi__model_tools__tools__generate_images",
+          "scenario": "live",
+          "allowed": true
+        },
+        {
+          "name": "pi__model_tools__tools__generate_images",
+          "scenario": "failed",
+          "allowed": false
+        },
+        {
+          "name": "pi__model_tools__tools__generate_images",
+          "scenario": "ended",
+          "allowed": false
+        },
+        {
+          "name": "pi__model_tools__tools__generate_images",
+          "scenario": "denied",
+          "allowed": false
+        },
+        {
+          "name": "pi__model_tools__tools__generate_images",
+          "scenario": "grant",
+          "allowed": false
+        },
+        {
+          "name": "pi__model_tools__tools__generate_images",
+          "scenario": "nearer",
+          "allowed": false
+        },
+        {
+          "name": "pi__model_tools__tools__generate_images",
+          "scenario": "none",
+          "allowed": false
+        },
+        {
+          "name": "pi__model_tools__tools__generate_images",
+          "scenario": "reload",
+          "allowed": true
+        },
+        {
+          "name": "pi__model_tools__tools__generate_images",
+          "scenario": "lost",
+          "allowed": false
+        },
+        {
+          "name": "pi__model_tools__tools__generate_images",
+          "scenario": "switch",
+          "allowed": false
+        },
+        {
+          "name": "pi__model_tools__tools__generate_images",
+          "scenario": "manage",
+          "allowed": true
+        }
+      ]
+    }
+  ]
+}

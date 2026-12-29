@@ -261,13 +261,19 @@ pub fn (s TurnSession) answer(request_id string) !json2.Any {
 fn (b TurnBindings) dispatch(s TurnState) !json2.Any {
 	match s.phase() {
 		1 {
+			mut names := []string{}
+			for name, tool in b.tools {
+				if tool.visible() { names << name }
+			}
 			response := b.host.generate({
 				'runId': json2.Any(s.run)
 				'messages': tail_snapshot(s.messages)
-				'tools': b.tools.keys().map(json2.Any(it))
+				'tools': names.map(json2.Any(it))
 			})!
 			if response is map[string]json2.Any && 'calls' in response {
-				b.preflight(b.calls(field(response,'calls'))!)!
+				calls := b.calls(field(response,'calls'))!
+				if calls.any(it.name !in names) { return error(turn_invalid) }
+				b.preflight(calls)!
 			}
 			return response
 		}

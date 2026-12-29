@@ -2,6 +2,21 @@
 
 See [Plugin registries](plugin-registries.md) to publish a native command, inspect its owner and withdraw it on reload. Use [Testing plugins](plugin-testing.md) to exercise compiled callbacks in a disposable Vroom.
 
+## Coding and model tool switches
+
+A trusted V host can call [`vroom_tool_family`](../../hashish/api.v#L413) with the authenticated principal, product, room, kind, thing and actor type. The host resolves current access on each request. Supply an explicit approval, live state and role. For agents, supply the nearest effective thing. A loading reference may wait once through the host's cancellation-aware `settle` callback. The authorization callback runs during writes and must never reenter the store.
+
+| Kind | Switches in display order | Effect |
+| --- | --- | --- |
+| `pi.tools.coding` | read, write, edit, bash, manage | Each action has its own switch. The host receives current output limits with the call. Defaults are 2,000 lines and 51,200 bytes. |
+| `pi.model-tools.tools` | classifiers, images, manage | Either content switch gives model listing. Each one separately controls classification or image generation. |
+
+Use `make` once to seed the thing with an empty disabled list. The store supports `read`, `set`, `switch_tool`, coding `configure` and repeatable `remove`. People need Editor for changes. Agents need Admin and management enabled. The host can deny any action independently. Read access starts at Viewer. A disabled-field lock rejects a different set at commit while allowing an unchanged set. Limits range from 100 through 100,000 lines and 4,096 through 10,485,760 bytes.
+
+Agent hosts call `offer` and [bind a replay-safe handler](../../hashish/tool_switches_test.v) for each selected tool. Durable filters unavailable names before generation and checks again at dispatch. A saved private manifest binds the principal, scope and incarnation. Removing and remaking a thing invalidates old bindings. A new offer is needed to expand a previously selected set. An already admitted effect can finish. Handlers must enforce output limits and remain safe under replay.
+
+SQLite serializes writers in `.hashstack/agent-tools.sqlite`. A failed guard, lock or cancellation rolls back the entire change. Reads omit retired switch names. Invalid new names, malformed rows and unrelated schemas fail closed. The [comparison](../../hashish/internal/roomplugins/tool_switches_test.v) covers the pinned stores, role thresholds and worker guards. Provider execution, shell commands, page controls and policy file ingestion are outside this comparison.
+
 ## Choose map shortcuts
 
 On **My Map**, open a product and expand **Map shortcuts** at the bottom of its overview. Turn off a shortcut to remove it from this product's card. Turn it back on from the same menu. Your changes leave other cards and teammates' views alone.

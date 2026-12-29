@@ -1,0 +1,259 @@
+module roomplugins
+
+import hashish.internal.contracts
+import hashish.internal.model
+import hashish.internal.roomfs
+import os
+
+const tool_denied = 'Vroom tools unavailable'
+const tool_invalid = 'Invalid Vroom tool settings'
+pub const coding_family = 'pi.tools.coding'
+pub const model_family = 'pi.model-tools.tools'
+
+// The trusted host binds a principal and its agent session once. Rows are
+// shared by authorized users of the same product, room, kind and thing.
+pub struct ToolScope {
+pub:
+	principal string
+	product   string
+	room      string
+	kind      string
+	thing     string
+	agent     bool
+}
+
+pub struct ToolCheck {
+pub:
+	scope  ToolScope
+	action string
+	name   string
+}
+
+pub struct ToolAccess {
+pub:
+	role      string
+	live      bool
+	approved  bool
+	cancelled bool
+	nearest   string
+	locked    bool
+	loading   bool
+}
+
+pub struct ToolHost {
+pub:
+	authorize fn (ToolCheck) ToolAccess @[required]
+	// Wait for reference loading to end or for cancellation. Never invoked
+	// with a SQLite writer open. A second loading response fails closed.
+	settle ?fn (ToolCheck) !
+}
+
+pub struct ToolFamily {
+	root  string
+	scope ToolScope
+	key   string
+	host  ToolHost @[required]
+}
+
+pub struct ToolLimits {
+pub:
+	max_lines ?int
+	max_bytes ?int
+}
+
+pub struct ToolSettings {
+pub:
+	present   bool
+	disabled  []string
+	max_lines int
+	max_bytes int
+}
+
+pub struct ToolOffer {
+	family ToolFamily @[required]
+	epoch  int
+	names  []string
+pub:
+	settings ToolSettings
+	manage   bool
+}
+
+// Bind an in-flight call to this principal and incarnation across restarts.
+// The private manifest never contains the raw product or actor.
+pub fn (o ToolOffer) binding() string {
+	return model.sha([o.family.scope.principal, o.family.key, o.epoch.str()].join('\x00'))
+}
+
+pub fn (o ToolOffer) tools() []string {
+	return o.names.clone()
+}
+
+pub fn tool_family(root string, scope ToolScope, host ToolHost) !ToolFamily {
+	if root == '' || root.contains('\x00') || os.is_link(root) || !model.valid_principal(scope.principal)
+		|| !roomfs.valid_product(scope.product) || !roomfs.valid_room(scope.room)
+		|| scope.kind !in [coding_family, model_family] || scope.thing.len !in 1 .. 129
+		|| !scope.thing.bytes().all(it.is_alnum() || it in [45, 46, 58, 95]) {
+		return error(tool_denied)
+	}
+	key := model.sha([scope.product, scope.room, scope.kind, scope.thing].join('\x00'))
+	return ToolFamily{root, scope, key, host}
+}
+
+fn (f ToolFamily) coding() bool {
+	return f.scope.kind == coding_family
+}
+
+fn (f ToolFamily) switches() []string {
+	return if f.coding() {
+		['read', 'write', 'edit', 'bash', 'manage']
+	} else {
+		['classifiers', 'images', 'manage']
+	}
+}
+
+fn (f ToolFamily) defaults() ToolSettings {
+	return if f.coding() {
+		ToolSettings{ max_lines: 2000, max_bytes: 51200 }
+	} else {
+		ToolSettings{}
+	}
+}
+
+fn (f ToolFamily) ordered(names []string, stored bool) ![]string {
+	order := f.switches()
+	if names.len > 256 || names.any(it.len > 64 || (!stored && it !in order)) {
+		return error(tool_invalid)
+	}
+	return order.filter(it in names)
+}
+
+fn (f ToolFamily) access(op int, action string, name string, managed bool, wait bool) !(bool, bool) {
+	check := ToolCheck{f.scope, action, name}
+	mut grant := f.host.authorize(check)
+	if op == 5 && wait && grant.loading && !grant.cancelled {
+		settle := f.host.settle or { return error(tool_denied) }
+		settle(check) or { return error(tool_denied) }
+		grant = f.host.authorize(check)
+	}
+	role := ['viewer', 'participant', 'editor', 'admin'].index(grant.role) + 1
+	allowed := contracts.tool_family_access(op, role, f.scope.agent, grant.live && !grant.loading,
+		grant.approved, grant.cancelled, grant.nearest == f.scope.thing, managed)
+	return allowed, grant.locked
+}
+
+fn (f ToolFamily) require(op int, action string, name string, managed bool) !bool {
+	allowed, locked := f.access(op, action, name, managed, true)!
+	if !allowed { return error(tool_denied) }
+	return locked
+}
+
+pub fn (f ToolFamily) read() !ToolSettings {
+	f.require(1, 'read', '', true)!
+	row := f.snapshot()!
+	f.require(1, 'read', '', true)!
+	return row.settings
+}
+
+// The same guard is applied to an offered tool and to each subsequent
+// invocation. A stale offer cannot regain authority by recycling a thing ID.
+fn (f ToolFamily) enabled(row ToolRow, epoch int, name string, allowed bool) bool {
+	off := row.settings.disabled
+	if f.coding() {
+		return contracts.tool_switch_call(allowed, row.settings.present, epoch, row.epoch,
+			name in ['read', 'write', 'edit', 'bash'], name !in off, false, false)
+	}
+	listing := name == 'pi__model_tools__tools__models'
+	classify := name == 'pi__model_tools__tools__classify'
+	images := name == 'pi__model_tools__tools__generate_images'
+	return contracts.tool_switch_call(allowed, row.settings.present, epoch, row.epoch,
+		listing || classify || images, if images { 'images' !in off } else { 'classifiers' !in off },
+		listing, 'images' !in off)
+}
+
+pub fn (f ToolFamily) offer() !ToolOffer {
+	f.require(5, 'offer', '', true)!
+	row := f.snapshot()!
+	if !row.settings.present { return error(tool_denied) }
+	tools := if f.coding() {
+		['read', 'write', 'edit', 'bash']
+	} else {
+		['pi__model_tools__tools__models', 'pi__model_tools__tools__classify',
+			'pi__model_tools__tools__generate_images']
+	}
+	mut names := []string{}
+	for name in tools {
+		if !f.enabled(row, row.epoch, name, true) { continue }
+		allowed, _ := f.access(5, 'offer', name, true, false)!
+		if allowed { names << name }
+	}
+	final, _ := f.access(5, 'offer', '', true, false)!
+	if !final { return error(tool_denied) }
+	return ToolOffer{f, row.epoch, names, row.settings, 'manage' !in row.settings.disabled}
+}
+
+pub fn (o ToolOffer) check(name string) !ToolSettings {
+	if name !in o.names { return error(tool_denied) }
+	f := o.family
+	f.require(5, 'invoke', name, true)!
+	row := f.snapshot()!
+	allowed, _ := f.access(5, 'invoke', name, true, false)!
+	if !f.enabled(row, o.epoch, name, allowed) { return error(tool_denied) }
+	return row.settings
+}
+
+struct ToolChange {
+	op       int
+	action   string
+	name     string
+	on       bool
+	disabled []string
+	limits   ToolLimits
+}
+
+pub fn (f ToolFamily) make(disabled []string, limits ToolLimits) !ToolSettings {
+	return f.change(ToolChange{ op: 2, action: 'make', disabled: f.ordered(disabled, false)!, limits: limits })!
+}
+
+pub fn (f ToolFamily) set(disabled []string, limits ToolLimits) !ToolSettings {
+	return f.change(ToolChange{ op: 3, action: 'set', disabled: f.ordered(disabled, false)!, limits: limits })!
+}
+
+pub fn (f ToolFamily) switch_tool(name string, on bool) !ToolSettings {
+	if name !in f.switches() { return error(tool_invalid) }
+	return f.change(ToolChange{ op: 3, action: 'switch', name: name, on: on })!
+}
+
+pub fn (f ToolFamily) configure(limits ToolLimits) !ToolSettings {
+	if !f.coding() { return error(tool_invalid) }
+	return f.change(ToolChange{ op: 3, action: 'configure', limits: limits })!
+}
+
+pub fn (f ToolFamily) remove() ! {
+	f.change(ToolChange{ op: 4, action: 'remove' })!
+}
+
+fn (f ToolFamily) updated(before ToolSettings, c ToolChange) !ToolSettings {
+	if c.op == 4 { return f.defaults() }
+	if (c.op == 2) == before.present || (!f.coding() && (c.limits.max_lines != none
+		|| c.limits.max_bytes != none)) {
+		return error(tool_invalid)
+	}
+	mut disabled := []string{}
+	if c.action == 'switch' {
+		for name in f.switches() {
+			if contracts.tool_switch_member(name in before.disabled, name == c.name, c.on) {
+				disabled << name
+			}
+		}
+	} else if c.action == 'configure' {
+		disabled = before.disabled.clone()
+	} else {
+		disabled = c.disabled.clone()
+	}
+	lines := c.limits.max_lines or { before.max_lines }
+	bytes := c.limits.max_bytes or { before.max_bytes }
+	if !contracts.tool_change_commit(true, false, false, f.coding(), lines, bytes) {
+		return error(tool_invalid)
+	}
+	return ToolSettings{true, disabled, lines, bytes}
+}

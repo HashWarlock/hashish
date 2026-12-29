@@ -3,7 +3,7 @@ module durable
 // Native, private Durable turn host. The caller binds one authorized
 // principal to a validated product root. The wire never supplies code.
 import hashish.internal.contracts
-import hashish.internal.model { field, str_field }
+import hashish.internal.model { field, str_field, valid_digest }
 import json2
 
 const turn_invalid = 'Private turn unavailable'
@@ -28,6 +28,10 @@ pub:
 
 pub struct TurnTool {
 pub:
+	// Optional private identity for a host-managed resource. Availability is
+	// live and is never consulted while replaying committed events.
+	binding     string
+	available   ?fn () bool
 	name        string
 	version     int
 	replay_safe bool
@@ -36,6 +40,11 @@ pub:
 	terminate   bool
 	accept      fn (json2.Any) bool @[required]
 	execute     fn (string, json2.Any) !json2.Any @[required]
+}
+
+fn (tool TurnTool) visible() bool {
+	if available := tool.available { return available() }
+	return true
 }
 
 struct TurnBindings {
@@ -56,13 +65,18 @@ fn turn_bind(host TurnHost, tools []TurnTool) !TurnBindings {
 			return error(turn_invalid)
 		}
 		indexed[tool.name] = tool
-		definitions << json2.Any({
+		mut definition := {
 			'name': json2.Any(tool.name)
 			'version': tool.version
 			'sequential': tool.sequential
 			'handoff': tool.handoff
 			'terminate': tool.terminate
-		})
+		}
+		if tool.binding != '' {
+			if !valid_digest(tool.binding) || tool.available == none { return error(turn_invalid) }
+			definition['binding'] = tool.binding
+		}
+		definitions << json2.Any(definition)
 	}
 	mut manifest := {
 		'id': json2.Any(1)
@@ -142,7 +156,7 @@ fn (b TurnBindings) invoke(call TurnCall, replies chan TurnReply) {
 
 fn (b TurnBindings) execute(call TurnCall) !json2.Any {
 	tool := b.tools[call.name]!
-	if !b.host.authorize('tool',call.name) { return error(turn_invalid) }
+	if !b.host.authorize('tool',call.name) || !tool.visible() { return error(turn_invalid) }
 	value := tool.execute(call.id, tail_snapshot(call.args)) or { return error(turn_invalid) }
 	return tool.result(call.id, value)!
 }
@@ -155,7 +169,7 @@ fn (b TurnBindings) preflight(calls []TurnCall) !int {
 	for call in calls {
 		tool := b.tools[call.name]!
 		serial = serial || tool.sequential
-		if !b.host.authorize('tool',call.name) || !tool.accept(tail_snapshot(call.args)) {
+		if !b.host.authorize('tool',call.name) || !tool.visible() || !tool.accept(tail_snapshot(call.args)) {
 			offered = false
 			break
 		}
