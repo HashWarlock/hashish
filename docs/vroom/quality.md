@@ -758,6 +758,18 @@ One local Linux x64 run used a short release note and one anchored comment. Each
 
 The [V contracts](../../hashish/internal/contracts/review_host.v) and [transition checks](../../test/verification/review_steps.v) cover authorization, epoch changes, input limits, edit coordinates, permanent deletion, revision floors and delivery choices. Authentication, SQLite, DOM ranges, text conversion and external callbacks remain runtime boundaries.
 
+## Test session defaults
+
+The [reference run](../../scripts/vroom-plugin-testing-conformance.mjs) reads Pi's placed path pattern and the Durable root conversation number from the pinned checkout. It calls the original conversation key, test harness, workspace creation helper and session model writer. A synthetic store checks which session and agent receive the model. No machine, provider account or private directory is needed.
+
+The [V replay](../../hashish/testing/session_defaults_test.v) matches 29 path spellings, 10 initial states including an unset location and three model writes. Reopening each fixture preserves its defaults. Local negative cases include foreign owners, stale versions, unapproved providers, a blocked request, an ended worker and a staged restoration. These results cover one test host over worker restarts. They exclude restoring live model credentials and resolving real directories. The [contracts](../../hashish/internal/contracts/fixture_agent.v) and [sequence checks](../../test/verification/fixture_agent_steps.v) prove edit authorization and stale replay denial assuming correct version and lifecycle inputs.
+
+```sh
+node --disable-warning=ExperimentalWarning scripts/vroom-plugin-testing-conformance.mjs ../pi --check
+v -cc gcc hashish/testing/session_defaults_test.v
+v -cc gcc hashish/testing/agent_test.v
+```
+
 ## Image preparation
 
 The [image comparison](../../scripts/vroom-images-conformance.mjs) runs Pi's pinned Durable image code and Photon 0.3.3 on 28 inputs. The script checks the package against Pi's lockfile and verifies the JavaScript and WebAssembly digests before loading them. Photon is a test dependency only. The native Vroom path uses V's standard library decoders, a separable Lanczos3 resize in V and the standard library's in-memory PNG and JPEG writers.

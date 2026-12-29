@@ -54,6 +54,7 @@ pub:
 struct AgentSnapshot {
 	settings AgentSettings
 	holds    []HeldThing
+	thinking string = 'off'
 }
 
 struct AgentSignal {
@@ -66,6 +67,7 @@ struct AgentFollow {
 	enabled bool
 mut:
 	version int
+	place   ?SessionLocation
 	current AgentSnapshot
 	staged  ?AgentSnapshot
 	next_id int
@@ -119,7 +121,7 @@ fn (a AgentFrame) snapshot() !AgentSnapshot {
 		seen[key] = true
 		holds << HeldThing{ ...entry, granted: entry.granted.clone() }
 	}
-	return AgentSnapshot{AgentSettings{true, false, a.main, a.model, a.location, rows}, holds}
+	return AgentSnapshot{ settings: AgentSettings{true, false, a.main, a.model, a.location, rows}, holds: holds }
 }
 
 fn (a AgentSnapshot) find(thing string) ?HeldThing {
@@ -177,7 +179,7 @@ fn (s Host) change_agent(h Harness, expected int, next ?AgentSnapshot) !int {
 			w.agent.current = snapshot
 		}
 	} else {
-		w.agent.current = AgentSnapshot{ settings: AgentSettings{ ...w.agent.current.settings, ended: true } }
+		w.agent.current = AgentSnapshot{ ...w.agent.current, settings: AgentSettings{ ...w.agent.current.settings, ended: true }, holds: []HeldThing{} }
 		w.agent.staged = none
 		if turn := w.turn { turn.request_close() }
 	}

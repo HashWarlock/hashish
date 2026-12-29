@@ -43,3 +43,13 @@ pub fn fixture_held_answer(active bool, same_worker bool, cancelled bool, same_v
 	if same_version && found && matches { return 2 }
 	return 1
 }
+
+// A partial edit cannot supply missing settings or restore a now closed
+// session. Only a full replacement can prepare the next worker.
+pub fn fixture_agent_edit(mode int, known bool, valid bool) bool
+	ensures
+		result == (mode == 1 && known && valid)
+		!result || (known && mode != 2)
+{
+	return mode == 1 && known && valid
+}

@@ -750,6 +750,27 @@ Use `held(thing, predicate, wait)` with a named [case wait](#wait-for-a-worker-o
 
 The [source comparison](../../scripts/vroom-agent-follow-conformance.mjs) executes Pi's publication and denial callbacks, conversation folding and hold selection with synthetic labels. These fixtures do not open locations or connect to model providers.
 
+### Set a session location and model
+
+Supply a machine and folder when a test needs a start location. A session without a location reports `none`. The fixture checks the spelling of the path without opening it. It accepts POSIX, Windows drive and Windows share roots on every OS. Machine IDs use the fixture's label rules. The folder limit is 4,096 UTF-8 bytes.
+
+```v
+h := testing.test_harness(server, testing.HarnessOptions{
+    follow_agent: true
+    location: testing.SessionLocation{ machine: 'desk', folder: '/workspace/Billing' }
+})!
+defer { h.close() or {} }
+v1 := server.publish_agent(h, 0, testing.AgentFrame{ main: '1', model: 'faux-1' })!
+started := h.session_defaults()!
+v2 := server.agent_location(h, v1, none)!
+v3 := server.agent_model(h, v2, started.model)!
+assert v3 == 3
+```
+
+`session_defaults()` returns the main conversation, test provider, model, thinking level, structured location and end state. The structured location is separate from the synthetic labels in `AgentFrame`. With `follow_agent` off, the fixture starts with conversation `1` and `faux-1` with thinking off. With it on, read the settings after the first server snapshot.
+
+A partial edit must use the owning server and current version. It preserves other conversations and grants. The test provider accepts settings for `faux-1` with thinking off or `faux-thinking` with a known thinking level. The scripted worker executes `faux-1` only. An unsupported effective model blocks a request. The [tests](../../hashish/testing/session_defaults_test.v) check that restoring the original choice resumes requests and that an ended worker cannot be reactivated by an edit.
+
 ## Record page navigation and plugin calls
 
 Use one `testing.recorded_window(start, position)!` per case. Each `PageLocation` has a local path, a JSON state string and a same-document flag. Use `push_state(path, state)!` to discard forward history or `replace_state(path, state)!` to keep the current slot with a fresh ID. An empty path keeps the current address. Call `drain()` to inspect the ordered events since the previous read.
@@ -834,7 +855,7 @@ narrow.remove('tile')
 | --- | --- | --- |
 | Single plugin and worker | Private directories, stubs, registries, [worker idle time and lingering objects](#test-worker-shutdown), scoped V checkout discovery, binary assets, [automatic local imports and explicit dependencies](#review-imported-modules), [compiled server commands and worker tools](#compile-reviewed-v-facets), [V WebAssembly fixtures](#compile-a-web-fixture), [generated entries](#generate-a-reviewed-entry), cache invalidation, [test process exit checks](#check-inputs-at-test-exit) and failed setup | Loading full page components |
 | Test server | [Built-in selection](#start-from-a-built-in-checkout), [worker storage and cancellation](#test-stored-worker-sessions), [copied contract edits](#review-imported-modules), [language fallback](#follow-the-page-language), [HTTP and binary WebSocket clients](#test-a-client-over-loopback), identity, command execution, host revocation, [registered object holds](#bind-a-test-object), [segmented calls](#send-bytes-in-methods), [followed state and events](#follow-an-object-and-receive-events), [linked page clients and case diagnostics](#link-a-page-to-a-test-server), stop, handover and client failure | Full production page hosting, remote routing and delegated identities |
-| Harness | Model opt-in, plugin selection, prompt and tool inspection, [live settings and subscribed holdings](#follow-agent-settings-and-grants), whole compiled worker replacement, [per-worker apply reports](#inspect-a-worker-update), failed-edit retry, restart and replay | Production model and location changes |
+| Harness | Model opt-in, plugin selection, prompt and tool inspection, [live settings and subscribed holdings](#follow-agent-settings-and-grants), [session locations and model changes](#set-a-session-location-and-model), whole compiled worker replacement, [per-worker apply reports](#inspect-a-worker-update), failed-edit retry, restart and replay | Live provider changes and resolving folders on the selected machine |
 | Test helpers | Absent configuration, typed script calls, [image and classifier fixtures](#test-image-and-classifier-tools), [worker images](#prepare-worker-images), section overlays, hold selection, [Things bindings and sharing](#test-things-and-sharing), [test workspace creation](#make-a-test-workspace), [retirement through crashes and reloads](#recover-a-things-retirement), [overlapping writes](#track-calls-during-cleanup), [record writes and owner discovery](#bind-records-to-a-thing) | Full Things store, remaining jobs and live workspace page |
 | Interface contracts | [Five machine, nine provider and six vault cases](#check-a-plugin-interface), including a real local connector, a [system vault](#native-vault-custody) and [three provider deployments](#deploy-a-provider-for-a-test) | Production account, catalog and sign-in integration and native results across platforms |
 | Waits | [Named waits, probe retry, cancellation and ordered reports](#wait-for-a-worker-or-page), [native V hooks, automatic caller locations, lazy labels and cleanup](#use-v-test-hooks-and-caller-locations) | Native results across platforms. The compiler omits receiver frames and only supplies basenames. Use explicit locations for those frames. |

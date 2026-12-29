@@ -244,13 +244,27 @@ for(const direct of [false,true])for(const extra of [false,true])for(const befor
   if(before)rows.reverse();
   held.push({direct,extra,before,winner:inspect.heldOf({things:new Map(rows)},'item').id});
 }
+// Use the original harness entry, session creation and agent lookup. The
+// store records its addressed row, never a real folder or account.
+const folderSource=source('apps/roam/src/api/v1/shared/full-paths.ts');
+const placed=new RegExp(load(block(folderSource,'const POSIX_PLACED','export const PLACED_PATH_PATTERN')+
+  block(folderSource,'export const PLACED_PATH_PATTERN',';')+';','PLACED_PATH_PATTERN',{}));
+const [rootId]=source('packages/durable/src/types.ts').match(/(?<=export const ROOT_CONVERSATION_ID = )\d+/);
+const conversation=load(block(source('apps/roam/plugins/harness/contract.ts'),'export function conversationKey(','/**'),
+  'conversationKey',{});
+const {agentPlace,agentModel}=load(block(harness,'function agentPlace(','/**')+
+  block(harness,'export async function agentModel(','/**'),'({agentPlace,agentModel})',{
+  Things:{},SessionWorkspace:{},AgentStore:{},sessionOf:value,
+  makeWorkspace:async(things,_,row)=>{things.input=row.input;return {workspace:things.workspace};},
+});
+let fixtureSettings;
 const transitions=[];
 const testHarness=load(block(harness,'export async function testHarness(','/**\n * Releases')+
   block(harness,'async function abandon(','/**'),'testHarness',{
     ...fs,ServerRuntime:{},resolve:value,TEST_MODEL_PROVIDER:'model',shippedScripts:async()=>({provided:true,scripts:[]}),
-    builtInPlugin:value,owner:async()=>person,agentPlace:async()=>({workspace:'w',session:'w'}),
-    testModelProvider:async()=>'model',recordingModel:()=>({last:[]}),conversationKey:value,ROOT_CONVERSATION_ID:'root',
-    FAUX_MODELS:[{id:'faux'}],fixtureFacet:nothing,privateDirectory:nothing,mainSession:async()=>'main',
+    builtInPlugin:value,owner:async()=>person,agentPlace:(server,...args)=>server.host.root?agentPlace(server,...args):{workspace:'w',session:'w'},agentModel,
+    testModelProvider:async()=>'model',recordingModel:()=>({last:[]}),conversationKey:conversation,ROOT_CONVERSATION_ID:Number(rootId),
+    FAUX_MODELS:models,fixtureFacet:(_,settings)=>{fixtureSettings=settings;},privateDirectory:nothing,mainSession:async()=>'main',
     startWorker:async()=>{transitions.push('start');return {
       plugins:{reload:async()=>{transitions.push('reload');return {failed:[]};}},
       stop:async()=>{transitions.push('stop');},
@@ -258,6 +272,44 @@ const testHarness=load(block(harness,'export async function testHarness(','/**\n
     throwFailed:(_,failures)=>assert.deepEqual(failures,[]),
     BACKGROUND_CONTEXT:{},
   });
+const paths=['/','/workspace/Billing','/ño/訪問','/a\\b','C:\\','C:\\work\\Billing','\\\\lab\\share\\',
+  '\\\\server\\share\\Billing','D:\\work\\a.b','', 'relative','~/data','/a//b','/a/','/a/../b','/./x','/x\0y',
+  'C:/work','C:\\work/dir','c:relative','C:\\.','C:\\x\\','\\\\lab','\\\\lab\\share','\\\\?\\C:\\','\\\\.\\share\\folder',
+  '\\\\lab\\..\\file','\\\\lab\\share\\..','\\\\lab\\share\\x\\\\y'];
+const spelling=paths.map(folder=>({folder,valid:placed.test(folder)}));
+const defaults=[],writes=[];
+for(const [i,location] of [null,...spelling.filter(x=>x.valid).map(x=>({machine:'desk',folder:x.folder}))].entries()){
+  const store={workspace:'room-'+i};
+  const host={registry:async()=>({value:{}}),root:fn=>fn({get:async()=>store})};
+  store.pi=async()=>({});
+  host.get=async()=>({agents:{ofSession:{page:async({session},limit)=>{
+    assert.equal(limit,1);assert.equal(session,store.workspace);
+    return {items:[{agentThing:'agent-'+i}]};
+  }}},setModel:async({agentThing,model})=>{assert.equal(agentThing,'agent-'+i);writes.push(model);}});
+  const h=await testHarness({host},{plugins:[],location:location??undefined},{});
+  assert.equal(h.session,store.workspace);
+  assert.deepEqual(store.input,{model:null,location:location && {kind:'folder',location}});
+  const {known,ended,main,model,location:actual,conversations}=fixtureSettings;
+  assert.equal(conversations.size,0);
+  assert.deepEqual(actual,location);
+  defaults.push({known,ended,main,model,location:actual});
+  await h.restart({});await h.close({});
+  if(i===0){
+    const following=await testHarness({host},{plugins:[],settings:'agent thing'},{});
+    assert.equal(fixtureSettings,'followed');
+    await agentModel({host},following.session,{provider:'model',model:'faux-thinking',thinking:'high'},{});
+    await agentModel({host},following.session,model,{});
+    await following.close({});
+  }
+}
+assert.equal(roots.size,0);
+assert.equal(writes.length,3);
+transitions.length=0;
+const values=JSON.stringify({revision,spelling,defaults,writes},null,2)+'\n';
+const sessionChoices=new URL('../hashish/testing/testdata/pi-session-defaults.json',import.meta.url);
+if(mode==='--write')writeFileSync(sessionChoices,values);
+else assert.equal(readFileSync(sessionChoices,'utf8'),values);
+console.log('Session settings',spelling.length,'folder checks,',defaults.length,'start locations and',writes.length,'model writes');
 const session=await testHarness({host:{registry:async()=>({value:{}})}},{plugins:[]},{});
 assert.equal(session.workspace,session.session);
 await Promise.all([session.restart({}),session.restart({})]);

@@ -1,0 +1,277 @@
+{
+  "revision": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "spelling": [
+    {
+      "folder": "/",
+      "valid": true
+    },
+    {
+      "folder": "/workspace/Billing",
+      "valid": true
+    },
+    {
+      "folder": "/ño/訪問",
+      "valid": true
+    },
+    {
+      "folder": "/a\\b",
+      "valid": true
+    },
+    {
+      "folder": "C:\\",
+      "valid": true
+    },
+    {
+      "folder": "C:\\work\\Billing",
+      "valid": true
+    },
+    {
+      "folder": "\\\\lab\\share\\",
+      "valid": true
+    },
+    {
+      "folder": "\\\\server\\share\\Billing",
+      "valid": true
+    },
+    {
+      "folder": "D:\\work\\a.b",
+      "valid": true
+    },
+    {
+      "folder": "",
+      "valid": false
+    },
+    {
+      "folder": "relative",
+      "valid": false
+    },
+    {
+      "folder": "~/data",
+      "valid": false
+    },
+    {
+      "folder": "/a//b",
+      "valid": false
+    },
+    {
+      "folder": "/a/",
+      "valid": false
+    },
+    {
+      "folder": "/a/../b",
+      "valid": false
+    },
+    {
+      "folder": "/./x",
+      "valid": false
+    },
+    {
+      "folder": "/x\u0000y",
+      "valid": false
+    },
+    {
+      "folder": "C:/work",
+      "valid": false
+    },
+    {
+      "folder": "C:\\work/dir",
+      "valid": false
+    },
+    {
+      "folder": "c:relative",
+      "valid": false
+    },
+    {
+      "folder": "C:\\.",
+      "valid": false
+    },
+    {
+      "folder": "C:\\x\\",
+      "valid": false
+    },
+    {
+      "folder": "\\\\lab",
+      "valid": false
+    },
+    {
+      "folder": "\\\\lab\\share",
+      "valid": false
+    },
+    {
+      "folder": "\\\\?\\C:\\",
+      "valid": false
+    },
+    {
+      "folder": "\\\\.\\share\\folder",
+      "valid": false
+    },
+    {
+      "folder": "\\\\lab\\..\\file",
+      "valid": false
+    },
+    {
+      "folder": "\\\\lab\\share\\..",
+      "valid": false
+    },
+    {
+      "folder": "\\\\lab\\share\\x\\\\y",
+      "valid": false
+    }
+  ],
+  "defaults": [
+    {
+      "known": true,
+      "ended": false,
+      "main": "1",
+      "model": {
+        "provider": "model",
+        "model": "faux-1",
+        "thinking": "off"
+      },
+      "location": null
+    },
+    {
+      "known": true,
+      "ended": false,
+      "main": "1",
+      "model": {
+        "provider": "model",
+        "model": "faux-1",
+        "thinking": "off"
+      },
+      "location": {
+        "machine": "desk",
+        "folder": "/"
+      }
+    },
+    {
+      "known": true,
+      "ended": false,
+      "main": "1",
+      "model": {
+        "provider": "model",
+        "model": "faux-1",
+        "thinking": "off"
+      },
+      "location": {
+        "machine": "desk",
+        "folder": "/workspace/Billing"
+      }
+    },
+    {
+      "known": true,
+      "ended": false,
+      "main": "1",
+      "model": {
+        "provider": "model",
+        "model": "faux-1",
+        "thinking": "off"
+      },
+      "location": {
+        "machine": "desk",
+        "folder": "/ño/訪問"
+      }
+    },
+    {
+      "known": true,
+      "ended": false,
+      "main": "1",
+      "model": {
+        "provider": "model",
+        "model": "faux-1",
+        "thinking": "off"
+      },
+      "location": {
+        "machine": "desk",
+        "folder": "/a\\b"
+      }
+    },
+    {
+      "known": true,
+      "ended": false,
+      "main": "1",
+      "model": {
+        "provider": "model",
+        "model": "faux-1",
+        "thinking": "off"
+      },
+      "location": {
+        "machine": "desk",
+        "folder": "C:\\"
+      }
+    },
+    {
+      "known": true,
+      "ended": false,
+      "main": "1",
+      "model": {
+        "provider": "model",
+        "model": "faux-1",
+        "thinking": "off"
+      },
+      "location": {
+        "machine": "desk",
+        "folder": "C:\\work\\Billing"
+      }
+    },
+    {
+      "known": true,
+      "ended": false,
+      "main": "1",
+      "model": {
+        "provider": "model",
+        "model": "faux-1",
+        "thinking": "off"
+      },
+      "location": {
+        "machine": "desk",
+        "folder": "\\\\lab\\share\\"
+      }
+    },
+    {
+      "known": true,
+      "ended": false,
+      "main": "1",
+      "model": {
+        "provider": "model",
+        "model": "faux-1",
+        "thinking": "off"
+      },
+      "location": {
+        "machine": "desk",
+        "folder": "\\\\server\\share\\Billing"
+      }
+    },
+    {
+      "known": true,
+      "ended": false,
+      "main": "1",
+      "model": {
+        "provider": "model",
+        "model": "faux-1",
+        "thinking": "off"
+      },
+      "location": {
+        "machine": "desk",
+        "folder": "D:\\work\\a.b"
+      }
+    }
+  ],
+  "writes": [
+    {
+      "provider": "model",
+      "model": "faux-1",
+      "thinking": "off"
+    },
+    {
+      "provider": "model",
+      "model": "faux-thinking",
+      "thinking": "high"
+    },
+    {
+      "provider": "model",
+      "model": "faux-1",
+      "thinking": "off"
+    }
+  ]
+}

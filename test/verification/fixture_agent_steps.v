@@ -26,3 +26,23 @@ fn fixture_agent_hold_interrupted(accepted bool, restarted bool, changed bool, a
 	finish := fixture_held_answer(true,!restarted,aborted,!changed,true,accepted)
 	return begin == 1 && finish == 2
 }
+
+fn fixture_agent_edit_guard(active bool, owner bool, following bool, ended bool, stopped bool,
+	current int, expected int, known bool, valid bool) bool
+	ensures
+		result == (active && owner && following && !ended && !stopped && current >= 0
+			&& current < 2147483647 && current == expected && known && valid)
+{
+	mode := fixture_agent_publish(active, owner, following, ended, stopped, current, expected)
+	return fixture_agent_edit(mode, known, valid)
+}
+
+fn fixture_agent_edit_replay(version int) bool
+	ensures
+		!result
+{
+	first := fixture_agent_publish(true, true, true, false, false, version, version)
+	if !fixture_agent_edit(first, true, true) { return false }
+	again := fixture_agent_publish(true, true, true, false, false, version + 1, version)
+	return fixture_agent_edit(again, true, true)
+}

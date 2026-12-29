@@ -41,6 +41,7 @@ pub:
 	plugins  []string
 	sections map[string]string
 	follow_agent bool
+	location ?SessionLocation
 	grants map[string]ToolGrant
 }
 
@@ -174,6 +175,9 @@ pub fn test_harness(server Host, options HarnessOptions) !Harness {
 	mut s := server.instance
 	s.enter()!
 	defer { s.work.done() }
+	if location := options.location {
+		if !location.valid() { return error(unavailable) }
+	}
 	enabled := worker_scripts(server, options.plugins)!
 	tools, bindings := tools_for(server, enabled)!
 	for name, grant in options.grants {
@@ -193,7 +197,7 @@ pub fn test_harness(server Host, options HarnessOptions) !Harness {
 		tools:    tools
 		bindings: bindings
 		grants:   options.grants.clone()
-		agent:    AgentFollow{ enabled: options.follow_agent }
+		agent:    AgentFollow{ enabled: options.follow_agent, place: options.location }
 		model:    &Script{}
 	}
 	h := Harness{w, id, id, tree.dirs}
