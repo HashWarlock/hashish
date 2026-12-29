@@ -42,6 +42,8 @@ pub:
 	sections map[string]string
 	follow_agent bool
 	location ?SessionLocation
+	start SessionChoice
+	bearer string
 	grants map[string]ToolGrant
 }
 
@@ -186,8 +188,9 @@ pub fn test_harness(server Host, options HarnessOptions) !Harness {
 		}
 	}
 	prompt_text(options.sections, [])!
-	tree := make_tree()!
 	id := rand.uuid_v4()
+	prepared := server.prepare_session(options, id)!
+	tree := make_tree()!
 	mut w := &Worker{
 		tree:     tree
 		server:   s
@@ -197,7 +200,7 @@ pub fn test_harness(server Host, options HarnessOptions) !Harness {
 		tools:    tools
 		bindings: bindings
 		grants:   options.grants.clone()
-		agent:    AgentFollow{ enabled: options.follow_agent, place: options.location }
+		agent:    AgentFollow{ enabled: options.follow_agent, place: prepared.location }
 		model:    &Script{}
 	}
 	h := Harness{w, id, id, tree.dirs}
@@ -207,6 +210,10 @@ pub fn test_harness(server Host, options HarnessOptions) !Harness {
 	}
 	w.turn = turn
 	w.load_workers(turn, true) or {
+		h.close()!
+		return error(unavailable)
+	}
+	if !prepared.confirm() {
 		h.close()!
 		return error(unavailable)
 	}

@@ -116,6 +116,7 @@ pub:
 	leave_out []string
 	recording bool
 	idle_ms   int = -1
+	machines  ?SessionMachines
 }
 
 pub struct Facet {
@@ -188,6 +189,7 @@ struct Plan {
 	idle_ms   int
 	recording bool
 	plugins   []Plugin
+	machines  ?SessionMachines
 }
 
 @[heap]
@@ -237,7 +239,7 @@ pub fn test_server(options Options) !Host {
 	idle := contracts.fixture_runtime(3, false, options.idle_ms)
 	if idle == 0 { return error(unavailable) }
 	plugins := selected(options)!
-	return start(Plan{3, '', idle, options.recording, plugins}, none)!
+	return start(Plan{3, '', idle, options.recording, plugins, options.machines}, none)!
 }
 
 pub fn test_plugin(plugin Plugin, facet Facet) !Host {
@@ -262,7 +264,7 @@ pub fn test_plugin(plugin Plugin, facet Facet) !Host {
 			}
 		}
 	}
-	return start(Plan{tier, facet.session, idle, false, plugins}, none, standins: facet.server, on_idle: facet.on_idle)!
+	return start(Plan{tier, facet.session, idle, false, plugins, none}, none, standins: facet.server, on_idle: facet.on_idle)!
 }
 
 @[params]

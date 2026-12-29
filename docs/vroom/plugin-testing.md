@@ -752,7 +752,7 @@ The [source comparison](../../scripts/vroom-agent-follow-conformance.mjs) execut
 
 ### Set a session location and model
 
-Supply a machine and folder when a test needs a start location. A session without a location reports `none`. The fixture checks the spelling of the path without opening it. It accepts POSIX, Windows drive and Windows share roots on every OS. Machine IDs use the fixture's label rules. The folder limit is 4,096 UTF-8 bytes.
+Use `HarnessOptions.location` for an already placed location on a server without machine adapters. A session without a location reports `none`. This option checks the spelling of the path without opening it. It accepts POSIX, Windows drive and Windows share roots on every OS. Machine IDs use the fixture's label rules. The folder limit is 4,096 UTF-8 bytes.
 
 ```v
 h := testing.test_harness(server, testing.HarnessOptions{
@@ -770,6 +770,28 @@ assert v3 == 3
 `session_defaults()` returns the main conversation, test provider, model, thinking level, structured location and end state. The structured location is separate from the synthetic labels in `AgentFrame`. With `follow_agent` off, the fixture starts with conversation `1` and `faux-1` with thinking off. With it on, read the settings after the first server snapshot.
 
 A partial edit must use the owning server and current version. It preserves other conversations and grants. The test provider accepts settings for `faux-1` with thinking off or `faux-thinking` with a known thinking level. The scripted worker executes `faux-1` only. An unsupported effective model blocks a request. The [tests](../../hashish/testing/session_defaults_test.v) check that restoring the original choice resumes requests and that an ended worker cannot be reactivated by an edit.
+
+### Start on a selected machine
+
+Configure `testing.Options.machines` with a `SessionMachines` value on the test server. Bind `answer` to the parent’s current grant and `place` to a trusted connector. The connector receives a synthetic actor, parent, machine ID, session ID and typed path or scratch request. It never receives the bearer token. Use `testing.SessionMount.place` for a serialized local test mount. Bind the root and machine in the host and return a positive generation from `permit` while access is valid.
+
+```v
+bearer := 'Bearer ' + server.token('person', 'ann')!
+h := testing.test_harness(server, testing.HarnessOptions{
+    bearer: bearer
+    start: testing.SessionChoice{kind: 'scratch', machine: 'box'}
+})!
+place := h.session_defaults()!.location or { return error('missing test location') }
+assert place.machine == 'box'
+h.close()!
+```
+
+- A person needs `use` and a worker needs `work`. The host alone can enable `server_code` for internal starts. These have no bearer or caller tick. A configured server rejects `HarnessOptions.location` to prevent a caller from bypassing placement.
+- A `folder` choice must name a full path on the selected machine. A `scratch` choice creates or reuses the folder named by the session ID. Explicit choices fail if access or the connector is missing.
+- Omit `start` to inherit a usable preset. A preset folder already has its machine spelling. Select `device` to skip the preset. A missing default or missing scratch connector can fall through to a device scratch folder, then to no location. A connection or directory error always stops creation.
+- The harness rechecks the actor, grant generation and placement after worker setup. Failed publication closes the worker. A scratch folder survives a refused start, worker restart and session close. The test owner cleans up its mount.
+
+The [native examples and tests](../../hashish/testing/session_start_test.v) exercise the local mount, typed paths, grant changes, directory replacement and retries. See the [comparison results](quality.md#session-starts). This selection applies at creation. Editing a location as metadata later does not grant file access.
 
 ## Record page navigation and plugin calls
 
@@ -855,7 +877,7 @@ narrow.remove('tile')
 | --- | --- | --- |
 | Single plugin and worker | Private directories, stubs, registries, [worker idle time and lingering objects](#test-worker-shutdown), scoped V checkout discovery, binary assets, [automatic local imports and explicit dependencies](#review-imported-modules), [compiled server commands and worker tools](#compile-reviewed-v-facets), [V WebAssembly fixtures](#compile-a-web-fixture), [generated entries](#generate-a-reviewed-entry), cache invalidation, [test process exit checks](#check-inputs-at-test-exit) and failed setup | Loading full page components |
 | Test server | [Built-in selection](#start-from-a-built-in-checkout), [worker storage and cancellation](#test-stored-worker-sessions), [copied contract edits](#review-imported-modules), [language fallback](#follow-the-page-language), [HTTP and binary WebSocket clients](#test-a-client-over-loopback), identity, command execution, host revocation, [registered object holds](#bind-a-test-object), [segmented calls](#send-bytes-in-methods), [followed state and events](#follow-an-object-and-receive-events), [linked page clients and case diagnostics](#link-a-page-to-a-test-server), stop, handover and client failure | Full production page hosting, remote routing and delegated identities |
-| Harness | Model opt-in, plugin selection, prompt and tool inspection, [live settings and subscribed holdings](#follow-agent-settings-and-grants), [session locations and model changes](#set-a-session-location-and-model), whole compiled worker replacement, [per-worker apply reports](#inspect-a-worker-update), failed-edit retry, restart and replay | Live provider changes and resolving folders on the selected machine |
+| Harness | Model opt-in, plugin selection, prompt and tool inspection, [live settings and subscribed holdings](#follow-agent-settings-and-grants), [session locations and model changes](#set-a-session-location-and-model), [machine selection and scratch folders](#start-on-a-selected-machine), whole compiled worker replacement, [per-worker apply reports](#inspect-a-worker-update), failed-edit retry, restart and replay | Live provider changes |
 | Test helpers | Absent configuration, typed script calls, [image and classifier fixtures](#test-image-and-classifier-tools), [worker images](#prepare-worker-images), section overlays, hold selection, [Things bindings and sharing](#test-things-and-sharing), [test workspace creation](#make-a-test-workspace), [retirement through crashes and reloads](#recover-a-things-retirement), [overlapping writes](#track-calls-during-cleanup), [record writes and owner discovery](#bind-records-to-a-thing) | Full Things store, remaining jobs and live workspace page |
 | Interface contracts | [Five machine, nine provider and six vault cases](#check-a-plugin-interface), including a real local connector, a [system vault](#native-vault-custody) and [three provider deployments](#deploy-a-provider-for-a-test) | Production account, catalog and sign-in integration and native results across platforms |
 | Waits | [Named waits, probe retry, cancellation and ordered reports](#wait-for-a-worker-or-page), [native V hooks, automatic caller locations, lazy labels and cleanup](#use-v-test-hooks-and-caller-locations) | Native results across platforms. The compiler omits receiver frames and only supplies basenames. Use explicit locations for those frames. |

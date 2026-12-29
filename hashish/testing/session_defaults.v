@@ -4,8 +4,8 @@ import encoding.utf8
 import hashish.internal.contracts
 import hashish.internal.model
 
-// Wire metadata only. The fixture never resolves, opens or creates a
-// folder on either the caller's machine or the one named here.
+// A stored machine spelling. Only an explicit SessionMachines adapter
+// can place a typed path or create a session scratch directory.
 pub struct SessionLocation {
 pub:
 	machine string

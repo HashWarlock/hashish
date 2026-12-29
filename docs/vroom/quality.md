@@ -2,6 +2,26 @@
 
 For transcript search, see the [pinned comparisons and benchmark](search.md#reference-checks-and-timings) and [raw samples](search-measurements.json).
 
+## Session starts
+
+The [pinned decision runner](../../scripts/vroom-session-start-conformance.mjs) executes Pi’s session startup and machine permission functions using local Things and connector responses. In the [V harness](../../hashish/testing/session_start_test.v), all 129 matching cases checked the connector call list and actual session outcome. The comparison checks success or refusal and preserves private V errors. It does not assert identical diagnostic strings.
+
+| Source outcome | Cases |
+| --- | ---: |
+| Existing folder | 24 |
+| Session scratch folder | 52 |
+| No location | 16 |
+| Access denied | 16 |
+| Missing connector on explicit choice | 6 |
+| Connector failure | 15 |
+
+On Linux x64 the 129 starts including isolated host setup and cleanup took 1,817 ms in one run. Separate native tests used a host-owned mount, replaced a directory during startup, withdrew permission, changed both grant and mount generations and retried creation without losing the original file. The [decision contracts](../../hashish/internal/contracts/session_start.v) and [three sequences](../../test/verification/session_start_steps.v) added 28 proved conditions. The combined focused run including model tools and code mode proved 247 conditions across 39 functions, with zero skips, counterexamples, unknowns or cached results. These proofs cover access, fallback and publication decisions. Filesystem operations and host callbacks are exercised by tests.
+
+```sh
+node --disable-warning=ExperimentalWarning scripts/vroom-session-start-conformance.mjs "$PI_REPO" --check
+.tools/v/v -cc gcc hashish/testing/session_start_test.v
+```
+
 ## Typed model worker
 
 The [source runner](../../scripts/vroom-model-calls.mjs) extracts the five tests from Pi's [model worker suite](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/plugins/model-tools/test/worker.test.ts#L113). It executes the original worker guards, typed provider lookup, calls and file naming with local code, ownership, environment and storage adapters. The [native tests](../../hashish/internal/roommodels/model_calls_test.v) compare all 29 observations, including public results, redacted lines, saved-image metadata, denial messages and replay policy. Only the private machine folder and random prefixes vary. All three PNGs match byte for byte.
