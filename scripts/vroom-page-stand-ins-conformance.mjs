@@ -104,3 +104,76 @@ if(mode==='--write')writeFileSync(out,body);
 else assert.equal(readFileSync(out,'utf8'),body);
 console.log('Vroom page stand-ins',answers.length,'call cases,',history.length,'steps,',
   history.reduce((total,h)=>total+h.events.length,0),'history events');
+
+// Run Pi's own matchMedia implementation and narrow viewport hook.
+// The hook stand-in returns the real subscription function and snapshot.
+const mediaCode=source('media').replace(/^import [^\n]+$/gm,'').replace(/^export /gm,'');
+const {StandInMedia}=Function('"use strict";\n'+stripTypeScriptTypes(mediaCode)+'\nreturn {StandInMedia}')();
+const viewportCode=execFileSync('git',['--no-replace-objects','-C',repo,'cat-file','blob',
+  revision+':apps/roam/src/api/v1/web/viewport.ts'],
+  {encoding:'utf8',env:{...process.env,GIT_NO_LAZY_FETCH:'1'}}).replace(/^import [^\n]+$/gm,'').replace(/^export /gm,'');
+const views=[
+  [390,844,true,true],[767,900,false,false],[768,900,false,false],[769,900,true,false],
+  [1280,900,false,true],[1280,900,true,false],[768,900,true,true],[767,900,false,true],
+  [240,240,true,true],[4096,4096,false,false]
+].map(([width,height,phone,dark])=>({width,height,phone,dark}));
+const state=({width,height,phone,dark})=>({viewport:{width,height,phone},colorScheme:dark?'dark':'light'});
+const media=new StandInMedia(state(views[0]));
+let made=0;
+const read=Function('matchMedia','useSyncExternalStore','"use strict";\n'+stripTypeScriptTypes(viewportCode)+
+  '\nreturn useNarrowViewport')(q=>{made++;return media.matchMedia(q)},(subscribe,get)=>({subscribe,get}));
+assert.equal(made,0);
+const first=read(),second=read();
+const transitions=[];
+const a=first.subscribe(()=>transitions.push('a '+first.get()));
+const b=second.subscribe(()=>transitions.push('b '+second.get()));
+media.set(state(views[1]));
+media.set(state(views[2]));
+a();
+media.set(state(views[7]));
+b();
+media.set(state(views[3]));
+assert.equal(made,1);
+assert.deepEqual(transitions,['a false','b false','b true']);
+media.end();
+const queries=[
+  '(width < 48rem)','(width <= 48rem)','(width > 768px)','(width >= 768px)',
+  '(width>=47.9375rem)','(width>767.5px)','(width<=.75rem)','(min-width: 768px)',
+  '(max-width:48rem)','(min-width:767)','(max-width:768.5)','(max-width:1e3px)',
+  '(min-width:0x300)','(min-width:-2rem)','(min-width:1000.)','(min-width:99.9rem)',
+  '(prefers-color-scheme: dark)','(prefers-color-scheme: light)','(pointer: coarse)',
+  '(pointer:fine)','(hover:none)','(hover:hover)','(hover:hover) and (pointer: fine)',
+  '(width < 48rem) and (prefers-color-scheme: dark) and (hover: none)',
+  ' ( min-width : 24rem ) \tand\n (max-width: 48rem) ','\uFEFF( width \u00a0< 768px ) ',
+  '(width < 48)','(width == 320px)','(width>1.2.3px)','(width<48 rem)','(min-width:1..5rem)',
+  '(max-width:1e)','(min-width:.)','(width:100px)','(min-height: 500px)','screen',
+  '(orientation:portrait)','(pointer: COARSE)','(pointer: fine)and(hover:hover)',
+  '(hover: none) or (hover: hover)','(hover: none), (pointer: coarse)',''
+];
+const lists=queries.map(q=>media.matchMedia(q));
+const answersAt=views.map(v=>{media.set(state(v));return lists.map(list=>list.matches)});
+media.set(state(views[0]));
+const stream=[],updates=[],handlers=new Map();
+function listener(id) {
+  if(!handlers.has(id))handlers.set(id,e=>stream.push(id+' '+e.media+' '+e.matches));
+  return handlers.get(id);
+}
+for(const [op,num=0,key=''] of [
+  ['add',0,'a'],['add',0,'a'],['add',0,'b'],['on',0,'hook'],['add',16,'scheme'],['add',18,'pointer'],
+  ['view',1],['view',2],['view',2],['remove',0,'a'],['view',0],['remove',0,'b'],['view',3],
+  ['add',0,'c'],['view',2],['view',1],['end'],['view',4],['add',0,'a'],['view',7],
+  ['remove',0,'missing'],['add',16,'scheme'],['view',6],['end'],['view',9],
+]) {
+  if(op==='view')media.set(state(views[num]));
+  if(op==='end')media.end();
+  if(op==='add')lists[num].addEventListener('change',listener(key));
+  if(op==='remove')lists[num].removeEventListener('change',listener(key));
+  if(op==='on')lists[num].onchange=listener(key);
+  updates.push({op,num,key,events:stream.splice(0)});
+}
+const output=new URL('../hashish/testing/testdata/pi-page-media.json',import.meta.url);
+const recording=JSON.stringify({revision,views,queries,matches:answersAt,updates,transitions},null,2)+'\n';
+if(mode==='--write')writeFileSync(output,recording);
+else assert.equal(readFileSync(output,'utf8'),recording);
+console.log('Vroom media',queries.length*views.length,'answers,',updates.length,'steps,',
+  updates.flatMap(r=>r.events).length,'listener events,',transitions.length,'shared viewport notifications');

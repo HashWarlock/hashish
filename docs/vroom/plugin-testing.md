@@ -554,6 +554,28 @@ Use `testing.stand_in_calls(answers)` to record a method name, contract and JSON
 
 The [pinned generator](../../scripts/vroom-page-stand-ins-conformance.mjs) exercises six method outcomes and 28 navigation steps. The [V tests](../../hashish/testing/page_stand_ins_test.v) compare 50 events, slot states, IDs, failures and call order. The [two history decisions](../../hashish/internal/contracts/page_testing.v) have 56 proved conditions.
 
+## Exercise responsive page layouts
+
+Create one `StandInMedia` per host. The [V implementation](../../hashish/testing/page_media.v) answers the subset of media queries that Pi's page test environment implements. Width is independent of touch capability. At 768 pixels the narrow layout switches off even on a touch device. `narrow_query()` returns the same query for every subscriber on this host.
+
+```v
+media := testing.stand_in_media(testing.Viewport{ width: 767, phone: true })!
+defer { media.end() }
+narrow := media.narrow_query()
+assert narrow.matches()
+narrow.listen('tile', fn (event testing.MediaChange) {
+	println(event.matches)
+})!
+media.set_viewport(testing.Viewport{ width: 768, phone: true, dark: true })!
+assert !narrow.matches()
+assert media.match_media('(pointer: coarse) and (prefers-color-scheme: dark)')!.matches()
+narrow.remove('tile')
+```
+
+- `match_media` accepts a UTF-8 query up to 2,048 bytes. Combine conditions with `and`. Width comparisons support pixels and rem units, with 16 pixels per rem. The stand-in also answers `min-width`, `max-width`, `pointer`, `hover` and `prefers-color-scheme`. Unsupported queries resolve to false.
+- Deliver changes synchronously on the test's event loop. Each list keeps the first callback for a given key. A registered `on_change` hook runs before the listener snapshot. The host allows 256 active lists and 256 listeners per list.
+- Call `end()` between pages. It drops the active listeners and their backing arrays. A new page can reuse an old query by subscribing again. [Replay tests](../../hashish/testing/page_media_test.v) check notification order, removal during delivery, separate hosts and the exact 48rem threshold. See the [measurements](quality.md#responsive-page-queries).
+
 ## Coverage against Pi
 
 [Acceptance item 06.12](acceptance.md#06-plugin-lifecycle-and-toolkit) remains open. The [pinned comparison](../../scripts/vroom-plugin-testing-conformance.mjs) executes Pi's test code with local stand-ins for the file system, transport, model, plugin loader and worker. The [V suite](../../hashish/testing/fixture_test.v) exercises the corresponding native behavior using real directories, Chord registries and Durable stores. The [interface comparison](../../scripts/vroom-interface-kits-conformance.mjs) runs the three Pi suites on synthetic adapters and records their case results for the [V tests](../../hashish/testing/kits_test.v). The [case wait comparison](../../scripts/vroom-case-waits-conformance.mjs) executes the pinned case hooks and page helpers with synthetic signals and messages. See the [source links](comparisons.md) and [wait measurements](quality.md#case-waits), [frame measurements](quality.md#page-frame-recording) and [plugin timings](quality.md#testing-plugins).
@@ -566,4 +588,4 @@ The [pinned generator](../../scripts/vroom-page-stand-ins-conformance.mjs) exerc
 | Test helpers | Absent configuration, typed script calls, [image and classifier fixtures](#test-image-and-classifier-tools), section overlays, hold selection, [Things bindings and sharing](#test-things-and-sharing), [test workspace creation](#make-a-test-workspace), [retirement through crashes and reloads](#recover-a-things-retirement), [overlapping writes](#track-calls-during-cleanup), [record writes and owner discovery](#bind-records-to-a-thing) | Full Things store, remaining jobs, workspace page and image processing |
 | Interface contracts | [Five machine, nine provider and six vault cases](#check-a-plugin-interface), including a real local connector | Testing deployed providers and platform vaults with their own adapters |
 | Waits | [Named waits, probe retry, parent and case cancellation, sibling isolation and ordered reports](#wait-for-a-worker-or-page) | Automatic framework hooks and call sites |
-| Page and browser testing | [Recorded outbound frames and partial release](#hold-and-release-chord-frames), [signed-in pages](#drive-signed-in-browser-sessions), [drag and touch](#inspect-a-tile-and-move-it), [shortcuts, focus and accessibility snapshots](#test-shortcuts-and-focus), [recorded history and server calls](#record-page-navigation-and-plugin-calls), page diagnostics, warnings and crash handling | DOM stand-ins, page worlds, broader probes, live page updates and visual comparisons |
+| Page and browser testing | [Recorded outbound frames and partial release](#hold-and-release-chord-frames), [signed-in pages](#drive-signed-in-browser-sessions), [drag and touch](#inspect-a-tile-and-move-it), [shortcuts, focus and accessibility snapshots](#test-shortcuts-and-focus), [recorded history and server calls](#record-page-navigation-and-plugin-calls), [responsive queries](#exercise-responsive-page-layouts), page diagnostics, warnings and crash handling | DOM stand-ins, page worlds, broader probes, live page updates and visual comparisons |

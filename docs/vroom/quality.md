@@ -123,6 +123,14 @@ One [Linux loopback run](../../test/integration/ssh-host.mjs) took 153.866 ms fo
 node test/integration/ssh-host.mjs
 ```
 
+## Responsive page queries
+
+The [pinned runner](../../scripts/vroom-page-stand-ins-conformance.mjs) uses Pi's media lists and runs its narrow viewport hook with a local subscription adapter. The [native tests](../../hashish/testing/page_media_test.v) compare 420 answers across ten views, 25 subscription steps, 15 listener events and three notifications on a shared query. Crossing 48rem changes the layout at exactly 768 pixels. Separate hosts keep their own viewport. Tests also remove listeners from inside callbacks, release the backing arrays at teardown and register a fresh listener on an existing list.
+
+V and Z3 proved 65 conditions in [three decisions](../../hashish/internal/contracts/page_media.v) and six more across [three sequences](../../test/verification/page_media_steps.v), with no skips or cached results. The proofs cover comparison outcomes, subscription bounds and notification selection. The V parser, callback execution and list cleanup use runtime tests.
+
+[Thirty rounds](page-media-measurements.json) on Linux x86-64 with GCC 14.2 and V 0.5.3 (396bde5) measured a median of 4.747 ms and a nearest-rank p95 of 11.295 ms per 420 answers under concurrent compiler and proof load. Each round updated ten viewports and evaluated the same 42 query handles. The handles were created before timing. Reproduce with `v -cc gcc hashish/testing/page_media_test.v`.
+
 ## Signed-in browser sessions
 
 [Pi comparisons](../../scripts/vroom-browser-sessions-conformance.mjs) cover two viewport and input sequences and 12 histories of warnings, errors and exceptions. The [V tests](../../hashish/testing/browser_test.v) check command identity, stale replies, cancellation during a call, rejected input, interrupted startup and cleanup retry. V and Z3 proved 13 conditions across four [decisions](../../hashish/internal/contracts/browser_session.v) and five more across five [sequences](../../test/verification/browser_steps.v). Context creation, isolation and browser behavior use runtime tests.
