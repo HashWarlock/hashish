@@ -215,7 +215,10 @@ fn (site Loopback) frames(mut conn net.TcpConn, req Probe) ! {
 					200 * time.millisecond
 				} else { 2 * time.second }))
 				n := conn.read(mut buf) or {
-					if err.code() == net.err_timed_out.code() && sequence > 0 && input.len == 0 { continue }
+					if err.code() == net.err_timed_out.code() && sequence > 0 && input.len == 0 {
+						remote.flush(mut conn)!
+						continue
+					}
 					return
 				}
 				if n <= 0 || input.len + n > 20494 { return }
@@ -234,6 +237,10 @@ fn (site Loopback) frames(mut conn net.TcpConn, req Probe) ! {
 				if f.opcode != .binary_frame { return }
 				data, advance := remote.receive(sequence,f.payload)!
 				if advance { sequence++ }
+				if remote.fence || data.len == 0 || advance {
+					remote.fence = false
+					remote.flush(mut conn)!
+				}
 				if data.len == 0 {
 					input = input[f.consumed..].clone()
 					continue

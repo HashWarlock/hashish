@@ -18,6 +18,8 @@ mut:
 	socket &websocket.Client
 	serial int
 	last_hold i64 = 1
+	streams map[i64]&ClientStream
+	received i64
 	closed bool
 }
 
@@ -74,14 +76,19 @@ pub fn (site Loopback) client_at(kind string, id string, authority string) !Loca
 
 fn (mut s LocalSession) exchange(data []u8) ![]json2.Any {
 	s.socket.write(data, .binary_frame)!
-	reply := s.socket.read_next_message()!
-	if reply.opcode != .binary_frame { return error(unavailable) }
-	return chord.decode_binary(reply.payload)!.tuple
+	for _ in 0 .. 1025 {
+		reply := s.socket.read_next_message()!
+		if reply.opcode != .binary_frame { return error(unavailable) }
+		fields := chord.decode_binary(reply.payload)!.tuple
+		if !s.pushed(fields)! { return fields }
+	}
+	return error(unavailable)
 }
 
 fn (mut s LocalSession) finish() {
 	if s.closed { return }
 	s.closed = true
+	s.streams.clear()
 	mut instance := s.host.instance
 	instance.gate.lock()
 	instance.issued.delete(s.token)
@@ -153,26 +160,60 @@ pub:
 }
 
 pub fn (c LocalClient) hold(name string, version int, fingerprint string, params json2.Any) !ClientObject {
+	return c.hold_following(name,version,fingerprint,params,[])!
+}
+
+pub fn (c LocalClient) hold_following(name string, version int, fingerprint string, params json2.Any, indices []int) !ClientObject {
 	mut s := c.state
 	s.gate.lock()
 	defer { s.gate.unlock() }
-	if s.closed || !s.host.instance.live() || s.last_hold >= 257 { return error(unavailable) }
+	if s.closed || !s.host.instance.live() || s.last_hold >= 257 || !checked_slots(indices.sorted()) { return error(unavailable) }
 	id := s.last_hold + 1
 	address := json2.Any([json2.Any('server'),json2.Any(map[string]json2.Any{})])
-	data := site_message([json2.Any('H'),json2.Any(id),json2.Any(name),json2.Any(version),
-		json2.Any(fingerprint),site_part(params),address])!
+	mut request := [json2.Any('H'),json2.Any(id),json2.Any(name),json2.Any(version),
+		json2.Any(fingerprint),site_part(params),address]
+	mut stream := &ClientStream{}
+	if indices.len > 0 {
+		stream.follow(indices)
+		for _ in 0 .. 5 { request << json2.Any(json2.null) }
+		request << json2.Any([json2.Any(indices.map(json2.Any(it))),json2.Any(stream.number)])
+	}
+	data := site_message(request)!
 	s.last_hold = id
 	reply := s.exchange(data) or { s.finish();return error(unavailable) }
 	if !s.host.instance.live() || reply.len != 2 || reply[0].str() != 'b' { return error(unavailable) }
 	rows := reply[1].as_array()
 	if rows.len != 1 { return error(unavailable) }
 	row := rows[0].as_array()
-	if row.len < 3 || row[0].i64() != id { return error(unavailable) }
+	if row[0].i64() != id || (indices.len == 0 && row.len != 3)
+		|| (indices.len > 0 && (row.len != 5 || row[4].i64() != stream.number)) { return error(unavailable) }
+	if row.len == 5 {
+		for item in row[3].as_array() {
+			index := item.as_array()[0].i64()
+			if index > 255 { return error(unavailable) }
+			mut m := stream.members[int(index)] or { return error(unavailable) }
+			m.failed = true
+			m.waiting = false
+		}
+	}
 	mut members := map[int]json2.Any{}
 	for item in row[2].as_array() {
 		pair := item.as_array()
-		members[pair[0].int()] = site_value(pair[1])!
+		if pair[0].i64() > 255 || pair[0].int() in members { return error(unavailable) }
+		idx := pair[0].int()
+		value := site_value(pair[1])!
+		members[idx] = value
+		if mut m := stream.members[idx] {
+			if !m.waiting { return error(unavailable) }
+			m.value = model.parse_json(model.encode(value))!
+			m.waiting = false
+		}
 	}
+	for _, m in stream.members {
+		if m.waiting { return error(unavailable) }
+	}
+	s.streams[id] = stream
+	s.acknowledge(false) or { s.finish();return error(unavailable) }
 	return ClientObject{c,id,row[1].as_array().map(it.int()),members}
 }
 
@@ -189,6 +230,6 @@ pub fn (object ClientObject) release() ! {
 	if s.closed || !s.host.instance.live() { return error(unavailable) }
 	data := site_message([json2.Any('R'),json2.Any(object.id)])!
 	s.socket.write(data,.binary_frame) or { s.finish();return error(unavailable) }
-	pong := s.exchange(site_message([json2.Any('p')])!) or { s.finish();return error(unavailable) }
-	if pong.len != 1 || pong[0].str() != 'P' { s.finish();return error(unavailable) }
+	s.streams.delete(object.id)
+	s.fence()!
 }

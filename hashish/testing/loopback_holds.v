@@ -18,6 +18,8 @@ pub struct ObjectBinding {
 pub:
 	permissions []int
 	members map[int]json2.Any
+	followed map[int]chord.LiveSignal
+	events map[int]EventSource
 	methods []int
 	live fn () bool @[required]
 	invoke fn (int,json2.Any) !json2.Any @[required]
@@ -45,6 +47,11 @@ struct ObjectSession {
 mut:
 	last i64 = 1
 	handles map[i64]ObjectBinding
+	streams map[i64]&ObjectStream
+	events &EventQueue = &EventQueue{}
+	pending int
+	gone []i64
+	fence bool
 	frames int
 }
 
@@ -56,6 +63,11 @@ fn (o ObjectSession) active() bool {
 fn (mut o ObjectSession) release(id i64) {
 	obj := o.handles[id] or { return }
 	o.handles.delete(id)
+	if mut stream := o.streams[id] {
+		stream.close()
+		o.streams.delete(id)
+		o.events.discard(id)
+	}
 	obj.close() or {
 		mut host := o.site.host.instance
 		host.gate.lock()
@@ -97,15 +109,13 @@ fn (mut o ObjectSession) acquire(id i64, fields []json2.Any) ![]u8 {
 		}
 		if !checked_slots(bound.permissions) || !checked_slots(bound.methods)
 			|| bound.members.len > 256 || !bound.live() { return error(unavailable) }
-		mut members := []json2.Any{}
-		for i in bound.members.keys().sorted() {
-			if i < 0 || i > 255 { return error(unavailable) }
-			members << json2.Any([json2.Any(i),site_part(bound.members[i] or { return error(unavailable) })])
-		}
-		row := json2.Any([json2.Any(id),json2.Any(bound.permissions.map(json2.Any(it))),json2.Any(members)])
-		wire := site_message([json2.Any('b'),json2.Any([row])])!
+		mut stream := &ObjectStream{}
+		o.streams[id] = stream
+		wire := stream.bind(id,bound,fields,o.events,o.active())!
 		if !o.active() || !bound.live() { return error(unavailable) }
-		o.handles[id] = ObjectBinding{...bound,methods:bound.methods.clone(),members:map[int]json2.Any{}}
+		o.handles[id] = ObjectBinding{...bound,methods:bound.methods.clone(),members:map[int]json2.Any{},
+			followed:bound.followed.clone(),events:bound.events.clone()}
+		o.pending++
 		acquired = true
 		return wire
 	}
@@ -128,7 +138,10 @@ fn (mut o ObjectSession) call(fields []json2.Any, expected int) ![]u8 {
 		answer = obj.invoke(int(method),args) or { ok = false;json2.Any(json2.null) }
 	}
 	state := contracts.fixture_held_result(allowed,o.active(),obj.live(),ok)
-	if state == 0 { o.release(id) }
+	if state == 0 {
+		o.release(id)
+		o.gone << id
+	}
 	if state != 2 { return failure }
 	return site_message([json2.Any('r'),fields[1],site_part(answer)])!
 }
@@ -149,7 +162,7 @@ fn (mut o ObjectSession) receive(expected int, raw []u8) !([]u8,bool) {
 			address := fields[6].as_array()
 			local := address[0].str() == 'server' && address[1] is map[string]json2.Any && address[1].as_map().len == 0
 			id := fields[1].i64()
-			if !contracts.fixture_bind(o.active(),local,fields.len == 7,id,o.last,o.handles.len) {
+			if !contracts.fixture_bind(o.active(),local,initial_follow(fields),id,o.last,o.handles.len) {
 				return error(unavailable)
 			}
 			o.last = id
@@ -165,7 +178,29 @@ fn (mut o ObjectSession) receive(expected int, raw []u8) !([]u8,bool) {
 			o.release(id)
 			return []u8{},false
 		}
-		'p' { return site_message([json2.Any('P')])!,false }
+		'F' {
+			id := fields[1].i64()
+			stream_obj := o.handles[id] or { return []u8{},false }
+			mut stream := o.streams[id] or { return error(unavailable) }
+			if stream_obj.live() {
+				stream.replace(stream_obj,fields[2].as_array(),fields[3].i64(),false,o.active())!
+			}
+			return []u8{},false
+		}
+		'a' {
+			if fields.len == 2 {
+				o.events.acknowledge(fields[1].i64())!
+			} else {
+				left := contracts.fixture_stream_ack(false,o.pending,1)
+				if left < 0 { return error(unavailable) }
+				o.pending = left
+			}
+			return []u8{},false
+		}
+		'p' {
+			o.fence = true
+			return site_message([json2.Any('P')])!,false
+		}
 		else { return error(unavailable) }
 	}
 }

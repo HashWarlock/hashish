@@ -382,11 +382,22 @@ pub fn (s LiveSignal) failed() !bool {
 // Snapshot registration IDs, then check each just before dispatch.
 // A callback can detach itself or a later observer during delivery.
 pub fn (s LiveSignal) observe(listener fn (string, json2.Any) !) !LiveObservation {
+	watch, _ := s.start_observation(listener, false)!
+	return watch
+}
+
+// A remote binding may start while a derived member is unavailable.
+// Subscribe atomically even then, so its first recovery cannot be lost.
+pub fn (s LiveSignal) observe_recovering(listener fn (string, json2.Any) !) !(LiveObservation, bool) {
+	return s.start_observation(listener, true)!
+}
+
+fn (s LiveSignal) start_observation(listener fn (string, json2.Any) !, recover bool) !(LiveObservation, bool) {
 	mut g := s.graph
 	g.enter()!
 	defer { g.leave() }
 	mut n := g.resolve(s.id, 0)!
-	initial := n.current()!
+	initial := if recover && n.failed { json2.Any(json2.null) } else { n.current()! }
 	ticket := g.ticket()
 	g.gate.lock()
 	defer { g.gate.unlock() }
@@ -394,7 +405,7 @@ pub fn (s LiveSignal) observe(listener fn (string, json2.Any) !) !LiveObservatio
 	n.listeners.callbacks[ticket] = listener
 	n.last_frame = n.value
 	n.last_failed = n.failed
-	return LiveObservation{s.graph, n.listeners, ticket, initial}
+	return LiveObservation{s.graph, n.listeners, ticket, initial}, n.failed
 }
 
 pub fn (watch LiveObservation) dispose() {

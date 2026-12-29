@@ -1,5 +1,5 @@
 // Node 24. Build codec fixtures from the pinned Chord implementation and
-// test/link/message.test.ts corpus. No host, transport or plugin runs.
+// test/link/message.test.ts corpus. Holds use local fixture ports only.
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -308,3 +308,105 @@ const remoteBody=JSON.stringify({revision,object_pairs:objectPairs},null,2)+'\n'
 if(mode==='--write')writeFileSync(remoteTarget,remoteBody);
 else assert.equal(readFileSync(remoteTarget,'utf8'),remoteBody,'Chord binding frames changed');
 console.log('Chord bound objects',objectPairs.length,'requests',objectPairs.filter(p=>p.rx).length,'responses',mode);
+
+// Exercise Pi Hold, including its actual follow, failure, recovery and
+// event tap logic. The supporting object, clock and signals are local.
+// ProviderSide's event queue and flush run against a recording link.
+{
+  const holdSource=source('src/remote/hold').replace(/^import [^;]+;$/gm,'');
+  const provider=source('src/remote/provider');
+  const ports=`
+    const NO_FOLLOW_SET={members:[],n:0}, NO_FRESH=[],NO_ITEMS=[],NO_RETIRED=[],LOCAL={};
+    const appended=(list,item)=>[...list,item],wireError=e=>e;
+    const chordMetrics=()=>({counter:()=>({add(){}})}),oversized=()=>undefined;
+    const grantIndexes=()=>[0],grantedAt=()=>[],grantedMembers=c=>c.members;
+    const memberOrder=m=>({state:[...m.state].sort(),events:['activity']});
+    const sortedState=v=>memberOrder(v.members).state,versionAt=c=>c;
+    const encoder=()=>({encode:ops=>ops}),jsonPart=value=>value;
+    export class Source {
+      sinks=new Set();
+      constructor(value){this.value=value}
+      start(){return {kind:'value',value:this.value}}
+      subscribe(s){this.sinks.add(s)}
+      unsubscribe(s){this.sinks.delete(s)}
+      replace(value){
+        this.value=value;
+        for(const s of this.sinks)s.advance({kind:'value',value,ops:[['r',value]],retired:false});
+      }
+      fail(error){for(const s of this.sinks)s.advance({kind:'failed',error})}
+    }
+    export class Events {
+      #events=NO_ITEMS; #tickets=[]; #eventsInFlight=0;
+      sent=[]; send(message){this.sent.push(message)}
+      ${excerpt(provider,'\tqueueEvent(hold:', '\n\t}')}
+      ${excerpt(provider,'\tsendEvents():', '\n\t}')}
+    }
+  `;
+  const program=stripTypeScriptTypes(ports+'\n'+holdSource,{mode:'strip'});
+  assert.doesNotMatch(program,/\bimport\s*[(.'"]|^\s*import\s/m);
+  const {Hold,Source,Events}=await import('data:text/javascript;base64,'+Buffer.from(program).toString('base64'));
+  const signals={a:{value:'billing'},b:new Source(1),c:new Source('review')};
+  const contract={name:'demo.product',fingerprint:'0123456789abcdef',followed:new Set(['b','c']),
+    members:{state:new Set(['c','a','b'])}};
+  const taps=new Set(),node={tap:t=>taps.add(t),untap:t=>taps.delete(t)};
+  const instance={served:{contract},memberAt:key=>signals[key],eventNode:()=>node};
+  const counts=new Map();
+  const object={instance,served:instance.served,stateFor:()=>({kind:'live'}),hydratedFor:()=>true,
+    bindingServed:()=>instance.served,
+    hold(h){for(const k of h.followedMembers())this.memberFollowed(k,true)},
+    unhold(h){for(const k of h.followedMembers())this.memberFollowed(k,false)},
+    memberFollowed(k,add){counts.set(k,(counts.get(k)??0)+(add?1:-1))}};
+  const context={telemetry:{metrics:{}}};
+  const host={published:true,count(){},place:()=>({kind:'local'}),serving:()=>({object}),events:{counter:0},
+    batch:{within:fn=>fn()},eventWindow:32,metrics:{counter:()=>({add(){}}),upDownCounter:()=>({add(){}})}};
+  const events=new Events();
+  events.link={host,context,limits:{part:16384},openPart:()=>'{}',part:value=>JSON.stringify(value)};
+  events.answer=()=>{};
+  events.touched=()=>{};
+  const remote=new Hold(2,events,{principal:{kind:'person'}},{},{members:[1],n:1});
+  remote.start({type:contract.name,fingerprint:contract.fingerprint,version:1,params:'{}'});
+  const steps=[];
+  function step(action,tx,rx,...pushes){
+    steps.push({action,tx:wireFrame(tx),rx:wireFrame(rx),pushes:pushes.map(wireFrame)});
+  }
+  function applied(message){
+    return JSON.parse(pi.describeMessage({kind:message,holds:[message==='bound'?
+      remote.boundEntry(context):remote.entry(context)]}));
+  }
+  step('hold',[...open(2,'billing'),null,null,null,null,null,[[1],1]],applied('bound'));
+  step('bound ack',['a']);
+  function follow(ids,n,changed){
+    remote.follow(ids,n);
+    step('follow',['F',2,ids,n],null,...(changed?[applied('state')]:[]));
+    if(changed)step('state ack',['a']);
+  }
+  follow([2,1],2,true);
+  signals.b.replace(2);
+  step('count',null,null,applied('state'));
+  signals.c.fail(fixtureError);
+  step('failure',null,null,applied('state'));
+  for(const tap of taps)tap.deliver({at:173,value:'saved'},{sending(){}});
+  events.sendEvents();
+  assert.equal(events.sent.length,1);
+  step('event',null,null,JSON.parse(pi.describeMessage(events.sent[0])));
+  step('event ack',['a',1]);
+  step('state ack',['a']);
+  step('state ack',['a']);
+  signals.c.replace('ready');
+  step('healed',null,null,applied('state'));
+  step('state ack',['a']);
+  follow([2],3,false);
+  signals.b.replace(3);
+  assert.equal(signals.b.sinks.size,0);
+  step('ignored');
+  follow([1,2],4,true);
+  follow([],5,false);
+  remote.release();
+  step('release',['R',2]);
+  assert.deepEqual([signals.b.sinks.size,signals.c.sinks.size,taps.size,...counts.values()],[0,0,0,0,0]);
+  const target=new URL('../hashish/testing/testdata/pi-object-stream.json',import.meta.url);
+  const encoded=JSON.stringify({revision,steps},null,2)+'\n';
+  if(mode==='--write')writeFileSync(target,encoded);
+  else assert.equal(readFileSync(target,'utf8'),encoded,'Chord object pushes changed');
+  console.log('Chord object stream',steps.length,'steps',steps.flatMap(step=>step.pushes).length,'pushes',mode);
+}

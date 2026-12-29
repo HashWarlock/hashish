@@ -126,6 +126,22 @@ node --disable-warning=ExperimentalWarning scripts/vroom-case-waits-conformance.
 HASHISH_TEST_WAITS_BENCH=1 .tools/v/v -cc gcc hashish/testing/waits_test.v
 ```
 
+## Chord test server streams
+
+The [socket tests](../../hashish/testing/loopback_streams_test.v) match 18 steps and six server pushes from [Pi's pinned Hold and event queue](../../scripts/vroom-link-conformance.mjs). The live tests also read an unsolicited state change on an idle WebSocket and check that one event reaches two bindings on one connection with a single acknowledgement. Of 35 events offered without acknowledgements on one connection, 32 reached the wire queue and three were counted as dropped. Releasing one state credit delivered the latest value after 52 stalled writes.
+
+The [Linux x86-64 samples](chord-stream-measurements.json) measure a local write or emit through the end of the authenticated client's `updates()` call, including a ping and acknowledgement traffic. Each path had one warmup and 30 observations on the same connection. Native compilation and verification ran concurrently. These are local timings and exclude network latency outside this machine.
+
+| Delivery | First p50 µs | First p95 µs | Repeat p50 µs | Repeat p95 µs |
+|---|---:|---:|---:|---:|
+| Followed value | 142.530 | 402.969 | 246.670 | 4515.683 |
+| Event | 129.385 | 839.944 | 233.003 | 4334.278 |
+
+```sh
+node --disable-warning=ExperimentalWarning scripts/vroom-link-conformance.mjs ../pi --check
+HASHISH_TEST_STREAMS_BENCH=1 .tools/v/v -cc gcc hashish/testing/loopback_streams_test.v
+```
+
 ## Page frame recording
 
 The [reference runner](../../scripts/vroom-page-frames-conformance.mjs) executes the pinned page stand-in and the browser recorder with an in-memory WebSocket substitute. The [V tests](../../hashish/testing/frames_test.v) match all 58 snapshots across six traces, including zero, negative, oversized and partial releases. They check the exact forwarded bytes, queue order and visible holds at each step. No browser or network connection is required.

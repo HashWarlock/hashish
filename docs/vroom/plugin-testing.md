@@ -104,7 +104,29 @@ Pass up to 64 reviewed `testing.TestObject` entries in `ListenerOptions.objects`
 3. Call `held.call(index, value)!`. The server checks the method allowlist and live permission before invocation. Check permission at the point of any side effect in the implementation too. Losing access during a method suppresses the result and retires the binding. A failed response cannot undo side effects.
 4. Call `held.release()!`. The client follows Chord's one-way release with a ping to wait for cleanup. Release is idempotent. Disconnect and restart close outstanding bindings. A cleanup failure prevents handing the test tree to the next host.
 
-The [live tests](../../hashish/testing/loopback_test.v) include two objects, cross-client isolation, revocation during dispatch, cleanup and restart. The [pinned codecs](../../scripts/vroom-link-conformance.mjs) encode ten requests and eight replies for the [frame test](../../hashish/testing/testdata/pi-object-binding.json). The [decisions](../../hashish/internal/contracts/fixture_holds.v) and [sequence tests](../../test/verification/fixture_holds_steps.v) cover admission, ID reuse, response release and restart. The host supports JSON snapshots and serial calls. Followed updates, delegated principals, nonlocal routing and segmented methods remain open.
+The [live tests](../../hashish/testing/loopback_test.v) include two objects, cross-client isolation, revocation during dispatch, cleanup and restart. The [pinned codecs](../../scripts/vroom-link-conformance.mjs) encode ten requests and eight replies for the [frame test](../../hashish/testing/testdata/pi-object-binding.json). The [decisions](../../hashish/internal/contracts/fixture_holds.v) and [sequence tests](../../test/verification/fixture_holds_steps.v) cover admission, ID reuse, response release and restart. The host supports JSON snapshots, live members and serial calls. Delegated principals, nonlocal routing and segmented methods remain outside this fixture.
+
+## Follow an object and receive events
+
+Expose only the live state and event sources authorized for the signed-in person. On admission, set `followed` to a map of member indices to signals from `hashish.new_vroom_state()`. For example, use `{1: count.signal()}` where `count` is a writable value. Set `events` to a separate map such as `{0: activity}` where `activity := testing.EventSource{}`. Static and followed state must use distinct indices. A fixture can share one source between bindings.
+
+```v
+held := client.hold_following('demo.product', 1, '0123456789abcdef', 'billing', [1])!
+count.set(2)!
+activity.emit(173, 'saved')!
+changes := held.updates()!
+assert changes.values[1]!.int() == 2
+assert changes.events[0].value.str() == 'saved'
+held.follow([])!
+held.release()!
+```
+
+- `hold_following` takes the initial snapshot and subscribes as one operation. `follow` replaces the entire set. Unchanged members keep their current value. Adding a dropped member starts with a fresh value or failure.
+- The server pushes over the established socket, including while idle. `updates` acknowledges pushes, waits for the server to process earlier work, returns the current followed values and drains received events. Failed members appear only in `failed` until recovery. Event timestamps come from the fixture clock in milliseconds.
+- Two unacknowledged state messages pause further state pushes. A busy member keeps its most recent value. Events use a separate window of 32 messages per connection. A shared event occupies one message across recipients on a connection when it fits the 16 KiB limit. `activity.dropped()` counts deliveries skipped at the source. Each client binding buffers up to 256 events between reads and reports excess in `changes.dropped`.
+- An access loss invalidates the binding. Releasing an object detaches its subscriptions. The client ignores late updates from a previous subscription and rejects reads after revocation, release or restart.
+
+The [stream tests](../../hashish/testing/loopback_streams_test.v) replay [18 pinned steps](../../hashish/testing/testdata/pi-object-stream.json) with the actual Pi hold and event queue. The [four decisions](../../hashish/internal/contracts/fixture_streams.v) and [three sequences](../../test/verification/fixture_streams_steps.v) have 33 proved conditions. See [loopback measurements](quality.md#chord-test-server-streams).
 
 ## Inspect a worker update
 
@@ -284,7 +306,7 @@ The [pinned generator](../../scripts/vroom-page-stand-ins-conformance.mjs) exerc
 | Pi testing surface | Verified here | Remaining work |
 | --- | --- | --- |
 | Single plugin and worker | Private directories, stubs, registries, scoped V checkout discovery, nested V inputs, cache invalidation and failed setup | Dynamic compilation, external imports and non-V build inputs |
-| Test server | Built-in exclusions, [HTTP and binary WebSocket clients](#test-a-client-over-loopback), identity, command execution, host revocation, [registered object holds](#bind-a-test-object), stop, handover and client failure | Followed state and event streams, linked page hosts and aggregate diagnostics across pages and servers |
+| Test server | Built-in exclusions, [HTTP and binary WebSocket clients](#test-a-client-over-loopback), identity, command execution, host revocation, [registered object holds](#bind-a-test-object), [followed state and events](#follow-an-object-and-receive-events), stop, handover and client failure | Linked page hosts and aggregate diagnostics across pages and servers |
 | Harness | Model opt-in, plugin selection, prompt and tool inspection, [live settings and subscribed holdings](#follow-agent-settings-and-grants), whole compiled worker replacement, [per-worker apply reports](#inspect-a-worker-update), failed-edit retry, restart and replay | Automatic compilation of source edits and production model and location changes |
 | Test helpers | Absent configuration, typed script calls, fixed classifier, section overlays, hold selection, [Things bindings and sharing](#test-things-and-sharing), [test workspace creation](#make-a-test-workspace) | Full Things host with crash and reload, workspace page and image model fixtures |
 | Interface contracts | [Five machine, nine provider and six vault cases](#check-a-plugin-interface), including a real local connector | Testing deployed providers and platform vaults with their own adapters |

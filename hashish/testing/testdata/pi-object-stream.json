@@ -1,0 +1,125 @@
+{
+  "revision": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "steps": [
+    {
+      "action": "hold",
+      "tx": "01020c64656d6f2e70726f64756374010123456789abcdef122262696c6c696e672206736572766572027b7d10010101",
+      "rx": "05010201000200122262696c6c696e67220102310101",
+      "pushes": []
+    },
+    {
+      "action": "bound ack",
+      "tx": "0d",
+      "rx": "",
+      "pushes": []
+    },
+    {
+      "action": "follow",
+      "tx": "130202020102",
+      "rx": "",
+      "pushes": [
+        "0601020102205b5b2272222c22726576696577225d5d02010202"
+      ]
+    },
+    {
+      "action": "state ack",
+      "tx": "0d",
+      "rx": "",
+      "pushes": []
+    },
+    {
+      "action": "count",
+      "tx": "",
+      "rx": "",
+      "pushes": [
+        "0601020101125b5b2272222c325d5d00"
+      ]
+    },
+    {
+      "action": "failure",
+      "tx": "",
+      "rx": "",
+      "pushes": [
+        "060102000402517b226b696e64223a22706c7567696e222c22636f6465223a22756e617661696c61626c65222c226d657373616765223a2256726f6f6d2074657374206669787475726520756e617661696c61626c65227d"
+      ]
+    },
+    {
+      "action": "event",
+      "tx": "",
+      "rx": "",
+      "pushes": [
+        "12010200ad010e22736176656422"
+      ]
+    },
+    {
+      "action": "event ack",
+      "tx": "2d01",
+      "rx": "",
+      "pushes": []
+    },
+    {
+      "action": "state ack",
+      "tx": "0d",
+      "rx": "",
+      "pushes": []
+    },
+    {
+      "action": "state ack",
+      "tx": "0d",
+      "rx": "",
+      "pushes": []
+    },
+    {
+      "action": "healed",
+      "tx": "",
+      "rx": "",
+      "pushes": [
+        "06010201021e5b5b2272222c227265616479225d5d00"
+      ]
+    },
+    {
+      "action": "state ack",
+      "tx": "0d",
+      "rx": "",
+      "pushes": []
+    },
+    {
+      "action": "follow",
+      "tx": "1302010203",
+      "rx": "",
+      "pushes": []
+    },
+    {
+      "action": "ignored",
+      "tx": "",
+      "rx": "",
+      "pushes": []
+    },
+    {
+      "action": "follow",
+      "tx": "130202010204",
+      "rx": "",
+      "pushes": [
+        "0601020101125b5b2272222c335d5d02010104"
+      ]
+    },
+    {
+      "action": "state ack",
+      "tx": "0d",
+      "rx": "",
+      "pushes": []
+    },
+    {
+      "action": "follow",
+      "tx": "13020005",
+      "rx": "",
+      "pushes": []
+    },
+    {
+      "action": "release",
+      "tx": "0202",
+      "rx": "",
+      "pushes": []
+    }
+  ]
+}
