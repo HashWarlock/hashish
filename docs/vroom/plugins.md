@@ -1,5 +1,7 @@
 # Vroom plugin settings
 
+See [Plugin registries](plugin-registries.md) to publish a native command, inspect its owner and withdraw it on reload.
+
 ## Choose map shortcuts
 
 On **My Map**, open a product and expand **Map shortcuts** at the bottom of its overview. Turn off a shortcut to remove it from this product's card. Turn it back on from the same menu. Your changes leave other cards and teammates' views alone.

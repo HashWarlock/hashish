@@ -16,6 +16,7 @@ import hashish.internal.roomfiles
 import hashish.internal.roomfs
 import hashish.internal.roomgit
 import hashish.internal.roomimages
+import hashish.internal.roomregistry
 import hashish.internal.roomrelay
 import hashish.internal.roomreviews
 import hashish.internal.roomsearch
@@ -33,6 +34,68 @@ pub fn compact(value json2.Any) string {
 
 pub fn pretty(value json2.Any) string {
 	return model.pretty(value)
+}
+
+// Per-room native registry bindings. The host supplies trusted approval,
+// handler and link callbacks. All room-visible declarations are data.
+pub type VroomRegistryKind = roomregistry.Kind
+pub type VroomRegistryOwner = roomregistry.Owner
+pub type VroomRegistryItem = roomregistry.Item
+pub type VroomRegistryCheck = roomregistry.Check
+pub type VroomRegistryGrant = roomregistry.Grant
+pub type VroomRegistryEntry = roomregistry.Entry
+pub type VroomRegistryView = roomregistry.View
+pub type VroomRegistryHook = roomregistry.Hook
+pub type VroomRegistryLink = roomregistry.Link
+
+@[noinit]
+pub struct VroomPluginRegistry {
+	host roomregistry.Registry
+}
+
+@[noinit]
+pub struct VroomRegistration {
+	handle roomregistry.Registration
+}
+
+pub fn open_vroom_registry(principal string, product string, room string, kind VroomRegistryKind,
+	authorize fn (VroomRegistryCheck) VroomRegistryGrant) !VroomPluginRegistry {
+	return VroomPluginRegistry{roomregistry.open(principal, product, room, roomregistry.Kind(kind),
+		fn [authorize] (query roomregistry.Check) roomregistry.Grant {
+			return roomregistry.Grant(authorize(VroomRegistryCheck(query)))
+		})!}
+}
+
+pub fn (r VroomPluginRegistry) register(owner VroomRegistryOwner, items []VroomRegistryItem) !VroomRegistration {
+	return VroomRegistration{r.host.register(roomregistry.Owner(owner), items.map(roomregistry.Item(it)))!}
+}
+
+pub fn (t VroomRegistration) replace(items []VroomRegistryItem) !VroomRegistration {
+	return VroomRegistration{t.handle.replace(items.map(roomregistry.Item(it)))!}
+}
+
+pub fn (t VroomRegistration) remove() ! {
+	t.handle.remove()!
+}
+
+pub fn (r VroomPluginRegistry) read() !VroomRegistryView {
+	return r.host.read()!
+}
+
+pub fn (r VroomPluginRegistry) command(key string, run fn (VroomRegistryEntry) !json2.Any) !json2.Any {
+	return r.host.command(key, fn [run] (entry roomregistry.Entry) !json2.Any {
+		return run(VroomRegistryEntry(entry))!
+	})!
+}
+
+pub fn (r VroomPluginRegistry) open_link(start fn (VroomRegistryEntry) !VroomRegistryHook) !VroomRegistryLink {
+	return r.host.open_link(fn [start] (entry roomregistry.Entry) !roomregistry.Hook {
+		return roomregistry.Hook(start(VroomRegistryEntry(entry))!)
+	})!
+}
+
+pub fn (r VroomPluginRegistry) close() ! {
+	r.host.close()!
 }
 
 // Persistent single-plugin processes for trusted native hosts.

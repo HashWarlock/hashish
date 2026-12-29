@@ -2,6 +2,21 @@
 
 For transcript search, see the [pinned comparisons and benchmark](search.md#reference-checks-and-timings) and [raw samples](search-measurements.json).
 
+## Plugin registries
+
+The [pinned comparison](../../scripts/vroom-facet-registries-conformance.mjs) and [V tests](../../hashish/internal/roomregistry/registry_test.v) agree on 245 views across 29 registries, 36 shortcut declarations and six link hook events. The tests include a role revoked mid-call, a plugin reloaded while its command runs, an expired grant, repeated cleanup, stale tickets and worker count overflow. The [host guide](plugin-registries.md) lists each registry's behavior.
+
+V and Z3 proved 114 obligations across eight [production decisions](../../hashish/internal/contracts/plugin_registries.v) and 18 more across eight [sequences](../../test/verification/registries_steps.v). These proofs apply to the decisions about approval, publication, duplicate handling, counts, invocation and disposal. Ordering, string parsing, callback behavior and native execution are covered by runtime tests.
+
+Each [timed round](plugin-registry-measurements.json) opens a new in-memory command registry. Each of 24 owners contributes one shared key and one unique key. The first read returns 25 commands and 23 conflicts. Removing the winning owner promotes the next plugin. Times include local authorization checks. Each run has three warmups and 30 measured rounds on Linux x86-64 with V 0.5.3 at 396bde5 and GCC. Both runs shared the machine with the proof solver. The first also overlapped other builds. Percentiles use nearest rank.
+
+| Operation | Builds p50 ms | Builds p95 ms | Proofs p50 ms | Proofs p95 ms |
+| --- | ---: | ---: | ---: | ---: |
+| Open and register 24 owners | 0.2004 | 0.3867 | 0.2016 | 0.6984 |
+| Read the 25 winning commands | 0.3301 | 0.8970 | 0.4521 | 0.9488 |
+| Remove the first owner and read again | 0.3048 | 0.8365 | 0.3720 | 1.4459 |
+| Close the registry | 0.0008 | 0.0014 | 0.0011 | 0.0036 |
+
 ## Coding projects
 
 The [source comparison](../../scripts/vroom-coding-conformance.mjs) evaluates 576 combinations of workspace access, defaults and model availability, 16 project configurations and 16 first sends. The [V tests](../../hashish/internal/roomcoding/workspace_test.v) check the same decisions and exercise file reads, expired grants, wrong folders, failed uploads and concurrent shutdown. The [restart suite](../../test/integration/turn-restart.mjs) kills the native process at 11 stages of project creation, handoff, retry, generation and delivery. It reopens the store twice after each interruption.
