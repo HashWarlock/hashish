@@ -39,9 +39,11 @@ pub fn (h Host) loopback(options ListenerOptions) !Loopback {
 	s.enter()!
 	defer { s.work.done() }
 	mut registered := options.objects.clone()
-	if registered.any(it.name == preference_name) { return error(unavailable) }
-	if options.preferences { registered << preference_object(h) }
-	objects := test_objects(registered)!
+	if registered.any(it.name in [preference_name, locale_name]) { return error(unavailable) }
+	mut hub := &PreferenceHub{ server: h }
+	if options.preferences { registered << preference_object(mut hub) }
+	mut objects := test_objects(registered)!
+	objects << locale_object(mut hub, options.preferences && s.plan.plugins.any(it.name == 'pi.chrome'))
 	mut router := ?roomplugins.Addresses(none)
 	if options.authorize != none {
 		router = roomplugins.public_addresses(s.tree.dirs.data, options.other, fn (_ bool) AddressGrant {

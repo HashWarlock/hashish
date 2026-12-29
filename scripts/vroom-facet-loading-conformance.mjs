@@ -179,8 +179,41 @@ for(const {title,run} of callbacks){
 }
 assert.deepEqual([callbacks.length,attempts,closed,folders.size,documents.size],[3,3,3,0,0]);
 
+// Use the original root selection and omission rules. Directory entries,
+// plugin metadata and the official checkout are in-memory fixtures.
+const rootCases=[];
+const builtinNames={chrome:'pi.chrome',preferences:'pi.preferences',runner:'pi.runner'};
+const hosts=api('test-server');
+const selection=block(hosts,'export async function builtInRoot(','/**\n * The API a server');
+for(const [present,leave] of [
+  [true,[]],[true,['chrome']],[true,['preferences','runner']],[true,['runner','runner']],
+  [true,['pi.chrome']],[true,['build-notes']],[true,['chrome','preferences','runner']],
+  [false,['runner']],[false,['preferences']],[false,[]]
+]){
+  const copy=Object.keys(builtinNames).filter(name=>present||name!=='runner');
+  const roots=load(selection,'{builtInRoot,omittedNames}',{
+    PLUGINS:'/official',KINDS:{server:true,worker:true},resolve:x=>x,join:posix.join,
+    readdir:async root=>(root==='/official'?Object.keys(builtinNames):[...copy,'build-notes'])
+      .map(name=>({name,isDirectory:()=>true})),
+    readFile:async path=>JSON.stringify({name:builtinNames[path.split('/')[2]]}),
+    stat:async path=>({isDirectory:()=>copy.includes(posix.basename(path))}),
+    discoverPlugins:async()=>({plugins:copy.map(name=>({name,layout:'directory'}))}),
+  });
+  let refused=false,folders=[],omitted=[];
+  try{
+    folders=(await roots.builtInRoot('/copy',leave,{})).only;
+    omitted=[...await roots.omittedNames('/copy',leave)].sort();
+  }catch(error){
+    assert.match(String(error),/leaveOut names no built-in plugin/);
+    refused=true;
+  }
+  rootCases.push({present,leave,refused,folders,omitted});
+}
+assert.equal(rootCases.filter(t=>t.refused).length,3);
+console.log(rootCases.length,'built-in selections and omissions, including missing folders and unknown names');
+
 const file=new URL('../hashish/testing/testdata/pi-facet-loading.json',import.meta.url);
-const body=JSON.stringify({revision,listings,calls,changes,worker_cases:workerCases},null,2)+'\n';
+const body=JSON.stringify({revision,listings,calls,changes,worker_cases:workerCases,root_cases:rootCases},null,2)+'\n';
 if(mode==='--write')writeFileSync(file,body);
 else assert.equal(readFileSync(file,'utf8'),body);
 console.log(listings.length,'repository lists and',calls.length,'facet cases with',calls.flatMap(row=>row.builds).length,'builds and',changes.length,'input checks,',workerCases.length,'original worker cases');

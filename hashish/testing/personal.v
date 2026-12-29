@@ -28,6 +28,7 @@ mut:
 struct PreferenceFeed {
 	graph  chord.LiveState
 	source chord.LiveSource
+	language ?chord.LiveSignal
 mut:
 	count int
 }
@@ -55,7 +56,14 @@ fn (mut hub PreferenceHub) acquire(user string, key string, scope string) !&Pref
 	value := hub.read(user, key)!
 	graph := chord.new_live_state()
 	source := graph.writable(preference_wire(value))!
-	feed := &PreferenceFeed{graph, source, 1}
+	mut language := ?chord.LiveSignal(none)
+	if key == language_key {
+		language = graph.derive([source.signal()], picked_language) or {
+			graph.close() or {}
+			return error(unavailable)
+		}
+	}
+	feed := &PreferenceFeed{graph, source, language, 1}
 	hub.feeds[scope] = feed
 	return feed
 }
@@ -102,8 +110,7 @@ fn (mut hub PreferenceHub) save(actor Actor, user string, key string, scope stri
 	return json2.Any(json2.null)
 }
 
-fn preference_object(server Host) TestObject {
-	mut hub := &PreferenceHub{ server: server }
+fn preference_object(mut hub PreferenceHub) TestObject {
 	return TestObject{
 		name:        preference_name
 		version:     1

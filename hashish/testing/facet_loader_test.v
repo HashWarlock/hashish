@@ -11,6 +11,7 @@ struct LoaderTrace {
 	calls    []BuildTrace
 	changes  []InputTrace
 	worker_cases []BuildOutcome
+	root_cases []BuiltinTrace
 }
 
 struct BuildOutcome {
@@ -611,5 +612,79 @@ fn test_a_later_factory_cannot_return_a_stale_batch() ! {
 	os.write_file(file, 'original')!
 	assert loader.worker_scripts()!.map(it.built) == ['script', 'script']
 	assert log.builds.len == 1
+	loader.close_checked()!
+}
+
+struct BuiltinTrace {
+	present bool
+	leave []string
+	refused bool
+	folders []string
+	omitted []string
+}
+
+fn test_rediscovered_builtin_checkout_and_omitted_manifest_names() ! {
+	tree := make_tree()!
+	defer { tree.remove() or {} }
+	root := tree.dirs.root
+	for folder in ['chrome', 'preferences', 'runner'] {
+		write_native(os.join_path(root, 'copy', folder), 'pi.' + folder, ['server'])!
+	}
+	mut log := &BuildLog{}
+	loader := log.loader(root, 'copy', .builtins)!
+	defer { loader.close() }
+	trace := loader_trace()!
+	assert trace.root_cases.len == 10
+	mut dropped := false
+	for step in trace.root_cases {
+		if !step.present && !dropped {
+			os.rmdir_all(os.join_path(root, 'copy', 'runner'))!
+			dropped = true
+		}
+		builds := log.builds.len
+		if result := loader.builtins(step.leave) {
+			assert !step.refused
+			assert result.folders == step.folders
+			assert result.omitted == step.omitted
+			assert log.builds.len == builds
+			host := loader.test_server(Options{ leave_out: step.leave, plugins: [test_model_provider()] })!
+			mut expected := step.folders.map('pi.' + it)
+			expected << 'pi.test-model-provider'
+			assert host.instance.plan.plugins.map(it.name) == expected
+			host.close()!
+		} else {
+			assert step.refused
+			if _ := loader.test_server(Options{ leave_out: step.leave }) { assert false }
+			assert log.builds.len == builds
+		}
+	}
+	assert log.builds == ['chrome server', 'preferences server', 'runner server']
+	if _ := loader.test_server(Options{ built_in: [Plugin{ name: 'other' }] }) { assert false }
+	assert loader.changed_inputs()!.len == 2
+	println('Matched ten Pi built-in root cases, including a removed worker folder and unknown exclusions.')
+}
+
+fn test_excluded_builtin_is_never_built_and_a_replacement_keeps_its_own_identity() ! {
+	tree := make_tree()!
+	defer { tree.remove() or {} }
+	root := tree.dirs.root
+	write_native(os.join_path(root, 'copy', 'chrome'), 'pi.chrome', ['server'])!
+	write_native(os.join_path(root, 'copy', 'preferences'), 'pi.preferences', ['server'])!
+	mut log := &BuildLog{}
+	mut links := []LinkedFacet{}
+	for input in facet_inputs(root, 'copy', .builtins)! {
+		if input.folder == 'preferences' { links << log.link(input) }
+	}
+	loader := facet_loader(root, 'copy', .builtins, links)!
+	defer { loader.close() }
+	if _ := loader.test_server(Options{}) { assert false }
+	host := loader.test_server(Options{
+		leave_out: ['chrome']
+		plugins: [Plugin{ name: 'pi.chrome', repository: 'shipped' }]
+	})!
+	defer { host.close() or {} }
+	assert log.builds == ['preferences server']
+	assert host.instance.plan.plugins.last().repository == 'shipped'
+	os.write_file(os.join_path(root, 'copy', 'chrome', 'server.v'), 'module unused\n')!
 	loader.close_checked()!
 }

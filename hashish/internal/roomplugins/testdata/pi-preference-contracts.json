@@ -1,0 +1,1224 @@
+{
+  "revision": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "groups": [
+    {
+      "title": "reads a wire value only at the declared version and schema",
+      "steps": [
+        {
+          "type": "wire",
+          "version": 2,
+          "value": 3,
+          "result": 3
+        },
+        {
+          "type": "wire",
+          "version": 1,
+          "value": 3,
+          "result": 1
+        },
+        {
+          "type": "wire",
+          "version": 3,
+          "value": 3,
+          "result": 1
+        },
+        {
+          "type": "wire",
+          "version": 2,
+          "value": "large",
+          "result": 1
+        },
+        {
+          "type": "wire",
+          "version": 2,
+          "value": 4,
+          "result": 1
+        }
+      ]
+    },
+    {
+      "title": "uses the declared default, validates writes, and shares changes with the same person only, across restarts",
+      "steps": [
+        {
+          "type": "access",
+          "kind": "person",
+          "allowed": true
+        },
+        {
+          "type": "request",
+          "person": "leo",
+          "schema": "old",
+          "key": "test.preferences.size",
+          "write": null,
+          "accepted": true,
+          "result": {
+            "version": 1,
+            "value": "small"
+          }
+        },
+        {
+          "type": "access",
+          "kind": "person",
+          "allowed": true
+        },
+        {
+          "type": "request",
+          "person": "leo",
+          "schema": "old",
+          "key": "test.preferences.size",
+          "write": {
+            "version": 1,
+            "value": 2
+          },
+          "accepted": false,
+          "result": {
+            "version": 1,
+            "value": "small"
+          }
+        },
+        {
+          "type": "request",
+          "person": "leo",
+          "schema": "old",
+          "key": "test.preferences.size",
+          "write": {
+            "version": 2,
+            "value": "large"
+          },
+          "accepted": false,
+          "result": {
+            "version": 1,
+            "value": "small"
+          }
+        },
+        {
+          "type": "request",
+          "person": "leo",
+          "schema": "old",
+          "key": "test.preferences.size",
+          "write": null,
+          "accepted": true,
+          "result": {
+            "version": 1,
+            "value": "small"
+          }
+        },
+        {
+          "type": "request",
+          "person": "leo",
+          "schema": "old",
+          "key": "test.preferences.size",
+          "write": {
+            "version": 1,
+            "value": "large"
+          },
+          "accepted": true,
+          "result": {
+            "version": 1,
+            "value": "large"
+          }
+        },
+        {
+          "type": "request",
+          "person": "leo",
+          "schema": "old",
+          "key": "test.preferences.size",
+          "write": null,
+          "accepted": true,
+          "result": {
+            "version": 1,
+            "value": "large"
+          }
+        },
+        {
+          "type": "access",
+          "kind": "person",
+          "allowed": true
+        },
+        {
+          "type": "request",
+          "person": "pat",
+          "schema": "old",
+          "key": "test.preferences.size",
+          "write": null,
+          "accepted": true,
+          "result": {
+            "version": 1,
+            "value": "small"
+          }
+        },
+        {
+          "type": "access",
+          "kind": "worker",
+          "allowed": false
+        },
+        {
+          "type": "access",
+          "kind": "anonymous",
+          "allowed": false
+        },
+        {
+          "type": "restart"
+        },
+        {
+          "type": "access",
+          "kind": "person",
+          "allowed": true
+        },
+        {
+          "type": "request",
+          "person": "leo",
+          "schema": "old",
+          "key": "test.preferences.size",
+          "write": null,
+          "accepted": true,
+          "result": {
+            "version": 1,
+            "value": "large"
+          }
+        }
+      ]
+    },
+    {
+      "title": "rejects a malformed declaration without disabling other preferences",
+      "steps": [
+        {
+          "type": "access",
+          "kind": "person",
+          "allowed": true
+        },
+        {
+          "type": "request",
+          "person": "leo",
+          "schema": "old",
+          "key": "test.preferences.invalid",
+          "write": null,
+          "accepted": true,
+          "result": {
+            "version": 0,
+            "value": null
+          }
+        },
+        {
+          "type": "access",
+          "kind": "person",
+          "allowed": true
+        },
+        {
+          "type": "request",
+          "person": "leo",
+          "schema": "old",
+          "key": "test.preferences.size",
+          "write": {
+            "version": 1,
+            "value": "large"
+          },
+          "accepted": true,
+          "result": {
+            "version": 1,
+            "value": "large"
+          }
+        },
+        {
+          "type": "request",
+          "person": "leo",
+          "schema": "old",
+          "key": "test.preferences.size",
+          "write": null,
+          "accepted": true,
+          "result": {
+            "version": 1,
+            "value": "large"
+          }
+        }
+      ]
+    },
+    {
+      "title": "ignores a withdrawn declaration without deleting its row, migrates on read, and refuses old writers",
+      "steps": [
+        {
+          "type": "access",
+          "kind": "person",
+          "allowed": true
+        },
+        {
+          "type": "request",
+          "person": "leo",
+          "schema": "old",
+          "key": "test.preferences.size",
+          "write": {
+            "version": 1,
+            "value": "large"
+          },
+          "accepted": true,
+          "result": {
+            "version": 1,
+            "value": "large"
+          }
+        },
+        {
+          "type": "request",
+          "person": "leo",
+          "schema": "",
+          "key": "test.preferences.size",
+          "write": null,
+          "accepted": true,
+          "result": {
+            "version": 0,
+            "value": null
+          }
+        },
+        {
+          "type": "request",
+          "person": "leo",
+          "schema": "",
+          "key": "test.preferences.size",
+          "write": {
+            "version": 1,
+            "value": "small"
+          },
+          "accepted": false,
+          "result": {
+            "version": 0,
+            "value": null
+          }
+        },
+        {
+          "type": "request",
+          "person": "leo",
+          "schema": "next",
+          "key": "test.preferences.size",
+          "write": null,
+          "accepted": true,
+          "result": {
+            "version": 2,
+            "value": 3
+          }
+        },
+        {
+          "type": "request",
+          "person": "leo",
+          "schema": "next",
+          "key": "test.preferences.size",
+          "write": {
+            "version": 1,
+            "value": "small"
+          },
+          "accepted": false,
+          "result": {
+            "version": 2,
+            "value": 3
+          }
+        },
+        {
+          "type": "request",
+          "person": "leo",
+          "schema": "old",
+          "key": "test.preferences.size",
+          "write": null,
+          "accepted": true,
+          "result": {
+            "version": 1,
+            "value": "large"
+          }
+        },
+        {
+          "type": "request",
+          "person": "leo",
+          "schema": "next",
+          "key": "test.preferences.size",
+          "write": {
+            "version": 2,
+            "value": 2
+          },
+          "accepted": true,
+          "result": {
+            "version": 2,
+            "value": 2
+          }
+        },
+        {
+          "type": "request",
+          "person": "leo",
+          "schema": "old",
+          "key": "test.preferences.size",
+          "write": null,
+          "accepted": true,
+          "result": {
+            "version": 1,
+            "value": "small"
+          }
+        },
+        {
+          "type": "request",
+          "person": "leo",
+          "schema": "old",
+          "key": "test.preferences.size",
+          "write": {
+            "version": 1,
+            "value": "small"
+          },
+          "accepted": false,
+          "result": {
+            "version": 1,
+            "value": "small"
+          }
+        },
+        {
+          "type": "request",
+          "person": "leo",
+          "schema": "next",
+          "key": "test.preferences.size",
+          "write": null,
+          "accepted": true,
+          "result": {
+            "version": 2,
+            "value": 2
+          }
+        }
+      ]
+    }
+  ],
+  "registries": [
+    {
+      "kind": "preference_views",
+      "rows": [
+        {
+          "plugin": "zeta",
+          "object_type": "",
+          "items": [
+            {
+              "key": "pi.theme",
+              "reference": "zeta.0"
+            },
+            {
+              "key": "pi.language",
+              "reference": "zeta.1"
+            }
+          ]
+        },
+        {
+          "plugin": "alpha",
+          "object_type": "",
+          "items": [
+            {
+              "key": "pi.theme",
+              "reference": "alpha.0"
+            },
+            {
+              "key": "pi.theme",
+              "reference": "alpha.1"
+            },
+            {
+              "key": "pi.quality",
+              "reference": "alpha.2"
+            }
+          ]
+        },
+        {
+          "plugin": "beta",
+          "object_type": "",
+          "items": [
+            {
+              "key": "pi.language",
+              "reference": "beta.0"
+            },
+            {
+              "key": "pi.quality",
+              "reference": "beta.1"
+            },
+            {
+              "key": "pi.review",
+              "reference": "beta.2"
+            }
+          ]
+        }
+      ],
+      "steps": [
+        {
+          "entries": [],
+          "conflicts": [],
+          "busy": 0,
+          "connection": ""
+        },
+        {
+          "entries": [
+            "zeta||pi.theme|zeta.0",
+            "zeta||pi.language|zeta.1"
+          ],
+          "conflicts": [],
+          "busy": 0,
+          "connection": ""
+        },
+        {
+          "entries": [
+            "alpha||pi.theme|alpha.0",
+            "alpha||pi.quality|alpha.2",
+            "zeta||pi.language|zeta.1"
+          ],
+          "conflicts": [
+            {
+              "key": "pi.theme",
+              "plugins": [
+                "alpha",
+                "alpha"
+              ]
+            },
+            {
+              "key": "pi.theme",
+              "plugins": [
+                "alpha",
+                "zeta"
+              ]
+            }
+          ],
+          "busy": 0,
+          "connection": ""
+        },
+        {
+          "entries": [
+            "alpha||pi.theme|alpha.0",
+            "alpha||pi.quality|alpha.2",
+            "beta||pi.language|beta.0",
+            "beta||pi.review|beta.2"
+          ],
+          "conflicts": [
+            {
+              "key": "pi.theme",
+              "plugins": [
+                "alpha",
+                "alpha"
+              ]
+            },
+            {
+              "key": "pi.quality",
+              "plugins": [
+                "alpha",
+                "beta"
+              ]
+            },
+            {
+              "key": "pi.theme",
+              "plugins": [
+                "alpha",
+                "zeta"
+              ]
+            },
+            {
+              "key": "pi.language",
+              "plugins": [
+                "beta",
+                "zeta"
+              ]
+            }
+          ],
+          "busy": 0,
+          "connection": ""
+        },
+        {
+          "entries": [
+            "alpha||pi.theme|alpha.0",
+            "alpha||pi.quality|alpha.2",
+            "zeta||pi.language|zeta.1"
+          ],
+          "conflicts": [
+            {
+              "key": "pi.theme",
+              "plugins": [
+                "alpha",
+                "alpha"
+              ]
+            },
+            {
+              "key": "pi.theme",
+              "plugins": [
+                "alpha",
+                "zeta"
+              ]
+            }
+          ],
+          "busy": 0,
+          "connection": ""
+        },
+        {
+          "entries": [
+            "zeta||pi.theme|zeta.0",
+            "zeta||pi.language|zeta.1"
+          ],
+          "conflicts": [],
+          "busy": 0,
+          "connection": ""
+        },
+        {
+          "entries": [],
+          "conflicts": [],
+          "busy": 0,
+          "connection": ""
+        }
+      ]
+    },
+    {
+      "kind": "preference_sections",
+      "rows": [
+        {
+          "plugin": "zeta",
+          "object_type": "",
+          "items": [
+            {
+              "key": "pi.theme",
+              "reference": "zeta.0"
+            },
+            {
+              "key": "pi.language",
+              "reference": "zeta.1"
+            }
+          ]
+        },
+        {
+          "plugin": "alpha",
+          "object_type": "",
+          "items": [
+            {
+              "key": "pi.theme",
+              "reference": "alpha.0"
+            },
+            {
+              "key": "pi.theme",
+              "reference": "alpha.1"
+            },
+            {
+              "key": "pi.quality",
+              "reference": "alpha.2"
+            }
+          ]
+        },
+        {
+          "plugin": "beta",
+          "object_type": "",
+          "items": [
+            {
+              "key": "pi.language",
+              "reference": "beta.0"
+            },
+            {
+              "key": "pi.quality",
+              "reference": "beta.1"
+            },
+            {
+              "key": "pi.review",
+              "reference": "beta.2"
+            }
+          ]
+        }
+      ],
+      "steps": [
+        {
+          "entries": [],
+          "conflicts": [],
+          "busy": 0,
+          "connection": ""
+        },
+        {
+          "entries": [
+            "zeta||pi.theme|zeta.0",
+            "zeta||pi.language|zeta.1"
+          ],
+          "conflicts": [],
+          "busy": 0,
+          "connection": ""
+        },
+        {
+          "entries": [
+            "alpha||pi.theme|alpha.0",
+            "alpha||pi.quality|alpha.2",
+            "zeta||pi.language|zeta.1"
+          ],
+          "conflicts": [
+            {
+              "key": "pi.theme",
+              "plugins": [
+                "alpha",
+                "alpha"
+              ]
+            },
+            {
+              "key": "pi.theme",
+              "plugins": [
+                "alpha",
+                "zeta"
+              ]
+            }
+          ],
+          "busy": 0,
+          "connection": ""
+        },
+        {
+          "entries": [
+            "alpha||pi.theme|alpha.0",
+            "alpha||pi.quality|alpha.2",
+            "beta||pi.language|beta.0",
+            "beta||pi.review|beta.2"
+          ],
+          "conflicts": [
+            {
+              "key": "pi.theme",
+              "plugins": [
+                "alpha",
+                "alpha"
+              ]
+            },
+            {
+              "key": "pi.quality",
+              "plugins": [
+                "alpha",
+                "beta"
+              ]
+            },
+            {
+              "key": "pi.theme",
+              "plugins": [
+                "alpha",
+                "zeta"
+              ]
+            },
+            {
+              "key": "pi.language",
+              "plugins": [
+                "beta",
+                "zeta"
+              ]
+            }
+          ],
+          "busy": 0,
+          "connection": ""
+        },
+        {
+          "entries": [
+            "alpha||pi.theme|alpha.0",
+            "alpha||pi.quality|alpha.2",
+            "zeta||pi.language|zeta.1"
+          ],
+          "conflicts": [
+            {
+              "key": "pi.theme",
+              "plugins": [
+                "alpha",
+                "alpha"
+              ]
+            },
+            {
+              "key": "pi.theme",
+              "plugins": [
+                "alpha",
+                "zeta"
+              ]
+            }
+          ],
+          "busy": 0,
+          "connection": ""
+        },
+        {
+          "entries": [
+            "zeta||pi.theme|zeta.0",
+            "zeta||pi.language|zeta.1"
+          ],
+          "conflicts": [],
+          "busy": 0,
+          "connection": ""
+        },
+        {
+          "entries": [],
+          "conflicts": [],
+          "busy": 0,
+          "connection": ""
+        }
+      ]
+    },
+    {
+      "kind": "profile_rows",
+      "rows": [
+        {
+          "plugin": "zeta",
+          "object_type": "",
+          "items": [
+            {
+              "key": "pi.theme",
+              "reference": "zeta.0"
+            },
+            {
+              "key": "pi.language",
+              "reference": "zeta.1"
+            }
+          ]
+        },
+        {
+          "plugin": "alpha",
+          "object_type": "",
+          "items": [
+            {
+              "key": "pi.theme",
+              "reference": "alpha.0"
+            },
+            {
+              "key": "pi.theme",
+              "reference": "alpha.1"
+            },
+            {
+              "key": "pi.quality",
+              "reference": "alpha.2"
+            }
+          ]
+        },
+        {
+          "plugin": "beta",
+          "object_type": "",
+          "items": [
+            {
+              "key": "pi.language",
+              "reference": "beta.0"
+            },
+            {
+              "key": "pi.quality",
+              "reference": "beta.1"
+            },
+            {
+              "key": "pi.review",
+              "reference": "beta.2"
+            }
+          ]
+        }
+      ],
+      "steps": [
+        {
+          "entries": [],
+          "conflicts": [],
+          "busy": 0,
+          "connection": ""
+        },
+        {
+          "entries": [
+            "zeta||pi.theme|zeta.0",
+            "zeta||pi.language|zeta.1"
+          ],
+          "conflicts": [],
+          "busy": 0,
+          "connection": ""
+        },
+        {
+          "entries": [
+            "alpha||pi.theme|alpha.0",
+            "alpha||pi.quality|alpha.2",
+            "zeta||pi.language|zeta.1"
+          ],
+          "conflicts": [
+            {
+              "key": "pi.theme",
+              "plugins": [
+                "alpha",
+                "alpha"
+              ]
+            },
+            {
+              "key": "pi.theme",
+              "plugins": [
+                "alpha",
+                "zeta"
+              ]
+            }
+          ],
+          "busy": 0,
+          "connection": ""
+        },
+        {
+          "entries": [
+            "alpha||pi.theme|alpha.0",
+            "alpha||pi.quality|alpha.2",
+            "beta||pi.language|beta.0",
+            "beta||pi.review|beta.2"
+          ],
+          "conflicts": [
+            {
+              "key": "pi.theme",
+              "plugins": [
+                "alpha",
+                "alpha"
+              ]
+            },
+            {
+              "key": "pi.quality",
+              "plugins": [
+                "alpha",
+                "beta"
+              ]
+            },
+            {
+              "key": "pi.theme",
+              "plugins": [
+                "alpha",
+                "zeta"
+              ]
+            },
+            {
+              "key": "pi.language",
+              "plugins": [
+                "beta",
+                "zeta"
+              ]
+            }
+          ],
+          "busy": 0,
+          "connection": ""
+        },
+        {
+          "entries": [
+            "alpha||pi.theme|alpha.0",
+            "alpha||pi.quality|alpha.2",
+            "zeta||pi.language|zeta.1"
+          ],
+          "conflicts": [
+            {
+              "key": "pi.theme",
+              "plugins": [
+                "alpha",
+                "alpha"
+              ]
+            },
+            {
+              "key": "pi.theme",
+              "plugins": [
+                "alpha",
+                "zeta"
+              ]
+            }
+          ],
+          "busy": 0,
+          "connection": ""
+        },
+        {
+          "entries": [
+            "zeta||pi.theme|zeta.0",
+            "zeta||pi.language|zeta.1"
+          ],
+          "conflicts": [],
+          "busy": 0,
+          "connection": ""
+        },
+        {
+          "entries": [],
+          "conflicts": [],
+          "busy": 0,
+          "connection": ""
+        }
+      ]
+    }
+  ],
+  "renders": [
+    {
+      "key": "pi.chrome.theme",
+      "current": null,
+      "shown": "system",
+      "next": "dark",
+      "submitted": null
+    },
+    {
+      "key": "pi.chrome.theme",
+      "current": {
+        "version": 1,
+        "value": "dark"
+      },
+      "shown": "dark",
+      "next": "light",
+      "submitted": {
+        "version": 1,
+        "value": "light"
+      }
+    },
+    {
+      "key": "pi.chrome.theme",
+      "current": null,
+      "shown": "dark",
+      "next": "light",
+      "submitted": null
+    },
+    {
+      "key": "pi.chrome.language",
+      "current": null,
+      "shown": null,
+      "next": "fr",
+      "submitted": null
+    },
+    {
+      "key": "pi.chrome.theme",
+      "current": null,
+      "shown": "dark",
+      "next": "light",
+      "submitted": null
+    },
+    {
+      "key": "pi.chrome.language",
+      "current": {
+        "version": 1,
+        "value": "fr"
+      },
+      "shown": "fr",
+      "next": "en",
+      "submitted": {
+        "version": 1,
+        "value": "en"
+      }
+    },
+    {
+      "key": "pi.chrome.theme",
+      "current": null,
+      "shown": "system",
+      "next": "system",
+      "submitted": null
+    },
+    {
+      "key": "pi.chrome.language",
+      "current": null,
+      "shown": "fr",
+      "next": "en",
+      "submitted": null
+    },
+    {
+      "key": "pi.chrome.language",
+      "current": {
+        "version": 1,
+        "value": null
+      },
+      "shown": null,
+      "next": "es",
+      "submitted": {
+        "version": 1,
+        "value": "es"
+      }
+    },
+    {
+      "key": "pi.chrome.language",
+      "current": null,
+      "shown": null,
+      "next": "pt-BR",
+      "submitted": null
+    },
+    {
+      "key": "pi.transcript.detail",
+      "current": {
+        "version": 1,
+        "value": 4
+      },
+      "shown": 4,
+      "next": 2,
+      "submitted": {
+        "version": 1,
+        "value": 2
+      }
+    },
+    {
+      "key": "pi.transcript.detail",
+      "current": null,
+      "shown": 4,
+      "next": 3,
+      "submitted": null
+    },
+    {
+      "key": "pi.transcript.detail",
+      "current": {
+        "version": 2,
+        "value": 4
+      },
+      "shown": 2,
+      "next": 1,
+      "submitted": {
+        "version": 1,
+        "value": 1
+      }
+    },
+    {
+      "key": "pi.transcript.detail",
+      "current": {
+        "version": 1,
+        "value": "wrong"
+      },
+      "shown": 2,
+      "next": 4,
+      "submitted": {
+        "version": 1,
+        "value": 4
+      }
+    },
+    {
+      "key": "pi.chrome.theme",
+      "current": {
+        "version": 1,
+        "value": "blue"
+      },
+      "shown": "system",
+      "next": "dark",
+      "submitted": {
+        "version": 1,
+        "value": "dark"
+      }
+    },
+    {
+      "key": "pi.chrome.theme",
+      "current": {
+        "version": 1,
+        "value": "light"
+      },
+      "shown": "light",
+      "next": "system",
+      "submitted": {
+        "version": 1,
+        "value": "system"
+      }
+    },
+    {
+      "key": "pi.chrome.theme",
+      "current": null,
+      "shown": "light",
+      "next": "dark",
+      "submitted": null
+    }
+  ],
+  "languageSteps": [
+    {
+      "enabled": false,
+      "kind": "person",
+      "person": "leo",
+      "op": "read",
+      "value": null,
+      "accepted": true,
+      "pick": null,
+      "leo": null,
+      "pat": null
+    },
+    {
+      "enabled": false,
+      "kind": "person",
+      "person": "leo",
+      "op": "choose",
+      "value": "fr",
+      "accepted": false,
+      "pick": null,
+      "leo": null,
+      "pat": null
+    },
+    {
+      "enabled": true,
+      "kind": "worker",
+      "person": "leo",
+      "op": "read",
+      "value": null,
+      "accepted": true,
+      "pick": null,
+      "leo": null,
+      "pat": null
+    },
+    {
+      "enabled": true,
+      "kind": "worker",
+      "person": "leo",
+      "op": "choose",
+      "value": "en",
+      "accepted": false,
+      "pick": null,
+      "leo": null,
+      "pat": null
+    },
+    {
+      "enabled": true,
+      "kind": "person",
+      "person": "leo",
+      "op": "read",
+      "value": null,
+      "accepted": true,
+      "pick": null,
+      "leo": null,
+      "pat": null
+    },
+    {
+      "enabled": true,
+      "kind": "person",
+      "person": "leo",
+      "op": "choose",
+      "value": "pt-BR",
+      "accepted": true,
+      "pick": "pt-BR",
+      "leo": "pt-BR",
+      "pat": null
+    },
+    {
+      "enabled": true,
+      "kind": "person",
+      "person": "pat",
+      "op": "choose",
+      "value": "ja",
+      "accepted": true,
+      "pick": "ja",
+      "leo": "pt-BR",
+      "pat": "ja"
+    },
+    {
+      "enabled": true,
+      "kind": "person",
+      "person": "leo",
+      "op": "choose",
+      "value": "en_US",
+      "accepted": false,
+      "pick": "pt-BR",
+      "leo": "pt-BR",
+      "pat": "ja"
+    },
+    {
+      "enabled": true,
+      "kind": "person",
+      "person": "leo",
+      "op": "preference",
+      "value": "fr",
+      "accepted": true,
+      "pick": "fr",
+      "leo": "fr",
+      "pat": "ja"
+    },
+    {
+      "enabled": true,
+      "kind": "person",
+      "person": "leo",
+      "op": "choose",
+      "value": null,
+      "accepted": true,
+      "pick": null,
+      "leo": null,
+      "pat": "ja"
+    },
+    {
+      "enabled": true,
+      "kind": "person",
+      "person": "leo",
+      "op": "choose",
+      "value": "zh-Hant-419",
+      "accepted": true,
+      "pick": "zh-Hant-419",
+      "leo": "zh-Hant-419",
+      "pat": "ja"
+    },
+    {
+      "enabled": true,
+      "kind": "person",
+      "person": "pat",
+      "op": "read",
+      "value": null,
+      "accepted": true,
+      "pick": "ja",
+      "leo": "zh-Hant-419",
+      "pat": "ja"
+    }
+  ],
+  "controls": [
+    "ERNDL-1283: the preference person comes from admission",
+    "ERNDL-1283: registered schemas refuse invalid values",
+    "ERNDL-1283: old values migrate on read",
+    "ERNDL-1283: a downgrade cannot overwrite a newer value"
+  ]
+}

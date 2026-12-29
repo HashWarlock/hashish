@@ -398,11 +398,21 @@ assert row.view().refusal == ''
 
 The [tests](../../hashish/preference_choice_test.v) compare the V API with Pi's four original choice callbacks, a numeric menu and an empty language option. [Sharing and restart](plugin-testing.md#share-a-preference-between-test-clients) use live V clients. The existing map controls still serialize browser saves and reconcile a lost reply by reading current state.
 
+## Keep a setting visible during reconnect
+
+Create one `hashish.new_vroom_preference_panel()` per visible setting. Supply the signed-in principal from the host, the setting key and the provider's current value to `panel.show(principal, key, current)!`. The supported keys are `pi.chrome.theme`, `pi.chrome.language` and `pi.transcript.detail`.
+
+- Pass `none` during a temporary disconnect. The panel displays the last observed value for the same person and key, otherwise the declared default. A live language value of JSON `null` means follow the browser.
+- Call `panel.prepare(principal, key, next)!` to validate an edit and get the version and value for the authenticated provider. It rejects disconnected writes. The display changes only on a new observation. Server authorization and storage checks still apply.
+- Call `panel.forget()` on sign-out or loss of access. This clears the value and setter across copies of the panel. A change of principal also clears the prior observation.
+
+The [reconnect test](../../hashish/testing/personal_test.v) changes a setting from a second client while the first is disconnected. Rebinding shows the saved value without replaying an offline edit. [Native registries](plugin-registries.md) determine which component owns a setting, section or profile row.
+
 ## Track bundled behavior
 
 The [bundled plugin index](bundled-replay.md) lists direct comparisons and upstream test counts for each plugin. Before counting a plugin as verified, replay the actual operation, refusal and recovery against the pinned implementation. A settings transition alone cannot establish the behavior of an enabled plugin.
 
-The [personal preferences replay](quality.md#personal-preference-synchronization) connects the [server and storage cases](../../hashish/internal/roomplugins/personal_conformance_test.v) to [native choice handling](../../hashish/preference_choice_test.v) and [authorized socket traffic](../../hashish/testing/personal_test.v). It covers both pinned preference test files at the action level. Rendering with the complete plugin host and its component registry remains separate.
+The [personal preferences replay](quality.md#personal-preference-synchronization) connects the [server and storage cases](../../hashish/internal/roomplugins/personal_conformance_test.v) to [native choice handling](../../hashish/preference_choice_test.v) and [authorized socket traffic](../../hashish/testing/personal_test.v). Both original test files run against adapters. V also replays the three page registries and the preference hook. Full browser rendering with the complete plugin host remains separate.
 
 ## Update a native plugin
 

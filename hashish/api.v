@@ -420,6 +420,12 @@ pub fn vroom_shell_values(names []string, snapshot VroomShellSnapshot) !map[stri
 	return roomenv.shell_values(names,snapshot)!
 }
 
+pub type VroomPreferencePanel = roomplugins.PreferencePanel
+
+pub fn new_vroom_preference_panel() VroomPreferencePanel {
+	return VroomPreferencePanel(roomplugins.preference_panel())
+}
+
 pub type VroomPreferenceChoice = roomplugins.PreferenceChoice
 pub type VroomPreferencePick = roomplugins.PreferencePick
 pub type VroomChoiceView = roomplugins.ChoiceView

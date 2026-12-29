@@ -22,14 +22,33 @@ fn size_migration(value json2.Any, from i64) !json2.Any {
 }
 
 fn test_declared_preferences_against_pinned_facet_and_store() ! {
+	text := $embed_file('@VMODROOT/hashish/internal/roomplugins/testdata/pi-personal-preferences.json').to_string()
+	fixtures := parse_json(text)!.as_array()
+	assert fixtures.len == 93
+	assert replay_preferences(fixtures)! == 28
+}
+
+fn test_original_personal_preference_contracts() ! {
+	text := $embed_file('@VMODROOT/hashish/internal/roomplugins/testdata/pi-preference-contracts.json').to_string()
+	data := parse_json(text)!.as_map()
+	assert str_field(data, 'revision') == '24110871cb139a4a4cfb77fcec32cc6ceb147708'
+	assert field(data, 'controls').as_array().len == 4
+	groups := field(data, 'groups').as_array()
+	assert groups.len == 4
+	for i, group in groups {
+		steps := field(group.as_map(), 'steps').as_array()
+		assert steps.len == [5, 15, 5, 11][i]
+		assert replay_preferences(steps)! == [0, 2, 0, 3][i], str_field(group.as_map(), 'title')
+	}
+	println('Matched 36 steps in four Pi preference contracts with private SQLite stores.')
+}
+
+fn replay_preferences(fixtures []json2.Any) !int {
 	root := os.join_path(os.temp_dir(), 'hs-personal-' + rand.uuid_v4())
 	defer { os.rmdir_all(root) or {} }
 	old := PersonalDefinition{ key: 'test.preferences.size', version: 1, fallback: 'small', validate: size_string }
 	next := PersonalDefinition{ key: old.key, version: 2, fallback: 1, validate: size_number, migrate: size_migration }
 	malformed := PersonalDefinition{ key: 'test.preferences.invalid', version: 1, fallback: 'x' }
-	text := $embed_file('@VMODROOT/hashish/internal/roomplugins/testdata/pi-personal-preferences.json').to_string()
-	fixtures := parse_json(text)!.as_array()
-	assert fixtures.len == 93
 	mut revisions := map[string]int{}
 	mut refused := 0
 	for fixture in fixtures {
@@ -40,6 +59,11 @@ fn test_declared_preferences_against_pinned_facet_and_store() ! {
 		want := field(f, 'result')
 		label := encode(fixture)
 		match str_field(f, 'type') {
+			'restart' {
+				// Each request opens and closes SQLite. Only the expected
+				// revision survives in the test. The next read must match.
+				assert revisions.len == 1 && revisions.values()[0] == 1
+			}
 			'access' {
 				assert contracts.personal_access(str_field(f, 'kind') == 'person', true, true) == field(f, 'allowed').bool(), label
 			}
@@ -83,5 +107,5 @@ fn test_declared_preferences_against_pinned_facet_and_store() ! {
 			else { assert false, label }
 		}
 	}
-	assert refused == 28
+	return refused
 }

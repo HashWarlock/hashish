@@ -15,11 +15,13 @@ fn valid_items(kind Kind, items []Item) bool {
 	if items.len > 64 { return false }
 	list := kind in [.config_files, .worker_refusals, .commands, .components, .thing_pages,
 		.workspace_pages, .interface_headings, .request_views, .request_types, .person_views,
-		.group_views, .modal_routes, .pi_settings, .page_holds, .make_elsewhere]
+		.group_views, .modal_routes, .pi_settings, .page_holds, .make_elsewhere, .preference_views,
+		.preference_sections, .profile_rows]
 	keyed := (list && kind != .page_holds) || kind == .server_commands
 	if !list && items.len != 1 { return false }
 	for item in items {
-		if keyed != (item.key != '') || item.key.len > 128
+		limit := if kind == .preference_views { 256 } else { 128 }
+		if keyed != (item.key != '') || item.key.len > limit
 			|| !item.key.bytes().all(it.is_alnum() || it in [45, 46, 47, 58, 64, 95]) {
 			return false
 		}

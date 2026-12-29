@@ -53,6 +53,12 @@ At teardown use `loader.close_checked()!` to retire the loader and fail the test
 
 See the [V tests](../../hashish/testing/facet_loader_test.v) for an end-to-end checkout, edit, restart and cleanup. The [pinned comparison](../../scripts/vroom-facet-loading-conformance.mjs) checks Chord’s listing and input audit alongside Roam’s cache with filesystem and build substitutes. V uses real temporary directories. The cache tests use linked callbacks and the compiler tests build executable files. The scanner accepts at most 64 plugins, 512 input files and 4 MiB per checkout. Individual files have a 64 KiB limit and selection documents a 16 KiB limit.
 
+## Start from a built-in checkout
+
+Open a loader with `.builtins` and inspect `loader.builtins(['chrome'])!`. The preview reports selected folders and omitted manifest names without invoking a builder. The original reviewed checkout supplies the list used to report missing plugins. Use `loader.test_server(testing.Options{ leave_out: ['chrome'], plugins: [extra] })!` to start the server with those built-ins and a separately supplied plugin.
+
+In this method `leave_out` names top-level plugin folders. A manifest name, an unrelated folder or a previously removed plugin fails the selection. The loader discovers the current checkout for each call, skips excluded folders, builds enabled server and worker entries and checks the inventory again before startup. A failed build prevents startup. A trusted replacement such as `pi.chrome` may be supplied in `plugins` when the corresponding folder was left out. The replacement keeps its own identity. Use a new loader when approving edits. The ordinary `testing.test_server` helper still accepts already constructed plugins and uses their manifest names for exclusions.
+
 ## Compile reviewed V facets
 
 Run [Billing](../../examples/vroom/compiled-facets/main.v) with the repository's V compiler and GCC. Use `-cc clang` on macOS.
@@ -224,6 +230,12 @@ Use `page.client.preference(key)!` from a linked page. Version 1 supports `pi.ch
 
 On restart, start a new listener with preferences enabled and sign in again. Clients attached to the old listener cannot read or write. The [live tests](../../hashish/testing/personal_test.v) use four connections, two people, a worker and a restart. The fixture has its own contract identity and uses Chord's explicit follow set for the current value.
 
+## Follow the page language
+
+Use `language := client.page_language()!`, read `language.pick()!` and call `language.close()!` on teardown. With no active `pi.chrome`, no preference storage, or a worker principal, the initial pick is JSON `null` and writes fail. This lets the page use the browser language immediately. The server identifies the plugin by its name, independent of its repository folder.
+
+With `pi.chrome` present and `preferences: true`, the signed-in person can call `language.choose('pt-BR')!` or `language.choose(json2.null)!`. This follows and changes the same private setting as `client.preference('pi.chrome.language')!`. Both handles receive committed changes. A reconnect or restart needs a new handle. See [the reference replay](../../hashish/testing/page_language_test.v).
+
 ## Link a page to a test server
 
 Use `testing.open_page(cases, options, listener, page_options, driver)!` for an isolated test server and its first browser adapter. To put a second page on a running server, call `site.link_page(cases, page_options, driver)!` on the original loopback listener. A shared server stays with its owner. If the driver fails to close a linked page, the test server records a cleanup failure and refuses to hand its data to a replacement. Always call `page.close()!` in teardown.
@@ -379,7 +391,7 @@ The [pinned generator](../../scripts/vroom-page-stand-ins-conformance.mjs) exerc
 | Pi testing surface | Verified here | Remaining work |
 | --- | --- | --- |
 | Single plugin and worker | Private directories, stubs, registries, scoped V checkout discovery, binary assets, declared dependency trees, [compiled server commands and worker tools](#compile-reviewed-v-facets), cache invalidation, final input checks and failed setup | Automatic resolution of imports and generated inputs, compiled web fixtures |
-| Test server | Built-in exclusions, [HTTP and binary WebSocket clients](#test-a-client-over-loopback), identity, command execution, host revocation, [registered object holds](#bind-a-test-object), [followed state and events](#follow-an-object-and-receive-events), [linked page clients and case diagnostics](#link-a-page-to-a-test-server), stop, handover and client failure | Full production page hosting, remote routing and segmented calls |
+| Test server | [Built-in selection](#start-from-a-built-in-checkout), [language fallback](#follow-the-page-language), [HTTP and binary WebSocket clients](#test-a-client-over-loopback), identity, command execution, host revocation, [registered object holds](#bind-a-test-object), [followed state and events](#follow-an-object-and-receive-events), [linked page clients and case diagnostics](#link-a-page-to-a-test-server), stop, handover and client failure | Full production page hosting, remote routing and segmented calls |
 | Harness | Model opt-in, plugin selection, prompt and tool inspection, [live settings and subscribed holdings](#follow-agent-settings-and-grants), whole compiled worker replacement, [per-worker apply reports](#inspect-a-worker-update), failed-edit retry, restart and replay | Automatic discovery of edit dependencies and production model and location changes |
 | Test helpers | Absent configuration, typed script calls, fixed classifier, section overlays, hold selection, [Things bindings and sharing](#test-things-and-sharing), [test workspace creation](#make-a-test-workspace) | Full Things host with crash and reload, workspace page and image model fixtures |
 | Interface contracts | [Five machine, nine provider and six vault cases](#check-a-plugin-interface), including a real local connector | Testing deployed providers and platform vaults with their own adapters |

@@ -247,5 +247,130 @@
       "refused": true,
       "rows": []
     }
+  ],
+  "root_cases": [
+    {
+      "present": true,
+      "leave": [],
+      "refused": false,
+      "folders": [
+        "chrome",
+        "preferences",
+        "runner"
+      ],
+      "omitted": []
+    },
+    {
+      "present": true,
+      "leave": [
+        "chrome"
+      ],
+      "refused": false,
+      "folders": [
+        "preferences",
+        "runner"
+      ],
+      "omitted": [
+        "pi.chrome"
+      ]
+    },
+    {
+      "present": true,
+      "leave": [
+        "preferences",
+        "runner"
+      ],
+      "refused": false,
+      "folders": [
+        "chrome"
+      ],
+      "omitted": [
+        "pi.preferences",
+        "pi.runner"
+      ]
+    },
+    {
+      "present": true,
+      "leave": [
+        "runner",
+        "runner"
+      ],
+      "refused": false,
+      "folders": [
+        "chrome",
+        "preferences"
+      ],
+      "omitted": [
+        "pi.runner"
+      ]
+    },
+    {
+      "present": true,
+      "leave": [
+        "pi.chrome"
+      ],
+      "refused": true,
+      "folders": [],
+      "omitted": []
+    },
+    {
+      "present": true,
+      "leave": [
+        "build-notes"
+      ],
+      "refused": true,
+      "folders": [],
+      "omitted": []
+    },
+    {
+      "present": true,
+      "leave": [
+        "chrome",
+        "preferences",
+        "runner"
+      ],
+      "refused": false,
+      "folders": [],
+      "omitted": [
+        "pi.chrome",
+        "pi.preferences",
+        "pi.runner"
+      ]
+    },
+    {
+      "present": false,
+      "leave": [
+        "runner"
+      ],
+      "refused": true,
+      "folders": [],
+      "omitted": []
+    },
+    {
+      "present": false,
+      "leave": [
+        "preferences"
+      ],
+      "refused": false,
+      "folders": [
+        "chrome"
+      ],
+      "omitted": [
+        "pi.preferences",
+        "pi.runner"
+      ]
+    },
+    {
+      "present": false,
+      "leave": [],
+      "refused": false,
+      "folders": [
+        "chrome",
+        "preferences"
+      ],
+      "omitted": [
+        "pi.runner"
+      ]
+    }
   ]
 }

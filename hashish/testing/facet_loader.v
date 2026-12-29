@@ -309,12 +309,18 @@ pub fn (l FacetLoader) close() {
 pub fn (l FacetLoader) server_plugin(folder string) !Plugin {
 	mut s := l.state
 	inputs := s.inspect()!
+	plugin := s.combine_folder(inputs, folder)!
+	if inputs != s.inspect()! { return error(unavailable) }
+	return plugin
+}
+
+fn (mut s BuildState) combine_folder(inputs []FacetInput, folder string) !Plugin {
 	mut parts := map[string]Plugin{}
 	for input in inputs {
 		if input.folder != folder || !input.enabled || input.kind !in ['server', 'worker'] { continue }
 		parts[input.kind] = s.resolve(input, true)!
 	}
-	if parts.len == 0 || inputs != s.inspect()! { return error(unavailable) }
+	if parts.len == 0 { return error(unavailable) }
 	s.gate.lock()
 	closed := s.closed
 	s.gate.unlock()

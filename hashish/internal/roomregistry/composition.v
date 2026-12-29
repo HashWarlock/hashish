@@ -83,7 +83,7 @@ fn compose(kind Kind, rows []Entry) !View {
 		.request_types { view.keyed(kind, local_records(rows)) }
 		.worker_refusals, .server_commands, .commands, .thing_pages, .workspace_pages,
 		.interface_headings, .request_views, .person_views, .group_views, .modal_routes,
-		.pi_settings, .make_elsewhere {
+		.pi_settings, .make_elsewhere, .preference_views, .preference_sections, .profile_rows {
 			view.keyed(kind, rows)
 		}
 	}

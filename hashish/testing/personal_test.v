@@ -1,6 +1,7 @@
 module testing
 
 import hashish.internal.model
+import hashish.internal.roomplugins
 import json2
 import os
 
@@ -89,10 +90,47 @@ fn test_personal_sign_ins_push_only_their_own_commits_and_restart() ! {
 	println('Matched eight pinned sign-in and sharing steps with four private clients, then recovered the saved values from SQLite.')
 }
 
+fn test_live_panel_rebinds_without_replaying_an_offline_write() ! {
+	server := test_server(Options{})!
+	defer { server.close() or {} }
+	site := server.loopback(ListenerOptions{ preferences: true })!
+	leo := site.client('person', 'leo')!
+	other := site.client('person', 'leo')!
+	pat := site.client('person', 'pat')!
+	key := 'pi.chrome.theme'
+	id := model.sha(leo.principal()!.id)
+	second := model.sha(pat.principal()!.id)
+	panel := roomplugins.preference_panel()
+	defer { panel.forget() }
+	reader := leo.preference(key)!
+	writer := other.preference(key)!
+	assert panel.show(id, key, reader.current()!)!.str() == 'system'
+	message := panel.prepare(id, key, 'dark')!.as_map()
+	reader.set(message['version']!.int(), message['value']!)!
+	assert panel.show(id, key, reader.current()!)!.str() == 'dark'
+	reader.close()!
+	assert panel.show(id, key, none)!.str() == 'dark'
+	if _ := panel.prepare(id, key, 'system') { assert false }
+	writer.set(1, 'light')!
+	assert panel.show(id, key, none)!.str() == 'dark'
+	again := leo.preference(key)!
+	assert panel.show(id, key, again.current()!)!.str() == 'light'
+	assert panel.show(second, key, none)!.str() == 'system'
+	if _ := panel.prepare(id, key, 'dark') { assert false }
+	private_row := pat.preference(key)!
+	assert panel.show(second, key, private_row.current()!)!.str() == 'system'
+	assert writer.current()!.as_map()['value']!.str() == 'light'
+	private_row.close()!
+	writer.close()!
+	again.close()!
+	println('A disconnected panel refused writes, reloaded the new setting and cleared it on account change.')
+}
+
 fn test_preferences_require_opt_in_and_a_valid_declaration() ! {
 	off := test_server(Options{})!
 	defer { off.close() or {} }
-	if _ := off.loopback(ListenerOptions{ objects: [preference_object(off)] }) {
+	mut fake := &PreferenceHub{ server: off }
+	if _ := off.loopback(ListenerOptions{ objects: [preference_object(mut fake)] }) {
 		assert false
 	}
 	plain := off.loopback(ListenerOptions{})!.client('person', 'leo')!

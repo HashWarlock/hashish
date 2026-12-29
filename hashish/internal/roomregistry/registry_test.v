@@ -78,9 +78,31 @@ fn test_pinned_lifetimes() ! {
 	for key in pi.bindings {
 		assert valid_binding(key.text) == key.valid, key.text
 	}
+	count := registry_snapshots(pi.tests)!
+	assert count == 245
+	println('Matched ${count} snapshots for ${pi.tests.len} registries and ${pi.bindings.len} default shortcuts.')
+}
+
+struct PreferenceRegistries {
+	revision string
+	registries []Scenario
+}
+
+fn test_preference_registries_and_conflict_handover() ! {
+	text := $embed_file('@VMODROOT/hashish/internal/roomplugins/testdata/pi-preference-contracts.json').to_string()
+	pi := json2.decode[PreferenceRegistries](text)!
+	assert pi.revision == '24110871cb139a4a4cfb77fcec32cc6ceb147708'
+	assert pi.registries.map(it.kind) == [Kind.preference_views, .preference_sections, .profile_rows]
+	assert registry_snapshots(pi.registries)! == 21
+	assert valid_items(.preference_views, [Item{ key: 'x'.repeat(256), reference: 'row' }])
+	assert !valid_items(.preference_views, [Item{ key: 'x'.repeat(257), reference: 'row' }])
+	println('Matched 21 preference, settings and profile registration snapshots.')
+}
+
+fn registry_snapshots(tests []Scenario) !int {
 	mut count := 0
 	mut names := []Kind{}
-	for scenario in pi.tests {
+	for scenario in tests {
 		assert scenario.kind !in names
 		names << scenario.kind
 		r := open(principal, 'billing', room, scenario.kind, approve)!
@@ -99,8 +121,7 @@ fn test_pinned_lifetimes() ! {
 		count += scenario.steps.len
 		r.close()!
 	}
-	assert count == 245
-	println('Matched ${count} snapshots for ${names.len} registries and ${pi.bindings.len} default shortcuts.')
+	return count
 }
 
 @[heap]

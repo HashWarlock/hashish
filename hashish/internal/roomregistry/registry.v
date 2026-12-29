@@ -43,6 +43,9 @@ pub enum Kind {
 	pi_settings
 	page_holds
 	make_elsewhere
+	preference_views
+	preference_sections
+	profile_rows
 }
 
 pub struct Owner {

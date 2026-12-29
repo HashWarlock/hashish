@@ -250,6 +250,8 @@ The [pinned comparison](../../scripts/vroom-facet-loading-conformance.mjs) exerc
 
 The [four decisions](../../hashish/internal/contracts/facet_loading.v) have 47 proved conditions and the [six composed models](../../test/verification/facet_loading_steps.v) have 20 more. The proofs cover admission, release, input limits and reporting. The cache tests use real filesystem reads and linked V callbacks.
 
+The [built-in loader](../../hashish/testing/builtin_selection.v) replays ten pinned selections and omissions. The comparison supplies Pi with directory and discovery adapters. V creates the plugin tree on disk, discovers it again on each use and removes a folder between starts. It checks unknown exclusions, duplicate entries, selection without building and replacement ownership. The reviewed opening snapshot is the reference inventory for a native checkout.
+
 The [compiler tests](../../hashish/testing/facet_compiler_test.v) also replay all three pinned Roam `workerScripts` cases. A missing import fails one worker while its sibling compiles. A missing manifest or missing root fails discovery. The Pi comparison supplies filesystem and compiler substitutes. V builds actual server and worker executables and exercises the child protocol. The tests deny an unauthorized reader, withhold a reply after revocation, reject a stale dependency, restore a pending Durable turn against the original worker and load the reviewed asset for the next turn and after restart. Old sign-ins fail on the replacement server.
 
 One cold build of both Billing entries took 40.273 seconds on shared Linux x86-64 with GCC 14.2 and V 0.5.3 at `396bde5`, during other builds and verification. This is a single observation, including capture and cleanup. The [three build decisions](../../hashish/internal/contracts/facet_compiler.v) add 35 proved conditions and [composed checks](../../test/verification/facet_compiler_steps.v) add eight. They cover method combinations, time, output size, approval and publication. Compilation, filesystem isolation and process behavior are tested separately.
@@ -1181,6 +1183,12 @@ bash scripts/verify.sh --sequences
 
 The [source comparison](../../scripts/vroom-personal-preferences-conformance.mjs) runs Pi's validators and preference callbacks from pinned Git blobs. The reference uses an in-memory table and test host. V replays all 93 cases with its own declarations and SQLite store, including 28 rejected writes. A version-two reader migrates a version-one value for display. Reading again with version one recovers the original. A committed version-two write blocks older writers.
 
+The generator also executes all four original preference service tests with an in-memory host. Its four controls change the admitted account, remove schema validation, suppress migration or allow an older client to overwrite a newer row. Each change must cause the expected assertion to fail. V replays [36 operations](../../hashish/internal/roomplugins/personal_conformance_test.v) with private SQLite stores. Each request reopens the database. A separate test restarts the server.
+
+The [registry tests](../../hashish/internal/roomregistry/registry_test.v) match 21 snapshots of preference views, sections and profile rows, including duplicate owners and handover. The [panel tests](../../hashish/preference_panel_test.v) replay 17 renders of Pi’s `usePreference` with simulated hooks. [Panel decisions](../../hashish/internal/contracts/personal_panel.v) and [three compositions](../../test/verification/personal_panel_steps.v) add 24 proved conditions for fallback, offline reads, reconnects, sign-out and submission. The [socket test](../../hashish/testing/personal_test.v) exercises a disconnect while another sign-in updates the same setting.
+
+The [language replay](../../hashish/testing/page_language_test.v) compares Pi's server callbacks for the fallback and shipped chrome against 12 local WebSocket observations with three refusals. A second sign-in changes the preference through the settings object. The page sees the same stored value. The test also restores separate accounts after restart, invalidates old handles and refuses a caller-supplied identity. Without storage the page opens with no language selected.
+
 For [preference choices](plugins.md#handle-overlapping-preference-choices-in-v), the generator extracts the component's pick logic and runs the four original test callbacks using controlled promises, hooks and a simulated menu. The [V tests](../../hashish/preference_choice_test.v) replay 25 steps across six rows. The [live server suite](../../hashish/testing/personal_test.v) compares eight more reference steps with the Vroom test server. It checks separate sign-ins for the same person, a different person, worker denial, invalid versions, private storage and restart. The [choice decisions](../../hashish/internal/contracts/preference_choice.v) and [three sequences](../../test/verification/preference_choice_steps.v) have 28 proved conditions. These comparisons cover ordering and values. They do not exercise React layout or an external browser provider.
 
 The [signed-in test](../../test/integration/personal-preferences.mjs) uses separate keyrings, processes and sign-ins on the same primary root. It checks a stale save, another person's defaults, restart, unchanged product data and audit exclusions. The [browser tests](../../test/integration/canvas-ui.mjs) cover desktop and mobile, lost acknowledgements and unsent drafts. The [contracts](../../hashish/internal/contracts/personal_preferences.v) and [six sequences](../../test/verification/personal_steps.v) prove the scalar decisions. SQLite, the issuer and browser rendering are exercised by tests.
@@ -1190,7 +1198,10 @@ Run from the repository root. The OAuth suite needs the Linux integration enviro
 ```sh
 node --disable-warning=ExperimentalWarning scripts/vroom-personal-preferences-conformance.mjs ../pi --check
 .tools/v/v -cc gcc hashish/preference_choice_test.v
+.tools/v/v -cc gcc hashish/preference_panel_test.v
+.tools/v/v -cc gcc hashish/internal/roomregistry/registry_test.v
 .tools/v/v -cc gcc hashish/testing/personal_test.v
+.tools/v/v -cc gcc hashish/testing/page_language_test.v
 .tools/v/v -cc gcc hashish/internal/roomplugins/personal_conformance_test.v
 .tools/v/v -cc gcc hashish/internal/roomplugins/personal_store_test.v
 .tools/v/v -cc gcc hashish/internal/canvas/server_test.v
