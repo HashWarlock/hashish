@@ -221,5 +221,31 @@
       "file": "fixtures/@acme/suite/polls/theme.css",
       "changed": []
     }
+  ],
+  "worker_cases": [
+    {
+      "title": "builds a root's worker facets as a Pi does: each plugin's script, a failed build as it fails",
+      "refused": false,
+      "rows": [
+        [
+          "broken",
+          "failed"
+        ],
+        [
+          "dir",
+          "script"
+        ]
+      ]
+    },
+    {
+      "title": "judges its root as a test server's tested root: a folder the manifest's rules refuse rejects, naming it",
+      "refused": true,
+      "rows": []
+    },
+    {
+      "title": "rejects a root discovery refuses, naming the problem",
+      "refused": true,
+      "rows": []
+    }
   ]
 }

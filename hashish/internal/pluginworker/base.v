@@ -20,6 +20,17 @@ pub fn build(scratch string, spec Spec) !Base {
 	return Base{plugin, image}
 }
 
+// An embedding test host can supply a reviewed compiler result directly.
+// No installed executable is substituted if capture or a lease fails.
+pub fn captured(scratch string, spec Spec, bytes []u8) !Base {
+	plugin := Spec{ ...spec, members: spec.members.clone() }
+	validate_spec(plugin)!
+	image := extensions.captured_worker_base(scratch, plugin.name, plugin.digest, bytes) or {
+		return error(unavailable)
+	}
+	return Base{plugin, image}
+}
+
 // A fresh manifest identifies the bytes actually captured at startup.
 pub fn (base Base) inputs() map[string]string {
 	return base.image.inputs()

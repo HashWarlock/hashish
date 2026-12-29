@@ -130,16 +130,26 @@ fn (c TurnCall) block() json2.Any {
 	return {'type': json2.Any('toolCall'), 'id': c.id, 'name': c.name, 'arguments': c.args}
 }
 
-fn (tool TurnTool) result(id string, raw json2.Any) !json2.Any {
+fn check_tool_answer(raw json2.Any, handoff bool, terminate bool) ! {
 	if raw !is map[string]json2.Any || !task_value(raw) { return error(turn_invalid) }
 	value := raw.as_map()
 	query_keys(value, ['text','handoff','terminate'])!
 	if !turn_text(field(value,'text'))
-		|| ('handoff' in value && (!tool.handoff || !turn_text(field(value,'handoff'))))
-		|| ('terminate' in value && (!tool.terminate || field(value,'terminate') !is bool)) {
+		|| ('handoff' in value && (!handoff || !turn_text(field(value,'handoff'))))
+		|| ('terminate' in value && (!terminate || field(value,'terminate') !is bool)) {
 		return error(turn_invalid)
 	}
+}
+
+fn (tool TurnTool) result(id string, raw json2.Any) !json2.Any {
+	check_tool_answer(raw, tool.handoff, tool.terminate)!
 	return {'id': json2.Any(id), 'result': tail_snapshot(raw)}
+}
+
+// Isolated test workers have neither handoff nor termination rights.
+pub fn valid_tool_answer(value json2.Any) bool {
+	check_tool_answer(value, false, false) or { return false }
+	return true
 }
 
 struct TurnReply {

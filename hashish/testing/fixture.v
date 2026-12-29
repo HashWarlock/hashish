@@ -1,6 +1,6 @@
 module testing
 
-// This opt-in module serves compiled test callbacks only. It never
+// This opt-in module serves linked test callbacks and reviewed V facets. It never
 // imports the CLI, launches a service or authenticates a real user.
 import crypto.rand as cryptorand
 import hashish.internal.contracts
@@ -88,6 +88,8 @@ pub type Cleanup = fn () !
 
 pub struct Plugin {
 	provider bool
+	mount ?fn (Runtime) !(Handler, Cleanup)
+	approved ?fn () bool
 pub:
 	name         string
 	repository   string
@@ -195,6 +197,8 @@ struct Instance {
 mut:
 	revision int = 1
 	sources  map[string]Source
+	isolated map[string]IsolatedAction
+	prompt   map[string]string
 	things   ?BoundThings
 	listener ?thread
 	hold_failed bool
@@ -278,8 +282,12 @@ fn start(plan Plan, prior ?Tree, opts Standins) !Host {
 	}
 	for plugin in plan.plugins {
 		if factory := plugin.worker {
-			if plan.tier != 3 || plugin.provider { return error(unavailable) }
-			s.sources[plugin.name] = Source{plugin.name, 1, factory}
+			if plugin.provider || plan.tier == 1 { return error(unavailable) }
+			if plan.tier == 2 {
+				s.bind_isolated(plugin, factory(runtime)!)!
+			} else {
+				s.sources[plugin.name] = Source{plugin.name, 1, factory}
+			}
 		}
 		s.attach(plugin, runtime)!
 	}
@@ -300,6 +308,13 @@ fn (mut s Instance) table(kind Kind) !roomregistry.Registry {
 }
 
 fn (mut s Instance) attach(plugin Plugin, runtime Runtime) ! {
+	mut command := plugin.command
+	if mount := plugin.mount {
+		if runtime.kind != 'server' || command != none { return error(unavailable) }
+		callback, release := mount(runtime) or { return error(unavailable) }
+		s.cleanups << release
+		command = callback
+	}
 	if setup := plugin.start {
 		end := setup(runtime) or { return error(unavailable) }
 		s.cleanups << end
@@ -308,7 +323,7 @@ fn (mut s Instance) attach(plugin Plugin, runtime Runtime) ! {
 		worker := row.kind in [.worker_busy, .worker_runtime]
 		if worker != (runtime.kind == 'worker') { return error(unavailable) }
 		if row.kind == .server_commands {
-			if callback := plugin.command {
+			if callback := command {
 				s.handlers[plugin.name + '/' + row.object_type] = callback
 			} else {
 				return error(unavailable)

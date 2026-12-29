@@ -123,8 +123,64 @@ for(const [action,index] of [['check',0],['edit',4],['edit',1],['edit',2],['edit
 }
 assert.equal(changes[5].changed.length,3);
 assert.deepEqual(changes.at(-1).changed,[]);
+// Run Roam's three original workerScripts tests. The adapter models a
+// missing module in a private in-memory checkout. V performs real builds.
+const testing=source('apps/roam/test/testing.test.ts');
+const declarations=load(block(testing,'const PLUGIN =','const root = await'),'PLUGIN',{});
+const folders=new Set(),documents=new Map(),callbacks=[],cleanup=[],scriptResults=[];
+const missing='import "./missing.ts";\n';
+let attempts=0,closed=0,serial=0;
+function pluginsFor(options){
+  const base=options.roots[0].path,problems=[],found=[];
+  if(!folders.has(base))problems.push({path:base,error:'absent'});
+  for(const folder of [...folders].sort().filter(file=>posix.dirname(file)===base)){
+    const manifest=documents.get(folder+'/plugin.json'),code=documents.get(folder+'/worker.ts');
+    if(!manifest)problems.push({path:folder+' ',error:'missing plugin.json'});
+    else if(code)found.push({plugin:{name:JSON.parse(manifest).name},
+      built:{kind:code===missing?'failed':'script'}});
+  }
+  return {
+    discovery:{problems},
+    scripts:async kind=>{assert.equal(kind,'worker');attempts++;return found;},
+    close:()=>{closed++;},
+  };
+}
+const workerScripts=load(block(api('test-server'),'export async function workerScripts(','/** No switch'),
+  'workerScripts',{realpath:async path=>path,PluginSelection:class{},SelectionHook:class{},
+    NO_SWITCHES:{},createPlugins:pluginsFor,PLUGIN_API:{},KINDS:{},FACET_CACHE:undefined,HOST_EXPORTS:{}});
+const suiteText=block(testing,'describe("workerScripts",');
+const literal=String.raw`'import "./missing.ts";\n'`;
+assert.ok(suiteText.includes(literal));
+// Keep the literal test input out of the code loader's import guard.
+load(suiteText.replace(literal,'missing'),'undefined',{
+  assert,missing,context:{},PLUGIN:declarations,manifestOf:name=>JSON.stringify({name}),
+  describe:(_label,run)=>run(),it:(title,run)=>callbacks.push({title,run}),after:fn=>cleanup.push(fn),
+  join:posix.join,tmpdir:()=>'/tmp',mkdtemp:async prefix=>{
+    const dir=prefix+(++serial);folders.add(dir);return dir;
+  },
+  mkdir:async path=>{folders.add(path);},
+  writeFile:async (path,contents)=>{documents.set(path,contents);},
+  rm:async name=>{
+    for(const path of folders)if(path===name||path.startsWith(name+'/'))folders.delete(path);
+    for(const path of documents.keys())if(path.startsWith(name+'/'))documents.delete(path);
+  },
+  workerScripts:async (root,context)=>{
+    const rows=await workerScripts(root,context);
+    scriptResults.push(rows.map(r=>[r.plugin.name,r.built.kind]));
+    return rows;
+  },
+});
+const workerCases=[];
+for(const {title,run} of callbacks){
+  const before=scriptResults.length;
+  try{await run();}
+  finally{while(cleanup.length)await cleanup.pop()();}
+  workerCases.push({title,refused:scriptResults.length===before,rows:scriptResults[before]??[]});
+}
+assert.deepEqual([callbacks.length,attempts,closed,folders.size,documents.size],[3,3,3,0,0]);
+
 const file=new URL('../hashish/testing/testdata/pi-facet-loading.json',import.meta.url);
-const body=JSON.stringify({revision,listings,calls,changes},null,2)+'\n';
+const body=JSON.stringify({revision,listings,calls,changes,worker_cases:workerCases},null,2)+'\n';
 if(mode==='--write')writeFileSync(file,body);
 else assert.equal(readFileSync(file,'utf8'),body);
-console.log(listings.length,'repository lists and',calls.length,'facet cases with',calls.flatMap(row=>row.builds).length,'builds and',changes.length,'input checks');
+console.log(listings.length,'repository lists and',calls.length,'facet cases with',calls.flatMap(row=>row.builds).length,'builds and',changes.length,'input checks,',workerCases.length,'original worker cases');

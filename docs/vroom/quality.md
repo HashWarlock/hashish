@@ -4,7 +4,7 @@ For transcript search, see the [pinned comparisons and benchmark](search.md#refe
 
 ## Nested V worker inputs
 
-The [fixture tests](../../hashish/testing/facet_loader_test.v) track a nested plugin edit, changes in a shared module, additions and deletions, manifest and source changes during a build, restoration, links and per-file bounds. The [loader](../../hashish/testing/facet_loader.v) resolves reviewed implementations. The host can also bind assets and dependency directories under the trusted root. Automated import resolution and compilation of reviewed edits remain open.
+The [fixture tests](../../hashish/testing/facet_loader_test.v) track a nested plugin edit, changes in a shared module, additions and deletions, manifest and source changes during a build, restoration, links and per-file bounds. The [loader](../../hashish/testing/facet_loader.v) resolves reviewed implementations. The host can also bind assets and dependency directories under the trusted root. The [compiler tests](#native-module-discovery) build and apply reviewed edits. Automatic import discovery remains open.
 
 The [sample data](nested-worker-measurements.json) includes 30 observations per operation on Linux x64 with V 0.5.3 at `396bde5` and GCC 14.2.0. Percentiles use the nearest rank. Both tests ran on a shared development machine. These are observations for the stated inputs.
 
@@ -248,7 +248,11 @@ The [measurements](plugin-testing-measurements.json) use a server and worker cre
 
 The [pinned comparison](../../scripts/vroom-facet-loading-conformance.mjs) exercises five Chord repository listings and ten Roam facet lookups. V matched seven builds, including independent server and worker builds, a concurrent pair and retry after failures. The [native tests](../../hashish/testing/facet_loader_test.v) also exercised an edited shared file, an edit during setup, refusal of a stale or unauthorized registration, a reviewed update in a running worker and restart. Eleven additional checks execute Chord’s `BuildMemo` with synthetic files, then replay edits, deletions and restorations with real files in V. The exit check covers shared inputs of kept builds and skips installed packages and failed builds. Tests also cover binary changes after a null byte, an unrelated plugin retaining its cache, and a second callback editing an earlier member of a batch.
 
-The [four decisions](../../hashish/internal/contracts/facet_loading.v) have 47 proved conditions and the [six composed models](../../test/verification/facet_loading_steps.v) have 20 more. The proofs cover admission, release, input limits and reporting. Tests exercise real filesystem reads. Build callbacks use linked V functions.
+The [four decisions](../../hashish/internal/contracts/facet_loading.v) have 47 proved conditions and the [six composed models](../../test/verification/facet_loading_steps.v) have 20 more. The proofs cover admission, release, input limits and reporting. The cache tests use real filesystem reads and linked V callbacks.
+
+The [compiler tests](../../hashish/testing/facet_compiler_test.v) also replay all three pinned Roam `workerScripts` cases. A missing import fails one worker while its sibling compiles. A missing manifest or missing root fails discovery. The Pi comparison supplies filesystem and compiler substitutes. V builds actual server and worker executables and exercises the child protocol. The tests deny an unauthorized reader, withhold a reply after revocation, reject a stale dependency, restore a pending Durable turn against the original worker and load the reviewed asset for the next turn and after restart. Old sign-ins fail on the replacement server.
+
+One cold build of both Billing entries took 40.273 seconds on shared Linux x86-64 with GCC 14.2 and V 0.5.3 at `396bde5`, during other builds and verification. This is a single observation, including capture and cleanup. The [three build decisions](../../hashish/internal/contracts/facet_compiler.v) add 35 proved conditions and [composed checks](../../test/verification/facet_compiler_steps.v) add eight. They cover method combinations, time, output size, approval and publication. Compilation, filesystem isolation and process behavior are tested separately.
 
 ### Worker edits
 

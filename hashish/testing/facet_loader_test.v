@@ -10,6 +10,13 @@ struct LoaderTrace {
 	listings []ListingTrace
 	calls    []BuildTrace
 	changes  []InputTrace
+	worker_cases []BuildOutcome
+}
+
+struct BuildOutcome {
+	title   string
+	refused bool
+	rows    [][]string
 }
 
 struct InputTrace {

@@ -29,7 +29,7 @@ Use `facet_inputs(root, path, layout)!` to inspect a private fixture folder rela
 
 - Choose `.plugins` for a folder of repositories. The scanner follows explicit `chord.plugins` listings in `package.json`. Choose `.standalone` for a single plugin or `.builtins` for a trusted built-in tree.
 - Use a V module with `plugin.json` and at least one of `server.v`, `worker.v` or `web.v` at its root. The fingerprint covers regular files through 32 levels, including nested V sources, manifests, C headers and binary assets. An edit inside a listed plugin affects that plugin. A change in its shared repository affects every member. The scanner excludes Git metadata. It includes unused files, so keep build outputs elsewhere.
-- The test host supplies reviewed `LinkedFacet` entries. Each pairs a known input with a V function compiled into the test binary. Use `facet_loader(root, path, layout, links)!` to create a cache for this checkout. Call `close` when finished. A loader does not execute checkout text or install packages.
+- For a linked build, the test host supplies reviewed `LinkedFacet` entries. Each pairs a known input with a V function compiled into the test binary. Use `facet_loader(root, path, layout, links)!` to create a cache for this checkout. Call `close` when finished. Linked builds use only the supplied callbacks. For native builds, see [Compile reviewed V facets](#compile-reviewed-v-facets).
 
 If a plugin imports a module or embeds assets from another directory, declare it under the same trusted root. Supply the same options for approval and loading. For example, the following fixture includes `modules/messages` only in the fingerprint for `@acme/suite/polls`.
 
@@ -47,11 +47,35 @@ Review the returned inputs, then call `testing.facet_loader(root, 'fixtures', .p
 
 Use `loader.plugin_facet(folder, kind)!` to resolve one entry. A cached entry is checked against a fresh inventory before return. Changes during a build prevent publication. Restoring the reviewed bytes makes a previous successful build eligible again. Concurrent requests share a build. A failed build leaves no cache entry. Use `loader.worker_scripts()!` to inspect enabled workers in discovery order. A build can fail independently. Invalid discovery rejects the root. Select only successful registrations when building a test server.
 
-To ship an edit, review the new source, link its implementation and open a new loader. Call `loader.apply_workers(server, expected, folders)!` with the current server revision and the requested folders. Then call `h.reload_workers()!`. A renamed plugin, changed repository, missing build or altered tool contract blocks the batch. Active test workers keep the last approved snapshot until an edit is explicitly applied.
+To test an edit, review the new source and open a new loader with the updated approval and implementation. Call `loader.apply_workers(server, expected, folders)!` with the current server revision and the requested folders. Then call `h.reload_workers()!`. A renamed plugin, changed repository, missing build or altered tool contract blocks the batch. Active test workers keep the last approved snapshot until an edit is explicitly applied.
 
 At teardown use `loader.close_checked()!` to retire the loader and fail the test if a kept input changed or disappeared. The error names the affected relative paths. Use `loader.changed_inputs()!` to inspect the same list while the loader remains open. Failed builds contribute no files. As in Chord, the final check skips installed packages under `node_modules` and ignores files restored to their original bytes. It reports each changed file once. Before reuse, full discovery also detects newly added files. Use plain `close()` for an intentional edit test or as a deferred fallback.
 
-See the [V tests](../../hashish/testing/facet_loader_test.v) for an end-to-end checkout, edit, restart and cleanup. The [pinned comparison](../../scripts/vroom-facet-loading-conformance.mjs) checks Chord’s listing and input audit alongside Roam’s cache with filesystem and build substitutes. V uses real temporary directories and statically linked callbacks. The scanner accepts at most 64 plugins, 512 input files and 4 MiB per checkout. Individual files have a 64 KiB limit and selection documents a 16 KiB limit.
+See the [V tests](../../hashish/testing/facet_loader_test.v) for an end-to-end checkout, edit, restart and cleanup. The [pinned comparison](../../scripts/vroom-facet-loading-conformance.mjs) checks Chord’s listing and input audit alongside Roam’s cache with filesystem and build substitutes. V uses real temporary directories. The cache tests use linked callbacks and the compiler tests build executable files. The scanner accepts at most 64 plugins, 512 input files and 4 MiB per checkout. Individual files have a 64 KiB limit and selection documents a 16 KiB limit.
+
+## Compile reviewed V facets
+
+Run [Billing](../../examples/vroom/compiled-facets/main.v) with the repository's V compiler and GCC. Use `-cc clang` on macOS.
+
+```sh
+.tools/v/v -cc gcc run examples/vroom/compiled-facets
+```
+
+```text
+Reader   |  Review denied.
+Casey    |  Hold for review
+Worker   |  Hold for review
+Recovery |  Hold for review
+```
+
+Use this test API only with trusted V code and a trusted toolchain. The compiler and its children have the host account's privileges. The private checkout and limited build environment provide no OS sandbox. Keep secrets out of the test files.
+
+1. Review the inputs and record each approved digest outside the checkout. Use an `ext.` plugin name followed by a valid plan ID. Each entry is a V program that implements [the worker protocol](../../sdk/worker/worker.v). The server declares commands. The worker declares replay-safe tools with host argument validators and an optional final `sections` method. The limit is 32 methods per entry.
+2. Call `testing.compiled_facets(root, path, layout, builds, permit, options)!`. Each `FacetBuild` selects one reviewed input. The host's `FacetPermit` checks the input, ordered methods and operation. Return zero to deny or a Unix time in seconds at which access ends. Validate the image digest after compilation, the session and method for worker calls and the caller for server commands. The host checks `compile` during the build, `publish` on reuse, `start` on launch, `member` for calls and `command` before and after a server request.
+3. Call `loader.server_plugin(folder)!` to combine the server and worker from the same checkout for a test server. To test the worker alone, use `loader.plugin_facet(folder, 'worker')!`, then `test_plugin` with a worker session. Check `isolated_sections()!` and `isolated_tool(name, receipt, args)!`. The tool must return exactly the result accepted by Durable, such as `{"text":"Hold for review"}`. Check the [example worker](../../examples/vroom/compiled-facets/plugins/billing/worker.v) for the envelope.
+4. Use `close_checked()!` when the source is expected to remain unchanged. To try a reviewed edit while a turn is open, apply the new worker to the server, settle the original turn and then reload the harness. A restarted server needs a fresh sign-in.
+
+The compiler uses a private copy of the approved files, the pinned worker SDK, V's standard library and explicit module paths. It never requests package installation. It rejects builds taking 120 seconds or longer, combined diagnostics and output over 256 KiB, and executables larger than 16 MiB. Each host launches its own child from the captured image. Keep dependencies explicit, including files referenced by `$embed_file`. Web fixtures still use linked callbacks.
 
 ## Exercise a test server
 
@@ -354,9 +378,9 @@ The [pinned generator](../../scripts/vroom-page-stand-ins-conformance.mjs) exerc
 
 | Pi testing surface | Verified here | Remaining work |
 | --- | --- | --- |
-| Single plugin and worker | Private directories, stubs, registries, scoped V checkout discovery, binary assets, declared dependency trees, cache invalidation, final input checks and failed setup | Dynamic compilation and automatic resolution of imports and generated inputs |
+| Single plugin and worker | Private directories, stubs, registries, scoped V checkout discovery, binary assets, declared dependency trees, [compiled server commands and worker tools](#compile-reviewed-v-facets), cache invalidation, final input checks and failed setup | Automatic resolution of imports and generated inputs, compiled web fixtures |
 | Test server | Built-in exclusions, [HTTP and binary WebSocket clients](#test-a-client-over-loopback), identity, command execution, host revocation, [registered object holds](#bind-a-test-object), [followed state and events](#follow-an-object-and-receive-events), [linked page clients and case diagnostics](#link-a-page-to-a-test-server), stop, handover and client failure | Full production page hosting, remote routing and segmented calls |
-| Harness | Model opt-in, plugin selection, prompt and tool inspection, [live settings and subscribed holdings](#follow-agent-settings-and-grants), whole compiled worker replacement, [per-worker apply reports](#inspect-a-worker-update), failed-edit retry, restart and replay | Automatic compilation of source edits and production model and location changes |
+| Harness | Model opt-in, plugin selection, prompt and tool inspection, [live settings and subscribed holdings](#follow-agent-settings-and-grants), whole compiled worker replacement, [per-worker apply reports](#inspect-a-worker-update), failed-edit retry, restart and replay | Automatic discovery of edit dependencies and production model and location changes |
 | Test helpers | Absent configuration, typed script calls, fixed classifier, section overlays, hold selection, [Things bindings and sharing](#test-things-and-sharing), [test workspace creation](#make-a-test-workspace) | Full Things host with crash and reload, workspace page and image model fixtures |
 | Interface contracts | [Five machine, nine provider and six vault cases](#check-a-plugin-interface), including a real local connector | Testing deployed providers and platform vaults with their own adapters |
 | Waits | [Named waits, probe retry, parent and case cancellation, sibling isolation and ordered reports](#wait-for-a-worker-or-page) | Automatic framework hooks and call sites |

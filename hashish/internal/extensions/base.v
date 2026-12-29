@@ -5,6 +5,7 @@ module extensions
 // The trusted host owns the scratch root and its ancestors for this lifetime.
 import crypto.rand as cryptorand
 import hashish.internal.contracts
+import hashish.internal.model
 import hashish.internal.nativefs
 import hashish.internal.nativeprocess
 import os
@@ -44,6 +45,28 @@ pub fn build_worker_base(scratch string, name string, digest string) !WorkerBase
 		name:   os.file_name(path)
 		digest: digest
 		image:  data
+	}}
+}
+
+// For a host that has compiled and approved a private snapshot. Use the
+// same checked staging and ownership rules as an installed worker. Never
+// change the process-wide extension directory for a test.
+pub fn captured_worker_base(scratch string, name string, digest string, data []u8) !WorkerBase {
+	if !os.is_abs_path(scratch) || !name.starts_with('ext.') || !model.plan_id(name[4..])
+		|| data.len !in 1 .. 16777217 || !model.valid_digest(digest) {
+		return error(install_error)
+	}
+	root := os.norm_path(scratch)
+	parent := room_input_directory(root)!
+	image := data.clone()
+	if model.sha(image.bytestr()) != digest { return error(install_error) }
+	file := $if windows { name + '.exe' } $else { name }
+	return WorkerBase{&BaseState{
+		root:   root
+		parent: parent
+		name:   file
+		digest: digest
+		image:  image
 	}}
 }
 

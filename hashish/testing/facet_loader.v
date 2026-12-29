@@ -17,9 +17,8 @@ pub:
 	dependencies []FacetDependency
 }
 
-// A loader owns one checkout. A V test binary links its implementations
-// explicitly. Neither a file in the checkout nor an incoming message can
-// register code or supply an entry point.
+// A loader owns one checkout. Only the test host may link an
+// implementation or select a reviewed V facet for compilation.
 pub struct LinkedFacet {
 pub:
 	input FacetInput
@@ -116,10 +115,17 @@ fn (s &BuildState) checkout() !roomplugins.NativeCheckout {
 }
 
 fn checked_plugin(input FacetInput, plug Plugin) !Plugin {
+	if approved := plug.approved {
+		if !approved() { return error(unavailable) }
+	}
+	return checked_copy(input, plug)!
+}
+
+fn checked_copy(input FacetInput, plug Plugin) !Plugin {
 	if plug.name != input.name || plug.provider || (plug.repository != '' && plug.repository != input.repository) {
 		return error(unavailable)
 	}
-	if input.kind == 'worker' && (plug.start != none || plug.command != none || plug.declarations.len != 0) {
+	if input.kind == 'worker' && (plug.start != none || plug.command != none || plug.mount != none || plug.declarations.len != 0) {
 		return error(unavailable)
 	}
 	if input.kind != 'worker' && (plug.worker != none || plug.tools.len != 0) {
@@ -188,7 +194,7 @@ fn (mut s BuildState) resolve(input FacetInput, batch bool) !Plugin {
 	}
 	s.ready[key] = plug
 	job.result = plug
-	return checked_plugin(input, plug)!
+	return checked_copy(input, plug)!
 }
 
 pub fn (l FacetLoader) plugin_facet(folder string, kind string) !Plugin {
@@ -296,4 +302,28 @@ pub fn (l FacetLoader) close_checked() ! {
 pub fn (l FacetLoader) close() {
 	mut s := l.state
 	s.kept_folders(true) or {}
+}
+
+// Compose the two host facets from one discovery snapshot. Rechecking
+// the complete checkout prevents a mixed server and worker generation.
+pub fn (l FacetLoader) server_plugin(folder string) !Plugin {
+	mut s := l.state
+	inputs := s.inspect()!
+	mut parts := map[string]Plugin{}
+	for input in inputs {
+		if input.folder != folder || !input.enabled || input.kind !in ['server', 'worker'] { continue }
+		parts[input.kind] = s.resolve(input, true)!
+	}
+	if parts.len == 0 || inputs != s.inspect()! { return error(unavailable) }
+	s.gate.lock()
+	closed := s.closed
+	s.gate.unlock()
+	if closed { return error(unavailable) }
+	if parts.len == 1 { return parts.values()[0] }
+	api := parts['server'] or { return error(unavailable) }
+	worker := parts['worker'] or { return error(unavailable) }
+	if api.name != worker.name || api.repository != worker.repository || worker.worker == none {
+		return error(unavailable)
+	}
+	return Plugin{ ...api, worker: worker.worker, tools: worker.tools.clone() }
 }

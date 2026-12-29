@@ -148,6 +148,10 @@ Run `.tools/v/v -cc gcc run examples/vroom/folder-installs` from the repository 
 
 Run `.tools/v/v -cc gcc run examples/vroom/plugin-testing` from the repository root. The [Billing example](plugin-testing/main.v) records a tool result in Durable, restarts the worker and checks the answer with a scripted model. See [Testing plugins](../../docs/vroom/plugin-testing.md) for the test API and cleanup rules.
 
+## Compile a reviewed V plugin
+
+Run `.tools/v/v -cc gcc run examples/vroom/compiled-facets` from the repository root. The [Billing example](compiled-facets/main.v) builds a command and a worker from reviewed V files, denies a reader and recovers a review after restart. See [compiler requirements and expected output](../../docs/vroom/plugin-testing.md#compile-reviewed-v-facets). Use trusted sources only.
+
 ## Observe a worker restart
 
 Run `.tools/v/v -cc gcc run examples/vroom/case-waits` from the repository root. The [Billing review](case-waits/main.v) saves a request, waits for a new worker generation and retrieves the answer from the reopened store. See [case waits](../../docs/vroom/plugin-testing.md#wait-for-a-worker-or-page) for cancellation and diagnostic rules.

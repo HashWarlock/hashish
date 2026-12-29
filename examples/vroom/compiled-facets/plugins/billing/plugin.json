@@ -1,0 +1,6 @@
+{
+  "name": "ext.billing",
+  "title": "Billing review",
+  "description": "Check the release decision for a synthetic product.",
+  "version": "1"
+}

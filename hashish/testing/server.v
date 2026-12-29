@@ -160,6 +160,8 @@ fn (mut s Instance) shutdown() {
 	}
 	s.tables.clear()
 	s.handlers.clear()
+	s.isolated.clear()
+	s.prompt.clear()
 	s.ended = true
 }
 

@@ -210,6 +210,22 @@ pub fn native_checkout(root string, path string, layout FacetLayout, dependencie
 	return NativeCheckout{recorded, files.stamps, results}
 }
 
+// Return a copy of the reviewed inputs, never an instruction to compile
+// from the live directory. Only this facet's recorded paths may be read.
+pub fn (checkout NativeCheckout) build_inputs(root string, input NativeFacet) !map[string]string {
+	if input !in checkout.facets { return error(folder_input_error) }
+	mut sources := map[string]string{}
+	for file in checkout.paths[input.folder] {
+		if file in sources { continue }
+		body := storage.read_local_bounded(root, file, 65536) or { return error(folder_input_error) }
+		if body.len > 65536 || model.sha(body) != checkout.stamps[file] {
+			return error(folder_input_error)
+		}
+		sources[file] = body
+	}
+	return sources
+}
+
 // Read only recorded files. New entries are handled by full discovery
 // before reuse. A missing file must still be reportable after a failed scan.
 pub fn (checkout NativeCheckout) changed_inputs(root string, folders []string) []string {
