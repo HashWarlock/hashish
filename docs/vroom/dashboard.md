@@ -194,9 +194,48 @@ CHROMIUM_PATH=/usr/bin/chromium bash test/integration/room-orca.sh
 
 ## Mobile screen reader
 
-For [check 16.02](acceptance.md), use a mobile screen reader such as VoiceOver or TalkBack on a phone. The phone-sized Chromium run checks focus and accessibility metadata. It cannot establish what the reader announces on a phone.
+With a coarse pointer, creating a Vroom moves browser focus to the composer. An invalid title returns focus to the title field. **Build Vroom context** supplies its own button as the return target because touch and assistive activation may leave focus elsewhere. A report failure refreshes the session before it shows any error. If the user, product or room changes, access is withdrawn or the context plugin is disabled, the previous report cannot announce its error or reclaim focus.
 
-On the device, navigate by accessible name to a product, choose **New Vroom**, submit a blank title and confirm the alert is read. Enter a valid title, create the room and check that the composer is announced. Open **Build Vroom context**. Verify that a failed request is announced and leaves a usable retry target. On success, read the room title and product evidence and close the dialog. Verify focus returns to the context button. Record the operating system, browser, reader, versions, gestures or keys and actual announcements for each device.
+The [phone tests](../../test/integration/room-accessibility.mjs) run at 390 × 844. They exercise a browser tap and a click that leaves the prior control focused. Both routes check the title alert, one successful creation, the composer, a rejected context request, a retry, the evidence and return focus. Two additional tests change the account or withdraw the grant during recovery. All four cases passed in Chromium 156 and WebKit 26.5 on Linux. A fifth test checks that a newer message validation error survives a successful retry.
+
+To replay the five cases, install the integration dependencies and Playwright browsers, then run these commands from the repository root. The regular Chromium suite already includes these cases.
+
+~~~sh
+npm ci --prefix test/integration
+(cd test/integration && npx playwright install chromium webkit)
+node --test --test-name-pattern='Phone Vroom recovery|A successful report' test/integration/canvas-ui.mjs
+HASHISH_ROOM_WEBKIT=1 node --test --test-name-pattern='Phone Vroom recovery|A successful report' test/integration/canvas-ui.mjs
+~~~
+
+### Replay the failure on a phone
+
+The [V reader fixture](../../test/integration/room_reader/main.v) serves the embedded canvas on loopback. It accepts one synthetic room named **Queue reliability** under **Dispatch**. The first valid context request fails with “Context changed. Try again.” Retrying returns “Bounded queue”. The fixture has no access to a live product, provider or user account. The test session stays in memory for up to 15 minutes. Stop and restart for a fresh case.
+
+~~~sh
+v -cc gcc run test/integration/room_reader
+~~~
+
+Use the launch link in a private browser tab. On a test phone, forward the same port on the phone’s loopback interface to the test host’s loopback port through a trusted local connection. For an authorized Android device on USB, replace PORT with the printed port number in both arguments to `adb reverse tcp:PORT tcp:PORT`. Remove that mapping afterwards with `adb reverse --remove tcp:PORT`. On iOS use an approved local SSH port forward with the same bind and destination. Keep the link and its fragment private. Do not expose a public listener.
+
+The [automated replay](../../test/integration/room-reader.mjs) runs against this V executable. It rejects a different product, stale revision, unknown room, archive and model request before checking recovery. It passed in Chromium and WebKit on Linux.
+
+~~~sh
+mkdir -p bin
+v -cc gcc -o bin/room-reader test/integration/room_reader
+node test/integration/room-reader.mjs
+HASHISH_ROOM_WEBKIT=1 node test/integration/room-reader.mjs
+~~~
+
+[Check 16.02](acceptance.md) still needs observations from VoiceOver on iPhone and TalkBack on Android. A browser test can check DOM focus but cannot tell us what the phone announced or where the screen reader cursor moved. Use the synthetic fixture above. For each run, record the device, OS, browser and reader versions, the gestures used, the spoken words and the focus target at each step. Omit session links and credentials.
+
+| Step | What to confirm on the phone |
+| --- | --- |
+| Select a product and activate **New Vroom** | The reader identifies the product, creation dialog and title field. |
+| Submit three spaces | It reads the title error. The title field is ready for a correction. |
+| Enter **Queue reliability** and create the room | It reaches **Vroom message** in the new room. |
+| Activate **Build Vroom context** with a failed first request | It announces the failure. A retry is possible without searching for the button. |
+| Retry and review the result | It identifies the context dialog, room title and product evidence. |
+| Activate **Close dialog** | It returns to **Build Vroom context** without repeating the previous error. |
 
 ## Private port previews
 

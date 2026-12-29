@@ -10,7 +10,10 @@ import {registerRoomAccessTests, screenReader} from './room-accessibility.mjs';
 import {registerPageSlotTests} from './page-slots.mjs';
 import {registerFacetTests} from './registered-facets.mjs';
 
-const { chromium } = createRequire(import.meta.url)('playwright');
+const { chromium, webkit } = createRequire(import.meta.url)('playwright');
+// Only the portable phone tests run in WebKit. Orca and the Chromium
+// accessibility tree assertions require a Chromium connection.
+const phoneWebKit = !screenReader && process.env.HASHISH_ROOM_WEBKIT === '1';
 const assets = new URL('../../hashish/internal/canvas/', import.meta.url);
 const secret = '1'.repeat(64);
 const origin = 'http://127.0.0.1:12345';
@@ -19,7 +22,7 @@ const card = id => `.product-node[data-product="${id}"]`;
 const dispatch = card('dispatch'), returns = card('returns');
 let browser;
 test.before(async () => {
-  browser = await chromium.launch({
+  browser = phoneWebKit ? await webkit.launch() : await chromium.launch({
     executablePath: process.env.CHROMIUM_PATH,
     ...(screenReader ? {headless:false, slowMo:85, args:['--force-renderer-accessibility=complete']} : {})
   });

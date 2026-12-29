@@ -3484,13 +3484,15 @@ class Vrooms {
     formDialog(verb + ' Vroom',[['title','Vroom title','','For example, Reduce missed pickups']],
       verb + ' Vroom',({title}) => {
         if (!title || new TextEncoder().encode(title).length > 160) {
+          input.focus();
           $('#problem').textContent = 'Enter a title of 1 to 160 bytes.';
           return;
         }
         const fields = {title};
         if (fork) Object.assign(fields,{sourceId:room.id,sourceRevision:room.revision});
         if (create || fork) Object.assign(fields,{id:crypto.randomUUID(),revision:0});
-        const compose = create && (document.activeElement === input || document.activeElement.matches(':focus-visible'));
+        const compose = create && (matchMedia('(pointer: coarse)').matches ||
+          document.activeElement === input || document.activeElement.matches(':focus-visible'));
         this.write(p,action,fields,compose);
       },node('div','stack',node('strong','',p.name),muted(tip)));
     const input = $('#content input');
@@ -3749,17 +3751,23 @@ class Vrooms {
     if (data && problem) this.taskProblem(task.id,problem);
   }
 
-  async report(tool,args,title,render) {
+  async report(tool,args,title,render,trigger) {
     if (busy) return;
     let problem;
     const prior = dialog.open && $('#content').firstElementChild;
     // Inert content loses keyboard focus before showModal can remember
     // its opener. Restore it only within the same signed-in room.
-    const opener = !prior && document.activeElement;
+    // Touch and assistive activation can leave focus on an unrelated control.
+    const opener = !prior && (trigger || document.activeElement);
     const origin = product, room = this.current;
+    // A failed request refreshes the session. Keep its notice and retry
+    // target within the original account, room and current grants.
+    const inScope = () => data && canReadRooms(product) && product.id === origin.id &&
+      product.user === origin.user && this.current?.id === room?.id && allow(tool) &&
+      (tool !== 'vroom.context' || pluginEnabled(product,'pi.context'));
     const restore = () => {
-      if (dialog.open || busy || (document.activeElement !== document.body && !dialog.contains(document.activeElement)) ||
-          product?.id !== origin?.id || product?.user !== origin?.user || this.current?.id !== room?.id) return;
+      if (!inScope() || dialog.open || busy ||
+          (document.activeElement !== document.body && !dialog.contains(document.activeElement))) return;
       const target = opener?.isConnected ? opener :
         opener?.id === 'build-vroom-context' && $('#build-vroom-context');
       if (!target) return;
@@ -3774,7 +3782,7 @@ class Vrooms {
     lock(true);
     try {
       const packet = await request(tool,args);
-      if (prior && (!dialog.open || !prior.isConnected)) return;
+      if (!inScope() || (prior && (!dialog.open || !prior.isConnected))) return;
       if (packet.product !== product.id) throw Error('Could not confirm the product.');
       const view = render(packet);
       view.append(node('details','',node('summary','','Full report'),node('pre','',JSON.stringify(packet,null,2))));
@@ -3793,7 +3801,7 @@ class Vrooms {
     if (problem) {
       if (prior && prior.isConnected) dialog.close();
       await refresh();
-      if (data) {
+      if (inScope()) {
         tell(problem,true,tool);
         if (opener) restore();
       }
@@ -3979,7 +3987,7 @@ class Vrooms {
     return preview(keepRecentTokens);
   }
 
-  context() {
+  context(trigger) {
     if (!allow('vroom.context') || !pluginEnabled(product,'pi.context')) return;
     const {id,revision} = this.current;
     return this.report('vroom.context',{id,revision},'Vroom context',packet => {
@@ -4009,7 +4017,7 @@ class Vrooms {
       if (packet.evidence.length) view.append(node('div','eyebrow','Product evidence'));
       for (const e of packet.evidence) view.append(fact(e.title || e.id,e.snippet || e.id));
       return view;
-    });
+    },trigger);
   }
 
   metrics() {
@@ -4999,7 +5007,7 @@ class Vrooms {
       records.append(node('label','','Catalog record',picker),row);
     }
     if (allow('vroom.context') && pluginEnabled(product,'pi.context')) {
-      const build = button('Build Vroom context',() => this.context(),'primary');
+      const build = button('Build Vroom context',event => this.context(event.currentTarget),'primary');
       build.id = 'build-vroom-context';
       build.setAttribute('aria-haspopup','dialog');
       records.append(build,

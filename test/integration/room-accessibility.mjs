@@ -67,6 +67,73 @@ async function create(page,card,btn) {
 }
 
 export function registerRoomAccessTests(roomFixture) {
+  // A screen reader may activate a control without moving DOM focus to it.
+  // Exercise that event sequence separately from actual browser touch input.
+  for (const mode of ['tap','unfocused activation']) test('Phone Vroom recovery by '+mode,async t=>{
+    const activate = control => mode==='tap' ? control.tap() : control.evaluate(el=>el.click());
+    const {page,btn,room,calls} = await roomFixture(t,{mobile:true,async create(page,card,btn) {
+      await activate(card);
+      await activate(btn('New Vroom'));
+      const title = page.getByRole('textbox',{name:'Vroom title'});
+      await title.fill('   ');
+      await activate(btn('Create Vroom'));
+      await page.getByRole('alert').filter({hasText:'Enter a title'}).waitFor();
+      assert.equal(await title.inputValue(),'   ');
+      assert.ok(await title.evaluate(el=>el===document.activeElement));
+      await title.fill('Queue reliability');
+      await activate(btn('Create Vroom'));
+    }});
+    const message = page.getByRole('textbox',{name:'Vroom message'});
+    await message.waitFor();
+    const focused = control => control.evaluate(el=>el===document.activeElement);
+    assert.ok(await focused(message),'Focus the new room composer');
+    assert.equal(calls.filter(c=>c.tool==='vroom.write').length,1);
+    let attempts = 0;
+    await page.route('**/api',async route=>{
+      if (route.request().postDataJSON()?.tool==='vroom.context' && ++attempts===1) {
+        return route.fulfill({status:409,json:{error:'Context changed. Try again.'}});
+      }
+      await route.fallback();
+    });
+    const build = btn('Build Vroom context');
+    await activate(build);
+    await page.getByRole('status').filter({hasText:'Context changed. Try again.'}).waitFor();
+    assert.ok(await focused(build),'Focus the retry action');
+    assert.equal(await build.getAttribute('aria-describedby'),'notice');
+    await activate(build);
+    const preview = page.getByRole('dialog',{name:'Vroom context'});
+    await preview.getByRole('heading',{name:room.title}).waitFor();
+    await preview.locator('.fact').filter({hasText:'Bounded queue'}).waitFor();
+    assert.ok(await focused(btn('Close dialog')));
+    await activate(btn('Close dialog'));
+    await preview.waitFor({state:'hidden'});
+    await page.locator('#build-vroom-context:focus').waitFor();
+    assert.equal(await build.getAttribute('aria-describedby'),null);
+    assert.equal(await page.locator('#notice').textContent(),'');
+    assert.equal(attempts,2);
+  });
+
+  for (const change of ['account switch','grant withdrawal']) test('Phone Vroom recovery discards stale errors after '+change,async t=>{
+    const {page,btn,product} = await roomFixture(t,{mobile:true});
+    const next = 'sha256:'+'9'.repeat(64);
+    const switchUser = change==='account switch';
+    await page.route('**/api',async route=>{
+      if (route.request().postDataJSON()?.tool!=='vroom.context') return route.fallback();
+      if (switchUser) product.user = next;
+      else product.permissions = product.permissions.filter(p=>p!=='vroom.context');
+      await route.fulfill({status:409,json:{error:'Old account context changed.'}});
+    });
+    const build = btn('Build Vroom context');
+    await build.evaluate(el=>el.click());
+    await page.waitForFunction(({switchUser,next})=>!busy && product &&
+      (switchUser ? product.user===next : !product.permissions.includes('vroom.context')),{switchUser,next});
+    if (switchUser) {
+      assert.equal(await build.evaluate(el=>el===document.activeElement),false);
+      assert.equal(await build.getAttribute('aria-describedby'),null);
+    } else assert.equal(await build.count(),0);
+    assert.doesNotMatch(await page.locator('#notice').textContent(),/Old account/);
+  });
+
   test('A successful report preserves a newer message error',async t=>{
     const {page,btn} = await roomFixture(t,{mobile:false});
     const build = btn('Build Vroom context');
