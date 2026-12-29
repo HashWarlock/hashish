@@ -149,15 +149,8 @@ fn (v &PeopleView) scope_access(actor Actor, at string) !ScopeAccess {
 	role := roomroles.decide(p.own, p.groups, v.walk(at)!, p.grants)!.role
 	mut path := false
 	if role == 'none' {
-		for g in p.grants {
-			if (g.party != p.own && g.party !in p.groups) || !v.live_place(g.at) || !v.below(g.at, at) {
-				continue
-			}
-			if roomroles.decide(p.own, p.groups, v.walk(g.at)!, p.grants)!.role != 'none' {
-				path = true
-				break
-			}
-		}
+		paths := v.presence_paths(p)!
+		path = at in paths
 	}
 	access := contracts.session_visibility(v.live_place(at), role != 'none', path)
 	if access == 0 { return error(unavailable) }

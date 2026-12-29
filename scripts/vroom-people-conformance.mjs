@@ -34,7 +34,7 @@ const compare=(a,b)=>a<b?-1:a>b?1:0;
 const where=predicate=>predicate(new Proxy({},{get:(_,field)=>field}));
 const bindings={
   THINGS, ThingsStore, THINGS_PLUGIN:'pi.things', Groups:'groups', GroupMembers:'groupMembers',
-  asThing:x=>x, asWorkspace:x=>x, admin:'admin', NOT_ARCHIVED:0, invalid:()=>Error('invalid'), messages:{message:key=>key},
+  asThing:x=>x, asWorkspace:x=>x, admin:'admin', editor:'editor', sessionOf:x=>x, NOT_ARCHIVED:0, invalid:()=>Error('invalid'), messages:{message:key=>key},
   eq:(key,value)=>row=>row[key]===value, and:(a,b)=>row=>a(row)&&b(row),
   query:()=>({where}), uuidv7:()=>active.mint(),
 };

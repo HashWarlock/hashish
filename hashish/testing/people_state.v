@@ -15,22 +15,25 @@ const directory_rungs = ['viewer', 'participant', 'editor', 'admin']
 // Rows never change in place. A failed operation discards the whole
 // proposed revision, including changes a provider made to several groups.
 struct PeopleView {
+	boards_absent   bool
+	extra_absent    bool
 	config          PeopleConfig
 	before          chord.Snapshot
 	access_revision int
 	now             i64
 mut:
-	sources      map[string]RosterRegistration
-	retired      []string
-	setting      ?SettingCheck
-	withdrawal   ?Withdrawal
-	intent       ?GroupIntent
-	link_intent  ?LinkIntent
-	party_intent ?PartyIntent
-	deadline     i64
-	machine      string
-	last         string
-	docs         map[string]json2.Any
+	sources          map[string]RosterRegistration
+	retired          []string
+	setting          ?SettingCheck
+	withdrawal       ?Withdrawal
+	intent           ?GroupIntent
+	link_intent      ?LinkIntent
+	party_intent     ?PartyIntent
+	workspace_intent ?WorkspaceIntent
+	deadline         i64
+	machine          string
+	last             string
+	docs             map[string]json2.Any
 }
 
 fn directory_name(name string) bool {
@@ -111,7 +114,7 @@ fn (mut v PeopleView) bootstrap() ! {
 
 fn (d &PeopleDirectory) load(opening bool) !PeopleView {
 	snapshot := chord.read(d.host.tree.dirs.state, record_scope, directory_object)!
-	mut view := PeopleView{ config: d.config, before: snapshot, access_revision: contracts.fact_cursor(d.settings.head, snapshot.revision, d.settings.access_revision), now: d.config.clock()!, docs: snapshot.docs.clone(), sources: d.registry.entries.clone() }
+	mut view := PeopleView{ config: d.config, before: snapshot, boards_absent: d.settings.boards_absent, extra_absent: d.settings.extra_absent, access_revision: contracts.fact_cursor(d.settings.head, snapshot.revision, d.settings.access_revision), now: d.config.clock()!, docs: snapshot.docs.clone(), sources: d.registry.entries.clone() }
 	if snapshot.revision == 0 {
 		if !opening || snapshot.docs.len != 0 { return error(unavailable) }
 		view.bootstrap()!
@@ -172,6 +175,7 @@ fn (mut v PeopleView) validate() ! {
 	}
 	v.validate_lines()!
 	mut roster_members := 0
+	mut defaults := map[string]bool{}
 	for key, data in v.docs {
 		if key == 'machine' { continue }
 		if data !is map[string]json2.Any { return error(unavailable) }
@@ -240,6 +244,11 @@ fn (mut v PeopleView) validate() ! {
 			v.validate_switch(key, row)!
 		} else if key.starts_with('thing/') {
 			v.validate_item(key, row)!
+			if str_field(row, 'kind') == 'test.defaults' {
+				home := str_field(row, 'workspace')
+				if home in defaults { return error('invalid/oneHere') }
+				defaults[home] = true
+			}
 		} else if key.starts_with('workspace/') {
 			v.validate_workspace(key, row)!
 		} else if key.starts_with('archive/') || key.starts_with('removed/') {
@@ -274,6 +283,7 @@ fn (d &PeopleDirectory) publish(view PeopleView, ctx context.Context) ! {
 	intent := view.intent
 	link_intent := view.link_intent
 	party_intent := view.party_intent
+	workspace_intent := view.workspace_intent
 	snapshot := view.before
 	deadline := view.deadline
 	opened := view.now
@@ -285,9 +295,13 @@ fn (d &PeopleDirectory) publish(view PeopleView, ctx context.Context) ! {
 		json2.Any(remove.map(json2.Any(it)))]))
 	next_end := view.nearest_end()!
 	chord.commit_checked(host.tree.dirs.state, record_scope, directory_object, revision,
-		rand.uuid_v4(), hash, put, remove, fn [host, ctx, revision, count, edits, deadline, opened, config, intent, link_intent, party_intent, snapshot, withdrawal, d, setting] () ! {
+		rand.uuid_v4(), hash, put, remove, fn [host, ctx, revision, count, edits, deadline, opened, config, intent, link_intent, party_intent, snapshot, withdrawal, d, setting, workspace_intent] () ! {
 			// Re-evaluate the pre-write roles at the actual commit time.
 			// A deletion may legitimately remove the manager's own grant.
+			if operation := workspace_intent {
+				turn := PeopleView{ config: config, now: config.clock()!, before: snapshot, docs: snapshot.docs }
+				d.workspace_boundary(operation, turn, opened)!
+			}
 			if s := setting {
 				turn := PeopleView{ config: config, now: config.clock()!, before: snapshot, docs: snapshot.docs }
 				d.setting_turn(s, turn, opened)!

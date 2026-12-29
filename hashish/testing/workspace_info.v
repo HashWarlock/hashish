@@ -43,7 +43,11 @@ fn (v &PeopleView) line_info(at string, present bool) json2.Any {
 		'name':      field(row, 'name')
 		'opensWith': v.opens_with(at)
 	}
-	if at == v.config.pi { info['parent'] = json2.null }
+	if at == v.config.pi {
+		info['parent'] = json2.null
+		info['kind'] = 'pi.things.pi'
+		info['name'] = 'Root'
+	}
 	if present {
 		info['private'] = json2.Any('private/' + at in v.docs)
 		info['showsThings'] = json2.Any('hidden/' + at !in v.docs && str_field(row, 'kind') !in [
@@ -57,7 +61,7 @@ fn (v &PeopleView) line_info(at string, present bool) json2.Any {
 // Inert ancestors on the path to an authorized child expose only the
 // navigation fields. Activity and child visibility have independent gates.
 pub fn (t TestThings) workspace_info(header string, workspace string, ctx context.Context) !string {
-	actor := t.people_identity(header)!
+	actor := t.group_identity(header)!
 	d := t.service.directory or { return error(unavailable) }
 	d.gate.lock()
 	defer { d.gate.unlock() }
@@ -68,6 +72,8 @@ pub fn (t TestThings) workspace_info(header string, workspace string, ctx contex
 	at := if workspace == '' { v.config.pi } else { workspace }
 	scope := v.scope_access(actor, at)!
 	value := encode(v.line_info(at, scope.present))
-	if !d.host.signed_person(actor) || thing_cancelled(ctx) { return error(unavailable) }
+	if !d.host.signed_action(actor, 'scopeAccess') || thing_cancelled(ctx) {
+		return error(unavailable)
+	}
 	return value
 }

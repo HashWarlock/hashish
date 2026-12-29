@@ -36,7 +36,7 @@ fn (v &PeopleView) selected_rows(method string, args map[string]json2.Any) ![]js
 						'thing':  json2.Any(id)
 						'kind':   field(row, 'kind')
 						'name':   field(row, 'name')
-						'view':   ''
+						'view':   str_field(row, 'view')
 						'madeBy': field(row, 'by')
 						'madeAt': field(row, 'madeAt')
 						'kept':   json2.null

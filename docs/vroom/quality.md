@@ -2,6 +2,43 @@
 
 For transcript search, see the [pinned comparisons and benchmark](search.md#reference-checks-and-timings) and [raw samples](search-measurements.json).
 
+## Workspace rights and navigation
+
+The [signed V editor](plugin-testing.md#test-workspace-permissions-and-navigation) and [navigation API](../../hashish/testing/workspace_navigation.v) now cover 38 more cases from Pi’s [workspace object suite](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/test/things/workspace-object.test.ts). Together with the six [settings and activity cases](#workspace-defaults-marks-and-facts), the total is **44 of 59**.
+
+| New comparison | Original callbacks | Steps | Expected refusals |
+|---|---:|---:|---:|
+| Admission, role requirements and sharing | 20 | 279 | 14 |
+| Moving, removing, hiding and renaming items | 6 | 112 | 12 |
+| Child lists and paths through ancestors | 12 | 215 | 8 |
+| Total | 38 | 606 | 34 |
+
+The [reference runner](../../scripts/vroom-workspace-authority-conformance.mjs) executes Pi's original callbacks with the [pinned permission checks](../../scripts/vroom-workspace-rules.mjs) and [path builder, child projection and access counters](../../scripts/vroom-workspace-navigation.mjs). It supplies in-memory tables, membership and picker inputs, synchronous delivery, fixture declarations and test invitation fragments. The [native tests](../../hashish/testing/workspace_authority_test.v) replay the [trace](../../hashish/testing/testdata/workspace_authority.json) against the V host with signed credentials and Chord persistence. They compare canonical results after rebinding generated IDs. Each refusal and read must leave the directory revision unchanged. Signed edit refusals check the reason where the editor returns one. Server and invitation errors are deliberately generic.
+
+- A protected board still required Admin after its plugin was removed and the host restarted. Hiding one inherited default hid the others unless individually shown. A second local default failed.
+- A temporary Admin role expired between staging and writing. The attempted permanent Admin grant failed. An existing handle followed an authorized reload and lost all rights after its role was withdrawn.
+- A person, group member or agent could follow a route through an ancestor without seeing unrelated children, management controls or the ancestor's access summary. A child list reflects role, group, archive and catalog changes on the next read.
+- An item-only grant exposed the route to its home while withholding the parent editor and sibling list entries. Removing the grant closed the route. Unloading the extra workspace kind blocked creation and movement into its existing workspaces.
+
+**15 original cases remain** in this file. Eight cover archiving, restoring, racing writers and checking a parent during removal. Four cover live child facts, collection, detachment and path rebuild counts. Three cover creation choices and catalog invalidation. Synchronous reads here do not establish browser delivery, observer lifetime or invalidation cost. A separate [invitation comparison](#workspace-invitations-and-source-cleanup) tests real link handling in V.
+
+The [permission contracts](../../hashish/internal/contracts/workspace_authority.v) and [sequence checks](../../test/verification/workspace_authority_steps.v) passed 127 proof conditions across 14 functions. The larger sequence run includes these checks and passed 12,991 conditions across 1,723 functions. Both reported zero skipped, unknown, disproved or cached results. The proofs cover the pure decisions. The native tests exercise the host, storage and binding code. The workspace suite ran on Linux x64 and type-checked for Windows x64, macOS x64 and ARM64, and Linux ARM64.
+
+| Boards | Operation | p50 µs | p95 µs |
+|---:|---|---:|---:|
+| 16 | Read signed permissions | 13 | 38 |
+| 16 | List managed boards | 160 | 504 |
+| 32 | Read signed permissions | 19 | 33 |
+| 32 | List managed boards | 408 | 2846 |
+
+[Raw samples](workspace-authority-measurements.json) measure a signed owner's warm fixture on shared Linux x64. Each size used five warm-ups and 30 timed pairs with nearest-rank percentiles. These samples exclude UI and network latency.
+
+```sh
+node --disable-warning=ExperimentalWarning scripts/vroom-workspace-authority-conformance.mjs ../pi --check
+v -cc gcc -cflags -pipe hashish/testing/workspace_authority_test.v
+bash scripts/verify.sh --sequences
+```
+
 ## Workspace defaults, marks and facts
 
 The [V test server](plugin-testing.md#test-workspace-defaults-and-personal-marks) dispatches all 32 selected `TestThings` methods. The [reference runner](../../scripts/vroom-row-settings-conformance.mjs) executes original Pi callbacks. The [V replay](../../hashish/testing/row_settings_test.v) matched 590 steps from 48 callbacks, including 54 expected refusals. Each refusal left the directory revision unchanged. This run adds the last eight row fact cases and four workspace cases.
@@ -15,14 +52,7 @@ The [V test server](plugin-testing.md#test-workspace-defaults-and-personal-marks
 
 The [Pi adapter](../../scripts/vroom-fact-view-adapter.mjs) uses pinned Chord JSON checks, Pi workspace projections, keyed archive reads, line observers, selection resolution and ordering. It supplies test roles, transactions, flat schemas and synchronous scheduling. The trace represents a getter and an oversized integer as rejected property descriptors. The V host checks these without invoking a getter. The adapter runs the pinned area and session creation hooks. The two sides compare visible results. For example, after a cut, Pi can retain lines pending a sweep. V erases the branch at the cut. Both omit descendants from archive results.
 
-The V host supports one numeric sort key, direct children and declarations with scalar or strict JSON fields. Arbitrary schemas and filters, browser delivery, full plugin startup, error text and the other 53 workspace callbacks are outside this comparison.
-
-| Workspace cases outside this replay | Count |
-|---|---:|
-| Admission, role requirements and sharing | 20 |
-| Child lists and access through ancestors | 16 |
-| Archive, movement, renaming, hiding and removal | 14 |
-| Catalog changes and creation options | 3 |
+The V host supports one numeric sort key, direct children and declarations with scalar or strict JSON fields. Arbitrary schemas and filters, browser delivery, full plugin startup and error text are outside this comparison. The [workspace rights and navigation replay](#workspace-rights-and-navigation) covers another 38 workspace cases.
 
 The Linux x64 tests also confirmed the following behavior.
 

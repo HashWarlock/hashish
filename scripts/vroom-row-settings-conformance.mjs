@@ -72,7 +72,7 @@ async function run(suite,index){
     host:{},TestArea:testArea,TestSession:sessionKind,session:true,ids,MADE:{making:[]},
     workspaceServer:(_,kind,hooks)=>creation.set(kind.name,hooks.making)
   },'null');
-  const pi='pi',root={workspace:pi,parent:'',kind:'test.area',name:pi,path:[pi],archivedAt:0,private:false,view:'',showsThings:true,touchedAt:0,attention:'none',summary:null,summaryVersion:0};
+  const pi='pi',root={workspace:pi,parent:'',kind:'pi.things.pi',name:'Root',path:[pi],archivedAt:0,private:false,view:'',showsThings:true,touchedAt:0,attention:'none',summary:null,summaryVersion:0};
   tx.put('workspaces',root);
   const lookup=workspace=>tx.get('workspaces',{workspace});
   const role=(actor,workspace)=>{

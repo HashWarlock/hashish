@@ -11,6 +11,8 @@ import rand
 @[heap]
 struct RowSettings {
 mut:
+	boards_absent   bool
+	extra_absent    bool
 	marks           map[string]MarkDefinition
 	summaries       map[string]RowSummary
 	failures        map[string]bool

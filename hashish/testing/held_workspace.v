@@ -15,9 +15,10 @@ pub struct HeldWorkspace {
 
 pub fn (h Host) hold_workspace(header string, workspace string, ctx context.Context) !HeldWorkspace {
 	t := h.things_store(ctx)!
-	actor := t.people_identity(header)!
-	if t.role_at(header, workspace, ctx)!.role == 'none' { return error(unavailable) }
-	return HeldWorkspace{h, actor, workspace}
+	actor := t.group_identity(header)!
+	at := if workspace == '' { t.pi } else { workspace }
+	if !t.scope_access(header, at, ctx)!.present { return error(unavailable) }
+	return HeldWorkspace{h, actor, at}
 }
 
 pub fn (w HeldWorkspace) invite(offer InviteOffer, ctx context.Context) !InvitePath {

@@ -36,10 +36,16 @@ fn (mut v PeopleView) validate_item(key string, row map[string]json2.Any) ! {
 	id := str_field(row, 'thing')
 	maker := thing_key(field(row, 'by'), false)!
 	people_time(field(row, 'madeAt'))!
-	if row.len != 6 || !directory_id(id) || key != 'thing/' + id || id in v.config.workspaces
+	if 'view' in row { validate_item_view(field(row, 'view'))! }
+	guard := str_field(row, 'kind') == 'test.guard'
+	if guard != ('placeAtLeast' in row) || (guard && str_field(row, 'placeAtLeast') != 'admin') {
+		return error(unavailable)
+	}
+	if row.len != 6 + int('view' in row) + int(guard) || !directory_id(id) || key != 'thing/' + id || id in v.config.workspaces
 		|| id == v.config.pi || 'group/' + id in v.docs || 'person/' + id in v.docs || 'invite/' + id in v.docs
 		|| !v.known(str_field(row, 'workspace')) || !directory_name(str_field(row, 'name'))
-		|| str_field(row, 'kind') !in ['test.board', 'test.noted', 'test.one-waiting']
+		|| str_field(row, 'kind') !in ['test.board', 'test.noted', 'test.one-waiting', 'test.guard',
+			'test.renamer', 'test.defaults']
 		|| (!maker.starts_with('plugin/') && !maker.starts_with('thing/') && !maker.starts_with('person/')) {
 		return error(unavailable)
 	}
@@ -52,19 +58,24 @@ fn (mut v PeopleView) make_item(args map[string]json2.Any) !json2.Any {
 	at := str_field(args, 'workspace')
 	by := field(args, 'by')
 	party := thing_key(by, false)!
+	if v.boards_absent && str_field(args, 'kind') in ['test.board', 'test.guard'] {
+		return error(unavailable)
+	}
 	if args.len != 5 || !v.live_place(at) || field(args, 'input') != json2.Any(map[string]json2.Any{})
 		|| (party.starts_with('person/') && party !in v.docs) {
 		return error(unavailable)
 	}
 	id := v.new_id()!
-	v.docs['thing/' + id] = json2.Any({
+	mut made := {
 		'thing':     json2.Any(id)
 		'workspace': at
 		'kind':      field(args, 'kind')
 		'name':      field(args, 'name')
 		'by':        by
 		'madeAt':    v.now
-	})
+	}
+	if str_field(args, 'kind') == 'test.guard' { made['placeAtLeast'] = 'admin' }
+	v.docs['thing/' + id] = json2.Any(made)
 	if party.starts_with('person/') {
 		v.system_grant(id, party, by, 'admin', 'maker')
 	}

@@ -699,6 +699,36 @@ Parents default to `pi`. The fixture rejects unknown parents, cycles and more th
 
 The fixture limits a directory to 4,096 records and a change to 256 writes. Use a custom [Things adapter](#test-things-and-sharing) for arbitrary kinds, plugin extras in stored roles, delegated identity and full session agents. See [tested behavior and measurements](quality.md#people-and-workspace-access).
 
+## Test workspace permissions and navigation
+
+Use the [people fixture](#test-people-and-workspace-access) and a signed header. A person or agent can follow a path to a nested workspace without receiving a role in its ancestors. For navigation use `store.workspace_info(header, at, ctx)!` and `store.workspace_children(header, at, ctx)!`. An empty `at` resolves to Pi. A child on the path shows its ID, name, kind, leaf flag and `inert` status. Only a present child exposes its access summary. An unrelated workspace and an unknown ID give the same refusal.
+
+For an editor, acquire a handle while present. In this example `team` is a non-root workspace and `header` belongs to an Editor or Admin.
+
+```v
+held := host.hold_workspace(header, team, ctx)!
+if held.rights(ctx)!.rename {
+    held.edit('setName', '{"name":"Billing"}', ctx)!
+}
+for item in held.managed_items('test.board', ctx)! {
+    if item.let_in { println(item.thing) }
+}
+```
+
+The handle binds the workspace and actor. Each write checks the signed identity and role again against the directory revision *before* the write. The target workspace in `archiveWorkspace` and `removeWorkspace` names a child. The editor cannot override the parent or supply a grant source. Use `held.invite` for an invitation and `store.revoke_invite` to withdraw it.
+
+| Task | Editor methods | Required workspace role |
+|---|---|---|
+| Rename or choose an item's view | `setName`, `renameThing`, `setView` | Editor or Admin. The item must live here. |
+| Manage visibility | `hideThing`, `setShowsThings` | Editor for a person, Admin for an agent |
+| Move or remove an item | `moveThing`, `removeThing` | Editor or Admin. A move also checks Move and Share at the origin and visibility on the way down. |
+| Archive, restore or remove a workspace | `archiveWorkspace`, `removeWorkspace` | Editor or Admin. A restore checks the nearest live parent. |
+| Change access | `setRole`, `unsetRole`, `setPrivate`, `makeGroup` | Admin. Grants also check the picker, the group's scope and the item's role. |
+
+`held.place_needs('test.guard', ctx)!` returns `admin` when a caller lacks the protected item's placement role. Calling `store.board_kinds(false, ctx)!` unloads the board declarations. The stored Admin requirement survives. A workspace can have one `test.defaults` item. Explicitly hiding an inherited default also hides other inherited defaults unless explicitly shown. Calling `store.extra_workspace_kind(false, ctx)!` makes the test plugin's existing workspaces leaves until it returns.
+
+See the [source comparison and limitations](quality.md#workspace-rights-and-navigation) and the [runnable V tests](../../hashish/testing/workspace_authority_test.v).
+
 ## Test workspace defaults and personal marks
 
 Use the built-in `people_plugin` on a test server. The methods below are local test APIs. Give signed operations a test sign-in and keep registry and raw storage calls in the trusted fixture.

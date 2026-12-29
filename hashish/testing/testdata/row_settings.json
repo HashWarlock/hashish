@@ -1135,7 +1135,7 @@
         {
           "method": "info",
           "args": "{\"actor\":\"00000000-0000-7000-8000-000000000003\",\"workspace\":\"pi\"}",
-          "answer": "{\"present\":true,\"workspace\":\"pi\",\"name\":\"pi\",\"kind\":\"test.area\",\"parent\":null,\"opensWith\":null,\"private\":false,\"showsThings\":true}",
+          "answer": "{\"present\":true,\"workspace\":\"pi\",\"name\":\"Root\",\"kind\":\"pi.things.pi\",\"parent\":null,\"opensWith\":null,\"private\":false,\"showsThings\":true}",
           "minted": 3,
           "refused": false
         }

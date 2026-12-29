@@ -1,20 +1,58 @@
 module testing
 
+import hashish.internal.contracts
 import hashish.internal.model { field, str_field }
 import json2
 
-// The fixture board is an ordinary inheritable kind. No locked seeds,
-// singletons, override kinds or retained configuration files are installed.
+// For an override kind, a switch hides the whole inherited kind by
+// default. Explicit shows still win. Process each ancestor once so a
+// switch left behind by a move can only affect items still coming down.
+fn (v &PeopleView) available_default(at string, id string) bool {
+	steps := v.walk(at) or { return false }
+	mut homes := map[string]string{}
+	for key, doc in v.docs {
+		if key.starts_with('thing/') && str_field(doc.as_map(), 'kind') == 'test.defaults' {
+			homes[str_field(doc.as_map(), 'workspace')] = key.all_after('/')
+		}
+	}
+	mut inherited := []string{}
+	for i := steps.len - 1; i >= 0; i-- {
+		here := steps[i].at
+		prefix := 'switch/' + here + '/'
+		mut quiet := 'hidden/' + here in v.docs
+		for item in inherited {
+			if s := v.docs[prefix + item] {
+				if field(s.as_map(), 'shown') == json2.Any(false) { quiet = true }
+			}
+		}
+		mut visible := []string{}
+		for item in inherited {
+			entry := v.docs[prefix + item] or { json2.Any(json2.null) }
+			switched := prefix + item in v.docs
+			shown := switched && field(entry.as_map(), 'shown') == json2.Any(true)
+			if contracts.placement_visible(true, quiet, false, switched, shown) { visible << item }
+		}
+		if local := homes[here] { visible << local }
+		inherited = visible.clone()
+	}
+	return id in inherited
+}
+
 fn (v &PeopleView) available_item(at string, id string) bool {
 	home := v.item_home(id)
 	if !v.live_place(at) || !v.live_place(home) { return false }
+	if v.row_kind(id) == 'test.defaults' { return v.available_default(at, id) }
 	mut step := at
 	for depth := 0; depth <= 128; depth++ {
 		if step == home { return true }
 		if step == v.config.pi { return false }
-		if entry := v.docs['switch/' + step + '/' + id] {
-			if field(entry.as_map(), 'shown') != json2.Any(true) { return false }
-		} else if 'hidden/' + step in v.docs {
+		switch_key := 'switch/' + step + '/' + id
+		shown := if entry := v.docs[switch_key] {
+			field(entry.as_map(), 'shown') == json2.Any(true)
+		} else {
+			false
+		}
+		if !contracts.placement_visible(true, 'hidden/' + step in v.docs, v.guarded_item(id), switch_key in v.docs, shown) {
 			return false
 		}
 		step = v.parent_of(step)
