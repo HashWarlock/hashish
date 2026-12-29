@@ -1,0 +1,323 @@
+module testing
+
+// This opt-in module serves compiled test callbacks only. It never
+// imports the CLI, launches a service or authenticates a real user.
+import crypto.rand as cryptorand
+import hashish.internal.contracts
+import hashish.internal.model
+import hashish.internal.nativefs
+import hashish.internal.roomregistry
+import json2
+import os
+import rand
+import sync
+
+const unavailable = 'Vroom test fixture unavailable'
+const failed_stop = 'Vroom test cleanup failed'
+
+pub struct Directories {
+pub:
+	root    string
+	home    string
+	data    string
+	config  string
+	state   string
+	cache   string
+	plugins string
+}
+
+struct Tree {
+	dirs       Directories
+	identities map[string]nativefs.LocalIdentity
+}
+
+fn make_tree() !Tree {
+	temp := os.real_path(os.temp_dir())
+	root := os.join_path(temp, 'vroom-test-' + cryptorand.bytes(16)!.hex())
+	os.mkdir(root, mode: 0o700)!
+	mut ready := false
+	defer {
+		if !ready { os.rmdir_all(root) or {} }
+	}
+	data := os.join_path(root, 'data')
+	dirs := Directories{root, os.join_path(root, 'home'), data, data, os.join_path(root, 'state'), os.join_path(root, 'cache'), os.join_path(data, 'plugins')}
+	mut ids := map[string]nativefs.LocalIdentity{}
+	ids[root] = nativefs.environment_directory(root)!
+	for path in [dirs.data, dirs.home, dirs.cache, dirs.state, dirs.plugins] {
+		os.mkdir(path, mode: 0o700)!
+		ids[path] = nativefs.environment_directory(path)!
+	}
+	ready = true
+	return Tree{dirs, ids}
+}
+
+fn (t Tree) intact() bool {
+	for path, id in t.identities {
+		now := nativefs.environment_directory(path) or { return false }
+		if id != now { return false }
+	}
+	return true
+}
+
+fn (t Tree) remove() ! {
+	id := nativefs.environment_directory(t.dirs.root) or { return error(failed_stop) }
+	if id != t.identities[t.dirs.root] { return error(failed_stop) }
+	os.rmdir_all(t.dirs.root) or { return error(failed_stop) }
+}
+
+pub type Kind = roomregistry.Kind
+pub type Item = roomregistry.Item
+pub type View = roomregistry.View
+
+pub struct Declaration {
+pub:
+	kind        Kind
+	object_type string
+	items       []Item
+}
+
+pub struct Runtime {
+pub:
+	kind    string
+	session string
+	idle_ms int
+	dirs    Directories
+}
+
+pub type Cleanup = fn () !
+
+pub struct Plugin {
+	provider bool
+pub:
+	name         string
+	repository   string
+	start        ?fn (Runtime) !Cleanup
+	declarations []Declaration
+	command      ?fn (Actor, string, json2.Any) !json2.Any
+	tools        []Tool
+}
+
+// Explicit opt-in. A plugin with just the same name cannot supply a model.
+pub fn test_model_provider() Plugin {
+	return Plugin{ name: 'pi.test-model-provider', provider: true }
+}
+
+pub struct Options {
+pub:
+	plugins   []Plugin
+	built_in  []Plugin
+	leave_out []string
+	recording bool
+	idle_ms   int = -1
+}
+
+pub struct Facet {
+pub:
+	kind    string = 'server'
+	session string
+	idle_ms int = -1
+	stubs   []Plugin
+	server  []Plugin
+}
+
+fn label(value string) bool {
+	return value.len in 1 .. 129 && value.bytes().all(it.is_alnum() || it in [45, 46, 58, 95])
+}
+
+fn selected(options Options) ![]Plugin {
+	mut names := map[string]bool{}
+	mut built := map[string]bool{}
+	mut result := []Plugin{}
+	for group in [true, false] {
+		source := if group { options.built_in } else { options.plugins }
+		for plugin in source {
+			name := plugin.name
+			if group {
+				if name in built { return error(unavailable) }
+				built[name] = true
+			}
+			valid := label(name) && name == name.to_lower() && !name.contains(':')
+				&& (plugin.repository == '' || label(plugin.repository))
+				&& (plugin.provider == (name == 'pi.test-model-provider'))
+				&& plugin.tools.len <= 32 && plugin.declarations.len <= 64
+			match contracts.fixture_select(valid, group, group && name in options.leave_out,
+				name in names, result.len) {
+				1 { continue }
+				2 {
+					names[name] = true
+					mut declarations := []Declaration{}
+					for row in plugin.declarations {
+						if row.items.len > 64 { return error(unavailable) }
+						declarations << Declaration{ ...row, items: row.items.map(Item{ ...it, keys: it.keys.clone() }) }
+					}
+					result << Plugin{ ...plugin, tools: plugin.tools.clone(), declarations: declarations }
+				}
+				else { return error(unavailable) }
+			}
+		}
+	}
+	if options.leave_out.any(it !in built) { return error(unavailable) }
+	return result
+}
+
+struct Plan {
+	tier      int
+	session   string
+	idle_ms   int
+	recording bool
+	plugins   []Plugin
+}
+
+@[heap]
+struct Instance {
+	tree      Tree
+	plan      Plan
+	identity  string
+	gate      &sync.Mutex = sync.new_mutex()
+	lifecycle &sync.Mutex = sync.new_mutex()
+mut:
+	work     &sync.WaitGroup = sync.new_waitgroup()
+	active   bool
+	ended    bool
+	failed   bool
+	handed   bool
+	removed  bool
+	tables   map[string]roomregistry.Registry
+	cleanups []Cleanup
+	clients  []Cleanup
+	handlers map[string]Handler
+	issued   map[string]Actor
+	counters map[string]int
+}
+
+@[noinit]
+pub struct Host {
+	instance &Instance
+pub:
+	runtime Runtime
+}
+
+pub fn test_server(options Options) !Host {
+	idle := contracts.fixture_runtime(3, false, options.idle_ms)
+	if idle == 0 { return error(unavailable) }
+	plugins := selected(options)!
+	return start(Plan{3, '', idle, options.recording, plugins}, none)!
+}
+
+pub fn test_plugin(plugin Plugin, facet Facet) !Host {
+	tier := match facet.kind {
+		'server' { 1 }
+		'worker' { 2 }
+		else { return error(unavailable) }
+	}
+	idle := contracts.fixture_runtime(tier, facet.session != '', facet.idle_ms)
+	if idle == 0 || (tier == 2 && !label(facet.session)) || (tier != 2 && facet.server.len > 0) {
+		return error(unavailable)
+	}
+	mut inputs := facet.stubs.clone()
+	inputs << plugin
+	plugins := selected(Options{ plugins: inputs })!
+	// A worker's optional stand-ins retain server ownership of commands.
+	// The host below gives them the server runtime, never a worker lease.
+	if facet.server.len > 0 {
+		for other in facet.server {
+			if other.declarations.any(it.kind !in [.server_commands, .config_files]) || other.tools.len != 0 {
+				return error(unavailable)
+			}
+		}
+	}
+	return start(Plan{tier, facet.session, idle, false, plugins}, none, standins: facet.server)!
+}
+
+@[params]
+struct Standins {
+	standins []Plugin
+}
+
+fn start(plan Plan, prior ?Tree, opts Standins) !Host {
+	tree := prior or { make_tree()! }
+	mut s := &Instance{ tree: tree, plan: plan, identity: rand.uuid_v4(), active: true }
+	s.work.add(1)
+	runtime := Runtime{if plan.tier == 2 { 'worker' } else { 'server' }, plan.session, plan.idle_ms, tree.dirs}
+	host := Host{s, runtime}
+	mut loaded := false
+	defer {
+		if !loaded {
+			host.stop() or {}
+			if prior == none { tree.remove() or {} }
+		}
+	}
+	if !tree.intact() { return error(unavailable) }
+	if opts.standins.len > 0 {
+		for stub in selected(Options{ plugins: opts.standins })! {
+			s.attach(stub, Runtime{'server', '', 300000, tree.dirs})!
+		}
+	}
+	for plugin in plan.plugins { s.attach(plugin, runtime)! }
+	loaded = true
+	return host
+}
+
+fn (mut s Instance) table(kind Kind) !roomregistry.Registry {
+	id := kind.str()
+	if current := s.tables[id] { return current }
+	table := roomregistry.open(model.sha(s.identity), 'fixture', s.identity,
+		roomregistry.Kind(kind), fn (_ roomregistry.Check) roomregistry.Grant {
+			// The only callers are the test host and its fixed declarations.
+			return roomregistry.Grant{true, true, true, 1, 4102444800000}
+		})!
+	s.tables[id] = table
+	return table
+}
+
+fn (mut s Instance) attach(plugin Plugin, runtime Runtime) ! {
+	if setup := plugin.start {
+		end := setup(runtime) or { return error(unavailable) }
+		s.cleanups << end
+	}
+	for row in plugin.declarations {
+		worker := row.kind in [.worker_busy, .worker_runtime]
+		if worker != (runtime.kind == 'worker') { return error(unavailable) }
+		if row.kind == .server_commands {
+			if callback := plugin.command {
+				s.handlers[plugin.name + '/' + row.object_type] = callback
+			} else {
+				return error(unavailable)
+			}
+		}
+		table := s.table(row.kind)!
+		table.register(roomregistry.Owner{plugin.name, row.object_type},
+			row.items.map(roomregistry.Item(it))) or { return error(unavailable) }
+	}
+}
+
+// Tests that exercise configuration declarations start with two absent
+// layers. No system policy file or personal configuration is consulted.
+pub struct Config {
+pub:
+	generation int
+}
+
+pub fn stand_in_config() Config {
+	return Config{1}
+}
+
+pub fn (cfg Config) state(name string) json2.Any {
+	return {
+		'name':       json2.Any(name)
+		'generation': cfg.generation
+		'layers':     {
+			'admin': json2.Any({
+				'kind': json2.Any('absent')
+			})
+			'pi':    json2.Any({
+				'kind': json2.Any('absent')
+			})
+		}
+		'problems':   []json2.Any{}
+	}
+}
+
+pub fn (cfg Config) current(generation int) bool {
+	return cfg.generation == generation
+}

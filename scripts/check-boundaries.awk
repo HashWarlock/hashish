@@ -2,6 +2,8 @@
 # coordination belongs in engine. Tests may compose modules for integration.
 BEGIN {
     imports["api"]        = "catalog chord durable engine github mcpclient model pipelines pluginworker roombridge roomcoding roomenv roomfiles roomfs roomgit roomimages roomregistry roomrelay roomreviews roomsearch roomtelemetry roomterminal storage telemetry"
+    # Opt-in test fixtures cannot be imported by any production domain.
+    imports["testing"]    = "contracts durable model nativefs roomregistry"
     imports["auth"]       = "contracts dpapi keystore model schema"
     imports["broker"]     = "catalog connectors contracts extensions guidance memory model references schema security"
     imports["canvas"]     = "chord contracts model"
@@ -72,10 +74,12 @@ FNR == 1 {
     domain = ""
     if (FILENAME == "hashish/api.v") {
         domain = "api"
+    } else if (FILENAME ~ /^hashish\/testing\/[^/]+\.v$/) {
+        domain = "testing"
     } else if (FILENAME ~ /^hashish\//) {
         depth = split(FILENAME, path, "/")
         domain = path[3]
-        if (depth != 4 || path[2] != "internal" || !(domain in imports) || domain == "api")
+        if (depth != 4 || path[2] != "internal" || !(domain in imports) || domain == "api" || domain == "testing")
             fail("Place production code in a registered hashish/internal domain")
     }
 }

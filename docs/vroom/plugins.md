@@ -1,6 +1,6 @@
 # Vroom plugin settings
 
-See [Plugin registries](plugin-registries.md) to publish a native command, inspect its owner and withdraw it on reload.
+See [Plugin registries](plugin-registries.md) to publish a native command, inspect its owner and withdraw it on reload. Use [Testing plugins](plugin-testing.md) to exercise compiled callbacks in a disposable Vroom.
 
 ## Choose map shortcuts
 

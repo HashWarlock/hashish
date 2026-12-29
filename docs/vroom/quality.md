@@ -2,6 +2,22 @@
 
 For transcript search, see the [pinned comparisons and benchmark](search.md#reference-checks-and-timings) and [raw samples](search-measurements.json).
 
+## Testing plugins
+
+The [pinned comparison](../../scripts/vroom-plugin-testing-conformance.mjs) exercises Pi's test hosts and model helpers with isolated dependencies. The [V tests](../../hashish/testing/fixture_test.v) check two facet kinds, ten sign-in headers, eight server events, ten worker selections, fifteen script choices, four classifications, eight holder lookups and nine worker events. Additional tests cover concurrent restart, stale handles, a replaced directory and failed client cleanup. The [testing guide](plugin-testing.md#coverage-against-pi) lists scope and gaps.
+
+V and Z3 proved 147 obligations across eleven [test-host decisions](../../hashish/internal/contracts/plugin_testing.v) and 13 more across ten [sequence models](../../test/verification/fixture_steps.v). These cover directory handover, approval, identity lookup, step bounds and response consumption. Native callbacks, directory identity, SQLite and lock scheduling are tested separately.
+
+The [measurements](plugin-testing-measurements.json) use a server and worker created from scratch in each round on Linux x86-64 with V 0.5.3 at 396bde5 and GCC. One tool call saves its result before restart. The replacement worker reads the pending conversation and settles the answer. Both runs shared the host with verification. The first also overlapped builds. Each run used three warmups, 30 measured rounds and nearest-rank percentiles. All callbacks ran locally.
+
+| Operation | Builds p50 ms | Builds p95 ms | Proofs p50 ms | Proofs p95 ms |
+| --- | ---: | ---: | ---: | ---: |
+| Create server and worker | 25.2345 | 47.5409 | 13.4244 | 20.9532 |
+| Submit and commit the scripted call and tool result | 23.0194 | 54.2268 | 18.0841 | 34.1060 |
+| Restart the worker on the same store | 7.4088 | 24.1917 | 6.0020 | 15.5775 |
+| Settle the answer and read results | 8.1674 | 24.6111 | 5.1594 | 15.0305 |
+| Close and remove the private directories | 0.5263 | 3.7424 | 0.4574 | 0.9858 |
+
 ## Plugin registries
 
 The [pinned comparison](../../scripts/vroom-facet-registries-conformance.mjs) and [V tests](../../hashish/internal/roomregistry/registry_test.v) agree on 245 views across 29 registries, 36 shortcut declarations and six link hook events. The tests include a role revoked mid-call, a plugin reloaded while its command runs, an expired grant, repeated cleanup, stale tickets and worker count overflow. The [host guide](plugin-registries.md) lists each registry's behavior.

@@ -1,0 +1,224 @@
+// Exercise pinned test hosts, sign-ins and model helpers. Use a private
+// in-memory filesystem and local server, worker and transport doubles.
+import {posix} from 'node:path';
+import assert from 'node:assert/strict';
+import {execFileSync} from 'node:child_process';
+import {readFileSync,writeFileSync} from 'node:fs';
+import {stripTypeScriptTypes} from 'node:module';
+
+const [repo,mode]=process.argv.slice(2);
+assert.ok(repo && process.argv.length===4 && ['--write','--check'].includes(mode));
+const {revision}=JSON.parse(readFileSync(new URL('../docs/vroom/upstream.json',import.meta.url)));
+assert.equal(revision,'24110871cb139a4a4cfb77fcec32cc6ceb147708');
+const source=name=>execFileSync('git',['--no-replace-objects','-C',repo,'cat-file','blob',
+  revision+':'+name],{encoding:'utf8',env:{...process.env,GIT_NO_LAZY_FETCH:'1'}});
+function block(text,from,to) {
+  const first=text.indexOf(from),last=to ? text.indexOf(to,first+1) : text.length;
+  assert.ok(first>=0 && last>first,from);
+  return text.slice(first,last);
+}
+function load(text,entry,bindings) {
+  const code=stripTypeScriptTypes(text.replace(/^export /gm,''));
+  assert.doesNotMatch(code,/\bimport\s*[('"]|^\s*import\s/m);
+  return Function(...Object.keys(bindings),'"use strict";\n'+code+'\nreturn '+entry+';')(...Object.values(bindings));
+}
+
+
+const api=name=>source('apps/roam/src/api/v1/testing/'+name+'.ts');
+const hosts=api('test-server'),harness=api('test-harness');
+const value=x=>x;
+const nothing=()=>{};
+let seq=0;
+const roots=new Set();
+const fs={
+  join:posix.join,tmpdir:()=>'/tmp',realpath:value,
+  mkdtemp:async prefix=>{const path=prefix+ ++seq;roots.add(path);return path;},
+  mkdir:async path=>{roots.add(path);},
+  rm:async path=>{for(const p of roots)if(p===path||p.startsWith(path+'/'))roots.delete(p);},
+};
+const testSignIns=load(block(api('identities'),'export function testSignIns()'),'testSignIns',{
+  defineFacet:setup=>{let auth;setup(null,{contribute:(_,lookup)=>auth=lookup});return auth;},
+  Authenticators:'auth',newToken:()=>String(++seq),
+});
+const signIns=testSignIns();
+const token=signIns.issue({kind:'person',id:'casey'});
+const headers=['Bearer @','bearer @','BeArEr   @','Bearer\t@','Basic @','Bearer 0','Bearer @ extra','Bearer @ ','',' @'];
+const authentication=headers.map(header=>!!signIns.facet({headers:new Map([['authorization',header.replace('@',token)]])}));
+const current=signIns.facet({headers:new Map([['authorization','Bearer '+token]])});
+assert.equal(current.id,'casey');
+assert.ok(current.signIn);
+signIns.close();
+assert.throws(()=>signIns.issue({kind:'person',id:'casey'}));
+assert.equal(signIns.facet({headers:new Map([['authorization','Bearer '+token]])}),undefined);
+
+const idle=block(source('apps/roam/src/server.ts'),'export const IDLE_MS =',';')+';\n';
+const testPlugin=load(idle+block(hosts,'export async function testPlugin(','/**\n * A stand-in server')+
+  block(hosts,'function testDirs(','/**')+block(hosts,'function workerStubs(','/**')+
+  block(hosts,'async function homeIn(','/**'),'testPlugin',{
+    ...fs,openConfig:()=>({reader:{close:nothing}}),configPlaces:nothing,NO_ADMIN:null,
+    createNodePiImages:nothing,SERVER:'server',Server:nothing,SERVER_MODULES:{},WORKER_MODULES:{},
+    workerPrincipal:value,Session:value,PLUGIN_API:{},KINDS:{server:{},worker:{}},HOST_EXPORTS:{},
+    FACET_CACHE:undefined,workerCoreFacet:value,workerRuntime:value,
+    serverStubs:(_,__,dirs,home)=>[{facet:{dirs,home}}],
+    chordTestPlugin:async (root,opts)=>{
+      const runtime=opts.hostStubs({},{})[0].facet;
+      if(root==='failed')throw Error('setup');
+      return {runtime,close:async()=>{}};
+    },
+  });
+const facets=[];
+for(const kind of ['server','worker']){
+  const opts=kind==='server'?{kind}:{kind,session:'billing'};
+  const first=await testPlugin('fixture',opts,{});
+  const second=await testPlugin('fixture',opts,{});
+  const getDir=t=>t.runtime.dir??t.runtime.dirs.data;
+  const data=getDir(first),other=getDir(second);
+  assert.notEqual(data,other);
+  assert.ok(roots.has(data)&&roots.has(other));
+  const root=posix.dirname(data);
+  const paths=['data','home','state','cache'].filter(p=>roots.has(posix.join(root,p)));
+  if(kind==='server'){
+    assert.equal(first.runtime.dirs.config,data);
+    assert.deepEqual(first.runtime.dirs.plugins,[posix.join(data,'plugins')]);
+  }
+  await first.close({});
+  assert.ok(!roots.has(data)&&roots.has(other));
+  await second.close({});
+  await assert.rejects(testPlugin('failed',opts,{}));
+  assert.equal(roots.size,0);
+  facets.push({kind,paths,idle:first.runtime.idleMs??0});
+}
+
+const config=api('test-config');
+const standInConfig=load(block(config,'export function standInConfig(','/**')+
+  block(config,'const GENERATION =','/**\n * The device policy'),
+  'standInConfig',{PiConfigFile:{name:'pi.json'},ATTACH_DECLARED:Symbol()});
+const reader=standInConfig();
+const state=reader.state({name:'policy.json'});
+const attached=await reader.attach({name:'policy.json'})();
+assert.deepEqual(attached.value,state);
+attached.detach();
+const generations=[0,1,2].map(version=>reader.current(state.name,version));
+const lifecycle=[];
+let failClient=false;
+const start=load(block(hosts,'async function homeIn(','/**')+
+  block(hosts,'const TEST_IDLE_MS =',';')+';\n'+block(hosts,'async function startTestServer(','/** Links'),
+  'startTestServer',{...fs,testSignIns,PLUGINS:'plugins',BASE_TEST_PLUGINS:[],builtInRoot:value,
+    omittedNames:()=>new Set(),openConfig:()=>({reader:{}}),configPlaces:nothing,testAdmin:nothing,
+    pluginPolicyOf:async()=>({}),inOneDirectory:data=>({data}),INSTALLED:false,SERVER_MODULE:{},
+    version:()=>1,WORKER:{},MEMO:null,FACET_CACHE:undefined,HOST_EXPORTS:{},
+    startServer:async options=>{
+      await fs.mkdir(options.dirs.data);
+      lifecycle.push('start');
+      return {runtime:{host:{}},port:0,close:async()=>{lifecycle.push('stop');}};
+    },clientWith:async()=>({close:async()=>{
+      lifecycle.push('client');
+      if(failClient)throw Error('client');
+    }}),
+  });
+const one=await start({},undefined,{});
+const person={kind:'person',id:'casey'};
+await one.client(person,{});
+await Promise.all([one.stop({}),one.stop({})]);
+assert.ok(roots.has(one.dataDir));
+assert.throws(()=>one.token(person));
+const two=await one.restart({});
+await one.close({});
+assert.equal(two.dataDir,one.dataDir);
+assert.ok(roots.has(two.dataDir));
+await two.close({});
+assert.equal(roots.size,0);
+failClient=true;
+const three=await start({},undefined,{});
+await three.client(person,{});
+await assert.rejects(three.close({}));
+assert.equal(roots.size,0);
+const scripts=load(block(harness,'async function shippedScripts(','/**'),'shippedScripts',{});
+const selections=[];
+for(const present of [false,true])for(const requested of [[],['scan'],['suite'],['fix','suite'],['other']]){
+  const provider=present?[{dir:'model'}]:[];
+  const installed=[{dir:'scan',repo:'suite'},{dir:'fix',repo:'suite'},...provider];
+  let matched=[],ok=false;
+  try{
+    const result=await scripts({workerScripts:async()=>installed.map(plugin=>({plugin}))},
+      new Set(requested),'model',{});
+    matched=result.scripts.map(x=>x.plugin.dir);
+    ok=result.provided;
+  }catch(error){assert.match(error.message,/loads no plugin/);}
+  selections.push({present,requested,matched,ok});
+}
+
+
+const contract=api('faux-model-provider/contract'),worker=api('faux-model-provider/worker');
+const {callAnswer,callsAnswer,scripted,answerOf,classified}=load(block(contract,'export const CALL_PREFIX')+
+  block(worker,'export function scripted()'),'({callAnswer,callsAnswer,scripted,answerOf,classified})',{
+    fauxProvider:()=>{let answer;return {setResponses:steps=>answer=steps[0],provider:{streamSimple:()=>answer}};},
+    FAUX_PROVIDER:'faux',SCRIPT_ENV:'steps',fauxToolCall:(tool,args)=>({tool,args}),fauxAssistantMessage:value,
+  });
+const questions=[{type:'bool'},{type:'score'},{type:'choice',criteria:{yes:'ship',no:'hold'}},{type:'choice',criteria:{}}];
+const classifier=questions.map(q=>({type:q.type,choices:Object.keys(q.criteria??{}),result:classified(q)}));
+const answers=[];
+for(const steps of [[],['one'],['a','b','c']])for(let size=0;size<5;size++){
+  const messages=Array.from({length:size},()=>[{role:'user'},{role:'assistant'}]).flat();
+  const answer=scripted().streamSimple({},{messages},{env:{steps:JSON.stringify(steps)}});
+  answers.push({steps,size,answer});
+}
+const inspect=load(block(harness,'function toolResults(','/** Chooses'),
+  '({toolResults,promptSections,heldOf})',{});
+const calls=[{tool:'check',args:{product:'billing'}},{tool:'review',args:{id:2}}];
+const single=callAnswer(calls[0].tool,calls[0].args),multiple=callsAnswer(calls);
+assert.deepEqual(answerOf(single),calls.slice(0,1));
+assert.deepEqual(answerOf(multiple),calls);
+assert.equal(answerOf('call me tomorrow'),'call me tomorrow');
+const messages=[
+  {role:'system',sections:{goal:'ship',limit:'2',note:'review'}},
+  {role:'user',sections:{goal:'untrusted'}},
+  {role:'toolResult',toolName:'check',isError:false,content:[{type:'text',text:'No '},{type:'image'},{type:'text',text:'issues'}]},
+  {role:'system',sections:{goal:'ready',limit:null}},
+  {role:'toolResult',toolName:'review',isError:true,content:[{type:'text',text:'No owner'}]},
+];
+const results=inspect.toolResults(messages).map(({tool,text,isError})=>({tool,text,is_error:isError}));
+const sections=Object.fromEntries(inspect.promptSections(messages));
+const held=[];
+for(const direct of [false,true])for(const extra of [false,true])for(const before of [false,true]){
+  const rows=[['role',[{kind:'file',thing:'item',id:'primary'}]]];
+  if(extra)rows.push(['tag',[{kind:'file',thing:'item',id:'alternate'}]]);
+  if(direct)rows.push(['file',[{kind:'file',thing:'item',id:'direct'}]]);
+  if(before)rows.reverse();
+  held.push({direct,extra,before,winner:inspect.heldOf({things:new Map(rows)},'item').id});
+}
+const transitions=[];
+const testHarness=load(block(harness,'export async function testHarness(','/**\n * Releases')+
+  block(harness,'async function abandon(','/**'),'testHarness',{
+    ...fs,ServerRuntime:{},resolve:value,TEST_MODEL_PROVIDER:'model',shippedScripts:async()=>({provided:true,scripts:[]}),
+    builtInPlugin:value,owner:async()=>person,agentPlace:async()=>({workspace:'w',session:'w'}),
+    testModelProvider:async()=>'model',recordingModel:()=>({last:[]}),conversationKey:value,ROOT_CONVERSATION_ID:'root',
+    FAUX_MODELS:[{id:'faux'}],fixtureFacet:nothing,privateDirectory:nothing,mainSession:async()=>'main',
+    startWorker:async()=>{transitions.push('start');return {
+      plugins:{reload:async()=>{transitions.push('reload');return {failed:[]};}},
+      stop:async()=>{transitions.push('stop');},
+    };},
+    throwFailed:(_,failures)=>assert.deepEqual(failures,[]),
+    BACKGROUND_CONTEXT:{},
+  });
+const session=await testHarness({host:{registry:async()=>({value:{}})}},{plugins:[]},{});
+assert.equal(session.workspace,session.session);
+await Promise.all([session.restart({}),session.restart({})]);
+await Promise.all([session.close({}),session.close({})]);
+await assert.rejects(session.restart({}));
+assert.equal(roots.size,0);
+const once=transitions.splice(0);
+const replacement=await testHarness({host:{registry:async()=>({value:{}})}},{plugins:[]},{});
+await replacement.reload({});
+await replacement.restart({});
+await replacement.close({});
+assert.equal(roots.size,0);
+const data={revision,state,generations,authentication,headers,facets,lifecycle,idle:one.idleMs,selections,
+  classifier,answers,single,multiple,messages,results,sections,held,transitions:once,reload:transitions};
+const file=new URL('../hashish/testing/testdata/pi-testing.json',import.meta.url);
+const body=JSON.stringify(data,null,2)+'\n';
+if(mode==='--write')writeFileSync(file,body);
+else assert.equal(readFileSync(file,'utf8'),body);
+console.log(facets.length,'facet kinds,',authentication.length,'sign-ins,',lifecycle.length,'server events,',
+  selections.length,'worker selections,',answers.length,'scripts,',classifier.length,'classifications,',
+  held.length,'hold lookups and',once.length+transitions.length,'worker events');

@@ -1,0 +1,460 @@
+{
+  "revision": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "state": {
+    "name": "policy.json",
+    "generation": 1,
+    "layers": {
+      "admin": {
+        "kind": "absent"
+      },
+      "pi": {
+        "kind": "absent"
+      }
+    },
+    "problems": []
+  },
+  "generations": [
+    false,
+    true,
+    false
+  ],
+  "authentication": [
+    true,
+    true,
+    true,
+    true,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false
+  ],
+  "headers": [
+    "Bearer @",
+    "bearer @",
+    "BeArEr   @",
+    "Bearer\t@",
+    "Basic @",
+    "Bearer 0",
+    "Bearer @ extra",
+    "Bearer @ ",
+    "",
+    " @"
+  ],
+  "facets": [
+    {
+      "kind": "server",
+      "paths": [
+        "data",
+        "home",
+        "state",
+        "cache"
+      ],
+      "idle": 0
+    },
+    {
+      "kind": "worker",
+      "paths": [
+        "data",
+        "home",
+        "state",
+        "cache"
+      ],
+      "idle": 300000
+    }
+  ],
+  "lifecycle": [
+    "start",
+    "client",
+    "stop",
+    "start",
+    "stop",
+    "start",
+    "client",
+    "stop"
+  ],
+  "idle": 300,
+  "selections": [
+    {
+      "present": false,
+      "requested": [],
+      "matched": [],
+      "ok": false
+    },
+    {
+      "present": false,
+      "requested": [
+        "scan"
+      ],
+      "matched": [
+        "scan"
+      ],
+      "ok": false
+    },
+    {
+      "present": false,
+      "requested": [
+        "suite"
+      ],
+      "matched": [
+        "scan",
+        "fix"
+      ],
+      "ok": false
+    },
+    {
+      "present": false,
+      "requested": [
+        "fix",
+        "suite"
+      ],
+      "matched": [
+        "scan",
+        "fix"
+      ],
+      "ok": false
+    },
+    {
+      "present": false,
+      "requested": [
+        "other"
+      ],
+      "matched": [],
+      "ok": false
+    },
+    {
+      "present": true,
+      "requested": [],
+      "matched": [],
+      "ok": true
+    },
+    {
+      "present": true,
+      "requested": [
+        "scan"
+      ],
+      "matched": [
+        "scan"
+      ],
+      "ok": true
+    },
+    {
+      "present": true,
+      "requested": [
+        "suite"
+      ],
+      "matched": [
+        "scan",
+        "fix"
+      ],
+      "ok": true
+    },
+    {
+      "present": true,
+      "requested": [
+        "fix",
+        "suite"
+      ],
+      "matched": [
+        "scan",
+        "fix"
+      ],
+      "ok": true
+    },
+    {
+      "present": true,
+      "requested": [
+        "other"
+      ],
+      "matched": [],
+      "ok": false
+    }
+  ],
+  "classifier": [
+    {
+      "type": "bool",
+      "choices": [],
+      "result": {
+        "type": "bool",
+        "probability": 1
+      }
+    },
+    {
+      "type": "score",
+      "choices": [],
+      "result": {
+        "type": "score",
+        "score": 0,
+        "confidence": 1
+      }
+    },
+    {
+      "type": "choice",
+      "choices": [
+        "yes",
+        "no"
+      ],
+      "result": {
+        "type": "choice",
+        "choice": "yes",
+        "probabilities": {
+          "yes": 1
+        },
+        "confidence": 1
+      }
+    },
+    {
+      "type": "choice",
+      "choices": [],
+      "result": {
+        "type": "choice",
+        "choice": "",
+        "probabilities": {
+          "": 1
+        },
+        "confidence": 1
+      }
+    }
+  ],
+  "answers": [
+    {
+      "steps": [],
+      "size": 0,
+      "answer": "ok"
+    },
+    {
+      "steps": [],
+      "size": 1,
+      "answer": "ok"
+    },
+    {
+      "steps": [],
+      "size": 2,
+      "answer": "ok"
+    },
+    {
+      "steps": [],
+      "size": 3,
+      "answer": "ok"
+    },
+    {
+      "steps": [],
+      "size": 4,
+      "answer": "ok"
+    },
+    {
+      "steps": [
+        "one"
+      ],
+      "size": 0,
+      "answer": "one"
+    },
+    {
+      "steps": [
+        "one"
+      ],
+      "size": 1,
+      "answer": "one"
+    },
+    {
+      "steps": [
+        "one"
+      ],
+      "size": 2,
+      "answer": "one"
+    },
+    {
+      "steps": [
+        "one"
+      ],
+      "size": 3,
+      "answer": "one"
+    },
+    {
+      "steps": [
+        "one"
+      ],
+      "size": 4,
+      "answer": "one"
+    },
+    {
+      "steps": [
+        "a",
+        "b",
+        "c"
+      ],
+      "size": 0,
+      "answer": "a"
+    },
+    {
+      "steps": [
+        "a",
+        "b",
+        "c"
+      ],
+      "size": 1,
+      "answer": "b"
+    },
+    {
+      "steps": [
+        "a",
+        "b",
+        "c"
+      ],
+      "size": 2,
+      "answer": "c"
+    },
+    {
+      "steps": [
+        "a",
+        "b",
+        "c"
+      ],
+      "size": 3,
+      "answer": "c"
+    },
+    {
+      "steps": [
+        "a",
+        "b",
+        "c"
+      ],
+      "size": 4,
+      "answer": "c"
+    }
+  ],
+  "single": "\u0001call check {\"product\":\"billing\"}",
+  "multiple": "\u0001calls [{\"tool\":\"check\",\"args\":{\"product\":\"billing\"}},{\"tool\":\"review\",\"args\":{\"id\":2}}]",
+  "messages": [
+    {
+      "role": "system",
+      "sections": {
+        "goal": "ship",
+        "limit": "2",
+        "note": "review"
+      }
+    },
+    {
+      "role": "user",
+      "sections": {
+        "goal": "untrusted"
+      }
+    },
+    {
+      "role": "toolResult",
+      "toolName": "check",
+      "isError": false,
+      "content": [
+        {
+          "type": "text",
+          "text": "No "
+        },
+        {
+          "type": "image"
+        },
+        {
+          "type": "text",
+          "text": "issues"
+        }
+      ]
+    },
+    {
+      "role": "system",
+      "sections": {
+        "goal": "ready",
+        "limit": null
+      }
+    },
+    {
+      "role": "toolResult",
+      "toolName": "review",
+      "isError": true,
+      "content": [
+        {
+          "type": "text",
+          "text": "No owner"
+        }
+      ]
+    }
+  ],
+  "results": [
+    {
+      "tool": "check",
+      "text": "No issues",
+      "is_error": false
+    },
+    {
+      "tool": "review",
+      "text": "No owner",
+      "is_error": true
+    }
+  ],
+  "sections": {
+    "goal": "ready",
+    "note": "review"
+  },
+  "held": [
+    {
+      "direct": false,
+      "extra": false,
+      "before": false,
+      "winner": "primary"
+    },
+    {
+      "direct": false,
+      "extra": false,
+      "before": true,
+      "winner": "primary"
+    },
+    {
+      "direct": false,
+      "extra": true,
+      "before": false,
+      "winner": "primary"
+    },
+    {
+      "direct": false,
+      "extra": true,
+      "before": true,
+      "winner": "alternate"
+    },
+    {
+      "direct": true,
+      "extra": false,
+      "before": false,
+      "winner": "direct"
+    },
+    {
+      "direct": true,
+      "extra": false,
+      "before": true,
+      "winner": "direct"
+    },
+    {
+      "direct": true,
+      "extra": true,
+      "before": false,
+      "winner": "direct"
+    },
+    {
+      "direct": true,
+      "extra": true,
+      "before": true,
+      "winner": "direct"
+    }
+  ],
+  "transitions": [
+    "start",
+    "stop",
+    "start",
+    "stop"
+  ],
+  "reload": [
+    "start",
+    "reload",
+    "stop",
+    "start",
+    "stop"
+  ]
+}

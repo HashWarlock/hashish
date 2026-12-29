@@ -140,6 +140,10 @@ Run `.tools/v/v -cc gcc run examples/vroom/environment` from the repository root
 
 Run `.tools/v/v -cc gcc run examples/vroom/subagents` from the repository root. The [parent and reviewer](subagents/main.v) use a local model callback, an inspection tool and a private temporary store. A restart separates the request from the inspection. The parent receives a single report and retains release approval. See [subagent permissions](../../docs/vroom/subagents.md).
 
+## Test a plugin offline
+
+Run `.tools/v/v -cc gcc run examples/vroom/plugin-testing` from the repository root. The [Billing example](plugin-testing/main.v) records a tool result in Durable, restarts the worker and checks the answer with a scripted model. See [Testing plugins](../../docs/vroom/plugin-testing.md) for the test API and cleanup rules.
+
 ## Transfer a review command
 
 Run `.tools/v/v -cc gcc run examples/vroom/plugin-registry` from the repository root. In the [example](plugin-registry/main.v), Inventory and Platform register the same review command. Inventory wins by name. When its registration ends, Platform handles the next review. The [registry guide](../../docs/vroom/plugin-registries.md) explains how to supply the approval checks.
