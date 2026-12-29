@@ -3,6 +3,7 @@ module testing
 import json2
 import os
 import sync
+import time
 
 struct LoaderTrace {
 	revision string
@@ -320,4 +321,93 @@ fn test_invalid_and_oversized_local_modules_cannot_be_linked() ! {
 			assert false
 		}
 	}
+}
+
+fn test_checkout_binds_nested_modules_and_tracks_only_affected_workers() ! {
+	tree := loader_tree()!
+	defer { tree.remove() or {} }
+	root := tree.dirs.root
+	suite := os.join_path(root, 'fixtures', '@acme', 'suite')
+	own := os.join_path(suite, 'polls', 'internal', 'codec')
+	common := os.join_path(suite, 'helpers', 'internal', 'wire')
+	for dir in [own, common] {
+		os.mkdir_all(dir)!
+		os.write_file(os.join_path(dir, 'schema.v'), 'module schema\n')!
+	}
+	mut log := &BuildLog{}
+	loader := log.loader(root, 'fixtures', .plugins)!
+	defer { loader.close() }
+	assert loader.worker_scripts()!.map(it.built) == ['script','script']
+	leaf := os.join_path(own, 'schema.v')
+	os.write_file(leaf, 'module edited\n')!
+	assert loader.worker_scripts()!.map(it.built) == ['failed','script']
+	os.write_file(leaf, 'module schema\n')!
+	assert loader.worker_scripts()!.map(it.built) == ['script','script']
+	os.write_file(os.join_path(own,'plugin.json'), '{}')!
+	assert loader.worker_scripts()!.map(it.built) == ['failed','script']
+	os.rm(os.join_path(own,'plugin.json'))!
+	os.write_file(os.join_path(common,'v.mod'), 'Module { name: "wire" }')!
+	assert loader.worker_scripts()!.map(it.built) == ['failed','failed']
+	os.rm(os.join_path(common,'v.mod'))!
+	os.rm(os.join_path(common,'schema.v'))!
+	assert loader.worker_scripts()!.map(it.built) == ['failed','failed']
+	os.write_file(os.join_path(common,'schema.v'), 'module schema\n')!
+	assert loader.worker_scripts()!.map(it.built) == ['script','script']
+	assert log.builds.len == 2
+}
+
+fn test_checkout_rechecks_nested_inputs_before_publishing_a_build() ! {
+	tree := loader_tree()!
+	defer { tree.remove() or {} }
+	root := tree.dirs.root
+	nested := os.join_path(root,'standalone','parser','tokens')
+	os.mkdir_all(nested)!
+	leaf := os.join_path(nested,'model.v')
+	os.write_file(leaf,'module helper\n')!
+	raw := facet_inputs(root,'standalone',.standalone)![0]
+	loader := facet_loader(root,'standalone',.standalone, [LinkedFacet{
+		input: raw
+		build: fn [leaf] () !Plugin {
+			os.write_file(leaf,'module changed\n')!
+			return Plugin{name:'demo.single'}
+		}
+	}])!
+	defer { loader.close() }
+	if _ := loader.plugin_facet('standalone','server') { assert false }
+	os.write_file(leaf,'module helper\n')!
+	if _ := loader.plugin_facet('standalone','server') { assert false }
+	os.write_file(leaf,'x'.repeat(65537))!
+	if _ := facet_inputs(root,'standalone',.standalone) { assert false }
+	$if !windows {
+		os.rm(leaf)!
+		os.symlink(os.join_path(root,'standalone','server.v'),leaf)!
+		if _ := facet_inputs(root,'standalone',.standalone) { assert false }
+		os.rm(leaf)!
+		os.symlink(os.join_path(root,'fixtures'),os.join_path(nested,'linked'))!
+		if _ := facet_inputs(root,'standalone',.standalone) { assert false }
+	}
+}
+
+fn test_measure_nested_cache_revalidation() ! {
+	tree := loader_tree()!
+	defer { tree.remove() or {} }
+	root := tree.dirs.root
+	common := os.join_path(root,'fixtures','@acme','suite','shared','internal','codec')
+	os.mkdir_all(common)!
+	for i in 0 .. 8 {
+		os.write_file(os.join_path(common,'input_' + i.str() + '.v'), 'module codec\n')!
+	}
+	mut log := &BuildLog{}
+	loader := log.loader(root,'fixtures',.plugins)!
+	defer { loader.close() }
+	mut times := []i64{}
+	for i in 0 .. 33 {
+		sw := time.new_stopwatch()
+		rows := loader.worker_scripts()!
+		elapsed := sw.elapsed().nanoseconds()
+		assert rows.map(it.built) == ['script','script']
+		if i >= 3 { times << elapsed }
+	}
+	assert log.builds.len == 2
+	println(json2.encode({'nested_revalidation_ns':times}))
 }

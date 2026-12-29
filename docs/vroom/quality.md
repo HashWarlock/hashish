@@ -2,6 +2,19 @@
 
 For transcript search, see the [pinned comparisons and benchmark](search.md#reference-checks-and-timings) and [raw samples](search-measurements.json).
 
+## Nested V worker inputs
+
+The [fixture tests](../../hashish/testing/facet_loader_test.v) track a nested plugin edit, changes in a shared module, additions and deletions, manifest and source changes during a build, restoration, links and per-file bounds. The [loader](../../hashish/testing/facet_loader.v) resolves reviewed implementations. Compiling arbitrary source and tracking inputs from outside the checkout remain open.
+
+The [sample data](nested-worker-measurements.json) includes 30 observations per operation on Linux x64 with V 0.5.3 at `396bde5` and GCC 14.2.0. Percentiles use the nearest rank. Both tests ran on a shared development machine. These are observations for the stated inputs.
+
+| Operation | p50 | p95 | p99 |
+| --- | ---: | ---: | ---: |
+| Revalidate two cached workers with eight shared nested V files | 8.559 ms | 13.041 ms | 13.170 ms |
+| Apply a linked worker revision and reload its test harness | 21.468 µs | 32.537 µs | 56.152 µs |
+
+The first measurement times `worker_scripts` after three warmups. It includes checking the filesystem and the cached registrations. Only two factories ran across all 33 calls. The [second test](../../hashish/testing/worker_edits_test.v) measures `apply_workers` and `reload_workers` on 30 consecutive revisions in one live harness, without checkout discovery. Run the two test files separately with `v -cc gcc`.
+
 ## Command shortcuts
 
 The [pinned comparison](../../scripts/vroom-shortcut-conformance.mjs) runs 19 Pi tests from the key name, event and recording suites. The [V tests](../../hashish/internal/roomregistry/shortcuts_test.v) replay 66 names with device labels, 156 presses and 14 layered binding tables. The [host test](../../hashish/shortcut_test.v) runs a two-step command, then withdraws it. The [recording and matching decisions](../../hashish/internal/contracts/shortcut.v) and [sequences](../../test/verification/shortcut_steps.v) add 42 and two proved conditions. They cover ignored input, reserved presses and the one-second window. Parsing, focus and live callbacks rely on testing.

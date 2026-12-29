@@ -49,19 +49,31 @@ fn (mut files ModuleFiles) capture(r FolderReader, path string) !string {
 	return stamp
 }
 
-// A linked test module is flat. Include shared repository inputs and
-// package metadata in every member's identity. No recursive import search.
-fn (mut files ModuleFiles) module_stamp(mut r FolderReader, path string) !string {
+// Include nested V modules even when an intermediate import was not
+// edited. A repository's shared stamp excludes the separately registered
+// plugin subtrees. A nested directory cannot opt itself out by adding its
+// own plugin.json. Only the checked repository listing partitions scope.
+fn (mut files ModuleFiles) module_stamp(mut r FolderReader, path string, common bool, depth int) !string {
+	if depth > 32 || path.len > 2048 { return error(folder_limit_error) }
 	mut parts := []string{}
 	mut seen := map[string]bool{}
 	for file in r.entries(path)! {
 		lower := file.to_lower_ascii()
-		if !lower.ends_with('.v') && lower !in ['package.json', 'plugin.json'] { continue }
-		if !folder_segment(file) || lower in seen || (lower in ['server.v', 'worker.v', 'web.v'] && file != lower) {
+		child := path + '/' + file
+		if file == '.git' { continue }
+		if common && child.trim_string_left(r.path + '/') in r.dirs { continue }
+		source := lower.ends_with('.v') || lower in ['v.mod','v.sum','package.json','plugin.json']
+		if !source && r.info(child)!.get_filetype() != .directory { continue }
+		if !folder_segment(file) || lower in seen || (lower in ['server.v', 'worker.v', 'web.v','v.mod','v.sum'] && file != lower) {
 			return error(folder_facet_error)
 		}
 		seen[lower] = true
-		parts << file + '=' + files.capture(r, path + '/' + file)!
+		if source {
+			parts << file + '=' + files.capture(r, child)!
+		} else {
+			stamp := files.module_stamp(mut r, child, common, depth+1)!
+			if stamp != model.sha('') { parts << file + '/=' + stamp }
+		}
 	}
 	return model.sha(parts.join('\n'))
 }
@@ -87,6 +99,7 @@ pub fn native_facets(root string, path string, layout FacetLayout) ![]NativeFace
 	mut files := ModuleFiles{}
 	mut results := []NativeFacet{}
 	mut taken := map[string]bool{}
+	mut repositories := map[string]string{}
 	for folder in r.dirs.keys().sorted() {
 		dir := if single { path } else { path + '/' + folder }
 		listing := r.dirs[folder]
@@ -103,8 +116,11 @@ pub fn native_facets(root string, path string, layout FacetLayout) ![]NativeFace
 		// An ambiguous implementation cannot claim a fallback language.
 		if r.facets(dir, names)!.len > 0 { return error(folder_facet_error) }
 		r.package_at(dir)!
-		shared := files.module_stamp(mut r, repo)!
-		own := if repo == dir { shared } else { files.module_stamp(mut r, dir)! }
+		if repo !in repositories {
+			repositories[repo] = files.module_stamp(mut r, repo, repo != dir, 0)!
+		}
+		shared := repositories[repo]
+		own := if repo == dir { shared } else { files.module_stamp(mut r, dir, false, 0)! }
 		// Keep the metadata that was validated and the bytes being bound
 		// consistent, including a manifest rewritten during discovery.
 		if files.stamps[dir + '/plugin.json'] !in [model.sha(body), model.sha('\ufeff' + body)] {

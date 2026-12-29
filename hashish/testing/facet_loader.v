@@ -114,6 +114,7 @@ fn (mut s BuildState) resolve(input FacetInput) !Plugin {
 		1 {
 			value := s.ready[key]
 			s.gate.unlock()
+			if input !in s.inspect()! { return error(unavailable) }
 			return checked_plugin(input, value)!
 		}
 		2 {
