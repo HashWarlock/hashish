@@ -1,6 +1,6 @@
 # Vroom acceptance matrix
 
-**167 verified · 4 open · 171 checks**
+**168 verified · 3 open · 171 checks**
 
 Each row tracks one user-visible behavior or integration. Verified applies to the stated test and scope. A check can cover a limited environment or a subset of a larger feature. The counts do not measure the fraction of all Pi functions implemented.
 
@@ -260,4 +260,4 @@ The behavior links open the Hashish guides. The Pi links point to the [pinned re
 
 | ID | Behavior | Source | Acceptance test | Status | Evidence and scope |
 |---|---|---|---|---|---|
-| 17.01 | [Extend authorization and context checks for each new capability](handoffs.md) | Hashish | For each addition, prove the decision rules and test permitted, denied, expired and revoked access. Check that references, logs and model inputs omit unauthorized content. | Open | — |
+| 17.01 | [Extend authorization and context checks for each new capability](handoffs.md) | Hashish | For each addition, prove the decision rules and test permitted, denied, expired and revoked access. Check that references, logs and model inputs omit unauthorized content. | Verified | [Evidence](../../hashish/internal/engine/capability_matrix_test.v) All 23 built-ins and a model extension passed admission, denial, expiry and revocation. [Scope](handoffs.md#check-capability-access) includes selective withdrawal, 396 audit events, reference projection, model inputs and [20 proved conditions](../../test/verification/capability_steps.v). |

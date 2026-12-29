@@ -10,7 +10,7 @@ import hashish.internal.schema { catalog_schema, missing_fields }
 import hashish.internal.security { load_packs, outcome_matches }
 import json2
 
-const harness_tools = ['context.query', 'context.get', 'context.build', 'case.get', 'case.open',
+pub const harness_tools = ['context.query', 'context.get', 'context.build', 'case.get', 'case.open',
 	'case.message', 'case.decide', 'case.close', 'memory.record', 'catalog.compare', 'catalog.review',
 	'catalog.publish', 'vroom.read', 'vroom.stats', 'vroom.handoff', 'vroom.write', 'vroom.context', 'vroom.run', 'vroom.generate', 'map.view', 'map.comment', 'map.review', 'map.layout']
 
