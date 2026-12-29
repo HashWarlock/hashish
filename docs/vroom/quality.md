@@ -2,6 +2,29 @@
 
 For transcript search, see the [pinned comparisons and benchmark](search.md#reference-checks-and-timings) and [raw samples](search-measurements.json).
 
+## Folder dependency updates
+
+The [reference runner](../../scripts/vroom-folder-installs-conformance.mjs) executes the pinned Roam acceptance code and Chord grouping on synthetic files. The [V tests](../../hashish/internal/roomplugins/folder_installs_test.v) replay the same 57 cases through the native folder host and compare the next action and the resolved version, including absence. All matched, including eight restart decisions. Eleven separate scenarios cover the [upstream suite](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/test/plugin-sources/accepted-installs.test.ts). The reference runner isolates the decision functions. It does not run a Pi server or npm.
+
+Additional native cases exercise withdrawal during preparation, concurrent edits, partial preparation, independent install roots, a broken link on POSIX, duplicate keys, size limits and containment. [The embedding guide](plugins.md#apply-folder-dependency-changes) explains the local adapter and its scope.
+
+V and Z3 proved 80 obligations in eight [decision functions](../../hashish/internal/contracts/folder_installs.v) and twelve in nine [composition models](../../test/verification/install_steps.v). These proofs cover lock evidence, external changes, targeted operations, restart decisions, worker failure classification, complete preparation and final publication. Filesystem behavior, JSON parsing, host callback behavior and the authenticity of executable code remain outside the solver model.
+
+[Raw Linux x86-64 measurements](folder-install-measurements.json) use V 0.5.3 at 396bde5 and GCC 14.2.0. Two local plugins share a package with one dependency. Each run has three warmup rounds and 30 measured rounds. Each timer covers one full Apply, including authorization, both scans and any native binding selection. Setup, installer writes and result assertions are outside the timer. Other builds and verification jobs shared this host. The spread at p95 warrants an isolated run before setting a latency budget.
+
+| Apply outcome | Run 1 p50 | Run 1 p95 | Run 2 p50 | Run 2 p95 |
+|---|---:|---:|---:|---:|
+| Unchanged | 1.80 ms | 3.81 ms | 2.01 ms | 9.45 ms |
+| Stale lock | 2.13 ms | 18.46 ms | 2.75 ms | 12.17 ms |
+| Accepted and rebuilt | 2.15 ms | 3.61 ms | 2.55 ms | 15.81 ms |
+
+Reproduce the fixture and nearest-rank measurements from the repository root.
+
+```sh
+node --disable-warning=ExperimentalWarning scripts/vroom-folder-installs-conformance.mjs ../pi --check
+HASHISH_FOLDER_INSTALL_BENCH=1 .tools/v/v -cc gcc hashish/internal/roomplugins/folder_installs_test.v
+```
+
 ## Plugin interface tests
 
 The [reference runner](../../scripts/vroom-interface-kits-conformance.mjs) executes the pinned Pi cases with synthetic connectors, model providers and vaults. The [V tests](../../hashish/testing/kits_test.v) compare each passed, failed or skipped case by name. All 368 outcomes matched across 50 adapters. Eight working adapters passed. The 42 faulty adapters failed the expected cases. One provider-wide credential skipped the model-specific revision check. These comparisons cover the test APIs. They do not certify a deployed plugin.

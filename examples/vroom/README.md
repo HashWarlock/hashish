@@ -140,6 +140,10 @@ Run `.tools/v/v -cc gcc run examples/vroom/environment` from the repository root
 
 Run `.tools/v/v -cc gcc run examples/vroom/subagents` from the repository root. The [parent and reviewer](subagents/main.v) use a local model callback, an inspection tool and a private temporary store. A restart separates the request from the inspection. The parent receives a single report and retains release approval. See [subagent permissions](../../docs/vroom/subagents.md).
 
+## Apply a folder dependency update
+
+Run `.tools/v/v -cc gcc run examples/vroom/folder-installs` from the repository root. The [Billing example](folder-installs/main.v) keeps release checks on version 1.0.0 while a lockfile is stale. A second Apply selects 1.3.0 after the simulated owner update. See [Apply folder dependency changes](../../docs/vroom/plugins.md#apply-folder-dependency-changes) for the permission and restart checks.
+
 ## Test a plugin offline
 
 Run `.tools/v/v -cc gcc run examples/vroom/plugin-testing` from the repository root. The [Billing example](plugin-testing/main.v) records a tool result in Durable, restarts the worker and checks the answer with a scripted model. See [Testing plugins](../../docs/vroom/plugin-testing.md) for the test API and cleanup rules.

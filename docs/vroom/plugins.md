@@ -79,6 +79,41 @@ Run `hashish vroom config` to inspect the proposed selection and source for all 
 
 Use `hashish vroom apply` to refresh the switch file on a running background service. Refresh the tab to see the controls. The foreground map reads the same files at launch. Neither mode watches files automatically. Policy changes leave private preferences intact. Removing a lock reveals the saved preference again.
 
+## Apply folder dependency changes
+
+Use the [V example](../../examples/vroom/folder-installs/main.v) to try a package upgrade in an isolated Billing folder.
+
+```sh
+.tools/v/v -cc gcc run examples/vroom/folder-installs
+```
+
+```text
+Billing  |  Release checks use 1.0.0.
+Billing  |  Waiting for a matching lockfile.
+Billing  |  Release checks use 1.3.0.
+```
+
+The folder owner runs their own installer. The native host reads the resulting metadata. It never runs npm, package scripts or JavaScript entry points. The example simulates the installer with local files. The dashboard switches and offline discovery commands remain separate.
+
+Call `hashish.stage_vroom_folder_installs` with a protected root, an exact scope, an approval callback and a native preparation callback. The returned handle and report describe the initial load. Keep one handle for the lifetime of the host's loaded bindings. Replacing it on every request would forget the first versions.
+
+- The operator selects the trusted root and its relative folder layer. Bind authorization to that selection, principal, product, room, approved plugin names and required startup bases. Recheck current membership, active status, broker approval, generation and expiration. An observed withdrawal permanently closes the handle.
+- The preparation callback receives the plugin name, facet names, package digest, installed version strings and unresolved names. Treat them as untrusted input. Select a preapproved native binding by ID or digest and return an error if a needed import is unavailable. Preparation must be reversible or side-effect-free. Keep route publication and worker execution behind their separate grants.
+- `inspect()` records first observations and shows pending changes. `set_enabled(name, on)` and `recheck(name)` never accept an install. A switch that would affect other plugins is refused. Changing plugin identities, manifest bytes, maker declarations or facet lists requires a new catalog review and staging.
+- `apply()` reads the folder again without waiting for a watcher. A changed package requests a rebuild of all its sharers. Every group must prepare successfully before any of its new references appear. An independent group can still succeed. The host reads the metadata and checks access again before publishing. A concurrent edit or a stale grant discards the whole draft.
+- `close()` retires the handle. Start a fresh host and stage again only after actually replacing the loaded bindings. Save desired switch settings separately. Folder evidence comes from disk and accepted versions are process-local.
+
+| Result | What to do |
+|---|---|
+| `ready` | Use the reference only while this plugin is enabled and the binding remains authorized. |
+| `deps_changed` with `apply` | Finish the install, correct any preparation errors and run Apply again. The previous binding stays available if one exists. |
+| `deps_changed` with `restart` | An external package differs from the first observation for that package directory. Restart the host or restore the loaded version. |
+| `workers.unreported` | Inspect missing dependencies or a failed worker preparation, even without a connected worker. Adapter error text is withheld. |
+
+The lock check covers the root and all sharing workspace members, including disabled plugins. It compares the names and ranges in `dependencies`, `devDependencies`, `optionalDependencies` and `peerDependencies`. A missing lock or a legacy lock without a packages table permits an explicit Apply. A partial or malformed lock keeps the change pending. The current `chord.external` list controls the restart decision. The host remembers absence as well as versions. Removing an external name or adding it for the first time does not itself require a restart.
+
+**Local limits.** Version lookup checks the nearest `node_modules` directory and stops at the approved layer. A malformed nearest version is unavailable. The reader rejects unsafe names and links. Limits are 128 plugins, 256 dependency names per member, 4,096 metadata paths, 16 MiB of install evidence per pass, 4 MiB per lockfile and 64 KiB per installed package manifest. Discovery retains its smaller limits. A bound or access violation fails the operation. A lockfile alone cannot authenticate package bytes. See the [source comparisons and timings](quality.md#folder-dependency-updates).
+
 ## Select installed sources
 
 Use `vroom plugin-sources` to choose among **already installed** Git HTTPS or npm copies. A trusted operator supplies the resolved declarations for each installation. The administrator's entry takes precedence over the file entry, which takes precedence over the app's approval. Vroom checks the strongest entry first. Denying it cannot activate a weaker one.
@@ -246,7 +281,7 @@ The [discovery comparisons](../../scripts/vroom-discovery-conformance.mjs) cover
 
 The [workspace cases](../../hashish/internal/roomplugins/testdata/pi-workspaces.json) compare 282 decisions against the pinned reference. They cover 240 membership checks, 14 install roots, eight package digests and 20 nearest-package lookups. The [generator](../../scripts/vroom-workspace-conformance.mjs) checks both supported workspace formats. Native CLI tests cover ancestor overrides, recovery after a malformed edit and redaction of package contents.
 
-The app uses native Vroom features for the three switches above. The offline tools cover metadata and switch decisions. A native embedding application can also run a preinstalled worker as described below. Package installation, discovery of remote code, server and web contributions remain open. Test counts describe the upstream inventory. Each plugin’s behavior needs separate verification.
+The app uses native Vroom features for the three switches above. The offline tools cover metadata and switch decisions. A native embedding application can also run a preinstalled worker as described below. The [local install host](#apply-folder-dependency-changes) accepts dependency changes in an approved folder. Remote resolution, managed downloads and general server and browser execution remain open. Test counts describe the upstream inventory. Each plugin’s behavior needs separate verification.
 
 ## Update a native plugin
 

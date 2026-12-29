@@ -16,6 +16,7 @@ import hashish.internal.roomfiles
 import hashish.internal.roomfs
 import hashish.internal.roomgit
 import hashish.internal.roomimages
+import hashish.internal.roomplugins
 import hashish.internal.roomregistry
 import hashish.internal.roomrelay
 import hashish.internal.roomreviews
@@ -34,6 +35,26 @@ pub fn compact(value json2.Any) string {
 
 pub fn pretty(value json2.Any) string {
 	return model.pretty(value)
+}
+
+// Stage the current contents of a trusted local folder layer. The
+// adapter returns native binding IDs. No package code runs at discovery.
+pub type VroomInstallScope = roomplugins.InstallScope
+pub type VroomInstallGrant = roomplugins.InstallGrant
+pub type VroomInstallBuild = roomplugins.InstallBuild
+pub type VroomInstallReport = roomplugins.InstallReport
+pub type VroomFolderInstalls = roomplugins.FolderInstalls
+
+pub fn stage_vroom_folder_installs(root string, scope VroomInstallScope,
+	authorize fn (VroomInstallScope) VroomInstallGrant,
+	prepare fn (VroomInstallBuild) !string) !(VroomFolderInstalls, VroomInstallReport) {
+	host, report := roomplugins.stage_folder_installs(root, roomplugins.InstallScope(scope),
+		fn [authorize] (q roomplugins.InstallScope) roomplugins.InstallGrant {
+			return roomplugins.InstallGrant(authorize(VroomInstallScope(q)))
+		}, fn [prepare] (b roomplugins.InstallBuild) !string {
+			return prepare(VroomInstallBuild(b))!
+		})!
+	return VroomFolderInstalls(host), VroomInstallReport(report)
 }
 
 // Per-room native registry bindings. The host supplies trusted approval,

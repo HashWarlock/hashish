@@ -26,3 +26,14 @@ pub fn read_transcript(root string, relative string) !string {
 	if bytes.len > contracts.portable_max_bytes { return error('Transcript exceeds 4 MiB') }
 	return bytes
 }
+
+// npm writes one lock per workspace, frequently larger than the 64 KiB
+// per-plugin bound. Only this filename has a separate 4 MiB allowance.
+pub fn read_package_lock(root string, relative string) !string {
+	parts := relative.split('/')
+	if parts.len !in 2 .. 65 || parts.last() != 'package-lock.json' {
+		return error('Invalid package lockfile')
+	}
+	local(root, relative) or { return error('Unsafe package lockfile path') }
+	return nativefs.snapshot_under(root, parts, contracts.portable_max_bytes, none)!.data.bytestr()
+}

@@ -215,6 +215,25 @@ jobs:
         if: runner.os == 'Windows'
         shell: pwsh
         run: ./test/integration/jsonl-permissions.ps1
+      - name: Measure Vroom folder updates
+        shell: bash
+        env:
+          HASHISH_FOLDER_INSTALL_BENCH: '1'
+        run: |
+          .tools/v/v -cc ${{ matrix.cc }} hashish/internal/roomplugins/folder_installs_test.v > "$RUNNER_TEMP/folder-installs.json"
+          node - "$RUNNER_TEMP/folder-installs.json" <<'NODE'
+          const assert = require('node:assert/strict');
+          const run = require(process.argv[2]);
+          for (const action of ['unchanged', 'pending', 'accepted']) {
+            const samples = run[action];
+            assert.equal(samples.length, 30);
+            assert.ok(samples.every(n => Number.isSafeInteger(n) && n >= 0));
+            const sorted = [...samples].sort((a,b) => a-b);
+            console.log('Vroom folder update', action, JSON.stringify({
+              p50Ns:sorted[14], p95Ns:sorted[28], maxNs:sorted[29], ns:samples
+            }));
+          }
+          NODE
       - &v_tests
         name: Run native V tests
         if: runner.os != 'Windows' || github.job == 'windows_tests'
