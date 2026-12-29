@@ -1,0 +1,365 @@
+{
+  "revision": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "cases": [
+    {
+      "name": "a call running through the idle time keeps the worker; once it finished, the worker stops once",
+      "idle": 1000,
+      "steps": [
+        {
+          "op": "tick",
+          "now": 1000,
+          "delay": 0,
+          "closes": 1,
+          "references": 0,
+          "calls": 0,
+          "jobs": 0,
+          "lingering": 0,
+          "busy": 0,
+          "ending": false
+        },
+        {
+          "op": "call",
+          "now": 1000,
+          "delay": 0,
+          "closes": 1,
+          "references": 0,
+          "calls": 1,
+          "jobs": 0,
+          "lingering": 0,
+          "busy": 0,
+          "ending": false
+        },
+        {
+          "op": "tick",
+          "now": 4000,
+          "delay": 0,
+          "closes": 1,
+          "references": 0,
+          "calls": 1,
+          "jobs": 0,
+          "lingering": 0,
+          "busy": 0,
+          "ending": false
+        },
+        {
+          "op": "return",
+          "now": 4000,
+          "delay": 0,
+          "closes": 1,
+          "references": 0,
+          "calls": 0,
+          "jobs": 0,
+          "lingering": 0,
+          "busy": 0,
+          "ending": false
+        },
+        {
+          "op": "tick",
+          "now": 7000,
+          "delay": 0,
+          "closes": 2,
+          "references": 0,
+          "calls": 0,
+          "jobs": 0,
+          "lingering": 0,
+          "busy": 0,
+          "ending": false
+        },
+        {
+          "op": "tick",
+          "now": 10000,
+          "delay": 0,
+          "closes": 2,
+          "references": 0,
+          "calls": 0,
+          "jobs": 0,
+          "lingering": 0,
+          "busy": 0,
+          "ending": false
+        }
+      ]
+    },
+    {
+      "name": "an object lingering after its last reference keeps the worker; once it ended, the worker stops",
+      "idle": 1000,
+      "steps": [
+        {
+          "op": "tick",
+          "now": 1000,
+          "delay": 0,
+          "closes": 1,
+          "references": 0,
+          "calls": 0,
+          "jobs": 0,
+          "lingering": 0,
+          "busy": 0,
+          "ending": false
+        },
+        {
+          "op": "hold",
+          "now": 1000,
+          "delay": 0,
+          "closes": 1,
+          "references": 1,
+          "calls": 0,
+          "jobs": 0,
+          "lingering": 0,
+          "busy": 0,
+          "ending": false
+        },
+        {
+          "op": "release",
+          "now": 1000,
+          "delay": 10000,
+          "closes": 1,
+          "references": 0,
+          "calls": 0,
+          "jobs": 0,
+          "lingering": 1,
+          "busy": 0,
+          "ending": false
+        },
+        {
+          "op": "tick",
+          "now": 4000,
+          "delay": 0,
+          "closes": 1,
+          "references": 0,
+          "calls": 0,
+          "jobs": 0,
+          "lingering": 1,
+          "busy": 0,
+          "ending": false
+        },
+        {
+          "op": "tick",
+          "now": 7000,
+          "delay": 0,
+          "closes": 1,
+          "references": 0,
+          "calls": 0,
+          "jobs": 0,
+          "lingering": 1,
+          "busy": 0,
+          "ending": false
+        },
+        {
+          "op": "tick",
+          "now": 17000,
+          "delay": 0,
+          "closes": 1,
+          "references": 0,
+          "calls": 0,
+          "jobs": 0,
+          "lingering": 0,
+          "busy": 0,
+          "ending": false
+        },
+        {
+          "op": "tick",
+          "now": 18000,
+          "delay": 0,
+          "closes": 2,
+          "references": 0,
+          "calls": 0,
+          "jobs": 0,
+          "lingering": 0,
+          "busy": 0,
+          "ending": false
+        }
+      ]
+    },
+    {
+      "name": "job, busy and end latch",
+      "idle": 1000,
+      "steps": [
+        {
+          "op": "tick",
+          "now": 999,
+          "delay": 0,
+          "closes": 0,
+          "references": 0,
+          "calls": 0,
+          "jobs": 0,
+          "lingering": 0,
+          "busy": 0,
+          "ending": false
+        },
+        {
+          "op": "job",
+          "now": 999,
+          "delay": 0,
+          "closes": 0,
+          "references": 0,
+          "calls": 0,
+          "jobs": 1,
+          "lingering": 0,
+          "busy": 0,
+          "ending": false
+        },
+        {
+          "op": "tick",
+          "now": 1000,
+          "delay": 0,
+          "closes": 0,
+          "references": 0,
+          "calls": 0,
+          "jobs": 1,
+          "lingering": 0,
+          "busy": 0,
+          "ending": false
+        },
+        {
+          "op": "busy",
+          "now": 1000,
+          "delay": 0,
+          "closes": 0,
+          "references": 0,
+          "calls": 0,
+          "jobs": 1,
+          "lingering": 0,
+          "busy": 1,
+          "ending": false
+        },
+        {
+          "op": "finish",
+          "now": 1000,
+          "delay": 0,
+          "closes": 0,
+          "references": 0,
+          "calls": 0,
+          "jobs": 0,
+          "lingering": 0,
+          "busy": 1,
+          "ending": false
+        },
+        {
+          "op": "tick",
+          "now": 6000,
+          "delay": 0,
+          "closes": 0,
+          "references": 0,
+          "calls": 0,
+          "jobs": 0,
+          "lingering": 0,
+          "busy": 1,
+          "ending": false
+        },
+        {
+          "op": "clear",
+          "now": 6000,
+          "delay": 0,
+          "closes": 0,
+          "references": 0,
+          "calls": 0,
+          "jobs": 0,
+          "lingering": 0,
+          "busy": 0,
+          "ending": false
+        },
+        {
+          "op": "tick",
+          "now": 6999,
+          "delay": 0,
+          "closes": 0,
+          "references": 0,
+          "calls": 0,
+          "jobs": 0,
+          "lingering": 0,
+          "busy": 0,
+          "ending": false
+        },
+        {
+          "op": "tick",
+          "now": 7000,
+          "delay": 0,
+          "closes": 1,
+          "references": 0,
+          "calls": 0,
+          "jobs": 0,
+          "lingering": 0,
+          "busy": 0,
+          "ending": false
+        },
+        {
+          "op": "tick",
+          "now": 8000,
+          "delay": 0,
+          "closes": 1,
+          "references": 0,
+          "calls": 0,
+          "jobs": 0,
+          "lingering": 0,
+          "busy": 0,
+          "ending": false
+        },
+        {
+          "op": "hold",
+          "now": 8000,
+          "delay": 0,
+          "closes": 1,
+          "references": 1,
+          "calls": 0,
+          "jobs": 0,
+          "lingering": 0,
+          "busy": 0,
+          "ending": false
+        },
+        {
+          "op": "release",
+          "now": 8000,
+          "delay": 0,
+          "closes": 1,
+          "references": 0,
+          "calls": 0,
+          "jobs": 0,
+          "lingering": 0,
+          "busy": 0,
+          "ending": false
+        },
+        {
+          "op": "end",
+          "now": 8000,
+          "delay": 0,
+          "closes": 1,
+          "references": 0,
+          "calls": 0,
+          "jobs": 0,
+          "lingering": 0,
+          "busy": 0,
+          "ending": true
+        },
+        {
+          "op": "tick",
+          "now": 9000,
+          "delay": 0,
+          "closes": 1,
+          "references": 0,
+          "calls": 0,
+          "jobs": 0,
+          "lingering": 0,
+          "busy": 0,
+          "ending": true
+        }
+      ]
+    },
+    {
+      "name": "unload with an armed timer",
+      "idle": 1000,
+      "steps": [
+        {
+          "op": "tick",
+          "now": 999,
+          "delay": 0,
+          "closes": 0,
+          "references": 0,
+          "calls": 0,
+          "jobs": 0,
+          "lingering": 0,
+          "busy": 0,
+          "ending": false
+        }
+      ]
+    }
+  ]
+}

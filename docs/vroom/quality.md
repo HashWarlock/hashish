@@ -355,6 +355,14 @@ The [preference driver](../../test/integration/browser_sessions/choices.v) build
 
 The measurements include concurrent compiler and solver work. The adapter timer excludes process launch, compilation, IPC and V assertions. A first installation can also need to build V's optional compiler backend. [Reproduce both runs](plugin-testing.md#compile-a-web-fixture) using synthetic inputs.
 
+### Worker idle time
+
+The [runner comparison](../../scripts/vroom-runner-conformance.mjs) executes the pinned worker facet and both upstream worker test callbacks. A controlled clock, two watch streams and a minimal plugin host stand in for the runtime. Two more cases cover a job overlapping a busy contribution, an explicit end and unloading an armed timer. Both watchers are stopped at cleanup. The [V replay](../../hashish/testing/worker_idle_test.v) checks activity and stop counts after each of [28 steps](../../hashish/testing/testdata/pi-runner-idle.json) and blocks a real V tool call on a channel across three idle intervals.
+
+The [timer decisions](../../hashish/internal/contracts/runner_idle.v) add 61 proved conditions. The [four sequences](../../test/verification/runner_idle_steps.v) add 19 covering simultaneous activity, one-shot delivery, lingering and reacquisition. The focused V and Z3 run rechecked 15 existing worker conditions. All 95 passed without cache hits, skips or unknowns. The [test host](../../hashish/testing/worker_idle.v) drives a virtual clock. Production worker process tests are separate.
+
+A warmup and 30 timed batches completed 3,100 cycles on shared Linux x86-64. A batch of 100 took a median 56.65 µs and nearest-rank p95 of 406.44 µs. Each cycle holds and releases one reference, observes expiration, delivers one stop and rejects a duplicate tick. The [test](../../hashish/testing/worker_idle_test.v) also checks reentrant shutdown, rejected calls, abandoned handles, full capacity and the largest signed timestamp.
+
 ### Worker edits
 
 The [reload tests](../../hashish/testing/worker_edits_test.v) compare nine operations against the pinned Chord runtime and facet loader. They check per-plugin versions, failed setup and retry, prompt sections and nine Durable tool results. Eleven acquired objects were released. Additional cases exercise a superseded edit, a prompt key collision, an interrupted tool, setup failure, server handover and a failed cleanup. The tests use compiled factories and a scripted model.

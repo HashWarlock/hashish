@@ -15,13 +15,38 @@ Billing  |  Ready for owner review.
 
 ## Run an isolated plugin
 
-Give `testing.test_plugin(plugin, facet)!` a `testing.Plugin` and a `testing.Facet`. The default is a server. Choose `kind: 'worker'` and supply a session for a worker. The worker runtime carries an idle interval of 300,000 ms by default. The host hands it to the fixture. There is no background idle process. Stubs can contribute to the same registries. A worker's optional server stand-ins can declare server commands and configuration files.
+Give `testing.test_plugin(plugin, facet)!` a `testing.Plugin` and a `testing.Facet`. The default is a server. Choose `kind: 'worker'` and supply a session for a worker. The worker runtime carries an idle interval of 300,000 ms by default. Supply an `on_idle` callback to [test worker shutdown](#test-worker-shutdown) with a virtual clock. Stubs can contribute to the same registries. A worker's optional server stand-ins can declare server commands and configuration files.
 
 Each start creates a private temporary directory. The test home, data, state and cache live under it. Configuration and data share one directory, with plugin files under `data/plugins`. The directory names are available on `host.runtime.dirs`. Use `testing.stand_in_config()` for empty configuration at generation one. Neither layer reads personal settings.
 
 Supply a `start` callback that returns a cleanup function for any fixture resources. The host runs registered cleanup functions in reverse order, including when a later setup fails. If a callback fails before returning its cleanup function, it owns that partial setup. Always call `host.close()!` when finished.
 
 A declaration consists of a registry kind, an optional object type and items. Names and duplicates follow the [native registry rules](plugin-registries.md). Inspect `host.registry(kind)!`. A command handler receives the caller, winning reference and arguments. It owns any role checks beyond the test identity.
+
+### Test worker shutdown
+
+Use absolute milliseconds starting from zero. Advancing the clock calls the host once for each completed idle interval. The callback receives a stop request. The host decides whether to retire the worker or keep it available for another case.
+
+```v
+host := testing.test_plugin(testing.Plugin{ name: 'pi.runner' }, testing.Facet{
+	kind: 'worker'
+	session: 'billing'
+	idle_ms: 1000
+	on_idle: fn () { println('Idle') }
+})!
+defer { host.close() or {} }
+object := host.hold_worker(.reference)!
+object.release(10000)!
+assert !host.advance_worker(9999)!
+assert host.worker_activity()!.lingering == 1
+assert !host.advance_worker(10000)!
+assert host.advance_worker(11000)!
+assert !host.advance_worker(12000)!
+```
+
+Isolated tool calls count automatically until they return or fail. Hold a `.job` for background work or `.busy` for an additional plugin signal. Release each handle once. Only a `.reference` can have a positive delay. An object remains busy until the clock observes its expiration. A full idle interval then starts. There are at most 256 live handles, including calls and lingering objects. A declared `worker_busy` count also blocks a stop.
+
+Use `worker_activity()!` to inspect the counts. Call `end_worker()!` to take ownership of shutdown, disarm pending timers and prevent new work. Outstanding calls and releases may finish. Call `close()!` for final cleanup. Clock reversal, an absent callback and a server fixture all prevent clock operations. See the [executable cases](../../hashish/testing/worker_idle_test.v).
 
 ## Load a reviewed V checkout
 
@@ -604,7 +629,7 @@ narrow.remove('tile')
 
 | Pi testing surface | Verified here | Remaining work |
 | --- | --- | --- |
-| Single plugin and worker | Private directories, stubs, registries, scoped V checkout discovery, binary assets, [automatic local imports and explicit dependencies](#review-imported-modules), [compiled server commands and worker tools](#compile-reviewed-v-facets), [V WebAssembly fixtures](#compile-a-web-fixture), [generated entries](#generate-a-reviewed-entry), cache invalidation, [test process exit checks](#check-inputs-at-test-exit) and failed setup | Loading full page components |
+| Single plugin and worker | Private directories, stubs, registries, [worker idle time and lingering objects](#test-worker-shutdown), scoped V checkout discovery, binary assets, [automatic local imports and explicit dependencies](#review-imported-modules), [compiled server commands and worker tools](#compile-reviewed-v-facets), [V WebAssembly fixtures](#compile-a-web-fixture), [generated entries](#generate-a-reviewed-entry), cache invalidation, [test process exit checks](#check-inputs-at-test-exit) and failed setup | Loading full page components |
 | Test server | [Built-in selection](#start-from-a-built-in-checkout), [copied contract edits](#review-imported-modules), [language fallback](#follow-the-page-language), [HTTP and binary WebSocket clients](#test-a-client-over-loopback), identity, command execution, host revocation, [registered object holds](#bind-a-test-object), [followed state and events](#follow-an-object-and-receive-events), [linked page clients and case diagnostics](#link-a-page-to-a-test-server), stop, handover and client failure | Full production page hosting, remote routing and segmented calls |
 | Harness | Model opt-in, plugin selection, prompt and tool inspection, [live settings and subscribed holdings](#follow-agent-settings-and-grants), whole compiled worker replacement, [per-worker apply reports](#inspect-a-worker-update), failed-edit retry, restart and replay | Production model and location changes |
 | Test helpers | Absent configuration, typed script calls, [image and classifier fixtures](#test-image-and-classifier-tools), section overlays, hold selection, [Things bindings and sharing](#test-things-and-sharing), [test workspace creation](#make-a-test-workspace), [retirement through crashes and reloads](#recover-a-things-retirement), [overlapping writes](#track-calls-during-cleanup), [record writes and owner discovery](#bind-records-to-a-thing) | Full Things store, remaining jobs, workspace page and image processing |

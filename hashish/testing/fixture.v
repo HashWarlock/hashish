@@ -3,6 +3,7 @@ module testing
 // This opt-in module serves linked test callbacks and reviewed V facets. It never
 // imports the CLI, launches a service or authenticates a real user.
 import crypto.rand as cryptorand
+import hashish.internal.chord
 import hashish.internal.contracts
 import hashish.internal.model
 import hashish.internal.nativefs
@@ -123,6 +124,7 @@ pub:
 	idle_ms int = -1
 	stubs   []Plugin
 	server  []Plugin
+	on_idle ?fn ()
 }
 
 fn label(value string) bool {
@@ -192,12 +194,14 @@ struct Instance {
 	tree      Tree
 	plan      Plan
 	identity  string
+	on_idle   ?fn ()
 	gate      &sync.Mutex = sync.new_mutex()
 	lifecycle &sync.Mutex = sync.new_mutex()
 	binding   &sync.Mutex = sync.new_mutex()
 mut:
 	revision int = 1
 	sources  map[string]Source
+	runner   chord.RunnerIdle
 	isolated map[string]IsolatedAction
 	prompt   map[string]string
 	things   ?BoundThings
@@ -241,7 +245,7 @@ pub fn test_plugin(plugin Plugin, facet Facet) !Host {
 		else { return error(unavailable) }
 	}
 	idle := contracts.fixture_runtime(tier, facet.session != '', facet.idle_ms)
-	if idle == 0 || (tier == 2 && !label(facet.session)) || (tier != 2 && facet.server.len > 0) {
+	if idle == 0 || (tier == 2 && !label(facet.session)) || (tier != 2 && (facet.server.len > 0 || facet.on_idle != none)) {
 		return error(unavailable)
 	}
 	mut inputs := facet.stubs.clone()
@@ -256,17 +260,18 @@ pub fn test_plugin(plugin Plugin, facet Facet) !Host {
 			}
 		}
 	}
-	return start(Plan{tier, facet.session, idle, false, plugins}, none, standins: facet.server)!
+	return start(Plan{tier, facet.session, idle, false, plugins}, none, standins: facet.server, on_idle: facet.on_idle)!
 }
 
 @[params]
 struct Standins {
 	standins []Plugin
+	on_idle ?fn ()
 }
 
 fn start(plan Plan, prior ?Tree, opts Standins) !Host {
 	tree := prior or { make_tree()! }
-	mut s := &Instance{ tree: tree, plan: plan, identity: rand.uuid_v4(), active: true }
+	mut s := &Instance{ tree: tree, plan: plan, identity: rand.uuid_v4(), active: true, on_idle: opts.on_idle }
 	s.work.add(1)
 	runtime := Runtime{if plan.tier == 2 { 'worker' } else { 'server' }, plan.session, plan.idle_ms, tree.dirs}
 	host := Host{s, runtime}
@@ -293,6 +298,10 @@ fn start(plan Plan, prior ?Tree, opts Standins) !Host {
 			}
 		}
 		s.attach(plugin, runtime)!
+	}
+	if opts.on_idle != none {
+		busy := s.table(.worker_busy)!.read()!.busy
+		s.runner = chord.runner_idle(plan.idle_ms, busy) or { return error(unavailable) }
 	}
 	loaded = true
 	return host

@@ -108,3 +108,135 @@ const output=JSON.stringify(data,null,2)+'\n';
 if(mode==='--write') writeFileSync(file,output);
 else assert.equal(readFileSync(file,'utf8'),output,'Runner replay differs');
 console.log(data.cases.length,'runner cases',data.cases.flatMap(c=>c.steps).length,'transitions');
+
+// Run worker.ts and both callbacks of worker.test.ts verbatim with a
+// host adapter. Only the host's two watch streams, roots and clock are
+// virtual. The original worker owns when to arm, clear or fire a timer.
+const pinned=name=>execFileSync('git',['--no-replace-objects','-C',repo,'cat-file','blob',
+  revision+':apps/roam/plugins/runner/'+name],{encoding:'utf8',env:{...process.env,GIT_NO_LAZY_FETCH:'1'}});
+function execute(text,bindings,expression=false) {
+  const js=stripTypeScriptTypes(text);
+  assert.doesNotMatch(js,/\bimport\s*[('"]|^\s*import\s/m);
+  return Function(...Object.keys(bindings),'"use strict";\n'+(expression?'return ':'')+js)(...Object.values(bindings));
+}
+const original=pinned('worker.ts');
+assert.ok(original.includes('export default defineFacet('));
+const defineFacet=fn=>fn;
+const workerCases=[];
+async function fixture(name,options) {
+  let now=0,closes=0,live,watched=0,stopped=0;
+  const timers=new Set(),steps=[];
+  function schedule(fire,ms) {
+    const timer={fire,at:now+ms};
+    timers.add(timer);return timer;
+  }
+  const watch=value=>({
+    value,
+    async watch(){
+      watched++;
+      return {start:fn=>{this.notify=fn;},stop:async()=>{stopped++;this.notify=undefined;}};
+    },
+  });
+  const activity=watch({references:0,calls:0,jobs:0,lingering:0});
+  const busy=watch(0),ended=Promise.withResolvers();
+  const runtime={value:{host:{activity},idleMs:options.idleMs,ending:false,close(){
+    closes++;options.close();
+  }}};
+  const facet=execute(original.slice(original.indexOf('export default defineFacet('))
+    .replace('export default ',''),{
+    defineFacet,WorkerBusy:busy,WorkerRuntime:runtime,runnerPlugin:{id:x=>x},
+    contribute:(_host,_key,fn)=>fn({registry:x=>x,onLive:fn=>{live=fn;}}),
+    setTimeout:schedule,clearTimeout:t=>timers.delete(t),untilAborted:()=>ended.promise,
+  },true);
+  facet({});
+  const running=live({});
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(watched,2);assert.equal(timers.size,1);
+  const record=(op,delay=0)=>steps.push({op,now,delay,closes,...activity.value,busy:busy.value,ending:runtime.value.ending});
+  function change(op,delta,delay=0) {
+    Object.assign(activity.value,delta);
+    activity.notify();record(op,delay);
+  }
+  function tick(ms) {
+    now+=ms;
+    for(const t of [...timers].sort((a,b)=>a.at-b.at)) {
+      if(t.at<=now&&timers.delete(t))t.fire();
+    }
+    record('tick');
+  }
+  const stubs=new Map();
+  for(const stub of options.stubs)stub.facet({serve:(key,make,opts)=>stubs.set(key,{make,opts})});
+  return {
+    errors:[],tick,change,record,
+    busy(value){busy.value=value;busy.notify();record(value?'busy':'clear');},
+    ending(){runtime.value.ending=true;record('end');},
+    async root(fn){
+      const ctx={get:async key=>{
+        const {make,opts}=stubs.get(key);
+        if(opts?.linger) {
+          change('hold',{references:1});
+          return {touch:async()=> {
+            const value=await make().touch();
+            change('release',{references:0,lingering:1},opts.linger);
+            schedule(()=>{activity.value.lingering=0;activity.notify();},opts.linger);
+            return value;
+          }};
+        }
+        return {wait:async()=>{
+          change('call',{calls:1});
+          try{return await make().wait();}
+          finally{change('return',{calls:0});}
+        }};
+      }};
+      return fn(ctx);
+    },
+    async close(){
+      ended.resolve();await running;
+      assert.equal(stopped,2);assert.equal(timers.size,0);
+      workerCases.push({name,idle:options.idleMs,steps});
+    },
+  };
+}
+let before,after,subject,caseName;
+const callbacks=[];
+const tests=pinned('test/worker.test.ts');
+execute(tests.slice(tests.indexOf('const testNames =')).replace('import.meta.url','"file:///test/worker.test.ts"'),{
+  assert,defineFacet,context:{},ids:{session:x=>x},plugin:()=>({local:x=>x}),method:()=>{},str:()=>{},
+  fileURLToPath:()=>'/runner',beforeEach:fn=>{before=fn;},afterEach:fn=>{after=fn;},
+  describe:(_name,fn)=>fn(),it:(name,run)=>callbacks.push({name,run}),
+  mock:{timers:{enable(){},reset(){},tick:ms=>subject.tick(ms)}},
+  testPlugin:async(_dir,opts)=>subject=await fixture(caseName,opts),
+});
+assert.equal(callbacks.length,2);
+for(const {name,run} of callbacks) {
+  caseName=name;await before();
+  try{await run();}
+  finally{await after();}
+}
+const opts={idleMs:1000,close(){},stubs:[]};
+const activityTest=await fixture('job, busy and end latch',opts);
+activityTest.tick(999);
+activityTest.change('job',{jobs:1});
+activityTest.tick(1);
+activityTest.busy(1);
+activityTest.change('finish',{jobs:0});
+activityTest.tick(5000);
+activityTest.busy(0);
+activityTest.tick(999);
+activityTest.tick(1);
+activityTest.tick(1000);
+activityTest.change('hold',{references:1});
+activityTest.change('release',{references:0});
+activityTest.ending();
+activityTest.tick(1000);
+await activityTest.close();
+const cleanup=await fixture('unload with an armed timer',opts);
+cleanup.tick(999);
+await cleanup.close();
+assert.deepEqual(workerCases.map(x=>x.steps.at(-1).closes),[2,2,1,0]);
+const idleFile=new URL('../hashish/testing/testdata/pi-runner-idle.json',import.meta.url);
+const idleOutput=JSON.stringify({revision,cases:workerCases},null,2)+'\n';
+if(mode==='--write')writeFileSync(idleFile,idleOutput);
+else assert.equal(readFileSync(idleFile,'utf8'),idleOutput,'Runner worker replay differs');
+console.log(callbacks.length,'original runner worker tests,',workerCases.length,'cases,',
+  workerCases.flatMap(c=>c.steps).length,'activity checks');

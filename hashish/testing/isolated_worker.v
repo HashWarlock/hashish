@@ -47,6 +47,8 @@ pub fn (h Host) isolated_tool(name string, receipt string, args json2.Any) !json
 	defer { s.work.done() }
 	if s.plan.tier != 2 || !label(receipt) { return error(unavailable) }
 	action := s.isolated[name] or { return error(unavailable) }
+	id := s.begin_worker_call()!
+	defer { s.finish_worker_call(id) }
 	data := model.encode(args)
 	if data.len > 16384 || !action.accept(model.parse_json(data)!) || !s.live() {
 		return error(unavailable)

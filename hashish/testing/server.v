@@ -134,6 +134,7 @@ fn (mut s Instance) shutdown(crashed bool) {
 	if s.ended { return }
 	s.gate.lock()
 	s.active = false
+	if s.on_idle != none { s.runner.end() }
 	s.issued.clear()
 	s.gate.unlock()
 	s.thing_activity.stop()
