@@ -2,6 +2,14 @@
 
 For transcript search, see the [pinned comparisons and benchmark](search.md#reference-checks-and-timings) and [raw samples](search-measurements.json).
 
+## Provider SDK replay
+
+The [generator](../../scripts/vroom-pi-providers-conformance.mjs) reads every known provider and its imported chat and classifier APIs from the pinned Pi commit. It runs Pi's synthetic chat provider and streaming JSON parser for each of 56 chat bindings under 43 names. Each binding replays a stopped answer, a tool proposal and a rejection. The [V tests](../../hashish/internal/durable/pi_events_test.v) compare every partial and completed block in order, including explicitly released status summaries and growing arguments.
+
+The remaining provider, TypeSafe, supplies classifiers only. Eleven classifier bindings across the catalog each replay a synthetic boolean response and a rejection. In total 190 requests under 44 names check 2,486 SDK events or results. The tests validate identity, usage, stale replies, malformed counters, permissions and repeated terminal events. V and Z3 proved 39 conditions for four [decisions](../../hashish/internal/contracts/pi_events.v) and six for six [sequences](../../test/verification/pi_event_steps.v).
+
+[One Linux run](provider-replay.json) spent 339.02 ms across the 67 replay batches with checks enabled. These measurements include the native assertions and exclude fixture generation, JSON template expansion, network calls and billing. Use `HASHISH_PI_BENCH=1 .tools/v/v -cc gcc hashish/internal/durable/pi_events_test.v`. The per-binding observations are synthetic workloads, unsuitable for ranking providers.
+
 ## SSH host authentication
 
 The [pinned comparison](../../scripts/vroom-ssh-hosts-conformance.mjs) checks nine public key fingerprints. The [V tests](../../hashish/internal/roomssh/connection_test.v) reject malformed destinations, stale membership, different host and client keys, changed grant generations, expiry, unexpected peer output and failures. V and Z3 proved ten obligations across three [decisions](../../hashish/internal/contracts/ssh_access.v) and six more across five [sequences](../../test/verification/ssh_steps.v). OpenSSH implements the authentication protocol.

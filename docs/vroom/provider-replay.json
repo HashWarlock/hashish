@@ -1,0 +1,543 @@
+{
+  "revision": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "host": "Linux x86-64",
+  "scope": "Synthetic SDK replay including native assertions, one batch per binding, no network",
+  "bindings": [
+    {
+      "provider": "amazon-bedrock",
+      "api": "bedrock-converse-stream",
+      "kind": "chat",
+      "cases": 3,
+      "events": 44,
+      "elapsed_ns": 3714584
+    },
+    {
+      "provider": "ant-ling",
+      "api": "openai-completions",
+      "kind": "chat",
+      "cases": 3,
+      "events": 44,
+      "elapsed_ns": 3781375
+    },
+    {
+      "provider": "anthropic",
+      "api": "anthropic-messages",
+      "kind": "chat",
+      "cases": 3,
+      "events": 44,
+      "elapsed_ns": 4929802
+    },
+    {
+      "provider": "google",
+      "api": "google-generative-ai",
+      "kind": "chat",
+      "cases": 3,
+      "events": 44,
+      "elapsed_ns": 5477638
+    },
+    {
+      "provider": "google-ai-ultra",
+      "api": "google-interactions",
+      "kind": "chat",
+      "cases": 3,
+      "events": 44,
+      "elapsed_ns": 7233971
+    },
+    {
+      "provider": "google-vertex",
+      "api": "google-vertex",
+      "kind": "chat",
+      "cases": 3,
+      "events": 44,
+      "elapsed_ns": 4394799
+    },
+    {
+      "provider": "openai",
+      "api": "openai-decisions",
+      "kind": "classifier",
+      "cases": 2,
+      "events": 2,
+      "elapsed_ns": 102899
+    },
+    {
+      "provider": "openai",
+      "api": "openai-responses",
+      "kind": "chat",
+      "cases": 3,
+      "events": 44,
+      "elapsed_ns": 5759800
+    },
+    {
+      "provider": "azure",
+      "api": "azure-openai-responses",
+      "kind": "chat",
+      "cases": 3,
+      "events": 44,
+      "elapsed_ns": 4086585
+    },
+    {
+      "provider": "azure",
+      "api": "openai-completions",
+      "kind": "chat",
+      "cases": 3,
+      "events": 44,
+      "elapsed_ns": 3479541
+    },
+    {
+      "provider": "openai-codex",
+      "api": "openai-codex-responses",
+      "kind": "chat",
+      "cases": 3,
+      "events": 44,
+      "elapsed_ns": 4303143
+    },
+    {
+      "provider": "radius",
+      "api": "pi-decision",
+      "kind": "classifier",
+      "cases": 2,
+      "events": 2,
+      "elapsed_ns": 145716
+    },
+    {
+      "provider": "radius",
+      "api": "pi-messages",
+      "kind": "chat",
+      "cases": 3,
+      "events": 44,
+      "elapsed_ns": 3255580
+    },
+    {
+      "provider": "typesafe",
+      "api": "typesafe-system-one",
+      "kind": "classifier",
+      "cases": 2,
+      "events": 2,
+      "elapsed_ns": 101666
+    },
+    {
+      "provider": "nvidia",
+      "api": "openai-completions",
+      "kind": "chat",
+      "cases": 3,
+      "events": 44,
+      "elapsed_ns": 4408801
+    },
+    {
+      "provider": "deepseek",
+      "api": "openai-completions",
+      "kind": "chat",
+      "cases": 3,
+      "events": 44,
+      "elapsed_ns": 3277094
+    },
+    {
+      "provider": "github-copilot",
+      "api": "anthropic-messages",
+      "kind": "chat",
+      "cases": 3,
+      "events": 44,
+      "elapsed_ns": 4699604
+    },
+    {
+      "provider": "github-copilot",
+      "api": "openai-completions",
+      "kind": "chat",
+      "cases": 3,
+      "events": 44,
+      "elapsed_ns": 4916008
+    },
+    {
+      "provider": "github-copilot",
+      "api": "openai-decisions",
+      "kind": "classifier",
+      "cases": 2,
+      "events": 2,
+      "elapsed_ns": 104092
+    },
+    {
+      "provider": "github-copilot",
+      "api": "openai-responses",
+      "kind": "chat",
+      "cases": 3,
+      "events": 44,
+      "elapsed_ns": 21283776
+    },
+    {
+      "provider": "github-copilot",
+      "api": "typesafe-system-one",
+      "kind": "classifier",
+      "cases": 2,
+      "events": 2,
+      "elapsed_ns": 126856
+    },
+    {
+      "provider": "xai",
+      "api": "openai-responses",
+      "kind": "chat",
+      "cases": 3,
+      "events": 44,
+      "elapsed_ns": 4421086
+    },
+    {
+      "provider": "groq",
+      "api": "openai-completions",
+      "kind": "chat",
+      "cases": 3,
+      "events": 44,
+      "elapsed_ns": 12729033
+    },
+    {
+      "provider": "cerebras",
+      "api": "openai-completions",
+      "kind": "chat",
+      "cases": 3,
+      "events": 44,
+      "elapsed_ns": 5365971
+    },
+    {
+      "provider": "openrouter",
+      "api": "anthropic-messages",
+      "kind": "chat",
+      "cases": 3,
+      "events": 44,
+      "elapsed_ns": 4785411
+    },
+    {
+      "provider": "openrouter",
+      "api": "openai-completions",
+      "kind": "chat",
+      "cases": 3,
+      "events": 44,
+      "elapsed_ns": 6666259
+    },
+    {
+      "provider": "openrouter",
+      "api": "typesafe-system-one",
+      "kind": "classifier",
+      "cases": 2,
+      "events": 2,
+      "elapsed_ns": 334091
+    },
+    {
+      "provider": "vercel-ai-gateway",
+      "api": "anthropic-messages",
+      "kind": "chat",
+      "cases": 3,
+      "events": 44,
+      "elapsed_ns": 4150540
+    },
+    {
+      "provider": "vercel-ai-gateway",
+      "api": "typesafe-system-one",
+      "kind": "classifier",
+      "cases": 2,
+      "events": 2,
+      "elapsed_ns": 119594
+    },
+    {
+      "provider": "zai",
+      "api": "openai-completions",
+      "kind": "chat",
+      "cases": 3,
+      "events": 44,
+      "elapsed_ns": 3255848
+    },
+    {
+      "provider": "zai-coding-cn",
+      "api": "openai-completions",
+      "kind": "chat",
+      "cases": 3,
+      "events": 44,
+      "elapsed_ns": 13220181
+    },
+    {
+      "provider": "mistral",
+      "api": "mistral-conversations",
+      "kind": "chat",
+      "cases": 3,
+      "events": 44,
+      "elapsed_ns": 3867770
+    },
+    {
+      "provider": "minimax",
+      "api": "anthropic-messages",
+      "kind": "chat",
+      "cases": 3,
+      "events": 44,
+      "elapsed_ns": 3465287
+    },
+    {
+      "provider": "minimax-cn",
+      "api": "anthropic-messages",
+      "kind": "chat",
+      "cases": 3,
+      "events": 44,
+      "elapsed_ns": 4973911
+    },
+    {
+      "provider": "moonshotai",
+      "api": "openai-completions",
+      "kind": "chat",
+      "cases": 3,
+      "events": 44,
+      "elapsed_ns": 3557082
+    },
+    {
+      "provider": "moonshotai-cn",
+      "api": "openai-completions",
+      "kind": "chat",
+      "cases": 3,
+      "events": 44,
+      "elapsed_ns": 3945395
+    },
+    {
+      "provider": "huggingface",
+      "api": "openai-completions",
+      "kind": "chat",
+      "cases": 3,
+      "events": 44,
+      "elapsed_ns": 2930027
+    },
+    {
+      "provider": "fireworks",
+      "api": "anthropic-messages",
+      "kind": "chat",
+      "cases": 3,
+      "events": 44,
+      "elapsed_ns": 3148979
+    },
+    {
+      "provider": "fireworks",
+      "api": "openai-completions",
+      "kind": "chat",
+      "cases": 3,
+      "events": 44,
+      "elapsed_ns": 6001099
+    },
+    {
+      "provider": "together",
+      "api": "openai-completions",
+      "kind": "chat",
+      "cases": 3,
+      "events": 44,
+      "elapsed_ns": 5190297
+    },
+    {
+      "provider": "baseten",
+      "api": "openai-completions",
+      "kind": "chat",
+      "cases": 3,
+      "events": 44,
+      "elapsed_ns": 4200235
+    },
+    {
+      "provider": "baseten",
+      "api": "typesafe-system-one",
+      "kind": "classifier",
+      "cases": 2,
+      "events": 2,
+      "elapsed_ns": 109001
+    },
+    {
+      "provider": "opencode",
+      "api": "anthropic-messages",
+      "kind": "chat",
+      "cases": 3,
+      "events": 44,
+      "elapsed_ns": 20327742
+    },
+    {
+      "provider": "opencode",
+      "api": "google-generative-ai",
+      "kind": "chat",
+      "cases": 3,
+      "events": 44,
+      "elapsed_ns": 10661949
+    },
+    {
+      "provider": "opencode",
+      "api": "openai-completions",
+      "kind": "chat",
+      "cases": 3,
+      "events": 44,
+      "elapsed_ns": 4267447
+    },
+    {
+      "provider": "opencode",
+      "api": "openai-responses",
+      "kind": "chat",
+      "cases": 3,
+      "events": 44,
+      "elapsed_ns": 7408425
+    },
+    {
+      "provider": "opencode",
+      "api": "typesafe-system-one",
+      "kind": "classifier",
+      "cases": 2,
+      "events": 2,
+      "elapsed_ns": 105619
+    },
+    {
+      "provider": "opencode-go",
+      "api": "anthropic-messages",
+      "kind": "chat",
+      "cases": 3,
+      "events": 44,
+      "elapsed_ns": 3710153
+    },
+    {
+      "provider": "opencode-go",
+      "api": "google-generative-ai",
+      "kind": "chat",
+      "cases": 3,
+      "events": 44,
+      "elapsed_ns": 11098701
+    },
+    {
+      "provider": "opencode-go",
+      "api": "openai-completions",
+      "kind": "chat",
+      "cases": 3,
+      "events": 44,
+      "elapsed_ns": 6749715
+    },
+    {
+      "provider": "opencode-go",
+      "api": "openai-responses",
+      "kind": "chat",
+      "cases": 3,
+      "events": 44,
+      "elapsed_ns": 7676658
+    },
+    {
+      "provider": "opencode-go",
+      "api": "typesafe-system-one",
+      "kind": "classifier",
+      "cases": 2,
+      "events": 2,
+      "elapsed_ns": 229403
+    },
+    {
+      "provider": "kimi-coding",
+      "api": "openai-completions",
+      "kind": "chat",
+      "cases": 3,
+      "events": 44,
+      "elapsed_ns": 3790300
+    },
+    {
+      "provider": "meta",
+      "api": "openai-responses",
+      "kind": "chat",
+      "cases": 3,
+      "events": 44,
+      "elapsed_ns": 8450486
+    },
+    {
+      "provider": "cloudflare-workers-ai",
+      "api": "cloudflare-workers-ai-system-one",
+      "kind": "classifier",
+      "cases": 2,
+      "events": 2,
+      "elapsed_ns": 627988
+    },
+    {
+      "provider": "cloudflare-workers-ai",
+      "api": "openai-completions",
+      "kind": "chat",
+      "cases": 3,
+      "events": 44,
+      "elapsed_ns": 4571145
+    },
+    {
+      "provider": "cloudflare-ai-gateway",
+      "api": "anthropic-messages",
+      "kind": "chat",
+      "cases": 3,
+      "events": 44,
+      "elapsed_ns": 3450478
+    },
+    {
+      "provider": "cloudflare-ai-gateway",
+      "api": "openai-completions",
+      "kind": "chat",
+      "cases": 3,
+      "events": 44,
+      "elapsed_ns": 4827743
+    },
+    {
+      "provider": "cloudflare-ai-gateway",
+      "api": "openai-responses",
+      "kind": "chat",
+      "cases": 3,
+      "events": 44,
+      "elapsed_ns": 3332318
+    },
+    {
+      "provider": "qwen-token-plan",
+      "api": "openai-completions",
+      "kind": "chat",
+      "cases": 3,
+      "events": 44,
+      "elapsed_ns": 3801307
+    },
+    {
+      "provider": "qwen-token-plan-cn",
+      "api": "openai-completions",
+      "kind": "chat",
+      "cases": 3,
+      "events": 44,
+      "elapsed_ns": 8845192
+    },
+    {
+      "provider": "qwen-token-plan-individual",
+      "api": "openai-completions",
+      "kind": "chat",
+      "cases": 3,
+      "events": 44,
+      "elapsed_ns": 5623447
+    },
+    {
+      "provider": "qwen-token-plan-individual-cn",
+      "api": "openai-completions",
+      "kind": "chat",
+      "cases": 3,
+      "events": 44,
+      "elapsed_ns": 15533696
+    },
+    {
+      "provider": "xiaomi",
+      "api": "openai-completions",
+      "kind": "chat",
+      "cases": 3,
+      "events": 44,
+      "elapsed_ns": 4313081
+    },
+    {
+      "provider": "xiaomi-token-plan-cn",
+      "api": "openai-completions",
+      "kind": "chat",
+      "cases": 3,
+      "events": 44,
+      "elapsed_ns": 4844702
+    },
+    {
+      "provider": "xiaomi-token-plan-ams",
+      "api": "openai-completions",
+      "kind": "chat",
+      "cases": 3,
+      "events": 44,
+      "elapsed_ns": 4615125
+    },
+    {
+      "provider": "xiaomi-token-plan-sgp",
+      "api": "openai-completions",
+      "kind": "chat",
+      "cases": 3,
+      "events": 44,
+      "elapsed_ns": 4135572
+    }
+  ]
+}

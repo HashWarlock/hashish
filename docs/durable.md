@@ -154,6 +154,10 @@ For an earlier page, reuse the returned `revision` as `atRevision` and set `maxE
 
 Each read checks current access. A historical revision grants no additional permissions. Pages contain user prompts, messages and accepted replies since the last reset. The reader follows the frozen source revision on a fork, excludes unfinished text and skips unrelated commits. Use `vroom watch` for local event history.
 
+## Provider replay
+
+The [private Pi SDK adapter](vroom/provider-stream.md#receive-pi-sdk-events) checks provider, API and model identity on every event. The host can read reported usage after a successful or rejected call. The [replay matrix](vroom/provider-replay.json) covers 44 pinned provider names with synthetic inputs. It does not exercise vendor accounts.
+
 ## Shared model provider
 
 A [room context budget](vroom/summaries.md#choose-a-room-budget) can be set independently of the default model. The host applies model-specific thresholds to the approved provider when previewing a prompt, admitting work, preparing a queued follow-up and recovering an overflow. Selecting a different provider leaves the reference intact.

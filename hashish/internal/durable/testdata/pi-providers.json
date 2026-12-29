@@ -1,0 +1,2079 @@
+{
+  "revision": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "routes": [
+    {
+      "provider": "amazon-bedrock",
+      "api": "bedrock-converse-stream",
+      "kind": 1
+    },
+    {
+      "provider": "ant-ling",
+      "api": "openai-completions",
+      "kind": 1
+    },
+    {
+      "provider": "anthropic",
+      "api": "anthropic-messages",
+      "kind": 1
+    },
+    {
+      "provider": "google",
+      "api": "google-generative-ai",
+      "kind": 1
+    },
+    {
+      "provider": "google-ai-ultra",
+      "api": "google-interactions",
+      "kind": 1
+    },
+    {
+      "provider": "google-vertex",
+      "api": "google-vertex",
+      "kind": 1
+    },
+    {
+      "provider": "openai",
+      "api": "openai-decisions",
+      "kind": 2
+    },
+    {
+      "provider": "openai",
+      "api": "openai-responses",
+      "kind": 1
+    },
+    {
+      "provider": "azure",
+      "api": "azure-openai-responses",
+      "kind": 1
+    },
+    {
+      "provider": "azure",
+      "api": "openai-completions",
+      "kind": 1
+    },
+    {
+      "provider": "openai-codex",
+      "api": "openai-codex-responses",
+      "kind": 1
+    },
+    {
+      "provider": "radius",
+      "api": "pi-decision",
+      "kind": 2
+    },
+    {
+      "provider": "radius",
+      "api": "pi-messages",
+      "kind": 1
+    },
+    {
+      "provider": "typesafe",
+      "api": "typesafe-system-one",
+      "kind": 2
+    },
+    {
+      "provider": "nvidia",
+      "api": "openai-completions",
+      "kind": 1
+    },
+    {
+      "provider": "deepseek",
+      "api": "openai-completions",
+      "kind": 1
+    },
+    {
+      "provider": "github-copilot",
+      "api": "anthropic-messages",
+      "kind": 1
+    },
+    {
+      "provider": "github-copilot",
+      "api": "openai-completions",
+      "kind": 1
+    },
+    {
+      "provider": "github-copilot",
+      "api": "openai-decisions",
+      "kind": 2
+    },
+    {
+      "provider": "github-copilot",
+      "api": "openai-responses",
+      "kind": 1
+    },
+    {
+      "provider": "github-copilot",
+      "api": "typesafe-system-one",
+      "kind": 2
+    },
+    {
+      "provider": "xai",
+      "api": "openai-responses",
+      "kind": 1
+    },
+    {
+      "provider": "groq",
+      "api": "openai-completions",
+      "kind": 1
+    },
+    {
+      "provider": "cerebras",
+      "api": "openai-completions",
+      "kind": 1
+    },
+    {
+      "provider": "openrouter",
+      "api": "anthropic-messages",
+      "kind": 1
+    },
+    {
+      "provider": "openrouter",
+      "api": "openai-completions",
+      "kind": 1
+    },
+    {
+      "provider": "openrouter",
+      "api": "typesafe-system-one",
+      "kind": 2
+    },
+    {
+      "provider": "vercel-ai-gateway",
+      "api": "anthropic-messages",
+      "kind": 1
+    },
+    {
+      "provider": "vercel-ai-gateway",
+      "api": "typesafe-system-one",
+      "kind": 2
+    },
+    {
+      "provider": "zai",
+      "api": "openai-completions",
+      "kind": 1
+    },
+    {
+      "provider": "zai-coding-cn",
+      "api": "openai-completions",
+      "kind": 1
+    },
+    {
+      "provider": "mistral",
+      "api": "mistral-conversations",
+      "kind": 1
+    },
+    {
+      "provider": "minimax",
+      "api": "anthropic-messages",
+      "kind": 1
+    },
+    {
+      "provider": "minimax-cn",
+      "api": "anthropic-messages",
+      "kind": 1
+    },
+    {
+      "provider": "moonshotai",
+      "api": "openai-completions",
+      "kind": 1
+    },
+    {
+      "provider": "moonshotai-cn",
+      "api": "openai-completions",
+      "kind": 1
+    },
+    {
+      "provider": "huggingface",
+      "api": "openai-completions",
+      "kind": 1
+    },
+    {
+      "provider": "fireworks",
+      "api": "anthropic-messages",
+      "kind": 1
+    },
+    {
+      "provider": "fireworks",
+      "api": "openai-completions",
+      "kind": 1
+    },
+    {
+      "provider": "together",
+      "api": "openai-completions",
+      "kind": 1
+    },
+    {
+      "provider": "baseten",
+      "api": "openai-completions",
+      "kind": 1
+    },
+    {
+      "provider": "baseten",
+      "api": "typesafe-system-one",
+      "kind": 2
+    },
+    {
+      "provider": "opencode",
+      "api": "anthropic-messages",
+      "kind": 1
+    },
+    {
+      "provider": "opencode",
+      "api": "google-generative-ai",
+      "kind": 1
+    },
+    {
+      "provider": "opencode",
+      "api": "openai-completions",
+      "kind": 1
+    },
+    {
+      "provider": "opencode",
+      "api": "openai-responses",
+      "kind": 1
+    },
+    {
+      "provider": "opencode",
+      "api": "typesafe-system-one",
+      "kind": 2
+    },
+    {
+      "provider": "opencode-go",
+      "api": "anthropic-messages",
+      "kind": 1
+    },
+    {
+      "provider": "opencode-go",
+      "api": "google-generative-ai",
+      "kind": 1
+    },
+    {
+      "provider": "opencode-go",
+      "api": "openai-completions",
+      "kind": 1
+    },
+    {
+      "provider": "opencode-go",
+      "api": "openai-responses",
+      "kind": 1
+    },
+    {
+      "provider": "opencode-go",
+      "api": "typesafe-system-one",
+      "kind": 2
+    },
+    {
+      "provider": "kimi-coding",
+      "api": "openai-completions",
+      "kind": 1
+    },
+    {
+      "provider": "meta",
+      "api": "openai-responses",
+      "kind": 1
+    },
+    {
+      "provider": "cloudflare-workers-ai",
+      "api": "cloudflare-workers-ai-system-one",
+      "kind": 2
+    },
+    {
+      "provider": "cloudflare-workers-ai",
+      "api": "openai-completions",
+      "kind": 1
+    },
+    {
+      "provider": "cloudflare-ai-gateway",
+      "api": "anthropic-messages",
+      "kind": 1
+    },
+    {
+      "provider": "cloudflare-ai-gateway",
+      "api": "openai-completions",
+      "kind": 1
+    },
+    {
+      "provider": "cloudflare-ai-gateway",
+      "api": "openai-responses",
+      "kind": 1
+    },
+    {
+      "provider": "qwen-token-plan",
+      "api": "openai-completions",
+      "kind": 1
+    },
+    {
+      "provider": "qwen-token-plan-cn",
+      "api": "openai-completions",
+      "kind": 1
+    },
+    {
+      "provider": "qwen-token-plan-individual",
+      "api": "openai-completions",
+      "kind": 1
+    },
+    {
+      "provider": "qwen-token-plan-individual-cn",
+      "api": "openai-completions",
+      "kind": 1
+    },
+    {
+      "provider": "xiaomi",
+      "api": "openai-completions",
+      "kind": 1
+    },
+    {
+      "provider": "xiaomi-token-plan-cn",
+      "api": "openai-completions",
+      "kind": 1
+    },
+    {
+      "provider": "xiaomi-token-plan-ams",
+      "api": "openai-completions",
+      "kind": 1
+    },
+    {
+      "provider": "xiaomi-token-plan-sgp",
+      "api": "openai-completions",
+      "kind": 1
+    }
+  ],
+  "frames": 2486,
+  "chat": [
+    {
+      "reason": "stop",
+      "trace": [
+        {
+          "type": "start",
+          "partial": {
+            "role": "assistant",
+            "provider": "@provider@",
+            "api": "@api@",
+            "model": "@model@",
+            "content": [],
+            "stopReason": "pending",
+            "timestamp": 1,
+            "usage": {
+              "input": 5,
+              "output": 11,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "totalTokens": 16,
+              "cost": {
+                "input": 0,
+                "output": 0,
+                "cacheRead": 0,
+                "cacheWrite": 0,
+                "total": 0
+              }
+            }
+          }
+        },
+        {
+          "type": "thinking_start",
+          "contentIndex": 0,
+          "partial": {
+            "role": "assistant",
+            "provider": "@provider@",
+            "api": "@api@",
+            "model": "@model@",
+            "content": [
+              {
+                "type": "thinking",
+                "thinking": ""
+              }
+            ],
+            "stopReason": "pending",
+            "timestamp": 1,
+            "usage": {
+              "input": 5,
+              "output": 11,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "totalTokens": 16,
+              "cost": {
+                "input": 0,
+                "output": 0,
+                "cacheRead": 0,
+                "cacheWrite": 0,
+                "total": 0
+              }
+            }
+          }
+        },
+        {
+          "type": "thinking_delta",
+          "contentIndex": 0,
+          "delta": "Appr",
+          "partial": {
+            "role": "assistant",
+            "provider": "@provider@",
+            "api": "@api@",
+            "model": "@model@",
+            "content": [
+              {
+                "type": "thinking",
+                "thinking": "Appr"
+              }
+            ],
+            "stopReason": "pending",
+            "timestamp": 1,
+            "usage": {
+              "input": 5,
+              "output": 11,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "totalTokens": 16,
+              "cost": {
+                "input": 0,
+                "output": 0,
+                "cacheRead": 0,
+                "cacheWrite": 0,
+                "total": 0
+              }
+            }
+          }
+        },
+        {
+          "type": "thinking_delta",
+          "contentIndex": 0,
+          "delta": "oved",
+          "partial": {
+            "role": "assistant",
+            "provider": "@provider@",
+            "api": "@api@",
+            "model": "@model@",
+            "content": [
+              {
+                "type": "thinking",
+                "thinking": "Approved"
+              }
+            ],
+            "stopReason": "pending",
+            "timestamp": 1,
+            "usage": {
+              "input": 5,
+              "output": 11,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "totalTokens": 16,
+              "cost": {
+                "input": 0,
+                "output": 0,
+                "cacheRead": 0,
+                "cacheWrite": 0,
+                "total": 0
+              }
+            }
+          }
+        },
+        {
+          "type": "thinking_delta",
+          "contentIndex": 0,
+          "delta": " sta",
+          "partial": {
+            "role": "assistant",
+            "provider": "@provider@",
+            "api": "@api@",
+            "model": "@model@",
+            "content": [
+              {
+                "type": "thinking",
+                "thinking": "Approved sta"
+              }
+            ],
+            "stopReason": "pending",
+            "timestamp": 1,
+            "usage": {
+              "input": 5,
+              "output": 11,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "totalTokens": 16,
+              "cost": {
+                "input": 0,
+                "output": 0,
+                "cacheRead": 0,
+                "cacheWrite": 0,
+                "total": 0
+              }
+            }
+          }
+        },
+        {
+          "type": "thinking_delta",
+          "contentIndex": 0,
+          "delta": "tus ",
+          "partial": {
+            "role": "assistant",
+            "provider": "@provider@",
+            "api": "@api@",
+            "model": "@model@",
+            "content": [
+              {
+                "type": "thinking",
+                "thinking": "Approved status "
+              }
+            ],
+            "stopReason": "pending",
+            "timestamp": 1,
+            "usage": {
+              "input": 5,
+              "output": 11,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "totalTokens": 16,
+              "cost": {
+                "input": 0,
+                "output": 0,
+                "cacheRead": 0,
+                "cacheWrite": 0,
+                "total": 0
+              }
+            }
+          }
+        },
+        {
+          "type": "thinking_delta",
+          "contentIndex": 0,
+          "delta": "summ",
+          "partial": {
+            "role": "assistant",
+            "provider": "@provider@",
+            "api": "@api@",
+            "model": "@model@",
+            "content": [
+              {
+                "type": "thinking",
+                "thinking": "Approved status summ"
+              }
+            ],
+            "stopReason": "pending",
+            "timestamp": 1,
+            "usage": {
+              "input": 5,
+              "output": 11,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "totalTokens": 16,
+              "cost": {
+                "input": 0,
+                "output": 0,
+                "cacheRead": 0,
+                "cacheWrite": 0,
+                "total": 0
+              }
+            }
+          }
+        },
+        {
+          "type": "thinking_delta",
+          "contentIndex": 0,
+          "delta": "ary.",
+          "partial": {
+            "role": "assistant",
+            "provider": "@provider@",
+            "api": "@api@",
+            "model": "@model@",
+            "content": [
+              {
+                "type": "thinking",
+                "thinking": "Approved status summary."
+              }
+            ],
+            "stopReason": "pending",
+            "timestamp": 1,
+            "usage": {
+              "input": 5,
+              "output": 11,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "totalTokens": 16,
+              "cost": {
+                "input": 0,
+                "output": 0,
+                "cacheRead": 0,
+                "cacheWrite": 0,
+                "total": 0
+              }
+            }
+          }
+        },
+        {
+          "type": "thinking_end",
+          "contentIndex": 0,
+          "content": "Approved status summary.",
+          "partial": {
+            "role": "assistant",
+            "provider": "@provider@",
+            "api": "@api@",
+            "model": "@model@",
+            "content": [
+              {
+                "type": "thinking",
+                "thinking": "Approved status summary."
+              }
+            ],
+            "stopReason": "pending",
+            "timestamp": 1,
+            "usage": {
+              "input": 5,
+              "output": 11,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "totalTokens": 16,
+              "cost": {
+                "input": 0,
+                "output": 0,
+                "cacheRead": 0,
+                "cacheWrite": 0,
+                "total": 0
+              }
+            }
+          }
+        },
+        {
+          "type": "text_start",
+          "contentIndex": 1,
+          "partial": {
+            "role": "assistant",
+            "provider": "@provider@",
+            "api": "@api@",
+            "model": "@model@",
+            "content": [
+              {
+                "type": "thinking",
+                "thinking": "Approved status summary."
+              },
+              {
+                "type": "text",
+                "text": ""
+              }
+            ],
+            "stopReason": "pending",
+            "timestamp": 1,
+            "usage": {
+              "input": 5,
+              "output": 11,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "totalTokens": 16,
+              "cost": {
+                "input": 0,
+                "output": 0,
+                "cacheRead": 0,
+                "cacheWrite": 0,
+                "total": 0
+              }
+            }
+          }
+        },
+        {
+          "type": "text_delta",
+          "contentIndex": 1,
+          "delta": "Bill",
+          "partial": {
+            "role": "assistant",
+            "provider": "@provider@",
+            "api": "@api@",
+            "model": "@model@",
+            "content": [
+              {
+                "type": "thinking",
+                "thinking": "Approved status summary."
+              },
+              {
+                "type": "text",
+                "text": "Bill"
+              }
+            ],
+            "stopReason": "pending",
+            "timestamp": 1,
+            "usage": {
+              "input": 5,
+              "output": 11,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "totalTokens": 16,
+              "cost": {
+                "input": 0,
+                "output": 0,
+                "cacheRead": 0,
+                "cacheWrite": 0,
+                "total": 0
+              }
+            }
+          }
+        },
+        {
+          "type": "text_delta",
+          "contentIndex": 1,
+          "delta": "ing ",
+          "partial": {
+            "role": "assistant",
+            "provider": "@provider@",
+            "api": "@api@",
+            "model": "@model@",
+            "content": [
+              {
+                "type": "thinking",
+                "thinking": "Approved status summary."
+              },
+              {
+                "type": "text",
+                "text": "Billing "
+              }
+            ],
+            "stopReason": "pending",
+            "timestamp": 1,
+            "usage": {
+              "input": 5,
+              "output": 11,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "totalTokens": 16,
+              "cost": {
+                "input": 0,
+                "output": 0,
+                "cacheRead": 0,
+                "cacheWrite": 0,
+                "total": 0
+              }
+            }
+          }
+        },
+        {
+          "type": "text_delta",
+          "contentIndex": 1,
+          "delta": "is r",
+          "partial": {
+            "role": "assistant",
+            "provider": "@provider@",
+            "api": "@api@",
+            "model": "@model@",
+            "content": [
+              {
+                "type": "thinking",
+                "thinking": "Approved status summary."
+              },
+              {
+                "type": "text",
+                "text": "Billing is r"
+              }
+            ],
+            "stopReason": "pending",
+            "timestamp": 1,
+            "usage": {
+              "input": 5,
+              "output": 11,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "totalTokens": 16,
+              "cost": {
+                "input": 0,
+                "output": 0,
+                "cacheRead": 0,
+                "cacheWrite": 0,
+                "total": 0
+              }
+            }
+          }
+        },
+        {
+          "type": "text_delta",
+          "contentIndex": 1,
+          "delta": "eady",
+          "partial": {
+            "role": "assistant",
+            "provider": "@provider@",
+            "api": "@api@",
+            "model": "@model@",
+            "content": [
+              {
+                "type": "thinking",
+                "thinking": "Approved status summary."
+              },
+              {
+                "type": "text",
+                "text": "Billing is ready"
+              }
+            ],
+            "stopReason": "pending",
+            "timestamp": 1,
+            "usage": {
+              "input": 5,
+              "output": 11,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "totalTokens": 16,
+              "cost": {
+                "input": 0,
+                "output": 0,
+                "cacheRead": 0,
+                "cacheWrite": 0,
+                "total": 0
+              }
+            }
+          }
+        },
+        {
+          "type": "text_delta",
+          "contentIndex": 1,
+          "delta": ".",
+          "partial": {
+            "role": "assistant",
+            "provider": "@provider@",
+            "api": "@api@",
+            "model": "@model@",
+            "content": [
+              {
+                "type": "thinking",
+                "thinking": "Approved status summary."
+              },
+              {
+                "type": "text",
+                "text": "Billing is ready."
+              }
+            ],
+            "stopReason": "pending",
+            "timestamp": 1,
+            "usage": {
+              "input": 5,
+              "output": 11,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "totalTokens": 16,
+              "cost": {
+                "input": 0,
+                "output": 0,
+                "cacheRead": 0,
+                "cacheWrite": 0,
+                "total": 0
+              }
+            }
+          }
+        },
+        {
+          "type": "text_end",
+          "contentIndex": 1,
+          "content": "Billing is ready.",
+          "partial": {
+            "role": "assistant",
+            "provider": "@provider@",
+            "api": "@api@",
+            "model": "@model@",
+            "content": [
+              {
+                "type": "thinking",
+                "thinking": "Approved status summary."
+              },
+              {
+                "type": "text",
+                "text": "Billing is ready."
+              }
+            ],
+            "stopReason": "pending",
+            "timestamp": 1,
+            "usage": {
+              "input": 5,
+              "output": 11,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "totalTokens": 16,
+              "cost": {
+                "input": 0,
+                "output": 0,
+                "cacheRead": 0,
+                "cacheWrite": 0,
+                "total": 0
+              }
+            }
+          }
+        },
+        {
+          "type": "done",
+          "reason": "stop",
+          "message": {
+            "role": "assistant",
+            "provider": "@provider@",
+            "api": "@api@",
+            "model": "@model@",
+            "content": [
+              {
+                "type": "thinking",
+                "thinking": "Approved status summary."
+              },
+              {
+                "type": "text",
+                "text": "Billing is ready."
+              }
+            ],
+            "stopReason": "stop",
+            "timestamp": 1,
+            "usage": {
+              "input": 5,
+              "output": 11,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "totalTokens": 16,
+              "cost": {
+                "input": 0,
+                "output": 0,
+                "cacheRead": 0,
+                "cacheWrite": 0,
+                "total": 0
+              }
+            }
+          }
+        }
+      ],
+      "usage": {
+        "input": 5,
+        "output": 11,
+        "cacheRead": 0,
+        "cacheWrite": 0,
+        "totalTokens": 16,
+        "cost": {
+          "input": 0,
+          "output": 0,
+          "cacheRead": 0,
+          "cacheWrite": 0,
+          "total": 0
+        }
+      }
+    },
+    {
+      "reason": "toolUse",
+      "trace": [
+        {
+          "type": "start",
+          "partial": {
+            "role": "assistant",
+            "provider": "@provider@",
+            "api": "@api@",
+            "model": "@model@",
+            "content": [],
+            "stopReason": "pending",
+            "timestamp": 1,
+            "usage": {
+              "input": 5,
+              "output": 18,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "totalTokens": 23,
+              "cost": {
+                "input": 0,
+                "output": 0,
+                "cacheRead": 0,
+                "cacheWrite": 0,
+                "total": 0
+              }
+            }
+          }
+        },
+        {
+          "type": "thinking_start",
+          "contentIndex": 0,
+          "partial": {
+            "role": "assistant",
+            "provider": "@provider@",
+            "api": "@api@",
+            "model": "@model@",
+            "content": [
+              {
+                "type": "thinking",
+                "thinking": ""
+              }
+            ],
+            "stopReason": "pending",
+            "timestamp": 1,
+            "usage": {
+              "input": 5,
+              "output": 18,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "totalTokens": 23,
+              "cost": {
+                "input": 0,
+                "output": 0,
+                "cacheRead": 0,
+                "cacheWrite": 0,
+                "total": 0
+              }
+            }
+          }
+        },
+        {
+          "type": "thinking_delta",
+          "contentIndex": 0,
+          "delta": "Appr",
+          "partial": {
+            "role": "assistant",
+            "provider": "@provider@",
+            "api": "@api@",
+            "model": "@model@",
+            "content": [
+              {
+                "type": "thinking",
+                "thinking": "Appr"
+              }
+            ],
+            "stopReason": "pending",
+            "timestamp": 1,
+            "usage": {
+              "input": 5,
+              "output": 18,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "totalTokens": 23,
+              "cost": {
+                "input": 0,
+                "output": 0,
+                "cacheRead": 0,
+                "cacheWrite": 0,
+                "total": 0
+              }
+            }
+          }
+        },
+        {
+          "type": "thinking_delta",
+          "contentIndex": 0,
+          "delta": "oved",
+          "partial": {
+            "role": "assistant",
+            "provider": "@provider@",
+            "api": "@api@",
+            "model": "@model@",
+            "content": [
+              {
+                "type": "thinking",
+                "thinking": "Approved"
+              }
+            ],
+            "stopReason": "pending",
+            "timestamp": 1,
+            "usage": {
+              "input": 5,
+              "output": 18,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "totalTokens": 23,
+              "cost": {
+                "input": 0,
+                "output": 0,
+                "cacheRead": 0,
+                "cacheWrite": 0,
+                "total": 0
+              }
+            }
+          }
+        },
+        {
+          "type": "thinking_delta",
+          "contentIndex": 0,
+          "delta": " sta",
+          "partial": {
+            "role": "assistant",
+            "provider": "@provider@",
+            "api": "@api@",
+            "model": "@model@",
+            "content": [
+              {
+                "type": "thinking",
+                "thinking": "Approved sta"
+              }
+            ],
+            "stopReason": "pending",
+            "timestamp": 1,
+            "usage": {
+              "input": 5,
+              "output": 18,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "totalTokens": 23,
+              "cost": {
+                "input": 0,
+                "output": 0,
+                "cacheRead": 0,
+                "cacheWrite": 0,
+                "total": 0
+              }
+            }
+          }
+        },
+        {
+          "type": "thinking_delta",
+          "contentIndex": 0,
+          "delta": "tus ",
+          "partial": {
+            "role": "assistant",
+            "provider": "@provider@",
+            "api": "@api@",
+            "model": "@model@",
+            "content": [
+              {
+                "type": "thinking",
+                "thinking": "Approved status "
+              }
+            ],
+            "stopReason": "pending",
+            "timestamp": 1,
+            "usage": {
+              "input": 5,
+              "output": 18,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "totalTokens": 23,
+              "cost": {
+                "input": 0,
+                "output": 0,
+                "cacheRead": 0,
+                "cacheWrite": 0,
+                "total": 0
+              }
+            }
+          }
+        },
+        {
+          "type": "thinking_delta",
+          "contentIndex": 0,
+          "delta": "summ",
+          "partial": {
+            "role": "assistant",
+            "provider": "@provider@",
+            "api": "@api@",
+            "model": "@model@",
+            "content": [
+              {
+                "type": "thinking",
+                "thinking": "Approved status summ"
+              }
+            ],
+            "stopReason": "pending",
+            "timestamp": 1,
+            "usage": {
+              "input": 5,
+              "output": 18,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "totalTokens": 23,
+              "cost": {
+                "input": 0,
+                "output": 0,
+                "cacheRead": 0,
+                "cacheWrite": 0,
+                "total": 0
+              }
+            }
+          }
+        },
+        {
+          "type": "thinking_delta",
+          "contentIndex": 0,
+          "delta": "ary.",
+          "partial": {
+            "role": "assistant",
+            "provider": "@provider@",
+            "api": "@api@",
+            "model": "@model@",
+            "content": [
+              {
+                "type": "thinking",
+                "thinking": "Approved status summary."
+              }
+            ],
+            "stopReason": "pending",
+            "timestamp": 1,
+            "usage": {
+              "input": 5,
+              "output": 18,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "totalTokens": 23,
+              "cost": {
+                "input": 0,
+                "output": 0,
+                "cacheRead": 0,
+                "cacheWrite": 0,
+                "total": 0
+              }
+            }
+          }
+        },
+        {
+          "type": "thinking_end",
+          "contentIndex": 0,
+          "content": "Approved status summary.",
+          "partial": {
+            "role": "assistant",
+            "provider": "@provider@",
+            "api": "@api@",
+            "model": "@model@",
+            "content": [
+              {
+                "type": "thinking",
+                "thinking": "Approved status summary."
+              }
+            ],
+            "stopReason": "pending",
+            "timestamp": 1,
+            "usage": {
+              "input": 5,
+              "output": 18,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "totalTokens": 23,
+              "cost": {
+                "input": 0,
+                "output": 0,
+                "cacheRead": 0,
+                "cacheWrite": 0,
+                "total": 0
+              }
+            }
+          }
+        },
+        {
+          "type": "text_start",
+          "contentIndex": 1,
+          "partial": {
+            "role": "assistant",
+            "provider": "@provider@",
+            "api": "@api@",
+            "model": "@model@",
+            "content": [
+              {
+                "type": "thinking",
+                "thinking": "Approved status summary."
+              },
+              {
+                "type": "text",
+                "text": ""
+              }
+            ],
+            "stopReason": "pending",
+            "timestamp": 1,
+            "usage": {
+              "input": 5,
+              "output": 18,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "totalTokens": 23,
+              "cost": {
+                "input": 0,
+                "output": 0,
+                "cacheRead": 0,
+                "cacheWrite": 0,
+                "total": 0
+              }
+            }
+          }
+        },
+        {
+          "type": "text_delta",
+          "contentIndex": 1,
+          "delta": "Bill",
+          "partial": {
+            "role": "assistant",
+            "provider": "@provider@",
+            "api": "@api@",
+            "model": "@model@",
+            "content": [
+              {
+                "type": "thinking",
+                "thinking": "Approved status summary."
+              },
+              {
+                "type": "text",
+                "text": "Bill"
+              }
+            ],
+            "stopReason": "pending",
+            "timestamp": 1,
+            "usage": {
+              "input": 5,
+              "output": 18,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "totalTokens": 23,
+              "cost": {
+                "input": 0,
+                "output": 0,
+                "cacheRead": 0,
+                "cacheWrite": 0,
+                "total": 0
+              }
+            }
+          }
+        },
+        {
+          "type": "text_delta",
+          "contentIndex": 1,
+          "delta": "ing ",
+          "partial": {
+            "role": "assistant",
+            "provider": "@provider@",
+            "api": "@api@",
+            "model": "@model@",
+            "content": [
+              {
+                "type": "thinking",
+                "thinking": "Approved status summary."
+              },
+              {
+                "type": "text",
+                "text": "Billing "
+              }
+            ],
+            "stopReason": "pending",
+            "timestamp": 1,
+            "usage": {
+              "input": 5,
+              "output": 18,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "totalTokens": 23,
+              "cost": {
+                "input": 0,
+                "output": 0,
+                "cacheRead": 0,
+                "cacheWrite": 0,
+                "total": 0
+              }
+            }
+          }
+        },
+        {
+          "type": "text_delta",
+          "contentIndex": 1,
+          "delta": "is r",
+          "partial": {
+            "role": "assistant",
+            "provider": "@provider@",
+            "api": "@api@",
+            "model": "@model@",
+            "content": [
+              {
+                "type": "thinking",
+                "thinking": "Approved status summary."
+              },
+              {
+                "type": "text",
+                "text": "Billing is r"
+              }
+            ],
+            "stopReason": "pending",
+            "timestamp": 1,
+            "usage": {
+              "input": 5,
+              "output": 18,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "totalTokens": 23,
+              "cost": {
+                "input": 0,
+                "output": 0,
+                "cacheRead": 0,
+                "cacheWrite": 0,
+                "total": 0
+              }
+            }
+          }
+        },
+        {
+          "type": "text_delta",
+          "contentIndex": 1,
+          "delta": "eady",
+          "partial": {
+            "role": "assistant",
+            "provider": "@provider@",
+            "api": "@api@",
+            "model": "@model@",
+            "content": [
+              {
+                "type": "thinking",
+                "thinking": "Approved status summary."
+              },
+              {
+                "type": "text",
+                "text": "Billing is ready"
+              }
+            ],
+            "stopReason": "pending",
+            "timestamp": 1,
+            "usage": {
+              "input": 5,
+              "output": 18,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "totalTokens": 23,
+              "cost": {
+                "input": 0,
+                "output": 0,
+                "cacheRead": 0,
+                "cacheWrite": 0,
+                "total": 0
+              }
+            }
+          }
+        },
+        {
+          "type": "text_delta",
+          "contentIndex": 1,
+          "delta": ".",
+          "partial": {
+            "role": "assistant",
+            "provider": "@provider@",
+            "api": "@api@",
+            "model": "@model@",
+            "content": [
+              {
+                "type": "thinking",
+                "thinking": "Approved status summary."
+              },
+              {
+                "type": "text",
+                "text": "Billing is ready."
+              }
+            ],
+            "stopReason": "pending",
+            "timestamp": 1,
+            "usage": {
+              "input": 5,
+              "output": 18,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "totalTokens": 23,
+              "cost": {
+                "input": 0,
+                "output": 0,
+                "cacheRead": 0,
+                "cacheWrite": 0,
+                "total": 0
+              }
+            }
+          }
+        },
+        {
+          "type": "text_end",
+          "contentIndex": 1,
+          "content": "Billing is ready.",
+          "partial": {
+            "role": "assistant",
+            "provider": "@provider@",
+            "api": "@api@",
+            "model": "@model@",
+            "content": [
+              {
+                "type": "thinking",
+                "thinking": "Approved status summary."
+              },
+              {
+                "type": "text",
+                "text": "Billing is ready."
+              }
+            ],
+            "stopReason": "pending",
+            "timestamp": 1,
+            "usage": {
+              "input": 5,
+              "output": 18,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "totalTokens": 23,
+              "cost": {
+                "input": 0,
+                "output": 0,
+                "cacheRead": 0,
+                "cacheWrite": 0,
+                "total": 0
+              }
+            }
+          }
+        },
+        {
+          "type": "toolcall_start",
+          "contentIndex": 2,
+          "partial": {
+            "role": "assistant",
+            "provider": "@provider@",
+            "api": "@api@",
+            "model": "@model@",
+            "content": [
+              {
+                "type": "thinking",
+                "thinking": "Approved status summary."
+              },
+              {
+                "type": "text",
+                "text": "Billing is ready."
+              },
+              {
+                "type": "toolCall",
+                "id": "call1",
+                "name": "lookup",
+                "arguments": {}
+              }
+            ],
+            "stopReason": "pending",
+            "timestamp": 1,
+            "usage": {
+              "input": 5,
+              "output": 18,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "totalTokens": 23,
+              "cost": {
+                "input": 0,
+                "output": 0,
+                "cacheRead": 0,
+                "cacheWrite": 0,
+                "total": 0
+              }
+            }
+          }
+        },
+        {
+          "type": "toolcall_delta",
+          "contentIndex": 2,
+          "delta": "{\"pr",
+          "partial": {
+            "role": "assistant",
+            "provider": "@provider@",
+            "api": "@api@",
+            "model": "@model@",
+            "content": [
+              {
+                "type": "thinking",
+                "thinking": "Approved status summary."
+              },
+              {
+                "type": "text",
+                "text": "Billing is ready."
+              },
+              {
+                "type": "toolCall",
+                "id": "call1",
+                "name": "lookup",
+                "arguments": {}
+              }
+            ],
+            "stopReason": "pending",
+            "timestamp": 1,
+            "usage": {
+              "input": 5,
+              "output": 18,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "totalTokens": 23,
+              "cost": {
+                "input": 0,
+                "output": 0,
+                "cacheRead": 0,
+                "cacheWrite": 0,
+                "total": 0
+              }
+            }
+          }
+        },
+        {
+          "type": "toolcall_delta",
+          "contentIndex": 2,
+          "delta": "oduc",
+          "partial": {
+            "role": "assistant",
+            "provider": "@provider@",
+            "api": "@api@",
+            "model": "@model@",
+            "content": [
+              {
+                "type": "thinking",
+                "thinking": "Approved status summary."
+              },
+              {
+                "type": "text",
+                "text": "Billing is ready."
+              },
+              {
+                "type": "toolCall",
+                "id": "call1",
+                "name": "lookup",
+                "arguments": {}
+              }
+            ],
+            "stopReason": "pending",
+            "timestamp": 1,
+            "usage": {
+              "input": 5,
+              "output": 18,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "totalTokens": 23,
+              "cost": {
+                "input": 0,
+                "output": 0,
+                "cacheRead": 0,
+                "cacheWrite": 0,
+                "total": 0
+              }
+            }
+          }
+        },
+        {
+          "type": "toolcall_delta",
+          "contentIndex": 2,
+          "delta": "t\":\"",
+          "partial": {
+            "role": "assistant",
+            "provider": "@provider@",
+            "api": "@api@",
+            "model": "@model@",
+            "content": [
+              {
+                "type": "thinking",
+                "thinking": "Approved status summary."
+              },
+              {
+                "type": "text",
+                "text": "Billing is ready."
+              },
+              {
+                "type": "toolCall",
+                "id": "call1",
+                "name": "lookup",
+                "arguments": {
+                  "product": ""
+                }
+              }
+            ],
+            "stopReason": "pending",
+            "timestamp": 1,
+            "usage": {
+              "input": 5,
+              "output": 18,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "totalTokens": 23,
+              "cost": {
+                "input": 0,
+                "output": 0,
+                "cacheRead": 0,
+                "cacheWrite": 0,
+                "total": 0
+              }
+            }
+          }
+        },
+        {
+          "type": "toolcall_delta",
+          "contentIndex": 2,
+          "delta": "bill",
+          "partial": {
+            "role": "assistant",
+            "provider": "@provider@",
+            "api": "@api@",
+            "model": "@model@",
+            "content": [
+              {
+                "type": "thinking",
+                "thinking": "Approved status summary."
+              },
+              {
+                "type": "text",
+                "text": "Billing is ready."
+              },
+              {
+                "type": "toolCall",
+                "id": "call1",
+                "name": "lookup",
+                "arguments": {
+                  "product": "bill"
+                }
+              }
+            ],
+            "stopReason": "pending",
+            "timestamp": 1,
+            "usage": {
+              "input": 5,
+              "output": 18,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "totalTokens": 23,
+              "cost": {
+                "input": 0,
+                "output": 0,
+                "cacheRead": 0,
+                "cacheWrite": 0,
+                "total": 0
+              }
+            }
+          }
+        },
+        {
+          "type": "toolcall_delta",
+          "contentIndex": 2,
+          "delta": "ing\"",
+          "partial": {
+            "role": "assistant",
+            "provider": "@provider@",
+            "api": "@api@",
+            "model": "@model@",
+            "content": [
+              {
+                "type": "thinking",
+                "thinking": "Approved status summary."
+              },
+              {
+                "type": "text",
+                "text": "Billing is ready."
+              },
+              {
+                "type": "toolCall",
+                "id": "call1",
+                "name": "lookup",
+                "arguments": {
+                  "product": "billing"
+                }
+              }
+            ],
+            "stopReason": "pending",
+            "timestamp": 1,
+            "usage": {
+              "input": 5,
+              "output": 18,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "totalTokens": 23,
+              "cost": {
+                "input": 0,
+                "output": 0,
+                "cacheRead": 0,
+                "cacheWrite": 0,
+                "total": 0
+              }
+            }
+          }
+        },
+        {
+          "type": "toolcall_delta",
+          "contentIndex": 2,
+          "delta": "}",
+          "partial": {
+            "role": "assistant",
+            "provider": "@provider@",
+            "api": "@api@",
+            "model": "@model@",
+            "content": [
+              {
+                "type": "thinking",
+                "thinking": "Approved status summary."
+              },
+              {
+                "type": "text",
+                "text": "Billing is ready."
+              },
+              {
+                "type": "toolCall",
+                "id": "call1",
+                "name": "lookup",
+                "arguments": {
+                  "product": "billing"
+                }
+              }
+            ],
+            "stopReason": "pending",
+            "timestamp": 1,
+            "usage": {
+              "input": 5,
+              "output": 18,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "totalTokens": 23,
+              "cost": {
+                "input": 0,
+                "output": 0,
+                "cacheRead": 0,
+                "cacheWrite": 0,
+                "total": 0
+              }
+            }
+          }
+        },
+        {
+          "type": "toolcall_end",
+          "contentIndex": 2,
+          "toolCall": {
+            "type": "toolCall",
+            "id": "call1",
+            "name": "lookup",
+            "arguments": {
+              "product": "billing"
+            }
+          },
+          "partial": {
+            "role": "assistant",
+            "provider": "@provider@",
+            "api": "@api@",
+            "model": "@model@",
+            "content": [
+              {
+                "type": "thinking",
+                "thinking": "Approved status summary."
+              },
+              {
+                "type": "text",
+                "text": "Billing is ready."
+              },
+              {
+                "type": "toolCall",
+                "id": "call1",
+                "name": "lookup",
+                "arguments": {
+                  "product": "billing"
+                }
+              }
+            ],
+            "stopReason": "pending",
+            "timestamp": 1,
+            "usage": {
+              "input": 5,
+              "output": 18,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "totalTokens": 23,
+              "cost": {
+                "input": 0,
+                "output": 0,
+                "cacheRead": 0,
+                "cacheWrite": 0,
+                "total": 0
+              }
+            }
+          }
+        },
+        {
+          "type": "done",
+          "reason": "toolUse",
+          "message": {
+            "role": "assistant",
+            "provider": "@provider@",
+            "api": "@api@",
+            "model": "@model@",
+            "content": [
+              {
+                "type": "thinking",
+                "thinking": "Approved status summary."
+              },
+              {
+                "type": "text",
+                "text": "Billing is ready."
+              },
+              {
+                "type": "toolCall",
+                "id": "call1",
+                "name": "lookup",
+                "arguments": {
+                  "product": "billing"
+                }
+              }
+            ],
+            "stopReason": "toolUse",
+            "timestamp": 1,
+            "usage": {
+              "input": 5,
+              "output": 18,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "totalTokens": 23,
+              "cost": {
+                "input": 0,
+                "output": 0,
+                "cacheRead": 0,
+                "cacheWrite": 0,
+                "total": 0
+              }
+            }
+          }
+        }
+      ],
+      "usage": {
+        "input": 5,
+        "output": 18,
+        "cacheRead": 0,
+        "cacheWrite": 0,
+        "totalTokens": 23,
+        "cost": {
+          "input": 0,
+          "output": 0,
+          "cacheRead": 0,
+          "cacheWrite": 0,
+          "total": 0
+        }
+      }
+    },
+    {
+      "reason": "error",
+      "trace": [
+        {
+          "type": "start",
+          "partial": {
+            "role": "assistant",
+            "content": [],
+            "api": "@api@",
+            "provider": "@provider@",
+            "model": "@model@",
+            "usage": {
+              "input": 0,
+              "output": 0,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "totalTokens": 0,
+              "cost": {
+                "input": 0,
+                "output": 0,
+                "cacheRead": 0,
+                "cacheWrite": 0,
+                "total": 0
+              }
+            },
+            "stopReason": "pending",
+            "errorMessage": "redacted-fixture-diagnostic",
+            "timestamp": 1
+          }
+        },
+        {
+          "type": "error",
+          "reason": "error",
+          "error": {
+            "role": "assistant",
+            "content": [],
+            "api": "@api@",
+            "provider": "@provider@",
+            "model": "@model@",
+            "usage": {
+              "input": 0,
+              "output": 0,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "totalTokens": 0,
+              "cost": {
+                "input": 0,
+                "output": 0,
+                "cacheRead": 0,
+                "cacheWrite": 0,
+                "total": 0
+              }
+            },
+            "stopReason": "error",
+            "errorMessage": "redacted-fixture-diagnostic",
+            "timestamp": 1
+          }
+        }
+      ],
+      "usage": {
+        "input": 0,
+        "output": 0,
+        "cacheRead": 0,
+        "cacheWrite": 0,
+        "totalTokens": 0,
+        "cost": {
+          "input": 0,
+          "output": 0,
+          "cacheRead": 0,
+          "cacheWrite": 0,
+          "total": 0
+        }
+      }
+    }
+  ],
+  "classifier": [
+    {
+      "reason": "stop",
+      "trace": [
+        {
+          "provider": "@provider@",
+          "api": "@api@",
+          "model": "@model@",
+          "answers": {
+            "approved": {
+              "type": "bool",
+              "probability": 0.75
+            }
+          },
+          "stopReason": "stop",
+          "usage": {
+            "input": 3,
+            "output": 1,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "totalTokens": 4,
+            "cost": {
+              "input": 0,
+              "output": 0,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "total": 0
+            }
+          },
+          "timestamp": 1
+        }
+      ],
+      "usage": {
+        "input": 3,
+        "output": 1,
+        "cacheRead": 0,
+        "cacheWrite": 0,
+        "totalTokens": 4,
+        "cost": {
+          "input": 0,
+          "output": 0,
+          "cacheRead": 0,
+          "cacheWrite": 0,
+          "total": 0
+        }
+      }
+    },
+    {
+      "reason": "error",
+      "trace": [
+        {
+          "provider": "@provider@",
+          "api": "@api@",
+          "model": "@model@",
+          "answers": {},
+          "stopReason": "error",
+          "usage": {
+            "input": 3,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "totalTokens": 3,
+            "cost": {
+              "input": 0,
+              "output": 0,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "total": 0
+            }
+          },
+          "timestamp": 1,
+          "errorMessage": "redacted-fixture-diagnostic"
+        }
+      ],
+      "usage": {
+        "input": 3,
+        "output": 0,
+        "cacheRead": 0,
+        "cacheWrite": 0,
+        "totalTokens": 3,
+        "cost": {
+          "input": 0,
+          "output": 0,
+          "cacheRead": 0,
+          "cacheWrite": 0,
+          "total": 0
+        }
+      }
+    }
+  ]
+}

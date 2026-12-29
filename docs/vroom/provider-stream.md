@@ -13,6 +13,19 @@ Review in progress
 Billing review complete.
 ```
 
+## Receive Pi SDK events
+
+Use `hashish.start_vroom_pi_call(binding, authorize)!` for a single SDK request. Supply the exact provider, API and model ID in `VroomPiBinding`. The [binding table](../../hashish/internal/durable/pi_provider_routes.v) follows the built-in chat and classifier imports at the pinned revision. The table identifies protocols. It cannot authorize a model or attest that a vendor offers it.
+
+The trusted host checks `api` on `provider/api`, `usage` on `provider/model` and the grants below. Pass a fresh authorization callback that checks the signed-in principal, room, model policy and active generation. Supply only provider-approved summaries, sanitized tool arguments and public answer text. Keep credentials and opaque model internals out of events. Bound JSON before decoding. The caller owns network connections, vendor authentication and cancellation.
+
+1. Create a new handle per attempt and `defer` its `close()`.
+2. Call `push(sequence, packet)!` for each SDK assistant event starting at zero. The partial, final or error message must name the same provider, API and model. A classifier supplies one result at zero. This adapter accepts boolean probability answers.
+3. Use `snapshot()!` for authorized private chat progress. A tool suggestion remains a proposal. `answer()!` releases only a stopped text answer or the accepted classifier probabilities. Terminal errors expose a reason and any reported usage through `receipt()!`. They do not expose diagnostics or partial content.
+4. Read `receipt()!` after completion. The handle records the model usage once, preserving separate input, output, cache, optional breakdowns and provider totals. A classifier without usage reports `reported == false`. A duplicate final event cannot change the record. A host persisting the receipt should deduplicate by its attempt ID. This per-call record does not write to the shared room.
+
+See the [public API test](../../hashish/pi_call_test.v) and [SDK comparisons](quality.md#provider-sdk-replay). The lower-level stream below accepts already normalized frames.
+
 ## Bind one request
 
 Open the stream with `hashish.open_vroom_provider_stream(provider, model_id, authorize)`. Use a new stream for each attempt. Supply a short, non-reentrant permission check. The reader rechecks access when processing frames and returning data. All copies share one state. Call `close()` on completion, cancellation or disconnect.

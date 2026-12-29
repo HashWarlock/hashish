@@ -288,6 +288,14 @@ pub fn import_vroom_chord(root string, name string, owner string, parts []json2.
 
 // One authorized provider request. Partial blocks are private to the
 // host. Only ordinary completed answer text can pass through answer().
+pub type VroomPiBinding = durable.PiBinding
+pub type VroomPiCall = durable.PiCall
+pub type VroomPiReceipt = durable.PiReceipt
+
+pub fn start_vroom_pi_call(binding VroomPiBinding, authorize fn (string, string) bool) !VroomPiCall {
+	return VroomPiCall(durable.start_pi_call(durable.PiBinding(binding), authorize)!)
+}
+
 pub type VroomProviderStream = durable.ProviderStream
 
 pub fn open_vroom_provider_stream(provider string, model_id string, authorize fn (string,string) bool) !VroomProviderStream {
