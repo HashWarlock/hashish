@@ -117,6 +117,7 @@ mut:
 	queue     []string
 	cursor    int
 	last      []json2.Any
+	tools     []string
 	generated bool
 }
 
@@ -128,6 +129,7 @@ fn (mut script Script) answer(request json2.Any) !json2.Any {
 	if script.prompt != '' { messages << model.parse_json(script.prompt)! }
 	messages << field(req, 'messages').as_array()
 	script.last = messages.clone()
+	script.tools = field(req, 'tools').as_array().map(it.str())
 	index := contracts.fixture_answer(script.cursor, script.queue.len, false)
 	if index < 0 { return error('The scripted model needs another answer') }
 	script.generated = true
@@ -200,12 +202,16 @@ pub:
 // Entries are in the same order as the worker's holding. A concrete
 // kind's slot takes precedence over an interface-wide fallback.
 pub fn held(entries []Hold, thing string) ?Hold {
+	return entries[held_index(entries, thing)?]
+}
+
+fn held_index[T](entries []T, thing string) ?int {
 	mut fallback := -1
 	for i, entry in entries {
 		if entry.thing != thing { continue }
-		if entry.kind == entry.slot { return entry }
+		if entry.kind == entry.slot { return i }
 		if fallback == -1 { fallback = i }
 	}
 	if fallback < 0 { return none }
-	return entries[fallback]
+	return fallback
 }

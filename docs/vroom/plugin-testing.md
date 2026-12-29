@@ -226,6 +226,16 @@ Use `places := testing.test_places('billing')!` for one synthetic agent session.
 
 The response contains just the workspace ID. Inspect `places.created()` in the test to check the parent, name and privacy setting. Only editors and admins can create a child. Give the agent an explicit role on a child before creating a workspace under it. A repeated receipt with the same arguments reuses the ID while access holds. A changed request or withdrawn grant fails. The [test directory](../../hashish/testing/test_places.v) holds up to 512 workspaces in memory and survives a worker restart within the same test. It is separate from the product catalog and real user grants.
 
+## Follow agent settings and grants
+
+Use `HarnessOptions{follow_agent: true}` to start a worker that waits for a server snapshot. The [executable example](../../hashish/testing/agent_test.v) ties the `check` tool to the `use` grant on a held thing. Only the server that opened this harness can call `publish_agent(h, expected, frame)` or `end_agent(h, expected)`. Start at version zero and keep the version each write returns. A stale version changes nothing.
+
+A frame carries synthetic model and location labels, per-conversation choices, archived keys and held references. The last row for a conversation wins. An archive marker also applies to a conversation with no row. The fixture accepts the faux model for execution. An omitted tool list allows the selected tools. An empty list hides them all. A tool requiring a grant must also have that grant on the current reference. Inspect the last model request with `offered_tools()`.
+
+Use `held(thing, predicate, wait)` with a named [case wait](#wait-for-a-worker-or-page). The predicate gets a detached record. A concrete kind takes precedence over an interface reference. An intervening update discards an old predicate result. Restart, denial, close and cancellation interrupt the old subscription. A denied worker keeps its last known settings marked ended. Publish a restored frame and restart to resume pending work.
+
+The [source comparison](../../scripts/vroom-agent-follow-conformance.mjs) executes Pi's publication and denial callbacks, conversation folding and hold selection with synthetic labels. These fixtures do not open locations or connect to model providers.
+
 ## Record page navigation and plugin calls
 
 Use one `testing.recorded_window(start, position)!` per case. Each `PageLocation` has a local path, a JSON state string and a same-document flag. Use `push_state(path, state)!` to discard forward history or `replace_state(path, state)!` to keep the current slot with a fresh ID. An empty path keeps the current address. Call `drain()` to inspect the ordered events since the previous read.
@@ -244,8 +254,8 @@ The [pinned generator](../../scripts/vroom-page-stand-ins-conformance.mjs) exerc
 | --- | --- | --- |
 | Single plugin and worker | Private directories, stubs, registries, scoped V checkout discovery, cache invalidation and failed setup | Dynamic compilation and transitive input tracking beyond linked V modules |
 | Test server | Built-in exclusions, test identities, command execution, stop, handover and client failure | Real loopback clients, linked page hosts and full apply diagnostics |
-| Harness | Model opt-in, plugin selection, prompt and tool inspection, whole compiled worker replacement, failed-edit retry, restart and replay | Live agent settings, subscribed holdings and automatic compilation of source edits |
-| Test helpers | Absent configuration, typed script calls, fixed classifier, section overlays, hold selection, [Things bindings and sharing](#test-things-and-sharing), [test workspace creation](#make-a-test-workspace) | Full Things host with crash and reload, live holds, workspace page and image model fixtures |
+| Harness | Model opt-in, plugin selection, prompt and tool inspection, [live settings and subscribed holdings](#follow-agent-settings-and-grants), whole compiled worker replacement, failed-edit retry, restart and replay | Automatic compilation of source edits and production model and location changes |
+| Test helpers | Absent configuration, typed script calls, fixed classifier, section overlays, hold selection, [Things bindings and sharing](#test-things-and-sharing), [test workspace creation](#make-a-test-workspace) | Full Things host with crash and reload, workspace page and image model fixtures |
 | Interface contracts | [Five machine, nine provider and six vault cases](#check-a-plugin-interface), including a real local connector | Testing deployed providers and platform vaults with their own adapters |
 | Waits | [Named waits, probe retry, parent and case cancellation, sibling isolation and ordered reports](#wait-for-a-worker-or-page) | Automatic framework hooks and call sites |
 | Page and browser testing | [Recorded outbound frames and partial release](#hold-and-release-chord-frames), [signed-in pages](#drive-signed-in-browser-sessions), [recorded history and server calls](#record-page-navigation-and-plugin-calls), page diagnostics, warnings and crash handling | DOM stand-ins, page worlds, additional browser controls, accessibility and visual comparisons |

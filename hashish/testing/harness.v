@@ -40,6 +40,8 @@ pub struct HarnessOptions {
 pub:
 	plugins  []string
 	sections map[string]string
+	follow_agent bool
+	grants map[string]ToolGrant
 }
 
 // Resolve a whole repository or an individual plugin. Preserve the
@@ -110,9 +112,11 @@ struct Worker {
 	sections map[string]string
 	tools    []durable.TurnTool
 	bindings map[string]&Binding
+	grants map[string]ToolGrant
 	serial   &sync.Mutex = sync.new_mutex()
 	gate     &sync.Mutex = sync.new_mutex()
 mut:
+	agent          AgentFollow
 	scripts        Scripts
 	objects        []Object
 	cleanup_failed bool
@@ -138,6 +142,19 @@ fn (w &Worker) open(mode string) !durable.TurnSession {
 	server := w.server
 	mut script := w.model
 	names := w.tools.map(it.name)
+	mut tools := []durable.TurnTool{}
+	for tool in w.tools {
+		if !w.agent.enabled {
+			tools << tool
+			continue
+		}
+		name := tool.name
+		grant := w.grants[name] or { ToolGrant{} }
+		tools << durable.TurnTool{
+			...tool
+			available: fn [w, name, grant] () bool { return w.offer(name, grant) }
+		}
+	}
 	if !w.tree.intact() { return error(unavailable) }
 	host := durable.TurnHost{
 		model:     'faux-1'
@@ -149,7 +166,7 @@ fn (w &Worker) open(mode string) !durable.TurnSession {
 			return script.answer(request)!
 		}
 	}
-	return durable.open_turn_session(w.tree.dirs.data, 'session', mode, 'tester', host, w.tools)!
+	return durable.open_turn_session(w.tree.dirs.data, 'session', mode, 'tester', host, tools)!
 }
 
 pub fn test_harness(server Host, options HarnessOptions) !Harness {
@@ -158,6 +175,11 @@ pub fn test_harness(server Host, options HarnessOptions) !Harness {
 	defer { s.work.done() }
 	enabled := worker_scripts(server, options.plugins)!
 	tools, bindings := tools_for(server, enabled)!
+	for name, grant in options.grants {
+		if !options.follow_agent || name !in bindings || !label(grant.thing) || !label(grant.tick) {
+			return error(unavailable)
+		}
+	}
 	prompt_text(options.sections, [])!
 	tree := make_tree()!
 	id := rand.uuid_v4()
@@ -169,6 +191,8 @@ pub fn test_harness(server Host, options HarnessOptions) !Harness {
 		sections: options.sections.clone()
 		tools:    tools
 		bindings: bindings
+		grants:   options.grants.clone()
+		agent:    AgentFollow{ enabled: options.follow_agent }
 		model:    &Script{}
 	}
 	h := Harness{w, id, id, tree.dirs}
@@ -223,6 +247,14 @@ pub fn (h Harness) results() ![]Result {
 	return tool_results(h.latest()!)
 }
 
+pub fn (h Harness) offered_tools() ![]string {
+	w := h.worker
+	w.serial.lock()
+	defer { w.serial.unlock() }
+	w.current()!
+	return w.model.tools.clone()
+}
+
 pub fn (h Harness) sections() !map[string]string {
 	return prompt_sections(h.latest()!)
 }
@@ -231,6 +263,7 @@ pub fn (h Harness) submit(id string, text string) ! {
 	w := h.worker
 	w.serial.lock()
 	defer { w.serial.unlock() }
+	if !w.offer('', ToolGrant{}) { return error(unavailable) }
 	w.current()!.submit(id, text, 'reject')!
 }
 
@@ -242,6 +275,7 @@ pub fn (h Harness) view() !json2.Any {
 }
 
 fn (mut w Worker) step() ! {
+	if !w.offer('', ToolGrant{}) { return error(unavailable) }
 	session := w.current()!
 	session.step() or {
 		w.model.advance(false)!
@@ -360,6 +394,7 @@ pub fn (h Harness) restart() ! {
 	mut flight := &Restart{}
 	flight.done.add(1)
 	w.flight = flight
+	w.agent.signal()
 	if turn := w.turn { turn.request_close() }
 	w.gate.unlock()
 	mut host := w.server
@@ -394,6 +429,10 @@ pub fn (h Harness) restart() ! {
 	}
 	w.gate.lock()
 	w.turn = next
+	if staged := w.agent.staged {
+		w.agent.current = staged
+		w.agent.staged = none
+	}
 	w.events << 'start'
 	w.generation++
 	w.gate.unlock()
@@ -403,6 +442,7 @@ pub fn (h Harness) close() ! {
 	mut w := h.worker
 	w.gate.lock()
 	w.closing = true
+	w.agent.signal()
 	if turn := w.turn { turn.request_close() }
 	active := w.flight
 	w.gate.unlock()

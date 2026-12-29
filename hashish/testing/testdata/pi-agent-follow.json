@@ -1,0 +1,877 @@
+{
+  "revision": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "cases": [
+    {
+      "frame": {
+        "main": "main",
+        "location": "desk",
+        "model": "faux-1",
+        "choices": [
+          {
+            "conversation": "branch",
+            "model": "old",
+            "location": "prior"
+          },
+          {
+            "conversation": "branch",
+            "model": "faux-1",
+            "location": "local"
+          }
+        ],
+        "archived": [
+          "branch",
+          "empty"
+        ],
+        "holds": [
+          {
+            "slot": "iface",
+            "kind": "review",
+            "thing": "tools",
+            "id": "first",
+            "depth": 1,
+            "workspace": "billing",
+            "granted": [
+              "read"
+            ]
+          },
+          {
+            "slot": "other",
+            "kind": "review",
+            "thing": "tools",
+            "id": "second",
+            "depth": 2,
+            "workspace": "billing",
+            "granted": []
+          }
+        ]
+      },
+      "winner": {
+        "slot": "iface",
+        "kind": "review",
+        "thing": "tools",
+        "id": "first",
+        "depth": 1,
+        "workspace": "billing",
+        "granted": [
+          "read"
+        ]
+      },
+      "before": {
+        "known": true,
+        "ended": false,
+        "main": "main",
+        "model": "faux-1",
+        "location": "desk",
+        "conversations": {
+          "branch": {
+            "conversation": "branch",
+            "model": "faux-1",
+            "location": "local",
+            "archived": true
+          },
+          "empty": {
+            "conversation": "empty",
+            "archived": true
+          }
+        }
+      },
+      "after": {
+        "known": true,
+        "ended": true,
+        "main": "main",
+        "model": "faux-1",
+        "location": "desk",
+        "conversations": {
+          "branch": {
+            "conversation": "branch",
+            "model": "faux-1",
+            "location": "local",
+            "archived": true
+          },
+          "empty": {
+            "conversation": "empty",
+            "archived": true
+          }
+        }
+      }
+    },
+    {
+      "frame": {
+        "main": "main",
+        "location": "desk",
+        "model": "faux-1",
+        "choices": [
+          {
+            "conversation": "branch",
+            "model": "old",
+            "location": "prior"
+          },
+          {
+            "conversation": "branch",
+            "model": "faux-1",
+            "location": "local"
+          },
+          {
+            "conversation": "main",
+            "tools": [
+              "check"
+            ]
+          }
+        ],
+        "archived": [
+          "branch",
+          "empty"
+        ],
+        "holds": [
+          {
+            "slot": "iface",
+            "kind": "review",
+            "thing": "tools",
+            "id": "first",
+            "depth": 1,
+            "workspace": "billing",
+            "granted": [
+              "read"
+            ]
+          },
+          {
+            "slot": "other",
+            "kind": "review",
+            "thing": "tools",
+            "id": "second",
+            "depth": 2,
+            "workspace": "billing",
+            "granted": []
+          }
+        ]
+      },
+      "winner": {
+        "slot": "iface",
+        "kind": "review",
+        "thing": "tools",
+        "id": "first",
+        "depth": 1,
+        "workspace": "billing",
+        "granted": [
+          "read"
+        ]
+      },
+      "before": {
+        "known": true,
+        "ended": false,
+        "main": "main",
+        "model": "faux-1",
+        "location": "desk",
+        "conversations": {
+          "branch": {
+            "conversation": "branch",
+            "model": "faux-1",
+            "location": "local",
+            "archived": true
+          },
+          "main": {
+            "conversation": "main",
+            "tools": [
+              "check"
+            ]
+          },
+          "empty": {
+            "conversation": "empty",
+            "archived": true
+          }
+        }
+      },
+      "after": {
+        "known": true,
+        "ended": true,
+        "main": "main",
+        "model": "faux-1",
+        "location": "desk",
+        "conversations": {
+          "branch": {
+            "conversation": "branch",
+            "model": "faux-1",
+            "location": "local",
+            "archived": true
+          },
+          "main": {
+            "conversation": "main",
+            "tools": [
+              "check"
+            ]
+          },
+          "empty": {
+            "conversation": "empty",
+            "archived": true
+          }
+        }
+      }
+    },
+    {
+      "frame": {
+        "main": "main",
+        "location": "desk",
+        "model": "faux-1",
+        "choices": [
+          {
+            "conversation": "branch",
+            "model": "old",
+            "location": "prior"
+          },
+          {
+            "conversation": "branch",
+            "model": "faux-1",
+            "location": "local"
+          }
+        ],
+        "archived": [
+          "branch",
+          "empty"
+        ],
+        "holds": [
+          {
+            "slot": "other",
+            "kind": "review",
+            "thing": "tools",
+            "id": "second",
+            "depth": 2,
+            "workspace": "billing",
+            "granted": []
+          },
+          {
+            "slot": "iface",
+            "kind": "review",
+            "thing": "tools",
+            "id": "first",
+            "depth": 1,
+            "workspace": "billing",
+            "granted": [
+              "read"
+            ]
+          }
+        ]
+      },
+      "winner": {
+        "slot": "other",
+        "kind": "review",
+        "thing": "tools",
+        "id": "second",
+        "depth": 2,
+        "workspace": "billing",
+        "granted": []
+      },
+      "before": {
+        "known": true,
+        "ended": false,
+        "main": "main",
+        "model": "faux-1",
+        "location": "desk",
+        "conversations": {
+          "branch": {
+            "conversation": "branch",
+            "model": "faux-1",
+            "location": "local",
+            "archived": true
+          },
+          "empty": {
+            "conversation": "empty",
+            "archived": true
+          }
+        }
+      },
+      "after": {
+        "known": true,
+        "ended": true,
+        "main": "main",
+        "model": "faux-1",
+        "location": "desk",
+        "conversations": {
+          "branch": {
+            "conversation": "branch",
+            "model": "faux-1",
+            "location": "local",
+            "archived": true
+          },
+          "empty": {
+            "conversation": "empty",
+            "archived": true
+          }
+        }
+      }
+    },
+    {
+      "frame": {
+        "main": "main",
+        "location": "desk",
+        "model": "faux-1",
+        "choices": [
+          {
+            "conversation": "branch",
+            "model": "old",
+            "location": "prior"
+          },
+          {
+            "conversation": "branch",
+            "model": "faux-1",
+            "location": "local"
+          },
+          {
+            "conversation": "main",
+            "tools": [
+              "check"
+            ]
+          }
+        ],
+        "archived": [
+          "branch",
+          "empty"
+        ],
+        "holds": [
+          {
+            "slot": "other",
+            "kind": "review",
+            "thing": "tools",
+            "id": "second",
+            "depth": 2,
+            "workspace": "billing",
+            "granted": []
+          },
+          {
+            "slot": "iface",
+            "kind": "review",
+            "thing": "tools",
+            "id": "first",
+            "depth": 1,
+            "workspace": "billing",
+            "granted": [
+              "read"
+            ]
+          }
+        ]
+      },
+      "winner": {
+        "slot": "other",
+        "kind": "review",
+        "thing": "tools",
+        "id": "second",
+        "depth": 2,
+        "workspace": "billing",
+        "granted": []
+      },
+      "before": {
+        "known": true,
+        "ended": false,
+        "main": "main",
+        "model": "faux-1",
+        "location": "desk",
+        "conversations": {
+          "branch": {
+            "conversation": "branch",
+            "model": "faux-1",
+            "location": "local",
+            "archived": true
+          },
+          "main": {
+            "conversation": "main",
+            "tools": [
+              "check"
+            ]
+          },
+          "empty": {
+            "conversation": "empty",
+            "archived": true
+          }
+        }
+      },
+      "after": {
+        "known": true,
+        "ended": true,
+        "main": "main",
+        "model": "faux-1",
+        "location": "desk",
+        "conversations": {
+          "branch": {
+            "conversation": "branch",
+            "model": "faux-1",
+            "location": "local",
+            "archived": true
+          },
+          "main": {
+            "conversation": "main",
+            "tools": [
+              "check"
+            ]
+          },
+          "empty": {
+            "conversation": "empty",
+            "archived": true
+          }
+        }
+      }
+    },
+    {
+      "frame": {
+        "main": "main",
+        "location": "desk",
+        "model": "faux-1",
+        "choices": [
+          {
+            "conversation": "branch",
+            "model": "old",
+            "location": "prior"
+          },
+          {
+            "conversation": "branch",
+            "model": "faux-1",
+            "location": "local"
+          }
+        ],
+        "archived": [
+          "branch",
+          "empty"
+        ],
+        "holds": [
+          {
+            "slot": "iface",
+            "kind": "review",
+            "thing": "tools",
+            "id": "first",
+            "depth": 1,
+            "workspace": "billing",
+            "granted": [
+              "read"
+            ]
+          },
+          {
+            "slot": "other",
+            "kind": "review",
+            "thing": "tools",
+            "id": "second",
+            "depth": 2,
+            "workspace": "billing",
+            "granted": []
+          },
+          {
+            "slot": "review",
+            "kind": "review",
+            "thing": "tools",
+            "id": "direct",
+            "depth": 0,
+            "workspace": "billing",
+            "granted": [
+              "read",
+              "use"
+            ]
+          }
+        ]
+      },
+      "winner": {
+        "slot": "review",
+        "kind": "review",
+        "thing": "tools",
+        "id": "direct",
+        "depth": 0,
+        "workspace": "billing",
+        "granted": [
+          "read",
+          "use"
+        ]
+      },
+      "before": {
+        "known": true,
+        "ended": false,
+        "main": "main",
+        "model": "faux-1",
+        "location": "desk",
+        "conversations": {
+          "branch": {
+            "conversation": "branch",
+            "model": "faux-1",
+            "location": "local",
+            "archived": true
+          },
+          "empty": {
+            "conversation": "empty",
+            "archived": true
+          }
+        }
+      },
+      "after": {
+        "known": true,
+        "ended": true,
+        "main": "main",
+        "model": "faux-1",
+        "location": "desk",
+        "conversations": {
+          "branch": {
+            "conversation": "branch",
+            "model": "faux-1",
+            "location": "local",
+            "archived": true
+          },
+          "empty": {
+            "conversation": "empty",
+            "archived": true
+          }
+        }
+      }
+    },
+    {
+      "frame": {
+        "main": "main",
+        "location": "desk",
+        "model": "faux-1",
+        "choices": [
+          {
+            "conversation": "branch",
+            "model": "old",
+            "location": "prior"
+          },
+          {
+            "conversation": "branch",
+            "model": "faux-1",
+            "location": "local"
+          },
+          {
+            "conversation": "main",
+            "tools": [
+              "check"
+            ]
+          }
+        ],
+        "archived": [
+          "branch",
+          "empty"
+        ],
+        "holds": [
+          {
+            "slot": "iface",
+            "kind": "review",
+            "thing": "tools",
+            "id": "first",
+            "depth": 1,
+            "workspace": "billing",
+            "granted": [
+              "read"
+            ]
+          },
+          {
+            "slot": "other",
+            "kind": "review",
+            "thing": "tools",
+            "id": "second",
+            "depth": 2,
+            "workspace": "billing",
+            "granted": []
+          },
+          {
+            "slot": "review",
+            "kind": "review",
+            "thing": "tools",
+            "id": "direct",
+            "depth": 0,
+            "workspace": "billing",
+            "granted": [
+              "read",
+              "use"
+            ]
+          }
+        ]
+      },
+      "winner": {
+        "slot": "review",
+        "kind": "review",
+        "thing": "tools",
+        "id": "direct",
+        "depth": 0,
+        "workspace": "billing",
+        "granted": [
+          "read",
+          "use"
+        ]
+      },
+      "before": {
+        "known": true,
+        "ended": false,
+        "main": "main",
+        "model": "faux-1",
+        "location": "desk",
+        "conversations": {
+          "branch": {
+            "conversation": "branch",
+            "model": "faux-1",
+            "location": "local",
+            "archived": true
+          },
+          "main": {
+            "conversation": "main",
+            "tools": [
+              "check"
+            ]
+          },
+          "empty": {
+            "conversation": "empty",
+            "archived": true
+          }
+        }
+      },
+      "after": {
+        "known": true,
+        "ended": true,
+        "main": "main",
+        "model": "faux-1",
+        "location": "desk",
+        "conversations": {
+          "branch": {
+            "conversation": "branch",
+            "model": "faux-1",
+            "location": "local",
+            "archived": true
+          },
+          "main": {
+            "conversation": "main",
+            "tools": [
+              "check"
+            ]
+          },
+          "empty": {
+            "conversation": "empty",
+            "archived": true
+          }
+        }
+      }
+    },
+    {
+      "frame": {
+        "main": "main",
+        "location": "desk",
+        "model": "faux-1",
+        "choices": [
+          {
+            "conversation": "branch",
+            "model": "old",
+            "location": "prior"
+          },
+          {
+            "conversation": "branch",
+            "model": "faux-1",
+            "location": "local"
+          }
+        ],
+        "archived": [
+          "branch",
+          "empty"
+        ],
+        "holds": [
+          {
+            "slot": "review",
+            "kind": "review",
+            "thing": "tools",
+            "id": "direct",
+            "depth": 0,
+            "workspace": "billing",
+            "granted": [
+              "read",
+              "use"
+            ]
+          },
+          {
+            "slot": "other",
+            "kind": "review",
+            "thing": "tools",
+            "id": "second",
+            "depth": 2,
+            "workspace": "billing",
+            "granted": []
+          },
+          {
+            "slot": "iface",
+            "kind": "review",
+            "thing": "tools",
+            "id": "first",
+            "depth": 1,
+            "workspace": "billing",
+            "granted": [
+              "read"
+            ]
+          }
+        ]
+      },
+      "winner": {
+        "slot": "review",
+        "kind": "review",
+        "thing": "tools",
+        "id": "direct",
+        "depth": 0,
+        "workspace": "billing",
+        "granted": [
+          "read",
+          "use"
+        ]
+      },
+      "before": {
+        "known": true,
+        "ended": false,
+        "main": "main",
+        "model": "faux-1",
+        "location": "desk",
+        "conversations": {
+          "branch": {
+            "conversation": "branch",
+            "model": "faux-1",
+            "location": "local",
+            "archived": true
+          },
+          "empty": {
+            "conversation": "empty",
+            "archived": true
+          }
+        }
+      },
+      "after": {
+        "known": true,
+        "ended": true,
+        "main": "main",
+        "model": "faux-1",
+        "location": "desk",
+        "conversations": {
+          "branch": {
+            "conversation": "branch",
+            "model": "faux-1",
+            "location": "local",
+            "archived": true
+          },
+          "empty": {
+            "conversation": "empty",
+            "archived": true
+          }
+        }
+      }
+    },
+    {
+      "frame": {
+        "main": "main",
+        "location": "desk",
+        "model": "faux-1",
+        "choices": [
+          {
+            "conversation": "branch",
+            "model": "old",
+            "location": "prior"
+          },
+          {
+            "conversation": "branch",
+            "model": "faux-1",
+            "location": "local"
+          },
+          {
+            "conversation": "main",
+            "tools": [
+              "check"
+            ]
+          }
+        ],
+        "archived": [
+          "branch",
+          "empty"
+        ],
+        "holds": [
+          {
+            "slot": "review",
+            "kind": "review",
+            "thing": "tools",
+            "id": "direct",
+            "depth": 0,
+            "workspace": "billing",
+            "granted": [
+              "read",
+              "use"
+            ]
+          },
+          {
+            "slot": "other",
+            "kind": "review",
+            "thing": "tools",
+            "id": "second",
+            "depth": 2,
+            "workspace": "billing",
+            "granted": []
+          },
+          {
+            "slot": "iface",
+            "kind": "review",
+            "thing": "tools",
+            "id": "first",
+            "depth": 1,
+            "workspace": "billing",
+            "granted": [
+              "read"
+            ]
+          }
+        ]
+      },
+      "winner": {
+        "slot": "review",
+        "kind": "review",
+        "thing": "tools",
+        "id": "direct",
+        "depth": 0,
+        "workspace": "billing",
+        "granted": [
+          "read",
+          "use"
+        ]
+      },
+      "before": {
+        "known": true,
+        "ended": false,
+        "main": "main",
+        "model": "faux-1",
+        "location": "desk",
+        "conversations": {
+          "branch": {
+            "conversation": "branch",
+            "model": "faux-1",
+            "location": "local",
+            "archived": true
+          },
+          "main": {
+            "conversation": "main",
+            "tools": [
+              "check"
+            ]
+          },
+          "empty": {
+            "conversation": "empty",
+            "archived": true
+          }
+        }
+      },
+      "after": {
+        "known": true,
+        "ended": true,
+        "main": "main",
+        "model": "faux-1",
+        "location": "desk",
+        "conversations": {
+          "branch": {
+            "conversation": "branch",
+            "model": "faux-1",
+            "location": "local",
+            "archived": true
+          },
+          "main": {
+            "conversation": "main",
+            "tools": [
+              "check"
+            ]
+          },
+          "empty": {
+            "conversation": "empty",
+            "archived": true
+          }
+        }
+      }
+    }
+  ]
+}
