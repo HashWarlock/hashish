@@ -52,11 +52,16 @@ assert.throws(()=>signIns.issue({kind:'person',id:'casey'}));
 assert.equal(signIns.facet({headers:new Map([['authorization','Bearer '+token]])}),undefined);
 
 const idle=block(source('apps/roam/src/server.ts'),'export const IDLE_MS =',';')+';\n';
+const processors=[];
+function createNodePiImages(options){
+  assert.deepEqual(options,{worker:false});
+  return {prepare:()=>{}};
+}
 const testPlugin=load(idle+block(hosts,'export async function testPlugin(','/**\n * A stand-in server')+
   block(hosts,'function testDirs(','/**')+block(hosts,'function workerStubs(','/**')+
   block(hosts,'async function homeIn(','/**'),'testPlugin',{
     ...fs,openConfig:()=>({reader:{close:nothing}}),configPlaces:nothing,NO_ADMIN:null,
-    createNodePiImages:nothing,SERVER:'server',Server:nothing,SERVER_MODULES:{},WORKER_MODULES:{},
+    createNodePiImages,SERVER:'server',Server:nothing,SERVER_MODULES:{},WORKER_MODULES:{},
     workerPrincipal:value,Session:value,PLUGIN_API:{},KINDS:{server:{},worker:{}},HOST_EXPORTS:{},
     FACET_CACHE:undefined,workerCoreFacet:value,workerRuntime:value,
     serverStubs:(_,__,dirs,home)=>[{facet:{dirs,home}}],
@@ -72,6 +77,10 @@ for(const kind of ['server','worker']){
   const first=await testPlugin('fixture',opts,{});
   const second=await testPlugin('fixture',opts,{});
   const getDir=t=>t.runtime.dir??t.runtime.dirs.data;
+  const processing=typeof first.runtime.images?.prepare==='function';
+  assert.equal(processing,kind==='worker');
+  if(processing)assert.notEqual(first.runtime.images,second.runtime.images);
+  processors.push({host:kind,processing});
   const data=getDir(first),other=getDir(second);
   assert.notEqual(data,other);
   assert.ok(roots.has(data)&&roots.has(other));
@@ -88,6 +97,34 @@ for(const kind of ['server','worker']){
   assert.equal(roots.size,0);
   facets.push({kind,paths,idle:first.runtime.idleMs??0});
 }
+
+// Observe the harness loader on initial startup and restart. Store,
+// transport and processor are stand-ins. See the separate Photon replay.
+const openedImages=new Set();
+const launchImages=load(block(harness,'async function startWorker(','/** Throws a load'),
+  'startWorker',{
+    openPrivateStore:async()=>({close:async()=>{}}),createHost:()=>({connect:nothing,
+      registry:async()=>({}),close:async()=>{}}),join:posix.join,Session:value,workerPrincipal:value,
+    callerKey:nothing,workerRuntime:value,IDLE_MS:300000,createNodePiImages,memoryLinkPair:()=>[{},{}],
+    SERVER:{},SessionHarness:{},workerCoreFacet:value,harnessWorker:{},WORKER_MODULES:{},
+    createPluginRuntime:()=>({load:async(_,opts)=>{
+      const images=opts.core[0].facet.images;
+      assert.equal(typeof images.prepare,'function');
+      assert.ok(!openedImages.has(images));
+      openedImages.add(images);
+      processors.push({host:'harness',processing:true});
+      return {failed:[]};
+    }}),throwFailed:(_,errors)=>assert.equal(errors.length,0),
+  });
+for(let i=0;i<2;i++){
+  const worker=await launchImages({session:'billing',server:{accept:nothing},dir:'/fixture',fixture:{},errors:[]},[],{});
+  await worker.stop({});
+}
+const bindings=new URL('../hashish/testing/testdata/pi-worker-images.json',import.meta.url);
+const bindingsText=JSON.stringify({revision,processors},null,2)+'\n';
+if(mode==='--write')writeFileSync(bindings,bindingsText);
+else assert.equal(readFileSync(bindings,'utf8'),bindingsText);
+console.log('Pi image processor bindings',processors.map(x=>x.host+'='+x.processing).join(', '));
 
 const config=api('test-config');
 const standInConfig=load(block(config,'export function standInConfig(','/**')+

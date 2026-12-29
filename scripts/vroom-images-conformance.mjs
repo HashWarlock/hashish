@@ -153,6 +153,27 @@ await exercise('after rotation',['turned'],{maxHeight:20});
 await exercise('byte pressure',['noise'],{maxBytes:8000});
 await exercise('impossible',['small'],{maxBytes:4});
 await exercise('mixed',['bitmap','damaged','wide','small'],{maxWidth:200});
+// Workers call prepare directly with the declared MIME type. The
+// fitImages hook instead supplies the detected type. Exercise both.
+const prepared=[];
+for(const {name,ids,limits} of cases){
+  if(ids.length!==1) continue;
+  const id=ids[0], input=inputs[id];
+  let raw;
+  try {raw=deps.fromBase64(input.data);}catch{continue;}
+  const outcome=await processor.prepare(raw,input.mimeType,limits);
+  const result=outcome===undefined?null:{
+    mimeType:outcome.mimeType,unchanged:outcome.data===input.data,
+    ...(outcome.resized?{resized:outcome.resized}:{}),
+    ...(outcome.convertedFrom?{convertedFrom:outcome.convertedFrom}:{})
+  };
+  prepared.push({id,name,limits,result});
+}
+const workerFile=new URL('../hashish/internal/roomimages/testdata/pi-processor.json',import.meta.url);
+const workerBytes=JSON.stringify({revision,photon:installed.version,prepared},null,2)+'\n';
+if(mode==='--write') writeFileSync(workerFile,workerBytes);
+else assert.equal(readFileSync(workerFile,'utf8'),workerBytes);
+console.log('Direct image preparation',prepared.length,'calls,',prepared.filter(x=>x.result===null).length,'omitted');
 const target=new URL('../hashish/internal/roomimages/testdata/pi-images.json',import.meta.url);
 const serialized=JSON.stringify({revision,photon:installed.version,inputs,cases},null,2)+'\n';
 if(mode==='--write') writeFileSync(target,serialized);

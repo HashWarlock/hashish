@@ -1,0 +1,21 @@
+{
+  "revision": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "processors": [
+    {
+      "host": "server",
+      "processing": false
+    },
+    {
+      "host": "worker",
+      "processing": true
+    },
+    {
+      "host": "harness",
+      "processing": true
+    },
+    {
+      "host": "harness",
+      "processing": true
+    }
+  ]
+}

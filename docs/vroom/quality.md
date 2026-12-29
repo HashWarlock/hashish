@@ -762,6 +762,8 @@ The [V contracts](../../hashish/internal/contracts/review_host.v) and [transitio
 
 The [image comparison](../../scripts/vroom-images-conformance.mjs) runs Pi's pinned Durable image code and Photon 0.3.3 on 28 inputs. The script checks the package against Pi's lockfile and verifies the JavaScript and WebAssembly digests before loading them. Photon is a test dependency only. The native Vroom path uses V's standard library decoders, a separable Lanczos3 resize in V and the standard library's in-memory PNG and JPEG writers.
 
+The [direct processor test](../../hashish/internal/roomimages/processor_test.v) matches 35 calls against Pi and Photon. Both prepared 32 images and omitted three. It checks media type, optional conversion and resize metadata, passthrough and decoded dimensions. The [host comparison](../../scripts/vroom-plugin-testing-conformance.mjs) uses a stand-in processor to isolate registration in Pi. The [V worker tests](../../hashish/testing/worker_images_test.v) run the actual processor on isolated and restarted hosts. They also check that a failed replacement loses access while the old plugin keeps its handle. The [worker contracts](../../hashish/internal/contracts/fixture_models.v) and [lifecycle proofs](../../test/verification/fixture_model_steps.v) check generation selection with the image budget contracts. The focused run proved 260 conditions in 29 functions, including existing checks. It assumes the runtime reports the worker state accurately.
+
 The [V tests](../../hashish/internal/roomimages/fit_test.v) match 38 mixed-content cases and 76 outer and nested tool calls. They compare media types, unchanged payloads, dimensions, mapped colors after all eight EXIF orientations, output budgets, omission and coordinate notes, diagnostics and text order. Re-encoded images are decoded and checked by outcome because the encoders produce different byte streams. Vroom accepts canonical standard base64 and replaces unsafe media labels and decoder errors with fixed messages. See [resource and privacy limits](files.md#resource-and-privacy-limits).
 
 The [workspace tests](../../hashish/internal/roomfiles/workspace_test.v) also exercise the actual preview and send path. They withdraw nine kinds of access at three points during one image request. All 27 cases withhold the model call. A separate suite checks malformed containers, truncated files, missing pixels, base64 boundaries, retry order and termination. The [decision contracts](../../hashish/internal/contracts/image_fit.v) and [combined checks](../../test/verification/image_steps.v) cover pixel and wire budgets, index bounds, reflection, resize bounds, format choice and nested tool isolation. These proofs assume accurate decoder observations. They exclude the codecs, floating-point sampling and provider acceptance.
@@ -771,6 +773,9 @@ Reproduce from the repository root with V, GCC, Z3, Node 24 and a trusted Pi che
 ```sh
 npm ci --prefix test/integration --ignore-scripts --no-audit --no-fund
 node --disable-warning=ExperimentalWarning scripts/vroom-images-conformance.mjs ../pi --check
+node --disable-warning=ExperimentalWarning scripts/vroom-plugin-testing-conformance.mjs ../pi --check
+v -cc gcc hashish/internal/roomimages/processor_test.v
+v -cc gcc hashish/testing/worker_images_test.v
 node --disable-warning=ExperimentalWarning scripts/vroom-workspace-files-conformance.mjs ../pi --check
 v -cc gcc hashish/internal/roomfiles/workspace_test.v
 VROOM_IMAGE_BENCH=1 VROOM_IMAGE_LARGE=1 v -prod -cc gcc hashish/internal/roomimages/fit_test.v

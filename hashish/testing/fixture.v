@@ -83,6 +83,7 @@ pub:
 	session string
 	idle_ms int
 	dirs    Directories
+	images  ?WorkerImages
 }
 
 pub type Cleanup = fn () !
@@ -274,7 +275,8 @@ fn start(plan Plan, prior ?Tree, opts Standins) !Host {
 	tree := prior or { make_tree()! }
 	mut s := &Instance{ tree: tree, plan: plan, identity: rand.uuid_v4(), active: true, on_idle: opts.on_idle }
 	s.work.add(1)
-	runtime := Runtime{if plan.tier == 2 { 'worker' } else { 'server' }, plan.session, plan.idle_ms, tree.dirs}
+	runtime := Runtime{if plan.tier == 2 { 'worker' } else { 'server' }, plan.session, plan.idle_ms, tree.dirs,
+		if plan.tier == 2 { isolated_images(s) } else { none }}
 	host := Host{s, runtime}
 	mut loaded := false
 	defer {
@@ -286,7 +288,7 @@ fn start(plan Plan, prior ?Tree, opts Standins) !Host {
 	if !tree.intact() { return error(unavailable) }
 	if opts.standins.len > 0 {
 		for stub in selected(Options{ plugins: opts.standins })! {
-			s.attach(stub, Runtime{'server', '', 300000, tree.dirs})!
+			s.attach(stub, Runtime{'server', '', 300000, tree.dirs, none})!
 		}
 	}
 	for plugin in plan.plugins {

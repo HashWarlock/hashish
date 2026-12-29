@@ -86,12 +86,14 @@ pub fn (h Host) apply_workers(expected int, edits []WorkerEdit) !int {
 struct Object {
 	source Source
 	facet  WorkerFacet
+	images WorkerImages
 }
 
 // Always drain every acquired object, even if another cleanup failed.
 fn retire(objects []Object) ! {
 	mut failed := false
 	for obj in objects.reverse() {
+		obj.images.end()
 		obj.facet.close() or { failed = true }
 	}
 	if failed { return error(failed_stop) }
@@ -150,6 +152,12 @@ fn (mut w Worker) publish(scripts Scripts, objects []Object, prompt string,
 			binding.run = action
 		}
 	}
+	// Retire handles before making replacement handlers visible.
+	for i, old in w.objects {
+		if i >= objects.len || old.source.revision != objects[i].source.revision {
+			old.images.end()
+		}
+	}
 	w.model.prompt = prompt
 	w.scripts = scripts
 	w.objects = objects.clone()
@@ -167,7 +175,6 @@ fn (mut w Worker) load_workers(turn durable.TurnSession, opening bool) ! {
 	} else {
 		Host{ instance: w.server }.server_scripts(w.enabled)!
 	}
-	rt := Runtime{'worker', w.session, 300000, w.tree.dirs}
 	mut retired := []Object{}
 	mut loaded := []Object{}
 	mut objects := []Object{}
@@ -187,14 +194,17 @@ fn (mut w Worker) load_workers(turn durable.TurnSession, opening bool) ! {
 			}
 		}
 		if !w.server.live() { return error(unavailable) }
+		images := worker_images(w, true)!
+		rt := Runtime{'worker', w.session, 300000, w.tree.dirs, images}
 		facet := source.load(rt) or {
+			images.end()
 			failed << source.name
 			if opening { return WorkerFailure{ plugins: failed } }
 			objects << w.objects[i]
 			continue
 		}
 		if !opening { retired << w.objects[i] }
-		loaded << Object{source, facet}
+		loaded << Object{source, facet, images}
 		obj := loaded.last()
 		w.validate_actions(obj)!
 		if obj.facet.sections.len > 64 { return error(unavailable) }
@@ -202,7 +212,7 @@ fn (mut w Worker) load_workers(turn durable.TurnSession, opening bool) ! {
 			...facet
 			actions:  facet.actions.clone()
 			sections: facet.sections.clone()
-		}}
+		}, images}
 	}
 	prompt := prompt_text(w.sections, objects)!
 	if !w.tree.intact() { return error(unavailable) }

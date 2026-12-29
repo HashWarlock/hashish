@@ -25,3 +25,23 @@ pub fn fixture_model_current(started int, current int, allowed bool) bool
 {
 	return started > 0 && started == current && allowed
 }
+
+// A replacement may initialize a processor during startup. Only a
+// running worker can hand one to a client. Zero always means unavailable.
+pub fn fixture_processor_generation(live bool, ready bool, restarting bool, setup bool, generation int) int
+	ensures
+		result >= 0
+		result == 0 || (live && generation > 0)
+		result == 0 || restarting || (ready && result == generation)
+		result == 0 || !restarting || (setup && generation < 2147483647 && result == generation + 1)
+		(result > 0) == (live && generation > 0 && ((!restarting && ready)
+			|| (restarting && setup && generation < 2147483647)))
+{
+	if !live || generation <= 0 { return 0 }
+	if restarting {
+		if setup && generation < 2147483647 { return generation + 1 }
+		return 0
+	}
+	if ready { return generation }
+	return 0
+}
