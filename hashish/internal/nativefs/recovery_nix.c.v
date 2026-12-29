@@ -46,7 +46,7 @@ fn rename_recovery(parent i32, staging string, destination string) bool {
 	}
 }
 
-fn publish_private_directory(root string, staging string, destination string, names []string, files map[string]string) ! {
+fn publish_private_directory(root string, staging string, destination string, names []string, files map[string]string, guard ?fn () bool) ! {
 	flags := C.O_DIRECTORY | C.O_RDONLY | C.O_CLOEXEC | C.O_NOFOLLOW
 	parent := C.open(&char(root.str), flags)
 	if parent < 0 { return error(recovery_failed) }
@@ -71,7 +71,11 @@ fn publish_private_directory(root string, staging string, destination string, na
 		ok := write_recovery_bytes(fd, files[name])
 		if C.close(fd) != 0 || !ok { return error(recovery_failed) }
 	}
-	if !sync_recovery(stage) || C.fstatat(parent, &char(staging.str), &entry, C.AT_SYMLINK_NOFOLLOW) != 0
+	if !sync_recovery(stage) { return error(recovery_failed) }
+	if check := guard {
+		if !check() { return error(recovery_failed) }
+	}
+	if C.fstatat(parent, &char(staging.str), &entry, C.AT_SYMLINK_NOFOLLOW) != 0
 		|| info.st_dev != entry.st_dev || info.st_ino != entry.st_ino
 		|| !rename_recovery(parent, staging, destination) {
 		return error(recovery_failed)

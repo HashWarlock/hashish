@@ -294,6 +294,17 @@ The [standalone example](../../examples/vroom/byte-methods/main.v) sends a 1 MiB
 
 The server checks grant and session liveness before dispatch, on callback return and again after flushing pending state. Closing a connection retires its bindings. A lost reply does not undo a side effect. See the [measurements and tests](quality.md#method-byte-segments).
 
+### Test a worker backup
+
+Run `v -cc gcc run examples/vroom/backup-stream` from the repository root. The [complete example](../../examples/vroom/backup-stream/main.v) tests a denied worker, a successful write, a simulated host crash and a retry that sends no body.
+
+1. On a test server, call `store := host.test_backups(grant)!`. The callback returns the current revision for each authorized worker session. Return an empty string to deny access. Change the revision on every new grant or change of role.
+2. Register `store.object()` with `ListenerOptions{large_segments: true}` and connect a worker. Call `worker.put_backup(name, after, to, archive, read)!` with its own session name or that name followed by a dot and eight lowercase hexadecimal digits.
+3. Return `testing.BackupPiece{bytes: data, end: true}` for the final piece. The worker combines or splits pieces into calls of at most 1 MiB. The server chooses the session, device and folder. A duplicate or a gap answers before the first read. `worker.describe_backup(copy_id, at)!` records the server's attribution of a divergent copy.
+4. After `host.crash()!` and `next := host.restart()!`, use `recovered := store.reopen(next, grant)!`. Register the new object, sign in again and use `recovered.read(session, copy_id, after)!` on the host to check the recovered bytes. Use an empty copy ID for the main history.
+
+Each fixture uses synthetic identities and a random in-memory test key. Reopen requires the same private test tree and the caller's retained fixture. The key expires with the test process. The fixture never reads a personal keyring. For a real workspace, use the owner-authorized backup and restore commands. See the [checks and limits](quality.md#worker-backup-streams).
+
 ## Follow an object and receive events
 
 Expose only the live state and event sources authorized for the signed-in person. On admission, set `followed` to a map of member indices to signals from `hashish.new_vroom_state()`. For example, use `{1: count.signal()}` where `count` is a writable value. Set `events` to a separate map such as `{0: activity}` where `activity := testing.EventSource{}`. Static and followed state must use distinct indices. A fixture can share one source between bindings.

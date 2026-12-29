@@ -98,7 +98,7 @@ fn write_recovery_stage(path string, names []string, files map[string]string) ! 
 	}
 }
 
-fn publish_private_directory(root string, staging string, destination string, names []string, files map[string]string) ! {
+fn publish_private_directory(root string, staging string, destination string, names []string, files map[string]string, guard ?fn () bool) ! {
 	path := os.abs_path(root).replace('/', '\\')
 	parent := publication_directory(path) or {
 		return publication_error('open root', u32(err.code()))
@@ -146,6 +146,9 @@ fn publish_private_directory(root string, staging string, destination string, na
 	// Release the stage's no-delete handle only after all writes. The root
 	// remains pinned and MoveFileExW cannot replace a racing destination.
 	write_recovery_stage(folder, names, files)!
+	if check := guard {
+		if !check() { return error(recovery_failed) }
+	}
 	if C.MoveFileExW(src, dst, C.MOVEFILE_WRITE_THROUGH) == 0 {
 		return publication_error('MoveFileEx', C.GetLastError())
 	}

@@ -20,7 +20,7 @@ pub fn publish_recovery(root string, staging string, destination string, names [
 		seen[name] = true
 	}
 	$if linux || macos || windows {
-		publish_private_directory(root, staging, destination, names, files)!
+		publish_private_directory(root, staging, destination, names, files, none)!
 	} $else {
 		return error(recovery_failed)
 	}

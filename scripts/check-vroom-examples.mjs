@@ -12,6 +12,8 @@ const compiler=resolve('.tools/v',process.platform==='win32'?'v.exe':'v');
 const cc=process.argv[2]??(process.platform==='darwin'?'clang':'gcc');
 assert.ok(['gcc','clang'].includes(cc) && process.argv.length<=3);
 const checks=[
+  ['backup-stream',['Inventory |  Access denied.','Billing   |  Review saved.','Recovery  |  Review approved',
+    'Retry     |  Already saved. No bytes sent.']],
   ['byte-methods',['Inventory |  Access denied.','Billing   |  1048576 bytes verified.']],
   ['thing-recovery',['Billing  |  Cleanup interrupted.','Recovery |  Restored the cleanup job and its review association.',
     'Review   |  Waiting for the review plugin.','Billing  |  Review removed. No pending jobs.']],

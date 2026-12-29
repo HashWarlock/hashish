@@ -12,7 +12,7 @@ The [inventory check](../../scripts/vroom-inventory.mjs) validates the plugin na
 | --- | ---: | --- |
 | [pi.agent-to-agent](https://github.com/earendil-works/pi/tree/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/plugins/agent-to-agent) | 12 | [Agent messaging and reply permissions](../../scripts/vroom-agent-mail-conformance.mjs) |
 | [pi.auth](https://github.com/earendil-works/pi/tree/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/plugins/auth) | 12 | [OAuth callback delivery](../../scripts/vroom-oauth-returns-conformance.mjs) |
-| [pi.backup](https://github.com/earendil-works/pi/tree/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/plugins/backup) | 31 | [Workspace backup](../../scripts/vroom-backup-conformance.mjs) |
+| [pi.backup](https://github.com/earendil-works/pi/tree/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/plugins/backup) | 31 | [Workspace backup](../../scripts/vroom-backup-conformance.mjs), [Worker backup streams](../../scripts/vroom-backup-stream-conformance.mjs) |
 | [pi.canvas](https://github.com/earendil-works/pi/tree/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/plugins/canvas) | 16 | [Board camera and shape selection](../../scripts/vroom-board-conformance.mjs) |
 | [pi.chrome](https://github.com/earendil-works/pi/tree/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/plugins/chrome) | 69 | [application translations](../../scripts/vroom-application-translations-conformance.mjs), [personal preferences](../../scripts/vroom-personal-preferences-conformance.mjs) |
 | [pi.coding](https://github.com/earendil-works/pi/tree/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/plugins/coding) | 67 | [Coding projects](../../scripts/vroom-coding-conformance.mjs) |

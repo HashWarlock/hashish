@@ -309,6 +309,26 @@ The [Linux measurements](interface-kit-measurements.json) use GCC and V 0.5.3 at
 | Vault | 6 | 31.667 | 197.140 | 51.800 | 406.025 |
 | Model provider | 9 | 51.812 | 367.521 | 86.690 | 488.476 |
 
+## Worker backup streams
+
+The [comparison](../../scripts/vroom-backup-stream-conformance.mjs) runs both original Pi chunking cases and all three streaming cases. It then drives the source upload server against synthetic targets. The [V replay](../../hashish/internal/roombackup/stream_test.v) matches 19 replies, five publications, five cancellations, one attributed copy and the published chunk lengths and small payloads. The V tests also exercise expiry without worker activity, interrupted reads and two sessions sharing one server while a finish is blocked.
+
+The [signed-in test](../../hashish/testing/backup_stream_test.v) checks worker identity, grant removal, a forged session, device injection, stale handles and the distinction between JSON and binary calls. A worker sent 2,097,157 bytes in chunks of 1,048,576, 1,048,576 and 5. The [Linux measurements](backup-stream-measurements.json) include principal lookup, handle acquisition, delivery, finish and release on a local WebSocket. After three warmups, 30 calls took 111.09 ms at the median and 267.65 ms at p95. The target checks boundary bytes in memory. This measures transfer time without disk I/O or a remote network.
+
+The [folder tests](../../hashish/internal/roombackup/batch_folder_test.v) reopen an encrypted history, verify byte equality and copy metadata, and reject a changed key, replaced folder, damaged part, different owner, late denial and competing writer. [Folder storage](../../hashish/internal/roombackup/batch_folder.v) authenticates the position of every chunk with AES-GCM, buffers at most 16 MiB of body data in up to 256 encrypted parts per batch and reserves at most 64 MiB of body data per folder instance. It publishes the directory by exclusive rename after flushing files and rechecking access. A crash or a failed final check can leave an unpublished encrypted staging directory. Reads ignore these directories. The local format is specific to Vroom. A copy description is immutable after publication.
+
+The [test host](plugin-testing.md#test-a-worker-backup) holds an ephemeral key across a simulated restart. A new process needs a host key provider and a fresh authorized session. The real owner export and restore commands retain their existing system keystore checks. Continuous scheduling, status reports, cleanup of old encrypted stages, live Radius synchronization, account restore and native mobile checks remain outside this test.
+
+[V and Z3](../../hashish/internal/contracts/backup_stream.v) proved 112 conditions over nine decisions and [nine sequences](../../test/verification/backup_stream_steps.v). A combined run with the byte transport proved 199 conditions over 33 functions with zero unknown, disproved, skipped or cached. These proofs cover the decision code. Thread scheduling, encryption and OS operations are tested separately.
+
+```sh
+node --disable-warning=ExperimentalWarning scripts/vroom-backup-stream-conformance.mjs "$PI" --check
+v -cc gcc hashish/internal/roombackup/stream_test.v
+v -cc gcc hashish/internal/roombackup/batch_folder_test.v
+HASHISH_BACKUP_BENCH=1 v -cc gcc hashish/testing/backup_stream_test.v
+v -cc gcc run examples/vroom/backup-stream
+```
+
 ## Method byte segments
 
 The [pinned runner](../../scripts/vroom-payload-conformance.mjs) runs all ten Chord value tests and records additional payloads. The [endpoint tests](../../hashish/internal/chord/link_payload_test.v) checked 15 round trips for both calls and results through both codecs, including empty buffers and nested values. All ten malformed references were rejected. Ordinary JSON retained the literal `$bytes` key. Repeated references used the same segment storage.
