@@ -206,6 +206,41 @@ Each request checks every product through its own policy. Room tiles require `vr
 
 The [two-product demo](../../products/README.md#board-storage-and-access) has a separate set of sample tiles. Try `why is Billing blocked?`, `add Billing` and **After fixes**. Layouts are personal there too. Only the service matrix's review marks and row order are shared. Native Vroom messages and credentials stay out of the demo.
 
+## Grouped panes in the map API
+
+A signed-in client can save a tree of split panes with tabs in each group. The browser dashboard still uses its existing tile layout. The two layouts have independent revisions in the primary product’s private `.hashstack/dashboard.sqlite`. A grouped layout belongs to one authenticated user and one set of products.
+
+Send each example as a separate JSON body to the authenticated map endpoint (`POST /api`). This example assumes a new layout and access to the billing product. Read the current revision first, then use the revision returned by each save.
+
+```json
+{"tool":"dashboard.read","args":{"view":"panes"}}
+```
+
+```json
+{"tool":"dashboard.save","args":{"view":"panes","revision":0,"edit":{"kind":"open","pane":"product:billing"}}}
+```
+
+```json
+{"tool":"dashboard.save","args":{"view":"panes","revision":1,"edit":{"kind":"open","pane":"metric:billing:tools","anchor":"product:billing"}}}
+```
+
+The second save opens the tools metric to the right of the product. Responses include `revision`, `tree`, `focus`, `replaced` and `neighbours`. Use the returned `paneGroup` IDs to identify groups. Each neighbour entry maps a direction to the active tab in the adjacent group with the longest shared edge. A corner alone does not count. On `Dashboard revision conflict`, reread the tree before deciding whether the edit still applies.
+
+| Edit kind | Fields besides `kind` | Effect |
+| --- | --- | --- |
+| `open` | `pane`, optional `anchor` | Activate an existing tab or open a new one outside the anchor’s group |
+| `activate` | `pane` | Select a tab |
+| `pending` | `pane`, `paneGroup` | Preview a tab, replacing a previous preview in that group |
+| `mark`, `keep` | `pane` | Mark an existing tab as a preview or keep it open |
+| `replace` | `pane`, `next` | Substitute another tile in the same position |
+| `move` | `pane`, `paneGroup`, `before` | Move to the group before a tab or use `null` to append |
+| `split` | `pane`, `paneGroup`, `edge` | Split at `left`, `right`, `top` or `bottom` |
+| `resize` | `direction`, `first`, `second`, `share` | Divide the groups’ combined space along a `row` or `column`. The first group’s requested fraction is between 0 and 1 |
+| `zoom` | `pane` | Zoom its group or pass `null` to reset |
+| `close` | `closed`, optional `focused` | Close an array of tab IDs and return a focus suggestion |
+
+The server derives tile access from current grants on every request. Clients submit one edit at a time. They cannot set the owner or supply a replacement tree. If a grant expires, reads hide the affected tabs. Edits that would add or remove a hidden tab are rejected, including replacing a hidden preview. Restoring access makes saved tabs visible again. The [V implementation](../../hashish/internal/dashboard/pane_store.v) limits a tree to 48 tabs, 95 nodes, depth 24 and 65,536 serialized bytes.
+
 ## Browser code in V
 
 The browser runs the [V canvas engine](../../cmd/vroom_canvas) as WebAssembly. It computes tree validation, grid conversion, splits, sibling promotion, divider limits, movement, directional focus, the chat command grammar, map coordinates, camera movement, link geometry, pointer gestures, theme selection, conversation scrolling, message shortcuts and read-position merging. A split tree accepts up to 48 tiles and 12 levels. The native V host independently validates saved layouts and product grants. Browser state never grants access.

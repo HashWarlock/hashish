@@ -2,7 +2,7 @@ module engine
 
 import hashish.internal.dashboard
 import hashish.internal.durable
-import hashish.internal.model { field, sorted_keys, strings_any }
+import hashish.internal.model { field, sorted_keys, str_field, strings_any }
 import json2
 
 // Snapshot only the direct map permissions and room summaries needed by
@@ -19,6 +19,15 @@ fn (h Harness) dashboard_action(host Host, op Operation, skills map[string]strin
 	mut cards := [json2.Any(card)]
 	cards << field(op.request, 'others').as_array()
 	args := field(op.request, 'args').as_map()
+	if str_field(args, 'view') == 'panes' {
+		if op.action == 'map.dashboard.save' {
+			return dashboard.save_panes(h.root, host.user, cards, args)!
+		}
+		if op.action == 'map.dashboard.read' && args.len == 1 {
+			return dashboard.read_panes(h.root, host.user, cards)!
+		}
+		return error('Invalid pane request')
+	}
 	if op.action == 'map.dashboard.save' {
 		return dashboard.save(h.root, host.user, cards, args)!
 	}

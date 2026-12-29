@@ -1251,3 +1251,37 @@ fn test_map_facets_isolate_approved_product_slots_per_viewer() {
 	map_facets(user, [], mut page)
 	assert encode(page) == '{"facets":{}}'
 }
+
+fn test_map_grouped_panes_recheck_cards_and_isolate_users() ! {
+	base := os.join_path(os.temp_dir(), 'hs-groups-' + rand.uuid_v4())
+	defer { os.rmdir_all(base) or {} }
+	first := os.join_path(base, 'dispatch')
+	second := os.join_path(base, 'returns')
+	host := map_fixture(first, 'dispatch')!
+	other := map_fixture(second, 'returns')!
+	primary := map_source(first, host)!
+	secondary := map_source(second, other)!
+	session := MapSession{[primary, secondary]}
+	get := parse_json('{"tool":"dashboard.read","args":{"view":"panes"}}')!.as_map()
+	initial := session.handle(get)!
+	assert field(initial.as_map(), 'revision').int() == 0
+	put := '{"tool":"dashboard.save","args":{"view":"panes","revision":0,"edit":{"kind":"open","pane":"metric:returns:cases"}}}'
+	saved := session.handle(parse_json(put)!.as_map())!
+	assert encode(saved).contains('metric:returns:cases')
+	reopened := MapSession{[map_source(first, host)!, map_source(second, other)!]}
+	assert encode(reopened.handle(get)!) == encode(saved)
+	if _ := session.handle(parse_json(put)!.as_map()) {
+		assert false, 'Accepted an old pane revision'
+	} else {
+		assert err.msg() == 'Dashboard revision conflict'
+	}
+	viewer := MapSession{[primary, map_source(second, Host{ ...other, actor: 'viewer' })!]}
+	assert !encode(viewer.handle(get)!).contains('returns')
+	map_denied(viewer, put.replace('"revision":0', '"revision":1'))!
+	map_denied(session, put.replace('"revision":0', '"revision":1').replace('returns', 'unlisted'))!
+	map_denied(session, '{"tool":"dashboard.read","args":{"view":"panes","user":"someone"}}')!
+	teammate := MapSession{[map_source(first, Host{ ...host, identify: teammate_identity })!,
+		map_source(second, Host{ ...other, identify: teammate_identity })!]}
+	assert encode(teammate.handle(get)!) == encode(initial)
+	assert encode(session.handle(get)!) == encode(saved)
+}

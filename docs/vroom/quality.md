@@ -2,6 +2,22 @@
 
 For transcript search, see the [pinned comparisons and benchmark](search.md#reference-checks-and-timings) and [raw samples](search-measurements.json).
 
+## Grouped dashboard panes
+
+The [comparison](../../scripts/vroom-pane-tree-conformance.mjs) exercises Pi’s pinned [layout tree](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/plugins/layout/tree.ts). V matched 190 transitions including one permission filter, 2,232 directional neighbour lookups, 15 parse cases and 35 pair resizing cases. The [store tests](../../hashish/internal/dashboard/pane_store_test.v) cover reopening, grant loss and recovery, hidden previews, malformed requests and damaged snapshots. The [map session test](../../hashish/internal/engine/map_test.v) checks two products, stale saves, a restricted viewer and isolation between principals.
+
+The [access decisions](../../hashish/internal/contracts/pane_access.v) and [sequence models](../../test/verification/pane_access_steps.v) add 20 and 4 proved conditions respectively. These cover edit eligibility, tab membership and bounded commits. The database, tree algorithms and browser rendering are outside those proofs. The [API](dashboard.md#grouped-panes-in-the-map-api) is separate from the browser’s existing layout.
+
+On Linux x64 with V 0.5.3 at `396bde5` and GCC, [189 in-memory edits](pane-tree-measurements.json) took a median 6.064 µs, p95 29.254 µs and maximum 268.991 µs. This was one ordered replay during an uncached proof run. Timings exclude the permission filter, decoding, assertions and persistence.
+
+```sh
+node scripts/vroom-pane-tree-conformance.mjs /path/to/pi --check
+.tools/v/v -cc gcc hashish/internal/dashboard/pane_tree_test.v
+.tools/v/v -cc gcc hashish/internal/dashboard/pane_store_test.v
+.tools/v/v -cc gcc hashish/internal/engine/map_test.v
+bash scripts/verify.sh
+```
+
 ## Terminal plugin isolation
 
 The four [upstream sandbox tests](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/packages/chord/test/node/tui/sandbox.test.ts) passed under Node 26.5.1 on a Linux pseudo-terminal. They exercise a linked temporary root, the process permission layer, application and plugin isolation, and downloaded code. The [comparison](../../scripts/vroom-terminal-sandbox-conformance.mjs) checks the exact child bridge and flags and records ten runtime decisions. V and Z3 verified 26 [decision conditions](../../hashish/internal/contracts/tui_isolation.v) and five [sequences](../../test/verification/isolation_steps.v).

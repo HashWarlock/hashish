@@ -2,13 +2,13 @@
 
 The [acceptance check](acceptance.md#06-plugin-lifecycle-and-toolkit) covers each plugin’s actions, permission failures and recovery. It remains open. A linked generator exercises selected source functions. Full plugin behavior still needs a separate replay for each plugin. Shared packages and indirect coverage are excluded from the direct comparison count.
 
-The pinned checkout contains 1,050 test files across 44 plugins. 25 plugins have direct source comparisons and 19 have none. The counts describe files and links. See [comparisons](comparisons.md) for the V implementations and test cases.
+The pinned checkout contains 1,050 test files across 44 plugins. 26 plugins have direct source comparisons and 18 have none. The counts describe files and links. See [comparisons](comparisons.md) for the V implementations and test cases.
 
 The [inventory check](../../scripts/vroom-inventory.mjs) validates the plugin names, upstream test counts and source references. Rebuild this page with `node scripts/vroom-inventory.mjs ../pi --write`.
 
 ## Direct comparisons still needed
 
-`pi.agent-to-agent`, `pi.auth`, `pi.canvas`, `pi.commands`, `pi.control`, `pi.debug`, `pi.docs`, `pi.home`, `pi.html-widgets`, `pi.layout`, `pi.model-tools`, `pi.onboarding`, `pi.prompt`, `pi.public-address`, `pi.runner`, `pi.shell-env`, `pi.things`, `pi.tools`, `pi.vcs`.
+`pi.agent-to-agent`, `pi.auth`, `pi.canvas`, `pi.commands`, `pi.control`, `pi.debug`, `pi.docs`, `pi.home`, `pi.html-widgets`, `pi.model-tools`, `pi.onboarding`, `pi.prompt`, `pi.public-address`, `pi.runner`, `pi.shell-env`, `pi.things`, `pi.tools`, `pi.vcs`.
 
 ## Pinned sources
 
@@ -32,7 +32,7 @@ The [inventory check](../../scripts/vroom-inventory.mjs) validates the plugin na
 | [pi.home](https://github.com/earendil-works/pi/tree/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/plugins/home) | 15 | — |
 | [pi.host-bridge](https://github.com/earendil-works/pi/tree/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/plugins/host-bridge) | 19 | [host bridge](../../scripts/vroom-host-bridge-conformance.mjs) |
 | [pi.html-widgets](https://github.com/earendil-works/pi/tree/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/plugins/html-widgets) | 10 | — |
-| [pi.layout](https://github.com/earendil-works/pi/tree/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/plugins/layout) | 10 | — |
+| [pi.layout](https://github.com/earendil-works/pi/tree/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/plugins/layout) | 10 | [Grouped dashboard panes](../../scripts/vroom-pane-tree-conformance.mjs) |
 | [pi.markdown-documents](https://github.com/earendil-works/pi/tree/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/plugins/markdown-documents) | 11 | [review drafts](../../scripts/vroom-review-drafts-conformance.mjs), [document](../../scripts/vroom-document-conformance.mjs), [live reviews](../../scripts/vroom-review-host-conformance.mjs), [workspace files](../../scripts/vroom-workspace-files-conformance.mjs) |
 | [pi.mcp](https://github.com/earendil-works/pi/tree/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/plugins/mcp) | 35 | [MCP catalog](../../scripts/vroom-mcp-catalog-conformance.mjs) |
 | [pi.mentions](https://github.com/earendil-works/pi/tree/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/plugins/mentions) | 13 | [file mentions](../../scripts/vroom-mention-conformance.mjs), [workspace files](../../scripts/vroom-workspace-files-conformance.mjs) |
