@@ -129,7 +129,20 @@ node test/integration/ssh-host.mjs
 
 The [live adapter](../../test/integration/browser-sessions.mjs) refused an unauthenticated request and ran three signed-in contexts in Chromium 156.0.8078.79 on Linux x86-64. It checked desktop and touch viewport dimensions, light and dark themes, trusted input, navigation, history, reload, errors, screenshots and independent drafts. It verified disposal of all three contexts. A phone viewport emulates touch in Chromium.
 
-[One run](browser-measurements.json) recorded 43 browser actions. The three context starts took 608, 487, 325 ms in order. These observations include adapter time under concurrent build load. They exclude the launch of Chromium. Repeat with the integration dependencies and a local Chrome or Chromium binary.
+The expanded [controls suite](../../hashish/testing/browser_controls_test.v) compares eight gestures, 16 layout states, four resizes, four histories and pagehide warnings with Pi. Four plugin test files supply 31 key pairs and four targets for tap, press and hover. The tests also cover malformed replies, failed release, bounded input, expired handles and focus. A focused uncached run proved 89 conditions in [control decisions](../../hashish/internal/contracts/browser_controls.v), 22 in [control sequences](../../test/verification/browser_control_steps.v) and 13 in the existing session decisions. Browser I/O, DOM behavior and the Playwright adapter use runtime assertions.
+
+[Ten consecutive runs](browser-control-measurements.json) passed on Linux x86-64 with V 0.5.3 (396bde5) and Chromium 156.0.8078.79. Each run exercised 130 adapter calls and checked four screenshots and disposal of three signed-in contexts. Across 1,300 calls, there were zero off-origin requests. Median total adapter time was 11.52 s per run. The nearest-rank p95 was 15.68 s, the maximum at ten runs. The [earlier 43-call run](browser-measurements.json) covered a smaller workload.
+
+| Adapter action | Samples | Median (ms) | p95 (ms) |
+| --- | ---: | ---: | ---: |
+| Read element | 30 | 9.13 | 50.09 |
+| Inspect accessibility tree | 20 | 19.91 | 36.02 |
+| Move mouse | 100 | 15.50 | 51.96 |
+| Move touch point | 200 | 19.99 | 48.52 |
+| Read history | 30 | 3.54 | 22.20 |
+| Capture screenshot | 40 | 94.51 | 400.20 |
+
+Measurements include context creation, browser work and concurrent compiler load. They exclude Chromium launch, V work and communication between the driver and adapter. The touch and accessibility checks use Chromium emulation and tree inspection. [Real phone checks](dashboard.md#mobile-screen-reader) remain open. Repeat with the integration dependencies and a local Chrome or Chromium binary.
 
 ```sh
 .tools/v/v -cc gcc -o bin/browser-sessions test/integration/browser_sessions

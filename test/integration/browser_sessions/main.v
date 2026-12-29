@@ -33,9 +33,53 @@ fn main() {
 	}
 	assert desktop.text('#viewport')! == '1280x900 light desktop'
 	assert phone.text('#viewport')! == '390x844 dark phone'
+	// One V program drives both emulated devices. The adapter keeps the
+	// origins, browser process and screenshots outside the V request stream.
+	desktop.settled('#tile')!
+	assert desktop.box('#tile')! == testing.BrowserBox{32, 256, 120, 60}
+	desktop.drag('#tile', 290, 380,
+		held: fn (mouse testing.HeldDrag) ! {
+			assert mouse.text('#pointer')! == 'held 290,380'
+			mouse.screenshot()!
+		}
+	)!
+	assert desktop.text('#pointer')! == 'drop 290,380'
+	phone.swipe(92, 286, 270, 430)!
+	assert phone.text('#pointer')! == 'swiped 270,430'
+	assert desktop.text('#pointer')! == 'drop 290,380'
+	desktop.size(390, 844, true)!
+	desktop.color_scheme('dark')!
+	desktop.navigate('reload')!
+	assert desktop.text('#viewport')! == '390x844 dark phone'
+	desktop.swipe(92, 286, 255, 400)!
+	assert desktop.text('#pointer')! == 'swiped 255,400'
+	desktop.screenshot()!
+	desktop.size(1280, 900, false)!
+	desktop.color_scheme('light')!
+	desktop.navigate('reload')!
+	assert desktop.text('#viewport')! == '1280x900 light desktop'
+	if _ := desktop.swipe(1, 2, 3, 4) { panic('touch survived resize') }
 	desktop.type_text('#input', 'hello')!
+	desktop.insert_text('!')!
+	assert desktop.element('#input')!.value == 'hello!'
+	desktop.press('Backspace')!
+	desktop.press('ArrowDown')!
+	assert desktop.text('#last')! == 'ArrowDown'
+	desktop.press('k', ctrl: true)!
+	assert desktop.text('#last')! == 'k'
 	desktop.key('enter')!
 	assert desktop.text('#echo')! == 'hello'
+	assert desktop.element('#missing')! == testing.BrowserElement{}
+	assert desktop.text('#missing')! == ''
+	assert desktop.accessibility()!.any(it.role == 'textbox' && it.name == 'Search' && it.focused && it.value == 'hello')
+	desktop.hover('#watch')!
+	assert desktop.text('#tooltip')! == 'Hovering'
+	desktop.press_mouse('#watch',
+		held: fn (mouse testing.HeldDrag) ! {
+			assert mouse.text('#tooltip')! == 'Pressed'
+		}
+	)!
+	assert desktop.text('#tooltip')! == 'Released'
 	assert desktop.text('#last')! == 'Enter'
 	assert phone.text('#echo')! == ''
 	phone.type_text('#input', 'billing')!
@@ -43,8 +87,13 @@ fn main() {
 	assert phone.text('#last')! == 'Escape'
 	desktop.click('#next')!
 	assert desktop.text('#path')! == '/w/pi/next'
+	after := desktop.history()!
+	assert after.index >= 1 && after.paths[after.index] == '/w/pi/next'
 	desktop.navigate('back')!
 	assert desktop.text('#path')! == '/w/pi'
+	before := desktop.history()!
+	assert before.paths == after.paths && before.index == after.index - 1
+	assert before.paths[before.index] == '/w/pi'
 	desktop.navigate('forward')!
 	assert desktop.text('#path')! == '/w/pi/next'
 	desktop.navigate('reload')!
@@ -55,11 +104,25 @@ fn main() {
 	desktop.ready('#reported')!
 	assert a.errors() == ['fixture error', 'uncaught: Error: fixture exception']
 	assert b.errors().len == 0
+	phone.navigate('reload')!
+	assert phone.text('#storage')! == 'billing'
+	phone.allow_warnings('Check the pagehide warning on an intentional read')!
+	phone.tap('#watch')!
+	button := phone.wait_for('#watch', fn (view testing.BrowserElement) bool {
+		return view.visible && !view.disabled && view.text == 'Observing'
+	})!
+	assert button.found
+	assert phone.accessibility()!.any(it.role == 'button' && it.name == 'Observing')
+	assert phone.leave()! == ['12:00 warning: unused read']
+	assert phone.console_lines().last() == '12:00 warning: unused read'
+	assert b.warnings() == ['12:00 warning: unused read'] && b.errors() == []
+	blank := phone.history()!
+	assert blank.paths[blank.index] == 'about:blank'
+	assert a.warnings().len == 0
+	assert phone.leave()!.len == 0
 	desktop.close()!
 	desktop.close()!
 	if _ := desktop.text('#path') { panic('closed page was usable') }
-	phone.navigate('reload')!
-	assert phone.text('#storage')! == 'billing'
 	phone.close()!
 	reused := testing.start_browser(c, b, testing.Viewport{}, dispatch)!
 	defer { reused.close() or {} }

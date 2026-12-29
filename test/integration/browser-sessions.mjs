@@ -8,16 +8,37 @@ import {once} from 'node:events';
 import {createInterface} from 'node:readline';
 import {resolve,join} from 'node:path';
 import {tmpdir} from 'node:os';
-import {mkdtemp,rm} from 'node:fs/promises';
+import {mkdtemp,rm,writeFile} from 'node:fs/promises';
 import {chromium} from 'playwright';
 
 const html=`<!doctype html><html><head><meta name=viewport content="width=device-width,initial-scale=1"></head>
+<style>#tile{position:absolute;left:32px;top:256px;width:120px;height:60px;touch-action:none;
+  user-select:none;background:gold;animation:appear 180ms}@keyframes appear{from{opacity:.2}to{opacity:1}}</style>
 <body><h1 id=identity>Signed in</h1><div id=viewport></div><div id=path></div>
-<input id=input><span id=echo></span><span id=last></span><span id=storage></span>
+<input id=input aria-label="Search"><span id=echo></span><span id=last></span><span id=storage></span>
 <a id=next href=/w/pi/next>Next</a> <button id=error>Report error</button>
+<button id=watch>Observe</button><span id=tooltip></span><div id=tile>Dispatch</div><div id=pointer></div>
 <script>
 const show=(id,value)=>document.getElementById(id).textContent=value;
 show('path',location.pathname);
+const tile=document.getElementById('tile');
+tile.onpointerdown=e=>{ if(e.isTrusted)tile.setPointerCapture(e.pointerId) };
+tile.onpointermove=e=>{
+  if(e.isTrusted && tile.hasPointerCapture(e.pointerId))show('pointer','held '+Math.round(e.clientX)+','+Math.round(e.clientY));
+};
+tile.onpointerup=e=>{
+  if(e.isTrusted && tile.hasPointerCapture(e.pointerId))
+    show('pointer',(e.pointerType==='touch'?'swiped ':'drop ')+Math.round(e.clientX)+','+Math.round(e.clientY));
+};
+const watch=document.getElementById('watch');
+watch.onpointerenter=e=>{ if(e.isTrusted)show('tooltip','Hovering') };
+watch.onpointerdown=e=>{ if(e.isTrusted)show('tooltip','Pressed') };
+watch.onpointerup=e=>{ if(e.isTrusted)show('tooltip','Released') };
+watch.onclick=e=>{
+  if(!e.isTrusted || !navigator.maxTouchPoints)return;
+  show('watch','Observing');
+  addEventListener('pagehide',()=>console.warn('12:00 warning: unused read'),{once:true});
+};
 show('storage',localStorage.getItem('draft')??'empty');
 show('viewport',innerWidth+'x'+innerHeight+' '+(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')
   +' '+(navigator.maxTouchPoints?'phone':'desktop'));
@@ -41,7 +62,7 @@ const server=createServer((req,res)=>{
   }
   seen.set(session,(seen.get(session)??0)+1);
   res.writeHead(200,{'content-type':'text/html;charset=utf-8','cache-control':'no-store',
-    'content-security-policy':"default-src 'none'; script-src 'unsafe-inline'; base-uri 'none'"}).end(html);
+    'content-security-policy':"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'"}).end(html);
 });
 const tmp=await mkdtemp(join(tmpdir(),'vroom-browser-'));
 const opened=new Map(),times=[];
@@ -67,23 +88,121 @@ async function execute(q) {
       return route.continue();
     });
     const page=await ctx.newPage();
-    opened.get(key).page=page;
+    const cdp=await ctx.newCDPSession(page);
+    const bars=await page.evaluate(()=>({width:outerWidth-innerWidth,height:outerHeight-innerHeight}));
+    Object.assign(opened.get(key),{page,cdp,bars,touch:v.phone});
     page.setDefaultTimeout(8000);
     issued.set(cookie,key);
     await ctx.addCookies([{name:'session',value:id,url:origin,httpOnly:true,sameSite:'Strict'}]);
-    page.on('console',m=>{if(['error','warning'].includes(m.type()))events.push({kind:m.type(),text:m.text()})});
+    page.on('console',m=>{if(['error','warning','log'].includes(m.type()))events.push({kind:m.type(),text:m.text()})});
     page.on('pageerror',e=>events.push({kind:'exception',text:e.name+': '+e.message}));
   }
   const state=opened.get(key);
   assert.ok(state);
-  const {ctx,page,cookie,events}=state;
+  const {ctx,page,cookie,events,cdp,bars}=state;
   assert.equal(n,++state.n);
   let text='';
   switch(action) {
     case 'start': break;
     case 'open': assert.equal((await page.goto(origin+target)).status(),200);break;
     case 'ready': await page.locator(target).waitFor({state:'visible'});break;
-    case 'text': text=await page.locator(target).textContent();break;
+    case 'text': text=await page.evaluate(q=>document.querySelector(q)?.textContent??'',target);break;
+    case 'insert_text': await page.keyboard.insertText(value);break;
+    case 'key_down':case 'key_up':{
+      const {key,code,virtual,modifiers,commands}=JSON.parse(value);
+      await cdp.send('Input.dispatchKeyEvent',{type:action==='key_down'?'keyDown':'keyUp',
+        key,code,windowsVirtualKeyCode:virtual,modifiers,commands});
+      break;
+    }
+    case 'element': text=await page.evaluate(q=>{
+      const el=document.querySelector(q);
+      return JSON.stringify({found:!!el,visible:!!el?.checkVisibility({opacityProperty:true,visibilityProperty:true}),
+        focused:!!el && document.activeElement===el,disabled:!!el?.disabled,
+        text:el?.textContent??'',value:el?.value??''});
+    },target);break;
+    case 'accessibility':{
+      const {nodes}=await cdp.send('Accessibility.getFullAXTree');
+      text=JSON.stringify(nodes.filter(n=>!n.ignored).map(n=>({
+        role:String(n.role?.value??''),name:String(n.name?.value??''),value:String(n.value?.value??''),
+        focused:!!n.properties?.some(p=>p.name==='focused' && p.value?.value===true)
+      })));
+      break;
+    }
+    case 'box': text=await page.locator(target).evaluate(el=>{
+      const {x,y,width,height}=el.getBoundingClientRect();
+      return JSON.stringify({x,y,width,height});
+    });break;
+    case 'settled': text=await page.evaluate(q=>{
+      const el=document.querySelector(q);
+      if(!el)return JSON.stringify({found:false,animations:0,opaque:false,hit:false});
+      const r=el.getBoundingClientRect();
+      const hit=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);
+      return JSON.stringify({found:true,animations:el.getAnimations({subtree:true}).length,
+        opaque:getComputedStyle(el).opacity==='1',hit:!!hit && el.contains(hit)});
+    },target);break;
+    case 'history': {
+      const {currentIndex,entries}=await cdp.send('Page.getNavigationHistory');
+      const paths=entries.map(({url})=>{
+        if(url==='about:blank')return url;
+        const u=new URL(url);
+        assert.ok(u.origin===origin && url===origin+u.pathname);
+        return u.pathname;
+      });
+      text=JSON.stringify({index:currentIndex,paths});
+      break;
+    }
+    case 'leave': {
+      if(page.url()==='about:blank')break;
+      // Chromium can drop final console events when the document detaches.
+      // Carry the synthetic pagehide warnings across just this navigation.
+      const slot=randomUUID();
+      await Promise.all([page.waitForURL('about:blank',{waitUntil:'domcontentloaded'}),page.evaluate(slot=>{
+        const tail=[];
+        console.warn=(...args)=>{
+          if(tail.length<65) tail.push(args.map(String).join(' ').slice(0,1025));
+          sessionStorage.setItem(slot,JSON.stringify(tail));
+        };
+        // Renderer-initiated blank documents inherit this tab's origin.
+        location.assign('about:blank');
+      },slot)]);
+      for(const other of opened.values()){
+        if(other.page!==page) assert.equal(await other.page.evaluate(s=>sessionStorage.getItem(s),slot),null);
+      }
+      const tail=await page.evaluate(slot=>{
+        const data=sessionStorage.getItem(slot);
+        sessionStorage.removeItem(slot);
+        return JSON.parse(data??'[]');
+      },slot);
+      assert.equal(await page.evaluate(s=>sessionStorage.getItem(s),slot),null);
+      assert.ok(Array.isArray(tail) && tail.length<=64 && tail.every(s=>typeof s==='string' && s.length<=1024));
+      for(const message of tail)events.push({kind:'warning',text:message});
+      break;
+    }
+    case 'color_scheme': await page.emulateMedia({colorScheme:v.dark?'dark':'light'});break;
+    case 'size': {
+      const {windowId}=await cdp.send('Browser.getWindowForTarget');
+      await cdp.send('Browser.setWindowBounds',{windowId,bounds:{width:v.width+bars.width,height:v.height+bars.height}});
+      await cdp.send('Emulation.setDeviceMetricsOverride',{width:v.width,height:v.height,deviceScaleFactor:1,mobile:v.phone});
+      if(state.touch!==v.phone){
+        await cdp.send('Emulation.setTouchEmulationEnabled',{enabled:v.phone});
+        state.touch=v.phone;
+      }
+      break;
+    }
+    case 'mouse_hover':case 'mouse_down':case 'mouse_move':case 'mouse_up':{
+      const {x,y}=JSON.parse(value);
+      const type={mouse_hover:'mouseMoved',mouse_down:'mousePressed',mouse_move:'mouseMoved',mouse_up:'mouseReleased'}[action];
+      const flags=action==='mouse_hover'?{}:{button:'left',buttons:action==='mouse_up'?0:1,
+        clickCount:action==='mouse_move'?0:1};
+      await cdp.send('Input.dispatchMouseEvent',{type,x,y,...flags});
+      break;
+    }
+    case 'touch_start':case 'touch_move':case 'touch_end':{
+      const type={touch_start:'touchStart',touch_move:'touchMove',touch_end:'touchEnd'}[action];
+      const touchPoints=action==='touch_end'?[]:[JSON.parse(value)];
+      await cdp.send('Input.dispatchTouchEvent',{type,touchPoints});
+      break;
+    }
     case 'click': await page.locator(target).click();break;
     case 'type': await page.locator(target).click();await page.keyboard.insertText(value);break;
     case 'enter': await page.keyboard.press('Enter');break;
@@ -92,7 +211,11 @@ async function execute(q) {
     case 'forward': assert.ok(await page.goForward({waitUntil:'domcontentloaded'}));break;
     case 'reload': await page.reload({waitUntil:'domcontentloaded'});break;
     case 'screenshot': {
-      const data=await page.screenshot({path:join(tmp,key+'.png'),animations:'disabled'});
+      // A DevTools device override can differ from Playwright's cached
+      // launch viewport. Capture the current window as Pi does.
+      const shot=await cdp.send('Page.captureScreenshot',{format:'png'});
+      const data=Buffer.from(shot.data,'base64');
+      await writeFile(join(tmp,key+'-'+n+'.png'),data,{flag:'wx',mode:0o600});
       assert.equal(data.readUInt32BE(16),v.width);
       assert.equal(data.readUInt32BE(20),v.height);
       shots++;
@@ -129,13 +252,13 @@ try {
     worker.stdin.write(JSON.stringify({page:q.page,sequence:q.sequence,ok:true,...result})+'\n');
   }
   assert.deepEqual(await done,[0,null]);
-  assert.equal(shots,2);
+  assert.equal(shots,4);
   assert.equal(used.size,3);
   assert.equal(seen.size,3);
   assert.equal(disposed,3);
   assert.equal(browser.contexts().length,0);
   assert.equal(issued.size+opened.size+denied,0);
-  console.log('Vroom signed-in browser checks passed, 3 contexts disposed, 2 screenshot sizes, 0 external requests');
+  console.log('Vroom signed-in browser checks passed, 3 contexts disposed, 4 screenshots, 0 external requests');
   console.log(JSON.stringify({chromium:browser.version(),actions_us:times}));
 } finally {
   if(worker && worker.exitCode===null)worker.kill();

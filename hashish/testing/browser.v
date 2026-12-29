@@ -50,18 +50,20 @@ pub struct Browser {
 
 @[heap]
 struct BrowserState {
-	id       string
-	cases    CaseWaits
-	errors   PageErrors
-	viewport Viewport
-	driver   BrowserDriver @[required]
+	id     string
+	cases  CaseWaits
+	errors PageErrors
+	driver BrowserDriver @[required]
 mut:
-	lock      &sync.Mutex = sync.new_mutex()
-	number    int
-	busy      bool
-	closed    bool
-	disposing bool
-	disposed  bool
+	viewport       Viewport
+	allow_warnings bool
+	console        []string
+	lock           &sync.Mutex = sync.new_mutex()
+	number         int
+	busy           bool
+	closed         bool
+	disposing      bool
+	disposed       bool
 }
 
 const page_unavailable = 'Vroom test browser unavailable'
@@ -92,7 +94,7 @@ fn safe_path(path string) bool {
 
 fn browser_input(action string, target string, value string) bool {
 	if action == 'open' { return safe_path(target) && value == '' }
-	if action in ['text', 'click', 'type', 'ready'] {
+	if action in ['text', 'click', 'type', 'ready', 'box', 'settled', 'element'] {
 		if target.len !in 2 .. 129 || !target.starts_with('#')
 			|| !target[1..].bytes().all(it.is_alnum() || it in [`_`, `-`]) {
 			return false
@@ -105,49 +107,113 @@ fn browser_input(action string, target string, value string) bool {
 	return target == '' && value == ''
 }
 
-fn (b Browser) call(action string, target string, value string) !string {
+// A gesture holds one slot for its entire stream. The driver runs outside
+// the state lock and may close the page or cancel its case at any time.
+struct BrowserTurn {
+	page Browser
+	wait CaseWait
+	view Viewport
+}
+
+struct BrowserAnswer {
+	text     string
+	warnings []string
+}
+
+fn (b Browser) begin(action string, valid bool, cost int) !BrowserTurn {
 	mut p := b.state
-	valid := browser_input(action, target, value)
-	known := action in ['open', 'text', 'click', 'type', 'ready', 'back', 'forward', 'reload',
-		'enter', 'escape', 'screenshot']
 	p.lock.lock()
-	if !contracts.browser_send(p.cases.active(), p.closed, p.busy, known || (action == 'start' && p.number == 0), valid, p.number) {
+	known := action in ['open', 'text', 'click', 'type', 'ready', 'back', 'forward', 'reload',
+		'enter', 'escape', 'screenshot', 'size', 'color_scheme', 'history', 'leave', 'settled',
+		'box', 'drag', 'swipe', 'tap', 'hover', 'press_mouse', 'press', 'insert_text', 'element',
+		'accessibility'] || (action == 'start' && p.number == 0)
+	if !contracts.browser_send(p.cases.active(), p.closed, p.busy, known, valid, p.number)
+		|| !contracts.browser_reserve(p.number, cost) {
+		p.lock.unlock()
+		return error(page_unavailable)
+	}
+	p.busy = true
+	view := p.viewport
+	p.lock.unlock()
+	wait := p.cases.page_wait(fn [action] () string { return 'Browser ' + action }) or {
+		b.release(false, false)
+		return error(page_unavailable)
+	}
+	return BrowserTurn{b, wait, view}
+}
+
+fn (b Browser) release(changed bool, completed bool) {
+	mut p := b.state
+	p.lock.lock()
+	p.closed = contracts.browser_retire(p.closed, changed, completed)
+	p.busy = false
+	p.lock.unlock()
+	b.dispose() or {}
+}
+
+fn (t BrowserTurn) end(changed bool, completed bool) {
+	t.wait.settle()
+	t.page.release(changed, completed)
+}
+
+fn (t BrowserTurn) exchange(action string, target string, value string, view Viewport) !BrowserAnswer {
+	mut p := t.page.state
+	p.lock.lock()
+	if !contracts.browser_dispatch(p.cases.active(), p.closed, p.busy, t.wait.aborted(), p.number) {
 		p.lock.unlock()
 		return error(page_unavailable)
 	}
 	p.number++
-	request := BrowserRequest{p.id, p.number, p.viewport, action, target, value}
-	p.busy = true
+	request := BrowserRequest{p.id, p.number, view, action, target, value}
 	p.lock.unlock()
-	defer {
-		p.lock.lock()
-		p.busy = false
-		p.lock.unlock()
-		b.dispose() or {}
-	}
-	wait := p.cases.page_wait(fn [action] () string { return 'Browser ' + action })!
-	defer { wait.settle() }
 	reply := p.driver(request) or { return error(page_unavailable) }
-	p.lock.lock()
-	closed := p.closed
-	p.lock.unlock()
+	// Validate the entire batch before accepting a new viewport or any
+	// diagnostics. A stale response cannot log into another session.
 	same := reply.page == request.page && reply.sequence == request.sequence
-	if !contracts.browser_return(p.cases.active() && !wait.aborted(), closed, same, reply.ok, reply.text.len, reply.events.len)
-		|| !utf8.validate_str(reply.text) || reply.events.any(it.text.len > 1024 || it.kind !in [
-		'error',
-		'exception',
-		'warning',
-	]) {
+	p.lock.lock()
+	if !contracts.browser_return(p.cases.active() && !t.wait.aborted(), p.closed, same, reply.ok,
+		reply.text.len, reply.events.len) || !utf8.validate_str(reply.text)
+		|| reply.events.any(it.text.len > 1024 || !utf8.validate_str(it.text)
+			|| it.kind !in ['log', 'error', 'exception', 'warning']) {
+		p.lock.unlock()
 		return error(page_unavailable)
 	}
+	p.viewport = view
+	allowed := p.allow_warnings
+	for event in reply.events {
+		if p.console.len == 256 { p.console.delete(0) }
+		p.console << page_line(if event.kind == 'exception' {
+			'uncaught: ' + event.text
+		} else {
+			event.text
+		})
+	}
+	p.lock.unlock()
+	mut warnings := []string{}
 	for event in reply.events {
 		match event.kind {
-			'warning' { p.errors.warn(event.text) }
+			'warning' {
+				if p.errors.receive_warning(event.text, allowed) {
+					warnings << page_line(event.text)
+				}
+			}
 			'exception' { p.errors.report('uncaught: ' + event.text, false) }
-			else { p.errors.report(event.text, false) }
+			'error' { p.errors.report(event.text, false) }
+			else {}
 		}
 	}
-	return reply.text
+	return BrowserAnswer{reply.text, warnings}
+}
+
+fn (t BrowserTurn) send(action string, target string, value string) !string {
+	answer := t.exchange(action, target, value, t.view)!
+	return answer.text
+}
+
+fn (b Browser) call(action string, target string, value string) !string {
+	t := b.begin(action, browser_input(action, target, value), 1)!
+	defer { t.end(false, true) }
+	return t.send(action, target, value)!
 }
 
 pub fn (b Browser) open(path string) ! {

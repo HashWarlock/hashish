@@ -14,7 +14,7 @@ pub struct PageErrors {
 @[heap]
 struct PageState {
 	expected bool
-	log ?fn (string)
+	log      ?fn (string)
 	allowed  bool
 mut:
 	gate      &sync.Mutex = sync.new_mutex()
@@ -67,18 +67,24 @@ pub fn (p PageErrors) report(message string, crash bool) {
 }
 
 pub fn (p PageErrors) warn(message string) {
+	p.receive_warning(message, false)
+}
+
+// A browser may allow future warnings without changing a sibling page.
+fn (p PageErrors) receive_warning(message string, allowed bool) bool {
 	mut s := p.state
 	stamp := message.all_before(' warning: ')
 	// ECMAScript \S rejects the byte order mark and permits U+0085.
 	matches := stamp.len > 0 && stamp.len < message.len
 		&& !stamp.runes().any(it == 0xfeff || (it != 0x85 && utf8.is_space(it)))
-	action := contracts.wait_warning(matches, s.allowed)
-	if action == 0 { return }
+	action := contracts.wait_warning(matches, s.allowed || allowed)
+	if action == 0 { return false }
 	line := page_line(message)
 	s.gate.lock()
 	s.warnings << line
 	if action == 2 { s.lines << line }
 	s.gate.unlock()
+	return true
 }
 
 pub fn (p PageErrors) warnings() []string {

@@ -292,6 +292,44 @@ Use `open` with a relative path, `ready` with a visible element ID, `click`, `ty
 
 The [live case](../../test/integration/browser_sessions/main.v) runs desktop and phone-sized contexts together. A [Playwright adapter](../../test/integration/browser-sessions.mjs) serves a disposable loopback application and injects a different HTTP-only session cookie into each context. It refuses off-origin requests. A third session checks that a fresh page starts with empty storage. See [browser measurements](quality.md#signed-in-browser-sessions).
 
+### Inspect a tile and move it
+
+Use IDs on the fixture page. Call `settled` to wait until the element has no running animations in its subtree, is opaque and receives a centre hit. Use `box` to read its bounds. This excerpt runs inside the signed-in case.
+
+```v
+desktop.settled('#tile')!
+desktop.drag('#tile', 290, 380,
+	held: fn (mouse testing.HeldDrag) ! {
+		assert mouse.text('#pointer')! == 'held 290,380'
+		mouse.screenshot()!
+	}
+)!
+assert desktop.text('#pointer')! == 'drop 290,380'
+phone.swipe(92, 286, 270, 430)!
+assert phone.text('#pointer')! == 'swiped 270,430'
+```
+
+V sends ten moves in order and reserves space for release before the gesture starts. Only `text` and `screenshot` are available through the held handle, up to eight observations. The handle expires before release. Use `hover` and `press_mouse` for a stationary pointer or `tap` for a touch target. Touch requires a phone viewport. A failed input sequence with an uncertain key or pointer state retires the context.
+
+### Test shortcuts and focus
+
+```v
+desktop.type_text('#input', 'hello')!
+desktop.insert_text('!')!
+desktop.press('Backspace')!
+desktop.press('ArrowDown')!
+desktop.press('k', ctrl: true)!
+desktop.key('enter')!
+assert desktop.accessibility()!.any(it.role == 'textbox' && it.name == 'Search'
+	&& it.focused && it.value == 'hello')
+```
+
+`element` returns a detached snapshot with text, value, visibility, focus and disabled state. Check `found` to distinguish a missing element from an empty one. `wait_for` applies a V predicate to successive snapshots. Both `wait_for` and `settled` stop polling after 500 samples or eight seconds. Set a timeout on the adapter itself for blocked calls. `accessibility` returns the role, name, value and focus of up to 256 unignored nodes. Oversized responses fail the test instead of returning a partial tree. Each page has a 4,096-command budget. Cleanup remains available after exhaustion.
+
+Change the viewport with `size(width, height, phone)` and `color_scheme('dark')` or `color_scheme('light')`. Read back the acknowledged `viewport()`. Use `history()` for up to 128 relative paths or `about:blank` entries and the active index. `allow_warnings(reason)` scopes expected warnings to this page. `leave()` navigates to the blank document and returns just the new warnings. The loopback fixture briefly records its synthetic pagehide warnings in tab-local session storage and consumes them once. `console_lines()` retains the last 256 lines. Use synthetic data throughout.
+
+The [pinned comparisons](../../scripts/vroom-browser-sessions-conformance.mjs) include selected input helpers from the provider, session and command plugins. They cover the keys and target coordinates those helpers send. The full plugin journeys and physical screen reader checks have [separate acceptance criteria](acceptance.md).
+
 ## Hold and release Chord frames
 
 Use `testing.recorded_link(forward)` to inspect outbound traffic on a synthetic test link. Supply the underlying transport's send callback. The owner still controls inbound traffic, shutdown and receiver scheduling. The [in-memory Chord test](../../hashish/testing/frames_test.v) connects two real V endpoints without opening a socket.
@@ -500,4 +538,4 @@ The [pinned generator](../../scripts/vroom-page-stand-ins-conformance.mjs) exerc
 | Test helpers | Absent configuration, typed script calls, [image and classifier fixtures](#test-image-and-classifier-tools), section overlays, hold selection, [Things bindings and sharing](#test-things-and-sharing), [test workspace creation](#make-a-test-workspace), [retirement through crashes and reloads](#recover-a-things-retirement), [overlapping writes](#track-calls-during-cleanup), [record writes and owner discovery](#bind-records-to-a-thing) | Full Things store, remaining jobs, workspace page and image processing |
 | Interface contracts | [Five machine, nine provider and six vault cases](#check-a-plugin-interface), including a real local connector | Testing deployed providers and platform vaults with their own adapters |
 | Waits | [Named waits, probe retry, parent and case cancellation, sibling isolation and ordered reports](#wait-for-a-worker-or-page) | Automatic framework hooks and call sites |
-| Page and browser testing | [Recorded outbound frames and partial release](#hold-and-release-chord-frames), [signed-in pages](#drive-signed-in-browser-sessions), [recorded history and server calls](#record-page-navigation-and-plugin-calls), page diagnostics, warnings and crash handling | DOM stand-ins, page worlds, additional browser controls, accessibility and visual comparisons |
+| Page and browser testing | [Recorded outbound frames and partial release](#hold-and-release-chord-frames), [signed-in pages](#drive-signed-in-browser-sessions), [drag and touch](#inspect-a-tile-and-move-it), [shortcuts, focus and accessibility snapshots](#test-shortcuts-and-focus), [recorded history and server calls](#record-page-navigation-and-plugin-calls), page diagnostics, warnings and crash handling | DOM stand-ins, page worlds, broader probes, live page updates and visual comparisons |

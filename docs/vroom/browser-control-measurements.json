@@ -1,0 +1,261 @@
+{
+  "suite": "test/integration/browser-sessions.mjs",
+  "scenario": "test/integration/browser_sessions/main.v",
+  "pi": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "chromium": "156.0.8078.79",
+  "system": "Linux x86-64",
+  "v": "0.5.3 396bde5",
+  "scope": "Sequential runs with concurrent compiler work. Sum of adapter calls per run in microseconds. Excludes Chromium launch, driver IPC and V work. Percentiles use nearest rank. Phone is touch emulation.",
+  "per_run": {
+    "signed_in_contexts_disposed": 3,
+    "screenshots": 4,
+    "external_requests": 0
+  },
+  "runs": [
+    {
+      "run": 1,
+      "calls": 130,
+      "elapsed_us": 13450134
+    },
+    {
+      "run": 2,
+      "calls": 130,
+      "elapsed_us": 10170884
+    },
+    {
+      "run": 3,
+      "calls": 130,
+      "elapsed_us": 8151151
+    },
+    {
+      "run": 4,
+      "calls": 130,
+      "elapsed_us": 9467073
+    },
+    {
+      "run": 5,
+      "calls": 130,
+      "elapsed_us": 15680373
+    },
+    {
+      "run": 6,
+      "calls": 130,
+      "elapsed_us": 9196721
+    },
+    {
+      "run": 7,
+      "calls": 130,
+      "elapsed_us": 14400973
+    },
+    {
+      "run": 8,
+      "calls": 130,
+      "elapsed_us": 12862307
+    },
+    {
+      "run": 9,
+      "calls": 130,
+      "elapsed_us": 13698546
+    },
+    {
+      "run": 10,
+      "calls": 130,
+      "elapsed_us": 9868667
+    }
+  ],
+  "calls": 1300,
+  "time_per_run": {
+    "count": 10,
+    "median_us": 11516595.5,
+    "p95_us": 15680373,
+    "max_us": 15680373
+  },
+  "by_action": {
+    "accessibility": {
+      "count": 20,
+      "median_us": 19907.0,
+      "p95_us": 36023,
+      "max_us": 40575
+    },
+    "back": {
+      "count": 10,
+      "median_us": 140113.0,
+      "p95_us": 564246,
+      "max_us": 564246
+    },
+    "box": {
+      "count": 50,
+      "median_us": 98000.5,
+      "p95_us": 271436,
+      "max_us": 559170
+    },
+    "click": {
+      "count": 20,
+      "median_us": 223084.5,
+      "p95_us": 586182,
+      "max_us": 827253
+    },
+    "close": {
+      "count": 30,
+      "median_us": 76171.5,
+      "p95_us": 512715,
+      "max_us": 512942
+    },
+    "color_scheme": {
+      "count": 20,
+      "median_us": 7838.5,
+      "p95_us": 21470,
+      "max_us": 43139
+    },
+    "element": {
+      "count": 30,
+      "median_us": 9128.5,
+      "p95_us": 50088,
+      "max_us": 64836
+    },
+    "enter": {
+      "count": 10,
+      "median_us": 23245.0,
+      "p95_us": 42373,
+      "max_us": 42373
+    },
+    "escape": {
+      "count": 10,
+      "median_us": 14080.0,
+      "p95_us": 45997,
+      "max_us": 45997
+    },
+    "forward": {
+      "count": 10,
+      "median_us": 127440.0,
+      "p95_us": 721201,
+      "max_us": 721201
+    },
+    "history": {
+      "count": 30,
+      "median_us": 3544.5,
+      "p95_us": 22196,
+      "max_us": 86456
+    },
+    "insert_text": {
+      "count": 10,
+      "median_us": 17556.0,
+      "p95_us": 50233,
+      "max_us": 50233
+    },
+    "key_down": {
+      "count": 30,
+      "median_us": 10882.5,
+      "p95_us": 56486,
+      "max_us": 58622
+    },
+    "key_up": {
+      "count": 30,
+      "median_us": 7709.0,
+      "p95_us": 30968,
+      "max_us": 39332
+    },
+    "leave": {
+      "count": 20,
+      "median_us": 56332.5,
+      "p95_us": 350892,
+      "max_us": 598153
+    },
+    "mouse_down": {
+      "count": 20,
+      "median_us": 10320.0,
+      "p95_us": 31800,
+      "max_us": 52108
+    },
+    "mouse_hover": {
+      "count": 20,
+      "median_us": 12217.5,
+      "p95_us": 46721,
+      "max_us": 53106
+    },
+    "mouse_move": {
+      "count": 100,
+      "median_us": 15496.0,
+      "p95_us": 51956,
+      "max_us": 116699
+    },
+    "mouse_up": {
+      "count": 20,
+      "median_us": 12280.0,
+      "p95_us": 42637,
+      "max_us": 44312
+    },
+    "open": {
+      "count": 30,
+      "median_us": 477712.5,
+      "p95_us": 900919,
+      "max_us": 941987
+    },
+    "ready": {
+      "count": 30,
+      "median_us": 165352.0,
+      "p95_us": 502829,
+      "max_us": 607301
+    },
+    "reload": {
+      "count": 40,
+      "median_us": 178357.0,
+      "p95_us": 435049,
+      "max_us": 501251
+    },
+    "screenshot": {
+      "count": 40,
+      "median_us": 94512.0,
+      "p95_us": 400201,
+      "max_us": 468403
+    },
+    "settled": {
+      "count": 20,
+      "median_us": 10935.0,
+      "p95_us": 92765,
+      "max_us": 141358
+    },
+    "size": {
+      "count": 20,
+      "median_us": 58023.5,
+      "p95_us": 186047,
+      "max_us": 212100
+    },
+    "start": {
+      "count": 30,
+      "median_us": 917617.0,
+      "p95_us": 2056763,
+      "max_us": 2118347
+    },
+    "text": {
+      "count": 320,
+      "median_us": 12620.5,
+      "p95_us": 70340,
+      "max_us": 344511
+    },
+    "touch_end": {
+      "count": 30,
+      "median_us": 23542.0,
+      "p95_us": 48589,
+      "max_us": 55532
+    },
+    "touch_move": {
+      "count": 200,
+      "median_us": 19985.5,
+      "p95_us": 48515,
+      "max_us": 253237
+    },
+    "touch_start": {
+      "count": 30,
+      "median_us": 19037.5,
+      "p95_us": 50245,
+      "max_us": 57352
+    },
+    "type": {
+      "count": 20,
+      "median_us": 235729.5,
+      "p95_us": 583142,
+      "max_us": 796767
+    }
+  }
+}

@@ -1,0 +1,274 @@
+{
+  "revision": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "keys": [
+    {
+      "key": "ArrowDown",
+      "code": "ArrowDown",
+      "virtual": 40,
+      "modifiers": 0,
+      "commands": []
+    },
+    {
+      "key": "ArrowUp",
+      "code": "ArrowUp",
+      "virtual": 38,
+      "modifiers": 0,
+      "commands": []
+    },
+    {
+      "key": "Tab",
+      "code": "Tab",
+      "virtual": 9,
+      "modifiers": 0,
+      "commands": []
+    },
+    {
+      "key": "Backspace",
+      "code": "Backspace",
+      "virtual": 8,
+      "modifiers": 0,
+      "commands": [
+        "deleteBackward"
+      ]
+    },
+    {
+      "key": "k",
+      "code": "KeyK",
+      "virtual": 75,
+      "modifiers": 0,
+      "commands": []
+    },
+    {
+      "key": "k",
+      "code": "KeyK",
+      "virtual": 75,
+      "modifiers": 2,
+      "commands": []
+    },
+    {
+      "key": "k",
+      "code": "KeyK",
+      "virtual": 75,
+      "modifiers": 4,
+      "commands": []
+    },
+    {
+      "key": "k",
+      "code": "KeyK",
+      "virtual": 75,
+      "modifiers": 8,
+      "commands": []
+    },
+    {
+      "key": "Tab",
+      "code": "Tab",
+      "virtual": 9,
+      "modifiers": 0,
+      "commands": []
+    },
+    {
+      "key": "Tab",
+      "code": "Tab",
+      "virtual": 9,
+      "modifiers": 2,
+      "commands": []
+    },
+    {
+      "key": "Tab",
+      "code": "Tab",
+      "virtual": 9,
+      "modifiers": 4,
+      "commands": []
+    },
+    {
+      "key": "Tab",
+      "code": "Tab",
+      "virtual": 9,
+      "modifiers": 8,
+      "commands": []
+    },
+    {
+      "key": "ArrowDown",
+      "code": "ArrowDown",
+      "virtual": 40,
+      "modifiers": 0,
+      "commands": []
+    },
+    {
+      "key": "ArrowDown",
+      "code": "ArrowDown",
+      "virtual": 40,
+      "modifiers": 2,
+      "commands": []
+    },
+    {
+      "key": "ArrowDown",
+      "code": "ArrowDown",
+      "virtual": 40,
+      "modifiers": 4,
+      "commands": []
+    },
+    {
+      "key": "ArrowDown",
+      "code": "ArrowDown",
+      "virtual": 40,
+      "modifiers": 8,
+      "commands": []
+    },
+    {
+      "key": "ArrowUp",
+      "code": "ArrowUp",
+      "virtual": 38,
+      "modifiers": 0,
+      "commands": []
+    },
+    {
+      "key": "ArrowUp",
+      "code": "ArrowUp",
+      "virtual": 38,
+      "modifiers": 2,
+      "commands": []
+    },
+    {
+      "key": "ArrowUp",
+      "code": "ArrowUp",
+      "virtual": 38,
+      "modifiers": 4,
+      "commands": []
+    },
+    {
+      "key": "ArrowUp",
+      "code": "ArrowUp",
+      "virtual": 38,
+      "modifiers": 8,
+      "commands": []
+    },
+    {
+      "key": "Y",
+      "code": "KeyY",
+      "virtual": 89,
+      "modifiers": 0,
+      "commands": []
+    },
+    {
+      "key": "Y",
+      "code": "KeyY",
+      "virtual": 89,
+      "modifiers": 2,
+      "commands": []
+    },
+    {
+      "key": "Y",
+      "code": "KeyY",
+      "virtual": 89,
+      "modifiers": 4,
+      "commands": []
+    },
+    {
+      "key": "Y",
+      "code": "KeyY",
+      "virtual": 89,
+      "modifiers": 10,
+      "commands": []
+    },
+    {
+      "key": "Y",
+      "code": "KeyY",
+      "virtual": 89,
+      "modifiers": 12,
+      "commands": []
+    },
+    {
+      "key": "=",
+      "code": "Equal",
+      "virtual": 187,
+      "modifiers": 0,
+      "commands": []
+    },
+    {
+      "key": "=",
+      "code": "Equal",
+      "virtual": 187,
+      "modifiers": 2,
+      "commands": []
+    },
+    {
+      "key": "=",
+      "code": "Equal",
+      "virtual": 187,
+      "modifiers": 4,
+      "commands": []
+    },
+    {
+      "key": "=",
+      "code": "Equal",
+      "virtual": 187,
+      "modifiers": 10,
+      "commands": []
+    },
+    {
+      "key": "=",
+      "code": "Equal",
+      "virtual": 187,
+      "modifiers": 12,
+      "commands": []
+    },
+    {
+      "key": "Enter",
+      "code": "Enter",
+      "virtual": 13,
+      "modifiers": 0,
+      "commands": []
+    }
+  ],
+  "contacts": [
+    {
+      "box": {
+        "x": 10,
+        "y": 20,
+        "width": 81,
+        "height": 44
+      },
+      "point": {
+        "x": 50.5,
+        "y": 42
+      }
+    },
+    {
+      "box": {
+        "x": 278.5,
+        "y": 491.25,
+        "width": 83.25,
+        "height": 41.5
+      },
+      "point": {
+        "x": 320.125,
+        "y": 512
+      }
+    },
+    {
+      "box": {
+        "x": -4.5,
+        "y": -9,
+        "width": 21,
+        "height": 26
+      },
+      "point": {
+        "x": 6,
+        "y": 4
+      }
+    },
+    {
+      "box": {
+        "x": 100,
+        "y": 140,
+        "width": 62,
+        "height": 30
+      },
+      "point": {
+        "x": 131,
+        "y": 155
+      }
+    }
+  ]
+}
