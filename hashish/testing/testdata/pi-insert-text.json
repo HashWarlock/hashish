@@ -1,0 +1,980 @@
+{
+  "revision": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "digest": "cb584b885e6afe8540ae01f1b00a69f523175342b24bce74f496c03c957732a7",
+  "traces": [
+    {
+      "name": "inserts the whole text at the caret in a text node in one input, the caret after it, no key events",
+      "text": "@Leo ",
+      "before": {
+        "parts": [
+          {
+            "element": false,
+            "text": "ask now"
+          }
+        ],
+        "owner": "field",
+        "start": {
+          "node": 0,
+          "offset": 4
+        },
+        "end": {
+          "node": 0,
+          "offset": 4
+        }
+      },
+      "after": {
+        "parts": [
+          {
+            "element": false,
+            "text": "ask @Leo now"
+          }
+        ],
+        "owner": "field",
+        "start": {
+          "node": 0,
+          "offset": 9
+        },
+        "end": {
+          "node": 0,
+          "offset": 9
+        }
+      },
+      "events": [
+        {
+          "kind": "beforeinput",
+          "input_type": "insertText",
+          "data": "@Leo ",
+          "bubbles": true,
+          "composed": true,
+          "cancelable": true,
+          "prevented": false
+        },
+        {
+          "kind": "input",
+          "input_type": "insertText",
+          "data": "@Leo ",
+          "bubbles": true,
+          "composed": true,
+          "cancelable": false,
+          "prevented": false
+        }
+      ],
+      "refused": false
+    },
+    {
+      "name": "puts the text in a node of its own where the caret is between elements",
+      "text": "x",
+      "before": {
+        "parts": [
+          {
+            "element": true,
+            "text": ""
+          }
+        ],
+        "owner": "field",
+        "start": {
+          "node": -1,
+          "offset": 1
+        },
+        "end": {
+          "node": -1,
+          "offset": 1
+        }
+      },
+      "after": {
+        "parts": [
+          {
+            "element": true,
+            "text": ""
+          },
+          {
+            "element": false,
+            "text": "x"
+          }
+        ],
+        "owner": "field",
+        "start": {
+          "node": 1,
+          "offset": 1
+        },
+        "end": {
+          "node": 1,
+          "offset": 1
+        }
+      },
+      "events": [
+        {
+          "kind": "beforeinput",
+          "input_type": "insertText",
+          "data": "x",
+          "bubbles": true,
+          "composed": true,
+          "cancelable": true,
+          "prevented": false
+        },
+        {
+          "kind": "input",
+          "input_type": "insertText",
+          "data": "x",
+          "bubbles": true,
+          "composed": true,
+          "cancelable": false,
+          "prevented": false
+        }
+      ],
+      "refused": false
+    },
+    {
+      "name": "puts nothing into the DOM when the editor prevents the input, and sends no input event",
+      "text": "b",
+      "before": {
+        "parts": [
+          {
+            "element": false,
+            "text": "a"
+          }
+        ],
+        "owner": "field",
+        "start": {
+          "node": 0,
+          "offset": 1
+        },
+        "end": {
+          "node": 0,
+          "offset": 1
+        }
+      },
+      "after": {
+        "parts": [
+          {
+            "element": false,
+            "text": "a"
+          }
+        ],
+        "owner": "field",
+        "start": {
+          "node": 0,
+          "offset": 1
+        },
+        "end": {
+          "node": 0,
+          "offset": 1
+        }
+      },
+      "events": [
+        {
+          "kind": "beforeinput",
+          "input_type": "insertText",
+          "data": "b",
+          "bubbles": true,
+          "composed": true,
+          "cancelable": true,
+          "prevented": true
+        }
+      ],
+      "refused": false
+    },
+    {
+      "name": "throws, sending nothing and changing nothing, with no caret in the element",
+      "text": "x",
+      "before": {
+        "parts": [
+          {
+            "element": false,
+            "text": "bbbb"
+          }
+        ],
+        "owner": "none"
+      },
+      "after": {
+        "parts": [
+          {
+            "element": false,
+            "text": "bbbb"
+          }
+        ],
+        "owner": "none"
+      },
+      "events": [],
+      "refused": true
+    },
+    {
+      "name": "throws, sending nothing and changing nothing, with no caret in the element",
+      "text": "oops",
+      "before": {
+        "parts": [
+          {
+            "element": false,
+            "text": "bbbb"
+          }
+        ],
+        "owner": "other"
+      },
+      "after": {
+        "parts": [
+          {
+            "element": false,
+            "text": "bbbb"
+          }
+        ],
+        "owner": "other"
+      },
+      "events": [],
+      "refused": true
+    },
+    {
+      "name": "replace a selection",
+      "text": "now",
+      "before": {
+        "parts": [
+          {
+            "element": false,
+            "text": "left right"
+          }
+        ],
+        "owner": "field",
+        "start": {
+          "node": 0,
+          "offset": 5
+        },
+        "end": {
+          "node": 0,
+          "offset": 10
+        }
+      },
+      "after": {
+        "parts": [
+          {
+            "element": false,
+            "text": "left now"
+          }
+        ],
+        "owner": "field",
+        "start": {
+          "node": 0,
+          "offset": 8
+        },
+        "end": {
+          "node": 0,
+          "offset": 8
+        }
+      },
+      "events": [
+        {
+          "kind": "beforeinput",
+          "input_type": "insertText",
+          "data": "now",
+          "bubbles": true,
+          "composed": true,
+          "cancelable": true,
+          "prevented": false
+        },
+        {
+          "kind": "input",
+          "input_type": "insertText",
+          "data": "now",
+          "bubbles": true,
+          "composed": true,
+          "cancelable": false,
+          "prevented": false
+        }
+      ],
+      "refused": false
+    },
+    {
+      "name": "multilingual",
+      "text": "東京",
+      "before": {
+        "parts": [
+          {
+            "element": false,
+            "text": "A😀B"
+          }
+        ],
+        "owner": "field",
+        "start": {
+          "node": 0,
+          "offset": 3
+        },
+        "end": {
+          "node": 0,
+          "offset": 3
+        }
+      },
+      "after": {
+        "parts": [
+          {
+            "element": false,
+            "text": "A😀東京B"
+          }
+        ],
+        "owner": "field",
+        "start": {
+          "node": 0,
+          "offset": 5
+        },
+        "end": {
+          "node": 0,
+          "offset": 5
+        }
+      },
+      "events": [
+        {
+          "kind": "beforeinput",
+          "input_type": "insertText",
+          "data": "東京",
+          "bubbles": true,
+          "composed": true,
+          "cancelable": true,
+          "prevented": false
+        },
+        {
+          "kind": "input",
+          "input_type": "insertText",
+          "data": "東京",
+          "bubbles": true,
+          "composed": true,
+          "cancelable": false,
+          "prevented": false
+        }
+      ],
+      "refused": false
+    },
+    {
+      "name": "emoji replaces a selection",
+      "text": "🚀",
+      "before": {
+        "parts": [
+          {
+            "element": false,
+            "text": "абв"
+          }
+        ],
+        "owner": "field",
+        "start": {
+          "node": 0,
+          "offset": 0
+        },
+        "end": {
+          "node": 0,
+          "offset": 2
+        }
+      },
+      "after": {
+        "parts": [
+          {
+            "element": false,
+            "text": "🚀в"
+          }
+        ],
+        "owner": "field",
+        "start": {
+          "node": 0,
+          "offset": 2
+        },
+        "end": {
+          "node": 0,
+          "offset": 2
+        }
+      },
+      "events": [
+        {
+          "kind": "beforeinput",
+          "input_type": "insertText",
+          "data": "🚀",
+          "bubbles": true,
+          "composed": true,
+          "cancelable": true,
+          "prevented": false
+        },
+        {
+          "kind": "input",
+          "input_type": "insertText",
+          "data": "🚀",
+          "bubbles": true,
+          "composed": true,
+          "cancelable": false,
+          "prevented": false
+        }
+      ],
+      "refused": false
+    },
+    {
+      "name": "combining mark",
+      "text": "́",
+      "before": {
+        "parts": [
+          {
+            "element": false,
+            "text": "cafe"
+          }
+        ],
+        "owner": "field",
+        "start": {
+          "node": 0,
+          "offset": 4
+        },
+        "end": {
+          "node": 0,
+          "offset": 4
+        }
+      },
+      "after": {
+        "parts": [
+          {
+            "element": false,
+            "text": "café"
+          }
+        ],
+        "owner": "field",
+        "start": {
+          "node": 0,
+          "offset": 5
+        },
+        "end": {
+          "node": 0,
+          "offset": 5
+        }
+      },
+      "events": [
+        {
+          "kind": "beforeinput",
+          "input_type": "insertText",
+          "data": "́",
+          "bubbles": true,
+          "composed": true,
+          "cancelable": true,
+          "prevented": false
+        },
+        {
+          "kind": "input",
+          "input_type": "insertText",
+          "data": "́",
+          "bubbles": true,
+          "composed": true,
+          "cancelable": false,
+          "prevented": false
+        }
+      ],
+      "refused": false
+    },
+    {
+      "name": "line break",
+      "text": "\n",
+      "before": {
+        "parts": [
+          {
+            "element": false,
+            "text": "ab"
+          }
+        ],
+        "owner": "field",
+        "start": {
+          "node": 0,
+          "offset": 1
+        },
+        "end": {
+          "node": 0,
+          "offset": 1
+        }
+      },
+      "after": {
+        "parts": [
+          {
+            "element": false,
+            "text": "a\nb"
+          }
+        ],
+        "owner": "field",
+        "start": {
+          "node": 0,
+          "offset": 2
+        },
+        "end": {
+          "node": 0,
+          "offset": 2
+        }
+      },
+      "events": [
+        {
+          "kind": "beforeinput",
+          "input_type": "insertText",
+          "data": "\n",
+          "bubbles": true,
+          "composed": true,
+          "cancelable": true,
+          "prevented": false
+        },
+        {
+          "kind": "input",
+          "input_type": "insertText",
+          "data": "\n",
+          "bubbles": true,
+          "composed": true,
+          "cancelable": false,
+          "prevented": false
+        }
+      ],
+      "refused": false
+    },
+    {
+      "name": "empty field",
+      "text": "@Leo hello",
+      "before": {
+        "parts": [],
+        "owner": "field",
+        "start": {
+          "node": -1,
+          "offset": 0
+        },
+        "end": {
+          "node": -1,
+          "offset": 0
+        }
+      },
+      "after": {
+        "parts": [
+          {
+            "element": false,
+            "text": "@Leo hello"
+          }
+        ],
+        "owner": "field",
+        "start": {
+          "node": 0,
+          "offset": 10
+        },
+        "end": {
+          "node": 0,
+          "offset": 10
+        }
+      },
+      "events": [
+        {
+          "kind": "beforeinput",
+          "input_type": "insertText",
+          "data": "@Leo hello",
+          "bubbles": true,
+          "composed": true,
+          "cancelable": true,
+          "prevented": false
+        },
+        {
+          "kind": "input",
+          "input_type": "insertText",
+          "data": "@Leo hello",
+          "bubbles": true,
+          "composed": true,
+          "cancelable": false,
+          "prevented": false
+        }
+      ],
+      "refused": false
+    },
+    {
+      "name": "replace across an inline chip",
+      "text": " • ",
+      "before": {
+        "parts": [
+          {
+            "element": false,
+            "text": "ask "
+          },
+          {
+            "element": true,
+            "text": "@Leo"
+          },
+          {
+            "element": false,
+            "text": " now"
+          }
+        ],
+        "owner": "field",
+        "start": {
+          "node": 0,
+          "offset": 1
+        },
+        "end": {
+          "node": 2,
+          "offset": 2
+        }
+      },
+      "after": {
+        "parts": [
+          {
+            "element": false,
+            "text": "a"
+          },
+          {
+            "element": false,
+            "text": " • "
+          },
+          {
+            "element": false,
+            "text": "ow"
+          }
+        ],
+        "owner": "field",
+        "start": {
+          "node": 1,
+          "offset": 3
+        },
+        "end": {
+          "node": 1,
+          "offset": 3
+        }
+      },
+      "events": [
+        {
+          "kind": "beforeinput",
+          "input_type": "insertText",
+          "data": " • ",
+          "bubbles": true,
+          "composed": true,
+          "cancelable": true,
+          "prevented": false
+        },
+        {
+          "kind": "input",
+          "input_type": "insertText",
+          "data": " • ",
+          "bubbles": true,
+          "composed": true,
+          "cancelable": false,
+          "prevented": false
+        }
+      ],
+      "refused": false
+    },
+    {
+      "name": "replace across an inline chip",
+      "text": " • ",
+      "before": {
+        "parts": [
+          {
+            "element": false,
+            "text": "ask "
+          },
+          {
+            "element": true,
+            "text": "@Leo"
+          },
+          {
+            "element": false,
+            "text": " now"
+          }
+        ],
+        "owner": "field",
+        "start": {
+          "node": -1,
+          "offset": 1
+        },
+        "end": {
+          "node": 2,
+          "offset": 1
+        }
+      },
+      "after": {
+        "parts": [
+          {
+            "element": false,
+            "text": "ask "
+          },
+          {
+            "element": false,
+            "text": " • "
+          },
+          {
+            "element": false,
+            "text": "now"
+          }
+        ],
+        "owner": "field",
+        "start": {
+          "node": 1,
+          "offset": 3
+        },
+        "end": {
+          "node": 1,
+          "offset": 3
+        }
+      },
+      "events": [
+        {
+          "kind": "beforeinput",
+          "input_type": "insertText",
+          "data": " • ",
+          "bubbles": true,
+          "composed": true,
+          "cancelable": true,
+          "prevented": false
+        },
+        {
+          "kind": "input",
+          "input_type": "insertText",
+          "data": " • ",
+          "bubbles": true,
+          "composed": true,
+          "cancelable": false,
+          "prevented": false
+        }
+      ],
+      "refused": false
+    },
+    {
+      "name": "replace across an inline chip",
+      "text": " • ",
+      "before": {
+        "parts": [
+          {
+            "element": false,
+            "text": "ask "
+          },
+          {
+            "element": true,
+            "text": "@Leo"
+          },
+          {
+            "element": false,
+            "text": " now"
+          }
+        ],
+        "owner": "field",
+        "start": {
+          "node": 0,
+          "offset": 2
+        },
+        "end": {
+          "node": -1,
+          "offset": 2
+        }
+      },
+      "after": {
+        "parts": [
+          {
+            "element": false,
+            "text": "as"
+          },
+          {
+            "element": false,
+            "text": " • "
+          },
+          {
+            "element": false,
+            "text": " now"
+          }
+        ],
+        "owner": "field",
+        "start": {
+          "node": 1,
+          "offset": 3
+        },
+        "end": {
+          "node": 1,
+          "offset": 3
+        }
+      },
+      "events": [
+        {
+          "kind": "beforeinput",
+          "input_type": "insertText",
+          "data": " • ",
+          "bubbles": true,
+          "composed": true,
+          "cancelable": true,
+          "prevented": false
+        },
+        {
+          "kind": "input",
+          "input_type": "insertText",
+          "data": " • ",
+          "bubbles": true,
+          "composed": true,
+          "cancelable": false,
+          "prevented": false
+        }
+      ],
+      "refused": false
+    },
+    {
+      "name": "replace across an inline chip",
+      "text": " • ",
+      "before": {
+        "parts": [
+          {
+            "element": false,
+            "text": "ask "
+          },
+          {
+            "element": true,
+            "text": "@Leo"
+          },
+          {
+            "element": false,
+            "text": " now"
+          }
+        ],
+        "owner": "field",
+        "start": {
+          "node": -1,
+          "offset": 0
+        },
+        "end": {
+          "node": -1,
+          "offset": 3
+        }
+      },
+      "after": {
+        "parts": [
+          {
+            "element": false,
+            "text": " • "
+          }
+        ],
+        "owner": "field",
+        "start": {
+          "node": 0,
+          "offset": 3
+        },
+        "end": {
+          "node": 0,
+          "offset": 3
+        }
+      },
+      "events": [
+        {
+          "kind": "beforeinput",
+          "input_type": "insertText",
+          "data": " • ",
+          "bubbles": true,
+          "composed": true,
+          "cancelable": true,
+          "prevented": false
+        },
+        {
+          "kind": "input",
+          "input_type": "insertText",
+          "data": " • ",
+          "bubbles": true,
+          "composed": true,
+          "cancelable": false,
+          "prevented": false
+        }
+      ],
+      "refused": false
+    },
+    {
+      "name": "mention typing helper",
+      "text": "ask @Leo",
+      "before": {
+        "parts": [],
+        "owner": "field",
+        "start": {
+          "node": -1,
+          "offset": 0
+        },
+        "end": {
+          "node": -1,
+          "offset": 0
+        }
+      },
+      "after": {
+        "parts": [
+          {
+            "element": false,
+            "text": "ask @Leo"
+          }
+        ],
+        "owner": "field",
+        "start": {
+          "node": 0,
+          "offset": 8
+        },
+        "end": {
+          "node": 0,
+          "offset": 8
+        }
+      },
+      "events": [
+        {
+          "kind": "beforeinput",
+          "input_type": "insertText",
+          "data": "ask @Leo",
+          "bubbles": true,
+          "composed": true,
+          "cancelable": true,
+          "prevented": false
+        },
+        {
+          "kind": "input",
+          "input_type": "insertText",
+          "data": "ask @Leo",
+          "bubbles": true,
+          "composed": true,
+          "cancelable": false,
+          "prevented": false
+        }
+      ],
+      "refused": false
+    },
+    {
+      "name": "mention typing helper",
+      "text": " ",
+      "before": {
+        "parts": [
+          {
+            "element": false,
+            "text": "ask @Leo"
+          }
+        ],
+        "owner": "field",
+        "start": {
+          "node": 0,
+          "offset": 8
+        },
+        "end": {
+          "node": 0,
+          "offset": 8
+        }
+      },
+      "after": {
+        "parts": [
+          {
+            "element": false,
+            "text": "ask @Leo "
+          }
+        ],
+        "owner": "field",
+        "start": {
+          "node": 0,
+          "offset": 9
+        },
+        "end": {
+          "node": 0,
+          "offset": 9
+        }
+      },
+      "events": [
+        {
+          "kind": "beforeinput",
+          "input_type": "insertText",
+          "data": " ",
+          "bubbles": true,
+          "composed": true,
+          "cancelable": true,
+          "prevented": false
+        },
+        {
+          "kind": "input",
+          "input_type": "insertText",
+          "data": " ",
+          "bubbles": true,
+          "composed": true,
+          "cancelable": false,
+          "prevented": false
+        }
+      ],
+      "refused": false
+    }
+  ]
+}

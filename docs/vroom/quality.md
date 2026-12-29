@@ -123,6 +123,20 @@ One [Linux loopback run](../../test/integration/ssh-host.mjs) took 153.866 ms fo
 node test/integration/ssh-host.mjs
 ```
 
+## Caret editing
+
+The [source runner](../../scripts/vroom-page-stand-ins-conformance.mjs) executes Pi’s `insertText`, all four original tests and the mentions typing helper in a [blank Chromium document](../../test/integration/insert-text-reference.mjs). The browser permits no network requests. The [V editor tests](../../hashish/testing/page_edit_test.v) match [17 attempts](../../hashish/testing/testdata/pi-insert-text.json), with 14 successful edits, one prevented edit and two missing or misplaced caret refusals. They compare 29 input events, child contents, boundaries and the final caret. Additional cases check Japanese, a combining mark, emoji, newlines and replacing a selection across a chip. The mentions helper covers focusing and typing. Suggestion lists and recipient permissions require separate tests.
+
+V and Z3 proved 56 [edit conditions](../../hashish/internal/contracts/page_edit.v) and 24 [sequence conditions](../../test/verification/page_edit_steps.v) without skips, unknowns or cached results. The proofs cover bounds and dispatch decisions. Chromium and native V tests check UTF-16 conversion and selection changes.
+
+Thirty batches after warmup on shared Linux x86-64 took a median 171.66 µs and nearest-rank p95 of 1317.44 µs per 17-edit V replay, including document creation and checks. The timing excludes browser startup and reference generation.
+
+With Playwright installed under `test/integration`, use the following command to rerun the DOM comparison. Without a browser path or the CI browser flag, `--check` validates the edit source pin and fixture count only. Generating the trace always requires a browser.
+
+```sh
+CHROMIUM_PATH=/usr/bin/chromium node --disable-warning=ExperimentalWarning scripts/vroom-page-stand-ins-conformance.mjs "$PI_REPO" --check
+```
+
 ## Responsive page queries
 
 The [pinned runner](../../scripts/vroom-page-stand-ins-conformance.mjs) uses Pi's media lists and runs its narrow viewport hook with a local subscription adapter. The [native tests](../../hashish/testing/page_media_test.v) compare 420 answers across ten views, 25 subscription steps, 15 listener events and three notifications on a shared query. Crossing 48rem changes the layout at exactly 768 pixels. Separate hosts keep their own viewport. Tests also remove listeners from inside callbacks, release the backing arrays at teardown and register a fresh listener on an existing list.

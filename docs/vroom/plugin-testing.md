@@ -622,6 +622,27 @@ Use `testing.stand_in_calls(answers)` to record a method name, contract and JSON
 
 The [pinned generator](../../scripts/vroom-page-stand-ins-conformance.mjs) exercises six method outcomes and 28 navigation steps. The [V tests](../../hashish/testing/page_stand_ins_test.v) compare 50 events, slot states, IDs, failures and call order. The [two history decisions](../../hashish/internal/contracts/page_testing.v) have 56 proved conditions.
 
+## Insert text at the caret
+
+Use `testing.page_editor` for a text commit from a keyboard input method or dictation. Each insertion delivers the whole phrase. It sends no individual key events. Use the [browser driver](#drive-signed-in-browser-sessions) for a live page.
+
+```v
+mut doc := testing.page_editor({
+	'message': testing.EditField{
+		parts: [testing.EditPart{ text: 'ask now' }]
+	}
+})!
+defer { doc.close() or {} }
+doc.caret('message', testing.EditPoint{ node: 0, offset: 4 })!
+accepted := doc.insert_text('message', '@Leo ')!
+assert accepted
+assert doc.parts('message')![0].text == 'ask @Leo now'
+```
+
+Call `select_range` with an ordered `EditSelection` to replace a selection. A text offset counts UTF-16 units. A point with `node: -1` counts child nodes. An inline element such as a mention chip is one child. It can be replaced as a whole. This helper supports a flat list of text and element children. Nested DOM layout, composition timing and microphone capture are outside its scope.
+
+Each field may supply `prevent: fn (event testing.TextInputEvent) bool`. Returning true cancels the edit. Read `events(field)!` to see the cancelled `beforeinput` or the successful `beforeinput` and `input` pair. A missing caret, focus in another field, malformed UTF-8, a split surrogate pair or an oversized replacement fails without emitting an event. The document supports 64 named fields, each with 256 children, 64 KiB of text and 4,096 event slots. Each insert accepts up to 4,096 bytes.
+
 ## Exercise responsive page layouts
 
 Create one `StandInMedia` per host. The [V implementation](../../hashish/testing/page_media.v) answers the subset of media queries that Pi's page test environment implements. Width is independent of touch capability. At 768 pixels the narrow layout switches off even on a touch device. `narrow_query()` returns the same query for every subscriber on this host.
@@ -656,4 +677,4 @@ narrow.remove('tile')
 | Test helpers | Absent configuration, typed script calls, [image and classifier fixtures](#test-image-and-classifier-tools), section overlays, hold selection, [Things bindings and sharing](#test-things-and-sharing), [test workspace creation](#make-a-test-workspace), [retirement through crashes and reloads](#recover-a-things-retirement), [overlapping writes](#track-calls-during-cleanup), [record writes and owner discovery](#bind-records-to-a-thing) | Full Things store, remaining jobs, workspace page and image processing |
 | Interface contracts | [Five machine, nine provider and six vault cases](#check-a-plugin-interface), including a real local connector | Testing deployed providers and platform vaults with their own adapters |
 | Waits | [Named waits, probe retry, parent and case cancellation, sibling isolation and ordered reports](#wait-for-a-worker-or-page) | Automatic framework hooks and call sites |
-| Page and browser testing | [Recorded outbound frames and partial release](#hold-and-release-chord-frames), [signed-in pages](#drive-signed-in-browser-sessions), [drag and touch](#inspect-a-tile-and-move-it), [shortcuts, focus and accessibility snapshots](#test-shortcuts-and-focus), [recorded history and server calls](#record-page-navigation-and-plugin-calls), [responsive queries](#exercise-responsive-page-layouts), page diagnostics, warnings and crash handling | DOM stand-ins, page worlds, broader probes, live page updates and visual comparisons |
+| Page and browser testing | [Recorded outbound frames and partial release](#hold-and-release-chord-frames), [signed-in pages](#drive-signed-in-browser-sessions), [drag and touch](#inspect-a-tile-and-move-it), [shortcuts, focus and accessibility snapshots](#test-shortcuts-and-focus), [recorded history and server calls](#record-page-navigation-and-plugin-calls), [responsive queries](#exercise-responsive-page-layouts), [text insertion and cancellation](#insert-text-at-the-caret), page diagnostics, warnings and crash handling | Broader DOM support, page worlds, probes, live page updates and visual comparisons |

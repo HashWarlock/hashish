@@ -177,3 +177,37 @@ if(mode==='--write')writeFileSync(output,recording);
 else assert.equal(readFileSync(output,'utf8'),recording);
 console.log('Vroom media',queries.length*views.length,'answers,',updates.length,'steps,',
   updates.flatMap(r=>r.events).length,'listener events,',transitions.length,'shared viewport notifications');
+
+// Run the original callbacks in Chromium in the isolated comparison job.
+// A native-only checkout can still check the pin and recorded inputs.
+const editSource=source('insert-text');
+const editTests=execFileSync('git',['--no-replace-objects','-C',repo,'cat-file','blob',
+  revision+':apps/roam/test/insert-text.test.tsx'],
+  {encoding:'utf8',env:{...process.env,GIT_NO_LAZY_FETCH:'1'}});
+const mentionTests=execFileSync('git',['--no-replace-objects','-C',repo,'cat-file','blob',
+  revision+':apps/roam/plugins/mentions/test/web.stand-ins.test.tsx'],
+  {encoding:'utf8',env:{...process.env,GIT_NO_LAZY_FETCH:'1'}});
+const mentionType=stripTypeScriptTypes(mentionTests.slice(mentionTests.indexOf('const field = () =>'),
+  mentionTests.indexOf('/** Picks suggestion')));
+assert.ok(mentionType.includes('async function type('));
+const implementation=stripTypeScriptTypes(editSource.slice(editSource.indexOf('export function insertText('))
+  .replace('export function insertText','function applyText'));
+const callbacks=stripTypeScriptTypes(editTests.slice(editTests.indexOf('function recorded(')));
+for(const code of [implementation,callbacks,mentionType])assert.doesNotMatch(code,/\bimport\s*[('"]|^\s*import\s/m);
+const editFile=new URL('../hashish/testing/testdata/pi-insert-text.json',import.meta.url);
+const {createHash}=await import('node:crypto');
+const digest=createHash('sha256').update(editSource).update(editTests).update(mentionTests).digest('hex');
+if(process.env.CHROMIUM_PATH||mode==='--write'||process.env.HASHISH_INDEXEDDB_BROWSER==='1') {
+  const {compareInsertText}=await import('../test/integration/insert-text-reference.mjs');
+  const traces=await compareInsertText(implementation,callbacks,mentionType);
+  const text=JSON.stringify({revision,digest,traces},null,2)+'\n';
+  if(mode==='--write')writeFileSync(editFile,text);
+  else assert.equal(readFileSync(editFile,'utf8'),text);
+  console.log('Vroom insertText, 4 original cases and',traces.length,'Chromium edits');
+} else {
+  const saved=JSON.parse(readFileSync(editFile,'utf8'));
+  assert.equal(saved.revision,revision);
+  assert.equal(saved.digest,digest);
+  assert.equal(saved.traces.length,17);
+  console.log('Checked insertText pin only. Set CHROMIUM_PATH to replay DOM edits.');
+}
