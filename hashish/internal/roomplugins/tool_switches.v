@@ -237,7 +237,8 @@ pub fn (o ToolOffer) model_switch(name string, on bool) !ToolSettings {
 }
 
 struct ToolChange {
-	expected int
+	expected ?int
+	current  ?fn () bool
 	op       int
 	action   string
 	name     string

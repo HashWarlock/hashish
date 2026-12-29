@@ -553,3 +553,53 @@ fn test_local_model_call_timings() ! {
 	assert os.ls(os.join_path(host.uploads, session_id))!.len == 31
 	println(json2.encode(samples))
 }
+
+fn test_transcript_card_labels_and_session_private_file_chips() ! {
+	root := private_root()!
+	defer { os.rmdir_all(root) or {} }
+	host := host_for(root)
+	f := model_family(root)!
+	w := worker(f.offer()!, host)!
+	pin := fixture()!
+	cards := field(pin, 'cards').as_array()
+	assert cards.len == 20
+	for row in cards {
+		entry := row.as_map()
+		card := w.card(str_field(entry, 'tool'), field(entry, 'running').bool(), field(entry, 'args'),
+			json2.null, '')!
+		assert card.title == str_field(entry, 'title') && card.model == str_field(entry, 'model')
+		assert card.standalone == field(entry, 'standalone').bool() && card.images.len == 0
+	}
+	items := field(pin, 'items').as_array()
+	assert items.len == 7
+	name := prefix + 'generate_images'
+	for item in items {
+		// Translate each synthetic POSIX path before decoding the nested
+		// fallback string, including Windows directory separators.
+		mut paths := model.string_list(item.as_map(), 'paths')
+		mut raw := model.encode(field(item.as_map(), 'subject'))
+		mut output := str_field(item.as_map(), 'output')
+		for file in field(pin, 'files').as_array() {
+			original := str_field(file.as_map(), 'path')
+			native := os.join_path(host.uploads, session_id, original.all_after_last('/'))
+			raw = raw.replace(json2.encode(original), json2.encode(native))
+			output = output.replace(json2.encode(original), json2.encode(native))
+			paths = paths.map(if it == original { native } else { it })
+		}
+		card := w.card(name, false, json2.null, parse_json(raw)!, output)!
+		assert card.images.map(it.path) == paths
+		for chip in card.images {
+			assert chip.caption == str_field(item.as_map(), 'caption') && chip.name == os.file_name(chip.path)
+		}
+	}
+	bad := json2.Any({
+		'images': json2.Any([json2.Any({
+			'path': json2.Any(os.join_path(host.uploads, 'other', '01010101-dot.png'))
+		})])
+	})
+	assert w.card(name, false, json2.null, bad, '')!.images.len == 0
+	f.switch_tool('images', false)!
+	if _ := w.card(name, false, json2.null, json2.null, '') {
+		assert false
+	}
+}

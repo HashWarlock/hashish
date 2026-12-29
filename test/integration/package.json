@@ -4,7 +4,10 @@
   "description": "Local browser checks for the embedded Vroom workspace and sample dashboard",
   "devDependencies": {
     "@silvia-odwyer/photon": "0.3.3",
-    "playwright": "1.62.1"
+    "esbuild": "0.28.2",
+    "playwright": "1.62.1",
+    "react": "19.3.0",
+    "react-dom": "19.3.0"
   },
   "scripts": {
     "test": "cd ../.. && node --experimental-sqlite --test --test-concurrency=1 test/integration/canvas-ui.mjs test/integration/dashboard-ui.mjs test/integration/pipeline-ui.mjs test/integration/indexeddb.mjs"

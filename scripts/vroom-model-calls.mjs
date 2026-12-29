@@ -131,12 +131,37 @@ export async function compareModelCalls({revision,mode,source,part,run,base,agen
   }
   delete api.env;
   await assert.rejects(execute(name('generate-images'),request),/works on none/);
+  const messages=run(part(file('messages'),'export const messages ='),{
+    modelToolsPlugin:{messages:({en})=>({message:(key,arg)=>typeof en[key]==='function'?en[key](arg):en[key]})}
+  },'messages');
+  const registry=run(part(file('model-cards'),'export const MODEL_CARDS'),{
+    agentTool,ModelToolsKind:base.ModelToolsKind,messages,GeneratedImages:noop
+  },'MODEL_CARDS');
+  const paths=run(part(source('plugins/model-tools/images-card.tsx'),'function imagesOf('),{},'imagesOf');
+  const cards=[];
+  for(const {tool,card} of registry){
+    const inputs=tool===name('models')?[null,{type:'image'},{type:'classifier'},{type:'chat'}]:
+      [null,{model:42},{model:tool===name('classify')?'faux-classifier':'faux-image'}];
+    for(const args of inputs){
+      const call={args:args===null?{kind:'cut'}:{kind:'object',value:args}};
+      for(const running of [true,false]){
+        const line=(running?card.running:card.describe)(call);
+        cards.push({tool,args,running,title:line.verb,model:line.object??'',standalone:!!card.standalone});
+      }
+    }
+  }
+  const images=[...saved.keys()].map(path=>({path}));
+  const line=JSON.stringify({images});
+  const items=[{}, {output:'{'}, {output:'null'}, {output:line},
+    {subject:{images:[]},output:line},{subject:{images:'bad'},output:line},
+    {subject:{images:[null,[],{path:1},images[2],images[1]]},output:line}].map(call=>({
+      ...call,paths:paths(call),caption:messages.message('itemGenerated')}));
   assert.equal(programs.length,10);
-  const fixture={revision,session,account,rows,programs,tests:tests.map(t=>t.title),steps,
+  const fixture={revision,session,account,rows,programs,cards,items,tests:tests.map(t=>t.title),steps,
     files:[...saved].map(([path,bytes])=>({path,data:bytes.toString('base64')}))};
   const target=new URL('../hashish/internal/roommodels/testdata/pi-worker.json',import.meta.url);
   const content=JSON.stringify(fixture,null,2)+'\n';
   if(mode==='--write')writeFileSync(target,content);
   else assert.equal(readFileSync(target,'utf8'),content,'Pi model tool outcomes changed');
-  console.log('Pi model tools',tests.length,'original tests,',steps.length,'observations and',saved.size,'uploads');
+  console.log('Pi model tools',tests.length,'original tests,',steps.length,'observations and',saved.size,'uploads,',cards.length,'card labels and',items.length,'path lists');
 }

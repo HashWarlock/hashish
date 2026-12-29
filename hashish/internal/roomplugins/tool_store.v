@@ -97,8 +97,10 @@ fn (f ToolFamily) write_row(c ToolChange) !ToolSettings {
 		db.exec(tool_table + '; PRAGMA application_id=1213419604; PRAGMA user_version=1;')!
 	}
 	before := f.stored(db)!
-	if c.expected != 0 && (!before.settings.present || c.expected != before.epoch) {
-		return error(tool_denied)
+	if expected := c.expected {
+		if !contracts.model_panel_epoch(expected, before.epoch, c.op == 2, before.settings.present) {
+			return error(tool_denied)
+		}
 	}
 	managed := 'manage' !in before.settings.disabled
 	f.require(c.op, c.action, c.name, managed)!
@@ -114,13 +116,16 @@ fn (f ToolFamily) write_row(c ToolChange) !ToolSettings {
 		if f.stored(db)! != ToolRow{epoch, next} { return error(tool_denied) }
 	}
 	allowed, locked := f.access(c.op, c.action, c.name, managed, false)!
-	if c.expected != 0 {
+	if f.scope.agent && c.expected != none {
 		permitted, _ := f.access(5, 'invoke', 'pi__model_tools__tools__switch', managed, false)!
 		if !permitted { return error(tool_denied) }
 	}
 	changed := before.settings.disabled != next.disabled || (before.settings.present && !next.present)
 	if !contracts.tool_change_commit(allowed, locked, changed, f.coding(), next.max_lines, next.max_bytes) {
 		return error(tool_denied)
+	}
+	if current := c.current {
+		if !current() { return error(tool_denied) }
 	}
 	db.commit()!
 	return next

@@ -211,6 +211,260 @@
       "ok": false
     }
   ],
+  "cards": [
+    {
+      "tool": "pi__model_tools__tools__models",
+      "args": null,
+      "running": true,
+      "title": "Listing models",
+      "model": "",
+      "standalone": false
+    },
+    {
+      "tool": "pi__model_tools__tools__models",
+      "args": null,
+      "running": false,
+      "title": "Listed models",
+      "model": "",
+      "standalone": false
+    },
+    {
+      "tool": "pi__model_tools__tools__models",
+      "args": {
+        "type": "image"
+      },
+      "running": true,
+      "title": "Listing image models",
+      "model": "",
+      "standalone": false
+    },
+    {
+      "tool": "pi__model_tools__tools__models",
+      "args": {
+        "type": "image"
+      },
+      "running": false,
+      "title": "Listed image models",
+      "model": "",
+      "standalone": false
+    },
+    {
+      "tool": "pi__model_tools__tools__models",
+      "args": {
+        "type": "classifier"
+      },
+      "running": true,
+      "title": "Listing classifier models",
+      "model": "",
+      "standalone": false
+    },
+    {
+      "tool": "pi__model_tools__tools__models",
+      "args": {
+        "type": "classifier"
+      },
+      "running": false,
+      "title": "Listed classifier models",
+      "model": "",
+      "standalone": false
+    },
+    {
+      "tool": "pi__model_tools__tools__models",
+      "args": {
+        "type": "chat"
+      },
+      "running": true,
+      "title": "Listing models",
+      "model": "",
+      "standalone": false
+    },
+    {
+      "tool": "pi__model_tools__tools__models",
+      "args": {
+        "type": "chat"
+      },
+      "running": false,
+      "title": "Listed models",
+      "model": "",
+      "standalone": false
+    },
+    {
+      "tool": "pi__model_tools__tools__classify",
+      "args": null,
+      "running": true,
+      "title": "Classifying",
+      "model": "",
+      "standalone": false
+    },
+    {
+      "tool": "pi__model_tools__tools__classify",
+      "args": null,
+      "running": false,
+      "title": "Classified",
+      "model": "",
+      "standalone": false
+    },
+    {
+      "tool": "pi__model_tools__tools__classify",
+      "args": {
+        "model": 42
+      },
+      "running": true,
+      "title": "Classifying",
+      "model": "",
+      "standalone": false
+    },
+    {
+      "tool": "pi__model_tools__tools__classify",
+      "args": {
+        "model": 42
+      },
+      "running": false,
+      "title": "Classified",
+      "model": "",
+      "standalone": false
+    },
+    {
+      "tool": "pi__model_tools__tools__classify",
+      "args": {
+        "model": "faux-classifier"
+      },
+      "running": true,
+      "title": "Classifying with faux-classifier",
+      "model": "faux-classifier",
+      "standalone": false
+    },
+    {
+      "tool": "pi__model_tools__tools__classify",
+      "args": {
+        "model": "faux-classifier"
+      },
+      "running": false,
+      "title": "Classified with faux-classifier",
+      "model": "faux-classifier",
+      "standalone": false
+    },
+    {
+      "tool": "pi__model_tools__tools__generate_images",
+      "args": null,
+      "running": true,
+      "title": "Generating images",
+      "model": "",
+      "standalone": true
+    },
+    {
+      "tool": "pi__model_tools__tools__generate_images",
+      "args": null,
+      "running": false,
+      "title": "Generated images",
+      "model": "",
+      "standalone": true
+    },
+    {
+      "tool": "pi__model_tools__tools__generate_images",
+      "args": {
+        "model": 42
+      },
+      "running": true,
+      "title": "Generating images",
+      "model": "",
+      "standalone": true
+    },
+    {
+      "tool": "pi__model_tools__tools__generate_images",
+      "args": {
+        "model": 42
+      },
+      "running": false,
+      "title": "Generated images",
+      "model": "",
+      "standalone": true
+    },
+    {
+      "tool": "pi__model_tools__tools__generate_images",
+      "args": {
+        "model": "faux-image"
+      },
+      "running": true,
+      "title": "Generating images with faux-image",
+      "model": "faux-image",
+      "standalone": true
+    },
+    {
+      "tool": "pi__model_tools__tools__generate_images",
+      "args": {
+        "model": "faux-image"
+      },
+      "running": false,
+      "title": "Generated images with faux-image",
+      "model": "faux-image",
+      "standalone": true
+    }
+  ],
+  "items": [
+    {
+      "paths": [],
+      "caption": "Generated"
+    },
+    {
+      "output": "{",
+      "paths": [],
+      "caption": "Generated"
+    },
+    {
+      "output": "null",
+      "paths": [],
+      "caption": "Generated"
+    },
+    {
+      "output": "{\"images\":[{\"path\":\"/fixture/uploads/3b385249-9a25-411b-bd4d-2bfa341756bc/01010101-dot.png\"},{\"path\":\"/fixture/uploads/3b385249-9a25-411b-bd4d-2bfa341756bc/02020202-image.png\"},{\"path\":\"/fixture/uploads/3b385249-9a25-411b-bd4d-2bfa341756bc/02020202-image-2.png\"}]}",
+      "paths": [
+        "/fixture/uploads/3b385249-9a25-411b-bd4d-2bfa341756bc/01010101-dot.png",
+        "/fixture/uploads/3b385249-9a25-411b-bd4d-2bfa341756bc/02020202-image.png",
+        "/fixture/uploads/3b385249-9a25-411b-bd4d-2bfa341756bc/02020202-image-2.png"
+      ],
+      "caption": "Generated"
+    },
+    {
+      "subject": {
+        "images": []
+      },
+      "output": "{\"images\":[{\"path\":\"/fixture/uploads/3b385249-9a25-411b-bd4d-2bfa341756bc/01010101-dot.png\"},{\"path\":\"/fixture/uploads/3b385249-9a25-411b-bd4d-2bfa341756bc/02020202-image.png\"},{\"path\":\"/fixture/uploads/3b385249-9a25-411b-bd4d-2bfa341756bc/02020202-image-2.png\"}]}",
+      "paths": [],
+      "caption": "Generated"
+    },
+    {
+      "subject": {
+        "images": "bad"
+      },
+      "output": "{\"images\":[{\"path\":\"/fixture/uploads/3b385249-9a25-411b-bd4d-2bfa341756bc/01010101-dot.png\"},{\"path\":\"/fixture/uploads/3b385249-9a25-411b-bd4d-2bfa341756bc/02020202-image.png\"},{\"path\":\"/fixture/uploads/3b385249-9a25-411b-bd4d-2bfa341756bc/02020202-image-2.png\"}]}",
+      "paths": [],
+      "caption": "Generated"
+    },
+    {
+      "subject": {
+        "images": [
+          null,
+          [],
+          {
+            "path": 1
+          },
+          {
+            "path": "/fixture/uploads/3b385249-9a25-411b-bd4d-2bfa341756bc/02020202-image-2.png"
+          },
+          {
+            "path": "/fixture/uploads/3b385249-9a25-411b-bd4d-2bfa341756bc/02020202-image.png"
+          }
+        ]
+      },
+      "output": "{\"images\":[{\"path\":\"/fixture/uploads/3b385249-9a25-411b-bd4d-2bfa341756bc/01010101-dot.png\"},{\"path\":\"/fixture/uploads/3b385249-9a25-411b-bd4d-2bfa341756bc/02020202-image.png\"},{\"path\":\"/fixture/uploads/3b385249-9a25-411b-bd4d-2bfa341756bc/02020202-image-2.png\"}]}",
+      "paths": [
+        "/fixture/uploads/3b385249-9a25-411b-bd4d-2bfa341756bc/02020202-image-2.png",
+        "/fixture/uploads/3b385249-9a25-411b-bd4d-2bfa341756bc/02020202-image.png"
+      ],
+      "caption": "Generated"
+    }
+  ],
   "tests": [
     "give every tool through Pi's seeded model tools",
     "list, classify and generate images once model tools are made with both switches on",

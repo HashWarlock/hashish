@@ -1129,6 +1129,8 @@ jobs:
           export HASHISH_WORKERD="$HASHISH_WORKER_DIR/workerd"
           export HASHISH_ENVIRONMENT="$RUNNER_TEMP/environment"
           export HASHISH_STORE_CLI="$RUNNER_TEMP/hashish"
+          HASHISH_MODEL_PANEL_FRAMES=1 .tools/v/v -cc gcc hashish/internal/roomplugins/model_panel_test.v > "$RUNNER_TEMP/model-panel.json"
+          node test/integration/model-panel.mjs "$RUNNER_TEMP/model-panel.json"
           for comparison in scripts/vroom-*-conformance.mjs; do
             echo "Checking $comparison"
             node --disable-warning=ExperimentalWarning "$comparison" .reference/pi --check

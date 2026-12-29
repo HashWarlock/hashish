@@ -1,0 +1,547 @@
+{
+  "revision": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "cases": [
+    {
+      "title": "shows Agents pick their own tools last, and an Editor switches manage off by it alone",
+      "off": [
+        "images"
+      ],
+      "form": false,
+      "calls": [
+        {
+          "method": "switchTool",
+          "args": {
+            "tool": "manage",
+            "on": false
+          }
+        }
+      ],
+      "snapshots": [
+        {
+          "event": "mounted",
+          "busy": false,
+          "rows": [
+            {
+              "name": "classifiers",
+              "text": "Classify text and imagesReturns a label, a score or a yes-or-no answer.",
+              "checked": true,
+              "disabled": false,
+              "error": ""
+            },
+            {
+              "name": "images",
+              "text": "Generate imagesSaves generated images on the session's machine.",
+              "checked": false,
+              "disabled": false,
+              "error": ""
+            },
+            {
+              "name": "manage",
+              "text": "Agents pick their own toolsWhere a person made them Admin, agents can switch these tools on or off, including ones turned off here.",
+              "checked": true,
+              "disabled": false,
+              "error": ""
+            }
+          ]
+        },
+        {
+          "event": "press-manage",
+          "busy": false,
+          "rows": [
+            {
+              "name": "classifiers",
+              "text": "Classify text and imagesReturns a label, a score or a yes-or-no answer.",
+              "checked": true,
+              "disabled": false,
+              "error": ""
+            },
+            {
+              "name": "images",
+              "text": "Generate imagesSaves generated images on the session's machine.",
+              "checked": false,
+              "disabled": false,
+              "error": ""
+            },
+            {
+              "name": "manage",
+              "text": "Agents pick their own toolsWhere a person made them Admin, agents can switch these tools on or off, including ones turned off here.",
+              "checked": true,
+              "disabled": false,
+              "error": ""
+            }
+          ]
+        },
+        {
+          "event": "settled",
+          "busy": false,
+          "rows": [
+            {
+              "name": "classifiers",
+              "text": "Classify text and imagesReturns a label, a score or a yes-or-no answer.",
+              "checked": true,
+              "disabled": false,
+              "error": ""
+            },
+            {
+              "name": "images",
+              "text": "Generate imagesSaves generated images on the session's machine.",
+              "checked": false,
+              "disabled": false,
+              "error": ""
+            },
+            {
+              "name": "manage",
+              "text": "Agents pick their own toolsWhere a person made them Admin, agents can switch these tools on or off, including ones turned off here.",
+              "checked": false,
+              "disabled": false,
+              "error": ""
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "keeps image and management switches available while a classifier change is pending",
+      "off": [],
+      "form": false,
+      "calls": [
+        {
+          "method": "switchTool",
+          "args": {
+            "tool": "classifiers",
+            "on": false
+          }
+        },
+        {
+          "method": "switchTool",
+          "args": {
+            "tool": "images",
+            "on": false
+          }
+        }
+      ],
+      "snapshots": [
+        {
+          "event": "mounted",
+          "busy": false,
+          "rows": [
+            {
+              "name": "classifiers",
+              "text": "Classify text and imagesReturns a label, a score or a yes-or-no answer.",
+              "checked": true,
+              "disabled": false,
+              "error": ""
+            },
+            {
+              "name": "images",
+              "text": "Generate imagesSaves generated images on the session's machine.",
+              "checked": true,
+              "disabled": false,
+              "error": ""
+            },
+            {
+              "name": "manage",
+              "text": "Agents pick their own toolsWhere a person made them Admin, agents can switch these tools on or off, including ones turned off here.",
+              "checked": true,
+              "disabled": false,
+              "error": ""
+            }
+          ]
+        },
+        {
+          "event": "press-classifiers",
+          "busy": false,
+          "rows": [
+            {
+              "name": "classifiers",
+              "text": "Classify text and imagesReturns a label, a score or a yes-or-no answer.",
+              "checked": true,
+              "disabled": false,
+              "error": ""
+            },
+            {
+              "name": "images",
+              "text": "Generate imagesSaves generated images on the session's machine.",
+              "checked": true,
+              "disabled": false,
+              "error": ""
+            },
+            {
+              "name": "manage",
+              "text": "Agents pick their own toolsWhere a person made them Admin, agents can switch these tools on or off, including ones turned off here.",
+              "checked": true,
+              "disabled": false,
+              "error": ""
+            }
+          ]
+        },
+        {
+          "event": "press-images",
+          "busy": true,
+          "rows": [
+            {
+              "name": "classifiers",
+              "text": "Classify text and imagesReturns a label, a score or a yes-or-no answer.",
+              "checked": true,
+              "disabled": true,
+              "error": ""
+            },
+            {
+              "name": "images",
+              "text": "Generate imagesSaves generated images on the session's machine.",
+              "checked": true,
+              "disabled": false,
+              "error": ""
+            },
+            {
+              "name": "manage",
+              "text": "Agents pick their own toolsWhere a person made them Admin, agents can switch these tools on or off, including ones turned off here.",
+              "checked": true,
+              "disabled": false,
+              "error": ""
+            }
+          ]
+        },
+        {
+          "event": "release",
+          "busy": true,
+          "rows": [
+            {
+              "name": "classifiers",
+              "text": "Classify text and imagesReturns a label, a score or a yes-or-no answer.",
+              "checked": true,
+              "disabled": true,
+              "error": ""
+            },
+            {
+              "name": "images",
+              "text": "Generate imagesSaves generated images on the session's machine.",
+              "checked": true,
+              "disabled": true,
+              "error": ""
+            },
+            {
+              "name": "manage",
+              "text": "Agents pick their own toolsWhere a person made them Admin, agents can switch these tools on or off, including ones turned off here.",
+              "checked": true,
+              "disabled": false,
+              "error": ""
+            }
+          ]
+        },
+        {
+          "event": "settled",
+          "busy": false,
+          "rows": [
+            {
+              "name": "classifiers",
+              "text": "Classify text and imagesReturns a label, a score or a yes-or-no answer.",
+              "checked": false,
+              "disabled": false,
+              "error": ""
+            },
+            {
+              "name": "images",
+              "text": "Generate imagesSaves generated images on the session's machine.",
+              "checked": false,
+              "disabled": false,
+              "error": ""
+            },
+            {
+              "name": "manage",
+              "text": "Agents pick their own toolsWhere a person made them Admin, agents can switch these tools on or off, including ones turned off here.",
+              "checked": true,
+              "disabled": false,
+              "error": ""
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "shows a refused management change under its switch and clears it on retry",
+      "off": [],
+      "form": false,
+      "calls": [
+        {
+          "method": "switchTool",
+          "args": {
+            "tool": "manage",
+            "on": false
+          }
+        },
+        {
+          "method": "switchTool",
+          "args": {
+            "tool": "manage",
+            "on": false
+          }
+        }
+      ],
+      "snapshots": [
+        {
+          "event": "mounted",
+          "busy": false,
+          "rows": [
+            {
+              "name": "classifiers",
+              "text": "Classify text and imagesReturns a label, a score or a yes-or-no answer.",
+              "checked": true,
+              "disabled": false,
+              "error": ""
+            },
+            {
+              "name": "images",
+              "text": "Generate imagesSaves generated images on the session's machine.",
+              "checked": true,
+              "disabled": false,
+              "error": ""
+            },
+            {
+              "name": "manage",
+              "text": "Agents pick their own toolsWhere a person made them Admin, agents can switch these tools on or off, including ones turned off here.",
+              "checked": true,
+              "disabled": false,
+              "error": ""
+            }
+          ]
+        },
+        {
+          "event": "press-manage",
+          "busy": false,
+          "rows": [
+            {
+              "name": "classifiers",
+              "text": "Classify text and imagesReturns a label, a score or a yes-or-no answer.",
+              "checked": true,
+              "disabled": false,
+              "error": ""
+            },
+            {
+              "name": "images",
+              "text": "Generate imagesSaves generated images on the session's machine.",
+              "checked": true,
+              "disabled": false,
+              "error": ""
+            },
+            {
+              "name": "manage",
+              "text": "Agents pick their own toolsWhere a person made them Admin, agents can switch these tools on or off, including ones turned off here.",
+              "checked": true,
+              "disabled": false,
+              "error": ""
+            }
+          ]
+        },
+        {
+          "event": "press-manage",
+          "busy": false,
+          "rows": [
+            {
+              "name": "classifiers",
+              "text": "Classify text and imagesReturns a label, a score or a yes-or-no answer.",
+              "checked": true,
+              "disabled": false,
+              "error": ""
+            },
+            {
+              "name": "images",
+              "text": "Generate imagesSaves generated images on the session's machine.",
+              "checked": true,
+              "disabled": false,
+              "error": ""
+            },
+            {
+              "name": "manage",
+              "text": "Agents pick their own toolsWhere a person made them Admin, agents can switch these tools on or off, including ones turned off here.",
+              "checked": true,
+              "disabled": false,
+              "error": "Refused"
+            }
+          ]
+        },
+        {
+          "event": "settled",
+          "busy": false,
+          "rows": [
+            {
+              "name": "classifiers",
+              "text": "Classify text and imagesReturns a label, a score or a yes-or-no answer.",
+              "checked": true,
+              "disabled": false,
+              "error": ""
+            },
+            {
+              "name": "images",
+              "text": "Generate imagesSaves generated images on the session's machine.",
+              "checked": true,
+              "disabled": false,
+              "error": ""
+            },
+            {
+              "name": "manage",
+              "text": "Agents pick their own toolsWhere a person made them Admin, agents can switch these tools on or off, including ones turned off here.",
+              "checked": false,
+              "disabled": false,
+              "error": ""
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "the make form starts manage from the model tools it overrides, and hands its flip on",
+      "off": [
+        "manage"
+      ],
+      "form": true,
+      "calls": [
+        {
+          "method": "makeThing",
+          "args": {
+            "input": {
+              "disabled": []
+            }
+          }
+        }
+      ],
+      "snapshots": [
+        {
+          "event": "mounted",
+          "busy": false,
+          "rows": [
+            {
+              "name": "classifiers",
+              "text": "Classify text and imagesReturns a label, a score or a yes-or-no answer.",
+              "checked": true,
+              "disabled": false,
+              "error": ""
+            },
+            {
+              "name": "images",
+              "text": "Generate imagesSaves generated images on the session's machine.",
+              "checked": true,
+              "disabled": false,
+              "error": ""
+            },
+            {
+              "name": "manage",
+              "text": "Agents pick their own toolsWhere a person made them Admin, agents can switch these tools on or off, including ones turned off here.",
+              "checked": false,
+              "disabled": false,
+              "error": ""
+            }
+          ]
+        },
+        {
+          "event": "press-manage",
+          "busy": false,
+          "rows": [
+            {
+              "name": "classifiers",
+              "text": "Classify text and imagesReturns a label, a score or a yes-or-no answer.",
+              "checked": true,
+              "disabled": false,
+              "error": ""
+            },
+            {
+              "name": "images",
+              "text": "Generate imagesSaves generated images on the session's machine.",
+              "checked": true,
+              "disabled": false,
+              "error": ""
+            },
+            {
+              "name": "manage",
+              "text": "Agents pick their own toolsWhere a person made them Admin, agents can switch these tools on or off, including ones turned off here.",
+              "checked": false,
+              "disabled": false,
+              "error": ""
+            }
+          ]
+        },
+        {
+          "event": "press-make",
+          "busy": false,
+          "rows": [
+            {
+              "name": "classifiers",
+              "text": "Classify text and imagesReturns a label, a score or a yes-or-no answer.",
+              "checked": true,
+              "disabled": false,
+              "error": ""
+            },
+            {
+              "name": "images",
+              "text": "Generate imagesSaves generated images on the session's machine.",
+              "checked": true,
+              "disabled": false,
+              "error": ""
+            },
+            {
+              "name": "manage",
+              "text": "Agents pick their own toolsWhere a person made them Admin, agents can switch these tools on or off, including ones turned off here.",
+              "checked": true,
+              "disabled": false,
+              "error": ""
+            }
+          ]
+        },
+        {
+          "event": "release",
+          "busy": false,
+          "rows": [
+            {
+              "name": "classifiers",
+              "text": "Classify text and imagesReturns a label, a score or a yes-or-no answer.",
+              "checked": true,
+              "disabled": true,
+              "error": ""
+            },
+            {
+              "name": "images",
+              "text": "Generate imagesSaves generated images on the session's machine.",
+              "checked": true,
+              "disabled": true,
+              "error": ""
+            },
+            {
+              "name": "manage",
+              "text": "Agents pick their own toolsWhere a person made them Admin, agents can switch these tools on or off, including ones turned off here.",
+              "checked": true,
+              "disabled": true,
+              "error": ""
+            }
+          ]
+        },
+        {
+          "event": "settled",
+          "busy": false,
+          "rows": [
+            {
+              "name": "classifiers",
+              "text": "Classify text and imagesReturns a label, a score or a yes-or-no answer.",
+              "checked": true,
+              "disabled": true,
+              "error": ""
+            },
+            {
+              "name": "images",
+              "text": "Generate imagesSaves generated images on the session's machine.",
+              "checked": true,
+              "disabled": true,
+              "error": ""
+            },
+            {
+              "name": "manage",
+              "text": "Agents pick their own toolsWhere a person made them Admin, agents can switch these tools on or off, including ones turned off here.",
+              "checked": true,
+              "disabled": true,
+              "error": ""
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

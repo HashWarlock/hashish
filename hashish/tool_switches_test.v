@@ -116,3 +116,36 @@ fn test_switch_revocation_stops_a_queued_tool_after_reopen_and_rechecks_on_retry
 	}
 	assert calls.len == 0
 }
+
+fn test_model_settings_and_override_on_public_host() ! {
+	root := os.join_path(os.temp_dir(), 'public-model-' + rand.uuid_v4())
+	os.mkdir(root, mode: 0o700)!
+	defer { os.rmdir_all(root) or {} }
+	contract := vroom_model_tool_spec()
+	assert contract.name == vroom_model_tools && contract.create.people == 'editor'
+	scope := VroomToolScope{
+		principal: model.sha('editor')
+		product: 'billing'
+		room: rand.uuid_v4()
+		kind: vroom_model_tools
+		thing: 'source'
+	}
+	check := fn (_ VroomToolCheck) VroomToolAccess {
+		return VroomToolAccess{role:'editor', live:true, approved:true}
+	}
+	parent := vroom_tool_family(root,scope,check,none)!
+	parent.make(['manage'],VroomToolChange{})!
+	target := vroom_tool_family(root,VroomToolScope{...scope,thing:'other'},check,none)!
+	draft := vroom_model_form(target,parent,none)!
+	assert !draft.view()!.rows[2].checked
+	draft.pick('images',false)!
+	draft.submit()!.apply()!
+	draft.close()
+	screen := vroom_model_settings(target,false)!
+	defer { screen.close() }
+	assert screen.html()!.count('role="switch"') == 3
+	edit := screen.start('manage',true)!
+	assert screen.view()!.busy
+	assert edit.apply()!.disabled == ['images']
+	assert parent.read()!.disabled == ['manage']
+}

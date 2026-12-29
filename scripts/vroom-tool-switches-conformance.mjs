@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
 import {readFileSync,writeFileSync} from 'node:fs';
 import {stripTypeScriptTypes} from 'node:module';
+import {compareModelContract} from './vroom-model-contract.mjs';
 import {compareModelCalls} from './vroom-model-calls.mjs';
 
 const [repo,mode]=process.argv.slice(2);
@@ -146,6 +147,7 @@ for(const coding of [true,false]){
     const make=()=>facet.making({thing:'here',input:Kind.seed.input},ctx);
     await make();
     await compareModelCalls({revision,mode,source,part,run,base,agentTool,worker,managedPart,held,store,make});
+    await compareModelContract({revision,mode,source,part,run,Kind,roles,store,facet,self,ctx,row:()=>row});
   }
 }
 const file=new URL('../hashish/internal/roomplugins/testdata/pi-tool-switches.json',import.meta.url);

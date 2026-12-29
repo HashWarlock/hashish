@@ -1385,3 +1385,23 @@ pub fn vroom_model_worker(offer VroomToolOffer, host VroomModelHost) !VroomModel
 pub fn bind_vroom_model_tools(worker VroomModelWorker) ![]VroomCodeTool {
 	return worker.code_tools()!.map(VroomCodeTool(it))
 }
+
+pub type VroomModelPanel = roomplugins.ModelPanel
+pub type VroomModelEdit = roomplugins.ModelEdit
+pub type VroomModelScreen = roomplugins.ModelScreen
+
+pub fn vroom_model_settings(family VroomToolFamily, read_only bool) !VroomModelPanel {
+	return VroomModelPanel(family.model_settings(read_only)!)
+}
+
+pub fn vroom_model_form(target VroomToolFamily, source ?VroomToolFamily, prefill ?[]string) !VroomModelPanel {
+	mut parent := ?roomplugins.ToolFamily(none)
+	if ancestor := source { parent = roomplugins.ToolFamily(ancestor) }
+	return VroomModelPanel(target.model_form(parent, prefill)!)
+}
+
+pub type VroomModelToolSpec = roomplugins.ModelToolSpec
+
+pub fn vroom_model_tool_spec() VroomModelToolSpec {
+	return VroomModelToolSpec(roomplugins.model_tool_spec())
+}

@@ -27,6 +27,27 @@ The benchmark measures direct worker execution on Linux x64, including current S
 | No concurrent build | Classify | 2.269 ms | 4.072 ms | 4.530 ms |
 | No concurrent build | Save PNG | 10.488 ms | 28.711 ms | 42.444 ms |
 
+## Model tool settings
+
+Pi's model-tools plugin has four pinned test files. All 16 original tests execute with isolated adapters. The [contract runner](../../scripts/vroom-model-contract.mjs) exercises the declared members, roles and make policy through Pi's kind and rung functions. Its local remote-contract and identity adapters supply the empty interface and test actors. The four server tests exercise the original transactions on a serial in-memory table. The [V tests](../../hashish/internal/roomplugins/model_panel_test.v) compare the three declaration tests and 15 store observations with native authorization and SQLite.
+
+The [page runner](../../scripts/vroom-model-panel-conformance.mjs) bundles the pinned React components, action hook, messages and four original page tests. The [local adapter](../../test/integration/model-panel-frame.tsx) supplies the host, basic row widgets, frame gate and test assertions. React, React DOM, scheduler and esbuild match Pi's lockfile integrity values. The page runs in Chromium with network requests blocked.
+
+The [markup check](../../test/integration/model-panel.mjs) renders the 17 V frames at widths of 390 and 1,280 pixels with page scripts disabled. Across the two widths, 102 native controls matched the recorded order, accessible names, checked states, disabled states and refusal placement. Tab and Space operated enabled rows. This check does not cover mobile screen readers.
+
+The [five worker tests](#typed-model-worker) also exercise the ten submitted programs. Beyond the original assertions, the V [card tests](../../hashish/internal/roommodels/model_calls_test.v) compare 20 labels and seven image list selections. Additional checks reject another session's path and a disabled tool.
+
+V and Z3 proved 58 conditions in [three panel decisions](../../hashish/internal/contracts/model_panel.v) and four in [four sequences](../../test/verification/model_panel_steps.v). Including the earlier model worker, tool switch and code mode checks, this focused run proved 219 conditions across 33 functions, without skips, counterexamples, unknowns or cached queries.
+
+```sh
+npm ci --prefix test/integration --ignore-scripts --no-audit --no-fund
+export CHROMIUM_PATH="$(command -v chromium || command -v google-chrome)"
+node --disable-warning=ExperimentalWarning scripts/vroom-model-panel-conformance.mjs "$PI_REPO" --check
+node --disable-warning=ExperimentalWarning scripts/vroom-tool-switches-conformance.mjs "$PI_REPO" --check
+HASHISH_MODEL_PANEL_FRAMES=1 .tools/v/v -cc gcc hashish/internal/roomplugins/model_panel_test.v > "${TMPDIR:-/tmp}/model-panel.json"
+node test/integration/model-panel.mjs "${TMPDIR:-/tmp}/model-panel.json"
+```
+
 ## Durable Thing records
 
 The [pinned runner](../../scripts/vroom-thing-records-conformance.mjs) executes four Pi cases using the original record methods and pending make logic. It supplies a SQLite transaction adapter, test identities and local callbacks. The [V replay](../../hashish/testing/thing_records_test.v) matched 40 operations with four additional server interruptions. Further checks cover a make that ends and starts again, a stale promotion after reload, an owner added during deletion and the same owner appearing in two rows. After five interrupted deletions only the affected owner or kind can release the waiting job.

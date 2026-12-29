@@ -1,0 +1,202 @@
+{
+  "revision": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "tests": [
+    "declares the switched-off tools as state and switchTool, beside the name every thing has",
+    "declares Read (all), Use (agents) and Edit (all), with what each gives and its lowest rung per party",
+    "is made by people at Editor and agents at Admin (Override here), overrides, and is seeded in Pi all on"
+  ],
+  "spec": {
+    "name": "pi.model-tools.tools",
+    "version": 1,
+    "override": true,
+    "state": [
+      "disabled",
+      "name"
+    ],
+    "methods": [
+      "switchTool"
+    ],
+    "events": [],
+    "seed": "Model tools",
+    "off": [],
+    "create": {
+      "people": "editor",
+      "agents": "admin"
+    },
+    "ticks": [
+      {
+        "name": "edit",
+        "gives": [
+          "read",
+          "switchTool"
+        ],
+        "audience": "all",
+        "people": "editor",
+        "agents": "admin"
+      },
+      {
+        "name": "read",
+        "gives": [
+          "disabled"
+        ],
+        "audience": "all",
+        "people": "viewer",
+        "agents": "viewer"
+      },
+      {
+        "name": "use",
+        "gives": [
+          "read"
+        ],
+        "audience": "agents",
+        "people": "viewer",
+        "agents": "viewer"
+      }
+    ]
+  },
+  "cases": [
+    {
+      "title": "stores a made one's switches come from its input, in the kind's order, `manage` last, each once",
+      "steps": [
+        {
+          "action": "make",
+          "input": [
+            "manage",
+            "images",
+            "classifiers",
+            "images"
+          ],
+          "present": true,
+          "disabled": [
+            "classifiers",
+            "images",
+            "manage"
+          ]
+        },
+        {
+          "action": "read",
+          "present": true,
+          "disabled": [
+            "classifiers",
+            "images",
+            "manage"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "flips one switch in its commit for an Editor, the rest as stored; a Viewer reads them and can't switch",
+      "steps": [
+        {
+          "action": "make",
+          "input": [],
+          "present": true,
+          "disabled": []
+        },
+        {
+          "action": "switch",
+          "tool": "images",
+          "on": false,
+          "role": "editor",
+          "present": true,
+          "disabled": [
+            "images"
+          ]
+        },
+        {
+          "action": "switch",
+          "tool": "classifiers",
+          "on": false,
+          "role": "editor",
+          "present": true,
+          "disabled": [
+            "classifiers",
+            "images"
+          ]
+        },
+        {
+          "action": "read",
+          "present": true,
+          "disabled": [
+            "classifiers",
+            "images"
+          ]
+        },
+        {
+          "action": "view",
+          "role": "viewer",
+          "tick": "read",
+          "present": true,
+          "disabled": [
+            "classifiers",
+            "images"
+          ]
+        },
+        {
+          "action": "hidden",
+          "role": "viewer",
+          "tick": "edit",
+          "present": true,
+          "disabled": [
+            "classifiers",
+            "images"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "refuses a switch the kind doesn't know",
+      "steps": [
+        {
+          "action": "make",
+          "input": [],
+          "present": true,
+          "disabled": []
+        },
+        {
+          "action": "invalid",
+          "tool": "transcribe",
+          "on": false,
+          "role": "editor",
+          "present": true,
+          "disabled": []
+        },
+        {
+          "action": "read",
+          "present": true,
+          "disabled": []
+        }
+      ]
+    },
+    {
+      "title": "removes the row with its thing",
+      "steps": [
+        {
+          "action": "make",
+          "input": [
+            "images"
+          ],
+          "present": true,
+          "disabled": [
+            "images"
+          ]
+        },
+        {
+          "action": "remove",
+          "present": false,
+          "disabled": []
+        },
+        {
+          "action": "read",
+          "present": false,
+          "disabled": []
+        },
+        {
+          "action": "remove",
+          "present": false,
+          "disabled": []
+        }
+      ]
+    }
+  ]
+}

@@ -110,6 +110,19 @@ For image generation, supply the absolute path of a private uploads directory on
 
 The [worker tests](quality.md#typed-model-worker) use a synthetic provider. External model accounts, the interactive room and arbitrary cross-workspace editing require host integration.
 
+## Edit model tool settings
+
+The [V host API](../../hashish/api.v#L1390) exposes `vroom_model_tool_spec()` for discovery. The host checks the current user on every read and write. A user needs Viewer to inspect settings and Editor to change them. Only the agent worker uses the agent grant.
+
+- Open `vroom_model_settings(family, read_only)!` once per visit. Render `panel.view()!` or `panel.html()!` through the host. The markup contains accessible native controls. Connect each change event to `panel.start(name, on)!`. Apply the returned edit once with `edit.apply()!`. Cancel an abandoned request with `edit.cancel()`.
+- Each pending switch stays at its committed value and disables only that row. A refusal appears beneath the affected switch. Starting a retry clears that message. SQLite merges independent changes at commit, even when replies arrive in reverse order.
+- For a new override, open `vroom_model_form(target, source, prefill)!`. The host resolves the ancestor and destination. The form starts with an explicit prefill, otherwise the first readable inherited choices, otherwise all on. Use `pick(name, on)!` to change the draft. Submit with `panel.submit()!` and apply its edit. Choices stay fixed while the write is pending.
+- Close a panel on navigation or sign-out. Closing invalidates copies and queued edits. A deleted and remade record requires reopening the panel. A close after commit cannot undo the committed edit.
+
+For the authorized transcript entry, `worker.card` returns running and completed labels. A saved image list takes precedence over the text response, including an empty selection. The [chip renderer](../../hashish/internal/roommodels/cards.v) accepts only generated filenames under this room's uploads folder. Authorize opening the file separately.
+
+The [comparison](quality.md#model-tool-settings) exercises a native host and isolated browser. The controls are available to a V host. The signed-in dashboard still needs to mount them and route browser events.
+
 ## Choose map shortcuts
 
 On **My Map**, open a product and expand **Map shortcuts** at the bottom of its overview. Turn off a shortcut to remove it from this product's card. Turn it back on from the same menu. Your changes leave other cards and teammates' views alone.
@@ -435,7 +448,7 @@ The [reconnect test](../../hashish/testing/personal_test.v) changes a setting fr
 
 ## Track bundled behavior
 
-The [model worker replay](quality.md#typed-model-worker) covers all five original worker tests, including the ten programs submitted by those tests. The V checks also cover an interrupted generation and a provider grant changed during dispatch.
+The [model worker](quality.md#typed-model-worker) and [settings](quality.md#model-tool-settings) comparisons run the 16 original tests across all four model-tools test files. The V checks also cover an interrupted generation, a provider grant changed during dispatch and a panel closed before commit. Local adapters stand in for Pi services. Live account and dashboard integration remain open.
 
 The [Git replay](quality.md#git-review) includes the six original folder tests. It checks selection by depth, edits under candidate folders, single-child chains and names that share a prefix. Native integration tests also exercise changed permissions and a branch moving during review.
 
