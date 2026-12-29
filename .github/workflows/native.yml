@@ -275,15 +275,17 @@ jobs:
           HASHISH_TEST_THINGS_BENCH: '1'
           HASHISH_TEST_ORDERED_BENCH: '1'
           HASHISH_PICKER_BENCH: '1'
+          HASHISH_MODEL_CALLS_BENCH: '1'
           HASHISH_RENDER_BENCH: '1'
         run: |
           .tools/v/v -cc ${{ matrix.cc }} test/integration/case_hooks/hooks_test.v
           .tools/v/v -cc ${{ matrix.cc }} hashish/testing/wait_sites_test.v
           .tools/v/v -d callstack -cc ${{ matrix.cc }} test/integration/case_trace/wait_trace_test.v
-          for area in waits frames loopback_streams worker_edits things thing_jobs pane_tree ordered picker page_renders; do
+          for area in waits frames loopback_streams worker_edits things thing_jobs pane_tree ordered picker model_calls page_renders; do
             target="hashish/testing/${area}_test.v"
             if [ "$area" = pane_tree ]; then target="hashish/internal/dashboard/pane_tree_test.v"; fi
             if [ "$area" = ordered ]; then target="hashish/internal/chord/ordered_test.v"; fi
+            if [ "$area" = model_calls ]; then target="hashish/internal/roommodels/model_calls_test.v"; fi
             if [ "$area" = picker ]; then target="hashish/internal/roomsearch/picker_test.v"; fi
             .tools/v/v -cc ${{ matrix.cc }} "$target" > "$RUNNER_TEMP/$area.json"
             node - "$RUNNER_TEMP/$area.json" "$area" <<'NODE'
@@ -291,7 +293,7 @@ jobs:
           const run = require(process.argv[2]);
           const area = process.argv[3];
           const paths = {waits:['settle','timeout','crash'],frames:['direct','drain','partial'],loopback_streams:['state','event'],worker_edits:['reload'],things:['read'],thing_jobs:['retirement_ns'],pane_tree:['edit_ns'],
-            ordered:['ns'],picker:['queries'],page_renders:['render_ns']}[area];
+            ordered:['ns'],picker:['queries'],model_calls:['list','classify','save'],page_renders:['render_ns']}[area];
           if (area === 'ordered') {
             assert.ok(run.splices > 0 && run.splices < run.replacement);
             console.log('Vroom ordered JSON bytes', run.splices, 'vs', run.replacement);

@@ -39,6 +39,18 @@ return await tools.publish({report: report});
 
 The [V parser](../../hashish/internal/durable/code_source.v) reads the entire request and resolves every tool before recording an intent. It supports sequential `const` bindings, JSON values, arrays, objects with identifier or quoted keys, earlier results and one return. A single outer `try` may catch a tool error with `catch (error) { return "rejected: " + error.message; }`. Use double quotes for strings. The interpreter has no shell, compiler, dynamic import or ambient filesystem access. Only the installed host functions perform work.
 
+A local result can expose named JSON fields, as in `return review.answers.hold.probability;`. The interpreter limits each path to 12 names and rejects computed properties and prototype access. A tool with a live binding and `image_output` can expose saved session images through the following display operation. The host receives file references in `images` on completion. Display performs no filesystem read. Other loops and arbitrary bodies are rejected.
+
+```js
+const made = await tools.pi__model_tools__tools__generate_images({
+  provider: "studio", model: "illustration", input: [{type: "text", text: "Billing overview"}]
+});
+for (const block of made.output) if (block.type === "image") image(block);
+return { images: made.images, stopReason: made.stopReason };
+```
+
+See [model tool permissions and restart behavior](plugins.md#run-model-tools) before enabling this tool.
+
 Source is limited to 16 KiB, 16 calls, 512 expression nodes and 12 levels of nesting. Each call accepts an object. Each argument object and each result must fit the native task value limits of 2 KiB encoded and 256 values. Expanding earlier results can hit these limits at run time. A first-line timeout must be a positive integer up to 2,147,483,647 milliseconds. Omission leaves the run without a deadline.
 
 ## Resume a run

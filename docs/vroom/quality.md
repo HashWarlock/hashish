@@ -2,6 +2,31 @@
 
 For transcript search, see the [pinned comparisons and benchmark](search.md#reference-checks-and-timings) and [raw samples](search-measurements.json).
 
+## Typed model worker
+
+The [source runner](../../scripts/vroom-model-calls.mjs) extracts the five tests from Pi's [model worker suite](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/plugins/model-tools/test/worker.test.ts#L113). It executes the original worker guards, typed provider lookup, calls and file naming with local code, ownership, environment and storage adapters. The [native tests](../../hashish/internal/roommodels/model_calls_test.v) compare all 29 observations, including public results, redacted lines, saved-image metadata, denial messages and replay policy. Only the private machine folder and random prefixes vary. All three PNGs match byte for byte.
+
+The V code interpreter runs the ten programs captured from these tests. Six complete, two fail on type mismatch and two lose their tool before submission. The successful image call exposes one reference. Reopening it produces no additional file. Restart after an unresolved intent interrupts generation and repeats an authorized classification once. Other cases cover actor, product and room changes, deleted and recreated tools, mismatched MIME types, credentials or paths in arguments, a changed provider grant, switch revocation and a meter withdrawing access.
+
+V and Z3 proved 16 conditions for [four model decisions](../../hashish/internal/contracts/model_calls.v) and four for [three sequences](../../test/verification/model_call_steps.v). The focused run including the existing tool switches and code mode checked 26 functions and proved 157 conditions with zero skips, counterexamples or unknowns. These decision proofs exclude native file operations and callback implementations.
+
+```sh
+node --disable-warning=ExperimentalWarning scripts/vroom-tool-switches-conformance.mjs "$PI_REPO" --check
+HASHISH_MODEL_CALLS_BENCH=1 .tools/v/v -cc gcc hashish/internal/roommodels/model_calls_test.v
+.tools/v/v -cc gcc run examples/vroom/model-tools
+```
+
+The benchmark measures direct worker execution on Linux x64, including current SQLite permission checks. It excludes compilation, network traffic and the code session journal. The synthetic catalog has one provider and four models. Each path has one warmup and 30 timed calls. The image path saves a single pixel in an existing private directory and flushes the result. The [raw nanosecond samples](model-call-measurements.json) include both runs. CI repeats all three measurements on the native matrix.
+
+| Linux x64 run | Operation | Median | p95 | Maximum |
+| --- | --- | ---: | ---: | ---: |
+| Concurrent build | Search | 0.600 ms | 2.871 ms | 2.893 ms |
+| Concurrent build | Classify | 1.131 ms | 2.717 ms | 2.732 ms |
+| Concurrent build | Save PNG | 6.992 ms | 59.771 ms | 60.117 ms |
+| No concurrent build | Search | 1.297 ms | 3.926 ms | 4.035 ms |
+| No concurrent build | Classify | 2.269 ms | 4.072 ms | 4.530 ms |
+| No concurrent build | Save PNG | 10.488 ms | 28.711 ms | 42.444 ms |
+
 ## Durable Thing records
 
 The [pinned runner](../../scripts/vroom-thing-records-conformance.mjs) executes four Pi cases using the original record methods and pending make logic. It supplies a SQLite transaction adapter, test identities and local callbacks. The [V replay](../../hashish/testing/thing_records_test.v) matched 40 operations with four additional server interruptions. Further checks cover a make that ends and starts again, a stale promotion after reload, an owner added during deletion and the same owner appearing in two rows. After five interrupted deletions only the affected owner or kind can release the waiting job.

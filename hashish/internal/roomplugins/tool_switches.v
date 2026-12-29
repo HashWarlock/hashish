@@ -201,7 +201,43 @@ pub fn (o ToolOffer) check(name string) !ToolSettings {
 	return row.settings
 }
 
+// A management tool must have been offered from the same incarnation.
+// Its read or change permission is independent of the agent's use grant.
+pub fn (o ToolOffer) model_scope() !ToolScope {
+	if o.family.scope.kind != model_family || !o.family.scope.agent || o.epoch <= 0 {
+		return error(tool_denied)
+	}
+	return o.family.scope
+}
+
+pub fn (o ToolOffer) model_management(name string) !ToolSettings {
+	o.model_scope()!
+	if !o.manage { return error(tool_denied) }
+	op := match name {
+		'pi__model_tools__tools__config' { 1 }
+		'pi__model_tools__tools__make' { 2 }
+		'pi__model_tools__tools__switch' { 3 }
+		else { return error(tool_denied) }
+	}
+	f := o.family
+	f.require(5, 'invoke', name, true)!
+	row := f.snapshot()!
+	managed := 'manage' !in row.settings.disabled
+	f.require(op, ['','read','make','switch'][op], name, managed)!
+	allowed, _ := f.access(5, 'invoke', name, true, false)!
+	if !contracts.tool_switch_call(allowed, row.settings.present, o.epoch, row.epoch,
+		true, managed, false, false) { return error(tool_denied) }
+	return row.settings
+}
+
+pub fn (o ToolOffer) model_switch(name string, on bool) !ToolSettings {
+	o.model_management('pi__model_tools__tools__switch')!
+	if name !in o.family.switches() { return error(tool_invalid) }
+	return o.family.change(ToolChange{ op: 3, action: 'switch', name: name, on: on, expected: o.epoch })!
+}
+
 struct ToolChange {
+	expected int
 	op       int
 	action   string
 	name     string

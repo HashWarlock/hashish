@@ -57,6 +57,14 @@ fn (s CodeState) view(registry CodeRegistry) json2.Any {
 		}
 	} else if s.phase == 5 {
 		out['result'] = tail_snapshot(s.result)
+		display := s.program.plan.display
+		if display > 0 && display <= s.values.len {
+			row := s.values[display - 1].as_map()
+			images := field(row, 'images')
+			if str_field(row, 'stopReason') == 'stop' && images is []json2.Any && images.as_array().len > 0 {
+				out['images'] = tail_snapshot(images)
+			}
+		}
 	} else if s.phase == 6 {
 		out['error'] = s.message
 	}
@@ -81,7 +89,10 @@ fn (mut s CodeState) settle(key string, value json2.Any) ! {
 	s.saved_safe = false
 	s.phase = 1
 	if next == count {
-		result := s.program.plan.result.evaluate(s.values)!
+		result := s.program.plan.result.evaluate(s.values) or {
+			s.fail('Script field unavailable', true)
+			return
+		}
 		if !task_value(result) {
 			s.fail('Script result too large', false)
 			return

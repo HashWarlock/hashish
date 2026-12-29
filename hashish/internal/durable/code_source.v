@@ -28,6 +28,7 @@ struct CodePlan {
 	timeout i64
 	caught  bool
 	prefix  string
+	display int // one-based slot of a host-approved image output, or zero
 }
 
 struct CodeParser {
@@ -142,15 +143,28 @@ fn (mut p CodeParser) expr(depth int) !CodeExpr {
 		return CodeExpr{ kind: 'literal', value: parse_json(name)! }
 	}
 	slot := p.locals[name] or { return error(code_invalid) }
-	return CodeExpr{ kind: 'slot', slot: slot }
+	mut path := []string{}
+	for p.take('.') {
+		key := p.word()!
+		if path.len == 12 || key in ['__proto__', 'constructor', 'prototype'] {
+			return error(code_invalid)
+		}
+		path << key
+	}
+	return CodeExpr{ kind: 'slot', slot: slot, keys: path }
 }
 
 fn (e CodeExpr) evaluate(values []json2.Any) !json2.Any {
 	match e.kind {
 		'literal' { return e.value }
 		'slot' {
-			v := values[e.slot] or { return error(code_invalid) }
-			return v
+			mut value := values[e.slot] or { return error(code_invalid) }
+			for key in e.keys {
+				if value !is map[string]json2.Any { return error(code_invalid) }
+				row := value.as_map()
+				value = row[key] or { return error(code_invalid) }
+			}
+			return value
 		}
 		'array' {
 			mut elements := []json2.Any{}
@@ -193,6 +207,26 @@ fn (mut p CodeParser) timeout() !i64 {
 	return n
 }
 
+// A declarative display of one tool's saved images. No user body, dynamic
+// property, file lookup or general loop is evaluated. The registry checks
+// that the selected tool is authorized to provide session image references.
+fn (mut p CodeParser) display_slot() !int {
+	if !p.take('for') { return 0 }
+	p.need('(')!
+	p.need('const')!
+	item := p.word()!
+	if item in p.locals || item in ['image', 'tools', 'true', 'false', 'null'] {
+		return error(code_invalid)
+	}
+	p.need('of')!
+	key := p.word()!
+	slot := p.locals[key] or { return error(code_invalid) }
+	for token in ['.', 'output', ')', 'if', '(', item, '.', 'type', '==='] { p.need(token)! }
+	if p.quoted()! != 'image' { return error(code_invalid) }
+	for token in [')', 'image', '(', item, ')', ';'] { p.need(token)! }
+	return slot + 1
+}
+
 fn code_parse(source string) !CodePlan {
 	if source.len !in 1 .. 16385 || !utf8.validate_str(source) || source.contains_u8(0) {
 		return error(code_invalid)
@@ -215,6 +249,7 @@ fn code_parse(source string) !CodePlan {
 		p.locals[key] = calls.len
 		calls << call
 	}
+	display := p.display_slot()!
 	p.need('return')!
 	mut result := CodeExpr{}
 	if p.take('await') {
@@ -240,7 +275,7 @@ fn code_parse(source string) !CodePlan {
 	}
 	p.space()
 	if calls.len == 0 || p.pos != source.len { return error(code_invalid) }
-	return CodePlan{calls, result, timeout, caught, prefix}
+	return CodePlan{calls, result, timeout, caught, prefix, display}
 }
 
 fn code_plan(name string, args json2.Any) !CodePlan {

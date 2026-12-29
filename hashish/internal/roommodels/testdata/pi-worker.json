@@ -1,0 +1,1031 @@
+{
+  "revision": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "session": "3b385249-9a25-411b-bd4d-2bfa341756bc",
+  "account": {
+    "provider": "faux",
+    "name": "Test account",
+    "providerName": "Faux provider"
+  },
+  "rows": [
+    {
+      "model": "faux-1",
+      "type": "chat",
+      "name": "faux-1",
+      "input": [
+        "text",
+        "image"
+      ]
+    },
+    {
+      "model": "faux-thinking",
+      "type": "chat",
+      "name": "faux-thinking",
+      "input": [
+        "text",
+        "image"
+      ]
+    },
+    {
+      "model": "faux-image",
+      "type": "image",
+      "name": "Faux Image",
+      "input": [
+        "text",
+        "image"
+      ],
+      "output": [
+        "image"
+      ]
+    },
+    {
+      "model": "faux-classifier",
+      "type": "classifier",
+      "name": "Faux Classifier",
+      "input": [
+        "text"
+      ]
+    }
+  ],
+  "programs": [
+    {
+      "code": "return await tools.pi__model_tools__tools__models({ type: \"image\" });",
+      "off": [],
+      "ok": true,
+      "result": [
+        {
+          "provider": "faux",
+          "name": "Test account",
+          "providerName": "Faux provider",
+          "models": [
+            {
+              "model": "faux-image",
+              "type": "image",
+              "name": "Faux Image",
+              "input": [
+                "text",
+                "image"
+              ],
+              "output": [
+                "image"
+              ]
+            }
+          ]
+        }
+      ],
+      "displayed": false
+    },
+    {
+      "code": "return await tools.pi__model_tools__tools__models({ type: \"classifier\" });",
+      "off": [],
+      "ok": true,
+      "result": [
+        {
+          "provider": "faux",
+          "name": "Test account",
+          "providerName": "Faux provider",
+          "models": [
+            {
+              "model": "faux-classifier",
+              "type": "classifier",
+              "name": "Faux Classifier",
+              "input": [
+                "text"
+              ]
+            }
+          ]
+        }
+      ],
+      "displayed": false
+    },
+    {
+      "code": "return await tools.pi__model_tools__tools__classify({ provider: \"faux\", model: \"faux-classifier\", state: { text: \"hello\" }, questions: { mood: { type: \"choice\", instructions: \"The mood.\", criteria: { glad: \"happy\", sad: \"unhappy\" } }, ok: { type: \"bool\", instructions: \"Fine?\", criteria: { true: \"yes\", false: \"no\" } } } });",
+      "off": [],
+      "ok": true,
+      "result": {
+        "provider": "faux",
+        "model": "faux-classifier",
+        "answers": {
+          "mood": {
+            "type": "choice",
+            "choice": "glad",
+            "probabilities": {
+              "glad": 1
+            },
+            "confidence": 1
+          },
+          "ok": {
+            "type": "bool",
+            "probability": 1
+          }
+        },
+        "stopReason": "stop"
+      },
+      "displayed": false
+    },
+    {
+      "code": "const made = await tools.pi__model_tools__tools__generate_images({ provider: \"faux\", model: \"faux-image\", input: [{ type: \"text\", text: \"a dot\" }], name: \"dot\" });\nfor (const block of made.output) if (block.type === \"image\") image(block);\nreturn { images: made.images, stopReason: made.stopReason };",
+      "off": [],
+      "ok": true,
+      "result": {
+        "images": [
+          {
+            "path": "/fixture/uploads/3b385249-9a25-411b-bd4d-2bfa341756bc/01010101-dot.png",
+            "mimeType": "image/png"
+          }
+        ],
+        "stopReason": "stop"
+      },
+      "displayed": true
+    },
+    {
+      "code": "return await tools.pi__model_tools__tools__models({ type: \"classifier\" });",
+      "off": [],
+      "ok": true,
+      "result": [
+        {
+          "provider": "faux",
+          "name": "Test account",
+          "providerName": "Faux provider",
+          "models": [
+            {
+              "model": "faux-classifier",
+              "type": "classifier",
+              "name": "Faux Classifier",
+              "input": [
+                "text"
+              ]
+            }
+          ]
+        }
+      ],
+      "displayed": false
+    },
+    {
+      "code": "return await tools.pi__model_tools__tools__generate_images({ provider: \"faux\", model: \"faux-classifier\", input: [{ type: \"text\", text: \"a dot\" }] });",
+      "off": [],
+      "ok": false
+    },
+    {
+      "code": "return await tools.pi__model_tools__tools__classify({ provider: \"faux\", model: \"faux-1\", state: {}, questions: { ok: { type: \"bool\", instructions: \"Fine?\", criteria: { true: \"yes\", false: \"no\" } } } });",
+      "off": [],
+      "ok": false
+    },
+    {
+      "code": "return await tools.pi__model_tools__tools__models({ type: \"classifier\" });",
+      "off": [
+        "images"
+      ],
+      "ok": true,
+      "result": [
+        {
+          "provider": "faux",
+          "name": "Test account",
+          "providerName": "Faux provider",
+          "models": [
+            {
+              "model": "faux-classifier",
+              "type": "classifier",
+              "name": "Faux Classifier",
+              "input": [
+                "text"
+              ]
+            }
+          ]
+        }
+      ],
+      "displayed": false
+    },
+    {
+      "code": "return await tools.pi__model_tools__tools__generate_images({ provider: \"faux\", model: \"faux-image\", input: [{ type: \"text\", text: \"a dot\" }] });",
+      "off": [
+        "images"
+      ],
+      "ok": false
+    },
+    {
+      "code": "return await tools.pi__model_tools__tools__config({ thing: \"here\" });",
+      "off": [
+        "images",
+        "manage"
+      ],
+      "ok": false
+    }
+  ],
+  "tests": [
+    "give every tool through Pi's seeded model tools",
+    "list, classify and generate images once model tools are made with both switches on",
+    "refuse a model of another type, saying which it is",
+    "take a tool away with its switch, and refuse a call of it",
+    "lack the kind's own tools while `manage` is off, and refuse a call of them"
+  ],
+  "steps": [
+    {
+      "op": "offer",
+      "tools": [
+        "pi__model_tools__tools__classify",
+        "pi__model_tools__tools__config",
+        "pi__model_tools__tools__generate_images",
+        "pi__model_tools__tools__make",
+        "pi__model_tools__tools__models",
+        "pi__model_tools__tools__switch"
+      ]
+    },
+    {
+      "op": "make"
+    },
+    {
+      "op": "offer",
+      "tools": [
+        "pi__model_tools__tools__classify",
+        "pi__model_tools__tools__config",
+        "pi__model_tools__tools__generate_images",
+        "pi__model_tools__tools__make",
+        "pi__model_tools__tools__models",
+        "pi__model_tools__tools__switch"
+      ]
+    },
+    {
+      "op": "call",
+      "tool": "pi__model_tools__tools__models",
+      "args": {
+        "type": "image"
+      },
+      "value": [
+        {
+          "provider": "faux",
+          "name": "Test account",
+          "providerName": "Faux provider",
+          "models": [
+            {
+              "model": "faux-image",
+              "type": "image",
+              "name": "Faux Image",
+              "input": [
+                "text",
+                "image"
+              ],
+              "output": [
+                "image"
+              ]
+            }
+          ]
+        }
+      ],
+      "shown": [
+        {
+          "provider": "faux",
+          "name": "Test account",
+          "providerName": "Faux provider",
+          "models": [
+            {
+              "model": "faux-image",
+              "type": "image",
+              "name": "Faux Image",
+              "input": [
+                "text",
+                "image"
+              ],
+              "output": [
+                "image"
+              ]
+            }
+          ]
+        }
+      ],
+      "replay": true,
+      "subject": {}
+    },
+    {
+      "op": "call",
+      "tool": "pi__model_tools__tools__models",
+      "args": {
+        "type": "classifier"
+      },
+      "value": [
+        {
+          "provider": "faux",
+          "name": "Test account",
+          "providerName": "Faux provider",
+          "models": [
+            {
+              "model": "faux-classifier",
+              "type": "classifier",
+              "name": "Faux Classifier",
+              "input": [
+                "text"
+              ]
+            }
+          ]
+        }
+      ],
+      "shown": [
+        {
+          "provider": "faux",
+          "name": "Test account",
+          "providerName": "Faux provider",
+          "models": [
+            {
+              "model": "faux-classifier",
+              "type": "classifier",
+              "name": "Faux Classifier",
+              "input": [
+                "text"
+              ]
+            }
+          ]
+        }
+      ],
+      "replay": true,
+      "subject": {}
+    },
+    {
+      "op": "call",
+      "tool": "pi__model_tools__tools__classify",
+      "args": {
+        "provider": "faux",
+        "model": "faux-classifier",
+        "state": {
+          "text": "hello"
+        },
+        "questions": {
+          "mood": {
+            "type": "choice",
+            "instructions": "The mood.",
+            "criteria": {
+              "glad": "happy",
+              "sad": "unhappy"
+            }
+          },
+          "ok": {
+            "type": "bool",
+            "instructions": "Fine?",
+            "criteria": {
+              "true": "yes",
+              "false": "no"
+            }
+          }
+        }
+      },
+      "value": {
+        "provider": "faux",
+        "model": "faux-classifier",
+        "answers": {
+          "mood": {
+            "type": "choice",
+            "choice": "glad",
+            "probabilities": {
+              "glad": 1
+            },
+            "confidence": 1
+          },
+          "ok": {
+            "type": "bool",
+            "probability": 1
+          }
+        },
+        "stopReason": "stop"
+      },
+      "shown": {
+        "provider": "faux",
+        "model": "faux-classifier",
+        "answers": {
+          "mood": {
+            "type": "choice",
+            "choice": "glad",
+            "probabilities": {
+              "glad": 1
+            },
+            "confidence": 1
+          },
+          "ok": {
+            "type": "bool",
+            "probability": 1
+          }
+        },
+        "stopReason": "stop"
+      },
+      "replay": true,
+      "subject": {}
+    },
+    {
+      "op": "call",
+      "tool": "pi__model_tools__tools__generate_images",
+      "args": {
+        "provider": "faux",
+        "model": "faux-image",
+        "input": [
+          {
+            "type": "text",
+            "text": "a dot"
+          }
+        ],
+        "name": "dot"
+      },
+      "value": {
+        "provider": "faux",
+        "model": "faux-image",
+        "output": [
+          {
+            "type": "image",
+            "data": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=",
+            "mimeType": "image/png"
+          }
+        ],
+        "images": [
+          {
+            "path": "/fixture/uploads/3b385249-9a25-411b-bd4d-2bfa341756bc/01010101-dot.png",
+            "mimeType": "image/png"
+          }
+        ],
+        "stopReason": "stop"
+      },
+      "shown": {
+        "provider": "faux",
+        "model": "faux-image",
+        "output": [
+          {
+            "type": "image",
+            "data": "…",
+            "mimeType": "image/png"
+          }
+        ],
+        "images": [
+          {
+            "path": "/fixture/uploads/3b385249-9a25-411b-bd4d-2bfa341756bc/01010101-dot.png",
+            "mimeType": "image/png"
+          }
+        ],
+        "stopReason": "stop"
+      },
+      "replay": false,
+      "subject": {
+        "images": [
+          {
+            "path": "/fixture/uploads/3b385249-9a25-411b-bd4d-2bfa341756bc/01010101-dot.png",
+            "mimeType": "image/png"
+          }
+        ]
+      }
+    },
+    {
+      "op": "call",
+      "tool": "pi__model_tools__tools__models",
+      "args": {
+        "type": "classifier"
+      },
+      "value": [
+        {
+          "provider": "faux",
+          "name": "Test account",
+          "providerName": "Faux provider",
+          "models": [
+            {
+              "model": "faux-classifier",
+              "type": "classifier",
+              "name": "Faux Classifier",
+              "input": [
+                "text"
+              ]
+            }
+          ]
+        }
+      ],
+      "shown": [
+        {
+          "provider": "faux",
+          "name": "Test account",
+          "providerName": "Faux provider",
+          "models": [
+            {
+              "model": "faux-classifier",
+              "type": "classifier",
+              "name": "Faux Classifier",
+              "input": [
+                "text"
+              ]
+            }
+          ]
+        }
+      ],
+      "replay": true,
+      "subject": {}
+    },
+    {
+      "op": "refuse",
+      "tool": "pi__model_tools__tools__generate_images",
+      "args": {
+        "provider": "faux",
+        "model": "faux-classifier",
+        "input": [
+          {
+            "type": "text",
+            "text": "a dot"
+          }
+        ]
+      },
+      "reason": "unavailable",
+      "message": "providers: faux-classifier of faux is classifier, not image"
+    },
+    {
+      "op": "refuse",
+      "tool": "pi__model_tools__tools__classify",
+      "args": {
+        "provider": "faux",
+        "model": "faux-1",
+        "state": {},
+        "questions": {
+          "ok": {
+            "type": "bool",
+            "instructions": "Fine?",
+            "criteria": {
+              "true": "yes",
+              "false": "no"
+            }
+          }
+        }
+      },
+      "reason": "unavailable",
+      "message": "providers: faux-1 of faux is chat, not classifier"
+    },
+    {
+      "op": "switch",
+      "tool": "images",
+      "on": false,
+      "off": [
+        "images"
+      ]
+    },
+    {
+      "op": "offer",
+      "tools": [
+        "pi__model_tools__tools__classify",
+        "pi__model_tools__tools__config",
+        "pi__model_tools__tools__make",
+        "pi__model_tools__tools__models",
+        "pi__model_tools__tools__switch"
+      ]
+    },
+    {
+      "op": "call",
+      "tool": "pi__model_tools__tools__models",
+      "args": {
+        "type": "classifier"
+      },
+      "value": [
+        {
+          "provider": "faux",
+          "name": "Test account",
+          "providerName": "Faux provider",
+          "models": [
+            {
+              "model": "faux-classifier",
+              "type": "classifier",
+              "name": "Faux Classifier",
+              "input": [
+                "text"
+              ]
+            }
+          ]
+        }
+      ],
+      "shown": [
+        {
+          "provider": "faux",
+          "name": "Test account",
+          "providerName": "Faux provider",
+          "models": [
+            {
+              "model": "faux-classifier",
+              "type": "classifier",
+              "name": "Faux Classifier",
+              "input": [
+                "text"
+              ]
+            }
+          ]
+        }
+      ],
+      "replay": true,
+      "subject": {}
+    },
+    {
+      "op": "hidden",
+      "tool": "pi__model_tools__tools__generate_images"
+    },
+    {
+      "op": "offer",
+      "tools": [
+        "pi__model_tools__tools__classify",
+        "pi__model_tools__tools__config",
+        "pi__model_tools__tools__make",
+        "pi__model_tools__tools__models",
+        "pi__model_tools__tools__switch"
+      ]
+    },
+    {
+      "op": "switch",
+      "tool": "manage",
+      "on": false,
+      "off": [
+        "images",
+        "manage"
+      ]
+    },
+    {
+      "op": "offer",
+      "tools": [
+        "pi__model_tools__tools__classify",
+        "pi__model_tools__tools__models"
+      ]
+    },
+    {
+      "op": "hidden",
+      "tool": "pi__model_tools__tools__config"
+    },
+    {
+      "op": "switch",
+      "tool": "manage",
+      "on": true,
+      "off": [
+        "images"
+      ]
+    },
+    {
+      "op": "offer",
+      "tools": [
+        "pi__model_tools__tools__classify",
+        "pi__model_tools__tools__config",
+        "pi__model_tools__tools__make",
+        "pi__model_tools__tools__models",
+        "pi__model_tools__tools__switch"
+      ]
+    },
+    {
+      "op": "call",
+      "tool": "pi__model_tools__tools__models",
+      "args": {
+        "type": "classifier",
+        "query": "test class"
+      },
+      "value": [
+        {
+          "provider": "faux",
+          "name": "Test account",
+          "providerName": "Faux provider",
+          "models": [
+            {
+              "model": "faux-classifier",
+              "type": "classifier",
+              "name": "Faux Classifier",
+              "input": [
+                "text"
+              ]
+            }
+          ]
+        }
+      ],
+      "shown": [
+        {
+          "provider": "faux",
+          "name": "Test account",
+          "providerName": "Faux provider",
+          "models": [
+            {
+              "model": "faux-classifier",
+              "type": "classifier",
+              "name": "Faux Classifier",
+              "input": [
+                "text"
+              ]
+            }
+          ]
+        }
+      ],
+      "replay": true,
+      "subject": {}
+    },
+    {
+      "op": "call",
+      "tool": "pi__model_tools__tools__models",
+      "args": {
+        "type": "image",
+        "query": "missing"
+      },
+      "value": [],
+      "shown": [],
+      "replay": true,
+      "subject": {}
+    },
+    {
+      "op": "call",
+      "tool": "pi__model_tools__tools__classify",
+      "args": {
+        "provider": "faux",
+        "model": "faux-classifier",
+        "state": {},
+        "questions": {
+          "priority": {
+            "type": "score",
+            "instructions": "Rank",
+            "criteria": [
+              "low",
+              "high"
+            ]
+          }
+        }
+      },
+      "value": {
+        "provider": "faux",
+        "model": "faux-classifier",
+        "answers": {
+          "priority": {
+            "type": "score",
+            "score": 0,
+            "confidence": 1
+          }
+        },
+        "stopReason": "stop"
+      },
+      "shown": {
+        "provider": "faux",
+        "model": "faux-classifier",
+        "answers": {
+          "priority": {
+            "type": "score",
+            "score": 0,
+            "confidence": 1
+          }
+        },
+        "stopReason": "stop"
+      },
+      "replay": true,
+      "subject": {}
+    },
+    {
+      "op": "refuse",
+      "tool": "pi__model_tools__tools__models",
+      "args": {
+        "type": "classifier"
+      },
+      "reason": "no-models"
+    },
+    {
+      "op": "switch",
+      "tool": "images",
+      "on": true,
+      "off": []
+    },
+    {
+      "op": "call",
+      "tool": "pi__model_tools__tools__generate_images",
+      "args": {
+        "provider": "faux",
+        "model": "faux-image",
+        "input": [
+          {
+            "type": "text",
+            "text": "two"
+          }
+        ],
+        "aspectRatio": "1:1",
+        "size": "1K"
+      },
+      "value": {
+        "provider": "faux",
+        "model": "faux-image",
+        "output": [
+          {
+            "type": "text",
+            "text": "Review"
+          },
+          {
+            "type": "image",
+            "data": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=",
+            "mimeType": "image/png"
+          },
+          {
+            "type": "image",
+            "data": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=",
+            "mimeType": "image/png"
+          }
+        ],
+        "images": [],
+        "stopReason": "aborted"
+      },
+      "shown": {
+        "provider": "faux",
+        "model": "faux-image",
+        "output": [
+          {
+            "type": "text",
+            "text": "Review"
+          },
+          {
+            "type": "image",
+            "data": "…",
+            "mimeType": "image/png"
+          },
+          {
+            "type": "image",
+            "data": "…",
+            "mimeType": "image/png"
+          }
+        ],
+        "images": [],
+        "stopReason": "aborted"
+      },
+      "replay": false,
+      "subject": {
+        "images": []
+      }
+    },
+    {
+      "op": "call",
+      "tool": "pi__model_tools__tools__generate_images",
+      "args": {
+        "provider": "faux",
+        "model": "faux-image",
+        "input": [
+          {
+            "type": "text",
+            "text": "two"
+          }
+        ],
+        "aspectRatio": "1:1",
+        "size": "1K"
+      },
+      "value": {
+        "provider": "faux",
+        "model": "faux-image",
+        "output": [
+          {
+            "type": "text",
+            "text": "Review"
+          },
+          {
+            "type": "image",
+            "data": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=",
+            "mimeType": "image/png"
+          },
+          {
+            "type": "image",
+            "data": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=",
+            "mimeType": "image/png"
+          }
+        ],
+        "images": [],
+        "stopReason": "error",
+        "errorMessage": "Unavailable"
+      },
+      "shown": {
+        "provider": "faux",
+        "model": "faux-image",
+        "output": [
+          {
+            "type": "text",
+            "text": "Review"
+          },
+          {
+            "type": "image",
+            "data": "…",
+            "mimeType": "image/png"
+          },
+          {
+            "type": "image",
+            "data": "…",
+            "mimeType": "image/png"
+          }
+        ],
+        "images": [],
+        "stopReason": "error",
+        "errorMessage": "Unavailable"
+      },
+      "replay": false,
+      "subject": {
+        "images": []
+      }
+    },
+    {
+      "op": "call",
+      "tool": "pi__model_tools__tools__generate_images",
+      "args": {
+        "provider": "faux",
+        "model": "faux-image",
+        "input": [
+          {
+            "type": "text",
+            "text": "two"
+          }
+        ],
+        "aspectRatio": "1:1",
+        "size": "1K"
+      },
+      "value": {
+        "provider": "faux",
+        "model": "faux-image",
+        "output": [
+          {
+            "type": "text",
+            "text": "Review"
+          },
+          {
+            "type": "image",
+            "data": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=",
+            "mimeType": "image/png"
+          },
+          {
+            "type": "image",
+            "data": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=",
+            "mimeType": "image/png"
+          }
+        ],
+        "images": [
+          {
+            "path": "/fixture/uploads/3b385249-9a25-411b-bd4d-2bfa341756bc/02020202-image.png",
+            "mimeType": "image/png"
+          },
+          {
+            "path": "/fixture/uploads/3b385249-9a25-411b-bd4d-2bfa341756bc/02020202-image-2.png",
+            "mimeType": "image/png"
+          }
+        ],
+        "stopReason": "stop"
+      },
+      "shown": {
+        "provider": "faux",
+        "model": "faux-image",
+        "output": [
+          {
+            "type": "text",
+            "text": "Review"
+          },
+          {
+            "type": "image",
+            "data": "…",
+            "mimeType": "image/png"
+          },
+          {
+            "type": "image",
+            "data": "…",
+            "mimeType": "image/png"
+          }
+        ],
+        "images": [
+          {
+            "path": "/fixture/uploads/3b385249-9a25-411b-bd4d-2bfa341756bc/02020202-image.png",
+            "mimeType": "image/png"
+          },
+          {
+            "path": "/fixture/uploads/3b385249-9a25-411b-bd4d-2bfa341756bc/02020202-image-2.png",
+            "mimeType": "image/png"
+          }
+        ],
+        "stopReason": "stop"
+      },
+      "replay": false,
+      "subject": {
+        "images": [
+          {
+            "path": "/fixture/uploads/3b385249-9a25-411b-bd4d-2bfa341756bc/02020202-image.png",
+            "mimeType": "image/png"
+          },
+          {
+            "path": "/fixture/uploads/3b385249-9a25-411b-bd4d-2bfa341756bc/02020202-image-2.png",
+            "mimeType": "image/png"
+          }
+        ]
+      }
+    },
+    {
+      "op": "refuse",
+      "tool": "pi__model_tools__tools__generate_images",
+      "args": {
+        "provider": "faux",
+        "model": "faux-image",
+        "input": [
+          {
+            "type": "text",
+            "text": "two"
+          }
+        ],
+        "aspectRatio": "1:1",
+        "size": "1K"
+      },
+      "reason": "no-machine"
+    }
+  ],
+  "files": [
+    {
+      "path": "/fixture/uploads/3b385249-9a25-411b-bd4d-2bfa341756bc/01010101-dot.png",
+      "data": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII="
+    },
+    {
+      "path": "/fixture/uploads/3b385249-9a25-411b-bd4d-2bfa341756bc/02020202-image.png",
+      "data": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII="
+    },
+    {
+      "path": "/fixture/uploads/3b385249-9a25-411b-bd4d-2bfa341756bc/02020202-image-2.png",
+      "data": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII="
+    }
+  ]
+}

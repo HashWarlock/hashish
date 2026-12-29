@@ -20,7 +20,7 @@ fn provider_token_count(row map[string]json2.Any, key string) !i64 {
 	return query_id(row, key)!
 }
 
-fn pi_usage(row map[string]json2.Any) !Usage {
+pub fn pi_usage(row map[string]json2.Any) !Usage {
 	cost := query_object(row, 'cost')!
 	mut billed := ?bool(none)
 	if 'totalFromProvider' in cost {

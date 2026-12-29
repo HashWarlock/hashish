@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
 import {readFileSync,writeFileSync} from 'node:fs';
 import {stripTypeScriptTypes} from 'node:module';
+import {compareModelCalls} from './vroom-model-calls.mjs';
 
 const [repo,mode]=process.argv.slice(2);
 assert.ok(repo && process.argv.length===4 && ['--write','--check'].includes(mode));
@@ -141,6 +142,11 @@ for(const coding of [true,false]){
     state.guards.push({name,scenario,allowed});
   }
   await step('remove');await step('remove');
+  if(!coding){
+    const make=()=>facet.making({thing:'here',input:Kind.seed.input},ctx);
+    await make();
+    await compareModelCalls({revision,mode,source,part,run,base,agentTool,worker,managedPart,held,store,make});
+  }
 }
 const file=new URL('../hashish/internal/roomplugins/testdata/pi-tool-switches.json',import.meta.url);
 const output=JSON.stringify(data,null,2)+'\n';

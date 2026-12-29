@@ -34,6 +34,16 @@ fn write_recovery_bytes(fd i32, data string) bool {
 		&& info.st_size == data.len && u32(info.st_mode) & 0o777 == 0o600
 }
 
+fn write_recovery_files(stage i32, names []string, files map[string]string) ! {
+	for name in names {
+		fd := C.openat(stage, &char(name.str), C.O_WRONLY | C.O_CREAT | C.O_EXCL | C.O_CLOEXEC | C.O_NOFOLLOW, 0o600)
+		if fd < 0 { return error(recovery_failed) }
+		ok := write_recovery_bytes(fd, files[name])
+		if C.close(fd) != 0 || !ok { return error(recovery_failed) }
+	}
+	if !sync_recovery(stage) { return error(recovery_failed) }
+}
+
 // A destination check before staging saves work. Only an exclusive rename
 // protects against another publisher creating even an empty directory later.
 fn rename_recovery(parent i32, staging string, destination string) bool {
@@ -65,13 +75,7 @@ fn publish_private_directory(root string, staging string, destination string, na
 	if C.fstat(stage, &info) != 0 || info.st_uid != u32(C.geteuid()) || u32(info.st_mode) & 0o777 != 0o700 {
 		return error(recovery_failed)
 	}
-	for name in names {
-		fd := C.openat(stage, &char(name.str), C.O_WRONLY | C.O_CREAT | C.O_EXCL | C.O_CLOEXEC | C.O_NOFOLLOW, 0o600)
-		if fd < 0 { return error(recovery_failed) }
-		ok := write_recovery_bytes(fd, files[name])
-		if C.close(fd) != 0 || !ok { return error(recovery_failed) }
-	}
-	if !sync_recovery(stage) { return error(recovery_failed) }
+	write_recovery_files(stage, names, files)!
 	if check := guard {
 		if !check() { return error(recovery_failed) }
 	}

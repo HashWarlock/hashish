@@ -127,6 +127,13 @@ fn test_code_parse_entire_program_before_dispatch() ! {
 		start + 'return await tools.setLimit({});',
 		start + 'return await tools.codemode({});',
 		start + 'return await tools.grep(next);',
+		start + 'return first.__proto__;',
+		start + 'return first.name.constructor;',
+		start + 'return first' + '.x'.repeat(13) + ';',
+		start + 'return first["secret"];',
+		start + 'for (const b of first.output) if (b.type === "image") image(b); return first;',
+		start + 'for (const b of first.output) if (b.type === "image") print(b); return first;',
+		start + 'for (const b of first.output) if (b.type === "image") image(first); return first;',
 		start + start + good,
 		'return await tools.grep({x: 1,"\\u0078": 2});',
 		'return await tools.grep({__proto__: null});',
@@ -180,6 +187,10 @@ fn test_code_grants_and_private_store_binding() ! {
 		if _ := open_code_session(root, 'bound', 'create', 'test', base, [CodeTool{ ...t, name: name }]) {
 			assert false
 		}
+	}
+	for unbound in [CodeTool{...t, image_output:true}, CodeTool{...t, binding: 'invalid'},
+		CodeTool{...t, binding:'sha256:' + '1'.repeat(64)}] {
+		if _ := open_code_session(root, 'bound', 'create', 'test', base, [unbound]) { assert false }
 	}
 	if _ := open_code_session(root, 'bound', 'create', 'test', base, [t, t]) {
 		assert false

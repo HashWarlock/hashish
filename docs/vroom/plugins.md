@@ -72,7 +72,7 @@ The [pinned comparison](../../scripts/vroom-public-address-conformance.mjs) runs
 
 ## Coding and model tool switches
 
-A trusted V host can call [`vroom_tool_family`](../../hashish/api.v#L413) with the authenticated principal, product, room, kind, thing and actor type. The host resolves current access on each request. Supply an explicit approval, live state and role. For agents, supply the nearest effective thing. A loading reference may wait once through the host's cancellation-aware `settle` callback. The authorization callback runs during writes and must never reenter the store.
+A trusted V host can call [`vroom_tool_family`](../../hashish/api.v#L635) with the authenticated principal, product, room, kind, thing and actor type. The host resolves current access on each request. Supply an explicit approval, live state and role. For agents, supply the nearest effective thing. A loading reference may wait once through the host's cancellation-aware `settle` callback. The authorization callback runs during writes and must never reenter the store.
 
 | Kind | Switches in display order | Effect |
 | --- | --- | --- |
@@ -84,6 +84,31 @@ Use `make` once to seed the thing with an empty disabled list. The store support
 Agent hosts call `offer` and [bind a replay-safe handler](../../hashish/tool_switches_test.v) for each selected tool. Durable filters unavailable names before generation and checks again at dispatch. A saved private manifest binds the principal, scope and incarnation. Removing and remaking a thing invalidates old bindings. A new offer is needed to expand a previously selected set. An already admitted effect can finish. Handlers must enforce output limits and remain safe under replay.
 
 SQLite serializes writers in `.hashstack/agent-tools.sqlite`. A failed guard, lock or cancellation rolls back the entire change. Reads omit retired switch names. Invalid new names, malformed rows and unrelated schemas fail closed. The [comparison](../../hashish/internal/roomplugins/tool_switches_test.v) covers the pinned stores, role thresholds and worker guards. Provider execution, shell commands, page controls and policy file ingestion are outside this comparison.
+
+## Run model tools
+
+The [Billing example](../../examples/vroom/model-tools/main.v) uses a local classifier and an isolated store. It saves a review before dispatch, reopens it and checks that withdrawing the classifier switch hides the cached answer.
+
+```sh
+.tools/v/v -cc gcc run examples/vroom/model-tools
+```
+
+Call [`vroom_model_worker`](../../hashish/api.v#L1351) with an authenticated agent's offer and a host for that account and room. Supply a catalog of public descriptors, a revision per authorized provider and a callback that checks that revision at dispatch. Return an empty revision to hide a provider. Change the revision after a new grant. Keep provider credentials in the system keystore. Pass only the provider ID, model ID and permitted context to the provider implementation.
+
+| Tool | Behavior | After a restart with an unresolved intent |
+| --- | --- | --- |
+| `models` | Lists classifier or image descriptors. Each query word matches a provider or model prefix. | Repeat after checking access |
+| `classify` | Accepts state, questions and up to 16 images for compatible models. Supports choice, score and boolean answers. | Repeat with the same operation ID |
+| `generate_images` | Takes 1–32 text or image blocks, optional size, aspect ratio and a filename stem. | Interrupt and reconcile with the provider |
+| `config` | Reads the effective thing's disabled switches. | Repeat after checking access |
+| `switch` | Changes one switch under the current thing and an Admin grant. | Interrupt |
+| `make` | Uses the optional host callback. The host must authorize the destination and inherit its switches when the request omits them. | Interrupt |
+
+Use `bind_vroom_model_tools` for [durable code sessions](codemode.md). Each binding checks the actor, product, room, tool incarnation and catalog revision. The program can select named JSON fields and show saved image references. The host's `execute` reply includes original blocks in `value`, a redacted `shown` view and file metadata in `subject`. Durable scripts use the redacted view and retain their 2 KiB record limit. To retain usage, provide a meter callback that deduplicates the operation ID.
+
+For image generation, supply the absolute path of a private uploads directory on the session's machine. The worker uses a session subdirectory, a random prefix and exclusive file creation. Failed or aborted responses create no files. The worker checks the grant again before publication. A failure during a later batch of file writes can leave earlier files from that batch. Reconcile these using the private store before issuing another generation.
+
+The [worker tests](quality.md#typed-model-worker) use a synthetic provider. External model accounts, the interactive room and arbitrary cross-workspace editing require host integration.
 
 ## Choose map shortcuts
 
@@ -409,6 +434,8 @@ Create one `hashish.new_vroom_preference_panel()` per visible setting. Supply th
 The [reconnect test](../../hashish/testing/personal_test.v) changes a setting from a second client while the first is disconnected. Rebinding shows the saved value without replaying an offline edit. [Native registries](plugin-registries.md) determine which component owns a setting, section or profile row.
 
 ## Track bundled behavior
+
+The [model worker replay](quality.md#typed-model-worker) covers all five original worker tests, including the ten programs submitted by those tests. The V checks also cover an interrupted generation and a provider grant changed during dispatch.
 
 The [Git replay](quality.md#git-review) includes the six original folder tests. It checks selection by depth, edits under candidate folders, single-child chains and names that share a prefix. Native integration tests also exercise changed permissions and a branch moving during review.
 

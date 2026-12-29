@@ -190,6 +190,13 @@ fn webp_header(data []u8) !Header {
 	return Header{'image/webp', size, turn}
 }
 
+// Validate the declared type before retaining a provider's original bytes.
+// No resizing or re-encoding takes place at this boundary.
+pub fn matches_header(data []u8, declared string) bool {
+	h := header(data) or { return false }
+	return h.mime == declared
+}
+
 fn header(data []u8) !Header {
 	if contracts.image_base64(data.len) < 0 { return error(invalid) }
 	h := if matches(data, 0, '\x89PNG\r\n\x1a\n') {

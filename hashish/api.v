@@ -19,6 +19,7 @@ import hashish.internal.roomfiles
 import hashish.internal.roomfs
 import hashish.internal.roomgit
 import hashish.internal.roomimages
+import hashish.internal.roommodels
 import hashish.internal.roomplugins
 import hashish.internal.roomports
 import hashish.internal.roomregistry
@@ -1317,4 +1318,70 @@ pub type VroomEnvironmentSpill = roomenv.Spill
 pub fn await_vroom_machine(selection VroomMachineSelection, authorize fn (VroomMachineRequest) VroomMachineGrant,
 	wait fn () bool) !VroomEnvironment {
 	return roomenv.await_machine(selection, authorize, wait)!
+}
+
+pub type VroomModelDescriptor = roommodels.Descriptor
+pub type VroomModelRequest = roommodels.Request
+pub type VroomModelMake = roommodels.Make
+pub type VroomModelMade = roommodels.Made
+pub type VroomModelWorker = roommodels.Worker
+pub type VroomModelUsage = durable.Usage
+
+pub struct VroomModelProvider {
+pub:
+	provider      string
+	name          string
+	provider_name string
+	models        []VroomModelDescriptor
+}
+
+// Bind these callbacks to one authenticated session. grant returns a
+// non-secret revision, changed on regrant, or '' to hide the account.
+// The host resolves credentials in the system keystore at dispatch.
+pub struct VroomModelHost {
+pub:
+	catalog fn () ![]VroomModelProvider       @[required]
+	grant   fn (string) string                @[required]
+	call    fn (VroomModelRequest) !json2.Any @[required]
+	make    ?fn (VroomModelMake) !VroomModelMade
+	meter   ?fn (string, VroomModelUsage) !
+	uploads string
+}
+
+pub fn vroom_model_worker(offer VroomToolOffer, host VroomModelHost) !VroomModelWorker {
+	mut callbacks := roommodels.Host{
+		catalog: fn [host] () ![]roommodels.Provider {
+			mut rows := []roommodels.Provider{}
+			for p in host.catalog()! {
+				rows << roommodels.Provider{p.provider, p.name, p.provider_name, p.models.map(roommodels.Descriptor(it))}
+			}
+			return rows
+		}
+		grant:   host.grant
+		call:    fn [host] (r roommodels.Request) !json2.Any {
+			return host.call(VroomModelRequest(r))!
+		}
+		uploads: host.uploads
+	}
+	if make := host.make {
+		callbacks = roommodels.Host{
+			...callbacks
+			make: fn [make] (r roommodels.Make) !roommodels.Made {
+				return roommodels.Made(make(VroomModelMake(r))!)
+			}
+		}
+	}
+	if meter := host.meter {
+		callbacks = roommodels.Host{
+			...callbacks
+			meter: fn [meter] (id string, usage durable.Usage) ! {
+				meter(id, VroomModelUsage(usage))!
+			}
+		}
+	}
+	return VroomModelWorker(roommodels.worker(roomplugins.ToolOffer(offer), callbacks)!)
+}
+
+pub fn bind_vroom_model_tools(worker VroomModelWorker) ![]VroomCodeTool {
+	return worker.code_tools()!.map(VroomCodeTool(it))
 }
