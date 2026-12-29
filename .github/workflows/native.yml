@@ -215,6 +215,11 @@ jobs:
         if: runner.os == 'Windows'
         shell: pwsh
         run: ./test/integration/jsonl-permissions.ps1
+      - name: Check approved remote source metadata
+        shell: bash
+        run: |
+          .tools/v/v -cc ${{ matrix.cc }} -o bin/remote-source test/integration/remote_source
+          node test/integration/remote-sources.mjs
       - name: Measure Vroom folder updates
         shell: bash
         env:

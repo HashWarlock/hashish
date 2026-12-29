@@ -1,0 +1,926 @@
+{
+  "revision": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "cases": [
+    {
+      "input": "npm:billing@^1.0.0",
+      "reply": "[{\"name\":\"billing\",\"version\":\"1.9.0\",\"peerDependencies\":{\"@earendil-works/pi-roam\":\"^2.0.0\"}},{\"name\":\"billing\",\"version\":\"1.8.0\",\"peerDependencies\":{\"@earendil-works/pi-roam\":\"^1.12.0\"}},{\"name\":\"billing\",\"version\":\"2.0.0\"},{\"name\":\"billing\",\"version\":\"1.0.0\"},{\"name\":\"billing\",\"version\":\"1.9.1-beta.2\"}]",
+      "inaccessible": false,
+      "host": "1.12.5",
+      "status": "ok",
+      "origin": "npm:billing",
+      "request": "npm:billing@^1.0.0",
+      "artifact": "{\"kind\":\"npm\",\"name\":\"billing\",\"version\":\"1.8.0\"}",
+      "args": [
+        "npm",
+        "view",
+        "--json",
+        "--",
+        "billing@^1.0.0",
+        "name",
+        "version",
+        "peerDependencies"
+      ]
+    },
+    {
+      "input": "npm:billing@~1.8.0",
+      "reply": "[{\"name\":\"billing\",\"version\":\"1.9.0\",\"peerDependencies\":{\"@earendil-works/pi-roam\":\"^2.0.0\"}},{\"name\":\"billing\",\"version\":\"1.8.0\",\"peerDependencies\":{\"@earendil-works/pi-roam\":\"^1.12.0\"}},{\"name\":\"billing\",\"version\":\"2.0.0\"},{\"name\":\"billing\",\"version\":\"1.0.0\"},{\"name\":\"billing\",\"version\":\"1.9.1-beta.2\"}]",
+      "inaccessible": false,
+      "host": "1.12.5",
+      "status": "ok",
+      "origin": "npm:billing",
+      "request": "npm:billing@~1.8.0",
+      "artifact": "{\"kind\":\"npm\",\"name\":\"billing\",\"version\":\"1.8.0\"}",
+      "args": [
+        "npm",
+        "view",
+        "--json",
+        "--",
+        "billing@~1.8.0",
+        "name",
+        "version",
+        "peerDependencies"
+      ]
+    },
+    {
+      "input": "npm:billing@1.x",
+      "reply": "[{\"name\":\"billing\",\"version\":\"1.9.0\",\"peerDependencies\":{\"@earendil-works/pi-roam\":\"^2.0.0\"}},{\"name\":\"billing\",\"version\":\"1.8.0\",\"peerDependencies\":{\"@earendil-works/pi-roam\":\"^1.12.0\"}},{\"name\":\"billing\",\"version\":\"2.0.0\"},{\"name\":\"billing\",\"version\":\"1.0.0\"},{\"name\":\"billing\",\"version\":\"1.9.1-beta.2\"}]",
+      "inaccessible": false,
+      "host": "1.12.5",
+      "status": "ok",
+      "origin": "npm:billing",
+      "request": "npm:billing@1.x",
+      "artifact": "{\"kind\":\"npm\",\"name\":\"billing\",\"version\":\"1.8.0\"}",
+      "args": [
+        "npm",
+        "view",
+        "--json",
+        "--",
+        "billing@1.x",
+        "name",
+        "version",
+        "peerDependencies"
+      ]
+    },
+    {
+      "input": "npm:billing@*",
+      "reply": "[{\"name\":\"billing\",\"version\":\"1.9.0\",\"peerDependencies\":{\"@earendil-works/pi-roam\":\"^2.0.0\"}},{\"name\":\"billing\",\"version\":\"1.8.0\",\"peerDependencies\":{\"@earendil-works/pi-roam\":\"^1.12.0\"}},{\"name\":\"billing\",\"version\":\"2.0.0\"},{\"name\":\"billing\",\"version\":\"1.0.0\"},{\"name\":\"billing\",\"version\":\"1.9.1-beta.2\"}]",
+      "inaccessible": false,
+      "host": "1.12.5",
+      "status": "ok",
+      "origin": "npm:billing",
+      "request": "npm:billing@*",
+      "artifact": "{\"kind\":\"npm\",\"name\":\"billing\",\"version\":\"2.0.0\"}",
+      "args": [
+        "npm",
+        "view",
+        "--json",
+        "--",
+        "billing@>=0.0.0",
+        "name",
+        "version",
+        "peerDependencies"
+      ]
+    },
+    {
+      "input": "npm:billing@x",
+      "reply": "[{\"name\":\"billing\",\"version\":\"1.9.0\",\"peerDependencies\":{\"@earendil-works/pi-roam\":\"^2.0.0\"}},{\"name\":\"billing\",\"version\":\"1.8.0\",\"peerDependencies\":{\"@earendil-works/pi-roam\":\"^1.12.0\"}},{\"name\":\"billing\",\"version\":\"2.0.0\"},{\"name\":\"billing\",\"version\":\"1.0.0\"},{\"name\":\"billing\",\"version\":\"1.9.1-beta.2\"}]",
+      "inaccessible": false,
+      "host": "1.12.5",
+      "status": "ok",
+      "origin": "npm:billing",
+      "request": "npm:billing@x",
+      "artifact": "{\"kind\":\"npm\",\"name\":\"billing\",\"version\":\"2.0.0\"}",
+      "args": [
+        "npm",
+        "view",
+        "--json",
+        "--",
+        "billing@>=0.0.0",
+        "name",
+        "version",
+        "peerDependencies"
+      ]
+    },
+    {
+      "input": "npm:billing@X",
+      "reply": "[{\"name\":\"billing\",\"version\":\"1.9.0\",\"peerDependencies\":{\"@earendil-works/pi-roam\":\"^2.0.0\"}},{\"name\":\"billing\",\"version\":\"1.8.0\",\"peerDependencies\":{\"@earendil-works/pi-roam\":\"^1.12.0\"}},{\"name\":\"billing\",\"version\":\"2.0.0\"},{\"name\":\"billing\",\"version\":\"1.0.0\"},{\"name\":\"billing\",\"version\":\"1.9.1-beta.2\"}]",
+      "inaccessible": false,
+      "host": "1.12.5",
+      "status": "ok",
+      "origin": "npm:billing",
+      "request": "npm:billing@X",
+      "artifact": "{\"kind\":\"npm\",\"name\":\"billing\",\"version\":\"2.0.0\"}",
+      "args": [
+        "npm",
+        "view",
+        "--json",
+        "--",
+        "billing@>=0.0.0",
+        "name",
+        "version",
+        "peerDependencies"
+      ]
+    },
+    {
+      "input": "npm:billing@^3.0.0",
+      "reply": "[{\"name\":\"billing\",\"version\":\"1.9.0\",\"peerDependencies\":{\"@earendil-works/pi-roam\":\"^2.0.0\"}},{\"name\":\"billing\",\"version\":\"1.8.0\",\"peerDependencies\":{\"@earendil-works/pi-roam\":\"^1.12.0\"}},{\"name\":\"billing\",\"version\":\"2.0.0\"},{\"name\":\"billing\",\"version\":\"1.0.0\"},{\"name\":\"billing\",\"version\":\"1.9.1-beta.2\"}]",
+      "inaccessible": false,
+      "host": "1.12.5",
+      "status": "missing",
+      "origin": "npm:billing",
+      "request": "npm:billing@^3.0.0",
+      "artifact": "",
+      "args": [
+        "npm",
+        "view",
+        "--json",
+        "--",
+        "billing@^3.0.0",
+        "name",
+        "version",
+        "peerDependencies"
+      ]
+    },
+    {
+      "input": "npm:billing@>=1.0.0 <2.0.0",
+      "reply": "[{\"name\":\"billing\",\"version\":\"1.9.0\",\"peerDependencies\":{\"@earendil-works/pi-roam\":\"^2.0.0\"}},{\"name\":\"billing\",\"version\":\"1.8.0\",\"peerDependencies\":{\"@earendil-works/pi-roam\":\"^1.12.0\"}},{\"name\":\"billing\",\"version\":\"2.0.0\"},{\"name\":\"billing\",\"version\":\"1.0.0\"},{\"name\":\"billing\",\"version\":\"1.9.1-beta.2\"}]",
+      "inaccessible": false,
+      "host": "1.12.5",
+      "status": "ok",
+      "origin": "npm:billing",
+      "request": "npm:billing@>=1.0.0 <2.0.0",
+      "artifact": "{\"kind\":\"npm\",\"name\":\"billing\",\"version\":\"1.8.0\"}",
+      "args": [
+        "npm",
+        "view",
+        "--json",
+        "--",
+        "billing@>=1.0.0 <2.0.0",
+        "name",
+        "version",
+        "peerDependencies"
+      ]
+    },
+    {
+      "input": "npm:billing@1.0.0 || 1.8.x",
+      "reply": "[{\"name\":\"billing\",\"version\":\"1.9.0\",\"peerDependencies\":{\"@earendil-works/pi-roam\":\"^2.0.0\"}},{\"name\":\"billing\",\"version\":\"1.8.0\",\"peerDependencies\":{\"@earendil-works/pi-roam\":\"^1.12.0\"}},{\"name\":\"billing\",\"version\":\"2.0.0\"},{\"name\":\"billing\",\"version\":\"1.0.0\"},{\"name\":\"billing\",\"version\":\"1.9.1-beta.2\"}]",
+      "inaccessible": false,
+      "host": "1.12.5",
+      "status": "ok",
+      "origin": "npm:billing",
+      "request": "npm:billing@1.0.0 || 1.8.x",
+      "artifact": "{\"kind\":\"npm\",\"name\":\"billing\",\"version\":\"1.8.0\"}",
+      "args": [
+        "npm",
+        "view",
+        "--json",
+        "--",
+        "billing@1.0.0 || 1.8.x",
+        "name",
+        "version",
+        "peerDependencies"
+      ]
+    },
+    {
+      "input": "npm:billing@1.9.0",
+      "reply": "[{\"name\":\"billing\",\"version\":\"1.9.0\",\"peerDependencies\":{\"@earendil-works/pi-roam\":\"^2.0.0\"}},{\"name\":\"billing\",\"version\":\"1.8.0\",\"peerDependencies\":{\"@earendil-works/pi-roam\":\"^1.12.0\"}},{\"name\":\"billing\",\"version\":\"2.0.0\"},{\"name\":\"billing\",\"version\":\"1.0.0\"},{\"name\":\"billing\",\"version\":\"1.9.1-beta.2\"}]",
+      "inaccessible": false,
+      "host": "1.12.5",
+      "status": "ok",
+      "origin": "npm:billing",
+      "request": "npm:billing@1.9.0",
+      "artifact": "{\"kind\":\"npm\",\"name\":\"billing\",\"version\":\"1.9.0\"}",
+      "args": []
+    },
+    {
+      "input": "npm:billing@1.9.1-beta.2",
+      "reply": "[{\"name\":\"billing\",\"version\":\"1.9.0\",\"peerDependencies\":{\"@earendil-works/pi-roam\":\"^2.0.0\"}},{\"name\":\"billing\",\"version\":\"1.8.0\",\"peerDependencies\":{\"@earendil-works/pi-roam\":\"^1.12.0\"}},{\"name\":\"billing\",\"version\":\"2.0.0\"},{\"name\":\"billing\",\"version\":\"1.0.0\"},{\"name\":\"billing\",\"version\":\"1.9.1-beta.2\"}]",
+      "inaccessible": false,
+      "host": "1.12.5",
+      "status": "ok",
+      "origin": "npm:billing",
+      "request": "npm:billing@1.9.1-beta.2",
+      "artifact": "{\"kind\":\"npm\",\"name\":\"billing\",\"version\":\"1.9.1-beta.2\"}",
+      "args": []
+    },
+    {
+      "input": "npm:billing@^1.0.0",
+      "reply": "[{\"name\":\"billing\",\"version\":\"1.9.0\",\"peerDependencies\":{\"@earendil-works/pi-roam\":\"^2.0.0\"}},{\"name\":\"billing\",\"version\":\"1.8.0\",\"peerDependencies\":{\"@earendil-works/pi-roam\":\"^1.12.0\"}}]",
+      "inaccessible": false,
+      "host": "1.12.5",
+      "status": "ok",
+      "origin": "npm:billing",
+      "request": "npm:billing@^1.0.0",
+      "artifact": "{\"kind\":\"npm\",\"name\":\"billing\",\"version\":\"1.8.0\"}",
+      "args": [
+        "npm",
+        "view",
+        "--json",
+        "--",
+        "billing@^1.0.0",
+        "name",
+        "version",
+        "peerDependencies"
+      ]
+    },
+    {
+      "input": "npm:billing@^1.0.0",
+      "reply": "[{\"name\":\"billing\",\"version\":\"1.9.0\",\"peerDependencies\":{\"@earendil-works/pi-roam\":\"^2.0.0\"}},{\"name\":\"billing\",\"version\":\"1.8.0\",\"peerDependencies\":{\"@earendil-works/pi-roam\":\"^1.12.0\"}}]",
+      "inaccessible": false,
+      "host": "1.13.0-beta.2",
+      "status": "ok",
+      "origin": "npm:billing",
+      "request": "npm:billing@^1.0.0",
+      "artifact": "{\"kind\":\"npm\",\"name\":\"billing\",\"version\":\"1.8.0\"}",
+      "args": [
+        "npm",
+        "view",
+        "--json",
+        "--",
+        "billing@^1.0.0",
+        "name",
+        "version",
+        "peerDependencies"
+      ]
+    },
+    {
+      "input": "npm:billing@^1.0.0",
+      "reply": "[{\"name\":\"billing\",\"version\":\"1.9.0\",\"peerDependencies\":{\"@earendil-works/pi-roam\":\"^2.0.0\"}},{\"name\":\"billing\",\"version\":\"1.8.0\",\"peerDependencies\":{\"@earendil-works/pi-roam\":\"^1.12.0\"}}]",
+      "inaccessible": false,
+      "host": "2.0.0",
+      "status": "ok",
+      "origin": "npm:billing",
+      "request": "npm:billing@^1.0.0",
+      "artifact": "{\"kind\":\"npm\",\"name\":\"billing\",\"version\":\"1.9.0\"}",
+      "args": [
+        "npm",
+        "view",
+        "--json",
+        "--",
+        "billing@^1.0.0",
+        "name",
+        "version",
+        "peerDependencies"
+      ]
+    },
+    {
+      "input": "npm:billing@^1.0.0",
+      "reply": "[{\"name\":\"billing\",\"version\":\"1.9.0\",\"peerDependencies\":{\"@earendil-works/pi-roam\":\"^2.0.0\"}},{\"name\":\"billing\",\"version\":\"1.8.0\",\"peerDependencies\":{\"@earendil-works/pi-roam\":\"^1.12.0\"}}]",
+      "inaccessible": false,
+      "host": "1.11.9",
+      "status": "incompatible",
+      "origin": "npm:billing",
+      "request": "npm:billing@^1.0.0",
+      "artifact": "",
+      "args": [
+        "npm",
+        "view",
+        "--json",
+        "--",
+        "billing@^1.0.0",
+        "name",
+        "version",
+        "peerDependencies"
+      ]
+    },
+    {
+      "input": "npm:billing",
+      "reply": "{\"name\":\"billing\",\"version\":\"1.2.3\"}",
+      "inaccessible": false,
+      "host": "1.12.5",
+      "status": "ok",
+      "origin": "npm:billing",
+      "request": "npm:billing",
+      "artifact": "{\"kind\":\"npm\",\"name\":\"billing\",\"version\":\"1.2.3\"}",
+      "args": [
+        "npm",
+        "view",
+        "--json",
+        "--",
+        "billing@latest",
+        "name",
+        "version",
+        "peerDependencies"
+      ]
+    },
+    {
+      "input": "npm:billing",
+      "reply": "[]",
+      "inaccessible": false,
+      "host": "1.12.5",
+      "status": "missing",
+      "origin": "npm:billing",
+      "request": "npm:billing",
+      "artifact": "",
+      "args": [
+        "npm",
+        "view",
+        "--json",
+        "--",
+        "billing@latest",
+        "name",
+        "version",
+        "peerDependencies"
+      ]
+    },
+    {
+      "input": "npm:billing",
+      "reply": "{}",
+      "inaccessible": false,
+      "host": "1.12.5",
+      "status": "missing",
+      "origin": "npm:billing",
+      "request": "npm:billing",
+      "artifact": "",
+      "args": [
+        "npm",
+        "view",
+        "--json",
+        "--",
+        "billing@latest",
+        "name",
+        "version",
+        "peerDependencies"
+      ]
+    },
+    {
+      "input": "npm:billing",
+      "reply": "null",
+      "inaccessible": false,
+      "host": "1.12.5",
+      "status": "missing",
+      "origin": "npm:billing",
+      "request": "npm:billing",
+      "artifact": "",
+      "args": [
+        "npm",
+        "view",
+        "--json",
+        "--",
+        "billing@latest",
+        "name",
+        "version",
+        "peerDependencies"
+      ]
+    },
+    {
+      "input": "npm:billing",
+      "reply": "{\"name\":\"wrong\",\"version\":\"1.2.3\"}",
+      "inaccessible": false,
+      "host": "1.12.5",
+      "status": "missing",
+      "origin": "npm:billing",
+      "request": "npm:billing",
+      "artifact": "",
+      "args": [
+        "npm",
+        "view",
+        "--json",
+        "--",
+        "billing@latest",
+        "name",
+        "version",
+        "peerDependencies"
+      ]
+    },
+    {
+      "input": "npm:billing",
+      "reply": "{\"name\":\"billing\",\"version\":\"bad\"}",
+      "inaccessible": false,
+      "host": "1.12.5",
+      "status": "missing",
+      "origin": "npm:billing",
+      "request": "npm:billing",
+      "artifact": "",
+      "args": [
+        "npm",
+        "view",
+        "--json",
+        "--",
+        "billing@latest",
+        "name",
+        "version",
+        "peerDependencies"
+      ]
+    },
+    {
+      "input": "npm:billing",
+      "reply": "[{\"name\":\"billing\",\"version\":\"1.0.0\"},{\"name\":\"other\",\"version\":\"2.0.0\"}]",
+      "inaccessible": false,
+      "host": "1.12.5",
+      "status": "missing",
+      "origin": "npm:billing",
+      "request": "npm:billing",
+      "artifact": "",
+      "args": [
+        "npm",
+        "view",
+        "--json",
+        "--",
+        "billing@latest",
+        "name",
+        "version",
+        "peerDependencies"
+      ]
+    },
+    {
+      "input": "npm:billing",
+      "reply": "{\"name\":\"billing\",\"version\":\"1.0.0\",\"peerDependencies\":{\"@earendil-works/pi-roam\":\"invalid\"}}",
+      "inaccessible": false,
+      "host": "1.12.5",
+      "status": "incompatible",
+      "origin": "npm:billing",
+      "request": "npm:billing",
+      "artifact": "",
+      "args": [
+        "npm",
+        "view",
+        "--json",
+        "--",
+        "billing@latest",
+        "name",
+        "version",
+        "peerDependencies"
+      ]
+    },
+    {
+      "input": "npm:billing",
+      "reply": "{\"name\":\"billing\",\"version\":\"1.0.0\",\"peerDependencies\":{\"@earendil-works/pi-roam\":42}}",
+      "inaccessible": false,
+      "host": "1.12.5",
+      "status": "incompatible",
+      "origin": "npm:billing",
+      "request": "npm:billing",
+      "artifact": "",
+      "args": [
+        "npm",
+        "view",
+        "--json",
+        "--",
+        "billing@latest",
+        "name",
+        "version",
+        "peerDependencies"
+      ]
+    },
+    {
+      "input": "npm:billing@latest",
+      "reply": "{\"name\":\"billing\",\"version\":\"1.2.3\"}",
+      "inaccessible": false,
+      "host": "1.12.5",
+      "status": "ok",
+      "origin": "npm:billing",
+      "request": "npm:billing",
+      "artifact": "{\"kind\":\"npm\",\"name\":\"billing\",\"version\":\"1.2.3\"}",
+      "args": [
+        "npm",
+        "view",
+        "--json",
+        "--",
+        "billing@latest",
+        "name",
+        "version",
+        "peerDependencies"
+      ]
+    },
+    {
+      "input": "npm:@team/billing@next",
+      "reply": "{\"name\":\"@team/billing\",\"version\":\"3.0.0-beta.2\"}",
+      "inaccessible": false,
+      "host": "1.12.5",
+      "status": "ok",
+      "origin": "npm:@team/billing",
+      "request": "npm:@team/billing@next",
+      "artifact": "{\"kind\":\"npm\",\"name\":\"@team/billing\",\"version\":\"3.0.0-beta.2\"}",
+      "args": [
+        "npm",
+        "view",
+        "--json",
+        "--",
+        "@team/billing@next",
+        "name",
+        "version",
+        "peerDependencies"
+      ]
+    },
+    {
+      "input": "npm:billing",
+      "reply": "",
+      "inaccessible": true,
+      "host": "1.12.5",
+      "status": "failed",
+      "origin": "npm:billing",
+      "request": "npm:billing",
+      "artifact": "",
+      "args": [
+        "npm",
+        "view",
+        "--json",
+        "--",
+        "billing@latest",
+        "name",
+        "version",
+        "peerDependencies"
+      ]
+    },
+    {
+      "input": "npm:billing",
+      "reply": "{",
+      "inaccessible": false,
+      "host": "1.12.5",
+      "status": "failed",
+      "origin": "npm:billing",
+      "request": "npm:billing",
+      "artifact": "",
+      "args": [
+        "npm",
+        "view",
+        "--json",
+        "--",
+        "billing@latest",
+        "name",
+        "version",
+        "peerDependencies"
+      ]
+    },
+    {
+      "input": "git:Forge.test/team/billing.git",
+      "reply": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\tHEAD\nbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\trefs/heads/next\ncccccccccccccccccccccccccccccccccccccccc\trefs/tags/v1\ndddddddddddddddddddddddddddddddddddddddd\trefs/tags/v1^{}\neeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee\trefs/tags/release\nffffffffffffffffffffffffffffffffffffffff\trefs/heads/release\n1111111111111111111111111111111111111111\trefs/heads/path/next\n2222222222222222222222222222222222222222\trefs/heads/other/refs/tags/missing\n",
+      "inaccessible": false,
+      "host": "1.12.5",
+      "status": "ok",
+      "origin": "git:forge.test/team/billing",
+      "request": "git:https://forge.test/team/billing",
+      "artifact": "{\"kind\":\"git\",\"url\":\"https://forge.test/team/billing\",\"ref\":{\"kind\":\"head\"},\"commit\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}",
+      "args": [
+        "git",
+        "ls-remote",
+        "--",
+        "https://forge.test/team/billing",
+        "HEAD"
+      ]
+    },
+    {
+      "input": "git:Forge.test/team/billing.git@HEAD",
+      "reply": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\tHEAD\nbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\trefs/heads/next\ncccccccccccccccccccccccccccccccccccccccc\trefs/tags/v1\ndddddddddddddddddddddddddddddddddddddddd\trefs/tags/v1^{}\neeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee\trefs/tags/release\nffffffffffffffffffffffffffffffffffffffff\trefs/heads/release\n1111111111111111111111111111111111111111\trefs/heads/path/next\n2222222222222222222222222222222222222222\trefs/heads/other/refs/tags/missing\n",
+      "inaccessible": false,
+      "host": "1.12.5",
+      "status": "ok",
+      "origin": "git:forge.test/team/billing",
+      "request": "git:https://forge.test/team/billing",
+      "artifact": "{\"kind\":\"git\",\"url\":\"https://forge.test/team/billing\",\"ref\":{\"kind\":\"head\"},\"commit\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}",
+      "args": [
+        "git",
+        "ls-remote",
+        "--",
+        "https://forge.test/team/billing",
+        "HEAD"
+      ]
+    },
+    {
+      "input": "git:Forge.test/team/billing.git@heads/next",
+      "reply": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\tHEAD\nbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\trefs/heads/next\ncccccccccccccccccccccccccccccccccccccccc\trefs/tags/v1\ndddddddddddddddddddddddddddddddddddddddd\trefs/tags/v1^{}\neeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee\trefs/tags/release\nffffffffffffffffffffffffffffffffffffffff\trefs/heads/release\n1111111111111111111111111111111111111111\trefs/heads/path/next\n2222222222222222222222222222222222222222\trefs/heads/other/refs/tags/missing\n",
+      "inaccessible": false,
+      "host": "1.12.5",
+      "status": "ok",
+      "origin": "git:forge.test/team/billing",
+      "request": "git:https://forge.test/team/billing@heads/next",
+      "artifact": "{\"kind\":\"git\",\"url\":\"https://forge.test/team/billing\",\"ref\":{\"kind\":\"branch\",\"name\":\"next\"},\"commit\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\"}",
+      "args": [
+        "git",
+        "ls-remote",
+        "--",
+        "https://forge.test/team/billing",
+        "refs/heads/next"
+      ]
+    },
+    {
+      "input": "git:Forge.test/team/billing.git@next",
+      "reply": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\tHEAD\nbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\trefs/heads/next\ncccccccccccccccccccccccccccccccccccccccc\trefs/tags/v1\ndddddddddddddddddddddddddddddddddddddddd\trefs/tags/v1^{}\neeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee\trefs/tags/release\nffffffffffffffffffffffffffffffffffffffff\trefs/heads/release\n1111111111111111111111111111111111111111\trefs/heads/path/next\n2222222222222222222222222222222222222222\trefs/heads/other/refs/tags/missing\n",
+      "inaccessible": false,
+      "host": "1.12.5",
+      "status": "ok",
+      "origin": "git:forge.test/team/billing",
+      "request": "git:https://forge.test/team/billing@next",
+      "artifact": "{\"kind\":\"git\",\"url\":\"https://forge.test/team/billing\",\"ref\":{\"kind\":\"branch\",\"name\":\"next\"},\"commit\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\"}",
+      "args": [
+        "git",
+        "ls-remote",
+        "--",
+        "https://forge.test/team/billing",
+        "refs/heads/next",
+        "refs/tags/next",
+        "refs/tags/next^{}"
+      ]
+    },
+    {
+      "input": "git:Forge.test/team/billing.git@v1",
+      "reply": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\tHEAD\nbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\trefs/heads/next\ncccccccccccccccccccccccccccccccccccccccc\trefs/tags/v1\ndddddddddddddddddddddddddddddddddddddddd\trefs/tags/v1^{}\neeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee\trefs/tags/release\nffffffffffffffffffffffffffffffffffffffff\trefs/heads/release\n1111111111111111111111111111111111111111\trefs/heads/path/next\n2222222222222222222222222222222222222222\trefs/heads/other/refs/tags/missing\n",
+      "inaccessible": false,
+      "host": "1.12.5",
+      "status": "ok",
+      "origin": "git:forge.test/team/billing",
+      "request": "git:https://forge.test/team/billing@v1",
+      "artifact": "{\"kind\":\"git\",\"url\":\"https://forge.test/team/billing\",\"ref\":{\"kind\":\"tag\",\"name\":\"v1\"},\"commit\":\"dddddddddddddddddddddddddddddddddddddddd\"}",
+      "args": [
+        "git",
+        "ls-remote",
+        "--",
+        "https://forge.test/team/billing",
+        "refs/heads/v1",
+        "refs/tags/v1",
+        "refs/tags/v1^{}"
+      ]
+    },
+    {
+      "input": "git:Forge.test/team/billing.git@tags/v1",
+      "reply": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\tHEAD\nbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\trefs/heads/next\ncccccccccccccccccccccccccccccccccccccccc\trefs/tags/v1\ndddddddddddddddddddddddddddddddddddddddd\trefs/tags/v1^{}\neeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee\trefs/tags/release\nffffffffffffffffffffffffffffffffffffffff\trefs/heads/release\n1111111111111111111111111111111111111111\trefs/heads/path/next\n2222222222222222222222222222222222222222\trefs/heads/other/refs/tags/missing\n",
+      "inaccessible": false,
+      "host": "1.12.5",
+      "status": "ok",
+      "origin": "git:forge.test/team/billing",
+      "request": "git:https://forge.test/team/billing@tags/v1",
+      "artifact": "{\"kind\":\"git\",\"url\":\"https://forge.test/team/billing\",\"ref\":{\"kind\":\"tag\",\"name\":\"v1\"},\"commit\":\"dddddddddddddddddddddddddddddddddddddddd\"}",
+      "args": [
+        "git",
+        "ls-remote",
+        "--",
+        "https://forge.test/team/billing",
+        "refs/tags/v1",
+        "refs/tags/v1^{}"
+      ]
+    },
+    {
+      "input": "git:Forge.test/team/billing.git@release",
+      "reply": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\tHEAD\nbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\trefs/heads/next\ncccccccccccccccccccccccccccccccccccccccc\trefs/tags/v1\ndddddddddddddddddddddddddddddddddddddddd\trefs/tags/v1^{}\neeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee\trefs/tags/release\nffffffffffffffffffffffffffffffffffffffff\trefs/heads/release\n1111111111111111111111111111111111111111\trefs/heads/path/next\n2222222222222222222222222222222222222222\trefs/heads/other/refs/tags/missing\n",
+      "inaccessible": false,
+      "host": "1.12.5",
+      "status": "ambiguous",
+      "origin": "git:forge.test/team/billing",
+      "request": "git:https://forge.test/team/billing@release",
+      "artifact": "",
+      "args": [
+        "git",
+        "ls-remote",
+        "--",
+        "https://forge.test/team/billing",
+        "refs/heads/release",
+        "refs/tags/release",
+        "refs/tags/release^{}"
+      ]
+    },
+    {
+      "input": "git:Forge.test/team/billing.git@tags/release",
+      "reply": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\tHEAD\nbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\trefs/heads/next\ncccccccccccccccccccccccccccccccccccccccc\trefs/tags/v1\ndddddddddddddddddddddddddddddddddddddddd\trefs/tags/v1^{}\neeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee\trefs/tags/release\nffffffffffffffffffffffffffffffffffffffff\trefs/heads/release\n1111111111111111111111111111111111111111\trefs/heads/path/next\n2222222222222222222222222222222222222222\trefs/heads/other/refs/tags/missing\n",
+      "inaccessible": false,
+      "host": "1.12.5",
+      "status": "ok",
+      "origin": "git:forge.test/team/billing",
+      "request": "git:https://forge.test/team/billing@tags/release",
+      "artifact": "{\"kind\":\"git\",\"url\":\"https://forge.test/team/billing\",\"ref\":{\"kind\":\"tag\",\"name\":\"release\"},\"commit\":\"eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee\"}",
+      "args": [
+        "git",
+        "ls-remote",
+        "--",
+        "https://forge.test/team/billing",
+        "refs/tags/release",
+        "refs/tags/release^{}"
+      ]
+    },
+    {
+      "input": "git:Forge.test/team/billing.git@heads/release",
+      "reply": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\tHEAD\nbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\trefs/heads/next\ncccccccccccccccccccccccccccccccccccccccc\trefs/tags/v1\ndddddddddddddddddddddddddddddddddddddddd\trefs/tags/v1^{}\neeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee\trefs/tags/release\nffffffffffffffffffffffffffffffffffffffff\trefs/heads/release\n1111111111111111111111111111111111111111\trefs/heads/path/next\n2222222222222222222222222222222222222222\trefs/heads/other/refs/tags/missing\n",
+      "inaccessible": false,
+      "host": "1.12.5",
+      "status": "ok",
+      "origin": "git:forge.test/team/billing",
+      "request": "git:https://forge.test/team/billing@heads/release",
+      "artifact": "{\"kind\":\"git\",\"url\":\"https://forge.test/team/billing\",\"ref\":{\"kind\":\"branch\",\"name\":\"release\"},\"commit\":\"ffffffffffffffffffffffffffffffffffffffff\"}",
+      "args": [
+        "git",
+        "ls-remote",
+        "--",
+        "https://forge.test/team/billing",
+        "refs/heads/release"
+      ]
+    },
+    {
+      "input": "git:Forge.test/team/billing.git@missing",
+      "reply": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\tHEAD\nbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\trefs/heads/next\ncccccccccccccccccccccccccccccccccccccccc\trefs/tags/v1\ndddddddddddddddddddddddddddddddddddddddd\trefs/tags/v1^{}\neeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee\trefs/tags/release\nffffffffffffffffffffffffffffffffffffffff\trefs/heads/release\n1111111111111111111111111111111111111111\trefs/heads/path/next\n2222222222222222222222222222222222222222\trefs/heads/other/refs/tags/missing\n",
+      "inaccessible": false,
+      "host": "1.12.5",
+      "status": "missing",
+      "origin": "git:forge.test/team/billing",
+      "request": "git:https://forge.test/team/billing@missing",
+      "artifact": "",
+      "args": [
+        "git",
+        "ls-remote",
+        "--",
+        "https://forge.test/team/billing",
+        "refs/heads/missing",
+        "refs/tags/missing",
+        "refs/tags/missing^{}"
+      ]
+    },
+    {
+      "input": "git:Forge.test/team/billing.git@tags/missing",
+      "reply": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\tHEAD\nbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\trefs/heads/next\ncccccccccccccccccccccccccccccccccccccccc\trefs/tags/v1\ndddddddddddddddddddddddddddddddddddddddd\trefs/tags/v1^{}\neeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee\trefs/tags/release\nffffffffffffffffffffffffffffffffffffffff\trefs/heads/release\n1111111111111111111111111111111111111111\trefs/heads/path/next\n2222222222222222222222222222222222222222\trefs/heads/other/refs/tags/missing\n",
+      "inaccessible": false,
+      "host": "1.12.5",
+      "status": "missing",
+      "origin": "git:forge.test/team/billing",
+      "request": "git:https://forge.test/team/billing@tags/missing",
+      "artifact": "",
+      "args": [
+        "git",
+        "ls-remote",
+        "--",
+        "https://forge.test/team/billing",
+        "refs/tags/missing",
+        "refs/tags/missing^{}"
+      ]
+    },
+    {
+      "input": "git:Forge.test/team/billing.git@heads/missing",
+      "reply": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\tHEAD\nbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\trefs/heads/next\ncccccccccccccccccccccccccccccccccccccccc\trefs/tags/v1\ndddddddddddddddddddddddddddddddddddddddd\trefs/tags/v1^{}\neeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee\trefs/tags/release\nffffffffffffffffffffffffffffffffffffffff\trefs/heads/release\n1111111111111111111111111111111111111111\trefs/heads/path/next\n2222222222222222222222222222222222222222\trefs/heads/other/refs/tags/missing\n",
+      "inaccessible": false,
+      "host": "1.12.5",
+      "status": "missing",
+      "origin": "git:forge.test/team/billing",
+      "request": "git:https://forge.test/team/billing@heads/missing",
+      "artifact": "",
+      "args": [
+        "git",
+        "ls-remote",
+        "--",
+        "https://forge.test/team/billing",
+        "refs/heads/missing"
+      ]
+    },
+    {
+      "input": "git:Forge.test/team/billing.git@deadbeef",
+      "reply": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\tHEAD\nbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\trefs/heads/next\ncccccccccccccccccccccccccccccccccccccccc\trefs/tags/v1\ndddddddddddddddddddddddddddddddddddddddd\trefs/tags/v1^{}\neeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee\trefs/tags/release\nffffffffffffffffffffffffffffffffffffffff\trefs/heads/release\n1111111111111111111111111111111111111111\trefs/heads/path/next\n2222222222222222222222222222222222222222\trefs/heads/other/refs/tags/missing\n",
+      "inaccessible": false,
+      "host": "1.12.5",
+      "status": "missing",
+      "origin": "git:forge.test/team/billing",
+      "request": "git:https://forge.test/team/billing@deadbeef",
+      "artifact": "",
+      "args": [
+        "git",
+        "ls-remote",
+        "--",
+        "https://forge.test/team/billing",
+        "refs/heads/deadbeef",
+        "refs/tags/deadbeef",
+        "refs/tags/deadbeef^{}"
+      ]
+    },
+    {
+      "input": "git:Forge.test/team/billing.git@path/next",
+      "reply": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\tHEAD\nbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\trefs/heads/next\ncccccccccccccccccccccccccccccccccccccccc\trefs/tags/v1\ndddddddddddddddddddddddddddddddddddddddd\trefs/tags/v1^{}\neeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee\trefs/tags/release\nffffffffffffffffffffffffffffffffffffffff\trefs/heads/release\n1111111111111111111111111111111111111111\trefs/heads/path/next\n2222222222222222222222222222222222222222\trefs/heads/other/refs/tags/missing\n",
+      "inaccessible": false,
+      "host": "1.12.5",
+      "status": "ok",
+      "origin": "git:forge.test/team/billing",
+      "request": "git:https://forge.test/team/billing@path/next",
+      "artifact": "{\"kind\":\"git\",\"url\":\"https://forge.test/team/billing\",\"ref\":{\"kind\":\"branch\",\"name\":\"path/next\"},\"commit\":\"1111111111111111111111111111111111111111\"}",
+      "args": [
+        "git",
+        "ls-remote",
+        "--",
+        "https://forge.test/team/billing",
+        "refs/heads/path/next",
+        "refs/tags/path/next",
+        "refs/tags/path/next^{}"
+      ]
+    },
+    {
+      "input": "git:Forge.test/team/billing.git@AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+      "reply": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\tHEAD\nbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\trefs/heads/next\ncccccccccccccccccccccccccccccccccccccccc\trefs/tags/v1\ndddddddddddddddddddddddddddddddddddddddd\trefs/tags/v1^{}\neeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee\trefs/tags/release\nffffffffffffffffffffffffffffffffffffffff\trefs/heads/release\n1111111111111111111111111111111111111111\trefs/heads/path/next\n2222222222222222222222222222222222222222\trefs/heads/other/refs/tags/missing\n",
+      "inaccessible": false,
+      "host": "1.12.5",
+      "status": "ok",
+      "origin": "git:forge.test/team/billing",
+      "request": "git:https://forge.test/team/billing@aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "artifact": "{\"kind\":\"git\",\"url\":\"https://forge.test/team/billing\",\"ref\":{\"kind\":\"commit\"},\"commit\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}",
+      "args": []
+    },
+    {
+      "input": "https://forge.test/team/billing@next",
+      "reply": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\tHEAD\nbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\trefs/heads/next\ncccccccccccccccccccccccccccccccccccccccc\trefs/tags/v1\ndddddddddddddddddddddddddddddddddddddddd\trefs/tags/v1^{}\neeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee\trefs/tags/release\nffffffffffffffffffffffffffffffffffffffff\trefs/heads/release\n1111111111111111111111111111111111111111\trefs/heads/path/next\n2222222222222222222222222222222222222222\trefs/heads/other/refs/tags/missing\n",
+      "inaccessible": false,
+      "host": "1.12.5",
+      "status": "ok",
+      "origin": "git:forge.test/team/billing",
+      "request": "git:https://forge.test/team/billing@next",
+      "artifact": "{\"kind\":\"git\",\"url\":\"https://forge.test/team/billing\",\"ref\":{\"kind\":\"branch\",\"name\":\"next\"},\"commit\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\"}",
+      "args": [
+        "git",
+        "ls-remote",
+        "--",
+        "https://forge.test/team/billing",
+        "refs/heads/next",
+        "refs/tags/next",
+        "refs/tags/next^{}"
+      ]
+    },
+    {
+      "input": "git:Forge.test/team/billing.git",
+      "reply": "",
+      "inaccessible": false,
+      "host": "1.12.5",
+      "status": "missing",
+      "origin": "git:forge.test/team/billing",
+      "request": "git:https://forge.test/team/billing",
+      "artifact": "",
+      "args": [
+        "git",
+        "ls-remote",
+        "--",
+        "https://forge.test/team/billing",
+        "HEAD"
+      ]
+    },
+    {
+      "input": "git:Forge.test/team/billing.git",
+      "reply": "",
+      "inaccessible": true,
+      "host": "1.12.5",
+      "status": "failed",
+      "origin": "git:forge.test/team/billing",
+      "request": "git:https://forge.test/team/billing",
+      "artifact": "",
+      "args": [
+        "git",
+        "ls-remote",
+        "--",
+        "https://forge.test/team/billing",
+        "HEAD"
+      ]
+    },
+    {
+      "input": "git:Forge.test/team/billing.git@tags/v1",
+      "reply": "cccccccccccccccccccccccccccccccccccccccc\trefs/tags/v1\n",
+      "inaccessible": false,
+      "host": "1.12.5",
+      "status": "ok",
+      "origin": "git:forge.test/team/billing",
+      "request": "git:https://forge.test/team/billing@tags/v1",
+      "artifact": "{\"kind\":\"git\",\"url\":\"https://forge.test/team/billing\",\"ref\":{\"kind\":\"tag\",\"name\":\"v1\"},\"commit\":\"cccccccccccccccccccccccccccccccccccccccc\"}",
+      "args": [
+        "git",
+        "ls-remote",
+        "--",
+        "https://forge.test/team/billing",
+        "refs/tags/v1",
+        "refs/tags/v1^{}"
+      ]
+    },
+    {
+      "input": "npm:Bad",
+      "reply": "",
+      "inaccessible": false,
+      "host": "1.12.5",
+      "status": "invalid",
+      "origin": "",
+      "request": "",
+      "artifact": "",
+      "args": []
+    },
+    {
+      "input": "npm:billing@--help",
+      "reply": "",
+      "inaccessible": false,
+      "host": "1.12.5",
+      "status": "invalid",
+      "origin": "",
+      "request": "",
+      "artifact": "",
+      "args": []
+    },
+    {
+      "input": "git:forge.test/team/app@../bad",
+      "reply": "",
+      "inaccessible": false,
+      "host": "1.12.5",
+      "status": "invalid",
+      "origin": "",
+      "request": "",
+      "artifact": "",
+      "args": []
+    },
+    {
+      "input": "git:http://forge.test/team/repo",
+      "reply": "",
+      "inaccessible": false,
+      "host": "1.12.5",
+      "status": "invalid",
+      "origin": "",
+      "request": "",
+      "artifact": "",
+      "args": []
+    }
+  ]
+}

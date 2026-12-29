@@ -2,6 +2,14 @@
 
 For transcript search, see the [pinned comparisons and benchmark](search.md#reference-checks-and-timings) and [raw samples](search-measurements.json).
 
+## Remote source selection
+
+The [pinned runner](../../scripts/vroom-remote-sources-conformance.mjs) checks 51 requests including 28 accepted candidates. [Native tests](../../hashish/internal/roomplugins/remote_sources_test.v) replay the metadata and check the selected pin in the installed planner. [Nine loopback cases](../../test/integration/remote-sources.mjs) run real Git and npm clients against temporary fixtures. The tests include missing permissions before dispatch, two inaccessible sources, a branch and a peeled tag.
+
+V and Z3 proved 86 conditions across five [decisions](../../hashish/internal/contracts/source_resolution.v) and seven across six [sequence models](../../test/verification/resolution_steps.v). The proofs cover admission, output limits, selection and release. Tests cover parsing, process handling and the external clients.
+
+On Linux x86-64 with V 0.5.3 at 396bde5 and GCC 14.2.0, selection from 64 in-memory offers took 1.073 ms at p50, 3.485 ms at p95 and 4.181 ms at maximum. The [30 observations](remote-source-measurements.json) follow three warmups under concurrent build load. These include both permission checks and exclude external process and network time. Run `HASHISH_REMOTE_SOURCE_BENCH=1 .tools/v/v -cc gcc hashish/internal/roomplugins/remote_sources_test.v` to repeat.
+
 ## Case waits
 
 The [pinned runner](../../scripts/vroom-case-waits-conformance.mjs) executes Pi's case hooks with explicit test contexts, Chord parent signals, page error reporters, warning recorder and asynchronous wait functions. The [native tests](../../hashish/testing/waits_test.v) compare eight case lifecycles, twelve page scenarios, sixteen warning inputs and five probe histories against [41 saved outcomes](../../hashish/testing/testdata/pi-case-waits.json). The page callbacks are synthetic. The comparison covers string diagnostics and cancellation, without a DOM or browser driver.

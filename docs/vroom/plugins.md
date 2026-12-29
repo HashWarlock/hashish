@@ -114,6 +114,18 @@ The lock check covers the root and all sharing workspace members, including disa
 
 **Local limits.** Version lookup checks the nearest `node_modules` directory and stops at the approved layer. A malformed nearest version is unavailable. The reader rejects unsafe names and links. Limits are 128 plugins, 256 dependency names per member, 4,096 metadata paths, 16 MiB of install evidence per pass, 4 MiB per lockfile and 64 KiB per installed package manifest. Discovery retains its smaller limits. A bound or access violation fails the operation. A lockfile alone cannot authenticate package bytes. See the [source comparisons and timings](quality.md#folder-dependency-updates).
 
+## Resolve a remote source
+
+Call `hashish.resolve_vroom_source(scope, authorize, tools)!` before preparing an install. Supply the signed-in principal, product, room, request and canonical host version in `VroomRemoteScope`. The trusted host must check the normalized request in that scope and return a fresh `VroomRemoteGrant` for each call. Both checks require active membership, approval and a matching source allow list. Expiry, a generation change or revocation during lookup prevents release of the result.
+
+- `npm:billing@^1.0.0` chooses the latest matching version whose declared Pi Roam peer range accepts the host. Distribution tags and scoped package names are supported.
+- `git:https://forge.example/team/app@tags/stable` chooses the commit behind the tag. Use `heads/` or `tags/` when names overlap. With no ref the resolver reads HEAD.
+- An exact npm version or a full 40-character Git commit requires approval but skips the network lookup. The pin alone does not establish availability.
+
+Set `VroomSourceTools.git`, `node` and `npm_cli` to trusted absolute paths for Git, Node and npm-cli.js. Tools run with separate temporary state and bounded output. The defaults use the public npm registry and HTTPS Git with redirects disabled for Git. Use the loopback npm port and optional Git CA file only in trusted host fixtures. The reader rejects credentials in Git URLs and returns a fixed message for inaccessible sources. The limits are 30 seconds, 16 MiB of output and 1 MiB of discarded diagnostics per lookup.
+
+Use `candidate.declaration()` as an entry for the [installed planner](#select-installed-sources). A successful metadata lookup does not download or execute plugin code. The installer still needs its own approval. See the [integration driver](../../test/integration/remote_source/main.v) and [timings](quality.md#remote-source-selection).
+
 ## Select installed sources
 
 Use `vroom plugin-sources` to choose among **already installed** Git HTTPS or npm copies. A trusted operator supplies the resolved declarations for each installation. The administrator's entry takes precedence over the file entry, which takes precedence over the app's approval. Vroom checks the strongest entry first. Denying it cannot activate a weaker one.

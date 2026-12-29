@@ -87,17 +87,7 @@ fn source_pin(request string, artifact json2.Any) !SourcePin {
 			if parsed.str() != version { return error(source_invalid) }
 			if request != source {
 				want := request[source.len + 1..]
-				if want.len !in 1 .. 257 || !want.bytes().all(it.is_alnum() || it in [
-					`.`,
-					`-`,
-					`_`,
-					`^`,
-					`~`,
-					`+`,
-					`*`,
-				]) {
-					return error(source_invalid)
-				}
+				if !source_npm_want(want) { return error(source_invalid) }
 				if semver.is_valid_range(want) && !parsed.satisfies(want) {
 					return error(source_invalid)
 				}

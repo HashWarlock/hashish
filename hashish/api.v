@@ -9,6 +9,7 @@ import hashish.internal.mcpclient
 import hashish.internal.model
 import hashish.internal.pipelines
 import hashish.internal.pluginworker
+import hashish.internal.registryreader
 import hashish.internal.roombridge
 import hashish.internal.roomcoding
 import hashish.internal.roomenv
@@ -35,6 +36,24 @@ pub fn compact(value json2.Any) string {
 
 pub fn pretty(value json2.Any) string {
 	return model.pretty(value)
+}
+
+// Resolve metadata for a host-approved source. This does not install packages.
+pub type VroomRemoteScope = roomplugins.RemoteScope
+pub type VroomRemoteGrant = roomplugins.RemoteGrant
+pub type VroomRemoteCandidate = roomplugins.RemoteCandidate
+pub type VroomSourceTools = registryreader.Tools
+
+pub fn resolve_vroom_source(scope VroomRemoteScope, authorize fn (VroomRemoteScope) VroomRemoteGrant,
+	tools VroomSourceTools) !VroomRemoteCandidate {
+	reader := registryreader.Tools(tools)
+	result := roomplugins.resolve_remote(roomplugins.RemoteScope(scope),
+		fn [authorize] (check roomplugins.RemoteScope) roomplugins.RemoteGrant {
+			return roomplugins.RemoteGrant(authorize(VroomRemoteScope(check)))
+		}, fn [reader] (q roomplugins.RemoteQuery) !string {
+			return reader.read(q)!
+		})!
+	return VroomRemoteCandidate(result)
 }
 
 // Stage the current contents of a trusted local folder layer. The
