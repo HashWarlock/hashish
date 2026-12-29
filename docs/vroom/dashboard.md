@@ -163,6 +163,17 @@ Each pane is a single keyboard target. Page Up and Page Down move through the re
 
 Tab to a divider and use arrow keys for a 5-point step, Shift + arrow for 10, Home or End for the limits, and Enter to center it. Double-clicking the divider also centers it. Large pane trees scroll within the workspace. Minimum window sizes can limit movement on small screens.
 
+## Check a registered SSH host
+
+The [native connector](../../hashish/internal/roomssh/connection.v) authenticates one approved machine and returns its public host fingerprint after a fixed readiness check. Call `hashish.connect_vroom_ssh(target, authorize, tools)!` for each connection or reconnect.
+
+1. Load the principal, product, room, machine, DNS name or IPv4 address, port, account and two public keys from the trusted host registry. Use canonical OpenSSH public keys without comments. Keep the private identity in the system SSH agent. The V connector never accepts a password or private key.
+2. Supply a trusted absolute path to OpenSSH and the host's agent socket on Unix. Windows uses the default OpenSSH agent. The authorization callback must look up that exact destination and both approved fingerprints independently, verify current membership and Work permission, and supply a grant generation and expiry. Never approve an unknown key by reflecting the request.
+3. The connector uses a private temporary directory with only the public identity and pinned host key. It disables SSH configuration inheritance, password prompts, multiplexing, forwarding and automatic host key changes. A successful `echo vroom-ready` and a second approval are required. Failures discard all peer output and diagnostics.
+4. A replacement key needs independent owner approval in the registry before a retry. Reconnect always rechecks both identities.
+
+The [local integration fixture](../../test/integration/ssh-host.mjs) uses an isolated agent and a temporary server with forwarding disabled. The readiness check does not open an interactive terminal or provision a remote worker. See the [verification record](quality.md#ssh-host-authentication).
+
 ## Signed-in browser testing
 
 The [V testing module](plugin-testing.md#drive-signed-in-browser-sessions) supports independent browser contexts, navigation, typed input, page errors and cleanup. The Chromium checks use synthetic credentials and a phone viewport. Physical phone and screen reader checks remain open.

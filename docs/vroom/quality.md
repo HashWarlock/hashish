@@ -2,6 +2,17 @@
 
 For transcript search, see the [pinned comparisons and benchmark](search.md#reference-checks-and-timings) and [raw samples](search-measurements.json).
 
+## SSH host authentication
+
+The [pinned comparison](../../scripts/vroom-ssh-hosts-conformance.mjs) checks nine public key fingerprints. The [V tests](../../hashish/internal/roomssh/connection_test.v) reject malformed destinations, stale membership, different host and client keys, changed grant generations, expiry, unexpected peer output and failures. V and Z3 proved ten obligations across three [decisions](../../hashish/internal/contracts/ssh_access.v) and six more across five [sequences](../../test/verification/ssh_steps.v). OpenSSH implements the authentication protocol.
+
+One [Linux loopback run](../../test/integration/ssh-host.mjs) took 153.866 ms for the first login, 148.800 ms after restarting the same host and 53.563 ms to refuse a new server key. The server recorded three connections and two authenticated sessions. Times include process startup and the readiness command where applicable. They exclude setup and server restarts. A single local run cannot predict remote latency.
+
+```sh
+.tools/v/v -cc gcc -o bin/ssh-host test/integration/ssh_host
+node test/integration/ssh-host.mjs
+```
+
 ## Signed-in browser sessions
 
 [Pi comparisons](../../scripts/vroom-browser-sessions-conformance.mjs) cover two viewport and input sequences and 12 histories of warnings, errors and exceptions. The [V tests](../../hashish/testing/browser_test.v) check command identity, stale replies, cancellation during a call, rejected input, interrupted startup and cleanup retry. V and Z3 proved 13 conditions across four [decisions](../../hashish/internal/contracts/browser_session.v) and five more across five [sequences](../../test/verification/browser_steps.v). Context creation, isolation and browser behavior use runtime tests.

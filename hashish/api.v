@@ -23,6 +23,7 @@ import hashish.internal.roomregistry
 import hashish.internal.roomrelay
 import hashish.internal.roomreviews
 import hashish.internal.roomsearch
+import hashish.internal.roomssh
 import hashish.internal.roomtelemetry
 import hashish.internal.roomterminal
 import hashish.internal.storage
@@ -37,6 +38,20 @@ pub fn compact(value json2.Any) string {
 
 pub fn pretty(value json2.Any) string {
 	return model.pretty(value)
+}
+
+// Authenticate one approved machine using the system SSH agent. Returns
+// its pinned host fingerprint after a fixed readiness check.
+pub type VroomSshTarget = roomssh.Target
+pub type VroomSshRequest = roomssh.Request
+pub type VroomSshGrant = roomssh.Grant
+pub type VroomSshTools = roomssh.Tools
+
+pub fn connect_vroom_ssh(target VroomSshTarget, authorize fn (VroomSshRequest) VroomSshGrant,
+	tools VroomSshTools) !string {
+	return roomssh.connect(roomssh.Target(target), fn [authorize] (q roomssh.Request) roomssh.Grant {
+		return roomssh.Grant(authorize(VroomSshRequest(q)))
+	}, roomssh.Tools(tools))!
 }
 
 // A private route table belongs to one authenticated owner and machine.
