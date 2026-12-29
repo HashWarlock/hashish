@@ -17,6 +17,7 @@ const directory_rungs = ['viewer', 'participant', 'editor', 'admin']
 struct PeopleView {
 	boards_absent   bool
 	extra_absent    bool
+	session_absent  bool
 	config          PeopleConfig
 	before          chord.Snapshot
 	access_revision int
@@ -114,7 +115,7 @@ fn (mut v PeopleView) bootstrap() ! {
 
 fn (d &PeopleDirectory) load(opening bool) !PeopleView {
 	snapshot := chord.read(d.host.tree.dirs.state, record_scope, directory_object)!
-	mut view := PeopleView{ config: d.config, before: snapshot, boards_absent: d.settings.boards_absent, extra_absent: d.settings.extra_absent, access_revision: contracts.fact_cursor(d.settings.head, snapshot.revision, d.settings.access_revision), now: d.config.clock()!, docs: snapshot.docs.clone(), sources: d.registry.entries.clone() }
+	mut view := PeopleView{ config: d.config, before: snapshot, boards_absent: d.settings.boards_absent, extra_absent: d.settings.extra_absent, session_absent: d.settings.session_absent, access_revision: contracts.fact_cursor(d.settings.head, snapshot.revision, d.settings.access_revision), now: d.config.clock()!, docs: snapshot.docs.clone(), sources: d.registry.entries.clone() }
 	if snapshot.revision == 0 {
 		if !opening || snapshot.docs.len != 0 { return error(unavailable) }
 		view.bootstrap()!
@@ -236,6 +237,10 @@ fn (mut v PeopleView) validate() ! {
 			v.validate_detached(key, row)!
 		} else if key == 'home' || key.all_before('/') in ['opening', 'mark', 'form', 'facts'] {
 			v.validate_row_setting(key, row)!
+		} else if key == 'archiveClock' {
+			if row.len != 1 || v.archive_watermark()! <= 0 { return error(unavailable) }
+		} else if key.starts_with('made/') {
+			v.made_task(key)!
 		} else if key.starts_with('seed/') {
 			v.validate_seed(key, row)!
 		} else if key.starts_with('elevation/') {
@@ -299,7 +304,7 @@ fn (d &PeopleDirectory) publish(view PeopleView, ctx context.Context) ! {
 			// Re-evaluate the pre-write roles at the actual commit time.
 			// A deletion may legitimately remove the manager's own grant.
 			if operation := workspace_intent {
-				turn := PeopleView{ config: config, now: config.clock()!, before: snapshot, docs: snapshot.docs }
+				turn := PeopleView{ config: config, now: config.clock()!, before: snapshot, docs: snapshot.docs, boards_absent: d.settings.boards_absent, extra_absent: d.settings.extra_absent, session_absent: d.settings.session_absent }
 				d.workspace_boundary(operation, turn, opened)!
 			}
 			if s := setting {
@@ -366,6 +371,7 @@ fn (d &PeopleDirectory) publish(view PeopleView, ctx context.Context) ! {
 	}
 	settings.cache = view.docs.clone()
 	d.notify_activities(put, remove, quiet)
+	d.notify_workspace_observers(view, put, remove)
 	if !quiet { d.advance_groups(view, put, remove) }
 	d.schedule_grants(next_end)
 }

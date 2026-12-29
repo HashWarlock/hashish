@@ -2,9 +2,66 @@
 
 For transcript search, see the [pinned comparisons and benchmark](search.md#reference-checks-and-timings) and [raw samples](search-measurements.json).
 
+## Workspace archive and creation
+
+The V test host covers **59 of 59** original [workspace object callbacks](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/test/things/workspace-object.test.ts). Across five source comparisons the suite matched **906 steps**, including **52 expected refusals**. The six settings cases also appear in the separate 48-case row settings run. The totals here count those six once.
+
+| Source comparison | Original callbacks | Steps | Expected refusals |
+|---|---:|---:|---:|
+| [Access, edits and navigation](#workspace-rights-and-navigation) | 38 | 606 | 34 |
+| [Settings and activity](#workspace-defaults-marks-and-facts) | 6 | 60 | 4 |
+| [Archive, restore and removal](../../scripts/vroom-workspace-archive-conformance.mjs) | 8 | 140 | 14 |
+| [Creation menus](../../scripts/vroom-workspace-creation-conformance.mjs) | 3 | 40 | 0 |
+| [Workspace observers](#workspace-observers) | 4 | 60 | 0 |
+| **Total** | **59** | **906** | **52** |
+
+The [archive adapter](../../scripts/vroom-workspace-archive-adapter.mjs) runs Pi’s original archive and restore transactions, pending creation checks, removal methods and seed hooks against in-memory tables with a fixed clock. It serializes concurrent requests in a repeatable order. [Native V tests](../../hashish/testing/workspace_archive_test.v) compare the results, archive stamps, pending items, surviving rows and retained handles. They also race two native writers for eight separate branches.
+
+- An archive can complete during setup. The late setup cannot commit an item into that archive. Once the item has committed, its unfinished hook protects both the original and current home. Deletion rejects a late acknowledgement.
+- Each archive has a durable timestamp. Repeating the same request leaves the revision unchanged. A new archive on the stopped test clock advances the stamp even after restart. Restoring a nested workspace preserves separate archives.
+- Removal binds both ends of the edge. Moving the child or demoting the caller invalidates the staged removal. A failed completion remains retryable with a redacted error. A restarted host can finish it. External side effects need an idempotent handler.
+
+The [creation comparison](../../hashish/testing/workspace_creation_test.v) checks sorted names and computation counts against Pi’s catalog, memo and registration-change logic. The adapter supplies a single subscribed view, role rows and an open policy. The V fixture refreshes on read. Replacing only a hook leaves the menu unchanged but invalidates the pending write. An agent cannot use the people-only login option. Additional V tests reject a duplicate default, a forged creator, malformed input and a demotion during setup.
+
+The [archive contracts](../../hashish/internal/contracts/workspace_archive.v) and [composed checks](../../test/verification/workspace_archive_steps.v) passed 149 proof conditions across 19 functions including three dependencies. The [creation contracts](../../hashish/internal/contracts/workspace_creation.v) and [composed checks](../../test/verification/workspace_creation_steps.v) passed 21 across six functions. These proofs cover pure decisions. Separate tests exercise storage, hook delivery and concurrency.
+
+Both suites ran natively on Linux x64 and passed V type checks for Linux ARM64, Windows x64 and macOS x64 and ARM64. The [raw samples](workspace-archive-measurements.json) measure one signed owner archiving and restoring a branch and one worker rereading its menu. Each operation used five warm-ups and 30 timed samples on a shared Linux host. The table uses nearest-rank percentiles. It excludes network and UI time.
+
+| Fixture | Operation | p50 µs | p95 µs |
+|---|---|---:|---:|
+| 8 workspaces | Archive | 3761 | 16419 |
+| 8 workspaces | Restore | 3834 | 7125 |
+| 8 boards | Creation menu | 40 | 83 |
+
+```sh
+node --disable-warning=ExperimentalWarning scripts/vroom-workspace-archive-conformance.mjs ../pi --check
+node --disable-warning=ExperimentalWarning scripts/vroom-workspace-creation-conformance.mjs ../pi --check
+v -cc gcc -cflags -pipe hashish/testing/workspace_archive_test.v
+v -cc gcc -cflags -pipe hashish/testing/workspace_creation_test.v
+bash scripts/verify.sh --sequences
+```
+
+## Workspace observers
+
+The [pinned observer runner](../../scripts/vroom-workspace-observers-conformance.mjs) executes four original callbacks covering 60 steps. Across all five runners the [inventory check](../../scripts/vroom-workspace-authority-conformance.mjs) requires every workspace callback to appear once at its pinned line. The V replay compares generated IDs, child facts, attachment counts and path builds.
+
+- A workspace handle attaches no child list until watched. A committed fact changed the visible child’s activity to `working` at time 1234. Stopping the watch dropped the view count to zero.
+- The original test released a JavaScript weak reference. In V, a test thread released the subscription and exited. The Boehm collector cleared the weak handle. Other collectors can check deterministic cleanup without a weak-reference measurement.
+- All eight detach functions worked outside the receiver. The V test calls each twice and checks the remaining count after every release.
+- A viewer with a grant three levels down saw an inert child. Adding someone else’s role and renaming the workspace left the path-build count at one. Changing the viewer’s own role advanced it to two.
+
+The native tests also verify that marks stay private to their viewer, multiple writes coalesce, an inert child discloses no activity, and changing a workspace’s parent can revoke or restore a route. Reloading the directory or returning an error from the scoped callback releases its subscriptions. A role withdrawal inside a summary migration blocked the pending result and the next read.
+
+The adapter runs Pi’s path builder, change routing, line attachments, child projection and detach methods. It supplies test tables, empty lists for the attachment test and synchronous subscription scheduling. The [V fixture](../../hashish/testing/workspace_observers.v) uses a bounded registry, one shared path set per viewer and coalesced signals. Coverage here concerns these callbacks. It does not establish browser delivery, all list contents, or the behavior of all bundled plugins.
+
+```sh
+node --disable-warning=ExperimentalWarning scripts/vroom-workspace-observers-conformance.mjs ../pi --check
+v -cc gcc -cflags -pipe hashish/testing/workspace_observers_test.v
+```
+
 ## Workspace rights and navigation
 
-The [signed V editor](plugin-testing.md#test-workspace-permissions-and-navigation) and [navigation API](../../hashish/testing/workspace_navigation.v) now cover 38 more cases from Pi’s [workspace object suite](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/test/things/workspace-object.test.ts). Together with the six [settings and activity cases](#workspace-defaults-marks-and-facts), the total is **44 of 59**.
+The [signed V editor](plugin-testing.md#test-workspace-permissions-and-navigation) and [navigation API](../../hashish/testing/workspace_navigation.v) now cover 38 more cases from Pi’s [workspace object suite](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/test/things/workspace-object.test.ts). The [combined coverage](#workspace-archive-and-creation) also includes settings, archive and creation callbacks.
 
 | New comparison | Original callbacks | Steps | Expected refusals |
 |---|---:|---:|---:|
@@ -20,9 +77,9 @@ The [reference runner](../../scripts/vroom-workspace-authority-conformance.mjs) 
 - A person, group member or agent could follow a route through an ancestor without seeing unrelated children, management controls or the ancestor's access summary. A child list reflects role, group, archive and catalog changes on the next read.
 - An item-only grant exposed the route to its home while withholding the parent editor and sibling list entries. Removing the grant closed the route. Unloading the extra workspace kind blocked creation and movement into its existing workspaces.
 
-**15 original cases remain** in this file. Eight cover archiving, restoring, racing writers and checking a parent during removal. Four cover live child facts, collection, detachment and path rebuild counts. Three cover creation choices and catalog invalidation. Synchronous reads here do not establish browser delivery, observer lifetime or invalidation cost. A separate [invitation comparison](#workspace-invitations-and-source-cleanup) tests real link handling in V.
+See the [observer cases](#workspace-observers) for subscription lifetimes. A separate [invitation comparison](#workspace-invitations-and-source-cleanup) tests real link handling in V.
 
-The [permission contracts](../../hashish/internal/contracts/workspace_authority.v) and [sequence checks](../../test/verification/workspace_authority_steps.v) passed 127 proof conditions across 14 functions. The larger sequence run includes these checks and passed 12,991 conditions across 1,723 functions. Both reported zero skipped, unknown, disproved or cached results. The proofs cover the pure decisions. The native tests exercise the host, storage and binding code. The workspace suite ran on Linux x64 and type-checked for Windows x64, macOS x64 and ARM64, and Linux ARM64.
+The [permission contracts](../../hashish/internal/contracts/workspace_authority.v) and [sequence checks](../../test/verification/workspace_authority_steps.v) passed 127 proof conditions across 14 functions. The combined sequence run includes these checks, the archive contracts and the creation contracts. It passed 13,103 conditions across 1,745 functions. The focused and combined runs reported zero skipped, unknown, disproved or cached results. The proofs cover the pure decisions. The native tests exercise the host, storage and binding code. The workspace suite ran on Linux x64 and type-checked for Windows x64, macOS x64 and ARM64, and Linux ARM64.
 
 | Boards | Operation | p50 µs | p95 µs |
 |---:|---|---:|---:|

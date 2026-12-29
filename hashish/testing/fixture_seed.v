@@ -27,6 +27,7 @@ fn (d &PeopleDirectory) reserve_seed(name string, args map[string]json2.Any, has
 		'test.board',
 		'test.noted',
 		'test.one-waiting',
+		'test.seeded',
 	] && owner.starts_with('plugin/') && field(args, 'input') == json2.Any(map[string]json2.Any{})
 	match contracts.seed_action(v.live_place(str_field(args, 'workspace')), valid, name in settings.busy, previous.len > 0, str_field(previous, 'input') == hash) {
 		1 { return str_field(previous, 'thing') }

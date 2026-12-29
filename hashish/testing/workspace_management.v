@@ -34,7 +34,7 @@ fn (w HeldWorkspace) read_workspace(ctx context.Context) !(PeopleView, Workspace
 	if d.registry.closed || !d.host.live() || !d.host.tree.intact() || thing_cancelled(ctx) {
 		return error(unavailable)
 	}
-	v := PeopleView{ config: d.config, now: d.config.clock()!, docs: d.settings.cache, boards_absent: d.settings.boards_absent }
+	v := PeopleView{ config: d.config, now: d.config.clock()!, docs: d.settings.cache, boards_absent: d.settings.boards_absent, extra_absent: d.settings.extra_absent, session_absent: d.settings.session_absent }
 	r := v.workspace_reader(w.actor, w.at)!
 	if !d.host.signed_action(w.actor, 'scopeAccess') { return error(unavailable) }
 	return v, r, d.start_read(v), d

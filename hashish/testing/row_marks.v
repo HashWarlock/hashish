@@ -13,6 +13,9 @@ struct RowSettings {
 mut:
 	boards_absent   bool
 	extra_absent    bool
+	session_absent  bool
+	extra_making    ?fn (context.Context) !
+	kind_versions   map[string]u64
 	marks           map[string]MarkDefinition
 	summaries       map[string]RowSummary
 	failures        map[string]bool
@@ -23,6 +26,7 @@ mut:
 	access_revision int
 	dispatches      i64
 	busy            map[string]bool
+	delivering      map[string]bool
 	migrated        map[string]json2.Any
 	epochs          map[string]u64
 }
@@ -102,6 +106,8 @@ pub fn (t TestThings) register_marks(definitions []MarkDefinition, ctx context.C
 	}
 	mut settings := d.settings
 	settings.marks = next.move()
+	settings.generation++
+	d.notify_workspace_catalog()
 }
 
 fn mark_key(person string, row string, mark string) string {

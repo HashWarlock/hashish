@@ -1,0 +1,1089 @@
+{
+  "revision": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "start": 1700000000000,
+  "cases": [
+    {
+      "line": 860,
+      "title": "is given by the parent's Move only (no tick of its own), for people and agents alike, and the owner",
+      "minted": [
+        "00000000-0000-7000-8000-000000000001",
+        "00000000-0000-7000-8000-000000000002",
+        "00000000-0000-7000-8000-000000000003",
+        "00000000-0000-7000-8000-000000000004"
+      ],
+      "steps": [
+        {
+          "method": "makeWorkspace",
+          "args": "{\"kind\":\"test.area\",\"workspace\":\"pi\",\"name\":\"Team\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000002\"",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"kind\":\"test.area\",\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"name\":\"Kids\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000003\"",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "createPerson",
+          "args": "{\"name\":\"Ada\",\"madeBy\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000004\"",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "setRole",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"party\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000004\"},\"role\":\"participant\",\"source\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "null",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "hold",
+          "args": "{\"id\":1,\"person\":\"00000000-0000-7000-8000-000000000004\",\"workspace\":\"00000000-0000-7000-8000-000000000002\"}",
+          "answer": "true",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "canMove",
+          "args": "{\"id\":1}",
+          "answer": "false",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "setRole",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"party\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000004\"},\"role\":\"editor\",\"source\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "null",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "heldState",
+          "args": "{\"id\":1}",
+          "answer": "\"live\"",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "canMove",
+          "args": "{\"id\":1}",
+          "answer": "true",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "canMove",
+          "args": "{\"id\":1}",
+          "answer": "true",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "archiveWorkspace",
+          "args": "{\"id\":1,\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"archived\":true}",
+          "answer": "{\"archived\":true}",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "archiveStamp",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000003\"}",
+          "answer": "1700000000000",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "canMove",
+          "args": "{\"id\":1}",
+          "answer": "true",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "archiveWorkspace",
+          "args": "{\"id\":1,\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"archived\":true}",
+          "answer": "{\"archived\":true}",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "archiveStamp",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000003\"}",
+          "answer": "1700000000000",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "setRole",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"party\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000004\"},\"role\":\"participant\",\"source\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "null",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "heldState",
+          "args": "{\"id\":1}",
+          "answer": "\"live\"",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "canMove",
+          "args": "{\"id\":1}",
+          "answer": "false",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "setArchived",
+          "args": "{\"parent\":\"00000000-0000-7000-8000-000000000002\",\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"archived\":false,\"caller\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000004\"}}",
+          "answer": "\"forbidden/notGiven\"",
+          "minted": 4,
+          "refused": true
+        },
+        {
+          "method": "archiveStamp",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000003\"}",
+          "answer": "1700000000000",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "setRole",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"party\":{\"kind\":\"agent\",\"session\":\"s1\"},\"role\":\"participant\",\"source\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "null",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "hold",
+          "args": "{\"id\":2,\"worker\":\"s1\",\"workspace\":\"00000000-0000-7000-8000-000000000002\"}",
+          "answer": "true",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "canMove",
+          "args": "{\"id\":2}",
+          "answer": "false",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "setRole",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"party\":{\"kind\":\"agent\",\"session\":\"s1\"},\"role\":\"editor\",\"source\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "null",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "hold",
+          "args": "{\"id\":3,\"worker\":\"s1\",\"workspace\":\"00000000-0000-7000-8000-000000000002\"}",
+          "answer": "true",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "canMove",
+          "args": "{\"id\":3}",
+          "answer": "true",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "archiveWorkspace",
+          "args": "{\"id\":3,\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"archived\":false}",
+          "answer": "{\"archived\":false}",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "canMove",
+          "args": "{\"id\":3}",
+          "answer": "true",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "archiveWorkspace",
+          "args": "{\"id\":3,\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"archived\":false}",
+          "answer": "{\"archived\":false}",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "machineOwner",
+          "args": "{}",
+          "answer": "{\"person\":\"00000000-0000-7000-8000-000000000001\",\"name\":\"Ann\"}",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "hold",
+          "args": "{\"id\":4,\"person\":\"00000000-0000-7000-8000-000000000001\",\"workspace\":\"00000000-0000-7000-8000-000000000002\"}",
+          "answer": "true",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "canMove",
+          "args": "{\"id\":4}",
+          "answer": "true",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "archiveWorkspace",
+          "args": "{\"id\":4,\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"archived\":true}",
+          "answer": "{\"archived\":true}",
+          "minted": 4,
+          "refused": false
+        }
+      ]
+    },
+    {
+      "line": 901,
+      "title": "refuses what is no workspace right below: a thing living here, a grandchild, an unknown id; and checks in the commit",
+      "minted": [
+        "00000000-0000-7000-8000-000000000001",
+        "00000000-0000-7000-8000-000000000002",
+        "00000000-0000-7000-8000-000000000003",
+        "00000000-0000-7000-8000-000000000004",
+        "00000000-0000-7000-8000-000000000005"
+      ],
+      "steps": [
+        {
+          "method": "makeWorkspace",
+          "args": "{\"kind\":\"test.area\",\"workspace\":\"pi\",\"name\":\"Team\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000002\"",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"kind\":\"test.area\",\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"name\":\"Kids\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000003\"",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"kind\":\"test.area\",\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"name\":\"Inner\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000004\"",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "machineOwner",
+          "args": "{}",
+          "answer": "{\"person\":\"00000000-0000-7000-8000-000000000001\",\"name\":\"Ann\"}",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "make",
+          "args": "{\"kind\":\"test.board\",\"name\":\"Plan\",\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000005\"",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "hold",
+          "args": "{\"id\":1,\"person\":\"00000000-0000-7000-8000-000000000001\",\"workspace\":\"00000000-0000-7000-8000-000000000002\"}",
+          "answer": "true",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "canMove",
+          "args": "{\"id\":1}",
+          "answer": "true",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "archiveWorkspace",
+          "args": "{\"id\":1,\"workspace\":\"00000000-0000-7000-8000-000000000005\",\"archived\":true}",
+          "answer": "\"invalid/notWorkspaceBelow\"",
+          "minted": 5,
+          "refused": true
+        },
+        {
+          "method": "canMove",
+          "args": "{\"id\":1}",
+          "answer": "true",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "archiveWorkspace",
+          "args": "{\"id\":1,\"workspace\":\"00000000-0000-7000-8000-000000000004\",\"archived\":true}",
+          "answer": "\"invalid/notWorkspaceBelow\"",
+          "minted": 5,
+          "refused": true
+        },
+        {
+          "method": "canMove",
+          "args": "{\"id\":1}",
+          "answer": "true",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "archiveWorkspace",
+          "args": "{\"id\":1,\"workspace\":\"nowhere\",\"archived\":true}",
+          "answer": "\"invalid/notWorkspaceBelow\"",
+          "minted": 5,
+          "refused": true
+        },
+        {
+          "method": "canMove",
+          "args": "{\"id\":1}",
+          "answer": "true",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "archiveWorkspace",
+          "args": "{\"id\":1,\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"archived\":true}",
+          "answer": "{\"archived\":true}",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "removeWorkspace",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000003\"}",
+          "answer": "null",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "hold",
+          "args": "{\"id\":2,\"person\":\"00000000-0000-7000-8000-000000000001\",\"workspace\":\"pi\"}",
+          "answer": "true",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "canMove",
+          "args": "{\"id\":2}",
+          "answer": "true",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "archiveWorkspace",
+          "args": "{\"id\":2,\"workspace\":\"pi\",\"archived\":true}",
+          "answer": "\"invalid/notWorkspaceBelow\"",
+          "minted": 5,
+          "refused": true
+        }
+      ]
+    },
+    {
+      "line": 927,
+      "title": "restores only through the nearest live workspace above: a live one or an unknown id below is refused there",
+      "minted": [
+        "00000000-0000-7000-8000-000000000001",
+        "00000000-0000-7000-8000-000000000002",
+        "00000000-0000-7000-8000-000000000003",
+        "00000000-0000-7000-8000-000000000004",
+        "00000000-0000-7000-8000-000000000005"
+      ],
+      "steps": [
+        {
+          "method": "makeWorkspace",
+          "args": "{\"kind\":\"test.area\",\"workspace\":\"pi\",\"name\":\"Team\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000002\"",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"kind\":\"test.area\",\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"name\":\"Kids\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000003\"",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"kind\":\"test.area\",\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"name\":\"Inner\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000004\"",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"kind\":\"test.area\",\"workspace\":\"pi\",\"name\":\"Club\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000005\"",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "machineOwner",
+          "args": "{}",
+          "answer": "{\"person\":\"00000000-0000-7000-8000-000000000001\",\"name\":\"Ann\"}",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "setArchived",
+          "args": "{\"parent\":\"00000000-0000-7000-8000-000000000002\",\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"archived\":true}",
+          "answer": "{\"archived\":true}",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "hold",
+          "args": "{\"id\":1,\"person\":\"00000000-0000-7000-8000-000000000001\",\"workspace\":\"pi\"}",
+          "answer": "true",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "canMove",
+          "args": "{\"id\":1}",
+          "answer": "true",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "archiveWorkspace",
+          "args": "{\"id\":1,\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"archived\":false}",
+          "answer": "\"invalid/restoreFromNearest\"",
+          "minted": 5,
+          "refused": true
+        },
+        {
+          "method": "canMove",
+          "args": "{\"id\":1}",
+          "answer": "true",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "archiveWorkspace",
+          "args": "{\"id\":1,\"workspace\":\"00000000-0000-7000-8000-000000000005\",\"archived\":false}",
+          "answer": "{\"archived\":false}",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "canMove",
+          "args": "{\"id\":1}",
+          "answer": "true",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "archiveWorkspace",
+          "args": "{\"id\":1,\"workspace\":\"nowhere\",\"archived\":false}",
+          "answer": "\"invalid/notWorkspaceBelow\"",
+          "minted": 5,
+          "refused": true
+        },
+        {
+          "method": "hold",
+          "args": "{\"id\":2,\"person\":\"00000000-0000-7000-8000-000000000001\",\"workspace\":\"00000000-0000-7000-8000-000000000005\"}",
+          "answer": "true",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "canMove",
+          "args": "{\"id\":2}",
+          "answer": "true",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "archiveWorkspace",
+          "args": "{\"id\":2,\"workspace\":\"00000000-0000-7000-8000-000000000004\",\"archived\":false}",
+          "answer": "\"invalid/notWorkspaceBelow\"",
+          "minted": 5,
+          "refused": true
+        },
+        {
+          "method": "hold",
+          "args": "{\"id\":3,\"person\":\"00000000-0000-7000-8000-000000000001\",\"workspace\":\"00000000-0000-7000-8000-000000000002\"}",
+          "answer": "true",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "canMove",
+          "args": "{\"id\":3}",
+          "answer": "true",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "archiveWorkspace",
+          "args": "{\"id\":3,\"workspace\":\"00000000-0000-7000-8000-000000000004\",\"archived\":false}",
+          "answer": "{\"archived\":false}",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "archivedOf",
+          "args": "{\"workspaces\":[\"00000000-0000-7000-8000-000000000003\",\"00000000-0000-7000-8000-000000000004\"]}",
+          "answer": "[{\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"archived\":false},{\"workspace\":\"00000000-0000-7000-8000-000000000004\",\"archived\":false}]",
+          "minted": 5,
+          "refused": false
+        }
+      ]
+    },
+    {
+      "line": 968,
+      "title": "races: a removal before it refuses it, after it goes as usual; a make in the child is refused",
+      "minted": [
+        "00000000-0000-7000-8000-000000000001",
+        "00000000-0000-7000-8000-000000000002",
+        "00000000-0000-7000-8000-000000000003",
+        "00000000-0000-7000-8000-000000000004",
+        "00000000-0000-7000-8000-000000000005",
+        "00000000-0000-7000-8000-000000000006",
+        "00000000-0000-7000-8000-000000000007"
+      ],
+      "steps": [
+        {
+          "method": "makeWorkspace",
+          "args": "{\"kind\":\"test.area\",\"workspace\":\"pi\",\"name\":\"Team\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000002\"",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "machineOwner",
+          "args": "{}",
+          "answer": "{\"person\":\"00000000-0000-7000-8000-000000000001\",\"name\":\"Ann\"}",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "hold",
+          "args": "{\"id\":1,\"person\":\"00000000-0000-7000-8000-000000000001\",\"workspace\":\"00000000-0000-7000-8000-000000000002\"}",
+          "answer": "true",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"kind\":\"test.area\",\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"name\":\"Kids\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000003\"",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "removeWorkspace",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000003\"}",
+          "answer": "null",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "canMove",
+          "args": "{\"id\":1}",
+          "answer": "true",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "archiveWorkspace",
+          "args": "{\"id\":1,\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"archived\":true}",
+          "answer": "\"invalid/notWorkspaceBelow\"",
+          "minted": 3,
+          "refused": true
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"kind\":\"test.area\",\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"name\":\"Later\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000004\"",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "canMove",
+          "args": "{\"id\":1}",
+          "answer": "true",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "archiveWorkspace",
+          "args": "{\"id\":1,\"workspace\":\"00000000-0000-7000-8000-000000000004\",\"archived\":true}",
+          "answer": "{\"archived\":true}",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "removeWorkspace",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000004\"}",
+          "answer": "null",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "workspaceIds",
+          "args": "{}",
+          "answer": "[{\"workspace\":\"00000000-0000-7000-8000-000000000002\"},{\"workspace\":\"pi\"}]",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"kind\":\"test.area\",\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"name\":\"Kids\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000005\"",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "canMove",
+          "args": "{\"id\":1}",
+          "answer": "true",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "removeWorkspace",
+          "args": "{\"id\":1,\"workspace\":\"00000000-0000-7000-8000-000000000005\"}",
+          "answer": "null",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "canMove",
+          "args": "{\"id\":1}",
+          "answer": "true",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "archiveWorkspace",
+          "args": "{\"id\":1,\"workspace\":\"00000000-0000-7000-8000-000000000005\",\"archived\":true}",
+          "answer": "\"invalid/notWorkspaceBelow\"",
+          "minted": 5,
+          "refused": true
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"kind\":\"test.area\",\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"name\":\"Later\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000006\"",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "canMove",
+          "args": "{\"id\":1}",
+          "answer": "true",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "archiveWorkspace",
+          "args": "{\"id\":1,\"workspace\":\"00000000-0000-7000-8000-000000000006\",\"archived\":true}",
+          "answer": "{\"archived\":true}",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "canMove",
+          "args": "{\"id\":1}",
+          "answer": "true",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "removeWorkspace",
+          "args": "{\"id\":1,\"workspace\":\"00000000-0000-7000-8000-000000000006\"}",
+          "answer": "null",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "workspaceIds",
+          "args": "{}",
+          "answer": "[{\"workspace\":\"00000000-0000-7000-8000-000000000002\"},{\"workspace\":\"pi\"}]",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"kind\":\"test.area\",\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"name\":\"Kids\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000007\"",
+          "minted": 7,
+          "refused": false
+        },
+        {
+          "method": "making",
+          "args": "{\"kind\":\"test.seeded\",\"name\":\"Seed\",\"workspace\":\"00000000-0000-7000-8000-000000000007\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "null",
+          "minted": 7,
+          "refused": false
+        },
+        {
+          "method": "canMove",
+          "args": "{\"id\":1}",
+          "answer": "true",
+          "minted": 7,
+          "refused": false
+        },
+        {
+          "method": "archiveWorkspace",
+          "args": "{\"id\":1,\"workspace\":\"00000000-0000-7000-8000-000000000007\",\"archived\":true}",
+          "answer": "{\"archived\":true}",
+          "minted": 7,
+          "refused": false
+        },
+        {
+          "method": "make",
+          "args": "{\"kind\":\"test.seeded\",\"name\":\"Seed\",\"workspace\":\"00000000-0000-7000-8000-000000000007\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"invalid/\"",
+          "minted": 7,
+          "refused": true
+        },
+        {
+          "method": "places",
+          "args": "{}",
+          "answer": "[]",
+          "minted": 7,
+          "refused": false
+        }
+      ]
+    },
+    {
+      "line": 1006,
+      "title": "waits for a make in the subtree to run its `made`: refused until it has, then archived",
+      "minted": [
+        "00000000-0000-7000-8000-000000000001",
+        "00000000-0000-7000-8000-000000000002",
+        "00000000-0000-7000-8000-000000000003",
+        "00000000-0000-7000-8000-000000000004",
+        "00000000-0000-7000-8000-000000000005"
+      ],
+      "steps": [
+        {
+          "method": "makeWorkspace",
+          "args": "{\"kind\":\"test.area\",\"workspace\":\"pi\",\"name\":\"Team\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000002\"",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"kind\":\"test.area\",\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"name\":\"Kids\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000003\"",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"kind\":\"test.area\",\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"name\":\"Inner\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000004\"",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "make",
+          "args": "{\"kind\":\"test.seeded\",\"name\":\"Seed\",\"workspace\":\"00000000-0000-7000-8000-000000000004\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000005\"",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "madeStart",
+          "args": "{\"thing\":\"00000000-0000-7000-8000-000000000005\"}",
+          "answer": "[{\"thing\":\"00000000-0000-7000-8000-000000000005\",\"attempts\":0}]",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "setArchived",
+          "args": "{\"parent\":\"00000000-0000-7000-8000-000000000002\",\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"archived\":true}",
+          "answer": "\"invalid/stillMaking\"",
+          "minted": 5,
+          "refused": true
+        },
+        {
+          "method": "madeDone",
+          "args": "{\"thing\":\"00000000-0000-7000-8000-000000000005\"}",
+          "answer": "[]",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "setArchived",
+          "args": "{\"parent\":\"00000000-0000-7000-8000-000000000002\",\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"archived\":true}",
+          "answer": "{\"archived\":true}",
+          "minted": 5,
+          "refused": false
+        }
+      ]
+    },
+    {
+      "line": 1031,
+      "title": "makes it unreadable until restored: holders at and below it, of the workspaces and their things, denied as if it were none; restored, the same holds let in again",
+      "minted": [
+        "00000000-0000-7000-8000-000000000001",
+        "00000000-0000-7000-8000-000000000002",
+        "00000000-0000-7000-8000-000000000003",
+        "00000000-0000-7000-8000-000000000004",
+        "00000000-0000-7000-8000-000000000005",
+        "00000000-0000-7000-8000-000000000006"
+      ],
+      "steps": [
+        {
+          "method": "makeWorkspace",
+          "args": "{\"kind\":\"test.area\",\"workspace\":\"pi\",\"name\":\"Team\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000002\"",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"kind\":\"test.area\",\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"name\":\"Kids\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000003\"",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"kind\":\"test.area\",\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"name\":\"Inner\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000004\"",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "createPerson",
+          "args": "{\"name\":\"Ada\",\"madeBy\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000005\"",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "setRole",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"party\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000005\"},\"role\":\"editor\",\"source\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "null",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "make",
+          "args": "{\"kind\":\"test.board\",\"name\":\"Plan\",\"workspace\":\"00000000-0000-7000-8000-000000000004\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000006\"",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "hold",
+          "args": "{\"id\":1,\"person\":\"00000000-0000-7000-8000-000000000005\",\"workspace\":\"00000000-0000-7000-8000-000000000004\"}",
+          "answer": "true",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "hold",
+          "args": "{\"id\":2,\"person\":\"00000000-0000-7000-8000-000000000005\",\"workspace\":\"00000000-0000-7000-8000-000000000004\",\"thing\":\"00000000-0000-7000-8000-000000000006\"}",
+          "answer": "true",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "hold",
+          "args": "{\"id\":3,\"person\":\"00000000-0000-7000-8000-000000000005\",\"workspace\":\"00000000-0000-7000-8000-000000000002\"}",
+          "answer": "true",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "canMove",
+          "args": "{\"id\":3}",
+          "answer": "true",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "archiveWorkspace",
+          "args": "{\"id\":3,\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"archived\":true}",
+          "answer": "{\"archived\":true}",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "heldState",
+          "args": "{\"id\":1}",
+          "answer": "\"failed\"",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "heldState",
+          "args": "{\"id\":2}",
+          "answer": "\"failed\"",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "heldState",
+          "args": "{\"id\":3}",
+          "answer": "\"live\"",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "hold",
+          "args": "{\"id\":4,\"person\":\"00000000-0000-7000-8000-000000000005\",\"workspace\":\"00000000-0000-7000-8000-000000000003\"}",
+          "answer": "false",
+          "minted": 6,
+          "refused": true
+        },
+        {
+          "method": "canMove",
+          "args": "{\"id\":3}",
+          "answer": "true",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "archiveWorkspace",
+          "args": "{\"id\":3,\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"archived\":false}",
+          "answer": "{\"archived\":false}",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "heldState",
+          "args": "{\"id\":1}",
+          "answer": "\"live\"",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "heldState",
+          "args": "{\"id\":2}",
+          "answer": "\"live\"",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "heldName",
+          "args": "{\"id\":1}",
+          "answer": "\"Inner\"",
+          "minted": 6,
+          "refused": false
+        }
+      ]
+    },
+    {
+      "line": 1705,
+      "title": "carries the parent into the writer, which checks it at its turn",
+      "minted": [
+        "00000000-0000-7000-8000-000000000001",
+        "00000000-0000-7000-8000-000000000002",
+        "00000000-0000-7000-8000-000000000003"
+      ],
+      "steps": [
+        {
+          "method": "makeWorkspace",
+          "args": "{\"kind\":\"test.area\",\"workspace\":\"pi\",\"name\":\"Team\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000002\"",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"kind\":\"test.area\",\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"name\":\"Child\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000003\"",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "machineOwner",
+          "args": "{}",
+          "answer": "{\"person\":\"00000000-0000-7000-8000-000000000001\",\"name\":\"Ann\"}",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "hold",
+          "args": "{\"id\":1,\"person\":\"00000000-0000-7000-8000-000000000001\",\"workspace\":\"00000000-0000-7000-8000-000000000002\"}",
+          "answer": "true",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "canMove",
+          "args": "{\"id\":1}",
+          "answer": "true",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "staged",
+          "args": "{\"id\":1,\"workspace\":\"00000000-0000-7000-8000-000000000003\"}",
+          "answer": "{\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"parent\":\"00000000-0000-7000-8000-000000000002\"}",
+          "minted": 3,
+          "refused": false
+        }
+      ]
+    },
+    {
+      "line": 1720,
+      "title": "refuses a removal through a parent the workspace has moved away from",
+      "minted": [
+        "00000000-0000-7000-8000-000000000001",
+        "00000000-0000-7000-8000-000000000002",
+        "00000000-0000-7000-8000-000000000003",
+        "00000000-0000-7000-8000-000000000004"
+      ],
+      "steps": [
+        {
+          "method": "makeWorkspace",
+          "args": "{\"kind\":\"test.area\",\"workspace\":\"pi\",\"name\":\"Team\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000002\"",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"kind\":\"test.area\",\"workspace\":\"pi\",\"name\":\"Other\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000003\"",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"kind\":\"test.area\",\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"name\":\"Child\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000004\"",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "moved",
+          "args": "{\"parent\":\"00000000-0000-7000-8000-000000000002\",\"workspace\":\"00000000-0000-7000-8000-000000000004\",\"to\":\"00000000-0000-7000-8000-000000000003\"}",
+          "answer": "\"00000000-0000-7000-8000-000000000003\"",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "removeWorkspace",
+          "args": "{\"parent\":\"00000000-0000-7000-8000-000000000002\",\"workspace\":\"00000000-0000-7000-8000-000000000004\"}",
+          "answer": "\"invalid/notWorkspaceBelow\"",
+          "minted": 4,
+          "refused": true
+        },
+        {
+          "method": "archiveStamp",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000004\"}",
+          "answer": "0",
+          "minted": 4,
+          "refused": false
+        }
+      ]
+    }
+  ]
+}

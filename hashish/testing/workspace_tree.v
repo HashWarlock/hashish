@@ -63,7 +63,7 @@ fn (mut v PeopleView) make_workspace(args map[string]json2.Any) !json2.Any {
 	kind := str_field(args, 'kind')
 	input := field(args, 'input')
 	if args.len != 5 || !v.live_place(at) || !v.holds_children(v.row_kind(at))
-		|| (v.extra_absent && kind == 'test.extra')
+		|| (v.extra_absent && kind == 'test.extra') || (v.session_absent && kind == 'test.session')
 		|| kind !in ['test.area', 'test.session', 'test.chat', 'test.leaf', 'test.extra']
 		|| !directory_name(str_field(args, 'name')) || input !is map[string]json2.Any
 		|| v.workspace_ids().len >= 128 {

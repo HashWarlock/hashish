@@ -349,7 +349,7 @@ fn link_facts(host Host) ![]string {
 					thing_key(field(row, 'by'), false)!, people_time(field(row, 'used'))!.str(),
 					str_field(row, 'pending'), str_field(row, 'target')]
 			}
-			'machine' { continue }
+			'machine', 'archiveClock' { continue }
 			else { return error('Unexpected record in invitation replay') }
 		}
 		facts << json2.encode(items)

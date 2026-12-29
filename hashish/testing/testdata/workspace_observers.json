@@ -1,0 +1,474 @@
+{
+  "revision": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "cases": [
+    {
+      "line": 1309,
+      "title": "follows a child's facts and marks no list but a watched one: unwatched, nothing is attached",
+      "minted": [
+        "00000000-0000-7000-8000-000000000001",
+        "00000000-0000-7000-8000-000000000002",
+        "00000000-0000-7000-8000-000000000003",
+        "00000000-0000-7000-8000-000000000004"
+      ],
+      "steps": [
+        {
+          "method": "makeWorkspace",
+          "args": "{\"kind\":\"test.area\",\"workspace\":\"pi\",\"name\":\"Team\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000002\"",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "createPerson",
+          "args": "{\"name\":\"Ann\",\"madeBy\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000003\"",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "setRole",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"party\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000003\"},\"role\":\"editor\",\"source\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "null",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"kind\":\"test.area\",\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"name\":\"Kid\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000004\"",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "views",
+          "args": "{}",
+          "answer": "0",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "attach",
+          "args": "{\"handle\":1,\"source\":\"children\",\"person\":\"00000000-0000-7000-8000-000000000003\",\"workspace\":\"00000000-0000-7000-8000-000000000002\"}",
+          "answer": "null",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "facts",
+          "args": "{}",
+          "answer": "[[\"00000000-0000-7000-8000-000000000004\",\"present\",1700000000000,\"none\"]]",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "views",
+          "args": "{}",
+          "answer": "1",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "setFacts",
+          "args": "{\"row\":\"00000000-0000-7000-8000-000000000004\",\"kind\":\"test.area\",\"touchedAt\":1234,\"attention\":\"working\"}",
+          "answer": "null",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "facts",
+          "args": "{}",
+          "answer": "[[\"00000000-0000-7000-8000-000000000004\",\"present\",1234,\"working\"]]",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "detach",
+          "args": "{\"handle\":1}",
+          "answer": "null",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "views",
+          "args": "{}",
+          "answer": "0",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "released",
+          "args": "{}",
+          "answer": "true",
+          "minted": 4,
+          "refused": false
+        }
+      ]
+    },
+    {
+      "line": 1383,
+      "title": "lets go of a hold and its children view (GC)",
+      "minted": [
+        "00000000-0000-7000-8000-000000000001",
+        "00000000-0000-7000-8000-000000000002",
+        "00000000-0000-7000-8000-000000000003"
+      ],
+      "steps": [
+        {
+          "method": "makeWorkspace",
+          "args": "{\"kind\":\"test.area\",\"workspace\":\"pi\",\"name\":\"Team\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000002\"",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "createPerson",
+          "args": "{\"name\":\"Ann\",\"madeBy\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000003\"",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "setRole",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"party\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000003\"},\"role\":\"editor\",\"source\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "null",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "attach",
+          "args": "{\"handle\":1,\"source\":\"children\",\"person\":\"00000000-0000-7000-8000-000000000003\",\"workspace\":\"00000000-0000-7000-8000-000000000002\"}",
+          "answer": "null",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "facts",
+          "args": "{}",
+          "answer": "[]",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "detach",
+          "args": "{\"handle\":1}",
+          "answer": "null",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "collected",
+          "args": "{}",
+          "answer": "true",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "views",
+          "args": "{}",
+          "answer": "0",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "released",
+          "args": "{}",
+          "answer": "true",
+          "minted": 3,
+          "refused": false
+        }
+      ]
+    },
+    {
+      "line": 1397,
+      "title": "detaches each attachment unbound, as Chord's ordered source calls it",
+      "minted": [
+        "00000000-0000-7000-8000-000000000001",
+        "00000000-0000-7000-8000-000000000002",
+        "00000000-0000-7000-8000-000000000003"
+      ],
+      "steps": [
+        {
+          "method": "makeWorkspace",
+          "args": "{\"kind\":\"test.area\",\"workspace\":\"pi\",\"name\":\"Team\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000002\"",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "createPerson",
+          "args": "{\"name\":\"Ann\",\"madeBy\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000003\"",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "setRole",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"party\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000003\"},\"role\":\"editor\",\"source\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "null",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "attach",
+          "args": "{\"handle\":1,\"source\":\"children\",\"person\":\"00000000-0000-7000-8000-000000000003\",\"workspace\":\"00000000-0000-7000-8000-000000000002\"}",
+          "answer": "null",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "attach",
+          "args": "{\"handle\":2,\"source\":\"path\",\"person\":\"00000000-0000-7000-8000-000000000003\",\"workspace\":\"00000000-0000-7000-8000-000000000002\"}",
+          "answer": "null",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "attach",
+          "args": "{\"handle\":3,\"source\":\"line\",\"person\":\"00000000-0000-7000-8000-000000000003\",\"workspace\":\"00000000-0000-7000-8000-000000000002\"}",
+          "answer": "null",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "attach",
+          "args": "{\"handle\":4,\"source\":\"things\",\"person\":\"00000000-0000-7000-8000-000000000003\",\"workspace\":\"00000000-0000-7000-8000-000000000002\"}",
+          "answer": "null",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "attach",
+          "args": "{\"handle\":5,\"source\":\"share\",\"person\":\"00000000-0000-7000-8000-000000000003\",\"workspace\":\"00000000-0000-7000-8000-000000000002\"}",
+          "answer": "null",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "attach",
+          "args": "{\"handle\":6,\"source\":\"picker\",\"person\":\"00000000-0000-7000-8000-000000000003\",\"workspace\":\"00000000-0000-7000-8000-000000000002\"}",
+          "answer": "null",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "attach",
+          "args": "{\"handle\":7,\"source\":\"archived\",\"person\":\"00000000-0000-7000-8000-000000000003\",\"workspace\":\"00000000-0000-7000-8000-000000000002\"}",
+          "answer": "null",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "attach",
+          "args": "{\"handle\":8,\"source\":\"selection\",\"person\":\"00000000-0000-7000-8000-000000000003\",\"workspace\":\"00000000-0000-7000-8000-000000000002\"}",
+          "answer": "null",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "detach",
+          "args": "{\"handle\":1}",
+          "answer": "null",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "detach",
+          "args": "{\"handle\":2}",
+          "answer": "null",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "detach",
+          "args": "{\"handle\":3}",
+          "answer": "null",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "detach",
+          "args": "{\"handle\":7}",
+          "answer": "null",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "detach",
+          "args": "{\"handle\":8}",
+          "answer": "null",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "detach",
+          "args": "{\"handle\":4}",
+          "answer": "null",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "detach",
+          "args": "{\"handle\":5}",
+          "answer": "null",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "detach",
+          "args": "{\"handle\":6}",
+          "answer": "null",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "views",
+          "args": "{}",
+          "answer": "0",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "released",
+          "args": "{}",
+          "answer": "true",
+          "minted": 3,
+          "refused": false
+        }
+      ]
+    },
+    {
+      "line": 1667,
+      "title": "builds an asker's paths once per change that can move them, O(memberships x depth)",
+      "minted": [
+        "00000000-0000-7000-8000-000000000001",
+        "00000000-0000-7000-8000-000000000002",
+        "00000000-0000-7000-8000-000000000003",
+        "00000000-0000-7000-8000-000000000004",
+        "00000000-0000-7000-8000-000000000005",
+        "00000000-0000-7000-8000-000000000006",
+        "00000000-0000-7000-8000-000000000007"
+      ],
+      "steps": [
+        {
+          "method": "makeWorkspace",
+          "args": "{\"kind\":\"test.area\",\"workspace\":\"pi\",\"name\":\"Team\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000002\"",
+          "minted": 2,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"kind\":\"test.area\",\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"name\":\"L1\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000003\"",
+          "minted": 3,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"kind\":\"test.area\",\"workspace\":\"00000000-0000-7000-8000-000000000003\",\"name\":\"L2\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000004\"",
+          "minted": 4,
+          "refused": false
+        },
+        {
+          "method": "makeWorkspace",
+          "args": "{\"kind\":\"test.area\",\"workspace\":\"00000000-0000-7000-8000-000000000004\",\"name\":\"L3\",\"input\":{},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000005\"",
+          "minted": 5,
+          "refused": false
+        },
+        {
+          "method": "createPerson",
+          "args": "{\"name\":\"Kim\",\"madeBy\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000006\"",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "setRole",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000005\",\"party\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000006\"},\"role\":\"editor\",\"source\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "null",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "attach",
+          "args": "{\"handle\":1,\"source\":\"children\",\"person\":\"00000000-0000-7000-8000-000000000006\",\"workspace\":\"00000000-0000-7000-8000-000000000002\"}",
+          "answer": "null",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "facts",
+          "args": "{}",
+          "answer": "[[\"00000000-0000-7000-8000-000000000003\",\"inert\",0,\"\"]]",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "pathBuilds",
+          "args": "{}",
+          "answer": "1",
+          "minted": 6,
+          "refused": false
+        },
+        {
+          "method": "createPerson",
+          "args": "{\"name\":\"Bo\",\"madeBy\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "\"00000000-0000-7000-8000-000000000007\"",
+          "minted": 7,
+          "refused": false
+        },
+        {
+          "method": "setRole",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"party\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000007\"},\"role\":\"editor\",\"source\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "null",
+          "minted": 7,
+          "refused": false
+        },
+        {
+          "method": "renameWorkspace",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"name\":\"Crew\"}",
+          "answer": "null",
+          "minted": 7,
+          "refused": false
+        },
+        {
+          "method": "pathBuilds",
+          "args": "{}",
+          "answer": "1",
+          "minted": 7,
+          "refused": false
+        },
+        {
+          "method": "setRole",
+          "args": "{\"workspace\":\"00000000-0000-7000-8000-000000000002\",\"party\":{\"kind\":\"person\",\"person\":\"00000000-0000-7000-8000-000000000006\"},\"role\":\"editor\",\"source\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"},\"by\":{\"kind\":\"plugin\",\"plugin\":\"test.maker\"}}",
+          "answer": "null",
+          "minted": 7,
+          "refused": false
+        },
+        {
+          "method": "pathBuilds",
+          "args": "{}",
+          "answer": "2",
+          "minted": 7,
+          "refused": false
+        },
+        {
+          "method": "detach",
+          "args": "{\"handle\":1}",
+          "answer": "null",
+          "minted": 7,
+          "refused": false
+        },
+        {
+          "method": "released",
+          "args": "{}",
+          "answer": "true",
+          "minted": 7,
+          "refused": false
+        }
+      ]
+    }
+  ]
+}

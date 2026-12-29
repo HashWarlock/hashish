@@ -45,8 +45,8 @@ fn (mut v PeopleView) validate_item(key string, row map[string]json2.Any) ! {
 		|| id == v.config.pi || 'group/' + id in v.docs || 'person/' + id in v.docs || 'invite/' + id in v.docs
 		|| !v.known(str_field(row, 'workspace')) || !directory_name(str_field(row, 'name'))
 		|| str_field(row, 'kind') !in ['test.board', 'test.noted', 'test.one-waiting', 'test.guard',
-			'test.renamer', 'test.defaults']
-		|| (!maker.starts_with('plugin/') && !maker.starts_with('thing/') && !maker.starts_with('person/')) {
+			'test.renamer', 'test.defaults', 'test.seeded', 'test.login', 'test.guide']
+		|| (!maker.starts_with('plugin/') && !maker.starts_with('thing/') && !maker.starts_with('person/') && !maker.starts_with('agent/')) {
 		return error(unavailable)
 	}
 	if id > v.last { v.last = id }
@@ -62,6 +62,7 @@ fn (mut v PeopleView) make_item(args map[string]json2.Any) !json2.Any {
 		return error(unavailable)
 	}
 	if args.len != 5 || !v.live_place(at) || field(args, 'input') != json2.Any(map[string]json2.Any{})
+		|| (party.starts_with('agent/') && (!v.live_place(party.all_after('/')) || v.row_kind(party.all_after('/')) != 'test.session'))
 		|| (party.starts_with('person/') && party !in v.docs) {
 		return error(unavailable)
 	}
@@ -76,6 +77,13 @@ fn (mut v PeopleView) make_item(args map[string]json2.Any) !json2.Any {
 	}
 	if str_field(args, 'kind') == 'test.guard' { made['placeAtLeast'] = 'admin' }
 	v.docs['thing/' + id] = json2.Any(made)
+	if str_field(args, 'kind') == 'test.seeded' {
+		v.docs['made/' + id] = json2.Any({
+			'thing':     json2.Any(id)
+			'workspace': at
+			'attempts':  0
+		})
+	}
 	if party.starts_with('person/') {
 		v.system_grant(id, party, by, 'admin', 'maker')
 	}
@@ -90,6 +98,7 @@ fn (mut v PeopleView) erase_item(id string) ! {
 			v.docs.delete(key)
 		}
 	}
+	v.docs.delete('made/' + id)
 	v.remove_row_settings(id)
 	v.docs.delete('thing/' + id)
 	v.delete_source({

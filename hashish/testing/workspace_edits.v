@@ -5,6 +5,7 @@ import json2
 
 fn parse_workspace_intent(actor Actor, at string, method string, args map[string]json2.Any) !WorkspaceIntent {
 	keys := match method {
+		'makeThing', 'makeWorkspace' { ['kind', 'name', 'input'] }
 		'setRole' { ['party', 'role'] }
 		'unsetRole' { ['party'] }
 		'makeGroup', 'setName' { ['name'] }
@@ -33,7 +34,16 @@ fn parse_workspace_intent(actor Actor, at string, method string, args map[string
 	if (optional || 'thing' in keys || 'workspace' in keys) && !label(item) {
 		return error(unavailable)
 	}
-	return WorkspaceIntent{actor, at, method, item, str_field(args, 'from'), party}
+	if method == 'archiveWorkspace' && field(args, 'archived') !is bool {
+		return error(unavailable)
+	}
+	if method in ['makeWorkspace', 'makeThing'] {
+		options := field(args, 'input')
+		if !directory_name(str_field(args, 'name')) || options !is map[string]json2.Any || (str_field(args, 'kind') == 'test.extra' && options.as_map().len != 0) {
+			return error(unavailable)
+		}
+	}
+	return WorkspaceIntent{actor, at, method, item, str_field(args, 'from'), party, field(args, 'archived') == json2.Any(true), str_field(args, 'kind')}
 }
 
 fn (mut v PeopleView) edit_workspace(q WorkspaceIntent, args map[string]json2.Any) !json2.Any {
@@ -41,6 +51,18 @@ fn (mut v PeopleView) edit_workspace(q WorkspaceIntent, args map[string]json2.An
 	input['workspace'] = q.at
 	server := Actor{ kind: 'server' }
 	match q.method {
+		'makeWorkspace', 'makeThing' {
+			input['by'] = if q.actor.kind == 'worker' {
+				json2.Any({
+					'kind':    json2.Any('agent')
+					'session': q.actor.id
+				})
+			} else {
+				directory_party(q.actor.id)
+			}
+			if q.method == 'makeWorkspace' { return v.make_workspace(input)! }
+			return v.make_item(input)!
+		}
 		'setRole', 'unsetRole' {
 			if q.method == 'setRole' {
 				input['source'] = json2.Any({

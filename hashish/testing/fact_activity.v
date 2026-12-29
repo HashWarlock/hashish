@@ -71,6 +71,7 @@ fn (mut index ActivityIndex) notify(id int) {
 }
 
 fn (d &PeopleDirectory) notify_form(kind string) {
+	d.notify_workspace_catalog()
 	mut index := d.activities
 	for id, reader in index.readers {
 		if reader.kind == kind { index.notify(id) }

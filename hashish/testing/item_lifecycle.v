@@ -32,7 +32,7 @@ fn (v &PeopleView) validate_line(key string, row map[string]json2.Any) ! {
 	if at !in v.config.workspaces && 'workspace/' + at !in v.docs { return error(unavailable) }
 	if key == 'archive/' + at {
 		stamp := v.stamp(at)!
-		if row.len != 2 || !v.known(at) || stamp <= 0 || stamp > i64(v.before.revision) + 1 {
+		if row.len != 2 || !v.known(at) || stamp <= 0 || ('archiveClock' in v.docs && stamp > v.archive_watermark()!) || ('archiveClock' !in v.docs && stamp > i64(v.before.revision) + 1) {
 			return error(unavailable)
 		}
 	} else if key != 'removed/' + at || row.len != 1 {
@@ -47,26 +47,22 @@ fn (mut v PeopleView) set_archived(args map[string]json2.Any) !json2.Any {
 		return error(unavailable)
 	}
 	wanted := field(args, 'archived') == json2.Any(true)
-	direct := v.parent_of(at)
-	mut nearest := direct
-	for !v.live_place(nearest) { nearest = v.parent_of(nearest) }
-	stamp := v.stamp(at)!
-	action := contracts.item_archive(true, parent == direct, v.below(at, parent), nearest == parent,
-		stamp > 0, wanted)
+	action := v.archive_plan(parent, at, wanted)!
 	match action {
 		1 {}
 		2 {
-			// Each successful archive has its own revision even if the
-			// test clock stopped. Never overwrite an earlier archive.
+			// Stamp only rows still live, preserving independent archives.
+			stamp := v.next_archive()!
 			for place in v.workspace_ids() {
 				if !v.live_place(place) || !v.below(place, at) { continue }
 				v.docs['archive/' + place] = json2.Any({
 					'workspace': json2.Any(place)
-					'stamp':     i64(v.before.revision) + 1
+					'stamp':     stamp
 				})
 			}
 		}
 		3 {
+			stamp := v.stamp(at)!
 			for place in v.workspace_ids() {
 				if contracts.item_restore(v.below(at, place), v.below(place, at), v.stamp(place)!, stamp) {
 					v.docs.delete('archive/' + place)
@@ -86,8 +82,7 @@ fn (mut v PeopleView) set_archived(args map[string]json2.Any) !json2.Any {
 fn (mut v PeopleView) remove_branch(args map[string]json2.Any, held bool) ! {
 	at := str_field(args, 'workspace')
 	parent := v.parent_of(at)
-	if !v.known(at) || at == v.config.pi || args.len != 1 + int('parent' in args)
-		|| ('parent' in args && str_field(args, 'parent') != parent) {
+	if args.len != 1 + int('parent' in args) || !contracts.workspace_cut(v.known(at), at == v.config.pi, 'parent' in args, str_field(args, 'parent') == parent) {
 		return error(unavailable)
 	}
 	mut cut := map[string]bool{}

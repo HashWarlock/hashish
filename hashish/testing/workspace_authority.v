@@ -8,17 +8,19 @@ import hashish.internal.roomroles
 // Retain identity and location only. A decision is a snapshot for display,
 // never a credential. Recompute on the writer's original Chord revision.
 struct WorkspaceIntent {
-	actor  Actor
-	at     string
-	method string
-	item   string
-	from   string
-	party  string
+	actor   Actor
+	at      string
+	method  string
+	item    string
+	from    string
+	party   string
+	archive bool
+	kind    string
 }
 
 fn workspace_operation(method string) int {
 	return match method {
-		'present', 'makes', 'activity' { 1 }
+		'present', 'makes', 'activity', 'makeThing', 'makeWorkspace' { 1 }
 		'raise' { 2 }
 		'removeThing', 'moveThing', 'removeWorkspace', 'archiveWorkspace' { 3 }
 		'setName', 'setOpensWith', 'renameThing', 'setView' { 4 }
@@ -105,16 +107,22 @@ fn (v &PeopleView) authorize_workspace(q WorkspaceIntent) ! {
 	r := v.workspace_reader(q.actor, q.at)!
 	if !r.right(workspace_operation(q.method)) { return error('forbidden/notGiven') }
 	match q.method {
+		'makeThing', 'makeWorkspace' {
+			if !v.creation_input(q.at, r).permits(q.kind, q.method == 'makeWorkspace') {
+				return error('forbidden/notGiven')
+			}
+		}
 		'setRole', 'unsetRole' { v.check_assignment(q, r)! }
 		'hideThing', 'moveThing', 'removeThing', 'renameThing', 'setView' {
 			v.placement_check(q, r)!
 		}
 		'removeWorkspace' {
-			if !v.known(q.item) || v.parent_of(q.item) != q.at {
+			if !contracts.workspace_cut(v.known(q.item), q.item == v.config.pi, true, v.parent_of(q.item) == q.at) {
 				return error('invalid/notWorkspaceBelow')
 			}
 		}
-		'archiveWorkspace', 'setName', 'setPrivate', 'setShowsThings', 'makeGroup' {}
+		'archiveWorkspace' { v.archive_plan(q.at, q.item, q.archive)! }
+		'setName', 'setPrivate', 'setShowsThings', 'makeGroup' {}
 		else { return error(unavailable) }
 	}
 }
@@ -132,6 +140,11 @@ pub fn (w HeldWorkspace) edit(method string, raw string, ctx context.Context) !s
 	args := thing_args(raw)!
 	t := w.host.things_store(ctx)!
 	d := t.service.directory or { return error(unavailable) }
+	intent := parse_workspace_intent(w.actor, w.at, method, args)!
+	mut creation := ?CreationTurn(none)
+	if method in ['makeThing', 'makeWorkspace'] {
+		creation = w.prepare_creation(d, intent, ctx)!
+	}
 	mut host := d.host
 	host.enter()!
 	defer { host.work.done() }
@@ -141,7 +154,12 @@ pub fn (w HeldWorkspace) edit(method string, raw string, ctx context.Context) !s
 		return error(unavailable)
 	}
 	mut v := d.load(false)!
-	intent := parse_workspace_intent(w.actor, w.at, method, args)!
+	if turn := creation {
+		r := v.workspace_reader(w.actor, w.at)!
+		if !contracts.creation_turn(v.creation_input(w.at, r).permits(intent.kind, intent.method == 'makeWorkspace'), d == turn.binding, d.settings.kind_versions[intent.kind] == turn.generation, thing_cancelled(ctx)) {
+			return error(unavailable)
+		}
+	}
 	d.workspace_boundary(intent, v, v.now)!
 	v.workspace_intent = intent
 	result := v.edit_workspace(intent, args)!

@@ -90,19 +90,7 @@ pub fn (t TestThings) workspace_children(header string, workspace string, ctx co
 	at := if workspace == '' { v.config.pi } else { workspace }
 	p := v.group_projection(actor)!
 	paths := v.presence_paths(p)!
-	present := roomroles.decide(p.own, p.groups, v.walk(at)!, p.grants)!.role != 'none'
-	if contracts.session_visibility(v.live_place(at), present, at in paths) == 0 {
-		return error(unavailable)
-	}
-	mut out := []WorkspaceChild{}
-	for id in sorted_keys(v.workspace_ids()) {
-		if v.parent_of(id) != at || !v.live_place(id) { continue }
-		seen := roomroles.decide(p.own, p.groups, v.walk(id)!, p.grants)!.role != 'none'
-		status := contracts.session_visibility(true, seen, id in paths)
-		if status == 0 { continue }
-		kind := v.row_kind(id)
-		out << WorkspaceChild{id, kind, v.workspace_name(id), !v.holds_children(kind), v.child_presence(id, p, status == 2)!}
-	}
+	out := v.children_at(at, p, paths)!
 	now := d.config.clock()!
 	if !contracts.workspace_turn(d.host.signed_action(actor, 'scopeAccess'), !thing_cancelled(ctx), v.now, now) {
 		return error(unavailable)
@@ -117,14 +105,22 @@ pub fn (t TestThings) workspace_children(header string, workspace string, ctx co
 // The removable workspace plugin changes the catalog in memory. Losing a
 // declaration does not delete existing rows, but prevents new children.
 pub fn (t TestThings) extra_workspace_kind(installed bool, ctx context.Context) ! {
-	d := t.service.directory or { return error(unavailable) }
-	d.gate.lock()
-	defer { d.gate.unlock() }
-	if d.registry.closed || !d.host.live() || !d.host.tree.intact() || thing_cancelled(ctx) {
+	t.bind_workspace_kind('test.extra', WorkspaceKindBinding{ installed: installed }, ctx)!
+}
+
+fn (v &PeopleView) children_at(at string, p PeopleRoles, paths map[string]bool) ![]WorkspaceChild {
+	present := roomroles.decide(p.own, p.groups, v.walk(at)!, p.grants)!.role != 'none'
+	if contracts.session_visibility(v.live_place(at), present, at in paths) == 0 {
 		return error(unavailable)
 	}
-	mut settings := d.settings
-	if settings.extra_absent != installed { return }
-	settings.extra_absent = !installed
-	settings.generation++
+	mut out := []WorkspaceChild{}
+	for id in sorted_keys(v.workspace_ids()) {
+		if v.parent_of(id) != at || !v.live_place(id) { continue }
+		seen := roomroles.decide(p.own, p.groups, v.walk(id)!, p.grants)!.role != 'none'
+		status := contracts.session_visibility(true, seen, id in paths)
+		if status == 0 { continue }
+		kind := v.row_kind(id)
+		out << WorkspaceChild{id, kind, v.workspace_name(id), !v.holds_children(kind), v.child_presence(id, p, status == 2)!}
+	}
+	return out
 }

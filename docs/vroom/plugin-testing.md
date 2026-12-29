@@ -719,6 +719,7 @@ The handle binds the workspace and actor. Each write checks the signed identity 
 
 | Task | Editor methods | Required workspace role |
 |---|---|---|
+| Create an item or a workspace | `makeThing`, `makeWorkspace` | The current menu must offer the kind. The signed handle supplies the creator and parent. |
 | Rename or choose an item's view | `setName`, `renameThing`, `setView` | Editor or Admin. The item must live here. |
 | Manage visibility | `hideThing`, `setShowsThings` | Editor for a person, Admin for an agent |
 | Move or remove an item | `moveThing`, `removeThing` | Editor or Admin. A move also checks Move and Share at the origin and visibility on the way down. |
@@ -728,6 +729,48 @@ The handle binds the workspace and actor. Each write checks the signed identity 
 `held.place_needs('test.guard', ctx)!` returns `admin` when a caller lacks the protected item's placement role. Calling `store.board_kinds(false, ctx)!` unloads the board declarations. The stored Admin requirement survives. A workspace can have one `test.defaults` item. Explicitly hiding an inherited default also hides other inherited defaults unless explicitly shown. Calling `store.extra_workspace_kind(false, ctx)!` makes the test plugin's existing workspaces leaves until it returns.
 
 See the [source comparison and limitations](quality.md#workspace-rights-and-navigation) and the [runnable V tests](../../hashish/testing/workspace_authority_test.v).
+
+## Test creation, archive and recovery
+
+A signed handle can retain a menu across writes. Read it again after a role change or plugin reload. The host checks each write against the current registration and grants. The example uses a person with Editor access to a workspace that can contain children.
+
+```v
+team_view := host.hold_workspace(header, team, ctx)!
+menu := team_view.creation_menu(ctx)!
+if 'test.board' in menu.read(ctx)!.kinds {
+    team_view.edit('makeThing', '{"kind":"test.board","name":"Roadmap","input":{}}', ctx)!
+}
+```
+
+- `menu.read(ctx)!` returns sorted names and per-menu counts. A change in the caller’s rank, the local default or the visible catalog makes the next read recompute the choices. Ordinary board writes and replacing just a hook leave those choices alone. A leaf cannot contain another workspace. Login is for people. Creating defaults and guides requires Editor for people and Admin for agents.
+- The trusted test host can call `store.bind_workspace_kind('test.extra', binding, ctx)!` to install a replacement creation hook. The hook runs outside the writer. A replacement while the hook is running invalidates its unfinished write. The fixture also supports enabling or disabling `test.session`.
+- Use `held.stage_removal(child, ctx)!` to capture a parent and child together. Calling `commit(ctx)!` checks the parent and the caller again. The signed editor rejects a moved child. A retained workspace or board handle checks current access with `present(ctx)`, including after an archive and restore.
+- A successful `test.seeded` write records the item and a pending completion in the same revision. The trusted fixture lists pending work with `store.made_pending(ctx)!` and runs one hook with `store.deliver_made(id, hook, ctx)!`. Use the item ID to deduplicate side effects. A crash before acknowledgement leaves the hook available for retry. A failed attempt increments a bounded counter. The store omits the error text.
+- Archiving a subtree during setup can prevent a new item from committing. After the item commits, the pending hook blocks archiving its original and current homes. Removal discards the pending item. A late completion cannot recreate it. The trusted fixture reads archive times with `store.archived_at(workspace, ctx)!`.
+
+See [comparison scope and timings](quality.md#workspace-archive-and-creation), [archive tests](../../hashish/testing/workspace_archive_test.v) and [creation tests](../../hashish/testing/workspace_creation_test.v).
+
+## Watch workspace children
+
+Creating a workspace handle leaves the child list detached. Attach while a page is open. A notification carries no row data. Read `children(ctx)!` for the current authorized result. Signals coalesce, so use the latest snapshot.
+
+```v
+watch := store.attach_workspace(header, team, 'children', ctx)!
+defer { watch.detach() }
+for row in watch.children(ctx)! {
+    println(row.name)
+}
+if watch.changed() {
+    updated := watch.children(ctx)!
+    println(updated.len)
+}
+```
+
+For a scoped subscription use `store.with_children(header, team, ctx, visit)!`. It detaches on return and error. The `detach` function can be passed to a cleanup routine on its own. Repeated calls are safe. The host closes old subscriptions on reload.
+
+A present child can show its activity, summary, access and the signed viewer’s marks. A route through an inert child only exposes its position and identity. Migration callbacks run outside the writer lock. After migration the reader checks the directory revision, registration generation and signed role again.
+
+The test host accepts `children`, `path`, `line`, `things`, `share`, `picker`, `archived` and `selection` as attachment sources. Only the children source returns child rows. Other sources signal a refresh through their existing authorized readers. Trusted tests can inspect `store.workspace_counts()` to check path reuse and cleanup. See the [observer comparison](quality.md#workspace-observers) and [V tests](../../hashish/testing/workspace_observers_test.v).
 
 ## Test workspace defaults and personal marks
 

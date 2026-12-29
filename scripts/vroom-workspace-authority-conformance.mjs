@@ -293,19 +293,25 @@ for(let i=0;i<38;i++)await run(i);
 const settings=JSON.parse(readFileSync(new URL('../hashish/testing/testdata/row_settings.json',import.meta.url),'utf8'));
 assert.equal(settings.revision,revision);
 const previous=settings.cases.filter(c=>c.suite==='opening').map(c=>lines.findIndex(s=>s.includes('it("'+c.title+'"'))+1);
-const covered=new Set([...previous,...cases.map(c=>c.line)]);
-assert.equal(covered.size,44);
+const other=[];
+for(const [name,size] of [['archive',8],['creation',3],['observers',4]]){
+  const data=JSON.parse(readFileSync(new URL('../hashish/testing/testdata/workspace_'+name+'.json',import.meta.url),'utf8'));
+  assert.equal(data.revision,revision);
+  assert.equal(data.cases.length,size);
+  for(const {line,title} of data.cases){
+    assert.ok(lines[line-1].includes('it("'+title+'"'));
+    other.push(line);
+  }
+}
+const covered=new Set([...previous,...cases.map(c=>c.line),...other]);
+assert.equal(covered.size,59);
 const all=lines.flatMap((s,i)=>s.trimStart().startsWith('it(')?[i+1]:[]);
 assert.equal(all.length,59);
-assert.deepEqual(all.filter(n=>!covered.has(n)),[
-  860,901,927,968,1006,1031,1705,1720, // archive and removal
-  1127,1150,1162,                     // catalog changes and creation
-  1309,1383,1397,1667,                // child observers and path rebuilds
-].sort((a,b)=>a-b));
+assert.deepEqual([...covered].sort((a,b)=>a-b),all);
 const out=new URL('../hashish/testing/testdata/workspace_authority.json',import.meta.url);
 const expected=JSON.stringify({revision,cases},null,2)+'\n';
 if(mode==='--write')writeFileSync(out,expected);
 else assert.ok(readFileSync(out,'utf8')===expected,'Workspace permissions reference differs');
 const steps=cases.flatMap(one=>one.steps);
 console.log('Workspace permissions |',cases.length,'original callbacks,',steps.length,'steps,',steps.filter(x=>x.refused).length,'refusals');
-console.log('Workspace file |',covered.size,'of',all.length,'original callbacks covered across both replays');
+console.log('Workspace file |',covered.size,'of',all.length,'original callbacks covered across five replays');

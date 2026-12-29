@@ -126,13 +126,14 @@ pub fn (t TestThings) set_owner(header string, person string, owner bool, ctx co
 struct PeopleDirectory {
 	host       &Instance
 	config     PeopleConfig
-	gate       &sync.Mutex     = sync.new_mutex()
-	registry   &RosterRegistry = &RosterRegistry{}
-	settings   &RowSettings    = &RowSettings{}
-	activities &ActivityIndex  = &ActivityIndex{}
-	timer      &GrantTimer     = &GrantTimer{}
-	docks      &DockIndex      = &DockIndex{}
-	watches    &GroupIndex     = &GroupIndex{}
+	gate       &sync.Mutex         = sync.new_mutex()
+	registry   &RosterRegistry     = &RosterRegistry{}
+	settings   &RowSettings        = &RowSettings{}
+	activities &ActivityIndex      = &ActivityIndex{}
+	observers  &WorkspaceObservers = &WorkspaceObservers{}
+	timer      &GrantTimer         = &GrantTimer{}
+	docks      &DockIndex          = &DockIndex{}
+	watches    &GroupIndex         = &GroupIndex{}
 }
 
 fn people_service(s &Instance, config PeopleConfig) !ThingService {
@@ -152,6 +153,7 @@ fn people_service(s &Instance, config PeopleConfig) !ThingService {
 			mut registry := d.registry
 			registry.closed = true
 			d.close_activities()
+			d.end_workspace_observers()
 			mut watches := d.watches
 			watches.signals = map[int]&GroupSignal{}
 			mut docks := d.docks
@@ -185,6 +187,10 @@ fn (d &PeopleDirectory) execute(actor Actor, request ThingRequest, ctx context.C
 		}
 		if !d.host.signed_person(actor) || thing_cancelled(ctx) { return error(unavailable) }
 		return answer
+	}
+	if request.method == 'madePending' {
+		if args.len != 0 || actor.kind != 'server' { return error(unavailable) }
+		return view.made_snapshot()!
 	}
 	if request.method == 'storedMarks' {
 		if args.len != 0 || actor.kind != 'server' { return error(unavailable) }
