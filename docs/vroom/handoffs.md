@@ -70,7 +70,7 @@ All 23 native tools and the model extension passed each of the four admission ch
 
 The test also creates a Vroom, writes two messages and resolves only the selected one. An expired or withdrawn grant releases neither. Only the three approved catalog reads enter the model input. Removing just the query grant invalidates its previous offer, preserves both other reads and allows the authorized room reference. The complete 396-event audit report contains none of the private message, argument or description markers.
 
-Extra adapters have their own grant and output tests. See [remote metadata](../../hashish/internal/roomplugins/remote_sources_test.v), [port previews](../../hashish/internal/roomports/forwards_test.v), [SSH](../../hashish/internal/roomssh/connection_test.v), [provider replies](../../hashish/internal/durable/pi_events_test.v) and [terminal rendering](../../hashish/terminal_isolation_test.v). The browser test driver uses disposable test sessions. Future external extensions still need their own worker and transport checks.
+Extra adapters have their own grant and output tests. See [remote metadata](../../hashish/internal/roomplugins/remote_sources_test.v), [port previews](../../hashish/internal/roomports/forwards_test.v), [SSH](../../hashish/internal/roomssh/connection_test.v), [provider replies](../../hashish/internal/durable/pi_events_test.v), [history projections](../../hashish/history_quotes_test.v) and [terminal rendering](../../hashish/terminal_isolation_test.v). The browser test driver uses disposable test sessions. Future external extensions still need their own worker and transport checks.
 
 ```sh
 .tools/v/v -cc gcc hashish/internal/engine/capability_matrix_test.v

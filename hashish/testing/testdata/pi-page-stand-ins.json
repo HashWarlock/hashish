@@ -1,0 +1,1923 @@
+{
+  "revision": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "answers": [
+    {
+      "op": "record",
+      "method": "read",
+      "value": "",
+      "failure": "",
+      "log": [
+        "read"
+      ]
+    },
+    {
+      "op": "respond",
+      "method": "read",
+      "value": "[\"case-a\",42,\"invoice\"]",
+      "failure": "",
+      "log": [
+        "read"
+      ]
+    },
+    {
+      "op": "answer",
+      "method": "write",
+      "value": "null",
+      "failure": "",
+      "log": [
+        "read",
+        "write"
+      ]
+    },
+    {
+      "op": "answer",
+      "method": "missing",
+      "value": "",
+      "failure": "stand-ins: no answer for billing.missing (pageStandIns' answers gives none)",
+      "log": [
+        "read",
+        "write",
+        "missing"
+      ]
+    },
+    {
+      "op": "answer",
+      "method": "refuse",
+      "value": "",
+      "failure": "Refused",
+      "log": [
+        "read",
+        "write",
+        "missing",
+        "refuse"
+      ]
+    },
+    {
+      "op": "answer",
+      "method": "read",
+      "value": "[\"case-a\",42,\"invoice\"]",
+      "failure": "",
+      "log": [
+        "read",
+        "write",
+        "missing",
+        "refuse",
+        "read"
+      ]
+    }
+  ],
+  "history": [
+    {
+      "op": "back",
+      "input": "-1",
+      "state": "null",
+      "failure": "",
+      "index": 0,
+      "events": [
+        {
+          "kind": "navigate",
+          "navigation": "traverse",
+          "url": "/billing",
+          "index": 1,
+          "key": "e1",
+          "id": "id1",
+          "info": ""
+        },
+        {
+          "kind": "land",
+          "navigation": "traverse",
+          "url": "/old",
+          "index": 0,
+          "key": "e0",
+          "id": "id0",
+          "info": ""
+        },
+        {
+          "kind": "change",
+          "navigation": "traverse",
+          "url": "/billing",
+          "index": 1,
+          "key": "e1",
+          "id": "id1",
+          "info": ""
+        },
+        {
+          "kind": "popstate",
+          "navigation": "traverse",
+          "url": "/old",
+          "index": 0,
+          "key": "e0",
+          "id": "id0",
+          "info": ""
+        }
+      ],
+      "calls": [],
+      "slots": [
+        {
+          "location": {
+            "path": "/old",
+            "state": "null",
+            "same_document": false
+          },
+          "key": "e0",
+          "id": "id0"
+        },
+        {
+          "location": {
+            "path": "/billing",
+            "state": "null",
+            "same_document": true
+          },
+          "key": "e1",
+          "id": "id1"
+        },
+        {
+          "location": {
+            "path": "/audit",
+            "state": "null",
+            "same_document": true
+          },
+          "key": "e2",
+          "id": "id2"
+        }
+      ]
+    },
+    {
+      "op": "replace",
+      "input": "/older",
+      "state": "{\"title\":\"Archive\"}",
+      "failure": "",
+      "index": 0,
+      "events": [
+        {
+          "kind": "navigate",
+          "navigation": "replace",
+          "url": "/old",
+          "index": 0,
+          "key": "e0",
+          "id": "id0",
+          "info": ""
+        },
+        {
+          "kind": "move",
+          "navigation": "replace",
+          "url": "/older",
+          "index": 0,
+          "key": "e0",
+          "id": "id3",
+          "info": ""
+        },
+        {
+          "kind": "land",
+          "navigation": "replace",
+          "url": "/older",
+          "index": 0,
+          "key": "e0",
+          "id": "id3",
+          "info": ""
+        },
+        {
+          "kind": "change",
+          "navigation": "replace",
+          "url": "/old",
+          "index": -1,
+          "key": "e0",
+          "id": "id0",
+          "info": ""
+        }
+      ],
+      "calls": [
+        "replaceState"
+      ],
+      "slots": [
+        {
+          "location": {
+            "path": "/older",
+            "state": "{\"title\":\"Archive\"}",
+            "same_document": false
+          },
+          "key": "e0",
+          "id": "id3"
+        },
+        {
+          "location": {
+            "path": "/billing",
+            "state": "null",
+            "same_document": true
+          },
+          "key": "e1",
+          "id": "id1"
+        },
+        {
+          "location": {
+            "path": "/audit",
+            "state": "null",
+            "same_document": true
+          },
+          "key": "e2",
+          "id": "id2"
+        }
+      ]
+    },
+    {
+      "op": "pop",
+      "input": "2",
+      "state": "null",
+      "failure": "",
+      "index": 2,
+      "events": [
+        {
+          "kind": "navigate",
+          "navigation": "traverse",
+          "url": "/older",
+          "index": 0,
+          "key": "e0",
+          "id": "id3",
+          "info": ""
+        },
+        {
+          "kind": "land",
+          "navigation": "traverse",
+          "url": "/audit",
+          "index": 2,
+          "key": "e2",
+          "id": "id2",
+          "info": ""
+        },
+        {
+          "kind": "popstate",
+          "navigation": "traverse",
+          "url": "/audit",
+          "index": 2,
+          "key": "e2",
+          "id": "id2",
+          "info": ""
+        }
+      ],
+      "calls": [
+        "replaceState"
+      ],
+      "slots": [
+        {
+          "location": {
+            "path": "/older",
+            "state": "{\"title\":\"Archive\"}",
+            "same_document": false
+          },
+          "key": "e0",
+          "id": "id3"
+        },
+        {
+          "location": {
+            "path": "/billing",
+            "state": "null",
+            "same_document": true
+          },
+          "key": "e1",
+          "id": "id1"
+        },
+        {
+          "location": {
+            "path": "/audit",
+            "state": "null",
+            "same_document": true
+          },
+          "key": "e2",
+          "id": "id2"
+        }
+      ]
+    },
+    {
+      "op": "back",
+      "input": "-1",
+      "state": "null",
+      "failure": "",
+      "index": 1,
+      "events": [
+        {
+          "kind": "navigate",
+          "navigation": "traverse",
+          "url": "/audit",
+          "index": 2,
+          "key": "e2",
+          "id": "id2",
+          "info": ""
+        },
+        {
+          "kind": "land",
+          "navigation": "traverse",
+          "url": "/billing",
+          "index": 1,
+          "key": "e1",
+          "id": "id1",
+          "info": ""
+        },
+        {
+          "kind": "change",
+          "navigation": "traverse",
+          "url": "/audit",
+          "index": 2,
+          "key": "e2",
+          "id": "id2",
+          "info": ""
+        },
+        {
+          "kind": "popstate",
+          "navigation": "traverse",
+          "url": "/billing",
+          "index": 1,
+          "key": "e1",
+          "id": "id1",
+          "info": ""
+        }
+      ],
+      "calls": [
+        "replaceState"
+      ],
+      "slots": [
+        {
+          "location": {
+            "path": "/older",
+            "state": "{\"title\":\"Archive\"}",
+            "same_document": false
+          },
+          "key": "e0",
+          "id": "id3"
+        },
+        {
+          "location": {
+            "path": "/billing",
+            "state": "null",
+            "same_document": true
+          },
+          "key": "e1",
+          "id": "id1"
+        },
+        {
+          "location": {
+            "path": "/audit",
+            "state": "null",
+            "same_document": true
+          },
+          "key": "e2",
+          "id": "id2"
+        }
+      ]
+    },
+    {
+      "op": "go",
+      "input": "e0",
+      "state": "null",
+      "failure": "",
+      "index": 1,
+      "events": [],
+      "calls": [
+        "replaceState",
+        "traverseTo e0"
+      ],
+      "slots": [
+        {
+          "location": {
+            "path": "/older",
+            "state": "{\"title\":\"Archive\"}",
+            "same_document": false
+          },
+          "key": "e0",
+          "id": "id3"
+        },
+        {
+          "location": {
+            "path": "/billing",
+            "state": "null",
+            "same_document": true
+          },
+          "key": "e1",
+          "id": "id1"
+        },
+        {
+          "location": {
+            "path": "/audit",
+            "state": "null",
+            "same_document": true
+          },
+          "key": "e2",
+          "id": "id2"
+        }
+      ]
+    },
+    {
+      "op": "turn",
+      "input": "",
+      "state": "null",
+      "failure": "",
+      "index": 0,
+      "events": [
+        {
+          "kind": "navigate",
+          "navigation": "traverse",
+          "url": "/billing",
+          "index": 1,
+          "key": "e1",
+          "id": "id1",
+          "info": "testing"
+        },
+        {
+          "kind": "move",
+          "navigation": "traverse",
+          "url": "/older",
+          "index": 0,
+          "key": "e0",
+          "id": "id3",
+          "info": ""
+        },
+        {
+          "kind": "land",
+          "navigation": "traverse",
+          "url": "/older",
+          "index": 0,
+          "key": "e0",
+          "id": "id3",
+          "info": ""
+        },
+        {
+          "kind": "change",
+          "navigation": "traverse",
+          "url": "/billing",
+          "index": 1,
+          "key": "e1",
+          "id": "id1",
+          "info": ""
+        },
+        {
+          "kind": "popstate",
+          "navigation": "traverse",
+          "url": "/older",
+          "index": 0,
+          "key": "e0",
+          "id": "id3",
+          "info": ""
+        }
+      ],
+      "calls": [
+        "replaceState",
+        "traverseTo e0"
+      ],
+      "slots": [
+        {
+          "location": {
+            "path": "/older",
+            "state": "{\"title\":\"Archive\"}",
+            "same_document": false
+          },
+          "key": "e0",
+          "id": "id3"
+        },
+        {
+          "location": {
+            "path": "/billing",
+            "state": "null",
+            "same_document": true
+          },
+          "key": "e1",
+          "id": "id1"
+        },
+        {
+          "location": {
+            "path": "/audit",
+            "state": "null",
+            "same_document": true
+          },
+          "key": "e2",
+          "id": "id2"
+        }
+      ]
+    },
+    {
+      "op": "go",
+      "input": "e2",
+      "state": "null",
+      "failure": "",
+      "index": 0,
+      "events": [],
+      "calls": [
+        "replaceState",
+        "traverseTo e0",
+        "traverseTo e2"
+      ],
+      "slots": [
+        {
+          "location": {
+            "path": "/older",
+            "state": "{\"title\":\"Archive\"}",
+            "same_document": false
+          },
+          "key": "e0",
+          "id": "id3"
+        },
+        {
+          "location": {
+            "path": "/billing",
+            "state": "null",
+            "same_document": true
+          },
+          "key": "e1",
+          "id": "id1"
+        },
+        {
+          "location": {
+            "path": "/audit",
+            "state": "null",
+            "same_document": true
+          },
+          "key": "e2",
+          "id": "id2"
+        }
+      ]
+    },
+    {
+      "op": "pop",
+      "input": "1",
+      "state": "null",
+      "failure": "",
+      "index": 1,
+      "events": [
+        {
+          "kind": "abort",
+          "navigation": "traverse",
+          "url": "/older",
+          "index": 0,
+          "key": "e0",
+          "id": "id3",
+          "info": "e2"
+        },
+        {
+          "kind": "navigate",
+          "navigation": "traverse",
+          "url": "/older",
+          "index": 0,
+          "key": "e0",
+          "id": "id3",
+          "info": ""
+        },
+        {
+          "kind": "land",
+          "navigation": "traverse",
+          "url": "/billing",
+          "index": 1,
+          "key": "e1",
+          "id": "id1",
+          "info": ""
+        },
+        {
+          "kind": "popstate",
+          "navigation": "traverse",
+          "url": "/billing",
+          "index": 1,
+          "key": "e1",
+          "id": "id1",
+          "info": ""
+        }
+      ],
+      "calls": [
+        "replaceState",
+        "traverseTo e0",
+        "traverseTo e2"
+      ],
+      "slots": [
+        {
+          "location": {
+            "path": "/older",
+            "state": "{\"title\":\"Archive\"}",
+            "same_document": false
+          },
+          "key": "e0",
+          "id": "id3"
+        },
+        {
+          "location": {
+            "path": "/billing",
+            "state": "null",
+            "same_document": true
+          },
+          "key": "e1",
+          "id": "id1"
+        },
+        {
+          "location": {
+            "path": "/audit",
+            "state": "null",
+            "same_document": true
+          },
+          "key": "e2",
+          "id": "id2"
+        }
+      ]
+    },
+    {
+      "op": "turn",
+      "input": "",
+      "state": "null",
+      "failure": "",
+      "index": 1,
+      "events": [],
+      "calls": [
+        "replaceState",
+        "traverseTo e0",
+        "traverseTo e2"
+      ],
+      "slots": [
+        {
+          "location": {
+            "path": "/older",
+            "state": "{\"title\":\"Archive\"}",
+            "same_document": false
+          },
+          "key": "e0",
+          "id": "id3"
+        },
+        {
+          "location": {
+            "path": "/billing",
+            "state": "null",
+            "same_document": true
+          },
+          "key": "e1",
+          "id": "id1"
+        },
+        {
+          "location": {
+            "path": "/audit",
+            "state": "null",
+            "same_document": true
+          },
+          "key": "e2",
+          "id": "id2"
+        }
+      ]
+    },
+    {
+      "op": "go",
+      "input": "e2",
+      "state": "null",
+      "failure": "",
+      "index": 1,
+      "events": [],
+      "calls": [
+        "replaceState",
+        "traverseTo e0",
+        "traverseTo e2",
+        "traverseTo e2"
+      ],
+      "slots": [
+        {
+          "location": {
+            "path": "/older",
+            "state": "{\"title\":\"Archive\"}",
+            "same_document": false
+          },
+          "key": "e0",
+          "id": "id3"
+        },
+        {
+          "location": {
+            "path": "/billing",
+            "state": "null",
+            "same_document": true
+          },
+          "key": "e1",
+          "id": "id1"
+        },
+        {
+          "location": {
+            "path": "/audit",
+            "state": "null",
+            "same_document": true
+          },
+          "key": "e2",
+          "id": "id2"
+        }
+      ]
+    },
+    {
+      "op": "push",
+      "input": "/new",
+      "state": "{\"roamSheet\":null}",
+      "failure": "",
+      "index": 2,
+      "events": [
+        {
+          "kind": "navigate",
+          "navigation": "push",
+          "url": "/billing",
+          "index": 1,
+          "key": "e1",
+          "id": "id1",
+          "info": ""
+        },
+        {
+          "kind": "move",
+          "navigation": "push",
+          "url": "/new",
+          "index": 2,
+          "key": "e3",
+          "id": "id4",
+          "info": ""
+        },
+        {
+          "kind": "land",
+          "navigation": "push",
+          "url": "/new",
+          "index": 2,
+          "key": "e3",
+          "id": "id4",
+          "info": ""
+        },
+        {
+          "kind": "change",
+          "navigation": "push",
+          "url": "/billing",
+          "index": 1,
+          "key": "e1",
+          "id": "id1",
+          "info": ""
+        }
+      ],
+      "calls": [
+        "replaceState",
+        "traverseTo e0",
+        "traverseTo e2",
+        "traverseTo e2",
+        "pushState"
+      ],
+      "slots": [
+        {
+          "location": {
+            "path": "/older",
+            "state": "{\"title\":\"Archive\"}",
+            "same_document": false
+          },
+          "key": "e0",
+          "id": "id3"
+        },
+        {
+          "location": {
+            "path": "/billing",
+            "state": "null",
+            "same_document": true
+          },
+          "key": "e1",
+          "id": "id1"
+        },
+        {
+          "location": {
+            "path": "/new",
+            "state": "{\"roamSheet\":null}",
+            "same_document": true
+          },
+          "key": "e3",
+          "id": "id4"
+        }
+      ]
+    },
+    {
+      "op": "turn",
+      "input": "",
+      "state": "null",
+      "failure": "InvalidStateError",
+      "index": 2,
+      "events": [],
+      "calls": [
+        "replaceState",
+        "traverseTo e0",
+        "traverseTo e2",
+        "traverseTo e2",
+        "pushState"
+      ],
+      "slots": [
+        {
+          "location": {
+            "path": "/older",
+            "state": "{\"title\":\"Archive\"}",
+            "same_document": false
+          },
+          "key": "e0",
+          "id": "id3"
+        },
+        {
+          "location": {
+            "path": "/billing",
+            "state": "null",
+            "same_document": true
+          },
+          "key": "e1",
+          "id": "id1"
+        },
+        {
+          "location": {
+            "path": "/new",
+            "state": "{\"roamSheet\":null}",
+            "same_document": true
+          },
+          "key": "e3",
+          "id": "id4"
+        }
+      ]
+    },
+    {
+      "op": "replace",
+      "input": "",
+      "state": "false",
+      "failure": "",
+      "index": 2,
+      "events": [
+        {
+          "kind": "navigate",
+          "navigation": "replace",
+          "url": "/new",
+          "index": 2,
+          "key": "e3",
+          "id": "id4",
+          "info": ""
+        },
+        {
+          "kind": "move",
+          "navigation": "replace",
+          "url": "/new",
+          "index": 2,
+          "key": "e3",
+          "id": "id5",
+          "info": ""
+        },
+        {
+          "kind": "land",
+          "navigation": "replace",
+          "url": "/new",
+          "index": 2,
+          "key": "e3",
+          "id": "id5",
+          "info": ""
+        },
+        {
+          "kind": "change",
+          "navigation": "replace",
+          "url": "/new",
+          "index": -1,
+          "key": "e3",
+          "id": "id4",
+          "info": ""
+        }
+      ],
+      "calls": [
+        "replaceState",
+        "traverseTo e0",
+        "traverseTo e2",
+        "traverseTo e2",
+        "pushState",
+        "replaceState"
+      ],
+      "slots": [
+        {
+          "location": {
+            "path": "/older",
+            "state": "{\"title\":\"Archive\"}",
+            "same_document": false
+          },
+          "key": "e0",
+          "id": "id3"
+        },
+        {
+          "location": {
+            "path": "/billing",
+            "state": "null",
+            "same_document": true
+          },
+          "key": "e1",
+          "id": "id1"
+        },
+        {
+          "location": {
+            "path": "/new",
+            "state": "false",
+            "same_document": true
+          },
+          "key": "e3",
+          "id": "id5"
+        }
+      ]
+    },
+    {
+      "op": "push",
+      "input": "",
+      "state": "null",
+      "failure": "",
+      "index": 3,
+      "events": [
+        {
+          "kind": "navigate",
+          "navigation": "push",
+          "url": "/new",
+          "index": 2,
+          "key": "e3",
+          "id": "id5",
+          "info": ""
+        },
+        {
+          "kind": "move",
+          "navigation": "push",
+          "url": "/new",
+          "index": 3,
+          "key": "e4",
+          "id": "id6",
+          "info": ""
+        },
+        {
+          "kind": "land",
+          "navigation": "push",
+          "url": "/new",
+          "index": 3,
+          "key": "e4",
+          "id": "id6",
+          "info": ""
+        },
+        {
+          "kind": "change",
+          "navigation": "push",
+          "url": "/new",
+          "index": 2,
+          "key": "e3",
+          "id": "id5",
+          "info": ""
+        }
+      ],
+      "calls": [
+        "replaceState",
+        "traverseTo e0",
+        "traverseTo e2",
+        "traverseTo e2",
+        "pushState",
+        "replaceState",
+        "pushState"
+      ],
+      "slots": [
+        {
+          "location": {
+            "path": "/older",
+            "state": "{\"title\":\"Archive\"}",
+            "same_document": false
+          },
+          "key": "e0",
+          "id": "id3"
+        },
+        {
+          "location": {
+            "path": "/billing",
+            "state": "null",
+            "same_document": true
+          },
+          "key": "e1",
+          "id": "id1"
+        },
+        {
+          "location": {
+            "path": "/new",
+            "state": "false",
+            "same_document": true
+          },
+          "key": "e3",
+          "id": "id5"
+        },
+        {
+          "location": {
+            "path": "/new",
+            "state": "null",
+            "same_document": true
+          },
+          "key": "e4",
+          "id": "id6"
+        }
+      ]
+    },
+    {
+      "op": "update",
+      "input": "",
+      "state": "null",
+      "failure": "",
+      "index": 3,
+      "events": [
+        {
+          "kind": "land",
+          "navigation": "",
+          "url": "/new",
+          "index": 3,
+          "key": "e4",
+          "id": "id6",
+          "info": ""
+        },
+        {
+          "kind": "change",
+          "navigation": "",
+          "url": "/new",
+          "index": 3,
+          "key": "e4",
+          "id": "id6",
+          "info": ""
+        }
+      ],
+      "calls": [
+        "replaceState",
+        "traverseTo e0",
+        "traverseTo e2",
+        "traverseTo e2",
+        "pushState",
+        "replaceState",
+        "pushState"
+      ],
+      "slots": [
+        {
+          "location": {
+            "path": "/older",
+            "state": "{\"title\":\"Archive\"}",
+            "same_document": false
+          },
+          "key": "e0",
+          "id": "id3"
+        },
+        {
+          "location": {
+            "path": "/billing",
+            "state": "null",
+            "same_document": true
+          },
+          "key": "e1",
+          "id": "id1"
+        },
+        {
+          "location": {
+            "path": "/new",
+            "state": "false",
+            "same_document": true
+          },
+          "key": "e3",
+          "id": "id5"
+        },
+        {
+          "location": {
+            "path": "/new",
+            "state": "null",
+            "same_document": true
+          },
+          "key": "e4",
+          "id": "id6"
+        }
+      ]
+    },
+    {
+      "op": "go",
+      "input": "absent",
+      "state": "null",
+      "failure": "",
+      "index": 3,
+      "events": [],
+      "calls": [
+        "replaceState",
+        "traverseTo e0",
+        "traverseTo e2",
+        "traverseTo e2",
+        "pushState",
+        "replaceState",
+        "pushState",
+        "traverseTo absent"
+      ],
+      "slots": [
+        {
+          "location": {
+            "path": "/older",
+            "state": "{\"title\":\"Archive\"}",
+            "same_document": false
+          },
+          "key": "e0",
+          "id": "id3"
+        },
+        {
+          "location": {
+            "path": "/billing",
+            "state": "null",
+            "same_document": true
+          },
+          "key": "e1",
+          "id": "id1"
+        },
+        {
+          "location": {
+            "path": "/new",
+            "state": "false",
+            "same_document": true
+          },
+          "key": "e3",
+          "id": "id5"
+        },
+        {
+          "location": {
+            "path": "/new",
+            "state": "null",
+            "same_document": true
+          },
+          "key": "e4",
+          "id": "id6"
+        }
+      ]
+    },
+    {
+      "op": "turn",
+      "input": "",
+      "state": "null",
+      "failure": "InvalidStateError",
+      "index": 3,
+      "events": [],
+      "calls": [
+        "replaceState",
+        "traverseTo e0",
+        "traverseTo e2",
+        "traverseTo e2",
+        "pushState",
+        "replaceState",
+        "pushState",
+        "traverseTo absent"
+      ],
+      "slots": [
+        {
+          "location": {
+            "path": "/older",
+            "state": "{\"title\":\"Archive\"}",
+            "same_document": false
+          },
+          "key": "e0",
+          "id": "id3"
+        },
+        {
+          "location": {
+            "path": "/billing",
+            "state": "null",
+            "same_document": true
+          },
+          "key": "e1",
+          "id": "id1"
+        },
+        {
+          "location": {
+            "path": "/new",
+            "state": "false",
+            "same_document": true
+          },
+          "key": "e3",
+          "id": "id5"
+        },
+        {
+          "location": {
+            "path": "/new",
+            "state": "null",
+            "same_document": true
+          },
+          "key": "e4",
+          "id": "id6"
+        }
+      ]
+    },
+    {
+      "op": "back",
+      "input": "-2147483648",
+      "state": "null",
+      "failure": "",
+      "index": 0,
+      "events": [
+        {
+          "kind": "navigate",
+          "navigation": "traverse",
+          "url": "/new",
+          "index": 3,
+          "key": "e4",
+          "id": "id6",
+          "info": ""
+        },
+        {
+          "kind": "land",
+          "navigation": "traverse",
+          "url": "/older",
+          "index": 0,
+          "key": "e0",
+          "id": "id3",
+          "info": ""
+        },
+        {
+          "kind": "change",
+          "navigation": "traverse",
+          "url": "/new",
+          "index": 3,
+          "key": "e4",
+          "id": "id6",
+          "info": ""
+        },
+        {
+          "kind": "popstate",
+          "navigation": "traverse",
+          "url": "/older",
+          "index": 0,
+          "key": "e0",
+          "id": "id3",
+          "info": ""
+        }
+      ],
+      "calls": [
+        "replaceState",
+        "traverseTo e0",
+        "traverseTo e2",
+        "traverseTo e2",
+        "pushState",
+        "replaceState",
+        "pushState",
+        "traverseTo absent"
+      ],
+      "slots": [
+        {
+          "location": {
+            "path": "/older",
+            "state": "{\"title\":\"Archive\"}",
+            "same_document": false
+          },
+          "key": "e0",
+          "id": "id3"
+        },
+        {
+          "location": {
+            "path": "/billing",
+            "state": "null",
+            "same_document": true
+          },
+          "key": "e1",
+          "id": "id1"
+        },
+        {
+          "location": {
+            "path": "/new",
+            "state": "false",
+            "same_document": true
+          },
+          "key": "e3",
+          "id": "id5"
+        },
+        {
+          "location": {
+            "path": "/new",
+            "state": "null",
+            "same_document": true
+          },
+          "key": "e4",
+          "id": "id6"
+        }
+      ]
+    },
+    {
+      "op": "pop",
+      "input": "2147483647",
+      "state": "null",
+      "failure": "",
+      "index": 3,
+      "events": [
+        {
+          "kind": "navigate",
+          "navigation": "traverse",
+          "url": "/older",
+          "index": 0,
+          "key": "e0",
+          "id": "id3",
+          "info": ""
+        },
+        {
+          "kind": "land",
+          "navigation": "traverse",
+          "url": "/new",
+          "index": 3,
+          "key": "e4",
+          "id": "id6",
+          "info": ""
+        },
+        {
+          "kind": "popstate",
+          "navigation": "traverse",
+          "url": "/new",
+          "index": 3,
+          "key": "e4",
+          "id": "id6",
+          "info": ""
+        }
+      ],
+      "calls": [
+        "replaceState",
+        "traverseTo e0",
+        "traverseTo e2",
+        "traverseTo e2",
+        "pushState",
+        "replaceState",
+        "pushState",
+        "traverseTo absent"
+      ],
+      "slots": [
+        {
+          "location": {
+            "path": "/older",
+            "state": "{\"title\":\"Archive\"}",
+            "same_document": false
+          },
+          "key": "e0",
+          "id": "id3"
+        },
+        {
+          "location": {
+            "path": "/billing",
+            "state": "null",
+            "same_document": true
+          },
+          "key": "e1",
+          "id": "id1"
+        },
+        {
+          "location": {
+            "path": "/new",
+            "state": "false",
+            "same_document": true
+          },
+          "key": "e3",
+          "id": "id5"
+        },
+        {
+          "location": {
+            "path": "/new",
+            "state": "null",
+            "same_document": true
+          },
+          "key": "e4",
+          "id": "id6"
+        }
+      ]
+    },
+    {
+      "op": "back",
+      "input": "1",
+      "state": "null",
+      "failure": "",
+      "index": 3,
+      "events": [
+        {
+          "kind": "navigate",
+          "navigation": "traverse",
+          "url": "/new",
+          "index": 3,
+          "key": "e4",
+          "id": "id6",
+          "info": ""
+        },
+        {
+          "kind": "land",
+          "navigation": "traverse",
+          "url": "/new",
+          "index": 3,
+          "key": "e4",
+          "id": "id6",
+          "info": ""
+        },
+        {
+          "kind": "change",
+          "navigation": "traverse",
+          "url": "/new",
+          "index": 3,
+          "key": "e4",
+          "id": "id6",
+          "info": ""
+        },
+        {
+          "kind": "popstate",
+          "navigation": "traverse",
+          "url": "/new",
+          "index": 3,
+          "key": "e4",
+          "id": "id6",
+          "info": ""
+        }
+      ],
+      "calls": [
+        "replaceState",
+        "traverseTo e0",
+        "traverseTo e2",
+        "traverseTo e2",
+        "pushState",
+        "replaceState",
+        "pushState",
+        "traverseTo absent"
+      ],
+      "slots": [
+        {
+          "location": {
+            "path": "/older",
+            "state": "{\"title\":\"Archive\"}",
+            "same_document": false
+          },
+          "key": "e0",
+          "id": "id3"
+        },
+        {
+          "location": {
+            "path": "/billing",
+            "state": "null",
+            "same_document": true
+          },
+          "key": "e1",
+          "id": "id1"
+        },
+        {
+          "location": {
+            "path": "/new",
+            "state": "false",
+            "same_document": true
+          },
+          "key": "e3",
+          "id": "id5"
+        },
+        {
+          "location": {
+            "path": "/new",
+            "state": "null",
+            "same_document": true
+          },
+          "key": "e4",
+          "id": "id6"
+        }
+      ]
+    },
+    {
+      "op": "go",
+      "input": "e1",
+      "state": "null",
+      "failure": "",
+      "index": 3,
+      "events": [],
+      "calls": [
+        "replaceState",
+        "traverseTo e0",
+        "traverseTo e2",
+        "traverseTo e2",
+        "pushState",
+        "replaceState",
+        "pushState",
+        "traverseTo absent",
+        "traverseTo e1"
+      ],
+      "slots": [
+        {
+          "location": {
+            "path": "/older",
+            "state": "{\"title\":\"Archive\"}",
+            "same_document": false
+          },
+          "key": "e0",
+          "id": "id3"
+        },
+        {
+          "location": {
+            "path": "/billing",
+            "state": "null",
+            "same_document": true
+          },
+          "key": "e1",
+          "id": "id1"
+        },
+        {
+          "location": {
+            "path": "/new",
+            "state": "false",
+            "same_document": true
+          },
+          "key": "e3",
+          "id": "id5"
+        },
+        {
+          "location": {
+            "path": "/new",
+            "state": "null",
+            "same_document": true
+          },
+          "key": "e4",
+          "id": "id6"
+        }
+      ]
+    },
+    {
+      "op": "end",
+      "input": "",
+      "state": "null",
+      "failure": "",
+      "index": 3,
+      "events": [
+        {
+          "kind": "abort",
+          "navigation": "traverse",
+          "url": "/new",
+          "index": 3,
+          "key": "e4",
+          "id": "id6",
+          "info": "e1"
+        }
+      ],
+      "calls": [
+        "replaceState",
+        "traverseTo e0",
+        "traverseTo e2",
+        "traverseTo e2",
+        "pushState",
+        "replaceState",
+        "pushState",
+        "traverseTo absent",
+        "traverseTo e1"
+      ],
+      "slots": [
+        {
+          "location": {
+            "path": "/older",
+            "state": "{\"title\":\"Archive\"}",
+            "same_document": false
+          },
+          "key": "e0",
+          "id": "id3"
+        },
+        {
+          "location": {
+            "path": "/billing",
+            "state": "null",
+            "same_document": true
+          },
+          "key": "e1",
+          "id": "id1"
+        },
+        {
+          "location": {
+            "path": "/new",
+            "state": "false",
+            "same_document": true
+          },
+          "key": "e3",
+          "id": "id5"
+        },
+        {
+          "location": {
+            "path": "/new",
+            "state": "null",
+            "same_document": true
+          },
+          "key": "e4",
+          "id": "id6"
+        }
+      ]
+    },
+    {
+      "op": "turn",
+      "input": "",
+      "state": "null",
+      "failure": "",
+      "index": 3,
+      "events": [],
+      "calls": [
+        "replaceState",
+        "traverseTo e0",
+        "traverseTo e2",
+        "traverseTo e2",
+        "pushState",
+        "replaceState",
+        "pushState",
+        "traverseTo absent",
+        "traverseTo e1"
+      ],
+      "slots": [
+        {
+          "location": {
+            "path": "/older",
+            "state": "{\"title\":\"Archive\"}",
+            "same_document": false
+          },
+          "key": "e0",
+          "id": "id3"
+        },
+        {
+          "location": {
+            "path": "/billing",
+            "state": "null",
+            "same_document": true
+          },
+          "key": "e1",
+          "id": "id1"
+        },
+        {
+          "location": {
+            "path": "/new",
+            "state": "false",
+            "same_document": true
+          },
+          "key": "e3",
+          "id": "id5"
+        },
+        {
+          "location": {
+            "path": "/new",
+            "state": "null",
+            "same_document": true
+          },
+          "key": "e4",
+          "id": "id6"
+        }
+      ]
+    },
+    {
+      "op": "go",
+      "input": "e0",
+      "state": "null",
+      "failure": "AbortError",
+      "index": 3,
+      "events": [],
+      "calls": [
+        "replaceState",
+        "traverseTo e0",
+        "traverseTo e2",
+        "traverseTo e2",
+        "pushState",
+        "replaceState",
+        "pushState",
+        "traverseTo absent",
+        "traverseTo e1"
+      ],
+      "slots": [
+        {
+          "location": {
+            "path": "/older",
+            "state": "{\"title\":\"Archive\"}",
+            "same_document": false
+          },
+          "key": "e0",
+          "id": "id3"
+        },
+        {
+          "location": {
+            "path": "/billing",
+            "state": "null",
+            "same_document": true
+          },
+          "key": "e1",
+          "id": "id1"
+        },
+        {
+          "location": {
+            "path": "/new",
+            "state": "false",
+            "same_document": true
+          },
+          "key": "e3",
+          "id": "id5"
+        },
+        {
+          "location": {
+            "path": "/new",
+            "state": "null",
+            "same_document": true
+          },
+          "key": "e4",
+          "id": "id6"
+        }
+      ]
+    },
+    {
+      "op": "push",
+      "input": "/ignored",
+      "state": "null",
+      "failure": "",
+      "index": 3,
+      "events": [],
+      "calls": [
+        "replaceState",
+        "traverseTo e0",
+        "traverseTo e2",
+        "traverseTo e2",
+        "pushState",
+        "replaceState",
+        "pushState",
+        "traverseTo absent",
+        "traverseTo e1"
+      ],
+      "slots": [
+        {
+          "location": {
+            "path": "/older",
+            "state": "{\"title\":\"Archive\"}",
+            "same_document": false
+          },
+          "key": "e0",
+          "id": "id3"
+        },
+        {
+          "location": {
+            "path": "/billing",
+            "state": "null",
+            "same_document": true
+          },
+          "key": "e1",
+          "id": "id1"
+        },
+        {
+          "location": {
+            "path": "/new",
+            "state": "false",
+            "same_document": true
+          },
+          "key": "e3",
+          "id": "id5"
+        },
+        {
+          "location": {
+            "path": "/new",
+            "state": "null",
+            "same_document": true
+          },
+          "key": "e4",
+          "id": "id6"
+        }
+      ]
+    },
+    {
+      "op": "replace",
+      "input": "/ignored",
+      "state": "null",
+      "failure": "",
+      "index": 3,
+      "events": [],
+      "calls": [
+        "replaceState",
+        "traverseTo e0",
+        "traverseTo e2",
+        "traverseTo e2",
+        "pushState",
+        "replaceState",
+        "pushState",
+        "traverseTo absent",
+        "traverseTo e1"
+      ],
+      "slots": [
+        {
+          "location": {
+            "path": "/older",
+            "state": "{\"title\":\"Archive\"}",
+            "same_document": false
+          },
+          "key": "e0",
+          "id": "id3"
+        },
+        {
+          "location": {
+            "path": "/billing",
+            "state": "null",
+            "same_document": true
+          },
+          "key": "e1",
+          "id": "id1"
+        },
+        {
+          "location": {
+            "path": "/new",
+            "state": "false",
+            "same_document": true
+          },
+          "key": "e3",
+          "id": "id5"
+        },
+        {
+          "location": {
+            "path": "/new",
+            "state": "null",
+            "same_document": true
+          },
+          "key": "e4",
+          "id": "id6"
+        }
+      ]
+    },
+    {
+      "op": "pop",
+      "input": "-1",
+      "state": "null",
+      "failure": "",
+      "index": 3,
+      "events": [],
+      "calls": [
+        "replaceState",
+        "traverseTo e0",
+        "traverseTo e2",
+        "traverseTo e2",
+        "pushState",
+        "replaceState",
+        "pushState",
+        "traverseTo absent",
+        "traverseTo e1"
+      ],
+      "slots": [
+        {
+          "location": {
+            "path": "/older",
+            "state": "{\"title\":\"Archive\"}",
+            "same_document": false
+          },
+          "key": "e0",
+          "id": "id3"
+        },
+        {
+          "location": {
+            "path": "/billing",
+            "state": "null",
+            "same_document": true
+          },
+          "key": "e1",
+          "id": "id1"
+        },
+        {
+          "location": {
+            "path": "/new",
+            "state": "false",
+            "same_document": true
+          },
+          "key": "e3",
+          "id": "id5"
+        },
+        {
+          "location": {
+            "path": "/new",
+            "state": "null",
+            "same_document": true
+          },
+          "key": "e4",
+          "id": "id6"
+        }
+      ]
+    },
+    {
+      "op": "end",
+      "input": "",
+      "state": "null",
+      "failure": "",
+      "index": 3,
+      "events": [],
+      "calls": [
+        "replaceState",
+        "traverseTo e0",
+        "traverseTo e2",
+        "traverseTo e2",
+        "pushState",
+        "replaceState",
+        "pushState",
+        "traverseTo absent",
+        "traverseTo e1"
+      ],
+      "slots": [
+        {
+          "location": {
+            "path": "/older",
+            "state": "{\"title\":\"Archive\"}",
+            "same_document": false
+          },
+          "key": "e0",
+          "id": "id3"
+        },
+        {
+          "location": {
+            "path": "/billing",
+            "state": "null",
+            "same_document": true
+          },
+          "key": "e1",
+          "id": "id1"
+        },
+        {
+          "location": {
+            "path": "/new",
+            "state": "false",
+            "same_document": true
+          },
+          "key": "e3",
+          "id": "id5"
+        },
+        {
+          "location": {
+            "path": "/new",
+            "state": "null",
+            "same_document": true
+          },
+          "key": "e4",
+          "id": "id6"
+        }
+      ]
+    }
+  ]
+}

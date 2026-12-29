@@ -286,6 +286,21 @@ pub fn import_vroom_chord(root string, name string, owner string, parts []json2.
 	return VroomChord(durable.import_chord_archive(root, name, owner, parts)!)
 }
 
+pub type VroomHistoryScope = durable.HistoryScope
+pub type VroomHistoryGrant = durable.HistoryGrant
+
+// The trusted loader reads committed entries only for the authorized scope.
+// The output is quoted data and must not be used as a system instruction.
+pub fn quote_vroom_history(scope VroomHistoryScope, authorize fn (VroomHistoryScope) VroomHistoryGrant,
+	load fn (VroomHistoryScope) ![]json2.Any) !json2.Any {
+	return durable.history_excerpts(durable.HistoryScope(scope),
+		fn [authorize] (s durable.HistoryScope) durable.HistoryGrant {
+			return durable.HistoryGrant(authorize(VroomHistoryScope(s)))
+		}, fn [load] (s durable.HistoryScope) ![]json2.Any {
+			return load(VroomHistoryScope(s))!
+		})!
+}
+
 // One authorized provider request. Partial blocks are private to the
 // host. Only ordinary completed answer text can pass through answer().
 pub type VroomPiBinding = durable.PiBinding
@@ -862,8 +877,6 @@ pub fn new_vroom_terminal(machine VroomTerminalMachine) !VroomTerminalProgram {
 	)!)
 }
 
-// One preselected Chord terminal endpoint. Only the host can connect it,
-// set console mode or supply keys. Only receive accepts untrusted bytes.
 // One display-only terminal render with a host-approved bundle digest.
 pub type VroomPluginScope = roomterminal.PluginScope
 pub type VroomPluginGrant = roomterminal.PluginGrant
@@ -878,6 +891,8 @@ pub fn render_vroom_terminal_plugin(scope VroomPluginScope, node string, source 
 	return VroomPluginDisplay(result)
 }
 
+// One preselected Chord terminal endpoint. Only the host can connect it,
+// set console mode or supply keys. Only receive accepts untrusted bytes.
 pub type VroomTerminalClient = roomterminal.TerminalClient
 
 pub struct VroomClientHost {

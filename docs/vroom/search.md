@@ -76,6 +76,18 @@ node --disable-warning=ExperimentalWarning scripts/vroom-search-host-conformance
 HASHISH_SESSION_SEARCH_BENCH=1 .tools/v/v -cc gcc hashish/internal/roomsearch/session_host_test.v
 ```
 
+## Quote committed conversation history
+
+The [V host API](../../hashish/api.v) exposes `quote_vroom_history(scope, authorize, load)!` for an embedding application that already reads Pi conversation records. The host supplies a trusted `VroomHistoryScope` with a signed-in principal, product, room and numeric conversation ID. The loader must select committed records only from that room and conversation, in increasing entry order. A page is limited to 220 entries, the largest selection of 20 items and five neighbors per side. The existing compaction input bounds apply.
+
+The host returns a fresh `VroomHistoryGrant` for this scope before loading and before release. Require current membership, activity, permission to read the selected conversation, a positive authorization generation and expiration in Unix milliseconds. A withdrawn grant, expired session, changed generation, mixed conversation, repeated entry or store failure releases no quote. The public failure omits storage details.
+
+Each returned entry contains its ID, displayed role, optional author and quoted text. The [projection](../../hashish/internal/durable/history_excerpts.v) removes sender and chat headers, mention expansions, tool arguments and results. Internal reasoning becomes a fixed placeholder. Context changes become markers. Treat the result as untrusted quoted history. It is never automatically inserted in a model prompt.
+
+The page budget of 50,000 UTF-16 units includes prefixes and newlines. A first entry can be clipped. A later entry that does not fit is omitted and its ID is returned for resumption. V keeps Unicode characters intact when clipping. The [pinned comparison](../../scripts/vroom-history-quotes-conformance.mjs) covers 25 records across 11 pages. [V replay](../../hashish/internal/durable/history_excerpts_test.v) checks exact projections and malformed input. [Authorization tests](../../hashish/history_quotes_test.v) cover denial, expiry, withdrawal, recovery and conversation isolation. V and Z3 verified 71 conditions for [entry order, content selection and the output budget](../../hashish/internal/contracts/history_quotes.v).
+
+This API projects the supplied page. Pi's complete agent history tools, configuration switches, selection cursors and handoff execution remain part of the [plugin backlog](bundled-replay.md).
+
 ## Reference checks and timings
 
 The [conformance driver](../../scripts/vroom-search-conformance.mjs) reads the pinned Git objects in [the inventory](upstream.json). It executes Roam's query builders, search database and the Durable and Chord truncation helpers. The database adapter substitutes a local error factory for the Roam host. Its 31 valid query pages check hit order, roles, snippets, identifiers, limits and history cutoffs. Separate V tests cover malformed arguments, access loss, concurrent readers, tampering and recovery. The query fixtures compare 97 examples and character classification across all 1,112,064 Unicode scalar values. Truncation fixtures exercise 19 head and prefix pairs and 12 size values.

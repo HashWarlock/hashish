@@ -1,0 +1,797 @@
+{
+  "revision": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "cases": [
+    {
+      "rows": [
+        {
+          "conversationId": 1,
+          "id": 1,
+          "kind": "pi.harness.input",
+          "model": [
+            {
+              "role": "user",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "private sentinel"
+                },
+                {
+                  "type": "text",
+                  "text": "private sentinel"
+                },
+                {
+                  "type": "text",
+                  "text": "Review @brief"
+                },
+                {
+                  "type": "text",
+                  "text": "private sentinel"
+                },
+                {
+                  "type": "text",
+                  "text": "private sentinel"
+                }
+              ]
+            }
+          ],
+          "data": {
+            "author": {
+              "kind": "person",
+              "name": "Ann",
+              "main": false
+            },
+            "chat": {
+              "messages": 1
+            },
+            "mentions": [
+              {
+                "blocks": 1
+              },
+              {
+                "blocks": 1
+              }
+            ]
+          }
+        },
+        {
+          "conversationId": 1,
+          "id": 2,
+          "kind": "pi.user",
+          "model": [
+            {
+              "role": "user",
+              "content": [
+                {
+                  "type": "image",
+                  "data": "private sentinel"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "expected": {
+        "entries": [
+          {
+            "entry": 1,
+            "role": "user",
+            "author": "Ann",
+            "text": "Review @brief"
+          },
+          {
+            "entry": 2,
+            "role": "user",
+            "text": "[image]"
+          }
+        ],
+        "truncated": false
+      }
+    },
+    {
+      "rows": [
+        {
+          "conversationId": 1,
+          "id": 1,
+          "kind": "pi.assistant",
+          "model": [
+            {
+              "role": "assistant",
+              "content": [
+                {
+                  "type": "thinking",
+                  "thinking": "private sentinel"
+                },
+                {
+                  "type": "text",
+                  "text": "Looking."
+                },
+                {
+                  "type": "toolCall",
+                  "id": "a",
+                  "name": "read",
+                  "arguments": {
+                    "file": "private sentinel"
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "conversationId": 1,
+          "id": 2,
+          "kind": "pi.tool-result",
+          "model": [
+            {
+              "role": "toolResult",
+              "toolCallId": "a",
+              "isError": false,
+              "content": [
+                {
+                  "type": "text",
+                  "text": "private sentinel"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "conversationId": 1,
+          "id": 3,
+          "kind": "pi.compaction",
+          "model": [
+            {
+              "role": "user",
+              "content": "private sentinel"
+            }
+          ]
+        },
+        {
+          "conversationId": 1,
+          "id": 4,
+          "kind": "pi.reset",
+          "model": [
+            {
+              "role": "user",
+              "content": "Continue."
+            }
+          ]
+        },
+        {
+          "conversationId": 1,
+          "id": 5,
+          "kind": "pi.reset"
+        }
+      ],
+      "expected": {
+        "entries": [
+          {
+            "entry": 1,
+            "role": "assistant",
+            "text": "[thinking]\nLooking.\n[tool: read, done]"
+          },
+          {
+            "entry": 3,
+            "role": "marker",
+            "text": "[context compacted here]"
+          },
+          {
+            "entry": 4,
+            "role": "marker",
+            "text": "[new context, handoff]\nContinue."
+          },
+          {
+            "entry": 5,
+            "role": "marker",
+            "text": "[new context]"
+          }
+        ],
+        "truncated": false
+      }
+    },
+    {
+      "rows": [
+        {
+          "conversationId": 1,
+          "id": 1,
+          "kind": "pi.assistant",
+          "model": [
+            {
+              "role": "assistant",
+              "content": [
+                {
+                  "type": "toolCall",
+                  "id": "a",
+                  "name": "read",
+                  "arguments": {
+                    "file": "private sentinel"
+                  }
+                },
+                {
+                  "type": "toolCall",
+                  "id": "b",
+                  "name": "read",
+                  "arguments": {
+                    "file": "private sentinel"
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "conversationId": 1,
+          "id": 2,
+          "kind": "pi.tool-result",
+          "model": [
+            {
+              "role": "toolResult",
+              "toolCallId": "a",
+              "isError": true,
+              "content": [
+                {
+                  "type": "text",
+                  "text": "private sentinel"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "conversationId": 1,
+          "id": 3,
+          "kind": "pi.assistant",
+          "model": [
+            {
+              "role": "assistant",
+              "content": []
+            }
+          ]
+        },
+        {
+          "conversationId": 1,
+          "id": 4,
+          "kind": "pi.user",
+          "model": [
+            {
+              "role": "user",
+              "content": "出荷 🟢"
+            }
+          ]
+        }
+      ],
+      "expected": {
+        "entries": [
+          {
+            "entry": 1,
+            "role": "assistant",
+            "text": "[tool: read, failed]\n[tool: read]"
+          },
+          {
+            "entry": 4,
+            "role": "user",
+            "text": "出荷 🟢"
+          }
+        ],
+        "truncated": false
+      }
+    },
+    {
+      "rows": [
+        {
+          "conversationId": 1,
+          "id": 1,
+          "kind": "pi.harness.input",
+          "model": [
+            {
+              "role": "user",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "private sentinel"
+                },
+                {
+                  "type": "text",
+                  "text": "private sentinel"
+                },
+                {
+                  "type": "text",
+                  "text": "Review @brief"
+                },
+                {
+                  "type": "text",
+                  "text": "private sentinel"
+                },
+                {
+                  "type": "text",
+                  "text": "private sentinel"
+                }
+              ]
+            }
+          ],
+          "data": {
+            "author": {
+              "kind": "agent",
+              "name": "Ann",
+              "main": false
+            },
+            "chat": {
+              "messages": 1
+            },
+            "mentions": [
+              {
+                "blocks": 1
+              },
+              {
+                "blocks": 1
+              }
+            ]
+          }
+        },
+        {
+          "conversationId": 1,
+          "id": 2,
+          "kind": "pi.harness.input",
+          "model": [
+            {
+              "role": "user",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "private sentinel"
+                },
+                {
+                  "type": "text",
+                  "text": "private sentinel"
+                },
+                {
+                  "type": "text",
+                  "text": "Review @brief"
+                },
+                {
+                  "type": "text",
+                  "text": "private sentinel"
+                },
+                {
+                  "type": "text",
+                  "text": "private sentinel"
+                }
+              ]
+            }
+          ],
+          "data": {
+            "author": {
+              "kind": "subagent",
+              "name": "Ann",
+              "main": false
+            },
+            "chat": {
+              "messages": 1
+            },
+            "mentions": [
+              {
+                "blocks": 1
+              },
+              {
+                "blocks": 1
+              }
+            ]
+          }
+        },
+        {
+          "conversationId": 1,
+          "id": 3,
+          "kind": "pi.harness.input",
+          "model": [
+            {
+              "role": "user",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "private sentinel"
+                },
+                {
+                  "type": "text",
+                  "text": "private sentinel"
+                },
+                {
+                  "type": "text",
+                  "text": "Review @brief"
+                },
+                {
+                  "type": "text",
+                  "text": "private sentinel"
+                },
+                {
+                  "type": "text",
+                  "text": "private sentinel"
+                }
+              ]
+            }
+          ],
+          "data": {
+            "author": {
+              "kind": "plugin",
+              "name": "Ann",
+              "main": false
+            },
+            "chat": {
+              "messages": 1
+            },
+            "mentions": [
+              {
+                "blocks": 1
+              },
+              {
+                "blocks": 1
+              }
+            ]
+          }
+        },
+        {
+          "conversationId": 1,
+          "id": 4,
+          "kind": "pi.harness.input",
+          "model": [
+            {
+              "role": "user",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "private sentinel"
+                },
+                {
+                  "type": "text",
+                  "text": "private sentinel"
+                },
+                {
+                  "type": "text",
+                  "text": "Review @brief"
+                },
+                {
+                  "type": "text",
+                  "text": "private sentinel"
+                },
+                {
+                  "type": "text",
+                  "text": "private sentinel"
+                }
+              ]
+            }
+          ],
+          "data": {
+            "author": {
+              "kind": "conversation",
+              "name": "Ann",
+              "main": false
+            },
+            "chat": {
+              "messages": 1
+            },
+            "mentions": [
+              {
+                "blocks": 1
+              },
+              {
+                "blocks": 1
+              }
+            ]
+          }
+        },
+        {
+          "conversationId": 1,
+          "id": 5,
+          "kind": "pi.harness.input",
+          "model": [
+            {
+              "role": "user",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "private sentinel"
+                },
+                {
+                  "type": "text",
+                  "text": "private sentinel"
+                },
+                {
+                  "type": "text",
+                  "text": "Review @brief"
+                },
+                {
+                  "type": "text",
+                  "text": "private sentinel"
+                },
+                {
+                  "type": "text",
+                  "text": "private sentinel"
+                }
+              ]
+            }
+          ],
+          "data": {
+            "author": {
+              "kind": "conversation",
+              "name": "Ann",
+              "main": true
+            },
+            "chat": {
+              "messages": 1
+            },
+            "mentions": [
+              {
+                "blocks": 1
+              },
+              {
+                "blocks": 1
+              }
+            ]
+          }
+        }
+      ],
+      "expected": {
+        "entries": [
+          {
+            "entry": 1,
+            "role": "user",
+            "author": "session Ann",
+            "text": "Review @brief"
+          },
+          {
+            "entry": 2,
+            "role": "user",
+            "author": "subagent Ann",
+            "text": "Review @brief"
+          },
+          {
+            "entry": 3,
+            "role": "user",
+            "author": "plugin Ann",
+            "text": "Review @brief"
+          },
+          {
+            "entry": 4,
+            "role": "user",
+            "author": "subagent Ann",
+            "text": "Review @brief"
+          },
+          {
+            "entry": 5,
+            "role": "user",
+            "author": "main Ann",
+            "text": "Review @brief"
+          }
+        ],
+        "truncated": false
+      }
+    },
+    {
+      "rows": [
+        {
+          "conversationId": 1,
+          "id": 1,
+          "kind": "custom",
+          "model": [
+            {
+              "role": "user",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "private sentinel"
+                },
+                {
+                  "type": "text",
+                  "text": "Hello"
+                }
+              ]
+            }
+          ],
+          "data": {
+            "harness": "drawn",
+            "author": {
+              "kind": "person",
+              "name": "QQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQ"
+            }
+          }
+        }
+      ],
+      "expected": {
+        "entries": [
+          {
+            "entry": 1,
+            "role": "user",
+            "author": "QQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQ",
+            "text": "Hello"
+          }
+        ],
+        "truncated": false
+      }
+    },
+    {
+      "rows": [
+        {
+          "conversationId": 1,
+          "id": 1,
+          "kind": "pi.user",
+          "model": [
+            {
+              "role": "user",
+              "content": {
+                "repeat": 30000
+              }
+            }
+          ]
+        },
+        {
+          "conversationId": 1,
+          "id": 2,
+          "kind": "pi.user",
+          "model": [
+            {
+              "role": "user",
+              "content": {
+                "repeat": 30000
+              }
+            }
+          ]
+        },
+        {
+          "conversationId": 1,
+          "id": 3,
+          "kind": "pi.user",
+          "model": [
+            {
+              "role": "user",
+              "content": "short"
+            }
+          ]
+        }
+      ],
+      "expected": {
+        "entries": [
+          {
+            "entry": 1,
+            "role": "user",
+            "text": {
+              "repeat": 30000
+            }
+          }
+        ],
+        "truncated": true,
+        "omitted": 2
+      }
+    },
+    {
+      "rows": [
+        {
+          "conversationId": 1,
+          "id": 1,
+          "kind": "pi.user",
+          "model": [
+            {
+              "role": "user",
+              "content": {
+                "repeat": 50200
+              }
+            }
+          ]
+        }
+      ],
+      "expected": {
+        "entries": [
+          {
+            "entry": 1,
+            "role": "user",
+            "text": {
+              "repeat": 49990
+            }
+          }
+        ],
+        "truncated": true
+      }
+    },
+    {
+      "rows": [
+        {
+          "conversationId": 1,
+          "id": 1,
+          "kind": "pi.user",
+          "model": [
+            {
+              "role": "user",
+              "content": {
+                "repeat": 49990
+              }
+            }
+          ]
+        }
+      ],
+      "expected": {
+        "entries": [
+          {
+            "entry": 1,
+            "role": "user",
+            "text": {
+              "repeat": 49990
+            }
+          }
+        ],
+        "truncated": false
+      }
+    },
+    {
+      "rows": [
+        {
+          "conversationId": 1,
+          "id": 1,
+          "kind": "pi.user",
+          "model": [
+            {
+              "role": "user",
+              "content": {
+                "repeat": 49991
+              }
+            }
+          ]
+        },
+        {
+          "conversationId": 1,
+          "id": 2,
+          "kind": "pi.user",
+          "model": [
+            {
+              "role": "user",
+              "content": "after"
+            }
+          ]
+        }
+      ],
+      "expected": {
+        "entries": [
+          {
+            "entry": 1,
+            "role": "user",
+            "text": {
+              "repeat": 49990
+            }
+          }
+        ],
+        "truncated": true,
+        "omitted": 2
+      }
+    },
+    {
+      "rows": [],
+      "expected": {
+        "entries": [],
+        "truncated": false
+      }
+    },
+    {
+      "rows": [
+        {
+          "conversationId": 1,
+          "id": 1,
+          "kind": "pi.tool-result",
+          "model": [
+            {
+              "role": "toolResult",
+              "toolCallId": "hidden",
+              "isError": true,
+              "content": [
+                {
+                  "type": "text",
+                  "text": "private sentinel"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "expected": {
+        "entries": [],
+        "truncated": false
+      }
+    }
+  ]
+}

@@ -170,6 +170,16 @@ Call `testing.vault_backend_cases(name, setup)!` with a [VaultUnderTest](../../h
 
 Map the backend's missing-key error to `testing.Refusal{ kind: .key_missing }`. An unrelated error with the same message fails the test. Use synthetic data and dedicated test vaults. A production implementation still needs a system keystore.
 
+## Record page navigation and plugin calls
+
+Use one `testing.recorded_window(start, position)!` per case. Each `PageLocation` has a local path, a JSON state string and a same-document flag. Use `push_state(path, state)!` to discard forward history or `replace_state(path, state)!` to keep the current slot with a fresh ID. An empty path keeps the current address. Call `drain()` to inspect the ordered events since the previous read.
+
+Queue an owner move with `traverse_to(key, info)!` and deliver it at an explicit `turn()!`. A person's `traverse(delta, pop_only)` cancels a pending move. Pass true for popstate-only notification. Closing with `end()` discards any pending traversal, including when a later turn runs. The V fixture accepts one pending owner move and uses the [browser driver's local path rules](../../hashish/testing/browser.v). It records navigation events without opening a real page.
+
+Use `testing.stand_in_calls(answers)` to record a method name, contract and JSON snapshots of parameters and arguments. The callback receives a call and a context. Return an encoded JSON result, including the string `'null'` for an explicit null. An empty string means no answer. `answer` records before it invokes the callback. Use `record` and `respond` separately for calls handled in two stages. Keep each recorder on one thread.
+
+The [pinned generator](../../scripts/vroom-page-stand-ins-conformance.mjs) exercises six method outcomes and 28 navigation steps. The [V tests](../../hashish/testing/page_stand_ins_test.v) compare 50 events, slot states, IDs, failures and call order. The [two history decisions](../../hashish/internal/contracts/page_testing.v) have 56 proved conditions.
+
 ## Coverage against Pi
 
 [Acceptance item 06.12](acceptance.md#06-plugin-lifecycle-and-toolkit) remains open. The [pinned comparison](../../scripts/vroom-plugin-testing-conformance.mjs) executes Pi's test code with local stand-ins for the file system, transport, model, plugin loader and worker. The [V suite](../../hashish/testing/fixture_test.v) exercises the corresponding native behavior using real directories, Chord registries and Durable stores. The [interface comparison](../../scripts/vroom-interface-kits-conformance.mjs) runs the three Pi suites on synthetic adapters and records their case results for the [V tests](../../hashish/testing/kits_test.v). The [case wait comparison](../../scripts/vroom-case-waits-conformance.mjs) executes the pinned case hooks and page helpers with synthetic signals and messages. See the [source links](comparisons.md) and [wait measurements](quality.md#case-waits), [frame measurements](quality.md#page-frame-recording) and [plugin timings](quality.md#testing-plugins).
@@ -182,4 +192,4 @@ Map the backend's missing-key error to `testing.Refusal{ kind: .key_missing }`. 
 | Test helpers | Absent configuration, typed script calls, fixed classifier, section overlays and hold selection | Complete Things fixtures, test places and image model fixtures |
 | Interface contracts | [Five machine, nine provider and six vault cases](#check-a-plugin-interface), including a real local connector | Testing deployed providers and platform vaults with their own adapters |
 | Waits | [Named waits, probe retry, parent and case cancellation, sibling isolation and ordered reports](#wait-for-a-worker-or-page) | Automatic framework hooks and call sites |
-| Page and browser testing | [Recorded outbound frames and partial release](#hold-and-release-chord-frames), [signed-in pages](#drive-signed-in-browser-sessions), page diagnostics, warnings and crash handling | DOM stand-ins, page worlds, additional browser controls, accessibility and visual comparisons |
+| Page and browser testing | [Recorded outbound frames and partial release](#hold-and-release-chord-frames), [signed-in pages](#drive-signed-in-browser-sessions), [recorded history and server calls](#record-page-navigation-and-plugin-calls), page diagnostics, warnings and crash handling | DOM stand-ins, page worlds, additional browser controls, accessibility and visual comparisons |

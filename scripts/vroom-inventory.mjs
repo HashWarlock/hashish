@@ -28,6 +28,7 @@ for (const path of ['apps/roam','packages/durable','packages/chord']) {
   inventory.projects[path] = project;
 }
 const file = new URL('../docs/vroom/upstream.json', import.meta.url);
+checkPluginIndex();
 const output = JSON.stringify(inventory, null, 2) + '\n';
 if (process.argv[3] === '--write') writeFileSync(file, output);
 else {
@@ -131,4 +132,51 @@ function checkAcceptance() {
   const summary = verified + ' verified · ' + open + ' open · ' + (verified + open) + ' checks';
   assert.ok(text.includes('**' + summary + '**'), 'Update acceptance totals to ' + summary);
   console.log('Vroom acceptance', summary);
+}
+
+// Link direct comparisons by the pinned source path, never by a title or a
+// guessed name. A source reference alone does not certify plugin behavior.
+function checkPluginIndex() {
+  const manifest=JSON.parse(readFileSync(new URL('../../hashish/internal/roomplugins/catalog.json',file),'utf8'));
+  assert.equal(manifest.revision,revision);
+  const folders=inventory.projects['apps/roam'].bundledPlugins;
+  const catalog=new Map(manifest.plugins.map(p=>[p.name.slice(3),p]));
+  assert.deepEqual([...catalog.keys()].sort(),[...folders].sort());
+  const tests=files('apps/roam/plugins').filter(name=>/\.(test|spec)\.tsx?$/.test(name));
+  const source=readFileSync(new URL('comparisons.md',file),'utf8');
+  const links=new Map([...source.matchAll(/^\[(pi-[^\]]+)\]: \S+?\/apps\/roam\/plugins\/([^/]+)\//gm)]
+    .map(([,id,plugin])=>[id,plugin]));
+  const linked=new Map(folders.map(name=>[name,new Set()]));
+  for (const line of source.split(/\r?\n/).filter(row=>row.startsWith('| ['))) {
+    const [,generator,refs]=line.split('|');
+    for(const [,id] of refs.matchAll(/\]\[(pi-[^\]]+)\]/g)) {
+      const name=links.get(id);
+      if(name) linked.get(name).add(generator.trim());
+    }
+  }
+  const without=folders.filter(name=>!linked.get(name).size);
+  const header=[
+    '# Bundled plugin replay index','',
+    'The [acceptance check](acceptance.md#06-plugin-lifecycle-and-toolkit) covers each plugin’s actions, permission failures and recovery. It remains open. A linked generator exercises selected source functions. Full plugin behavior still needs a separate replay for each plugin. Shared packages and indirect coverage are excluded from the direct comparison count.','',
+    'The pinned checkout contains '+tests.length.toLocaleString('en-US')+' test files across '+folders.length+' plugins. '+(folders.length-without.length)+' plugins have direct source comparisons and '+without.length+' have none. The counts describe files and links. See [comparisons](comparisons.md) for the V implementations and test cases.','',
+    'The [inventory check](../../scripts/vroom-inventory.mjs) validates the plugin names, upstream test counts and source references. Rebuild this page with `node scripts/vroom-inventory.mjs ../pi --write`.','',
+    '## Direct comparisons still needed','',
+    without.map(name=>'`pi.'+name+'`').join(', ')+'.','',
+    '## Pinned sources','',
+    '| Plugin | Pi test files | Direct comparison generators |',
+    '| --- | ---: | --- |',
+  ];
+  const rows=folders.map(name=>{
+    const item=catalog.get(name);
+    assert.equal(item.name,'pi.'+name);
+    const count=tests.filter(path=>path.startsWith(name+'/')).length;
+    assert.equal(count,item.tests,'Stale test file count for '+name);
+    const dest=inventory.repository+'/tree/'+revision+'/apps/roam/plugins/'+name;
+    return '| ['+item.name+']('+dest+') | '+count+' | '+([...linked.get(name)].join(', ')||'—')+' |';
+  });
+  const body=[...header,...rows,''].join('\n');
+  const page=new URL('bundled-replay.md',file);
+  if (process.argv[3]==='--write') writeFileSync(page,body);
+  else assert.equal(readFileSync(page,'utf8'),body,'Rebuild bundled-replay.md with --write');
+  console.log('Vroom bundled plugins',folders.length,'plugins,',tests.length,'test files,',without.length,'without direct comparisons');
 }

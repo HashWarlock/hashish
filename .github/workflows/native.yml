@@ -144,6 +144,11 @@ jobs:
       - name: Build the native harness
         shell: bash
         run: .tools/v/v -cc ${{ matrix.cc }} -o bin/hashish cmd/hashish
+      - name: Check catalog digests before the integration and native suites
+        shell: bash
+        run: |
+          ./bin/hashish check
+          ./bin/hashish check --root examples/dispatch
       - name: Start an approved V plugin, enforce revocation and release the process
         shell: bash
         run: |

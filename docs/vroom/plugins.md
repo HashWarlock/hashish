@@ -295,6 +295,10 @@ The [workspace cases](../../hashish/internal/roomplugins/testdata/pi-workspaces.
 
 The app uses native Vroom features for the three switches above. The offline tools cover metadata and switch decisions. A native embedding application can also run a preinstalled worker as described below. The [local install host](#apply-folder-dependency-changes) accepts dependency changes in an approved folder. Remote resolution, managed downloads and general server and browser execution remain open. Test counts describe the upstream inventory. Each plugin’s behavior needs separate verification.
 
+## Track bundled behavior
+
+The [bundled plugin index](bundled-replay.md) lists direct comparisons and upstream test counts for each plugin. Before counting a plugin as verified, replay the actual operation, refusal and recovery against the pinned implementation. A settings transition alone cannot establish the behavior of an enabled plugin.
+
 ## Update a native plugin
 
 Use this option when several Vrooms need the same version of one approved plugin. The embedding V application controls updates. The product settings switches above do not install or start executables.
