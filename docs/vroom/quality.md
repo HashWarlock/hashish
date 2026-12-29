@@ -2,6 +2,19 @@
 
 For transcript search, see the [pinned comparisons and benchmark](search.md#reference-checks-and-timings) and [raw samples](search-measurements.json).
 
+## Signed-in browser sessions
+
+[Pi comparisons](../../scripts/vroom-browser-sessions-conformance.mjs) cover two viewport and input sequences and 12 histories of warnings, errors and exceptions. The [V tests](../../hashish/testing/browser_test.v) check command identity, stale replies, cancellation during a call, rejected input, interrupted startup and cleanup retry. V and Z3 proved 13 conditions across four [decisions](../../hashish/internal/contracts/browser_session.v) and five more across five [sequences](../../test/verification/browser_steps.v). Context creation, isolation and browser behavior use runtime tests.
+
+The [live adapter](../../test/integration/browser-sessions.mjs) refused an unauthenticated request and ran three signed-in contexts in Chromium 156.0.8078.79 on Linux x86-64. It checked desktop and touch viewport dimensions, light and dark themes, trusted input, navigation, history, reload, errors, screenshots and independent drafts. It verified disposal of all three contexts. A phone viewport emulates touch in Chromium.
+
+[One run](browser-measurements.json) recorded 43 browser actions. The three context starts took 608, 487, 325 ms in order. These observations include adapter time under concurrent build load. They exclude the launch of Chromium. Repeat with the integration dependencies and a local Chrome or Chromium binary.
+
+```sh
+.tools/v/v -cc gcc -o bin/browser-sessions test/integration/browser_sessions
+CHROMIUM_PATH=/usr/bin/chromium node test/integration/browser-sessions.mjs
+```
+
 ## Private port previews
 
 The [comparison](../../scripts/vroom-private-ports-conformance.mjs) uses the pinned owner rule, schema bounds and test carrier for 30 steps across five routes. It normalizes carrier-specific addresses and preserves route identity across edits. [Native tests](../../hashish/internal/roomports/forwards_test.v) check real loopback I/O, closed and stale links, revocation during reads, invalid headers and shutdown. The public API has a [separate embedding test](../../hashish/ports_test.v).

@@ -163,6 +163,10 @@ Each pane is a single keyboard target. Page Up and Page Down move through the re
 
 Tab to a divider and use arrow keys for a 5-point step, Shift + arrow for 10, Home or End for the limits, and Enter to center it. Double-clicking the divider also centers it. Large pane trees scroll within the workspace. Minimum window sizes can limit movement on small screens.
 
+## Signed-in browser testing
+
+The [V testing module](plugin-testing.md#drive-signed-in-browser-sessions) supports independent browser contexts, navigation, typed input, page errors and cleanup. The Chromium checks use synthetic credentials and a phone viewport. Physical phone and screen reader checks remain open.
+
 ## Private port previews
 
 A signed-in host can mount a private text preview with [`hashish.new_vroom_ports`](../../hashish/api.v). Supply one owner, product, room and machine, a fixed list of at most 64 loopback ports, and a callback that checks active membership and approval for that exact service. Advance the grant generation on any change of ownership or service. Keep the port list under the control of the host.

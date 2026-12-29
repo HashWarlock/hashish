@@ -930,6 +930,8 @@ jobs:
           npm ci --prefix test/integration --ignore-scripts --no-audit --no-fund
           chrome="$(command -v google-chrome)"
           "$chrome" --version
+          .tools/v/v -cc gcc -o bin/browser-sessions test/integration/browser_sessions
+          CHROMIUM_PATH="$chrome" node test/integration/browser-sessions.mjs
           CHROMIUM_PATH="$chrome" npm test --prefix test/integration
           echo "CHROMIUM_PATH=$chrome" >> "$GITHUB_ENV"
           echo "HASHISH_VROOM_BROWSER=1" >> "$GITHUB_ENV"

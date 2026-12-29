@@ -75,6 +75,14 @@ Handle `testing.WaitFailure` to inspect `timeout`, `cleanup_failed` and `report.
 
 A case allows 4,096 attached waits, including named history, and 64 distinct pages. The timer cannot interrupt a blocked native function. Keep label callbacks short, honor cancellation in worker code and join threads before returning. These helpers operate on explicit V handles and reported events. They do not install browser hooks or infer the call site from a stack.
 
+## Drive signed-in browser sessions
+
+[Start a page](../../hashish/testing/browser.v) with `testing.start_browser(cases, errors, viewport, driver)!`. Give each page its own `PageErrors` instance and call `close()` in teardown. The V driver checks the session ID, reply sequence, case lifetime and input limits. One action runs at a time per page. A close during an action suppresses the reply and retires the context when the action returns. Repeated close calls retry failed cleanup and leave a successful cleanup alone.
+
+Use `open` with a relative path, `ready` with a visible element ID, `click`, `type_text`, `text`, `key` with Enter or Escape, and `navigate` with back, forward or reload. Use lowercase names for keys and history operations. The adapter keeps screenshots in its own temporary directory. Restrict inputs, error messages and snapshots to synthetic fixtures. The V case carries no account credentials. The adapter must isolate contexts, enforce the origin, sign in and enforce its own timeout.
+
+The [live case](../../test/integration/browser_sessions/main.v) runs desktop and phone-sized contexts together. A [Playwright adapter](../../test/integration/browser-sessions.mjs) serves a disposable loopback application and injects a different HTTP-only session cookie into each context. It refuses off-origin requests. A third session checks that a fresh page starts with empty storage. See [browser measurements](quality.md#signed-in-browser-sessions).
+
 ## Hold and release Chord frames
 
 Use `testing.recorded_link(forward)` to inspect outbound traffic on a synthetic test link. Supply the underlying transport's send callback. The owner still controls inbound traffic, shutdown and receiver scheduling. The [in-memory Chord test](../../hashish/testing/frames_test.v) connects two real V endpoints without opening a socket.
@@ -174,4 +182,4 @@ Map the backend's missing-key error to `testing.Refusal{ kind: .key_missing }`. 
 | Test helpers | Absent configuration, typed script calls, fixed classifier, section overlays and hold selection | Complete Things fixtures, test places and image model fixtures |
 | Interface contracts | [Five machine, nine provider and six vault cases](#check-a-plugin-interface), including a real local connector | Testing deployed providers and platform vaults with their own adapters |
 | Waits | [Named waits, probe retry, parent and case cancellation, sibling isolation and ordered reports](#wait-for-a-worker-or-page) | Automatic framework hooks and call sites |
-| Page and browser testing | [Recorded outbound frames and partial release](#hold-and-release-chord-frames), page diagnostics, warnings and crash handling | DOM stand-ins, page worlds, browser drivers, accessibility and visual comparisons |
+| Page and browser testing | [Recorded outbound frames and partial release](#hold-and-release-chord-frames), [signed-in pages](#drive-signed-in-browser-sessions), page diagnostics, warnings and crash handling | DOM stand-ins, page worlds, additional browser controls, accessibility and visual comparisons |

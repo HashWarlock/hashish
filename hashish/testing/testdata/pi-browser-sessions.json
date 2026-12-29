@@ -1,0 +1,335 @@
+{
+  "revision": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "views": [
+    {
+      "width": 1280,
+      "height": 900,
+      "phone": false,
+      "dark": false,
+      "inputs": [
+        "#input",
+        "hello",
+        "Enter",
+        "Escape"
+      ]
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "phone": true,
+      "dark": true,
+      "inputs": [
+        "#input",
+        "hello",
+        "Enter",
+        "Escape"
+      ]
+    }
+  ],
+  "traces": [
+    {
+      "allow": false,
+      "events": [
+        {
+          "kind": "error",
+          "text": "fixture error"
+        }
+      ],
+      "errors": [
+        "fixture error"
+      ],
+      "warnings": []
+    },
+    {
+      "allow": false,
+      "events": [
+        {
+          "kind": "error",
+          "text": "fixture error"
+        },
+        {
+          "kind": "warning",
+          "text": "ordinary warning"
+        }
+      ],
+      "errors": [
+        "fixture error"
+      ],
+      "warnings": []
+    },
+    {
+      "allow": false,
+      "events": [
+        {
+          "kind": "error",
+          "text": "fixture error"
+        },
+        {
+          "kind": "warning",
+          "text": "ordinary warning"
+        },
+        {
+          "kind": "warning",
+          "text": "12:00 warning: missing read"
+        }
+      ],
+      "errors": [
+        "fixture error",
+        "12:00 warning: missing read"
+      ],
+      "warnings": [
+        "12:00 warning: missing read"
+      ]
+    },
+    {
+      "allow": false,
+      "events": [
+        {
+          "kind": "error",
+          "text": "fixture error"
+        },
+        {
+          "kind": "warning",
+          "text": "ordinary warning"
+        },
+        {
+          "kind": "warning",
+          "text": "12:00 warning: missing read"
+        },
+        {
+          "kind": "exception",
+          "text": "Error: fixture exception"
+        }
+      ],
+      "errors": [
+        "fixture error",
+        "12:00 warning: missing read",
+        "uncaught: Error: fixture exception"
+      ],
+      "warnings": [
+        "12:00 warning: missing read"
+      ]
+    },
+    {
+      "allow": false,
+      "events": [
+        {
+          "kind": "error",
+          "text": "fixture error"
+        },
+        {
+          "kind": "warning",
+          "text": "ordinary warning"
+        },
+        {
+          "kind": "warning",
+          "text": "12:00 warning: missing read"
+        },
+        {
+          "kind": "exception",
+          "text": "Error: fixture exception"
+        },
+        {
+          "kind": "warning",
+          "text": " warning: empty time"
+        }
+      ],
+      "errors": [
+        "fixture error",
+        "12:00 warning: missing read",
+        "uncaught: Error: fixture exception"
+      ],
+      "warnings": [
+        "12:00 warning: missing read"
+      ]
+    },
+    {
+      "allow": false,
+      "events": [
+        {
+          "kind": "error",
+          "text": "fixture error"
+        },
+        {
+          "kind": "warning",
+          "text": "ordinary warning"
+        },
+        {
+          "kind": "warning",
+          "text": "12:00 warning: missing read"
+        },
+        {
+          "kind": "exception",
+          "text": "Error: fixture exception"
+        },
+        {
+          "kind": "warning",
+          "text": " warning: empty time"
+        },
+        {
+          "kind": "error",
+          "text": "second error"
+        }
+      ],
+      "errors": [
+        "fixture error",
+        "12:00 warning: missing read",
+        "uncaught: Error: fixture exception",
+        "second error"
+      ],
+      "warnings": [
+        "12:00 warning: missing read"
+      ]
+    },
+    {
+      "allow": true,
+      "events": [
+        {
+          "kind": "error",
+          "text": "fixture error"
+        }
+      ],
+      "errors": [
+        "fixture error"
+      ],
+      "warnings": []
+    },
+    {
+      "allow": true,
+      "events": [
+        {
+          "kind": "error",
+          "text": "fixture error"
+        },
+        {
+          "kind": "warning",
+          "text": "ordinary warning"
+        }
+      ],
+      "errors": [
+        "fixture error"
+      ],
+      "warnings": []
+    },
+    {
+      "allow": true,
+      "events": [
+        {
+          "kind": "error",
+          "text": "fixture error"
+        },
+        {
+          "kind": "warning",
+          "text": "ordinary warning"
+        },
+        {
+          "kind": "warning",
+          "text": "12:00 warning: missing read"
+        }
+      ],
+      "errors": [
+        "fixture error"
+      ],
+      "warnings": [
+        "12:00 warning: missing read"
+      ]
+    },
+    {
+      "allow": true,
+      "events": [
+        {
+          "kind": "error",
+          "text": "fixture error"
+        },
+        {
+          "kind": "warning",
+          "text": "ordinary warning"
+        },
+        {
+          "kind": "warning",
+          "text": "12:00 warning: missing read"
+        },
+        {
+          "kind": "exception",
+          "text": "Error: fixture exception"
+        }
+      ],
+      "errors": [
+        "fixture error",
+        "uncaught: Error: fixture exception"
+      ],
+      "warnings": [
+        "12:00 warning: missing read"
+      ]
+    },
+    {
+      "allow": true,
+      "events": [
+        {
+          "kind": "error",
+          "text": "fixture error"
+        },
+        {
+          "kind": "warning",
+          "text": "ordinary warning"
+        },
+        {
+          "kind": "warning",
+          "text": "12:00 warning: missing read"
+        },
+        {
+          "kind": "exception",
+          "text": "Error: fixture exception"
+        },
+        {
+          "kind": "warning",
+          "text": " warning: empty time"
+        }
+      ],
+      "errors": [
+        "fixture error",
+        "uncaught: Error: fixture exception"
+      ],
+      "warnings": [
+        "12:00 warning: missing read"
+      ]
+    },
+    {
+      "allow": true,
+      "events": [
+        {
+          "kind": "error",
+          "text": "fixture error"
+        },
+        {
+          "kind": "warning",
+          "text": "ordinary warning"
+        },
+        {
+          "kind": "warning",
+          "text": "12:00 warning: missing read"
+        },
+        {
+          "kind": "exception",
+          "text": "Error: fixture exception"
+        },
+        {
+          "kind": "warning",
+          "text": " warning: empty time"
+        },
+        {
+          "kind": "error",
+          "text": "second error"
+        }
+      ],
+      "errors": [
+        "fixture error",
+        "uncaught: Error: fixture exception",
+        "second error"
+      ],
+      "warnings": [
+        "12:00 warning: missing read"
+      ]
+    }
+  ]
+}
