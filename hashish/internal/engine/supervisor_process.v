@@ -111,9 +111,11 @@ fn (mut room SupervisedRoom) pump(now i64) ! {
 	}
 	if !alive {
 		code := child.finish()
+		complete := room.output.buffer.len == 0
+		room.route.process_exited(generation, if complete { code } else { 1 },
+			complete && child.ended_by_signal(), now)!
 		room.dispose()
-		exit_code := if room.output.buffer.len == 0 { code } else { 1 }
-		room.route.reaped(generation, exit_code, now)!
+		room.route.settled(generation, now)!
 		return
 	}
 	if room.terminating { return }
@@ -134,7 +136,13 @@ fn (mut room SupervisedRoom) pump(now i64) ! {
 			if room.terminating { return }
 		}
 	}
+	// A dead leader's remaining stream bytes are still being drained.
+	// A live child that dropped its control link gets one grace period.
+	if child.observed_exit() { return }
 	previous := room.route.view()
+	if child.control_closed() {
+		room.route.link_ended(generation, false, false, now)!
+	}
 	room.apply_action(room.route.tick(now)!)
 	if room.route.view() != previous { room.publish()! }
 }

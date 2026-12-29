@@ -41,6 +41,7 @@ fn C.getpgrp() i32
 fn C.waitid(i32, u32, &C.siginfo_t, i32) i32
 fn C.waitpid(i32, &i32, i32) i32
 fn C.WIFEXITED(i32) i32
+fn C.WIFSIGNALED(i32) i32
 fn C.WEXITSTATUS(i32) i32
 fn C.pipe2(&i32, i32) i32
 fn C.dlsym(voidptr, &char) voidptr
@@ -62,6 +63,8 @@ mut:
 	diagnostics int = -1
 	code        int = -1
 	killed      bool
+	output_eof  bool
+	signalled   bool
 	in_room     bool
 }
 
@@ -278,7 +281,10 @@ fn (mut p RoomProcess) reap() {
 	for {
 		res := C.waitpid(p.pid, &status, 0)
 		if res < 0 && C.errno == C.EINTR { continue }
-		if res == p.pid && C.WIFEXITED(status) != 0 { p.code = int(C.WEXITSTATUS(status)) }
+		if res == p.pid {
+			p.signalled = C.WIFSIGNALED(status) != 0
+			if C.WIFEXITED(status) != 0 { p.code = int(C.WEXITSTATUS(status)) }
+		}
 		p.pid = 0
 		break
 	}
@@ -316,9 +322,24 @@ pub fn (mut p RoomProcess) poll() !(bool, string, int) {
 	p.check_exit()!
 	mut buffer := [4096]u8{}
 	out := room_read(p.output, &buffer[0])!
+	p.output_eof = out == 0
 	text := if out > 0 { buffer[..out].bytestr() } else { '' }
 	errs := room_read(p.diagnostics, &buffer[0])!
 	return p.pid > 1 || out != 0 || errs != 0, text, int_max(0, errs)
+}
+
+// Reading a closed pipe and observing the leader's exit are separate.
+// The child may leave its diagnostics open after closing its control link.
+pub fn (p &RoomProcess) control_closed() bool {
+	return p.output_eof
+}
+
+pub fn (p &RoomProcess) observed_exit() bool {
+	return p.pid <= 1
+}
+
+pub fn (p &RoomProcess) ended_by_signal() bool {
+	return p.signalled
 }
 
 // Wait after an explicit kill. A normal owner first polls until both

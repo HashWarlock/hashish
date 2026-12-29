@@ -165,7 +165,7 @@ fn read_pipe(pipe voidptr, buffer voidptr) !int {
 	return int(size)
 }
 
-fn (mut w Worker) poll_streams() !(bool, string, int, bool) {
+fn (mut w Worker) poll_streams() !(bool, string, int, bool, bool) {
 	state := C.WaitForSingleObject(w.process, 0)
 	if state != C.WAIT_TIMEOUT && state != C.WAIT_OBJECT_0 { return error('Worker poll failed') }
 	mut buffer := [4096]u8{}
@@ -173,11 +173,11 @@ fn (mut w Worker) poll_streams() !(bool, string, int, bool) {
 	output := if n > 0 { buffer[..n].bytestr() } else { '' }
 	// Never materialize diagnostic data as a string.
 	count := read_pipe(w.diagnostics, &buffer[0])!
-	return state == C.WAIT_TIMEOUT, output, int_max(0, count), n == 0 && count == 0
+	return state == C.WAIT_TIMEOUT, output, int_max(0, count), n == 0 && count == 0, n == 0
 }
 
 pub fn (mut w Worker) poll() !(bool, string, int) {
-	alive, output, count, _ := w.poll_streams()!
+	alive, output, count, _, _ := w.poll_streams()!
 	return alive, output, count
 }
 

@@ -402,6 +402,14 @@ The [storage decisions](../../hashish/internal/contracts/runner_files.v) add 23 
 
 The shared Linux x86-64 run warmed up with 31 session directories, then listed and removed one at a time from 30 down to one. The median and nearest-rank p95 were 1.945 ms and 13.337 ms for a listing and 6.744 ms and 20.683 ms for removal. Each directory included a nested file. Stop and drain callbacks returned immediately. Compilation and cross-target checks ran concurrently.
 
+### Worker process recovery
+
+The [comparison](../../scripts/vroom-runner-process-reference.mjs) runs Pi’s pinned `WorkerProcess` and Chord `TellingLink` with virtual IPC, a synthetic process group and a store held open after exit. V replays [101 outcomes](../../hashish/internal/chord/testdata/pi-runner-exits.json) across lock wait, startup and readiness. The results include 51 clean stops, seven recoverable link losses and 43 failures. The 29 deadlines include six stops between grace expiry and process exit. Every case checks that the route cannot launch or recover before settlement.
+
+The [V contracts](../../hashish/internal/contracts/runner_process.v) and [four sequences](../../test/verification/runner_process_steps.v) proved 97 and 12 conditions respectively with V and Z3, without cache hits, skips or unknowns. They cover readiness, the original grace deadline, loss ownership, exit classification and inactive timers. [Native tests](../../hashish/internal/engine/supervisor_host_test.v) separately exercise real children with a controlled supervisor clock. Linux x86-64 passed all four cases covering a stalled startup after lock, an early pipe close, ignored shutdown and failed cleanup.
+
+The [V replay](../../hashish/internal/chord/runner_process_test.v) timed 30 batches after one warmup on a shared Linux x86-64 host with V 0.5.3 and GCC. The nearest-rank median for 101 decisions and their lifecycle assertions was 480.13 µs. The p95 was 2.810 ms. The timing excludes JSON decoding, OS process launch, I/O and actual waiting.
+
 ### Worker edits
 
 The [reload tests](../../hashish/testing/worker_edits_test.v) compare nine operations against the pinned Chord runtime and facet loader. They check per-plugin versions, failed setup and retry, prompt sections and nine Durable tool results. Eleven acquired objects were released. Additional cases exercise a superseded edit, a prompt key collision, an interrupted tool, setup failure, server handover and a failed cleanup. The tests use compiled factories and a scripted model.

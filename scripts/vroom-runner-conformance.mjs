@@ -333,3 +333,17 @@ const storeOutput=JSON.stringify({revision,cases:stores},null,2)+'\n';
 if(mode==='--write')writeFileSync(storeFile,storeOutput);
 else assert.equal(readFileSync(storeFile,'utf8'),storeOutput,'Runner files replay differs');
 console.log('5 original worker storage tests, 2 cancellations after deletion started');
+
+// Run the original process controller on fake pipes and a delayed
+// commit barrier. A close attempt after child exit must never arm a kill.
+const chordSource=path=>execFileSync('git',['--no-replace-objects','-C',repo,'cat-file','blob',
+  revision+':packages/chord/src/'+path],{encoding:'utf8',env:{...process.env,GIT_NO_LAZY_FETCH:'1'}});
+const runnerInput={local:ts,worker:pinned('worker-process.ts'),link:chordSource('link/telling.ts'),
+  runs:chordSource('node/workers/runs.ts')};
+const {processScenarios}=await import('./vroom-runner-process-reference.mjs');
+const processCases=await processScenarios(runnerInput);
+const exitFile=new URL('../hashish/internal/chord/testdata/pi-runner-exits.json',import.meta.url);
+const exitText=JSON.stringify({revision,cases:processCases},null,2)+'\n';
+if(mode==='--write')writeFileSync(exitFile,exitText);
+else assert.equal(readFileSync(exitFile,'utf8'),exitText,'Worker exit replay differs');
+console.log(processCases.length,'pinned worker lifecycle combinations');

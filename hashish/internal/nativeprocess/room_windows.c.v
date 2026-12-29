@@ -70,6 +70,9 @@ mut:
 	child    Worker
 	input    voidptr
 	killed   bool
+	forced   bool
+	output_eof bool
+	exited bool
 	finished bool
 	closed   bool
 	code     int = -1
@@ -152,7 +155,9 @@ fn launch_windows_room(path string, args []string, env map[string]string, folder
 // A signalled process can still have several chunks buffered in its pipes.
 pub fn (mut p RoomProcess) poll() !(bool, string, int) {
 	if p.closed { return error('Worker process closed') }
-	alive, output, count, drained := p.child.poll_streams()!
+	alive, output, count, drained, eof := p.child.poll_streams()!
+	p.output_eof = eof
+	p.exited = !alive
 	if !alive {
 		// No descendant may retain a stream after the direct worker exits.
 		p.release_job()
@@ -175,11 +180,27 @@ fn (mut p RoomProcess) release_job() {
 	}
 }
 
+// Use a private job exit value so a close failure returning 1 racing
+// termination is still recognized as a failure. Check the request too.
+const room_forced_exit = u32(0x2000a501)
+
+pub fn (p &RoomProcess) control_closed() bool {
+	return p.output_eof
+}
+
+pub fn (p &RoomProcess) observed_exit() bool {
+	return p.exited || p.finished
+}
+
+pub fn (p &RoomProcess) ended_by_signal() bool {
+	return p.finished && p.forced && p.code == int(room_forced_exit)
+}
+
 pub fn (mut p RoomProcess) kill() {
 	if p.closed || p.finished || p.killed { return }
 	p.killed = true
 	if !isnil(p.child.job) {
-		C.TerminateJobObject(p.child.job, 1)
+		p.forced = C.TerminateJobObject(p.child.job, room_forced_exit)
 		p.release_job()
 	}
 	p.shutdown()

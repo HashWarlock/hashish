@@ -32,7 +32,7 @@ pub fn (r &WorkerRoute) view() WorkerView {
 	return WorkerView{
 		status:     r.slot.status()
 		holds:      r.holds
-		idle:       r.slot.status() == .running && r.idle
+		idle:       r.slot.status() == .running && !r.slot.link_down && r.idle
 		generation: r.generation
 	}
 }
@@ -88,7 +88,8 @@ pub fn (mut r WorkerRoute) request(kind string, now i64) !WorkerAction {
 			change := if kind == 'hold' { 1 } else { -1 }
 			next := contracts.worker_holds(r.holds, change)
 			if next < 0 { return error('Invalid worker hold count') }
-			if r.slot.status() == .running && !r.slot.killed && (next == 0 || r.holds == 0) {
+			if r.slot.status() == .running && !r.slot.killed && !r.slot.unpublished
+				&& !r.slot.link_down && (next == 0 || r.holds == 0) {
 				// A held reference keeps the address busy even with no task.
 				// Start the idle timer on the last release, never retroactively.
 				r.slot.advance(WorkerEvent{
@@ -106,7 +107,7 @@ pub fn (mut r WorkerRoute) request(kind string, now i64) !WorkerAction {
 		}
 		'stop' {
 			r.suspended = r.holds > 0
-			if r.slot.status() in [.starting, .running] { return r.deliver(.stop, now)! }
+			if r.slot.status() in [.starting, .running] { return r.stop_process(now)! }
 		}
 		'retry' {
 			if r.slot.status() == .failed { r.deliver(.retry, now)! }
@@ -139,7 +140,7 @@ pub fn (mut r WorkerRoute) report(generation u64, kind WorkerEventKind, idle boo
 // Ask the owner to check for newly queued work before committing to an
 // idle stop. A held, busy, or explicitly stopped route never needs a scan.
 pub fn (r &WorkerRoute) idle_due(now i64) bool {
-	return !r.slot.killed && !r.slot.link_down && r.slot.idle_due(now)
+	return !r.slot.killed && !r.slot.link_down && !r.slot.unpublished && r.slot.idle_due(now)
 }
 
 // A queued turn is not yet a claim. Give the child another polling window
@@ -148,25 +149,4 @@ pub fn (mut r WorkerRoute) defer_idle(now i64) ! {
 	if now < r.slot.now_ms || !r.idle_due(now) { return error('Unexpected idle deferral') }
 	r.slot.advance(WorkerEvent{ incarnation: r.generation, kind: .idle, at_ms: now })!
 	r.deliver(.idle, now)!
-}
-
-pub fn (mut r WorkerRoute) tick(now i64) !WorkerAction {
-	return r.deliver(.tick, now)!
-}
-
-// The V child commits synchronously in its own process. Call only after
-// draining the pipes, reaping that child and closing its process handles.
-// A failed generation stays parked until an explicit retry or the owner's
-// recovery timer. A single lost link can recover immediately.
-pub fn (mut r WorkerRoute) reaped(generation u64, code int, now i64) !WorkerAction {
-	r.slot.advance(WorkerEvent{
-		kind:        .exited
-		incarnation: generation
-		at_ms:       now
-		exit_code:   code
-	})!
-	r.idle = false
-	action := r.deliver(.settled, now)!
-	if action == .failed { r.recovery.fail(now) }
-	return action
 }

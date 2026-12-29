@@ -142,7 +142,8 @@ fn test_worker_route_idle_timer_starts_on_last_release_and_cancels_on_activity()
 	assert route.view().status == .stopping && !route.view().idle && route.reserved()
 	assert route.tick(6599)! == .none
 	assert route.tick(6600)! == .kill
-	assert route.reaped(1, 137, 6601)! == .stopped
+	route.process_exited(1, 137, true, 6601)!
+	assert route.settled(1, 6601)! == .stopped
 	assert !route.reserved() && !route.wants_worker()
 }
 

@@ -194,6 +194,7 @@ fn test_room_process_reports_early_exit_and_drains_diagnostics_as_counts() ! {
 	out, diagnostics := drain_room_test_child(mut child)!
 	assert out == 'final' && diagnostics == 7
 	assert child.finish() != 0
+	assert child.observed_exit() && !child.ended_by_signal() && child.control_closed()
 	child.shutdown()
 	child.close()
 }
@@ -218,6 +219,7 @@ fn test_room_process_sibling_does_not_inherit_control_pipe() ! {
 	first.shutdown()
 	out, count := drain_room_test_child(mut first)!
 	assert first.finish() == 0 && out == 'EOF' && count == 0
+	assert first.observed_exit() && !first.ended_by_signal() && first.control_closed()
 	alive, chunk, stderr_count := second.poll()!
 	assert alive && chunk == '' && stderr_count == 0
 	second.shutdown()
@@ -232,9 +234,11 @@ fn test_room_process_kill_and_early_close_are_idempotent() ! {
 	defer { sibling.close() }
 	await_room_test_child(mut child)!
 	await_room_test_child(mut sibling)!
+	assert !child.observed_exit() && !child.control_closed()
 	child.kill()
 	child.kill()
 	assert child.finish() !in [0, 16], 'Child must be killed before its own timeout'
+	assert child.observed_exit() && child.ended_by_signal()
 	child.shutdown()
 	child.close()
 	if _, _, _ := child.poll() {
