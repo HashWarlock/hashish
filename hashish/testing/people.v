@@ -119,9 +119,10 @@ pub fn (t TestThings) set_owner(header string, person string, owner bool, ctx co
 
 @[heap]
 struct PeopleDirectory {
-	host   &Instance
-	config PeopleConfig
-	gate   &sync.Mutex = sync.new_mutex()
+	host     &Instance
+	config   PeopleConfig
+	gate     &sync.Mutex     = sync.new_mutex()
+	registry &RosterRegistry = &RosterRegistry{}
 }
 
 fn people_service(s &Instance, config PeopleConfig) !ThingService {
@@ -146,6 +147,13 @@ fn (d &PeopleDirectory) execute(actor Actor, request ThingRequest, ctx context.C
 	mut view := d.load(request.method == 'pi')!
 	args := thing_args(request.args)!
 	if request.limit > 0 { return view.page(request, args)! }
+	if request.method == 'shareGroups' {
+		if args.len != 1 { return error(unavailable) }
+		return json2.encode(view.share_groups(actor, str_field(args, 'workspace'))!)
+	}
+	if request.method in ['groupSnapshot', 'groupChoices'] {
+		return view.group_read(actor, request.method, args)!
+	}
 	if request.method in ['resolveRole', 'groupAccess'] {
 		return view.policy_read(actor, request.method, args)!
 	}
@@ -158,10 +166,20 @@ fn (d &PeopleDirectory) execute(actor Actor, request ThingRequest, ctx context.C
 	}
 	answer := if request.method == 'pi' {
 		json2.Any(d.config.pi)
+	} else if request.method in ['connectRoster', 'syncPluginPeople', 'syncPluginGroups', 'verifyRoster',
+		'disconnectRoster'] {
+		if actor.kind != 'server' { return error(unavailable) }
+		view.roster_operation(request.method, args)!
 	} else {
 		view.change(request.method, args, actor)!
 	}
 	if request.method != 'pi' { view.validate()! }
 	d.publish(view, ctx)!
+	mut registry := d.registry
+	registry.entries = view.sources
+	if view.retired.len != 0 {
+		mut host := d.host
+		host.revoke_retired(view.retired)
+	}
 	return encode(answer)
 }

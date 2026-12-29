@@ -9,15 +9,37 @@ pub type WorkspaceRole = roomroles.Answer
 
 // Never accept a caller, owner bit, clock or list of groups from a page.
 fn (t TestThings) people_call(header string, method string, args string, ctx context.Context) !string {
+	actor := t.people_identity(header)!
+	return t.people_as(actor, method, args, ctx)!
+}
+
+fn (t TestThings) people_identity(header string) !Actor {
+	host := Host{ instance: t.instance }
+	actor := host.authenticate(header) or { return error(unavailable) }
+	if actor.kind != 'person' || actor.sign_in == '' { return error(unavailable) }
+	return actor
+}
+
+// A group handle retains only its session identity, never the bearer.
+fn (s &Instance) signed_person(actor Actor) bool {
+	if actor.kind != 'person' || actor.sign_in == '' { return false }
+	s.gate.lock()
+	defer { s.gate.unlock() }
+	if !s.active { return false }
+	for _, issued in s.issued {
+		if issued == actor { return true }
+	}
+	return false
+}
+
+fn (t TestThings) people_as(actor Actor, method string, args string, ctx context.Context) !string {
 	mut s := t.instance
 	s.enter()!
 	defer { s.work.done() }
-	if !s.plan.plugins.any(it.name == 'pi.things' && it.people != none) || thing_cancelled(ctx) {
+	if !s.plan.plugins.any(it.name == 'pi.things' && it.people != none) || thing_cancelled(ctx)
+		|| !s.signed_person(actor) {
 		return error(unavailable)
 	}
-	host := Host{ instance: s }
-	actor := host.authenticate(header) or { return error(unavailable) }
-	if actor.kind != 'person' { return error(unavailable) }
 	action := t.service.share or { return error(unavailable) }
 	reply := action(actor, ThingRequest{ method: method, args: args }, ctx)!
 	if !s.live() || thing_cancelled(ctx) { return error(unavailable) }
@@ -51,7 +73,7 @@ pub fn (t TestThings) rename_group(header string, group string, name string, ctx
 fn (v &PeopleView) policy_read(actor Actor, method string, args map[string]json2.Any) !string {
 	if args.len != 1 { return error(unavailable) }
 	if method == 'groupAccess' {
-		access, _ := v.access(actor, str_field(args, 'group'))!
+		access := v.access(actor, str_field(args, 'group'))!
 		return encode(json2.Any(access))
 	}
 	walk := v.walk(str_field(args, 'workspace'))!
@@ -78,32 +100,20 @@ fn (v &PeopleView) meets(p PeopleRoles, target string) !bool {
 	return false
 }
 
-// Only a temporary grant that actually determined the manager's Admin
-// role can impose a commit deadline. Unrelated expirations do not.
-fn (v &PeopleView) access(actor Actor, id string) !(string, i64) {
+fn (v &PeopleView) access(actor Actor, id string) !string {
 	p := v.projection(actor)!
 	group := 'group/' + id
-	if group !in v.docs { return 'none', i64(0) }
+	if group !in v.docs { return 'none' }
 	manager := field(v.row(group)!, 'managedBy').as_map()
 	kind := str_field(manager, 'kind')
 	owner := v.owner_flag(actor.id)
 	member := group in p.groups
-	mut admin := false
-	mut deadline := i64(0)
-	if kind == 'workspace' {
-		walk := v.walk(str_field(manager, 'workspace'))!
-		answer := roomroles.decide(p.own, p.groups, walk, p.grants)!
-		admin = answer.role == 'admin'
-		if admin {
-			if grant := v.docs[elevation_key(answer.at, answer.party)] {
-				role := v.docs[role_key(answer.at, answer.party)] or { json2.Any(map[string]json2.Any{}) }
-				if str_field(role.as_map(), 'role') != 'admin' {
-					deadline = v.active_until(grant.as_map())!
-					if deadline < 0 { return error(unavailable) }
-				}
-			}
-		}
-	}
+	admin := kind == 'workspace' && v.workspace_admin(p, str_field(manager, 'workspace'))!
 	together := !owner && !member && !admin && v.meets(p, group)!
-	return roomroles.group_access(true, kind, owner, admin, member, together), deadline
+	return roomroles.group_access(true, kind, owner, admin, member, together)
+}
+
+fn (v &PeopleView) workspace_admin(p PeopleRoles, at string) !bool {
+	walk := v.walk(at)!
+	return roomroles.decide(p.own, p.groups, walk, p.grants)!.role == 'admin'
 }

@@ -28,7 +28,7 @@ const identities=source('src/api/v1/testing/identities.ts');
 const suite=source('test/things/people.test.ts');
 const THINGS={kind:'plugin',plugin:'pi.things'}, ThingsStore={};
 const keys={persons:['person'],groups:['group'],groupMembers:['group','person','sourceKey'],
-  roles:['at','partyKey'],owner:['mark']};
+  roles:['at','partyKey'],owner:['mark'],enrollments:['plugin','provider','scope','subject']};
 const tables=Object.fromEntries(Object.keys(keys).map(k=>[k,k]));
 const compare=(a,b)=>a<b?-1:a>b?1:0;
 const where=predicate=>predicate(new Proxy({},{get:(_,field)=>field}));
@@ -117,6 +117,7 @@ async function world() {
     host:{get:async type=>{assert.equal(type,ThingsStore);return store;},
       root:run=>run({get:async()=>store})},
     rows:list, reload:open, close:()=>{},
+    tx, steps, minted, record, personOps, roleOps, store, allPeople, allGroups, allMemberships,
     // Deterministic wire placeholders. V separately checks version, variant
     // and the strict ordering of every ID generated during the replay.
     mint() {
@@ -144,6 +145,9 @@ async function world() {
   await open();
   return active;
 }
+// The signed-in group replay uses these same pinned writes and transaction.
+export {source,part,compile,world,revision,mode,bindings,tables,pi as peopleApi};
+async function peopleSuite() {
 const tests=[];
 let before,after;
 compile(part(suite,'const BY:'),{assert,context:ctx,ThingsStore,world,THINGS:{name:THINGS.plugin},
@@ -178,3 +182,5 @@ if(mode==='--write') writeFileSync(out,expected);
 else assert.equal(readFileSync(out,'utf8'),expected,'Pinned people reference differs');
 console.log('People:',tests.length,'original tests,',cases.length,'traces,',
   cases.flatMap(c=>c.steps).length,'steps,',cases.flatMap(c=>c.reads).length,'reads');
+}
+if(import.meta.main) await peopleSuite();

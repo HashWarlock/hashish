@@ -2,6 +2,33 @@
 
 For transcript search, see the [pinned comparisons and benchmark](search.md#reference-checks-and-timings) and [raw samples](search-measurements.json).
 
+## Group management and roster recovery
+
+The [native V replay](../../hashish/testing/group_actions_test.v) matched 148 steps from 13 of 23 [Pi group tests](../../scripts/vroom-group-views-conformance.mjs), including 13 expected refusals. Pi runs its original callbacks against in-memory tables with substitute host, watch and workspace services. V uses signed-in test callers and Chord. Ten English member sheets also matched the pinned grouping, labels and action flags. These checks stop before browser rendering.
+
+The [original Group suite](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/test/things/group-object.test.ts) has ten more cases. Four require provider teardown, workspace removal and a live access observer, a worker acting as an agent, or cleanup of invitation links. Two check object reuse and collection when the last holder leaves. Four measure how much work an incremental update triggers. The polling benchmark below measures elapsed time and cannot establish those cost bounds.
+
+The [roster comparison](../../scripts/vroom-roster-sync-conformance.mjs) runs three original tests with a substitute host. V exercises the restart scenario directly and compares four picker states, six grant decisions and three encoded source keys. The restart test preserves local membership and the group grant, suspends external membership, denies old handles and recovers access through a fresh provider snapshot. Other tests cover source replacement, withdrawal, identity reuse across scopes, rejection of stale writes and atomic group deletion. No live directory is contacted.
+
+The [group actions](../../hashish/internal/contracts/group_actions.v) and [roster decisions](../../hashish/internal/contracts/plugin_rosters.v) are checked alongside [group transitions](../../test/verification/group_action_steps.v) and [roster transitions](../../test/verification/plugin_roster_steps.v). With the people, workspace, test identity and Chord dependencies, V and Z3 4.8.12 proved 392 conditions across 57 functions. There were no skips, unknown results, counterexamples or cached answers. These proofs cover decisions and modeled transitions. Native tests cover persistence, identity handling and presentation.
+
+On this shared Linux x64 runner, V 0.5.3 `396bde5` and GCC 14.2 ran five warm-ups and 30 paired samples for an unchanged group of 100 members. Proofs ran concurrently. The percentiles use nearest rank.
+
+| Operation | Median | p95 |
+| --- | ---: | ---: |
+| Poll the group, including the store read, permission check and decoding | 5.365 ms | 11.802 ms |
+| Build sorted member rows from that result | 0.589 ms | 1.802 ms |
+
+Run from the repository root with `PI` set to the pinned local Pi checkout. The [roster example](../../examples/vroom/roster/main.v) demonstrates recovery in a separate test server.
+
+```sh
+node scripts/vroom-group-views-conformance.mjs "$PI" --check
+node scripts/vroom-roster-sync-conformance.mjs "$PI" --check
+HASHISH_GROUP_BENCH=1 v -cc gcc hashish/testing/group_actions_test.v
+v -cc gcc run examples/vroom/roster
+bash scripts/verify.sh --sequences
+```
+
 ## People and workspace access
 
 The [V directory](plugin-testing.md#test-people-and-workspace-access) uses a private Chord store per test server. On Linux x64 the [people replay](../../hashish/testing/people_test.v) matched all 46 steps and 67 ordered reads in [seven pinned scenarios](../../scripts/vroom-people-conformance.mjs). Five come from the Pi people suite. Two exercise setup and ownership. Pi uses an in-memory transaction and substitute IDs. V allocates UUIDv7 identities and writes to SQLite.

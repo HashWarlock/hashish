@@ -70,6 +70,7 @@ fn (mut v PeopleView) write_role(method string, args map[string]json2.Any, actor
 		return
 	}
 	role := str_field(args, 'role')
+	if !v.roster_allows(key, name, role)! { return error(unavailable) }
 	if (role != 'none' && role !in directory_rungs)
 		|| args.len != 2 + 3 * int(server) + int(server && 'extras' in args) {
 		return error(unavailable)

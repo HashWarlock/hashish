@@ -24,6 +24,7 @@ fn (v &PeopleView) manager(value json2.Any) !string {
 
 fn (mut v PeopleView) make_group(name string, manager json2.Any) !string {
 	v.manager(manager)!
+	if synced_manager(manager) != '' { return error(unavailable) }
 	if !directory_name(name) { return error(unavailable) }
 	id := v.new_id()!
 	v.docs['group/' + id] = json2.Any({
@@ -71,6 +72,7 @@ fn (mut v PeopleView) membership(method string, args map[string]json2.Any) ! {
 	if args.len != 3 { return error(unavailable) }
 	origin := field(args, 'source')
 	key := thing_key(origin, false)!
+	if synced_manager(origin) != '' { return error(unavailable) }
 	if method == 'addToGroup' {
 		v.put_member(group, person, key, origin)
 	} else {
@@ -85,7 +87,7 @@ fn (mut v PeopleView) source_groups(args map[string]json2.Any) ! {
 	source := field(args, 'source')
 	key := thing_key(source, false)!
 	names := field(args, 'groups')
-	if args.len != 3 || !named_source(source) || 'person/' + person !in v.docs
+	if args.len != 3 || synced_manager(source) != '' || !named_source(source) || 'person/' + person !in v.docs
 		|| names !is []json2.Any || names.as_array().len > 100 {
 		return error(unavailable)
 	}
@@ -119,14 +121,10 @@ fn (mut v PeopleView) source_groups(args map[string]json2.Any) ! {
 }
 
 fn (mut v PeopleView) change(method string, args map[string]json2.Any, actor Actor) !json2.Any {
-	if actor.kind != 'server' {
-		if method == 'renameGroup' {
-			access, deadline := v.access(actor, str_field(args, 'group'))!
-			if access != 'change' { return error(unavailable) }
-			v.deadline = deadline
-		} else if method !in ['setOwner', 'setRole', 'unsetRole'] {
-			return error(unavailable)
-		}
+	if actor.kind != 'server' && method !in ['setOwner', 'setRole', 'unsetRole'] {
+		check := group_intent(method, args, actor)!
+		if !v.allowed(check)! { return error(unavailable) }
+		v.intent = check
 	}
 	match method {
 		'createPerson' {
@@ -169,6 +167,19 @@ fn (mut v PeopleView) change(method string, args map[string]json2.Any, actor Act
 		'setOwner' { v.set_owner(args, actor)! }
 		'setRole', 'unsetRole' { v.write_role(method, args, actor)! }
 		'addToGroup', 'removeFromGroup', 'removeMember' { v.membership(method, args)! }
+		'addMember' {
+			v.membership('addToGroup', {
+				'group':  field(args, 'group')
+				'person': field(args, 'person')
+				'source': json2.Any({
+					'kind': json2.Any('manual')
+				})
+			})!
+		}
+		'removeGroup' {
+			if args.len != 2 || !v.known(str_field(args, 'workspace')) { return error(unavailable) }
+			v.delete_group(str_field(args, 'group'))!
+		}
 		'setSourceGroups' { v.source_groups(args)! }
 		else { return error(unavailable) }
 	}

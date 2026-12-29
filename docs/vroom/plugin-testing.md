@@ -699,6 +699,35 @@ Parents default to `pi`. The fixture rejects unknown parents, cycles and more th
 
 The fixture limits a directory to 4,096 records and a change to 256 writes. Its workspace tree is fixed at startup. Use a custom [Things adapter](#test-things-and-sharing) for item roles, session agents, plugin extras in persisted roles, invitations, full workspace management and other unsupported operations. See [tested behavior and measurements](quality.md#people-and-workspace-access).
 
+## Manage a group as a signed-in person
+
+Call `store.hold_group(header, id, ctx)` with a synthetic sign-in. The resulting `HeldGroup` belongs to that person and test host. Each poll and action uses the current directory. The first poll reports a change. Unrelated writes leave `changed` false. A poll that detects lost access closes the handle. A later grant requires a fresh handle.
+
+```v
+view := store.hold_group(header, id, ctx)!
+defer { view.close() }
+update := view.poll(ctx)!
+if update.changed {
+    sheet := update.state.sheet({}, {'demo.teams': 'Teams'})!
+    for row in sheet.rows {
+        println(row.name + ' · ' + row.sources)
+    }
+}
+```
+
+The English member sheet joins sources by person. A manager can use `choices(query, ctx)`, `add_member`, `remove_member` and `rename`. Removing a manual entry preserves memberships supplied by a provider or Thing. The directory checks authority and picker visibility again at commit. To delete the group, call `store.remove_group(header, workspace, id, ctx)`. The workspace returns the result even when deletion removes the caller’s own Admin role. The fixture polls synchronously. Browser updates and localization need separate checks.
+
+### Synchronize a roster
+
+Run `v -cc gcc run examples/vroom/roster` on Linux. The [example](../../examples/vroom/roster/main.v) creates a synthetic reviewer and a group, grants Viewer through Share, crashes the host and reconnects the roster. No identity provider credentials are required.
+
+1. A trusted test plugin calls `store.connect_roster(scope, ctx)` with a plugin, provider and deployment scope. Reconnecting supersedes the old handle.
+2. Call `sync_people(members, exclude, ctx)` with the complete enrollment list. An empty `exclude` keeps all valid subjects. The same provider can reuse a person across scopes. Use `scope.group_id(subject)` for a group’s stable ID.
+3. Call `sync_groups(groups, ctx)` with a trusted snapshot. This replaces that source’s memberships, retires missing groups and can reactivate saved grants. Call `verify(ctx)` after synchronization to offer groups in `store.share_groups` and allow new grants. The picker requires workspace Admin.
+4. Call `disconnect(ctx)` to suspend that source. Restart also drops external memberships. Both preserve local memberships, the saved groups and their grant rows. An owner may edit an existing grant while the source is offline. Promoting a None row counts as a new grant.
+
+The fixture accepts up to 128 connected sources. Each snapshot is limited to 256 people or groups. The directory permits 256 synchronized memberships across all connected sources so it can suspend them in one write on restart. The directory write limit also applies. See [measurements and coverage](quality.md#group-management-and-roster-recovery).
+
 ## Bind records to a Thing
 
 The [Billing example](../../examples/vroom/thing-recovery/main.v) interrupts a deletion, reopens the server and finishes the pending review when its plugin registers. Run `v -cc gcc run examples/vroom/thing-recovery` from the repository root.
@@ -926,7 +955,7 @@ narrow.remove('tile')
 | Single plugin and worker | Private directories, stubs, registries, [worker idle time and lingering objects](#test-worker-shutdown), scoped V checkout discovery, binary assets, [automatic local imports and explicit dependencies](#review-imported-modules), [compiled server commands and worker tools](#compile-reviewed-v-facets), [V WebAssembly fixtures](#compile-a-web-fixture), [generated entries](#generate-a-reviewed-entry), cache invalidation, [test process exit checks](#check-inputs-at-test-exit) and failed setup | Loading full page components |
 | Test server | [Built-in selection](#start-from-a-built-in-checkout), [worker storage and cancellation](#test-stored-worker-sessions), [copied contract edits](#review-imported-modules), [language fallback](#follow-the-page-language), [HTTP and binary WebSocket clients](#test-a-client-over-loopback), identity, command execution, host revocation, [registered object holds](#bind-a-test-object), [segmented calls](#send-bytes-in-methods), [followed state and events](#follow-an-object-and-receive-events), [linked page clients and case diagnostics](#link-a-page-to-a-test-server), stop, handover and client failure | Full production page hosting, remote routing and delegated identities |
 | Harness | Model opt-in, plugin selection, prompt and tool inspection, [live settings and subscribed holdings](#follow-agent-settings-and-grants), [session locations and model changes](#set-a-session-location-and-model), [machine selection and scratch folders](#start-on-a-selected-machine), [live provider changes](#follow-the-sessions-providers), whole compiled worker replacement, [per-worker apply reports](#inspect-a-worker-update), failed-edit retry, restart and replay | No remaining gap identified in these scripted chat cases. See Interface contracts and Page and browser testing for live integrations. |
-| Test helpers | Absent configuration, typed script calls, [image and classifier fixtures](#test-image-and-classifier-tools), [worker images](#prepare-worker-images), section overlays, hold selection, [Things bindings and sharing](#test-things-and-sharing), [durable people, groups and workspace roles](#test-people-and-workspace-access), [test workspace creation](#make-a-test-workspace), [retirement through crashes and reloads](#recover-a-things-retirement), [overlapping writes](#track-calls-during-cleanup), [record writes and owner discovery](#bind-records-to-a-thing) | Remaining Things operations including invitations, item and session roles, jobs and live workspace pages |
+| Test helpers | Absent configuration, typed script calls, [image and classifier fixtures](#test-image-and-classifier-tools), [worker images](#prepare-worker-images), section overlays, hold selection, [Things bindings and sharing](#test-things-and-sharing), [durable people, groups and workspace roles](#test-people-and-workspace-access), [group actions and roster sync](#manage-a-group-as-a-signed-in-person), [test workspace creation](#make-a-test-workspace), [retirement through crashes and reloads](#recover-a-things-retirement), [overlapping writes](#track-calls-during-cleanup), [record writes and owner discovery](#bind-records-to-a-thing) | Remaining Things operations including invitations, item and session roles, jobs and live workspace pages |
 | Interface contracts | [Five machine, nine provider and six vault cases](#check-a-plugin-interface), including a real local connector, a [system vault](#native-vault-custody) and [three provider deployments](#deploy-a-provider-for-a-test) | Production account, catalog and sign-in integration and native results across platforms |
 | Waits | [Named waits, probe retry, cancellation and ordered reports](#wait-for-a-worker-or-page), [native V hooks, automatic caller locations, lazy labels and cleanup](#use-v-test-hooks-and-caller-locations) | Native results across platforms. The compiler omits receiver frames and only supplies basenames. Use explicit locations for those frames. |
 | Page and browser testing | [Recorded outbound frames and partial release](#hold-and-release-chord-frames), [signed-in pages](#drive-signed-in-browser-sessions), [component renders](#check-which-components-redrew), [drag and touch](#inspect-a-tile-and-move-it), [shortcuts, focus and accessibility snapshots](#test-shortcuts-and-focus), [recorded history and server calls](#record-page-navigation-and-plugin-calls), [responsive queries](#exercise-responsive-page-layouts), [text insertion and cancellation](#insert-text-at-the-caret), [workspace probes and link observations](#test-a-page-in-a-workspace), page diagnostics, warnings and crash handling | Broader DOM support, production component roots, live page updates and visual comparisons |

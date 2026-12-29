@@ -19,6 +19,9 @@ struct PeopleView {
 	before chord.Snapshot
 	now    i64
 mut:
+	sources  map[string]RosterRegistration
+	retired  []string
+	intent   ?GroupIntent
 	deadline i64
 	machine  string
 	last     string
@@ -103,7 +106,7 @@ fn (mut v PeopleView) bootstrap() ! {
 
 fn (d &PeopleDirectory) load(opening bool) !PeopleView {
 	snapshot := chord.read(d.host.tree.dirs.state, record_scope, directory_object)!
-	mut view := PeopleView{ config: d.config, before: snapshot, now: d.config.clock()!, docs: snapshot.docs.clone() }
+	mut view := PeopleView{ config: d.config, before: snapshot, now: d.config.clock()!, docs: snapshot.docs.clone(), sources: d.registry.entries.clone() }
 	if snapshot.revision == 0 {
 		if !opening || snapshot.docs.len != 0 { return error(unavailable) }
 		view.bootstrap()!
@@ -111,6 +114,7 @@ fn (d &PeopleDirectory) load(opening bool) !PeopleView {
 		view.machine = str_field(view.row('machine')!, 'person')
 	}
 	view.validate()!
+	if opening && snapshot.revision > 0 { view.suspend_roster('')! }
 	return view
 }
 
@@ -143,6 +147,7 @@ fn (mut v PeopleView) validate() ! {
 		|| !v.owner_flag(v.machine) {
 		return error(unavailable)
 	}
+	mut roster_members := 0
 	for key, data in v.docs {
 		if key == 'machine' { continue }
 		if data !is map[string]json2.Any { return error(unavailable) }
@@ -166,18 +171,31 @@ fn (mut v PeopleView) validate() ! {
 			}
 			if person > v.last { v.last = person }
 		} else if key.starts_with('group/') {
-			if row.len != 3 || !directory_id(group) || key != 'group/' + group
+			if row.len != 3 || !known_group_id(group) || key != 'group/' + group
 				|| 'person/' + group in v.docs || !directory_name(str_field(row, 'name')) {
 				return error(unavailable)
 			}
 			v.manager(field(row, 'managedBy'))!
-			if group > v.last { v.last = group }
+			scope := synced_manager(field(row, 'managedBy'))
+			if (scope != '') != roster_id(group) || (scope != '' && group.all_before_last('/') != scope) {
+				return error(unavailable)
+			}
+			if directory_id(group) && group > v.last { v.last = group }
 		} else if key.starts_with('member/') {
 			source := thing_key(field(row, 'source'), false)!
+			scope := synced_manager(field(row, 'source'))
+			if scope != '' {
+				roster_members++
+				if roster_members > 256 || !roster_id(group) || group.all_before_last('/') != scope {
+					return error(unavailable)
+				}
+			}
 			if row.len != 3 || key != member_key(group, person, source)
 				|| 'person/' + person !in v.docs || 'group/' + group !in v.docs {
 				return error(unavailable)
 			}
+		} else if key.starts_with('enrollment/') {
+			v.validate_enrollment(key, row)!
 		} else if key.starts_with('role/') {
 			v.validate_role(key, row)!
 		} else if key.starts_with('elevation/') {
@@ -207,6 +225,8 @@ fn (d &PeopleDirectory) publish(view PeopleView, ctx context.Context) ! {
 	}
 	if put.len + remove.len == 0 { return }
 	host := d.host
+	intent := view.intent
+	snapshot := view.before
 	deadline := view.deadline
 	opened := view.now
 	config := d.config
@@ -216,7 +236,17 @@ fn (d &PeopleDirectory) publish(view PeopleView, ctx context.Context) ! {
 	hash := digest(json2.Any([json2.Any(revision), json2.Any(put),
 		json2.Any(remove.map(json2.Any(it)))]))
 	chord.commit_checked(host.tree.dirs.state, record_scope, directory_object, revision,
-		rand.uuid_v4(), hash, put, remove, fn [host, ctx, revision, count, edits, deadline, opened, config] () ! {
+		rand.uuid_v4(), hash, put, remove, fn [host, ctx, revision, count, edits, deadline, opened, config, intent, snapshot] () ! {
+			// Re-evaluate the pre-write roles at the actual commit time.
+			// A deletion may legitimately remove the manager's own grant.
+			if check := intent {
+				now := config.clock()!
+				turn := PeopleView{ config: config, before: snapshot, now: now, docs: snapshot.docs }
+				if !contracts.group_turn(opened, now, host.signed_person(check.actor),
+					turn.allowed(check)!) {
+					return error(unavailable)
+				}
+			}
 			if deadline != 0 {
 				now := config.clock()!
 				if now < opened || !contracts.workspace_elevation(now, deadline) {
