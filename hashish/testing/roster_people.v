@@ -97,7 +97,9 @@ fn (mut v PeopleView) enroll(source RosterScope, members []RosterPerson, exclude
 fn (mut v PeopleView) retire_person(id string) ! {
 	key := 'person/' + id
 	for name in v.docs.keys() {
-		if name.starts_with('member/') && str_field(v.row(name)!, 'person') == id {
+		if name.starts_with('invite/') && field(v.row(name)!, 'by') == directory_party(id) {
+			v.docs.delete(name)
+		} else if name.starts_with('member/') && str_field(v.row(name)!, 'person') == id {
 			v.docs.delete(name)
 		} else if name.starts_with('role/') || name.starts_with('elevation/') {
 			if thing_key(field(v.row(name)!, 'party'), true)! == key { v.docs.delete(name) }

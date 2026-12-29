@@ -57,6 +57,10 @@ fn (mut v PeopleView) delete_group(group string) ! {
 	target := 'group/' + group
 	if target !in v.docs { return error(unavailable) }
 	for key in v.docs.keys() {
+		if key.starts_with('invite/') && str_field(v.row(key)!, 'group') == group {
+			v.docs.delete(key)
+			continue
+		}
 		kind := match key.all_before('/') {
 			'group' { 1 }
 			'member' { 2 }

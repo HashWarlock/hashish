@@ -128,13 +128,18 @@ struct PeopleRoles {
 }
 
 fn (v &PeopleView) projection(actor Actor) !PeopleRoles {
-	own := 'person/' + actor.id
-	if actor.kind != 'person' || actor.sign_in == '' || own !in v.docs { return error(unavailable) }
+	if actor.kind != 'person' || actor.sign_in == '' { return error(unavailable) }
+	return v.roles_for(actor.id)!
+}
+
+fn (v &PeopleView) roles_for(person string) !PeopleRoles {
+	own := 'person/' + person
+	if own !in v.docs { return error(unavailable) }
 	mut groups := map[string]bool{}
 	mut grants := []roomroles.Grant{}
 	for key, value in v.docs {
 		row := value.as_map()
-		if key.starts_with('member/') && str_field(row, 'person') == actor.id {
+		if key.starts_with('member/') && str_field(row, 'person') == person {
 			groups['group/' + str_field(row, 'group')] = true
 			continue
 		}

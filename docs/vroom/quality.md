@@ -2,11 +2,46 @@
 
 For transcript search, see the [pinned comparisons and benchmark](search.md#reference-checks-and-timings) and [raw samples](search-measurements.json).
 
+## Workspace invitations and source cleanup
+
+The [invitation comparison](../../scripts/vroom-invite-links-conformance.mjs) runs 31 original Pi callbacks. The [V replay](../../hashish/testing/invite_links_test.v) matched 321 steps, 200 final records and the seven expected account sign-outs. It checks that refused writes, invalid secrets and name prompts leave the revision unchanged. The Group replay below separately covers withdrawal of a provider and deletion of a group with a live invitation.
+
+| Pinned file | Cases replayed | Steps | Final records |
+| --- | ---: | ---: | ---: |
+| [Invitations](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/test/things/invites.test.ts) | 26 of 34 | 296 | 182 |
+| [Legacy link](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/test/things/invites-no-secret.test.ts) | 1 of 1 | 6 | 6 |
+| [Source cleanup](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/test/things/cleanup.test.ts) | 4 of 9 | 19 | 12 |
+
+The Pi adapter uses pinned invitation, role and cleanup code with a small workspace tree, in-memory tables, a synthetic signer and synchronous sign-out delivery. It applies the original SQL edits for damaged groups and the legacy link to an in-memory SQLite mirror. V writes private Chord revisions and uses separate IDs and sign-ins. The replay maps IDs between the two hosts. The saved fixture contains no usable credentials. Remaining cases include item targets, changing workspace trees, session agents, held references during plugin reload and account removal across enrollment scopes.
+
+An independent V race produced one successful spend, seven losing completions and one new revision. A separate test advanced the clock from 199 to 200 milliseconds at the writer lock. The link expired at 200 and the role remained unchanged. A restart preserved the pending newcomer's ID. The [Linux keyring integration](../../test/integration/vault_host/invite.v) checked that a new owner sign-in could copy a link after restart, the old sign-in failed and revocation prevented another copy. Tests used an isolated temporary keyring. See [key custody and the example](plugin-testing.md#keep-invitation-secrets-outside-chord).
+
+V and Z3 4.8.12 proved 86 conditions for ten [invitation decisions](../../hashish/internal/contracts/invite_links.v). With the [sequence checks](../../test/verification/invite_link_steps.v), Chord, identity and directory dependencies the focused run proved 353 conditions across 37 functions. Neither run had a skip, unknown, counterexample or cached answer. The totals overlap. The proofs cover decisions and modeled transitions. Native tests exercise SQLite, key custody, concurrent completions and recovery.
+
+### Invitation timings
+
+The shared Linux x64 runner used V 0.5.3 `396bde5` and GCC 14.2 with concurrent proof and compilation work. Five warm-ups preceded 30 paired samples. Each iteration starts with 51 people. The benchmark uses a synthetic key callback and excludes native keyring latency. Percentiles use nearest rank.
+
+| Operation | Median | p95 |
+| --- | ---: | ---: |
+| Check a valid link for an unnamed newcomer | 9.148 ms | 27.364 ms |
+| Issue, redeem, spend and revoke a one-use link including person cleanup | 69.793 ms | 171.833 ms |
+
+From the repository root set `PI` to the pinned checkout and run the following checks.
+
+```sh
+node scripts/vroom-invite-links-conformance.mjs "$PI" --check
+node scripts/vroom-group-views-conformance.mjs "$PI" --check
+HASHISH_LINK_BENCH=1 v -cc gcc hashish/testing/invite_links_test.v
+v -cc gcc run examples/vroom/invitations
+bash scripts/verify.sh --sequences
+```
+
 ## Group management and roster recovery
 
-The [native V replay](../../hashish/testing/group_actions_test.v) matched 148 steps from 13 of 23 [Pi group tests](../../scripts/vroom-group-views-conformance.mjs), including 13 expected refusals. Pi runs its original callbacks against in-memory tables with substitute host, watch and workspace services. V uses signed-in test callers and Chord. Ten English member sheets also matched the pinned grouping, labels and action flags. These checks stop before browser rendering.
+The [native V replay](../../hashish/testing/group_actions_test.v) matched 168 steps from 15 of 23 [Pi group tests](../../scripts/vroom-group-views-conformance.mjs), including 15 expected refusals. Pi runs its original callbacks against in-memory tables with substitute host, watch and workspace services. V uses signed-in test callers and Chord. Ten English member sheets also matched the pinned grouping, labels and action flags. These checks stop before browser rendering.
 
-The [original Group suite](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/test/things/group-object.test.ts) has ten more cases. Four require provider teardown, workspace removal and a live access observer, a worker acting as an agent, or cleanup of invitation links. Two check object reuse and collection when the last holder leaves. Four measure how much work an incremental update triggers. The polling benchmark below measures elapsed time and cannot establish those cost bounds.
+The [original Group suite](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/test/things/group-object.test.ts) has eight more cases. Two require workspace removal with a live access observer or a worker acting as an agent. Two check object reuse and collection when the last holder leaves. Four measure how much work an incremental update triggers. The polling benchmark below measures elapsed time and cannot establish those cost bounds.
 
 The [roster comparison](../../scripts/vroom-roster-sync-conformance.mjs) runs three original tests with a substitute host. V exercises the restart scenario directly and compares four picker states, six grant decisions and three encoded source keys. The restart test preserves local membership and the group grant, suspends external membership, denies old handles and recovers access through a fresh provider snapshot. Other tests cover source replacement, withdrawal, identity reuse across scopes, rejection of stale writes and atomic group deletion. No live directory is contacted.
 

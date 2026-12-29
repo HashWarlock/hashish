@@ -28,7 +28,7 @@ const identities=source('src/api/v1/testing/identities.ts');
 const suite=source('test/things/people.test.ts');
 const THINGS={kind:'plugin',plugin:'pi.things'}, ThingsStore={};
 const keys={persons:['person'],groups:['group'],groupMembers:['group','person','sourceKey'],
-  roles:['at','partyKey'],owner:['mark'],enrollments:['plugin','provider','scope','subject']};
+  roles:['at','partyKey'],elevations:['at','partyKey'],invites:['invite'],marks:['person'],owner:['mark'],enrollments:['plugin','provider','scope','subject']};
 const tables=Object.fromEntries(Object.keys(keys).map(k=>[k,k]));
 const compare=(a,b)=>a<b?-1:a>b?1:0;
 const where=predicate=>predicate(new Proxy({},{get:(_,field)=>field}));

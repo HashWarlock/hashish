@@ -356,6 +356,7 @@ struct GroupReplay {
 	host  Host
 	store TestThings
 mut:
+	links   map[string]string
 	handles map[string]HeldGroup
 	ids     map[string]string
 }
@@ -372,6 +373,16 @@ fn (mut r GroupReplay) execute(method string, raw string, ctx context.Context) !
 	group := str_field(args, 'group')
 	handle := field(args, 'ref').str()
 	match method {
+		'createInvite' {
+			answer := thing_args(r.store.call(method, raw, ctx)!)!
+			id := str_field(answer, 'invite')
+			r.links[id] = str_field(answer, 'link')
+			return json2.encode(id)
+		}
+		'redeemInvite' {
+			args['link'] = r.links[str_field(args, 'link')] or { return error('Missing group invitation') }
+			return r.store.call(method, encode(args), ctx)!
+		}
 		'hold' {
 			header := group_header(r.host, actor)!
 			r.handles[handle] = r.store.hold_group(header, group, ctx)!
@@ -422,7 +433,7 @@ fn replay_group_trace(trace GroupTrace) ! {
 			continue
 		}
 		reply := r.execute(step.method, raw, ctx) or { return error(trace.title + ' / ' + step.method + ' / ' + err.msg()) }
-		if step.method in ['createPerson', 'makeGroup'] {
+		if step.method in ['createPerson', 'makeGroup', 'createInvite'] {
 			id := thing_json(reply)!.str()
 			assert directory_id(id) && id !in r.ids.values()
 			r.ids[trace.minted[r.ids.len]] = id
@@ -437,6 +448,7 @@ fn replay_group_trace(trace GroupTrace) ! {
 	mut groups := snap.docs.keys().filter(it.starts_with('group/')).map(it.all_after('/'))
 	groups.sort()
 	assert groups == trace.groups.map(r.ids[it])
+	assert !snap.docs.keys().any(it.starts_with('invite/'))
 }
 
 fn test_pinned_group_admission_and_changes() ! {
@@ -444,7 +456,7 @@ fn test_pinned_group_admission_and_changes() ! {
 		strict: true
 	)!
 	assert ref.revision == '24110871cb139a4a4cfb77fcec32cc6ceb147708'
-	assert ref.traces.len == 13 && ref.sheets.len == 10
+	assert ref.traces.len == 15 && ref.sheets.len == 10
 	for sample in ref.sheets {
 		shown := sample.state.sheet(sample.path, sample.titles)!
 		assert shown == sample.answer
@@ -457,8 +469,8 @@ fn test_pinned_group_admission_and_changes() ! {
 		steps += trace.steps.len
 		refusals += trace.steps.filter(it.refused).len
 	}
-	assert steps == 148 && refusals == 13
-	println('Group object | 13 original tests, 148 steps, 13 expected refusals matched')
+	assert steps == 168 && refusals == 15
+	println('Group object | 15 original tests, 168 steps, 15 expected refusals matched')
 }
 
 fn test_group_stale_writes_and_large_roster() ! {

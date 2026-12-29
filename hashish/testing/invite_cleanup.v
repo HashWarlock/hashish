@@ -1,0 +1,99 @@
+module testing
+
+import hashish.internal.contracts
+import hashish.internal.model { field, str_field }
+import json2
+
+// Settle last, after all the retiring source's grants are gone. A person
+// that another source still names keeps their account and sign-ins.
+fn (mut v PeopleView) settle_sources(retired map[string]bool) ! {
+	mut retained := map[string]bool{}
+	mut candidates := []string{}
+	for key, doc in v.docs {
+		row := doc.as_map()
+		if key.starts_with('person/') {
+			if thing_key(field(row, 'madeBy'), false)! in retired {
+				candidates << str_field(row, 'person')
+			}
+			continue
+		}
+		if key.starts_with('enrollment/') {
+			retained[str_field(row, 'person')] = true
+			continue
+		}
+		if !key.starts_with('role/') && !key.starts_with('member/') { continue }
+		person := if key.starts_with('member/') {
+			str_field(row, 'person')
+		} else {
+			str_field(field(row, 'party').as_map(), 'person')
+		}
+		if person == '' { continue }
+		source := thing_key(field(row, 'source'), false)!
+		if source != 'person/' + person && !source.starts_with('system/') {
+			retained[person] = true
+		}
+	}
+	candidates.sort()
+	for person in candidates {
+		if contracts.link_forget(true, person == v.machine || v.owner_flag(person), person in retained) {
+			v.retire_person(person)!
+		}
+	}
+}
+
+fn (mut v PeopleView) revoke_link(args map[string]json2.Any, actor Actor) !json2.Any {
+	at := str_field(args, 'workspace')
+	id := str_field(args, 'invite')
+	remove := field(args, 'removePeople')
+	if args.len != 3 || remove !is bool || !directory_id(id) || !v.may_issue(actor, at, '')! {
+		return error(unavailable)
+	}
+	link := 'invite/' + id
+	if str_field(v.row(link)!, 'workspace') != at { return error(unavailable) }
+	v.link_intent = LinkIntent{actor, '', at, '', 0, false}
+	v.docs.delete(link)
+	if field(args, 'removePeople') == json2.Any(true) {
+		for key in v.docs.keys() {
+			if !key.starts_with('role/') && !key.starts_with('member/') { continue }
+			if thing_key(field(v.row(key)!, 'source'), false)! == link { v.docs.delete(key) }
+		}
+		v.settle_sources({
+			link: true
+		})!
+	}
+	return json2.Any(json2.null)
+}
+
+// Trusted fixture setup only. Retire links the automated source issued,
+// including grants left by a previously revoked link, then its own groups.
+fn (mut v PeopleView) delete_source(args map[string]json2.Any, actor Actor) !json2.Any {
+	origin := field(args, 'source')
+	source := thing_key(origin, false)!
+	if args.len != 1 || actor.kind != 'server' || (!source.starts_with('plugin/') && !source.starts_with('thing/'))
+		|| source.starts_with('plugin/pi.things/') {
+		return error(unavailable)
+	}
+	mut retired := {
+		source: true
+	}
+	mut groups := []string{}
+	for key in v.docs.keys() {
+		row := v.row(key)!
+		if key.starts_with('invite/') {
+			if field(row, 'by') == origin { v.docs.delete(key) }
+		} else if key.starts_with('group/') {
+			if field(row, 'managedBy') == origin { groups << str_field(row, 'group') }
+		} else if key.starts_with('member/') || key.starts_with('role/') {
+			link := thing_key(field(row, 'source'), false)!
+			if link == source {
+				v.docs.delete(key)
+			} else if link.starts_with('invite/') && field(row, 'by') == origin {
+				retired[link] = true
+				v.docs.delete(key)
+			}
+		}
+	}
+	for id in groups { v.delete_group(id)! }
+	v.settle_sources(retired)!
+	return json2.Any(json2.null)
+}

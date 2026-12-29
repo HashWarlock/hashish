@@ -103,13 +103,16 @@ const thing_methods = ['make', 'makeWorkspace', 'remove', 'removeWorkspace', 'se
 	'moveWorkspace', 'moveReport', 'rename', 'renameWorkspace', 'setRole', 'unsetRole', 'elevate',
 	'takeBack', 'setSwitch', 'setDefaults', 'setPrivate', 'setOpensWith', 'setDefaultApp',
 	'createPerson', 'renamePerson', 'setOwner', 'makeGroup', 'makeWorkspaceGroup', 'renameGroup',
-	'addToGroup', 'removeFromGroup', 'deleteEverythingFrom', 'createInvite', 'redeemInvite',
-	'setFacts', 'setMark']
+	'addToGroup', 'removeFromGroup', 'deleteEverythingFrom', 'createInvite', 'redeemInvite', 'setFacts',
+	'setMark']
 
 // Server-side fixture setup only. Never use this call to dispatch browser,
 // model or worker input. The linked store defines each method's schema.
 pub fn (t TestThings) call(method string, args string, ctx context.Context) !string {
-	if method !in thing_methods { return error(unavailable) }
+	if method !in thing_methods && !(method in ['revokeInvite', 'spendInvite', 'inviteLink']
+		&& t.instance.plan.plugins.any(it.name == 'pi.things' && it.people != none)) {
+		return error(unavailable)
+	}
 	return t.request(method, encode(thing_args(args)!), ctx)!
 }
 

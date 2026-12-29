@@ -25,7 +25,7 @@ fn (mut t TestVault) provision(id string) !string {
 
 fn (t &TestVault) load(id string, fp string) ![]u8 {
 	return t.vault.load(id, fp) or {
-		if err is keystore.VaultKeyMissing { return testing.Refusal{kind: .key_missing} }
+		if err is keystore.VaultKeyMissing { return testing.Refusal{ kind: .key_missing } }
 		return error('Backend unavailable')
 	}
 }
@@ -39,12 +39,12 @@ fn (t &TestVault) cleanup() ! {
 }
 
 fn setup() !testing.VaultUnderTest {
-	mut host := &TestVault{vault: keystore.system_vault(os.args[1], sha256.hexhash(rand.uuid_v4()))!}
+	mut host := &TestVault{ vault: keystore.system_vault(os.args[1], sha256.hexhash(rand.uuid_v4()))! }
 	return testing.VaultUnderTest{
-		vaults: ['first', 'second']!
+		vaults:    ['first', 'second']!
 		provision: fn [mut host] (id string) !string { return host.provision(id)! }
-		load: fn [host] (id string, fp string) ![]u8 { return host.load(id, fp)! }
-		cleanup: fn [host] () ! { host.cleanup()! }
+		load:      fn [host] (id string, fp string) ![]u8 { return host.load(id, fp)! }
+		cleanup:   fn [host] () ! { host.cleanup()! }
 	}
 }
 
@@ -58,14 +58,17 @@ fn missing(vault keystore.SystemVault, fp string, unavailable bool) ! {
 }
 
 fn run() !string {
-	if os.args.len < 3 || os.getenv('HASHISH_TEST_KEYSTORE') != '1' ||
-		os.file_name(os.args[1]) != 'Vault fixture' { return error('Test only') }
+	if os.args.len < 3 || os.getenv('HASHISH_TEST_KEYSTORE') != '1'
+		|| os.file_name(os.args[1]) != 'Vault fixture' {
+		return error('Test only')
+	}
+	if os.args[2] == 'invite' { return invite_round_trip()! }
 	if os.args[2] == 'kit' {
 		report := testing.vault_backend_cases('System vault', setup)!
 		if report.skipped.len != 0 || report.failed.len != 0 { return error('Incomplete kit') }
 		return report.passed.join(',')
 	}
-	if os.args.len !in [4,5] { return error('Invalid request') }
+	if os.args.len !in [4, 5] { return error('Invalid request') }
 	vault := keystore.system_vault(os.args[1], os.args[3])!
 	if os.args[2] == 'provision' { return vault.provision('same')! }
 	fp := os.args[4] or { return error('Fingerprint required') }

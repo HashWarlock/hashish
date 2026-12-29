@@ -13,7 +13,8 @@ pub:
 	pi         string = 'pi'
 	workspaces []string
 	parents    map[string]string
-	now        ?fn () i64 // Synthetic UTC milliseconds, for expiry tests only.
+	invite_key ?fn () ![]u8 // Optional host vault key loader. Returns a fresh 32-byte buffer.
+	now        ?fn () i64   // Synthetic UTC milliseconds, for expiry tests only.
 }
 
 pub struct PagePerson {
@@ -147,6 +148,11 @@ fn (d &PeopleDirectory) execute(actor Actor, request ThingRequest, ctx context.C
 	mut view := d.load(request.method == 'pi')!
 	args := thing_args(request.args)!
 	if request.limit > 0 { return view.page(request, args)! }
+	if request.method == 'inviteLink' {
+		answer := view.show_link(args, actor)!
+		if actor.kind != 'server' && !d.host.signed_person(actor) { return error(unavailable) }
+		return encode(answer)
+	}
 	if request.method == 'shareGroups' {
 		if args.len != 1 { return error(unavailable) }
 		return json2.encode(view.share_groups(actor, str_field(args, 'workspace'))!)
@@ -166,6 +172,16 @@ fn (d &PeopleDirectory) execute(actor Actor, request ThingRequest, ctx context.C
 	}
 	answer := if request.method == 'pi' {
 		json2.Any(d.config.pi)
+	} else if request.method == 'createInvite' {
+		view.issue_link(args, actor)!
+	} else if request.method == 'redeemInvite' {
+		view.redeem_link(args, actor)!
+	} else if request.method == 'revokeInvite' {
+		view.revoke_link(args, actor)!
+	} else if request.method == 'spendInvite' {
+		view.spend_link(args, actor)!
+	} else if request.method == 'deleteEverythingFrom' {
+		view.delete_source(args, actor)!
 	} else if request.method in ['connectRoster', 'syncPluginPeople', 'syncPluginGroups', 'verifyRoster',
 		'disconnectRoster'] {
 		if actor.kind != 'server' { return error(unavailable) }

@@ -31,6 +31,8 @@ test('Vroom OS vault passes the pinned kit and survives competing provisions and
   assert.equal(expected.passed.length,6);
   assert.ok(cases===expected.passed.join(','));
   t.diagnostic('Six native vault cases including cleanup in '+(performance.now()-begun).toFixed(2)+' ms');
+  assert.equal(await invoke('invite'),'ok');
+  t.diagnostic('Authorized workspace invitation copied after restart, then withdrawn');
   const a=randomBytes(32).toString('hex'),b=randomBytes(32).toString('hex');
   const different='0'.repeat(64);
   const check=async(action,...args)=>assert.ok(await invoke(action,...args)==='ok',action);

@@ -3,7 +3,8 @@
 // identity setup and the two-level workspace tree are local test adapters.
 import assert from 'node:assert/strict';
 import {readFileSync,writeFileSync} from 'node:fs';
-import {source,part,compile,world,revision,mode,peopleApi} from './vroom-people-conformance.mjs';
+import {inviteWorld} from './vroom-invite-links-conformance.mjs';
+import {source,part,compile,revision,mode,peopleApi} from './vroom-people-conformance.mjs';
 
 const things=file=>source('src/things/'+file+'.ts');
 const rules=things('access-rules'),levels=things('rungs'),contract=things('contract');
@@ -48,7 +49,7 @@ const suite=part(test,'/** A workspace under','describe("what a group view costs
 const traces=[];
 
 async function runTest(index){
-  const fixture=await world();
+  const {fixture,workspaces}=await inviteWorld();
   const {tx,record,personOps,allMemberships,allPeople,allGroups}=fixture;
   const store={...fixture.store},live=new Set(['pi']);
   const page=read=>({page:async q=>({items:read(q)})});
@@ -73,22 +74,20 @@ async function runTest(index){
   const access=(who,id)=>asks.groupAccess(id,who,{kind:'meetings',looked:new Set(),
     meetings:asks.meetings([who.parties.own,...who.parties.groups],'group/'+id)});
   store.makeWorkspace=async({workspace,name})=>{
-    assert.equal(workspace,'pi');const id=name.toLowerCase();live.add(id);return id;
+    assert.equal(workspace,'pi');const id=name.toLowerCase();live.add(id);
+    workspaces.set(id,{workspace:id,parent:workspace,pathText:'pi/'+id+'/'});
+    return id;
   };
   store.makeWorkspaceGroup=async({workspace,name})=>store.makeGroup({name,managedBy:{kind:'workspace',workspace}});
   store.unsetRole=async args=>{
     tx.delete('roles',{at:args.workspace,partyKey:roleApi.partyKey(args.party)});
     return record('unsetRole',args);
   };
+  store.roles={ofParty:page(({partyKey})=>fixture.rows('roles').filter(r=>r.partyKey===partyKey))};
   store.groupMembersNamed={ofGroup:page(({group})=>named(group))};
   store.groups={one:page(({group})=>allGroups().filter(r=>r.group===group))};
   store.personGroups={ofPerson:page(({person})=>allMemberships().filter(r=>r.person===person)
     .map(r=>one('groups',r)))};
-  tx.deleteWhere=(table,condition)=>{
-    if(['elevations','invites'].includes(table))return;
-    const test=condition(new Proxy({},{get:(_,name)=>name}));
-    for(const row of fixture.rows(table))if(test(row))tx.delete(table,row);
-  };
   for(const method of ['addToGroup','removeMember','renameGroup','removeGroup']){
     store[method]=async({caller,...args})=>{
       const key=caller?(method==='addToGroup'?'addMember':method):method;
@@ -145,12 +144,12 @@ async function runTest(index){
     }
     return result;
   };
-  const w={host:{root:(run,_,{principal})=>run({get:async(kind,{group,workspace})=>{
+  const w={errors:[],host:{root:(run,_,{principal})=>run({get:async(kind,{group,workspace})=>{
     if(kind===Workspace)return {removeGroup:args=>store.removeGroup({...args,workspace,caller:principal})};
     assert.equal(kind,Group);return hold(group,principal);
   }})}};
   const tests=[];
-  compile(suite,{w,store,pi:'pi',Group,Workspace,assert,context,ids,refused,
+  compile(suite,{w,store,pi:'pi',Group,Workspace,assert,context,ids,refused,partyKey:roleApi.partyKey,
     BY:{kind:'plugin',plugin:'test.maker'},TestArea:{name:'area'},
     until:async(observable,accept)=>assert.ok(accept(observable.value)),within:()=>context,
     isChordError:e=>!!e.code,messageKey:e=>e.message,
@@ -162,10 +161,10 @@ async function runTest(index){
     groups:allGroups().map(g=>g.group),people:allPeople().map(p=>p.person)});
 }
 
-// Exclude agent identities, invite delivery, plugin teardown, live server
+// Exclude agent identities, live workspace removal, server
 // registry lifetimes and allocation-count tests from this comparison.
-const selected=[0,1,3,5,6,7,8,10,12,13,14,15,16];
-const pending=[2,4,9,11,17,18,19,20,21,22];
+const selected=[0,1,2,3,5,6,7,8,10,11,12,13,14,15,16];
+const pending=[4,9,17,18,19,20,21,22];
 const titlesInSource=Array.from(test.matchAll(/^\s*it\("(.+)", async /gm),m=>m[1]);
 assert.deepEqual([...selected,...pending].sort((a,b)=>a-b),Array.from(titlesInSource.keys()),
   'Classify every original Group test when updating the source pin');

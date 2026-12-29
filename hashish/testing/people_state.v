@@ -19,13 +19,14 @@ struct PeopleView {
 	before chord.Snapshot
 	now    i64
 mut:
-	sources  map[string]RosterRegistration
-	retired  []string
-	intent   ?GroupIntent
-	deadline i64
-	machine  string
-	last     string
-	docs     map[string]json2.Any
+	sources     map[string]RosterRegistration
+	retired     []string
+	intent      ?GroupIntent
+	link_intent ?LinkIntent
+	deadline    i64
+	machine     string
+	last        string
+	docs        map[string]json2.Any
 }
 
 fn directory_name(name string) bool {
@@ -190,10 +191,16 @@ fn (mut v PeopleView) validate() ! {
 					return error(unavailable)
 				}
 			}
-			if row.len != 3 || key != member_key(group, person, source)
+			if 'by' in row {
+				if !source.starts_with('invite/') { return error(unavailable) }
+				link_maker(field(row, 'by'))!
+			}
+			if row.len != 3 + int('by' in row) || key != member_key(group, person, source)
 				|| 'person/' + person !in v.docs || 'group/' + group !in v.docs {
 				return error(unavailable)
 			}
+		} else if key.starts_with('invite/') {
+			v.validate_link(key, row)!
 		} else if key.starts_with('enrollment/') {
 			v.validate_enrollment(key, row)!
 		} else if key.starts_with('role/') {
@@ -226,6 +233,7 @@ fn (d &PeopleDirectory) publish(view PeopleView, ctx context.Context) ! {
 	if put.len + remove.len == 0 { return }
 	host := d.host
 	intent := view.intent
+	link_intent := view.link_intent
 	snapshot := view.before
 	deadline := view.deadline
 	opened := view.now
@@ -236,7 +244,7 @@ fn (d &PeopleDirectory) publish(view PeopleView, ctx context.Context) ! {
 	hash := digest(json2.Any([json2.Any(revision), json2.Any(put),
 		json2.Any(remove.map(json2.Any(it)))]))
 	chord.commit_checked(host.tree.dirs.state, record_scope, directory_object, revision,
-		rand.uuid_v4(), hash, put, remove, fn [host, ctx, revision, count, edits, deadline, opened, config, intent, snapshot] () ! {
+		rand.uuid_v4(), hash, put, remove, fn [host, ctx, revision, count, edits, deadline, opened, config, intent, link_intent, snapshot] () ! {
 			// Re-evaluate the pre-write roles at the actual commit time.
 			// A deletion may legitimately remove the manager's own grant.
 			if check := intent {
@@ -244,6 +252,14 @@ fn (d &PeopleDirectory) publish(view PeopleView, ctx context.Context) ! {
 				turn := PeopleView{ config: config, before: snapshot, now: now, docs: snapshot.docs }
 				if !contracts.group_turn(opened, now, host.signed_person(check.actor),
 					turn.allowed(check)!) {
+					return error(unavailable)
+				}
+			}
+			if link := link_intent {
+				now := config.clock()!
+				prewrite := PeopleView{ config: config, before: snapshot, now: now, docs: snapshot.docs }
+				signed := link.actor.kind == 'server' || host.signed_person(link.actor)
+				if !contracts.link_turn(opened, now, link.expires, link.redeem, signed, prewrite.link_authority(link)!) {
 					return error(unavailable)
 				}
 			}

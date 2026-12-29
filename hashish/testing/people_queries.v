@@ -40,7 +40,9 @@ fn (v &PeopleView) selected_rows(method string, args map[string]json2.Any) ![]js
 				source := field(row, 'source')
 				key := thing_key(source, false)!
 				if method == 'groupMembers.ofPerson' && member == person {
-					matches[id + '/' + key] = doc
+					mut shown := row.clone()
+					shown.delete('by')
+					matches[id + '/' + key] = json2.Any(shown)
 				} else if method == 'groupMembersNamed.ofGroup' && id == group {
 					matches[member + '/' + key] = json2.Any({
 						'person':    json2.Any(member)

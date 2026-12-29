@@ -697,7 +697,7 @@ Each host owns its directory. Paths and credentials stay outside the records. A 
 
 Parents default to `pi`. The fixture rejects unknown parents, cycles and more than 128 configured workspaces. A workspace group can hold a role in its own subtree. Admin access crosses private boundaries. Ordinary roles stop at the first private workspace and a direct None blocks ordinary group access. Elevation overlays the stored role. An `until` value of zero lasts until `takeBack`. Other values use UTC milliseconds. A test can inject a clock through `PeopleConfig.now`. Stored elevation rows are available to setup queries even after their deadline. Expired grants provide no access.
 
-The fixture limits a directory to 4,096 records and a change to 256 writes. Its workspace tree is fixed at startup. Use a custom [Things adapter](#test-things-and-sharing) for item roles, session agents, plugin extras in persisted roles, invitations, full workspace management and other unsupported operations. See [tested behavior and measurements](quality.md#people-and-workspace-access).
+The fixture limits a directory to 4,096 records and a change to 256 writes. Its workspace tree is fixed at startup. Use a custom [Things adapter](#test-things-and-sharing) for item roles, session agents, plugin extras in persisted roles, item invitations, full workspace management and other unsupported operations. See [tested behavior and measurements](quality.md#people-and-workspace-access).
 
 ## Manage a group as a signed-in person
 
@@ -727,6 +727,38 @@ Run `v -cc gcc run examples/vroom/roster` on Linux. The [example](../../examples
 4. Call `disconnect(ctx)` to suspend that source. Restart also drops external memberships. Both preserve local memberships, the saved groups and their grant rows. An owner may edit an existing grant while the source is offline. Promoting a None row counts as a new grant.
 
 The fixture accepts up to 128 connected sources. Each snapshot is limited to 256 people or groups. The directory permits 256 synchronized memberships across all connected sources so it can suspend them in one write on restart. The directory write limit also applies. See [measurements and coverage](quality.md#group-management-and-roster-recovery).
+
+## Test workspace invitations
+
+Run `v -cc gcc run examples/vroom/invitations` on Linux. The [example](../../examples/vroom/invitations/main.v) uses synthetic accounts. Sam starts with Editor access to Inventory, accepts a one-use Viewer invitation to Billing, and keeps the Inventory grant when the owner withdraws Billing access after a restart. No message leaves the test process.
+
+```v
+ticket := store.invite(admin, 'billing', testing.InviteOffer{
+    role: 'viewer'
+    note: 'Release reviewer'
+}, ctx)!
+fragment := ticket.url.all_after('#')
+response := store.join_invite(user, fragment, ctx)!
+store.revoke_invite(admin, 'billing', ticket.invite, true, ctx)!
+```
+
+Use the signed-in methods for user actions. `admin` and `user` are test Authorization headers. `invite` checks Admin at the workspace. An optional `group` also requires management rights and a valid placement in the workspace tree. `join_invite` binds the grant to the authenticated person. It preserves an equal or higher existing role. The provider route keeps the secret after the fragment marker. Never include the URL, fragment, key or sign-in in logs or telemetry.
+
+A link defaults to one use and expires after seven days. Set `uses` to a positive count or set `unlimited` to true. `expires` is a duration in milliseconds. A new link sweeps at most 100 expired, unused links, oldest first. Used links remain available for revocation. `revoke_invite` with `false` ends the link and leaves its grants. With `true` it also retracts the rows written by the link and retires a newcomer whose account has no other support. Other users and unrelated grants survive.
+
+### Exercise the sign-in provider
+
+Only trusted test setup can use `store.call` with `createInvite`, `inviteLink`, `redeemInvite`, `spendInvite` and `revokeInvite`. The setup API can name identities. Keep it out of model, plugin worker and browser input.
+
+- For a newcomer, check `redeemInvite` with just `link`. An `asks` result leaves the directory unchanged. Only one-use links suggest the optional note.
+- Submit `link` and `name`. A `made` result contains the new person, workspace and path. A one-use link remembers that person across interrupted sign-in attempts. Accept only the completion that wins `spendInvite` with that link and person. Discard a losing sign-in.
+- A refusal changes no grants. Removing a group removes invitations that would join it. Trusted `deleteEverythingFrom` cleans up a named Thing or plugin source and its dependent permissions. It cannot target manual, person or agent sources.
+
+### Keep invitation secrets outside Chord
+
+The directory saves a verifier and the invitation metadata. Without a key loader a link can be shared at creation only. To enable a later authorized `invite_link` copy, supply `PeopleConfig.invite_key` from the host’s system keystore. Return a fresh 32-byte buffer each time. The fixture clears the returned buffer after use. See the [isolated native vault test](../../test/integration/vault_host/invite.v).
+
+The copy operation rechecks permissions after loading the key. A missing or changed key prevents copying. A previously issued link can still redeem against its verifier until it expires, is spent or is revoked. To withdraw access, revoke the invitation. These are private test-server APIs. Live delivery, item links and delegated agent flows are outside this example.
 
 ## Bind records to a Thing
 
@@ -955,7 +987,7 @@ narrow.remove('tile')
 | Single plugin and worker | Private directories, stubs, registries, [worker idle time and lingering objects](#test-worker-shutdown), scoped V checkout discovery, binary assets, [automatic local imports and explicit dependencies](#review-imported-modules), [compiled server commands and worker tools](#compile-reviewed-v-facets), [V WebAssembly fixtures](#compile-a-web-fixture), [generated entries](#generate-a-reviewed-entry), cache invalidation, [test process exit checks](#check-inputs-at-test-exit) and failed setup | Loading full page components |
 | Test server | [Built-in selection](#start-from-a-built-in-checkout), [worker storage and cancellation](#test-stored-worker-sessions), [copied contract edits](#review-imported-modules), [language fallback](#follow-the-page-language), [HTTP and binary WebSocket clients](#test-a-client-over-loopback), identity, command execution, host revocation, [registered object holds](#bind-a-test-object), [segmented calls](#send-bytes-in-methods), [followed state and events](#follow-an-object-and-receive-events), [linked page clients and case diagnostics](#link-a-page-to-a-test-server), stop, handover and client failure | Full production page hosting, remote routing and delegated identities |
 | Harness | Model opt-in, plugin selection, prompt and tool inspection, [live settings and subscribed holdings](#follow-agent-settings-and-grants), [session locations and model changes](#set-a-session-location-and-model), [machine selection and scratch folders](#start-on-a-selected-machine), [live provider changes](#follow-the-sessions-providers), whole compiled worker replacement, [per-worker apply reports](#inspect-a-worker-update), failed-edit retry, restart and replay | No remaining gap identified in these scripted chat cases. See Interface contracts and Page and browser testing for live integrations. |
-| Test helpers | Absent configuration, typed script calls, [image and classifier fixtures](#test-image-and-classifier-tools), [worker images](#prepare-worker-images), section overlays, hold selection, [Things bindings and sharing](#test-things-and-sharing), [durable people, groups and workspace roles](#test-people-and-workspace-access), [group actions and roster sync](#manage-a-group-as-a-signed-in-person), [test workspace creation](#make-a-test-workspace), [retirement through crashes and reloads](#recover-a-things-retirement), [overlapping writes](#track-calls-during-cleanup), [record writes and owner discovery](#bind-records-to-a-thing) | Remaining Things operations including invitations, item and session roles, jobs and live workspace pages |
+| Test helpers | Absent configuration, typed script calls, [image and classifier fixtures](#test-image-and-classifier-tools), [worker images](#prepare-worker-images), section overlays, hold selection, [Things bindings and sharing](#test-things-and-sharing), [durable people, groups and workspace roles](#test-people-and-workspace-access), [group actions and roster sync](#manage-a-group-as-a-signed-in-person), [workspace invitations](#test-workspace-invitations), [test workspace creation](#make-a-test-workspace), [retirement through crashes and reloads](#recover-a-things-retirement), [overlapping writes](#track-calls-during-cleanup), [record writes and owner discovery](#bind-records-to-a-thing) | Remaining Things operations including item invitations, session agents, item and session roles, jobs and live workspace pages |
 | Interface contracts | [Five machine, nine provider and six vault cases](#check-a-plugin-interface), including a real local connector, a [system vault](#native-vault-custody) and [three provider deployments](#deploy-a-provider-for-a-test) | Production account, catalog and sign-in integration and native results across platforms |
 | Waits | [Named waits, probe retry, cancellation and ordered reports](#wait-for-a-worker-or-page), [native V hooks, automatic caller locations, lazy labels and cleanup](#use-v-test-hooks-and-caller-locations) | Native results across platforms. The compiler omits receiver frames and only supplies basenames. Use explicit locations for those frames. |
 | Page and browser testing | [Recorded outbound frames and partial release](#hold-and-release-chord-frames), [signed-in pages](#drive-signed-in-browser-sessions), [component renders](#check-which-components-redrew), [drag and touch](#inspect-a-tile-and-move-it), [shortcuts, focus and accessibility snapshots](#test-shortcuts-and-focus), [recorded history and server calls](#record-page-navigation-and-plugin-calls), [responsive queries](#exercise-responsive-page-layouts), [text insertion and cancellation](#insert-text-at-the-caret), [workspace probes and link observations](#test-a-page-in-a-workspace), page diagnostics, warnings and crash handling | Broader DOM support, production component roots, live page updates and visual comparisons |
