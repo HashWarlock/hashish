@@ -941,6 +941,11 @@ jobs:
       - name: Check the isolated Windows release command before the full suite
         shell: bash
         run: .tools/v/v -cc ${{ matrix.cc }} examples/vroom/environment/main_test.v
+      - name: Verify the Windows command line and local machine connector
+        shell: bash
+        run: |
+          .tools/v/v -cc gcc hashish/internal/nativeprocess/windows_arguments_test.v
+          .tools/v/v -cc gcc hashish/testing/local_connector_test.v
       - *v_tests
 
 

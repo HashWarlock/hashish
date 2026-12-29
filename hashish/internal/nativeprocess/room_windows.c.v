@@ -21,32 +21,6 @@ mut:
 fn C.SetInformationJobObject(voidptr, i32, voidptr, u32) bool
 fn C.CompareStringOrdinal(&u16, i32, &u16, i32, int) i32
 
-// All arguments are literal CRT argv entries. For every run of backslashes
-// double those before a quote (including the closing quote) and escape any
-// embedded quote. CreateProcessW receives the executable separately.
-fn room_command(executable string, args []string) !string {
-	mut command := strings.new_builder(256)
-	command.write_string('"' + executable + '"')
-	for arg in args {
-		if arg.contains_u8(0) || !utf8.validate_str(arg) { return error(failed) }
-		command.write_string(' "')
-		mut slashes := 0
-		for ch in arg {
-			if ch == `\\` {
-				slashes++
-				continue
-			}
-			count := if ch == `"` { slashes * 2 + 1 } else { slashes }
-			for _ in 0 .. count { command.write_u8(`\\`) }
-			slashes = 0
-			command.write_u8(ch)
-		}
-		for _ in 0 .. slashes * 2 { command.write_u8(`\\`) }
-		command.write_u8(`"`)
-	}
-	return command.str()
-}
-
 struct RoomEnvKey {
 	name string
 	wide &u16

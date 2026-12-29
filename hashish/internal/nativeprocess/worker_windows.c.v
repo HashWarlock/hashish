@@ -54,8 +54,6 @@ mut:
 	diagnostics voidptr
 }
 
-const failed = 'Worker launch failed'
-
 pub fn launch(path string, input string) !Worker {
 	return launch_input(path, input, '')!
 }
