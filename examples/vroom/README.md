@@ -146,6 +146,8 @@ Run `.tools/v/v -cc gcc run examples/vroom/folder-installs` from the repository 
 
 ## Test a plugin offline
 
+Run `.tools/v/v -cc gcc run examples/vroom/byte-methods` for the [binary method example](byte-methods/main.v). A signed-in Billing worker sends and verifies 1 MiB. Inventory is refused at admission.
+
 Run `.tools/v/v -cc gcc run examples/vroom/plugin-testing` from the repository root. The [Billing example](plugin-testing/main.v) records a tool result in Durable, restarts the worker and checks the answer with a scripted model. See [Testing plugins](../../docs/vroom/plugin-testing.md) for the test API and cleanup rules.
 
 ## Compile a reviewed V plugin

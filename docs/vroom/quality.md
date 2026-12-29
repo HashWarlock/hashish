@@ -309,6 +309,22 @@ The [Linux measurements](interface-kit-measurements.json) use GCC and V 0.5.3 at
 | Vault | 6 | 31.667 | 197.140 | 51.800 | 406.025 |
 | Model provider | 9 | 51.812 | 367.521 | 86.690 | 488.476 |
 
+## Method byte segments
+
+The [pinned runner](../../scripts/vroom-payload-conformance.mjs) runs all ten Chord value tests and records additional payloads. The [endpoint tests](../../hashish/internal/chord/link_payload_test.v) checked 15 round trips for both calls and results through both codecs, including empty buffers and nested values. All ten malformed references were rejected. Ordinary JSON retained the literal `$bytes` key. Repeated references used the same segment storage.
+
+The [signed-in tests](../../hashish/testing/loopback_payload_test.v) cover per-method input and result schemas, exact byte echoes from zero through 1 MiB, grant removal in a callback and while flushing state, an oversized response, malformed references, stale calls and a single release. The [standalone V example](../../examples/vroom/byte-methods/main.v) denied Inventory and verified 1,048,576 bytes for Billing. [V and Z3](../../hashish/internal/contracts/link_payload.v) proved 87 conditions in 15 functions including [eight sequences](../../test/verification/link_payload_steps.v). No result was unknown, skipped or cached.
+
+The [Linux measurements](method-payload-measurements.json) cover a 1 MiB request and a 1 MiB response on one signed-in loopback WebSocket. An extended listener with a 64 KiB read buffer took 52.35 ms at the median and 119.66 ms at p95. Each run checked byte equality after the timer stopped. A prior run used the standard 4 KiB read buffer. Concurrent builds and scheduling differed between runs. These samples cannot establish a speedup or predict off-device performance.
+
+```sh
+node --disable-warning=ExperimentalWarning scripts/vroom-payload-conformance.mjs "$PI" --check
+v -cc gcc hashish/internal/chord/link_payload_test.v
+v -cc gcc hashish/testing/loopback_test.v
+HASHISH_PAYLOAD_BENCH=1 v -cc gcc hashish/testing/loopback_payload_test.v
+v -cc gcc run examples/vroom/byte-methods
+```
+
 ## Page rendering
 
 The [pinned comparison](../../scripts/vroom-page-renders-conformance.mjs) runs Pi’s component hook and its read-and-clear method on synthetic commit trees. The [V browser tests](../../hashish/testing/page_renders_test.v) matched all 107 reads in 51 phases. They check mount and update behavior, nested memo keys, reused child lists, display names and the difference between an empty key and no key. A separate signed-in test isolates two pages belonging to the same user. It rejects an issued token as a key and refuses pending reads after sign-out. Additional checks reject stale replies, invalid batches, a canceled case and a closed page.

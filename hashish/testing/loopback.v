@@ -20,6 +20,8 @@ pub:
 	other     []string
 	objects   []TestObject
 	preferences bool
+	// Allow a 1 MiB segment budget in addition to 16 KiB of metadata.
+	large_segments bool
 }
 
 @[noinit]
@@ -61,7 +63,7 @@ pub fn (h Host) loopback(options ListenerOptions) !Loopback {
 	defer { s.gate.unlock() }
 	if !contracts.fixture_listen(s.plan.tier == 3, s.active, s.listener == none,
 		address.starts_with('127.0.0.1:')) { return error(unavailable) }
-	site := Loopback{h, ListenerOptions{authorize: options.authorize, other: options.other.clone(), objects: objects, preferences: options.preferences}, router, address}
+	site := Loopback{h, ListenerOptions{...options, other: options.other.clone(), objects: objects}, router, address}
 	s.listener = spawn site.accept(mut socket)
 	attached = true
 	return site
@@ -189,26 +191,34 @@ fn (site Loopback) exchange(mut conn net.TcpConn) ! {
 	site.frames(mut conn, req)!
 }
 
-// Responses never exceed the fixture's 16 KiB cap. V's decoder handles
-// masking, control frames, continuation frames and length validation.
+// V's decoder handles masking, control frames and continuation frames.
+// Lengths above 65535 require the full network-order 64-bit field.
 fn site_write(mut conn net.TcpConn, opcode u8, data []u8) ! {
-	if data.len > 16384 { return error(unavailable) }
-	mut wire := [u8(0x80) | opcode]
-	if data.len < 126 {
-		wire << u8(data.len)
-	} else {
-		wire << u8(126)
-		wire << u8(data.len >> 8)
-		wire << u8(data.len)
+	header := contracts.fixture_header(opcode == 2, data.len)
+	if header == 0 { return error(unavailable) }
+	mut wire := []u8{cap: header + data.len}
+	wire << u8(0x80) | opcode
+	match header {
+		2 { wire << u8(data.len) }
+		4 {
+			wire << u8(126)
+			wire << u8(data.len >> 8)
+			wire << u8(data.len)
+		}
+		else {
+			wire << u8(127)
+			for shift := 56; shift >= 0; shift -= 8 { wire << u8(u64(data.len) >> shift) }
+		}
 	}
 	wire << data
 	if conn.write(wire)! != wire.len { return error(unavailable) }
 }
 
 fn (site Loopback) frames(mut conn net.TcpConn, req Probe) ! {
-	mut decoder := websocket.ServerFrameDecoder{max_message_bytes: 16384}
+	limit := site.options.frame_size()
+	mut decoder := websocket.ServerFrameDecoder{max_message_bytes: limit}
 	mut input := []u8{}
-	mut buf := []u8{len: 4096}
+	mut buf := []u8{len: if site.options.large_segments { 65536 } else { 4096 }}
 	mut remote := ObjectSession{site:site,req:req}
 	defer { remote.dispose() }
 	mut sequence := 0
@@ -227,7 +237,7 @@ fn (site Loopback) frames(mut conn net.TcpConn, req Probe) ! {
 					}
 					return
 				}
-				if n <= 0 || input.len + n > 20494 { return }
+				if n <= 0 || input.len + n > limit + buf.len + 14 { return }
 				input << buf[..n]
 				continue
 			}
@@ -251,8 +261,14 @@ fn (site Loopback) frames(mut conn net.TcpConn, req Probe) ! {
 					input = input[f.consumed..].clone()
 					continue
 				}
-				if !contracts.fixture_release(site.host.instance.live(), site.accepts(req.host),
-					site.host.authenticate(req.bearer) != none, data.len) { return }
+				if !remote.release_reply() { return }
+				open := site.host.instance.live()
+				allowed := site.accepts(req.host)
+				signed := site.host.authenticate(req.bearer) != none
+				if data.len <= 16384 {
+					if !contracts.fixture_release(open, allowed, signed, data.len) { return }
+				} else if !contracts.fixture_payload_release(open, allowed, signed,
+					site.options.large_segments, data.len) { return }
 				site_write(mut conn, 2, data)!
 			}
 		}

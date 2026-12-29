@@ -13,6 +13,7 @@ import time
 struct LocalSession {
 	host Host
 	token string
+	extended bool
 	gate &sync.Mutex = sync.new_mutex()
 mut:
 	socket &websocket.Client
@@ -46,7 +47,7 @@ pub fn (site Loopback) client_at(kind string, id string, authority string) !Loca
 	mut socket := websocket.new_client('ws://' + authority + '/chord',
 		read_timeout: 3 * time.second
 		write_timeout: 3 * time.second
-		max_message_bytes: 16384
+		max_message_bytes: site.options.frame_size()
 		logger: quiet
 	)!
 	token := site.host.token(kind, id)!
@@ -65,7 +66,7 @@ pub fn (site Loopback) client_at(kind string, id string, authority string) !Loca
 		return net.dial_tcp(address)!
 	}) or { return error(unavailable) }
 	socket.header.delete(.authorization)
-	mut state := &LocalSession{host: site.host, socket: socket, token: token}
+	mut state := &LocalSession{host: site.host, socket: socket, token: token, extended: site.options.large_segments}
 	hello := state.exchange(site_hello()!) or { return error(unavailable) }
 	if !site_opened(hello) { return error(unavailable) }
 	client := LocalClient{state}
@@ -75,12 +76,16 @@ pub fn (site Loopback) client_at(kind string, id string, authority string) !Loca
 }
 
 fn (mut s LocalSession) exchange(data []u8) ![]json2.Any {
+	return s.exchange_frame(data)!.tuple
+}
+
+fn (mut s LocalSession) exchange_frame(data []u8) !chord.LinkFrame {
 	s.socket.write(data, .binary_frame)!
 	for _ in 0 .. 1025 {
 		reply := s.socket.read_next_message()!
 		if reply.opcode != .binary_frame { return error(unavailable) }
-		fields := chord.decode_binary(reply.payload)!.tuple
-		if !s.pushed(fields)! { return fields }
+		frame := site_frame(reply.payload, s.extended)!
+		if !s.pushed(frame.tuple)! { return frame }
 	}
 	return error(unavailable)
 }
@@ -108,22 +113,29 @@ fn (c LocalClient) call(method int, value json2.Any) !json2.Any {
 }
 
 fn (c LocalClient) call_at(id i64,method int, value json2.Any) !json2.Any {
+	frame := c.request_at(id, method, chord.PayloadPart{value: value})!
+	if frame.tuple.len != 3 { return error(unavailable) }
+	return site_value(frame.tuple[2])!
+}
+
+fn (c LocalClient) request_at(id i64, method int, body chord.PayloadPart) !chord.LinkFrame {
 	mut s := c.state
 	s.gate.lock()
 	defer { s.gate.unlock() }
 	if s.closed || !s.host.instance.live() || s.serial >= 256 { return error(unavailable) }
-	data := site_message([json2.Any('c'), json2.Any(s.serial + 1), json2.Any(id), json2.Any(method), site_part(value)])!
+	data := payload_message([json2.Any('c'), json2.Any(s.serial + 1), json2.Any(id),
+		json2.Any(method)], body, s.extended) or { return error(unavailable) }
 	s.serial++
-	reply := s.exchange(data) or {
+	reply := s.exchange_frame(data) or {
 		s.finish()
 		return error(unavailable)
 	}
-	if !s.host.instance.live() || reply.len != 3 || reply[1].i64() != s.serial {
+	if !s.host.instance.live() || reply.tuple.len !in [3,4] || reply.tuple[1].i64() != s.serial {
 		s.finish()
 		return error(unavailable)
 	}
-	if reply[0].str() != 'r' { return error(unavailable) }
-	return site_value(reply[2])!
+	if reply.tuple[0].str() != 'r' { return error(unavailable) }
+	return reply
 }
 
 pub fn (c LocalClient) principal() !Actor {

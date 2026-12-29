@@ -27,6 +27,7 @@ pub:
 	followed map[int]chord.LiveSignal
 	events map[int]EventSource
 	methods []int
+	payloads map[int]PayloadMethod
 	live fn () bool @[required]
 	invoke fn (int,json2.Any) !json2.Any @[required]
 	close Cleanup @[required]
@@ -59,6 +60,7 @@ mut:
 	gone []i64
 	fence bool
 	frames int
+	reply_for i64
 }
 
 fn (o ObjectSession) active() bool {
@@ -114,12 +116,12 @@ fn (mut o ObjectSession) acquire(id i64, fields []json2.Any) ![]u8 {
 			}
 		}
 		if !checked_slots(bound.permissions) || !checked_slots(bound.methods)
-			|| bound.members.len > 256 || !bound.live() { return error(unavailable) }
+			|| bound.members.len > 256 || !valid_payloads(bound) || !bound.live() { return error(unavailable) }
 		mut stream := &ObjectStream{}
 		o.streams[id] = stream
 		wire := stream.bind(id,bound,fields,o.events,o.active())!
 		if !o.active() || !bound.live() { return error(unavailable) }
-		o.handles[id] = ObjectBinding{...bound,methods:bound.methods.clone(),members:map[int]json2.Any{},
+		o.handles[id] = ObjectBinding{...bound,methods:bound.methods.clone(),payloads:bound.payloads.clone(),members:map[int]json2.Any{},
 			followed:bound.followed.clone(),events:bound.events.clone(),ordered:bound.ordered.clone()}
 		o.pending++
 		acquired = true
@@ -128,8 +130,9 @@ fn (mut o ObjectSession) acquire(id i64, fields []json2.Any) ![]u8 {
 	return error(unavailable)
 }
 
-fn (mut o ObjectSession) call(fields []json2.Any, expected int) ![]u8 {
-	if fields.len != 5 || fields[1].i64() != expected || expected !in 1 .. 257 {
+fn (mut o ObjectSession) call(frame chord.LinkFrame, expected int) ![]u8 {
+	fields := frame.tuple
+	if fields.len !in [5,6] || fields[1].i64() != expected || expected !in 1 .. 257 {
 		return error(unavailable)
 	}
 	id,method := fields[2].i64(),fields[3].i64()
@@ -138,10 +141,12 @@ fn (mut o ObjectSession) call(fields []json2.Any, expected int) ![]u8 {
 	allowed := contracts.fixture_held_call(o.active(),id in o.handles,obj.live(),
 		int(method) in obj.methods,fields[1].i64(),expected,method)
 	mut ok := allowed
-	mut answer := json2.Any(json2.null)
+	mut answer := []u8{}
 	if allowed {
-		args := site_value(fields[4])!
-		answer = obj.invoke(int(method),args) or { ok = false;json2.Any(json2.null) }
+		answer = obj.execute(frame, int(method), o.site.options.large_segments) or {
+			ok = false
+			[]u8{}
+		}
 	}
 	state := contracts.fixture_held_result(allowed,o.active(),obj.live(),ok)
 	if state == 0 {
@@ -149,14 +154,20 @@ fn (mut o ObjectSession) call(fields []json2.Any, expected int) ![]u8 {
 		o.gone << id
 	}
 	if state != 2 { return failure }
-	return site_message([json2.Any('r'),fields[1],site_part(answer)])!
+	o.reply_for = id
+	return answer
 }
 
 fn (mut o ObjectSession) receive(expected int, raw []u8) !([]u8,bool) {
 	o.frames++
 	if o.frames > 1025 { return error(unavailable) }
-	if expected == 0 { return o.site.answer(o.req,expected,raw)!,true }
-	fields := chord.decode_binary(raw)!.tuple
+	o.reply_for = 0
+	if expected == 0 {
+		if raw.len > 16384 { return error(unavailable) }
+		return o.site.answer(o.req,expected,raw)!,true
+	}
+	frame := site_frame(raw, o.site.options.large_segments)!
+	fields := frame.tuple
 	tag := fields[0].str()
 	if tag == 'c' && fields[2].i64() == 1 { return o.site.answer(o.req,expected,raw)!,true }
 	instance := o.site.host.instance
@@ -177,7 +188,7 @@ fn (mut o ObjectSession) receive(expected int, raw []u8) !([]u8,bool) {
 			}
 			return result,false
 		}
-		'c' { return o.call(fields,expected)!,true }
+		'c' { return o.call(frame,expected)!,true }
 		'R' {
 			id := fields[1].i64()
 			if id < 2 || id > o.last { return error(unavailable) }
