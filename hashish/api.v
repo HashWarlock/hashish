@@ -116,6 +116,36 @@ pub type VroomRegistryEntry = roomregistry.Entry
 pub type VroomRegistryView = roomregistry.View
 pub type VroomRegistryHook = roomregistry.Hook
 pub type VroomRegistryLink = roomregistry.Link
+pub type VroomShortcutPress = roomregistry.ShortcutPress
+pub type VroomShortcutRecording = roomregistry.ShortcutRecording
+pub type VroomKeyChange = roomregistry.KeyChange
+pub type VroomKeyRules = roomregistry.KeyRules
+pub type VroomBindings = roomregistry.Bindings
+
+pub fn vroom_shortcut_label(raw string, apple bool) !string {
+	return roomregistry.shortcut_label(raw, apple)
+}
+
+pub fn vroom_shortcut_text(raw string) !string {
+	return roomregistry.shortcut_text(raw)
+}
+
+pub fn record_vroom_shortcut(previous VroomShortcutRecording, press VroomShortcutPress, apple bool) !VroomShortcutRecording {
+	return VroomShortcutRecording(roomregistry.record_shortcut(roomregistry.ShortcutRecording(previous),
+		roomregistry.ShortcutPress(press), apple)!)
+}
+
+pub fn (r VroomPluginRegistry) bindings(rules VroomKeyRules, apple bool) !VroomBindings {
+	return VroomBindings(r.host.bindings(roomregistry.KeyRules(rules), apple)!)
+}
+
+pub fn (r VroomPluginRegistry) shortcut(rules VroomKeyRules, apple bool, presses []VroomShortcutPress,
+	run fn (VroomRegistryEntry) !json2.Any) !json2.Any {
+	return r.host.shortcut(roomregistry.KeyRules(rules), apple, presses.map(roomregistry.ShortcutPress(it)),
+		fn [run] (entry roomregistry.Entry) !json2.Any {
+			return run(VroomRegistryEntry(entry))!
+		})
+}
 
 @[noinit]
 pub struct VroomPluginRegistry {

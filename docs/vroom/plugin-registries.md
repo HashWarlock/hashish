@@ -22,6 +22,17 @@ Billing  |  Platform reviewed the release.
 
 The host checks `register` for each live declaration and `read` for each view. It checks `invoke` before calling a command or opening a link and again on return. A command runs outside the table lock. A replacement, withdrawal or lost grant during the call suppresses its output. The native handler must authorize any writes at commit time. Vroom cannot undo a write the handler already made. Overlapping or reentrant table operations fail closed.
 
+## Keyboard shortcuts
+
+The [native example](../../hashish/shortcut_test.v) binds a split command to `mod+k s`. A person presses Ctrl+K then S on Windows or Linux, or ⌘K then S on an Apple device. The same example withdraws the registration and checks that the shortcut no longer reaches the handler.
+
+- Open a `.commands` registry for the current user and room. Supply up to 32 default shortcuts per command. Call `bindings(rules, apple)` to see the active keys, their display labels and problems. A preview conveys no permission to invoke a command.
+- Supply changes in `VroomKeyRules` by command ID, in device policy, host and personal order (`admin`, `pi`, `person`). Each change removes canonical spellings, then puts new keys ahead of inherited ones. Invalid additions or removals reject that entire change for that command. A layer allows 32 additions and 32 removals per command. At most 4,096 keys may remain active.
+- Send presses to `record_vroom_shortcut` only when editing a shortcut. Use the same monotonic millisecond clock for both presses. Keep the returned state on `recorded`. Enter commits, Escape cancels and `leave` keeps normal field handling. A second press may complete the shortcut through 1,000 ms. Reset the state on focus or account changes.
+- Pass one or two completed presses only from the active command scope to `shortcut(rules, apple, presses, handler)`. Exclude ordinary typing, password entry and repeated events at the host. V ignores prevented events, modifiers alone and input method composition. A match uses the first eligible personal, host, device or default binding, in that order. The registry rechecks live access before the call and before releasing the result.
+
+The V API supports string bindings and physical codes such as `[KeyA]`. It installs no keyboard listener and records no key history. The editor UI, file watchers, command arguments in bindings, platform-specific declarations and browser menu integration remain outside this comparison.
+
 ## Composition
 
 [Chord](registries.md) orders contributions by plugin and then by object type, with the facet first. The host assigns names of up to 256 lowercase ASCII letters, digits or characters from `-./@_`. Keys are limited to 128 ASCII characters. The host accepts up to 256 owners per registry and 64 items per list. Single-value registries take exactly one item. A reference is a printable ASCII identifier of up to 256 bytes. The native host resolves these identifiers. It does not execute contributed source.

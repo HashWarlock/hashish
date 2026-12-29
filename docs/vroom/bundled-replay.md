@@ -2,13 +2,13 @@
 
 The [acceptance check](acceptance.md#06-plugin-lifecycle-and-toolkit) covers each plugin’s actions, permission failures and recovery. It remains open. A linked generator exercises selected source functions. Full plugin behavior still needs a separate replay for each plugin. Shared packages and indirect coverage are excluded from the direct comparison count.
 
-The pinned checkout contains 1,050 test files across 44 plugins. 31 plugins have direct source comparisons and 13 have none. The counts describe files and links. See [comparisons](comparisons.md) for the V implementations and test cases.
+The pinned checkout contains 1,050 test files across 44 plugins. 32 plugins have direct source comparisons and 12 have none. The counts describe files and links. See [comparisons](comparisons.md) for the V implementations and test cases.
 
 The [inventory check](../../scripts/vroom-inventory.mjs) validates the plugin names, upstream test counts and source references. Rebuild this page with `node scripts/vroom-inventory.mjs ../pi --write`.
 
 ## Direct comparisons still needed
 
-`pi.agent-to-agent`, `pi.auth`, `pi.canvas`, `pi.commands`, `pi.control`, `pi.debug`, `pi.docs`, `pi.home`, `pi.html-widgets`, `pi.onboarding`, `pi.public-address`, `pi.shell-env`, `pi.vcs`.
+`pi.agent-to-agent`, `pi.auth`, `pi.canvas`, `pi.control`, `pi.debug`, `pi.docs`, `pi.home`, `pi.html-widgets`, `pi.onboarding`, `pi.public-address`, `pi.shell-env`, `pi.vcs`.
 
 ## Pinned sources
 
@@ -20,7 +20,7 @@ The [inventory check](../../scripts/vroom-inventory.mjs) validates the plugin na
 | [pi.canvas](https://github.com/earendil-works/pi/tree/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/plugins/canvas) | 16 | — |
 | [pi.chrome](https://github.com/earendil-works/pi/tree/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/plugins/chrome) | 69 | [application translations](../../scripts/vroom-application-translations-conformance.mjs), [personal preferences](../../scripts/vroom-personal-preferences-conformance.mjs) |
 | [pi.coding](https://github.com/earendil-works/pi/tree/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/plugins/coding) | 67 | [Coding projects](../../scripts/vroom-coding-conformance.mjs) |
-| [pi.commands](https://github.com/earendil-works/pi/tree/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/plugins/commands) | 10 | — |
+| [pi.commands](https://github.com/earendil-works/pi/tree/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/plugins/commands) | 10 | [Command shortcuts](../../scripts/vroom-shortcut-conformance.mjs) |
 | [pi.context](https://github.com/earendil-works/pi/tree/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/plugins/context) | 8 | [Conversation quotes](../../scripts/vroom-history-quotes-conformance.mjs) |
 | [pi.control](https://github.com/earendil-works/pi/tree/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/plugins/control) | 14 | — |
 | [pi.debug](https://github.com/earendil-works/pi/tree/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/plugins/debug) | 6 | — |

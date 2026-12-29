@@ -31,17 +31,21 @@ fn (mut c Core) permission(entry Entry, held ?Lease) !Lease {
 // against the winning table again after the call before releasing output.
 // The host must also check any effect at its own commit boundary.
 pub fn (r Registry) command(key string, run fn (Entry) !json2.Any) !json2.Any {
-	mut c := r.core
-	if c.scope.kind !in [.commands, .server_commands] { return error(refused) }
+	if r.core.scope.kind !in [.commands, .server_commands] { return error(refused) }
 	view := r.read()!
 	for entry in view.entries {
 		if entry.item.key != key { continue }
-		lease := c.permission(entry, none)!
-		answer := run(entry) or { return error(refused) }
-		c.permission(entry, lease)!
-		return answer
+		return r.invoke_entry(entry, run)
 	}
 	return error(refused)
+}
+
+fn (r Registry) invoke_entry(entry Entry, run fn (Entry) !json2.Any) !json2.Any {
+	mut c := r.core
+	lease := c.permission(entry, none)!
+	answer := run(entry) or { return error(refused) }
+	c.permission(entry, lease)!
+	return answer
 }
 
 pub type End = fn () !

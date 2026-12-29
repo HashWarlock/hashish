@@ -2,6 +2,12 @@
 
 For transcript search, see the [pinned comparisons and benchmark](search.md#reference-checks-and-timings) and [raw samples](search-measurements.json).
 
+## Command shortcuts
+
+The [pinned comparison](../../scripts/vroom-shortcut-conformance.mjs) runs 19 Pi tests from the key name, event and recording suites. The [V tests](../../hashish/internal/roomregistry/shortcuts_test.v) replay 66 names with device labels, 156 presses and 14 layered binding tables. The [host test](../../hashish/shortcut_test.v) runs a two-step command, then withdraws it. The [recording and matching decisions](../../hashish/internal/contracts/shortcut.v) and [sequences](../../test/verification/shortcut_steps.v) add 42 and two proved conditions. They cover ignored input, reserved presses and the one-second window. Parsing, focus and live callbacks rely on testing.
+
+On Linux x64 with V 0.5.3 at `396bde5` and GCC, 14 table builds and comparisons per batch took a median 1.793 ms, p95 11.789 ms and p99 17.174 ms across [100 batches](shortcut-measurements.json) after ten warm-ups. Concurrent compilation and integration tests contributed to load. These measurements exclude authorization and input dispatch. Run `HASHISH_SHORTCUT_BENCH=1 .tools/v/v -cc gcc hashish/internal/roomregistry/shortcuts_test.v` to repeat.
+
 ## Markdown prompts
 
 The [source comparison](../../scripts/vroom-prompt-files-conformance.mjs) runs 54 Pi tests from five prompt modules. The [V replay](../../hashish/internal/roomplugins/prompt_files_test.v) checks 23 documents, four source lists, 56 template renders and ten command names. The [native handoff](../../hashish/prompt_files_test.v) covers a denied invocation and a user-approved turn across restart. The [contracts](../../hashish/internal/contracts/prompt_files.v) and [sequence checks](../../test/verification/prompt_file_steps.v) prove 42 and six conditions for reference boundaries, output size, slice bounds and source priority. These proofs exclude the Markdown parser and storage engine.

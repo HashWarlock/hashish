@@ -1,0 +1,3378 @@
+{
+  "revision": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "tests": [
+    "reads modifiers in any order and case, and writes them back in one order",
+    "writes named keys as listed, symbols as they are",
+    "keeps a physical key's code as written",
+    "reads two steps, one space between them written back",
+    "refuses an unknown key or modifier, a modifier twice, three steps and nothing",
+    "is plain without mod, ctrl, alt or super, with Shift alone, and not a function key",
+    "names a letter by the layout: a German layout's z is z, wherever it sits",
+    "names by place where the layout gives no Latin letter or digit: Cyrillic, Option on a Mac, a shifted digit",
+    "names a symbol by its place, the numpad's + and − as = and -",
+    "names a named key by its key",
+    "matches a physical key by its code, whatever the layout labels it",
+    "is no step for a modifier alone",
+    "takes mod as Cmd on a Mac and Ctrl elsewhere, ctrl as Control, super as the Windows key",
+    "writes a press as a person writes it here",
+    "writes a key as a Mac's menus do, and as other systems do",
+    "gives a step's parts, one per cap: the modifiers in the device's order, then the key",
+    "records a step holding a modifier, or a function key, and leaves a plain key to the field",
+    "takes any press within a second as the second step, and starts over after it",
+    "cancels on Escape, takes the key on Enter, and leaves Tab"
+  ],
+  "names": [
+    {
+      "input": "shift+mod+T",
+      "text": "mod+shift+t",
+      "mac": "⇧⌘T",
+      "other": "Ctrl+Shift+T"
+    },
+    {
+      "input": "super+Shift+alt+ctrl+mod+x",
+      "text": "mod+ctrl+alt+shift+super+x",
+      "mac": "⌃⌥⇧⌘X",
+      "other": "Ctrl+Alt+Shift+Super+X"
+    },
+    {
+      "input": "ctrl+K",
+      "text": "ctrl+k",
+      "mac": "⌃K",
+      "other": "Ctrl+K"
+    },
+    {
+      "input": "mod+PAGEUP",
+      "text": "mod+pageUp",
+      "mac": "⌘PgUp",
+      "other": "Ctrl+PgUp"
+    },
+    {
+      "input": "mod+shift+=",
+      "text": "mod+shift+=",
+      "mac": "⇧⌘=",
+      "other": "Ctrl+Shift+="
+    },
+    {
+      "input": "mod+-",
+      "text": "mod+-",
+      "mac": "⌘-",
+      "other": "Ctrl+-"
+    },
+    {
+      "input": "alt+\\",
+      "text": "alt+\\",
+      "mac": "⌥\\",
+      "other": "Alt+\\"
+    },
+    {
+      "input": "F12",
+      "text": "f12",
+      "mac": "F12",
+      "other": "F12"
+    },
+    {
+      "input": "escape",
+      "text": "escape",
+      "mac": "Esc",
+      "other": "Esc"
+    },
+    {
+      "input": "mod+[KeyA]",
+      "text": "mod+[KeyA]",
+      "mac": "⌘A",
+      "other": "Ctrl+A"
+    },
+    {
+      "input": "[Digit1]",
+      "text": "[Digit1]",
+      "mac": "1",
+      "other": "1"
+    },
+    {
+      "input": "  mod+k    mod+S ",
+      "text": "mod+k mod+s",
+      "mac": "⌘K ⌘S",
+      "other": "Ctrl+K Ctrl+S"
+    },
+    {
+      "input": "mod+nokey",
+      "text": "",
+      "mac": "",
+      "other": ""
+    },
+    {
+      "input": "cmd+k",
+      "text": "",
+      "mac": "",
+      "other": ""
+    },
+    {
+      "input": "mod+mod+k",
+      "text": "",
+      "mac": "",
+      "other": ""
+    },
+    {
+      "input": "mod+a mod+b mod+c",
+      "text": "",
+      "mac": "",
+      "other": ""
+    },
+    {
+      "input": "",
+      "text": "",
+      "mac": "",
+      "other": ""
+    },
+    {
+      "input": "  ",
+      "text": "",
+      "mac": "",
+      "other": ""
+    },
+    {
+      "input": "mod+",
+      "text": "",
+      "mac": "",
+      "other": ""
+    },
+    {
+      "input": "mod++",
+      "text": "",
+      "mac": "",
+      "other": ""
+    },
+    {
+      "input": "f13",
+      "text": "",
+      "mac": "",
+      "other": ""
+    },
+    {
+      "input": "[]",
+      "text": "",
+      "mac": "",
+      "other": ""
+    },
+    {
+      "input": "enter",
+      "text": "enter",
+      "mac": "↩",
+      "other": "Enter"
+    },
+    {
+      "input": "shift+enter",
+      "text": "shift+enter",
+      "mac": "⇧↩",
+      "other": "Shift+Enter"
+    },
+    {
+      "input": "backspace",
+      "text": "backspace",
+      "mac": "⌫",
+      "other": "Backspace"
+    },
+    {
+      "input": "a",
+      "text": "a",
+      "mac": "A",
+      "other": "A"
+    },
+    {
+      "input": "mod+k",
+      "text": "mod+k",
+      "mac": "⌘K",
+      "other": "Ctrl+K"
+    },
+    {
+      "input": "ctrl+r",
+      "text": "ctrl+r",
+      "mac": "⌃R",
+      "other": "Ctrl+R"
+    },
+    {
+      "input": "alt+enter",
+      "text": "alt+enter",
+      "mac": "⌥↩",
+      "other": "Alt+Enter"
+    },
+    {
+      "input": "super+e",
+      "text": "super+e",
+      "mac": "⌘E",
+      "other": "Super+E"
+    },
+    {
+      "input": "f2",
+      "text": "f2",
+      "mac": "F2",
+      "other": "F2"
+    },
+    {
+      "input": "shift+f5",
+      "text": "shift+f5",
+      "mac": "⇧F5",
+      "other": "Shift+F5"
+    },
+    {
+      "input": "mod+z",
+      "text": "mod+z",
+      "mac": "⌘Z",
+      "other": "Ctrl+Z"
+    },
+    {
+      "input": "mod+y",
+      "text": "mod+y",
+      "mac": "⌘Y",
+      "other": "Ctrl+Y"
+    },
+    {
+      "input": "alt+t",
+      "text": "alt+t",
+      "mac": "⌥T",
+      "other": "Alt+T"
+    },
+    {
+      "input": "mod+=",
+      "text": "mod+=",
+      "mac": "⌘=",
+      "other": "Ctrl+="
+    },
+    {
+      "input": "ctrl+q",
+      "text": "ctrl+q",
+      "mac": "⌃Q",
+      "other": "Ctrl+Q"
+    },
+    {
+      "input": "ctrl+k",
+      "text": "ctrl+k",
+      "mac": "⌃K",
+      "other": "Ctrl+K"
+    },
+    {
+      "input": "super+k",
+      "text": "super+k",
+      "mac": "⌘K",
+      "other": "Super+K"
+    },
+    {
+      "input": "ctrl+t",
+      "text": "ctrl+t",
+      "mac": "⌃T",
+      "other": "Ctrl+T"
+    },
+    {
+      "input": "mod+t",
+      "text": "mod+t",
+      "mac": "⌘T",
+      "other": "Ctrl+T"
+    },
+    {
+      "input": "mod+shift+t",
+      "text": "mod+shift+t",
+      "mac": "⇧⌘T",
+      "other": "Ctrl+Shift+T"
+    },
+    {
+      "input": "ctrl+alt+enter",
+      "text": "ctrl+alt+enter",
+      "mac": "⌃⌥↩",
+      "other": "Ctrl+Alt+Enter"
+    },
+    {
+      "input": "mod+k mod+s",
+      "text": "mod+k mod+s",
+      "mac": "⌘K ⌘S",
+      "other": "Ctrl+K Ctrl+S"
+    },
+    {
+      "input": "mod+[IntlBackslash]",
+      "text": "mod+[IntlBackslash]",
+      "mac": "⌘IntlBackslash",
+      "other": "Ctrl+IntlBackslash"
+    },
+    {
+      "input": "ctrl+alt+shift+mod+enter",
+      "text": "mod+ctrl+alt+shift+enter",
+      "mac": "⌃⌥⇧⌘↩",
+      "other": "Ctrl+Alt+Shift+Enter"
+    },
+    {
+      "input": "super+alt+shift+ctrl+k",
+      "text": "ctrl+alt+shift+super+k",
+      "mac": "⌃⌥⇧⌘K",
+      "other": "Ctrl+Alt+Shift+Super+K"
+    },
+    {
+      "input": "mod+k  mod+s",
+      "text": "mod+k mod+s",
+      "mac": "⌘K ⌘S",
+      "other": "Ctrl+K Ctrl+S"
+    },
+    {
+      "input": "mod+shift+T",
+      "text": "mod+shift+t",
+      "mac": "⇧⌘T",
+      "other": "Ctrl+Shift+T"
+    },
+    {
+      "input": "mod+shift+T f12",
+      "text": "mod+shift+t f12",
+      "mac": "⇧⌘T F12",
+      "other": "Ctrl+Shift+T F12"
+    },
+    {
+      "input": "Mod+F13",
+      "text": "",
+      "mac": "",
+      "other": ""
+    },
+    {
+      "input": "mod+k s x",
+      "text": "",
+      "mac": "",
+      "other": ""
+    },
+    {
+      "input": "ctrl+[Code-01]",
+      "text": "",
+      "mac": "",
+      "other": ""
+    },
+    {
+      "input": "alt+;",
+      "text": "alt+;",
+      "mac": "⌥;",
+      "other": "Alt+;"
+    },
+    {
+      "input": "mod+shift+super+ctrl+alt+pageDown",
+      "text": "mod+ctrl+alt+shift+super+pageDown",
+      "mac": "⌃⌥⇧⌘PgDn",
+      "other": "Ctrl+Alt+Shift+Super+PgDn"
+    },
+    {
+      "input": "﻿k S",
+      "text": "k s",
+      "mac": "K S",
+      "other": "K S"
+    },
+    {
+      "input": "[KeyZ]",
+      "text": "[KeyZ]",
+      "mac": "Z",
+      "other": "Z"
+    },
+    {
+      "input": "shift+[IntlBackslash]",
+      "text": "shift+[IntlBackslash]",
+      "mac": "⇧IntlBackslash",
+      "other": "Shift+IntlBackslash"
+    },
+    {
+      "input": "alt+0",
+      "text": "alt+0",
+      "mac": "⌥0",
+      "other": "Alt+0"
+    },
+    {
+      "input": "[KeyA] s",
+      "text": "[KeyA] s",
+      "mac": "A S",
+      "other": "A S"
+    },
+    {
+      "input": "mod+[keyQ]",
+      "text": "mod+[keyQ]",
+      "mac": "⌘keyQ",
+      "other": "Ctrl+keyQ"
+    },
+    {
+      "input": "f01",
+      "text": "",
+      "mac": "",
+      "other": ""
+    },
+    {
+      "input": "mod+up",
+      "text": "mod+up",
+      "mac": "⌘↑",
+      "other": "Ctrl+↑"
+    },
+    {
+      "input": "mod+right",
+      "text": "mod+right",
+      "mac": "⌘→",
+      "other": "Ctrl+→"
+    },
+    {
+      "input": "mod+down",
+      "text": "mod+down",
+      "mac": "⌘↓",
+      "other": "Ctrl+↓"
+    },
+    {
+      "input": "mod+left",
+      "text": "mod+left",
+      "mac": "⌘←",
+      "other": "Ctrl+←"
+    }
+  ],
+  "presses": [
+    {
+      "key": "k",
+      "code": "KeyK",
+      "held": "M",
+      "apple": false,
+      "elapsed": -1,
+      "kind": "recorded",
+      "text": "super+k",
+      "pending": true
+    },
+    {
+      "key": "K",
+      "code": "KeyK",
+      "held": "C",
+      "apple": false,
+      "elapsed": -1,
+      "kind": "recorded",
+      "text": "mod+k",
+      "pending": true
+    },
+    {
+      "key": "s",
+      "code": "KeyS",
+      "held": "",
+      "apple": false,
+      "elapsed": -1,
+      "kind": "leave",
+      "text": "",
+      "pending": false
+    },
+    {
+      "key": "Escape",
+      "code": "Escape",
+      "held": "",
+      "apple": false,
+      "elapsed": -1,
+      "kind": "cancel",
+      "text": "",
+      "pending": false
+    },
+    {
+      "key": "Enter",
+      "code": "Enter",
+      "held": "",
+      "apple": false,
+      "elapsed": -1,
+      "kind": "commit",
+      "text": "",
+      "pending": false
+    },
+    {
+      "key": "Enter",
+      "code": "Enter",
+      "held": "S",
+      "apple": false,
+      "elapsed": -1,
+      "kind": "leave",
+      "text": "",
+      "pending": false
+    },
+    {
+      "key": "Tab",
+      "code": "Tab",
+      "held": "S",
+      "apple": false,
+      "elapsed": -1,
+      "kind": "leave",
+      "text": "",
+      "pending": false
+    },
+    {
+      "key": "Meta",
+      "code": "MetaLeft",
+      "held": "M",
+      "apple": false,
+      "elapsed": -1,
+      "kind": "leave",
+      "text": "",
+      "pending": false
+    },
+    {
+      "key": "AltGraph",
+      "code": "AltRight",
+      "held": "CA",
+      "apple": false,
+      "elapsed": -1,
+      "kind": "leave",
+      "text": "",
+      "pending": false
+    },
+    {
+      "key": "F1",
+      "code": "F1",
+      "held": "",
+      "apple": false,
+      "elapsed": -1,
+      "kind": "recorded",
+      "text": "f1",
+      "pending": true
+    },
+    {
+      "key": "F12",
+      "code": "F12",
+      "held": "",
+      "apple": false,
+      "elapsed": -1,
+      "kind": "recorded",
+      "text": "f12",
+      "pending": true
+    },
+    {
+      "key": "F13",
+      "code": "F13",
+      "held": "",
+      "apple": false,
+      "elapsed": -1,
+      "kind": "leave",
+      "text": "",
+      "pending": false
+    },
+    {
+      "key": "z",
+      "code": "KeyY",
+      "held": "C",
+      "apple": false,
+      "elapsed": -1,
+      "kind": "recorded",
+      "text": "mod+z",
+      "pending": true
+    },
+    {
+      "key": "ж",
+      "code": "KeyX",
+      "held": "C",
+      "apple": false,
+      "elapsed": -1,
+      "kind": "recorded",
+      "text": "mod+x",
+      "pending": true
+    },
+    {
+      "key": "†",
+      "code": "KeyT",
+      "held": "A",
+      "apple": false,
+      "elapsed": -1,
+      "kind": "recorded",
+      "text": "alt+t",
+      "pending": true
+    },
+    {
+      "key": "+",
+      "code": "Equal",
+      "held": "CS",
+      "apple": false,
+      "elapsed": -1,
+      "kind": "recorded",
+      "text": "mod+shift+=",
+      "pending": true
+    },
+    {
+      "key": "+",
+      "code": "NumpadAdd",
+      "held": "C",
+      "apple": false,
+      "elapsed": -1,
+      "kind": "recorded",
+      "text": "mod+=",
+      "pending": true
+    },
+    {
+      "key": "-",
+      "code": "NumpadSubtract",
+      "held": "A",
+      "apple": false,
+      "elapsed": -1,
+      "kind": "recorded",
+      "text": "alt+-",
+      "pending": true
+    },
+    {
+      "key": "!",
+      "code": "Digit1",
+      "held": "S",
+      "apple": false,
+      "elapsed": -1,
+      "kind": "leave",
+      "text": "",
+      "pending": false
+    },
+    {
+      "key": "ArrowLeft",
+      "code": "ArrowLeft",
+      "held": "MS",
+      "apple": false,
+      "elapsed": -1,
+      "kind": "recorded",
+      "text": "shift+super+left",
+      "pending": true
+    },
+    {
+      "key": " ",
+      "code": "Space",
+      "held": "CA",
+      "apple": false,
+      "elapsed": -1,
+      "kind": "recorded",
+      "text": "mod+alt+space",
+      "pending": true
+    },
+    {
+      "key": "Unidentified",
+      "code": "IntlBackslash",
+      "held": "C",
+      "apple": false,
+      "elapsed": -1,
+      "kind": "recorded",
+      "text": "mod+[IntlBackslash]",
+      "pending": true
+    },
+    {
+      "key": "n",
+      "code": "KeyN",
+      "held": "I",
+      "apple": false,
+      "elapsed": -1,
+      "kind": "leave",
+      "text": "",
+      "pending": false
+    },
+    {
+      "key": "Escape",
+      "code": "Escape",
+      "held": "M",
+      "apple": false,
+      "elapsed": -1,
+      "kind": "recorded",
+      "text": "super+escape",
+      "pending": true
+    },
+    {
+      "key": "/",
+      "code": "Slash",
+      "held": "MCSA",
+      "apple": false,
+      "elapsed": -1,
+      "kind": "recorded",
+      "text": "mod+alt+shift+super+/",
+      "pending": true
+    },
+    {
+      "key": "PageDown",
+      "code": "PageDown",
+      "held": "CS",
+      "apple": false,
+      "elapsed": -1,
+      "kind": "recorded",
+      "text": "mod+shift+pageDown",
+      "pending": true
+    },
+    {
+      "key": "k",
+      "code": "KeyK",
+      "held": "M",
+      "apple": false,
+      "elapsed": 1000,
+      "kind": "recorded",
+      "text": "mod+k super+k",
+      "pending": false
+    },
+    {
+      "key": "K",
+      "code": "KeyK",
+      "held": "C",
+      "apple": false,
+      "elapsed": 1000,
+      "kind": "recorded",
+      "text": "mod+k mod+k",
+      "pending": false
+    },
+    {
+      "key": "s",
+      "code": "KeyS",
+      "held": "",
+      "apple": false,
+      "elapsed": 1000,
+      "kind": "recorded",
+      "text": "mod+k s",
+      "pending": false
+    },
+    {
+      "key": "Escape",
+      "code": "Escape",
+      "held": "",
+      "apple": false,
+      "elapsed": 1000,
+      "kind": "cancel",
+      "text": "",
+      "pending": false
+    },
+    {
+      "key": "Enter",
+      "code": "Enter",
+      "held": "",
+      "apple": false,
+      "elapsed": 1000,
+      "kind": "commit",
+      "text": "",
+      "pending": false
+    },
+    {
+      "key": "Enter",
+      "code": "Enter",
+      "held": "S",
+      "apple": false,
+      "elapsed": 1000,
+      "kind": "recorded",
+      "text": "mod+k shift+enter",
+      "pending": false
+    },
+    {
+      "key": "Tab",
+      "code": "Tab",
+      "held": "S",
+      "apple": false,
+      "elapsed": 1000,
+      "kind": "leave",
+      "text": "",
+      "pending": false
+    },
+    {
+      "key": "Meta",
+      "code": "MetaLeft",
+      "held": "M",
+      "apple": false,
+      "elapsed": 1000,
+      "kind": "leave",
+      "text": "",
+      "pending": false
+    },
+    {
+      "key": "AltGraph",
+      "code": "AltRight",
+      "held": "CA",
+      "apple": false,
+      "elapsed": 1000,
+      "kind": "leave",
+      "text": "",
+      "pending": false
+    },
+    {
+      "key": "F1",
+      "code": "F1",
+      "held": "",
+      "apple": false,
+      "elapsed": 1000,
+      "kind": "recorded",
+      "text": "mod+k f1",
+      "pending": false
+    },
+    {
+      "key": "F12",
+      "code": "F12",
+      "held": "",
+      "apple": false,
+      "elapsed": 1000,
+      "kind": "recorded",
+      "text": "mod+k f12",
+      "pending": false
+    },
+    {
+      "key": "F13",
+      "code": "F13",
+      "held": "",
+      "apple": false,
+      "elapsed": 1000,
+      "kind": "recorded",
+      "text": "mod+k [F13]",
+      "pending": false
+    },
+    {
+      "key": "z",
+      "code": "KeyY",
+      "held": "C",
+      "apple": false,
+      "elapsed": 1000,
+      "kind": "recorded",
+      "text": "mod+k mod+z",
+      "pending": false
+    },
+    {
+      "key": "ж",
+      "code": "KeyX",
+      "held": "C",
+      "apple": false,
+      "elapsed": 1000,
+      "kind": "recorded",
+      "text": "mod+k mod+x",
+      "pending": false
+    },
+    {
+      "key": "†",
+      "code": "KeyT",
+      "held": "A",
+      "apple": false,
+      "elapsed": 1000,
+      "kind": "recorded",
+      "text": "mod+k alt+t",
+      "pending": false
+    },
+    {
+      "key": "+",
+      "code": "Equal",
+      "held": "CS",
+      "apple": false,
+      "elapsed": 1000,
+      "kind": "recorded",
+      "text": "mod+k mod+shift+=",
+      "pending": false
+    },
+    {
+      "key": "+",
+      "code": "NumpadAdd",
+      "held": "C",
+      "apple": false,
+      "elapsed": 1000,
+      "kind": "recorded",
+      "text": "mod+k mod+=",
+      "pending": false
+    },
+    {
+      "key": "-",
+      "code": "NumpadSubtract",
+      "held": "A",
+      "apple": false,
+      "elapsed": 1000,
+      "kind": "recorded",
+      "text": "mod+k alt+-",
+      "pending": false
+    },
+    {
+      "key": "!",
+      "code": "Digit1",
+      "held": "S",
+      "apple": false,
+      "elapsed": 1000,
+      "kind": "recorded",
+      "text": "mod+k shift+1",
+      "pending": false
+    },
+    {
+      "key": "ArrowLeft",
+      "code": "ArrowLeft",
+      "held": "MS",
+      "apple": false,
+      "elapsed": 1000,
+      "kind": "recorded",
+      "text": "mod+k shift+super+left",
+      "pending": false
+    },
+    {
+      "key": " ",
+      "code": "Space",
+      "held": "CA",
+      "apple": false,
+      "elapsed": 1000,
+      "kind": "recorded",
+      "text": "mod+k mod+alt+space",
+      "pending": false
+    },
+    {
+      "key": "Unidentified",
+      "code": "IntlBackslash",
+      "held": "C",
+      "apple": false,
+      "elapsed": 1000,
+      "kind": "recorded",
+      "text": "mod+k mod+[IntlBackslash]",
+      "pending": false
+    },
+    {
+      "key": "n",
+      "code": "KeyN",
+      "held": "I",
+      "apple": false,
+      "elapsed": 1000,
+      "kind": "leave",
+      "text": "",
+      "pending": false
+    },
+    {
+      "key": "Escape",
+      "code": "Escape",
+      "held": "M",
+      "apple": false,
+      "elapsed": 1000,
+      "kind": "recorded",
+      "text": "mod+k super+escape",
+      "pending": false
+    },
+    {
+      "key": "/",
+      "code": "Slash",
+      "held": "MCSA",
+      "apple": false,
+      "elapsed": 1000,
+      "kind": "recorded",
+      "text": "mod+k mod+alt+shift+super+/",
+      "pending": false
+    },
+    {
+      "key": "PageDown",
+      "code": "PageDown",
+      "held": "CS",
+      "apple": false,
+      "elapsed": 1000,
+      "kind": "recorded",
+      "text": "mod+k mod+shift+pageDown",
+      "pending": false
+    },
+    {
+      "key": "k",
+      "code": "KeyK",
+      "held": "M",
+      "apple": false,
+      "elapsed": 1001,
+      "kind": "recorded",
+      "text": "super+k",
+      "pending": true
+    },
+    {
+      "key": "K",
+      "code": "KeyK",
+      "held": "C",
+      "apple": false,
+      "elapsed": 1001,
+      "kind": "recorded",
+      "text": "mod+k",
+      "pending": true
+    },
+    {
+      "key": "s",
+      "code": "KeyS",
+      "held": "",
+      "apple": false,
+      "elapsed": 1001,
+      "kind": "leave",
+      "text": "",
+      "pending": false
+    },
+    {
+      "key": "Escape",
+      "code": "Escape",
+      "held": "",
+      "apple": false,
+      "elapsed": 1001,
+      "kind": "cancel",
+      "text": "",
+      "pending": false
+    },
+    {
+      "key": "Enter",
+      "code": "Enter",
+      "held": "",
+      "apple": false,
+      "elapsed": 1001,
+      "kind": "commit",
+      "text": "",
+      "pending": false
+    },
+    {
+      "key": "Enter",
+      "code": "Enter",
+      "held": "S",
+      "apple": false,
+      "elapsed": 1001,
+      "kind": "leave",
+      "text": "",
+      "pending": false
+    },
+    {
+      "key": "Tab",
+      "code": "Tab",
+      "held": "S",
+      "apple": false,
+      "elapsed": 1001,
+      "kind": "leave",
+      "text": "",
+      "pending": false
+    },
+    {
+      "key": "Meta",
+      "code": "MetaLeft",
+      "held": "M",
+      "apple": false,
+      "elapsed": 1001,
+      "kind": "leave",
+      "text": "",
+      "pending": false
+    },
+    {
+      "key": "AltGraph",
+      "code": "AltRight",
+      "held": "CA",
+      "apple": false,
+      "elapsed": 1001,
+      "kind": "leave",
+      "text": "",
+      "pending": false
+    },
+    {
+      "key": "F1",
+      "code": "F1",
+      "held": "",
+      "apple": false,
+      "elapsed": 1001,
+      "kind": "recorded",
+      "text": "f1",
+      "pending": true
+    },
+    {
+      "key": "F12",
+      "code": "F12",
+      "held": "",
+      "apple": false,
+      "elapsed": 1001,
+      "kind": "recorded",
+      "text": "f12",
+      "pending": true
+    },
+    {
+      "key": "F13",
+      "code": "F13",
+      "held": "",
+      "apple": false,
+      "elapsed": 1001,
+      "kind": "leave",
+      "text": "",
+      "pending": false
+    },
+    {
+      "key": "z",
+      "code": "KeyY",
+      "held": "C",
+      "apple": false,
+      "elapsed": 1001,
+      "kind": "recorded",
+      "text": "mod+z",
+      "pending": true
+    },
+    {
+      "key": "ж",
+      "code": "KeyX",
+      "held": "C",
+      "apple": false,
+      "elapsed": 1001,
+      "kind": "recorded",
+      "text": "mod+x",
+      "pending": true
+    },
+    {
+      "key": "†",
+      "code": "KeyT",
+      "held": "A",
+      "apple": false,
+      "elapsed": 1001,
+      "kind": "recorded",
+      "text": "alt+t",
+      "pending": true
+    },
+    {
+      "key": "+",
+      "code": "Equal",
+      "held": "CS",
+      "apple": false,
+      "elapsed": 1001,
+      "kind": "recorded",
+      "text": "mod+shift+=",
+      "pending": true
+    },
+    {
+      "key": "+",
+      "code": "NumpadAdd",
+      "held": "C",
+      "apple": false,
+      "elapsed": 1001,
+      "kind": "recorded",
+      "text": "mod+=",
+      "pending": true
+    },
+    {
+      "key": "-",
+      "code": "NumpadSubtract",
+      "held": "A",
+      "apple": false,
+      "elapsed": 1001,
+      "kind": "recorded",
+      "text": "alt+-",
+      "pending": true
+    },
+    {
+      "key": "!",
+      "code": "Digit1",
+      "held": "S",
+      "apple": false,
+      "elapsed": 1001,
+      "kind": "leave",
+      "text": "",
+      "pending": false
+    },
+    {
+      "key": "ArrowLeft",
+      "code": "ArrowLeft",
+      "held": "MS",
+      "apple": false,
+      "elapsed": 1001,
+      "kind": "recorded",
+      "text": "shift+super+left",
+      "pending": true
+    },
+    {
+      "key": " ",
+      "code": "Space",
+      "held": "CA",
+      "apple": false,
+      "elapsed": 1001,
+      "kind": "recorded",
+      "text": "mod+alt+space",
+      "pending": true
+    },
+    {
+      "key": "Unidentified",
+      "code": "IntlBackslash",
+      "held": "C",
+      "apple": false,
+      "elapsed": 1001,
+      "kind": "recorded",
+      "text": "mod+[IntlBackslash]",
+      "pending": true
+    },
+    {
+      "key": "n",
+      "code": "KeyN",
+      "held": "I",
+      "apple": false,
+      "elapsed": 1001,
+      "kind": "leave",
+      "text": "",
+      "pending": false
+    },
+    {
+      "key": "Escape",
+      "code": "Escape",
+      "held": "M",
+      "apple": false,
+      "elapsed": 1001,
+      "kind": "recorded",
+      "text": "super+escape",
+      "pending": true
+    },
+    {
+      "key": "/",
+      "code": "Slash",
+      "held": "MCSA",
+      "apple": false,
+      "elapsed": 1001,
+      "kind": "recorded",
+      "text": "mod+alt+shift+super+/",
+      "pending": true
+    },
+    {
+      "key": "PageDown",
+      "code": "PageDown",
+      "held": "CS",
+      "apple": false,
+      "elapsed": 1001,
+      "kind": "recorded",
+      "text": "mod+shift+pageDown",
+      "pending": true
+    },
+    {
+      "key": "k",
+      "code": "KeyK",
+      "held": "M",
+      "apple": true,
+      "elapsed": -1,
+      "kind": "recorded",
+      "text": "mod+k",
+      "pending": true
+    },
+    {
+      "key": "K",
+      "code": "KeyK",
+      "held": "C",
+      "apple": true,
+      "elapsed": -1,
+      "kind": "recorded",
+      "text": "ctrl+k",
+      "pending": true
+    },
+    {
+      "key": "s",
+      "code": "KeyS",
+      "held": "",
+      "apple": true,
+      "elapsed": -1,
+      "kind": "leave",
+      "text": "",
+      "pending": false
+    },
+    {
+      "key": "Escape",
+      "code": "Escape",
+      "held": "",
+      "apple": true,
+      "elapsed": -1,
+      "kind": "cancel",
+      "text": "",
+      "pending": false
+    },
+    {
+      "key": "Enter",
+      "code": "Enter",
+      "held": "",
+      "apple": true,
+      "elapsed": -1,
+      "kind": "commit",
+      "text": "",
+      "pending": false
+    },
+    {
+      "key": "Enter",
+      "code": "Enter",
+      "held": "S",
+      "apple": true,
+      "elapsed": -1,
+      "kind": "leave",
+      "text": "",
+      "pending": false
+    },
+    {
+      "key": "Tab",
+      "code": "Tab",
+      "held": "S",
+      "apple": true,
+      "elapsed": -1,
+      "kind": "leave",
+      "text": "",
+      "pending": false
+    },
+    {
+      "key": "Meta",
+      "code": "MetaLeft",
+      "held": "M",
+      "apple": true,
+      "elapsed": -1,
+      "kind": "leave",
+      "text": "",
+      "pending": false
+    },
+    {
+      "key": "AltGraph",
+      "code": "AltRight",
+      "held": "CA",
+      "apple": true,
+      "elapsed": -1,
+      "kind": "leave",
+      "text": "",
+      "pending": false
+    },
+    {
+      "key": "F1",
+      "code": "F1",
+      "held": "",
+      "apple": true,
+      "elapsed": -1,
+      "kind": "recorded",
+      "text": "f1",
+      "pending": true
+    },
+    {
+      "key": "F12",
+      "code": "F12",
+      "held": "",
+      "apple": true,
+      "elapsed": -1,
+      "kind": "recorded",
+      "text": "f12",
+      "pending": true
+    },
+    {
+      "key": "F13",
+      "code": "F13",
+      "held": "",
+      "apple": true,
+      "elapsed": -1,
+      "kind": "leave",
+      "text": "",
+      "pending": false
+    },
+    {
+      "key": "z",
+      "code": "KeyY",
+      "held": "C",
+      "apple": true,
+      "elapsed": -1,
+      "kind": "recorded",
+      "text": "ctrl+z",
+      "pending": true
+    },
+    {
+      "key": "ж",
+      "code": "KeyX",
+      "held": "C",
+      "apple": true,
+      "elapsed": -1,
+      "kind": "recorded",
+      "text": "ctrl+x",
+      "pending": true
+    },
+    {
+      "key": "†",
+      "code": "KeyT",
+      "held": "A",
+      "apple": true,
+      "elapsed": -1,
+      "kind": "recorded",
+      "text": "alt+t",
+      "pending": true
+    },
+    {
+      "key": "+",
+      "code": "Equal",
+      "held": "CS",
+      "apple": true,
+      "elapsed": -1,
+      "kind": "recorded",
+      "text": "ctrl+shift+=",
+      "pending": true
+    },
+    {
+      "key": "+",
+      "code": "NumpadAdd",
+      "held": "C",
+      "apple": true,
+      "elapsed": -1,
+      "kind": "recorded",
+      "text": "ctrl+=",
+      "pending": true
+    },
+    {
+      "key": "-",
+      "code": "NumpadSubtract",
+      "held": "A",
+      "apple": true,
+      "elapsed": -1,
+      "kind": "recorded",
+      "text": "alt+-",
+      "pending": true
+    },
+    {
+      "key": "!",
+      "code": "Digit1",
+      "held": "S",
+      "apple": true,
+      "elapsed": -1,
+      "kind": "leave",
+      "text": "",
+      "pending": false
+    },
+    {
+      "key": "ArrowLeft",
+      "code": "ArrowLeft",
+      "held": "MS",
+      "apple": true,
+      "elapsed": -1,
+      "kind": "recorded",
+      "text": "mod+shift+left",
+      "pending": true
+    },
+    {
+      "key": " ",
+      "code": "Space",
+      "held": "CA",
+      "apple": true,
+      "elapsed": -1,
+      "kind": "recorded",
+      "text": "ctrl+alt+space",
+      "pending": true
+    },
+    {
+      "key": "Unidentified",
+      "code": "IntlBackslash",
+      "held": "C",
+      "apple": true,
+      "elapsed": -1,
+      "kind": "recorded",
+      "text": "ctrl+[IntlBackslash]",
+      "pending": true
+    },
+    {
+      "key": "n",
+      "code": "KeyN",
+      "held": "I",
+      "apple": true,
+      "elapsed": -1,
+      "kind": "leave",
+      "text": "",
+      "pending": false
+    },
+    {
+      "key": "Escape",
+      "code": "Escape",
+      "held": "M",
+      "apple": true,
+      "elapsed": -1,
+      "kind": "recorded",
+      "text": "mod+escape",
+      "pending": true
+    },
+    {
+      "key": "/",
+      "code": "Slash",
+      "held": "MCSA",
+      "apple": true,
+      "elapsed": -1,
+      "kind": "recorded",
+      "text": "mod+ctrl+alt+shift+/",
+      "pending": true
+    },
+    {
+      "key": "PageDown",
+      "code": "PageDown",
+      "held": "CS",
+      "apple": true,
+      "elapsed": -1,
+      "kind": "recorded",
+      "text": "ctrl+shift+pageDown",
+      "pending": true
+    },
+    {
+      "key": "k",
+      "code": "KeyK",
+      "held": "M",
+      "apple": true,
+      "elapsed": 1000,
+      "kind": "recorded",
+      "text": "mod+k mod+k",
+      "pending": false
+    },
+    {
+      "key": "K",
+      "code": "KeyK",
+      "held": "C",
+      "apple": true,
+      "elapsed": 1000,
+      "kind": "recorded",
+      "text": "mod+k ctrl+k",
+      "pending": false
+    },
+    {
+      "key": "s",
+      "code": "KeyS",
+      "held": "",
+      "apple": true,
+      "elapsed": 1000,
+      "kind": "recorded",
+      "text": "mod+k s",
+      "pending": false
+    },
+    {
+      "key": "Escape",
+      "code": "Escape",
+      "held": "",
+      "apple": true,
+      "elapsed": 1000,
+      "kind": "cancel",
+      "text": "",
+      "pending": false
+    },
+    {
+      "key": "Enter",
+      "code": "Enter",
+      "held": "",
+      "apple": true,
+      "elapsed": 1000,
+      "kind": "commit",
+      "text": "",
+      "pending": false
+    },
+    {
+      "key": "Enter",
+      "code": "Enter",
+      "held": "S",
+      "apple": true,
+      "elapsed": 1000,
+      "kind": "recorded",
+      "text": "mod+k shift+enter",
+      "pending": false
+    },
+    {
+      "key": "Tab",
+      "code": "Tab",
+      "held": "S",
+      "apple": true,
+      "elapsed": 1000,
+      "kind": "leave",
+      "text": "",
+      "pending": false
+    },
+    {
+      "key": "Meta",
+      "code": "MetaLeft",
+      "held": "M",
+      "apple": true,
+      "elapsed": 1000,
+      "kind": "leave",
+      "text": "",
+      "pending": false
+    },
+    {
+      "key": "AltGraph",
+      "code": "AltRight",
+      "held": "CA",
+      "apple": true,
+      "elapsed": 1000,
+      "kind": "leave",
+      "text": "",
+      "pending": false
+    },
+    {
+      "key": "F1",
+      "code": "F1",
+      "held": "",
+      "apple": true,
+      "elapsed": 1000,
+      "kind": "recorded",
+      "text": "mod+k f1",
+      "pending": false
+    },
+    {
+      "key": "F12",
+      "code": "F12",
+      "held": "",
+      "apple": true,
+      "elapsed": 1000,
+      "kind": "recorded",
+      "text": "mod+k f12",
+      "pending": false
+    },
+    {
+      "key": "F13",
+      "code": "F13",
+      "held": "",
+      "apple": true,
+      "elapsed": 1000,
+      "kind": "recorded",
+      "text": "mod+k [F13]",
+      "pending": false
+    },
+    {
+      "key": "z",
+      "code": "KeyY",
+      "held": "C",
+      "apple": true,
+      "elapsed": 1000,
+      "kind": "recorded",
+      "text": "mod+k ctrl+z",
+      "pending": false
+    },
+    {
+      "key": "ж",
+      "code": "KeyX",
+      "held": "C",
+      "apple": true,
+      "elapsed": 1000,
+      "kind": "recorded",
+      "text": "mod+k ctrl+x",
+      "pending": false
+    },
+    {
+      "key": "†",
+      "code": "KeyT",
+      "held": "A",
+      "apple": true,
+      "elapsed": 1000,
+      "kind": "recorded",
+      "text": "mod+k alt+t",
+      "pending": false
+    },
+    {
+      "key": "+",
+      "code": "Equal",
+      "held": "CS",
+      "apple": true,
+      "elapsed": 1000,
+      "kind": "recorded",
+      "text": "mod+k ctrl+shift+=",
+      "pending": false
+    },
+    {
+      "key": "+",
+      "code": "NumpadAdd",
+      "held": "C",
+      "apple": true,
+      "elapsed": 1000,
+      "kind": "recorded",
+      "text": "mod+k ctrl+=",
+      "pending": false
+    },
+    {
+      "key": "-",
+      "code": "NumpadSubtract",
+      "held": "A",
+      "apple": true,
+      "elapsed": 1000,
+      "kind": "recorded",
+      "text": "mod+k alt+-",
+      "pending": false
+    },
+    {
+      "key": "!",
+      "code": "Digit1",
+      "held": "S",
+      "apple": true,
+      "elapsed": 1000,
+      "kind": "recorded",
+      "text": "mod+k shift+1",
+      "pending": false
+    },
+    {
+      "key": "ArrowLeft",
+      "code": "ArrowLeft",
+      "held": "MS",
+      "apple": true,
+      "elapsed": 1000,
+      "kind": "recorded",
+      "text": "mod+k mod+shift+left",
+      "pending": false
+    },
+    {
+      "key": " ",
+      "code": "Space",
+      "held": "CA",
+      "apple": true,
+      "elapsed": 1000,
+      "kind": "recorded",
+      "text": "mod+k ctrl+alt+space",
+      "pending": false
+    },
+    {
+      "key": "Unidentified",
+      "code": "IntlBackslash",
+      "held": "C",
+      "apple": true,
+      "elapsed": 1000,
+      "kind": "recorded",
+      "text": "mod+k ctrl+[IntlBackslash]",
+      "pending": false
+    },
+    {
+      "key": "n",
+      "code": "KeyN",
+      "held": "I",
+      "apple": true,
+      "elapsed": 1000,
+      "kind": "leave",
+      "text": "",
+      "pending": false
+    },
+    {
+      "key": "Escape",
+      "code": "Escape",
+      "held": "M",
+      "apple": true,
+      "elapsed": 1000,
+      "kind": "recorded",
+      "text": "mod+k mod+escape",
+      "pending": false
+    },
+    {
+      "key": "/",
+      "code": "Slash",
+      "held": "MCSA",
+      "apple": true,
+      "elapsed": 1000,
+      "kind": "recorded",
+      "text": "mod+k mod+ctrl+alt+shift+/",
+      "pending": false
+    },
+    {
+      "key": "PageDown",
+      "code": "PageDown",
+      "held": "CS",
+      "apple": true,
+      "elapsed": 1000,
+      "kind": "recorded",
+      "text": "mod+k ctrl+shift+pageDown",
+      "pending": false
+    },
+    {
+      "key": "k",
+      "code": "KeyK",
+      "held": "M",
+      "apple": true,
+      "elapsed": 1001,
+      "kind": "recorded",
+      "text": "mod+k",
+      "pending": true
+    },
+    {
+      "key": "K",
+      "code": "KeyK",
+      "held": "C",
+      "apple": true,
+      "elapsed": 1001,
+      "kind": "recorded",
+      "text": "ctrl+k",
+      "pending": true
+    },
+    {
+      "key": "s",
+      "code": "KeyS",
+      "held": "",
+      "apple": true,
+      "elapsed": 1001,
+      "kind": "leave",
+      "text": "",
+      "pending": false
+    },
+    {
+      "key": "Escape",
+      "code": "Escape",
+      "held": "",
+      "apple": true,
+      "elapsed": 1001,
+      "kind": "cancel",
+      "text": "",
+      "pending": false
+    },
+    {
+      "key": "Enter",
+      "code": "Enter",
+      "held": "",
+      "apple": true,
+      "elapsed": 1001,
+      "kind": "commit",
+      "text": "",
+      "pending": false
+    },
+    {
+      "key": "Enter",
+      "code": "Enter",
+      "held": "S",
+      "apple": true,
+      "elapsed": 1001,
+      "kind": "leave",
+      "text": "",
+      "pending": false
+    },
+    {
+      "key": "Tab",
+      "code": "Tab",
+      "held": "S",
+      "apple": true,
+      "elapsed": 1001,
+      "kind": "leave",
+      "text": "",
+      "pending": false
+    },
+    {
+      "key": "Meta",
+      "code": "MetaLeft",
+      "held": "M",
+      "apple": true,
+      "elapsed": 1001,
+      "kind": "leave",
+      "text": "",
+      "pending": false
+    },
+    {
+      "key": "AltGraph",
+      "code": "AltRight",
+      "held": "CA",
+      "apple": true,
+      "elapsed": 1001,
+      "kind": "leave",
+      "text": "",
+      "pending": false
+    },
+    {
+      "key": "F1",
+      "code": "F1",
+      "held": "",
+      "apple": true,
+      "elapsed": 1001,
+      "kind": "recorded",
+      "text": "f1",
+      "pending": true
+    },
+    {
+      "key": "F12",
+      "code": "F12",
+      "held": "",
+      "apple": true,
+      "elapsed": 1001,
+      "kind": "recorded",
+      "text": "f12",
+      "pending": true
+    },
+    {
+      "key": "F13",
+      "code": "F13",
+      "held": "",
+      "apple": true,
+      "elapsed": 1001,
+      "kind": "leave",
+      "text": "",
+      "pending": false
+    },
+    {
+      "key": "z",
+      "code": "KeyY",
+      "held": "C",
+      "apple": true,
+      "elapsed": 1001,
+      "kind": "recorded",
+      "text": "ctrl+z",
+      "pending": true
+    },
+    {
+      "key": "ж",
+      "code": "KeyX",
+      "held": "C",
+      "apple": true,
+      "elapsed": 1001,
+      "kind": "recorded",
+      "text": "ctrl+x",
+      "pending": true
+    },
+    {
+      "key": "†",
+      "code": "KeyT",
+      "held": "A",
+      "apple": true,
+      "elapsed": 1001,
+      "kind": "recorded",
+      "text": "alt+t",
+      "pending": true
+    },
+    {
+      "key": "+",
+      "code": "Equal",
+      "held": "CS",
+      "apple": true,
+      "elapsed": 1001,
+      "kind": "recorded",
+      "text": "ctrl+shift+=",
+      "pending": true
+    },
+    {
+      "key": "+",
+      "code": "NumpadAdd",
+      "held": "C",
+      "apple": true,
+      "elapsed": 1001,
+      "kind": "recorded",
+      "text": "ctrl+=",
+      "pending": true
+    },
+    {
+      "key": "-",
+      "code": "NumpadSubtract",
+      "held": "A",
+      "apple": true,
+      "elapsed": 1001,
+      "kind": "recorded",
+      "text": "alt+-",
+      "pending": true
+    },
+    {
+      "key": "!",
+      "code": "Digit1",
+      "held": "S",
+      "apple": true,
+      "elapsed": 1001,
+      "kind": "leave",
+      "text": "",
+      "pending": false
+    },
+    {
+      "key": "ArrowLeft",
+      "code": "ArrowLeft",
+      "held": "MS",
+      "apple": true,
+      "elapsed": 1001,
+      "kind": "recorded",
+      "text": "mod+shift+left",
+      "pending": true
+    },
+    {
+      "key": " ",
+      "code": "Space",
+      "held": "CA",
+      "apple": true,
+      "elapsed": 1001,
+      "kind": "recorded",
+      "text": "ctrl+alt+space",
+      "pending": true
+    },
+    {
+      "key": "Unidentified",
+      "code": "IntlBackslash",
+      "held": "C",
+      "apple": true,
+      "elapsed": 1001,
+      "kind": "recorded",
+      "text": "ctrl+[IntlBackslash]",
+      "pending": true
+    },
+    {
+      "key": "n",
+      "code": "KeyN",
+      "held": "I",
+      "apple": true,
+      "elapsed": 1001,
+      "kind": "leave",
+      "text": "",
+      "pending": false
+    },
+    {
+      "key": "Escape",
+      "code": "Escape",
+      "held": "M",
+      "apple": true,
+      "elapsed": 1001,
+      "kind": "recorded",
+      "text": "mod+escape",
+      "pending": true
+    },
+    {
+      "key": "/",
+      "code": "Slash",
+      "held": "MCSA",
+      "apple": true,
+      "elapsed": 1001,
+      "kind": "recorded",
+      "text": "mod+ctrl+alt+shift+/",
+      "pending": true
+    },
+    {
+      "key": "PageDown",
+      "code": "PageDown",
+      "held": "CS",
+      "apple": true,
+      "elapsed": 1001,
+      "kind": "recorded",
+      "text": "ctrl+shift+pageDown",
+      "pending": true
+    }
+  ],
+  "layers": [
+    {
+      "apple": false,
+      "commands": {
+        "split": [
+          "mod+k",
+          "mod+shift+t"
+        ],
+        "move": [
+          "mod+k m",
+          "shift+mod+left",
+          "bad-key"
+        ],
+        "open": [
+          "mod+[KeyO]"
+        ],
+        "empty": []
+      },
+      "rules": {
+        "admin": {},
+        "pi": {},
+        "person": {}
+      },
+      "keys": [
+        [
+          "split",
+          "default",
+          "mod+k",
+          "Ctrl+K"
+        ],
+        [
+          "split",
+          "default",
+          "mod+shift+t",
+          "Ctrl+Shift+T"
+        ],
+        [
+          "move",
+          "default",
+          "mod+k m",
+          "Ctrl+K M"
+        ],
+        [
+          "move",
+          "default",
+          "mod+shift+left",
+          "Ctrl+Shift+←"
+        ],
+        [
+          "open",
+          "default",
+          "mod+[KeyO]",
+          "Ctrl+O"
+        ]
+      ],
+      "problems": []
+    },
+    {
+      "apple": false,
+      "commands": {
+        "split": [
+          "mod+k",
+          "mod+shift+t"
+        ],
+        "move": [
+          "mod+k m",
+          "shift+mod+left",
+          "bad-key"
+        ],
+        "open": [
+          "mod+[KeyO]"
+        ],
+        "empty": []
+      },
+      "rules": {
+        "admin": {
+          "split": {
+            "add": [
+              "mod+alt+t"
+            ],
+            "remove": [
+              "shift+mod+t"
+            ]
+          },
+          "move": {
+            "add": [
+              "mod+alt+m"
+            ]
+          }
+        },
+        "pi": {},
+        "person": {}
+      },
+      "keys": [
+        [
+          "split",
+          "admin",
+          "mod+alt+t",
+          "Ctrl+Alt+T"
+        ],
+        [
+          "move",
+          "admin",
+          "mod+alt+m",
+          "Ctrl+Alt+M"
+        ],
+        [
+          "split",
+          "default",
+          "mod+k",
+          "Ctrl+K"
+        ],
+        [
+          "move",
+          "default",
+          "mod+k m",
+          "Ctrl+K M"
+        ],
+        [
+          "move",
+          "default",
+          "mod+shift+left",
+          "Ctrl+Shift+←"
+        ],
+        [
+          "open",
+          "default",
+          "mod+[KeyO]",
+          "Ctrl+O"
+        ]
+      ],
+      "problems": []
+    },
+    {
+      "apple": false,
+      "commands": {
+        "split": [
+          "mod+k",
+          "mod+shift+t"
+        ],
+        "move": [
+          "mod+k m",
+          "shift+mod+left",
+          "bad-key"
+        ],
+        "open": [
+          "mod+[KeyO]"
+        ],
+        "empty": []
+      },
+      "rules": {
+        "admin": {
+          "split": {
+            "add": [
+              "mod+alt+t"
+            ],
+            "remove": [
+              "shift+mod+t"
+            ]
+          },
+          "move": {
+            "add": [
+              "mod+alt+m"
+            ]
+          }
+        },
+        "pi": {
+          "open": {
+            "add": [
+              "mod+k"
+            ]
+          },
+          "move": {
+            "remove": [
+              "mod+k m"
+            ]
+          },
+          "split": {
+            "add": [
+              "mod+k",
+              "mod+F2"
+            ]
+          }
+        },
+        "person": {}
+      },
+      "keys": [
+        [
+          "split",
+          "pi",
+          "mod+f2",
+          "Ctrl+F2"
+        ],
+        [
+          "open",
+          "pi",
+          "mod+k",
+          "Ctrl+K"
+        ],
+        [
+          "split",
+          "admin",
+          "mod+alt+t",
+          "Ctrl+Alt+T"
+        ],
+        [
+          "move",
+          "admin",
+          "mod+alt+m",
+          "Ctrl+Alt+M"
+        ],
+        [
+          "split",
+          "default",
+          "mod+k",
+          "Ctrl+K"
+        ],
+        [
+          "move",
+          "default",
+          "mod+shift+left",
+          "Ctrl+Shift+←"
+        ],
+        [
+          "open",
+          "default",
+          "mod+[KeyO]",
+          "Ctrl+O"
+        ]
+      ],
+      "problems": []
+    },
+    {
+      "apple": false,
+      "commands": {
+        "split": [
+          "mod+k",
+          "mod+shift+t"
+        ],
+        "move": [
+          "mod+k m",
+          "shift+mod+left",
+          "bad-key"
+        ],
+        "open": [
+          "mod+[KeyO]"
+        ],
+        "empty": []
+      },
+      "rules": {
+        "admin": {
+          "split": {
+            "add": [
+              "mod+alt+t"
+            ],
+            "remove": [
+              "shift+mod+t"
+            ]
+          },
+          "move": {
+            "add": [
+              "mod+alt+m"
+            ]
+          }
+        },
+        "pi": {
+          "open": {
+            "add": [
+              "mod+k"
+            ]
+          },
+          "move": {
+            "remove": [
+              "mod+k m"
+            ]
+          },
+          "split": {
+            "add": [
+              "mod+k",
+              "mod+F2"
+            ]
+          }
+        },
+        "person": {
+          "open": {
+            "add": [
+              "mod+k p"
+            ],
+            "remove": [
+              "mod+[KeyO]"
+            ]
+          },
+          "empty": {
+            "add": [
+              "mod+shift+k"
+            ]
+          },
+          "move": {
+            "add": [
+              "mod+shift+left"
+            ]
+          }
+        }
+      },
+      "keys": [
+        [
+          "open",
+          "person",
+          "mod+k p",
+          "Ctrl+K P"
+        ],
+        [
+          "empty",
+          "person",
+          "mod+shift+k",
+          "Ctrl+Shift+K"
+        ],
+        [
+          "split",
+          "pi",
+          "mod+f2",
+          "Ctrl+F2"
+        ],
+        [
+          "open",
+          "pi",
+          "mod+k",
+          "Ctrl+K"
+        ],
+        [
+          "split",
+          "admin",
+          "mod+alt+t",
+          "Ctrl+Alt+T"
+        ],
+        [
+          "move",
+          "admin",
+          "mod+alt+m",
+          "Ctrl+Alt+M"
+        ],
+        [
+          "split",
+          "default",
+          "mod+k",
+          "Ctrl+K"
+        ],
+        [
+          "move",
+          "default",
+          "mod+shift+left",
+          "Ctrl+Shift+←"
+        ]
+      ],
+      "problems": []
+    },
+    {
+      "apple": false,
+      "commands": {
+        "split": [
+          "mod+k",
+          "mod+shift+t"
+        ],
+        "move": [
+          "mod+k m",
+          "shift+mod+left",
+          "bad-key"
+        ],
+        "open": [
+          "mod+[KeyO]"
+        ],
+        "empty": []
+      },
+      "rules": {
+        "admin": {
+          "split": {
+            "add": [
+              "mod+alt+t"
+            ],
+            "remove": [
+              "shift+mod+t"
+            ]
+          },
+          "move": {
+            "add": [
+              "mod+alt+m"
+            ]
+          }
+        },
+        "pi": {
+          "open": {
+            "add": [
+              "mod+k"
+            ]
+          },
+          "move": {
+            "remove": [
+              "mod+k m"
+            ]
+          },
+          "split": {
+            "add": [
+              "mod+k",
+              "mod+F2"
+            ]
+          }
+        },
+        "person": {
+          "split": {
+            "remove": [
+              "mod+k"
+            ],
+            "add": [
+              "f4",
+              "super+?"
+            ]
+          },
+          "open": {
+            "remove": [
+              "bad-key"
+            ]
+          },
+          "ghost": {
+            "add": [
+              "xyz"
+            ]
+          }
+        }
+      },
+      "keys": [
+        [
+          "split",
+          "pi",
+          "mod+f2",
+          "Ctrl+F2"
+        ],
+        [
+          "open",
+          "pi",
+          "mod+k",
+          "Ctrl+K"
+        ],
+        [
+          "split",
+          "admin",
+          "mod+alt+t",
+          "Ctrl+Alt+T"
+        ],
+        [
+          "move",
+          "admin",
+          "mod+alt+m",
+          "Ctrl+Alt+M"
+        ],
+        [
+          "split",
+          "default",
+          "mod+k",
+          "Ctrl+K"
+        ],
+        [
+          "move",
+          "default",
+          "mod+shift+left",
+          "Ctrl+Shift+←"
+        ],
+        [
+          "open",
+          "default",
+          "mod+[KeyO]",
+          "Ctrl+O"
+        ]
+      ],
+      "problems": [
+        [
+          "split",
+          "person"
+        ],
+        [
+          "open",
+          "person"
+        ]
+      ]
+    },
+    {
+      "apple": false,
+      "commands": {
+        "split": [
+          "mod+k",
+          "mod+shift+t"
+        ],
+        "move": [
+          "mod+k m",
+          "shift+mod+left",
+          "bad-key"
+        ],
+        "open": [
+          "mod+[KeyO]"
+        ],
+        "empty": []
+      },
+      "rules": {
+        "admin": {
+          "split": {
+            "add": [
+              "mod+alt+t"
+            ],
+            "remove": [
+              "shift+mod+t"
+            ]
+          },
+          "move": {
+            "add": [
+              "mod+alt+m"
+            ]
+          }
+        },
+        "pi": {
+          "open": {
+            "add": [
+              "mod+k"
+            ]
+          },
+          "move": {
+            "remove": [
+              "mod+k m"
+            ]
+          },
+          "split": {
+            "add": [
+              "mod+k",
+              "mod+F2"
+            ]
+          }
+        },
+        "person": {
+          "split": {
+            "remove": [
+              "mod+k"
+            ],
+            "add": [
+              "MoD+K"
+            ]
+          },
+          "open": {
+            "add": [
+              "mod+[KeyK]"
+            ]
+          }
+        }
+      },
+      "keys": [
+        [
+          "split",
+          "person",
+          "mod+k",
+          "Ctrl+K"
+        ],
+        [
+          "open",
+          "person",
+          "mod+[KeyK]",
+          "Ctrl+K"
+        ],
+        [
+          "split",
+          "pi",
+          "mod+f2",
+          "Ctrl+F2"
+        ],
+        [
+          "open",
+          "pi",
+          "mod+k",
+          "Ctrl+K"
+        ],
+        [
+          "split",
+          "admin",
+          "mod+alt+t",
+          "Ctrl+Alt+T"
+        ],
+        [
+          "move",
+          "admin",
+          "mod+alt+m",
+          "Ctrl+Alt+M"
+        ],
+        [
+          "move",
+          "default",
+          "mod+shift+left",
+          "Ctrl+Shift+←"
+        ],
+        [
+          "open",
+          "default",
+          "mod+[KeyO]",
+          "Ctrl+O"
+        ]
+      ],
+      "problems": []
+    },
+    {
+      "apple": false,
+      "commands": {
+        "split": [
+          "mod+k",
+          "mod+shift+t"
+        ],
+        "move": [
+          "mod+k m",
+          "shift+mod+left",
+          "bad-key"
+        ],
+        "open": [
+          "mod+[KeyO]"
+        ],
+        "empty": []
+      },
+      "rules": {
+        "admin": {
+          "split": {
+            "add": [
+              "mod+alt+t"
+            ],
+            "remove": [
+              "shift+mod+t"
+            ]
+          },
+          "move": {
+            "add": [
+              "mod+alt+m"
+            ]
+          }
+        },
+        "pi": {
+          "open": {
+            "add": [
+              "mod+k"
+            ]
+          },
+          "move": {
+            "remove": [
+              "mod+k m"
+            ]
+          },
+          "split": {
+            "add": [
+              "mod+k",
+              "mod+F2"
+            ]
+          }
+        },
+        "person": {
+          "move": {
+            "remove": [
+              "mod+shift+left",
+              "mod+alt+m"
+            ]
+          }
+        }
+      },
+      "keys": [
+        [
+          "split",
+          "pi",
+          "mod+f2",
+          "Ctrl+F2"
+        ],
+        [
+          "open",
+          "pi",
+          "mod+k",
+          "Ctrl+K"
+        ],
+        [
+          "split",
+          "admin",
+          "mod+alt+t",
+          "Ctrl+Alt+T"
+        ],
+        [
+          "split",
+          "default",
+          "mod+k",
+          "Ctrl+K"
+        ],
+        [
+          "open",
+          "default",
+          "mod+[KeyO]",
+          "Ctrl+O"
+        ]
+      ],
+      "problems": []
+    },
+    {
+      "apple": true,
+      "commands": {
+        "split": [
+          "mod+k",
+          "mod+shift+t"
+        ],
+        "move": [
+          "mod+k m",
+          "shift+mod+left",
+          "bad-key"
+        ],
+        "open": [
+          "mod+[KeyO]"
+        ],
+        "empty": []
+      },
+      "rules": {
+        "admin": {},
+        "pi": {},
+        "person": {}
+      },
+      "keys": [
+        [
+          "split",
+          "default",
+          "mod+k",
+          "⌘K"
+        ],
+        [
+          "split",
+          "default",
+          "mod+shift+t",
+          "⇧⌘T"
+        ],
+        [
+          "move",
+          "default",
+          "mod+k m",
+          "⌘K M"
+        ],
+        [
+          "move",
+          "default",
+          "mod+shift+left",
+          "⇧⌘←"
+        ],
+        [
+          "open",
+          "default",
+          "mod+[KeyO]",
+          "⌘O"
+        ]
+      ],
+      "problems": []
+    },
+    {
+      "apple": true,
+      "commands": {
+        "split": [
+          "mod+k",
+          "mod+shift+t"
+        ],
+        "move": [
+          "mod+k m",
+          "shift+mod+left",
+          "bad-key"
+        ],
+        "open": [
+          "mod+[KeyO]"
+        ],
+        "empty": []
+      },
+      "rules": {
+        "admin": {
+          "split": {
+            "add": [
+              "mod+alt+t"
+            ],
+            "remove": [
+              "shift+mod+t"
+            ]
+          },
+          "move": {
+            "add": [
+              "mod+alt+m"
+            ]
+          }
+        },
+        "pi": {},
+        "person": {}
+      },
+      "keys": [
+        [
+          "split",
+          "admin",
+          "mod+alt+t",
+          "⌥⌘T"
+        ],
+        [
+          "move",
+          "admin",
+          "mod+alt+m",
+          "⌥⌘M"
+        ],
+        [
+          "split",
+          "default",
+          "mod+k",
+          "⌘K"
+        ],
+        [
+          "move",
+          "default",
+          "mod+k m",
+          "⌘K M"
+        ],
+        [
+          "move",
+          "default",
+          "mod+shift+left",
+          "⇧⌘←"
+        ],
+        [
+          "open",
+          "default",
+          "mod+[KeyO]",
+          "⌘O"
+        ]
+      ],
+      "problems": []
+    },
+    {
+      "apple": true,
+      "commands": {
+        "split": [
+          "mod+k",
+          "mod+shift+t"
+        ],
+        "move": [
+          "mod+k m",
+          "shift+mod+left",
+          "bad-key"
+        ],
+        "open": [
+          "mod+[KeyO]"
+        ],
+        "empty": []
+      },
+      "rules": {
+        "admin": {
+          "split": {
+            "add": [
+              "mod+alt+t"
+            ],
+            "remove": [
+              "shift+mod+t"
+            ]
+          },
+          "move": {
+            "add": [
+              "mod+alt+m"
+            ]
+          }
+        },
+        "pi": {
+          "open": {
+            "add": [
+              "mod+k"
+            ]
+          },
+          "move": {
+            "remove": [
+              "mod+k m"
+            ]
+          },
+          "split": {
+            "add": [
+              "mod+k",
+              "mod+F2"
+            ]
+          }
+        },
+        "person": {}
+      },
+      "keys": [
+        [
+          "split",
+          "pi",
+          "mod+f2",
+          "⌘F2"
+        ],
+        [
+          "open",
+          "pi",
+          "mod+k",
+          "⌘K"
+        ],
+        [
+          "split",
+          "admin",
+          "mod+alt+t",
+          "⌥⌘T"
+        ],
+        [
+          "move",
+          "admin",
+          "mod+alt+m",
+          "⌥⌘M"
+        ],
+        [
+          "split",
+          "default",
+          "mod+k",
+          "⌘K"
+        ],
+        [
+          "move",
+          "default",
+          "mod+shift+left",
+          "⇧⌘←"
+        ],
+        [
+          "open",
+          "default",
+          "mod+[KeyO]",
+          "⌘O"
+        ]
+      ],
+      "problems": []
+    },
+    {
+      "apple": true,
+      "commands": {
+        "split": [
+          "mod+k",
+          "mod+shift+t"
+        ],
+        "move": [
+          "mod+k m",
+          "shift+mod+left",
+          "bad-key"
+        ],
+        "open": [
+          "mod+[KeyO]"
+        ],
+        "empty": []
+      },
+      "rules": {
+        "admin": {
+          "split": {
+            "add": [
+              "mod+alt+t"
+            ],
+            "remove": [
+              "shift+mod+t"
+            ]
+          },
+          "move": {
+            "add": [
+              "mod+alt+m"
+            ]
+          }
+        },
+        "pi": {
+          "open": {
+            "add": [
+              "mod+k"
+            ]
+          },
+          "move": {
+            "remove": [
+              "mod+k m"
+            ]
+          },
+          "split": {
+            "add": [
+              "mod+k",
+              "mod+F2"
+            ]
+          }
+        },
+        "person": {
+          "open": {
+            "add": [
+              "mod+k p"
+            ],
+            "remove": [
+              "mod+[KeyO]"
+            ]
+          },
+          "empty": {
+            "add": [
+              "mod+shift+k"
+            ]
+          },
+          "move": {
+            "add": [
+              "mod+shift+left"
+            ]
+          }
+        }
+      },
+      "keys": [
+        [
+          "open",
+          "person",
+          "mod+k p",
+          "⌘K P"
+        ],
+        [
+          "empty",
+          "person",
+          "mod+shift+k",
+          "⇧⌘K"
+        ],
+        [
+          "split",
+          "pi",
+          "mod+f2",
+          "⌘F2"
+        ],
+        [
+          "open",
+          "pi",
+          "mod+k",
+          "⌘K"
+        ],
+        [
+          "split",
+          "admin",
+          "mod+alt+t",
+          "⌥⌘T"
+        ],
+        [
+          "move",
+          "admin",
+          "mod+alt+m",
+          "⌥⌘M"
+        ],
+        [
+          "split",
+          "default",
+          "mod+k",
+          "⌘K"
+        ],
+        [
+          "move",
+          "default",
+          "mod+shift+left",
+          "⇧⌘←"
+        ]
+      ],
+      "problems": []
+    },
+    {
+      "apple": true,
+      "commands": {
+        "split": [
+          "mod+k",
+          "mod+shift+t"
+        ],
+        "move": [
+          "mod+k m",
+          "shift+mod+left",
+          "bad-key"
+        ],
+        "open": [
+          "mod+[KeyO]"
+        ],
+        "empty": []
+      },
+      "rules": {
+        "admin": {
+          "split": {
+            "add": [
+              "mod+alt+t"
+            ],
+            "remove": [
+              "shift+mod+t"
+            ]
+          },
+          "move": {
+            "add": [
+              "mod+alt+m"
+            ]
+          }
+        },
+        "pi": {
+          "open": {
+            "add": [
+              "mod+k"
+            ]
+          },
+          "move": {
+            "remove": [
+              "mod+k m"
+            ]
+          },
+          "split": {
+            "add": [
+              "mod+k",
+              "mod+F2"
+            ]
+          }
+        },
+        "person": {
+          "split": {
+            "remove": [
+              "mod+k"
+            ],
+            "add": [
+              "f4",
+              "super+?"
+            ]
+          },
+          "open": {
+            "remove": [
+              "bad-key"
+            ]
+          },
+          "ghost": {
+            "add": [
+              "xyz"
+            ]
+          }
+        }
+      },
+      "keys": [
+        [
+          "split",
+          "pi",
+          "mod+f2",
+          "⌘F2"
+        ],
+        [
+          "open",
+          "pi",
+          "mod+k",
+          "⌘K"
+        ],
+        [
+          "split",
+          "admin",
+          "mod+alt+t",
+          "⌥⌘T"
+        ],
+        [
+          "move",
+          "admin",
+          "mod+alt+m",
+          "⌥⌘M"
+        ],
+        [
+          "split",
+          "default",
+          "mod+k",
+          "⌘K"
+        ],
+        [
+          "move",
+          "default",
+          "mod+shift+left",
+          "⇧⌘←"
+        ],
+        [
+          "open",
+          "default",
+          "mod+[KeyO]",
+          "⌘O"
+        ]
+      ],
+      "problems": [
+        [
+          "split",
+          "person"
+        ],
+        [
+          "open",
+          "person"
+        ]
+      ]
+    },
+    {
+      "apple": true,
+      "commands": {
+        "split": [
+          "mod+k",
+          "mod+shift+t"
+        ],
+        "move": [
+          "mod+k m",
+          "shift+mod+left",
+          "bad-key"
+        ],
+        "open": [
+          "mod+[KeyO]"
+        ],
+        "empty": []
+      },
+      "rules": {
+        "admin": {
+          "split": {
+            "add": [
+              "mod+alt+t"
+            ],
+            "remove": [
+              "shift+mod+t"
+            ]
+          },
+          "move": {
+            "add": [
+              "mod+alt+m"
+            ]
+          }
+        },
+        "pi": {
+          "open": {
+            "add": [
+              "mod+k"
+            ]
+          },
+          "move": {
+            "remove": [
+              "mod+k m"
+            ]
+          },
+          "split": {
+            "add": [
+              "mod+k",
+              "mod+F2"
+            ]
+          }
+        },
+        "person": {
+          "split": {
+            "remove": [
+              "mod+k"
+            ],
+            "add": [
+              "MoD+K"
+            ]
+          },
+          "open": {
+            "add": [
+              "mod+[KeyK]"
+            ]
+          }
+        }
+      },
+      "keys": [
+        [
+          "split",
+          "person",
+          "mod+k",
+          "⌘K"
+        ],
+        [
+          "open",
+          "person",
+          "mod+[KeyK]",
+          "⌘K"
+        ],
+        [
+          "split",
+          "pi",
+          "mod+f2",
+          "⌘F2"
+        ],
+        [
+          "open",
+          "pi",
+          "mod+k",
+          "⌘K"
+        ],
+        [
+          "split",
+          "admin",
+          "mod+alt+t",
+          "⌥⌘T"
+        ],
+        [
+          "move",
+          "admin",
+          "mod+alt+m",
+          "⌥⌘M"
+        ],
+        [
+          "move",
+          "default",
+          "mod+shift+left",
+          "⇧⌘←"
+        ],
+        [
+          "open",
+          "default",
+          "mod+[KeyO]",
+          "⌘O"
+        ]
+      ],
+      "problems": []
+    },
+    {
+      "apple": true,
+      "commands": {
+        "split": [
+          "mod+k",
+          "mod+shift+t"
+        ],
+        "move": [
+          "mod+k m",
+          "shift+mod+left",
+          "bad-key"
+        ],
+        "open": [
+          "mod+[KeyO]"
+        ],
+        "empty": []
+      },
+      "rules": {
+        "admin": {
+          "split": {
+            "add": [
+              "mod+alt+t"
+            ],
+            "remove": [
+              "shift+mod+t"
+            ]
+          },
+          "move": {
+            "add": [
+              "mod+alt+m"
+            ]
+          }
+        },
+        "pi": {
+          "open": {
+            "add": [
+              "mod+k"
+            ]
+          },
+          "move": {
+            "remove": [
+              "mod+k m"
+            ]
+          },
+          "split": {
+            "add": [
+              "mod+k",
+              "mod+F2"
+            ]
+          }
+        },
+        "person": {
+          "move": {
+            "remove": [
+              "mod+shift+left",
+              "mod+alt+m"
+            ]
+          }
+        }
+      },
+      "keys": [
+        [
+          "split",
+          "pi",
+          "mod+f2",
+          "⌘F2"
+        ],
+        [
+          "open",
+          "pi",
+          "mod+k",
+          "⌘K"
+        ],
+        [
+          "split",
+          "admin",
+          "mod+alt+t",
+          "⌥⌘T"
+        ],
+        [
+          "split",
+          "default",
+          "mod+k",
+          "⌘K"
+        ],
+        [
+          "open",
+          "default",
+          "mod+[KeyO]",
+          "⌘O"
+        ]
+      ],
+      "problems": []
+    }
+  ]
+}

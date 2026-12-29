@@ -43,33 +43,3 @@ fn valid_items(kind Kind, items []Item) bool {
 	}
 	return true
 }
-
-// The declaration still owns the command when a default shortcut is
-// invalid. Report it only for the winning command, as the page facet does.
-fn valid_binding(text string) bool {
-	steps := text.fields()
-	if steps.len !in 1 .. 3 { return false }
-	for step in steps {
-		pieces := step.to_lower().split('+')
-		mut seen := []string{}
-		for modifier in pieces[..pieces.len - 1] {
-			if modifier !in ['mod', 'ctrl', 'alt', 'shift', 'super'] || modifier in seen {
-				return false
-			}
-			seen << modifier
-		}
-		key := pieces.last()
-		if key.len == 1 && (key[0].is_alnum() || "`-=[]\\;',./".contains_u8(key[0])) { continue }
-		if key in ['escape', 'enter', 'tab', 'space', 'backspace', 'delete', 'insert', 'home',
-			'end', 'pageup', 'pagedown', 'up', 'down', 'left', 'right', 'f1', 'f2', 'f3', 'f4',
-			'f5', 'f6', 'f7', 'f8', 'f9', 'f10', 'f11', 'f12'] {
-			continue
-		}
-		if key.len >= 3 && key.starts_with('[') && key.ends_with(']') && key[1].is_letter()
-			&& key[1..key.len - 1].bytes().all(it.is_alnum()) {
-			continue
-		}
-		return false
-	}
-	return true
-}
