@@ -57,6 +57,10 @@
         },
         "pi.files": {
           "title": "Dateien"
+        },
+        "pi.git": {
+          "badRevision": "Diese Auswahl gehört nicht mehr zu den Revisionen des Repositorys: Aktualisiere die Ansicht.",
+          "failed": "Git ist fehlgeschlagen: {words}"
         }
       }
     },
@@ -116,6 +120,10 @@
         },
         "pi.files": {
           "title": "Files"
+        },
+        "pi.git": {
+          "badRevision": "This range isn't part of the repository's revisions now: refresh.",
+          "failed": "Git failed: {words}"
         }
       }
     },
@@ -175,6 +183,10 @@
         },
         "pi.files": {
           "title": "Archivos"
+        },
+        "pi.git": {
+          "badRevision": "Este rango ya no forma parte de las revisiones del repositorio: actualiza.",
+          "failed": "Error de Git: {words}"
         }
       }
     },
@@ -234,6 +246,10 @@
         },
         "pi.files": {
           "title": "Fichiers"
+        },
+        "pi.git": {
+          "badRevision": "Cette plage ne fait plus partie des révisions du dépôt : actualisez.",
+          "failed": "Échec de Git : {words}"
         }
       }
     },
@@ -293,6 +309,10 @@
         },
         "pi.files": {
           "title": "ファイル"
+        },
+        "pi.git": {
+          "badRevision": "この範囲は現在リポジトリのリビジョンに含まれていません。再読み込みしてください。",
+          "failed": "Gitの実行に失敗しました：{words}"
         }
       }
     },
@@ -352,6 +372,10 @@
         },
         "pi.files": {
           "title": "파일"
+        },
+        "pi.git": {
+          "badRevision": "이 범위는 이제 저장소의 리비전에 속하지 않습니다. 새로 고침하세요.",
+          "failed": "Git 실패: {words}"
         }
       }
     },
@@ -411,6 +435,10 @@
         },
         "pi.files": {
           "title": "文件"
+        },
+        "pi.git": {
+          "badRevision": "此范围已不属于仓库当前的修订：请刷新。",
+          "failed": "Git 执行失败：{words}"
         }
       }
     },
@@ -470,6 +498,10 @@
         },
         "pi.files": {
           "title": "檔案"
+        },
+        "pi.git": {
+          "badRevision": "此範圍已不在存放庫目前的修訂版本中：請重新整理。",
+          "failed": "Git 執行失敗：{words}"
         }
       }
     }

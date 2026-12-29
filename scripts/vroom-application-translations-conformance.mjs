@@ -39,6 +39,7 @@ const keys={
   search:'searchMessages messagePlaceholder searching messageSearchEmpty searchUnavailable searchRetry',
   sessions:'archiveHeading choiceModel',
   files:'title',
+  git:'badRevision',
 };
 const switches=['search','context','markdown-documents'];
 const catalog=(locale,plugin)=>source('translations/catalogs/'+locale+'/'+plugin+'.ts');
@@ -56,6 +57,7 @@ function texts(locale,plugin) {
     assert.ok(code,locale+' '+key);
     return Function(stripTypeScriptTypes('const fn=('+code+');')+'\nreturn fn;')();
   }
+  if (plugin==='git') labels.failed=message('failed')('{words}');
   if (plugin==='chrome') labels.unavailable=message('unavailableLanguage')('{tag}');
   if (plugin==='transcript') {
     const detail=message('detailLevel');

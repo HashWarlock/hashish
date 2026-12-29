@@ -450,7 +450,7 @@ The [reconnect test](../../hashish/testing/personal_test.v) changes a setting fr
 
 The [model worker](quality.md#typed-model-worker) and [settings](quality.md#model-tool-settings) comparisons run the 16 original tests across all four model-tools test files. The V checks also cover an interrupted generation, a provider grant changed during dispatch and a panel closed before commit. Local adapters stand in for Pi services. Live account and dashboard integration remain open.
 
-The [Git replay](quality.md#git-review) includes the six original folder tests. It checks selection by depth, edits under candidate folders, single-child chains and names that share a prefix. Native integration tests also exercise changed permissions and a branch moving during review.
+The [Git replay](quality.md#git-review) runs all 18 tests from the four pinned files. Seven use disposable repositories on both backends. The remaining tests cover parsing, messages and folder grouping. It checks selection by depth, edits under candidate folders, single-child chains and names that share a prefix. Native integration tests also exercise changed permissions and a branch moving during review.
 
 The [backup transfer replay](quality.md#worker-backup-streams) runs all five Pi worker and streaming tests, then compares the upload server on 19 cases. A [V example](../../examples/vroom/backup-stream/main.v) exercises the signed-in test host with a temporary encrypted folder. Scheduled uploads, worker status reports, target maintenance, live Radius recovery and full account restore still need coverage.
 

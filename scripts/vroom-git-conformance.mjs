@@ -1,5 +1,6 @@
 // Exercise Pi's pinned Git backend and actual hardened Git runner on
 // ephemeral repositories. The environment adapter only supplies local I/O.
+import {gitSuites} from './vroom-git-suites.mjs';
 import assert from 'node:assert/strict';
 import {execFileSync,spawnSync} from 'node:child_process';
 import {readFileSync,statSync,writeFileSync} from 'node:fs';
@@ -123,3 +124,5 @@ const groupContent='{\n  "revision": "'+revision+'",\n  "cases": [\n'+
 if(mode==='--write')writeFileSync(groupTarget,groupContent);
 else assert.equal(readFileSync(groupTarget,'utf8'),groupContent);
 console.log('Pinned Pi Git folders',cases.length,'original cases and',steps.length,'observations');
+
+await gitSuites({object,revision,tree,read,parts,deps,backend,bounds,env,mode});

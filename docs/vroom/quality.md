@@ -887,20 +887,28 @@ In one additional trial, the optimized build prepared a 1920×1080 BMP chart at 
 
 ## Git review
 
+The [Git suite runner](../../scripts/vroom-git-suites.mjs) executes the original tests in all four pinned files together with the [folder runner](../../scripts/vroom-git-conformance.mjs). Seven backend tests run twice on real disposable repositories, first with Pi and then with the V review host. On V the adapter supplies the approved root, refreshes the selection handle and checks native refusals before mapping them to the source test’s missing-root or invalid-range result. V does not disclose the underlying Git error. The seven tests made 16 successful stack reads, seven file reads, three patch reads and three refused requests.
+
+The four original parser tests emit [five observations](../../hashish/internal/roomgit/testdata/pi-git-suites.json). The [V replay](../../hashish/internal/roomgit/pi_suites_test.v) checks the parsed log rows, rename paths, text and binary counts and a sorted display with missing counts. Pi’s printed example has placeholder IDs. The native live timeline retains its full-ID and prefix checks, NUL record boundaries and exact pairing of both rename paths. The [catalog test](../../hashish/internal/roomlocale/page_test.v) checks both English keys and substitution with a second catalog. The eight language packs include the two Git messages as plain text templates. Raw command failures remain private.
+
+The [Git contracts](../../hashish/internal/contracts/git_review.v) and [sequence checks](../../test/verification/git_steps.v) cover revision prefixes and paired counts. The focused V and Z3 run included existing Git checks, tool switches, code mode, model tools, session locations and session providers. It proved 458 conditions in 72 functions with zero counterexamples, skips, cached results or unknowns. This total includes the 280 model and session conditions reported above.
+
 The [native review host](files.md#git-review) matched the [pinned Pi backend](../../scripts/vroom-git-conformance.mjs) on 13 revision stacks, 13 change lists and 10 complete patches. Both runners build the same disposable repositories with fixed author and commit dates. The comparison substitutes a logical root and a fixed time for the working row. Vroom's extra selection digest is tested separately.
 
 The [integration tests](../../test/integration/git-review.test.mjs) cover unborn and detached branches, local and remote bases, staged and working edits, selected commits, binary changes, renames, missing final newlines and new folder grouping. They also exercise access withdrawal, status and branch changes, protected paths, credential checks, filter suppression, index preservation, literal names and a multibyte patch above 1 MiB. The [unit tests](../../hashish/internal/roomgit/review_test.v) check malformed records, ordering, truncation and limits.
 
 The [folder replay](../../hashish/internal/roomgit/groups_test.v) compares nine observations from all six original Pi folder tests. They check counts from the selected folder, mixed additions and edits, the first 100 additions, a chain of single children and exact path boundaries. V also checks an empty first level, ordering and the 64-component workspace limit, including the file. The [level contract](../../hashish/internal/contracts/git_review.v) and [selection proofs](../../test/verification/git_steps.v) cover the relative index and refusal to fold an existing folder, a changed folder or one already grouped. They assume correct counts and Git tree answers.
 
-To reproduce on Linux, set `../pi` to a trusted checkout containing the pinned objects. On Windows use the corresponding `.exe` paths. Omit `VROOM_GIT_BENCH=1` to run only the integration suite.
+To reproduce on Linux, set `../pi` to a trusted checkout containing the pinned objects. On Windows use the corresponding `.exe` paths. The comparison uses `VROOM_REVIEWER` when set. Otherwise it builds an isolated reviewer with `VEXE` or the repository’s `.tools/v/v` compiler. Omit `VROOM_GIT_BENCH=1` to run only the integration suite.
 
 ```sh
-node --disable-warning=ExperimentalWarning scripts/vroom-git-conformance.mjs ../pi --check
-v -cc gcc hashish/internal/roomgit/review_test.v
-VROOM_GIT_BENCH=1 v -cc gcc hashish/internal/roomgit/groups_test.v
 mkdir -p bin
 v -cc gcc -o bin/git-review test/integration/git_review
+VROOM_REVIEWER=bin/git-review node --disable-warning=ExperimentalWarning scripts/vroom-git-conformance.mjs ../pi --check
+v -cc gcc hashish/internal/roomgit/pi_suites_test.v
+v -cc gcc hashish/internal/roomlocale/page_test.v
+v -cc gcc hashish/internal/roomgit/review_test.v
+VROOM_GIT_BENCH=1 v -cc gcc hashish/internal/roomgit/groups_test.v
 VROOM_GIT_BENCH=1 node --test --test-concurrency=1 test/integration/git-review.test.mjs
 bash scripts/verify.sh
 ```
@@ -1583,7 +1591,7 @@ bash scripts/verify.sh
 
 ## Browser language and appearance
 
-The [pinned comparison](../../scripts/vroom-application-translations-conformance.mjs) reads Roam's language list, runs its language option formatter and evaluates selected catalog strings and message calls. It uses a stub for the choice validator after checking the eight fixed tags. The [V replay](../../hashish/internal/roomlocale/page_test.v) checks 21 language selections and 600 labels across eight namespaces. Of these, 320 come from Pi and 280 are Vroom terms. For each non-English language the test removes each namespace in turn. All 56 cases check English fallback and continued translation of the other namespaces.
+The [pinned comparison](../../scripts/vroom-application-translations-conformance.mjs) reads Roam's language list, runs its language option formatter and evaluates selected catalog strings and message calls. It uses a stub for the choice validator after checking the eight fixed tags. The [V replay](../../hashish/internal/roomlocale/page_test.v) checks 21 language selections and 616 labels across nine namespaces. Of these, 336 come from Pi and 280 are Vroom terms. For each non-English language the test removes each namespace in turn. All 63 cases check English fallback and continued translation of the other namespaces.
 
 The [signed-in browser test](../../test/integration/application-translations.mjs) uses a phone viewport and a desktop on an English device to check the same person's choices, all eight languages, theme changes, reset, an independent reader and unchanged product data. [Browser fixtures](../../test/integration/canvas-ui.mjs) also simulate conflicting writes, missing responses and unavailable choices. [Six V decisions](../../hashish/internal/contracts/web_language.v) add 55 proof obligations for device input bounds, language priority, saved selection state, theme and access. [Six sequence checks](../../test/verification/web_language_steps.v) use the same decisions. The proofs assume parsed inputs. Catalog text, SQLite, browser rendering and sign-in are tested separately.
 
