@@ -47,7 +47,7 @@ fn (v &PeopleView) meeting(p PeopleRoles, target string, mut looked map[string]b
 			under_caller = under_caller || ancestor in callers
 			under_target = under_target || ancestor in targets
 			if ancestor == v.config.pi || (under_caller && under_target) { break }
-			ancestor = v.config.parents[ancestor] or { v.config.pi }
+			ancestor = v.parent_of(ancestor)
 		}
 		if !contracts.watch_meeting(at in callers, at in targets, under_caller, under_target) {
 			continue

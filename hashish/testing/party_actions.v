@@ -5,12 +5,12 @@ import hashish.internal.contracts
 import hashish.internal.model { encode, field, str_field }
 import json2
 
-// Limit workers to the group surface and invitation revocation. Resolve
+// Limit workers to group, session and invitation operations. Resolve
 // the agent party using the authenticated worker ID.
 fn (s &Instance) signed_action(actor Actor, method string) bool {
 	if actor.kind != 'worker' { return s.signed_person(actor) }
-	if method !in ['revokeInvite', 'groupAccess', 'groupSnapshot', 'groupChoices', 'addMember',
-		'removeMember', 'renameGroup'] || !label(actor.id) {
+	if method !in ['revokeInvite', 'scopeAccess', 'offeredWorkspaces', 'sessionGrants', 'takeBack',
+		'groupAccess', 'groupSnapshot', 'groupChoices', 'addMember', 'removeMember', 'renameGroup'] || !label(actor.id) {
 		return false
 	}
 	s.gate.lock()
@@ -44,7 +44,7 @@ struct PartyIntent {
 fn (v &PeopleView) party_allowed(q PartyIntent) !bool {
 	if q.actor.kind == 'worker' {
 		if q.method != 'revokeInvite' || !v.live_place(q.workspace)
-			|| (q.actor.id in v.config.workspaces && !v.live_place(q.actor.id)) {
+			|| (v.known(q.actor.id) && !v.live_place(q.actor.id)) {
 			return false
 		}
 		agent := v.project_party('agent/' + q.actor.id)!

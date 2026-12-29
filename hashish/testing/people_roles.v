@@ -9,14 +9,20 @@ fn enrolled_person(source string) bool {
 }
 
 fn (mut v PeopleView) owner_grant(person string) {
+	v.system_grant(v.config.pi, 'person/' + person, directory_party(person), 'admin', 'owner')
+}
+
+// Only trusted creation and owner transitions may mint these rows.
+// Persist the same source and approver, including a maker's actual party.
+fn (mut v PeopleView) system_grant(at string, key string, party json2.Any, role string, reason string) {
 	system := json2.Any({
 		'kind': json2.Any('system')
-		'as':   'owner'
+		'as':   reason
 	})
-	v.docs[role_key(v.config.pi, 'person/' + person)] = json2.Any({
-		'at':     json2.Any(v.config.pi)
-		'party':  directory_party(person)
-		'role':   'admin'
+	v.docs[role_key(at, key)] = json2.Any({
+		'at':     json2.Any(at)
+		'party':  party
+		'role':   role
 		'extras': []json2.Any{}
 		'source': system
 		'by':     system
@@ -66,7 +72,7 @@ fn (mut v PeopleView) write_role(method string, args map[string]json2.Any, actor
 	home := if item { v.item_home(at) } else { place }
 	party := field(args, 'party')
 	key := thing_key(party, true)!
-	if key.starts_with('agent/') && key.all_after('/') in v.config.workspaces
+	if key.starts_with('agent/') && v.known(key.all_after('/'))
 		&& !v.live_place(key.all_after('/')) {
 		return error(unavailable)
 	}

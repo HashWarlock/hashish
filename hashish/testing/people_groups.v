@@ -124,7 +124,7 @@ fn (mut v PeopleView) source_groups(args map[string]json2.Any) ! {
 }
 
 fn (mut v PeopleView) change(method string, args map[string]json2.Any, actor Actor) !json2.Any {
-	if actor.kind != 'server' && method !in ['setOwner', 'setRole', 'unsetRole'] {
+	if actor.kind != 'server' && method !in ['setOwner', 'setRole', 'unsetRole', 'takeBack'] {
 		check := group_intent(method, args, actor)!
 		if !v.allowed(check)! { return error(unavailable) }
 		v.intent = check
@@ -165,7 +165,7 @@ fn (mut v PeopleView) change(method string, args map[string]json2.Any, actor Act
 			row['name'] = name
 			v.docs[id] = json2.Any(row)
 		}
-		'elevate', 'takeBack' { v.elevation(method, args)! }
+		'elevate', 'takeBack' { v.elevation(method, args, actor)! }
 		'setPrivate' { v.set_private(args)! }
 		'setOwner' { v.set_owner(args, actor)! }
 		'setRole', 'unsetRole' { v.write_role(method, args, actor)! }

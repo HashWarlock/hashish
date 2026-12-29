@@ -9,7 +9,7 @@ fn (v &PeopleView) available_item(at string, id string) bool {
 	home := v.item_home(id)
 	if !v.live_place(at) || !v.live_place(home) { return false }
 	mut step := at
-	for depth := 0; depth <= v.config.workspaces.len; depth++ {
+	for depth := 0; depth <= 128; depth++ {
 		if step == home { return true }
 		if step == v.config.pi { return false }
 		if entry := v.docs['switch/' + step + '/' + id] {
@@ -17,7 +17,7 @@ fn (v &PeopleView) available_item(at string, id string) bool {
 		} else if 'hidden/' + step in v.docs {
 			return false
 		}
-		step = v.config.parents[step] or { v.config.pi }
+		step = v.parent_of(step)
 	}
 	return false
 }
@@ -53,7 +53,7 @@ fn (mut v PeopleView) item_switch(method string, args map[string]json2.Any) ! {
 		|| item.as_map().len != 2 || str_field(item.as_map(), 'kind') != 'thing' {
 		return error(unavailable)
 	}
-	parent := v.config.parents[at] or { v.config.pi }
+	parent := v.parent_of(at)
 	id := str_field(item.as_map(), 'thing')
 	if !v.available_item(parent, id) { return error(unavailable) }
 	key := 'switch/' + at + '/' + id

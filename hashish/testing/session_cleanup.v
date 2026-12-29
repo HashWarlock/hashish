@@ -1,0 +1,60 @@
+module testing
+
+import context
+import hashish.internal.contracts
+import hashish.internal.model { encode, field, str_field }
+import json2
+
+// Split a subtree removal at the sweep boundary for recovery tests.
+// All grants and names are removed in the cut. Only a non-authorizing
+// reference for a surviving session can wait for cleanup. Normal fixture
+// removal completes both phases in the same transaction.
+pub fn (t TestThings) cut_workspace(workspace string, ctx context.Context) ! {
+	if t.request('cutWorkspace', encode({
+		'workspace': json2.Any(workspace)
+	}), ctx)! != 'null' {
+		return error(unavailable)
+	}
+}
+
+// Drain at most one bounded batch. Opening the directory drains all
+// outstanding batches before handing out a test handle.
+pub fn (t TestThings) sweep_workspace_cuts(ctx context.Context) !int {
+	return t.request('sweepCuts', '{}', ctx)!.int()
+}
+
+fn (mut v PeopleView) sweep_cuts() int {
+	mut n := 0
+	for key in v.docs.keys() {
+		if !key.starts_with('detached/') { continue }
+		v.docs.delete(key)
+		n++
+		if n == 128 { break }
+	}
+	return n
+}
+
+fn (v &PeopleView) validate_detached(key string, row map[string]json2.Any) ! {
+	at := str_field(row, 'at')
+	session := str_field(row, 'session')
+	opened := people_time(field(row, 'grantedAt'))!
+	end := people_time(field(row, 'until'))!
+	if row.len != 5 || !label(at) || v.known(at) || session == v.config.pi || !v.known(session)
+		|| key != 'detached/' + at + '/agent/' + session || !contracts.workspace_elevation(opened, end)
+		|| thing_key(field(row, 'by'), false)!.starts_with('system/') {
+		return error(unavailable)
+	}
+}
+
+fn (mut v PeopleView) detach_session(row map[string]json2.Any) ! {
+	at := str_field(row, 'at')
+	session := str_field(field(row, 'party').as_map(), 'session')
+	if session == '' || v.elevation_phase(row)! != 2 { return }
+	v.docs['detached/' + at + '/agent/' + session] = json2.Any({
+		'at':        json2.Any(at)
+		'session':   session
+		'by':        field(row, 'by')
+		'grantedAt': field(row, 'grantedAt')
+		'until':     field(row, 'until')
+	})
+}

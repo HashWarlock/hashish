@@ -135,11 +135,15 @@ struct GroupChanges {
 mut:
 	parties map[string]bool
 	lines   map[string]bool
+	places  map[string]bool
+	members bool
 	tree    bool
+	names   bool
 }
 
 fn (mut change GroupChanges) include(key string, doc json2.Any) {
 	row := doc.as_map()
+	if key.all_before('/') in ['person', 'group', 'member'] { change.members = true }
 	match key.all_before('/') {
 		'person', 'group' { change.parties[key] = true }
 		'member' { change.parties['person/' + str_field(row, 'person')] = true }
@@ -149,9 +153,11 @@ fn (mut change GroupChanges) include(key string, doc json2.Any) {
 				return
 			}
 			change.parties[id] = true
+			change.places[str_field(row, 'at')] = true
 		}
 		'private' { change.lines[str_field(row, 'workspace')] = true }
-		'archive', 'removed' { change.tree = true }
+		'detached' { change.parties['agent/' + str_field(row, 'session')] = true }
+		'archive', 'removed', 'workspace' { change.tree = true }
 		else {}
 	}
 }
@@ -160,13 +166,25 @@ fn (mut change GroupChanges) include(key string, doc json2.Any) {
 // may end, but cannot roll back a committed write or deliver a partial queue.
 fn (d &PeopleDirectory) advance_groups(v &PeopleView, put map[string]json2.Any, removed []string) {
 	mut index := d.watches
-	if index.signals.len == 0 { return }
+	if index.signals.len == 0 && d.docks.holders.len == 0 && d.docks.scopes.len == 0 { return }
 	mut changes := GroupChanges{}
-	for key, doc in put { changes.include(key, doc) }
+	for key, doc in put {
+		changes.include(key, doc)
+		if key.starts_with('person/') {
+			if old := v.before.docs[key] {
+				if str_field(old.as_map(), 'name') != str_field(doc.as_map(), 'name') {
+					changes.names = true
+				}
+			}
+		}
+	}
 	for key in removed {
 		old := v.before.docs[key] or { continue }
 		changes.include(key, old)
+		if key.starts_with('person/') { changes.names = true }
 	}
+	d.advance_docks(v, changes)
+	d.advance_scopes(v, changes)
 	for id in index.signals.keys() {
 		mut signal := index.signals[id] or { continue }
 		party := signal.look.parties.any(it in changes.parties)

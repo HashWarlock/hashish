@@ -7,6 +7,9 @@ import json2
 // Use the table's primary key order. A source's digest in a storage key
 // is an implementation detail, never its display or pagination order.
 fn (v &PeopleView) selected_rows(method string, args map[string]json2.Any) ![]json2.Any {
+	if method in ['workspaces.one', 'workspaces.children'] {
+		return v.workspace_list(method, args)!
+	}
 	person := str_field(args, 'person')
 	group := str_field(args, 'group')
 	at := str_field(args, 'at')
@@ -72,6 +75,7 @@ fn (v &PeopleView) selected_rows(method string, args map[string]json2.Any) ![]js
 			'roles.at', 'roles.ofParty', 'elevations.at', 'elevations.ofParty' {
 				prefix := if method.starts_with('roles.') { 'role/' } else { 'elevation/' }
 				if !name.starts_with(prefix) { continue }
+				if prefix == 'elevation/' && v.elevation_phase(row)! != 2 { continue }
 				key := thing_key(field(row, 'party'), true)!
 				if method.ends_with('.at') && str_field(row, 'at') == at {
 					matches[key] = doc

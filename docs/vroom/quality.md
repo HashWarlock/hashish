@@ -2,6 +2,41 @@
 
 For transcript search, see the [pinned comparisons and benchmark](search.md#reference-checks-and-timings) and [raw samples](search-measurements.json).
 
+## Session grants and recovery
+
+The [V test server](plugin-testing.md#test-temporary-session-access) matched 586 steps from all 35 original callbacks in [elevations](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/test/things/elevations.test.ts) and [session elevations](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/test/things/session-elevations.test.ts). The ten expected refusals left the Chord revision unchanged.
+
+| Area | Cases | Steps | Expected refusals |
+|---|---:|---:|---:|
+| World role changes and picker | 4 | 32 | 0 |
+| Store writes, moves, recovery and expiry | 16 | 162 | 8 |
+| Session dock | 8 | 283 | 2 |
+| Child list | 1 | 15 | 0 |
+| Share and Locate | 6 | 94 | 0 |
+
+The [pinned runner](../../scripts/vroom-session-grants-conformance.mjs) executes the original tests and selected Pi functions for role resolution, writes, expiry, move losses, list selection and row rendering. It supplies in-memory tables, a synthetic clock, a limited workspace host and synchronous observers. The World probe compares observed roles and enforces the upstream walk budget on V. The dock cost tests use Pi’s list selection with adapter-provided change sets. Locate uses the visible group and path in the tested fixtures. Pi’s offline test changes a SQLite deadline. V advances the test clock across a restart. The V host uses signed-in owners for person and group removal, generated IDs and real Chord commits.
+
+The [native replay](../../hashish/testing/session_grants_test.v) checked four lookups among six listeners on both grant and withdrawal. With 25 docks attached, renewing one grant recomputed one list. An unrelated switch, membership and role change each recomputed zero. A separate wall-clock test observed the durable records directly. The earlier deadline removed its grant, while a renewed grant survived its old deadline. A crash between a cut and a sweep left no effective grant. Reopening removed the redacted reference. A stale holder could read none of the three workspace views.
+
+The [session decisions](../../hashish/internal/contracts/session_grants.v) and [composed transitions](../../test/verification/session_grant_steps.v) passed 121 proof conditions across 21 functions with the shared workspace module. The full sequence run passed 12,714 conditions across 1,674 functions. Both had zero counterexamples, unknowns, skips and cache hits. The counts overlap. The proofs apply to the V decisions. The native tests exercise the timer, transaction and observation code.
+
+### Grant timings
+
+The [raw samples](session-grant-measurements.json) cover 30 renewals and reads after five warm-ups with 25 held sessions on a shared Linux x64 host. Each renewal changed the deadline and recomputed exactly one list. The read rechecks the sign-in and stored directory. Values are milliseconds using nearest-rank percentiles.
+
+| Operation | p50 | p95 | Maximum |
+|---|---:|---:|---:|
+| Renew one grant and refresh its dock | 8.052 | 12.915 | 13.460 |
+| Read the updated dock | 1.376 | 3.450 | 4.298 |
+
+Windows x64, Linux ARM64 and macOS on Intel and Apple silicon passed V type checking. The measurements and local native execution are Linux x64 only. These fixtures cover the two grant suites. Live page subscriptions, other workspace kinds, plugin-specific loss reports and approval requests have separate behavior to verify.
+
+~~~sh
+node scripts/vroom-session-grants-conformance.mjs "$PI" --check
+HASHISH_SESSION_BENCH=1 v -cc gcc -cflags -pipe hashish/testing/session_grants_test.v
+bash scripts/verify.sh --sequences
+~~~
+
 ## Workspace invitations and source cleanup
 
 The [invitation comparison](../../scripts/vroom-invite-links-conformance.mjs) runs 43 original Pi callbacks. The [V replay](../../hashish/testing/invite_links_test.v) matched 419 steps, 286 final records and all 13 expected account sign-outs. It checks that refused writes, invalid secrets and name prompts leave the revision unchanged. The Group replay below separately covers withdrawal of a provider and deletion of a group with a live invitation.
@@ -26,7 +61,7 @@ The [native tests](../../hashish/testing/item_access_test.v) exercise the [board
 
 A regression test caught a V 0.5.3 conversion of a narrowed JSON boolean when assigned to a struct field. [The revoke path](../../hashish/testing/invite_cleanup.v) explicitly decodes the flag once for both authorization and deletion. A session worker can end a link during sign-in but cannot remove its pending person. The denial preserves both the revision and the sign-in. Archiving the worker’s session suspends authority in another workspace. Removing the session clears the outside grant. The owner-only removal test covers two enrollment scopes and retains the other person's rows.
 
-The [item rules](../../hashish/internal/contracts/item_access.v), [party actions](../../hashish/internal/contracts/party_actions.v) and their [item](../../test/verification/item_access_steps.v) and [party](../../test/verification/party_action_steps.v) sequences passed 482 conditions across 53 functions with shared dependencies. V and Z3 reported zero counterexamples, unknowns, skips or cached results. The broader recovery and transport run of `scripts/verify.sh --sequences` proved 12,641 conditions in 1,658 functions with no counterexamples, unknowns, skips or cached results. These totals overlap. The proofs cover the decision functions. Replay and restart tests cover their integration with Chord, JSON and test sessions.
+The [item rules](../../hashish/internal/contracts/item_access.v), [party actions](../../hashish/internal/contracts/party_actions.v) and their [item](../../test/verification/item_access_steps.v) and [party](../../test/verification/party_action_steps.v) sequences passed 482 conditions across 53 functions with shared dependencies. V and Z3 reported zero counterexamples, unknowns, skips or cached results. The broader recovery and transport run of `scripts/verify.sh --sequences` proved 12,714 conditions in 1,674 functions with no counterexamples, unknowns, skips or cached results. These totals overlap. The proofs cover the decision functions. Replay and restart tests cover their integration with Chord, JSON and test sessions.
 
 ### Invitation timings
 
@@ -57,7 +92,7 @@ bash scripts/verify.sh --sequences
 
 ## Group management and roster recovery
 
-The [native V replay](../../hashish/testing/group_actions_test.v) matched 508 steps from all 23 [original Group tests](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/test/things/group-object.test.ts), including 15 expected refusals. Ten English member sheets matched the grouping, labels and action flags before browser rendering. The [reference runner](../../scripts/vroom-group-views-conformance.mjs) executes the original callbacks and Pi’s admission, role and attachment code against substitute tables, identity, list and watch services. V uses authenticated test callers, a fixed workspace tree, synchronous polling and real Chord commits.
+The [native V replay](../../hashish/testing/group_actions_test.v) matched 508 steps from all 23 [original Group tests](https://github.com/earendil-works/pi/blob/24110871cb139a4a4cfb77fcec32cc6ceb147708/apps/roam/test/things/group-object.test.ts), including 15 expected refusals. Ten English member sheets matched the grouping, labels and action flags before browser rendering. The [reference runner](../../scripts/vroom-group-views-conformance.mjs) executes the original callbacks and Pi’s admission, role and attachment code against substitute tables, identity, list and watch services. V uses authenticated test callers, a seeded workspace tree, synchronous polling and real Chord commits.
 
 The [caller comparison](../../scripts/vroom-thing-callers-conformance.mjs) records all 11 calls in Pi’s two original tests and 48 additional calls, including eight expected refusals across the full set. The [V tests](../../hashish/testing/thing_callers_test.v) also check that stored caller keys cannot authenticate, sign-ins stay out of history and unknown source shapes are rejected.
 

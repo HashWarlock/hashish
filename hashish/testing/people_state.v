@@ -21,6 +21,7 @@ struct PeopleView {
 mut:
 	sources      map[string]RosterRegistration
 	retired      []string
+	withdrawal   ?Withdrawal
 	intent       ?GroupIntent
 	link_intent  ?LinkIntent
 	party_intent ?PartyIntent
@@ -61,7 +62,7 @@ fn (v &PeopleView) row(name string) !map[string]json2.Any {
 }
 
 fn (v &PeopleView) known(workspace string) bool {
-	return workspace == v.config.pi || (workspace in v.config.workspaces && 'removed/' + workspace !in v.docs)
+	return workspace == v.config.pi || ((workspace in v.config.workspaces || 'workspace/' + workspace in v.docs) && 'removed/' + workspace !in v.docs)
 }
 
 fn (v &PeopleView) owner_flag(id string) bool {
@@ -134,11 +135,22 @@ fn (v &PeopleView) validate_role(name string, row map[string]json2.Any) ! {
 	source := thing_key(field(row, 'source'), false)!
 	by := thing_key(field(row, 'by'), false)!
 	if source.starts_with('system/') || by.starts_with('system/') {
+		if source == 'system/own-agents' {
+			if by != source || party != 'agent/' + at || role != 'editor' || str_field(v.workspace_row(at), 'kind') != 'test.session' {
+				return error(unavailable)
+			}
+			return
+		}
 		if by != source || role != 'admin' || !party.starts_with('person/') {
 			return error(unavailable)
 		}
 		if source == 'system/maker' {
-			if field(v.row('thing/' + at)!, 'by') != field(row, 'party') {
+			maker := if v.known(at) {
+				field(v.row('workspace/' + at)!, 'madeBy')
+			} else {
+				field(v.row('thing/' + at)!, 'by')
+			}
+			if maker != field(row, 'party') {
 				return error(unavailable)
 			}
 		} else if source != 'system/owner' || at != v.config.pi || !v.owner_flag(party.all_after('/')) {
@@ -214,12 +226,16 @@ fn (mut v PeopleView) validate() ! {
 			v.validate_enrollment(key, row)!
 		} else if key.starts_with('role/') {
 			v.validate_role(key, row)!
+		} else if key.starts_with('detached/') {
+			v.validate_detached(key, row)!
 		} else if key.starts_with('elevation/') {
 			v.validate_elevation(key, row)!
 		} else if key.starts_with('switch/') || key.starts_with('hidden/') {
 			v.validate_switch(key, row)!
 		} else if key.starts_with('thing/') {
 			v.validate_item(key, row)!
+		} else if key.starts_with('workspace/') {
+			v.validate_workspace(key, row)!
 		} else if key.starts_with('archive/') || key.starts_with('removed/') {
 			v.validate_line(key, row)!
 		} else if key.starts_with('private/') {
@@ -247,6 +263,7 @@ fn (d &PeopleDirectory) publish(view PeopleView, ctx context.Context) ! {
 	}
 	if put.len + remove.len == 0 { return }
 	host := d.host
+	withdrawal := view.withdrawal
 	intent := view.intent
 	link_intent := view.link_intent
 	party_intent := view.party_intent
@@ -259,8 +276,9 @@ fn (d &PeopleDirectory) publish(view PeopleView, ctx context.Context) ! {
 	edits := put.len + remove.len
 	hash := digest(json2.Any([json2.Any(revision), json2.Any(put),
 		json2.Any(remove.map(json2.Any(it)))]))
+	next_end := view.nearest_end()!
 	chord.commit_checked(host.tree.dirs.state, record_scope, directory_object, revision,
-		rand.uuid_v4(), hash, put, remove, fn [host, ctx, revision, count, edits, deadline, opened, config, intent, link_intent, party_intent, snapshot] () ! {
+		rand.uuid_v4(), hash, put, remove, fn [host, ctx, revision, count, edits, deadline, opened, config, intent, link_intent, party_intent, snapshot, withdrawal] () ! {
 			// Re-evaluate the pre-write roles at the actual commit time.
 			// A deletion may legitimately remove the manager's own grant.
 			if check := intent {
@@ -268,6 +286,14 @@ fn (d &PeopleDirectory) publish(view PeopleView, ctx context.Context) ! {
 				turn := PeopleView{ config: config, before: snapshot, now: now, docs: snapshot.docs }
 				if !contracts.group_turn(opened, now, host.signed_action(check.actor, check.method),
 					turn.allowed(check)!) {
+					return error(unavailable)
+				}
+			}
+			if w := withdrawal {
+				now := config.clock()!
+				old := PeopleView{ config: config, before: snapshot, now: now, docs: snapshot.docs }
+				if !contracts.session_withdraw(host.signed_action(w.actor, 'takeBack'), old.live_place(w.at),
+					old.may_withdraw(w)!, opened, now) {
 					return error(unavailable)
 				}
 			}
@@ -299,4 +325,5 @@ fn (d &PeopleDirectory) publish(view PeopleView, ctx context.Context) ! {
 			}
 		})!
 	d.advance_groups(view, put, remove)
+	d.schedule_grants(next_end)
 }

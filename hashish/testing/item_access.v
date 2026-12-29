@@ -66,18 +66,7 @@ fn (mut v PeopleView) make_item(args map[string]json2.Any) !json2.Any {
 		'madeAt':    v.now
 	})
 	if party.starts_with('person/') {
-		system := json2.Any({
-			'kind': json2.Any('system')
-			'as':   'maker'
-		})
-		v.docs[role_key(id, party)] = json2.Any({
-			'at':     json2.Any(id)
-			'party':  by
-			'role':   'admin'
-			'extras': []json2.Any{}
-			'source': system
-			'by':     system
-		})
+		v.system_grant(id, party, by, 'admin', 'maker')
 	}
 	return json2.Any(id)
 }
@@ -102,8 +91,15 @@ fn (mut v PeopleView) erase_item(id string) ! {
 fn (mut v PeopleView) item_operation(method string, args map[string]json2.Any) !json2.Any {
 	match method {
 		'make' { return v.make_item(args)! }
+		'makeWorkspace' { return v.make_workspace(args)! }
+		'moveWorkspace', 'moveReport' { return v.move_workspace(args, method == 'moveReport')! }
+		'renameWorkspace' { v.rename_workspace(args)! }
 		'setArchived' { return v.set_archived(args)! }
-		'removeWorkspace' { v.remove_branch(args)! }
+		'removeWorkspace', 'cutWorkspace' { v.remove_branch(args, method == 'cutWorkspace')! }
+		'sweepCuts' {
+			if args.len != 0 { return error(unavailable) }
+			return json2.Any(v.sweep_cuts())
+		}
 		'rename', 'move' { v.item_edit(method, args)! }
 		'setSwitch', 'setDefaults' { v.item_switch(method, args)! }
 		'remove' {

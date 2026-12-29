@@ -16,10 +16,12 @@ fn (v &PeopleView) stamp(at string) !i64 {
 }
 
 fn (v &PeopleView) validate_lines() ! {
-	for at in v.config.workspaces {
-		parent := v.config.parents[at] or { v.config.pi }
+	ids := v.workspace_ids()
+	if ids.len > 128 { return error(unavailable) }
+	for at in ids {
+		parent := v.parent_of(at)
 		if !v.known(at) { continue }
-		if !v.known(parent) || (v.live_place(at) && !v.live_place(parent)) {
+		if !v.below(at, v.config.pi) || !v.known(parent) || (v.live_place(at) && !v.live_place(parent)) {
 			return error(unavailable)
 		}
 	}
@@ -27,7 +29,7 @@ fn (v &PeopleView) validate_lines() ! {
 
 fn (v &PeopleView) validate_line(key string, row map[string]json2.Any) ! {
 	at := str_field(row, 'workspace')
-	if at !in v.config.workspaces { return error(unavailable) }
+	if at !in v.config.workspaces && 'workspace/' + at !in v.docs { return error(unavailable) }
 	if key == 'archive/' + at {
 		stamp := v.stamp(at)!
 		if row.len != 2 || !v.known(at) || stamp <= 0 || stamp > i64(v.before.revision) + 1 {
@@ -45,9 +47,9 @@ fn (mut v PeopleView) set_archived(args map[string]json2.Any) !json2.Any {
 		return error(unavailable)
 	}
 	wanted := field(args, 'archived') == json2.Any(true)
-	direct := v.config.parents[at] or { v.config.pi }
+	direct := v.parent_of(at)
 	mut nearest := direct
-	for !v.live_place(nearest) { nearest = v.config.parents[nearest] or { v.config.pi } }
+	for !v.live_place(nearest) { nearest = v.parent_of(nearest) }
 	stamp := v.stamp(at)!
 	action := contracts.item_archive(true, parent == direct, v.below(at, parent), nearest == parent,
 		stamp > 0, wanted)
@@ -56,7 +58,7 @@ fn (mut v PeopleView) set_archived(args map[string]json2.Any) !json2.Any {
 		2 {
 			// Each successful archive has its own revision even if the
 			// test clock stopped. Never overwrite an earlier archive.
-			for place in v.config.workspaces {
+			for place in v.workspace_ids() {
 				if !v.live_place(place) || !v.below(place, at) { continue }
 				v.docs['archive/' + place] = json2.Any({
 					'workspace': json2.Any(place)
@@ -65,20 +67,12 @@ fn (mut v PeopleView) set_archived(args map[string]json2.Any) !json2.Any {
 			}
 		}
 		3 {
-			mut restored := map[string]bool{}
-			for place in v.config.workspaces {
+			for place in v.workspace_ids() {
 				if contracts.item_restore(v.below(at, place), v.below(place, at), v.stamp(place)!, stamp) {
-					restored[place] = true
 					v.docs.delete('archive/' + place)
 				}
 			}
-			for key in v.docs.keys() {
-				if !key.starts_with('elevation/') { continue }
-				row := v.row(key)!
-				if str_field(row, 'at') in restored && v.active_until(row)! < 0 {
-					v.docs.delete(key)
-				}
-			}
+			v.restore_sessions()!
 		}
 		else { return error(unavailable) }
 	}
@@ -89,15 +83,15 @@ fn (mut v PeopleView) set_archived(args map[string]json2.Any) !json2.Any {
 
 // The bounded fixture publishes the entire cut in one checked commit.
 // Refuse a cut over the Chord edit limit without publishing a partial one.
-fn (mut v PeopleView) remove_branch(args map[string]json2.Any) ! {
+fn (mut v PeopleView) remove_branch(args map[string]json2.Any, held bool) ! {
 	at := str_field(args, 'workspace')
-	parent := v.config.parents[at] or { v.config.pi }
+	parent := v.parent_of(at)
 	if !v.known(at) || at == v.config.pi || args.len != 1 + int('parent' in args)
 		|| ('parent' in args && str_field(args, 'parent') != parent) {
 		return error(unavailable)
 	}
 	mut cut := map[string]bool{}
-	for place in v.config.workspaces {
+	for place in v.workspace_ids() {
 		if v.known(place) && v.below(place, at) { cut[place] = true }
 	}
 	mut groups := []string{}
@@ -116,9 +110,15 @@ fn (mut v PeopleView) remove_branch(args map[string]json2.Any) ! {
 		row := v.row(key)!
 		if key.starts_with('role/') || key.starts_with('elevation/') {
 			party := field(row, 'party').as_map()
+			if held && key.starts_with('elevation/') && str_field(row, 'at') in cut && str_field(row, 'at') != at
+				&& str_field(party, 'session') !in cut {
+				v.detach_session(row)!
+			}
 			if str_field(row, 'at') in cut || str_field(party, 'session') in cut {
 				v.docs.delete(key)
 			}
+		} else if key.starts_with('detached/') && str_field(row, 'session') in cut {
+			v.docs.delete(key)
 		} else if (key.starts_with('switch/') || key.starts_with('invite/')) && str_field(row, 'workspace') in cut {
 			v.docs.delete(key)
 		}
@@ -127,6 +127,8 @@ fn (mut v PeopleView) remove_branch(args map[string]json2.Any) ! {
 		v.docs.delete('archive/' + place)
 		v.docs.delete('private/' + place)
 		v.docs.delete('hidden/' + place)
+		v.docs.delete('workspace/' + place)
+		if place !in v.config.workspaces { continue }
 		v.docs['removed/' + place] = json2.Any({
 			'workspace': json2.Any(place)
 		})

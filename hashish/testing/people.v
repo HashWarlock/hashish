@@ -124,6 +124,8 @@ struct PeopleDirectory {
 	config   PeopleConfig
 	gate     &sync.Mutex     = sync.new_mutex()
 	registry &RosterRegistry = &RosterRegistry{}
+	timer    &GrantTimer     = &GrantTimer{}
+	docks    &DockIndex      = &DockIndex{}
 	watches  &GroupIndex     = &GroupIndex{}
 }
 
@@ -141,12 +143,20 @@ fn people_service(s &Instance, config PeopleConfig) !ThingService {
 		}
 		close:     fn [d] () ! {
 			d.gate.lock()
-			defer { d.gate.unlock() }
 			mut registry := d.registry
 			registry.closed = true
 			mut watches := d.watches
 			watches.signals = map[int]&GroupSignal{}
+			mut docks := d.docks
+			docks.holders = map[int]&DockReader{}
+			docks.scopes = map[int]&ScopeReader{}
 			registry.entries = map[string]RosterRegistration{}
+			started := d.timer.started
+			d.gate.unlock()
+			if started {
+				d.timer.signal()
+				_ := <-d.timer.done
+			}
 		}
 	}
 }
@@ -172,6 +182,26 @@ fn (d &PeopleDirectory) execute(actor Actor, request ThingRequest, ctx context.C
 	if request.method == 'groupChoices' {
 		return view.group_read(actor, args)!
 	}
+	if request.method == 'offeredWorkspaces' {
+		if args.len != 0 || !d.host.signed_action(actor, request.method) {
+			return error(unavailable)
+		}
+		return view.offered_sites(actor)!
+	}
+	if request.method in ['shareRows', 'locatePerson', 'childCounts'] {
+		answer := view.workspace_share(actor, request.method, args)!
+		if !d.host.signed_person(actor) || thing_cancelled(ctx) { return error(unavailable) }
+		return answer
+	}
+	if request.method == 'sessionGrants' || request.method == 'scopeAccess' {
+		if args.len != 1 || !d.host.signed_action(actor, request.method) {
+			return error(unavailable)
+		}
+		if request.method == 'scopeAccess' {
+			return json2.encode(view.scope_access(actor, str_field(args, 'workspace'))!)
+		}
+		return json2.encode(view.session_grants(actor, str_field(args, 'session'))!)
+	}
 	if request.method == 'itemRole' {
 		if args.len != 2 { return error(unavailable) }
 		return json2.encode(view.on_item(view.projection(actor)!, str_field(args, 'workspace'), str_field(args, 'thing'))!)
@@ -188,8 +218,9 @@ fn (d &PeopleDirectory) execute(actor Actor, request ThingRequest, ctx context.C
 	}
 	answer := if request.method == 'pi' {
 		json2.Any(d.config.pi)
-	} else if request.method in ['make', 'remove', 'removeWorkspace', 'setArchived', 'rename',
-		'move', 'setSwitch', 'setDefaults'] {
+	} else if request.method in ['make', 'remove', 'removeWorkspace', 'cutWorkspace', 'sweepCuts',
+		'setArchived', 'rename', 'move', 'setSwitch', 'setDefaults', 'moveWorkspace', 'moveReport',
+		'makeWorkspace', 'renameWorkspace'] {
 		if actor.kind != 'server' { return error(unavailable) }
 		view.item_operation(request.method, args)!
 	} else if request.method in ['removePerson', 'offerRole'] {
@@ -219,5 +250,6 @@ fn (d &PeopleDirectory) execute(actor Actor, request ThingRequest, ctx context.C
 		mut host := d.host
 		host.revoke_retired(view.retired)
 	}
+	if request.method == 'pi' { d.expire_due(ctx, true)! }
 	return encode(answer)
 }

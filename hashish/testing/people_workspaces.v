@@ -23,10 +23,10 @@ fn (c PeopleConfig) clock() !i64 {
 
 fn (v &PeopleView) below(at string, parent string) bool {
 	mut id := at
-	for depth := 0; depth <= v.config.workspaces.len; depth++ {
+	for depth := 0; depth <= 128; depth++ {
 		if id == parent { return true }
 		if id == v.config.pi { break }
-		id = v.config.parents[id] or { v.config.pi }
+		id = v.parent_of(id)
 	}
 	return false
 }
@@ -35,10 +35,10 @@ fn (v &PeopleView) walk(at string) ![]roomroles.Step {
 	if !v.live_place(at) { return error(unavailable) }
 	mut steps := []roomroles.Step{}
 	mut id := at
-	for steps.len <= v.config.workspaces.len {
+	for steps.len <= 128 {
 		steps << roomroles.Step{id, 'private/' + id in v.docs}
 		if id == v.config.pi { return steps }
-		id = v.config.parents[id] or { v.config.pi }
+		id = v.parent_of(id)
 	}
 	return error(unavailable)
 }
@@ -55,6 +55,7 @@ fn (mut v PeopleView) set_private(args map[string]json2.Any) ! {
 			'workspace': json2.Any(at)
 		})
 	} else {
+		if v.outside_session(at)! { return error(unavailable) }
 		v.docs.delete(key)
 	}
 }
@@ -78,6 +79,7 @@ fn (v &PeopleView) validate_elevation(key string, row map[string]json2.Any) ! {
 	request := field(row, 'request')
 	origin := thing_key(field(row, 'by'), false)!
 	if row.len != 6 || !v.known(at) || !v.permitted_party(at, party)
+		|| (party.starts_with('agent/') && (!v.known(party.all_after('/')) || party.all_after('/') == v.config.pi))
 		|| key != elevation_key(at, party) || !contracts.workspace_elevation(granted_at, until)
 		|| request !is string || (request.str() != '' && !label(request.str()))
 		|| origin.starts_with('system/') {
@@ -87,22 +89,34 @@ fn (v &PeopleView) validate_elevation(key string, row map[string]json2.Any) ! {
 
 // Grants overlay an ordinary role. Taking one back never deletes the
 // underlying role. A deadline of zero lasts until explicit withdrawal.
-fn (mut v PeopleView) elevation(method string, args map[string]json2.Any) ! {
+fn (mut v PeopleView) elevation(method string, args map[string]json2.Any, actor Actor) ! {
 	at := str_field(args, 'workspace')
 	party := field(args, 'party')
 	id := thing_key(party, true)!
-	if !v.live_place(at) || id.starts_with('agent/') || !v.permitted_party(at, id) {
-		return error(unavailable)
-	}
+	agent := id.starts_with('agent/')
+	session := id.all_after('/')
+	live := v.live_place(session) && session != v.config.pi
 	key := elevation_key(at, id)
 	if method == 'takeBack' {
-		if args.len != 2 { return error(unavailable) }
+		if args.len != 2 || !v.live_place(at) { return error(unavailable) }
+		if actor.kind != 'server' {
+			check := Withdrawal{actor, at}
+			if !v.may_withdraw(check)! { return error(unavailable) }
+			v.withdrawal = check
+		}
+		if agent && !live { return }
 		v.docs.delete(key)
 		return
 	}
-	if args.len != 4 + int('request' in args) { return error(unavailable) }
+	if actor.kind != 'server' || args.len != 4 + int('request' in args) {
+		return error(unavailable)
+	}
 	v.deadline = people_time(field(args, 'until'))!
-	if !contracts.workspace_elevation(v.now, v.deadline) { return error(unavailable) }
+	protected := at == v.config.pi && id.starts_with('person/') && v.owner_flag(session)
+	if !contracts.session_grant(v.live_place(at), v.permitted_party(at, id), protected, agent, live, v.now, v.deadline) {
+		return error(unavailable)
+	}
+	if agent { v.close_session(session, at)! }
 	request := args['request'] or { json2.Any('') }
 	v.docs[key] = json2.Any({
 		'at':        json2.Any(at)
@@ -115,10 +129,8 @@ fn (mut v PeopleView) elevation(method string, args map[string]json2.Any) ! {
 }
 
 fn (v &PeopleView) active_until(row map[string]json2.Any) !i64 {
-	granted_at := people_time(field(row, 'grantedAt'))!
-	until := people_time(field(row, 'until'))!
-	if granted_at > v.now || !contracts.workspace_elevation(v.now, until) { return -1 }
-	return until
+	if v.elevation_phase(row)! != 2 { return -1 }
+	return people_time(field(row, 'until'))!
 }
 
 // Build a projection from one Chord revision. A provider and a manual
@@ -154,6 +166,9 @@ fn (v &PeopleView) project_party(own string) !PeopleRoles {
 		at := str_field(row, 'at')
 		if !v.live_place(at) && !v.live_place(v.item_home(at)) { continue }
 		party := thing_key(field(row, 'party'), true)!
+		if party.starts_with('agent/') && v.known(party.all_after('/')) && !v.live_place(party.all_after('/')) {
+			continue
+		}
 		if overlay && role_key(at, party) in v.docs { continue }
 		mut elevated := false
 		if doc := v.docs[elevation_key(at, party)] {
