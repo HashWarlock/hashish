@@ -1,0 +1,1068 @@
+{
+  "revision": "24110871cb139a4a4cfb77fcec32cc6ceb147708",
+  "cases": [
+    {
+      "name": "crash series and cap",
+      "steps": [
+        {
+          "action": "start",
+          "now": 0,
+          "status": "running",
+          "delay": 0,
+          "launch": false,
+          "generation": 1
+        },
+        {
+          "action": "crash",
+          "now": 1,
+          "status": "failed",
+          "delay": 1000,
+          "launch": false,
+          "generation": 1
+        },
+        {
+          "action": "tick",
+          "now": 1000,
+          "status": "failed",
+          "delay": 1000,
+          "launch": false,
+          "generation": 1
+        },
+        {
+          "action": "tick",
+          "now": 1001,
+          "status": "empty",
+          "delay": 0,
+          "launch": true,
+          "generation": 1
+        },
+        {
+          "action": "start",
+          "now": 1001,
+          "status": "running",
+          "delay": 0,
+          "launch": false,
+          "generation": 2
+        },
+        {
+          "action": "crash",
+          "now": 1002,
+          "status": "failed",
+          "delay": 2000,
+          "launch": false,
+          "generation": 2
+        },
+        {
+          "action": "tick",
+          "now": 3001,
+          "status": "failed",
+          "delay": 2000,
+          "launch": false,
+          "generation": 2
+        },
+        {
+          "action": "tick",
+          "now": 3002,
+          "status": "empty",
+          "delay": 0,
+          "launch": true,
+          "generation": 2
+        },
+        {
+          "action": "start",
+          "now": 3002,
+          "status": "running",
+          "delay": 0,
+          "launch": false,
+          "generation": 3
+        },
+        {
+          "action": "crash",
+          "now": 3003,
+          "status": "failed",
+          "delay": 4000,
+          "launch": false,
+          "generation": 3
+        },
+        {
+          "action": "tick",
+          "now": 7002,
+          "status": "failed",
+          "delay": 4000,
+          "launch": false,
+          "generation": 3
+        },
+        {
+          "action": "tick",
+          "now": 7003,
+          "status": "empty",
+          "delay": 0,
+          "launch": true,
+          "generation": 3
+        },
+        {
+          "action": "start",
+          "now": 7003,
+          "status": "running",
+          "delay": 0,
+          "launch": false,
+          "generation": 4
+        },
+        {
+          "action": "crash",
+          "now": 7004,
+          "status": "failed",
+          "delay": 8000,
+          "launch": false,
+          "generation": 4
+        },
+        {
+          "action": "tick",
+          "now": 15003,
+          "status": "failed",
+          "delay": 8000,
+          "launch": false,
+          "generation": 4
+        },
+        {
+          "action": "tick",
+          "now": 15004,
+          "status": "empty",
+          "delay": 0,
+          "launch": true,
+          "generation": 4
+        },
+        {
+          "action": "start",
+          "now": 15004,
+          "status": "running",
+          "delay": 0,
+          "launch": false,
+          "generation": 5
+        },
+        {
+          "action": "crash",
+          "now": 15005,
+          "status": "failed",
+          "delay": 16000,
+          "launch": false,
+          "generation": 5
+        },
+        {
+          "action": "tick",
+          "now": 31004,
+          "status": "failed",
+          "delay": 16000,
+          "launch": false,
+          "generation": 5
+        },
+        {
+          "action": "tick",
+          "now": 31005,
+          "status": "empty",
+          "delay": 0,
+          "launch": true,
+          "generation": 5
+        },
+        {
+          "action": "start",
+          "now": 31005,
+          "status": "running",
+          "delay": 0,
+          "launch": false,
+          "generation": 6
+        },
+        {
+          "action": "crash",
+          "now": 31006,
+          "status": "failed",
+          "delay": 32000,
+          "launch": false,
+          "generation": 6
+        },
+        {
+          "action": "tick",
+          "now": 63005,
+          "status": "failed",
+          "delay": 32000,
+          "launch": false,
+          "generation": 6
+        },
+        {
+          "action": "tick",
+          "now": 63006,
+          "status": "empty",
+          "delay": 0,
+          "launch": true,
+          "generation": 6
+        },
+        {
+          "action": "start",
+          "now": 63006,
+          "status": "running",
+          "delay": 0,
+          "launch": false,
+          "generation": 7
+        },
+        {
+          "action": "crash",
+          "now": 63007,
+          "status": "failed",
+          "delay": 64000,
+          "launch": false,
+          "generation": 7
+        },
+        {
+          "action": "tick",
+          "now": 127006,
+          "status": "failed",
+          "delay": 64000,
+          "launch": false,
+          "generation": 7
+        },
+        {
+          "action": "tick",
+          "now": 127007,
+          "status": "empty",
+          "delay": 0,
+          "launch": true,
+          "generation": 7
+        },
+        {
+          "action": "start",
+          "now": 127007,
+          "status": "running",
+          "delay": 0,
+          "launch": false,
+          "generation": 8
+        },
+        {
+          "action": "crash",
+          "now": 127008,
+          "status": "failed",
+          "delay": 128000,
+          "launch": false,
+          "generation": 8
+        },
+        {
+          "action": "tick",
+          "now": 255007,
+          "status": "failed",
+          "delay": 128000,
+          "launch": false,
+          "generation": 8
+        },
+        {
+          "action": "tick",
+          "now": 255008,
+          "status": "empty",
+          "delay": 0,
+          "launch": true,
+          "generation": 8
+        },
+        {
+          "action": "start",
+          "now": 255008,
+          "status": "running",
+          "delay": 0,
+          "launch": false,
+          "generation": 9
+        },
+        {
+          "action": "crash",
+          "now": 255009,
+          "status": "failed",
+          "delay": 256000,
+          "launch": false,
+          "generation": 9
+        },
+        {
+          "action": "tick",
+          "now": 511008,
+          "status": "failed",
+          "delay": 256000,
+          "launch": false,
+          "generation": 9
+        },
+        {
+          "action": "tick",
+          "now": 511009,
+          "status": "empty",
+          "delay": 0,
+          "launch": true,
+          "generation": 9
+        },
+        {
+          "action": "start",
+          "now": 511009,
+          "status": "running",
+          "delay": 0,
+          "launch": false,
+          "generation": 10
+        },
+        {
+          "action": "crash",
+          "now": 511010,
+          "status": "failed",
+          "delay": 512000,
+          "launch": false,
+          "generation": 10
+        },
+        {
+          "action": "tick",
+          "now": 1023009,
+          "status": "failed",
+          "delay": 512000,
+          "launch": false,
+          "generation": 10
+        },
+        {
+          "action": "tick",
+          "now": 1023010,
+          "status": "empty",
+          "delay": 0,
+          "launch": true,
+          "generation": 10
+        },
+        {
+          "action": "start",
+          "now": 1023010,
+          "status": "running",
+          "delay": 0,
+          "launch": false,
+          "generation": 11
+        },
+        {
+          "action": "crash",
+          "now": 1023011,
+          "status": "failed",
+          "delay": 600000,
+          "launch": false,
+          "generation": 11
+        },
+        {
+          "action": "tick",
+          "now": 1623010,
+          "status": "failed",
+          "delay": 600000,
+          "launch": false,
+          "generation": 11
+        },
+        {
+          "action": "tick",
+          "now": 1623011,
+          "status": "empty",
+          "delay": 0,
+          "launch": true,
+          "generation": 11
+        },
+        {
+          "action": "start",
+          "now": 1623011,
+          "status": "running",
+          "delay": 0,
+          "launch": false,
+          "generation": 12
+        },
+        {
+          "action": "crash",
+          "now": 1623012,
+          "status": "failed",
+          "delay": 600000,
+          "launch": false,
+          "generation": 12
+        },
+        {
+          "action": "tick",
+          "now": 2223011,
+          "status": "failed",
+          "delay": 600000,
+          "launch": false,
+          "generation": 12
+        },
+        {
+          "action": "tick",
+          "now": 2223012,
+          "status": "empty",
+          "delay": 0,
+          "launch": true,
+          "generation": 12
+        },
+        {
+          "action": "start",
+          "now": 2223012,
+          "status": "running",
+          "delay": 0,
+          "launch": false,
+          "generation": 13
+        },
+        {
+          "action": "crash",
+          "now": 2223013,
+          "status": "failed",
+          "delay": 600000,
+          "launch": false,
+          "generation": 13
+        },
+        {
+          "action": "tick",
+          "now": 2823012,
+          "status": "failed",
+          "delay": 600000,
+          "launch": false,
+          "generation": 13
+        },
+        {
+          "action": "tick",
+          "now": 2823013,
+          "status": "empty",
+          "delay": 0,
+          "launch": true,
+          "generation": 13
+        },
+        {
+          "action": "start",
+          "now": 2823013,
+          "status": "running",
+          "delay": 0,
+          "launch": false,
+          "generation": 14
+        },
+        {
+          "action": "crash",
+          "now": 6423013,
+          "status": "failed",
+          "delay": 1000,
+          "launch": false,
+          "generation": 14
+        },
+        {
+          "action": "close",
+          "now": 6423013,
+          "status": "failed",
+          "delay": 0,
+          "launch": false,
+          "generation": 14
+        }
+      ]
+    },
+    {
+      "name": "lost link 59999",
+      "steps": [
+        {
+          "action": "start",
+          "now": 0,
+          "status": "running",
+          "delay": 0,
+          "launch": false,
+          "generation": 1
+        },
+        {
+          "action": "lost",
+          "now": 0,
+          "status": "empty",
+          "delay": 0,
+          "launch": true,
+          "generation": 1
+        },
+        {
+          "action": "start",
+          "now": 0,
+          "status": "running",
+          "delay": 0,
+          "launch": false,
+          "generation": 2
+        },
+        {
+          "action": "lost",
+          "now": 59999,
+          "status": "failed",
+          "delay": 1000,
+          "launch": false,
+          "generation": 2
+        },
+        {
+          "action": "close",
+          "now": 59999,
+          "status": "failed",
+          "delay": 0,
+          "launch": false,
+          "generation": 2
+        }
+      ]
+    },
+    {
+      "name": "lost link 60000",
+      "steps": [
+        {
+          "action": "start",
+          "now": 0,
+          "status": "running",
+          "delay": 0,
+          "launch": false,
+          "generation": 1
+        },
+        {
+          "action": "lost",
+          "now": 0,
+          "status": "empty",
+          "delay": 0,
+          "launch": true,
+          "generation": 1
+        },
+        {
+          "action": "start",
+          "now": 0,
+          "status": "running",
+          "delay": 0,
+          "launch": false,
+          "generation": 2
+        },
+        {
+          "action": "lost",
+          "now": 60000,
+          "status": "empty",
+          "delay": 0,
+          "launch": true,
+          "generation": 2
+        },
+        {
+          "action": "close",
+          "now": 60000,
+          "status": "empty",
+          "delay": 0,
+          "launch": false,
+          "generation": 2
+        }
+      ]
+    },
+    {
+      "name": "lost link 60001",
+      "steps": [
+        {
+          "action": "start",
+          "now": 0,
+          "status": "running",
+          "delay": 0,
+          "launch": false,
+          "generation": 1
+        },
+        {
+          "action": "lost",
+          "now": 0,
+          "status": "empty",
+          "delay": 0,
+          "launch": true,
+          "generation": 1
+        },
+        {
+          "action": "start",
+          "now": 0,
+          "status": "running",
+          "delay": 0,
+          "launch": false,
+          "generation": 2
+        },
+        {
+          "action": "lost",
+          "now": 60001,
+          "status": "empty",
+          "delay": 0,
+          "launch": true,
+          "generation": 2
+        },
+        {
+          "action": "close",
+          "now": 60001,
+          "status": "empty",
+          "delay": 0,
+          "launch": false,
+          "generation": 2
+        }
+      ]
+    },
+    {
+      "name": "stopped before tick",
+      "steps": [
+        {
+          "action": "start",
+          "now": 0,
+          "status": "running",
+          "delay": 0,
+          "launch": false,
+          "generation": 1
+        },
+        {
+          "action": "crash",
+          "now": 0,
+          "status": "failed",
+          "delay": 1000,
+          "launch": false,
+          "generation": 1
+        },
+        {
+          "action": "stop",
+          "now": 100,
+          "status": "failed",
+          "delay": 1000,
+          "launch": false,
+          "generation": 1
+        },
+        {
+          "action": "tick",
+          "now": 1000,
+          "status": "empty",
+          "delay": 0,
+          "launch": false,
+          "generation": 1
+        },
+        {
+          "action": "retry",
+          "now": 1000,
+          "status": "empty",
+          "delay": 0,
+          "launch": true,
+          "generation": 1
+        },
+        {
+          "action": "start",
+          "now": 1000,
+          "status": "running",
+          "delay": 0,
+          "launch": false,
+          "generation": 2
+        },
+        {
+          "action": "crash",
+          "now": 1001,
+          "status": "failed",
+          "delay": 1000,
+          "launch": false,
+          "generation": 2
+        },
+        {
+          "action": "tick",
+          "now": 2001,
+          "status": "empty",
+          "delay": 0,
+          "launch": true,
+          "generation": 2
+        },
+        {
+          "action": "start",
+          "now": 2001,
+          "status": "running",
+          "delay": 0,
+          "launch": false,
+          "generation": 3
+        },
+        {
+          "action": "lost",
+          "now": 2002,
+          "status": "failed",
+          "delay": 2000,
+          "launch": false,
+          "generation": 3
+        },
+        {
+          "action": "close",
+          "now": 2002,
+          "status": "failed",
+          "delay": 0,
+          "launch": false,
+          "generation": 3
+        }
+      ]
+    },
+    {
+      "name": "stopped before rollout",
+      "steps": [
+        {
+          "action": "start",
+          "now": 0,
+          "status": "running",
+          "delay": 0,
+          "launch": false,
+          "generation": 1
+        },
+        {
+          "action": "crash",
+          "now": 0,
+          "status": "failed",
+          "delay": 1000,
+          "launch": false,
+          "generation": 1
+        },
+        {
+          "action": "stop",
+          "now": 100,
+          "status": "failed",
+          "delay": 1000,
+          "launch": false,
+          "generation": 1
+        },
+        {
+          "action": "rollout",
+          "now": 1000,
+          "status": "empty",
+          "delay": 0,
+          "launch": false,
+          "generation": 1
+        },
+        {
+          "action": "retry",
+          "now": 1000,
+          "status": "empty",
+          "delay": 0,
+          "launch": true,
+          "generation": 1
+        },
+        {
+          "action": "start",
+          "now": 1000,
+          "status": "running",
+          "delay": 0,
+          "launch": false,
+          "generation": 2
+        },
+        {
+          "action": "crash",
+          "now": 1001,
+          "status": "failed",
+          "delay": 1000,
+          "launch": false,
+          "generation": 2
+        },
+        {
+          "action": "tick",
+          "now": 2001,
+          "status": "empty",
+          "delay": 0,
+          "launch": true,
+          "generation": 2
+        },
+        {
+          "action": "start",
+          "now": 2001,
+          "status": "running",
+          "delay": 0,
+          "launch": false,
+          "generation": 3
+        },
+        {
+          "action": "lost",
+          "now": 2002,
+          "status": "failed",
+          "delay": 2000,
+          "launch": false,
+          "generation": 3
+        },
+        {
+          "action": "close",
+          "now": 2002,
+          "status": "failed",
+          "delay": 0,
+          "launch": false,
+          "generation": 3
+        }
+      ]
+    },
+    {
+      "name": "stopped before retry",
+      "steps": [
+        {
+          "action": "start",
+          "now": 0,
+          "status": "running",
+          "delay": 0,
+          "launch": false,
+          "generation": 1
+        },
+        {
+          "action": "crash",
+          "now": 0,
+          "status": "failed",
+          "delay": 1000,
+          "launch": false,
+          "generation": 1
+        },
+        {
+          "action": "stop",
+          "now": 100,
+          "status": "failed",
+          "delay": 1000,
+          "launch": false,
+          "generation": 1
+        },
+        {
+          "action": "retry",
+          "now": 1000,
+          "status": "empty",
+          "delay": 0,
+          "launch": true,
+          "generation": 1
+        },
+        {
+          "action": "start",
+          "now": 1000,
+          "status": "running",
+          "delay": 0,
+          "launch": false,
+          "generation": 2
+        },
+        {
+          "action": "crash",
+          "now": 1001,
+          "status": "failed",
+          "delay": 1000,
+          "launch": false,
+          "generation": 2
+        },
+        {
+          "action": "tick",
+          "now": 2001,
+          "status": "empty",
+          "delay": 0,
+          "launch": true,
+          "generation": 2
+        },
+        {
+          "action": "start",
+          "now": 2001,
+          "status": "running",
+          "delay": 0,
+          "launch": false,
+          "generation": 3
+        },
+        {
+          "action": "lost",
+          "now": 2002,
+          "status": "failed",
+          "delay": 2000,
+          "launch": false,
+          "generation": 3
+        },
+        {
+          "action": "close",
+          "now": 2002,
+          "status": "failed",
+          "delay": 0,
+          "launch": false,
+          "generation": 3
+        }
+      ]
+    },
+    {
+      "name": "failure interval 3599999",
+      "steps": [
+        {
+          "action": "start",
+          "now": 0,
+          "status": "running",
+          "delay": 0,
+          "launch": false,
+          "generation": 1
+        },
+        {
+          "action": "crash",
+          "now": 0,
+          "status": "failed",
+          "delay": 1000,
+          "launch": false,
+          "generation": 1
+        },
+        {
+          "action": "tick",
+          "now": 1000,
+          "status": "empty",
+          "delay": 0,
+          "launch": true,
+          "generation": 1
+        },
+        {
+          "action": "start",
+          "now": 1000,
+          "status": "running",
+          "delay": 0,
+          "launch": false,
+          "generation": 2
+        },
+        {
+          "action": "crash",
+          "now": 3599999,
+          "status": "failed",
+          "delay": 2000,
+          "launch": false,
+          "generation": 2
+        },
+        {
+          "action": "close",
+          "now": 3599999,
+          "status": "failed",
+          "delay": 0,
+          "launch": false,
+          "generation": 2
+        }
+      ]
+    },
+    {
+      "name": "failure interval 3600000",
+      "steps": [
+        {
+          "action": "start",
+          "now": 0,
+          "status": "running",
+          "delay": 0,
+          "launch": false,
+          "generation": 1
+        },
+        {
+          "action": "crash",
+          "now": 0,
+          "status": "failed",
+          "delay": 1000,
+          "launch": false,
+          "generation": 1
+        },
+        {
+          "action": "tick",
+          "now": 1000,
+          "status": "empty",
+          "delay": 0,
+          "launch": true,
+          "generation": 1
+        },
+        {
+          "action": "start",
+          "now": 1000,
+          "status": "running",
+          "delay": 0,
+          "launch": false,
+          "generation": 2
+        },
+        {
+          "action": "crash",
+          "now": 3600000,
+          "status": "failed",
+          "delay": 1000,
+          "launch": false,
+          "generation": 2
+        },
+        {
+          "action": "close",
+          "now": 3600000,
+          "status": "failed",
+          "delay": 0,
+          "launch": false,
+          "generation": 2
+        }
+      ]
+    },
+    {
+      "name": "rollout while failed",
+      "steps": [
+        {
+          "action": "start",
+          "now": 0,
+          "status": "running",
+          "delay": 0,
+          "launch": false,
+          "generation": 1
+        },
+        {
+          "action": "crash",
+          "now": 0,
+          "status": "failed",
+          "delay": 1000,
+          "launch": false,
+          "generation": 1
+        },
+        {
+          "action": "rollout",
+          "now": 200,
+          "status": "empty",
+          "delay": 0,
+          "launch": true,
+          "generation": 1
+        },
+        {
+          "action": "start",
+          "now": 200,
+          "status": "running",
+          "delay": 0,
+          "launch": false,
+          "generation": 2
+        },
+        {
+          "action": "crash",
+          "now": 400,
+          "status": "failed",
+          "delay": 1000,
+          "launch": false,
+          "generation": 2
+        },
+        {
+          "action": "tick",
+          "now": 1000,
+          "status": "failed",
+          "delay": 1000,
+          "launch": false,
+          "generation": 2
+        },
+        {
+          "action": "tick",
+          "now": 1400,
+          "status": "empty",
+          "delay": 0,
+          "launch": true,
+          "generation": 2
+        },
+        {
+          "action": "close",
+          "now": 1400,
+          "status": "empty",
+          "delay": 0,
+          "launch": false,
+          "generation": 2
+        }
+      ]
+    },
+    {
+      "name": "close cancels retry",
+      "steps": [
+        {
+          "action": "start",
+          "now": 0,
+          "status": "running",
+          "delay": 0,
+          "launch": false,
+          "generation": 1
+        },
+        {
+          "action": "crash",
+          "now": 0,
+          "status": "failed",
+          "delay": 1000,
+          "launch": false,
+          "generation": 1
+        },
+        {
+          "action": "close",
+          "now": 999,
+          "status": "failed",
+          "delay": 0,
+          "launch": false,
+          "generation": 1
+        },
+        {
+          "action": "tick",
+          "now": 601000,
+          "status": "failed",
+          "delay": 0,
+          "launch": false,
+          "generation": 1
+        }
+      ]
+    }
+  ]
+}

@@ -71,7 +71,7 @@ User commands
   hashish vroom plan-summary <id> <revision> <keep-recent-tokens>
   hashish vroom handoff <args.json>
   hashish vroom generate <args.json> | drain | worker
-  hashish vroom supervise [idle-seconds]              Manage room workers over a local pipe
+  hashish vroom supervise [idle-seconds [recover]]    Manage room workers over a local pipe
   hashish vroom worker <id> [idle-seconds]            Run one room with a local control pipe
   hashish map [--policy harness.json]
   hashish harness-mcp [--policy harness.json]

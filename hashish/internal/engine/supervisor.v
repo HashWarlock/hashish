@@ -13,6 +13,7 @@ struct RoomSupervisor {
 	source  MapSource
 	idle_ms int
 	embedded bool
+	automatic bool
 	clock   time.StopWatch
 mut:
 	rooms   []&SupervisedRoom
@@ -93,25 +94,19 @@ fn (mut s RoomSupervisor) poll() !bool {
 	mut index := 0
 	for index < s.rooms.len {
 		mut room := s.rooms[index]
-		if room.route.forgettable(s.now()) || (s.embedded && room.route.abandoned(s.now())) {
+		if room.route.forgettable(s.now()) || (s.embedded && !s.automatic && room.route.abandoned(s.now())) {
 			s.rooms.delete(index)
 			continue
 		}
 		index++
-		if room.process == none { continue }
-		// A release can set a deadline shorter than the child's scan
-		// backoff. Recheck before polling its final reports. A task
-		// claimed during this check will also have sent a busy report.
-		now := s.now()
-		if room.route.idle_due(now) {
-			if pending := scan_turns(s.source, room.id) {
-				if pending.len > 0 { room.route.defer_idle(now)! }
-			}
+		if room.process == none {
+			if !s.automatic || !room.route.recover_due(s.now(), s.closing)! { continue }
+			room.publish()!
+		} else {
+			s.poll_child(mut room)!
 		}
-		room.pump(now)!
-		if room.process == none { room.publish()! }
-		// Start a replacement only once the old owner settled and only
-		// for a held address. A crash remains failed until explicit retry.
+		// Only a newly admitted held route can start a replacement. A
+		// suspension, expired view or shutdown beats a due timer.
 		if !s.closing && room.route.wants_worker() {
 			allowed := s.admitted(room.id)
 			if allowed {
@@ -125,6 +120,20 @@ fn (mut s RoomSupervisor) poll() !bool {
 		if room.process != none { active = true }
 	}
 	return active
+}
+
+fn (s &RoomSupervisor) poll_child(mut room SupervisedRoom) ! {
+	// A release can set a deadline shorter than the child's scan
+	// backoff. Recheck before polling its final reports. A task
+	// claimed during this check will also have sent a busy report.
+	now := s.now()
+	if room.route.idle_due(now) {
+		if pending := scan_turns(s.source, room.id) {
+			if pending.len > 0 { room.route.defer_idle(now)! }
+		}
+	}
+	room.pump(now)!
+	if room.process == none { room.publish()! }
 }
 
 fn (mut s RoomSupervisor) run() ! {
@@ -150,7 +159,7 @@ fn (mut s RoomSupervisor) run() ! {
 	}
 }
 
-fn serve_supervisor(root string, policy string, seconds string) ! {
+fn serve_supervisor(root string, policy string, seconds string, automatic bool) ! {
 	idle_ms := worker_interval(seconds)!
 	source := map_source(root, harness_host(policy))!
 	source.host.call(root, Operation{
@@ -162,7 +171,7 @@ fn serve_supervisor(root string, policy string, seconds string) ! {
 	timer := time.new_stopwatch()
 	trace := RunTrace{source.root, rand.uuid_v4(), source.host.user}
 	trace.event(source.host.actor, 'vroom.supervise', '', 'started', timer)!
-	mut supervisor := RoomSupervisor{ source: source, clock: timer, idle_ms: idle_ms }
+	mut supervisor := RoomSupervisor{ source: source, clock: timer, idle_ms: idle_ms, automatic: automatic }
 	supervisor.run() or {
 		trace.event(source.host.actor, 'vroom.supervise', '', 'failure', timer)!
 		return error('Vroom supervisor closed. Check the control pipe and product access.')

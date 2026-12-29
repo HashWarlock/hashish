@@ -57,6 +57,7 @@ fn view_router(sources []MapSource) ViewRouter {
 			clock: timer
 			idle_ms: 5000
 			embedded: true
+			automatic: true
 		}
 	}
 	return ViewRouter{ clock: timer, products: products }

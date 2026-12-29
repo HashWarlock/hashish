@@ -162,7 +162,9 @@ pub fn vroom_command(root string, policy string, args []string) !json2.Any {
 			return roomplugins.report(root, args[1] or { '' })!
 		}
 		'supervise' {
-			serve_supervisor(root, policy, args[1] or { '300' })!
+			mode := contracts.runner_option(args.len, args[2] or { '' })
+			if mode == 0 { return error('Expected recover after the worker idle interval') }
+			serve_supervisor(root, policy, args[1] or { '300' }, mode == 2)!
 			return json2.Any(json2.null)
 		}
 		'worker', 'drain' {

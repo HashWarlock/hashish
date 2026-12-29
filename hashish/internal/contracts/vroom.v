@@ -7,7 +7,8 @@ pub fn vroom_command(action string, argc int) bool
 			|| ((action == 'plugin-scan' || action == 'plugin-watch') && argc >= 2 && argc <= 4)
 			|| ((action == 'list' || action == 'stats' || action == 'drain' || action == 'start' || action == 'restart' || action == 'status' || action == 'stop' || action == 'server' || action == 'apply' || action == 'config') && argc == 1)
 			|| (action == 'worker' && argc >= 1 && argc <= 3)
-			|| ((action == 'supervise' || action == 'telemetry') && (argc == 1 || argc == 2))
+			|| (action == 'supervise' && argc >= 1 && argc <= 3)
+			|| (action == 'telemetry' && (argc == 1 || argc == 2))
 			|| ((action == 'inspect-install' || action == 'show' || action == 'tools' || action == 'inspect-export' || action == 'inspect-store' || action == 'tasks' || action == 'entries' || action == 'search' || action == 'handoff' || action == 'generate' || action == 'write' || action == 'create') && argc == 2)
 			|| ((action == 'plan-summary' || action == 'commit-store' || action == 'chord-store' || action == 'task-store') && argc == 4)
 			|| ((action == 'watch' || action == 'export' || action == 'backup' || action == 'restore' || action == 'recover-store' || action == 'query-store' || action == 'live-store' || action == 'run' || action == 'link') && argc == 3)
@@ -19,7 +20,8 @@ pub fn vroom_command(action string, argc int) bool
 	if action == 'plugin-sources' { return argc == 2 || argc == 4 }
 	if action == 'plugin-scan' || action == 'plugin-watch' { return argc >= 2 && argc <= 4 }
 	if action == 'worker' { return argc >= 1 && argc <= 3 }
-	if action == 'supervise' || action == 'telemetry' { return argc == 1 || argc == 2 }
+	if action == 'supervise' { return argc >= 1 && argc <= 3 }
+	if action == 'telemetry' { return argc == 1 || argc == 2 }
 	if action == 'list' || action == 'stats' || action == 'drain' || action == 'start' || action == 'restart' || action == 'status' || action == 'stop' || action == 'server' || action == 'apply' || action == 'config' { return argc == 1 }
 	if action == 'inspect-install' || action == 'show' || action == 'tools' || action == 'inspect-export' || action == 'inspect-store' || action == 'tasks' || action == 'entries' || action == 'search' || action == 'handoff' || action == 'generate' || action == 'write' || action == 'create' { return argc == 2 }
 	if action == 'migrate' || action == 'context' || action == 'files' || action == 'checkout' || action == 'stage-store' { return argc == 2 || argc == 3 }

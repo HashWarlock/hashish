@@ -6,8 +6,8 @@ import { createInterface } from 'node:readline';
 
 // Exercise the signed-in CLI and the real children it owns. Check every line,
 // including transitions from another room while a command is outstanding.
-async function supervise({cli,root,env,secrets,rooms}, run, eof=false) {
-  const child = spawn(cli,['vroom','supervise','1','--root',root],{env,timeout:45000});
+async function supervise({cli,root,env,secrets,rooms,automatic=false}, run, eof=false) {
+  const child = spawn(cli,['vroom','supervise','1',...(automatic?['recover']:[]),'--root',root],{env,timeout:45000});
   const closed = once(child,'close');
   let diagnostics = false, writeError = false;
   child.stderr.on('data', () => { diagnostics = true; });
@@ -135,6 +135,18 @@ export async function exerciseRoomSupervisor(cli,root,command,first,mapper,model
     await state('retry',other,'running',1,true);
     // Reacquire the lock released by the other supervisor on EOF.
     await state('hold',id,'running',1,true);
+    // The optional timed runner must wait for a settled, authorized
+    // replacement. The competing owner keeps the first generation out.
+    await supervise({...options,automatic:true},async timed => {
+      const failed = await timed('hold',id,'failed',1);
+      const since = performance.now();
+      await state('stop',id,'stopped',1);
+      const recovered = await timed(null,id,'running',1,true);
+      assert.ok(recovered.generation > failed.generation);
+      assert.ok(performance.now()-since >= 850,'Retry ran before the backoff');
+      await timed('stop',id,'stopped',1);
+      await timed('status',id,'stopped',1);
+    });
     assert.deepEqual(model.calls.slice(before).map(c=>c.key),[active.taskId,waiting.taskId,lastTurn.taskId]);
   });
 }

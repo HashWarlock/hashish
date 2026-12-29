@@ -21,6 +21,7 @@ mut:
 	suspended  bool
 	idle       bool
 	generation u64
+	recovery   RunnerRecovery
 }
 
 pub fn worker_route(idle_ms int) WorkerRoute {
@@ -49,7 +50,7 @@ pub fn (r &WorkerRoute) forgettable(now i64) bool {
 
 // Browser tabs can disappear without ever issuing retry. Retain an
 // abandoned failure for one minute after both release and settlement,
-// then free its address. A held failure still requires explicit retry.
+// then free its address. Timed owners keep the slot until the retry is due.
 pub fn (r &WorkerRoute) abandoned(now i64) bool {
 	return r.holds == 0 && r.slot.status() == .failed && now >= r.slot.now_ms
 		&& now >= r.released && now - r.slot.now_ms >= 60_000 && now - r.released >= 60_000
@@ -109,6 +110,7 @@ pub fn (mut r WorkerRoute) request(kind string, now i64) !WorkerAction {
 		}
 		'retry' {
 			if r.slot.status() == .failed { r.deliver(.retry, now)! }
+			r.recovery = RunnerRecovery{}
 			r.suspended = false
 		}
 		'status' {}
@@ -154,8 +156,8 @@ pub fn (mut r WorkerRoute) tick(now i64) !WorkerAction {
 
 // The V child commits synchronously in its own process. Call only after
 // draining the pipes, reaping that child and closing its process handles.
-// Failure stays sticky. A clean idle stop or a single recoverable link loss
-// lets the owner recheck wants_worker and admission.
+// A failed generation stays parked until an explicit retry or the owner's
+// recovery timer. A single lost link can recover immediately.
 pub fn (mut r WorkerRoute) reaped(generation u64, code int, now i64) !WorkerAction {
 	r.slot.advance(WorkerEvent{
 		kind:        .exited
@@ -164,5 +166,7 @@ pub fn (mut r WorkerRoute) reaped(generation u64, code int, now i64) !WorkerActi
 		exit_code:   code
 	})!
 	r.idle = false
-	return r.deliver(.settled, now)!
+	action := r.deliver(.settled, now)!
+	if action == .failed { r.recovery.fail(now) }
+	return action
 }
