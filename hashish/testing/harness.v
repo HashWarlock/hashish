@@ -63,9 +63,8 @@ pub fn worker_scripts(host Host, selectors []string) ![]string {
 	return names
 }
 
-fn tools_for(host Host, plugins []string) !([]durable.TurnTool, map[string]&Binding) {
+fn tools_for(host Host, enabled []string) !([]durable.TurnTool, map[string]&Binding) {
 	s := host.instance
-	enabled := worker_scripts(host, plugins)!
 	if !contracts.fixture_worker(s.live(), s.plan.plugins.any(it.provider), false, true, 0) {
 		return error(unavailable)
 	}
@@ -106,18 +105,24 @@ mut:
 struct Worker {
 	tree     Tree
 	server   &Instance
+	session  string
+	enabled  []string
+	sections map[string]string
 	tools    []durable.TurnTool
 	bindings map[string]&Binding
 	serial   &sync.Mutex = sync.new_mutex()
 	gate     &sync.Mutex = sync.new_mutex()
 mut:
-	model      &Script
-	turn       ?durable.TurnSession
-	flight     ?&Restart
-	closing    bool
-	removed    bool
-	generation int = 1
-	events     []string
+	scripts        Scripts
+	objects        []Object
+	cleanup_failed bool
+	model          &Script
+	turn           ?durable.TurnSession
+	flight         ?&Restart
+	closing        bool
+	removed        bool
+	generation     int = 1
+	events         []string
 }
 
 @[noinit]
@@ -151,23 +156,29 @@ pub fn test_harness(server Host, options HarnessOptions) !Harness {
 	mut s := server.instance
 	s.enter()!
 	defer { s.work.done() }
-	tools, bindings := tools_for(server, options.plugins)!
-	mut parts := map[string]json2.Any{}
-	if options.sections.len > 64 { return error(unavailable) }
-	for key, text in options.sections {
-		if !label(key) || text.len > 8192 { return error(unavailable) }
-		parts[key] = text
-	}
-	prompt := model.encode({
-		'role':     json2.Any('system')
-		'sections': parts
-	})
+	enabled := worker_scripts(server, options.plugins)!
+	tools, bindings := tools_for(server, enabled)!
+	prompt_text(options.sections, [])!
 	tree := make_tree()!
-	mut w := &Worker{ tree: tree, server: s, tools: tools, bindings: bindings, model: &Script{ prompt: prompt } }
 	id := rand.uuid_v4()
+	mut w := &Worker{
+		tree:     tree
+		server:   s
+		session:  id
+		enabled:  enabled
+		sections: options.sections.clone()
+		tools:    tools
+		bindings: bindings
+		model:    &Script{}
+	}
 	h := Harness{w, id, id, tree.dirs}
-	w.turn = w.open('create') or {
+	turn := w.open('create') or {
 		tree.remove()!
+		return error(unavailable)
+	}
+	w.turn = turn
+	w.load_workers(turn, true) or {
+		h.close()!
 		return error(unavailable)
 	}
 	w.events << 'start'
@@ -297,6 +308,8 @@ pub fn (h Harness) reload(updates []Update) ! {
 	mut seen := map[string]bool{}
 	for update in updates {
 		binding := w.bindings[update.tool] or { return error(unavailable) }
+		// Managed workers can only be replaced as complete objects.
+		if w.scripts.sources.any(it.name == binding.owner) { return error(unavailable) }
 		if !contracts.fixture_worker(w.server.live(), binding.owner == update.plugin,
 			update.tool in seen, update.replay_safe && binding.version == update.version, updates.len) {
 			return error(unavailable)
@@ -366,7 +379,16 @@ pub fn (h Harness) restart() ! {
 	w.gate.lock()
 	w.turn = none
 	w.gate.unlock()
+	w.retire_workers() or {
+		flight.failed = true
+		return error(failed_stop)
+	}
 	next := w.open('write') or {
+		flight.failed = true
+		return error(unavailable)
+	}
+	w.load_workers(next, true) or {
+		next.close()
 		flight.failed = true
 		return error(unavailable)
 	}
@@ -395,8 +417,10 @@ pub fn (h Harness) close() ! {
 		turn.close()
 		w.events << 'stop'
 	}
+	w.retire_workers() or { w.cleanup_failed = true }
 	w.model.queue.clear()
 	w.model.last.clear()
 	w.tree.remove()!
 	w.removed = true
+	if w.cleanup_failed { return error(failed_stop) }
 }

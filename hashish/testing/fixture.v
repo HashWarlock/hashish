@@ -92,6 +92,7 @@ pub:
 	name         string
 	repository   string
 	start        ?fn (Runtime) !Cleanup
+	worker       ?WorkerFactory
 	declarations []Declaration
 	command      ?fn (Actor, string, json2.Any) !json2.Any
 	tools        []Tool
@@ -176,6 +177,8 @@ struct Instance {
 	gate      &sync.Mutex = sync.new_mutex()
 	lifecycle &sync.Mutex = sync.new_mutex()
 mut:
+	revision int = 1
+	sources  map[string]Source
 	work     &sync.WaitGroup = sync.new_waitgroup()
 	active   bool
 	ended    bool
@@ -253,7 +256,13 @@ fn start(plan Plan, prior ?Tree, opts Standins) !Host {
 			s.attach(stub, Runtime{'server', '', 300000, tree.dirs})!
 		}
 	}
-	for plugin in plan.plugins { s.attach(plugin, runtime)! }
+	for plugin in plan.plugins {
+		if factory := plugin.worker {
+			if plan.tier != 3 || plugin.provider { return error(unavailable) }
+			s.sources[plugin.name] = Source{plugin.name, 1, factory}
+		}
+		s.attach(plugin, runtime)!
+	}
 	loaded = true
 	return host
 }

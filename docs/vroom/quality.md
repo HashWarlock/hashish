@@ -161,6 +161,14 @@ The [measurements](plugin-testing-measurements.json) use a server and worker cre
 | Settle the answer and read results | 8.1674 | 24.6111 | 5.1594 | 15.0305 |
 | Close and remove the private directories | 0.5263 | 3.7424 | 0.4574 | 0.9858 |
 
+### Worker edits
+
+The [reload tests](../../hashish/testing/worker_edits_test.v) compare nine operations against the pinned Chord runtime and facet loader. They check per-plugin versions, failed setup and retry, prompt sections and nine Durable tool results. Eleven acquired objects were released. Additional cases exercise a superseded edit, a prompt key collision, an interrupted tool, setup failure, server handover and a failed cleanup. The tests use compiled factories and a scripted model.
+
+V and Z3 proved 51 conditions on four [worker decisions](../../hashish/internal/contracts/worker_edits.v) and 17 more on three [sequences](../../test/verification/worker_edit_steps.v). The focused run included 147 existing plugin conditions, for 215 total across 18 functions. All were proved with no skips or cache hits.
+
+[Thirty samples](worker-edit-measurements.json) on Linux x86-64 measured an edit on the test server and an idle worker reload while V type checks and proof checks ran. One of two plugins changed. The median was 21.854 µs, p95 was 157.718 µs and the maximum was 1.395362 ms. These times exclude compilation, session startup and model calls. The native workflow reports each platform separately.
+
 ## Plugin registries
 
 The [pinned comparison](../../scripts/vroom-facet-registries-conformance.mjs) and [V tests](../../hashish/internal/roomregistry/registry_test.v) agree on 245 views across 29 registries, 36 shortcut declarations and six link hook events. The tests include a role revoked mid-call, a plugin reloaded while its command runs, an expired grant, repeated cleanup, stale tickets and worker count overflow. The [host guide](plugin-registries.md) lists each registry's behavior.

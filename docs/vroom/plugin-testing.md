@@ -47,6 +47,28 @@ Include `testing.test_model_provider()` explicitly in the test server's plugin l
 
 The test server accepts 64 active plugins, 256 synthetic sign-ins and 256 client cleanups. One harness accepts 32 tools, a queue of 128 responses, and eight calls per response. A single `settle` performs up to 256 steps. Durable applies its own validation to requests and responses.
 
+## Replace a running worker plugin
+
+A test server can now ship a new implementation of a selected plugin to its workers. Add a compiled V factory to the plugin’s `worker` field. It receives the worker’s session ID and private directories and returns a `WorkerFacet`. Supply one action per declared tool, the prompt sections this plugin owns and a cleanup callback. A plugin that contributes only sections needs no actions. Release partial setup in the factory if it returns an error.
+
+```v
+version := server.worker_revision()!
+server.apply_workers(version, [testing.WorkerEdit{
+    plugin: 'inventory'
+    load:   revised_inventory
+}])!
+h.reload_workers()!
+versions := h.worker_versions()!
+println(versions['inventory'])
+```
+
+- The server accepts one revision at a time. Stale revisions, duplicate names and unregistered factories fail the entire edit. A worker receives only its selected plugins. Existing argument validators, version numbers, replay rules and tool order stay in force.
+- A reload prepares changed objects while the worker is idle. An unsuccessful factory keeps its prior object. Other valid edits take effect and the call returns `WorkerFailure` with the failed names. Retry with `reload_workers`. The harness’s `worker_revision` identifies the server snapshot it considered. Read `worker_versions` for the actual versions running, including any retained after failure.
+- A mismatched action set, duplicate prompt key or superseded snapshot cancels publication. The harness releases acquired objects in reverse order. If retiring the old objects fails after publication, the new versions remain active and cleanup reports the failure.
+- A restart creates fresh objects on the same Durable store. A pending turn resumes with the versions that accepted it. Reload after that turn settles to take newer edits. The fixture keeps factories in memory across worker and server restarts within the same test process.
+
+The [pinned comparison](../../scripts/vroom-plugin-testing-conformance.mjs) runs Chord’s worker runtime and facet loader with a local evaluator. The [V tests](../../hashish/testing/worker_edits_test.v) check tool results, prompt sections, unchanged objects, setup failures, retries and restarts. The [decisions](../../hashish/internal/contracts/worker_edits.v) and [sequence models](../../test/verification/worker_edit_steps.v) cover admission and recovery. Compiling new source and dynamically installing arbitrary modules remain outside this fixture.
+
 ## Wait for a worker or page
 
 Run the [Billing example](../../examples/vroom/case-waits/main.v) to watch a submitted request survive a worker restart. The worker opens a real private Durable store. The model response is scripted.
@@ -188,7 +210,7 @@ The [pinned generator](../../scripts/vroom-page-stand-ins-conformance.mjs) exerc
 | --- | --- | --- |
 | Single plugin and worker | Separate directories, runtime identity, stubs, registry calls and failed setup | Source discovery, compilation, module loading and base cache invalidation |
 | Test server | Built-in exclusions, test identities, command execution, stop, handover and client failure | Real loopback clients, running page and worker hosts, apply diagnostics and an editable plugin root |
-| Harness | Model opt-in, plugin selection, prompt and tool inspection, action replacement, restart and replay | Live agent settings, subscribed holdings and full worker script replacement |
+| Harness | Model opt-in, plugin selection, prompt and tool inspection, whole compiled worker replacement, failed-edit retry, restart and replay | Live agent settings, subscribed holdings and loading edits from source |
 | Test helpers | Absent configuration, typed script calls, fixed classifier, section overlays and hold selection | Complete Things fixtures, test places and image model fixtures |
 | Interface contracts | [Five machine, nine provider and six vault cases](#check-a-plugin-interface), including a real local connector | Testing deployed providers and platform vaults with their own adapters |
 | Waits | [Named waits, probe retry, parent and case cancellation, sibling isolation and ordered reports](#wait-for-a-worker-or-page) | Automatic framework hooks and call sites |

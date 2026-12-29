@@ -456,5 +456,141 @@
     "stop",
     "start",
     "stop"
+  ],
+  "edits": [
+    {
+      "op": "start",
+      "changed": [],
+      "refuse": "",
+      "prepared": [
+        "inventory",
+        "review"
+      ],
+      "versions": {
+        "inventory": 1,
+        "review": 1
+      },
+      "failed": []
+    },
+    {
+      "op": "reload",
+      "changed": [],
+      "refuse": "",
+      "prepared": [],
+      "versions": {
+        "inventory": 1,
+        "review": 1
+      },
+      "failed": []
+    },
+    {
+      "op": "reload",
+      "changed": [
+        "inventory"
+      ],
+      "refuse": "",
+      "prepared": [
+        "inventory"
+      ],
+      "versions": {
+        "inventory": 2,
+        "review": 1
+      },
+      "failed": []
+    },
+    {
+      "op": "reload",
+      "changed": [
+        "inventory",
+        "review"
+      ],
+      "refuse": "review",
+      "prepared": [
+        "inventory",
+        "review"
+      ],
+      "versions": {
+        "inventory": 3,
+        "review": 1
+      },
+      "failed": [
+        "review"
+      ]
+    },
+    {
+      "op": "reload",
+      "changed": [],
+      "refuse": "review",
+      "prepared": [
+        "review"
+      ],
+      "versions": {
+        "inventory": 3,
+        "review": 1
+      },
+      "failed": [
+        "review"
+      ]
+    },
+    {
+      "op": "reload",
+      "changed": [],
+      "refuse": "",
+      "prepared": [
+        "review"
+      ],
+      "versions": {
+        "inventory": 3,
+        "review": 3
+      },
+      "failed": []
+    },
+    {
+      "op": "restart",
+      "changed": [],
+      "refuse": "",
+      "prepared": [
+        "inventory",
+        "review"
+      ],
+      "versions": {
+        "inventory": 3,
+        "review": 3
+      },
+      "failed": []
+    },
+    {
+      "op": "restart",
+      "changed": [
+        "review"
+      ],
+      "refuse": "",
+      "prepared": [
+        "inventory",
+        "review"
+      ],
+      "versions": {
+        "inventory": 3,
+        "review": 4
+      },
+      "failed": []
+    },
+    {
+      "op": "reload",
+      "changed": [
+        "inventory",
+        "review"
+      ],
+      "refuse": "",
+      "prepared": [
+        "inventory",
+        "review"
+      ],
+      "versions": {
+        "inventory": 5,
+        "review": 5
+      },
+      "failed": []
+    }
   ]
 }

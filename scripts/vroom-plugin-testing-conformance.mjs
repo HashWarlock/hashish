@@ -213,12 +213,55 @@ await replacement.reload({});
 await replacement.restart({});
 await replacement.close({});
 assert.equal(roots.size,0);
+// Chord prepares changed workers and retains the prior object after a
+// failed edit. Run its actual loader with an in-memory host. Each revision
+// is one distinct linked test implementation, never an executable string.
+const loadedSource=source('packages/chord/src/surfaces/loaded.ts');
+const LoadedFacets=load(block(loadedSource,'export class LoadedFacets'),'LoadedFacets',{
+  keptError:value,isChordError:()=>false,
+});
+const runtimeSource=source('packages/chord/src/node/plugins/runtime.ts');
+const Runtime=load(block(runtimeSource,'class Runtime implements'),'Runtime',{
+  LoadedFacets,evaluateFacet:built=>built.value,PluginError:Error,
+});
+const edits=[];
+const installed=new Map([['inventory',1],['review',1]]);
+let linked=[],prepared=[],fail='',runtime,host;
+for(const [op,changed,bad] of [
+  ['start',[]],['reload',[]],['reload',['inventory']],['reload',['inventory','review'],'review'],
+  ['reload',[],'review'],['reload',[]],['restart',[]],['restart',['review']],['reload',['inventory','review']]
+]){
+  const next=Math.max(...installed.values())+1;
+  for(const name of changed)installed.set(name,next);
+  prepared=[];
+  fail=bad??'';
+  const scripts=[...installed].map(([name,version])=>({plugin:{dir:name,name},built:{
+    kind:'script',digest:String(version),get value(){
+      prepared.push(name);
+      if(fail===name)throw Error('failed setup');
+      return {version};
+    },
+  }}));
+  let report;
+  if(op==='reload')report=await runtime.reload(host,scripts,{});
+  else{
+    runtime=new Runtime();
+    host={load:facets=>{linked=facets;return {failed:[]};},
+      reload:(facets,_ctx,{failed})=>{linked=facets;return {failed};}};
+    report=await runtime.load(host,{scripts,core:[],modules:{}},{});
+  }
+  const versions=Object.fromEntries([...runtime.runs(host)].map(([name,row])=>[name,Number(row.digest)]));
+  assert.deepEqual(versions,Object.fromEntries(linked.map(({name,facet})=>[name,facet.version])));
+  edits.push({op,changed,refuse:fail,prepared,versions,failed:report.failed.map(f=>f.plugin)});
+}
+assert.deepEqual(edits[3].versions,{inventory:3,review:1});
+assert.deepEqual(edits[5].versions,{inventory:3,review:3});
 const data={revision,state,generations,authentication,headers,facets,lifecycle,idle:one.idleMs,selections,
-  classifier,answers,single,multiple,messages,results,sections,held,transitions:once,reload:transitions};
+  classifier,answers,single,multiple,messages,results,sections,held,transitions:once,reload:transitions,edits};
 const file=new URL('../hashish/testing/testdata/pi-testing.json',import.meta.url);
 const body=JSON.stringify(data,null,2)+'\n';
 if(mode==='--write')writeFileSync(file,body);
 else assert.equal(readFileSync(file,'utf8'),body);
 console.log(facets.length,'facet kinds,',authentication.length,'sign-ins,',lifecycle.length,'server events,',
   selections.length,'worker selections,',answers.length,'scripts,',classifier.length,'classifications,',
-  held.length,'hold lookups and',once.length+transitions.length,'worker events');
+  held.length,'hold lookups,',once.length+transitions.length,'worker events and',edits.length,'whole-worker loads');

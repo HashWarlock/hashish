@@ -171,6 +171,11 @@ pub fn (h Host) restart() !Host {
 		return error(unavailable)
 	}
 	next := start(s.plan, s.tree)!
+	// Stopped servers no longer accept edits. Pass the same generation
+	// with the private tree, before anyone can acquire the next host.
+	mut target := next.instance
+	target.sources = s.sources.clone()
+	target.revision = s.revision
 	s.handed = true
 	return next
 }

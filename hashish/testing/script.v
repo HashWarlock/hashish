@@ -112,8 +112,8 @@ pub fn prompt_sections(messages []json2.Any) map[string]string {
 
 @[heap]
 struct Script {
-	prompt string
 mut:
+	prompt    string
 	queue     []string
 	cursor    int
 	last      []json2.Any

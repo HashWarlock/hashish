@@ -250,19 +250,20 @@ jobs:
             }));
           }
           NODE
-      - name: Measure case waits and frame delivery
+      - name: Measure case waits, frame delivery and worker reloads
         shell: bash
         env:
           HASHISH_TEST_WAITS_BENCH: '1'
           HASHISH_TEST_FRAMES_BENCH: '1'
+          HASHISH_TEST_EDITS_BENCH: '1'
         run: |
-          for area in waits frames; do
+          for area in waits frames worker_edits; do
             .tools/v/v -cc ${{ matrix.cc }} "hashish/testing/${area}_test.v" > "$RUNNER_TEMP/$area.json"
             node - "$RUNNER_TEMP/$area.json" "$area" <<'NODE'
           const assert = require('node:assert/strict');
           const run = require(process.argv[2]);
           const area = process.argv[3];
-          const paths = area === 'waits' ? ['settle','timeout','crash'] : ['direct','drain','partial'];
+          const paths = {waits:['settle','timeout','crash'],frames:['direct','drain','partial'],worker_edits:['reload']}[area];
           for (const action of paths) {
             const samples = run[action];
             assert.equal(samples.length, 30);
