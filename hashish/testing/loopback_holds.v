@@ -1,0 +1,171 @@
+module testing
+
+import hashish.internal.chord
+import hashish.internal.contracts
+import json2
+
+// Registration and authorization belong only to trusted fixture code.
+// Admission gets the authenticated actor, never a claimed wire principal.
+pub struct TestObject {
+pub:
+	name string
+	version int
+	fingerprint string
+	admit fn (Actor,json2.Any) !ObjectBinding @[required]
+}
+
+pub struct ObjectBinding {
+pub:
+	permissions []int
+	members map[int]json2.Any
+	methods []int
+	live fn () bool @[required]
+	invoke fn (int,json2.Any) !json2.Any @[required]
+	close Cleanup @[required]
+}
+
+fn test_objects(inputs []TestObject) ![]TestObject {
+	if inputs.len > 64 { return error(unavailable) }
+	mut names := map[string]bool{}
+	for o in inputs {
+		key := o.name + '/' + o.version.str()
+		if !label(o.name) || o.version < 1 || o.fingerprint.len != 16 ||
+			!o.fingerprint.bytes().all(it.is_digit() || it in 97 .. 103) || key in names {
+			return error(unavailable)
+		}
+		names[key] = true
+	}
+	return inputs.clone()
+}
+
+// One session per socket, mutated only on the owning listener thread.
+struct ObjectSession {
+	site Loopback
+	req Probe
+mut:
+	last i64 = 1
+	handles map[i64]ObjectBinding
+	frames int
+}
+
+fn (o ObjectSession) active() bool {
+	return o.site.host.authenticate(o.req.bearer) != none && o.site.accepts(o.req.host)
+		&& o.site.host.instance.tree.intact()
+}
+
+fn (mut o ObjectSession) release(id i64) {
+	obj := o.handles[id] or { return }
+	o.handles.delete(id)
+	obj.close() or {
+		mut host := o.site.host.instance
+		host.gate.lock()
+		host.hold_failed = true
+		host.gate.unlock()
+	}
+}
+
+fn (mut o ObjectSession) dispose() {
+	for id in o.handles.keys() { o.release(id) }
+}
+
+fn object_error() json2.Any {
+	return {'kind':json2.Any('plugin'),'code':'unavailable','message':unavailable}
+}
+
+fn checked_slots(indexes []int) bool {
+	if indexes.len > 256 { return false }
+	mut previous := -1
+	for i in indexes {
+		if i <= previous || i > 255 { return false }
+		previous = i
+	}
+	return true
+}
+
+fn (mut o ObjectSession) acquire(id i64, fields []json2.Any) ![]u8 {
+	actor := o.site.host.authenticate(o.req.bearer) or { return error(unavailable) }
+	for obj in o.site.options.objects {
+		if obj.name != fields[2].str() || obj.version != fields[3].i64()
+			|| obj.fingerprint != fields[4].str() { continue }
+		bound := obj.admit(actor,site_value(fields[5])!)!
+		mut acquired := false
+		defer {
+			if !acquired {
+				o.handles[id] = bound
+				o.release(id)
+			}
+		}
+		if !checked_slots(bound.permissions) || !checked_slots(bound.methods)
+			|| bound.members.len > 256 || !bound.live() { return error(unavailable) }
+		mut members := []json2.Any{}
+		for i in bound.members.keys().sorted() {
+			if i < 0 || i > 255 { return error(unavailable) }
+			members << json2.Any([json2.Any(i),site_part(bound.members[i] or { return error(unavailable) })])
+		}
+		row := json2.Any([json2.Any(id),json2.Any(bound.permissions.map(json2.Any(it))),json2.Any(members)])
+		wire := site_message([json2.Any('b'),json2.Any([row])])!
+		if !o.active() || !bound.live() { return error(unavailable) }
+		o.handles[id] = ObjectBinding{...bound,methods:bound.methods.clone(),members:map[int]json2.Any{}}
+		acquired = true
+		return wire
+	}
+	return error(unavailable)
+}
+
+fn (mut o ObjectSession) call(fields []json2.Any, expected int) ![]u8 {
+	if fields.len != 5 || fields[1].i64() != expected || expected !in 1 .. 257 {
+		return error(unavailable)
+	}
+	id,method := fields[2].i64(),fields[3].i64()
+	failure := site_message([json2.Any('e'),fields[1],object_error()])!
+	obj := o.handles[id] or { return failure }
+	allowed := contracts.fixture_held_call(o.active(),id in o.handles,obj.live(),
+		int(method) in obj.methods,fields[1].i64(),expected,method)
+	mut ok := allowed
+	mut answer := json2.Any(json2.null)
+	if allowed {
+		args := site_value(fields[4])!
+		answer = obj.invoke(int(method),args) or { ok = false;json2.Any(json2.null) }
+	}
+	state := contracts.fixture_held_result(allowed,o.active(),obj.live(),ok)
+	if state == 0 { o.release(id) }
+	if state != 2 { return failure }
+	return site_message([json2.Any('r'),fields[1],site_part(answer)])!
+}
+
+fn (mut o ObjectSession) receive(expected int, raw []u8) !([]u8,bool) {
+	o.frames++
+	if o.frames > 1025 { return error(unavailable) }
+	if expected == 0 { return o.site.answer(o.req,expected,raw)!,true }
+	fields := chord.decode_binary(raw)!.tuple
+	tag := fields[0].str()
+	if tag == 'c' && fields[2].i64() == 1 { return o.site.answer(o.req,expected,raw)!,true }
+	instance := o.site.host.instance
+	instance.enter()!
+	defer { instance.work.done() }
+	if !o.active() { return error(unavailable) }
+	match tag {
+		'H' {
+			address := fields[6].as_array()
+			local := address[0].str() == 'server' && address[1] is map[string]json2.Any && address[1].as_map().len == 0
+			id := fields[1].i64()
+			if !contracts.fixture_bind(o.active(),local,fields.len == 7,id,o.last,o.handles.len) {
+				return error(unavailable)
+			}
+			o.last = id
+			result := o.acquire(id,fields) or {
+				return site_message([json2.Any('f'),fields[1],json2.Any('d'),object_error()])!,false
+			}
+			return result,false
+		}
+		'c' { return o.call(fields,expected)!,true }
+		'R' {
+			id := fields[1].i64()
+			if id < 2 || id > o.last { return error(unavailable) }
+			o.release(id)
+			return []u8{},false
+		}
+		'p' { return site_message([json2.Any('P')])!,false }
+		else { return error(unavailable) }
+	}
+}

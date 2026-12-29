@@ -277,3 +277,34 @@ console.log('Chord link:',pi.EVERY_KIND.length,'pinned messages,',pi.deflated.le
   'truncated tuples and binary frames',mode);
 console.log('Chord Channel:',channels.length,'replays,',
   channels.reduce((total,c) => total+c.steps.length,0),'steps',mode);
+
+// A small fixture endpoint over the real Pi codecs. The application
+// supplies the grants and outcomes, Chord supplies all wire bytes.
+const fixtureError={kind:'plugin',code:'unavailable',message:'Vroom test fixture unavailable'};
+const open=(i,key)=>['H',i,'demo.product',1,'0123456789abcdef',[0,key],['server',{}]];
+const bound=(i,key)=>['b',[[i,[0,2],[[0,[0,key]],[2,[0,'owner']]]]]];
+const wireFrame=tuple=>{
+  if(!tuple)return '';
+  const input=Buffer.from(JSON.stringify(tuple));
+  const encoded=pi.binaryCodec.encode(pi.textCodec.decode(input));
+  const decoded=pi.binaryCodec.decode(encoded);
+  assert.deepEqual(JSON.parse(pi.describeMessage(decoded)),tuple);
+  return hex(encoded);
+};
+const objectPairs=[
+  [open(2,'billing'),bound(2,'billing')],
+  [open(3,'private'),['f',3,'d',fixtureError]],
+  [['c',1,2,2,[0,'blocked']],['e',1,fixtureError]],
+  [['c',2,2,1,[0,'ok']],['r',2,[0,'billing ok']]],
+  [['R',2],null],
+  [['p'],['P']],
+  [['c',3,2,1,[0,'stale']],['e',3,fixtureError]],
+  [open(4,'review'),bound(4,'review')],
+  [['c',4,4,3,[0,'revoke']],['e',4,fixtureError]],
+  [['R',4],null]
+].map(([tx,rx])=>({tx:wireFrame(tx),rx:wireFrame(rx),call:tx[0]==='c'}));
+const remoteTarget=new URL('../hashish/testing/testdata/pi-object-binding.json',import.meta.url);
+const remoteBody=JSON.stringify({revision,object_pairs:objectPairs},null,2)+'\n';
+if(mode==='--write')writeFileSync(remoteTarget,remoteBody);
+else assert.equal(readFileSync(remoteTarget,'utf8'),remoteBody,'Chord binding frames changed');
+console.log('Chord bound objects',objectPairs.length,'requests',objectPairs.filter(p=>p.rx).length,'responses',mode);

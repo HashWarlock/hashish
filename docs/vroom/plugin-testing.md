@@ -57,7 +57,7 @@ Call `site := host.loopback(testing.ListenerOptions{})!` on a multi-plugin test 
 - Call `site.client_at('person', 'casey', 'proxy.example:8443')!` for an admitted authority with an explicit port. Only the HTTP Host header changes. The client connects directly to the private test socket without a DNS lookup or proxy. Removing the host also prevents further calls on its live sockets.
 - Close individual clients with `close()`. The server closes remaining clients and joins the listener on stop. After restart, open a new listener. The host list persists in the private tree. Sign-ins expire and old client handles cannot reach the new server.
 
-This [V suite](../../hashish/testing/loopback_test.v) uses real HTTP and binary WebSockets with Chord hello, call, result and error frames. A single prebound test object supports identity, commands and address operations. It does not support arbitrary remote holds or a page base. The listener serves six simultaneous connections, with four waiting slots, one request per HTTP connection, 16 KiB per WebSocket message and 256 sequential calls per connection. The [transport contracts](../../hashish/internal/contracts/fixture_transport.v) and [recovery model](../../test/verification/fixture_transport_steps.v) cover authorization at dispatch and response, replay and restart.
+This [V suite](../../hashish/testing/loopback_test.v) uses real HTTP and binary WebSockets with Chord hello, call, result and error frames. A prebound test object supports identity, commands and address operations. A server can also [register test objects](#bind-a-test-object). The listener serves six simultaneous connections, with four waiting slots, one request per HTTP connection, 16 KiB per WebSocket message and 256 sequential calls per connection. The [transport contracts](../../hashish/internal/contracts/fixture_transport.v) and [recovery model](../../test/verification/fixture_transport_steps.v) cover authorization at dispatch and response, replay and restart.
 
 ## Drive a conversation
 
@@ -94,6 +94,17 @@ println(versions['inventory'])
 - A restart creates fresh objects on the same Durable store. A pending turn resumes with the versions that accepted it. Reload after that turn settles to take newer edits. The fixture keeps factories in memory across worker and server restarts within the same test process.
 
 The [pinned comparison](../../scripts/vroom-plugin-testing-conformance.mjs) runs Chord’s worker runtime and facet loader with a local evaluator. The [V tests](../../hashish/testing/worker_edits_test.v) check tool results, prompt sections, unchanged objects, setup failures, retries and restarts. The [decisions](../../hashish/internal/contracts/worker_edits.v) and [sequence models](../../test/verification/worker_edit_steps.v) cover admission and recovery. Compiling new source and dynamically installing arbitrary modules remain outside this fixture.
+
+## Bind a test object
+
+Pass up to 64 reviewed `testing.TestObject` entries in `ListenerOptions.objects`. Each has a name, positive version and 16-character lowercase hexadecimal contract fingerprint. These values identify the contract. They grant no access. Configure each version explicitly.
+
+1. In `admit(actor, params)`, check the signed-in actor, validate parameters and authorize the requested object. Return an `ObjectBinding` with an initial snapshot, sorted grant and method indices, live permission check, invocation callback and cleanup. Expose only approved members. Reject by returning an error. The remote client sees a generic denial.
+2. Call `held := client.hold(name, version, fingerprint, params)!`. Read `held.permissions` and `held.members`. These are snapshots. A session can own at most 32 live objects and attempt 256 bindings. Only the local server address with empty address parameters is accepted. Principals come from the signed-in transport.
+3. Call `held.call(index, value)!`. The server checks the method allowlist and live permission before invocation. Check permission at the point of any side effect in the implementation too. Losing access during a method suppresses the result and retires the binding. A failed response cannot undo side effects.
+4. Call `held.release()!`. The client follows Chord's one-way release with a ping to wait for cleanup. Release is idempotent. Disconnect and restart close outstanding bindings. A cleanup failure prevents handing the test tree to the next host.
+
+The [live tests](../../hashish/testing/loopback_test.v) include two objects, cross-client isolation, revocation during dispatch, cleanup and restart. The [pinned codecs](../../scripts/vroom-link-conformance.mjs) encode ten requests and eight replies for the [frame test](../../hashish/testing/testdata/pi-object-binding.json). The [decisions](../../hashish/internal/contracts/fixture_holds.v) and [sequence tests](../../test/verification/fixture_holds_steps.v) cover admission, ID reuse, response release and restart. The host supports JSON snapshots and serial calls. Followed updates, delegated principals, nonlocal routing and segmented methods remain open.
 
 ## Inspect a worker update
 
@@ -273,7 +284,7 @@ The [pinned generator](../../scripts/vroom-page-stand-ins-conformance.mjs) exerc
 | Pi testing surface | Verified here | Remaining work |
 | --- | --- | --- |
 | Single plugin and worker | Private directories, stubs, registries, scoped V checkout discovery, nested V inputs, cache invalidation and failed setup | Dynamic compilation, external imports and non-V build inputs |
-| Test server | Built-in exclusions, [HTTP and binary WebSocket clients](#test-a-client-over-loopback), identity, command execution, host revocation, stop, handover and client failure | Arbitrary object holds, linked page hosts and aggregate diagnostics across pages and servers |
+| Test server | Built-in exclusions, [HTTP and binary WebSocket clients](#test-a-client-over-loopback), identity, command execution, host revocation, [registered object holds](#bind-a-test-object), stop, handover and client failure | Followed state and event streams, linked page hosts and aggregate diagnostics across pages and servers |
 | Harness | Model opt-in, plugin selection, prompt and tool inspection, [live settings and subscribed holdings](#follow-agent-settings-and-grants), whole compiled worker replacement, [per-worker apply reports](#inspect-a-worker-update), failed-edit retry, restart and replay | Automatic compilation of source edits and production model and location changes |
 | Test helpers | Absent configuration, typed script calls, fixed classifier, section overlays, hold selection, [Things bindings and sharing](#test-things-and-sharing), [test workspace creation](#make-a-test-workspace) | Full Things host with crash and reload, workspace page and image model fixtures |
 | Interface contracts | [Five machine, nine provider and six vault cases](#check-a-plugin-interface), including a real local connector | Testing deployed providers and platform vaults with their own adapters |

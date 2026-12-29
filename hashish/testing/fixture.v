@@ -197,6 +197,7 @@ mut:
 	sources  map[string]Source
 	things   ?BoundThings
 	listener ?thread
+	hold_failed bool
 	work     &sync.WaitGroup = sync.new_waitgroup()
 	active   bool
 	ended    bool

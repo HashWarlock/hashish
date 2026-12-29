@@ -18,6 +18,7 @@ pub:
 	// before a read or write and again before returning or committing.
 	authorize ?fn (Actor, bool) AddressGrant
 	other     []string
+	objects   []TestObject
 }
 
 @[noinit]
@@ -36,6 +37,7 @@ pub fn (h Host) loopback(options ListenerOptions) !Loopback {
 	mut s := h.instance
 	s.enter()!
 	defer { s.work.done() }
+	objects := test_objects(options.objects)!
 	mut router := ?roomplugins.Addresses(none)
 	if options.authorize != none {
 		router = roomplugins.public_addresses(s.tree.dirs.data, options.other, fn (_ bool) AddressGrant {
@@ -53,7 +55,7 @@ pub fn (h Host) loopback(options ListenerOptions) !Loopback {
 	defer { s.gate.unlock() }
 	if !contracts.fixture_listen(s.plan.tier == 3, s.active, s.listener == none,
 		address.starts_with('127.0.0.1:')) { return error(unavailable) }
-	site := Loopback{h, ListenerOptions{authorize: options.authorize, other: options.other.clone()}, router, address}
+	site := Loopback{h, ListenerOptions{authorize: options.authorize, other: options.other.clone(), objects: objects}, router, address}
 	s.listener = spawn site.accept(mut socket)
 	attached = true
 	return site
@@ -201,6 +203,8 @@ fn (site Loopback) frames(mut conn net.TcpConn, req Probe) ! {
 	mut decoder := websocket.ServerFrameDecoder{max_message_bytes: 16384}
 	mut input := []u8{}
 	mut buf := []u8{len: 4096}
+	mut remote := ObjectSession{site:site,req:req}
+	defer { remote.dispose() }
 	mut sequence := 0
 	for site.host.instance.live() {
 		f := decoder.decode(mut input)
@@ -228,11 +232,15 @@ fn (site Loopback) frames(mut conn net.TcpConn, req Probe) ! {
 			.fragment {}
 			.message {
 				if f.opcode != .binary_frame { return }
-				data := site.answer(req, sequence, f.payload)!
+				data, advance := remote.receive(sequence,f.payload)!
+				if advance { sequence++ }
+				if data.len == 0 {
+					input = input[f.consumed..].clone()
+					continue
+				}
 				if !contracts.fixture_release(site.host.instance.live(), site.accepts(req.host),
 					site.host.authenticate(req.bearer) != none, data.len) { return }
 				site_write(mut conn, 2, data)!
-				sequence++
 			}
 		}
 		input = input[f.consumed..].clone()

@@ -144,6 +144,7 @@ fn (mut s Instance) shutdown() {
 	s.clients.clear()
 	if listener := s.listener {
 		listener.wait()
+		if s.hold_failed { s.failed = true }
 		s.listener = none
 	}
 	if bound := s.things {

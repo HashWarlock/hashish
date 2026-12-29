@@ -1,5 +1,6 @@
 module testing
 
+import encoding.hex
 import hashish.internal.chord
 import hashish.internal.model
 import json2
@@ -189,4 +190,178 @@ fn test_no_replay_or_principal_override_before_dispatch() ! {
 	override := site_message([json2.Any('@'), json2.Any(1), json2.Any(call)])!
 	if _ := site.answer(req,1,override) { assert false }
 	assert server.count('command')! == 1
+}
+
+fn fixture_object(events chan string, revoked chan bool) TestObject {
+	return TestObject{
+		name: 'demo.product'
+		version: 1
+		fingerprint: '0123456789abcdef'
+		admit: fn [events, revoked] (actor Actor, params json2.Any) !ObjectBinding {
+			if actor.kind != 'person' || actor.id != 'owner' || params !is string || params.str() !in ['billing','review'] {
+				return error('private admission details')
+			}
+			product := params.str()
+			events <- 'open ' + product
+			return ObjectBinding{
+				permissions:[0,2]
+				members:{0:json2.Any(product),2:json2.Any(actor.id)}
+				methods:[1,3]
+				live: fn [revoked] () bool { return revoked.len == 0 }
+				invoke: fn [events,revoked,product] (method int, args json2.Any) !json2.Any {
+					events <- 'method ' + method.str()
+					if method == 3 { revoked <- true }
+					if args.str() == 'fail' { return error('private error details') }
+					return json2.Any(product + ' ' + args.str())
+				}
+				close: fn [events,product] () ! { events <- 'close ' + product }
+			}
+		}
+	}
+}
+
+fn test_chord_object_admission_grants_failure_recovery_and_restart() ! {
+	events := chan string{cap:48}
+	revoked := chan bool{cap:4}
+	obj := fixture_object(events,revoked)
+	server := test_server(Options{plugins:[socket_fixture()]})!
+	defer { server.close() or {} }
+	if _ := server.loopback(ListenerOptions{objects:[obj,obj]}) { assert false }
+	site := server.loopback(ListenerOptions{objects:[obj]})!
+	owner := site.client('person','owner')!
+	guest := site.client('person','viewer')!
+	if _ := guest.hold(obj.name,1,obj.fingerprint,'billing') { assert false }
+	if _ := owner.hold(obj.name,2,obj.fingerprint,'billing') { assert false }
+	if _ := owner.hold(obj.name,1,'ffffffffffffffff','billing') { assert false }
+	if _ := owner.hold(obj.name,1,obj.fingerprint,'private') { assert false }
+	assert events.len == 0
+	first := owner.hold(obj.name,1,obj.fingerprint,'billing')!
+	second := owner.hold(obj.name,1,obj.fingerprint,'review')!
+	assert first.permissions == [0,2]
+	assert first.members[0]!.str() == 'billing' && second.members[2]!.str() == 'owner'
+	if _ := first.call(2,'blocked') { assert false }
+	if _ := guest.call_at(first.id,1,'other') { assert false }
+	assert events.len == 2
+	if _ := first.call(1,'fail') { assert false } else { assert err.msg() == unavailable }
+	assert first.call(1,'ok')!.str() == 'billing ok'
+	first.release()!
+	first.release()!
+	if _ := first.call(1,'gone') { assert false }
+	assert second.call(1,'ok')!.str() == 'review ok'
+	assert owner.principal()!.id == 'owner'
+	// A role change inside the method must suppress its result and
+	// dispose the binding exactly once, even on later release or close.
+	if _ := second.call(3,'do not return') { assert false }
+	if _ := second.call(1,'gone') { assert false }
+	second.release()!
+	assert events.len == 8
+	for expected in ['open billing','open review','method 1','method 1','close billing',
+		'method 1','method 3','close review'] {
+		actual := <-events
+		assert actual == expected
+	}
+	_ := <-revoked
+	live := owner.hold(obj.name,1,obj.fingerprint,'review')!
+	next := server.restart()!
+	defer { next.close() or {} }
+	assert events.len == 2
+	if _ := live.call(1,'old') { assert false }
+	fresh := next.loopback(ListenerOptions{objects:[obj]})!
+	client := fresh.client('person','owner')!
+	active := client.hold(obj.name,1,obj.fingerprint,'billing')!
+	assert active.call(1,'again')!.str() == 'billing again'
+	client.close()
+	next.stop()!
+	assert events.len == 5
+	for expected in ['open review','close review','open billing','method 1','close billing'] {
+		actual := <-events
+		assert actual == expected
+	}
+	println('Bound two Chord objects, isolated grants, suppressed revoked results and cleaned up on release, restart and disconnect.')
+}
+
+fn test_invalid_hold_scope_and_id_reuse_cannot_dispatch() ! {
+	events := chan string{cap:4}
+	revoked := chan bool{cap:1}
+	obj := fixture_object(events,revoked)
+	server := test_server(Options{plugins:[socket_fixture()]})!
+	defer { server.close() or {} }
+	site := server.loopback(ListenerOptions{objects:[obj]})!
+	req := Probe{site.address,'Bearer '+server.token('person','owner')!,false,''}
+	mut remote := ObjectSession{site:site,req:req}
+	defer { remote.dispose() }
+	mut msg := [json2.Any('H'),json2.Any(2),json2.Any(obj.name),json2.Any(1),json2.Any(obj.fingerprint),
+		site_part(json2.Any('billing')),json2.Any([json2.Any('server'),json2.Any(map[string]json2.Any{})])]
+	normal := site_message(msg)!
+	msg[6] = json2.Any([json2.Any('worker'),json2.Any(map[string]json2.Any{})])
+	if _,_ := remote.receive(1,site_message(msg)!) { assert false }
+	msg[6] = json2.Any([json2.Any('server'),json2.Any(map[string]json2.Any{})])
+	msg << json2.Any({'kind':json2.Any('person')})
+	if _,_ := remote.receive(1,site_message(msg)!) { assert false }
+	assert events.len == 0
+	remote.receive(1,normal)!
+	if _,_ := remote.receive(1,normal) { assert false }
+	remote.release(2)
+	if _,_ := remote.receive(1,normal) { assert false }
+	assert events.len == 2
+}
+
+struct BindingPairs {
+	revision string
+	object_pairs []FixturePair
+}
+
+struct FixturePair {
+	tx string
+	rx string
+	call bool
+}
+
+fn test_pinned_pi_hold_call_release_frames() ! {
+	examples := json2.decode[BindingPairs]($embed_file('@VMODROOT/hashish/testing/testdata/pi-object-binding.json').to_string(),strict:true)!
+	assert examples.revision == '24110871cb139a4a4cfb77fcec32cc6ceb147708'
+	assert examples.object_pairs.len == 10
+	events := chan string{cap:16}
+	revoked := chan bool{cap:1}
+	server := test_server(Options{plugins:[socket_fixture()]})!
+	defer { server.close() or {} }
+	site := server.loopback(ListenerOptions{objects:[fixture_object(events,revoked)]})!
+	req := Probe{site.address,'Bearer '+server.token('person','owner')!,false,''}
+	mut remote := ObjectSession{site:site,req:req}
+	defer { remote.dispose() }
+	mut sequence := 1
+	mut replies := 0
+	for pair in examples.object_pairs {
+		answer,advance := remote.receive(sequence,hex.decode(pair.tx)!)!
+		assert advance == pair.call
+		assert answer.hex() == pair.rx
+		if advance { sequence++ }
+		if answer.len > 0 { replies++ }
+	}
+	assert sequence == 5 && replies == 8 && remote.handles.len == 0
+	println('Matched ten requests and eight replies byte for byte with the pinned Chord codecs.')
+}
+
+fn test_object_cleanup_error_prevents_test_host_handoff() ! {
+	server := test_server(Options{plugins:[socket_fixture()]})!
+	defer { server.close() or {} }
+	obj := TestObject{
+		name:'demo.close'
+		version:1
+		fingerprint:'0123456789abcdef'
+		admit:fn (_ Actor,_ json2.Any) !ObjectBinding {
+			return ObjectBinding{
+				live: fn () bool { return true }
+				invoke: fn (_ int,_ json2.Any) !json2.Any { return error('unavailable') }
+				close: fn () ! { return error('private release error') }
+			}
+		}
+	}
+	site := server.loopback(ListenerOptions{objects:[obj]})!
+	client := site.client('person','owner')!
+	binding := client.hold(obj.name,1,obj.fingerprint,json2.null)!
+	binding.release()!
+	if _ := server.restart() { assert false } else { assert err.msg() == unavailable }
+	server.stop() or { assert err.msg() == failed_stop; return }
+	assert false
 }

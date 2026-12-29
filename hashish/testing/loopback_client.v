@@ -17,6 +17,7 @@ struct LocalSession {
 mut:
 	socket &websocket.Client
 	serial int
+	last_hold i64 = 1
 	closed bool
 }
 
@@ -96,11 +97,15 @@ pub fn (c LocalClient) close() {
 }
 
 fn (c LocalClient) call(method int, value json2.Any) !json2.Any {
+	return c.call_at(1,method,value)!
+}
+
+fn (c LocalClient) call_at(id i64,method int, value json2.Any) !json2.Any {
 	mut s := c.state
 	s.gate.lock()
 	defer { s.gate.unlock() }
 	if s.closed || !s.host.instance.live() || s.serial >= 256 { return error(unavailable) }
-	data := site_message([json2.Any('c'), json2.Any(s.serial + 1), json2.Any(1), json2.Any(method), site_part(value)])!
+	data := site_message([json2.Any('c'), json2.Any(s.serial + 1), json2.Any(id), json2.Any(method), site_part(value)])!
 	s.serial++
 	reply := s.exchange(data) or {
 		s.finish()
@@ -134,4 +139,56 @@ pub fn (c LocalClient) addresses() !AddressView {
 pub fn (c LocalClient) change_addresses(delta AddressChange) ![]string {
 	answer := c.call(3, model.parse_json(json2.encode(delta))!)!
 	return answer.as_array().map(it.str())
+}
+
+// A binding belongs only to this client connection. The snapshot and
+// grant indices are informational. The server checks every invocation.
+@[noinit]
+pub struct ClientObject {
+	client LocalClient
+	id i64
+pub:
+	permissions []int
+	members map[int]json2.Any
+}
+
+pub fn (c LocalClient) hold(name string, version int, fingerprint string, params json2.Any) !ClientObject {
+	mut s := c.state
+	s.gate.lock()
+	defer { s.gate.unlock() }
+	if s.closed || !s.host.instance.live() || s.last_hold >= 257 { return error(unavailable) }
+	id := s.last_hold + 1
+	address := json2.Any([json2.Any('server'),json2.Any(map[string]json2.Any{})])
+	data := site_message([json2.Any('H'),json2.Any(id),json2.Any(name),json2.Any(version),
+		json2.Any(fingerprint),site_part(params),address])!
+	s.last_hold = id
+	reply := s.exchange(data) or { s.finish();return error(unavailable) }
+	if !s.host.instance.live() || reply.len != 2 || reply[0].str() != 'b' { return error(unavailable) }
+	rows := reply[1].as_array()
+	if rows.len != 1 { return error(unavailable) }
+	row := rows[0].as_array()
+	if row.len < 3 || row[0].i64() != id { return error(unavailable) }
+	mut members := map[int]json2.Any{}
+	for item in row[2].as_array() {
+		pair := item.as_array()
+		members[pair[0].int()] = site_value(pair[1])!
+	}
+	return ClientObject{c,id,row[1].as_array().map(it.int()),members}
+}
+
+pub fn (object ClientObject) call(method int, args json2.Any) !json2.Any {
+	return object.client.call_at(object.id,method,args)!
+}
+
+// Chord release has no reply. The following ping fences cleanup before
+// the caller continues and does not spend a call sequence number.
+pub fn (object ClientObject) release() ! {
+	mut s := object.client.state
+	s.gate.lock()
+	defer { s.gate.unlock() }
+	if s.closed || !s.host.instance.live() { return error(unavailable) }
+	data := site_message([json2.Any('R'),json2.Any(object.id)])!
+	s.socket.write(data,.binary_frame) or { s.finish();return error(unavailable) }
+	pong := s.exchange(site_message([json2.Any('p')])!) or { s.finish();return error(unavailable) }
+	if pong.len != 1 || pong[0].str() != 'P' { s.finish();return error(unavailable) }
 }
