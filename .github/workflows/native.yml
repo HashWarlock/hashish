@@ -119,8 +119,9 @@ jobs:
           for suite in test/integration/pane-*.test.mjs; do
             node "$suite"
           done
-      - name: Prove harness contracts and require complete coverage of the module
-        if: runner.os == 'Linux'
+      - &prove_contracts
+        name: Prove harness contracts and require complete coverage of the module
+        if: runner.os == 'Linux' && (matrix.os != 'ubuntu-24.04' || github.job == 'linux_verification')
         shell: bash
         run: |
           z3 --version
@@ -629,7 +630,9 @@ jobs:
         run: |
           .tools/v/v -cc ${{ matrix.cc }} -o bin/git-review test/integration/git_review
           node --test --test-concurrency=1 test/integration/git-review.test.mjs
-      - name: Build and check public Vroom examples
+      - &public_examples
+        name: Build and check public Vroom examples
+        if: matrix.os != 'ubuntu-24.04' || github.job == 'linux_verification'
         run: node scripts/check-vroom-examples.mjs ${{ matrix.cc }}
       - name: Build the read-only Vroom map client
         shell: bash
@@ -983,6 +986,26 @@ jobs:
   # Windows compilation and the storage benchmarks can exceed the job
   # limit together. Keep the complete V suite on a separate runner with
   # the exact same pinned compiler, SQLite and test environment.
+  # The x64 job also runs the browser and terminal suites. Give the
+  # independent proofs and examples their own runner so those tests can
+  # finish inside the existing native timeout.
+  linux_verification:
+    name: Linux x64 proofs and examples
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    strategy:
+      matrix:
+        include:
+          - *linux_target
+    steps:
+      - *checkout
+      - *node24
+      - *linux_tools
+      - *v_bootstrap
+      - *v_build
+      - *prove_contracts
+      - *public_examples
+
   windows_tests:
     name: Windows V tests
     runs-on: ${{ matrix.os }}
